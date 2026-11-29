@@ -138,7 +138,10 @@ fn walk(root: &Path, from: &Path, patterns: &Patterns) -> TestFiles {
                     && patterns.matches(entry.file_name())
                     && let Some(path) = FromRoot::under(root, entry.path())
                 {
-                    found.files.push(path);
+                    match unnamable(&path) {
+                        Some(words) => found.unread.push((path, words)),
+                        None => found.files.push(path),
+                    }
                 }
             }
             Err(error) => {
@@ -151,6 +154,35 @@ fn walk(root: &Path, from: &Path, patterns: &Patterns) -> TestFiles {
     found.files.sort();
     found.unread.sort();
     found
+}
+
+/// Prototype: the words that refuse a test file whose path from the root holds
+/// a character that no id of a query can hold, or `None`. The words are the
+/// form of the build: `PURBA_PROTO_WORDS` A (or unset), B or C.
+fn unnamable(path: &FromRoot) -> Option<String> {
+    let mut held: Vec<String> = Vec::new();
+    for c in path.display().to_string().chars() {
+        let id = c.is_alphanumeric() || matches!(c, '_' | '-' | '.' | '/' | ':' | '[' | ']');
+        let quoted = format!("\"{c}\"");
+        if !id && !held.contains(&quoted) {
+            held.push(quoted);
+        }
+    }
+    let (last, rest) = held.split_last()?;
+    let chars = if rest.is_empty() {
+        last.clone()
+    } else {
+        format!("{} and {last}", rest.join(", "))
+    };
+    Some(match option_env!("PURBA_PROTO_WORDS") {
+        Some("B") => format!(
+            "[unnamed-path] the path holds {chars}, which an id cannot hold; rename the file"
+        ),
+        Some("C") => {
+            format!("no query can name this file, because its path holds {chars}; rename it")
+        }
+        _ => format!("[unnamed-path] no query can name this file, because its path holds {chars}"),
+    })
 }
 
 /// The folder that `error` names, by its path from `root`, with the text of
