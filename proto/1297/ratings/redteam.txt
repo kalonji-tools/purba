@@ -1,0 +1,89 @@
+===== build a, from .: purba, then purba @.purba/failed.q, then heal and again
+22 cases: 18 passed, 2 failed, 2 blocked; 1 project error
+purba @.purba/failed.q
+exit 1
+4 cases: 2 failed, 2 blocked; 1 project error
+purba @.purba/failed.q
+exit 1
+4 cases: 3 passed, 1 failed
+purba @.purba/failed.q
+exit 1
+===== build a, from tests: purba, then purba @.purba/failed.q, then heal and again
+22 cases: 18 passed, 2 failed, 2 blocked; 1 project error
+purba @.purba/failed.q
+exit 1
+4 cases: 2 failed, 2 blocked; 1 project error
+purba @.purba/failed.q
+exit 1
+4 cases: 3 passed, 1 failed
+purba @.purba/failed.q
+exit 1
+===== build b, from .: purba, then purba @.purba/failed.q, then heal and again
+22 cases: 18 passed, 2 failed, 2 blocked; 1 project error
+rerun the 4 failures: purba @.purba/failed.q
+exit 1
+4 cases: 2 failed, 2 blocked; 1 project error
+rerun the 4 failures: purba @.purba/failed.q
+exit 1
+4 cases: 3 passed, 1 failed
+rerun the 1 failure: purba @.purba/failed.q
+exit 1
+===== build b, from tests: purba, then purba @.purba/failed.q, then heal and again
+22 cases: 18 passed, 2 failed, 2 blocked; 1 project error
+rerun the 4 failures: purba @.purba/failed.q
+exit 1
+4 cases: 2 failed, 2 blocked; 1 project error
+rerun the 4 failures: purba @.purba/failed.q
+exit 1
+4 cases: 3 passed, 1 failed
+rerun the 1 failure: purba @.purba/failed.q
+exit 1
+===== build c, from .: purba, then purba @.purba/failed.q, then heal and again
+22 cases: 18 passed, 2 failed, 2 blocked; 1 project error
+rerun 2 failed, 2 blocked: purba @.purba/failed.q
+exit 1
+4 cases: 2 failed, 2 blocked; 1 project error
+rerun 2 failed, 2 blocked: purba @.purba/failed.q
+exit 1
+4 cases: 3 passed, 1 failed
+rerun 1 failed: purba @.purba/failed.q
+exit 1
+===== build c, from tests: purba, then purba @.purba/failed.q, then heal and again
+22 cases: 18 passed, 2 failed, 2 blocked; 1 project error
+rerun 2 failed, 2 blocked: purba @.purba/failed.q
+exit 1
+4 cases: 2 failed, 2 blocked; 1 project error
+rerun 2 failed, 2 blocked: purba @.purba/failed.q
+exit 1
+4 cases: 3 passed, 1 failed
+rerun 1 failed: purba @.purba/failed.q
+exit 1
+===== build a: a clean run, then purba @.purba/failed.q
+purba: invocation error: cannot read .purba/failed.q: No such file or directory (os error 2)
+exit 3
+===== build a: purba --help
+purba: invocation error: --help names no test; the nearest is tests
+exit 3
+===== pytest: an import that fails, then --lf; does the output name --lf?
+exit 2
+collected 21 items / 1 error
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+=============================== 1 error in 0.06s ===============================
+0
+exit 2
+collected 21 items / 1 error
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+=============================== 1 error in 0.05s ===============================
+===== oxitest: an import that fails, then --lf; does the output name --lf?
+exit 3
+collected 0 items
+collection error in <eval>/redteam/oxitest/tests/sysinfo/test_linux.py:
+  1 collection error
+0
+exit 3
+collected 0 items
+collection error in <eval>/redteam/oxitest/tests/sysinfo/test_linux.py:
+  1 collection error
+===== oxitest: --lf in --help, and in run --help
+0
+1

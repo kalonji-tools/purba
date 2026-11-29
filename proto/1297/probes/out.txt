@@ -1,0 +1,114 @@
+===== build a: purba
+tests/test_a.py::test_add passed
+tests/test_a.py::test_sub failed
+    assert 2 - 1 == 2
+      expected  2
+      reading   1
+tests/test_a.py::test_key raised: KeyError: 'k'
+tests/test_b.py project error: ModuleNotFoundError: No module named 'no_such_module'
+tests/test_b.py::test_one blocked: tests/test_b.py did not load
+tests/test_b.py::test_two blocked: tests/test_b.py did not load
+5 cases: 1 passed, 1 failed, 1 raised, 2 blocked; 1 project error
+purba @.purba/failed.q
+exit 1
+--- cat .purba/failed.q
+tests/test_a.py::test_sub | tests/test_a.py::test_key | tests/test_b.py::test_one | tests/test_b.py::test_two
+--- from tests/: purba @.purba/failed.q
+tests/test_a.py::test_sub failed
+    assert 2 - 1 == 2
+      expected  2
+      reading   1
+tests/test_a.py::test_key raised: KeyError: 'k'
+tests/test_b.py project error: ModuleNotFoundError: No module named 'no_such_module'
+tests/test_b.py::test_one blocked: tests/test_b.py did not load
+tests/test_b.py::test_two blocked: tests/test_b.py did not load
+4 cases: 1 failed, 1 raised, 2 blocked; 1 project error
+purba @.purba/failed.q
+exit 1
+--- import removed; from the root: purba @.purba/failed.q
+tests/test_a.py::test_sub failed
+    assert 2 - 1 == 2
+      expected  2
+      reading   1
+tests/test_a.py::test_key raised: KeyError: 'k'
+tests/test_b.py::test_one passed
+tests/test_b.py::test_two passed
+4 cases: 2 passed, 1 failed, 1 raised
+purba @.purba/failed.q
+exit 1
+===== build b: purba
+tests/test_a.py::test_add passed
+tests/test_a.py::test_sub failed
+    assert 2 - 1 == 2
+      expected  2
+      reading   1
+tests/test_a.py::test_key raised: KeyError: 'k'
+tests/test_b.py project error: ModuleNotFoundError: No module named 'no_such_module'
+tests/test_b.py::test_one blocked: tests/test_b.py did not load
+tests/test_b.py::test_two blocked: tests/test_b.py did not load
+5 cases: 1 passed, 1 failed, 1 raised, 2 blocked; 1 project error
+rerun the 4 failures: purba @.purba/failed.q
+exit 1
+--- cat .purba/failed.q
+tests/test_a.py::test_sub | tests/test_a.py::test_key | tests/test_b.py::test_one | tests/test_b.py::test_two
+--- from tests/: purba @.purba/failed.q
+tests/test_a.py::test_sub failed
+    assert 2 - 1 == 2
+      expected  2
+      reading   1
+tests/test_a.py::test_key raised: KeyError: 'k'
+tests/test_b.py project error: ModuleNotFoundError: No module named 'no_such_module'
+tests/test_b.py::test_one blocked: tests/test_b.py did not load
+tests/test_b.py::test_two blocked: tests/test_b.py did not load
+4 cases: 1 failed, 1 raised, 2 blocked; 1 project error
+rerun the 4 failures: purba @.purba/failed.q
+exit 1
+--- import removed; from the root: purba @.purba/failed.q
+tests/test_a.py::test_sub failed
+    assert 2 - 1 == 2
+      expected  2
+      reading   1
+tests/test_a.py::test_key raised: KeyError: 'k'
+tests/test_b.py::test_one passed
+tests/test_b.py::test_two passed
+4 cases: 2 passed, 1 failed, 1 raised
+rerun the 2 failures: purba @.purba/failed.q
+exit 1
+===== build c: purba
+tests/test_a.py::test_add passed
+tests/test_a.py::test_sub failed
+    assert 2 - 1 == 2
+      expected  2
+      reading   1
+tests/test_a.py::test_key raised: KeyError: 'k'
+tests/test_b.py project error: ModuleNotFoundError: No module named 'no_such_module'
+tests/test_b.py::test_one blocked: tests/test_b.py did not load
+tests/test_b.py::test_two blocked: tests/test_b.py did not load
+5 cases: 1 passed, 1 failed, 1 raised, 2 blocked; 1 project error
+rerun 1 failed, 1 raised, 2 blocked: purba @.purba/failed.q
+exit 1
+--- cat .purba/failed.q
+tests/test_a.py::test_sub | tests/test_a.py::test_key | tests/test_b.py::test_one | tests/test_b.py::test_two
+--- from tests/: purba @.purba/failed.q
+tests/test_a.py::test_sub failed
+    assert 2 - 1 == 2
+      expected  2
+      reading   1
+tests/test_a.py::test_key raised: KeyError: 'k'
+tests/test_b.py project error: ModuleNotFoundError: No module named 'no_such_module'
+tests/test_b.py::test_one blocked: tests/test_b.py did not load
+tests/test_b.py::test_two blocked: tests/test_b.py did not load
+4 cases: 1 failed, 1 raised, 2 blocked; 1 project error
+rerun 1 failed, 1 raised, 2 blocked: purba @.purba/failed.q
+exit 1
+--- import removed; from the root: purba @.purba/failed.q
+tests/test_a.py::test_sub failed
+    assert 2 - 1 == 2
+      expected  2
+      reading   1
+tests/test_a.py::test_key raised: KeyError: 'k'
+tests/test_b.py::test_one passed
+tests/test_b.py::test_two passed
+4 cases: 2 passed, 1 failed, 1 raised
+rerun 1 failed, 1 raised: purba @.purba/failed.q
+exit 1
