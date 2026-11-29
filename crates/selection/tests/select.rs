@@ -2540,24 +2540,87 @@ fn a_star_argument_may_give_a_spec_so_it_gives_no_mock_without_spec() {
     );
 }
 
+/// What selection makes of the module `text` at `name`, the one test file under
+/// a root of its own, beside the stage one that read it.
+fn read_alone(name: &str, text: &str) -> (purba_selection::Reached, purba_selection::Selected) {
+    let root = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+        .join("alone")
+        .join(name);
+    if root.exists() {
+        fs::remove_dir_all(&root).expect("the test removes its old folder");
+    }
+    fs::create_dir_all(&root).expect("the test makes its folder");
+    let file = root.join(name);
+    fs::write(&file, text).expect("the test writes its module");
+    let module = purba_parsing::parse(&file).expect("the module parses");
+    let mut reached = purba_selection::reach(
+        &root,
+        None,
+        &purba_selection::Patterns::default(),
+        &purba_selection::Aliases::default(),
+        &purba_selection::Platform::default(),
+    )
+    .expect("a run with no query reaches each test file");
+    let selected = reached.select(&from_root(name), &purba_parsing::Facts::of(&module));
+    (reached, selected)
+}
+
+/// The words of each unused suppression that `reached` gives.
+fn words(reached: &purba_selection::Reached) -> Vec<String> {
+    reached
+        .unused()
+        .iter()
+        .map(|(_, error)| error.to_string())
+        .collect()
+}
+
 /// The words of each unused suppression of the module `text`. Selection judges
-/// each refused test, and execution judges each selected test. Execution read
-/// the paths of a test when `judged` gives true for its function, and its
-/// checks gave the warnings that `warned` names.
+/// each suppression of a check that it sees, and execution judges each
+/// selected test. Execution read the paths of a test when `judged` gives true
+/// for its function, and its checks gave the warnings that `warned` names.
 fn unused(
     name: &str,
     text: &str,
     judged: impl Fn(&str) -> bool,
     warned: impl Fn(&str) -> Vec<&'static str>,
 ) -> Vec<String> {
-    let file = write(name, text);
-    let module = purba_parsing::parse(&file).expect("the module parses");
-    let mut selected =
-        purba_selection::select(&from_root(name), &purba_parsing::Facts::of(&module));
-    for test in selected.tests().to_vec() {
-        selected.judge(&test, &warned(test.function()), judged(test.function()));
+    let (mut reached, selected) = read_alone(name, text);
+    for test in selected.tests() {
+        let warnings = warned(test.function())
+            .into_iter()
+            .map(|check| purba_errors::Warning {
+                check: check.to_owned(),
+                words: String::new(),
+                reason: String::new(),
+            })
+            .collect();
+        let judged = judged(test.function());
+        reached.judge(test, &purba_errors::Suppressed { warnings, judged });
     }
-    selected.unused()
+    words(&reached)
+}
+
+#[test]
+fn selection_judges_a_suppression_of_a_check_that_it_sees_though_no_case_runs() {
+    let text = concat!(
+        "# purba: suppress[foreign-decorator] the test was once wrapped\n",
+        "def test_plain():\n",
+        "    value = 1\n",
+        "    assert value == 1\n",
+    );
+
+    let (reached, selected) = read_alone("test_unused_no_case.py", text);
+
+    assert_eq!(
+        selected.tests().len(),
+        1,
+        "selection hands on test_plain, which no case runs here"
+    );
+    assert_eq!(
+        words(&reached),
+        ["line 1 suppresses foreign-decorator, which test_plain does not break"],
+        "selection judged the suppression as it read the module"
+    );
 }
 
 #[test]

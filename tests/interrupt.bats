@@ -1,6 +1,7 @@
 #   the decision:  docs/decisions/an-interrupt-stops-the-run-and-a-second-one-exits-at-once.md
 #   the decision:  docs/decisions/an-interrupted-run-prints-its-count-and-dies-by-the-signal.md
 #   the decision:  docs/decisions/an-interrupt-puts-back-no-more-than-a-normal-end-does.md
+#   the decision:  docs/decisions/a-suppression-is-an-outcome-and-not-a-switch.md
 #   the decision:
 # docs/decisions/a-process-that-a-test-forks-has-the-signal-handlers-it-has-without-purba.md
 #
@@ -172,6 +173,23 @@ LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
   [[ -e finally ]] || false
   [[ ! -e three ]]
+}
+
+@test "an interrupted run prints an unused suppression above a test that it did not reach" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import time' 'from pathlib import Path' \
+    'def test_one():' '    Path("marker").touch()' '    time.sleep(3)' \
+    '# purba: suppress[foreign-decorator] the test was once wrapped' \
+    'def test_two():' '    value = 1' '    assert value == 1' >test_unreached.py
+
+  run -0 --separate-stderr interrupt test_unreached.py 0
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_unreached.py::test_one interrupted
+test_unreached.py project error: line 6 suppresses foreign-decorator, which test_two does not break
+2 cases: 1 interrupted, 1 unreached; 1 project error
+LINES
+  [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]]
 }
 
 @test "an interrupt sent to purba alone makes the test interrupted, and its finally block runs" {

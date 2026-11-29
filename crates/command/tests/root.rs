@@ -387,6 +387,32 @@ fn a_root_with_no_test_file_prints_only_the_count() {
 }
 
 #[test]
+fn each_case_judges_its_own_file_and_each_unused_suppression_prints_in_the_order_of_the_paths() {
+    let top = repository("unused_paths");
+    write(&top, "pyproject.toml", "[tool.purba]\n");
+    let quiet = concat!(
+        "# purba: suppress[swallowed-raise] the act once swallowed a raise\n",
+        "def test_quiet():\n",
+        "    value = 1\n",
+        "    assert value == 1\n",
+    );
+    write(&top, "tests/test_a.py", quiet);
+    write(&top, "tests/test_b.py", quiet);
+    let (result, stdout) = run_in(&top, &[]);
+    assert_eq!(
+        kinds(&stdout),
+        [
+            ("tests/test_a.py::test_quiet", "passed"),
+            ("tests/test_b.py::test_quiet", "passed"),
+            ("tests/test_a.py", "project error"),
+            ("tests/test_b.py", "project error"),
+        ],
+        "each case judged its own file, and the lines follow the paths: {stdout}"
+    );
+    assert_eq!(result.ok(), Some(4), "a project error exits 4");
+}
+
+#[test]
 fn a_panic_in_the_rewrite_of_one_module_stops_only_that_module() {
     let top = repository("rewrite_panic");
     write(&top, "pyproject.toml", "[tool.purba]\n");
