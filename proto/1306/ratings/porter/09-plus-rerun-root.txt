@@ -1,0 +1,21 @@
+$ cd port/. && purba @.purba/failed.q
+tests/test_add_option_format.py::test_format_message_field failed
+    assert writer.read() == "Message: SEEDED\n"
+      expected  'Message: SEEDED\n'
+      reading   'Message: a\n'
+1 case: 1 failed
+rerun 1 failed: purba @.purba/failed.q
+exit=1
+--- tests/:
+test_add_option_format+copy.py
+test_add_option_format.py
+--- .purba/:
+.
+..
+failed.q
+.gitignore
+--- failed.q:
+tests/test_add_option_format.py::test_format_message_field
+<EOF>
+--- .gitignore:
+*

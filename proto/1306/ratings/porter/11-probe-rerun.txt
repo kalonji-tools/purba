@@ -1,0 +1,61 @@
+### cd port/. && purba
+tests/test_add_option_format+copy.py project error: [unnamed-path] no query can name this file, because its path holds "+"
+tests/test_add_option_format.py::test_format_message_field failed
+    assert writer.read() == "Message: SEEDED\n"
+      expected  'Message: SEEDED\n'
+      reading   'Message: a\n'
+20 cases: 19 passed, 1 failed; 1 project error
+rerun 1 failed: purba @.purba/failed.q
+exit=1
+failed.q: tests/test_add_option_format.py::test_format_message_field
+### cd port/. && purba tests/test_add_option_format.py::test_format_without_field
+exit=0
+failed.q: (absent)
+### cd port/tests && purba @.purba/failed.q
+purba: invocation error: cannot read .purba/failed.q: No such file or directory (os error 2)
+exit=3
+failed.q: (absent)
+### cd port/tests && purba @.purba/missing.q
+purba: invocation error: cannot read .purba/missing.q: No such file or directory (os error 2)
+exit=3
+failed.q: (absent)
+### cd port/. && purba @.purba/failed.q & tests
+purba: invocation error: cannot read .purba/failed.q: No such file or directory (os error 2)
+exit=3
+failed.q: (absent)
+### cd port/. && purba
+tests/test_add_option_format+copy.py project error: [unnamed-path] no query can name this file, because its path holds "+"
+tests/test_add_option_format.py::test_format_message_field failed
+    assert writer.read() == "Message: SEEDED\n"
+      expected  'Message: SEEDED\n'
+      reading   'Message: a\n'
+20 cases: 19 passed, 1 failed; 1 project error
+rerun 1 failed: purba @.purba/failed.q
+exit=1
+failed.q: tests/test_add_option_format.py::test_format_message_field
+### cd port/. && purba @.purba/failed.q & tests
+tests/test_add_option_format.py::test_format_message_field failed
+    assert writer.read() == "Message: SEEDED\n"
+      expected  'Message: SEEDED\n'
+      reading   'Message: a\n'
+1 case: 1 failed
+rerun 1 failed: purba @.purba/failed.q
+exit=1
+failed.q: tests/test_add_option_format.py::test_format_message_field
+### cd port/. && purba tests
+tests/test_add_option_format+copy.py project error: [unnamed-path] no query can name this file, because its path holds "+"
+tests/test_add_option_format.py::test_format_message_field failed
+    assert writer.read() == "Message: SEEDED\n"
+      expected  'Message: SEEDED\n'
+      reading   'Message: a\n'
+20 cases: 19 passed, 1 failed; 1 project error
+rerun 1 failed: purba @.purba/failed.q
+exit=1
+failed.q: tests/test_add_option_format.py::test_format_message_field
+48:    logger.add(writer, format="Message: {message}")
+50:    assert writer.read() == "Message: a\n"
+### cd port/. && purba
+tests/test_add_option_format+copy.py project error: [unnamed-path] no query can name this file, because its path holds "+"
+20 cases: 20 passed; 1 project error
+exit=4
+failed.q: (absent)

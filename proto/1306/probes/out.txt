@@ -1,0 +1,300 @@
+===== build a
+--- purba
+tests/test_a b.py project error: [unnamed-path] no query can name this file, because its path holds " "
+tests/test_ok.py::test_add passed
+tests/test_ok.py::test_sub failed
+    assert 2 - 1 == 2
+      expected  2
+      reading   1
+2 cases: 1 passed, 1 failed; 1 project error
+rerun 1 failed: purba @.purba/failed.q
+exit 1
+--- cat .purba/failed.q
+tests/test_ok.py::test_sub
+
+--- purba @.purba/failed.q
+tests/test_ok.py::test_sub failed
+    assert 2 - 1 == 2
+      expected  2
+      reading   1
+1 case: 1 failed
+rerun 1 failed: purba @.purba/failed.q
+exit 1
+--- purba 'name(add)'
+tests/test_a b.py project error: [unnamed-path] no query can name this file, because its path holds " "
+tests/test_ok.py::test_add passed
+1 case: 1 passed; 1 project error
+exit 4
+--- mv 'tests/test_a b.py' 'tests/test_a(1),+@.py'; purba
+tests/test_a(1),+@.py project error: [unnamed-path] no query can name this file, because its path holds "(", ")", ",", "+" and "@"
+tests/test_ok.py::test_add passed
+tests/test_ok.py::test_sub failed
+    assert 2 - 1 == 2
+      expected  2
+      reading   1
+2 cases: 1 passed, 1 failed; 1 project error
+rerun 1 failed: purba @.purba/failed.q
+exit 1
+--- mv 'tests/test_a(1),+@.py' tests/test_a_b.py; purba
+tests/test_a_b.py::test_mul failed
+    assert 2 * 2 == 5
+      expected  5
+      reading   4
+tests/test_ok.py::test_add passed
+tests/test_ok.py::test_sub failed
+    assert 2 - 1 == 2
+      expected  2
+      reading   1
+3 cases: 1 passed, 2 failed
+rerun 2 failed: purba @.purba/failed.q
+exit 1
+--- purba @.purba/failed.q
+tests/test_a_b.py::test_mul failed
+    assert 2 * 2 == 5
+      expected  5
+      reading   4
+tests/test_ok.py::test_sub failed
+    assert 2 - 1 == 2
+      expected  2
+      reading   1
+2 cases: 2 failed
+rerun 2 failed: purba @.purba/failed.q
+exit 1
+===== build b
+--- purba
+tests/test_a b.py project error: [unnamed-path] the path holds " ", which an id cannot hold; rename the file
+tests/test_ok.py::test_add passed
+tests/test_ok.py::test_sub failed
+    assert 2 - 1 == 2
+      expected  2
+      reading   1
+2 cases: 1 passed, 1 failed; 1 project error
+rerun 1 failed: purba @.purba/failed.q
+exit 1
+--- cat .purba/failed.q
+tests/test_ok.py::test_sub
+
+--- purba @.purba/failed.q
+tests/test_ok.py::test_sub failed
+    assert 2 - 1 == 2
+      expected  2
+      reading   1
+1 case: 1 failed
+rerun 1 failed: purba @.purba/failed.q
+exit 1
+--- purba 'name(add)'
+tests/test_a b.py project error: [unnamed-path] the path holds " ", which an id cannot hold; rename the file
+tests/test_ok.py::test_add passed
+1 case: 1 passed; 1 project error
+exit 4
+--- mv 'tests/test_a b.py' 'tests/test_a(1),+@.py'; purba
+tests/test_a(1),+@.py project error: [unnamed-path] the path holds "(", ")", ",", "+" and "@", which an id cannot hold; rename the file
+tests/test_ok.py::test_add passed
+tests/test_ok.py::test_sub failed
+    assert 2 - 1 == 2
+      expected  2
+      reading   1
+2 cases: 1 passed, 1 failed; 1 project error
+rerun 1 failed: purba @.purba/failed.q
+exit 1
+--- mv 'tests/test_a(1),+@.py' tests/test_a_b.py; purba
+tests/test_a_b.py::test_mul failed
+    assert 2 * 2 == 5
+      expected  5
+      reading   4
+tests/test_ok.py::test_add passed
+tests/test_ok.py::test_sub failed
+    assert 2 - 1 == 2
+      expected  2
+      reading   1
+3 cases: 1 passed, 2 failed
+rerun 2 failed: purba @.purba/failed.q
+exit 1
+--- purba @.purba/failed.q
+tests/test_a_b.py::test_mul failed
+    assert 2 * 2 == 5
+      expected  5
+      reading   4
+tests/test_ok.py::test_sub failed
+    assert 2 - 1 == 2
+      expected  2
+      reading   1
+2 cases: 2 failed
+rerun 2 failed: purba @.purba/failed.q
+exit 1
+===== build c
+--- purba
+tests/test_a b.py project error: no query can name this file, because its path holds " "; rename it
+tests/test_ok.py::test_add passed
+tests/test_ok.py::test_sub failed
+    assert 2 - 1 == 2
+      expected  2
+      reading   1
+2 cases: 1 passed, 1 failed; 1 project error
+rerun 1 failed: purba @.purba/failed.q
+exit 1
+--- cat .purba/failed.q
+tests/test_ok.py::test_sub
+
+--- purba @.purba/failed.q
+tests/test_ok.py::test_sub failed
+    assert 2 - 1 == 2
+      expected  2
+      reading   1
+1 case: 1 failed
+rerun 1 failed: purba @.purba/failed.q
+exit 1
+--- purba 'name(add)'
+tests/test_a b.py project error: no query can name this file, because its path holds " "; rename it
+tests/test_ok.py::test_add passed
+1 case: 1 passed; 1 project error
+exit 4
+--- mv 'tests/test_a b.py' 'tests/test_a(1),+@.py'; purba
+tests/test_a(1),+@.py project error: no query can name this file, because its path holds "(", ")", ",", "+" and "@"; rename it
+tests/test_ok.py::test_add passed
+tests/test_ok.py::test_sub failed
+    assert 2 - 1 == 2
+      expected  2
+      reading   1
+2 cases: 1 passed, 1 failed; 1 project error
+rerun 1 failed: purba @.purba/failed.q
+exit 1
+--- mv 'tests/test_a(1),+@.py' tests/test_a_b.py; purba
+tests/test_a_b.py::test_mul failed
+    assert 2 * 2 == 5
+      expected  5
+      reading   4
+tests/test_ok.py::test_add passed
+tests/test_ok.py::test_sub failed
+    assert 2 - 1 == 2
+      expected  2
+      reading   1
+3 cases: 1 passed, 2 failed
+rerun 2 failed: purba @.purba/failed.q
+exit 1
+--- purba @.purba/failed.q
+tests/test_a_b.py::test_mul failed
+    assert 2 * 2 == 5
+      expected  5
+      reading   4
+tests/test_ok.py::test_sub failed
+    assert 2 - 1 == 2
+      expected  2
+      reading   1
+2 cases: 2 failed
+rerun 2 failed: purba @.purba/failed.q
+exit 1
+===== pytest
+--- pytest -q
+F.F                                                                      [100%]
+=================================== FAILURES ===================================
+___________________________________ test_mul ___________________________________
+
+    def test_mul():
+>       assert 2 * 2 == 5
+E       assert (2 * 2) == 5
+
+tests/test_a b.py:2: AssertionError
+___________________________________ test_sub ___________________________________
+
+    def test_sub():
+>       assert 2 - 1 == 2
+E       assert (2 - 1) == 2
+
+tests/test_ok.py:6: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_a b.py::test_mul - assert (2 * 2) == 5
+FAILED tests/test_ok.py::test_sub - assert (2 - 1) == 2
+2 failed, 1 passed in 0.01s
+exit 1
+--- pytest -q --lf
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+___________________________________ test_mul ___________________________________
+
+    def test_mul():
+>       assert 2 * 2 == 5
+E       assert (2 * 2) == 5
+
+tests/test_a b.py:2: AssertionError
+___________________________________ test_sub ___________________________________
+
+    def test_sub():
+>       assert 2 - 1 == 2
+E       assert (2 - 1) == 2
+
+tests/test_ok.py:6: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_a b.py::test_mul - assert (2 * 2) == 5
+FAILED tests/test_ok.py::test_sub - assert (2 - 1) == 2
+2 failed in 0.01s
+exit 1
+===== oxitest
+--- oxitest --color=never
+collected 3 items
+
+·FF
+
+FAILURES ════════════════════════════════════════════════════════════════════════
+FAILED  <eval>/probe/oxitest/tests/test_ok.py::test_sub
+      ┌ <eval>/probe/oxitest/tests/test_ok.py:6
+      │
+      │  assert 2 - 1 == 2
+      │
+      │  - left:  1
+      │  + right: 2
+      │           ^
+      │
+      └
+
+FAILED  <eval>/probe/oxitest/tests/test_a b.py::test_mul
+      ┌ <eval>/probe/oxitest/tests/test_a b.py:2
+      │
+      │  assert 2 * 2 == 5
+      │
+      │  - left:  4
+      │  + right: 5
+      │           ^
+      │
+      └
+
+
+════════════════════════════════════════════════════════════════════════════════
+  2 failed · 1 passed
+════════════════════════════════════════════════════════════════════════════════
+  tip   1 assertions without messages  (--tips to expand)
+════════════════════════════════════════════════════════════════════════════════
+exit 1
+--- oxitest --color=never --lf
+collected 2 items
+
+FF
+
+FAILURES ════════════════════════════════════════════════════════════════════════
+FAILED  <eval>/probe/oxitest/tests/test_ok.py::test_sub
+      ┌ <eval>/probe/oxitest/tests/test_ok.py:6
+      │
+      │  assert 2 - 1 == 2
+      │
+      │  - left:  1
+      │  + right: 2
+      │           ^
+      │
+      └
+
+FAILED  <eval>/probe/oxitest/tests/test_a b.py::test_mul
+      ┌ <eval>/probe/oxitest/tests/test_a b.py:2
+      │
+      │  assert 2 * 2 == 5
+      │
+      │  - left:  4
+      │  + right: 5
+      │           ^
+      │
+      └
+
+
+════════════════════════════════════════════════════════════════════════════════
+  2 failed
+════════════════════════════════════════════════════════════════════════════════
+exit 1

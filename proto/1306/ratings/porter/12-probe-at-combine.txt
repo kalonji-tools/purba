@@ -1,0 +1,18 @@
+### purba '@.purba/failed.q & !tests'
+purba: invocation error: tests/test_add_option_format.py::test_format_message_field names no test; the query reaches 0 of 1 test files
+exit=3
+### purba '@.purba/failed.q | tests'
+tests/test_add_option_format.py::test_markup_in_field_no_colorize passed
+tests/test_add_option_format.py::test_invalid_format_builtin passed
+20 cases: 20 passed; 1 project error
+exit=4
+### purba '@.purba/failed.q&!tests'
+purba: invocation error: tests/test_add_option_format.py::test_format_message_field names no test; the query reaches 0 of 1 test files
+exit=3
+### purba '@.purba/failed.q nonsense(('
+purba: invocation error: column 18: expected &, | or the end of the query
+exit=3
+### purba 'tests & @.purba/failed.q'
+tests/test_add_option_format.py::test_format_message_field passed
+1 case: 1 passed
+exit=0

@@ -1,0 +1,13 @@
+Which letter was which, per rater:
+
+rater1: PORT_S = oxitest, PORT_T = purba A, PORT_R = purba B, PORT_Q = purba C
+rater2: PORT_S = oxitest, PORT_R = purba A, PORT_T = purba B, PORT_Q = purba C
+rater3: PORT_R = oxitest, PORT_S = purba A, PORT_T = purba B, PORT_Q = purba C
+
+`shuf` drew each rater's order of Q, R, S and T, in the order oxitest, purba A, purba B, purba C.
+It drew Q for purba C three times; each rater sees only its own folder.
+The builds differ only in the line that refuses a test file whose path holds a character that no id can hold:
+A prints `[unnamed-path] no query can name this file, because its path holds " "`,
+B prints `[unnamed-path] the path holds " ", which an id cannot hold; rename the file`,
+and C prints `no query can name this file, because its path holds " "; rename it`.
+`rules-a/`, `rules-b/` and `rules-c/` quote each.

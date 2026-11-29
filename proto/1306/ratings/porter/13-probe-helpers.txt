@@ -1,0 +1,6 @@
+### purba tests/test_probe.py
+tests/test_probe.py::test_no_raise project error: [second-path] line 12 reaches line 7 of raised, which did not run, and the lines before the first expectation take one path; [second-path] line 12 reaches line 8 of raised, which did not run, and the lines before the first expectation take one path
+tests/test_probe.py::test_callback_if_one_way passed
+2 cases: 1 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+exit=4
