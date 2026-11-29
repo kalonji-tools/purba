@@ -37,6 +37,9 @@ pub enum Error {
     Refused { error: io::Error, code: u8 },
     /// An interrupt came before selection ended, so no count exists.
     Interrupted,
+    /// The prototype cannot read a file of `@<file>`, or cannot write
+    /// `.purba/failed.q`.
+    Proto(String),
 }
 
 /// Where the walk up from the working folder says to add `[tool.purba]`, by
@@ -80,6 +83,7 @@ impl fmt::Display for Error {
                 formatter,
                 "an interrupt stopped the run before selection ended"
             ),
+            Self::Proto(words) => write!(formatter, "{words}"),
         }
     }
 }
@@ -156,7 +160,18 @@ pub fn run_with(
     {
         panic!("PURBA_FAULT=command");
     }
-    let query = typed(arguments)?
+    // shortcut: `@<file>` is the whole argument, from the working folder; the
+    // record lets it stand as one term among others.
+    let typed = match typed(arguments)? {
+        Some(text) if text.starts_with('@') => {
+            let path = &text[1..];
+            let held = std::fs::read_to_string(folder.join(path))
+                .map_err(|error| Error::Proto(format!("cannot read {path}: {error}")))?;
+            Some(held.trim().to_owned())
+        }
+        other => other,
+    };
+    let query = typed
         .as_deref()
         .map(purba_selection::query)
         .transpose()
@@ -191,7 +206,7 @@ pub fn run_with(
             (step.into_folder(), Default::default())
         }
     };
-    let (patterns, aliases) = match dials(settings) {
+    let (patterns, aliases, platform) = match dials(settings) {
         Ok(dials) => dials,
         Err(errors) => {
             not_interrupted()?;
@@ -205,17 +220,92 @@ pub fn run_with(
         .map(|query| query.expand(&aliases))
         .transpose()
         .map_err(Error::Query)?;
-    let reached =
+    let mut reached =
         purba_selection::reach(&root, query.as_ref(), &patterns).map_err(Error::Unnamed)?;
-    let (modules, mut kept) =
-        before_the_run(&root, &reached, notice.as_deref(), &mut report, &rewrite)?;
+    // shortcut: a platform's query that does not parse, or a term of it that
+    // names nothing, is an invocation error here; the record makes it a
+    // project error, and refuses a tag or a name in it.
+    let platform = match platform {
+        Some((system, text)) => {
+            let kept = purba_selection::query(&text).map_err(Error::Query)?;
+            let kept =
+                purba_selection::reach(&root, Some(&kept), &patterns).map_err(Error::Unnamed)?;
+            let left = reached.keep_only(kept.files());
+            (left > 0).then(|| platform_line(system, left))
+        }
+        None => None,
+    };
+    let (modules, mut kept) = before_the_run(
+        &root,
+        &reached,
+        notice.as_deref(),
+        platform.as_deref(),
+        &mut report,
+        &rewrite,
+    )?;
     hand(&root, folder, modules, &mut kept, &mut report)?;
     for (path, selected) in &kept {
         for words in selected.unused() {
             report.error(&path.display(), &purba_errors::Error::project(words))?;
         }
     }
-    Ok(report.finish()?)
+    let rerun = failed_q(&root, folder, report.failures())?;
+    Ok(report.finish_with(rerun.as_deref())?)
+}
+
+/// Whether this build prints the words of variant B.
+fn words_b() -> bool {
+    option_env!("PURBA_PROTO_WORDS") == Some("B")
+}
+
+/// The line that counts the `left` test files that the query of `system`
+/// leaves out.
+fn platform_line(system: &str, left: usize) -> String {
+    let files = if left == 1 { "file" } else { "files" };
+    if words_b() {
+        format!("[tool.purba.platform] leaves out {left} {files} on {system}")
+    } else {
+        format!("{system} leaves out {left} {files}: [tool.purba.platform]")
+    }
+}
+
+/// Writes `failures` as one query to `.purba/failed.q` under `root`, beside a
+/// `.gitignore` of `*`, and returns the line that names it; removes the file
+/// when no case failed.
+///
+/// # Errors
+///
+/// The file or its folder cannot be written.
+fn failed_q(root: &Path, folder: &Path, failures: &[String]) -> Result<Option<String>, Error> {
+    let dir = root.join(".purba");
+    let file = dir.join("failed.q");
+    if failures.is_empty() {
+        let _ = std::fs::remove_file(&file);
+        return Ok(None);
+    }
+    let cannot = |error: io::Error| Error::Proto(format!("cannot write .purba/failed.q: {error}"));
+    std::fs::create_dir_all(&dir).map_err(cannot)?;
+    std::fs::write(dir.join(".gitignore"), "*\n").map_err(cannot)?;
+    std::fs::write(&file, format!("{}\n", failures.join(" | "))).map_err(cannot)?;
+    // The path from the working folder, which `@<file>` reads from.
+    let up = folder
+        .canonicalize()
+        .ok()
+        .and_then(|start| {
+            start
+                .strip_prefix(root)
+                .ok()
+                .map(|under| under.components().count())
+        })
+        .unwrap_or(0);
+    let shown = format!("{}.purba/failed.q", "../".repeat(up));
+    let count = failures.len();
+    Ok(Some(if words_b() {
+        let noun = if count == 1 { "failure" } else { "failures" };
+        format!("rerun the {count} {noun}: purba @{shown}")
+    } else {
+        format!("purba @{shown}")
+    }))
 }
 
 /// What the run hands dispatch: each rewritten module, and what selection made
@@ -239,6 +329,7 @@ fn before_the_run(
     root: &Path,
     reached: &Reached,
     notice: Option<&str>,
+    platform: Option<&str>,
     report: &mut purba_reporting::Report<impl Write>,
     rewrite: &impl Fn(&purba_parsing::Facts<'_>, &[&str]) -> purba_assertion::Rewrite,
 ) -> Result<Prepared, Error> {
@@ -262,6 +353,9 @@ fn before_the_run(
         .map_err(Error::Unnamed)?;
     if let Some(words) = notice {
         report.notice(words)?;
+    }
+    if let Some(words) = platform {
+        report.say(words)?;
     }
     let mut unread = found.unread.iter().cloned().peekable();
     let mut modules = Vec::new();
@@ -397,25 +491,35 @@ fn typed(arguments: &[String]) -> Result<Option<String>, Error> {
     }
 }
 
+/// The patterns of a test file, the aliases, and the system with its query.
+type Dials = (
+    purba_selection::Patterns,
+    purba_selection::Aliases,
+    Option<(&'static str, String)>,
+);
+
 /// The patterns of a test file and the aliases that the table `settings` under
 /// `[tool.purba]` sets, or the words of each error of a dial, and then of each
 /// key that no dial owns.
-fn dials(
-    settings: toml::Table,
-) -> Result<(purba_selection::Patterns, purba_selection::Aliases), Vec<String>> {
+fn dials(settings: toml::Table) -> Result<Dials, Vec<String>> {
     let project = purba_config::Project::new(settings);
     let patterns = project.resolve(&purba_selection::TEST_FILES);
     let aliases = project.resolve(&purba_selection::QUERIES);
+    let platform = project.resolve(&purba_selection::PLATFORM);
     let mut errors = project.unknown(&[
         purba_selection::TEST_FILES.key(),
         purba_selection::QUERIES.key(),
+        purba_selection::PLATFORM.key(),
     ]);
-    match (patterns, aliases) {
-        (Ok(patterns), Ok(aliases)) if errors.is_empty() => Ok((patterns.value, aliases.value)),
-        (patterns, aliases) => {
+    match (patterns, aliases, platform) {
+        (Ok(patterns), Ok(aliases), Ok(platform)) if errors.is_empty() => {
+            Ok((patterns.value, aliases.value, platform.value))
+        }
+        (patterns, aliases, platform) => {
             let mut words = Vec::new();
             words.extend(patterns.err().unwrap_or_default());
             words.extend(aliases.err().unwrap_or_default());
+            words.extend(platform.err().unwrap_or_default());
             words.append(&mut errors);
             Err(words)
         }

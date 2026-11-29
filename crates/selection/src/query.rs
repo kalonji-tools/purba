@@ -69,6 +69,34 @@ pub fn query(text: &str) -> Result<Query, Unparsed> {
 /// `[tool.purba.queries]`: the aliases of the project's file.
 pub static QUERIES: Dial<Aliases> = Dial::new("queries", read_aliases, Aliases::default);
 
+/// `[tool.purba.platform]`: the system that runs the tests, and the query of
+/// that system, if the table holds one.
+pub static PLATFORM: Dial<Option<(&'static str, String)>> =
+    Dial::new("platform", read_platform, || None);
+
+/// The name of this system and its query in `value`.
+fn read_platform(value: &toml::Value) -> Result<Option<(&'static str, String)>, Vec<String>> {
+    let toml::Value::Table(table) = value else {
+        return Err(vec![format!(
+            "platform under [tool.purba] is {}; write a table, such as [tool.purba.platform]",
+            kind(value)
+        )]);
+    };
+    let system = if cfg!(target_os = "macos") {
+        "macos"
+    } else {
+        "linux"
+    };
+    match table.get(system) {
+        None => Ok(None),
+        Some(toml::Value::String(text)) => Ok(Some((system, text.clone()))),
+        Some(other) => Err(vec![format!(
+            "{system} under [tool.purba.platform] is {}; write a query in a string",
+            kind(other)
+        )]),
+    }
+}
+
 /// The aliases that the value of `queries` declares, or the words of each
 /// error of the value.
 fn read_aliases(value: &toml::Value) -> Result<Aliases, Vec<String>> {
@@ -540,6 +568,14 @@ impl Reached {
     #[must_use]
     pub const fn files(&self) -> &TestFiles {
         &self.files
+    }
+
+    /// Keeps only the test files that `kept` also holds, and returns how many
+    /// it left out.
+    pub fn keep_only(&mut self, kept: &TestFiles) -> usize {
+        let before = self.files.files.len();
+        self.files.files.retain(|file| kept.files.contains(file));
+        before - self.files.files.len()
     }
 
     /// What selection makes of the module at `path`, from its `facts`, with

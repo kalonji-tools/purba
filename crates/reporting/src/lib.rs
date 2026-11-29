@@ -34,6 +34,7 @@ impl Display for Reason<'_> {
 pub struct Report<W: Write> {
     out: W,
     tally: Tally,
+    failures: Vec<String>,
 }
 
 impl<W: Write> Report<W> {
@@ -42,7 +43,24 @@ impl<W: Write> Report<W> {
         Self {
             out,
             tally: Tally::default(),
+            failures: Vec::new(),
         }
+    }
+
+    /// Each case that failed, raised or was blocked so far, by its id.
+    #[must_use]
+    pub fn failures(&self) -> &[String] {
+        &self.failures
+    }
+
+    /// Writes `words` as a line of its own, and flushes it.
+    ///
+    /// # Errors
+    ///
+    /// When `out` refuses the write or the flush.
+    pub fn say(&mut self, words: &str) -> Result<(), Refused> {
+        let written = writeln!(self.out, "{}", one_line(words));
+        self.flushed(written)
     }
 
     /// Takes a case whole. Adds `test` to the tally beside its outcome or its
@@ -160,6 +178,7 @@ impl<W: Write> Report<W> {
     /// flushes it.
     fn blocked<T: Display>(&mut self, test: &T, cause: impl Display) -> Result<(), Refused> {
         self.tally.add_blocked();
+        self.failures.push(test.to_string());
         let written = writeln!(self.out, "{test} blocked: {cause}");
         self.flushed(written)
     }
@@ -193,6 +212,12 @@ impl<W: Write> Report<W> {
 
     fn add<T: Display>(&mut self, test: &T, result: Result<&Kind, &Error>) -> Result<(), Refused> {
         self.tally.add(result);
+        if matches!(
+            result,
+            Ok(Kind::Failed { .. } | Kind::Raised { .. }) | Err(_)
+        ) {
+            self.failures.push(test.to_string());
+        }
         let out = &mut self.out;
         let written = match result {
             Ok(Kind::Passed) => writeln!(out, "{test} passed"),
@@ -245,9 +270,22 @@ impl<W: Write> Report<W> {
     /// # Errors
     ///
     /// When `out` refuses the write or the flush.
-    pub fn finish(mut self) -> Result<u8, Refused> {
+    pub fn finish(self) -> Result<u8, Refused> {
+        self.finish_with(None)
+    }
+
+    /// Writes the count, then `after` on a line of its own, and flushes them.
+    /// Returns the exit code of the run.
+    ///
+    /// # Errors
+    ///
+    /// When `out` refuses the write or the flush.
+    pub fn finish_with(mut self, after: Option<&str>) -> Result<u8, Refused> {
         let written = writeln!(self.out, "{}", count_line(&self.tally));
         self.flushed(written)?;
+        if let Some(words) = after {
+            self.say(words)?;
+        }
         Ok(exit_code(&self.tally))
     }
 }
