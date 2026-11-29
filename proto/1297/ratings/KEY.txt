@@ -1,0 +1,8 @@
+Which letter was which, per rater:
+
+rater1: PORT_Q = oxitest, PORT_S = purba A, PORT_T = purba B, PORT_R = purba C
+rater2: PORT_R = oxitest, PORT_Q = purba A, PORT_S = purba B, PORT_T = purba C
+rater3: PORT_T = oxitest, PORT_Q = purba A, PORT_S = purba B, PORT_R = purba C
+
+`shuf` drew each rater's order of Q, R, S and T, in the order oxitest, purba A, purba B, purba C.
+The builds differ only in the line that reruns the failures: A prints `purba @.purba/failed.q`, B prints `rerun the 2 failures: purba @.purba/failed.q`, and C prints `rerun 1 failed, 1 raised: purba @.purba/failed.q`. `rules-a/`, `rules-b/` and `rules-c/` quote each.
