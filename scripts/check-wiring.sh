@@ -2,6 +2,7 @@
 # Each use between two parts, in the manifests of the crates and in the
 # sequence of one run, that the parts diagram of LANDSCAPE.md does not draw.
 # Each part that names pyo3 when the line of the Rust/Python seam does not name it.
+# Each crate of a concern that names pyo3.
 # Each use of the crate of a concern by a part that the concern's line does not name.
 # Each part that the crate of a concern uses.
 #
@@ -138,8 +139,13 @@ findings=$(jq -nr --arg top "${top}/" --arg drawn "${drawn}" --arg seam "${seam}
         | select($crate[$from] != null and $crate[$to] != null)
         | select($to | IN($crate[$from].uses[]) | not)
         | "unused\t\($from) --> \($to), and \($crate[$from].manifest) names no purba-\($to)"),
-      ($members[] | select(.pyo3) | select(.part | IN($seam[]) | not)
-        | "off-seam\t\(.name) names pyo3, in \(.manifest)"),
+      ($members[] | select(.pyo3)
+        | (
+          if $concern[.name] != null then "concern-pyo3"
+          elif .part | IN($seam[]) then empty
+          else "off-seam" end
+        ) as $refusal
+        | "\($refusal)\t\(.name) names pyo3, in \(.manifest)"),
       ($lines[] | select(.[0] == "call" or .[0] == "answer") | . as $message
         | if any(.[1], .[2]; IN($parts[], $outside[]) | not) then
             "no-part-end\t\(.[3])"
@@ -210,6 +216,12 @@ found=$(refusals off-seam)
 [[ -z "${found}" ]] || refuse \
   "Only a part that the line of the Rust/Python seam names may name pyo3, because the other \
 parts pass data. Name the part in the seam's line, or remove the dependency." \
+  "${found}"
+
+found=$(refusals concern-pyo3)
+[[ -z "${found}" ]] || refuse \
+  "The crate of a concern may not name pyo3, because only a part crosses the Rust/Python seam. \
+Remove the dependency." \
   "${found}"
 
 finish
