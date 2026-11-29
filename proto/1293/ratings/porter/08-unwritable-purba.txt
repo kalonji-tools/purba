@@ -1,0 +1,15 @@
+$ cd rerun/. && purba 'tests/sysinfo/test_linux.py::test_against_sysdev_cpu_online'
+tests/sysinfo/test_linux.py::test_against_sysdev_cpu_online failed
+    assert psutil.cpu_count() - value == 1
+      expected  1
+      reading   0
+purba: invocation error: cannot write .purba/failed.q: Permission denied (os error 13)
+exit=3
+--- ls -la rerun/.purba
+12
+.gitignore
+--- rerun/.purba/failed.q
+cat: <porter>/scratch/rerun/.purba/failed.q: No such file or directory
+
+--- rerun/.purba/.gitignore
+*

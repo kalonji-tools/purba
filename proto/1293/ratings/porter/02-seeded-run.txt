@@ -1,0 +1,42 @@
+$ cd rerun/. && purba
+linux leaves out 1 file: [tool.purba.platform]
+tests/sysinfo/test_linux.py::test_against_sysdev_cpu_online failed
+    assert psutil.cpu_count() - value == 1
+      expected  1
+      reading   0
+tests/sysinfo/test_linux.py::test_against_sysdev_cpu_num passed
+tests/test_add_option_format.py::test_format_message_field passed
+tests/test_add_option_format.py::test_format_without_field failed
+    assert writer.read() == "Nope!\n"
+      expected  'Nope!\n'
+      reading   'Nope\n'
+tests/test_add_option_format.py::test_format_level_twice passed
+tests/test_add_option_format.py::test_format_level_attributes passed
+tests/test_add_option_format.py::test_format_function_constant passed
+tests/test_add_option_format.py::test_format_function_reads_record passed
+tests/test_add_option_format.py::test_progressive_format passed
+tests/test_add_option_format.py::test_function_format_without_exception passed
+tests/test_add_option_format.py::test_function_format_with_exception passed
+tests/test_add_option_format.py::test_invalid_format_negative_int passed
+tests/test_add_option_format.py::test_invalid_format_float passed
+tests/test_add_option_format.py::test_invalid_format_object passed
+tests/test_add_option_format.py::test_invalid_markups_open_red passed
+tests/test_add_option_format.py::test_invalid_markups_close_red passed
+tests/test_add_option_format.py::test_invalid_markups_close_then_open_level passed
+tests/test_add_option_format.py::test_invalid_markups_close_anonymous passed
+tests/test_add_option_format.py::test_invalid_markups_unknown_tag passed
+tests/test_add_option_format.py::test_markup_in_field_colorize passed
+tests/test_add_option_format.py::test_markup_in_field_no_colorize passed
+tests/test_add_option_format.py::test_invalid_format_builtin passed
+22 cases: 20 passed, 2 failed
+purba @.purba/failed.q
+exit=1
+--- ls -la rerun/.purba
+16
+failed.q
+.gitignore
+--- rerun/.purba/failed.q
+tests/sysinfo/test_linux.py::test_against_sysdev_cpu_online | tests/test_add_option_format.py::test_format_without_field
+
+--- rerun/.purba/.gitignore
+*

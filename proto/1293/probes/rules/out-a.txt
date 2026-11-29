@@ -1,0 +1,108 @@
+head: 01a388be, build A (wheel from a clean detached checkout), CPython 3.12.15
+command: env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE run.sh <venv-a> <dir>
+
+purba: <venv-a>/bin/purba
+### () purba
+  stdout: linux leaves out 1 file: [tool.purba.platform]
+  stdout: tests/test_a.py::test_add passed
+  stdout: tests/test_a.py::test_fails failed
+  stdout:     assert 1 + 1 == 3
+  stdout:       expected  3
+  stdout:       reading   2
+  stdout: tests/test_a.py::test_raises raised: KeyError: 'key'
+  stdout: tests/unix/test_u.py::test_unix passed
+  stdout: 4 cases: 2 passed, 1 failed, 1 raised
+  stdout: purba @.purba/failed.q
+  exit: 1
+  failed.q: tests/test_a.py::test_fails | tests/test_a.py::test_raises
+  .gitignore: *
+### () purba @.purba/failed.q
+  stdout: tests/test_a.py::test_fails failed
+  stdout:     assert 1 + 1 == 3
+  stdout:       expected  3
+  stdout:       reading   2
+  stdout: tests/test_a.py::test_raises raised: KeyError: 'key'
+  stdout: 2 cases: 1 failed, 1 raised
+  stdout: purba @.purba/failed.q
+  exit: 1
+  failed.q: tests/test_a.py::test_fails | tests/test_a.py::test_raises
+### () purba tests/test_a.py::test_fails | tests/test_a.py::test_add
+  stdout: tests/test_a.py::test_add passed
+  stdout: tests/test_a.py::test_fails failed
+  stdout:     assert 1 + 1 == 3
+  stdout:       expected  3
+  stdout:       reading   2
+  stdout: 2 cases: 1 passed, 1 failed
+  stdout: purba @.purba/failed.q
+  exit: 1
+  failed.q: tests/test_a.py::test_fails
+### (/tests) purba
+  stdout: linux leaves out 1 file: [tool.purba.platform]
+  stdout: tests/test_a.py::test_add passed
+  stdout: tests/test_a.py::test_fails failed
+  stdout:     assert 1 + 1 == 3
+  stdout:       expected  3
+  stdout:       reading   2
+  stdout: tests/test_a.py::test_raises raised: KeyError: 'key'
+  stdout: tests/unix/test_u.py::test_unix passed
+  stdout: 4 cases: 2 passed, 1 failed, 1 raised
+  stdout: purba @../.purba/failed.q
+  exit: 1
+  failed.q: tests/test_a.py::test_fails | tests/test_a.py::test_raises
+### (/tests) purba @../.purba/failed.q
+  stdout: tests/test_a.py::test_fails failed
+  stdout:     assert 1 + 1 == 3
+  stdout:       expected  3
+  stdout:       reading   2
+  stdout: tests/test_a.py::test_raises raised: KeyError: 'key'
+  stdout: 2 cases: 1 failed, 1 raised
+  stdout: purba @../.purba/failed.q
+  exit: 1
+  failed.q: tests/test_a.py::test_fails | tests/test_a.py::test_raises
+### () purba tests/mac/test_m.py
+  stdout: linux leaves out 1 file: [tool.purba.platform]
+  stdout: 0 cases
+  exit: 2
+  failed.q: (none)
+### () purba tests/unix
+  stdout: tests/unix/test_u.py::test_unix passed
+  stdout: 1 case: 1 passed
+  exit: 0
+  failed.q: (none)
+### () purba @.purba/missing.q
+  stderr: purba: invocation error: cannot read .purba/missing.q: No such file or directory (os error 2)
+  exit: 3
+  failed.q: (none)
+### () purba @.purba/failed.q | tests/unix
+  stderr: purba: invocation error: cannot read .purba/failed.q | tests/unix: No such file or directory (os error 2)
+  exit: 3
+  failed.q: (none)
+### () purba tests/test_a.py::test_add
+  stdout: tests/test_a.py::test_add passed
+  stdout: 1 case: 1 passed
+  exit: 0
+  failed.q: (none)
+### () purba tests/test_a.py::test_fails
+  stdout: tests/test_a.py::test_fails failed
+  stdout:     assert 1 + 1 == 3
+  stdout:       expected  3
+  stdout:       reading   2
+  stderr: purba: invocation error: cannot write .purba/failed.q: Permission denied (os error 13)
+  exit: 3
+  failed.q: (none)
+### () purba --help
+  stderr: purba: invocation error: --help names no test; the nearest is tests
+  exit: 3
+  failed.q: (none)
+### () purba tests nope
+  stderr: purba: invocation error: usage: purba [<query>]
+  exit: 3
+  failed.q: (none)
+### () purba
+  stderr: purba: invocation error: column 1: tag( is no term; a query takes name( and path(
+  exit: 3
+  failed.q: (none)
+### () purba
+  stderr: purba: invocation error: column 19: expected )
+  exit: 3
+  failed.q: (none)

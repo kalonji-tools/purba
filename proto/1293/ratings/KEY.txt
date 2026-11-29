@@ -1,0 +1,8 @@
+Which letter was which, per rater:
+
+rater1: PORT_S = oxitest, PORT_R = purba A, PORT_T = purba B
+rater2: PORT_S = oxitest, PORT_T = purba A, PORT_R = purba B
+rater3: PORT_R = oxitest, PORT_S = purba A, PORT_T = purba B
+
+`shuf` drew each rater's order of R, S and T, in the order oxitest, purba A, purba B.
+Build A prints `purba @.purba/failed.q` and `linux leaves out 1 file: [tool.purba.platform]`; build B prints `rerun the 2 failures: purba @.purba/failed.q` and `[tool.purba.platform] leaves out 1 file on linux`. `rules-a/` and `rules-b/` quote each.

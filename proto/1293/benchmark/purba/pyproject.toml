@@ -1,0 +1,9 @@
+[project]
+name = "suite"
+version = "0"
+
+[tool.purba]
+
+[tool.purba.platform]
+linux = "!tests/sysinfo/test_osx.py"
+macos = "!tests/sysinfo/test_linux.py"

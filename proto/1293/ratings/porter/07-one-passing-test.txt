@@ -1,0 +1,12 @@
+$ cd rerun/. && purba 'tests/test_add_option_format.py::test_format_level_twice'
+tests/test_add_option_format.py::test_format_level_twice passed
+1 case: 1 passed
+exit=0
+--- ls -la rerun/.purba
+12
+.gitignore
+--- rerun/.purba/failed.q
+cat: <porter>/scratch/rerun/.purba/failed.q: No such file or directory
+
+--- rerun/.purba/.gitignore
+*

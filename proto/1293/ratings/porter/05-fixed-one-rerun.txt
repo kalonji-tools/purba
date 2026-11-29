@@ -1,0 +1,18 @@
+$ cd rerun/. && purba '@.purba/failed.q'
+tests/sysinfo/test_linux.py::test_against_sysdev_cpu_online failed
+    assert psutil.cpu_count() - value == 1
+      expected  1
+      reading   0
+tests/test_add_option_format.py::test_format_without_field passed
+2 cases: 1 passed, 1 failed
+purba @.purba/failed.q
+exit=1
+--- ls -la rerun/.purba
+16
+failed.q
+.gitignore
+--- rerun/.purba/failed.q
+tests/sysinfo/test_linux.py::test_against_sysdev_cpu_online
+
+--- rerun/.purba/.gitignore
+*
