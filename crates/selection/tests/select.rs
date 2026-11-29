@@ -2,6 +2,13 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::thread;
 
+use purba_config::FromRoot;
+
+/// `path` from the root.
+fn from_root(path: &str) -> FromRoot {
+    FromRoot::under(Path::new(""), Path::new(path)).expect("each path starts at the empty path")
+}
+
 fn write(name: &str, text: &str) -> PathBuf {
     let path = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(name);
     fs::write(&path, text).expect("the test writes its module");
@@ -17,7 +24,7 @@ fn each_test_function_in_source_order() {
     let module = purba_parsing::parse(&file).expect("the module parses");
 
     let names: Vec<String> =
-        purba_selection::select(Path::new("test_a.py"), &purba_parsing::Facts::of(&module))
+        purba_selection::select(&from_root("test_a.py"), &purba_parsing::Facts::of(&module))
             .tests()
             .iter()
             .map(ToString::to_string)
@@ -36,13 +43,13 @@ fn an_identity_gives_its_path_and_function() {
     let module = purba_parsing::parse(&file).expect("the module parses");
 
     let selected = purba_selection::select(
-        Path::new("tests/test_a.py"),
+        &from_root("tests/test_a.py"),
         &purba_parsing::Facts::of(&module),
     );
     let test = selected.tests().first().expect("the module holds one test");
 
     assert_eq!(
-        test.path(),
+        test.path().as_path(),
         Path::new("tests/test_a.py"),
         "the path as typed"
     );
@@ -82,7 +89,7 @@ fn judged(name: &str, text: &str) -> (Vec<String>, Vec<String>) {
     let file = write(name, text);
     let module = purba_parsing::parse(&file).expect("the module parses");
     let selected =
-        purba_selection::select(Path::new("test_m.py"), &purba_parsing::Facts::of(&module));
+        purba_selection::select(&from_root("test_m.py"), &purba_parsing::Facts::of(&module));
     let (tests, refused) = (selected.tests(), selected.refused());
     (
         tests.iter().map(ToString::to_string).collect(),
@@ -1049,7 +1056,7 @@ fn private(line: usize, name: &str) -> String {
 fn noticed(name: &str, text: &str) -> Vec<(String, Vec<String>)> {
     let file = write(name, text);
     let module = purba_parsing::parse(&file).expect("the module parses");
-    purba_selection::select(Path::new("test_m.py"), &purba_parsing::Facts::of(&module))
+    purba_selection::select(&from_root("test_m.py"), &purba_parsing::Facts::of(&module))
         .tests()
         .iter()
         .map(|test| (test.to_string(), test.notices().to_vec()))
@@ -1381,7 +1388,7 @@ fn suppressed(name: &str, text: &str) -> Vec<(String, String, String, String)> {
     let file = write(name, text);
     let module = purba_parsing::parse(&file).expect("the module parses");
     let selected =
-        purba_selection::select(Path::new("test_m.py"), &purba_parsing::Facts::of(&module));
+        purba_selection::select(&from_root("test_m.py"), &purba_parsing::Facts::of(&module));
     let (tests, refused) = (selected.tests(), selected.refused());
     tests
         .iter()
@@ -1403,7 +1410,7 @@ fn suppressed(name: &str, text: &str) -> Vec<(String, String, String, String)> {
 fn module_fault(name: &str, text: &str) -> Option<String> {
     let file = write(name, text);
     let module = purba_parsing::parse(&file).expect("the module parses");
-    purba_selection::select(Path::new("test_m.py"), &purba_parsing::Facts::of(&module))
+    purba_selection::select(&from_root("test_m.py"), &purba_parsing::Facts::of(&module))
         .fault()
         .map(ToOwned::to_owned)
 }
@@ -1629,7 +1636,7 @@ fn a_test_carries_each_suppression_that_reaches_it_for_the_checks_of_the_run() {
     let module = purba_parsing::parse(&file).expect("the module parses");
 
     let selected =
-        purba_selection::select(Path::new("test_m.py"), &purba_parsing::Facts::of(&module));
+        purba_selection::select(&from_root("test_m.py"), &purba_parsing::Facts::of(&module));
     let (tests, refused) = (selected.tests(), selected.refused());
 
     assert!(
@@ -2471,7 +2478,8 @@ fn unused(
 ) -> Vec<String> {
     let file = write(name, text);
     let module = purba_parsing::parse(&file).expect("the module parses");
-    let mut selected = purba_selection::select(Path::new(name), &purba_parsing::Facts::of(&module));
+    let mut selected =
+        purba_selection::select(&from_root(name), &purba_parsing::Facts::of(&module));
     for test in selected.tests().to_vec() {
         selected.judge(&test, &warned(test.function()), judged(test.function()));
     }

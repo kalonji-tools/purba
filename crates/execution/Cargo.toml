@@ -10,6 +10,7 @@ publish.workspace = true
 [dependencies]
 libc = "0.2.189"
 purba-assertion = { path = "../assertion" }
+purba-config = { path = "../config" }
 purba-errors = { path = "../errors" }
 purba-fixtures = { path = "../fixtures" }
 pyo3.workspace = true

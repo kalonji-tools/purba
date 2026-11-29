@@ -549,6 +549,7 @@ name = "purba-dispatch"
 version = "0.0.0"
 dependencies = [
  "libc",
+ "purba-config",
  "purba-errors",
  "purba-execution",
  "purba-selection",
@@ -567,6 +568,7 @@ version = "0.0.0"
 dependencies = [
  "libc",
  "purba-assertion",
+ "purba-config",
  "purba-errors",
  "purba-fixtures",
  "pyo3",

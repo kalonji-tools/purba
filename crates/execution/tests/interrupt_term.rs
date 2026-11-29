@@ -62,7 +62,7 @@ fn a_sigterm_in_a_call_makes_the_test_interrupted_and_each_signal_keeps_a_handle
     );
     // A signal that purba's parent ignores stays ignored.
     let before = SIGNALS.map(disposition);
-    let kind = purba_execution::attach(|purba: &Purba<'_>| {
+    let kind = common::attach(|purba: &Purba<'_>| {
         purba_execution::set_hooks().expect("purba's signal handler takes each signal");
         let Started::Loaded(mut zygote, _) = purba.zygote(&module) else {
             panic!("the zygote loads the module");

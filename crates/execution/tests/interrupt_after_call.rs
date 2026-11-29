@@ -17,7 +17,7 @@ const SIGINT_AS_A_CALL: &str = "import ctypes\nimport functools\n\n\
 #[test]
 fn a_sigint_that_arrives_after_the_last_line_of_a_call_leaves_the_case_to_its_facts() {
     let module = common::module("test_after.py", SIGINT_AS_A_CALL);
-    let (result, kept) = purba_execution::attach(|purba: &Purba<'_>| {
+    let (result, kept) = common::attach(|purba: &Purba<'_>| {
         purba_execution::set_hooks().expect("purba's signal handler takes SIGINT");
         let Started::Loaded(mut zygote, _) = purba.zygote(&module) else {
             panic!("the zygote loads the module");

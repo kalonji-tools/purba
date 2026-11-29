@@ -1,8 +1,8 @@
 use std::ffi::OsStr;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
-use purba_config::{Level, Project};
+use purba_config::{FromRoot, Level, Project};
 use purba_selection::{NoTestFile, Pattern, Patterns, TEST_FILES, test_files};
 
 /// The four patterns of the closed list, in the order the errors name them.
@@ -166,11 +166,12 @@ fn the_walk_gives_only_the_files_that_a_pattern_of_the_list_matches() {
     let found = test_files(&root, None, &patterns).expect("the walk reads the root");
 
     assert_eq!(
-        found.files,
-        vec![
-            PathBuf::from("tests/b_test.py"),
-            PathBuf::from("tests/tests.py")
-        ],
+        found
+            .files
+            .iter()
+            .map(FromRoot::as_path)
+            .collect::<Vec<_>>(),
+        vec![Path::new("tests/b_test.py"), Path::new("tests/tests.py")],
         "only *_test.py and tests.py, and not test_*.py"
     );
     assert_eq!(

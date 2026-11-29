@@ -58,7 +58,7 @@ fn a_sigint_that_arrives_as_purba_waits_for_a_replay_makes_the_case_interrupted(
             std::process::id(),
         ),
     );
-    let (result, kept) = purba_execution::attach(|purba: &Purba<'_>| {
+    let (result, kept) = common::attach(|purba: &Purba<'_>| {
         purba_execution::set_hooks().expect("purba's signal handler takes SIGINT");
         let Started::Loaded(mut zygote, _) = purba.zygote(&module) else {
             panic!("the zygote loads the module");

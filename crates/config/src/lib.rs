@@ -1,7 +1,7 @@
 //! The crate of the configuration concern: walks to the project's file,
 //! resolves each dial from its levels, keeps the level of each value, and
 //! names each key that no dial owns and each variable whose name is near a
-//! dial's.
+//! dial's. It also holds the type of a path from the root.
 
 use std::collections::BTreeMap;
 use std::ffi::{OsStr, OsString};
@@ -373,4 +373,37 @@ fn inner<'a>(table: &'a toml::Table, keys: &[&str]) -> Option<&'a toml::Table> {
         table = table.get(*key).and_then(toml::Value::as_table)?;
     }
     Some(table)
+}
+
+/// A path that starts at the root of the project. Only [`FromRoot::under`]
+/// makes one, so no part strips the root from a path that it was handed.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct FromRoot(PathBuf);
+
+impl FromRoot {
+    /// `path` from `root`, or `None` when `path` does not lie under `root`.
+    #[must_use]
+    pub fn under(root: &Path, path: &Path) -> Option<Self> {
+        path.strip_prefix(root)
+            .ok()
+            .map(|path| Self(path.to_path_buf()))
+    }
+
+    /// The path that its file is read from, in the project at `root`.
+    #[must_use]
+    pub fn at(&self, root: &Path) -> PathBuf {
+        root.join(&self.0)
+    }
+
+    /// The path from the root, as a line shows it.
+    #[must_use]
+    pub fn as_path(&self) -> &Path {
+        &self.0
+    }
+
+    /// The path from the root, for a line to display.
+    #[must_use]
+    pub fn display(&self) -> std::path::Display<'_> {
+        self.0.display()
+    }
 }

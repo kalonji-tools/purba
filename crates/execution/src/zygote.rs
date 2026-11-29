@@ -202,7 +202,7 @@ impl Purba<'_> {
                 let spare = frames_out.try_clone().map(File::from);
                 let payload = std::panic::catch_unwind(AssertUnwindSafe(|| {
                     live_as_zygote(
-                        Worker::new(self.py, self.hook),
+                        Worker::new(self.py, self.hook, &self.folders),
                         module,
                         load,
                         File::from(tests_in),

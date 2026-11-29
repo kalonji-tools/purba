@@ -27,7 +27,7 @@ fn a_zygote_that_loads_nothing_and_ends_before_it_is_ready_stops_its_module() {
     let first = std::env::temp_dir().join(format!("purba-second-{}", std::process::id()));
     let _ = std::fs::remove_file(&first);
     let module = common::module("test_threaded_load.py", TEST_THREADED);
-    let stopped = purba_execution::attach(|purba: &Purba<'_>| {
+    let stopped = common::attach(|purba: &Purba<'_>| {
         Python::attach(|py| {
             let code = CString::new(format!(
                 "import atexit\nimport os\n\nclear = atexit._clear\n\n\

@@ -33,7 +33,7 @@ fn dispatch_hands_on_a_threads_error_after_the_load_or_the_test_that_took_it() {
                   def test_releases():\n    go.set()\n    thread.join()\n    assert True\n";
     let leaves = common::module("test_leaves.py", leaves, &["test_releases"]);
     let mut seen = Vec::new();
-    let flow: ControlFlow<()> = purba_dispatch::hand(vec![module, leaves], |handed| {
+    let flow: ControlFlow<()> = common::hand(vec![module, leaves], |handed| {
         seen.push(match handed {
             Handed::Test(test, result, _) => Seen::Test(
                 test.0,
@@ -42,7 +42,9 @@ fn dispatch_hands_on_a_threads_error_after_the_load_or_the_test_that_took_it() {
                     .map_err(|err| err.to_string()),
             ),
             Handed::TestThread(test, err) => Seen::Thread(Ok(test.0), err.to_string()),
-            Handed::LoadThread(path, err) => Seen::Thread(Err(path), err.to_string()),
+            Handed::LoadThread(path, err) => {
+                Seen::Thread(Err(path.as_path().to_path_buf()), err.to_string())
+            }
             Handed::Stopped { .. } | Handed::Ended { .. } | Handed::Unreached(..) => Seen::Other,
         });
         ControlFlow::Continue(())

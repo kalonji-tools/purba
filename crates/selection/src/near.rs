@@ -2,8 +2,8 @@
 
 use std::collections::HashSet;
 use std::fmt;
-use std::path::{Path, PathBuf};
 
+use purba_config::FromRoot;
 use purba_parsing::Facts;
 use ruff_python_ast::Stmt;
 use ruff_text_size::{Ranged, TextSize};
@@ -15,17 +15,19 @@ use ruff_text_size::{Ranged, TextSize};
 /// words.
 ///
 /// ```compile_fail,E0451
-/// let near = purba_selection::NameNear { path: "test_a.py".into(), name: "tset".into() };
+/// fn forge(path: purba_config::FromRoot) -> purba_selection::NameNear {
+///     purba_selection::NameNear { path, name: "tset".into() }
+/// }
 /// ```
 pub struct NameNear {
-    path: PathBuf,
+    path: FromRoot,
     name: String,
 }
 
 impl NameNear {
     /// The path of the function's module, from the root.
     #[must_use]
-    pub fn path(&self) -> &Path {
+    pub const fn path(&self) -> &FromRoot {
         &self.path
     }
 
@@ -49,7 +51,7 @@ impl fmt::Display for NameNear {
 /// Each name near `test` of the module at `path`, at its first `def`, in
 /// source order. A `def` counts at the module's level, or in a block of a
 /// statement there. A method and a `def` in a `def` do not count.
-pub fn names_near(path: &Path, facts: &Facts<'_>) -> Vec<(TextSize, NameNear)> {
+pub fn names_near(path: &FromRoot, facts: &Facts<'_>) -> Vec<(TextSize, NameNear)> {
     let mut seen: HashSet<&str> = HashSet::new();
     facts
         .statements()
@@ -63,7 +65,7 @@ pub fn names_near(path: &Path, facts: &Facts<'_>) -> Vec<(TextSize, NameNear)> {
             (
                 function.start(),
                 NameNear {
-                    path: path.to_path_buf(),
+                    path: path.clone(),
                     name: function.name.to_string(),
                 },
             )

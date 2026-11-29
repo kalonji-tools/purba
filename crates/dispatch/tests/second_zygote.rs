@@ -33,7 +33,7 @@ const SITE: &str = "import atexit\nimport os\n\nclear = atexit._clear\nmarker = 
 /// What dispatch hands on, by the name of each test and the line of each error.
 fn seen(module: Module<Named>) -> Vec<String> {
     let mut seen = Vec::new();
-    let _ = purba_dispatch::hand(vec![module], |handed| {
+    let _ = common::hand(vec![module], |handed| {
         seen.push(match handed {
             Handed::Test(test, result, _) => {
                 format!("{} {:?}", test.0, result.map_err(|err| err.line()).err())

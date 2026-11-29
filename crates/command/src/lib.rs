@@ -9,7 +9,7 @@ use std::io::{self, Write};
 use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
 
-use purba_config::Walk;
+use purba_config::{FromRoot, Walk};
 use purba_dispatch::{Handed, Module};
 use purba_selection::{Reached, Selected, TestId, Unnamed, Unparsed};
 
@@ -207,10 +207,9 @@ pub fn run_with(
         .map_err(Error::Query)?;
     let reached =
         purba_selection::reach(&root, query.as_ref(), &patterns).map_err(Error::Unnamed)?;
-    purba_execution::start_paths_at(root.clone(), folder.to_path_buf());
     let (modules, mut kept) =
         before_the_run(&root, &reached, notice.as_deref(), &mut report, &rewrite)?;
-    hand(&root, modules, &mut kept, &mut report)?;
+    hand(&root, folder, modules, &mut kept, &mut report)?;
     for (path, selected) in &kept {
         for words in selected.unused() {
             report.error(&path.display(), &purba_errors::Error::project(words))?;
@@ -221,7 +220,7 @@ pub fn run_with(
 
 /// What the run hands dispatch: each rewritten module, and what selection made
 /// of each test file that it rewrote, by its path from the root.
-type Prepared = (Vec<Module<TestId>>, Vec<(PathBuf, Selected)>);
+type Prepared = (Vec<Module<TestId>>, Vec<(FromRoot, Selected)>);
 
 /// Takes each test file that the query of `reached` reaches in turn, by its
 /// path from `root`: parses it, selects its tests and rewrites it, and drops
@@ -258,7 +257,7 @@ fn before_the_run(
                 Before::Selected(selected, _) => Some(&**selected),
                 Before::Stopped(_) => None,
             };
-            (path.as_path(), selected)
+            (path, selected)
         }))
         .map_err(Error::Unnamed)?;
     if let Some(words) = notice {
@@ -315,7 +314,8 @@ fn before_the_run(
 }
 
 /// Hands each of `modules` to dispatch in one call, and reports what dispatch
-/// hands on. Each path that a line shows starts at `root`. `kept` judges the
+/// hands on. The path of each module starts at `root`, and `folder` is the
+/// folder that the run started in. `kept` judges the
 /// suppressions of each test that ran.
 ///
 /// # Errors
@@ -323,20 +323,17 @@ fn before_the_run(
 /// `report` refused a write.
 fn hand(
     root: &Path,
+    folder: &Path,
     modules: Vec<Module<TestId>>,
-    kept: &mut [(PathBuf, Selected)],
+    kept: &mut [(FromRoot, Selected)],
     report: &mut purba_reporting::Report<impl Write>,
 ) -> Result<(), Error> {
-    let index: HashMap<PathBuf, usize> = kept
+    let index: HashMap<FromRoot, usize> = kept
         .iter()
         .enumerate()
         .map(|(at, (path, _))| (path.clone(), at))
         .collect();
-    let from_root = |path: &Path| -> PathBuf {
-        path.strip_prefix(root)
-            .map_or_else(|_| path.to_owned(), Path::to_path_buf)
-    };
-    let flow = purba_dispatch::hand(modules, |handed| {
+    let flow = purba_dispatch::hand(root, folder, modules, |handed| {
         match handed {
             Handed::Test(test, result, suppressed) => {
                 let checks: Vec<&str> = suppressed
@@ -360,14 +357,14 @@ fn hand(
                 error,
                 threads,
                 tests,
-            } => report.stopped(&from_root(&path).display(), &error, &threads, &tests),
+            } => report.stopped(&path.display(), &error, &threads, &tests),
             Handed::Ended {
                 path,
                 error,
                 named,
                 tests,
-            } => report.ended(&from_root(&path).display(), &error, named, &tests),
-            Handed::LoadThread(path, error) => report.error(&from_root(&path).display(), &error),
+            } => report.ended(&path.display(), &error, named, &tests),
+            Handed::LoadThread(path, error) => report.error(&path.display(), &error),
             Handed::TestThread(test, error) => report.error(&test, &error),
             Handed::Unreached(_) => {
                 report.unreached();
@@ -544,12 +541,11 @@ enum Before {
 /// An interrupt came before its selection ended.
 fn prepare(
     root: &Path,
-    path: &Path,
+    path: &FromRoot,
     reached: &Reached,
     rewrite: &impl Fn(&purba_parsing::Facts<'_>, &[&str]) -> purba_assertion::Rewrite,
 ) -> Result<Before, Error> {
-    let read = root.join(path);
-    let module = match parse(&read) {
+    let module = match parse(&path.at(root)) {
         Ok(module) => module,
         Err(error) => {
             not_interrupted()?;
@@ -567,7 +563,7 @@ fn prepare(
         Err(error) => return Ok(Before::Stopped(error)),
     };
     let found = selected.fault().map_or_else(
-        || rewritten(&read, facts, selected.tests().to_vec(), rewrite),
+        || rewritten(path, facts, selected.tests().to_vec(), rewrite),
         |fault| {
             Found::NotRewritten(
                 purba_errors::Error::project(fault.to_owned()),
@@ -596,7 +592,7 @@ enum Found {
     NotRewritten(purba_errors::Error, Vec<TestId>),
 }
 
-/// What the rewrite leaves of the module read from `path`, from its `facts`,
+/// What the rewrite leaves of the module at `path` from the root, from its `facts`,
 /// with the `tests` that selection hands on. A module with no test to hand on
 /// is neither rewritten nor loaded. The facts drop here, before the module
 /// drops.
@@ -605,7 +601,7 @@ enum Found {
     reason = "the facts borrow the module, and must drop before it"
 )]
 fn rewritten(
-    path: &Path,
+    path: &FromRoot,
     facts: purba_parsing::Facts<'_>,
     tests: Vec<TestId>,
     rewrite: &impl Fn(&purba_parsing::Facts<'_>, &[&str]) -> purba_assertion::Rewrite,

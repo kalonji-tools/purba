@@ -1,7 +1,13 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use purba_config::FromRoot;
 use purba_selection::{NoTestFile, Pattern, Patterns, TestFiles};
+
+/// `path` from the root.
+fn from_root(path: &str) -> FromRoot {
+    FromRoot::under(Path::new(""), Path::new(path)).expect("each path starts at the empty path")
+}
 
 /// Stage one with the patterns that apply when the project's file sets none.
 fn test_files(root: &Path, path: Option<&Path>) -> Result<TestFiles, NoTestFile> {
@@ -133,7 +139,7 @@ fn a_path_to_a_hidden_file_says_that_it_is_hidden() {
     write(&root, ".x_test.py", "");
     assert_eq!(
         suffix_test_files(&root, Some(Path::new(".x_test.py"))),
-        Err(NoTestFile::Hidden(PathBuf::from(".x_test.py"))),
+        Err(NoTestFile::Hidden(from_root(".x_test.py"))),
         "the file is hidden, and no .gitignore ignores it"
     );
 }
@@ -151,7 +157,7 @@ fn outside_git_a_path_to_a_hidden_file_says_that_it_is_hidden() {
     fs::remove_dir_all(&root).expect("the test removes its folder");
     assert_eq!(
         found,
-        Err(NoTestFile::Hidden(PathBuf::from(".x_test.py"))),
+        Err(NoTestFile::Hidden(from_root(".x_test.py"))),
         "with no .git, no .gitignore is read, and the file is hidden"
     );
 }
@@ -174,7 +180,7 @@ fn a_hidden_file_that_a_gitignore_ignores_is_hidden() {
     write(&root, ".x_test.py", "");
     assert_eq!(
         suffix_test_files(&root, Some(Path::new(".x_test.py"))),
-        Err(NoTestFile::Hidden(PathBuf::from(".x_test.py"))),
+        Err(NoTestFile::Hidden(from_root(".x_test.py"))),
         "the leading dot is told first, as for a folder on the way"
     );
 }
@@ -185,7 +191,7 @@ fn a_hidden_file_in_a_hidden_folder_gets_the_reason_of_the_folder() {
     write(&root, ".cache/.x_test.py", "");
     assert_eq!(
         suffix_test_files(&root, Some(Path::new(".cache/.x_test.py"))),
-        Err(NoTestFile::Hidden(PathBuf::from(".cache"))),
+        Err(NoTestFile::Hidden(from_root(".cache"))),
         "the folders on the way are told before the file"
     );
 }
@@ -367,17 +373,17 @@ fn a_path_that_names_no_test_file_says_why() {
             "tests/models_test.py",
             NoTestFile::Name(Patterns::default()),
         ),
-        ("gen/test_gen.py", NoTestFile::Ignored(PathBuf::from("gen"))),
-        ("gen", NoTestFile::Ignored(PathBuf::from("gen"))),
+        ("gen/test_gen.py", NoTestFile::Ignored(from_root("gen"))),
+        ("gen", NoTestFile::Ignored(from_root("gen"))),
         (
             "test_ignored.py",
-            NoTestFile::Ignored(PathBuf::from("test_ignored.py")),
+            NoTestFile::Ignored(from_root("test_ignored.py")),
         ),
         (
             ".venv/lib/test_installed.py",
-            NoTestFile::Hidden(PathBuf::from(".venv")),
+            NoTestFile::Hidden(from_root(".venv")),
         ),
-        (".venv/lib", NoTestFile::Hidden(PathBuf::from(".venv"))),
+        (".venv/lib", NoTestFile::Hidden(from_root(".venv"))),
         ("nowhere", NoTestFile::Missing),
         ("tests/models_test.py/x", NoTestFile::Missing),
         ("../reasons_outside/test_far.py", NoTestFile::Outside),
@@ -422,9 +428,9 @@ fn a_folder_that_stage_one_cannot_read_comes_with_its_error_beside_the_test_file
     assert_eq!(
         found,
         Ok(TestFiles {
-            files: vec![PathBuf::from("tests/test_a.py")],
+            files: vec![from_root("tests/test_a.py")],
             unread: vec![(
-                PathBuf::from("secret"),
+                from_root("secret"),
                 "Permission denied (os error 13)".to_owned()
             )],
         }),
@@ -440,11 +446,11 @@ fn each_reason_reads_in_its_words() {
             "its name does not match test_*.py",
         ),
         (
-            NoTestFile::Ignored(PathBuf::from("gen")),
+            NoTestFile::Ignored(from_root("gen")),
             "stage one skips gen, which a .gitignore ignores",
         ),
         (
-            NoTestFile::Hidden(PathBuf::from(".venv")),
+            NoTestFile::Hidden(from_root(".venv")),
             "stage one skips .venv, a hidden file or folder",
         ),
         (NoTestFile::Missing, "no file or folder has that path"),

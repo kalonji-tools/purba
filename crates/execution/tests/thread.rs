@@ -116,7 +116,7 @@ const TEST_RAW_LOAD: &str = "import _thread\nimport threading\n\n\
 /// then each of `functions`. A load's threads charge the load.
 fn through(path: &str, source: &str, functions: &[&'static str]) -> Vec<Step> {
     let module = module(path, source);
-    purba_execution::attach(|purba: &Purba<'_>| {
+    common::attach(|purba: &Purba<'_>| {
         let (mut zygote, threads) = match purba.zygote(&module) {
             Started::Loaded(zygote, threads) => (zygote, threads),
             Started::Stopped(stop) => return vec![(Err(stop.error.to_string()), Vec::new())],

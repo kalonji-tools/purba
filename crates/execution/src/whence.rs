@@ -2,45 +2,15 @@
 
 use pyo3::types::{PyAnyMethods, PyStringMethods};
 use pyo3::{Bound, IntoPyObject, PyAny, PyErr, PyResult, Python};
-use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
+use std::path::PathBuf;
 
-/// The folder that the path of each raise starts from.
-static ROOT: OnceLock<PathBuf> = OnceLock::new();
-
-/// The folder that the run started in, which a relative file name resolves
-/// against.
-static RUN: OnceLock<PathBuf> = OnceLock::new();
-
-/// Keeps `root` as the folder that the path of each raise starts from, and
-/// `run` as the folder that the run started in. Only the first call of the
-/// process keeps each.
-pub fn keep(root: PathBuf, run: PathBuf) {
-    let _ = ROOT.set(root);
-    let _ = RUN.set(run);
-}
-
-/// Keeps the working folder as the folder that the run started in, before any
-/// case can change it, unless a folder is already kept. A folder that cannot be
-/// read leaves the folder of each raise in its place.
-pub fn keep_the_folder() {
-    if let Ok(folder) = std::env::current_dir() {
-        let _ = RUN.set(folder);
-    }
-}
-
-/// The folder that the path of each raise starts from: the kept root, or else
-/// the folder that the run started in.
-fn start() -> Option<&'static PathBuf> {
-    ROOT.get().or_else(|| RUN.get())
-}
-
-/// `path` from the folder that the path of each raise starts from when it lies
-/// under that folder, and `path` itself otherwise.
-pub fn shown(path: &Path) -> &Path {
-    start()
-        .and_then(|folder| path.strip_prefix(folder).ok())
-        .unwrap_or(path)
+/// The two folders of a run that the line of a raise reads.
+pub struct Folders {
+    /// The root, which the path of each raise starts from.
+    pub root: PathBuf,
+    /// The folder that the run started in, which a relative file name resolves
+    /// against.
+    pub run: PathBuf,
 }
 
 /// The flag of the code of a generator function.
@@ -57,22 +27,26 @@ const GENERATOR: u32 = 0x20;
 /// frame runs the code of `test`, or of a comprehension or a `lambda` inside
 /// it, since a raise in the test's own code needs no line of its own.
 ///
-/// The path is relative to the kept root, or else to the folder that the run
-/// started in, after each symbolic link resolves, and absolute outside it.
-pub fn of(py: Python<'_>, err: &PyErr, test: &Bound<'_, PyAny>) -> Option<String> {
-    line(py, err, test).ok().flatten()
+/// The path is relative to the root of `folders`, after each symbolic link
+/// resolves, and absolute outside it.
+pub fn of(
+    py: Python<'_>,
+    folders: &Folders,
+    err: &PyErr,
+    test: &Bound<'_, PyAny>,
+) -> Option<String> {
+    line(py, folders, err, test).ok().flatten()
 }
 
-fn line(py: Python<'_>, err: &PyErr, test: &Bound<'_, PyAny>) -> PyResult<Option<String>> {
+fn line(
+    py: Python<'_>,
+    folders: &Folders,
+    err: &PyErr,
+    test: &Bound<'_, PyAny>,
+) -> PyResult<Option<String>> {
     let path = py.import("os.path")?;
-    let folder_of = |kept: Option<&PathBuf>| -> PyResult<Bound<'_, PyAny>> {
-        match kept {
-            Some(folder) => Ok(folder.clone().into_pyobject(py)?.into_any()),
-            None => py.import("os")?.getattr("getcwd")?.call0(),
-        }
-    };
-    let run = folder_of(RUN.get())?;
-    let start = folder_of(start())?;
+    let run = folders.run.as_path().into_pyobject(py)?.into_any();
+    let start = folders.root.as_path().into_pyobject(py)?.into_any();
     // A relative file name resolves against the folder of the run, and not
     // against the root, nor against the folder that the case may have changed
     // to.

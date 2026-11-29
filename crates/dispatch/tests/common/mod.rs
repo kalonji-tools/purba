@@ -1,9 +1,21 @@
 //! The setup that each test of dispatch shares.
 
-use std::path::PathBuf;
+use std::ops::ControlFlow;
+use std::path::Path;
 
-use purba_dispatch::{Module, Test};
+use purba_config::FromRoot;
+use purba_dispatch::{Handed, Module, Test};
 use purba_execution::Rewrite;
+
+/// Hands `modules` to dispatch. The root is the empty path, so the path of
+/// each module starts at the working folder, where the run starts too.
+pub fn hand<T: Test + Clone, B>(
+    modules: Vec<Module<T>>,
+    each: impl FnMut(Handed<T>) -> ControlFlow<B>,
+) -> ControlFlow<B> {
+    let folder = std::env::current_dir().expect("the test reads its working folder");
+    purba_dispatch::hand(Path::new(""), &folder, modules, each)
+}
 
 /// A test by the name of its function.
 #[derive(Clone)]
@@ -28,7 +40,8 @@ pub fn module(name: &str, source: &str, tests: &[&'static str]) -> Module<Named>
 /// hands on `tests`.
 pub fn module_of<T: Test>(name: &str, source: &str, tests: Vec<T>) -> Module<T> {
     Module::new(
-        PathBuf::from(name),
+        FromRoot::under(Path::new(""), Path::new(name))
+            .expect("each path starts at the empty path"),
         Rewrite::of_source(source, &tests_in(source)).expect("the source parses"),
         tests,
     )

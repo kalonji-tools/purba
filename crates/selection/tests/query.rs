@@ -1,7 +1,13 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use purba_config::FromRoot;
 use purba_selection::Patterns;
+
+/// `path` from the root.
+fn from_root(path: &str) -> FromRoot {
+    FromRoot::under(Path::new(""), Path::new(path)).expect("each path starts at the empty path")
+}
 
 /// A project of git at a new, empty folder for the test `name`, by its
 /// canonical path. A folder named `.git` is all that the walk reads of git.
@@ -44,15 +50,12 @@ fn picked(root: &Path, text: &str) -> Result<(Vec<String>, Vec<String>), String>
     );
     let mut read = Vec::new();
     for path in &reached.files().files {
-        let module = purba_parsing::parse(&root.join(path)).expect("the module parses");
+        let module = purba_parsing::parse(&path.at(root)).expect("the module parses");
         let selected = reached.select(path, &purba_parsing::Facts::of(&module));
         read.push((path.clone(), selected));
     }
     reached
-        .check(
-            read.iter()
-                .map(|(path, selected)| (path.as_path(), Some(selected))),
-        )
+        .check(read.iter().map(|(path, selected)| (path, Some(selected))))
         .map_err(|unnamed| unnamed.to_string())?;
     let files = read
         .iter()
@@ -430,12 +433,12 @@ fn a_file_that_does_not_parse_leaves_a_term_of_its_test_unjudged() {
         .expect("the file of the id is a test file");
     assert_eq!(
         reached.files().files,
-        vec![PathBuf::from("tests/test_b.py")],
+        vec![from_root("tests/test_b.py")],
         "the query reaches the file of the id alone"
     );
     assert_eq!(
         reached
-            .check([(Path::new("tests/test_b.py"), None)])
+            .check([(&from_root("tests/test_b.py"), None)])
             .map_err(|unnamed| unnamed.to_string()),
         Ok(()),
         "the module's project error shows, and no term is blamed for it"
@@ -457,7 +460,7 @@ fn the_line_of_a_name_near_test_comes_under_a_query_that_picks_no_test_of_its_fi
         .expect("name() reaches each file");
     let module = purba_parsing::parse(&path).expect("the module parses");
     let selected = reached.select(
-        Path::new("tests/test_a.py"),
+        &from_root("tests/test_a.py"),
         &purba_parsing::Facts::of(&module),
     );
     assert!(selected.tests().is_empty(), "the query picks no test");
@@ -498,7 +501,7 @@ fn a_suppression_of_a_test_that_the_query_does_not_pick_stays_unjudged() {
         .expect("the file of the id is a test file");
     let module = purba_parsing::parse(&path).expect("the module parses");
     let mut selected = reached.select(
-        Path::new("tests/test_a.py"),
+        &from_root("tests/test_a.py"),
         &purba_parsing::Facts::of(&module),
     );
     let tests = selected.tests().to_vec();
@@ -521,14 +524,14 @@ fn name_leaves_its_term_unjudged_beside_a_file_that_does_not_parse() {
     let module =
         purba_parsing::parse(&root.join("tests/test_a.py")).expect("tests/test_a.py parses");
     let selected = reached.select(
-        Path::new("tests/test_a.py"),
+        &from_root("tests/test_a.py"),
         &purba_parsing::Facts::of(&module),
     );
     assert_eq!(
         reached
             .check([
-                (Path::new("tests/test_a.py"), Some(&selected)),
-                (Path::new("tests/test_b.py"), None),
+                (&from_root("tests/test_a.py"), Some(&selected)),
+                (&from_root("tests/test_b.py"), None),
             ])
             .map_err(|unnamed| unnamed.to_string()),
         Ok(()),

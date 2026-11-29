@@ -14,7 +14,7 @@ static TURN: Mutex<()> = Mutex::new(());
 /// Each test of this file calls it, never `purba_execution::attach`.
 fn attach<R>(work: impl for<'py> FnOnce(&Purba<'py>) -> R) -> R {
     let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
-    purba_execution::attach(work)
+    common::attach(work)
 }
 
 /// The quote of an expectation that did not hold, with what it shows.

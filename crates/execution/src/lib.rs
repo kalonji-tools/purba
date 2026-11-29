@@ -16,12 +16,13 @@ mod zygote;
 
 use std::any::Any;
 use std::panic::AssertUnwindSafe;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use order::{Called, Facts};
 /// Assertion's rewrite of a module, which a [`Module`] holds.
 pub use purba_assertion::Rewrite;
 use purba_assertion::{Loaded, Readings, Watched};
+use purba_config::FromRoot;
 use purba_errors::{Error, ErrorKind, Kind, Outcome, Quote, Suppressed, Warning, panic};
 use pyo3::exceptions::PyAssertionError;
 use pyo3::types::PyAnyMethods;
@@ -31,15 +32,15 @@ pub use zygote::{End, Gave, Ran, Started, Stop, Thread, Zygote};
 
 /// A module that dispatch hands [`Purba::zygote`].
 pub struct Module {
-    path: PathBuf,
+    path: FromRoot,
     rewrite: Rewrite,
 }
 
 impl Module {
-    /// Makes a module from the `path` that its file is read from, and its
+    /// Makes a module from the `path` of its file from the root, and its
     /// rewrite.
     #[must_use]
-    pub const fn new(path: PathBuf, rewrite: Rewrite) -> Self {
+    pub const fn new(path: FromRoot, rewrite: Rewrite) -> Self {
         Self { path, rewrite }
     }
 }
@@ -91,36 +92,36 @@ pub(crate) enum Step {
 pub struct Purba<'py> {
     py: Python<'py>,
     hook: &'static Py<thread::Hook>,
-}
-
-/// Keeps `root` as the folder that the path in the line of each raise starts
-/// from, and `folder` as the folder that the run started in.
-///
-/// The root takes the place of `folder` as the start of each path. Only the
-/// first call of the process counts.
-pub fn start_paths_at(root: PathBuf, folder: PathBuf) {
-    whence::keep(root, folder);
+    folders: whence::Folders,
 }
 
 /// Gives `work` purba's process for as long as it runs.
 ///
-/// Before `work`, it keeps the working folder as the folder that the run
-/// started in, which a relative file name in the line of a raise resolves
-/// against, unless [`start_paths_at`] kept one, and hooks
-/// `threading.excepthook` and `sys.unraisablehook`, for the life of the
-/// process. So each run imports `threading`. Each zygote inherits both.
+/// The path of each module starts at `root`, and so does the path in the line
+/// of each raise. A relative file name in that line resolves against
+/// `folder`, the folder that the run started in.
+///
+/// Before `work`, it hooks `threading.excepthook` and `sys.unraisablehook`,
+/// for the life of the process. So each run imports `threading`. Each zygote
+/// inherits both.
 ///
 /// # Panics
 ///
 /// The hook could not take the place of `threading.excepthook` or
 /// `sys.unraisablehook`.
-pub fn attach<R>(work: impl for<'py> FnOnce(&Purba<'py>) -> R) -> R {
+pub fn attach<R>(root: &Path, folder: &Path, work: impl for<'py> FnOnce(&Purba<'py>) -> R) -> R {
     Python::initialize();
     Python::attach(|py| {
-        whence::keep_the_folder();
         let hook = thread::hook(py)
             .expect("the hook takes the place of threading.excepthook and sys.unraisablehook");
-        work(&Purba { py, hook })
+        work(&Purba {
+            py,
+            hook,
+            folders: whence::Folders {
+                root: root.to_path_buf(),
+                run: folder.to_path_buf(),
+            },
+        })
     })
 }
 
@@ -134,6 +135,7 @@ pub(crate) struct Worker<'py> {
     loaded: Option<Loaded<'py>>,
     path: Option<PathBuf>,
     hook: &'static Py<thread::Hook>,
+    folders: &'py whence::Folders,
     owners: Vec<(Py<PyAny>, Step)>,
     last: Option<Step>,
 }
@@ -147,13 +149,19 @@ struct Window {
 
 impl<'py> Worker<'py> {
     /// A worker that has loaded nothing, and charges each thread through
-    /// `hook`, which purba took.
-    pub(crate) const fn new(py: Python<'py>, hook: &'static Py<thread::Hook>) -> Self {
+    /// `hook`, which purba took. It reads each module under the root of
+    /// `folders`.
+    pub(crate) const fn new(
+        py: Python<'py>,
+        hook: &'static Py<thread::Hook>,
+        folders: &'py whence::Folders,
+    ) -> Self {
         Self {
             py,
             loaded: None,
             path: None,
             hook,
+            folders,
             owners: Vec::new(),
             last: None,
         }
@@ -187,7 +195,8 @@ impl<'py> Worker<'py> {
     /// The load raised. An internal error when the module caught a panic and the
     /// panic hook noted it. A later call names the module that did not load.
     pub(crate) fn load(&mut self, module: &Module) -> Result<(), Error> {
-        self.path = Some(module.path.clone());
+        let read = module.path.at(&self.folders.root);
+        self.path = Some(read.clone());
         let window = self.open();
         let py = self.py;
         let (own, interrupted) = if window.interrupt.kept() {
@@ -196,10 +205,9 @@ impl<'py> Worker<'py> {
             thread::hold_filters(py);
             let (own, landed) = interrupt::calling(py, || {
                 paths::load(py, || {
-                    let shown = whence::shown(&module.path);
-                    let loaded =
-                        purba_assertion::load_shown(py, &module.path, shown, &module.rewrite)
-                            .map_err(|err| error(&err))?;
+                    let shown = module.path.as_path();
+                    let loaded = purba_assertion::load_shown(py, &read, shown, &module.rewrite)
+                        .map_err(|err| error(&err))?;
                     if let Some(replaced) = thread::replaced(py) {
                         return Err(Error::project(format!(
                             "[hook-replaced] the module replaced {} as it loaded, and {}",
@@ -357,7 +365,7 @@ impl<'py> Worker<'py> {
         };
         let (called, with) = match result {
             Ok(()) => (Called::Returned, None),
-            Err(err) => raised_by(py, &err, &raised, &test),
+            Err(err) => raised_by(py, self.folders, &err, &raised, &test),
         };
         let Readings {
             in_order,
@@ -425,6 +433,7 @@ impl<'py> Worker<'py> {
 /// `with` whose entry or cleanup raised `err`, when one of `raised` did.
 fn raised_by(
     py: Python<'_>,
+    folders: &whence::Folders,
     err: &PyErr,
     raised: &[(Py<PyAny>, String)],
     test: &Bound<'_, PyAny>,
@@ -436,7 +445,7 @@ fn raised_by(
         .map(|(_, text)| text.clone());
     let called = Called::Raised {
         exception: err.to_string(),
-        whence: whence::of(py, err, test),
+        whence: whence::of(py, folders, err, test),
         assertion: err.is_instance_of::<PyAssertionError>(py),
     };
     (called, with)

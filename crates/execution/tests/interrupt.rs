@@ -36,7 +36,7 @@ fn purbas_signal_handler_keeps_a_signal_and_raises_it_inside_a_call() {
         "test_signals.py",
         &test_signals(marker.to_str().expect("the marker's path is text")),
     );
-    let steps: Vec<Step> = purba_execution::attach(|purba: &Purba<'_>| {
+    let steps: Vec<Step> = common::attach(|purba: &Purba<'_>| {
         purba_execution::set_hooks().expect("purba's signal handler takes SIGINT");
         let Started::Loaded(mut zygote, _) = purba.zygote(&module) else {
             panic!("the zygote loads the module");

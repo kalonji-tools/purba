@@ -26,7 +26,7 @@ const NO_CHILD: (i32, Option<i32>) = (-1, Some(libc::ECHILD));
 /// Hands the module, and breaks at the first thing that `stop` picks. Gives
 /// the flow that `hand` returns, and what `waitpid` gives right after it.
 fn handed(stop: fn(&Handed<Named>) -> bool) -> (ControlFlow<()>, (i32, Option<i32>)) {
-    let flow = purba_dispatch::hand(
+    let flow = common::hand(
         vec![module("test_thread.py", TEST_THREAD, &["test_one"])],
         |handed| {
             if stop(&handed) {
