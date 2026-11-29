@@ -83,7 +83,7 @@ Each dial waits for the design of its part.
 
 | what | the design that decides it |
 |---|---|
-| a dial's name, type and meaning | the part that declares it: the cap, `[tool.purba.platform]` and `[tool.purba.queries]` in selection, the timeout and the workers in dispatch, the form of the output in reporting, the import roots in execution |
+| a dial's name, type and meaning | the part that declares it: the cap in selection, the timeout and the workers in dispatch, the form of the output in reporting, the import roots in execution |
 | the form of a value in code | dispatch, with the timeout, through a blind rating |
 | the line that names a value's level | reporting, through a blind rating |
 

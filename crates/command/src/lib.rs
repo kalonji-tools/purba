@@ -191,24 +191,27 @@ pub fn run_with(
             (step.into_folder(), Default::default())
         }
     };
-    let (patterns, aliases) = match dials(settings) {
+    let (patterns, aliases, platform) = match dials(settings) {
         Ok(dials) => dials,
-        Err(errors) => {
-            not_interrupted()?;
-            for words in errors {
-                report.error(&file.display(), &purba_errors::Error::project(words))?;
-            }
-            return Ok(report.finish()?);
-        }
+        Err(errors) => return refused(&file, errors, report),
     };
     let query = query
         .map(|query| query.expand(&aliases))
         .transpose()
         .map_err(Error::Query)?;
-    let reached =
+    let mut reached =
         purba_selection::reach(&root, query.as_ref(), &patterns).map_err(Error::Unnamed)?;
-    let (modules, mut kept) =
-        before_the_run(&root, &reached, notice.as_deref(), &mut report, &rewrite)?;
+    let left = match reached.leave_out(&root, &patterns, &platform) {
+        Ok(left) => left,
+        Err(errors) => return refused(&file, errors, report),
+    };
+    let (modules, mut kept) = before_the_run(
+        &root,
+        &reached,
+        (notice.as_deref(), left),
+        &mut report,
+        &rewrite,
+    )?;
     hand(&root, folder, modules, &mut kept, &mut report)?;
     for (path, selected) in &kept {
         for words in selected.unused() {
@@ -225,11 +228,12 @@ type Prepared = (Vec<Module<TestId>>, Vec<(FromRoot, Selected)>);
 /// Takes each test file that the query of `reached` reaches in turn, by its
 /// path from `root`: parses it, selects its tests and rewrites it, and drops
 /// its tree before it reads the next. Once selection ends for every file, it
-/// checks that each term of the query names something, then prints `notice`,
-/// the notice of an implicit root, if any. Then it prints, in the order of the
-/// paths, the line of each folder that stage one cannot read and of each
-/// error that a file met before the run. The error of one file or folder
-/// stops only that one.
+/// checks that each term of the query names something. Then it prints the
+/// notice of an implicit root, if any, and the line that counts the files
+/// that the platform left out, from `(notice, left)`. Then it prints, in the
+/// order of the paths, the line of each folder that stage one cannot read and
+/// of each error that a file met before the run. The error of one file or
+/// folder stops only that one.
 ///
 /// # Errors
 ///
@@ -238,7 +242,7 @@ type Prepared = (Vec<Module<TestId>>, Vec<(FromRoot, Selected)>);
 fn before_the_run(
     root: &Path,
     reached: &Reached,
-    notice: Option<&str>,
+    (notice, left): (Option<&str>, Option<(&str, usize)>),
     report: &mut purba_reporting::Report<impl Write>,
     rewrite: &impl Fn(&purba_parsing::Facts<'_>, &[&str]) -> purba_assertion::Rewrite,
 ) -> Result<Prepared, Error> {
@@ -262,6 +266,9 @@ fn before_the_run(
         .map_err(Error::Unnamed)?;
     if let Some(words) = notice {
         report.notice(words)?;
+    }
+    if let Some((system, files)) = left {
+        report.left_out(system, files)?;
     }
     let mut unread = found.unread.iter().cloned().peekable();
     let mut modules = Vec::new();
@@ -397,29 +404,57 @@ fn typed(arguments: &[String]) -> Result<Option<String>, Error> {
     }
 }
 
-/// The patterns of a test file and the aliases that the table `settings` under
-/// `[tool.purba]` sets, or the words of each error of a dial, and then of each
-/// key that no dial owns.
-fn dials(
-    settings: toml::Table,
-) -> Result<(purba_selection::Patterns, purba_selection::Aliases), Vec<String>> {
+/// The values of the dials of selection.
+type Dials = (
+    purba_selection::Patterns,
+    purba_selection::Aliases,
+    purba_selection::Platform,
+);
+
+/// The patterns of a test file, the aliases and the platform that the table
+/// `settings` under `[tool.purba]` sets, or the words of each error of a dial,
+/// and then of each key that no dial owns.
+fn dials(settings: toml::Table) -> Result<Dials, Vec<String>> {
     let project = purba_config::Project::new(settings);
     let patterns = project.resolve(&purba_selection::TEST_FILES);
     let aliases = project.resolve(&purba_selection::QUERIES);
+    let platform = project.resolve(&purba_selection::PLATFORM);
     let mut errors = project.unknown(&[
         purba_selection::TEST_FILES.key(),
         purba_selection::QUERIES.key(),
+        purba_selection::PLATFORM.key(),
     ]);
-    match (patterns, aliases) {
-        (Ok(patterns), Ok(aliases)) if errors.is_empty() => Ok((patterns.value, aliases.value)),
-        (patterns, aliases) => {
+    match (patterns, aliases, platform) {
+        (Ok(patterns), Ok(aliases), Ok(platform)) if errors.is_empty() => {
+            Ok((patterns.value, aliases.value, platform.value))
+        }
+        (patterns, aliases, platform) => {
             let mut words = Vec::new();
             words.extend(patterns.err().unwrap_or_default());
             words.extend(aliases.err().unwrap_or_default());
+            words.extend(platform.err().unwrap_or_default());
             words.append(&mut errors);
             Err(words)
         }
     }
+}
+
+/// Writes each of `errors` as a project error of the project's file at `file`,
+/// then the count, and returns the exit code of the run.
+///
+/// # Errors
+///
+/// An interrupt came before selection ended, or `report` refused a write.
+fn refused(
+    file: &Path,
+    errors: Vec<String>,
+    mut report: purba_reporting::Report<impl Write>,
+) -> Result<u8, Error> {
+    not_interrupted()?;
+    for words in errors {
+        report.error(&file.display(), &purba_errors::Error::project(words))?;
+    }
+    Ok(report.finish()?)
 }
 
 /// The step to a root that `PURBA_IMPLICIT_ROOT` takes when no

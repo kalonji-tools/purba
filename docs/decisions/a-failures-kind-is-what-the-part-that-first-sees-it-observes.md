@@ -78,13 +78,13 @@ The figure shows each part and the kinds that it first sees.
 ```mermaid
 flowchart LR
   command["command"] -- "an argument it cannot take" --> invocation["<b>invocation error</b>"]
-  selection["selection"] -- "a term that names nothing" --> invocation
+  selection["selection"] -- "a term of the run's query that names nothing" --> invocation
   query["query"] -- "a query nested too deep, a query that does not parse" --> invocation
   reporting["reporting"] -- "a refused write" --> invocation
   command -- "a pyproject.toml that is not TOML, a key under [tool.purba] that no dial owns" --> project["<b>project error</b>"]
   parsing["parsing"] -- "a module that it cannot read, a syntax error, a module that it cannot decode" --> project
   selection -- "a folder that stage one cannot read, a value of test-files that it refuses" --> project
-  selection -- "a decorator that is not purba's or not under its own name, a name bound again, a test name with no def, a def under a statement, a test in a class, an async def, a yield, a parameter with no default, a returned value, an expectation that is not one comparison, one of four forms, or an all() or any() of one of these, or that has no literal, a patch, a mock with no spec, an import of pytest, an except that only passes, a fault of a suppression, an unused suppression, a function whose name is near test, a tag() or name() in the query of a platform" --> project
+  selection -- "a decorator that is not purba's or not under its own name, a name bound again, a test name with no def, a def under a statement, a test in a class, an async def, a yield, a parameter with no default, a returned value, an expectation that is not one comparison, one of four forms, or an all() or any() of one of these, or that has no literal, a patch, a mock with no spec, an import of pytest, an except that only passes, a fault of a suppression, an unused suppression, a function whose name is near test, a key of the platform that names no system, a query of a platform that does not parse, a tag(), a name(), a call or the id of a test in it, a term of it that names nothing" --> project
   query -- "an alias that names itself" --> project
   assertion["assertion"] -- "a module that does not load, a module named after a loaded module" --> project
   execution["execution"] -- "a name that is not callable, an input that fixtures cannot build, two inputs that name one fixture, a stock, a reagent twice in a fixture, a thread's exception, a case with no expectation, a fork refused, an expectation whose two readings differ, a line not run, a branch one way, an assert before the first expectation or inside a reading, a hook or the filters replaced, a with that swallowed a raise, an all() of no item, an iterator that an expectation reads" --> project

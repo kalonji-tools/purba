@@ -107,6 +107,22 @@ impl<W: Write> Report<W> {
         self.flushed(written)
     }
 
+    /// Writes the line that counts the `files` that the query of `system`
+    /// under `[tool.purba.platform]` leaves out, and flushes it. It changes no
+    /// count and no exit code.
+    ///
+    /// # Errors
+    ///
+    /// When `out` refuses the write or the flush.
+    pub fn left_out(&mut self, system: &str, files: usize) -> Result<(), Refused> {
+        let written = writeln!(
+            self.out,
+            "[tool.purba.platform] leaves out {files} file{} on {system}",
+            plural(files)
+        );
+        self.flushed(written)
+    }
+
     /// Takes `module`, which `error` stopped before any test of it ran. Writes
     /// the error once, then the error of each thread that its load took, then
     /// each of `tests` as blocked, each on its own line, and adds each to the
@@ -1382,6 +1398,30 @@ mod tests {
         assert_eq!(
             code, 2,
             "a notice changes no exit code: a run of no test exits 2"
+        );
+    }
+
+    #[test]
+    fn the_line_of_the_platform_counts_its_files_and_nothing_else() {
+        let mut out = Vec::new();
+        let mut report = Report::new(&mut out);
+        report
+            .left_out("linux", 1)
+            .expect("a Vec takes every write");
+        report
+            .left_out("macos", 2)
+            .expect("a Vec takes every write");
+        let code = report.finish().expect("a Vec takes every write");
+        assert_eq!(
+            String::from_utf8(out).expect("reporting writes UTF-8"),
+            "[tool.purba.platform] leaves out 1 file on linux\n\
+             [tool.purba.platform] leaves out 2 files on macos\n\
+             0 cases\n",
+            "each line names the system and its files, then the count of nothing"
+        );
+        assert_eq!(
+            code, 2,
+            "the line changes no exit code: a run of no test exits 2"
         );
     }
 }

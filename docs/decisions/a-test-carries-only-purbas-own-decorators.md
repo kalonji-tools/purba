@@ -57,7 +57,7 @@ A reader of one test then cannot see what runs in its place.
 - **A suppression of `name-bound-again` can let a body run that selection never judged.** With a `def` at the top and a later `def` of that name under a statement, selection judges the `def` at the top. When the statement runs, import binds the name to the later `def`, and execution calls it.
 - **Selection refuses a test name that the module imports with `from`, whatever the name holds.** A tester who writes `from helpers import test_user` writes `from helpers import test_user as user` instead.
 - **Selection refuses a test name that holds a value it cannot see, such as `test_dir = os.path.dirname(__file__)`.** The count names it as a test. Selection keeps a list of the forms that never hold a function, and refuses each form that the list leaves out.
-- **A module that cannot load on one platform is a [project error](../../CONTEXT.md#project-error) there, until selection builds `[tool.purba.platform]`.** Until then, each run of that module on that platform shows the tester that error.
+- **A module that cannot load on one platform is a [project error](../../CONTEXT.md#project-error) there, unless the query of that platform under `[tool.purba.platform]` leaves it out.** The tester names that module in the project's file, away from the module itself.
 
 ## Confirmation
 
