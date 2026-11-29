@@ -118,7 +118,7 @@ A query is the one way to name the tests of a run: `purba <query>`. No flag sele
 - **The project's file saves a query under a name in `[tool.purba.queries]`, as an [alias](../../CONTEXT.md#alias).** An alias takes an argument, as in Jujutsu and Mercurial: `"stable(x)" = "x & !tag(flaky)"`. purba reads a bare word as an alias first, and as an id only when no alias has that name. An alias that names itself, directly or through another alias, is a project error, because the project's file holds it. purba reads and checks each alias on each run, whether the query calls it or not. The name of an alias holds only letters, digits, `_` and `-`, and is never `name`, `path` or `tag`. An alias declares one parameter at most.
 - **A run in which a case fails or raises, or an error blocks a case, writes its failures as one query to `.purba/failed.q`.** It prints `purba @.purba/failed.q`. A run with no failure removes the file. `.purba/` holds a `.gitignore` of `*`. nextest and pytest keep such a record too. purba differs from them in the form: its record is a query, which the tester can also type.
 - **A run that cannot write `.purba/failed.q` gives an invocation error.**
-- **`[tool.purba.platform]` picks the files of a run by platform.** Its keys are `linux` and `macos`. The value of each is a query of ids that stop at a file and of `path(…)` terms. A `tag(…)` or a `name(…)` there is a project error. A run selects only what both its query and the query of its platform name. A platform with no key leaves no file out. A line counts each file that the query reaches and that the query of the platform leaves out.
+- **`[tool.purba.platform]` picks the files of a run by platform.** Its keys are `linux` and `macos`. Another key is a project error that names the nearest key. The value of each is a query of ids that stop at a file and of `path(…)` terms. A `tag(…)`, a `name(…)`, a call of an alias or the id of a test there is a project error. A term there that names nothing is a project error too. Each run checks the query of each key, as it checks each alias. A run selects only what both its query and the query of its platform name. A platform with no key leaves no file out. A line counts each file that the run's query reaches and the platform's query leaves out. It stands above the first line of the run, as in `[tool.purba.platform] leaves out 2 files on linux`.
 - **nextest moved its platform from a flag into its query.** purba differs: its platform is the system that runs the tests, not the build target, and the project's file holds its query.
 - **The project's file alone sets `test-files`, `[tool.purba.platform]` and `[tool.purba.queries]`.** Each changes which tests run, so none belongs to one machine or to one command.
 
@@ -127,7 +127,7 @@ Each of these waits for another design.
 | what | the design that decides it |
 |---|---|
 | how an id spells a case | fixtures |
-| the form of the line that counts the files left out, and of the line `purba @.purba/failed.q` | reporting, through a blind rating |
+| the form of the line `purba @.purba/failed.q` | reporting, through a blind rating |
 | a picker of tests in the terminal | none yet |
 
 **Downside:**
@@ -136,7 +136,6 @@ Each of these waits for another design.
 - **A misspelled test file runs no test, and purba says nothing.** `tset_lend.py` matches no pattern of a test file.
 - **A test file in another convention runs no test, and purba says nothing.** `lend_test.py` matches no pattern of a test file, unless `test-files` lists `*_test.py`.
 - **A file that matches a pattern outside the closed list runs no test, and purba says nothing.** `check_lend.py` matches none of the four patterns, so no value of `test-files` makes it a test file.
-- **purba refuses `[tool.purba.platform]` until the pull request that builds it declares its dial.** No dial owns that key yet, and a key that no dial owns is a [project error](../../CONTEXT.md#project-error).
 - **purba says nothing about a misspelled tag.** purba keeps no list of tags, so a query for the right word misses the test.
 - **A run of one test that passes removes the failures of an earlier run.** The tester reruns those failures by their ids.
 - **A run with failures exits 3, not 1, where purba cannot write `.purba/`.** An integrator then reads an invocation error in place of a failed case.
@@ -150,6 +149,8 @@ Each of these waits for another design.
 `mise run test:rust` checks a name near `test` in `crates/selection/tests/name_near.rs`, and `mise run test:wheel` checks it in `tests/name_near.bats`.
 `mise run test:rust` checks the grammar in `crates/query/tests/parse.rs` and the query in `crates/selection/tests/query.rs`, and `mise run test:wheel` checks the query in `tests/query.bats`.
 `mise run test:rust` checks the aliases in `crates/query/tests/alias.rs` and `crates/selection/tests/aliases.rs`, and `mise run test:wheel` checks them in `tests/aliases.bats`.
+`mise run test:rust` checks `[tool.purba.platform]` in `crates/selection/tests/platform.rs`, and `mise run test:wheel` checks it in `tests/platform.bats`.
+
 The pull request that builds each rule other than stage one adds its tests.
 
 `mise run lint:order` refuses an order of design that still ranks selection.

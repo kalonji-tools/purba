@@ -263,13 +263,13 @@ unknown() {
 }
 
 @test "a table under [tool.purba] that no dial owns is a project error" {
-  project '' '[tool.purba.platform]' 'linux = "path(tests/linux_only/**)"'
+  project '' '[tool.purba.platforms]' 'linux = "path(tests/linux_only/**)"'
   two_files
   cd "${root}"
 
   run -4 --separate-stderr purba
 
-  unknown platform test-files
+  unknown platforms platform
   printed '0 cases; 1 project error'
 }
 

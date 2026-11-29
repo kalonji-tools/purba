@@ -96,6 +96,84 @@ fn read_aliases(value: &toml::Value) -> Result<Aliases, Vec<String>> {
     Aliases::new(declared, purba_config::nearest)
 }
 
+/// The keys of `[tool.purba.platform]`: each system whose query it may hold.
+const SYSTEMS: [&str; 2] = ["linux", "macos"];
+
+/// The query of each system that `[tool.purba.platform]` names, by its key.
+#[derive(Debug, Clone, Default)]
+pub struct Platform {
+    queries: Vec<(&'static str, purba_query::Query)>,
+}
+
+/// `[tool.purba.platform]`: the query of each system, which leaves out each
+/// test file that it does not name when that system runs the tests.
+pub static PLATFORM: Dial<Platform> = Dial::new("platform", read_platform, Platform::default);
+
+/// The query of each system that the value of `platform` holds, or the words
+/// of each error of the value.
+fn read_platform(value: &toml::Value) -> Result<Platform, Vec<String>> {
+    let toml::Value::Table(table) = value else {
+        return Err(vec![format!(
+            "platform under [tool.purba] is {}; write a table, such as [tool.purba.platform]",
+            kind(value)
+        )]);
+    };
+    let mut errors = Vec::new();
+    let mut queries = Vec::new();
+    for (key, value) in table {
+        let under = format!("{key} under [tool.purba.platform]");
+        let Some(system) = SYSTEMS.into_iter().find(|system| system == key) else {
+            let line = format!("{under} is no system");
+            errors.push(match purba_config::nearest(key, &SYSTEMS) {
+                Some(system) => format!("{line}; the nearest is {system}"),
+                None => line,
+            });
+            continue;
+        };
+        let toml::Value::String(text) = value else {
+            errors.push(format!(
+                "{under} is {}; write a query in a string, \
+                 such as linux = \"!path(tests/macos/**)\"",
+                kind(value)
+            ));
+            continue;
+        };
+        match purba_query::parse(text) {
+            Err(refusal) => errors.push(format!("{under} is no query: {refusal}")),
+            Ok(tree) => {
+                let mut picking = Vec::new();
+                tests_inside_a_file(&tree, &mut picking);
+                queries.push((system, tree));
+                errors.extend(picking.into_iter().map(|term| {
+                    format!("{under} holds {term}; a platform's query takes ids of files and path(")
+                }));
+            }
+        }
+    }
+    if errors.is_empty() {
+        Ok(Platform { queries })
+    } else {
+        Err(errors)
+    }
+}
+
+/// Pushes onto `into` each term of `tree` that picks tests inside a file, as
+/// the tester typed it: a name, a call, or the id of a test.
+fn tests_inside_a_file(tree: &purba_query::Query, into: &mut Vec<String>) {
+    match tree {
+        purba_query::Query::Id(text) if text.contains("::") => into.push(text.clone()),
+        purba_query::Query::Id(_) | purba_query::Query::Path(_) => {}
+        purba_query::Query::Name(text) => into.push(format!("name({text})")),
+        purba_query::Query::Call { name, .. } => into.push(format!("{name}(")),
+        purba_query::Query::Not(term) => tests_inside_a_file(term, into),
+        purba_query::Query::And(terms) | purba_query::Query::Or(terms) => {
+            for term in terms {
+                tests_inside_a_file(term, into);
+            }
+        }
+    }
+}
+
 /// A term of a query that names nothing that purba read.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Unnamed {
@@ -625,26 +703,90 @@ impl Reached {
                     });
                 }
                 Term::Path(glob) => {
-                    if self.found.iter().any(|file| matches(glob, file)) {
-                        continue;
+                    if let Some(unnamed) = self.unnamed_path(glob) {
+                        return Err(unnamed);
                     }
-                    let fixed = glob.split(['*', '?']).next().unwrap_or_default();
-                    let shown: Vec<String> = self
-                        .found
-                        .iter()
-                        .map(|file| file.display().to_string())
-                        .collect();
-                    return Err(Unnamed::Nothing {
-                        term: format!("path({glob})"),
-                        kind: Kind::Path,
-                        nearest: nearest(fixed, shown.iter().map(String::as_str))
-                            .map(str::to_owned),
-                        reached: None,
-                    });
                 }
                 _ => {}
             }
         }
         Ok(())
+    }
+
+    /// `path(glob)`, with the nearest test file, when no test file that stage
+    /// one found matches `glob`.
+    fn unnamed_path(&self, glob: &str) -> Option<Unnamed> {
+        if self.found.iter().any(|file| matches(glob, file)) {
+            return None;
+        }
+        let fixed = glob.split(['*', '?']).next().unwrap_or_default();
+        let shown: Vec<String> = self
+            .found
+            .iter()
+            .map(|file| file.display().to_string())
+            .collect();
+        Some(Unnamed::Nothing {
+            term: format!("path({glob})"),
+            kind: Kind::Path,
+            nearest: nearest(fixed, shown.iter().map(String::as_str)).map(str::to_owned),
+            reached: None,
+        })
+    }
+
+    /// Checks the query of each system of `platform` against the test files
+    /// that stage one found, and keeps only the files that the query of the
+    /// running system names. Each id of a query starts at `root`.
+    ///
+    /// Returns the running system and the count of the files that the query
+    /// reached and its query left out, when it left out any.
+    ///
+    /// # Errors
+    ///
+    /// The words of each term that names nothing, beside the key of its
+    /// system.
+    pub fn leave_out(
+        &mut self,
+        root: &Path,
+        patterns: &Patterns,
+        platform: &Platform,
+    ) -> Result<Option<(&'static str, usize)>, Vec<String>> {
+        let mut errors = Vec::new();
+        let mut left = None;
+        for &(system, ref tree) in &platform.queries {
+            let unnamed =
+                |unnamed: Unnamed| format!("{system} under [tool.purba.platform]: {unnamed}");
+            let term = match Term::of(tree, root, patterns, &self.found, &[]) {
+                Ok(term) => term,
+                Err(refusal) => {
+                    errors.push(unnamed(refusal));
+                    continue;
+                }
+            };
+            let mut leaves = Vec::new();
+            term.leaves(&mut leaves);
+            let before = errors.len();
+            for leaf in leaves {
+                if let Term::Path(glob) = leaf {
+                    errors.extend(self.unnamed_path(glob).map(unnamed));
+                }
+            }
+            if errors.len() > before || system != std::env::consts::OS {
+                continue;
+            }
+            let reached = self.files.files.len();
+            self.files
+                .files
+                .retain(|file| term.reach(file) != Reach::None);
+            self.files
+                .unread
+                .retain(|(folder, _)| reaches_into(&term, folder));
+            let count = reached - self.files.files.len();
+            left = (count > 0).then_some((system, count));
+        }
+        if errors.is_empty() {
+            Ok(left)
+        } else {
+            Err(errors)
+        }
     }
 }

@@ -283,6 +283,55 @@ fn a_test_that_selection_refuses_prints_above_the_tests_that_run() {
 }
 
 #[test]
+fn the_line_of_the_platform_prints_above_a_refused_test() {
+    let root = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+        .join("command")
+        .join("platform");
+    fs::create_dir_all(&root).expect("the test makes its project");
+    fs::write(
+        root.join("pyproject.toml"),
+        "[tool.purba]\n\n[tool.purba.platform]\nlinux = \"!test_o.py\"\nmacos = \"!test_o.py\"\n",
+    )
+    .expect("the test writes the project's file");
+    fs::write(
+        root.join("test_r.py"),
+        "def test_d():\n    assert 1 == 1\n\nasync def test_a():\n    ...\n",
+    )
+    .expect("the test writes its module");
+    fs::write(root.join("test_o.py"), "def test_o():\n    assert 1 == 1\n")
+        .expect("the test writes its module");
+    let mut out = Vec::new();
+    purba_command::run_with(
+        &["purba".to_owned()],
+        &root,
+        &[],
+        Ok(&mut out),
+        purba_assertion::rewrite,
+    )
+    .expect("the run finishes");
+    let stdout = String::from_utf8(out).expect("reporting writes UTF-8");
+    let firsts: Vec<&str> = stdout
+        .lines()
+        .take(3)
+        .map(|line| line.split(' ').next().unwrap_or(line))
+        .collect();
+    assert_eq!(
+        (stdout.lines().next(), firsts.get(1..).map(<[&str]>::to_vec)),
+        (
+            Some(
+                format!(
+                    "[tool.purba.platform] leaves out 1 file on {}",
+                    std::env::consts::OS
+                )
+                .as_str()
+            ),
+            Some(vec!["test_r.py::test_a", "test_r.py::test_d"])
+        ),
+        "the line of the platform, then the refused line, then the test that runs"
+    );
+}
+
+#[test]
 fn a_refused_line_is_written_before_any_test_runs() {
     let path = module_at("test_command_refused_first.py");
     let ran = module_at("test_command_refused_first.ran");
