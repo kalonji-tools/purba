@@ -22,6 +22,8 @@ _main, because the check reads the arrows of a part only. Name the part in the l
 correct the name."
   off_seam="Only a part that the line of the Rust/Python seam names may name pyo3, because the \
 other parts pass data. Name the part in the seam's line, or remove the dependency."
+  concern_pyo3="The crate of a concern may not name pyo3, because only a part crosses the \
+Rust/Python seam. Remove the dependency."
   concern_unnamed="A part may use the crate of a concern only when the concern's line names the \
 part, because no arrow of the parts diagram draws that use. Name the part in the concern's line, \
 or remove the dependency."
@@ -212,6 +214,7 @@ crate() {
   [[ "${status}" -eq 1 ]]
   output_has_line "${off_seam}"
   [[ "${output}" == *"  purba-beta names pyo3, in crates/beta/Cargo.toml"* ]]
+  [[ "${output}" != *"${concern_pyo3}"* ]]
 }
 
 @test "pyo3 in the dependencies and the dev-dependencies is refused off the seam" {
@@ -355,9 +358,57 @@ crate() {
   run "${script}"
 
   [[ "${status}" -eq 1 ]]
-  output_has_line "${off_seam}"
+  output_has_line "${concern_pyo3}"
   [[ "${output}" == *"  purba-errors names pyo3, in crates/errors/Cargo.toml"* ]]
+  [[ "${output}" != *"${off_seam}"* ]]
   [[ "${output}" != *"${no_part_crate}"* ]]
+}
+
+@test "a concern that the seam's line names may not name pyo3 in its crate" {
+  errors_line 'every part'
+  sed -i 's/in alpha, gamma and delta\./in alpha, gamma and errors./' LANDSCAPE.md
+  crate errors 'pyo3 = "0.29"'
+
+  run "${script}"
+
+  [[ "${status}" -eq 1 ]]
+  output_has_line "${concern_pyo3}"
+  [[ "${output}" == *"  purba-errors names pyo3, in crates/errors/Cargo.toml"* ]]
+  [[ "${output}" != *"${off_seam}"* ]]
+}
+
+@test "a build dependency on pyo3 is refused in a concern's crate" {
+  errors_line 'every part'
+  crate errors '' '[build-dependencies]' 'pyo3 = "0.29"'
+
+  run "${script}"
+
+  [[ "${status}" -eq 1 ]]
+  [[ "${output}" == *"  purba-errors names pyo3, in crates/errors/Cargo.toml"* ]]
+}
+
+@test "a part and a concern's crate off the seam each read their own refusal" {
+  errors_line 'every part'
+  crate errors 'pyo3 = "0.29"'
+  crate beta 'purba-gamma = { path = "../gamma" }' 'pyo3 = "0.29"'
+
+  run "${script}"
+
+  [[ "${status}" -eq 1 ]]
+  errors=$'\n'"  purba-errors names pyo3, in crates/errors/Cargo.toml"
+  beta=$'\n'"  purba-beta names pyo3, in crates/beta/Cargo.toml"
+  [[ "${output}" == *"${concern_pyo3}${errors}"* ]]
+  [[ "${output}" == *"${off_seam}${beta}"* ]]
+}
+
+@test "a concern's crate may name pyo3 among its dev-dependencies" {
+  errors_line 'every part'
+  crate errors '' '[dev-dependencies]' 'pyo3 = "0.29"'
+
+  run "${script}"
+
+  [[ "${status}" -eq 0 ]]
+  [[ -z "${output}" ]]
 }
 
 @test "a concern's line that names no crate leaves a crate of the concern's name refused" {

@@ -72,8 +72,11 @@ Dispatch and reporting pass data, so neither crosses it.
 
 ## Confirmation
 
-`mise run lint:wiring` reads the seam's line, and refuses a part that names PyO3 when the line does not name the part, as [each part is a crate](each-part-is-a-crate.md#decision-outcome) decides.
+`mise run lint:wiring` reads the seam's line, as [each part is a crate](each-part-is-a-crate.md#decision-outcome) decides.
+It refuses a part that names PyO3 outside its dev-dependencies, when the line does not name the part.
+
 It also reads the crate that a concern's line names.
+It refuses that crate when it names PyO3 outside its dev-dependencies.
 It refuses a part that uses that crate when the line does not name the part.
 It refuses a part that the crate uses.
 No check reads the rest of a concern's line, because [a standard a gate cannot decide does not become a gate](a-standard-a-gate-cannot-decide-does-not-become-a-gate.md).
