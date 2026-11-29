@@ -921,6 +921,80 @@ fn a_test_in_a_class_gives_every_reason_of_its_def_and_is_one_test_for_each_name
 }
 
 #[test]
+fn a_fault_above_any_def_of_a_test_in_a_class_refuses_that_test() {
+    let (tests, refused) = judged(
+        "test_class_fault.py",
+        concat!(
+            "class TestBox:\n",
+            "    def test_m(self):\n        assert 1 == 1\n\n",
+            "    # purba: suppress[no-such-check] the middle def was wrapped\n",
+            "    def test_m(self):\n        assert 1 == 1\n\n",
+            "    def test_m(self):\n        assert 1 == 1\n",
+        ),
+    );
+
+    assert!(tests.is_empty(), "no test: {tests:?}");
+    assert_eq!(
+        refused,
+        [
+            "test_m.py::TestBox::test_m line 5 suppresses no-such-check, \
+             which is no strict check; purba cannot call a method of a class"
+        ],
+        "the fault above the middle of three defs of one name refuses the test, first on its line"
+    );
+}
+
+#[test]
+fn a_binding_of_the_name_of_a_test_in_a_class_with_no_def_is_refused() {
+    let (tests, refused) = judged(
+        "test_class_bound.py",
+        "test_m = print\n\n\nclass TestBox:\n    def test_m(self):\n        assert 1 == 1\n",
+    );
+
+    assert!(tests.is_empty(), "no test: {tests:?}");
+    assert_eq!(
+        refused,
+        [
+            "test_m.py::test_m [name-without-def] line 1 binds test_m with no def, \
+             and purba cannot see what the name holds",
+            "test_m.py::TestBox::test_m purba cannot call a method of a class",
+        ],
+        "a test in a class of one name leaves the binding at the module's level refused"
+    );
+}
+
+#[test]
+fn a_test_in_a_class_keeps_each_reason_of_its_body_and_no_suppression_reaches_it() {
+    let text = concat!(
+        "class TestBox:\n",
+        "    # purba: suppress[computed-expected] digests match\n",
+        "    def test_m(self):\n",
+        "        assert got == len(\"xy\")\n",
+    );
+    let (tests, refused) = judged("test_class_body.py", text);
+
+    assert!(tests.is_empty(), "no test: {tests:?}");
+    assert_eq!(
+        refused,
+        [
+            "test_m.py::TestBox::test_m purba cannot call a method of a class; \
+             [computed-expected] line 4 computes len(\"xy\"), and an expected value is a literal"
+        ],
+        "the refused line keeps the reason of the body that the suppression names"
+    );
+    assert_eq!(
+        suppressed("test_class_body.py", text),
+        Vec::<(String, String, String, String)>::new(),
+        "the suppression turns no reason of a test in a class into a warning"
+    );
+    assert_eq!(
+        unused("test_class_body.py", text, |_| true, |_| Vec::new()),
+        Vec::<String>::new(),
+        "the suppression above the test in a class stays unjudged"
+    );
+}
+
+#[test]
 fn a_def_at_the_top_and_a_def_under_a_statement_bind_one_name_again() {
     let (tests, refused) = judged(
         "test_top_decides.py",
@@ -2548,6 +2622,58 @@ fn a_refused_test_judges_its_suppressions_unless_purba_cannot_call_it() {
         unused("test_unused_refused.py", text, |_| true, |_| Vec::new()),
         ["line 7 suppresses foreign-decorator, which test_computes does not break"],
         "the test refused for a computed value judges its suppression; the async test does not"
+    );
+}
+
+#[test]
+fn a_suppression_above_a_test_in_a_class_stays_unjudged() {
+    let text = concat!(
+        "# purba: suppress[not-one-comparison] the test once compared twice\n",
+        "def test_plain():\n",
+        "    assert 1 == 1\n\n\n",
+        "class TestBox:\n",
+        "    # purba: suppress[foreign-decorator] the test was once wrapped\n",
+        "    def test_m(self):\n",
+        "        assert 1 == 1\n",
+    );
+
+    assert_eq!(
+        unused("test_unused_above_class.py", text, |_| true, |_| Vec::new()),
+        ["line 1 suppresses not-one-comparison, which test_plain does not break"],
+        "the suppression above the test at the top is judged, \
+         and the one above the test in a class is not"
+    );
+}
+
+#[test]
+fn a_module_suppression_that_reaches_a_test_in_a_class_stays_unjudged() {
+    let module = concat!(
+        "# purba: suppress-module[computed-expected] digests match\n",
+        "import os\n\n\n",
+        "def test_plain():\n",
+        "    assert 1 == 1\n\n\n",
+    );
+    let class = "class TestBox:\n    def test_m(self):\n        assert 1 == 1\n";
+
+    assert_eq!(
+        unused(
+            "test_unused_module_alone.py",
+            module,
+            |_| true,
+            |_| Vec::new()
+        ),
+        ["line 1 suppresses computed-expected, which no test of the module breaks"],
+        "the module's suppression that reaches only a test at the top is judged"
+    );
+    assert_eq!(
+        unused(
+            "test_unused_module_class.py",
+            &format!("{module}{class}"),
+            |_| true,
+            |_| Vec::new()
+        ),
+        Vec::<String>::new(),
+        "the module's suppression that also reaches a test in a class stays unjudged"
     );
 }
 
