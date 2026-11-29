@@ -104,6 +104,7 @@ ${line}
 ${mul}
 tests/test_a.py::test_add passed
 3 cases: 1 passed, 2 blocked; 3 project errors
+rerun 2 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }

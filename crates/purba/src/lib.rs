@@ -70,7 +70,11 @@ fn main(py: Python<'_>) -> u8 {
         Ok(Ok(code)) => code,
         // `die` decides the status after an interrupt: it ends purba by the kept signal at exit.
         Ok(Err(purba_command::Error::Interrupted)) => 130,
-        Ok(Err(error @ purba_command::Error::Refused { code, .. })) => {
+        Ok(Err(
+            error @ (purba_command::Error::Refused { code, .. }
+            | purba_command::Error::Unwritten { code, .. }
+            | purba_command::Error::Unremoved { code, .. }),
+        )) => {
             stop(&error);
             code
         }

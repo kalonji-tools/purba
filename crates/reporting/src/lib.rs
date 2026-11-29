@@ -1,6 +1,7 @@
 //! Reporting: prints one line for each test, for each module that stopped
 //! before its tests, and for the error of each thread. It prints each line as
-//! it takes it, then prints a count and renders the exit code. Reporting prints
+//! it takes it, then prints a count and renders the exit code. Below the count,
+//! a line can name the file that holds the failures. Reporting prints
 //! `interrupted` for a test that an interrupt landed in. It prints no line for
 //! an unreached test. The count names it.
 
@@ -30,10 +31,13 @@ impl Display for Reason<'_> {
 /// Prints each test beside its outcome or error to `out`, each module that
 /// stopped before its tests, and the error of each thread, as it takes them,
 /// then the count.
-/// Keeps only the tally.
+///
+/// Keeps the tally, and the id of each case that failed or raised and of each
+/// blocked test.
 pub struct Report<W: Write> {
     out: W,
     tally: Tally,
+    failures: Vec<String>,
 }
 
 impl<W: Write> Report<W> {
@@ -42,6 +46,25 @@ impl<W: Write> Report<W> {
         Self {
             out,
             tally: Tally::default(),
+            failures: Vec::new(),
+        }
+    }
+
+    /// The id of each case that failed or raised so far, and of each blocked
+    /// test, in the order of their lines.
+    #[must_use]
+    pub fn failures(&self) -> &[String] {
+        &self.failures
+    }
+
+    /// The exit code of a run that an invocation error stops now: 125 after an
+    /// internal error, and 3 otherwise, as for a refused write.
+    #[must_use]
+    pub const fn stopped_code(&self) -> u8 {
+        if self.tally.internal_errors > 0 {
+            125
+        } else {
+            3
         }
     }
 
@@ -176,6 +199,7 @@ impl<W: Write> Report<W> {
     /// flushes it.
     fn blocked<T: Display>(&mut self, test: &T, cause: impl Display) -> Result<(), Refused> {
         self.tally.add_blocked();
+        self.failures.push(test.to_string());
         let written = writeln!(self.out, "{test} blocked: {cause}");
         self.flushed(written)
     }
@@ -209,6 +233,12 @@ impl<W: Write> Report<W> {
 
     fn add<T: Display>(&mut self, test: &T, result: Result<&Kind, &Error>) -> Result<(), Refused> {
         self.tally.add(result);
+        if matches!(
+            result,
+            Ok(Kind::Failed { .. } | Kind::Raised { .. }) | Err(_)
+        ) {
+            self.failures.push(test.to_string());
+        }
         let out = &mut self.out;
         let written = match result {
             Ok(Kind::Passed) => writeln!(out, "{test} passed"),
@@ -264,6 +294,34 @@ impl<W: Write> Report<W> {
     pub fn finish(mut self) -> Result<u8, Refused> {
         let written = writeln!(self.out, "{}", count_line(&self.tally));
         self.flushed(written)?;
+        Ok(exit_code(&self.tally))
+    }
+
+    /// [`Report::finish`], then, after a failure, the line that names `file`,
+    /// which holds the failures, and counts them in the words of the count.
+    ///
+    /// # Errors
+    ///
+    /// When `out` refuses a write or a flush.
+    pub fn finish_with_rerun(mut self, file: &str) -> Result<u8, Refused> {
+        let written = writeln!(self.out, "{}", count_line(&self.tally));
+        self.flushed(written)?;
+        if !self.failures.is_empty() {
+            let &Tally {
+                failed,
+                raised,
+                blocked,
+                ..
+            } = &self.tally;
+            let counted: Vec<String> =
+                [(failed, "failed"), (raised, "raised"), (blocked, "blocked")]
+                    .into_iter()
+                    .filter(|&(count, _)| count > 0)
+                    .map(|(count, outcome)| format!("{count} {outcome}"))
+                    .collect();
+            let written = writeln!(self.out, "rerun {}: purba @{file}", counted.join(", "));
+            self.flushed(written)?;
+        }
         Ok(exit_code(&self.tally))
     }
 }
@@ -1379,6 +1437,174 @@ mod tests {
              1 case: 1 blocked; 1 project error; 4 suppressed\n",
             "the line, then each notice, then selection's warnings, then execution's, each in \
              the order given"
+        );
+    }
+
+    #[test]
+    fn the_line_that_reruns_the_failures_counts_them_in_the_words_of_the_count() {
+        let mut out = Vec::new();
+        let mut report = Report::new(&mut out);
+        let failed = Kind::Failed {
+            asserts: Vec::new(),
+        };
+        let raised = Kind::Raised {
+            exception: "KeyError: 'k'".to_owned(),
+            whence: None,
+        };
+        report
+            .add(&"t.py::test_pass", Ok(&Kind::Passed))
+            .expect("a Vec takes every write");
+        report
+            .add(&"t.py::test_fail", Ok(&failed))
+            .expect("a Vec takes every write");
+        report
+            .add(&"t.py::test_raise", Ok(&raised))
+            .expect("a Vec takes every write");
+        report
+            .add(&"t.py::test_own", Err(&project("refused")))
+            .expect("a Vec takes every write");
+        report
+            .stopped(&"u.py", &project("ValueError: x"), &[], &["u.py::test_one"])
+            .expect("a Vec takes every write");
+        report
+            .ended(
+                &"v.py",
+                &project("the module's process died by SIGKILL"),
+                false,
+                &["v.py::test_left"],
+            )
+            .expect("a Vec takes every write");
+        assert_eq!(
+            report.failures(),
+            [
+                "t.py::test_fail",
+                "t.py::test_raise",
+                "t.py::test_own",
+                "u.py::test_one",
+                "v.py::test_left"
+            ],
+            "each case that failed or raised, and each test that a case, a stopped module or an \
+             ended process blocks, in the order of their lines"
+        );
+        let code = report
+            .finish_with_rerun(".purba/failed.q")
+            .expect("a Vec takes every write");
+        let out = String::from_utf8(out).expect("reporting writes UTF-8");
+        assert_eq!(
+            out.lines().rev().take(2).collect::<Vec<_>>(),
+            [
+                "rerun 1 failed, 1 raised, 3 blocked: purba @.purba/failed.q",
+                "6 cases: 1 passed, 1 failed, 1 raised, 3 blocked; 3 project errors",
+            ],
+            "the line comes below the count, and names the columns of the failures in its order"
+        );
+        assert_eq!(
+            code, 1,
+            "the line changes no exit code: a failed case gives 1"
+        );
+    }
+
+    #[test]
+    fn the_line_that_reruns_the_failures_names_only_the_columns_above_0() {
+        let mut out = Vec::new();
+        let mut report = Report::new(&mut out);
+        report
+            .stopped(
+                &"u.py",
+                &project("ValueError: x"),
+                &[],
+                &["u.py::test_one", "u.py::test_two"],
+            )
+            .expect("a Vec takes every write");
+        report
+            .finish_with_rerun(".purba/failed.q")
+            .expect("a Vec takes every write");
+        assert_eq!(
+            String::from_utf8(out)
+                .expect("reporting writes UTF-8")
+                .lines()
+                .last(),
+            Some("rerun 2 blocked: purba @.purba/failed.q"),
+            "no case failed or raised, so the line names only the blocked tests"
+        );
+    }
+
+    #[test]
+    fn a_run_with_no_failure_prints_no_line_that_reruns_the_failures() {
+        let mut out = Vec::new();
+        let mut report = Report::new(&mut out);
+        report
+            .add(&"t.py::test_pass", Ok(&Kind::Passed))
+            .expect("a Vec takes every write");
+        report
+            .add(&"t.py::test_stop", Ok(&Kind::Interrupted))
+            .expect("a Vec takes every write");
+        report.unreached();
+        report
+            .error(
+                &"t.py::test_pass",
+                &project("thread T raised OSError: gone"),
+            )
+            .expect("a Vec takes every write");
+        assert!(
+            report.failures().is_empty(),
+            "an interrupted case, an unreached test and an error that blocks no test are no \
+             failure: {:?}",
+            report.failures()
+        );
+        report
+            .finish_with_rerun(".purba/failed.q")
+            .expect("a Vec takes every write");
+        assert_eq!(
+            String::from_utf8(out)
+                .expect("reporting writes UTF-8")
+                .lines()
+                .last(),
+            Some("3 cases: 1 passed, 1 interrupted, 1 unreached; 1 project error"),
+            "the count is the last line"
+        );
+    }
+
+    #[test]
+    fn finish_alone_prints_no_line_that_reruns_the_failures() {
+        let mut out = Vec::new();
+        let mut report = Report::new(&mut out);
+        let failed = Kind::Failed {
+            asserts: Vec::new(),
+        };
+        report
+            .add(&"t.py::test_fail", Ok(&failed))
+            .expect("a Vec takes every write");
+        report.finish().expect("a Vec takes every write");
+        assert_eq!(
+            String::from_utf8(out).expect("reporting writes UTF-8"),
+            "t.py::test_fail failed\n1 case: 1 failed\n",
+            "a run that leaves the file as it was ends with the count"
+        );
+    }
+
+    #[test]
+    fn a_stop_by_an_invocation_error_exits_125_after_an_internal_error_and_3_otherwise() {
+        let mut out = Vec::new();
+        let mut report = Report::new(&mut out);
+        let failed = Kind::Failed {
+            asserts: Vec::new(),
+        };
+        report
+            .add(&"t.py::test_fail", Ok(&failed))
+            .expect("a Vec takes every write");
+        assert_eq!(
+            report.stopped_code(),
+            3,
+            "an invocation error outweighs a failed case"
+        );
+        report
+            .error(&"t.py", &internal("rewrite", "boom"))
+            .expect("a Vec takes every write");
+        assert_eq!(
+            report.stopped_code(),
+            125,
+            "an internal error outweighs an invocation error"
         );
     }
 

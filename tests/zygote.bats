@@ -42,6 +42,7 @@ LINES
 test_exit.py::test_one raised: its process exited 0 before its outcome
 test_exit.py::test_two passed
 2 cases: 1 passed, 1 raised
+rerun 1 raised: purba @.purba/failed.q
 LINES
 }
 
@@ -102,6 +103,7 @@ test_kill.py project error: the module's process died by SIGKILL
 test_kill.py::test_two blocked: the module's process died by SIGKILL
 test_kill.py::test_three blocked: the module's process died by SIGKILL
 3 cases: 1 raised, 2 blocked; 1 project error
+rerun 1 raised, 2 blocked: purba @.purba/failed.q
 LINES
 }
 
@@ -123,6 +125,7 @@ LINES
 test_late.py::test_one project error: the module's process died by SIGKILL
 test_late.py::test_two blocked: the module's process died by SIGKILL
 2 cases: 2 blocked; 1 project error
+rerun 2 blocked: purba @.purba/failed.q
 LINES
 }
 
@@ -146,6 +149,7 @@ test_hold.py::test_one passed
 test_hold.py project error: the module's process died by SIGKILL
 test_hold.py::test_two blocked: the module's process died by SIGKILL
 2 cases: 1 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
 }
 
@@ -183,6 +187,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_reload.py::test_one project error: ValueError: the second load
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
 }
 

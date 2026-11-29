@@ -48,6 +48,7 @@ test_suppress.py::test_subset passed
     ${subset}
       reason: a subset reads best as one call
 5 cases: 3 passed, 1 failed, 1 blocked; 1 project error; 5 suppressed
+rerun 1 failed, 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -65,6 +66,7 @@ test_refused.py::test_refused project error: ${subset}
     ⚠ suppressed [computed-expected] line 7 computes obj, and an expected value is a literal
       reason: the payload is its own expected value
 1 case: 1 blocked; 1 project error; 1 suppressed
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -88,6 +90,7 @@ and a suppression gives one; ${computed}
 test_broken.py::test_unknown project error: line 23 suppresses slow-test, which is no strict check
 test_broken.py::test_unread project error: line 29 ${unread}
 5 cases: 5 blocked; 5 project errors
+rerun 5 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -101,6 +104,7 @@ LINES
 test_helper.py project error: line 5 suppresses above check_digest, which is no test
 test_helper.py::test_digest blocked: test_helper.py did not load
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -123,6 +127,7 @@ ${module} line 1 suppresses computed-expected, which no test of the module break
 ${module} line 4 suppresses not-one-comparison, which test_renamed does not break
 ${module} line 10 suppresses swallowed-raise, which test_failed does not break
 3 cases: 1 passed, 1 failed, 1 raised; 3 project errors
+rerun 1 failed, 1 raised: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -141,6 +146,7 @@ test_judged.py::test_reads passed
       reason: one test computes its expected value
 test_judged.py::test_plain passed
 3 cases: 2 passed, 1 blocked; 1 project error; 1 suppressed
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }

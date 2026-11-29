@@ -3,6 +3,7 @@
 //! stage two parses.
 
 use std::fmt;
+use std::io;
 use std::path::{Component, Path};
 
 use purba_config::{Dial, FromRoot};
@@ -22,14 +23,20 @@ pub struct Query {
 }
 
 impl Query {
-    /// The query with each alias of `aliases` expanded.
+    /// The query with each alias of `aliases` expanded, and each `@` replaced
+    /// by the query of its file, whose text `read` gives.
     ///
     /// # Errors
     ///
     /// A call names no alias, hands an alias the wrong count of arguments, or
-    /// the expansion nests deeper than 255 levels.
-    pub fn expand(&self, aliases: &Aliases) -> Result<Self, Unparsed> {
-        let tree = aliases.expand(&self.tree).map_err(Unparsed)?;
+    /// the expansion nests deeper than 255 levels. A file of `@` cannot be
+    /// read, its text does not parse, or its text holds `@`.
+    pub fn expand(
+        &self,
+        aliases: &Aliases,
+        read: impl FnMut(&str) -> io::Result<String>,
+    ) -> Result<Self, Unparsed> {
+        let tree = aliases.expand(&self.tree, read).map_err(Unparsed)?;
         let aliases = aliases
             .names()
             .into_iter()
@@ -51,8 +58,8 @@ impl fmt::Display for Unparsed {
     }
 }
 
-/// The query that `text` holds. Each call of an alias stays until
-/// [`Query::expand`] expands it.
+/// The query that `text` holds. Each call of an alias and each `@` stay until
+/// [`Query::expand`] expands them.
 ///
 /// # Errors
 ///
@@ -158,13 +165,15 @@ fn read_platform(value: &toml::Value) -> Result<Platform, Vec<String>> {
 }
 
 /// Pushes onto `into` each term of `tree` that picks tests inside a file, as
-/// the tester typed it: a name, a call, or the id of a test.
+/// the tester typed it: a name, a call, the id of a test, or a file of `@`,
+/// whose query can name any test.
 fn tests_inside_a_file(tree: &purba_query::Query, into: &mut Vec<String>) {
     match tree {
         purba_query::Query::Id(text) if text.contains("::") => into.push(text.clone()),
         purba_query::Query::Id(_) | purba_query::Query::Path(_) => {}
         purba_query::Query::Name(text) => into.push(format!("name({text})")),
         purba_query::Query::Call { name, .. } => into.push(format!("{name}(")),
+        purba_query::Query::At(path) => into.push(format!("@{path}")),
         purba_query::Query::Not(term) => tests_inside_a_file(term, into),
         purba_query::Query::And(terms) | purba_query::Query::Or(terms) => {
             for term in terms {
@@ -293,10 +302,19 @@ impl Term {
             }
             purba_query::Query::And(terms) => Self::And(each(terms)?),
             purba_query::Query::Or(terms) => Self::Or(each(terms)?),
-            // A query that no alias expanded names no alias.
+            // A query that no alias expanded names no alias, and one that no
+            // file expanded names no file.
             purba_query::Query::Call { name, .. } => {
                 return Err(Unnamed::Nothing {
                     term: format!("{name}("),
+                    kind: Kind::Id,
+                    nearest: None,
+                    reached: None,
+                });
+            }
+            purba_query::Query::At(path) => {
+                return Err(Unnamed::Nothing {
+                    term: format!("@{path}"),
                     kind: Kind::Id,
                     nearest: None,
                     reached: None,

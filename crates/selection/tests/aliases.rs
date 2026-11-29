@@ -45,7 +45,7 @@ fn project(name: &str, files: &[(&str, &[&str])]) -> PathBuf {
 fn picked(root: &Path, declared: &str, text: &str) -> Result<Vec<String>, String> {
     let aliases = aliases(declared).map_err(|words| words.join("\n"))?;
     let query = purba_selection::query(text)
-        .and_then(|query| query.expand(&aliases))
+        .and_then(|query| query.expand(&aliases, |path| panic!("the expansion reads {path}")))
         .map_err(|refusal| refusal.to_string())?;
     let reached = purba_selection::reach(root, Some(&query), &Patterns::default())
         .map_err(|unnamed| unnamed.to_string())?;

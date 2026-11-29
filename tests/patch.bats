@@ -27,6 +27,7 @@ test_patch.py::test_borrow passed
     ⚠ suppressed [patched-name] line 21 patches lending.Library, ${argument}
       reason: the library has no seam yet
 3 cases: 1 passed, 2 blocked; 2 project errors; 1 suppressed
+rerun 2 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }

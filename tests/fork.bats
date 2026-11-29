@@ -67,6 +67,7 @@ test_arm.py project error: purba cannot fork: ${EAGAIN}
 test_arm.py::test_one blocked: test_arm.py did not load
 test_arm.py::test_two blocked: test_arm.py did not load
 2 cases: 2 blocked; 1 project error
+rerun 2 blocked: purba @.purba/failed.q
 LINES
 }
 
@@ -78,6 +79,7 @@ LINES
   check <<LINES
 test_arm.py::test_one project error: purba cannot fork: ${EAGAIN}
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
 }
 
@@ -91,6 +93,7 @@ LINES
   check <<LINES
 test_arm.py::test_one project error: purba cannot fork to read an expectation alone: ${EAGAIN}
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
 }
 
@@ -106,6 +109,7 @@ LINES
 test_arm.py::test_one raised: ValueError: boom
     raised in boom() at test_arm.py:3
 1 case: 1 raised
+rerun 1 raised: purba @.purba/failed.q
 LINES
 }
 
@@ -118,6 +122,7 @@ LINES
   check <<LINES
 test_arm.py::test_one project error: purba cannot fork to read an expectation alone: ${EAGAIN}
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
 }
 
@@ -139,5 +144,6 @@ test_arm.py::test_plain failed
       expected  2
       reading   1
 2 cases: 2 failed
+rerun 2 failed: purba @.purba/failed.q
 LINES
 }

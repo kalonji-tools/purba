@@ -38,6 +38,7 @@ test_m.py::test_swallow project error: [swallowed-raise] ${swallowed}, and line 
 test_m.py::test_cleanup failed
     the cleanup of the with at line 47 raised AssertionError: a handle leaked
 6 cases: 1 failed, 5 blocked; 5 project errors; 1 suppressed
+rerun 1 failed, 5 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -56,6 +57,7 @@ LINES
 test_entry.py::test_one failed
     the entry of the with at line 10 raised ValueError: no entry
 1 case: 1 failed
+rerun 1 failed: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -93,6 +95,7 @@ LINES
 test_order.py::test_asserts project error: [assert-before-expectation] line 3: ${asserts}
 test_order.py::test_raises raised: KeyError: 'k'
 2 cases: 1 raised, 1 blocked; 1 project error
+rerun 1 raised, 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -112,6 +115,7 @@ LINES
 test_helper.py::test_one_way project error: [second-path] ${one_way}; [second-path] ${not_run}
 test_helper.py::test_both_ways passed
 2 cases: 1 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -163,6 +167,7 @@ LINES
 test_load_hook.py project error: [hook-replaced] ${replaced}, and a test keeps purba's hooks
 test_load_hook.py::test_one blocked: test_load_hook.py did not load
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -200,6 +205,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES
 test_thread.py::test_one project error: [readings-differ] assert seen == [1] ${after}
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -226,6 +232,7 @@ test_reach.py::test_stack project error: ${split} line 45 ${opened}
 test_reach.py::test_kept passed
 test_reach.py::test_inside passed
 7 cases: 2 passed, 5 blocked; 5 project errors
+rerun 5 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -246,6 +253,7 @@ LINES
 test_alone.py::test_reader project error: [assert-in-reading] assert check() is True ${alone}
 test_alone.py::test_replay project error: [assert-in-reading] assert check() is True ${alone}
 2 cases: 2 blocked; 2 project errors
+rerun 2 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -273,6 +281,7 @@ test_alone.py::test_swallowed ${refused} assert check() is True ${alone}
 test_alone.py::test_differs ${refused} assert check() is True ${alone}
 test_alone.py::test_suppressed ${refused} assert check() is True ${alone}
 6 cases: 6 blocked; 6 project errors
+rerun 6 blocked: purba @.purba/failed.q
 LINES
     [[ -z "${stderr}" ]]
   done
@@ -295,6 +304,7 @@ test_try.py::test_named failed
     the try at line 32 expects ValueError, and the statement did not raise it
 test_try.py::test_other_raise raised: KeyError: 'k'
 5 cases: 2 passed, 1 failed, 1 raised, 1 blocked; 1 project error
+rerun 1 failed, 1 raised, 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -318,6 +328,7 @@ ${shape}
 test_hint_suppressed.py::test_try_ran project error: [swallowed-raise] the with at line 37 \
 swallowed a raise, and line 39 did not run
 3 cases: 3 blocked; 3 project errors; 1 suppressed
+rerun 3 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -337,6 +348,7 @@ swallowed a raise, and line 20 did not run; ${shape}
 test_hint_skipped.py::test_no_try project error: [swallowed-raise] the with at line 28 \
 swallowed a raise, and line 30 did not run
 3 cases: 3 blocked; 3 project errors
+rerun 3 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -369,6 +381,7 @@ which went one way only, and ${path}
 test_call.py::test_assert_in_callback project error: [assert-before-expectation] line 39 \
 reaches line 8 of check, which ${act}
 5 cases: 2 passed, 3 blocked; 3 project errors
+rerun 3 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -390,6 +403,7 @@ test_filters.py::test_filter project error: [hook-replaced] line 5 replaced the 
 filters, and ${kept}
 test_filters.py::test_record passed
 2 cases: 1 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]] || false
 
@@ -400,6 +414,7 @@ test_load_filters.py project error: [hook-replaced] the module replaced the warn
 as it loaded, and ${kept}
 test_load_filters.py::test_one blocked: test_load_filters.py did not load
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -421,6 +436,7 @@ pick=('' '' 'def pick(x):' '    if x > 0:' '        return "pos"' '    return "n
 test_ids.py project error: [hook-replaced] ${took}, and a test keeps purba's hooks
 test_ids.py::test_one_way blocked: test_ids.py did not load
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -440,6 +456,7 @@ LINES
 test_four.py project error: [hook-replaced] ${took}, and a test keeps purba's hooks
 test_four.py::test_one_way blocked: test_four.py did not load
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -458,6 +475,7 @@ LINES
 test_held.py project error: ${held}, and execution needs one of them to watch
 test_held.py::test_one_way blocked: test_held.py did not load
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]] || false
   [[ ! -e loaded.txt ]]
@@ -480,6 +498,7 @@ test_three.py::test_one_way project error: [second-path] line 13 reaches line 7 
 which went one way only, and ${path}; [second-path] line 13 reaches line 9 of pick, which \
 did not run, and ${path}
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]] || false
 
@@ -490,6 +509,7 @@ test_watched.py::test_one_way project error: [second-path] line 10 reaches line 
 which went one way only, and ${path}; [second-path] line 10 reaches line 6 of pick, which \
 did not run, and ${path}
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -508,6 +528,7 @@ LINES
 test_events.py::test_one_way project error: [hook-replaced] ${replaced}, and a test keeps \
 purba's hooks
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -528,6 +549,7 @@ LINES
 test_restores.py::test_one_way project error: [hook-replaced] ${replaced}, and a test keeps \
 purba's hooks
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -548,6 +570,7 @@ test_same.py::test_one_way project error: [second-path] line 13 reaches line 5 o
 which went one way only, and ${path}; [second-path] line 13 reaches line 7 of pick, which \
 did not run, and ${path}
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -565,6 +588,7 @@ LINES
 test_bound.py::test_one_way project error: [hook-replaced] ${replaced}, and a test keeps \
 purba's hooks
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -580,6 +604,7 @@ LINES
 test_free_id.py project error: ValueError: tool 3 is not in use
 test_free_id.py::test_one_way blocked: test_free_id.py did not load
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }

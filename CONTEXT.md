@@ -80,7 +80,7 @@ A place that sets a [dial](#dial): code, the command line, the environment, the 
 
 ### Count
 
-What a [run](#run) met, in numbers: each [case](#case) once, by its [outcome](#outcome) or as a [blocked](#blocked-test) or [unreached test](#unreached-test), and each error once, by its [kind](#kind). Reporting prints it as the last line on stdout, and renders the exit code from it.
+What a [run](#run) met, in numbers: each [case](#case) once, by its [outcome](#outcome) or as a [blocked](#blocked-test) or [unreached test](#unreached-test), and each error once, by its [kind](#kind). Reporting prints it on stdout below each line of the run, save the line that reruns the failures, and renders the exit code from it.
 
 ### Debrief
 

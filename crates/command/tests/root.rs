@@ -78,10 +78,17 @@ const KINDS: [&str; 6] = [
     "internal error",
 ];
 
-/// Each line of `stdout` but the count, the last, as its subject and its kind.
-/// An indented line under a failed case is not such a line.
+/// Each line of `stdout` but the count and the line that reruns the failures
+/// below it, as its subject and its kind. An indented line under a failed case
+/// is not such a line.
 fn kinds(stdout: &str) -> Vec<(&str, &'static str)> {
     let mut lines: Vec<&str> = stdout.lines().collect();
+    if lines
+        .last()
+        .is_some_and(|line| line.ends_with(".purba/failed.q"))
+    {
+        lines.pop();
+    }
     lines.pop();
     lines
         .into_iter()

@@ -1,3 +1,4 @@
+use std::io;
 use std::panic::resume_unwind;
 use std::thread;
 
@@ -56,9 +57,31 @@ fn refused(declared: &[(&str, &str)]) -> Vec<String> {
 }
 
 /// The tree of `text` once `aliases` expand it, or the words of the refusal.
+/// The expansion reads no file.
 fn expanded(aliases: &Aliases, text: &str) -> Result<Query, String> {
     let tree = parse(text).unwrap_or_else(|refusal| panic!("{text:?} does not parse: {refusal}"));
-    aliases.expand(&tree).map_err(|refusal| refusal.to_string())
+    aliases
+        .expand(&tree, no_file)
+        .map_err(|refusal| refusal.to_string())
+}
+
+fn no_file(path: &str) -> io::Result<String> {
+    panic!("the expansion reads {path}")
+}
+
+/// [`expanded`], where each `@` reads the text of its file from `files`, each
+/// as its path and its text. A path that `files` does not hold reads as gone.
+fn expanded_with(aliases: &Aliases, text: &str, files: &[(&str, &str)]) -> Result<Query, String> {
+    let tree = parse(text).unwrap_or_else(|refusal| panic!("{text:?} does not parse: {refusal}"));
+    aliases
+        .expand(&tree, |path| {
+            files
+                .iter()
+                .find(|(name, _)| *name == path)
+                .map(|(_, text)| (*text).to_owned())
+                .ok_or_else(|| io::Error::other("gone"))
+        })
+        .map_err(|refusal| refusal.to_string())
 }
 
 /// A chain of `length` aliases, `c000` to the last, each naming the next by a
@@ -112,7 +135,7 @@ fn a_word_before_a_parenthesis_is_a_call_with_its_column() {
 fn a_call_holds_an_argument() {
     assert_eq!(
         parse("stable()").map_err(|refusal| refusal.to_string()),
-        Err("column 8: expected an id, name(, path(, ! or (".to_owned()),
+        Err("column 8: expected an id, name(, path(, @, ! or (".to_owned()),
         "a call with no argument names no query"
     );
     assert_eq!(
@@ -141,7 +164,7 @@ fn a_bare_word_that_names_an_alias_takes_its_query() {
 fn with_no_alias_a_tree_with_no_call_stays_as_it_is() {
     let tree = parse("tests | !name(add)").expect("the query parses");
     assert_eq!(
-        Aliases::default().expand(&tree),
+        Aliases::default().expand(&tree, no_file),
         Ok(tree.clone()),
         "no alias changes no term"
     );
@@ -432,4 +455,137 @@ fn a_body_that_is_no_query_is_refused_in_the_words_of_the_grammar() {
         vec!["fast under [tool.purba.queries]: slow takes one argument; write slow(x)".to_owned()],
         "a call in a body with the wrong count is refused when purba reads it"
     );
+}
+
+#[test]
+fn an_at_term_takes_the_query_that_its_file_holds() {
+    let files = [(
+        ".purba/failed.q",
+        "tests/a.py::test_x | tests/b.py::test_y\n",
+    )];
+    assert_eq!(
+        expanded_with(&Aliases::default(), "@.purba/failed.q & name(x)", &files),
+        Ok(Query::And(vec![
+            Query::Or(vec![id("tests/a.py::test_x"), id("tests/b.py::test_y")]),
+            Query::Name("x".to_owned()),
+        ])),
+        "the tree of the file's text stands in place of the term"
+    );
+}
+
+#[test]
+fn a_file_that_purba_cannot_read_names_the_file_and_the_cause() {
+    assert_eq!(
+        expanded_with(&Aliases::default(), "name(x) | @.purba/failed.q", &[]),
+        Err("cannot read .purba/failed.q: gone".to_owned()),
+        "the error names the path as the query holds it, and the cause"
+    );
+}
+
+#[test]
+fn the_refusal_of_the_text_of_a_file_names_the_file() {
+    let aliases = aliases(&[("fast", "!path(tests/slow/**)")]);
+    assert_eq!(
+        expanded_with(&aliases, "@x.q", &[("x.q", "name(add) &")]),
+        Err("x.q: column 12: expected an id, name(, path(, @, ! or (".to_owned()),
+        "a text that does not parse names the file, then the column in its text"
+    );
+    assert_eq!(
+        expanded_with(&aliases, "@x.q", &[("x.q", "fats(a)")]),
+        Err("x.q: column 1: fats( is no term; the nearest alias is fast".to_owned()),
+        "a call in the text that names no alias names the file too"
+    );
+}
+
+#[test]
+fn an_at_term_inside_a_file_is_refused() {
+    assert_eq!(
+        expanded_with(
+            &Aliases::default(),
+            "@x.q",
+            &[("x.q", "a | @y.q"), ("y.q", "b")]
+        ),
+        Err("x.q: column 5: @ is no term inside a file of @".to_owned()),
+        "a file of @ names no other file, so no file reads itself"
+    );
+}
+
+#[test]
+fn the_body_of_an_alias_may_hold_an_at_term_and_reads_its_file_only_when_called() {
+    let aliases = aliases(&[("again", "@.purba/failed.q")]);
+    assert_eq!(
+        expanded(&aliases, "name(add)"),
+        Ok(Query::Name("add".to_owned())),
+        "an expansion that calls no alias reads no file"
+    );
+    assert_eq!(
+        expanded_with(&aliases, "again", &[(".purba/failed.q", "tests")]),
+        Ok(id("tests")),
+        "a call of the alias reads the file"
+    );
+}
+
+#[test]
+fn the_text_of_a_file_may_call_an_alias() {
+    let aliases = aliases(&[("fast", "!path(tests/slow/**)")]);
+    assert_eq!(
+        expanded_with(&aliases, "@x.q", &[("x.q", "fast")]),
+        Ok(not(path("tests/slow/**"))),
+        "the alias expands inside the text of the file"
+    );
+}
+
+#[test]
+fn an_alias_that_reaches_itself_through_a_file_stops() {
+    let aliases = aliases(&[("again", "@x.q")]);
+    assert_eq!(
+        expanded_with(&aliases, "again", &[("x.q", "again")]),
+        Err("the query nests deeper than 255 levels through the alias again".to_owned()),
+        "the file calls the alias that reads it, so the expansion would nest without end"
+    );
+}
+
+#[test]
+fn an_at_term_opens_one_level() {
+    on_a_named_stack(|| {
+        let deep = format!("{}name(a)", "!".repeat(255));
+        assert!(parse(&deep).is_ok(), "the text alone nests 255 levels");
+        assert_eq!(
+            expanded_with(&Aliases::default(), "@deep.q", &[("deep.q", &deep)]),
+            Err("the query nests deeper than 255 levels through the file deep.q".to_owned()),
+            "the @ opens one more level"
+        );
+        let shallower = format!("{}name(a)", "!".repeat(254));
+        assert!(
+            expanded_with(&Aliases::default(), "@deep.q", &[("deep.q", &shallower)]).is_ok(),
+            "254 levels in the file and the level of the @ nest 255"
+        );
+    });
+}
+
+#[test]
+fn an_at_term_past_255_levels_is_refused_even_when_its_file_holds_one_term() {
+    on_a_named_stack(|| {
+        let mut declared = chain(255);
+        declared.last_mut().expect("the chain holds 255 aliases").1 = "@x.q".to_owned();
+        let aliases = Aliases::new(borrowed(&declared), initial)
+            .expect("the check of an alias reads no file, so the chain nests 255 levels");
+        assert_eq!(
+            expanded_with(&aliases, "c000", &[("x.q", "name(x)")]),
+            Err("the query nests deeper than 255 levels through the alias c000".to_owned()),
+            "the @ in the body of the 255th alias opens the 256th level"
+        );
+    });
+}
+
+#[test]
+fn a_file_that_calls_an_alias_past_255_levels_names_the_file() {
+    on_a_named_stack(|| {
+        let aliases = Aliases::new(borrowed(&chain(255)), initial).expect("255 levels are taken");
+        assert_eq!(
+            expanded_with(&aliases, "@x.q", &[("x.q", "c000")]),
+            Err("the query nests deeper than 255 levels through the file x.q".to_owned()),
+            "the tester typed the @, so the error names its file, not the alias that the file calls"
+        );
+    });
 }

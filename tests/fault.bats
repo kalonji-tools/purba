@@ -16,9 +16,31 @@ load internal_error.sh
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_pass.py::test_one internal error: assertion: PURBA_FAULT=assert
 1 case: 1 blocked; 1 internal error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   grep -Fq -- 'panicked at crates/assertion/src/lib.rs:' <<<"${stderr}"
   grep -Fxq -- 'PURBA_FAULT=assert' <<<"${stderr}"
+  local expected last
+  expected=$(report_lines "${fault_purba}")
+  last=$(tail -n 2 <<<"${stderr}")
+  diff -u <(printf '%s\n' "${expected}") <(printf '%s\n' "${last}")
+}
+
+@test "an internal error keeps 125 and asks for a report when purba cannot write .purba/failed.q" {
+  local project="${BATS_TEST_TMPDIR:?set by bats}/project"
+  mkdir -p "${project}"
+  local fixture="${BATS_TEST_DIRNAME}/fault"
+  cp "${fixture}/pyproject.toml" "${fixture}/test_pass.py" "${project}"
+  cd "${project}"
+  printf 'a file\n' >.purba
+
+  local fault_purba="${FAULT_PURBA:?set by mise run test:wheel and the wheel job}"
+  run -125 --separate-stderr env PURBA_FAULT=assert "${fault_purba}" test_pass.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_pass.py::test_one internal error: assertion: PURBA_FAULT=assert
+LINES
+  grep -Fq -- 'purba: invocation error: cannot write .purba/failed.q: ' <<<"${stderr}"
   local expected last
   expected=$(report_lines "${fault_purba}")
   last=$(tail -n 2 <<<"${stderr}")
@@ -85,6 +107,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_panic_exception.py::test_raises_it internal error: execution: raised by the test
 1 case: 1 blocked; 1 internal error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   local expected last
   expected=$(report_lines "${fault_purba}")
@@ -102,6 +125,7 @@ LINES
 test_stale_note.py::test_catches internal error: assertion: PURBA_FAULT=assert
 test_stale_note.py::test_raises internal error: execution: raised by the second test
 2 cases: 2 blocked; 2 internal errors
+rerun 2 blocked: purba @.purba/failed.q
 LINES
   local expected last
   expected=$(report_lines "${fault_purba}")
@@ -120,6 +144,7 @@ test_load_catches_panic.py internal error: assertion: PURBA_FAULT=assert
 test_load_catches_panic.py::test_one blocked: test_load_catches_panic.py did not load
 test_load_catches_panic.py::test_two blocked: test_load_catches_panic.py did not load
 2 cases: 2 blocked; 1 internal error
+rerun 2 blocked: purba @.purba/failed.q
 LINES
   local expected last
   expected=$(report_lines "${fault_purba}")
@@ -167,6 +192,7 @@ test_rewrite_panic.py::test_refused project error: purba cannot run an async tes
 test_rewrite_panic.py internal error: assertion: PURBA_FAULT=rewrite
 test_rewrite_panic.py::test_one blocked: test_rewrite_panic.py did not load
 2 cases: 2 blocked; 1 project error, 1 internal error
+rerun 2 blocked: purba @.purba/failed.q
 LINES
   grep -Fq -- 'panicked at crates/assertion/src/lib.rs:' <<<"${stderr}"
   local expected last
@@ -203,6 +229,7 @@ LINES
 test_rewrite_panic.py::test_refused project error: purba cannot run an async test yet
 test_rewrite_panic.py::test_one passed
 2 cases: 1 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
     [[ -z "${stderr}" ]]
   done
@@ -239,6 +266,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_pass.py::test_one internal error: assertion: PURBA_FAULT=assert
 1 case: 1 blocked; 1 internal error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   local expected last
   expected=$(report_lines "${fault_purba}")
@@ -258,6 +286,7 @@ test_changes_abiflags.py::test_one internal error: assertion: PURBA_FAULT=assert
     ⚠ suppressed [patched-name] line 6 patches sys.abiflags, ${argument}
       reason: the report must ignore a sys.abiflags that a test changed
 1 case: 1 blocked; 1 internal error; 1 suppressed
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   local expected last
   expected=$(report_lines "${fault_purba}")

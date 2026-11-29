@@ -26,6 +26,7 @@ test_a.py::test_two failed
       reading   1
 test_a.py::test_three project error: [no-expectation] no expectation stated
 3 cases: 1 passed, 1 failed, 1 blocked; 1 project error
+rerun 1 failed, 1 blocked: purba @.purba/failed.q
 LINES
   [[ ! -e "${PURBA_SENTINEL}" ]]
 }
@@ -118,6 +119,7 @@ test_a.py::test_two failed
       reading   1
 test_a.py::test_three project error: [no-expectation] no expectation stated
 3 cases: 1 passed, 1 failed, 1 blocked; 1 project error
+rerun 1 failed, 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -137,6 +139,7 @@ test_abort.py::test_one passed
 test_abort.py::test_two raised: its process died by SIGABRT
 test_abort.py::test_three passed
 3 cases: 2 passed, 1 raised
+rerun 1 raised: purba @.purba/failed.q
 LINES
 }
 
@@ -152,6 +155,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES
 test_tup.py::test_tuple project error: [not-one-comparison] line 3 is not one comparison, ${one}
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -208,6 +212,7 @@ LINES
 test_rules.py::test_x project error: ${one}; ${literal}
 test_rules.py::test_y passed
 2 cases: 1 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -224,6 +229,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES
 test_empty.py::test_empty project error: [assert-before-expectation] line 2: ${asserts}
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -240,6 +246,7 @@ LINES
 test_refused.py::test_a project error: purba cannot run an async test yet
 test_refused.py::test_d passed
 2 cases: 1 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -262,6 +269,7 @@ test_nested.py::test_inside_if project error: ${under} \`if\`, ${unseen}
 test_nested.py::test_inside_try project error: ${under} \`try\`, ${unseen}
 test_nested.py::test_top passed
 3 cases: 1 passed, 2 blocked; 2 project errors
+rerun 2 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -287,6 +295,7 @@ test_mixed.py::TestGroup::test_fixture ${method}; ${fixture}, ${unseen}
 test_mixed.py::FakeClient::test_connection ${method}
 test_mixed.py::test_plain passed
 4 cases: 1 passed, 3 blocked; 3 project errors
+rerun 3 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -310,6 +319,7 @@ test_nodef.py::test_alias project error: [name-without-def] line 8 binds test_al
 test_nodef.py::test_join project error: [name-without-def] line 9 binds test_join ${unseen}
 test_nodef.py::test_real passed
 4 cases: 1 passed, 3 blocked; 3 project errors
+rerun 3 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -346,6 +356,7 @@ test_load.py project error: ValueError: x
 test_load.py::test_one blocked: test_load.py did not load
 test_load.py::test_two blocked: test_load.py did not load
 2 cases: 2 blocked; 1 project error
+rerun 2 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -363,6 +374,7 @@ LINES
 test_loaded.py project error: ImportError: sys.modules already holds the name test_loaded
 test_loaded.py::test_x blocked: test_loaded.py did not load
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -486,6 +498,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_raw.py::test_one raised: its process exited 3 before its outcome
 1 case: 1 raised
+rerun 1 raised: purba @.purba/failed.q
 LINES
 }
 
@@ -577,6 +590,7 @@ LINES
 test_lazy.py project error: SyntaxError: invalid syntax (test_lazy.py, line 1)
 test_lazy.py::test_one blocked: test_lazy.py did not load
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -593,6 +607,7 @@ LINES
 ${error}
 test_kw.py::test_one blocked: test_kw.py did not load
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -607,6 +622,7 @@ LINES
 test_return.py project error: SyntaxError: 'return' outside function (test_return.py, line 1)
 test_return.py::test_one blocked: test_return.py did not load
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }

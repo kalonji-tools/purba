@@ -402,7 +402,8 @@ LINES
   expected=$(printf '%s\n' 'tests/test_a.py::test_add passed' \
     'tests/test_b.py project error: RuntimeError: boom' \
     'tests/test_b.py::test_b blocked: tests/test_b.py did not load' \
-    '2 cases: 1 passed, 1 blocked; 1 project error' | LC_ALL=C sort)
+    '2 cases: 1 passed, 1 blocked; 1 project error' \
+    'rerun 1 blocked: purba @.purba/failed.q' | LC_ALL=C sort)
   actual=$(printf '%s\n' "${output}" | LC_ALL=C sort)
   diff -u - <(printf '%s\n' "${actual}") <<<"${expected}"
   [[ -z "${stderr}" ]]
@@ -463,6 +464,7 @@ LINES
 tests/test_b.py::test_b project error: purba cannot run an async test yet
 tests/test_a.py::test_add passed
 2 cases: 1 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -481,7 +483,8 @@ LINES
   local expected
   expected=$(printf '%s\n' "${error}" \
     'tests/test_x.py::test_x blocked: tests/test_x.py did not load' \
-    '1 case: 1 blocked; 1 project error')
+    '1 case: 1 blocked; 1 project error' \
+    'rerun 1 blocked: purba @.purba/failed.q')
   diff -u - <(printf '%s\n' "${output}") <<<"${expected}"
   [[ -z "${stderr}" ]]
 }

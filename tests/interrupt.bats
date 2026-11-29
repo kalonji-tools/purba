@@ -284,6 +284,7 @@ LINES
 test_bare.py::test_one raised: KeyboardInterrupt:
 test_bare.py::test_two passed
 2 cases: 1 passed, 1 raised
+rerun 1 raised: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -302,6 +303,7 @@ LINES
 test_self.py::test_one raised: its process died by SIG${name}
 test_self.py::test_two passed
 2 cases: 1 passed, 1 raised
+rerun 1 raised: purba @.purba/failed.q
 LINES
     [[ -z "${stderr}" ]] || false
   done
@@ -320,9 +322,33 @@ LINES
 test_load_self.py project error: its process died by SIG${name}
 test_load_self.py::test_one blocked: test_load_self.py did not load
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
     [[ -z "${stderr}" ]] || false
   done
+}
+
+@test "an interrupted run leaves .purba/failed.q as it was, and names no rerun" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  mkdir .purba
+  printf '%s\n' 'test_old.py::test_old' >.purba/failed.q
+  printf '%s\n' 'import time' 'from pathlib import Path' \
+    'def test_one():' '    assert 1 == 2' \
+    'def test_two():' '    Path("marker").touch()' '    time.sleep(3)' >test_kept.py
+
+  run -0 --separate-stderr interrupt test_kept.py 0 alone
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_kept.py::test_one failed
+    assert 1 == 2
+      expected  2
+      reading   1
+test_kept.py::test_two interrupted
+2 cases: 1 failed, 1 interrupted
+LINES
+  [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
+  run -0 cat .purba/failed.q
+  [[ "${output}" == 'test_old.py::test_old' ]]
 }
 
 @test "a Ctrl-C that ends a test by SIGINT makes it interrupted, and purba dies after the count" {
@@ -427,6 +453,7 @@ LINES
 test_ends.py::test_one project error: the module's process died by SIGKILL
 test_ends.py::test_two blocked: the module's process died by SIGKILL
 2 cases: 2 blocked; 1 project error
+rerun 2 blocked: purba @.purba/failed.q
 LINES
   [[ "${stderr}" == 'purba exited 4' ]]
 }
@@ -684,6 +711,7 @@ LINES
 test_unmasked_dfl.py::test_one raised: its process died by SIG${name}
 test_unmasked_dfl.py::test_two passed
 2 cases: 1 passed, 1 raised
+rerun 1 raised: purba @.purba/failed.q
 LINES
     [[ "${stderr}" == 'purba exited 4' ]] || false
   done
@@ -705,6 +733,7 @@ LINES
 test_load_unmasked_dfl.py project error: its process died by SIG${name}
 test_load_unmasked_dfl.py::test_one blocked: test_load_unmasked_dfl.py did not load
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
     [[ "${stderr}" == 'purba exited 4' ]] || false
   done
@@ -845,6 +874,7 @@ LINES
 test_ignored_dfl.py::test_one raised: its process died by SIGINT
 test_ignored_dfl.py::test_two passed
 2 cases: 1 passed, 1 raised
+rerun 1 raised: purba @.purba/failed.q
 LINES
   [[ "${stderr}" == 'purba exited 4' ]]
 }
@@ -862,6 +892,7 @@ LINES
 test_load_ignored_dfl.py project error: its process died by SIGINT
 test_load_ignored_dfl.py::test_one blocked: test_load_ignored_dfl.py did not load
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ "${stderr}" == 'purba exited 4' ]]
 }

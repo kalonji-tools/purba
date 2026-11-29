@@ -2,6 +2,7 @@
 //! call.
 
 use std::collections::BTreeMap;
+use std::io;
 
 use crate::{DEPTH, Query, Refused, Why, parse};
 
@@ -141,20 +142,29 @@ impl Aliases {
         }
     }
 
-    /// The tree of `tree` with each alias expanded, so that it holds no call.
+    /// The tree of `tree` with each alias expanded, and each `@` replaced by
+    /// the tree that the text of its file holds, so that it holds no call and
+    /// no `@`. `read` gives the text of the file at a path.
     ///
     /// # Errors
     ///
     /// A call names no alias, hands an alias the wrong count of arguments, or
-    /// the expansion nests deeper than 255 levels.
-    pub fn expand(&self, tree: &Query) -> Result<Query, Refused> {
+    /// the expansion nests deeper than 255 levels. A file of `@` cannot be
+    /// read, its text does not parse, or its text holds `@`.
+    pub fn expand(
+        &self,
+        tree: &Query,
+        mut read: impl FnMut(&str) -> io::Result<String>,
+    ) -> Result<Query, Refused> {
         let mut walk = Walk::new(self);
+        walk.read = Some(&mut read);
         walk.node(tree, 0, false, None).map_err(|stop| match stop {
             Stop::Refused(refusal, _) => refusal,
-            // `new` refuses each loop, so a loop here could only nest without end.
+            // `new` refuses each loop, so a loop here runs through a file, and
+            // could only nest without end.
             Stop::Loop(_) | Stop::Deep => Refused {
                 column: 0,
-                why: Why::Through(walk.outermost),
+                why: walk.outermost,
             },
         })
     }
@@ -213,22 +223,29 @@ fn listed(items: &[String]) -> String {
 /// expanded, and the levels that the argument opened as it expanded.
 type Bound<'t> = Option<(&'t str, &'t Query, usize)>;
 
-/// One expansion, with the aliases it is inside, the last alias it entered
-/// from outside every alias, and the deepest level it reached.
+/// One expansion, with the aliases and the files of `@` it is inside, the
+/// depth error of the last alias or file it entered from outside every other,
+/// the deepest level it reached, and what reads the file of an `@`. With no
+/// reader, an `@` stays as it is.
 struct Walk<'a> {
     aliases: &'a Aliases,
     inside: Vec<String>,
-    outermost: String,
+    outermost: Why,
     deepest: usize,
+    read: Option<Read<'a>>,
 }
+
+/// What gives the text of the file at a path.
+type Read<'a> = &'a mut dyn FnMut(&str) -> io::Result<String>;
 
 impl<'a> Walk<'a> {
     const fn new(aliases: &'a Aliases) -> Self {
         Self {
             aliases,
             inside: Vec::new(),
-            outermost: String::new(),
+            outermost: Why::Through(String::new()),
             deepest: 0,
+            read: None,
         }
     }
 
@@ -279,6 +296,9 @@ impl<'a> Walk<'a> {
                 }
             }
             Query::Name(_) | Query::Path(_) => Ok(tree.clone()),
+            Query::At(path) => self
+                .file(path, level + 1)
+                .map(|read| read.unwrap_or_else(|| tree.clone())),
             Query::Not(term) => {
                 self.reach(level + 1)?;
                 Ok(Query::Not(Box::new(self.node(
@@ -344,7 +364,7 @@ impl<'a> Walk<'a> {
             return Ok(Query::Id(name.to_owned()));
         };
         if self.inside.is_empty() {
-            name.clone_into(&mut self.outermost);
+            self.outermost = Why::Through(name.to_owned());
         }
         self.inside.push(name.to_owned());
         let bound = alias
@@ -355,5 +375,45 @@ impl<'a> Walk<'a> {
         let expanded = self.node(&alias.body, level, false, bound);
         self.inside.pop();
         expanded
+    }
+
+    /// The tree that the text of the file at `path` holds, expanded at
+    /// `level`, or `None` with no reader. A refusal inside the text names the
+    /// file.
+    fn file(&mut self, path: &str, level: usize) -> Result<Option<Query>, Stop> {
+        let Some(read) = self.read.as_mut() else {
+            return Ok(None);
+        };
+        let text = read(path)
+            .map_err(|error| self.refused(0, Why::Unread(path.to_owned(), error.to_string())))?;
+        let in_file = |refusal: Refused| Why::InFile(path.to_owned(), Box::new(refusal));
+        let tree = parse(&text).map_err(|refusal| self.refused(0, in_file(refusal)))?;
+        // `@` stands in no other term, so the first `@` of a text that parses
+        // is the first `@` term.
+        if let Some(at) = text.chars().position(|c| c == '@') {
+            let refusal = Refused {
+                column: at + 1,
+                why: Why::AtInFile,
+            };
+            return Err(self.refused(0, in_file(refusal)));
+        }
+        self.reach(level)?;
+        if self.inside.is_empty() {
+            self.outermost = Why::ThroughFile(path.to_owned());
+        }
+        // An alias's name holds no `@`, so this entry never meets one.
+        self.inside.push(format!("@{path}"));
+        let expanded = self.node(&tree, level, false, None);
+        self.inside.pop();
+        expanded.map(Some).map_err(|stop| match stop {
+            Stop::Refused(refusal, owner) => Stop::Refused(
+                Refused {
+                    column: 0,
+                    why: in_file(refusal),
+                },
+                owner,
+            ),
+            other => other,
+        })
     }
 }
