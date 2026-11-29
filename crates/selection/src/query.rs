@@ -13,7 +13,7 @@ pub use purba_query::Aliases;
 
 use crate::pattern::{Patterns, kind};
 use crate::stage_one::{NoTestFile, TestFiles, named, test_files};
-use crate::{Selected, TestId, TestNames};
+use crate::{Ledger, Selected, TestId, TestNames};
 
 /// A query that parses, and the name and the form of each alias that expanded
 /// it, so that a bare word that names nothing can name the nearest alias.
@@ -584,8 +584,8 @@ pub struct Reached {
     term: Option<Term>,
     left: Option<(&'static str, usize)>,
     /// Each file that [`Reached::select`] read, by its path from the root,
-    /// beside the names of its tests.
-    read: Vec<(FromRoot, TestNames)>,
+    /// beside the names of its tests and the ledger of its suppressions.
+    read: Vec<(FromRoot, TestNames, Ledger)>,
 }
 
 /// Why a run stops before stage two reads a file.
@@ -723,14 +723,41 @@ impl Reached {
 
     /// What selection makes of the module at `path`, from its `facts`, with
     /// only the tests that the query picks. See [`crate::select`]. It keeps
-    /// the names of each test of the module for [`Reached::check`].
+    /// the names of each test of the module for [`Reached::check`]. It also
+    /// keeps the ledger of the module's suppressions, and judges there each
+    /// suppression of a check that selection sees.
     pub fn select(&mut self, path: &FromRoot, facts: &Facts<'_>) -> Selected {
         let term = self.term.as_ref();
-        let (selected, names) = crate::select_by(path, facts, &|test| {
+        let (selected, names, ledger) = crate::select_by(path, facts, &|test| {
             term.is_none_or(|term| term.picks(test))
         });
-        self.read.push((path.clone(), names));
+        self.read.push((path.clone(), names, ledger));
         selected
+    }
+
+    /// Judges each suppression of a check that execution sees that reaches
+    /// `test`, from what the suppressions of its case gave. Selection judged
+    /// each one of a check that it sees as it read the file.
+    pub fn judge(&mut self, test: &TestId, suppressed: &purba_errors::Suppressed) {
+        if let Some((_, _, ledger)) = self.read.iter_mut().find(|(path, ..)| path == test.path()) {
+            ledger.ran(test, suppressed);
+        }
+    }
+
+    /// The project error of each unused suppression of each file that
+    /// [`Reached::select`] read, beside its path. The errors keep the order of
+    /// the paths, then source order.
+    #[must_use]
+    pub fn unused(&self) -> Vec<(FromRoot, purba_errors::Error)> {
+        self.read
+            .iter()
+            .flat_map(|(path, _, ledger)| {
+                ledger
+                    .unused()
+                    .into_iter()
+                    .map(move |words| (path.clone(), purba_errors::Error::project(words)))
+            })
+            .collect()
     }
 
     /// The first term of the query, in the order of its text, that names
@@ -748,8 +775,8 @@ impl Reached {
         let names_of = |file: &FromRoot| {
             self.read
                 .iter()
-                .find(|(path, _)| path == file)
-                .map(|(_, names)| names)
+                .find(|(path, ..)| path == file)
+                .map(|(_, names, _)| names)
         };
         let counted = (self.files.files.len() < self.found.len())
             .then_some((self.files.files.len(), self.found.len()));
@@ -795,7 +822,7 @@ impl Reached {
                     let names: Vec<&str> = self
                         .read
                         .iter()
-                        .flat_map(|(_, names)| names.functions.iter().map(String::as_str))
+                        .flat_map(|(_, names, _)| names.functions.iter().map(String::as_str))
                         .collect();
                     let unparsed = self.files.files.iter().any(|file| names_of(file).is_none());
                     if unparsed || names.iter().any(|name| name.contains(text.as_str())) {

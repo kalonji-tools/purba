@@ -473,3 +473,90 @@ fn a_test_whose_own_error_blocks_it_keeps_its_project_error_line() {
     );
     assert_eq!(code, 4, "an error exits 4");
 }
+
+/// A test with no foreign decorator, under a suppression of the check of
+/// foreign decorators, which selection sees.
+const UNBROKEN: &str = concat!(
+    "# purba: suppress[foreign-decorator] the test was once wrapped\n",
+    "def test_ok():\n",
+    "    value = 1\n",
+    "    assert value == 1\n",
+);
+
+/// A suppression of the module with a fault: no check has its name.
+const MODULE_FAULT: &str = "# purba: suppress-module[no-such-check] a reason\n";
+
+#[test]
+fn an_unused_suppression_prints_after_the_last_case() {
+    let (path, kinds, code) = run_module("test_command_unused.py", UNBROKEN);
+    assert_eq!(
+        kinds,
+        [
+            (id(&path, "test_ok"), "passed"),
+            (path.display().to_string(), "project error"),
+        ],
+        "the line of the unused suppression names the module after the last case"
+    );
+    assert_eq!(code, 4, "an error exits 4");
+}
+
+#[test]
+fn an_unused_suppression_prints_though_the_module_does_not_load() {
+    let text = format!("raise RuntimeError('at import')\n{UNBROKEN}");
+    let (path, kinds, code) = run_module("test_command_unused_load.py", &text);
+    let module = path.display().to_string();
+    assert_eq!(
+        kinds,
+        [
+            (module.clone(), "project error"),
+            (id(&path, "test_ok"), "blocked"),
+            (module, "project error"),
+        ],
+        "selection judged the suppression, so its line prints after the blocked case"
+    );
+    assert_eq!(code, 4, "an error exits 4");
+}
+
+#[test]
+fn an_unused_suppression_prints_though_a_fault_of_the_module_blocks_its_test() {
+    let text = format!("{MODULE_FAULT}{UNBROKEN}");
+    let (path, kinds, code) = run_module("test_command_unused_fault.py", &text);
+    let module = path.display().to_string();
+    assert_eq!(
+        kinds,
+        [
+            (module.clone(), "project error"),
+            (id(&path, "test_ok"), "blocked"),
+            (module, "project error"),
+        ],
+        "selection judged the suppression, so its line prints after the blocked case"
+    );
+    assert_eq!(code, 4, "an error exits 4");
+}
+
+#[test]
+fn an_unused_suppression_above_a_refused_test_prints_though_a_fault_of_the_module_stops_it() {
+    let text = format!(
+        "{MODULE_FAULT}{}{UNBROKEN}",
+        concat!(
+            "# purba: suppress[foreign-decorator] the test was once wrapped\n",
+            "def test_computes():\n",
+            "    value = 1\n",
+            "    assert value == int(\"1\")\n",
+        ),
+    );
+    let (path, kinds, code) = run_module("test_command_unused_refused.py", &text);
+    let module = path.display().to_string();
+    assert_eq!(
+        kinds,
+        [
+            (id(&path, "test_computes"), "project error"),
+            (module.clone(), "project error"),
+            (id(&path, "test_ok"), "blocked"),
+            (module.clone(), "project error"),
+            (module, "project error"),
+        ],
+        "selection judged both suppressions, so both lines print after the blocked case"
+    );
+    assert_eq!(code, 4, "an error exits 4");
+}

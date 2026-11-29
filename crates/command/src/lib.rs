@@ -2,7 +2,6 @@
 //! file under the path they name to selection and assertion, starts a run, and
 //! returns reporting's exit code.
 
-use std::collections::HashMap;
 use std::ffi::{OsStr, OsString};
 use std::fmt;
 use std::fs;
@@ -220,18 +219,16 @@ pub fn run_with(
             Err(Stop::Unnamed(why)) => return Err(Error::Unnamed(why)),
             Err(Stop::Platform(errors)) => return refused(&file, errors, report),
         };
-    let (modules, mut kept) = before_the_run(
+    let modules = before_the_run(
         &root,
         &mut reached,
         notice.as_deref(),
         &mut report,
         &rewrite,
     )?;
-    hand(&root, folder, modules, &mut kept, &mut report)?;
-    for (path, selected) in &kept {
-        for words in selected.unused() {
-            report.error(&path.display(), &purba_errors::Error::project(words))?;
-        }
+    hand(&root, folder, modules, &mut reached, &mut report)?;
+    for (path, error) in reached.unused() {
+        report.error(&path.display(), &error)?;
     }
     // An interrupted run leaves the failures of the run before it.
     if purba_execution::interrupted() {
@@ -265,13 +262,10 @@ fn record(root: &Path, failures: &[String], code: u8) -> Result<(), Error> {
         .map_err(|error| Error::Unwritten { error, code })
 }
 
-/// What the run hands dispatch: each rewritten module, and what selection made
-/// of each test file that it rewrote, by its path from the root.
-type Prepared = (Vec<Module<TestId>>, Vec<(FromRoot, Selected)>);
-
 /// Takes each test file that the query of `reached` reaches in turn, by its
 /// path from `root`: parses it, selects its tests and rewrites it, and drops
-/// its tree before it reads the next. Once selection ends for every file, it
+/// its tree before it reads the next. It gives each rewritten module, which
+/// the run hands dispatch. Once selection ends for every file, it
 /// checks that each term of the query names something. Then it prints the
 /// `notice` of an implicit root, if any, and the line that counts the files
 /// that the platform left out, if any. Then it prints, in the order of the
@@ -289,7 +283,7 @@ fn before_the_run(
     notice: Option<&str>,
     report: &mut purba_reporting::Report<impl Write>,
     rewrite: &impl Fn(&purba_parsing::Facts<'_>, &[&str]) -> purba_assertion::Rewrite,
-) -> Result<Prepared, Error> {
+) -> Result<Vec<Module<TestId>>, Error> {
     let files = reached.files().files.clone();
     if files.is_empty() {
         not_interrupted()?;
@@ -308,7 +302,6 @@ fn before_the_run(
     }
     let mut unread = reached.unread().into_iter().peekable();
     let mut modules = Vec::new();
-    let mut kept = Vec::new();
     for (path, stage) in before {
         while let Some((folder, error)) = unread.next_if(|(folder, _)| *folder < path) {
             report.error(&folder.display(), &error)?;
@@ -345,21 +338,19 @@ fn before_the_run(
             Found::Modules(found) => modules.extend(found),
             Found::NotRewritten(error, tests) => {
                 report.stopped(&shown, &error, &[], &tests)?;
-                continue;
             }
         }
-        kept.push((path, selected));
     }
     for (folder, error) in unread {
         report.error(&folder.display(), &error)?;
     }
-    Ok((modules, kept))
+    Ok(modules)
 }
 
 /// Hands each of `modules` to dispatch in one call, and reports what dispatch
 /// hands on. The path of each module starts at `root`, and `folder` is the
-/// folder that the run started in. `kept` judges the
-/// suppressions of each test that ran.
+/// folder that the run started in. `reached` judges the suppressions of each
+/// test that ran.
 ///
 /// # Errors
 ///
@@ -368,25 +359,13 @@ fn hand(
     root: &Path,
     folder: &Path,
     modules: Vec<Module<TestId>>,
-    kept: &mut [(FromRoot, Selected)],
+    reached: &mut Reached,
     report: &mut purba_reporting::Report<impl Write>,
 ) -> Result<(), Error> {
-    let index: HashMap<FromRoot, usize> = kept
-        .iter()
-        .enumerate()
-        .map(|(at, (path, _))| (path.clone(), at))
-        .collect();
     let flow = purba_dispatch::hand(root, folder, modules, |handed| {
         match handed {
             Handed::Test(test, result, suppressed) => {
-                let checks: Vec<&str> = suppressed
-                    .warnings
-                    .iter()
-                    .map(|warning| warning.check.as_str())
-                    .collect();
-                if let Some(&at) = index.get(test.path()) {
-                    kept[at].1.judge(&test, &checks, suppressed.judged);
-                }
+                reached.judge(&test, &suppressed);
                 report.case(
                     &test,
                     &result,

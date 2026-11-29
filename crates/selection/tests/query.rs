@@ -498,10 +498,14 @@ fn a_suppression_of_a_test_that_the_query_does_not_pick_stays_unjudged() {
     fs::write(
         &path,
         concat!(
-            "# purba: suppress[not-one-comparison] a range reads best as one chain\n",
+            "# purba: suppress[foreign-decorator] the test was once wrapped\n",
             "def test_sub():\n",
             "    value = 1\n",
-            "    assert 0 < value < 2\n\n",
+            "    assert value == 1\n\n",
+            "# purba: suppress[foreign-decorator] the test was once wrapped\n",
+            "def test_computes():\n",
+            "    value = 1\n",
+            "    assert value == int(\"1\")\n\n",
             "def test_add():\n",
             "    assert 1 + 1 == 2\n",
         ),
@@ -510,18 +514,26 @@ fn a_suppression_of_a_test_that_the_query_does_not_pick_stays_unjudged() {
     let query = purba_selection::query("tests/test_a.py::test_add").expect("the query parses");
     let mut reached = reach(&root, &query).expect("the file of the id is a test file");
     let module = purba_parsing::parse(&path).expect("the module parses");
-    let mut selected = reached.select(
+    let selected = reached.select(
         &from_root("tests/test_a.py"),
         &purba_parsing::Facts::of(&module),
     );
-    let tests = selected.tests().to_vec();
-    for test in &tests {
-        selected.judge(test, &[], true);
+    let ran = purba_errors::Suppressed {
+        warnings: Vec::new(),
+        judged: true,
+    };
+    for test in selected.tests() {
+        reached.judge(test, &ran);
     }
     assert_eq!(
-        selected.unused(),
+        reached
+            .unused()
+            .iter()
+            .map(|(_, error)| error.to_string())
+            .collect::<Vec<_>>(),
         Vec::<String>::new(),
-        "the run never judged test_sub, so its suppression is not unused"
+        "the run judged neither test_sub nor the refused test_computes, which the query does not \
+         pick, so neither suppression is unused"
     );
 }
 

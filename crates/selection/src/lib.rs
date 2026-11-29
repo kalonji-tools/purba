@@ -6,7 +6,7 @@ use std::collections::HashSet;
 use std::fmt;
 
 use purba_config::FromRoot;
-use purba_errors::Warning;
+use purba_errors::{Suppressed, Warning};
 use purba_parsing::{Arms, Enter, Facts, Module, Node, Shape, TestFacts, origins, walk};
 use ruff_python_ast::name::UnqualifiedName;
 use ruff_python_ast::{
@@ -390,11 +390,10 @@ fn type_alone(
     }
 }
 
-/// The tests of `module` that selection hands on, each test it refuses, the
-/// fault of its suppressions, and what became of each suppression.
+/// The tests of `module` that selection hands on, each test it refuses, and the
+/// fault of its suppressions.
 ///
-/// Selection reads the module's suppressions once. It judges them at each test
-/// that it refuses and that purba can call. Each list keeps source order.
+/// Selection reads the module's suppressions once. Each list keeps source order.
 /// `path` is the module's path from the root. A name defined twice is
 /// one test at its first `def`. Selection judges the last `def` of the name at
 /// the top, or the last `def` of the name under a statement when no `def` at
@@ -423,13 +422,14 @@ pub fn select(path: &FromRoot, facts: &Facts<'_>) -> Selected {
 
 /// [`select`], with only the tests that `picks` picks among the tests that
 /// selection hands on and refuses. It also gives the names of each test of the
-/// module, picked or not. Each suppression counts every test that it reaches,
-/// so one that reaches a test that `picks` does not pick stays unjudged.
+/// module, picked or not, and the ledger of its suppressions. Each suppression
+/// counts every test that it reaches, so one that reaches a test that `picks`
+/// does not pick stays unjudged.
 fn select_by(
     path: &FromRoot,
     facts: &Facts<'_>,
     picks: &dyn Fn(&TestId) -> bool,
-) -> (Selected, TestNames) {
+) -> (Selected, TestNames, Ledger) {
     if cfg!(feature = "fault")
         && std::env::var_os("PURBA_FAULT").is_some_and(|setting| setting == "selection")
     {
@@ -524,14 +524,14 @@ fn select_by(
         refused_at,
         near: near::names_near(path, facts),
         fault: sites.module_fault(),
-        ledger,
     };
-    (selected, names)
+    (selected, names, ledger)
 }
 
 /// The tests of `tests` and of `refused` that `picks` picks, where each refused
 /// one sits, and the ledger of the suppressions of `sites`. The ledger counts
-/// every test, and judges each refused test that `picks` picks.
+/// every test. At each test that `picks` picks and that purba can call, it
+/// judges each suppression of a check that selection sees.
 fn picked(
     mut tests: Vec<TestId>,
     refused: Vec<(TextSize, Refused)>,
@@ -541,6 +541,9 @@ fn picked(
     let (each_at, each): (Vec<TextSize>, Vec<Refused>) = refused.into_iter().unzip();
     let mut ledger = Ledger::new(sites, &tests, &each);
     tests.retain(|test| picks(test));
+    for test in &tests {
+        ledger.read(test);
+    }
     let (refused_at, refused): (Vec<TextSize>, Vec<Refused>) = each_at
         .into_iter()
         .zip(each)
@@ -581,8 +584,7 @@ pub enum Before<'s> {
 }
 
 /// What selection made of a module: its tests, the tests that it refuses, each
-/// name near `test`, the fault of its suppressions, and what became of each
-/// suppression.
+/// name near `test`, and the fault of its suppressions.
 pub struct Selected {
     tests: Vec<TestId>,
     refused: Vec<Refused>,
@@ -590,7 +592,6 @@ pub struct Selected {
     refused_at: Vec<TextSize>,
     near: Vec<(TextSize, NameNear)>,
     fault: Option<String>,
-    ledger: Ledger,
 }
 
 impl Selected {
@@ -634,30 +635,17 @@ impl Selected {
     pub fn fault(&self) -> Option<purba_errors::Error> {
         self.fault.clone().map(purba_errors::Error::project)
     }
-
-    /// Judges each suppression that reaches `test`, one of a check that
-    /// execution sees only when `judged`. A check that selection sees counts
-    /// as used when the test suppressed it, and a check that execution sees
-    /// when `warned` names it.
-    pub fn judge(&mut self, test: &TestId, warned: &[&str], judged: bool) {
-        self.ledger.judge(test, warned, judged);
-    }
-
-    /// The words of each unused suppression that purba judged at each test it
-    /// reaches, in source order.
-    #[must_use]
-    pub fn unused(&self) -> Vec<String> {
-        self.ledger.unused()
-    }
 }
 
 /// Each suppression of a module, beside how many tests it reaches, at how many
 /// of them purba judged it, and whether purba counts it as used.
+#[derive(Debug, Clone)]
 struct Ledger {
     entries: Vec<Line>,
 }
 
 /// One suppression of a [`Ledger`], and what the run made of it.
+#[derive(Debug, Clone)]
 struct Line {
     suppression: Suppression,
     reaches: usize,
@@ -669,7 +657,7 @@ impl Ledger {
     /// The suppressions of `sites`, each beside how many tests of `tests` and
     /// `refused` it reaches.
     fn new(sites: &suppression::Sites, tests: &[TestId], refused: &[Refused]) -> Self {
-        let mut entries: Vec<Line> = sites
+        let entries: Vec<Line> = sites
             .all()
             .into_iter()
             .map(|suppression| Line {
@@ -679,41 +667,62 @@ impl Ledger {
                 used: false,
             })
             .collect();
+        let mut ledger = Self { entries };
         for test in tests.iter().chain(refused.iter().map(Refused::test)) {
             for reaching in &test.reaching {
-                if let Some(entry) = entries
-                    .iter_mut()
-                    .find(|entry| entry.suppression.line == reaching.line)
-                {
+                if let Some(entry) = ledger.entry(reaching) {
                     entry.reaches += 1;
                 }
             }
         }
-        Self { entries }
+        ledger
     }
 
-    /// Judges each suppression that reaches `test`, as [`Selected::judge`] says.
-    fn judge(&mut self, test: &TestId, warned: &[&str], judged: bool) {
+    /// The entry of the suppression at the line of `reaching`.
+    fn entry(&mut self, reaching: &Suppression) -> Option<&mut Line> {
+        self.entries
+            .iter_mut()
+            .find(|entry| entry.suppression.line == reaching.line)
+    }
+
+    /// Judges each suppression of a check that selection sees that reaches
+    /// `test`. Such a suppression counts as used when the test suppressed its
+    /// check.
+    fn read(&mut self, test: &TestId) {
         for reaching in &test.reaching {
-            let Some(entry) = self
-                .entries
-                .iter_mut()
-                .find(|entry| entry.suppression.line == reaching.line)
-            else {
+            if reaching.seen_by_execution() {
                 continue;
-            };
-            let used = if reaching.seen_by_execution() {
-                if !judged {
-                    continue;
-                }
-                warned.contains(&reaching.check)
-            } else {
-                test.suppressed
-                    .iter()
-                    .any(|verdict| verdict.check == reaching.check)
-            };
-            entry.judged += 1;
-            entry.used |= used;
+            }
+            let used = test
+                .suppressed
+                .iter()
+                .any(|verdict| verdict.check == reaching.check);
+            if let Some(entry) = self.entry(reaching) {
+                entry.judged += 1;
+                entry.used |= used;
+            }
+        }
+    }
+
+    /// Judges each suppression of a check that execution sees that reaches
+    /// `test`, when execution read the paths of its case. Such a suppression
+    /// counts as used when a warning of `suppressed` names its check.
+    fn ran(&mut self, test: &TestId, suppressed: &Suppressed) {
+        if !suppressed.judged {
+            return;
+        }
+        for reaching in &test.reaching {
+            if !reaching.seen_by_execution() {
+                continue;
+            }
+            let used = suppressed
+                .warnings
+                .iter()
+                .any(|warning| warning.check == reaching.check);
+            if let Some(entry) = self.entry(reaching) {
+                entry.judged += 1;
+                entry.used |= used;
+            }
         }
     }
 
@@ -721,11 +730,12 @@ impl Ledger {
     /// refused test, unless purba cannot call the test.
     fn refused(&mut self, refused: &Refused) {
         if !refused.reasons.iter().any(Reason::cannot_call) {
-            self.judge(&refused.test, &[], false);
+            self.read(&refused.test);
         }
     }
 
-    /// The words of each unused suppression, as [`Selected::unused`] says.
+    /// The words of each unused suppression that purba judged at each test it
+    /// reaches, in source order.
     fn unused(&self) -> Vec<String> {
         self.entries
             .iter()
