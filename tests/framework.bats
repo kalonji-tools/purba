@@ -32,6 +32,7 @@ test_framework.py::test_suppressed passed
     ⚠ suppressed [foreign-framework] line 5 imports pytest, ${rule}; ${monkeypatch}
       reason: this test still runs under pytest
 3 cases: 1 passed, 2 blocked; 2 project errors; 1 suppressed
+rerun 2 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }

@@ -173,6 +173,42 @@ fn a_level_closes_at_its_parenthesis_and_at_the_end_of_the_term_of_a_not() {
 }
 
 #[test]
+fn an_at_term_holds_the_path_of_its_file() {
+    assert_eq!(
+        parse("@.purba/failed.q"),
+        Ok(Query::At(".purba/failed.q".to_owned())),
+        "@ and a path name the query that the file at that path holds"
+    );
+    assert_eq!(
+        parse("@.purba/failed.q & path(tests/fast/**)"),
+        Ok(Query::And(vec![
+            Query::At(".purba/failed.q".to_owned()),
+            Query::Path("tests/fast/**".to_owned()),
+        ])),
+        "@ is one term among the others"
+    );
+    assert_eq!(
+        parse("@../other.q"),
+        Ok(Query::At("../other.q".to_owned())),
+        "the path of @ may leave the root"
+    );
+}
+
+#[test]
+fn an_at_term_needs_a_path_right_after_it() {
+    assert_eq!(
+        refused("@"),
+        "column 2: expected a path",
+        "@ alone names no file"
+    );
+    assert_eq!(
+        refused("@ .purba/failed.q"),
+        "column 2: expected a path",
+        "the path follows @ with no space"
+    );
+}
+
+#[test]
 fn an_empty_term_and_a_letter_outside_the_set_are_parse_errors() {
     assert_eq!(
         refused("name()"),
@@ -202,7 +238,7 @@ fn a_call_that_is_no_term_names_the_terms_that_take_a_parenthesis() {
 
 #[test]
 fn a_missing_term_names_what_may_stand_there() {
-    let expected = "expected an id, name(, path(, ! or (";
+    let expected = "expected an id, name(, path(, @, ! or (";
     assert_eq!(
         refused("name(add) &"),
         format!("column 12: {expected}"),

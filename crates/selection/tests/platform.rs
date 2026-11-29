@@ -201,7 +201,7 @@ fn an_empty_query_is_refused() {
         platform(&table(OTHER, "")).map(|_| ()),
         Err(vec![format!(
             "{OTHER} under [tool.purba.platform] is no query: \
-             column 1: expected an id, name(, path(, ! or ("
+             column 1: expected an id, name(, path(, @, ! or ("
         )]),
         "an empty value names no file, so it is no query"
     );
@@ -305,6 +305,19 @@ fn a_term_that_picks_tests_is_refused_under_a_not_or_an_and() {
                 .to_owned(),
         ]),
         "the check reads each term under a ! and under an &"
+    );
+}
+
+#[test]
+fn an_at_term_is_refused() {
+    assert_eq!(
+        platform(&table("linux", "@.purba/failed.q")).map(|_| ()),
+        Err(vec![
+            "linux under [tool.purba.platform] holds @.purba/failed.q; \
+             a platform's query takes ids of files and path("
+                .to_owned()
+        ]),
+        "the query of a file can name any test, so a platform's query takes no @"
     );
 }
 

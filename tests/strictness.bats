@@ -26,6 +26,7 @@ bats_require_minimum_version 1.5.0
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_foreign_decorator.py::test_refused project error: ${refused}
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]] || false
 
@@ -52,6 +53,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_foreign_framework.py::test_refused project error: ${refused}
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]] || false
 
@@ -78,6 +80,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_name_bound_again.py::test_refused project error: ${refused}
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]] || false
 
@@ -105,6 +108,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_not_one_comparison.py::test_refused project error: ${refused}
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]] || false
 
@@ -131,6 +135,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_computed_expected.py::test_refused project error: ${refused}
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]] || false
 
@@ -155,6 +160,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_second_path.py::test_refused project error: ${refused}
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]] || false
 
@@ -181,6 +187,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_assert_before_expectation.py::test_refused project error: ${refused}
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]] || false
 
@@ -207,6 +214,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_swallowed_raise.py::test_refused project error: ${refused}
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]] || false
 
@@ -231,6 +239,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_patched_name.py::test_refused project error: ${refused}
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]] || false
 
@@ -257,6 +266,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_mock_without_spec.py::test_refused project error: ${refused}
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]] || false
 
@@ -283,6 +293,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_iterator_read.py::test_refused project error: ${refused}
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]] || false
 
@@ -309,6 +320,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_type_alone.py::test_refused project error: ${refused}
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]] || false
 
@@ -333,6 +345,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
 test_no_expectation.py::test_refused project error: [no-expectation] no expectation stated
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]] || false
 
@@ -343,6 +356,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_no_expectation_suppressed.py::test_suppressed project error: ${twin}
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -357,6 +371,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_readings_differ.py::test_refused project error: ${refused}
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]] || false
 
@@ -367,6 +382,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_readings_differ_suppressed.py::test_suppressed project error: ${twin}
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -381,6 +397,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_assert_in_reading.py::test_refused project error: ${refused}
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]] || false
 
@@ -391,6 +408,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_assert_in_reading_suppressed.py::test_suppressed project error: ${twin}
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -405,6 +423,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_hook_replaced.py::test_refused project error: ${refused}
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]] || false
 
@@ -415,6 +434,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_hook_replaced_suppressed.py::test_suppressed project error: ${twin}
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -428,6 +448,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_no_item.py::test_refused project error: ${refused}
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]] || false
 
@@ -437,6 +458,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_no_item_suppressed.py::test_suppressed project error: ${twin}
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -451,6 +473,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_def_under_block.py::test_refused project error: ${under} \`if\`, ${unseen}
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]] || false
 
@@ -462,6 +485,7 @@ LINES
 test_def_under_block_suppressed.py::test_suppressed project error: \
 ${fault} ${under} \`if\`, ${unseen}
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -476,6 +500,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_name_without_def.py::test_refused project error: ${refused}
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]] || false
 
@@ -489,6 +514,7 @@ LINES
 test_name_without_def_suppressed.py::test_suppressed project error: ${twin}
 test_name_without_def_suppressed.py project error: ${fault}
 1 case: 1 blocked; 2 project errors
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -502,6 +528,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_returned_value.py::test_refused project error: ${refused}
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]] || false
 
@@ -513,6 +540,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_returned_value_suppressed.py::test_suppressed project error: ${twin}
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -525,6 +553,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
 test_async.py::test_async project error: purba cannot run an async test yet
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -538,6 +567,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_generator.py::test_generator project error: ${line}
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -551,6 +581,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_param.py::test_param project error: ${line}
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -563,6 +594,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
 test_class.py::TestBox::test_method project error: purba cannot call a method of a class
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -592,6 +624,7 @@ LINES
 test_helper.py::test_unittest_helper project error: [no-expectation] no expectation stated
 test_helper.py::test_own_helper project error: ${line}
 2 cases: 2 blocked; 2 project errors
+rerun 2 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }

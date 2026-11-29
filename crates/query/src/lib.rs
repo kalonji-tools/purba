@@ -1,9 +1,10 @@
-//! Turns the text of a query into a tree of terms, and expands each alias.
+//! Turns the text of a query into a tree of terms, and expands each alias and
+//! each file of `@`.
 //!
 //! `!` binds tightest, then `&`, then `|`, and parentheses group terms. A term
-//! is an id, `name(…)`, `path(…)` or the call of an alias. A scan refuses a
-//! text that nests deeper than 255 levels before the grammar reads it, so the
-//! grammar's recursion stays shallow.
+//! is an id, `name(…)`, `path(…)`, `@<file>` or the call of an alias. A scan
+//! refuses a text that nests deeper than 255 levels before the grammar reads
+//! it, so the grammar's recursion stays shallow.
 
 mod alias;
 
@@ -30,6 +31,8 @@ pub enum Query {
     Name(String),
     /// Each test of a file whose path from the root the glob matches.
     Path(String),
+    /// The query that the file at the path holds, as the tester typed it.
+    At(String),
     /// Each test that the term does not pick.
     Not(Box<Self>),
     /// Each test that every term picks.
@@ -62,6 +65,15 @@ enum Why {
     /// The expansion of the alias, which the tester typed, nests deeper than
     /// [`DEPTH`] levels.
     Through(String),
+    /// The expansion of the file of `@`, which the tester typed, nests deeper
+    /// than [`DEPTH`] levels.
+    ThroughFile(String),
+    /// The file of `@` cannot be read, and the cause.
+    Unread(String, String),
+    /// The refusal of the text of the file of `@`.
+    InFile(String, Box<Refused>),
+    /// The text of a file of `@` holds `@`.
+    AtInFile,
     /// A word before `(` names no term, and the nearest alias, as the
     /// project's file declares it, if any.
     Call(String, Option<String>),
@@ -85,6 +97,16 @@ impl fmt::Display for Refused {
             Why::Through(name) => write!(
                 formatter,
                 "the query nests deeper than {DEPTH} levels through the alias {name}"
+            ),
+            Why::ThroughFile(path) => write!(
+                formatter,
+                "the query nests deeper than {DEPTH} levels through the file {path}"
+            ),
+            Why::Unread(path, cause) => write!(formatter, "cannot read {path}: {cause}"),
+            Why::InFile(path, refusal) => write!(formatter, "{path}: {refusal}"),
+            Why::AtInFile => write!(
+                formatter,
+                "column {column}: @ is no term inside a file of @"
             ),
             Why::Call(word, None) => write!(
                 formatter,
@@ -132,7 +154,7 @@ pub fn parse(text: &str) -> Result<Query, Refused> {
 }
 
 /// What may stand where a term must.
-const A_TERM: &str = "an id, name(, path(, ! or (";
+const A_TERM: &str = "an id, name(, path(, @, ! or (";
 
 /// What may follow a term at the top of the query.
 const AFTER_A_TERM: &str = "&, | or the end of the query";
@@ -221,6 +243,11 @@ fn unary(input: &mut &str) -> ModalResult<Query> {
         group,
         literal_term("name(", is_word, "a name", Query::Name),
         literal_term("path(", is_glob, "a glob", Query::Path),
+        preceded(
+            '@',
+            cut_err(take_while(1.., is_word).context(expected("a path"))),
+        )
+        .map(|path: &str| Query::At(path.to_owned())),
         id,
     ))
     .context(expected(A_TERM))
@@ -286,7 +313,7 @@ fn id(input: &mut &str) -> ModalResult<Query> {
 /// of `text`, into the column of its name.
 fn count_columns(tree: &mut Query, text: &str) {
     match tree {
-        Query::Id(_) | Query::Name(_) | Query::Path(_) => {}
+        Query::Id(_) | Query::Name(_) | Query::Path(_) | Query::At(_) => {}
         Query::Not(term) => count_columns(term, text),
         Query::And(terms) | Query::Or(terms) => {
             for term in terms {

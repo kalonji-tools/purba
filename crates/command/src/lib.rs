@@ -5,6 +5,7 @@
 use std::collections::HashMap;
 use std::ffi::{OsStr, OsString};
 use std::fmt;
+use std::fs;
 use std::io::{self, Write};
 use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
@@ -18,7 +19,8 @@ use purba_selection::{Reached, Selected, TestId, Unnamed, Unparsed};
 pub enum Error {
     /// The arguments are more than one query.
     Usage,
-    /// The query does not parse, or its aliases do not expand.
+    /// The query does not parse, its aliases do not expand, or a file of `@`
+    /// cannot be read or holds no query.
     Query(Unparsed),
     /// The words of each error of the `PURBA_*` variables, sorted by the name
     /// of the variable.
@@ -37,7 +39,17 @@ pub enum Error {
     Refused { error: io::Error, code: u8 },
     /// An interrupt came before selection ended, so no count exists.
     Interrupted,
+    /// `.purba/failed.q` cannot be written after a run with a failure. `code`
+    /// is the exit code of what the run met: 125 after an internal error, and
+    /// 3 otherwise.
+    Unwritten { error: io::Error, code: u8 },
+    /// `.purba/failed.q` cannot be removed after a run with no failure. `code`
+    /// is that of [`Error::Unwritten`].
+    Unremoved { error: io::Error, code: u8 },
 }
+
+/// The file of the failures of the last run, from the root.
+const FAILED: &str = ".purba/failed.q";
 
 /// Where the walk up from the working folder says to add `[tool.purba]`, by
 /// its path from the working folder.
@@ -80,6 +92,8 @@ impl fmt::Display for Error {
                 formatter,
                 "an interrupt stopped the run before selection ended"
             ),
+            Self::Unwritten { error, .. } => write!(formatter, "cannot write {FAILED}: {error}"),
+            Self::Unremoved { error, .. } => write!(formatter, "cannot remove {FAILED}: {error}"),
         }
     }
 }
@@ -109,12 +123,16 @@ impl fmt::Display for Error {
 ///   `[tool.purba]`, and `PURBA_IMPLICIT_ROOT` is not `1`.
 /// - A call of the query names no alias, hands an alias the wrong count of
 ///   arguments, or nests deeper than 255 levels as the aliases expand.
+/// - A file of `@` cannot be read from the root, its text does not parse, or
+///   its text holds `@`.
 /// - An id of the query names no test file.
 /// - An interrupt comes before selection ends.
 /// - A term of the query names nothing that purba read.
 /// - `out` refuses a write.
+/// - After the last test, `.purba/failed.q` cannot be written or removed.
 ///
-/// Only a refused write comes once the tests start, and no test runs after it.
+/// Only a refused write and the last error come once the tests start, and no
+/// test runs after a refused write. The last error prints no count.
 ///
 /// # Panics
 ///
@@ -196,7 +214,7 @@ pub fn run_with(
         Err(errors) => return refused(&file, errors, report),
     };
     let query = query
-        .map(|query| query.expand(&aliases))
+        .map(|query| query.expand(&aliases, |path| fs::read_to_string(root.join(path))))
         .transpose()
         .map_err(Error::Query)?;
     let mut reached =
@@ -218,7 +236,36 @@ pub fn run_with(
             report.error(&path.display(), &purba_errors::Error::project(words))?;
         }
     }
-    Ok(report.finish()?)
+    // An interrupted run leaves the failures of the run before it.
+    if purba_execution::interrupted() {
+        return Ok(report.finish()?);
+    }
+    record(&root, report.failures(), report.stopped_code())?;
+    Ok(report.finish_with_rerun(FAILED)?)
+}
+
+/// Writes `failures` under `root` as one query to `.purba/failed.q`, beside a
+/// `.gitignore` of `*`, or removes the file when there is no failure. `code`
+/// is the exit code of a run that the error of either stops.
+///
+/// # Errors
+///
+/// The file, or its folder, cannot be written or removed.
+fn record(root: &Path, failures: &[String], code: u8) -> Result<(), Error> {
+    let file = root.join(FAILED);
+    if failures.is_empty() {
+        return match fs::remove_file(&file) {
+            Err(error) if error.kind() != io::ErrorKind::NotFound => {
+                Err(Error::Unremoved { error, code })
+            }
+            _ => Ok(()),
+        };
+    }
+    let folder = root.join(".purba");
+    fs::create_dir_all(&folder)
+        .and_then(|()| fs::write(folder.join(".gitignore"), "*\n"))
+        .and_then(|()| fs::write(&file, format!("{}\n", failures.join(" | "))))
+        .map_err(|error| Error::Unwritten { error, code })
 }
 
 /// What the run hands dispatch: each rewritten module, and what selection made

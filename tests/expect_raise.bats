@@ -37,6 +37,7 @@ test_expect_raise.py::test_suppressed passed
     ⚠ suppressed [type-alone] line 82 ${closed}
       reason: the type is the whole contract of lend
 8 cases: 2 passed, 1 failed, 5 blocked; 5 project errors; 1 suppressed
+rerun 1 failed, 5 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }

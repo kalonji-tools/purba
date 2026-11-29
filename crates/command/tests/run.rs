@@ -43,8 +43,8 @@ const KINDS: [&str; 6] = [
 
 /// Runs purba on the module `source` at `name`. Gives its path from the root,
 /// each line of a case or a module as its subject and its kind, and the exit
-/// code. An indented line under a failed case, and the count, are not such
-/// lines.
+/// code. An indented line under a failed case, the count, and the line that
+/// reruns the failures below it are not such lines.
 fn run_module(name: &str, source: &str) -> (PathBuf, Vec<(String, &'static str)>, u8) {
     let path = module_at(name);
     fs::write(&path, source).expect("the test writes its module");
@@ -52,6 +52,12 @@ fn run_module(name: &str, source: &str) -> (PathBuf, Vec<(String, &'static str)>
     let code = run(&path, Ok(&mut out)).expect("the run finishes");
     let stdout = String::from_utf8(out).expect("reporting writes UTF-8");
     let mut lines: Vec<&str> = stdout.lines().collect();
+    if lines
+        .last()
+        .is_some_and(|line| line.ends_with(".purba/failed.q"))
+    {
+        lines.pop();
+    }
     lines.pop();
     let path = PathBuf::from(name);
     let shown = path.display().to_string();

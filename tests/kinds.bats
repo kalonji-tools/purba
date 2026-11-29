@@ -29,6 +29,7 @@ test_fail.py::test_one failed
       expected  2
       reading   1
 1 case: 1 failed
+rerun 1 failed: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -55,6 +56,7 @@ test_cleanup_assert.py::test_inside_a_checking_context failed
       reading   2
 test_cleanup_assert.py::test_with_a_finally_check project error: ${act}
 2 cases: 1 failed, 1 blocked; 1 project error
+rerun 1 failed, 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -68,6 +70,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_raise.py::test_one raised: KeyError: 'k'
 1 case: 1 raised
+rerun 1 raised: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -81,6 +84,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_none.py::test_one project error: [no-expectation] no expectation stated
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -94,6 +98,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_early.py::test_one project error: [no-expectation] no expectation ran
 1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -114,6 +119,7 @@ test_two_fail.py::test_one failed
       expected  2
       reading   3
 1 case: 1 failed
+rerun 1 failed: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -213,6 +219,7 @@ test_reading.py::test_long failed
       expected  []
       reading   [${long}]
 8 cases: 8 failed
+rerun 8 failed: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -232,6 +239,7 @@ LINES
 test_reading.py::test_holds_alone project error: [readings-differ] assert seen == [] ${alone}
 test_reading.py::test_fails_alone project error: [readings-differ] assert seen == [1] ${after}
 2 cases: 2 blocked; 2 project errors
+rerun 2 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -245,6 +253,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_raise_first.py::test_one raised: KeyError: 'k'
 1 case: 1 raised
+rerun 1 raised: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -304,6 +313,7 @@ test_panic.py::test_fails failed
       reading   1
 test_panic.py::test_raises raised: KeyError: 'k'
 4 cases: 1 passed, 1 failed, 1 raised, 1 blocked; 1 internal error; 1 suppressed
+rerun 1 failed, 1 raised, 1 blocked: purba @.purba/failed.q
 LINES
   local expected last
   expected=$(report_lines "${fault_purba}")

@@ -124,8 +124,9 @@ sequenceDiagram
     command ->> reporting: the test, and its outcome
     reporting ->> tester: its line
   end
+  Note over command: writes the failures to .purba/failed.q
   command ->> reporting: the end of the run
-  reporting ->> tester: the count
+  reporting ->> tester: the count, then the line that names .purba/failed.q
   reporting -->> command: exit code 1
   command -->> main: exit code 1
   main -->> tester: the process exits 1
