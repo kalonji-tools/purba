@@ -3,6 +3,7 @@
 //! stage two parses.
 
 use std::fmt;
+use std::fs;
 use std::io;
 use std::path::{Component, Path};
 
@@ -11,7 +12,7 @@ use purba_parsing::Facts;
 pub use purba_query::Aliases;
 
 use crate::pattern::{Patterns, kind};
-use crate::stage_one::{NoTestFile, TestFiles, test_files};
+use crate::stage_one::{NoTestFile, TestFiles, named, test_files};
 use crate::{Selected, TestId};
 
 /// A query that parses, and the name and the form of each alias that expanded
@@ -31,7 +32,7 @@ impl Query {
     /// A call names no alias, hands an alias the wrong count of arguments, or
     /// the expansion nests deeper than 255 levels. A file of `@` cannot be
     /// read, its text does not parse, or its text holds `@`.
-    pub fn expand(
+    fn expand(
         &self,
         aliases: &Aliases,
         read: impl FnMut(&str) -> io::Result<String>,
@@ -59,7 +60,7 @@ impl fmt::Display for Unparsed {
 }
 
 /// The query that `text` holds. Each call of an alias and each `@` stay until
-/// [`Query::expand`] expands them.
+/// [`reach`] expands them.
 ///
 /// # Errors
 ///
@@ -451,17 +452,24 @@ fn resolve(
             reached: None,
         }
     };
-    match test_files(root, Some(Path::new(typed)), patterns) {
-        Ok(_) => {}
-        Err(NoTestFile::Missing) => return Err(missing()),
-        Err(why) => return Err(Unnamed::File(text.to_owned(), why)),
-    }
     let path = root
         .join(typed)
         .canonicalize()
         .ok()
-        .and_then(|real| FromRoot::under(root, &real))
-        .ok_or_else(missing)?;
+        .and_then(|real| FromRoot::under(root, &real));
+    let walked = path.as_ref().is_some_and(|path| {
+        found
+            .iter()
+            .any(|file| file.as_path().starts_with(path.as_path()))
+    });
+    if !walked {
+        match named(root, Path::new(typed), patterns) {
+            Ok(_) => {}
+            Err(NoTestFile::Missing) => return Err(missing()),
+            Err(why) => return Err(Unnamed::File(text.to_owned(), why)),
+        }
+    }
+    let path = path.ok_or_else(missing)?;
     if in_file.is_some() && !found.contains(&path) {
         return Err(missing());
     }
@@ -574,25 +582,75 @@ pub struct Reached {
     files: TestFiles,
     found: Vec<FromRoot>,
     term: Option<Term>,
+    left: Option<(&'static str, usize)>,
 }
 
-/// Stage one for `query`.
+/// Why a run stops before stage two reads a file.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Stop {
+    /// An alias or a file of `@` does not expand.
+    Query(Unparsed),
+    /// An id of the query names no test file.
+    Unnamed(Unnamed),
+    /// The words of each term of a platform's query that names nothing,
+    /// beside the key of its system.
+    Platform(Vec<String>),
+}
+
+/// Stage one for `query`, once `aliases` and each file of `@` expand it, less
+/// each test file that the query of the running system under `platform`
+/// leaves out.
 ///
 /// It keeps each test file under `root` whose name matches a pattern of
 /// `patterns`, and that `query` can reach by its path, or each test file when
-/// no query is given. Each id of the query starts at `root`.
+/// no query is given. Each id of the query starts at `root`, as does the path
+/// of each file of `@`.
 ///
 /// # Errors
 ///
-/// An id names no test file: stage one skips its path, its file's name is no
-/// test file's, or no test file has its path.
-pub fn reach(root: &Path, query: Option<&Query>, patterns: &Patterns) -> Result<Reached, Unnamed> {
+/// In the order the call meets them:
+///
+/// - [`Stop::Query`]: a call names no alias, hands an alias the wrong count of
+///   arguments, or the expansion nests deeper than 255 levels; or a file of
+///   `@` cannot be read, its text does not parse, or its text holds `@`.
+/// - [`Stop::Unnamed`]: an id names no test file. Stage one skips its path,
+///   its file's name is no test file's, or no test file has its path.
+/// - [`Stop::Platform`]: a term of a platform's query names nothing.
+pub fn reach(
+    root: &Path,
+    query: Option<&Query>,
+    patterns: &Patterns,
+    aliases: &Aliases,
+    platform: &Platform,
+) -> Result<Reached, Stop> {
+    let query = query
+        .map(|query| query.expand(aliases, |path| fs::read_to_string(root.join(path))))
+        .transpose()
+        .map_err(Stop::Query)?;
+    let mut reached = stage_one_for(root, query.as_ref(), patterns).map_err(Stop::Unnamed)?;
+    reached.left = reached
+        .leave_out(root, patterns, platform)
+        .map_err(Stop::Platform)?;
+    Ok(reached)
+}
+
+/// Stage one for `query`, whose aliases and files of `@` expanded.
+///
+/// # Errors
+///
+/// An id names no test file.
+fn stage_one_for(
+    root: &Path,
+    query: Option<&Query>,
+    patterns: &Patterns,
+) -> Result<Reached, Unnamed> {
     let all = test_files(root, None, patterns).unwrap_or_default();
     let Some(Query { tree, aliases }) = query else {
         return Ok(Reached {
             found: all.files.clone(),
             files: all,
             term: None,
+            left: None,
         });
     };
     let term = Term::of(tree, root, patterns, &all.files, aliases)?;
@@ -614,6 +672,7 @@ pub fn reach(root: &Path, query: Option<&Query>, patterns: &Patterns) -> Result<
         files,
         found: all.files,
         term: Some(term),
+        left: None,
     })
 }
 
@@ -636,6 +695,14 @@ impl Reached {
     #[must_use]
     pub const fn files(&self) -> &TestFiles {
         &self.files
+    }
+
+    /// The running system, and the count of the test files that the run's
+    /// query reaches and the system's query under `[tool.purba.platform]`
+    /// leaves out, when it leaves out any.
+    #[must_use]
+    pub const fn left_out(&self) -> Option<(&'static str, usize)> {
+        self.left
     }
 
     /// What selection makes of the module at `path`, from its `facts`, with
@@ -762,7 +829,7 @@ impl Reached {
     ///
     /// The words of each term that names nothing, beside the key of its
     /// system.
-    pub fn leave_out(
+    fn leave_out(
         &mut self,
         root: &Path,
         patterns: &Patterns,

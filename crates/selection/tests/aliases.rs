@@ -2,7 +2,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use purba_config::Project;
-use purba_selection::{Aliases, Patterns, QUERIES};
+use purba_selection::{Aliases, Patterns, Platform, QUERIES, Stop};
 
 /// The words of a project's file that holds `fast = "!path(tests/slow/**)"`.
 const FAST: &str = "[queries]\nfast = \"!path(tests/slow/**)\"\n";
@@ -44,11 +44,19 @@ fn project(name: &str, files: &[(&str, &[&str])]) -> PathBuf {
 /// the run.
 fn picked(root: &Path, declared: &str, text: &str) -> Result<Vec<String>, String> {
     let aliases = aliases(declared).map_err(|words| words.join("\n"))?;
-    let query = purba_selection::query(text)
-        .and_then(|query| query.expand(&aliases, |path| panic!("the expansion reads {path}")))
-        .map_err(|refusal| refusal.to_string())?;
-    let reached = purba_selection::reach(root, Some(&query), &Patterns::default())
-        .map_err(|unnamed| unnamed.to_string())?;
+    let query = purba_selection::query(text).map_err(|refusal| refusal.to_string())?;
+    let reached = purba_selection::reach(
+        root,
+        Some(&query),
+        &Patterns::default(),
+        &aliases,
+        &Platform::default(),
+    )
+    .map_err(|stop| match stop {
+        Stop::Query(refusal) => refusal.to_string(),
+        Stop::Unnamed(unnamed) => unnamed.to_string(),
+        Stop::Platform(words) => panic!("no platform names a term: {words:?}"),
+    })?;
     let mut read = Vec::new();
     for path in &reached.files().files {
         let module = purba_parsing::parse(&path.at(root)).expect("the module parses");
@@ -254,5 +262,18 @@ fn a_call_that_names_no_alias_is_refused_with_the_nearest_alias() {
         ),
         Err("column 1: stale( is no term; the nearest alias is stable(x)".to_owned()),
         "the dial hands the nearest by edits, not the first alias"
+    );
+}
+
+#[test]
+fn a_file_of_at_is_read_from_the_root() {
+    let root = project("at_root", &[("tests/test_a.py", &["test_add", "test_sub"])]);
+    fs::create_dir_all(root.join("sub")).expect("the test makes the folder");
+    fs::write(root.join("sub/picks.q"), "tests/test_a.py::test_add\n")
+        .expect("the test writes the query");
+    assert_eq!(
+        picked(&root, "", "@sub/picks.q"),
+        Ok(vec!["tests/test_a.py::test_add".to_owned()]),
+        "the path of @ starts at the root, not at the working folder of the test"
     );
 }

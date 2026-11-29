@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 
 use purba_config::{FromRoot, Walk};
 use purba_dispatch::{Handed, Module};
-use purba_selection::{Reached, Selected, TestId, Unnamed, Unparsed};
+use purba_selection::{Reached, Selected, Stop, TestId, Unnamed, Unparsed};
 
 /// Why a run did not finish.
 #[derive(Debug)]
@@ -213,23 +213,15 @@ pub fn run_with(
         Ok(dials) => dials,
         Err(errors) => return refused(&file, errors, report),
     };
-    let query = query
-        .map(|query| query.expand(&aliases, |path| fs::read_to_string(root.join(path))))
-        .transpose()
-        .map_err(Error::Query)?;
-    let mut reached =
-        purba_selection::reach(&root, query.as_ref(), &patterns).map_err(Error::Unnamed)?;
-    let left = match reached.leave_out(&root, &patterns, &platform) {
-        Ok(left) => left,
-        Err(errors) => return refused(&file, errors, report),
-    };
-    let (modules, mut kept) = before_the_run(
-        &root,
-        &reached,
-        (notice.as_deref(), left),
-        &mut report,
-        &rewrite,
-    )?;
+    let reached =
+        match purba_selection::reach(&root, query.as_ref(), &patterns, &aliases, &platform) {
+            Ok(reached) => reached,
+            Err(Stop::Query(why)) => return Err(Error::Query(why)),
+            Err(Stop::Unnamed(why)) => return Err(Error::Unnamed(why)),
+            Err(Stop::Platform(errors)) => return refused(&file, errors, report),
+        };
+    let (modules, mut kept) =
+        before_the_run(&root, &reached, notice.as_deref(), &mut report, &rewrite)?;
     hand(&root, folder, modules, &mut kept, &mut report)?;
     for (path, selected) in &kept {
         for words in selected.unused() {
@@ -276,11 +268,11 @@ type Prepared = (Vec<Module<TestId>>, Vec<(FromRoot, Selected)>);
 /// path from `root`: parses it, selects its tests and rewrites it, and drops
 /// its tree before it reads the next. Once selection ends for every file, it
 /// checks that each term of the query names something. Then it prints the
-/// notice of an implicit root, if any, and the line that counts the files
-/// that the platform left out, from `(notice, left)`. Then it prints, in the
-/// order of the paths, the line of each folder that stage one cannot read and
-/// of each error that a file met before the run. The error of one file or
-/// folder stops only that one.
+/// `notice` of an implicit root, if any, and the line that counts the files
+/// that the platform left out, if any. Then it prints, in the order of the
+/// paths, the line of each folder that stage one cannot read and of each error
+/// that a file met before the run. The error of one file or folder stops only
+/// that one.
 ///
 /// # Errors
 ///
@@ -289,7 +281,7 @@ type Prepared = (Vec<Module<TestId>>, Vec<(FromRoot, Selected)>);
 fn before_the_run(
     root: &Path,
     reached: &Reached,
-    (notice, left): (Option<&str>, Option<(&str, usize)>),
+    notice: Option<&str>,
     report: &mut purba_reporting::Report<impl Write>,
     rewrite: &impl Fn(&purba_parsing::Facts<'_>, &[&str]) -> purba_assertion::Rewrite,
 ) -> Result<Prepared, Error> {
@@ -314,7 +306,7 @@ fn before_the_run(
     if let Some(words) = notice {
         report.notice(words)?;
     }
-    if let Some((system, files)) = left {
+    if let Some((system, files)) = reached.left_out() {
         report.left_out(system, files)?;
     }
     let mut unread = found.unread.iter().cloned().peekable();
