@@ -52,7 +52,7 @@ fn module(root: &Path, path: &str, names: &[&str]) {
 /// error that stops the run.
 fn picked(root: &Path, text: &str) -> Result<(Vec<String>, Vec<String>), String> {
     let query = purba_selection::query(text).map_err(|refusal| refusal.to_string())?;
-    let reached = reach(root, &query).map_err(|stop| match stop {
+    let mut reached = reach(root, &query).map_err(|stop| match stop {
         Stop::Unnamed(unnamed) => unnamed.to_string(),
         stop => panic!("a query with no alias, no @ and no platform stops at a term: {stop:?}"),
     })?;
@@ -62,14 +62,12 @@ fn picked(root: &Path, text: &str) -> Result<(Vec<String>, Vec<String>), String>
         "stage one reads each folder of the project"
     );
     let mut read = Vec::new();
-    for path in &reached.files().files {
+    for path in reached.files().files.clone() {
         let module = purba_parsing::parse(&path.at(root)).expect("the module parses");
-        let selected = reached.select(path, &purba_parsing::Facts::of(&module));
-        read.push((path.clone(), selected));
+        let selected = reached.select(&path, &purba_parsing::Facts::of(&module));
+        read.push((path, selected));
     }
-    reached
-        .check(read.iter().map(|(path, selected)| (path, Some(selected))))
-        .map_err(|unnamed| unnamed.to_string())?;
+    reached.check().map_err(|unnamed| unnamed.to_string())?;
     let files = read
         .iter()
         .map(|(path, _)| path.display().to_string())
@@ -448,10 +446,12 @@ fn a_file_that_does_not_parse_leaves_a_term_of_its_test_unjudged() {
         vec![from_root("tests/test_b.py")],
         "the query reaches the file of the id alone"
     );
+    assert!(
+        purba_parsing::parse(&root.join("tests/test_b.py")).is_err(),
+        "tests/test_b.py does not parse, so selection reads nothing of it"
+    );
     assert_eq!(
-        reached
-            .check([(&from_root("tests/test_b.py"), None)])
-            .map_err(|unnamed| unnamed.to_string()),
+        reached.check().map_err(|unnamed| unnamed.to_string()),
         Ok(()),
         "the module's project error shows, and no term is blamed for it"
     );
@@ -468,7 +468,7 @@ fn the_line_of_a_name_near_test_comes_under_a_query_that_picks_no_test_of_its_fi
     )
     .expect("the test writes the module");
     let query = purba_selection::query("name(add) & name(sub)").expect("the query parses");
-    let reached = reach(&root, &query).expect("name() reaches each file");
+    let mut reached = reach(&root, &query).expect("name() reaches each file");
     let module = purba_parsing::parse(&path).expect("the module parses");
     let selected = reached.select(
         &from_root("tests/test_a.py"),
@@ -508,7 +508,7 @@ fn a_suppression_of_a_test_that_the_query_does_not_pick_stays_unjudged() {
     )
     .expect("the test writes the module");
     let query = purba_selection::query("tests/test_a.py::test_add").expect("the query parses");
-    let reached = reach(&root, &query).expect("the file of the id is a test file");
+    let mut reached = reach(&root, &query).expect("the file of the id is a test file");
     let module = purba_parsing::parse(&path).expect("the module parses");
     let mut selected = reached.select(
         &from_root("tests/test_a.py"),
@@ -528,21 +528,21 @@ fn a_suppression_of_a_test_that_the_query_does_not_pick_stays_unjudged() {
 #[test]
 fn name_leaves_its_term_unjudged_beside_a_file_that_does_not_parse() {
     let root = two_files("name_unparsed");
+    fs::write(root.join("tests/test_b.py"), "def (:\n").expect("the test writes the module");
     let query = purba_selection::query("name(mul)").expect("the query parses");
-    let reached = reach(&root, &query).expect("name() reaches each file");
+    let mut reached = reach(&root, &query).expect("name() reaches each file");
     let module =
         purba_parsing::parse(&root.join("tests/test_a.py")).expect("tests/test_a.py parses");
-    let selected = reached.select(
+    reached.select(
         &from_root("tests/test_a.py"),
         &purba_parsing::Facts::of(&module),
     );
+    assert!(
+        purba_parsing::parse(&root.join("tests/test_b.py")).is_err(),
+        "tests/test_b.py does not parse, so selection reads nothing of it"
+    );
     assert_eq!(
-        reached
-            .check([
-                (&from_root("tests/test_a.py"), Some(&selected)),
-                (&from_root("tests/test_b.py"), None),
-            ])
-            .map_err(|unnamed| unnamed.to_string()),
+        reached.check().map_err(|unnamed| unnamed.to_string()),
         Ok(()),
         "test_mul may sit in tests/test_b.py, which did not parse"
     );

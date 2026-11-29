@@ -298,6 +298,80 @@ fn a_module_that_purba_cannot_read_stops_only_itself() {
     assert_eq!(result.ok(), Some(4), "a project error exits 4");
 }
 
+/// Writes a project at `top`, with a test file in the folder `folder`. Its
+/// `tests/test_a.py` holds a test that selection refuses and a test that
+/// passes. Runs purba with no query, with `folder` at mode 000. Gives `None`
+/// when the user reads such a folder all the same, as the superuser does.
+#[cfg(unix)]
+fn run_with_an_unread_folder(top: &Path, folder: &str) -> Option<(Result<u8, Error>, String)> {
+    use std::os::unix::fs::PermissionsExt;
+
+    /// Gives the folder its permissions back as it drops, even when the run
+    /// panics, so that the next run of the test can remove it.
+    struct Back(PathBuf);
+    impl Drop for Back {
+        fn drop(&mut self) {
+            fs::set_permissions(&self.0, fs::Permissions::from_mode(0o700)).ok();
+        }
+    }
+
+    write(top, "pyproject.toml", "[tool.purba]\n");
+    write(
+        top,
+        "tests/test_a.py",
+        "async def test_async():\n    assert True\n\ndef test_add():\n    assert 1 + 1 == 2\n",
+    );
+    write(top, &format!("{folder}/test_z.py"), PASSING);
+    let unread = top.join(folder);
+    fs::set_permissions(&unread, fs::Permissions::from_mode(0o000))
+        .expect("the test takes away each permission");
+    let _back = Back(unread.clone());
+    if fs::read_dir(&unread).is_ok() {
+        eprintln!("skipped: the superuser reads a folder with no permission");
+        return None;
+    }
+    Some(run_in(top, &[]))
+}
+
+#[cfg(unix)]
+#[test]
+fn a_folder_that_stage_one_cannot_read_after_the_last_file_prints_after_its_lines() {
+    let top = repository("unread_last");
+    let Some((result, stdout)) = run_with_an_unread_folder(&top, "zz") else {
+        return;
+    };
+    assert_eq!(
+        kinds(&stdout),
+        [
+            ("tests/test_a.py::test_async", "project error"),
+            ("zz", "project error"),
+            ("tests/test_a.py::test_add", "passed"),
+        ],
+        "a folder that sorts after the last test file prints after that file's lines, and \
+         before the run: {stdout}"
+    );
+    assert_eq!(result.ok(), Some(4), "a project error exits 4");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_folder_that_stage_one_cannot_read_before_a_file_prints_before_its_lines() {
+    let top = repository("unread_first");
+    let Some((result, stdout)) = run_with_an_unread_folder(&top, "aa") else {
+        return;
+    };
+    assert_eq!(
+        kinds(&stdout),
+        [
+            ("aa", "project error"),
+            ("tests/test_a.py::test_async", "project error"),
+            ("tests/test_a.py::test_add", "passed"),
+        ],
+        "a folder that sorts before a test file prints before that file's lines: {stdout}"
+    );
+    assert_eq!(result.ok(), Some(4), "a project error exits 4");
+}
+
 #[test]
 fn a_root_with_no_test_file_prints_only_the_count() {
     let top = repository("empty");

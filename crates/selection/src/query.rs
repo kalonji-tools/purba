@@ -13,7 +13,7 @@ pub use purba_query::Aliases;
 
 use crate::pattern::{Patterns, kind};
 use crate::stage_one::{NoTestFile, TestFiles, named, test_files};
-use crate::{Selected, TestId};
+use crate::{Selected, TestId, TestNames};
 
 /// A query that parses, and the name and the form of each alias that expanded
 /// it, so that a bare word that names nothing can name the nearest alias.
@@ -583,6 +583,9 @@ pub struct Reached {
     found: Vec<FromRoot>,
     term: Option<Term>,
     left: Option<(&'static str, usize)>,
+    /// Each file that [`Reached::select`] read, by its path from the root,
+    /// beside the names of its tests.
+    read: Vec<(FromRoot, TestNames)>,
 }
 
 /// Why a run stops before stage two reads a file.
@@ -651,6 +654,7 @@ fn stage_one_for(
             files: all,
             term: None,
             left: None,
+            read: Vec::new(),
         });
     };
     let term = Term::of(tree, root, patterns, &all.files, aliases)?;
@@ -673,6 +677,7 @@ fn stage_one_for(
         found: all.files,
         term: Some(term),
         left: None,
+        read: Vec::new(),
     })
 }
 
@@ -705,31 +710,47 @@ impl Reached {
         self.left
     }
 
-    /// What selection makes of the module at `path`, from its `facts`, with
-    /// only the tests that the query picks. See [`crate::select`].
+    /// Each folder that stage one cannot read, by its path from the root,
+    /// beside its project error, in the order of the paths.
     #[must_use]
-    pub fn select(&self, path: &FromRoot, facts: &Facts<'_>) -> Selected {
-        crate::select_by(path, facts, &|test| {
-            self.term.as_ref().is_none_or(|term| term.picks(test))
-        })
+    pub fn unread(&self) -> Vec<(FromRoot, purba_errors::Error)> {
+        self.files
+            .unread
+            .iter()
+            .map(|(folder, words)| (folder.clone(), purba_errors::Error::project(words.clone())))
+            .collect()
+    }
+
+    /// What selection makes of the module at `path`, from its `facts`, with
+    /// only the tests that the query picks. See [`crate::select`]. It keeps
+    /// the names of each test of the module for [`Reached::check`].
+    pub fn select(&mut self, path: &FromRoot, facts: &Facts<'_>) -> Selected {
+        let term = self.term.as_ref();
+        let (selected, names) = crate::select_by(path, facts, &|test| {
+            term.is_none_or(|term| term.picks(test))
+        });
+        self.read.push((path.clone(), names));
+        selected
     }
 
     /// The first term of the query, in the order of its text, that names
-    /// nothing in `read`: each file that stage two read, by its path from the
-    /// root, beside what selection made of it, or `None` where it did not
+    /// nothing in the files that [`Reached::select`] read. A file of
+    /// [`Reached::files`] that it did not read counts as one that did not
     /// parse.
     ///
     /// # Errors
     ///
     /// That term, and its nearest of the same kind.
-    pub fn check<'s>(
-        &self,
-        read: impl IntoIterator<Item = (&'s FromRoot, Option<&'s Selected>)>,
-    ) -> Result<(), Unnamed> {
+    pub fn check(&self) -> Result<(), Unnamed> {
         let Some(term) = &self.term else {
             return Ok(());
         };
-        let read: Vec<(&FromRoot, Option<&Selected>)> = read.into_iter().collect();
+        let names_of = |file: &FromRoot| {
+            self.read
+                .iter()
+                .find(|(path, _)| path == file)
+                .map(|(_, names)| names)
+        };
         let counted = (self.files.files.len() < self.found.len())
             .then_some((self.files.files.len(), self.found.len()));
         let mut leaves = Vec::new();
@@ -741,23 +762,23 @@ impl Reached {
                     path,
                     test: Some(test),
                 } => {
-                    let Some((_, selected)) = read.iter().find(|(file, _)| *file == path) else {
+                    if !self.files.files.contains(path) {
                         return Err(Unnamed::Nothing {
                             term: text.clone(),
                             kind: Kind::Id,
                             nearest: None,
                             reached: counted,
                         });
-                    };
-                    let Some(selected) = selected else {
+                    }
+                    let Some(names) = names_of(path) else {
                         continue;
                     };
-                    if selected.names.contains(test) {
+                    if names.ids.contains(test) {
                         continue;
                     }
                     let parts: Vec<String> = test.split("::").map(str::to_owned).collect();
-                    let candidates: Vec<Vec<String>> = selected
-                        .names
+                    let candidates: Vec<Vec<String>> = names
+                        .ids
                         .iter()
                         .map(|name| name.split("::").map(str::to_owned).collect())
                         .collect();
@@ -771,12 +792,12 @@ impl Reached {
                     });
                 }
                 Term::Name(text) => {
-                    let names: Vec<&str> = read
+                    let names: Vec<&str> = self
+                        .read
                         .iter()
-                        .filter_map(|(_, selected)| *selected)
-                        .flat_map(|selected| selected.functions.iter().map(String::as_str))
+                        .flat_map(|(_, names)| names.functions.iter().map(String::as_str))
                         .collect();
-                    let unparsed = read.iter().any(|(_, selected)| selected.is_none());
+                    let unparsed = self.files.files.iter().any(|file| names_of(file).is_none());
                     if unparsed || names.iter().any(|name| name.contains(text.as_str())) {
                         continue;
                     }

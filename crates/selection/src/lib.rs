@@ -151,6 +151,12 @@ impl Refused {
     pub const fn test(&self) -> &TestId {
         &self.test
     }
+
+    /// The project error of the test, in the words of each reason.
+    #[must_use]
+    pub fn error(&self) -> purba_errors::Error {
+        purba_errors::Error::project(self.to_string())
+    }
 }
 
 impl fmt::Display for Refused {
@@ -412,14 +418,18 @@ fn type_alone(
 /// In a build with the feature `fault`, when `PURBA_FAULT` is `selection`.
 #[must_use]
 pub fn select(path: &FromRoot, facts: &Facts<'_>) -> Selected {
-    select_by(path, facts, &|_| true)
+    select_by(path, facts, &|_| true).0
 }
 
 /// [`select`], with only the tests that `picks` picks among the tests that
-/// selection hands on and refuses. Each suppression counts every test that it
-/// reaches, so one that reaches a test that `picks` does not pick stays
-/// unjudged.
-fn select_by(path: &FromRoot, facts: &Facts<'_>, picks: &dyn Fn(&TestId) -> bool) -> Selected {
+/// selection hands on and refuses. It also gives the names of each test of the
+/// module, picked or not. Each suppression counts every test that it reaches,
+/// so one that reaches a test that `picks` does not pick stays unjudged.
+fn select_by(
+    path: &FromRoot,
+    facts: &Facts<'_>,
+    picks: &dyn Fn(&TestId) -> bool,
+) -> (Selected, TestNames) {
     if cfg!(feature = "fault")
         && std::env::var_os("PURBA_FAULT").is_some_and(|setting| setting == "selection")
     {
@@ -506,18 +516,17 @@ fn select_by(path: &FromRoot, facts: &Facts<'_>, picks: &dyn Fn(&TestId) -> bool
         ));
     }
     refused.sort_by_key(|(offset, _)| *offset);
-    let (names, functions) = names_of(&tests, &refused);
+    let names = names_of(&tests, &refused);
     let (tests, refused_at, refused, ledger) = picked(tests, refused, &sites, picks);
-    Selected {
+    let selected = Selected {
         tests,
         refused,
         refused_at,
         near: near::names_near(path, facts),
         fault: sites.module_fault(),
         ledger,
-        names,
-        functions,
-    }
+    };
+    (selected, names)
 }
 
 /// The tests of `tests` and of `refused` that `picks` picks, where each refused
@@ -543,14 +552,24 @@ fn picked(
     (tests, refused_at, refused, ledger)
 }
 
-/// The id after the file of each of `tests` and `refused`, and the name of
-/// its function.
-fn names_of(tests: &[TestId], refused: &[(TextSize, Refused)]) -> (Vec<String>, Vec<String>) {
-    tests
+/// The names of each test of a module, picked or not, which the check of the
+/// query's terms reads.
+#[derive(Debug, Clone)]
+struct TestNames {
+    /// The id after the file of each test.
+    ids: Vec<String>,
+    /// The name of the function of each test.
+    functions: Vec<String>,
+}
+
+/// The names of each of `tests` and `refused`.
+fn names_of(tests: &[TestId], refused: &[(TextSize, Refused)]) -> TestNames {
+    let (ids, functions) = tests
         .iter()
         .chain(refused.iter().map(|(_, refused)| &refused.test))
         .map(|test| (query::after_the_file(test), test.function.clone()))
-        .unzip()
+        .unzip();
+    TestNames { ids, functions }
 }
 
 /// A line that selection gives before the run.
@@ -572,10 +591,6 @@ pub struct Selected {
     near: Vec<(TextSize, NameNear)>,
     fault: Option<String>,
     ledger: Ledger,
-    /// The id after the file of each test of the module, picked or not.
-    names: Vec<String>,
-    /// The name of the function of each test of the module, picked or not.
-    functions: Vec<String>,
 }
 
 impl Selected {
@@ -610,13 +625,14 @@ impl Selected {
         lines.into_iter().map(|(_, line)| line).collect()
     }
 
-    /// The fault of the module's suppressions, or `None` when there is none.
+    /// The project error of the faults of the module's suppressions, or `None`
+    /// when there is no fault.
     ///
-    /// It holds each fault of a suppression of the module, and each `# purba:`
-    /// comment that sits above no test, joined by `; `.
+    /// Its words hold each fault of a suppression of the module, and each
+    /// `# purba:` comment that sits above no test, joined by `; `.
     #[must_use]
-    pub fn fault(&self) -> Option<&str> {
-        self.fault.as_deref()
+    pub fn fault(&self) -> Option<purba_errors::Error> {
+        self.fault.clone().map(purba_errors::Error::project)
     }
 
     /// Judges each suppression that reaches `test`, one of a check that
