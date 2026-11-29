@@ -53,6 +53,23 @@ impl<W: Write> Report<W> {
         &self.failures
     }
 
+    /// The count's columns of the failures so far, such as `1 failed, 2 blocked`.
+    #[must_use]
+    pub fn rerun_columns(&self) -> String {
+        let Tally {
+            failed,
+            raised,
+            blocked,
+            ..
+        } = self.tally;
+        [(failed, "failed"), (raised, "raised"), (blocked, "blocked")]
+            .into_iter()
+            .filter(|&(count, _)| count > 0)
+            .map(|(count, outcome)| format!("{count} {outcome}"))
+            .collect::<Vec<_>>()
+            .join(", ")
+    }
+
     /// Writes `words` as a line of its own, and flushes it.
     ///
     /// # Errors

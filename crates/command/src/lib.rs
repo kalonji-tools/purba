@@ -160,19 +160,16 @@ pub fn run_with(
     {
         panic!("PURBA_FAULT=command");
     }
-    // shortcut: `@<file>` is the whole argument, from the working folder; the
-    // record lets it stand as one term among others.
-    let typed = match typed(arguments)? {
-        Some(text) if text.starts_with('@') => {
-            let path = &text[1..];
-            let held = std::fs::read_to_string(folder.join(path))
-                .map_err(|error| Error::Proto(format!("cannot read {path}: {error}")))?;
-            Some(held.trim().to_owned())
-        }
-        other => other,
-    };
+    // shortcut: `@<file>` is the whole argument, read from the root once the
+    // walk finds it; the record lets it stand as one term among others.
+    let typed = typed(arguments)?;
+    let at = typed
+        .as_deref()
+        .and_then(|text| text.strip_prefix('@'))
+        .map(str::to_owned);
     let query = typed
         .as_deref()
+        .filter(|_| at.is_none())
         .map(purba_selection::query)
         .transpose()
         .map_err(Error::Query)?;
@@ -216,6 +213,14 @@ pub fn run_with(
             return Ok(report.finish()?);
         }
     };
+    let query = match at {
+        Some(path) => {
+            let held = std::fs::read_to_string(root.join(&path))
+                .map_err(|error| Error::Proto(format!("cannot read {path}: {error}")))?;
+            Some(purba_selection::query(held.trim()).map_err(Error::Query)?)
+        }
+        None => query,
+    };
     let query = query
         .map(|query| query.expand(&aliases))
         .transpose()
@@ -249,34 +254,30 @@ pub fn run_with(
             report.error(&path.display(), &purba_errors::Error::project(words))?;
         }
     }
-    let rerun = failed_q(&root, folder, report.failures())?;
+    let rerun = failed_q(&root, report.failures(), &report.rerun_columns())?;
     Ok(report.finish_with(rerun.as_deref())?)
 }
 
-/// Whether this build prints the words of variant B.
-fn words_b() -> bool {
-    option_env!("PURBA_PROTO_WORDS") == Some("B")
+/// The words of this build's line that reruns the failures: A, B or C.
+fn words() -> &'static str {
+    option_env!("PURBA_PROTO_WORDS").unwrap_or("A")
 }
 
 /// The line that counts the `left` test files that the query of `system`
-/// leaves out.
+/// leaves out. Each build prints the words of build B of the earlier round.
 fn platform_line(system: &str, left: usize) -> String {
     let files = if left == 1 { "file" } else { "files" };
-    if words_b() {
-        format!("[tool.purba.platform] leaves out {left} {files} on {system}")
-    } else {
-        format!("{system} leaves out {left} {files}: [tool.purba.platform]")
-    }
+    format!("[tool.purba.platform] leaves out {left} {files} on {system}")
 }
 
 /// Writes `failures` as one query to `.purba/failed.q` under `root`, beside a
-/// `.gitignore` of `*`, and returns the line that names it; removes the file
-/// when no case failed.
+/// `.gitignore` of `*`, and returns the line that names it, with `columns`, the
+/// count's words for them, in build C; removes the file when no case failed.
 ///
 /// # Errors
 ///
 /// The file or its folder cannot be written.
-fn failed_q(root: &Path, folder: &Path, failures: &[String]) -> Result<Option<String>, Error> {
+fn failed_q(root: &Path, failures: &[String], columns: &str) -> Result<Option<String>, Error> {
     let dir = root.join(".purba");
     let file = dir.join("failed.q");
     if failures.is_empty() {
@@ -287,24 +288,14 @@ fn failed_q(root: &Path, folder: &Path, failures: &[String]) -> Result<Option<St
     std::fs::create_dir_all(&dir).map_err(cannot)?;
     std::fs::write(dir.join(".gitignore"), "*\n").map_err(cannot)?;
     std::fs::write(&file, format!("{}\n", failures.join(" | "))).map_err(cannot)?;
-    // The path from the working folder, which `@<file>` reads from.
-    let up = folder
-        .canonicalize()
-        .ok()
-        .and_then(|start| {
-            start
-                .strip_prefix(root)
-                .ok()
-                .map(|under| under.components().count())
-        })
-        .unwrap_or(0);
-    let shown = format!("{}.purba/failed.q", "../".repeat(up));
     let count = failures.len();
-    Ok(Some(if words_b() {
-        let noun = if count == 1 { "failure" } else { "failures" };
-        format!("rerun the {count} {noun}: purba @{shown}")
-    } else {
-        format!("purba @{shown}")
+    Ok(Some(match words() {
+        "B" => {
+            let noun = if count == 1 { "failure" } else { "failures" };
+            format!("rerun the {count} {noun}: purba @.purba/failed.q")
+        }
+        "C" => format!("rerun {columns}: purba @.purba/failed.q"),
+        _ => "purba @.purba/failed.q".to_owned(),
     }))
 }
 
