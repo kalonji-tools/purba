@@ -1,0 +1,121 @@
+head: 01a388be, builds A and B (wheels from a clean detached checkout), CPython 3.12.15, pytest 9.2.0, oxitest 4.0.0
+command: env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE redteam.sh <venv-a> <venv-b> <dir>
+
+## C1: B counts blocked cases in its rerun line (rater 1)
+### build B: purba
+  stdout: tests/sysinfo/test_osx.py::test_total failed
+  stdout:     assert "macos" == "linux"
+  stdout:       expected  'linux'
+  stdout:       reading   'macos'
+  stdout: tests/test_a.py::test_fails failed
+  stdout:     assert 1 + 1 == 3
+  stdout:       expected  3
+  stdout:       reading   2
+  stdout: tests/test_b.py project error: ModuleNotFoundError: No module named 'no_such_module'
+  stdout: tests/test_b.py::test_1 blocked: tests/test_b.py did not load
+  stdout: tests/test_b.py::test_2 blocked: tests/test_b.py did not load
+  stdout: tests/test_b.py::test_3 blocked: tests/test_b.py did not load
+  stdout: tests/test_b.py::test_4 blocked: tests/test_b.py did not load
+  stdout: 7 cases: 1 passed, 2 failed, 4 blocked; 1 project error
+  stdout: rerun the 6 failures: purba @.purba/failed.q
+  exit: 1
+## C2: a path(...) that matches no file leaves nothing out, so the macOS test runs (rater 2)
+### build A: purba tests/sysinfo
+  stdout: tests/sysinfo/test_osx.py::test_total failed
+  stdout:     assert "macos" == "linux"
+  stdout:       expected  'linux'
+  stdout:       reading   'macos'
+  stdout: 2 cases: 1 passed, 1 failed
+  stdout: purba @.purba/failed.q
+  exit: 1
+## C3: a broken macos key passes on Linux (raters 1 and 2)
+### build A: purba tests/sysinfo
+  stdout: linux leaves out 1 file: [tool.purba.platform]
+  exit: 0
+## C4: a platform path to a file that does not exist refuses the run (rater 2)
+### build A: purba tests/sysinfo
+  stderr: purba: invocation error: tests/sysinfo/test_osx.py names no test; the nearest is tests/sysinfo/test_linux.py
+  exit: 3
+## C8: a misspelled key of a system passes without a word, and the macOS test runs (rater 3)
+### build A: purba tests/sysinfo
+  stdout: tests/sysinfo/test_osx.py::test_total failed
+  stdout:     assert "macos" == "linux"
+  stdout:       expected  'linux'
+  stdout:       reading   'macos'
+  stdout: 2 cases: 1 passed, 1 failed
+  stdout: purba @.purba/failed.q
+  exit: 1
+## C5: of two failures, pytest --lf drops the fixed case whose id holds the expected value (rater 1)
+### pytest -q
+  stdout: .FF                                                                      [100%]
+  stdout: =================================== FAILURES ===================================
+  stdout: _______________________________ test_double[2-9] _______________________________
+  stdout:
+  stdout: value = 2, expected = 9
+  stdout:
+  stdout:     @pytest.mark.parametrize("value, expected", [(1, 2), (2, 9), (3, 8)])
+  stdout:     def test_double(value, expected):
+  stdout: >       assert value * 2 == expected
+  stdout: E       assert (2 * 2) == 9
+  stdout:
+  stdout: tests/test_p.py:6: AssertionError
+  stdout: _______________________________ test_double[3-8] _______________________________
+  stdout:
+  stdout: value = 3, expected = 8
+  stdout:
+  stdout:     @pytest.mark.parametrize("value, expected", [(1, 2), (2, 9), (3, 8)])
+  stdout:     def test_double(value, expected):
+  stdout: >       assert value * 2 == expected
+  stdout: E       assert (3 * 2) == 8
+  stdout:
+  stdout: tests/test_p.py:6: AssertionError
+  stdout: =========================== short test summary info ============================
+  stdout: FAILED tests/test_p.py::test_double[2-9] - assert (2 * 2) == 9
+  stdout: FAILED tests/test_p.py::test_double[3-8] - assert (3 * 2) == 8
+  stdout: 2 failed, 1 passed in 0.01s
+  exit: 1
+### pytest -v --lf, after the fix of [2-9]
+  stdout: ============================= test session starts ==============================
+  stdout: platform linux -- Python 3.12.15, pytest-9.2.0, pluggy-1.7.0 -- <venv-a>/bin/python
+  stdout: cachedir: .pytest_cache
+  stdout: rootdir: <dir>/c5
+  stdout: configfile: pyproject.toml
+  stdout: collecting ... collected 1 item
+  stdout: run-last-failure: rerun previous 1 failure
+  stdout:
+  stdout: tests/test_p.py::test_double[3-8] FAILED                                 [100%]
+  stdout:
+  stdout: =================================== FAILURES ===================================
+  stdout: _______________________________ test_double[3-8] _______________________________
+  stdout:
+  stdout: value = 3, expected = 8
+  stdout:
+  stdout:     @pytest.mark.parametrize("value, expected", [(1, 2), (2, 4), (3, 8)])
+  stdout:     def test_double(value, expected):
+  stdout: >       assert value * 2 == expected
+  stdout: E       assert (3 * 2) == 8
+  stdout:
+  stdout: tests/test_p.py:6: AssertionError
+  stdout: =========================== short test summary info ============================
+  stdout: FAILED tests/test_p.py::test_double[3-8] - assert (3 * 2) == 8
+  stdout: ============================== 1 failed in 0.01s ===============================
+  exit: 1
+## C6: oxitest --help does not list --lf; oxitest run --help does (raters 1 and 2)
+### oxitest --help | grep -c -- --lf
+  stdout: 0
+  exit: 1
+### oxitest run --help | grep -c -- --lf
+  stdout: 1
+  exit: 0
+## C7: oxitest -vv prints a skip as s, with no name and no reason (raters 1 and 2)
+### oxitest -vv --color=never
+  stdout: collected 1 item
+  stdout:
+  stdout: s
+  stdout:
+  stdout: ════════════════════════════════════════════════════════════════════════════════
+  stdout:   1 skipped
+  stdout: ════════════════════════════════════════════════════════════════════════════════
+  stderr: scheduling: strategy LongestFirst
+  stderr: scheduling: serial (est. 2ms <= spawn overhead 250ms x 22 workers)
+  exit: 0
