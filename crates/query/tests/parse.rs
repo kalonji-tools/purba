@@ -1,7 +1,28 @@
+use std::panic::resume_unwind;
+use std::thread;
+
 use purba_query::{Query, parse};
 
 fn id(text: &str) -> Query {
     Query::Id(text.to_owned())
+}
+
+/// The stack of the thread that parses 255 levels, in bytes. A test thread
+/// holds 2 MiB, and the parse of 255 groups needs most of it in a debug build
+/// on macOS.
+/// <https://doc.rust-lang.org/1.99.1/std/thread/index.html#stack-size>
+const STACK: usize = 8 * 1024 * 1024;
+
+/// What `deep` gives on a thread of [`STACK`], which takes the name of the
+/// test's thread, so that an overflow names the test.
+fn on_a_named_stack<T: Send + 'static>(deep: impl FnOnce() -> T + Send + 'static) -> T {
+    thread::Builder::new()
+        .name(thread::current().name().unwrap_or("deep").to_owned())
+        .stack_size(STACK)
+        .spawn(deep)
+        .expect("the thread starts")
+        .join()
+        .unwrap_or_else(|panic| resume_unwind(panic))
 }
 
 /// The words of the refusal of `text`.
@@ -97,7 +118,7 @@ fn spaces_may_stand_around_an_operator() {
 fn a_query_nests_at_most_255_levels() {
     let deep = |levels: usize| format!("{}name(add){}", "(".repeat(levels), ")".repeat(levels));
     assert_eq!(
-        parse(&deep(255)),
+        on_a_named_stack(move || parse(&deep(255))),
         Ok(Query::Name("add".to_owned())),
         "255 levels of ( parse"
     );
@@ -114,7 +135,7 @@ fn a_query_nests_at_most_255_levels() {
         "each ! opens a level too"
     );
     assert!(
-        parse(&format!("{}name(add)", "!".repeat(255))).is_ok(),
+        on_a_named_stack(|| parse(&format!("{}name(add)", "!".repeat(255))).is_ok()),
         "255 ! parse"
     );
 }

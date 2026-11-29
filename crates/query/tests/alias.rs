@@ -1,7 +1,28 @@
+use std::panic::resume_unwind;
+use std::thread;
+
 use purba_query::{Aliases, Query, parse};
 
 fn id(text: &str) -> Query {
     Query::Id(text.to_owned())
+}
+
+/// The stack of the thread that parses or expands 255 levels, in bytes. A test
+/// thread holds 2 MiB, and the parse of 255 calls needs more in a debug build
+/// on macOS.
+/// <https://doc.rust-lang.org/1.99.1/std/thread/index.html#stack-size>
+const STACK: usize = 8 * 1024 * 1024;
+
+/// What `deep` gives on a thread of [`STACK`], which takes the name of the
+/// test's thread, so that an overflow names the test.
+fn on_a_named_stack<T: Send + 'static>(deep: impl FnOnce() -> T + Send + 'static) -> T {
+    thread::Builder::new()
+        .name(thread::current().name().unwrap_or("deep").to_owned())
+        .stack_size(STACK)
+        .spawn(deep)
+        .expect("the thread starts")
+        .join()
+        .unwrap_or_else(|panic| resume_unwind(panic))
 }
 
 fn path(glob: &str) -> Query {
@@ -254,31 +275,35 @@ fn an_alias_that_names_itself_is_refused() {
 
 #[test]
 fn an_alias_that_nests_deeper_than_255_levels_alone_is_refused() {
-    assert!(
-        Aliases::new(borrowed(&chain(255)), initial).is_ok(),
-        "the body of the last of 255 calls sits at level 255"
-    );
-    assert_eq!(
-        Aliases::new(borrowed(&chain(256)), initial).map(|_| ()),
-        Err(vec![
-            "c000 under [tool.purba.queries] nests deeper than 255 levels".to_owned()
-        ]),
-        "each call opens a level, so the last body of 256 calls sits at level 256"
-    );
+    on_a_named_stack(|| {
+        assert!(
+            Aliases::new(borrowed(&chain(255)), initial).is_ok(),
+            "the body of the last of 255 calls sits at level 255"
+        );
+        assert_eq!(
+            Aliases::new(borrowed(&chain(256)), initial).map(|_| ()),
+            Err(vec![
+                "c000 under [tool.purba.queries] nests deeper than 255 levels".to_owned()
+            ]),
+            "each call opens a level, so the last body of 256 calls sits at level 256"
+        );
+    });
 }
 
 #[test]
 fn a_query_that_nests_deeper_than_255_levels_through_an_alias_is_refused() {
-    let aliases = Aliases::new(borrowed(&chain(255)), initial).expect("255 levels are taken");
-    assert!(
-        expanded(&aliases, "c000").is_ok(),
-        "the alias alone nests 255 levels"
-    );
-    assert_eq!(
-        expanded(&aliases, "!c000"),
-        Err("the query nests deeper than 255 levels through the alias c000".to_owned()),
-        "the ! opens one more level"
-    );
+    on_a_named_stack(|| {
+        let aliases = Aliases::new(borrowed(&chain(255)), initial).expect("255 levels are taken");
+        assert!(
+            expanded(&aliases, "c000").is_ok(),
+            "the alias alone nests 255 levels"
+        );
+        assert_eq!(
+            expanded(&aliases, "!c000"),
+            Err("the query nests deeper than 255 levels through the alias c000".to_owned()),
+            "the ! opens one more level"
+        );
+    });
 }
 
 /// `levels` calls of `w`, each the argument of the one around it, around
@@ -289,39 +314,47 @@ fn calls(levels: usize) -> String {
 
 #[test]
 fn a_call_that_the_tester_types_opens_one_level() {
-    let plain = aliases(&[("w(x)", "x")]);
-    assert_eq!(
-        expanded(&plain, &calls(128)),
-        Ok(Query::Name("a".to_owned())),
-        "128 typed calls, each one level, nest 128 levels, where two levels each would \
-         cross 255; 128 keeps the parse inside the stack of a test thread on macOS"
-    );
-    let not = aliases(&[("w(x)", "!x")]);
-    assert_eq!(
-        expanded(&not, &calls(127)).map(|_| ()),
-        Ok(()),
-        "127 calls, each with its !, nest 254 levels"
-    );
-    assert_eq!(
-        expanded(&not, &calls(128)),
-        Err("the query nests deeper than 255 levels through the alias w".to_owned()),
-        "128 calls, each with its !, nest 256 levels"
-    );
+    on_a_named_stack(|| {
+        let plain = aliases(&[("w(x)", "x")]);
+        assert_eq!(
+            expanded(&plain, &calls(255)),
+            Ok(Query::Name("a".to_owned())),
+            "255 typed calls, each one level, nest 255 levels"
+        );
+        assert_eq!(
+            parse(&calls(256)).map_err(|refusal| refusal.to_string()),
+            Err("the query nests deeper than 255 levels at column 512".to_owned()),
+            "the ( of the 256th call stands at column 512, and the scan refuses it"
+        );
+        let not = aliases(&[("w(x)", "!x")]);
+        assert_eq!(
+            expanded(&not, &calls(127)).map(|_| ()),
+            Ok(()),
+            "127 calls, each with its !, nest 254 levels"
+        );
+        assert_eq!(
+            expanded(&not, &calls(128)),
+            Err("the query nests deeper than 255 levels through the alias w".to_owned()),
+            "128 calls, each with its !, nest 256 levels"
+        );
+    });
 }
 
 #[test]
 fn an_argument_of_two_terms_under_an_operator_opens_the_level_of_a_group() {
-    let aliases = aliases(&[("g(x)", "a & x")]);
-    let under = |nots: usize| format!("{}g(b | c)", "!".repeat(nots));
-    assert!(
-        expanded(&aliases, &under(253)).is_ok(),
-        "253 !, the call and the group of b | c nest 255 levels"
-    );
-    assert_eq!(
-        expanded(&aliases, &under(254)),
-        Err("the query nests deeper than 255 levels through the alias g".to_owned()),
-        "b | c under the & of g needs a group, as (b | c) in the text would"
-    );
+    on_a_named_stack(|| {
+        let aliases = aliases(&[("g(x)", "a & x")]);
+        let under = |nots: usize| format!("{}g(b | c)", "!".repeat(nots));
+        assert!(
+            expanded(&aliases, &under(253)).is_ok(),
+            "253 !, the call and the group of b | c nest 255 levels"
+        );
+        assert_eq!(
+            expanded(&aliases, &under(254)),
+            Err("the query nests deeper than 255 levels through the alias g".to_owned()),
+            "b | c under the & of g needs a group, as (b | c) in the text would"
+        );
+    });
 }
 
 #[test]
