@@ -1486,7 +1486,7 @@ fn module_fault(name: &str, text: &str) -> Option<String> {
     let module = purba_parsing::parse(&file).expect("the module parses");
     purba_selection::select(&from_root("test_m.py"), &purba_parsing::Facts::of(&module))
         .fault()
-        .map(ToOwned::to_owned)
+        .map(|fault| fault.to_string())
 }
 
 /// One suppressed verdict of `test_m.py::<test>`.

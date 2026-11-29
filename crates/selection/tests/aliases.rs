@@ -45,7 +45,7 @@ fn project(name: &str, files: &[(&str, &[&str])]) -> PathBuf {
 fn picked(root: &Path, declared: &str, text: &str) -> Result<Vec<String>, String> {
     let aliases = aliases(declared).map_err(|words| words.join("\n"))?;
     let query = purba_selection::query(text).map_err(|refusal| refusal.to_string())?;
-    let reached = purba_selection::reach(
+    let mut reached = purba_selection::reach(
         root,
         Some(&query),
         &Patterns::default(),
@@ -58,17 +58,14 @@ fn picked(root: &Path, declared: &str, text: &str) -> Result<Vec<String>, String
         Stop::Platform(words) => panic!("no platform names a term: {words:?}"),
     })?;
     let mut read = Vec::new();
-    for path in &reached.files().files {
+    for path in reached.files().files.clone() {
         let module = purba_parsing::parse(&path.at(root)).expect("the module parses");
-        let selected = reached.select(path, &purba_parsing::Facts::of(&module));
-        read.push((path.clone(), selected));
+        read.push(reached.select(&path, &purba_parsing::Facts::of(&module)));
     }
-    reached
-        .check(read.iter().map(|(path, selected)| (path, Some(selected))))
-        .map_err(|unnamed| unnamed.to_string())?;
+    reached.check().map_err(|unnamed| unnamed.to_string())?;
     Ok(read
         .iter()
-        .flat_map(|(_, selected)| selected.tests().iter().map(ToString::to_string))
+        .flat_map(|selected| selected.tests().iter().map(ToString::to_string))
         .collect())
 }
 

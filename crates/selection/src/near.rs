@@ -36,6 +36,12 @@ impl NameNear {
     pub fn name(&self) -> &str {
         &self.name
     }
+
+    /// The project error of the function, in the words it displays.
+    #[must_use]
+    pub fn error(&self) -> purba_errors::Error {
+        purba_errors::Error::project(self.to_string())
+    }
 }
 
 impl fmt::Display for NameNear {

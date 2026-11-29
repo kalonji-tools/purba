@@ -213,15 +213,20 @@ pub fn run_with(
         Ok(dials) => dials,
         Err(errors) => return refused(&file, errors, report),
     };
-    let reached =
+    let mut reached =
         match purba_selection::reach(&root, query.as_ref(), &patterns, &aliases, &platform) {
             Ok(reached) => reached,
             Err(Stop::Query(why)) => return Err(Error::Query(why)),
             Err(Stop::Unnamed(why)) => return Err(Error::Unnamed(why)),
             Err(Stop::Platform(errors)) => return refused(&file, errors, report),
         };
-    let (modules, mut kept) =
-        before_the_run(&root, &reached, notice.as_deref(), &mut report, &rewrite)?;
+    let (modules, mut kept) = before_the_run(
+        &root,
+        &mut reached,
+        notice.as_deref(),
+        &mut report,
+        &rewrite,
+    )?;
     hand(&root, folder, modules, &mut kept, &mut report)?;
     for (path, selected) in &kept {
         for words in selected.unused() {
@@ -280,41 +285,33 @@ type Prepared = (Vec<Module<TestId>>, Vec<(FromRoot, Selected)>);
 /// nothing, or `report` refused a write.
 fn before_the_run(
     root: &Path,
-    reached: &Reached,
+    reached: &mut Reached,
     notice: Option<&str>,
     report: &mut purba_reporting::Report<impl Write>,
     rewrite: &impl Fn(&purba_parsing::Facts<'_>, &[&str]) -> purba_assertion::Rewrite,
 ) -> Result<Prepared, Error> {
-    let found = reached.files();
-    if found.files.is_empty() {
+    let files = reached.files().files.clone();
+    if files.is_empty() {
         not_interrupted()?;
     }
-    let mut before = Vec::with_capacity(found.files.len());
-    for path in &found.files {
-        let stage = prepare(root, path, reached, rewrite)?;
-        before.push((path.clone(), stage));
+    let mut before = Vec::with_capacity(files.len());
+    for path in files {
+        let stage = prepare(root, &path, reached, rewrite)?;
+        before.push((path, stage));
     }
-    reached
-        .check(before.iter().map(|(path, stage)| {
-            let selected = match stage {
-                Before::Selected(selected, _) => Some(&**selected),
-                Before::Stopped(_) => None,
-            };
-            (path, selected)
-        }))
-        .map_err(Error::Unnamed)?;
+    reached.check().map_err(Error::Unnamed)?;
     if let Some(words) = notice {
         report.notice(words)?;
     }
     if let Some((system, files)) = reached.left_out() {
         report.left_out(system, files)?;
     }
-    let mut unread = found.unread.iter().cloned().peekable();
+    let mut unread = reached.unread().into_iter().peekable();
     let mut modules = Vec::new();
     let mut kept = Vec::new();
     for (path, stage) in before {
         while let Some((folder, error)) = unread.next_if(|(folder, _)| *folder < path) {
-            report.error(&folder.display(), &purba_errors::Error::project(error))?;
+            report.error(&folder.display(), &error)?;
         }
         let shown = path.display();
         let (selected, rewritten) = match stage {
@@ -330,7 +327,7 @@ fn before_the_run(
                     let test = refused.test();
                     report.case(
                         test,
-                        &Err(purba_errors::Error::project(refused.to_string())),
+                        &Err(refused.error()),
                         test.notices(),
                         test.suppressed(),
                         &[],
@@ -339,7 +336,7 @@ fn before_the_run(
                 purba_selection::Before::NameNear(near) => {
                     report.error(
                         &format_args!("{}::{}", near.path().display(), near.name()),
-                        &purba_errors::Error::project(near.to_string()),
+                        &near.error(),
                     )?;
                 }
             }
@@ -354,7 +351,7 @@ fn before_the_run(
         kept.push((path, selected));
     }
     for (folder, error) in unread {
-        report.error(&folder.display(), &purba_errors::Error::project(error))?;
+        report.error(&folder.display(), &error)?;
     }
     Ok((modules, kept))
 }
@@ -616,7 +613,7 @@ enum Before {
 fn prepare(
     root: &Path,
     path: &FromRoot,
-    reached: &Reached,
+    reached: &mut Reached,
     rewrite: &impl Fn(&purba_parsing::Facts<'_>, &[&str]) -> purba_assertion::Rewrite,
 ) -> Result<Before, Error> {
     let module = match parse(&path.at(root)) {
@@ -638,12 +635,7 @@ fn prepare(
     };
     let found = selected.fault().map_or_else(
         || rewritten(path, facts, selected.tests().to_vec(), rewrite),
-        |fault| {
-            Found::NotRewritten(
-                purba_errors::Error::project(fault.to_owned()),
-                selected.tests().to_vec(),
-            )
-        },
+        |fault| Found::NotRewritten(fault, selected.tests().to_vec()),
     );
     Ok(Before::Selected(Box::new(selected), found))
 }

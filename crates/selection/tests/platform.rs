@@ -241,20 +241,14 @@ fn a_name_that_only_a_left_out_file_holds_names_nothing() {
     let root = project("left-out-name");
     let platform =
         platform(&table(THIS, "!path(tests/other_system/**)")).expect("the table is taken");
-    let reached = reach(&root, Some("name(test_o)"), &platform)
+    let mut reached = reach(&root, Some("name(test_o)"), &platform)
         .expect("each term of the platform's query names a file");
-    let mut read = Vec::new();
-    for path in &reached.files().files {
+    for path in reached.files().files.clone() {
         let module = purba_parsing::parse(&path.at(&root)).expect("the module parses");
-        read.push((
-            path.clone(),
-            reached.select(path, &purba_parsing::Facts::of(&module)),
-        ));
+        reached.select(&path, &purba_parsing::Facts::of(&module));
     }
     assert_eq!(
-        reached
-            .check(read.iter().map(|(path, selected)| (path, Some(selected))))
-            .map_err(|unnamed| unnamed.to_string()),
+        reached.check().map_err(|unnamed| unnamed.to_string()),
         Err("name(test_o) names no test; the nearest name is test_add; \
              the query reaches 1 of 2 test files"
             .to_owned()),

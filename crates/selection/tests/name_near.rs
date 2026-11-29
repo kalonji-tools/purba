@@ -202,8 +202,8 @@ fn a_suppression_above_a_name_near_test_sits_above_no_test() {
         purba_selection::select(&from_root("test_m.py"), &purba_parsing::Facts::of(&module));
 
     assert_eq!(
-        selected.fault(),
-        Some("line 1 suppresses above tset_sub, which is no test"),
+        selected.fault().map(|fault| fault.to_string()),
+        Some("line 1 suppresses above tset_sub, which is no test".to_owned()),
         "the suppression is a fault of the module"
     );
     assert_eq!(
