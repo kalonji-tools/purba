@@ -201,6 +201,58 @@ fn a_key_that_no_dial_owns_stops_the_run_before_any_test() {
 }
 
 #[test]
+fn a_run_stops_at_an_expansion_then_an_id_then_the_platform_then_a_name() {
+    let top = repository("order_of_stops");
+    write(
+        &top,
+        "pyproject.toml",
+        &format!(
+            "[tool.purba.platform]\n{} = \"tests/absent.py\"\n",
+            std::env::consts::OS
+        ),
+    );
+    write(&top, "tests/test_a.py", PASSING);
+    let (result, stdout) = run_in(&top, &["@absent.q | tests/absent.py"]);
+    assert!(
+        matches!(&result, Err(Error::Query(_))),
+        "a file of @ that cannot be read stops the run before the id beside it: {result:?}"
+    );
+    assert_eq!(
+        stdout, "",
+        "a refused expansion prints no line and no count"
+    );
+    let (result, stdout) = run_in(&top, &["tests/absent.py"]);
+    assert!(
+        matches!(&result, Err(Error::Unnamed(_))),
+        "an id whose path names no test file stops the run before the platform's query: \
+         {result:?}"
+    );
+    assert_eq!(
+        stdout, "",
+        "an id that names no test file prints no line and no count"
+    );
+    let (result, stdout) = run_in(&top, &[]);
+    assert_eq!(
+        kinds(&stdout),
+        [("pyproject.toml", "project error")],
+        "with no query, the platform's term that names nothing is the error: {stdout}"
+    );
+    assert_eq!(result.ok(), Some(4), "a project error exits 4");
+    let (result, stdout) = run_in(&top, &["name(absent)"]);
+    assert_eq!(
+        kinds(&stdout),
+        [("pyproject.toml", "project error")],
+        "a name that names nothing waits for the platform's query, whose error stops the run: \
+         {stdout}"
+    );
+    assert_eq!(
+        result.ok(),
+        Some(4),
+        "the platform's project error exits 4 before the name is checked"
+    );
+}
+
+#[test]
 fn a_module_that_does_not_parse_stops_only_itself_and_prints_before_the_run() {
     let top = repository("broken");
     write(&top, "pyproject.toml", "[tool.purba]\n");

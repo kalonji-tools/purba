@@ -2,11 +2,22 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use purba_config::FromRoot;
-use purba_selection::Patterns;
+use purba_selection::{Aliases, Patterns, Platform, Query, Reached, Stop};
 
 /// `path` from the root.
 fn from_root(path: &str) -> FromRoot {
     FromRoot::under(Path::new(""), Path::new(path)).expect("each path starts at the empty path")
+}
+
+/// Stage one for `query` in `root`, with no alias and no platform.
+fn reach(root: &Path, query: &Query) -> Result<Reached, Stop> {
+    purba_selection::reach(
+        root,
+        Some(query),
+        &Patterns::default(),
+        &Aliases::default(),
+        &Platform::default(),
+    )
 }
 
 /// A project of git at a new, empty folder for the test `name`, by its
@@ -41,8 +52,10 @@ fn module(root: &Path, path: &str, names: &[&str]) {
 /// error that stops the run.
 fn picked(root: &Path, text: &str) -> Result<(Vec<String>, Vec<String>), String> {
     let query = purba_selection::query(text).map_err(|refusal| refusal.to_string())?;
-    let reached = purba_selection::reach(root, Some(&query), &Patterns::default())
-        .map_err(|unnamed| unnamed.to_string())?;
+    let reached = reach(root, &query).map_err(|stop| match stop {
+        Stop::Unnamed(unnamed) => unnamed.to_string(),
+        stop => panic!("a query with no alias, no @ and no platform stops at a term: {stop:?}"),
+    })?;
     assert_eq!(
         reached.files().unread,
         Vec::new(),
@@ -429,8 +442,7 @@ fn a_file_that_does_not_parse_leaves_a_term_of_its_test_unjudged() {
     let root = two_files("unparsed");
     fs::write(root.join("tests/test_b.py"), "def (:\n").expect("the test writes the module");
     let query = purba_selection::query("tests/test_b.py::test_mul").expect("the query parses");
-    let reached = purba_selection::reach(&root, Some(&query), &Patterns::default())
-        .expect("the file of the id is a test file");
+    let reached = reach(&root, &query).expect("the file of the id is a test file");
     assert_eq!(
         reached.files().files,
         vec![from_root("tests/test_b.py")],
@@ -456,8 +468,7 @@ fn the_line_of_a_name_near_test_comes_under_a_query_that_picks_no_test_of_its_fi
     )
     .expect("the test writes the module");
     let query = purba_selection::query("name(add) & name(sub)").expect("the query parses");
-    let reached = purba_selection::reach(&root, Some(&query), &Patterns::default())
-        .expect("name() reaches each file");
+    let reached = reach(&root, &query).expect("name() reaches each file");
     let module = purba_parsing::parse(&path).expect("the module parses");
     let selected = reached.select(
         &from_root("tests/test_a.py"),
@@ -497,8 +508,7 @@ fn a_suppression_of_a_test_that_the_query_does_not_pick_stays_unjudged() {
     )
     .expect("the test writes the module");
     let query = purba_selection::query("tests/test_a.py::test_add").expect("the query parses");
-    let reached = purba_selection::reach(&root, Some(&query), &Patterns::default())
-        .expect("the file of the id is a test file");
+    let reached = reach(&root, &query).expect("the file of the id is a test file");
     let module = purba_parsing::parse(&path).expect("the module parses");
     let mut selected = reached.select(
         &from_root("tests/test_a.py"),
@@ -519,8 +529,7 @@ fn a_suppression_of_a_test_that_the_query_does_not_pick_stays_unjudged() {
 fn name_leaves_its_term_unjudged_beside_a_file_that_does_not_parse() {
     let root = two_files("name_unparsed");
     let query = purba_selection::query("name(mul)").expect("the query parses");
-    let reached = purba_selection::reach(&root, Some(&query), &Patterns::default())
-        .expect("name() reaches each file");
+    let reached = reach(&root, &query).expect("name() reaches each file");
     let module =
         purba_parsing::parse(&root.join("tests/test_a.py")).expect("tests/test_a.py parses");
     let selected = reached.select(

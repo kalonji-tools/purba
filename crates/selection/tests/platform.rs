@@ -1,8 +1,8 @@
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use purba_config::Project;
-use purba_selection::{PLATFORM, Patterns, Platform};
+use purba_selection::{Aliases, PLATFORM, Patterns, Platform, Reached, Stop};
 
 /// The system that runs the test, as a key of `[tool.purba.platform]`.
 const THIS: &str = std::env::consts::OS;
@@ -60,17 +60,31 @@ type Left = (Option<(&'static str, usize)>, Vec<String>);
 fn left_out(name: &str, declared: &str, query: Option<&str>) -> Result<Left, Vec<String>> {
     let root = project(name);
     let platform = platform(declared)?;
-    let query = query.map(|text| purba_selection::query(text).expect("the query parses"));
-    let mut reached = purba_selection::reach(&root, query.as_ref(), &Patterns::default())
-        .expect("each term of the query names a file");
-    let left = reached.leave_out(&root, &Patterns::default(), &platform)?;
+    let reached = reach(&root, query, &platform)?;
     let kept = reached
         .files()
         .files
         .iter()
         .map(|file| file.display().to_string())
         .collect();
-    Ok((left, kept))
+    Ok((reached.left_out(), kept))
+}
+
+/// Stage one for the query `text` in `root`, less what `platform` leaves out,
+/// or the words of each error of the platform's query.
+fn reach(root: &Path, text: Option<&str>, platform: &Platform) -> Result<Reached, Vec<String>> {
+    let query = text.map(|text| purba_selection::query(text).expect("the query parses"));
+    match purba_selection::reach(
+        root,
+        query.as_ref(),
+        &Patterns::default(),
+        &Aliases::default(),
+        platform,
+    ) {
+        Ok(reached) => Ok(reached),
+        Err(Stop::Platform(words)) => Err(words),
+        Err(stop) => panic!("each term of the query names a file: {stop:?}"),
+    }
 }
 
 #[test]
@@ -227,11 +241,7 @@ fn a_name_that_only_a_left_out_file_holds_names_nothing() {
     let root = project("left-out-name");
     let platform =
         platform(&table(THIS, "!path(tests/other_system/**)")).expect("the table is taken");
-    let query = purba_selection::query("name(test_o)").expect("the query parses");
-    let mut reached = purba_selection::reach(&root, Some(&query), &Patterns::default())
-        .expect("each term of the query names a file");
-    reached
-        .leave_out(&root, &Patterns::default(), &platform)
+    let reached = reach(&root, Some("name(test_o)"), &platform)
         .expect("each term of the platform's query names a file");
     let mut read = Vec::new();
     for path in &reached.files().files {
@@ -335,20 +345,53 @@ fn a_folder_that_the_platform_leaves_out_is_not_named_as_unread() {
         .expect("the test takes the folder's permissions");
     // A user that reads a folder with no permission, such as root, reads it.
     let readable = fs::read_dir(&secret).is_ok();
-    let mut reached = purba_selection::reach(&root, None, &Patterns::default())
-        .expect("a run with no query names nothing");
-    let found = reached.files().unread.len();
+    let found =
+        reach(&root, None, &Platform::default()).map(|reached| reached.files().unread.len());
     let platform = platform(&table(THIS, "tests/test_a.py")).expect("the table is taken");
-    let left = reached.leave_out(&root, &Patterns::default(), &platform);
+    let left = reach(&root, None, &platform)
+        .map(|reached| (reached.left_out(), reached.files().unread.len()));
     fs::set_permissions(&secret, fs::Permissions::from_mode(0o700))
         .expect("the test gives the folder's permissions back");
     if readable {
         return;
     }
-    assert_eq!(found, 1, "stage one cannot read the folder");
+    assert_eq!(found, Ok(1), "stage one cannot read the folder");
     assert_eq!(
-        (left, reached.files().unread.len()),
-        (Ok(Some((THIS, 1))), 0),
+        left,
+        Ok((Some((THIS, 1)), 0)),
         "a folder under no file that the query of this system names is not read"
+    );
+}
+
+#[test]
+fn reach_stops_at_the_expansion_then_an_id_then_the_platform() {
+    let root = project("stops");
+    let platform = platform(&table(THIS, "tests/absent.py")).expect("the table is taken");
+    let stop = |text: Option<&str>| {
+        let query = text.map(|text| purba_selection::query(text).expect("the query parses"));
+        purba_selection::reach(
+            &root,
+            query.as_ref(),
+            &Patterns::default(),
+            &Aliases::default(),
+            &platform,
+        )
+        .err()
+    };
+    let stopped = stop(Some("@absent.q | tests/absent.py"));
+    assert!(
+        matches!(stopped, Some(Stop::Query(_))),
+        "a file of @ that cannot be read stops the call before the id beside it: {stopped:?}"
+    );
+    let stopped = stop(Some("tests/absent.py"));
+    assert!(
+        matches!(stopped, Some(Stop::Unnamed(_))),
+        "an id whose path names no test file stops the call before the platform's query: \
+         {stopped:?}"
+    );
+    let stopped = stop(None);
+    assert!(
+        matches!(stopped, Some(Stop::Platform(_))),
+        "with no query, the platform's term that names nothing stops the call: {stopped:?}"
     );
 }

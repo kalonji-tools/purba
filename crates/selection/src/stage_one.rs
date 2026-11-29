@@ -2,7 +2,7 @@
 //! alone. It reads no file's text.
 
 use std::fmt;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use ignore::WalkBuilder;
 use purba_config::FromRoot;
@@ -83,6 +83,28 @@ pub fn test_files(
     let Some(path) = path else {
         return Ok(walk(root, root, patterns));
     };
+    let (real, relative) = named(root, path, patterns)?;
+    if real.is_dir() {
+        return Ok(walk(root, &real, patterns));
+    }
+    Ok(TestFiles {
+        files: vec![relative],
+        unread: Vec::new(),
+    })
+}
+
+/// The real path of `path` and its path from `root`, where `path` names a
+/// folder that the walk enters or a test file. It reads the folders on the way
+/// to `path`, and walks none.
+///
+/// # Errors
+///
+/// Why `path` names no test file.
+pub fn named(
+    root: &Path,
+    path: &Path,
+    patterns: &Patterns,
+) -> Result<(PathBuf, FromRoot), NoTestFile> {
     let real = root
         .join(path)
         .canonicalize()
@@ -92,7 +114,7 @@ pub fn test_files(
         if let Some(skipped) = skipped(root, &relative) {
             return Err(skipped);
         }
-        return Ok(walk(root, &real, patterns));
+        return Ok((real, relative));
     }
     if let Some(skipped) = real
         .parent()
@@ -107,10 +129,7 @@ pub fn test_files(
     if !entered(&real) {
         return Err(not_entered(relative));
     }
-    Ok(TestFiles {
-        files: vec![relative],
-        unread: Vec::new(),
-    })
+    Ok((real, relative))
 }
 
 /// The walk of stage one from `from`, a folder at or under the root.
