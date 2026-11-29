@@ -400,10 +400,11 @@ fn type_alone(
 ///
 /// A `def` with a `test` name in a class is a test that selection refuses,
 /// since purba calls a test by the name of one function. A class counts at the
-/// module's level, in a block there, or in such a class. The test's identity
-/// names each class on the way. Its line gives the reasons of its `def` and its
-/// body, but none for `self`. A binding of its name at the module's level and a
-/// statement above its class give no reason either.
+/// module's level, in a block there, or in such a class. A name defined twice
+/// in one class is one test, and selection judges its last `def`. The test's
+/// identity names each class on the way. Its line gives the reasons of its
+/// `def` and its body, but none for `self`. A binding of its name at the
+/// module's level and a statement above its class give no reason either.
 ///
 /// # Panics
 ///
@@ -436,21 +437,27 @@ fn select_by(path: &FromRoot, facts: &Facts<'_>, picks: &dyn Fn(&TestId) -> bool
     let mut tests = Vec::new();
     let mut refused = Vec::new();
     let mut places: HashSet<&str> = HashSet::new();
-    for found in facts.tests().iter().filter(|test| test.classes.is_empty()) {
+    for found in facts.tests() {
         let Some(function) = found.defs.last() else {
             continue;
         };
-        places.insert(function.name.as_str());
         let first = found.first;
-        let mut test = TestId::new(path, Vec::new(), function.name.to_string());
+        let classes = found.classes.iter().map(ToString::to_string).collect();
+        let mut test = TestId::new(path, classes, function.name.to_string());
         let at: Vec<TextSize> = found.defs.iter().map(Ranged::start).collect();
         let mut reasons: Vec<Reason> = sites
             .faults_of(&at)
             .into_iter()
             .map(Reason::Fault)
             .collect();
-        reasons.extend(found.under.map(Reason::Under));
-        reasons.extend(reasons_of(function, facts, first));
+        if found.classes.is_empty() {
+            places.insert(function.name.as_str());
+            reasons.extend(found.under.map(Reason::Under));
+            reasons.extend(reasons_of(function, facts, first));
+        } else {
+            reasons.push(Reason::Method);
+            reasons.extend(own_reasons(function, module, Some("self")));
+        }
         let own = found.facts();
         let lookup = Lookup::new(&function.body, &own.locals, imported, &outside.bound);
         reasons.extend(faults_of(function, own, module, &lookup, &outside));
@@ -469,7 +476,6 @@ fn select_by(path: &FromRoot, facts: &Facts<'_>, picks: &dyn Fn(&TestId) -> bool
             refused.push((first, Refused { test, reasons }));
         }
     }
-    refused.extend(refused_methods(path, facts, &outside, &sites));
     let never = never_a_function(facts.statements());
     for (name, found) in bindings {
         if !name.starts_with("test") || places.contains(name) {
@@ -793,47 +799,6 @@ const fn is_never_a_function(value: &Expr) -> bool {
             | Expr::DictComp(_)
             | Expr::Generator(_)
     )
-}
-
-/// Each test in a class of the module of `facts`, refused, beside the offset
-/// of its first `def`. A name defined twice in one class is one test, and
-/// selection judges its last `def`.
-fn refused_methods(
-    path: &FromRoot,
-    facts: &Facts<'_>,
-    outside: &Outside<'_>,
-    sites: &suppression::Sites,
-) -> Vec<(TextSize, Refused)> {
-    let module = facts.module();
-    facts
-        .tests()
-        .iter()
-        .filter(|test| !test.classes.is_empty())
-        .filter_map(|found| {
-            let function = found.defs.last()?;
-            let test = TestId::new(
-                path,
-                found
-                    .classes
-                    .iter()
-                    .map(|class| (*class).to_owned())
-                    .collect(),
-                function.name.to_string(),
-            );
-            let at = [found.first, function.start()];
-            let mut reasons: Vec<Reason> = sites
-                .faults_of(&at)
-                .into_iter()
-                .map(Reason::Fault)
-                .collect();
-            reasons.push(Reason::Method);
-            reasons.extend(own_reasons(function, module, Some("self")));
-            let own = found.facts();
-            let lookup = Lookup::new(&function.body, &own.locals, facts.imports(), &outside.bound);
-            reasons.extend(faults_of(function, own, module, &lookup, outside));
-            Some((found.first, Refused { test, reasons }))
-        })
-        .collect()
 }
 
 /// Why purba cannot call `function`, from its `def` and its body. `first` is
