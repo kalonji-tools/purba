@@ -1,0 +1,387 @@
+===== build a
+--- C1 the line, the copy does not run, all pass: purba
+tests/test_add_option_format copy.py project error: [unnamed-path] no query can name this file, because its path holds " "
+20 cases: 20 passed; 1 project error
+exit 4
+--- C2 a seed in each file; only the main file's runs: purba
+tests/test_add_option_format copy.py project error: [unnamed-path] no query can name this file, because its path holds " "
+tests/test_add_option_format.py::test_format_message_field failed
+    assert writer.read() == "Message: X\n"
+      expected  'Message: X\n'
+      reading   'Message: a\n'
+20 cases: 19 passed, 1 failed; 1 project error
+rerun 1 failed: purba @.purba/failed.q
+exit 1
+--- C3 the rerun says nothing of the copy: purba @.purba/failed.q
+tests/test_add_option_format.py::test_format_message_field failed
+    assert writer.read() == "Message: X\n"
+      expected  'Message: X\n'
+      reading   'Message: a\n'
+1 case: 1 failed
+rerun 1 failed: purba @.purba/failed.q
+exit 1
+--- C11 an id that names a test, under & !tests
+purba: invocation error: tests/test_add_option_format.py::test_format_message_field names no test; the query reaches 0 of 1 test files
+exit 3
+--- C4 main fixed, the copy still fails: purba @.purba/failed.q
+1 case: 1 passed
+exit 0
+--- C5 a query that does not reach the copy: purba 'name(message_field)'
+tests/test_add_option_format copy.py project error: [unnamed-path] no query can name this file, because its path holds " "
+1 case: 1 passed; 1 project error
+exit 4
+--- C6 the copy named in a query
+purba: invocation error: column 30: expected &, | or the end of the query
+exit 3
+--- C7 renamed: purba
+tests/test_add_option_format_copy.py::test_format_message_field failed
+    assert writer.read() == "Message: X\n"
+      expected  'Message: X\n'
+      reading   'Message: a\n'
+40 cases: 39 passed, 1 failed
+rerun 1 failed: purba @.purba/failed.q
+exit 1
+--- C7 renamed: purba @.purba/failed.q
+tests/test_add_option_format_copy.py::test_format_message_field failed
+    assert writer.read() == "Message: X\n"
+      expected  'Message: X\n'
+      reading   'Message: a\n'
+1 case: 1 failed
+rerun 1 failed: purba @.purba/failed.q
+exit 1
+--- C8 renamed back, the file is stale: purba @.purba/failed.q
+purba: invocation error: tests/test_add_option_format_copy.py::test_format_message_field names no test; the nearest is tests/test_add_option_format.py
+exit 3
+--- C9 purba | head -1
+tests/test_add_option_format copy.py project error: [unnamed-path] no query can name this file, because its path holds " "
+purba: invocation error: cannot write to stdout: Broken pipe (os error 32)
+exit 3
+===== build b
+--- C1 the line, the copy does not run, all pass: purba
+tests/test_add_option_format copy.py project error: [unnamed-path] the path holds " ", which an id cannot hold; rename the file
+20 cases: 20 passed; 1 project error
+exit 4
+--- C2 a seed in each file; only the main file's runs: purba
+tests/test_add_option_format copy.py project error: [unnamed-path] the path holds " ", which an id cannot hold; rename the file
+tests/test_add_option_format.py::test_format_message_field failed
+    assert writer.read() == "Message: X\n"
+      expected  'Message: X\n'
+      reading   'Message: a\n'
+20 cases: 19 passed, 1 failed; 1 project error
+rerun 1 failed: purba @.purba/failed.q
+exit 1
+--- C3 the rerun says nothing of the copy: purba @.purba/failed.q
+tests/test_add_option_format.py::test_format_message_field failed
+    assert writer.read() == "Message: X\n"
+      expected  'Message: X\n'
+      reading   'Message: a\n'
+1 case: 1 failed
+rerun 1 failed: purba @.purba/failed.q
+exit 1
+--- C11 an id that names a test, under & !tests
+purba: invocation error: tests/test_add_option_format.py::test_format_message_field names no test; the query reaches 0 of 1 test files
+exit 3
+--- C4 main fixed, the copy still fails: purba @.purba/failed.q
+1 case: 1 passed
+exit 0
+--- C5 a query that does not reach the copy: purba 'name(message_field)'
+tests/test_add_option_format copy.py project error: [unnamed-path] the path holds " ", which an id cannot hold; rename the file
+1 case: 1 passed; 1 project error
+exit 4
+--- C6 the copy named in a query
+purba: invocation error: column 30: expected &, | or the end of the query
+exit 3
+--- C7 renamed: purba
+tests/test_add_option_format_copy.py::test_format_message_field failed
+    assert writer.read() == "Message: X\n"
+      expected  'Message: X\n'
+      reading   'Message: a\n'
+40 cases: 39 passed, 1 failed
+rerun 1 failed: purba @.purba/failed.q
+exit 1
+--- C7 renamed: purba @.purba/failed.q
+tests/test_add_option_format_copy.py::test_format_message_field failed
+    assert writer.read() == "Message: X\n"
+      expected  'Message: X\n'
+      reading   'Message: a\n'
+1 case: 1 failed
+rerun 1 failed: purba @.purba/failed.q
+exit 1
+--- C8 renamed back, the file is stale: purba @.purba/failed.q
+purba: invocation error: tests/test_add_option_format_copy.py::test_format_message_field names no test; the nearest is tests/test_add_option_format.py
+exit 3
+--- C9 purba | head -1
+tests/test_add_option_format copy.py project error: [unnamed-path] the path holds " ", which an id cannot hold; rename the file
+purba: invocation error: cannot write to stdout: Broken pipe (os error 32)
+exit 3
+===== build c
+--- C1 the line, the copy does not run, all pass: purba
+tests/test_add_option_format copy.py project error: no query can name this file, because its path holds " "; rename it
+20 cases: 20 passed; 1 project error
+exit 4
+--- C2 a seed in each file; only the main file's runs: purba
+tests/test_add_option_format copy.py project error: no query can name this file, because its path holds " "; rename it
+tests/test_add_option_format.py::test_format_message_field failed
+    assert writer.read() == "Message: X\n"
+      expected  'Message: X\n'
+      reading   'Message: a\n'
+20 cases: 19 passed, 1 failed; 1 project error
+rerun 1 failed: purba @.purba/failed.q
+exit 1
+--- C3 the rerun says nothing of the copy: purba @.purba/failed.q
+tests/test_add_option_format.py::test_format_message_field failed
+    assert writer.read() == "Message: X\n"
+      expected  'Message: X\n'
+      reading   'Message: a\n'
+1 case: 1 failed
+rerun 1 failed: purba @.purba/failed.q
+exit 1
+--- C11 an id that names a test, under & !tests
+purba: invocation error: tests/test_add_option_format.py::test_format_message_field names no test; the query reaches 0 of 1 test files
+exit 3
+--- C4 main fixed, the copy still fails: purba @.purba/failed.q
+1 case: 1 passed
+exit 0
+--- C5 a query that does not reach the copy: purba 'name(message_field)'
+tests/test_add_option_format copy.py project error: no query can name this file, because its path holds " "; rename it
+1 case: 1 passed; 1 project error
+exit 4
+--- C6 the copy named in a query
+purba: invocation error: column 30: expected &, | or the end of the query
+exit 3
+--- C7 renamed: purba
+tests/test_add_option_format_copy.py::test_format_message_field failed
+    assert writer.read() == "Message: X\n"
+      expected  'Message: X\n'
+      reading   'Message: a\n'
+40 cases: 39 passed, 1 failed
+rerun 1 failed: purba @.purba/failed.q
+exit 1
+--- C7 renamed: purba @.purba/failed.q
+tests/test_add_option_format_copy.py::test_format_message_field failed
+    assert writer.read() == "Message: X\n"
+      expected  'Message: X\n'
+      reading   'Message: a\n'
+1 case: 1 failed
+rerun 1 failed: purba @.purba/failed.q
+exit 1
+--- C8 renamed back, the file is stale: purba @.purba/failed.q
+purba: invocation error: tests/test_add_option_format_copy.py::test_format_message_field names no test; the nearest is tests/test_add_option_format.py
+exit 3
+--- C9 purba | head -1
+tests/test_add_option_format copy.py project error: no query can name this file, because its path holds " "; rename it
+purba: invocation error: cannot write to stdout: Broken pipe (os error 32)
+exit 3
+===== pytest
+--- C10 pytest -q
+F...................F...................                                 [100%]
+=================================== FAILURES ===================================
+________________ test_format[a-Message: {message}-Message: X\n] ________________
+
+message = 'a', format = 'Message: {message}', expected = 'Message: X\n'
+writer = <function writer.<locals>.w at 0x784246652e80>
+
+    @pytest.mark.parametrize(
+        ("message", "format", "expected"),
+        [
+            ("a", "Message: {message}", "Message: X\n"),
+            ("b", "Nope", "Nope\n"),
+            ("c", "{level} {message} {level}", "DEBUG c DEBUG\n"),
+            ("d", "{message} {level} {level.no} {level.name}", "d DEBUG 10 DEBUG\n"),
+            ("e", lambda _: "{message}", "e"),
+            ("f", lambda r: "{message} " + r["level"].name, "f DEBUG"),
+        ],
+    )
+    def test_format(message, format, expected, writer):
+        logger.add(writer, format=format)
+        logger.debug(message)
+>       assert writer.read() == expected
+E       AssertionError: assert 'Message: a\n' == 'Message: X\n'
+E
+E         - Message: X
+E         ?          ^
+E         + Message: a
+E         ?          ^
+
+tests/test_add_option_format copy.py:20: AssertionError
+________________ test_format[a-Message: {message}-Message: X\n] ________________
+
+message = 'a', format = 'Message: {message}', expected = 'Message: X\n'
+writer = <function writer.<locals>.w at 0x78424668e2a0>
+
+    @pytest.mark.parametrize(
+        ("message", "format", "expected"),
+        [
+            ("a", "Message: {message}", "Message: X\n"),
+            ("b", "Nope", "Nope\n"),
+            ("c", "{level} {message} {level}", "DEBUG c DEBUG\n"),
+            ("d", "{message} {level} {level.no} {level.name}", "d DEBUG 10 DEBUG\n"),
+            ("e", lambda _: "{message}", "e"),
+            ("f", lambda r: "{message} " + r["level"].name, "f DEBUG"),
+        ],
+    )
+    def test_format(message, format, expected, writer):
+        logger.add(writer, format=format)
+        logger.debug(message)
+>       assert writer.read() == expected
+E       AssertionError: assert 'Message: a\n' == 'Message: X\n'
+E
+E         - Message: X
+E         ?          ^
+E         + Message: a
+E         ?          ^
+
+tests/test_add_option_format.py:20: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_add_option_format copy.py::test_format[a-Message: {message}-Message: X\n]
+FAILED tests/test_add_option_format.py::test_format[a-Message: {message}-Message: X\n]
+2 failed, 38 passed in 0.09s
+exit 1
+--- C10 pytest -q --lf
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+________________ test_format[a-Message: {message}-Message: X\n] ________________
+
+message = 'a', format = 'Message: {message}', expected = 'Message: X\n'
+writer = <function writer.<locals>.w at 0x72090ab9ee80>
+
+    @pytest.mark.parametrize(
+        ("message", "format", "expected"),
+        [
+            ("a", "Message: {message}", "Message: X\n"),
+            ("b", "Nope", "Nope\n"),
+            ("c", "{level} {message} {level}", "DEBUG c DEBUG\n"),
+            ("d", "{message} {level} {level.no} {level.name}", "d DEBUG 10 DEBUG\n"),
+            ("e", lambda _: "{message}", "e"),
+            ("f", lambda r: "{message} " + r["level"].name, "f DEBUG"),
+        ],
+    )
+    def test_format(message, format, expected, writer):
+        logger.add(writer, format=format)
+        logger.debug(message)
+>       assert writer.read() == expected
+E       AssertionError: assert 'Message: a\n' == 'Message: X\n'
+E
+E         - Message: X
+E         ?          ^
+E         + Message: a
+E         ?          ^
+
+tests/test_add_option_format copy.py:20: AssertionError
+________________ test_format[a-Message: {message}-Message: X\n] ________________
+
+message = 'a', format = 'Message: {message}', expected = 'Message: X\n'
+writer = <function writer.<locals>.w at 0x72090ab9d260>
+
+    @pytest.mark.parametrize(
+        ("message", "format", "expected"),
+        [
+            ("a", "Message: {message}", "Message: X\n"),
+            ("b", "Nope", "Nope\n"),
+            ("c", "{level} {message} {level}", "DEBUG c DEBUG\n"),
+            ("d", "{message} {level} {level.no} {level.name}", "d DEBUG 10 DEBUG\n"),
+            ("e", lambda _: "{message}", "e"),
+            ("f", lambda r: "{message} " + r["level"].name, "f DEBUG"),
+        ],
+    )
+    def test_format(message, format, expected, writer):
+        logger.add(writer, format=format)
+        logger.debug(message)
+>       assert writer.read() == expected
+E       AssertionError: assert 'Message: a\n' == 'Message: X\n'
+E
+E         - Message: X
+E         ?          ^
+E         + Message: a
+E         ?          ^
+
+tests/test_add_option_format.py:20: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_add_option_format copy.py::test_format[a-Message: {message}-Message: X\n]
+FAILED tests/test_add_option_format.py::test_format[a-Message: {message}-Message: X\n]
+2 failed in 0.02s
+exit 1
+--- C10 the id unquoted
+ERROR: file or directory not found: tests/test_add_option_format
+
+
+no tests ran in 0.00s
+exit 4
+===== oxitest
+--- C10 oxitest --color=never
+collected 40 items from 16 functions
+
+F...................F...................
+
+FAILURES ════════════════════════════════════════════════════════════════════════
+message_field - test_format
+      ┌ <eval>/redteam/oxitest/tests/test_add_option_format copy.py:70
+      │
+      │  message = 'a', fmt = 'Message: {message}', expected = 'Message: X\n'
+      │
+      │  assert writer.read() == expected, f"format {fmt!r} should render {message!r} as {expected!r}"
+      │
+      │  - left:  'Message: a\n'
+      │  + right: 'Message: X\n'
+      │                     ^
+      │
+      └ format 'Message: {message}' should render 'a' as 'Message: X\n'
+
+message_field - test_format
+      ┌ <eval>/redteam/oxitest/tests/test_add_option_format.py:70
+      │
+      │  message = 'a', fmt = 'Message: {message}', expected = 'Message: X\n'
+      │
+      │  assert writer.read() == expected, f"format {fmt!r} should render {message!r} as {expected!r}"
+      │
+      │  - left:  'Message: a\n'
+      │  + right: 'Message: X\n'
+      │                     ^
+      │
+      └ format 'Message: {message}' should render 'a' as 'Message: X\n'
+
+
+════════════════════════════════════════════════════════════════════════════════
+  2 failed · 38 passed
+════════════════════════════════════════════════════════════════════════════════
+exit 1
+--- C10 oxitest --color=never --lf
+collected 2 items
+
+FF
+
+FAILURES ════════════════════════════════════════════════════════════════════════
+message_field - test_format
+      ┌ <eval>/redteam/oxitest/tests/test_add_option_format copy.py:70
+      │
+      │  message = 'a', fmt = 'Message: {message}', expected = 'Message: X\n'
+      │
+      │  assert writer.read() == expected, f"format {fmt!r} should render {message!r} as {expected!r}"
+      │
+      │  - left:  'Message: a\n'
+      │  + right: 'Message: X\n'
+      │                     ^
+      │
+      └ format 'Message: {message}' should render 'a' as 'Message: X\n'
+
+message_field - test_format
+      ┌ <eval>/redteam/oxitest/tests/test_add_option_format.py:70
+      │
+      │  message = 'a', fmt = 'Message: {message}', expected = 'Message: X\n'
+      │
+      │  assert writer.read() == expected, f"format {fmt!r} should render {message!r} as {expected!r}"
+      │
+      │  - left:  'Message: a\n'
+      │  + right: 'Message: X\n'
+      │                     ^
+      │
+      └ format 'Message: {message}' should render 'a' as 'Message: X\n'
+
+
+════════════════════════════════════════════════════════════════════════════════
+  2 failed
+════════════════════════════════════════════════════════════════════════════════
+exit 1
+--- C10 --lf in oxitest --help, then in oxitest run --help
+0
+1
