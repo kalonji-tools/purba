@@ -1,13 +1,22 @@
 //! The setup that each test of execution shares.
 
-use std::path::PathBuf;
+use std::path::Path;
 
-use purba_execution::{Module, Rewrite};
+use purba_config::FromRoot;
+use purba_execution::{Module, Purba, Rewrite};
+
+/// Gives `work` purba's process. The root is the empty path, so the path of
+/// each module starts at the working folder, where the run starts too.
+pub fn attach<R>(work: impl for<'py> FnOnce(&Purba<'py>) -> R) -> R {
+    let folder = std::env::current_dir().expect("the test reads its working folder");
+    purba_execution::attach(Path::new(""), &folder, work)
+}
 
 /// The module at `name`, whose tests are the tests of `source`.
 pub fn module(name: &str, source: &str) -> Module {
     Module::new(
-        PathBuf::from(name),
+        FromRoot::under(Path::new(""), Path::new(name))
+            .expect("each path starts at the empty path"),
         Rewrite::of_source(source, &tests_in(source)).expect("the source parses"),
     )
 }

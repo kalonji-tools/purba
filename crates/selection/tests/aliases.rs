@@ -51,15 +51,12 @@ fn picked(root: &Path, declared: &str, text: &str) -> Result<Vec<String>, String
         .map_err(|unnamed| unnamed.to_string())?;
     let mut read = Vec::new();
     for path in &reached.files().files {
-        let module = purba_parsing::parse(&root.join(path)).expect("the module parses");
+        let module = purba_parsing::parse(&path.at(root)).expect("the module parses");
         let selected = reached.select(path, &purba_parsing::Facts::of(&module));
         read.push((path.clone(), selected));
     }
     reached
-        .check(
-            read.iter()
-                .map(|(path, selected)| (path.as_path(), Some(selected))),
-        )
+        .check(read.iter().map(|(path, selected)| (path, Some(selected))))
         .map_err(|unnamed| unnamed.to_string())?;
     Ok(read
         .iter()

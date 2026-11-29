@@ -3,9 +3,9 @@
 //! stage two parses.
 
 use std::fmt;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Component, Path};
 
-use purba_config::Dial;
+use purba_config::{Dial, FromRoot};
 use purba_parsing::Facts;
 pub use purba_query::Aliases;
 
@@ -172,7 +172,7 @@ enum Term {
     /// by the classes and the function after the file, joined by `::`.
     Id {
         text: String,
-        path: PathBuf,
+        path: FromRoot,
         test: Option<String>,
     },
     Name(String),
@@ -197,7 +197,7 @@ impl Term {
         tree: &purba_query::Query,
         root: &Path,
         patterns: &Patterns,
-        found: &[PathBuf],
+        found: &[FromRoot],
         aliases: &[(String, String)],
     ) -> Result<Self, Unnamed> {
         let each = |trees: &[purba_query::Query]| -> Result<Vec<Self>, Unnamed> {
@@ -228,10 +228,10 @@ impl Term {
     }
 
     /// Whether the term picks a test of the file at `file`, from the root.
-    fn reach(&self, file: &Path) -> Reach {
+    fn reach(&self, file: &FromRoot) -> Reach {
         match self {
             Self::Id { path, test, .. } => match test {
-                _ if !file.starts_with(path) => Reach::None,
+                _ if !file.as_path().starts_with(path.as_path()) => Reach::None,
                 None => Reach::Every,
                 Some(_) if file == path => Reach::Some,
                 Some(_) => Reach::None,
@@ -276,7 +276,7 @@ impl Term {
     fn picks(&self, candidate: &TestId) -> bool {
         match self {
             Self::Id { path, test, .. } => test.as_ref().map_or_else(
-                || candidate.path.starts_with(path),
+                || candidate.path.as_path().starts_with(path.as_path()),
                 |test| candidate.path == *path && *test == after_the_file(candidate),
             ),
             Self::Name(part) => candidate.function.contains(part.as_str()),
@@ -314,7 +314,7 @@ fn resolve(
     text: &str,
     root: &Path,
     patterns: &Patterns,
-    found: &[PathBuf],
+    found: &[FromRoot],
     aliases: &[(String, String)],
 ) -> Result<Term, Unnamed> {
     let (typed, in_file) = text
@@ -364,7 +364,7 @@ fn resolve(
         .join(typed)
         .canonicalize()
         .ok()
-        .and_then(|real| real.strip_prefix(root).ok().map(Path::to_path_buf))
+        .and_then(|real| FromRoot::under(root, &real))
         .ok_or_else(missing)?;
     if in_file.is_some() && !found.contains(&path) {
         return Err(missing());
@@ -379,9 +379,10 @@ fn resolve(
 /// The id nearest to the path `typed`, among the test files `found`, part by
 /// part: the first part that no test file has there takes the nearest part
 /// that one has.
-fn nearest_path(typed: &str, root: &Path, found: &[PathBuf]) -> Option<String> {
+fn nearest_path(typed: &str, root: &Path, found: &[FromRoot]) -> Option<String> {
     let typed = Path::new(typed);
-    let typed = typed.strip_prefix(root).unwrap_or(typed);
+    let under = FromRoot::under(root, typed);
+    let typed = under.as_ref().map_or(typed, FromRoot::as_path);
     let parts: Vec<String> = typed
         .components()
         .filter_map(|part| match part {
@@ -392,7 +393,8 @@ fn nearest_path(typed: &str, root: &Path, found: &[PathBuf]) -> Option<String> {
     let candidates: Vec<Vec<String>> = found
         .iter()
         .map(|file| {
-            file.components()
+            file.as_path()
+                .components()
                 .map(|part| part.as_os_str().to_string_lossy().into_owned())
                 .collect()
         })
@@ -436,9 +438,14 @@ fn nearest<'c>(word: &str, candidates: impl Iterator<Item = &'c str>) -> Option<
 
 /// Whether the glob `glob` matches the path `file`, from the root. `*` and `?`
 /// stay inside one part, and `**` crosses parts.
-fn matches(glob: &str, file: &Path) -> bool {
+fn matches(glob: &str, file: &FromRoot) -> bool {
     let glob: Vec<char> = glob.chars().collect();
-    let file: Vec<char> = file.to_string_lossy().replace('\\', "/").chars().collect();
+    let file: Vec<char> = file
+        .as_path()
+        .to_string_lossy()
+        .replace('\\', "/")
+        .chars()
+        .collect();
     glob_matches(&glob, &file)
 }
 
@@ -469,7 +476,7 @@ fn glob_matches(glob: &[char], text: &[char]) -> bool {
 #[derive(Debug, Clone)]
 pub struct Reached {
     files: TestFiles,
-    found: Vec<PathBuf>,
+    found: Vec<FromRoot>,
     term: Option<Term>,
 }
 
@@ -515,9 +522,12 @@ pub fn reach(root: &Path, query: Option<&Query>, patterns: &Patterns) -> Result<
 }
 
 /// Whether `term` can pick a test of a file under `folder`.
-fn reaches_into(term: &Term, folder: &Path) -> bool {
+fn reaches_into(term: &Term, folder: &FromRoot) -> bool {
     match term {
-        Term::Id { path, .. } => folder.starts_with(path) || path.starts_with(folder),
+        Term::Id { path, .. } => {
+            let (folder, path) = (folder.as_path(), path.as_path());
+            folder.starts_with(path) || path.starts_with(folder)
+        }
         Term::Name(_) | Term::Path(_) | Term::Not(_) => true,
         Term::And(terms) => terms.iter().all(|term| reaches_into(term, folder)),
         Term::Or(terms) => terms.iter().any(|term| reaches_into(term, folder)),
@@ -535,7 +545,7 @@ impl Reached {
     /// What selection makes of the module at `path`, from its `facts`, with
     /// only the tests that the query picks. See [`crate::select`].
     #[must_use]
-    pub fn select(&self, path: &Path, facts: &Facts<'_>) -> Selected {
+    pub fn select(&self, path: &FromRoot, facts: &Facts<'_>) -> Selected {
         crate::select_by(path, facts, &|test| {
             self.term.as_ref().is_none_or(|term| term.picks(test))
         })
@@ -551,12 +561,12 @@ impl Reached {
     /// That term, and its nearest of the same kind.
     pub fn check<'s>(
         &self,
-        read: impl IntoIterator<Item = (&'s Path, Option<&'s Selected>)>,
+        read: impl IntoIterator<Item = (&'s FromRoot, Option<&'s Selected>)>,
     ) -> Result<(), Unnamed> {
         let Some(term) = &self.term else {
             return Ok(());
         };
-        let read: Vec<(&Path, Option<&Selected>)> = read.into_iter().collect();
+        let read: Vec<(&FromRoot, Option<&Selected>)> = read.into_iter().collect();
         let counted = (self.files.files.len() < self.found.len())
             .then_some((self.files.files.len(), self.found.len()));
         let mut leaves = Vec::new();

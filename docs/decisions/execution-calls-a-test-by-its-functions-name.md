@@ -43,7 +43,7 @@ sequenceDiagram
   Note over execution: the zygote's worker loads the module once
   loop each selected test
     dispatch->>execution: the name of one function in the module, and each suppression that reaches it
-    Note over execution: a module holds the path that its file is read from, and assertion's rewrite of it
+    Note over execution: a module holds the path of its file from the root, and assertion's rewrite of it
     Note over execution: its worker looks the name up in the module it loaded
     execution-->>dispatch: an outcome or error with each warning, and an outcome holds no name of its test
     Note over dispatch: puts each outcome beside its test, and uses selection and execution

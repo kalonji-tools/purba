@@ -4,8 +4,8 @@
 
 use std::collections::HashSet;
 use std::fmt;
-use std::path::{Path, PathBuf};
 
+use purba_config::FromRoot;
 use purba_errors::Warning;
 use purba_parsing::{Arms, Enter, Facts, Module, Node, Shape, TestFacts, origins, walk};
 use ruff_python_ast::name::UnqualifiedName;
@@ -35,15 +35,17 @@ pub use suppression::{Suppression, seen_by_the_run};
 /// then each class on the way to the test, then its function, joined by `::`.
 ///
 /// ```compile_fail,E0451
-/// let id = purba_selection::TestId {
-///     path: "test_a.py".into(),
-///     classes: Vec::new(),
-///     function: "test_one".into(),
-///     suppressed: Vec::new(),
-///     suppressions: Vec::new(),
-///     reaching: Vec::new(),
-///     notices: Vec::new(),
-/// };
+/// fn forge(path: purba_config::FromRoot) -> purba_selection::TestId {
+///     purba_selection::TestId {
+///         path,
+///         classes: Vec::new(),
+///         function: "test_one".into(),
+///         suppressed: Vec::new(),
+///         suppressions: Vec::new(),
+///         reaching: Vec::new(),
+///         notices: Vec::new(),
+///     }
+/// }
 /// ```
 ///
 /// ```compile_fail,E0616
@@ -59,7 +61,7 @@ pub use suppression::{Suppression, seen_by_the_run};
 /// ```
 #[derive(Clone)]
 pub struct TestId {
-    path: PathBuf,
+    path: FromRoot,
     classes: Vec<String>,
     function: String,
     suppressed: Vec<Warning>,
@@ -71,9 +73,9 @@ pub struct TestId {
 impl TestId {
     /// The test `function` of the module at `path`, in `classes`, with no
     /// suppression.
-    fn new(path: &Path, classes: Vec<String>, function: String) -> Self {
+    fn new(path: &FromRoot, classes: Vec<String>, function: String) -> Self {
         Self {
-            path: path.to_path_buf(),
+            path: path.clone(),
             classes,
             function,
             suppressed: Vec::new(),
@@ -106,7 +108,7 @@ impl TestId {
 
     /// The path of the test's module, from the root.
     #[must_use]
-    pub fn path(&self) -> &Path {
+    pub const fn path(&self) -> &FromRoot {
         &self.path
     }
 
@@ -405,7 +407,7 @@ fn type_alone(
 ///
 /// In a build with the feature `fault`, when `PURBA_FAULT` is `selection`.
 #[must_use]
-pub fn select(path: &Path, facts: &Facts<'_>) -> Selected {
+pub fn select(path: &FromRoot, facts: &Facts<'_>) -> Selected {
     select_by(path, facts, &|_| true)
 }
 
@@ -413,7 +415,7 @@ pub fn select(path: &Path, facts: &Facts<'_>) -> Selected {
 /// selection hands on and refuses. Each suppression counts every test that it
 /// reaches, so one that reaches a test that `picks` does not pick stays
 /// unjudged.
-fn select_by(path: &Path, facts: &Facts<'_>, picks: &dyn Fn(&TestId) -> bool) -> Selected {
+fn select_by(path: &FromRoot, facts: &Facts<'_>, picks: &dyn Fn(&TestId) -> bool) -> Selected {
     if cfg!(feature = "fault")
         && std::env::var_os("PURBA_FAULT").is_some_and(|setting| setting == "selection")
     {
@@ -795,7 +797,7 @@ const fn is_never_a_function(value: &Expr) -> bool {
 /// of its first `def`. A name defined twice in one class is one test, and
 /// selection judges its last `def`.
 fn refused_methods(
-    path: &Path,
+    path: &FromRoot,
     facts: &Facts<'_>,
     outside: &Outside<'_>,
     sites: &suppression::Sites,

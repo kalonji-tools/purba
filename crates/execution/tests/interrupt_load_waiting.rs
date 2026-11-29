@@ -23,7 +23,7 @@ fn a_sigint_that_waits_as_a_load_starts_stops_the_load_and_no_line_of_the_module
         "test_waiting.py",
         &format!("open({marker:?}, 'w').close()\n\ndef test_one():\n    assert True\n"),
     );
-    let (loaded, kept) = purba_execution::attach(|purba: &Purba<'_>| {
+    let (loaded, kept) = common::attach(|purba: &Purba<'_>| {
         purba_execution::set_hooks().expect("purba's signal handler takes SIGINT");
         Python::attach(|py| {
             let code = CString::new(SIGINT_BEFORE_LOAD).expect("the code holds no NUL");

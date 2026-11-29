@@ -5,8 +5,9 @@
 //! hands on each test that an interrupt left unreached.
 
 use std::ops::ControlFlow;
-use std::path::PathBuf;
+use std::path::Path;
 
+use purba_config::FromRoot;
 use purba_errors::{Error, Outcome, Suppressed};
 use purba_execution::{End, Gave, Purba, Ran, Rewrite, Started, Stop, Thread, Zygote};
 use purba_selection::TestId;
@@ -38,16 +39,16 @@ impl Test for TestId {
 
 /// A module that command hands dispatch, with its selected tests.
 pub struct Module<T> {
-    path: PathBuf,
+    path: FromRoot,
     rewrite: Rewrite,
     tests: Vec<T>,
 }
 
 impl<T> Module<T> {
-    /// Makes a module from the `path` that its file is read from, its rewrite,
+    /// Makes a module from the `path` of its file from the root, its rewrite,
     /// and its selected tests.
     #[must_use]
-    pub const fn new(path: PathBuf, rewrite: Rewrite, tests: Vec<T>) -> Self {
+    pub const fn new(path: FromRoot, rewrite: Rewrite, tests: Vec<T>) -> Self {
         Self {
             path,
             rewrite,
@@ -66,7 +67,7 @@ pub enum Handed<T> {
     /// that stopped it, the error of each thread that its load took, and each
     /// of its tests, which no call reached.
     Stopped {
-        path: PathBuf,
+        path: FromRoot,
         error: Error,
         threads: Vec<Error>,
         tests: Vec<T>,
@@ -75,7 +76,7 @@ pub enum Handed<T> {
     /// ended after a test of it ran, by its path: the error of that end,
     /// whether the line of that test named it, and each test left.
     Ended {
-        path: PathBuf,
+        path: FromRoot,
         error: Error,
         named: bool,
         tests: Vec<T>,
@@ -85,13 +86,16 @@ pub enum Handed<T> {
     TestThread(T, Error),
     /// The error of a thread's exception that charges the load of a module,
     /// beside the module's path. It blocks no test.
-    LoadThread(PathBuf, Error),
+    LoadThread(FromRoot, Error),
     /// A test that the run never reached, because an interrupt stopped the run.
     Unreached(T),
 }
 
 /// Asks execution for a loaded zygote for each module of `modules` that has a
 /// test. Runs each of its tests, in order, in a process that the zygote forks.
+///
+/// The path of each module starts at `root`. `folder` is the folder that the
+/// run started in. Execution takes both: see [`purba_execution::attach`].
 ///
 /// The zygote loads the module once. When a Python thread is alive after the
 /// load, each test's process loads the module again. `each` takes what each
@@ -119,10 +123,12 @@ pub enum Handed<T> {
 /// A panic that crosses the load of a module or the run of a test gives that
 /// module or that test an internal error.
 pub fn hand<T: Test + Clone, B>(
+    root: &Path,
+    folder: &Path,
     modules: Vec<Module<T>>,
     mut each: impl FnMut(Handed<T>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
-    purba_execution::attach(|purba: &Purba<'_>| {
+    purba_execution::attach(root, folder, |purba: &Purba<'_>| {
         for module in modules {
             if module.tests.is_empty() {
                 continue;
@@ -156,7 +162,7 @@ pub fn hand<T: Test + Clone, B>(
 /// left as blocked by that end.
 fn run<T: Test + Clone, B>(
     zygote: &mut Zygote,
-    path: PathBuf,
+    path: FromRoot,
     threads: Vec<Error>,
     tests: Vec<T>,
     each: &mut impl FnMut(Handed<T>) -> ControlFlow<B>,

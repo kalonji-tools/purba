@@ -32,7 +32,7 @@ fn dispatch_hands_on_each_test_after_an_interrupt_in_a_load_as_unreached() {
         &["test_three"],
     );
     let mut seen = Vec::new();
-    let flow: ControlFlow<()> = purba_dispatch::hand(vec![first, second], |handed| {
+    let flow: ControlFlow<()> = common::hand(vec![first, second], |handed| {
         seen.push(match handed {
             Handed::Test(test, _, _) => Seen::Test(test.0),
             Handed::Stopped { .. } | Handed::Ended { .. } => Seen::Stopped,

@@ -33,7 +33,7 @@ fn an_interrupt_beats_the_end_of_the_modules_process_for_each_test_left() {
         &["test_one", "test_two", "test_three"],
     );
     let mut seen = Vec::new();
-    let flow: ControlFlow<()> = purba_dispatch::hand(vec![ended], |handed| {
+    let flow: ControlFlow<()> = common::hand(vec![ended], |handed| {
         seen.push(match handed {
             Handed::Test(test, ..) => Seen::Test(test.0),
             Handed::Unreached(test) => Seen::Unreached(test.0),

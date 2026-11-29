@@ -27,7 +27,7 @@ fn test(name: &'static str, result: Result<Kind, &str>) -> Seen {
 
 fn seen(module: Module<Named>) -> Vec<Seen> {
     let mut seen = Vec::new();
-    let flow: ControlFlow<()> = purba_dispatch::hand(vec![module], |handed| {
+    let flow: ControlFlow<()> = common::hand(vec![module], |handed| {
         seen.push(match handed {
             Handed::Test(test, result, _) => Seen::Test(
                 test.0,
@@ -41,7 +41,7 @@ fn seen(module: Module<Named>) -> Vec<Seen> {
                 threads,
                 tests,
             } => Seen::Stopped(
-                path,
+                path.as_path().to_path_buf(),
                 error.line(),
                 threads.iter().map(Error::line).collect(),
                 tests.iter().map(|test| test.0).collect(),
@@ -52,7 +52,7 @@ fn seen(module: Module<Named>) -> Vec<Seen> {
                 named,
                 tests,
             } => Seen::Ended(
-                path,
+                path.as_path().to_path_buf(),
                 error.line(),
                 named,
                 tests.iter().map(|test| test.0).collect(),
@@ -142,13 +142,12 @@ fn dispatch_calls_only_the_tests_it_is_handed() {
 fn dispatch_hands_each_test_before_it_runs_the_next() {
     let ran = ran_at("test_dispatch_before.ran");
     let mut ran_before = Vec::new();
-    let flow: ControlFlow<()> =
-        purba_dispatch::hand(vec![two_tests("test_before.py", &ran)], |handed| {
-            if let Handed::Test(test, _, _) = handed {
-                ran_before.push((test.0, ran.exists()));
-            }
-            ControlFlow::Continue(())
-        });
+    let flow: ControlFlow<()> = common::hand(vec![two_tests("test_before.py", &ran)], |handed| {
+        if let Handed::Test(test, _, _) = handed {
+            ran_before.push((test.0, ran.exists()));
+        }
+        ControlFlow::Continue(())
+    });
     assert_eq!(flow, ControlFlow::Continue(()), "no test breaks");
     assert_eq!(
         ran_before,
@@ -161,7 +160,7 @@ fn dispatch_hands_each_test_before_it_runs_the_next() {
 fn dispatch_calls_no_test_after_a_break() {
     let ran = ran_at("test_dispatch_break.ran");
     let mut handed = Vec::new();
-    let flow = purba_dispatch::hand(vec![two_tests("test_break.py", &ran)], |given| {
+    let flow = common::hand(vec![two_tests("test_break.py", &ran)], |given| {
         if let Handed::Test(test, _, _) = given {
             handed.push(test.0);
         }
@@ -284,7 +283,7 @@ fn a_break_at_a_module_that_does_not_load_loads_no_further_module() {
         &["test_one"],
     );
     let mut handed = 0;
-    let flow = purba_dispatch::hand(vec![test_fails, test_after], |_| {
+    let flow = common::hand(vec![test_fails, test_after], |_| {
         handed += 1;
         ControlFlow::Break("stop")
     });
@@ -486,7 +485,7 @@ fn a_test_takes_its_suppressions_into_its_process_and_its_warnings_cross_back() 
     );
     let mut seen = Vec::new();
 
-    let flow: ControlFlow<()> = purba_dispatch::hand(vec![module], |handed| {
+    let flow: ControlFlow<()> = common::hand(vec![module], |handed| {
         if let Handed::Test(test, result, suppressed) = handed {
             seen.push((
                 test.0,

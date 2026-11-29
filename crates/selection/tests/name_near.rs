@@ -1,6 +1,13 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use purba_config::FromRoot;
+
+/// `path` from the root.
+fn from_root(path: &str) -> FromRoot {
+    FromRoot::under(Path::new(""), Path::new(path)).expect("each path starts at the empty path")
+}
+
 fn write(name: &str, text: &str) -> PathBuf {
     let path = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(name);
     fs::write(&path, text).expect("the test writes its module");
@@ -14,7 +21,7 @@ fn lines(name: &str, text: &str) -> Vec<String> {
     let file = write(name, text);
     let module = purba_parsing::parse(&file).expect("the module parses");
     let selected =
-        purba_selection::select(Path::new("test_m.py"), &purba_parsing::Facts::of(&module));
+        purba_selection::select(&from_root("test_m.py"), &purba_parsing::Facts::of(&module));
     selected
         .before_the_run()
         .iter()
@@ -42,7 +49,7 @@ fn a_function_whose_first_word_is_one_edit_from_test_is_named_and_the_tests_stay
     );
     let module = purba_parsing::parse(&file).expect("the module parses");
     let selected =
-        purba_selection::select(Path::new("test_m.py"), &purba_parsing::Facts::of(&module));
+        purba_selection::select(&from_root("test_m.py"), &purba_parsing::Facts::of(&module));
 
     let tests: Vec<String> = selected.tests().iter().map(ToString::to_string).collect();
 
@@ -192,7 +199,7 @@ fn a_suppression_above_a_name_near_test_sits_above_no_test() {
     );
     let module = purba_parsing::parse(&file).expect("the module parses");
     let selected =
-        purba_selection::select(Path::new("test_m.py"), &purba_parsing::Facts::of(&module));
+        purba_selection::select(&from_root("test_m.py"), &purba_parsing::Facts::of(&module));
 
     assert_eq!(
         selected.fault(),

@@ -2,9 +2,10 @@
 //! alone. It reads no file's text.
 
 use std::fmt;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use ignore::WalkBuilder;
+use purba_config::FromRoot;
 
 use crate::pattern::{Patterns, listed};
 
@@ -15,10 +16,10 @@ pub enum NoTestFile {
     Name(Patterns),
     /// A `.gitignore` of the project ignores this file or folder, by its path
     /// from the root, which is the path or lies on the way to it.
-    Ignored(PathBuf),
+    Ignored(FromRoot),
     /// This file or folder, by its path from the root, is hidden, and is the
     /// path or lies on the way to it.
-    Hidden(PathBuf),
+    Hidden(FromRoot),
     /// No file or folder has the path.
     Missing,
     /// The path lies outside the root.
@@ -52,10 +53,10 @@ impl fmt::Display for NoTestFile {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct TestFiles {
     /// Each test file, by its path from the root, in the order of the paths.
-    pub files: Vec<PathBuf>,
+    pub files: Vec<FromRoot>,
     /// Each folder that the walk cannot read, by its path from the root, with
     /// the text of its error, in the order of the paths.
-    pub unread: Vec<(PathBuf, String)>,
+    pub unread: Vec<(FromRoot, String)>,
 }
 
 /// The test files under `path`, or under `root` when no path is given, and
@@ -86,17 +87,18 @@ pub fn test_files(
         .join(path)
         .canonicalize()
         .map_err(|_| NoTestFile::Missing)?;
-    let relative = real
-        .strip_prefix(root)
-        .map_err(|_| NoTestFile::Outside)?
-        .to_path_buf();
+    let relative = FromRoot::under(root, &real).ok_or(NoTestFile::Outside)?;
     if real.is_dir() {
         if let Some(skipped) = skipped(root, &relative) {
             return Err(skipped);
         }
         return Ok(walk(root, &real, patterns));
     }
-    if let Some(skipped) = relative.parent().and_then(|folder| skipped(root, folder)) {
+    if let Some(skipped) = real
+        .parent()
+        .and_then(|folder| FromRoot::under(root, folder))
+        .and_then(|folder| skipped(root, &folder))
+    {
         return Err(skipped);
     }
     if !real.file_name().is_some_and(|name| patterns.matches(name)) {
@@ -134,9 +136,9 @@ fn walk(root: &Path, from: &Path, patterns: &Patterns) -> TestFiles {
             Ok(entry) => {
                 if entry.file_type().is_some_and(|kind| kind.is_file())
                     && patterns.matches(entry.file_name())
-                    && let Ok(path) = entry.path().strip_prefix(root)
+                    && let Some(path) = FromRoot::under(root, entry.path())
                 {
-                    found.files.push(path.to_path_buf());
+                    found.files.push(path);
                 }
             }
             Err(error) => {
@@ -154,7 +156,7 @@ fn walk(root: &Path, from: &Path, patterns: &Patterns) -> TestFiles {
 /// The folder that `error` names, by its path from `root`, with the text of
 /// the innermost error of the system under it, or `None` where `error` names
 /// no path under `root`.
-fn unread(root: &Path, error: &ignore::Error) -> Option<(PathBuf, String)> {
+fn unread(root: &Path, error: &ignore::Error) -> Option<(FromRoot, String)> {
     let mut error = error;
     let path = loop {
         match error {
@@ -165,7 +167,7 @@ fn unread(root: &Path, error: &ignore::Error) -> Option<(PathBuf, String)> {
             _ => return None,
         }
     };
-    let path = path.strip_prefix(root).ok()?.to_path_buf();
+    let path = FromRoot::under(root, path)?;
     let mut text: &dyn std::error::Error = match error.io_error() {
         Some(io) => io,
         None => error,
@@ -178,12 +180,12 @@ fn unread(root: &Path, error: &ignore::Error) -> Option<(PathBuf, String)> {
 
 /// The first folder on the way from `root` to `folder`, `folder` among them,
 /// that the walk does not enter, and why.
-fn skipped(root: &Path, folder: &Path) -> Option<NoTestFile> {
-    let mut on_the_way = PathBuf::new();
-    for part in folder {
+fn skipped(root: &Path, folder: &FromRoot) -> Option<NoTestFile> {
+    let mut on_the_way = root.to_path_buf();
+    for part in folder.as_path() {
         on_the_way.push(part);
-        if !entered(&root.join(&on_the_way)) {
-            return Some(not_entered(on_the_way));
+        if !entered(&on_the_way) {
+            return FromRoot::under(root, &on_the_way).map(not_entered);
         }
     }
     None
@@ -191,8 +193,9 @@ fn skipped(root: &Path, folder: &Path) -> Option<NoTestFile> {
 
 /// Why the walk does not enter `path`, a file or folder by its path from the
 /// root: it is hidden when its name starts with `.`, and ignored otherwise.
-fn not_entered(path: PathBuf) -> NoTestFile {
+fn not_entered(path: FromRoot) -> NoTestFile {
     if path
+        .as_path()
         .file_name()
         .is_some_and(|name| name.as_encoded_bytes().starts_with(b"."))
     {
