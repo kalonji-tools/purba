@@ -1,0 +1,31 @@
+## pytest: registered
+$ <eval>/.venv/bin/pytest -p no:cacheprovider -q -m slow
+.                                                                        [100%]
+1 passed, 20 deselected in 0.03s
+exit 0
+
+## pytest: misspelled on the test
+$ <eval>/.venv/bin/pytest -p no:cacheprovider -q
+.....................                                                    [100%]
+=============================== warnings summary ===============================
+tests/test_add_option_format.py:23
+  <tmp>/pytest/tests/test_add_option_format.py:23: PytestUnknownMarkWarning: Unknown pytest.mark.slwo - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html
+    @pytest.mark.slwo
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+21 passed, 1 warning in 0.09s
+exit 0
+
+## pytest: no meaning
+$ <eval>/.venv/bin/pytest -p no:cacheprovider -q
+.....................                                                    [100%]
+21 passed in 0.09s
+exit 0
+
+9:markers = ["smoke: a quick check of an internal"]
+7:from __future__ import annotations
+9:from dataclasses import dataclass
+10:from typing import TYPE_CHECKING
+12:import oxitest as oxi
+13:from loguru import logger
+76:def test_progressive_format() -> None:

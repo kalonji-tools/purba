@@ -1,0 +1,54 @@
+## registered
+$ <eval>/.venv/bin/purba tests
+tests/test_net.py::test_fetch passed
+tests/test_net.py::test_crunch passed
+tests/test_net.py::test_plain passed
+3 cases: 3 passed
+exit 0
+
+$ <eval>/.venv/bin/purba tag(slow)
+tests/test_net.py::test_crunch passed
+1 case: 1 passed
+exit 0
+
+$ <eval>/.venv/bin/purba tag(slw)
+purba: invocation error: tag(slw) names no tag of [tool.purba.tags]; the nearest is slow
+exit 3
+
+## misspelled on the test, wording a then b
+$ <eval>/.venv/bin/purba tests
+tests/test_net.py::test_fetch project error: the tag "netwrk" is not in [tool.purba.tags]; the nearest is "network"
+tests/test_net.py::test_crunch passed
+tests/test_net.py::test_plain passed
+3 cases: 2 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+exit 4
+
+$ env PURBA_WORDS=2 <eval>/.venv/bin/purba tests
+tests/test_net.py::test_fetch project error: [tool.purba.tags] holds no tag "netwrk"; did you mean "network"?
+tests/test_net.py::test_crunch passed
+tests/test_net.py::test_plain passed
+3 cases: 2 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+exit 4
+
+## a tag with no meaning
+$ <eval>/.venv/bin/purba tests
+pyproject.toml project error: the tag "flaky" in [tool.purba.tags] has no meaning
+0 cases; 1 project error
+exit 4
+
+## a list, as pytest writes it
+$ <eval>/.venv/bin/purba tests
+pyproject.toml project error: tags under [tool.purba] is a table of each tag and its meaning, such as slow = "takes over a second"
+0 cases; 1 project error
+exit 4
+
+## no table
+$ <eval>/.venv/bin/purba tests
+tests/test_net.py::test_fetch project error: the tag "network" is not in [tool.purba.tags]
+tests/test_net.py::test_crunch project error: the tag "slow" is not in [tool.purba.tags]
+tests/test_net.py::test_plain passed
+3 cases: 1 passed, 2 blocked; 2 project errors
+rerun 2 blocked: purba @.purba/failed.q
+exit 4

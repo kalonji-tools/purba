@@ -1,0 +1,60 @@
+## 1. purba: a misspelled tag, run by the registered one (raters 3)
+$ <eval>/.venv/bin/purba tag(slow)
+0 cases
+exit 2
+
+$ <eval>/.venv/bin/purba tests
+tests/test_add_option_format.py::test_progressive_format project error: the tag "slwo" is not in [tool.purba.tags]; the nearest is "slow"
+24 cases: 23 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+exit 4
+
+## 2. purba: a tag with no import purba, run by the tag (raters 1, 2)
+$ <eval>/.venv/bin/purba tag(slow)
+0 cases
+exit 2
+
+$ <eval>/.venv/bin/purba tests
+tests/test_add_option_format.py::test_invalid_markups_close_level_open_level blocked: tests/test_add_option_format.py did not load
+tests/test_add_option_format.py::test_invalid_markups_close_any blocked: tests/test_add_option_format.py did not load
+tests/test_add_option_format.py::test_invalid_markups_open_foobar blocked: tests/test_add_option_format.py did not load
+tests/test_add_option_format.py::test_markup_in_field_colorize_true blocked: tests/test_add_option_format.py did not load
+tests/test_add_option_format.py::test_markup_in_field_colorize_false blocked: tests/test_add_option_format.py did not load
+tests/test_add_option_format.py::test_invalid_format_builtin blocked: tests/test_add_option_format.py did not load
+24 cases: 4 passed, 20 blocked; 2 project errors
+rerun 20 blocked: purba @.purba/failed.q
+exit 4
+
+## 3. purba: a raised case's exit code (rater 1)
+$ <eval>/.venv/bin/purba tests/test_raise.py
+tests/test_raise.py::test_raises raised: ValueError: x
+1 case: 1 raised
+rerun 1 raised: purba @.purba/failed.q
+exit 4
+
+## 4. purba: a meaning of spaces (raters 1, 2, 3)
+$ <eval>/.venv/bin/purba tests
+pyproject.toml project error: the tag "slow" in [tool.purba.tags] has no meaning
+0 cases; 1 project error
+exit 4
+
+## 5. oxitest: a misspelled mark, run by the registered one (raters 1, 3)
+$ <eval>/.venv/bin/oxitest --color=never -E mark(slow)
+collected 0 items
+
+
+════════════════════════════════════════════════════════════════════════════════
+  no tests ran
+════════════════════════════════════════════════════════════════════════════════
+exit 0
+
+## 6. oxitest: a meaning of spaces after the colon (raters 1, 2, 3)
+$ <eval>/.venv/bin/oxitest --color=never
+collected 21 items from 9 functions
+
+.....................
+
+════════════════════════════════════════════════════════════════════════════════
+  21 passed
+════════════════════════════════════════════════════════════════════════════════
+exit 0

@@ -1,0 +1,42 @@
+## oxitest: registered
+$ <eval>/.venv/bin/oxitest --color=never -E mark(slow)
+collected 1 item
+
+.
+
+════════════════════════════════════════════════════════════════════════════════
+  1 passed
+════════════════════════════════════════════════════════════════════════════════
+exit 0
+
+## oxitest: misspelled on the test
+$ <eval>/.venv/bin/oxitest --color=never
+unknown marker 'slwo' on <tmp>/oxitest/tests/test_add_option_format.py::test_progressive_format
+Hint: register it in pyproject.toml:
+  [tool.oxitest]
+  markers = ["slwo: <description>"]
+
+════════════════════════════════════════════════════════════════════════════════
+  1 collection error
+════════════════════════════════════════════════════════════════════════════════
+exit 3
+
+## oxitest: no meaning, as a bare name
+$ <eval>/.venv/bin/oxitest --color=never
+
+STRICT VIOLATIONS
+════════════════════════════════════════════════════════════════════════════════
+  markers["slow"]   no description
+strict violations found — aborting (exit 3)
+exit 3
+
+## oxitest: no meaning, as an empty one
+$ <eval>/.venv/bin/oxitest --color=never
+collected 21 items from 9 functions
+
+.....................
+
+════════════════════════════════════════════════════════════════════════════════
+  21 passed
+════════════════════════════════════════════════════════════════════════════════
+exit 0
