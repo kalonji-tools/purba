@@ -17,6 +17,8 @@ One of its invariants is "the diagram is the only wiring".
 | on Linux, only a test binary whose test called Python needed `libpython` | [How do three layouts of a part's boundary compare when the walking skeleton and purba's own tasks run on them?](https://github.com/kalonji-tools/purba/issues/556#issuecomment-6168468953) |
 | with PyO3 in reporting's manifest and a `Py<PyAny>` in its code, `lint:wiring`, `lint:crates`, `lint:licences`, `lint:manifests` and `lint:rust` each exited 0 | [The wiring gate lets a crate name pyo3 only where the seam's line names its part](https://github.com/kalonji-tools/purba/issues/1193) |
 | command's tests start Python through PyO3, and command's own code does not name PyO3 | [`crates/command/Cargo.toml` L10-L19](https://github.com/kalonji-tools/purba/blob/0f560edd/crates/command/Cargo.toml#L10-L19), [`crates/command/tests/interrupt.rs` L5](https://github.com/kalonji-tools/purba/blob/0f560edd/crates/command/tests/interrupt.rs#L5) |
+| `lint:wiring` passed selection's `pub use` of query's function `any_of` | [the probe on `991ee2b3`](https://github.com/kalonji-tools/purba/issues/1307#issuecomment-7262590493) |
+| selection re-exports two items of query, the type `Aliases` and the function `any_of` | [`crates/selection/src/query.rs` L12](https://github.com/kalonji-tools/purba/blob/e5bdc32f/crates/selection/src/query.rs#L12) |
 | crates.io holds a crate under seven of the eight part names | [`selection`](https://crates.io/crates/selection), [`parsing`](https://crates.io/crates/parsing), [`dispatch`](https://crates.io/crates/dispatch), [`fixtures`](https://crates.io/crates/fixtures), [`assertion`](https://crates.io/crates/assertion), [`reporting`](https://crates.io/crates/reporting), [`command`](https://crates.io/crates/command) |
 
 ## Considered Options
@@ -75,7 +77,7 @@ The diagram leaves out `purba-errors` and `purba-config`, the crates of the erro
 
 **Downside:**
 
-- **A part that re-exports another part's crate, or a type of it, with `pub use` carries an arrow that no check sees.** The reviewer looks for it. Execution re-exports assertion's `Rewrite`, as [Assertion's rewrite crosses each part whole, and only assertion opens it](assertions-rewrite-crosses-each-part-whole-and-only-assertion-opens-it.md#decision-outcome) decides.
+- **A part that re-exports another part's crate, or an item of it, with `pub use` carries an arrow that no check sees.** The reviewer looks for it. Execution re-exports assertion's `Rewrite`, as [Assertion's rewrite crosses each part whole, and only assertion opens it](assertions-rewrite-crosses-each-part-whole-and-only-assertion-opens-it.md#decision-outcome) decides. Selection re-exports two items of query, the type `Aliases` and the function `any_of`.
 - **A type that moves from one part to another edits two manifests.**
 - **No check reads the words of a message in the sequence.** A slice that changes what crosses an arrow edits the message by hand.
 - **The check reads only the dependencies of a part's own manifest.** The check passes a part that links PyO3 through a part it uses along a drawn arrow.

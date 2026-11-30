@@ -1,5 +1,5 @@
 //! Turns the text of a query into a tree of terms, and expands each alias and
-//! each file of `@`.
+//! each file of `@`. It writes the text of a query from a list of ids.
 //!
 //! `!` binds tightest, then `&`, then `|`, and parentheses group terms. A term
 //! is an id, `name(…)`, `path(…)`, `@<file>` or the call of an alias. A scan
@@ -151,6 +151,14 @@ pub fn parse(text: &str) -> Result<Query, Refused> {
         Err(ErrMode::Backtrack(error) | ErrMode::Cut(error)) => Err(refused(why(&error, input))),
         Err(ErrMode::Incomplete(_)) => Err(refused(Why::Expected(A_TERM))),
     }
+}
+
+/// The text of the query that picks each test that one of `ids` names: the
+/// ids in their order, joined by ` | `. With no id, the text is empty, which is
+/// no query.
+#[must_use]
+pub fn any_of(ids: &[String]) -> String {
+    ids.join(" | ")
 }
 
 /// What may stand where a term must.

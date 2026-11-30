@@ -258,7 +258,7 @@ fn record(root: &Path, failures: &[String], code: u8) -> Result<(), Error> {
     let folder = root.join(".purba");
     fs::create_dir_all(&folder)
         .and_then(|()| fs::write(folder.join(".gitignore"), "*\n"))
-        .and_then(|()| fs::write(&file, format!("{}\n", failures.join(" | "))))
+        .and_then(|()| fs::write(&file, format!("{}\n", purba_selection::any_of(failures))))
         .map_err(|error| Error::Unwritten { error, code })
 }
 
