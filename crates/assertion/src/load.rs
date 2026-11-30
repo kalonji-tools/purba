@@ -661,8 +661,15 @@ impl Read {
                 Ok(Some(pid)) => {
                     let Some(verdict) = readers.wait(pid) else {
                         let expectation = &self.known(later)?.text;
+                        // The words are the form of the build: `PURBA_PROTO_WORDS`
+                        // A (or unset), B or C.
+                        let wait = match option_env!("PURBA_PROTO_WORDS") {
+                            Some("B") => "a wait other than purba's",
+                            Some("C") => "a wait in the test or its module",
+                            _ => "a wait in the test",
+                        };
                         self.state().readings.refused = Some(format!(
-                            "[reaped] a wait in the test took the process that purba forked \
+                            "[reaped] {wait} took the process that purba forked \
                              to read {expectation} alone; leave purba's children unwaited"
                         ));
                         return Ok(true);
