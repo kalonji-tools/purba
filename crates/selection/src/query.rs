@@ -227,6 +227,20 @@ impl fmt::Display for Unnamed {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::File(term, why) => write!(formatter, "{term} names no test file: {why}"),
+            // PROTOTYPE: wording 2 of a tag that the table does not hold.
+            Self::Nothing {
+                term,
+                kind: Kind::Tag,
+                nearest,
+                ..
+            } if crate::wording_two() => {
+                let tag = term.trim_start_matches("tag(").trim_end_matches(')');
+                write!(formatter, "[tool.purba.tags] holds no tag \"{tag}\"")?;
+                if let Some(nearest) = nearest {
+                    write!(formatter, "; did you mean \"{nearest}\"?")?;
+                }
+                Ok(())
+            }
             Self::Nothing {
                 term,
                 kind,

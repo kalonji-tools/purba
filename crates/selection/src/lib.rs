@@ -187,6 +187,9 @@ enum Reason {
     /// A fault of a suppression of the test.
     Fault(String),
     Decorated(Vec<String>),
+    /// PROTOTYPE: a tag's decorator that the file does not import: its name,
+    /// and what the file must import.
+    Unimported(String, &'static str),
     Async,
     Generator,
     ReturnsValue,
@@ -214,7 +217,7 @@ impl Reason {
     /// says purba cannot call the test, or for a fault of a suppression.
     const fn check(&self) -> Option<&'static Check> {
         Some(match self {
-            Self::Decorated(_) => &suppression::FOREIGN_DECORATOR,
+            Self::Decorated(_) | Self::Unimported(..) => &suppression::FOREIGN_DECORATOR,
             Self::ReturnsValue => &suppression::RETURNED_VALUE,
             Self::Rebound(..) => &suppression::NAME_BOUND_AGAIN,
             Self::NoDef(..) => &suppression::NAME_WITHOUT_DEF,
@@ -289,6 +292,10 @@ impl fmt::Display for Reason {
                 formatter,
                 "the decorators {} are not purba's, and purba cannot see what they do",
                 names.join(", ")
+            ),
+            Self::Unimported(name, what) => write!(
+                formatter,
+                "the decorator {name} is not purba's; the file does not import {what}"
             ),
             Self::Async => formatter.write_str("purba cannot run an async test yet"),
             Self::Generator => {
@@ -464,7 +471,7 @@ fn select_by(
         let first = found.first;
         let classes = found.classes.iter().map(ToString::to_string).collect();
         let mut test = TestId::new(path, classes, function.name.to_string());
-        test.tags = tags_of(function, imported);
+        test.tags = tags_of(function, imported, module.source());
         let at: Vec<TextSize> = found.defs.iter().map(Ranged::start).collect();
         let mut reasons: Vec<Reason> = sites
             .faults_of(&at)
@@ -859,21 +866,37 @@ fn own_reasons(
 ) -> Vec<Reason> {
     let body = Body::of(&function.body);
     let mut reasons = Vec::new();
-    let foreign: Vec<String> = function
-        .decorator_list
-        .iter()
-        .filter(|decorator| purba_tag(decorator, imports).is_none())
-        .map(|decorator| decorator_name(decorator, module.source()))
-        .collect();
+    let mut foreign = Vec::new();
+    for decorator in &function.decorator_list {
+        match tag_decorator(decorator, imports, module.source()) {
+            TagDecorator::Tag(_) => {}
+            TagDecorator::Unread(text, callee) => reasons.push(Reason::Fault(format!(
+                "purba cannot read the tag {text}; a tag is one string, such as @{callee}(\"slow\")"
+            ))),
+            TagDecorator::Unimported(what) => reasons.push(Reason::Unimported(
+                decorator_name(decorator, module.source()),
+                what,
+            )),
+            TagDecorator::Other => foreign.push(decorator_name(decorator, module.source())),
+        }
+    }
     if !foreign.is_empty() {
         reasons.push(Reason::Decorated(foreign));
     }
-    reasons.extend(
-        tags_of(function, imports)
-            .iter()
-            .filter_map(|tag| unregistered(tag))
-            .map(Reason::Fault),
-    );
+    let tags = tags_of(function, imports, module.source());
+    for (at, tag) in tags.iter().enumerate() {
+        let before = tags[..at].iter().filter(|other| *other == tag).count();
+        if before == 1 {
+            reasons.push(Reason::Fault(format!(
+                "the tag \"{tag}\" stands twice on the test"
+            )));
+        }
+        if before == 0
+            && let Some(words) = unregistered(tag)
+        {
+            reasons.push(Reason::Fault(words));
+        }
+    }
     if function.is_async {
         reasons.push(Reason::Async);
     } else if body.yields {
@@ -954,35 +977,49 @@ fn read_tags(value: &toml::Value) -> Result<Tags, Vec<String>> {
     }
 }
 
+/// PROTOTYPE: whether `PURBA_WORDS=2` picks wording 2 of a query's tag that
+/// `[tool.purba.tags]` does not hold. The name of the variable says nothing of
+/// a prototype, so that a blind rater does not learn which runner is new.
+pub(crate) fn wording_two() -> bool {
+    std::env::var("PURBA_WORDS").is_ok_and(|words| words == "2")
+}
+
 /// PROTOTYPE: the words of a tag that `[tool.purba.tags]` does not hold, in
-/// the wording that `PURBA_WORDS` picks, `1` (the default) or `2`; none for a
-/// registered tag. The name of the variable says nothing of a prototype, so
-/// that a blind rater does not learn which runner is new.
+/// the wording that the person chose; none for a registered tag.
 fn unregistered(tag: &str) -> Option<String> {
     let tags = registered();
     if tags.contains_key(tag) {
         return None;
     }
     let names: Vec<&str> = tags.keys().map(String::as_str).collect();
-    let nearest = purba_config::nearest(tag, &names);
-    let b = std::env::var("PURBA_WORDS").is_ok_and(|words| words == "2");
-    Some(match (b, nearest) {
-        (false, Some(near)) => {
-            format!("the tag \"{tag}\" is not in [tool.purba.tags]; the nearest is \"{near}\"")
-        }
-        (false, None) => format!("the tag \"{tag}\" is not in [tool.purba.tags]"),
-        (true, Some(near)) => {
-            format!("[tool.purba.tags] holds no tag \"{tag}\"; did you mean \"{near}\"?")
-        }
-        (true, None) => format!("[tool.purba.tags] holds no tag \"{tag}\""),
+    Some(match purba_config::nearest(tag, &names) {
+        Some(near) => format!("[tool.purba.tags] holds no tag \"{tag}\"; did you mean \"{near}\"?"),
+        None => format!("[tool.purba.tags] holds no tag \"{tag}\""),
     })
 }
 
-/// PROTOTYPE: the tag of `@purba.tag("literal")`, a call of the name that the
-/// module's imports resolve to `purba.tag`, with one string literal.
-fn purba_tag(decorator: &Decorator, imports: &HashMap<&str, String>) -> Option<String> {
+/// PROTOTYPE: what a decorator is to a tag.
+enum TagDecorator {
+    /// `@purba.tag("literal")`, with its tag.
+    Tag(String),
+    /// A call of `purba.tag` with any other argument: the arguments and the
+    /// callee, each as written.
+    Unread(String, String),
+    /// `@tag(…)` or `@purba.tag(…)` in a file that does not import it: what
+    /// the file must import.
+    Unimported(&'static str),
+    /// Any other decorator.
+    Other,
+}
+
+/// PROTOTYPE: what `decorator` is to a tag, by the module's imports.
+fn tag_decorator(
+    decorator: &Decorator,
+    imports: &HashMap<&str, String>,
+    source: &str,
+) -> TagDecorator {
     let Expr::Call(call) = &decorator.expression else {
-        return None;
+        return TagDecorator::Other;
     };
     let mut parts = Vec::new();
     let mut current = &*call.func;
@@ -991,28 +1028,50 @@ fn purba_tag(decorator: &Decorator, imports: &HashMap<&str, String>) -> Option<S
         current = &attribute.value;
     }
     let Expr::Name(root) = current else {
-        return None;
+        return TagDecorator::Other;
     };
-    let mut qualified = imports.get(root.id.as_str())?.clone();
+    let Some(imported) = imports.get(root.id.as_str()) else {
+        return match (root.id.as_str(), parts.as_slice()) {
+            ("tag", []) => TagDecorator::Unimported("it from purba"),
+            ("purba", ["tag"]) => TagDecorator::Unimported("purba"),
+            _ => TagDecorator::Other,
+        };
+    };
+    let mut qualified = imported.clone();
     for part in parts.iter().rev() {
         qualified.push('.');
         qualified.push_str(part);
     }
-    if qualified != "purba.tag" || !call.arguments.keywords.is_empty() {
-        return None;
+    if qualified != "purba.tag" {
+        return TagDecorator::Other;
     }
-    match &*call.arguments.args {
-        [Expr::StringLiteral(literal)] => Some(literal.value.to_str().to_owned()),
-        _ => None,
+    match (&*call.arguments.args, call.arguments.keywords.is_empty()) {
+        ([Expr::StringLiteral(literal)], true) => {
+            TagDecorator::Tag(literal.value.to_str().to_owned())
+        }
+        _ => {
+            let written = &source[call.arguments.range()];
+            let inner = &written[1..written.len() - 1];
+            TagDecorator::Unread(on_one_line(inner), on_one_line(&source[call.func.range()]))
+        }
     }
 }
 
 /// PROTOTYPE: each tag of `function`, in the order of its decorators.
-fn tags_of(function: &StmtFunctionDef, imports: &HashMap<&str, String>) -> Vec<String> {
+fn tags_of(
+    function: &StmtFunctionDef,
+    imports: &HashMap<&str, String>,
+    source: &str,
+) -> Vec<String> {
     function
         .decorator_list
         .iter()
-        .filter_map(|decorator| purba_tag(decorator, imports))
+        .filter_map(
+            |decorator| match tag_decorator(decorator, imports, source) {
+                TagDecorator::Tag(tag) => Some(tag),
+                _ => None,
+            },
+        )
         .collect()
 }
 
