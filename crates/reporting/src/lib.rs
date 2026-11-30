@@ -61,11 +61,10 @@ impl<W: Write> Report<W> {
     /// internal error, and 3 otherwise, as for a refused write.
     #[must_use]
     pub const fn stopped_code(&self) -> u8 {
-        if self.tally.internal_errors > 0 {
-            125
-        } else {
-            3
-        }
+        exit_code(&Tally {
+            invocation_errors: self.tally.invocation_errors + 1,
+            ..self.tally
+        })
     }
 
     /// Takes a case whole. Adds `test` to the tally beside its outcome or its
