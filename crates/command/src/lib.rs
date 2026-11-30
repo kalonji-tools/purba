@@ -464,7 +464,13 @@ fn dials(settings: toml::Table) -> Result<Dials, Vec<String>> {
         purba_selection::TEST_FILES.key(),
         purba_selection::QUERIES.key(),
         purba_selection::PLATFORM.key(),
+        purba_selection::TAGS.key(),
     ]);
+    // PROTOTYPE: the tags of `[tool.purba.tags]`, set for selection.
+    match project.resolve(&purba_selection::TAGS) {
+        Ok(tags) => purba_selection::register(tags.value),
+        Err(mut words) => errors.append(&mut words),
+    }
     match (patterns, aliases, platform) {
         (Ok(patterns), Ok(aliases), Ok(platform)) if errors.is_empty() => {
             Ok((patterns.value, aliases.value, platform.value))
