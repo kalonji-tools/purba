@@ -384,7 +384,27 @@ LINES
 
   run -4 --separate-stderr purba test_reap.py
 
-  local took='a wait in the test took the process that purba forked to read assert got == 2 alone'
+  local took='a wait in the test or its module took the process that purba forked'
+  took+=' to read assert got == 2 alone'
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_reap.py::test_reaps project error: [reaped] ${took}; leave purba's children unwaited
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a hook of the module that waits for any child takes the reader, and it is a project error" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import os' '' \
+    'os.register_at_fork(after_in_parent=lambda: os.waitpid(-1, 0))' '' '' \
+    'def test_reaps():' \
+    '    got = 1' '    assert got == 1' '    assert got == 2' '    assert got == 3' >test_reap.py
+
+  run -4 --separate-stderr purba test_reap.py
+
+  local took='a wait in the test or its module took the process that purba forked'
+  took+=' to read assert got == 2 alone'
   diff -u - <(printf '%s\n' "${output}") <<LINES
 test_reap.py::test_reaps project error: [reaped] ${took}; leave purba's children unwaited
 1 case: 1 blocked; 1 project error
