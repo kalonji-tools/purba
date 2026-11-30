@@ -1,0 +1,9 @@
+Exception ignored in: <function test_sum.<locals>.<lambda> at 0x75a75cf9c4a0>
+Traceback (most recent call last):
+  File "<eval>/porter/scratch/probe-hook-in-child/tests/test_fork_hook.py", line 5, in <lambda>
+    os.register_at_fork(after_in_child=lambda: os.waitpid(-1, 0))
+                                               ^^^^^^^^^^^^^^^^^
+ChildProcessError: [Errno 10] No child processes
+tests/test_fork_hook.py::test_sum passed
+1 case: 1 passed
+exit 0

@@ -1,0 +1,11 @@
+tests/test_add_option_format.py::test_format_message_field failed
+    assert writer.read() == "Message: z\n"
+      expected  'Message: z\n'
+      reading   'Message: a\n'
+tests/test_fork_hook.py::test_sum failed
+    assert sum(counted) == 7
+      expected  7
+      reading   6
+2 cases: 2 failed
+rerun 2 failed: purba @.purba/failed.q
+exit 1

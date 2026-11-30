@@ -1,0 +1,21 @@
+===== build a: purba
+tests/test_fork_hook.py::test_sum project error: [reaped] a wait in the test took the process that purba forked to read assert sum(counted) == 6 alone; leave purba's children unwaited
+tests/test_fork_hook_module.py::test_join project error: [reaped] a wait in the test took the process that purba forked to read assert joined == "a-b" alone; leave purba's children unwaited
+2 cases: 2 blocked; 2 project errors
+rerun 2 blocked: purba @.purba/failed.q
+exit 4
+===== build b: purba
+tests/test_fork_hook.py::test_sum project error: [reaped] a wait other than purba's took the process that purba forked to read assert sum(counted) == 6 alone; leave purba's children unwaited
+tests/test_fork_hook_module.py::test_join project error: [reaped] a wait other than purba's took the process that purba forked to read assert joined == "a-b" alone; leave purba's children unwaited
+2 cases: 2 blocked; 2 project errors
+rerun 2 blocked: purba @.purba/failed.q
+exit 4
+===== build c: purba
+tests/test_fork_hook.py::test_sum project error: [reaped] a wait in the test or its module took the process that purba forked to read assert sum(counted) == 6 alone; leave purba's children unwaited
+tests/test_fork_hook_module.py::test_join project error: [reaped] a wait in the test or its module took the process that purba forked to read assert joined == "a-b" alone; leave purba's children unwaited
+2 cases: 2 blocked; 2 project errors
+rerun 2 blocked: purba @.purba/failed.q
+exit 4
+===== pytest (venv-a)
+..                                                                       [100%]
+2 passed in 0.01s

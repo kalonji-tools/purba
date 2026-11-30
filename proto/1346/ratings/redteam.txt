@@ -1,0 +1,98 @@
+## C1: each build's line for a hook of the test and a hook of the module
+== build a
+tests/test_fork_hook.py::test_sum project error: [reaped] a wait in the test took the process that purba forked to read assert sum(counted) == 6 alone; leave purba's children unwaited
+tests/test_fork_hook_module.py::test_join project error: [reaped] a wait in the test took the process that purba forked to read assert joined == "a-b" alone; leave purba's children unwaited
+== build b
+tests/test_fork_hook.py::test_sum project error: [reaped] a wait other than purba's took the process that purba forked to read assert sum(counted) == 6 alone; leave purba's children unwaited
+tests/test_fork_hook_module.py::test_join project error: [reaped] a wait other than purba's took the process that purba forked to read assert joined == "a-b" alone; leave purba's children unwaited
+== build c
+tests/test_fork_hook.py::test_sum project error: [reaped] a wait in the test or its module took the process that purba forked to read assert sum(counted) == 6 alone; leave purba's children unwaited
+tests/test_fork_hook_module.py::test_join project error: [reaped] a wait in the test or its module took the process that purba forked to read assert joined == "a-b" alone; leave purba's children unwaited
+## C2: the hook of test_fork_hook_module.py is at module level
+3:os.register_at_fork(after_in_parent=lambda: os.waitpid(-1, 0))
+## C3: hooks that keep registering and wait for nothing run every case (build b)
+tests/test_add_option_format.py::test_format_message_field passed
+tests/test_add_option_format.py::test_format_without_field passed
+tests/test_add_option_format.py::test_format_level_twice passed
+tests/test_add_option_format.py::test_format_level_attributes passed
+tests/test_add_option_format.py::test_format_function_constant passed
+tests/test_add_option_format.py::test_format_function_reads_record passed
+tests/test_add_option_format.py::test_progressive_format passed
+tests/test_add_option_format.py::test_function_format_without_exception passed
+tests/test_add_option_format.py::test_function_format_with_exception passed
+tests/test_add_option_format.py::test_invalid_format_negative_int passed
+tests/test_add_option_format.py::test_invalid_format_float passed
+tests/test_add_option_format.py::test_invalid_format_object passed
+tests/test_add_option_format.py::test_invalid_markups_open_red passed
+tests/test_add_option_format.py::test_invalid_markups_close_red passed
+tests/test_add_option_format.py::test_invalid_markups_close_then_open_level passed
+tests/test_add_option_format.py::test_invalid_markups_close_anonymous passed
+tests/test_add_option_format.py::test_invalid_markups_unknown_tag passed
+tests/test_add_option_format.py::test_markup_in_field_colorize passed
+tests/test_add_option_format.py::test_markup_in_field_no_colorize passed
+tests/test_add_option_format.py::test_invalid_format_builtin passed
+tests/test_fork_hook.py::test_sum passed
+tests/test_fork_hook_module.py::test_join passed
+22 cases: 22 passed
+exit 0
+## C4: two seeded failures fail, and the printed rerun runs only them (build b)
+tests/test_add_option_format.py::test_format_message_field passed
+tests/test_add_option_format.py::test_format_without_field passed
+tests/test_add_option_format.py::test_format_level_twice failed
+    assert writer.read() == "DEBUG c INFO\n"
+      expected  'DEBUG c INFO\n'
+      reading   'DEBUG c DEBUG\n'
+tests/test_add_option_format.py::test_format_level_attributes passed
+tests/test_add_option_format.py::test_format_function_constant passed
+tests/test_add_option_format.py::test_format_function_reads_record passed
+tests/test_add_option_format.py::test_progressive_format passed
+tests/test_add_option_format.py::test_function_format_without_exception passed
+tests/test_add_option_format.py::test_function_format_with_exception passed
+tests/test_add_option_format.py::test_invalid_format_negative_int passed
+tests/test_add_option_format.py::test_invalid_format_float passed
+tests/test_add_option_format.py::test_invalid_format_object passed
+tests/test_add_option_format.py::test_invalid_markups_open_red passed
+tests/test_add_option_format.py::test_invalid_markups_close_red passed
+tests/test_add_option_format.py::test_invalid_markups_close_then_open_level passed
+tests/test_add_option_format.py::test_invalid_markups_close_anonymous passed
+tests/test_add_option_format.py::test_invalid_markups_unknown_tag passed
+tests/test_add_option_format.py::test_markup_in_field_colorize passed
+tests/test_add_option_format.py::test_markup_in_field_no_colorize passed
+tests/test_add_option_format.py::test_invalid_format_builtin passed
+tests/test_fork_hook.py::test_sum failed
+    assert sum(counted) == 7
+      expected  7
+      reading   6
+tests/test_fork_hook_module.py::test_join passed
+22 cases: 20 passed, 2 failed
+rerun 2 failed: purba @.purba/failed.q
+exit 1
+tests/test_add_option_format.py::test_format_level_twice failed
+    assert writer.read() == "DEBUG c INFO\n"
+      expected  'DEBUG c INFO\n'
+      reading   'DEBUG c DEBUG\n'
+tests/test_fork_hook.py::test_sum failed
+    assert sum(counted) == 7
+      expected  7
+      reading   6
+2 cases: 2 failed
+rerun 2 failed: purba @.purba/failed.q
+exit 1
+## C5: a hook that a library registers as the test's module imports it
+== build a: PYTHONPATH=lib purba
+tests/test_helper_hook.py::test_join project error: [reaped] a wait in the test took the process that purba forked to read assert joined == "a-b" alone; leave purba's children unwaited
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+exit 4
+== build b: PYTHONPATH=lib purba
+tests/test_helper_hook.py::test_join project error: [reaped] a wait other than purba's took the process that purba forked to read assert joined == "a-b" alone; leave purba's children unwaited
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+exit 4
+== build c: PYTHONPATH=lib purba
+tests/test_helper_hook.py::test_join project error: [reaped] a wait in the test or its module took the process that purba forked to read assert joined == "a-b" alone; leave purba's children unwaited
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+exit 4
+## C6: the three purba ports carry one NOTES.md, which quotes build A's words
+1
