@@ -964,7 +964,7 @@ fn a_binding_of_the_name_of_a_test_in_a_class_with_no_def_is_refused() {
 }
 
 #[test]
-fn a_test_in_a_class_keeps_each_reason_of_its_body_and_no_suppression_reaches_it() {
+fn a_test_in_a_class_keeps_each_reason_of_its_body_and_its_suppression_stays_unjudged() {
     let text = concat!(
         "class TestBox:\n",
         "    # purba: suppress[computed-expected] digests match\n",
@@ -1671,7 +1671,7 @@ fn a_suppression_that_does_not_reach_every_reason_leaves_the_test_refused_with_i
 }
 
 #[test]
-fn no_suppression_reaches_a_test_that_purba_cannot_call() {
+fn a_suppression_turns_no_reason_of_a_test_that_purba_cannot_call_into_a_warning() {
     let text = concat!(
         "# purba: suppress[computed-expected] the payload is its own expected value\n",
         "def test_fixture(tmp_path):\n",
