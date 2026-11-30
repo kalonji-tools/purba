@@ -154,7 +154,7 @@ sequenceDiagram
 
 ## The cross-cutting concerns
 
-- **the Rust/Python seam.** Carries a live Python object between Rust and Python, in parsing, execution, fixtures and assertion.
+- **the Rust/Python seam.** Carries a live Python object between Rust and Python, in parsing, execution, fixtures and assertion. [The Rust/Python seam is a kit of pieces that a test imports and that fit together](docs/decisions/the-rust-python-seam-is-a-kit-of-pieces-that-a-test-imports-and-that-fit-together.md#decision-outcome) holds its design in depth.
 - **strictness.** Refuses a test that breaks a practice of testing, and shows each departure as a suppression with its reason, in command, selection, dispatch, execution, fixtures, assertion and reporting. No switch turns it off. [purba is always strict](docs/decisions/purba-is-always-strict.md#decision-outcome) holds its design in depth.
 - **configuration.** States facts about the project, tightens a check, or changes behaviour that no check reads, in command, selection, dispatch, execution and reporting. No value loosens a check. Its crate is `purba-config`. [purba reads configuration from six levels, and the higher level overwrites the lower](docs/decisions/purba-reads-configuration-from-six-levels.md#decision-outcome) holds its design in depth.
 - **interrupt handling.** Stops the run on an interrupt and tears down what was built, in command, dispatch, execution, fixtures and reporting. [An interrupt stops the run, and a second one exits at once](docs/decisions/an-interrupt-stops-the-run-and-a-second-one-exits-at-once.md#decision-outcome) holds its design in depth.
@@ -176,13 +176,12 @@ Each [risk](CONTEXT.md#risk) lands on the one part or concern whose design in de
 
 Each part or concern waits for the parts it uses and the concerns that cross it, and risk orders what nothing blocks.
 
-1. **the Rust/Python seam.**
-2. **fixtures.**
-3. **assertion.**
-4. **execution.**
-5. **dispatch.**
-6. **reporting.**
-7. **command.**
+1. **fixtures.**
+2. **assertion.**
+3. **execution.**
+4. **dispatch.**
+5. **reporting.**
+6. **command.**
 
 [A design in depth waits for what it assumes](docs/decisions/a-design-in-depth-waits-for-what-it-assumes.md) holds why for these two sections.
 

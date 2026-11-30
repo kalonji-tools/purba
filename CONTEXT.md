@@ -106,6 +106,10 @@ A being that can take the role of an [actor](#actor). A person and an agent are 
 
 An assert at the end of a [test's](#test) body, or at the end of the body of a `with` that comes just before such asserts, with only other expectations, or tuple asserts, after it, and that is no tuple assert itself. Selection asks that it compare two values by one operator, with a literal on one side, or take one of four forms: `not x`, `isinstance(x, T)`, `x.startswith(y)` or `x.endswith(y)`, or check each item of an `all()` or an `any()` by one of these. Selection refuses one in none of these. purba reads each one in each [case](#case), and gives the case its [outcome](#outcome) from those readings.
 
+### Fit
+
+Whether two [pieces](#piece) may sit on one [test](#test). Two pieces that do not fit are a [project error](#project-error).
+
 ### Form
 
 The text that a [tester](#tester) writes in a [test](#test), or reads in the report of a [run](#run), apart from what it means. Two forms can mean the same thing.
@@ -155,6 +159,10 @@ _Avoid_: ticket
 ### Kind
 
 Whether an error is a [project error](#project-error), an [internal error](#internal-error) or an [invocation error](#invocation-error). The [part](#part) that first sees the error names its kind.
+
+### Kit
+
+The [part](#part) that holds each [piece](#piece).
 
 ### Landscape
 
@@ -219,6 +227,10 @@ A division of purba with one responsibility and one interface. Each part is desi
 ### Patch
 
 A change that a test makes, itself or through a library, to a value outside the test, such as `lending.Library = Stub` or a call of `unittest.mock`'s `patch`. It puts a [stand-in](#stand-in) where the code under test reaches the real value.
+
+### Piece
+
+A name that a [test](#test) imports from purba, such as `purba.tag`.
 
 ### Post pass
 
@@ -327,6 +339,10 @@ The crates that pass the checks for one need of a [part](#part) not built yet, e
 ### Significance
 
 The property that routes a change to the code owner. A change is architecturally significant if and only if it adds or changes a [record](#record).
+
+### Slot
+
+Where a [piece](#piece) sits in a [test](#test): on the `def`, in a typed default, or in the body.
 
 ### Stand-in
 
