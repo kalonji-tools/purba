@@ -2,7 +2,7 @@
 //! each file of `@`. It writes the text of a query from a list of ids.
 //!
 //! `!` binds tightest, then `&`, then `|`, and parentheses group terms. A term
-//! is an id, `name(…)`, `path(…)`, `@<file>` or the call of an alias. A scan
+//! is an id, `name(…)`, `path(…)`, `tag(…)`, `@<file>` or the call of an alias. A scan
 //! refuses a text that nests deeper than 255 levels before the grammar reads
 //! it, so the grammar's recursion stays shallow.
 
@@ -31,6 +31,8 @@ pub enum Query {
     Name(String),
     /// Each test of a file whose path from the root the glob matches.
     Path(String),
+    /// Each test that carries the tag.
+    Tag(String),
     /// The query that the file at the path holds, as the tester typed it.
     At(String),
     /// Each test that the term does not pick.
@@ -110,7 +112,7 @@ impl fmt::Display for Refused {
             ),
             Why::Call(word, None) => write!(
                 formatter,
-                "column {column}: {word}( is no term; a query takes name( and path("
+                "column {column}: {word}( is no term; a query takes name(, path( and tag("
             ),
             Why::Call(word, Some(nearest)) => write!(
                 formatter,
@@ -148,7 +150,7 @@ pub fn parse(text: &str) -> Result<Query, Refused> {
             Ok(tree)
         }
         Ok(_) => Err(refused(Why::Expected(AFTER_A_TERM))),
-        Err(ErrMode::Backtrack(error) | ErrMode::Cut(error)) => Err(refused(why(&error, input))),
+        Err(ErrMode::Backtrack(error) | ErrMode::Cut(error)) => Err(refused(why(&error))),
         Err(ErrMode::Incomplete(_)) => Err(refused(Why::Expected(A_TERM))),
     }
 }
@@ -162,7 +164,7 @@ pub fn any_of(ids: &[String]) -> String {
 }
 
 /// What may stand where a term must.
-const A_TERM: &str = "an id, name(, path(, @, ! or (";
+const A_TERM: &str = "an id, name(, path(, tag(, @, ! or (";
 
 /// What may follow a term at the top of the query.
 const AFTER_A_TERM: &str = "&, | or the end of the query";
@@ -170,20 +172,11 @@ const AFTER_A_TERM: &str = "&, | or the end of the query";
 /// What may follow a term in a group.
 const IN_A_GROUP: &str = "&, | or )";
 
-/// The label of a word before `(` that names no term.
-const CALL: &str = "call";
-
-/// Why the grammar stopped at `rest`, from the context of `error`.
-fn why(error: &ContextError, rest: &str) -> Why {
+/// Why the grammar stopped, from the context of `error`.
+fn why(error: &ContextError) -> Why {
     for context in error.context() {
-        match context {
-            StrContext::Label(CALL) => {
-                return Why::Call(take_word(rest).to_owned(), None);
-            }
-            StrContext::Expected(StrContextValue::Description(what)) => {
-                return Why::Expected(what);
-            }
-            _ => {}
+        if let StrContext::Expected(StrContextValue::Description(what)) = context {
+            return Why::Expected(what);
         }
     }
     Why::Expected(A_TERM)
@@ -199,15 +192,15 @@ pub fn is_word(c: char) -> bool {
         || matches!(c, '_' | '-' | '.' | '/' | ':' | '[' | ']')
 }
 
+/// Whether `c` may stand in a tag, or in the name of an alias.
+#[must_use]
+pub fn is_tag(c: char) -> bool {
+    c.is_alphanumeric() || matches!(c, '_' | '-')
+}
+
 /// Whether `c` may stand in the glob of `path(…)`.
 fn is_glob(c: char) -> bool {
     is_word(c) || matches!(c, '*' | '?')
-}
-
-/// The word at the start of `text`.
-fn take_word(text: &str) -> &str {
-    let end = text.find(|c| !is_word(c)).unwrap_or(text.len());
-    &text[..end]
 }
 
 const fn expected(what: &'static str) -> StrContext {
@@ -256,6 +249,7 @@ fn unary(input: &mut &str) -> ModalResult<Query> {
         group,
         literal_term("name(", is_word, "a name", Query::Name),
         literal_term("path(", is_glob, "a glob", Query::Path),
+        literal_term("tag(", is_tag, "a tag", Query::Tag),
         preceded(
             '@',
             cut_err(take_while(1.., is_word).context(expected("a path"))),
@@ -298,20 +292,14 @@ fn literal_term(
 }
 
 /// A folder, a file or the id of a test, or the call of an alias: a word
-/// followed by `(`, with a query in the parentheses. `tag(` names no term until
-/// `purba.tag` exists. The column of a call holds, for now, how many bytes of
-/// the text stand from its name to the end; [`count_columns`] counts it.
+/// followed by `(`, with a query in the parentheses. The column of a call
+/// holds, for now, how many bytes of the text stand from its name to the end;
+/// [`count_columns`] counts it.
 fn id(input: &mut &str) -> ModalResult<Query> {
     let start = *input;
     let word = take_while(1.., is_word).parse_next(input)?;
     if !input.starts_with('(') {
         return Ok(Query::Id(word.to_owned()));
-    }
-    if word == "tag" {
-        *input = start;
-        let mut error = ContextError::new();
-        error.push(StrContext::Label(CALL));
-        return Err(ErrMode::Cut(error));
     }
     group
         .map(|argument| Query::Call {
@@ -326,7 +314,7 @@ fn id(input: &mut &str) -> ModalResult<Query> {
 /// of `text`, into the column of its name.
 fn count_columns(tree: &mut Query, text: &str) {
     match tree {
-        Query::Id(_) | Query::Name(_) | Query::Path(_) | Query::At(_) => {}
+        Query::Id(_) | Query::Name(_) | Query::Path(_) | Query::Tag(_) | Query::At(_) => {}
         Query::Not(term) => count_columns(term, text),
         Query::And(terms) | Query::Or(terms) => {
             for term in terms {

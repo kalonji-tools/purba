@@ -1,0 +1,3 @@
+from collections.abc import Callable
+
+def tag[F: Callable[..., object]](word: str, /) -> Callable[[F], F]: ...

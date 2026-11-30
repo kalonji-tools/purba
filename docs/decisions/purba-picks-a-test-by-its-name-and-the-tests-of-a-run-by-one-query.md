@@ -138,7 +138,7 @@ A query is the one way to name the tests of a run: `purba <query>`. No flag sele
 - **A run that cannot write or remove `.purba/failed.q` gives an invocation error.** The error takes the place of the count.
 - **`[tool.purba.platform]` picks the files of a run by platform.** Its keys are `linux` and `macos`. Another key is a project error that names the nearest key. The value of each is a query of ids that stop at a file and of `path(…)` terms. A `tag(…)`, a `name(…)`, a call of an alias, an `@` or the id of a test there is a project error. A term there that names nothing is a project error too. Each run checks the query of each key, as it checks each alias. A run selects only what both its query and the query of its platform name. A platform with no key leaves no file out. A line counts each file that the run's query reaches and the platform's query leaves out. It stands above the first line of the run, as in `[tool.purba.platform] leaves out 2 files on linux`.
 - **nextest moved its platform from a flag into its query.** purba differs: its platform is the system that runs the tests, not the build target, and the project's file holds its query.
-- **The project's file alone sets `test-files`, `[tool.purba.platform]` and `[tool.purba.queries]`.** Each changes which tests run, so none belongs to one machine or to one command.
+- **The project's file alone sets `test-files`, `[tool.purba.platform]`, `[tool.purba.queries]` and `[tool.purba.tags]`.** Each changes which tests run, so none belongs to one machine or to one command.
 
 Each of these waits for another design.
 
@@ -167,6 +167,8 @@ Each of these waits for another design.
 `mise run test:rust` checks the grammar in `crates/query/tests/parse.rs` and the query in `crates/selection/tests/query.rs`, and `mise run test:wheel` checks the query in `tests/query.bats`.
 `mise run test:rust` checks the aliases in `crates/query/tests/alias.rs` and `crates/selection/tests/aliases.rs`, and `mise run test:wheel` checks them in `tests/aliases.bats`.
 `mise run test:rust` checks `[tool.purba.platform]` in `crates/selection/tests/platform.rs`, and `mise run test:wheel` checks it in `tests/platform.bats`.
+
+`mise run test:rust` checks the tag in `crates/selection/tests/tag.rs`, and `mise run test:wheel` checks it in `tests/tag.bats`.
 
 `mise run test:rust` checks `@` in `crates/query/tests/alias.rs` and the record of failures in `crates/command/tests/failed_q.rs`, and `mise run test:wheel` checks both in `tests/failed_q.bats`.
 

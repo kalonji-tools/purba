@@ -29,6 +29,10 @@ prek = "0.5"
 # reads `target/`.
 typos = "1"
 
+# `tests/tag.bats` reads the stub of the wheel through it.
+# https://docs.astral.sh/ty/
+ty = "0.0"
+
 #   the decision:  docs/decisions/a-gate-owns-the-mechanical.md
 #
 # A major-version pin on purpose: a bump that adds an optional check is meant to

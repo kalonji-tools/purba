@@ -63,6 +63,7 @@ flowchart LR
 - **fixtures.** Builds each input from the fixture that a test names, and tears it down after.
 - **assertion.** Rewrites each assert in a selected module before the run, except a tuple assert, so that a failure shows its values, and loads the module when execution imports it.
 - **reporting.** Renders each outcome as text for a person, and as data for an agent or an integrator.
+- **kit.** Holds each piece that a test imports from purba: its name, its fit with each other piece, and the object that a test calls. [The Rust/Python seam is a kit of pieces that a test imports and that fit together](docs/decisions/the-rust-python-seam-is-a-kit-of-pieces-that-a-test-imports-and-that-fit-together.md#decision-outcome) holds its design in depth.
 
 In the parts diagram, an arrow points from a part to the part whose interface it uses.
 
@@ -76,6 +77,7 @@ flowchart TD
   command -- "whether an interrupt was kept" --> execution
   selection -- "an AST" --> parsing
   selection -- "the text of a query, and the aliases" --> query
+  selection -- "the name and the fit of each piece" --> kit
   assertion -- "an AST" --> parsing
   dispatch -- "a selected test" --> selection
   dispatch -- "a module to load, then each test, its outcome, and whether an interrupt was kept" --> execution
@@ -154,7 +156,7 @@ sequenceDiagram
 
 ## The cross-cutting concerns
 
-- **the Rust/Python seam.** Carries a live Python object between Rust and Python, in parsing, execution, fixtures and assertion. [The Rust/Python seam is a kit of pieces that a test imports and that fit together](docs/decisions/the-rust-python-seam-is-a-kit-of-pieces-that-a-test-imports-and-that-fit-together.md#decision-outcome) holds its design in depth.
+- **the Rust/Python seam.** Carries a live Python object between Rust and Python, in parsing, execution, fixtures, assertion and kit. [The Rust/Python seam is a kit of pieces that a test imports and that fit together](docs/decisions/the-rust-python-seam-is-a-kit-of-pieces-that-a-test-imports-and-that-fit-together.md#decision-outcome) holds its design in depth.
 - **strictness.** Refuses a test that breaks a practice of testing, and shows each departure as a suppression with its reason, in command, selection, dispatch, execution, fixtures, assertion and reporting. No switch turns it off. [purba is always strict](docs/decisions/purba-is-always-strict.md#decision-outcome) holds its design in depth.
 - **configuration.** States facts about the project, tightens a check, or changes behaviour that no check reads, in command, selection, dispatch, execution and reporting. No value loosens a check. Its crate is `purba-config`. [purba reads configuration from six levels, and the higher level overwrites the lower](docs/decisions/purba-reads-configuration-from-six-levels.md#decision-outcome) holds its design in depth.
 - **interrupt handling.** Stops the run on an interrupt and tears down what was built, in command, dispatch, execution, fixtures and reporting. [An interrupt stops the run, and a second one exits at once](docs/decisions/an-interrupt-stops-the-run-and-a-second-one-exits-at-once.md#decision-outcome) holds its design in depth.

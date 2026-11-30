@@ -11,6 +11,7 @@ publish.workspace = true
 ignore.workspace = true
 purba-config = { path = "../config" }
 purba-errors = { path = "../errors" }
+purba-kit = { path = "../kit" }
 purba-parsing = { path = "../parsing" }
 purba-query = { path = "../query" }
 ruff_python_ast.workspace = true

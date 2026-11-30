@@ -22,6 +22,7 @@ mod pattern;
 mod query;
 mod stage_one;
 mod suppression;
+mod tag;
 
 use lookup::{Lookup, Origin};
 pub use near::NameNear;
@@ -33,6 +34,7 @@ pub use query::{
 pub use stage_one::{NoTestFile, TestFiles, test_files};
 use suppression::Check;
 pub use suppression::{Suppression, seen_by_the_run};
+pub use tag::{TAGS, Tags, Unheld};
 
 /// A test's identity. Only selection constructs one. It displays its path,
 /// then each class on the way to the test, then its function, joined by `::`.
@@ -47,6 +49,7 @@ pub use suppression::{Suppression, seen_by_the_run};
 ///         suppressions: Vec::new(),
 ///         reaching: Vec::new(),
 ///         notices: Vec::new(),
+///         tags: Vec::new(),
 ///     }
 /// }
 /// ```
@@ -71,6 +74,7 @@ pub struct TestId {
     suppressions: Vec<Suppression>,
     reaching: Vec<Suppression>,
     notices: Vec<String>,
+    tags: Vec<String>,
 }
 
 impl TestId {
@@ -85,6 +89,7 @@ impl TestId {
             suppressions: Vec::new(),
             reaching: Vec::new(),
             notices: Vec::new(),
+            tags: Vec::new(),
         }
     }
 
@@ -177,7 +182,12 @@ impl fmt::Display for Refused {
 enum Reason {
     /// A fault of a suppression of the test.
     Fault(String),
+    /// A piece of the kit on the test that selection cannot take: its words.
+    Piece(String),
     Decorated(Vec<String>),
+    /// A decorator of purba's that the file does not import: its name, and
+    /// what the file does not import.
+    Unimported(String, &'static str),
     Async,
     Generator,
     ReturnsValue,
@@ -205,7 +215,7 @@ impl Reason {
     /// says purba cannot call the test, or for a fault of a suppression.
     const fn check(&self) -> Option<&'static Check> {
         Some(match self {
-            Self::Decorated(_) => &suppression::FOREIGN_DECORATOR,
+            Self::Decorated(_) | Self::Unimported(..) => &suppression::FOREIGN_DECORATOR,
             Self::ReturnsValue => &suppression::RETURNED_VALUE,
             Self::Rebound(..) => &suppression::NAME_BOUND_AGAIN,
             Self::NoDef(..) => &suppression::NAME_WITHOUT_DEF,
@@ -216,7 +226,12 @@ impl Reason {
             Self::WithoutSpec(_) => &suppression::MOCK_WITHOUT_SPEC,
             Self::Imported(..) => &suppression::FOREIGN_FRAMEWORK,
             Self::TypeAlone(..) => &suppression::TYPE_ALONE,
-            Self::Fault(_) | Self::Async | Self::Generator | Self::NoDefault(_) | Self::Method => {
+            Self::Fault(_)
+            | Self::Piece(_)
+            | Self::Async
+            | Self::Generator
+            | Self::NoDefault(_)
+            | Self::Method => {
                 return None;
             }
         })
@@ -270,7 +285,11 @@ fn suppress(reasons: Vec<Reason>, suppressions: &[Suppression]) -> (Vec<Reason>,
 impl fmt::Display for Reason {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Fault(words) => formatter.write_str(words),
+            Self::Fault(words) | Self::Piece(words) => formatter.write_str(words),
+            Self::Unimported(name, what) => write!(
+                formatter,
+                "the decorator {name} is not purba's; the file does not import {what}"
+            ),
             Self::Decorated(names) if names.len() == 1 => write!(
                 formatter,
                 "the decorator {} is not purba's, and purba cannot see what it does",
@@ -417,17 +436,19 @@ fn type_alone(
 /// In a build with the feature `fault`, when `PURBA_FAULT` is `selection`.
 #[must_use]
 pub fn select(path: &FromRoot, facts: &Facts<'_>) -> Selected {
-    select_by(path, facts, &|_| true).0
+    select_by(path, facts, &Tags::default(), &|_| true).0
 }
 
 /// [`select`], with only the tests that `picks` picks among the tests that
-/// selection hands on and refuses. It also gives the names of each test of the
+/// selection hands on and refuses, where `tags` registers each tag that a test
+/// may carry. It also gives the names of each test of the
 /// module, picked or not, and the ledger of its suppressions. Each suppression
 /// counts every test that it reaches, so one that reaches a test that `picks`
 /// does not pick stays unjudged.
 fn select_by(
     path: &FromRoot,
     facts: &Facts<'_>,
+    tags: &Tags,
     picks: &dyn Fn(&TestId) -> bool,
 ) -> (Selected, TestNames, Ledger) {
     if cfg!(feature = "fault")
@@ -467,8 +488,10 @@ fn select_by(
             reasons.extend(reasons_of(function, facts, first));
         } else {
             reasons.push(Reason::Method);
-            reasons.extend(own_reasons(function, module, Some("self")));
+            reasons.extend(own_reasons(function, facts, Some("self")));
         }
+        test.tags = tag::tags_of(function, imported, module.source());
+        reasons.extend(tag::faults(&test.tags, tags).into_iter().map(Reason::Piece));
         let own = found.facts();
         let lookup = Lookup::new(&function.body, &own.locals, imported, &outside.bound);
         reasons.extend(faults_of(function, own, module, &lookup, &outside));
@@ -831,7 +854,7 @@ const fn is_never_a_function(value: &Expr) -> bool {
 /// Why purba cannot call `function`, from its `def` and its body. `first` is
 /// where the first `def` of its name starts.
 fn reasons_of(function: &StmtFunctionDef, facts: &Facts<'_>, first: TextSize) -> Vec<Reason> {
-    let mut reasons = own_reasons(function, facts.module(), None);
+    let mut reasons = own_reasons(function, facts, None);
     let lines = rebound(function, facts, first);
     if !lines.is_empty() {
         reasons.push(Reason::Rebound(function.name.to_string(), lines));
@@ -839,19 +862,36 @@ fn reasons_of(function: &StmtFunctionDef, facts: &Facts<'_>, first: TextSize) ->
     reasons
 }
 
-/// Why purba cannot call `function`, from its `def` and its body alone, with
-/// no reason for the parameter `aside`.
-fn own_reasons(function: &StmtFunctionDef, module: &Module, aside: Option<&str>) -> Vec<Reason> {
+/// Why purba cannot call `function`, from its `def`, its body and the names
+/// that its decorators use, with no reason for the parameter `aside`.
+fn own_reasons(function: &StmtFunctionDef, facts: &Facts<'_>, aside: Option<&str>) -> Vec<Reason> {
+    let source = facts.module().source();
     let body = Body::of(&function.body);
     let mut reasons = Vec::new();
-    if !function.decorator_list.is_empty() {
-        reasons.push(Reason::Decorated(
-            function
-                .decorator_list
-                .iter()
-                .map(|decorator| decorator_name(decorator, module.source()))
-                .collect(),
-        ));
+    let mut foreign = Vec::new();
+    let mut roots = Vec::new();
+    for decorator in &function.decorator_list {
+        match tag::decorated(decorator, facts.imports(), source) {
+            tag::Decorated::Tag { root, word } => {
+                reasons.extend(word.err().map(Reason::Piece));
+                if !roots.contains(&root) {
+                    roots.push(root);
+                }
+            }
+            tag::Decorated::Unimported(what) => {
+                reasons.push(Reason::Unimported(decorator_name(decorator, source), what));
+            }
+            tag::Decorated::Other => foreign.push(decorator_name(decorator, source)),
+        }
+    }
+    if !foreign.is_empty() {
+        reasons.push(Reason::Decorated(foreign));
+    }
+    for root in roots {
+        let lines = tag::rebound(root, facts);
+        if !lines.is_empty() {
+            reasons.push(Reason::Rebound(root.to_owned(), lines));
+        }
     }
     if function.is_async {
         reasons.push(Reason::Async);

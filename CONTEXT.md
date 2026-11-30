@@ -366,7 +366,7 @@ A [tester's](#tester) comment that names one [strict check](#strict-check) and g
 
 ### Tag
 
-A word that a [test](#test) carries through `purba.tag`, so that a [query](#query) can pick it.
+A word that a [test](#test) carries through `purba.tag`, so that a [query](#query) can pick it. The project's file registers each tag with its meaning, in `[tool.purba.tags]`.
 
 ### Technical writer
 

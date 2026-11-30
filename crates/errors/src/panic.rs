@@ -99,7 +99,7 @@ fn record(info: &PanicHookInfo<'_>) {
 
 /// The parts, as "The parts and their dependencies" in `LANDSCAPE.md` names
 /// them.
-const PARTS: [&str; 9] = [
+const PARTS: [&str; 10] = [
     "command",
     "selection",
     "query",
@@ -109,6 +109,7 @@ const PARTS: [&str; 9] = [
     "fixtures",
     "assertion",
     "reporting",
+    "kit",
 ];
 
 /// The part whose source holds `file`. Cargo names a file of this workspace

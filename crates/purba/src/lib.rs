@@ -152,5 +152,6 @@ fn free_threaded_flag() -> &'static str {
 /// The extension module Python imports as `purba`.
 #[pymodule]
 fn purba(module: &Bound<'_, PyModule>) -> PyResult<()> {
-    module.add_function(wrap_pyfunction!(main, module)?)
+    module.add_function(wrap_pyfunction!(main, module)?)?;
+    module.add_function(wrap_pyfunction!(purba_kit::tag, module)?)
 }
