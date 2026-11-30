@@ -1,0 +1,7 @@
+Which letter was which, per rater. Wording 1 prints `the tag "x" is not in [tool.purba.tags]; the nearest is "y"`; wording 2 prints `[tool.purba.tags] holds no tag "x"; did you mean "y"?`.
+
+rater1: PORT_R = purba, PORT_T = oxitest; wording K = PURBA_WORDS=2, wording M = PURBA_WORDS=1
+rater2: PORT_R = oxitest, PORT_T = purba; wording K = PURBA_WORDS=1, wording M = PURBA_WORDS=2
+rater3: PORT_R = purba, PORT_T = oxitest; wording K = PURBA_WORDS=1, wording M = PURBA_WORDS=2
+
+`shuf` drew purba first for each of the three raters, and drew wording 2 first for raters 1 and 2. Rater 2 was flipped by hand on both, so that no letter names the same thing for every rater, as the key of the 1231 rating did.

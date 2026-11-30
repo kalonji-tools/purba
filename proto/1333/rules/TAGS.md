@@ -1,0 +1,51 @@
+# A tag on a test
+
+A tag is a word that a tester puts on a test, so that a query can pick the tests that carry it.
+Each tag is registered, with its meaning, in the project's file.
+
+## Register each tag
+
+The table `[tool.purba.tags]` in the project's `pyproject.toml` holds each tag and its meaning:
+
+```toml
+[tool.purba.tags]
+slow = "takes over a second"
+db = "needs the database"
+```
+
+- The key is the tag, and the value is its meaning: a string that is not empty.
+- A test that carries a tag that the table does not hold is a project error. The test does not run, and no setting lets it run.
+- A tag in the table with an empty meaning is a project error, and no test runs.
+
+## Put a tag on a test
+
+```python
+import purba
+
+
+@purba.tag("slow")
+def test_migrate():
+    assert 3 * 3 == 9
+
+
+@purba.tag("slow")
+@purba.tag("db")
+def test_load():
+    assert int("7") == 7
+```
+
+- Write `@purba.tag("<word>")` above the `def`, with `import purba` at the top of the file.
+- The word is a string literal. purba reads it from the text of the file, without importing it. A name or an expression in its place, such as `@purba.tag(SLOW)`, refuses the test: "[foreign-decorator] the decorator purba.tag is not purba's, and purba cannot see what it does".
+- A test carries several tags with one decorator each.
+- A tag changes nothing in how the test runs. It only lets a query pick it.
+
+## Pick tests by tag
+
+```sh
+purba 'tag(slow)'
+purba 'tag(slow) & !tag(db)'
+purba 'tag(slow) | tests/test_internals.py'
+```
+
+`QUERY.md` holds the rest of the query.
+A `tag(…)` term whose tag the table does not hold is an error, exit 3, and no test runs.

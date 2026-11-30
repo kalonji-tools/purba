@@ -1,0 +1,30 @@
+tests/test_add_option_format.py::test_format_a passed
+tests/test_add_option_format.py::test_format_b passed
+tests/test_add_option_format.py::test_format_c passed
+tests/test_add_option_format.py::test_format_d passed
+tests/test_add_option_format.py::test_format_e passed
+tests/test_add_option_format.py::test_format_f passed
+tests/test_add_option_format.py::test_progressive_format passed
+tests/test_add_option_format.py::test_function_format_without_exception passed
+tests/test_add_option_format.py::test_function_format_with_exception passed
+tests/test_add_option_format.py::test_invalid_format_minus_one passed
+tests/test_add_option_format.py::test_invalid_format_float passed
+tests/test_add_option_format.py::test_invalid_format_object passed
+tests/test_add_option_format.py::test_invalid_markups_open_red passed
+tests/test_add_option_format.py::test_invalid_markups_close_red passed
+tests/test_add_option_format.py::test_invalid_markups_close_level_open_level passed
+tests/test_add_option_format.py::test_invalid_markups_close_any passed
+tests/test_add_option_format.py::test_invalid_markups_open_foobar passed
+tests/test_add_option_format.py::test_markup_in_field_colorize_true passed
+tests/test_add_option_format.py::test_markup_in_field_colorize_false passed
+tests/test_add_option_format.py::test_invalid_format_builtin passed
+tests/test_internals.py::test_YMD_could_be_day_month passed
+    ⚠ line 9 reads the private name dateutil.parser._parser._ymd
+tests/test_internals.py::test_YMD_could_be_day_month_year passed
+    ⚠ line 24 reads the private name dateutil.parser._parser._ymd
+tests/test_internals.py::test_YMD_could_be_day_month_year_day passed
+    ⚠ line 34 reads the private name dateutil.parser._parser._ymd
+tests/test_internals.py::test_YMD_could_be_day_year passed
+    ⚠ line 45 reads the private name dateutil.parser._parser._ymd
+24 cases: 24 passed
+exit 0
