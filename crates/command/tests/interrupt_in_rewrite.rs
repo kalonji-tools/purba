@@ -17,6 +17,10 @@ fn an_interrupt_in_the_rewrite_leaves_each_test_unreached() {
         "def test_one():\n    assert 1 == 1\ndef test_two():\n    assert 1 == 1\n",
     )
     .expect("the test writes its module");
+    let earlier = "tests/test_old.py::test_old\n";
+    fs::create_dir_all(root.join(".purba")).expect("the test makes .purba/");
+    fs::write(root.join(".purba/failed.q"), earlier)
+        .expect("the test writes the file of an earlier run");
     let argv = ["purba".to_owned()];
     let mut out = Vec::new();
     let result = purba_command::run_with(&argv, &root, &[], Ok(&mut out), |facts, tests| {
@@ -41,4 +45,11 @@ fn an_interrupt_in_the_rewrite_leaves_each_test_unreached() {
         "no test runs after the interrupt, so no test has a line: {stdout:?}"
     );
     assert_eq!(stdout.lines().count(), 1, "the count prints: {stdout:?}");
+    assert_eq!(
+        fs::read_to_string(root.join(".purba/failed.q"))
+            .ok()
+            .as_deref(),
+        Some(earlier),
+        "an interrupted run leaves the file of the earlier run as it was"
+    );
 }

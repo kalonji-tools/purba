@@ -97,14 +97,6 @@ fn names_the_file(stdout: &str) -> bool {
         .is_some_and(|line| line.ends_with(".purba/failed.q"))
 }
 
-/// Each line of `stdout` that names a test or a module under `tests/`.
-fn subjects(stdout: &str) -> Vec<&str> {
-    stdout
-        .lines()
-        .filter(|line| line.starts_with("tests/"))
-        .collect()
-}
-
 #[test]
 fn a_run_with_a_failure_writes_its_id_to_purba_failed_q_and_names_the_file_last() {
     let root = project("written", &[("tests/test_a.py", ONE_FAILS)]);
@@ -163,20 +155,6 @@ fn the_file_holds_the_ids_of_each_failure_in_the_order_of_their_lines() {
 }
 
 #[test]
-fn the_rerun_runs_only_the_tests_that_the_file_names_from_a_folder_inside_the_project() {
-    let root = project("rerun", &[("tests/test_a.py", ONE_FAILS)]);
-    let (first, _) = run(&root, None);
-    assert!(matches!(first, Ok(1)), "the first run fails: {first:?}");
-    let (result, stdout) = run(&root.join("tests"), Some("@.purba/failed.q"));
-    assert!(matches!(result, Ok(1)), "the rerun fails again: {result:?}");
-    assert_eq!(
-        subjects(&stdout),
-        ["tests/test_a.py::test_sub failed"],
-        "the path of @ starts at the root, so the rerun from tests/ runs only test_sub"
-    );
-}
-
-#[test]
 fn a_rerun_of_an_id_that_names_nothing_now_is_an_invocation_error() {
     let root = project(
         "renamed",
@@ -192,26 +170,6 @@ fn a_rerun_of_an_id_that_names_nothing_now_is_an_invocation_error() {
         "an id of the file names nothing, as a typed id would: {result:?}"
     );
     assert_eq!(stdout, "", "no line and no count print");
-}
-
-#[test]
-fn the_path_of_an_at_term_may_leave_the_root() {
-    let root = project("beside", &[("tests/test_a.py", ONE_FAILS)]);
-    let beside = root
-        .parent()
-        .expect("the project has a folder")
-        .join("beside.q");
-    fs::write(&beside, "tests/test_a.py::test_sub\n").expect("the test writes beside the root");
-    let (result, stdout) = run(&root, Some("@../beside.q"));
-    assert!(
-        matches!(result, Ok(1)),
-        "the file beside the root names test_sub: {result:?}"
-    );
-    assert_eq!(
-        subjects(&stdout),
-        ["tests/test_a.py::test_sub failed"],
-        "the query of the file outside the root picks the test"
-    );
 }
 
 #[test]

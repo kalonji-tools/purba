@@ -53,8 +53,9 @@ fn module(root: &Path, path: &str, names: &[&str]) {
 fn picked(root: &Path, text: &str) -> Result<(Vec<String>, Vec<String>), String> {
     let query = purba_selection::query(text).map_err(|refusal| refusal.to_string())?;
     let mut reached = reach(root, &query).map_err(|stop| match stop {
+        Stop::Query(refusal) => refusal.to_string(),
         Stop::Unnamed(unnamed) => unnamed.to_string(),
-        stop => panic!("a query with no alias, no @ and no platform stops at a term: {stop:?}"),
+        Stop::Platform(words) => panic!("no platform names a term: {words:?}"),
     })?;
     assert_eq!(
         reached.files().unread,
@@ -567,5 +568,41 @@ fn name_counts_the_case_of_letters() {
         picked(&root, "name(ADD)"),
         Err("name(ADD) names no test; the nearest name is test_add".to_owned()),
         "ADD is not add"
+    );
+}
+
+#[test]
+fn a_path_of_at_may_leave_the_root() {
+    let root = two_files("at_beside_the_root");
+    let beside = root
+        .parent()
+        .expect("the project has a folder")
+        .join("at_beside_the_root.q");
+    fs::write(&beside, "tests/test_a.py::test_sub\n").expect("the test writes beside the root");
+    assert_eq!(
+        picked(&root, "@../at_beside_the_root.q"),
+        Ok((
+            strings(&["tests/test_a.py"]),
+            strings(&["tests/test_a.py::test_sub"])
+        )),
+        "the query of a file outside the root picks the test"
+    );
+}
+
+#[test]
+fn an_absolute_path_of_at_reads_that_file() {
+    let root = two_files("at_absolute");
+    let outside = root
+        .parent()
+        .expect("the project has a folder")
+        .join("at_absolute.q");
+    fs::write(&outside, "tests/test_a.py::test_sub\n").expect("the test writes beside the root");
+    assert_eq!(
+        picked(&root, &format!("@{}", outside.display())),
+        Ok((
+            strings(&["tests/test_a.py"]),
+            strings(&["tests/test_a.py::test_sub"])
+        )),
+        "an absolute path does not start at the root"
     );
 }
