@@ -356,6 +356,9 @@ impl<'a> Walk<'a> {
         argument: Option<(&Query, usize)>,
         level: usize,
     ) -> Result<Query, Stop> {
+        if self.inside.is_empty() {
+            self.outermost = Why::Through(name.to_owned());
+        }
         self.reach(level)?;
         if let Some(at) = self.inside.iter().position(|inside| inside == name) {
             return Err(Stop::Loop(self.inside[at..].to_vec()));
@@ -363,9 +366,6 @@ impl<'a> Walk<'a> {
         let Some(alias) = self.aliases.declared.get(name) else {
             return Ok(Query::Id(name.to_owned()));
         };
-        if self.inside.is_empty() {
-            self.outermost = Why::Through(name.to_owned());
-        }
         self.inside.push(name.to_owned());
         let bound = alias
             .parameter
@@ -397,10 +397,10 @@ impl<'a> Walk<'a> {
             };
             return Err(self.refused(0, in_file(refusal)));
         }
-        self.reach(level)?;
         if self.inside.is_empty() {
             self.outermost = Why::ThroughFile(path.to_owned());
         }
+        self.reach(level)?;
         // An alias's name holds no `@`, so this entry never meets one.
         self.inside.push(format!("@{path}"));
         let expanded = self.node(&tree, level, false, None);
