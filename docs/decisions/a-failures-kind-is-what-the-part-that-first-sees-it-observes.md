@@ -15,6 +15,7 @@ On `main` at `efb4c9c`, purba prints `error` for a test that raised, a module th
 | PyO3's `PanicException` derives from `BaseException` | [PyO3's `panic.rs`](https://github.com/PyO3/pyo3/blob/v0.29.2/src/panic.rs#L6-L16) |
 | each PyO3 extension builds its own `PanicException`, and PyO3 resumes a panic only for the exact type of its own | [PyO3's `exceptions.rs`](https://github.com/PyO3/pyo3/blob/v0.29.2/src/exceptions.rs#L190), [PyO3's `err/mod.rs`](https://github.com/PyO3/pyo3/blob/v0.29.2/src/err/mod.rs#L279-L314) |
 | `load` puts a test module in `sys.modules` under its file's name, then looks up `compile` | [`load`](https://github.com/kalonji-tools/purba/blob/efb4c9c/crates/assertion/src/lib.rs#L189-L195) |
+| in one blind round, which compares only with itself, with 5 as best: the line of a case whose process purba cannot wait for scores 2.00, 4.00 and 3.00 in three forms, beside pytest's 5.00 and oxitest's 4.00; only the form that scores 4.00 names a cause and a remedy, and the person picked it | [`proto/1300/README.md` L16 and L31-L33](https://github.com/kalonji-tools/purba/blob/b349335613004dfc0be7e96681404080279c213a/proto/1300/README.md?plain=1#L16-L33), [the report of the rating](https://github.com/kalonji-tools/purba/issues/1300#issuecomment-7279107741) |
 
 ## Considered Options
 
@@ -67,6 +68,7 @@ A case gets the line of the first of these that it meets. A suppression of a che
 
 Order 3, order 6 and order 7 hold whether a fork or a replay reads an expectation alone.
 
+- **A process that purba forked and cannot wait for before it sent what it read gives a line that names its kind.** When a wait took a fork that reads an expectation alone, purba prints `<file>::<name> project error: [reaped] a wait in the test took the process that purba forked to read <expectation> alone; leave purba's children unwaited`, whether a hook of the test or of the module waited. Where the module's wait took a replay, the line says `in the module` in place of `in the test`. Where the module's wait took the test's own process, the line says `a wait in the module took the test's process that purba forked`, and names no expectation. [A line names its kind in the glossary's words](a-line-names-its-kind-in-the-glossarys-words.md#decision-outcome) requires the kind. [The raters scored](https://github.com/kalonji-tools/purba/blob/b349335613004dfc0be7e96681404080279c213a/proto/1300/README.md?plain=1#L23-L24) the line of a fork that a wait in the test took, and the line of the test's process.
 - **A thread's exception is a project error of the test or the load that left the thread alive.** A thread with no such owner charges the test or the load that runs in its process when the thread raises. After a test returns, its process joins each thread that is not a daemon. Such a thread charges that test. The test keeps its outcome, and a load that succeeds still succeeds. A `threading.Thread` that raises `SystemExit`, and not a subclass of it, gives no error, because CPython prints none. [A run exits 0 only when it checked something and every case passed](a-run-exits-0-only-when-it-checked-something-and-every-test-passed.md#decision-outcome) gives the outcome `raised` to a test when a thread's call to `os._exit` ends its process. It fails a load when such a call ends the load's process. It names the exception of a load that the first interrupt lands in. [Of the exceptions CPython ignores, only a thread's is a project error](of-the-exceptions-cpython-ignores-only-a-threads-is-a-project-error.md#decision-outcome) charges the exception of a thread that `_thread` starts to the test or the load that runs.
 - **That no test ran is no kind.** [A run exits 0 only when it checked something and every case passed](a-run-exits-0-only-when-it-checked-something-and-every-test-passed.md#decision-outcome) holds its code.
 - **A module named after a loaded module is a project error.** The tester fixes it by a new name for the file. Assertion sees the name before it loads the module.
@@ -115,6 +117,7 @@ It checks that a folder that stage one cannot read prints a project error, and t
 It checks that a `with` whose entry or cleanup raised prints `failed`.
 It checks that a module that its encoding cannot decode prints a project error.
 It checks that a module named after a loaded module prints a project error.
+It checks each of the three `[reaped]` lines.
 No command checks the rest of this record.
 
 [A case of each kind checks that no failure prints as another kind](a-case-of-each-kind-checks-that-no-failure-prints-as-another-kind.md#decision-outcome) names the gate of the kinds.
