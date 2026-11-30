@@ -32,6 +32,10 @@ Each rule fails the tests of the part that owns it.
   - It runs no test after a stop.
   - It stops the run, with no line and no count, at an interrupt before selection ends.
   - It returns the exit code.
+  - It writes the id of each failure to `.purba/failed.q` under the root, after a run with a failure. It writes a `.gitignore` of `*` beside the file.
+  - It removes `.purba/failed.q` after a run with no failure.
+  - It ends the run with an invocation error, and no count, when it cannot write or remove `.purba/failed.q`.
+  - It leaves `.purba/failed.q` unchanged after an interrupt, and after a stop before the tests.
 - **A test of command checks the test and the kind of each line, and the exit code.** It pins no reason and no count line.
 - **The tests of each other part check that part's rules.** `crates/assertion/tests/load.rs` checks CPython's errors at the load, and `crates/parsing/tests/parse.rs` checks ruff's messages.
 
@@ -43,5 +47,6 @@ Each rule fails the tests of the part that owns it.
 ## Confirmation
 
 `mise run test:rust` checks, through command, the order of the lines, what stops the run, what runs after a stop, and the exit code.
+It checks the file of the failures too.
 No check refuses a test of command that pins a reason or a count line.
 A change of the word `tests` in reporting's count line fails no test of command.
