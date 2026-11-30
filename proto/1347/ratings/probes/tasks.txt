@@ -1,0 +1,302 @@
+######## pytest
+== the word misspelled
+6:@pytest.mark.smkoe
+$ /tmp/claude-1000/-home-snregales-Projects-kalonji-tools/37fe391f-8ebe-4ac2-986a-46430b143f33/scratchpad/eval/.venv/bin/pytest -p no:cacheprovider -q
+.....................                                                    [100%]
+=============================== warnings summary ===============================
+tests/test_internals.py:6
+  /tmp/claude-1000/-home-snregales-Projects-kalonji-tools/37fe391f-8ebe-4ac2-986a-46430b143f33/scratchpad/eval/probe-tasks/pytest/tests/test_internals.py:6: PytestUnknownMarkWarning: Unknown pytest.mark.smkoe - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html
+    @pytest.mark.smkoe
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+21 passed, 1 warning in 0.10s
+exit 0
+
+== the form misspelled
+$ /tmp/claude-1000/-home-snregales-Projects-kalonji-tools/37fe391f-8ebe-4ac2-986a-46430b143f33/scratchpad/eval/.venv/bin/pytest -p no:cacheprovider -q
+
+==================================== ERRORS ====================================
+___________________ ERROR collecting tests/test_internals.py ___________________
+tests/test_internals.py:6: in <module>
+    @pytest.mrak.smoke
+     ^^^^^^^^^^^
+E   AttributeError: module 'pytest' has no attribute 'mrak'
+=========================== short test summary info ============================
+ERROR tests/test_internals.py - AttributeError: module 'pytest' has no attrib...
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 0.10s
+exit 2
+
+== ty on the tag as written, then with the word as a number
+$ ty check --python /tmp/claude-1000/-home-snregales-Projects-kalonji-tools/37fe391f-8ebe-4ac2-986a-46430b143f33/scratchpad/eval/.venv/bin/python tests/test_internals.py
+All checks passed!
+exit 0
+
+(no place for a number in this form)
+
+######## oxitest
+== the word misspelled
+10:@oxi.mark.smkoe
+$ /tmp/claude-1000/-home-snregales-Projects-kalonji-tools/37fe391f-8ebe-4ac2-986a-46430b143f33/scratchpad/eval/.venv/bin/oxitest --color=never
+collected 0 items
+
+
+COLLECTION ERRORS
+════════════════════════════════════════════════════════════════════════════════
+unknown marker 'smkoe' on /tmp/claude-1000/-home-snregales-Projects-kalonji-tools/37fe391f-8ebe-4ac2-986a-46430b143f33/scratchpad/eval/probe-tasks/oxitest/tests/test_internals.py::test_YMD_could_be_day
+Hint: register it in pyproject.toml:
+  [tool.oxitest]
+  markers = ["smkoe: <description>"]
+
+════════════════════════════════════════════════════════════════════════════════
+  1 collection error
+════════════════════════════════════════════════════════════════════════════════
+exit 3
+
+== the form misspelled
+$ /tmp/claude-1000/-home-snregales-Projects-kalonji-tools/37fe391f-8ebe-4ac2-986a-46430b143f33/scratchpad/eval/.venv/bin/oxitest --color=never
+collected 0 items
+
+
+COLLECTION ERRORS
+════════════════════════════════════════════════════════════════════════════════
+collection error in /tmp/claude-1000/-home-snregales-Projects-kalonji-tools/37fe391f-8ebe-4ac2-986a-46430b143f33/scratchpad/eval/probe-tasks/oxitest/tests/test_internals.py:
+Traceback (most recent call last):
+  File "/tmp/claude-1000/-home-snregales-Projects-kalonji-tools/37fe391f-8ebe-4ac2-986a-46430b143f33/scratchpad/eval/.venv/lib/python3.12/site-packages/oxitest/_bridge/_loader.py", line 184, in _load_module
+    exec(code, module.__dict__)  # noqa: S102 — exec required for AST-rewritten module loading
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/claude-1000/-home-snregales-Projects-kalonji-tools/37fe391f-8ebe-4ac2-986a-46430b143f33/scratchpad/eval/probe-tasks/oxitest/tests/test_internals.py", line 10, in <module>
+    @oxi.mrak.smoke
+     ^^^^^^^^
+AttributeError: module 'oxitest' has no attribute 'mrak'
+
+
+════════════════════════════════════════════════════════════════════════════════
+  1 collection error
+════════════════════════════════════════════════════════════════════════════════
+exit 3
+
+== ty on the tag as written, then with the word as a number
+$ ty check --python /tmp/claude-1000/-home-snregales-Projects-kalonji-tools/37fe391f-8ebe-4ac2-986a-46430b143f33/scratchpad/eval/.venv/bin/python tests/test_internals.py
+All checks passed!
+exit 0
+
+(no place for a number in this form)
+
+######## purba-decorator
+== the word misspelled
+7:@purba.tag("smkoe")
+$ /tmp/claude-1000/-home-snregales-Projects-kalonji-tools/37fe391f-8ebe-4ac2-986a-46430b143f33/scratchpad/eval/.venv/bin/purba tests
+tests/test_internals.py::test_YMD_could_be_day_month_year project error: [tool.purba.tags] holds no tag "smkoe"; did you mean "smoke"?
+tests/test_internals.py::test_YMD_could_be_day_month_year_day project error: [tool.purba.tags] holds no tag "smkoe"; did you mean "smoke"?
+tests/test_internals.py::test_YMD_could_be_day_year project error: [tool.purba.tags] holds no tag "smkoe"; did you mean "smoke"?
+tests/test_add_option_format.py::test_format_a passed
+tests/test_add_option_format.py::test_format_b passed
+tests/test_add_option_format.py::test_format_c passed
+tests/test_add_option_format.py::test_format_d passed
+tests/test_add_option_format.py::test_format_e passed
+tests/test_add_option_format.py::test_format_f passed
+tests/test_add_option_format.py::test_progressive_format passed
+tests/test_add_option_format.py::test_function_format_without_exception passed
+tests/test_add_option_format.py::test_function_format_with_exception passed
+tests/test_add_option_format.py::test_invalid_format_int passed
+tests/test_add_option_format.py::test_invalid_format_float passed
+tests/test_add_option_format.py::test_invalid_format_object passed
+tests/test_add_option_format.py::test_invalid_markups_open_red passed
+tests/test_add_option_format.py::test_invalid_markups_close_red passed
+tests/test_add_option_format.py::test_invalid_markups_close_then_open_level passed
+tests/test_add_option_format.py::test_invalid_markups_close_any passed
+tests/test_add_option_format.py::test_invalid_markups_unknown_tag passed
+tests/test_add_option_format.py::test_markup_in_field_colorize_true passed
+tests/test_add_option_format.py::test_markup_in_field_colorize_false passed
+tests/test_add_option_format.py::test_invalid_format_builtin passed
+24 cases: 20 passed, 4 blocked; 4 project errors
+rerun 4 blocked: purba @.purba/failed.q
+exit 4
+
+== the form misspelled
+$ /tmp/claude-1000/-home-snregales-Projects-kalonji-tools/37fe391f-8ebe-4ac2-986a-46430b143f33/scratchpad/eval/.venv/bin/purba tests
+tests/test_internals.py::test_YMD_could_be_day_month_year project error: [foreign-decorator] the decorator purba.tga is not purba's, and purba cannot see what it does
+tests/test_internals.py::test_YMD_could_be_day_month_year_day project error: [foreign-decorator] the decorator purba.tga is not purba's, and purba cannot see what it does
+tests/test_internals.py::test_YMD_could_be_day_year project error: [foreign-decorator] the decorator purba.tga is not purba's, and purba cannot see what it does
+tests/test_add_option_format.py::test_format_a passed
+tests/test_add_option_format.py::test_format_b passed
+tests/test_add_option_format.py::test_format_c passed
+tests/test_add_option_format.py::test_format_d passed
+tests/test_add_option_format.py::test_format_e passed
+tests/test_add_option_format.py::test_format_f passed
+tests/test_add_option_format.py::test_progressive_format passed
+tests/test_add_option_format.py::test_function_format_without_exception passed
+tests/test_add_option_format.py::test_function_format_with_exception passed
+tests/test_add_option_format.py::test_invalid_format_int passed
+tests/test_add_option_format.py::test_invalid_format_float passed
+tests/test_add_option_format.py::test_invalid_format_object passed
+tests/test_add_option_format.py::test_invalid_markups_open_red passed
+tests/test_add_option_format.py::test_invalid_markups_close_red passed
+tests/test_add_option_format.py::test_invalid_markups_close_then_open_level passed
+tests/test_add_option_format.py::test_invalid_markups_close_any passed
+tests/test_add_option_format.py::test_invalid_markups_unknown_tag passed
+tests/test_add_option_format.py::test_markup_in_field_colorize_true passed
+tests/test_add_option_format.py::test_markup_in_field_colorize_false passed
+tests/test_add_option_format.py::test_invalid_format_builtin passed
+24 cases: 20 passed, 4 blocked; 4 project errors
+rerun 4 blocked: purba @.purba/failed.q
+exit 4
+
+== ty on the tag as written, then with the word as a number
+$ ty check --python /tmp/claude-1000/-home-snregales-Projects-kalonji-tools/37fe391f-8ebe-4ac2-986a-46430b143f33/scratchpad/eval/.venv/bin/python tests/test_internals.py
+All checks passed!
+exit 0
+
+$ ty check --python /tmp/claude-1000/-home-snregales-Projects-kalonji-tools/37fe391f-8ebe-4ac2-986a-46430b143f33/scratchpad/eval/.venv/bin/python tests/test_internals.py
+  |     ^^^                           --------- Parameter declared here
+
+error[invalid-argument-type]: Argument to function `tag` is incorrect
+  --> tests/test_internals.py:32:12
+   |
+32 | @purba.tag(1)
+   |            ^ Expected `str`, found `Literal[1]`
+info: Function defined here
+ --> /tmp/claude-1000/-home-snregales-Projects-kalonji-tools/37fe391f-8ebe-4ac2-986a-46430b143f33/scratchpad/eval/.venv/lib/python3.12/site-packages/purba/__init__.pyi:3:5
+  |
+3 | def tag[F: Callable[..., object]](word: str, /) -> Callable[[F], F]: ...
+  |     ^^^                           --------- Parameter declared here
+
+error[invalid-argument-type]: Argument to function `tag` is incorrect
+  --> tests/test_internals.py:43:12
+   |
+43 | @purba.tag(1)
+   |            ^ Expected `str`, found `Literal[1]`
+info: Function defined here
+ --> /tmp/claude-1000/-home-snregales-Projects-kalonji-tools/37fe391f-8ebe-4ac2-986a-46430b143f33/scratchpad/eval/.venv/lib/python3.12/site-packages/purba/__init__.pyi:3:5
+  |
+3 | def tag[F: Callable[..., object]](word: str, /) -> Callable[[F], F]: ...
+  |     ^^^                           --------- Parameter declared here
+
+Found 4 diagnostics
+exit 1
+
+$ /tmp/claude-1000/-home-snregales-Projects-kalonji-tools/37fe391f-8ebe-4ac2-986a-46430b143f33/scratchpad/eval/.venv/bin/purba tests
+tests/test_internals.py::test_YMD_could_be_day_month_year project error: purba cannot read the tag 1; a tag is one string, such as @purba.tag("slow")
+tests/test_internals.py::test_YMD_could_be_day_month_year_day project error: purba cannot read the tag 1; a tag is one string, such as @purba.tag("slow")
+tests/test_internals.py::test_YMD_could_be_day_year project error: purba cannot read the tag 1; a tag is one string, such as @purba.tag("slow")
+tests/test_add_option_format.py::test_format_a passed
+tests/test_add_option_format.py::test_format_b passed
+tests/test_add_option_format.py::test_format_c passed
+tests/test_add_option_format.py::test_format_d passed
+tests/test_add_option_format.py::test_format_e passed
+tests/test_add_option_format.py::test_format_f passed
+tests/test_add_option_format.py::test_progressive_format passed
+tests/test_add_option_format.py::test_function_format_without_exception passed
+tests/test_add_option_format.py::test_function_format_with_exception passed
+tests/test_add_option_format.py::test_invalid_format_int passed
+tests/test_add_option_format.py::test_invalid_format_float passed
+tests/test_add_option_format.py::test_invalid_format_object passed
+tests/test_add_option_format.py::test_invalid_markups_open_red passed
+tests/test_add_option_format.py::test_invalid_markups_close_red passed
+tests/test_add_option_format.py::test_invalid_markups_close_then_open_level passed
+tests/test_add_option_format.py::test_invalid_markups_close_any passed
+tests/test_add_option_format.py::test_invalid_markups_unknown_tag passed
+tests/test_add_option_format.py::test_markup_in_field_colorize_true passed
+tests/test_add_option_format.py::test_markup_in_field_colorize_false passed
+tests/test_add_option_format.py::test_invalid_format_builtin passed
+24 cases: 20 passed, 4 blocked; 4 project errors
+rerun 4 blocked: purba @.purba/failed.q
+exit 4
+
+######## purba-comment
+== the word misspelled
+4:# purba: tag[smkoe]
+$ /tmp/claude-1000/-home-snregales-Projects-kalonji-tools/37fe391f-8ebe-4ac2-986a-46430b143f33/scratchpad/eval/.venv/bin/purba tests
+tests/test_internals.py::test_YMD_could_be_day_with_year project error: [tool.purba.tags] holds no tag "smkoe"; did you mean "smoke"?
+tests/test_internals.py::test_YMD_could_be_day_with_day project error: [tool.purba.tags] holds no tag "smkoe"; did you mean "smoke"?
+tests/test_internals.py::test_YMD_could_be_day_year_only project error: [tool.purba.tags] holds no tag "smkoe"; did you mean "smoke"?
+tests/test_add_option_format.py::test_format_message passed
+tests/test_add_option_format.py::test_format_no_field passed
+tests/test_add_option_format.py::test_format_level_twice passed
+tests/test_add_option_format.py::test_format_level_attributes passed
+tests/test_add_option_format.py::test_format_function passed
+tests/test_add_option_format.py::test_format_function_reads_record passed
+tests/test_add_option_format.py::test_progressive_format passed
+tests/test_add_option_format.py::test_function_format_without_exception passed
+tests/test_add_option_format.py::test_function_format_with_exception passed
+tests/test_add_option_format.py::test_invalid_format_int passed
+tests/test_add_option_format.py::test_invalid_format_float passed
+tests/test_add_option_format.py::test_invalid_format_object passed
+tests/test_add_option_format.py::test_invalid_markups_open_tag passed
+tests/test_add_option_format.py::test_invalid_markups_close_tag passed
+tests/test_add_option_format.py::test_invalid_markups_level_tags_reversed passed
+tests/test_add_option_format.py::test_invalid_markups_auto_close_tag passed
+tests/test_add_option_format.py::test_invalid_markups_unknown_tag passed
+tests/test_add_option_format.py::test_markup_in_field_colorize passed
+tests/test_add_option_format.py::test_markup_in_field_no_colorize passed
+tests/test_add_option_format.py::test_invalid_format_builtin passed
+24 cases: 20 passed, 4 blocked; 4 project errors
+rerun 4 blocked: purba @.purba/failed.q
+exit 4
+
+== the form misspelled
+$ /tmp/claude-1000/-home-snregales-Projects-kalonji-tools/37fe391f-8ebe-4ac2-986a-46430b143f33/scratchpad/eval/.venv/bin/purba tests
+tests/test_internals.py::test_YMD_could_be_day_with_year project error: line 19 is a purba comment that reads as no tag and no suppression; a tag reads # purba: tag[<word>], and a suppression # purba: suppress[<check>] <reason>
+tests/test_internals.py::test_YMD_could_be_day_with_day project error: line 29 is a purba comment that reads as no tag and no suppression; a tag reads # purba: tag[<word>], and a suppression # purba: suppress[<check>] <reason>
+tests/test_internals.py::test_YMD_could_be_day_year_only project error: line 40 is a purba comment that reads as no tag and no suppression; a tag reads # purba: tag[<word>], and a suppression # purba: suppress[<check>] <reason>
+tests/test_add_option_format.py::test_format_message passed
+tests/test_add_option_format.py::test_format_no_field passed
+tests/test_add_option_format.py::test_format_level_twice passed
+tests/test_add_option_format.py::test_format_level_attributes passed
+tests/test_add_option_format.py::test_format_function passed
+tests/test_add_option_format.py::test_format_function_reads_record passed
+tests/test_add_option_format.py::test_progressive_format passed
+tests/test_add_option_format.py::test_function_format_without_exception passed
+tests/test_add_option_format.py::test_function_format_with_exception passed
+tests/test_add_option_format.py::test_invalid_format_int passed
+tests/test_add_option_format.py::test_invalid_format_float passed
+tests/test_add_option_format.py::test_invalid_format_object passed
+tests/test_add_option_format.py::test_invalid_markups_open_tag passed
+tests/test_add_option_format.py::test_invalid_markups_close_tag passed
+tests/test_add_option_format.py::test_invalid_markups_level_tags_reversed passed
+tests/test_add_option_format.py::test_invalid_markups_auto_close_tag passed
+tests/test_add_option_format.py::test_invalid_markups_unknown_tag passed
+tests/test_add_option_format.py::test_markup_in_field_colorize passed
+tests/test_add_option_format.py::test_markup_in_field_no_colorize passed
+tests/test_add_option_format.py::test_invalid_format_builtin passed
+24 cases: 20 passed, 4 blocked; 4 project errors
+rerun 4 blocked: purba @.purba/failed.q
+exit 4
+
+== ty on the tag as written, then with the word as a number
+$ ty check --python /tmp/claude-1000/-home-snregales-Projects-kalonji-tools/37fe391f-8ebe-4ac2-986a-46430b143f33/scratchpad/eval/.venv/bin/python tests/test_internals.py
+All checks passed!
+exit 0
+
+$ ty check --python /tmp/claude-1000/-home-snregales-Projects-kalonji-tools/37fe391f-8ebe-4ac2-986a-46430b143f33/scratchpad/eval/.venv/bin/python tests/test_internals.py
+All checks passed!
+exit 0
+
+$ /tmp/claude-1000/-home-snregales-Projects-kalonji-tools/37fe391f-8ebe-4ac2-986a-46430b143f33/scratchpad/eval/.venv/bin/purba tests
+tests/test_internals.py::test_YMD_could_be_day_with_year project error: [tool.purba.tags] holds no tag "1"; did you mean "smoke"?
+tests/test_internals.py::test_YMD_could_be_day_with_day project error: [tool.purba.tags] holds no tag "1"; did you mean "smoke"?
+tests/test_internals.py::test_YMD_could_be_day_year_only project error: [tool.purba.tags] holds no tag "1"; did you mean "smoke"?
+tests/test_add_option_format.py::test_format_message passed
+tests/test_add_option_format.py::test_format_no_field passed
+tests/test_add_option_format.py::test_format_level_twice passed
+tests/test_add_option_format.py::test_format_level_attributes passed
+tests/test_add_option_format.py::test_format_function passed
+tests/test_add_option_format.py::test_format_function_reads_record passed
+tests/test_add_option_format.py::test_progressive_format passed
+tests/test_add_option_format.py::test_function_format_without_exception passed
+tests/test_add_option_format.py::test_function_format_with_exception passed
+tests/test_add_option_format.py::test_invalid_format_int passed
+tests/test_add_option_format.py::test_invalid_format_float passed
+tests/test_add_option_format.py::test_invalid_format_object passed
+tests/test_add_option_format.py::test_invalid_markups_open_tag passed
+tests/test_add_option_format.py::test_invalid_markups_close_tag passed
+tests/test_add_option_format.py::test_invalid_markups_level_tags_reversed passed
+tests/test_add_option_format.py::test_invalid_markups_auto_close_tag passed
+tests/test_add_option_format.py::test_invalid_markups_unknown_tag passed
+tests/test_add_option_format.py::test_markup_in_field_colorize passed
+tests/test_add_option_format.py::test_markup_in_field_no_colorize passed
+tests/test_add_option_format.py::test_invalid_format_builtin passed
+24 cases: 20 passed, 4 blocked; 4 project errors
+rerun 4 blocked: purba @.purba/failed.q
+exit 4
