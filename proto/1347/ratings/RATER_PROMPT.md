@@ -5,6 +5,7 @@ The prompt of the 1341 rating ([`RATER_PROMPT.md` at `4eefc847`](https://github.
 - The ports are three: oxitest, and purba twice, once with a tag on the decorator and once with a tag in a comment. The opening says that two ports share one runner, and differ only in how a test carries a tag.
 - Criteria 8 to 12 are new: put a tag on a test, two tags on one test, a misspelled tag, a misspelled form of the tag, and what a type checker sees. Criteria 1 to 7 are word for word, except that loguru's file holds 8 functions and 20 items.
 - The report's third item covers criteria 8 to 12.
+- `ty` is named by its path, `<ty>`: ty 0.0.113, as `.config/mise.toml` of this branch pins it, since the `ty` on the PATH was 0.0.99.
 
 `<eval>` is the eval folder; raters 2 and 3 got `rater2/` and `rater3/`.
 
@@ -16,7 +17,7 @@ You are one of three independent reviewers. Two real pytest test files, loguru's
 - `PORT_K/`, `PORT_M/` and `PORT_W/` — the three ports. Each version is one project that holds both files under `tests/`. Each port has its own `RUN.md`, `OUTPUT.txt`, `CHECKERS.txt`, and a `NOTES.md` written by the person who ported it (treat the notes as their claims: verify what matters). Two of the ports are in one runner, with its own rules sheets (`rules/`); they differ only in how a test carries a tag, and each port's `rules/TAGS.md` says how.
 Do not read other paths, do not use git or the web. You may write scratch files only under `<your folder>/_review/`. To change a version, copy its folder into `_review/` and change the copy. A runner may write its own cache in the folder it runs in.
 
-**Tools:** each folder's `RUN.md` gives the exact run command (a shared venv with pytest 9.2.0, oxitest 4.0.0, purba, loguru 0.8.0 and python-dateutil is at `<eval>/.venv/`; do not install anything). `ty` is on PATH (`ty check --python <venv>/bin/python …`); pyright via `nix-shell -p pyright --run 'pyright …'` using each folder's `pyrightconfig.json`. Run things; do not rate from reading alone.
+**Tools:** each folder's `RUN.md` gives the exact run command (a shared venv with pytest 9.2.0, oxitest 4.0.0, purba, loguru 0.8.0 and python-dateutil is at `<eval>/.venv/`; do not install anything). ty is `<ty>` (`<ty> check --python <venv>/bin/python …`); pyright via `nix-shell -p pyright --run 'pyright …'` using each folder's `pyrightconfig.json`. Run things; do not rate from reading alone.
 
 **Criteria — score each version 1–5 (5 = best; for both complexity rows, 5 = simplest), each score with concrete evidence (a `file:line`, a quoted line, a measured number, or real output):**
 1. **Readability** — how easily a Python developer new to the form scans the file and follows it.
