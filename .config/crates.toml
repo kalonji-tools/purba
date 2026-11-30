@@ -212,3 +212,18 @@ unsafe = 3
 api-churn = 2
 owner-in-purba = 3
 relief = 2
+
+[unicode-ident]
+version = "1.0.24"
+owners = ["dtolnay (user)"]
+judged = "2026-11-30"
+scored = "https://github.com/kalonji-tools/purba/issues/1323#issuecomment-7278134901"
+blast-area = 1
+upkeep = 1
+maintainers = 3
+upstream-review = 3
+tests = 1
+unsafe = 3
+api-churn = 1
+owner-in-purba = 3
+relief = 2

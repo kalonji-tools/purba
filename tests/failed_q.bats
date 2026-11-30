@@ -99,6 +99,59 @@ LINES
   [[ -z "${stderr}" ]]
 }
 
+@test "a name that holds a character Python takes is an id, and the rerun runs the other failure" {
+  printf '%s\n' 'def test_a·b():' '    assert 1 == 2' >tests/test_dot.py
+
+  run -1 --separate-stderr purba
+
+  diff -u - .purba/failed.q <<'LINES'
+tests/test_a.py::test_sub | tests/test_dot.py::test_a·b
+LINES
+  [[ -z "${stderr}" ]] || false
+
+  run -1 --separate-stderr purba @.purba/failed.q
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+tests/test_a.py::test_sub failed
+    assert 2 - 1 == 2
+      expected  2
+      reading   1
+tests/test_dot.py::test_a·b failed
+    assert 1 == 2
+      expected  2
+      reading   1
+2 cases: 2 failed
+rerun 2 failed: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a class named with a character Python takes blocks its test, and the rerun runs the rest" {
+  printf '%s\n' 'class TestA·B:' '    def test_x(self):' '        assert 1 == 2' >tests/test_cls.py
+  local refused='tests/test_cls.py::TestA·B::test_x project error: '
+  refused+='purba cannot call a method of a class'
+
+  run -1 --separate-stderr purba
+
+  diff -u - .purba/failed.q <<'LINES'
+tests/test_cls.py::TestA·B::test_x | tests/test_a.py::test_sub
+LINES
+  [[ -z "${stderr}" ]] || false
+
+  run -1 --separate-stderr purba @.purba/failed.q
+
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+${refused}
+tests/test_a.py::test_sub failed
+    assert 2 - 1 == 2
+      expected  2
+      reading   1
+2 cases: 1 failed, 1 blocked; 1 project error
+rerun 1 failed, 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
 @test "a module that fails at import blocks its tests, and the rerun runs them again" {
   printf '%s\n' 'import no_such_module' '' 'def test_one():' '    pass' >tests/test_b.py
   local count='3 cases: 1 passed, 1 failed, 1 blocked; 1 project error'

@@ -1,7 +1,7 @@
 use std::panic::resume_unwind;
 use std::thread;
 
-use purba_query::{Query, any_of, parse};
+use purba_query::{Query, any_of, is_word, parse};
 
 fn id(text: &str) -> Query {
     Query::Id(text.to_owned())
@@ -308,4 +308,51 @@ fn the_text_keeps_the_order_of_the_ids() {
 #[test]
 fn no_id_gives_an_empty_text() {
     assert_eq!(any_of(&[]), "", "no id gives an empty text");
+}
+
+#[test]
+fn an_id_holds_each_character_that_python_takes_in_a_name() {
+    let ids = [
+        "tests/test_dot.py::test_a·b",
+        "tests/test_hi.py::test_नमस्ते",
+        "tests/test_cls.py::TestA·B::test_x",
+    ]
+    .map(str::to_owned);
+    assert_eq!(
+        parse(&any_of(&ids)),
+        Ok(Query::Or(ids.iter().map(|each| id(each)).collect())),
+        "the text of the three ids parses back to the three ids"
+    );
+    assert_eq!(
+        parse("name(a·b)"),
+        Ok(Query::Name("a·b".to_owned())),
+        "name() holds such a character too"
+    );
+}
+
+#[test]
+fn path_at_and_a_call_take_each_character_that_python_takes_in_a_name() {
+    assert_eq!(
+        parse("path(tests/a·b/*.py)"),
+        Ok(Query::Path("tests/a·b/*.py".to_owned())),
+        "path() holds such a character in its glob"
+    );
+    assert_eq!(
+        parse("@a·b.q"),
+        Ok(Query::At("a·b.q".to_owned())),
+        "@ holds such a character in its path"
+    );
+    assert!(
+        matches!(parse("a·b(tests)"), Ok(Query::Call { name, .. }) if name == "a·b"),
+        "the word of a call holds such a character"
+    );
+}
+
+#[test]
+fn no_operator_of_a_query_and_no_white_space_stands_in_a_word() {
+    for c in [
+        '!', '&', '|', '(', ')', '@', '*', '?', ' ', '\t', '\r', '\n',
+    ] {
+        assert!(!is_word(c), "{c:?} ends a word");
+    }
 }
