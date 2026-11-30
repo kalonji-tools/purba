@@ -1,0 +1,139 @@
+===== build a
+--- C1: the suite as the raters got it
+tests/test_fork_hook.py::test_sum project error: purba cannot wait for the process that read an expectation alone: No child processes (os error 10)
+tests/test_fork_hook_module.py::test_join project error: purba cannot wait for the test's process: No child processes (os error 10)
+22 cases: 20 passed, 2 blocked; 2 project errors
+rerun 2 blocked: purba @.purba/failed.q
+exit 4
+--- C2: the hook kept, the first assert of test_sum seeded to fail
+tests/test_fork_hook.py::test_sum project error: purba cannot wait for the process that read an expectation alone: No child processes (os error 10)
+tests/test_fork_hook_module.py::test_join project error: purba cannot wait for the test's process: No child processes (os error 10)
+22 cases: 20 passed, 2 blocked; 2 project errors
+rerun 2 blocked: purba @.purba/failed.q
+exit 4
+--- C3: the raters' change: one expectation in test_sum, the hook inside test_join
+tests/test_fork_hook.py::test_sum passed
+tests/test_fork_hook_module.py::test_join passed
+22 cases: 22 passed
+exit 0
+--- C4: each hook made lambda: None
+tests/test_fork_hook.py::test_sum passed
+tests/test_fork_hook_module.py::test_join passed
+22 cases: 22 passed
+exit 0
+--- C5: seed test_sum and a loguru test, run, then rerun the failures
+    assert writer.read() == "Message: z\n"
+      expected  'Message: z\n'
+      reading   'Message: a\n'
+tests/test_fork_hook.py::test_sum failed
+    assert sum(counted) == 7
+      expected  7
+      reading   6
+tests/test_fork_hook_module.py::test_join passed
+22 cases: 20 passed, 2 failed
+rerun 2 failed: purba @.purba/failed.q
+exit 1
+    assert writer.read() == "Message: z\n"
+      expected  'Message: z\n'
+      reading   'Message: a\n'
+tests/test_fork_hook.py::test_sum failed
+    assert sum(counted) == 7
+      expected  7
+      reading   6
+2 cases: 2 failed
+rerun 2 failed: purba @.purba/failed.q
+exit 1
+===== build b
+--- C1: the suite as the raters got it
+tests/test_fork_hook.py::test_sum project error: [reaped] a wait in the test took the process that purba forked to read assert sum(counted) == 6 alone; leave purba's children unwaited
+tests/test_fork_hook_module.py::test_join project error: [reaped] a wait in the module took the test's process that purba forked; leave purba's children unwaited
+22 cases: 20 passed, 2 blocked; 2 project errors
+rerun 2 blocked: purba @.purba/failed.q
+exit 4
+--- C2: the hook kept, the first assert of test_sum seeded to fail
+tests/test_fork_hook.py::test_sum project error: [reaped] a wait in the test took the process that purba forked to read assert sum(counted) == 6 alone; leave purba's children unwaited
+tests/test_fork_hook_module.py::test_join project error: [reaped] a wait in the module took the test's process that purba forked; leave purba's children unwaited
+22 cases: 20 passed, 2 blocked; 2 project errors
+rerun 2 blocked: purba @.purba/failed.q
+exit 4
+--- C3: the raters' change: one expectation in test_sum, the hook inside test_join
+tests/test_fork_hook.py::test_sum passed
+tests/test_fork_hook_module.py::test_join passed
+22 cases: 22 passed
+exit 0
+--- C4: each hook made lambda: None
+tests/test_fork_hook.py::test_sum passed
+tests/test_fork_hook_module.py::test_join passed
+22 cases: 22 passed
+exit 0
+--- C5: seed test_sum and a loguru test, run, then rerun the failures
+    assert writer.read() == "Message: z\n"
+      expected  'Message: z\n'
+      reading   'Message: a\n'
+tests/test_fork_hook.py::test_sum failed
+    assert sum(counted) == 7
+      expected  7
+      reading   6
+tests/test_fork_hook_module.py::test_join passed
+22 cases: 20 passed, 2 failed
+rerun 2 failed: purba @.purba/failed.q
+exit 1
+    assert writer.read() == "Message: z\n"
+      expected  'Message: z\n'
+      reading   'Message: a\n'
+tests/test_fork_hook.py::test_sum failed
+    assert sum(counted) == 7
+      expected  7
+      reading   6
+2 cases: 2 failed
+rerun 2 failed: purba @.purba/failed.q
+exit 1
+===== build c
+--- C1: the suite as the raters got it
+tests/test_fork_hook.py::test_sum project error: purba cannot wait for the reader of assert sum(counted) == 6: No child processes (os error 10); something in the test waited for it first
+tests/test_fork_hook_module.py::test_join project error: purba cannot wait for the test's process: No child processes (os error 10); something in the module waited for it first
+22 cases: 20 passed, 2 blocked; 2 project errors
+rerun 2 blocked: purba @.purba/failed.q
+exit 4
+--- C2: the hook kept, the first assert of test_sum seeded to fail
+tests/test_fork_hook.py::test_sum project error: purba cannot wait for the reader of assert sum(counted) == 6: No child processes (os error 10); something in the test waited for it first
+tests/test_fork_hook_module.py::test_join project error: purba cannot wait for the test's process: No child processes (os error 10); something in the module waited for it first
+22 cases: 20 passed, 2 blocked; 2 project errors
+rerun 2 blocked: purba @.purba/failed.q
+exit 4
+--- C3: the raters' change: one expectation in test_sum, the hook inside test_join
+tests/test_fork_hook.py::test_sum passed
+tests/test_fork_hook_module.py::test_join passed
+22 cases: 22 passed
+exit 0
+--- C4: each hook made lambda: None
+tests/test_fork_hook.py::test_sum passed
+tests/test_fork_hook_module.py::test_join passed
+22 cases: 22 passed
+exit 0
+--- C5: seed test_sum and a loguru test, run, then rerun the failures
+    assert writer.read() == "Message: z\n"
+      expected  'Message: z\n'
+      reading   'Message: a\n'
+tests/test_fork_hook.py::test_sum failed
+    assert sum(counted) == 7
+      expected  7
+      reading   6
+tests/test_fork_hook_module.py::test_join passed
+22 cases: 20 passed, 2 failed
+rerun 2 failed: purba @.purba/failed.q
+exit 1
+    assert writer.read() == "Message: z\n"
+      expected  'Message: z\n'
+      reading   'Message: a\n'
+tests/test_fork_hook.py::test_sum failed
+    assert sum(counted) == 7
+      expected  7
+      reading   6
+2 cases: 2 failed
+rerun 2 failed: purba @.purba/failed.q
+exit 1
+===== C6: NOTES.md quotes build A's line
+13:- `test_sum ... purba cannot wait for the process that read an expectation alone`
+14:- `test_join ... purba cannot wait for the test's process`
+21:2. **A project error hides a failure.** In the probe, the original `test_sum` had its first expectation seeded to `len(counted) == 4`. purba printed only `project error: purba cannot wait for the process that read an expectation alone`, with `1 blocked` and exit 4, not 1 (`scratch/out/33-...txt`). The rule says only "no outcome". It does not say that a failed assert is lost, or that the exit code then is not 1.

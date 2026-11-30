@@ -1,0 +1,80 @@
+===== build a: purba test_reading.py
+test_reading.py::test_fails_alone project error: [readings-differ] assert seen == [1] holds after the expectations before it, and not when read alone
+test_reading.py::test_fails_in_order failed
+    assert got == 2
+      expected  2
+      reading   1
+2 cases: 1 failed, 1 blocked; 1 project error
+rerun 1 failed, 1 blocked: purba @.purba/failed.q
+exit 1
+===== build a: purba test_load.py
+test_load.py::test_fails_alone project error: [readings-differ] assert seen == [1] holds after the expectations before it, and not when read alone
+test_load.py::test_killed raised: its process died by SIGKILL
+2 cases: 1 raised, 1 blocked; 1 project error
+rerun 1 raised, 1 blocked: purba @.purba/failed.q
+exit 4
+===== build a: purba test_reap.py
+test_reap.py::test_reaps project error: purba cannot wait for the process that read an expectation alone: No child processes (os error 10)
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+exit 4
+===== build a: purba test_reap_module.py
+test_reap_module.py::test_one project error: purba cannot wait for the test's process: No child processes (os error 10)
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+exit 4
+===== build b: purba test_reading.py
+test_reading.py::test_fails_alone project error: [readings-differ] assert seen == [1] holds after the expectations before it, and not when read alone
+test_reading.py::test_fails_in_order failed
+    assert got == 2
+      expected  2
+      reading   1
+2 cases: 1 failed, 1 blocked; 1 project error
+rerun 1 failed, 1 blocked: purba @.purba/failed.q
+exit 1
+===== build b: purba test_load.py
+test_load.py::test_fails_alone project error: [readings-differ] assert seen == [1] holds after the expectations before it, and not when read alone
+test_load.py::test_killed raised: its process died by SIGKILL
+2 cases: 1 raised, 1 blocked; 1 project error
+rerun 1 raised, 1 blocked: purba @.purba/failed.q
+exit 4
+===== build b: purba test_reap.py
+test_reap.py::test_reaps project error: [reaped] a wait in the test took the process that purba forked to read assert got == 2 alone; leave purba's children unwaited
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+exit 4
+===== build b: purba test_reap_module.py
+test_reap_module.py::test_one project error: [reaped] a wait in the module took the test's process that purba forked; leave purba's children unwaited
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+exit 4
+===== build c: purba test_reading.py
+test_reading.py::test_fails_alone project error: [readings-differ] assert seen == [1] holds after the expectations before it, and not when read alone
+test_reading.py::test_fails_in_order failed
+    assert got == 2
+      expected  2
+      reading   1
+2 cases: 1 failed, 1 blocked; 1 project error
+rerun 1 failed, 1 blocked: purba @.purba/failed.q
+exit 1
+===== build c: purba test_load.py
+test_load.py::test_fails_alone project error: [readings-differ] assert seen == [1] holds after the expectations before it, and not when read alone
+test_load.py::test_killed raised: its process died by SIGKILL
+2 cases: 1 raised, 1 blocked; 1 project error
+rerun 1 raised, 1 blocked: purba @.purba/failed.q
+exit 4
+===== build c: purba test_reap.py
+test_reap.py::test_reaps project error: purba cannot wait for the reader of assert got == 2: No child processes (os error 10); something in the test waited for it first
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+exit 4
+===== build c: purba test_reap_module.py
+test_reap_module.py::test_one project error: purba cannot wait for the test's process: No child processes (os error 10); something in the module waited for it first
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+exit 4
+===== pytest (venv-a)
+test_reap.py:8: AssertionError
+=========================== short test summary info ============================
+FAILED test_reap.py::test_reaps - assert 1 == 2
+1 failed, 1 passed in 0.02s

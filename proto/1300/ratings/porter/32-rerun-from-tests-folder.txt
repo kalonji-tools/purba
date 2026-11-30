@@ -1,0 +1,11 @@
+tests/test_add_option_format.py::test_format_without_field failed
+    assert writer.read() == "Nope!\n"
+      expected  'Nope!\n'
+      reading   'Nope\n'
+tests/test_fork_hook.py::test_sum failed
+    assert (len(counted), sum(counted)) == (3, 7)
+      expected  (3, 7)
+      reading   (3, 6)
+2 cases: 2 failed
+rerun 2 failed: purba @.purba/failed.q
+exit=1

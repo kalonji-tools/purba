@@ -1,0 +1,5 @@
+tests/test_fork_hook.py::test_sum project error: purba cannot wait for the process that read an expectation alone: No child processes (os error 10)
+tests/test_fork_hook_module.py::test_join passed
+2 cases: 1 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+exit=4

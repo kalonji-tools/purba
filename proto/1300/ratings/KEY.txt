@@ -1,0 +1,13 @@
+Which letter was which, per rater:
+
+rater1: PORT_T = oxitest, PORT_S = purba A, PORT_Q = purba B, PORT_R = purba C
+rater2: PORT_R = oxitest, PORT_S = purba A, PORT_T = purba B, PORT_Q = purba C
+rater3: PORT_T = oxitest, PORT_S = purba A, PORT_Q = purba B, PORT_R = purba C
+
+`shuf` drew each rater's order of Q, R, S and T, in the order oxitest, purba A, purba B, purba C.
+It drew S for purba A three times, and the same order for raters 1 and 3; each rater sees only its own folder.
+The builds differ only in the line of a case whose process purba forked and cannot wait for:
+A prints `purba cannot wait for the process that read an expectation alone: <error>` and `purba cannot wait for the test's process: <error>`,
+B prints `[reaped] a wait in the test took the process that purba forked to read <assert> alone; leave purba's children unwaited` and `[reaped] a wait in the module took the test's process that purba forked; leave purba's children unwaited`,
+and C prints `purba cannot wait for the reader of <assert>: <error>; something in the test waited for it first` and `purba cannot wait for the test's process: <error>; something in the module waited for it first`.
+`rules-a/`, `rules-b/` and `rules-c/` quote each.
