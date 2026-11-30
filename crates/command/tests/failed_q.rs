@@ -80,6 +80,13 @@ fn read(path: &Path) -> String {
     fs::read_to_string(path).unwrap_or_else(|error| panic!("{}: {error}", path.display()))
 }
 
+/// What command writes to `.purba/failed.q` for `ids`: query's text of them, on
+/// one line.
+fn line_of(ids: &[&str]) -> String {
+    let ids: Vec<String> = ids.iter().map(|id| (*id).to_owned()).collect();
+    format!("{}\n", purba_selection::any_of(&ids))
+}
+
 /// Whether the last line of `stdout` names the file of the failures. Its words
 /// are reporting's, so a test of command reads only the path that command
 /// hands it.
@@ -109,7 +116,7 @@ fn a_run_with_a_failure_writes_its_id_to_purba_failed_q_and_names_the_file_last(
     );
     assert_eq!(
         read(&root.join(".purba/failed.q")),
-        "tests/test_a.py::test_sub\n",
+        line_of(&["tests/test_a.py::test_sub"]),
         "the file holds the id of the test that failed, from the root"
     );
     assert_eq!(
@@ -128,27 +135,30 @@ fn a_run_with_a_failure_writes_its_id_to_purba_failed_q_and_names_the_file_last(
 }
 
 #[test]
-fn the_file_joins_the_ids_of_each_failure_by_or_in_the_order_of_their_lines() {
+fn the_file_holds_the_ids_of_each_failure_in_the_order_of_their_lines() {
     let three = concat!(
         "class TestGroup:\n",
         "    def test_in_class(self):\n",
         "        assert 1 == 1\n",
         "\n",
-        "def test_one():\n",
-        "    assert 1 == 2\n",
-        "\n",
         "def test_two():\n",
         "    raise KeyError('k')\n",
+        "\n",
+        "def test_one():\n",
+        "    assert 1 == 2\n",
     );
     let root = project("joined", &[("tests/test_b.py", three)]);
     let (result, stdout) = run(&root, None);
     assert!(matches!(result, Ok(1)), "a failed case exits 1: {result:?}");
     assert_eq!(
         read(&root.join(".purba/failed.q")),
-        "tests/test_b.py::TestGroup::test_in_class | tests/test_b.py::test_one \
-         | tests/test_b.py::test_two\n",
-        "one query on one line: the refused test, whose line prints before the run, then the \
-         failed case and the raised case: {stdout}"
+        line_of(&[
+            "tests/test_b.py::TestGroup::test_in_class",
+            "tests/test_b.py::test_two",
+            "tests/test_b.py::test_one",
+        ]),
+        "the refused test, whose line prints before the run, then the raised case and the \
+         failed case, in the order of their lines and not sorted: {stdout}"
     );
 }
 
@@ -341,7 +351,7 @@ fn a_run_with_an_implicit_root_writes_the_file_in_that_root() {
     assert!(matches!(result, Ok(1)), "a failed case exits 1: {result:?}");
     assert_eq!(
         read(&root.join(".purba/failed.q")),
-        "tests/test_a.py::test_sub\n",
+        line_of(&["tests/test_a.py::test_sub"]),
         "the folder that holds .git is the root, and holds .purba/"
     );
 }
@@ -357,7 +367,7 @@ fn a_test_that_selection_refuses_goes_in_the_file_and_its_rerun_refuses_it_again
     );
     assert_eq!(
         read(&root.join(".purba/failed.q")),
-        "tests/test_r.py::TestGroup::test_in_class\n",
+        line_of(&["tests/test_r.py::TestGroup::test_in_class"]),
         "the count counts a refused test as blocked, so the file holds it"
     );
     let (rerun, stdout) = run(&root, Some("@.purba/failed.q"));

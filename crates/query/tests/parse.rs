@@ -1,7 +1,7 @@
 use std::panic::resume_unwind;
 use std::thread;
 
-use purba_query::{Query, parse};
+use purba_query::{Query, any_of, parse};
 
 fn id(text: &str) -> Query {
     Query::Id(text.to_owned())
@@ -259,4 +259,53 @@ fn a_missing_term_names_what_may_stand_there() {
         "column 11: expected &, | or the end of the query",
         "two terms need an operator between them"
     );
+}
+
+#[test]
+fn the_text_of_three_ids_parses_back_to_the_three_ids_in_their_order() {
+    let ids = [
+        "tests/test_b.py::TestGroup::test_in_class",
+        "tests/test_b.py::test_one",
+        "tests/test_b.py::test_two",
+    ]
+    .map(str::to_owned);
+    let text = any_of(&ids);
+    assert_eq!(
+        text,
+        "tests/test_b.py::TestGroup::test_in_class | tests/test_b.py::test_one \
+         | tests/test_b.py::test_two",
+        "the ids in their order, joined by | with a space on each side"
+    );
+    assert_eq!(
+        parse(&text),
+        Ok(Query::Or(ids.iter().map(|each| id(each)).collect())),
+        "the text parses back to the three ids, in their order"
+    );
+}
+
+#[test]
+fn the_text_of_one_id_is_the_id() {
+    let ids = ["tests/test_a.py::test_sub".to_owned()];
+    let text = any_of(&ids);
+    assert_eq!(text, "tests/test_a.py::test_sub", "one id is its own text");
+    assert_eq!(
+        parse(&text),
+        Ok(id("tests/test_a.py::test_sub")),
+        "the text parses back to the id"
+    );
+}
+
+#[test]
+fn the_text_keeps_the_order_of_the_ids() {
+    let ids = ["tests/test_b.py::test_two", "tests/test_b.py::test_one"].map(str::to_owned);
+    assert_eq!(
+        any_of(&ids),
+        "tests/test_b.py::test_two | tests/test_b.py::test_one",
+        "the ids keep their order, and are not sorted"
+    );
+}
+
+#[test]
+fn no_id_gives_an_empty_text() {
+    assert_eq!(any_of(&[]), "", "no id gives an empty text");
 }

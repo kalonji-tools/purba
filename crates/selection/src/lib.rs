@@ -27,8 +27,8 @@ use lookup::{Lookup, Origin};
 pub use near::NameNear;
 pub use pattern::{Pattern, Patterns, TEST_FILES};
 pub use query::{
-    Aliases, Kind, PLATFORM, Platform, QUERIES, Query, Reached, Stop, Unnamed, Unparsed, query,
-    reach,
+    Aliases, Kind, PLATFORM, Platform, QUERIES, Query, Reached, Stop, Unnamed, Unparsed, any_of,
+    query, reach,
 };
 pub use stage_one::{NoTestFile, TestFiles, test_files};
 use suppression::Check;

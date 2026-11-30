@@ -20,6 +20,7 @@ purba holds no product code, so no gate over an invariant has anything to read y
 | ruff exposes more than one function that parses | [Which of purba's invariants does a gate refuse?](https://github.com/kalonji-tools/purba/issues/512#issuecomment-6127311542) |
 | `.config/mise.toml` pinned no Python linter | [`.config/mise.toml`](https://github.com/kalonji-tools/purba/blob/4c57d5049d9782f114243868a3be8774ffb1810b/.config/mise.toml#L9-L64) |
 | a private `Cell` field that changes through `&self`, and an `Option<Py<PyAny>>` field that `#[serde(skip)]` leaves out, each compiled in a struct that derives `Serialize` and `Deserialize`, on purba's pins and serde `1.0.229`, with pyo3's `serde` feature off | [Which of purba's invariants does a gate refuse?](https://github.com/kalonji-tools/purba/issues/512#issuecomment-6141818801) |
+| `lint:wiring` passed selection's `pub use` of query's function `any_of` | [the probe on `991ee2b3`](https://github.com/kalonji-tools/purba/issues/1307#issuecomment-7262590493) |
 | `#[allow(C)]` overrides the check for C, so that its violations go unreported, and `#[expect(C)]` suppresses C too | [the Rust Reference](https://doc.rust-lang.org/reference/attributes/diagnostics.html#lint-check-attributes) |
 
 ## Considered Options
@@ -47,7 +48,7 @@ purba holds no product code, so no gate over an invariant has anything to read y
 | an outcome is final | the outcome has private fields and no method that takes `&mut self`, and clippy refuses a call of `Outcome::new` outside execution | the outcome type | a `Cell` or another field that changes through `&self`, code of `purba-errors` that writes the field of an outcome, a call of `Outcome::new` under its own `#[expect]`, and a part that builds a replacement outcome through `Deserialize` |
 | one identity | only selection constructs a test's identity, and a `compile_fail` doc test refuses a public field | the identity type | a part that formats its own name for a test, a public constructor that selection adds such as a derived `Default`, and a type of another part that implements dispatch's `Test` |
 | lazy work | selection and execution both exist | the walking skeleton, as a test that runs one of two modules and refuses any import of the other | a module that only a query leaves out, a rewrite that reads the other module and never imports it, and a path that the test does not take |
-| the diagram is the only wiring | each part has a boundary that a tool reads | the code of the second part | a `pub use` of another part's crate, a use by the crate `purba`, a message of the sequence drawn with an arrow other than `->>` or `-->>` or with no space around its arrow, and an import between parts in Python until the Python half is built |
+| the diagram is the only wiring | each part has a boundary that a tool reads | the code of the second part | a `pub use` of another part's crate or of an item of it, a use by the crate `purba`, a message of the sequence drawn with an arrow other than `->>` or `-->>` or with no space around its arrow, and an import between parts in Python until the Python half is built |
 
 **The async invariants have no gate.** Only a run shows which loop and which task hold a value.
 The design of fixtures reduces the [risk](../../LANDSCAPE.md#the-risks) that an async fixture leaves its loop or its task.
