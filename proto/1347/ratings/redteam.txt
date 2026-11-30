@@ -1,0 +1,85 @@
+== the comment: a misspelled prefix drops the tag in silence
+$ purba tests
+tests/test_add_option_format.py::test_markup_in_field_colorize passed
+tests/test_add_option_format.py::test_markup_in_field_no_colorize passed
+tests/test_add_option_format.py::test_invalid_format_builtin passed
+tests/test_internals.py::test_YMD_could_be_day passed
+tests/test_internals.py::test_YMD_could_be_day_with_year passed
+tests/test_internals.py::test_YMD_could_be_day_with_day passed
+tests/test_internals.py::test_YMD_could_be_day_year_only passed
+24 cases: 24 passed
+exit 0
+
+$ purba tag(smoke)
+tests/test_internals.py::test_YMD_could_be_day_with_year passed
+tests/test_internals.py::test_YMD_could_be_day_with_day passed
+tests/test_internals.py::test_YMD_could_be_day_year_only passed
+3 cases: 3 passed
+exit 0
+
+== the comment: a blank line between the tag and the def
+$ purba tests
+tests/test_add_option_format.py::test_invalid_markups_level_tags_reversed passed
+tests/test_add_option_format.py::test_invalid_markups_auto_close_tag passed
+tests/test_add_option_format.py::test_invalid_markups_unknown_tag passed
+tests/test_add_option_format.py::test_markup_in_field_colorize passed
+tests/test_add_option_format.py::test_markup_in_field_no_colorize passed
+tests/test_add_option_format.py::test_invalid_format_builtin passed
+24 cases: 20 passed, 4 blocked; 1 project error
+rerun 4 blocked: purba @.purba/failed.q
+exit 4
+
+== the comment: a malformed purba comment, under a run by the tag
+$ purba tag(smoke)
+tests/test_internals.py::test_YMD_could_be_day_with_year passed
+tests/test_internals.py::test_YMD_could_be_day_with_day passed
+tests/test_internals.py::test_YMD_could_be_day_year_only passed
+3 cases: 3 passed
+exit 0
+
+== the decorator: a tag in a file of 20 tests whose import is gone
+(tests/test_add_option_format.py does not import purba)
+$ purba tests
+tests/test_add_option_format.py::test_markup_in_field_colorize_false blocked: tests/test_add_option_format.py did not load
+tests/test_add_option_format.py::test_invalid_format_builtin blocked: tests/test_add_option_format.py did not load
+tests/test_internals.py::test_YMD_could_be_day_month passed
+tests/test_internals.py::test_YMD_could_be_day_month_year passed
+tests/test_internals.py::test_YMD_could_be_day_month_year_day passed
+tests/test_internals.py::test_YMD_could_be_day_year passed
+24 cases: 4 passed, 20 blocked; 2 project errors
+rerun 20 blocked: purba @.purba/failed.q
+exit 4
+
+$ purba tag(smoke)
+tests/test_internals.py::test_YMD_could_be_day_month passed
+tests/test_internals.py::test_YMD_could_be_day_month_year passed
+tests/test_internals.py::test_YMD_could_be_day_month_year_day passed
+tests/test_internals.py::test_YMD_could_be_day_year passed
+4 cases: 4 passed
+exit 0
+
+== the wheel reads both forms: a comment in the port of the decorator
+$ purba tag(smoke)
+tests/test_add_option_format.py::test_progressive_format passed
+tests/test_internals.py::test_YMD_could_be_day_month passed
+tests/test_internals.py::test_YMD_could_be_day_month_year passed
+tests/test_internals.py::test_YMD_could_be_day_month_year_day passed
+tests/test_internals.py::test_YMD_could_be_day_year passed
+5 cases: 5 passed
+exit 0
+
+== a new tag before the table holds it, in each form
+$ purba tests
+tests/test_add_option_format.py::test_markup_in_field_colorize passed
+tests/test_add_option_format.py::test_markup_in_field_no_colorize passed
+tests/test_add_option_format.py::test_invalid_format_builtin passed
+tests/test_internals.py::test_YMD_could_be_day_with_year passed
+tests/test_internals.py::test_YMD_could_be_day_with_day passed
+tests/test_internals.py::test_YMD_could_be_day_year_only passed
+24 cases: 23 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+exit 4
+
+$ purba tag(slow)
+purba: invocation error: [tool.purba.tags] holds no tag "slow"; did you mean "smoke"?
+exit 3

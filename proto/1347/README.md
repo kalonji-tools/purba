@@ -1,83 +1,74 @@
-# The blind rating of the four lines that refuse a tag, or a term of a tag. Never merge.
+# The blind rating of a tag in a comment beside a tag on the decorator. Never merge.
 
-Three raters, each in a fresh context, scored the four lines of purba beside pytest and oxitest: a tag whose import is gone, a tag from a name, the same tag twice, and a query of a misspelled tag.
+Three raters, each in a fresh context, scored four versions: pytest's original, oxitest, purba with `@purba.tag("smoke")`, and purba with `# purba: tag[smoke]`.
 Each rater ran each version, ported from loguru's `test_add_option_format.py` and dateutil's `test_YMD_could_be_day`, and did each task of [the prompt](ratings/RATER_PROMPT.md).
 
 **A round compares only with itself.**
 
-## The four lines
+## The tag
 
-5 is best. Each cell is the mean of the three raters, then each rater's score.
+5 is best. Each cell is the mean of the three raters, then each rater's score ([`ratings/KEY.txt`](ratings/KEY.txt)).
 
-| line | the task | pytest | oxitest | purba |
-|---|---|--:|--:|--:|
-| a tag whose import is gone | delete the import, run all, fix it from the line; once for each way of the import | 3.00 (3 · 3 · 3) | 2.00 (2 · 2 · 2) | **5.00** (5 · 5 · 5) |
-| a tag from a name | `SMOKE = "smoke"`, the tag from `SMOKE`, run by the tag, then all | 5.00 (5 · 5 · 5) | 1.00 (1 · 1 · 1) | **3.00** (3 · 3 · 3) |
-| the same tag twice | the tag a second time under the first, run all | 4.00 (4 · 4 · 4) | 4.00 (4 · 4 · 4) | **3.33** (3 · 3 · 4) |
-| a query of a misspelled tag | run by `smkoe`, fix the command from the line | 2.00 (2 · 2 · 2) | 1.00 (1 · 1 · 1) | wording 1: **4.33** (5 · 4 · 4)<br>wording 2: **5.00** (5 · 5 · 5) |
+| criterion | the task | pytest | oxitest | decorator | comment |
+|---|---|--:|--:|--:|--:|
+| 8. put a tag on a test | `slow` on a test, registered, run by it | 5.00 (5 · 5 · 5) | 4.00 (4 · 4 · 4) | 3.00 (3 · 3 · 3) | **4.00** (4 · 4 · 4) |
+| 9. two tags on one test | `slow` beside `smoke`, run by both, by one and not the other | 5.00 (5 · 5 · 5) | 3.33 (3 · 4 · 3) | 4.00 (4 · 4 · 4) | 4.00 (4 · 4 · 4) |
+| 10. a misspelled tag | `smkoe` on the test, run all, fix from the line | 2.67 (3 · 3 · 2) | 2.67 (3 · 2 · 3) | 5.00 (5 · 5 · 5) | 5.00 (5 · 5 · 5) |
+| 11. a misspelled form | `tga` for `tag`, `mrak` for `mark`, run all, fix from the line | 3.00 (3 · 3 · 3) | 3.00 (3 · 3 · 3) | 4.00 (4 · 4 · 4) | 4.00 (5 · 4 · 3) |
+| 12. what a type checker sees | ty and pyright on the tag, then on the word as a number | 2.67 (3 · 3 · 2) | 2.67 (3 · 3 · 2) | **4.00** (4 · 4 · 4) | 1.00 (1 · 1 · 1) |
 
-The lines of purba, as the raters met them ([`ratings/probes/forms.txt`](ratings/probes/forms.txt)):
+The sum of criteria 8 to 12, per rater: the decorator 20 · 20 · 20, the comment 19 · 18 · 17. Each rater scored the decorator higher on the tag.
 
-```text
-tests/test_internals.py::… project error: [foreign-decorator] the decorator purba.tag is not purba's; the file does not import purba
-tests/test_internals.py::… project error: [foreign-decorator] the decorator tag is not purba's; the file does not import it from purba
-tests/test_internals.py::… project error: purba cannot read the tag SMOKE; a tag is one string, such as @purba.tag("slow")
-tests/test_internals.py::… project error: the tag "smoke" stands twice on the test
-1  purba: invocation error: tag(smkoe) names no tag of [tool.purba.tags]; the nearest is smoke
-2  purba: invocation error: [tool.purba.tags] holds no tag "smkoe"; did you mean "smoke"?
-```
+What decided each score, as the raters wrote it. A ✓ marks a claim that a fresh probe confirmed ([`ratings/redteam.txt`](ratings/redteam.txt), [`ratings/probes/tasks.txt`](ratings/probes/tasks.txt)).
 
-Raters 2 and 3 scored wording 2 higher, under either letter. Rater 1 scored both 5, and would pick wording 1 by a small margin, since it matches purba's other query errors ([`ratings/KEY.txt`](ratings/KEY.txt)).
+- **Put a tag on a test.** The decorator needs `import purba` beside the tag and the table's line; the comment needs only the comment and the line (3 of 3). Without the import, each test of the file is blocked, since the module does not load: `24 cases: 4 passed, 20 blocked` (3 of 3) ✓.
+- **Two tags on one test.** Each form stacks one line for each tag (3 of 3). It took 4 lines in each, since each port split the dateutil test into 4 tests (3 of 3).
+- **A misspelled tag.** Both forms print `[tool.purba.tags] holds no tag "smkoe"; did you mean "smoke"?`, and block only that test (3 of 3) ✓. pytest runs the test with a warning, and oxitest stops the run with a hint to register `smkoe` (3 of 3).
+- **A misspelled form.** The comment's line names the right form, `a tag reads # purba: tag[<word>]`, and blocks only that test (3 of 3) ✓. A misspelled prefix, such as `# pruba: tag[smoke]`, drops the tag in silence: each test passes, and `tag(smoke)` picks 3 of 4 (3 of 3) ✓. Rater 3 scored the comment 3 for that. The decorator prints `[foreign-decorator] the decorator purba.tga is not purba's`, and its file does not load, so each test of the file is blocked (3 of 3) ✓. ty and pyright flag `purba.tga` before the run (raters 2 and 3).
+- **What a type checker sees.** ty and pyright flag `@purba.tag(1)` against the stub (3 of 3) ✓. Neither sees a comment, and `# purba: tag[1]` gives `All checks passed!` (3 of 3) ✓.
 
-What decided each score, as the raters wrote it. A ✓ marks a claim that a fresh probe confirmed ([`ratings/redteam.txt`](ratings/redteam.txt), [`ratings/probes/`](ratings/probes)).
+## What the round found that no criterion decides
 
-- **A tag whose import is gone.** purba blocks only the 4 tagged tests, 20 pass, exit 4, and the line was enough in both ways of the import (3 of 3) ✓. pytest and oxitest stop the whole run on a `NameError` (3 of 3) ✓. oxitest's `oxi` is an alias that its line does not give (raters 2 and 3). With `from oxitest import mark`, the run passes and `mark(smoke)` picks 0 tests, exit 0 (3 of 3) ✓.
-- **A tag from a name.** purba's line was enough to fix it (3 of 3) ✓. Each rater scored it 3, because `purba 'tag(smoke)'` then prints `0 cases`, exit 2, and no reason (3 of 3) ✓, and because purba takes only a literal (rater 1). pytest runs `@getattr(pytest.mark, SMOKE)` and picks it (3 of 3) ✓. oxitest drops the mark in silence, exit 0 (3 of 3) ✓.
-- **The same tag twice.** purba's line was enough to fix it (3 of 3) ✓. Raters 1 and 2 scored it under the silent runners, and rater 3 level with them, since a harmless repeat blocks the tests (3 of 3). The line holds no line number (rater 2).
-- **A query of a misspelled tag.** purba names the nearest tag and exits 3 (3 of 3) ✓. Wording 2 quotes both words and reads as a fix; wording 1 does not quote `smoke` (raters 2 and 3). pytest exits 5 with `0 selected` and no hint (3 of 3) ✓. oxitest runs nothing and exits 0 (3 of 3) ✓.
-
-## What the round found that no line decides
-
-- **A run by a tag whose tests are refused names nothing.** With the tag from a name, or with its import gone, `purba 'tag(smoke)'` prints `0 cases`, exit 2 (3 of 3) ✓. The line that names the fault prints only in a run that picks the test.
-- **Each wording names a tag that is far from the query's.** With `smoke` alone registered, `tag(xyzzy)` gives `the nearest is smoke` and `did you mean "smoke"?` (rater 1) ✓.
-- **A query with two misspelled tags names only the first** (rater 1) ✓.
-- **"the decorator purba.tag is not purba's" reads as a contradiction** (3 of 3), unscored.
+- **A blank line between a tag comment and its `def` blocks each test of the file** (raters 1 and 2) ✓.
+- **A malformed `# purba:` comment blocks its test in a run of all, and not in a run by the tag.** `purba 'tag(smoke)'` then runs 3 of 4, exit 0 (rater 3) ✓.
+- **A new tag before the table holds it gets `did you mean "smoke"?`, and no word on the table** (3 of 3) ✓.
+- **The line of a malformed comment names `# purba: suppress[<check>] <reason>`, which no rules sheet of the round holds** (raters 1 and 3).
 
 ## The rest of the round
 
 The seven criteria of the 1231 rating, word for word, as context. For both complexity rows, 5 is simplest.
 
-| criterion | pytest | oxitest | purba |
-|---|--:|--:|--:|
-| readability | 4.00 | 3.00 | 3.00 |
-| clarity | 3.67 | 4.67 | 4.00 |
-| ease of use | 4.67 | 4.00 | 3.00 |
-| complexity for the tester | 3.00 | 2.00 | 3.33 |
-| complexity of the implementation | 2.00 | 1.33 | 3.00 |
-| smallest test | 5.00 | 4.00 | 4.33 |
-| fidelity | reference | 5.00 | 4.00 |
+| criterion | pytest | oxitest | decorator | comment |
+|---|--:|--:|--:|--:|
+| readability | 4.00 | 3.00 | 3.00 | 4.00 |
+| clarity | 3.67 | 4.67 | 3.67 | 4.67 |
+| ease of use | 5.00 | 3.67 | 2.67 | 2.67 |
+| complexity for the tester | 3.33 | 2.00 | 3.00 | 3.00 |
+| complexity of the implementation | 2.00 | 1.00 | 3.00 | 3.33 |
+| smallest test | 5.00 | 4.00 | 4.67 | 4.67 |
+| fidelity | reference | 5.00 | 4.00 | 4.00 |
 
-Each rater's own ranking, by its own weighting: rater 1 pytest 3.82, purba 3.70, oxitest 3.20; rater 2 pytest 3.59, purba 3.54, oxitest 2.82; rater 3 pytest 3.82, purba 3.69, oxitest 3.20.
-Rater 1 adds that purba would come first if the tag criteria weighed more.
-All three raters counted purba's port long, 244 lines, with one function for each case and a try/except in place of `pytest.raises`, since purba has no parametrize and no way to expect a raise yet.
+The two ports of purba come from two porters: the decorator's is the port of the 1341 rating, and the comment's is new. Readability and clarity differ by the port, not by the form: the decorator's port names its cases `test_format_a` to `_f` and checks `re.search(…) is not None`, and the comment's port names each case and checks `str(error) == "…"` (3 of 3).
 
-## Faults of this wheel and this kit, not of the lines
+Each rater's own ranking, by its own weighting: rater 1 pytest 81.8, comment 72.8, oxitest 71.2, decorator 70.0; rater 2 pytest 4.06, comment 3.80, decorator 3.65, oxitest 3.50; rater 3 pytest 77, comment 73, decorator 70, oxitest 69.
+Each ranked the comment above the decorator, and readability and clarity carry that lead.
 
-- The prompt says that loguru's file holds 9 tests. It holds 8 functions and 20 items (rater 3) ✓. The count came from the 1231 rating.
-- The wheel ships no type stub, so ty and pyright report `purba.tag` as unknown (3 of 3).
+## Faults of this wheel and this kit, not of a form
+
+- The wheel reads both forms, so each port's rules sheet alone set its form (rater 2) ✓.
+- The two ports come from two porters, as above.
+- The `NOTES.md` of each port of purba names a file of its run that the folder does not hold (raters 2 and 3).
+- pyright reports one error for each call of the ports' `make_writer`, 30 at the start, so a new error hides in the list (3 of 3).
 - purba does not capture output, so loguru's default line printed in each smallest test (3 of 3).
-- A passing run of one file deletes `.purba/failed.q` while 4 tests of another file stay blocked, and `purba @.purba/failed.q` then exits 3 (rater 1) ✓. This branch does not change `failed.q`.
-- The `NOTES.md` of the oxitest port says that ty and pyright are clean. pyright reports 2 errors in `tests/test_internals.py`, as it does on the original (raters 1 and 2).
-- The `RUN.md` of purba's port names `PURBA_WORDS`, so a rater could tell which runner prints two wordings.
 
 ## How it ran
 
 | what | where |
 |---|---|
-| purba | `7cd27d33` on this branch: `main` at `191493ef`, with the tag of the 1333 rating and the four lines; `mise run build` on a clean detached checkout, a debug build |
-| the venv | CPython 3.12.15, pytest 9.2.0, oxitest 4.0.0, loguru 0.8.0, python-dateutil at `a78cbd81` |
-| purba's rules | [`rules/`](rules/): `TESTS.md` (not rated), `QUERY.md` (not rated), `TAGS.md`; the row of a raised case in `TESTS.md` was fixed to exit 4 before the porter read it |
-| the port | [`benchmark/purba/`](benchmark/purba), by a fresh context that read only `rules/` and the originals ([`ratings/PORTER_PROMPT.md`](ratings/PORTER_PROMPT.md)); 24 cases pass, `tag(smoke)` picks 4; its `NOTES.md` lists 8 gaps of the rules, which stay unfixed |
-| pytest and oxitest | [`benchmark/pytest/`](benchmark/pytest), [`benchmark/oxitest/`](benchmark/oxitest), unchanged from the 1333 rating at `f37c73c4` |
+| purba | `68d1a47d` on this branch: the pull request of the tag at `6e220ffb`, and the comment `# purba: tag[<word>]`; `maturin build` on a clean checkout, a debug build |
+| the venv | CPython 3.12.15, pytest 9.2.0, oxitest 4.0.0, loguru 0.8.0, python-dateutil at `a78cbd81`; ty 0.0.113 |
+| purba's rules | [`rules/`](rules): `TESTS.md` and `QUERY.md`, not rated; [`rules-decorator/TAGS.md`](rules-decorator/TAGS.md) and [`rules-comment/TAGS.md`](rules-comment/TAGS.md) |
+| the ports | [`benchmark/purba-decorator/`](benchmark/purba-decorator), the port of the 1341 rating; [`benchmark/purba-comment/`](benchmark/purba-comment), by a fresh context that read only `rules/`, `rules-comment/TAGS.md` and the originals ([`ratings/PORTER_PROMPT.md`](ratings/PORTER_PROMPT.md)); each passes 24 cases, and `tag(smoke)` picks 4 |
+| pytest and oxitest | [`benchmark/pytest/`](benchmark/pytest), [`benchmark/oxitest/`](benchmark/oxitest), unchanged from the 1341 rating |
 | the raters | [`ratings/RATER_PROMPT.md`](ratings/RATER_PROMPT.md), [`ratings/KEY.txt`](ratings/KEY.txt), [`ratings/build_blind.sh`](ratings/build_blind.sh); scores in [`ratings/rater1_scores.md`](ratings/rater1_scores.md), [`rater2_scores.md`](ratings/rater2_scores.md), [`rater3_scores.md`](ratings/rater3_scores.md) |
-| the probes | [`ratings/probes/`](ratings/probes): each line of purba, and what pytest and oxitest print for the same tasks, before the raters ran; [`ratings/redteam.sh`](ratings/redteam.sh) after |
+| the probes | [`ratings/probes/tasks.txt`](ratings/probes/tasks.txt), each version under criteria 10 to 12 before the raters ran; [`ratings/redteam.sh`](ratings/redteam.sh) after |

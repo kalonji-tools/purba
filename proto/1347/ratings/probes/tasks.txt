@@ -1,11 +1,11 @@
 ######## pytest
 == the word misspelled
 6:@pytest.mark.smkoe
-$ /tmp/claude-1000/-home-snregales-Projects-kalonji-tools/37fe391f-8ebe-4ac2-986a-46430b143f33/scratchpad/eval/.venv/bin/pytest -p no:cacheprovider -q
+$ <eval>/.venv/bin/pytest -p no:cacheprovider -q
 .....................                                                    [100%]
 =============================== warnings summary ===============================
 tests/test_internals.py:6
-  /tmp/claude-1000/-home-snregales-Projects-kalonji-tools/37fe391f-8ebe-4ac2-986a-46430b143f33/scratchpad/eval/probe-tasks/pytest/tests/test_internals.py:6: PytestUnknownMarkWarning: Unknown pytest.mark.smkoe - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html
+  <eval>/probe-tasks/pytest/tests/test_internals.py:6: PytestUnknownMarkWarning: Unknown pytest.mark.smkoe - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html
     @pytest.mark.smkoe
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
@@ -13,7 +13,7 @@ tests/test_internals.py:6
 exit 0
 
 == the form misspelled
-$ /tmp/claude-1000/-home-snregales-Projects-kalonji-tools/37fe391f-8ebe-4ac2-986a-46430b143f33/scratchpad/eval/.venv/bin/pytest -p no:cacheprovider -q
+$ <eval>/.venv/bin/pytest -p no:cacheprovider -q
 
 ==================================== ERRORS ====================================
 ___________________ ERROR collecting tests/test_internals.py ___________________
@@ -28,7 +28,7 @@ ERROR tests/test_internals.py - AttributeError: module 'pytest' has no attrib...
 exit 2
 
 == ty on the tag as written, then with the word as a number
-$ ty check --python /tmp/claude-1000/-home-snregales-Projects-kalonji-tools/37fe391f-8ebe-4ac2-986a-46430b143f33/scratchpad/eval/.venv/bin/python tests/test_internals.py
+$ ty check --python <eval>/.venv/bin/python tests/test_internals.py
 All checks passed!
 exit 0
 
@@ -37,13 +37,13 @@ exit 0
 ######## oxitest
 == the word misspelled
 10:@oxi.mark.smkoe
-$ /tmp/claude-1000/-home-snregales-Projects-kalonji-tools/37fe391f-8ebe-4ac2-986a-46430b143f33/scratchpad/eval/.venv/bin/oxitest --color=never
+$ <eval>/.venv/bin/oxitest --color=never
 collected 0 items
 
 
 COLLECTION ERRORS
 ════════════════════════════════════════════════════════════════════════════════
-unknown marker 'smkoe' on /tmp/claude-1000/-home-snregales-Projects-kalonji-tools/37fe391f-8ebe-4ac2-986a-46430b143f33/scratchpad/eval/probe-tasks/oxitest/tests/test_internals.py::test_YMD_could_be_day
+unknown marker 'smkoe' on <eval>/probe-tasks/oxitest/tests/test_internals.py::test_YMD_could_be_day
 Hint: register it in pyproject.toml:
   [tool.oxitest]
   markers = ["smkoe: <description>"]
@@ -54,18 +54,18 @@ Hint: register it in pyproject.toml:
 exit 3
 
 == the form misspelled
-$ /tmp/claude-1000/-home-snregales-Projects-kalonji-tools/37fe391f-8ebe-4ac2-986a-46430b143f33/scratchpad/eval/.venv/bin/oxitest --color=never
+$ <eval>/.venv/bin/oxitest --color=never
 collected 0 items
 
 
 COLLECTION ERRORS
 ════════════════════════════════════════════════════════════════════════════════
-collection error in /tmp/claude-1000/-home-snregales-Projects-kalonji-tools/37fe391f-8ebe-4ac2-986a-46430b143f33/scratchpad/eval/probe-tasks/oxitest/tests/test_internals.py:
+collection error in <eval>/probe-tasks/oxitest/tests/test_internals.py:
 Traceback (most recent call last):
-  File "/tmp/claude-1000/-home-snregales-Projects-kalonji-tools/37fe391f-8ebe-4ac2-986a-46430b143f33/scratchpad/eval/.venv/lib/python3.12/site-packages/oxitest/_bridge/_loader.py", line 184, in _load_module
+  File "<eval>/.venv/lib/python3.12/site-packages/oxitest/_bridge/_loader.py", line 184, in _load_module
     exec(code, module.__dict__)  # noqa: S102 — exec required for AST-rewritten module loading
     ^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/tmp/claude-1000/-home-snregales-Projects-kalonji-tools/37fe391f-8ebe-4ac2-986a-46430b143f33/scratchpad/eval/probe-tasks/oxitest/tests/test_internals.py", line 10, in <module>
+  File "<eval>/probe-tasks/oxitest/tests/test_internals.py", line 10, in <module>
     @oxi.mrak.smoke
      ^^^^^^^^
 AttributeError: module 'oxitest' has no attribute 'mrak'
@@ -77,7 +77,7 @@ AttributeError: module 'oxitest' has no attribute 'mrak'
 exit 3
 
 == ty on the tag as written, then with the word as a number
-$ ty check --python /tmp/claude-1000/-home-snregales-Projects-kalonji-tools/37fe391f-8ebe-4ac2-986a-46430b143f33/scratchpad/eval/.venv/bin/python tests/test_internals.py
+$ ty check --python <eval>/.venv/bin/python tests/test_internals.py
 All checks passed!
 exit 0
 
@@ -86,7 +86,7 @@ exit 0
 ######## purba-decorator
 == the word misspelled
 7:@purba.tag("smkoe")
-$ /tmp/claude-1000/-home-snregales-Projects-kalonji-tools/37fe391f-8ebe-4ac2-986a-46430b143f33/scratchpad/eval/.venv/bin/purba tests
+$ <eval>/.venv/bin/purba tests
 tests/test_internals.py::test_YMD_could_be_day_month_year project error: [tool.purba.tags] holds no tag "smkoe"; did you mean "smoke"?
 tests/test_internals.py::test_YMD_could_be_day_month_year_day project error: [tool.purba.tags] holds no tag "smkoe"; did you mean "smoke"?
 tests/test_internals.py::test_YMD_could_be_day_year project error: [tool.purba.tags] holds no tag "smkoe"; did you mean "smoke"?
@@ -115,7 +115,7 @@ rerun 4 blocked: purba @.purba/failed.q
 exit 4
 
 == the form misspelled
-$ /tmp/claude-1000/-home-snregales-Projects-kalonji-tools/37fe391f-8ebe-4ac2-986a-46430b143f33/scratchpad/eval/.venv/bin/purba tests
+$ <eval>/.venv/bin/purba tests
 tests/test_internals.py::test_YMD_could_be_day_month_year project error: [foreign-decorator] the decorator purba.tga is not purba's, and purba cannot see what it does
 tests/test_internals.py::test_YMD_could_be_day_month_year_day project error: [foreign-decorator] the decorator purba.tga is not purba's, and purba cannot see what it does
 tests/test_internals.py::test_YMD_could_be_day_year project error: [foreign-decorator] the decorator purba.tga is not purba's, and purba cannot see what it does
@@ -144,11 +144,11 @@ rerun 4 blocked: purba @.purba/failed.q
 exit 4
 
 == ty on the tag as written, then with the word as a number
-$ ty check --python /tmp/claude-1000/-home-snregales-Projects-kalonji-tools/37fe391f-8ebe-4ac2-986a-46430b143f33/scratchpad/eval/.venv/bin/python tests/test_internals.py
+$ ty check --python <eval>/.venv/bin/python tests/test_internals.py
 All checks passed!
 exit 0
 
-$ ty check --python /tmp/claude-1000/-home-snregales-Projects-kalonji-tools/37fe391f-8ebe-4ac2-986a-46430b143f33/scratchpad/eval/.venv/bin/python tests/test_internals.py
+$ ty check --python <eval>/.venv/bin/python tests/test_internals.py
   |     ^^^                           --------- Parameter declared here
 
 error[invalid-argument-type]: Argument to function `tag` is incorrect
@@ -157,7 +157,7 @@ error[invalid-argument-type]: Argument to function `tag` is incorrect
 32 | @purba.tag(1)
    |            ^ Expected `str`, found `Literal[1]`
 info: Function defined here
- --> /tmp/claude-1000/-home-snregales-Projects-kalonji-tools/37fe391f-8ebe-4ac2-986a-46430b143f33/scratchpad/eval/.venv/lib/python3.12/site-packages/purba/__init__.pyi:3:5
+ --> <eval>/.venv/lib/python3.12/site-packages/purba/__init__.pyi:3:5
   |
 3 | def tag[F: Callable[..., object]](word: str, /) -> Callable[[F], F]: ...
   |     ^^^                           --------- Parameter declared here
@@ -168,7 +168,7 @@ error[invalid-argument-type]: Argument to function `tag` is incorrect
 43 | @purba.tag(1)
    |            ^ Expected `str`, found `Literal[1]`
 info: Function defined here
- --> /tmp/claude-1000/-home-snregales-Projects-kalonji-tools/37fe391f-8ebe-4ac2-986a-46430b143f33/scratchpad/eval/.venv/lib/python3.12/site-packages/purba/__init__.pyi:3:5
+ --> <eval>/.venv/lib/python3.12/site-packages/purba/__init__.pyi:3:5
   |
 3 | def tag[F: Callable[..., object]](word: str, /) -> Callable[[F], F]: ...
   |     ^^^                           --------- Parameter declared here
@@ -176,7 +176,7 @@ info: Function defined here
 Found 4 diagnostics
 exit 1
 
-$ /tmp/claude-1000/-home-snregales-Projects-kalonji-tools/37fe391f-8ebe-4ac2-986a-46430b143f33/scratchpad/eval/.venv/bin/purba tests
+$ <eval>/.venv/bin/purba tests
 tests/test_internals.py::test_YMD_could_be_day_month_year project error: purba cannot read the tag 1; a tag is one string, such as @purba.tag("slow")
 tests/test_internals.py::test_YMD_could_be_day_month_year_day project error: purba cannot read the tag 1; a tag is one string, such as @purba.tag("slow")
 tests/test_internals.py::test_YMD_could_be_day_year project error: purba cannot read the tag 1; a tag is one string, such as @purba.tag("slow")
@@ -207,7 +207,7 @@ exit 4
 ######## purba-comment
 == the word misspelled
 4:# purba: tag[smkoe]
-$ /tmp/claude-1000/-home-snregales-Projects-kalonji-tools/37fe391f-8ebe-4ac2-986a-46430b143f33/scratchpad/eval/.venv/bin/purba tests
+$ <eval>/.venv/bin/purba tests
 tests/test_internals.py::test_YMD_could_be_day_with_year project error: [tool.purba.tags] holds no tag "smkoe"; did you mean "smoke"?
 tests/test_internals.py::test_YMD_could_be_day_with_day project error: [tool.purba.tags] holds no tag "smkoe"; did you mean "smoke"?
 tests/test_internals.py::test_YMD_could_be_day_year_only project error: [tool.purba.tags] holds no tag "smkoe"; did you mean "smoke"?
@@ -236,7 +236,7 @@ rerun 4 blocked: purba @.purba/failed.q
 exit 4
 
 == the form misspelled
-$ /tmp/claude-1000/-home-snregales-Projects-kalonji-tools/37fe391f-8ebe-4ac2-986a-46430b143f33/scratchpad/eval/.venv/bin/purba tests
+$ <eval>/.venv/bin/purba tests
 tests/test_internals.py::test_YMD_could_be_day_with_year project error: line 19 is a purba comment that reads as no tag and no suppression; a tag reads # purba: tag[<word>], and a suppression # purba: suppress[<check>] <reason>
 tests/test_internals.py::test_YMD_could_be_day_with_day project error: line 29 is a purba comment that reads as no tag and no suppression; a tag reads # purba: tag[<word>], and a suppression # purba: suppress[<check>] <reason>
 tests/test_internals.py::test_YMD_could_be_day_year_only project error: line 40 is a purba comment that reads as no tag and no suppression; a tag reads # purba: tag[<word>], and a suppression # purba: suppress[<check>] <reason>
@@ -265,15 +265,15 @@ rerun 4 blocked: purba @.purba/failed.q
 exit 4
 
 == ty on the tag as written, then with the word as a number
-$ ty check --python /tmp/claude-1000/-home-snregales-Projects-kalonji-tools/37fe391f-8ebe-4ac2-986a-46430b143f33/scratchpad/eval/.venv/bin/python tests/test_internals.py
+$ ty check --python <eval>/.venv/bin/python tests/test_internals.py
 All checks passed!
 exit 0
 
-$ ty check --python /tmp/claude-1000/-home-snregales-Projects-kalonji-tools/37fe391f-8ebe-4ac2-986a-46430b143f33/scratchpad/eval/.venv/bin/python tests/test_internals.py
+$ ty check --python <eval>/.venv/bin/python tests/test_internals.py
 All checks passed!
 exit 0
 
-$ /tmp/claude-1000/-home-snregales-Projects-kalonji-tools/37fe391f-8ebe-4ac2-986a-46430b143f33/scratchpad/eval/.venv/bin/purba tests
+$ <eval>/.venv/bin/purba tests
 tests/test_internals.py::test_YMD_could_be_day_with_year project error: [tool.purba.tags] holds no tag "1"; did you mean "smoke"?
 tests/test_internals.py::test_YMD_could_be_day_with_day project error: [tool.purba.tags] holds no tag "1"; did you mean "smoke"?
 tests/test_internals.py::test_YMD_could_be_day_year_only project error: [tool.purba.tags] holds no tag "1"; did you mean "smoke"?

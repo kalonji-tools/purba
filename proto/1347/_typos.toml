@@ -1,0 +1,3 @@
+[default.extend-words]
+# A rater quoted the typo that a type checker caught.
+mesage = "mesage"
