@@ -17,6 +17,7 @@ A way past one verdict must therefore show in the report.
 | false positives are a minor share of suppressions in 1,425 Java projects | [Quieting the Static](https://arxiv.org/abs/2311.07482) |
 | developers rewrite code slightly to suppress a false positive | [Tailoring Programs for Static Analysis via Program Transformation](https://2020.icse-conferences.org/details/icse-2020-papers/72/Tailoring-Programs-for-Static-Analysis-via-Program-Transformation) |
 | coding agents exploit the checks they face | [ImpossibleBench](https://arxiv.org/abs/2510.20270), [EvilGenie](https://arxiv.org/abs/2511.21654) |
+| purba prints `[unnamed-path]`, `[name-near]` and `[reaped]` after `project error:`, and selection's table of checks holds none of the three | [`tests/failed_q.bats` L72](https://github.com/kalonji-tools/purba/blob/0f1a5876/tests/failed_q.bats#L72), [`tests/name_near.bats` L43](https://github.com/kalonji-tools/purba/blob/0f1a5876/tests/name_near.bats#L43), [`tests/kinds.bats` L389](https://github.com/kalonji-tools/purba/blob/0f1a5876/tests/kinds.bats#L389), [a probe of the three](https://github.com/kalonji-tools/purba/pull/1340#issuecomment-7288535327), [`suppression.rs` L42-L76](https://github.com/kalonji-tools/purba/blob/0f1a5876/crates/selection/src/suppression.rs#L42-L76) |
 
 ## Considered Options
 
@@ -36,7 +37,7 @@ A way past one verdict must therefore show in the report.
 
 - **A [suppression](../../CONTEXT.md#suppression) names one strict check and gives a reason, in one comment.** A comment keeps [purba's public surface](purbas-public-surface-starts-empty-and-has-no-plugin-api.md#decision-outcome) empty.
 - **A suppression acts at a test or a module, and not at a class.** A test's suppression is `# purba: suppress[<check>] <reason>`, on its own line directly above the `def` or above its first decorator. No blank line separates them. Several suppressions can stack, each with one name. A module's suppression is `# purba: suppress-module[<check>] <reason>`, above its first statement other than its docstring. purba refuses a path pattern in a file of configuration, because nobody reads it beside the test.
-- **Each strict check has a name: its breach, in the glossary's words, in kebab case.** A refused line puts the name in brackets before the words of each check, such as `[computed-expected] line 7 computes obj, and an expected value is a literal`. A reason that says purba cannot call the test has no name and no bracket.
+- **Each strict check has a name: its breach, in the glossary's words, in kebab case.** A refused line puts the name in brackets before the words of each check, such as `[computed-expected] line 7 computes obj, and an expected value is a literal`. A project error that no strict check gives can put a name in brackets too, such as `[unnamed-path]`, `[name-near]` and `[reaped]`. Such a name sits in no tier. A reason that says purba cannot call the test has no name and no bracket.
 - **Each check sits in one tier.**
 
   | tier | checks |
