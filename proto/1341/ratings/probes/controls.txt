@@ -1,0 +1,156 @@
+######## pytest
+== the import of the mark dropped
+$ <eval>/.venv/bin/pytest -p no:cacheprovider -q
+
+==================================== ERRORS ====================================
+___________________ ERROR collecting tests/test_internals.py ___________________
+tests/test_internals.py:5: in <module>
+    @pytest.mark.smoke
+     ^^^^^^
+E   NameError: name 'pytest' is not defined
+=========================== short test summary info ============================
+ERROR tests/test_internals.py - NameError: name 'pytest' is not defined
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 0.10s
+exit 2
+
+== the mark imported by name, and that import dropped
+$ <eval>/.venv/bin/pytest -p no:cacheprovider -q
+
+==================================== ERRORS ====================================
+___________________ ERROR collecting tests/test_internals.py ___________________
+tests/test_internals.py:6: in <module>
+    @mark.smoke
+     ^^^^
+E   NameError: name 'mark' is not defined
+=========================== short test summary info ============================
+ERROR tests/test_internals.py - NameError: name 'mark' is not defined
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 0.10s
+exit 2
+
+(control: with from pytest import mark)
+$ <eval>/.venv/bin/pytest -p no:cacheprovider -q -m smoke
+.                                                                        [100%]
+1 passed, 20 deselected in 0.02s
+exit 0
+
+== the mark from a name
+$ <eval>/.venv/bin/pytest -p no:cacheprovider -q -m smoke
+.                                                                        [100%]
+1 passed, 20 deselected in 0.03s
+exit 0
+
+$ <eval>/.venv/bin/pytest -p no:cacheprovider -q -m smoke
+.                                                                        [100%]
+1 passed, 20 deselected in 0.03s
+exit 0
+
+== the same mark twice
+$ <eval>/.venv/bin/pytest -p no:cacheprovider -q
+.....................                                                    [100%]
+21 passed in 0.10s
+exit 0
+
+== a query of a misspelled mark
+$ <eval>/.venv/bin/pytest -p no:cacheprovider -q -m smkoe
+
+21 deselected in 0.02s
+exit 5
+
+######## oxitest
+== the import of the mark dropped
+$ <eval>/.venv/bin/oxitest --color=never
+collected 0 items
+
+
+COLLECTION ERRORS
+════════════════════════════════════════════════════════════════════════════════
+collection error in <eval>/probe-controls/oxitest/tests/test_internals.py:
+Traceback (most recent call last):
+  File "<eval>/.venv/lib/python3.12/site-packages/oxitest/_bridge/_loader.py", line 184, in _load_module
+    exec(code, module.__dict__)  # noqa: S102 — exec required for AST-rewritten module loading
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<eval>/probe-controls/oxitest/tests/test_internals.py", line 9, in <module>
+    @oxi.mark.smoke
+     ^^^
+NameError: name 'oxi' is not defined
+
+
+════════════════════════════════════════════════════════════════════════════════
+  1 collection error
+════════════════════════════════════════════════════════════════════════════════
+exit 3
+
+== the mark imported by name, and that import dropped
+$ <eval>/.venv/bin/oxitest --color=never
+collected 0 items
+
+
+COLLECTION ERRORS
+════════════════════════════════════════════════════════════════════════════════
+collection error in <eval>/probe-controls/oxitest/tests/test_internals.py:
+Traceback (most recent call last):
+  File "<eval>/.venv/lib/python3.12/site-packages/oxitest/_bridge/_loader.py", line 184, in _load_module
+    exec(code, module.__dict__)  # noqa: S102 — exec required for AST-rewritten module loading
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<eval>/probe-controls/oxitest/tests/test_internals.py", line 10, in <module>
+    @mark.smoke
+     ^^^^
+NameError: name 'mark' is not defined
+
+
+════════════════════════════════════════════════════════════════════════════════
+  1 collection error
+════════════════════════════════════════════════════════════════════════════════
+exit 3
+
+(control: with from oxitest import mark)
+$ <eval>/.venv/bin/oxitest --color=never -E mark(smoke)
+collected 0 items
+
+
+════════════════════════════════════════════════════════════════════════════════
+  no tests ran
+════════════════════════════════════════════════════════════════════════════════
+exit 0
+
+== the mark from a name
+$ <eval>/.venv/bin/oxitest --color=never -E mark(smoke)
+collected 0 items
+
+
+════════════════════════════════════════════════════════════════════════════════
+  no tests ran
+════════════════════════════════════════════════════════════════════════════════
+exit 0
+
+$ <eval>/.venv/bin/oxitest --color=never -E mark(smoke)
+collected 0 items
+
+
+════════════════════════════════════════════════════════════════════════════════
+  no tests ran
+════════════════════════════════════════════════════════════════════════════════
+exit 0
+
+== the same mark twice
+$ <eval>/.venv/bin/oxitest --color=never
+collected 21 items from 9 functions
+
+.....................
+
+════════════════════════════════════════════════════════════════════════════════
+  21 passed
+════════════════════════════════════════════════════════════════════════════════
+exit 0
+
+== a query of a misspelled mark
+$ <eval>/.venv/bin/oxitest --color=never -E mark(smkoe)
+collected 0 items
+
+
+════════════════════════════════════════════════════════════════════════════════
+  no tests ran
+════════════════════════════════════════════════════════════════════════════════
+exit 0

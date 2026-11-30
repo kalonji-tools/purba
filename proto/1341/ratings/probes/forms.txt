@@ -1,0 +1,37 @@
+== both forms import the tag
+$ <eval>/.venv/bin/purba tag(smoke)
+tests/test_import_module.py::test_module passed
+tests/test_import_name.py::test_name passed
+2 cases: 2 passed
+exit 0
+
+== a file that does not import the tag, in each form
+$ <eval>/.venv/bin/purba tests
+tests/test_import_module.py::test_module project error: [foreign-decorator] the decorator purba.tag is not purba's; the file does not import purba
+tests/test_import_name.py::test_name project error: [foreign-decorator] the decorator tag is not purba's; the file does not import it from purba
+2 cases: 2 blocked; 2 project errors
+rerun 2 blocked: purba @.purba/failed.q
+exit 4
+
+== a tag from a name
+$ <eval>/.venv/bin/purba tests
+tests/test_from_name.py::test_name project error: purba cannot read the tag SMOKE; a tag is one string, such as @purba.tag("slow")
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+exit 4
+
+== the same tag twice
+$ <eval>/.venv/bin/purba tests
+tests/test_twice.py::test_twice project error: the tag "smoke" stands twice on the test
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+exit 4
+
+== a query of a tag that the table does not hold, in each wording
+$ env PURBA_WORDS=1 <eval>/.venv/bin/purba tag(smkoe)
+purba: invocation error: tag(smkoe) names no tag of [tool.purba.tags]; the nearest is smoke
+exit 3
+
+$ env PURBA_WORDS=2 <eval>/.venv/bin/purba tag(smkoe)
+purba: invocation error: [tool.purba.tags] holds no tag "smkoe"; did you mean "smoke"?
+exit 3

@@ -1,0 +1,10 @@
+tests/test_internals.py::test_YMD_could_be_day_month passed
+    ⚠ line 9 reads the private name dateutil.parser._parser._ymd
+tests/test_internals.py::test_YMD_could_be_day_month_year passed
+    ⚠ line 24 reads the private name dateutil.parser._parser._ymd
+tests/test_internals.py::test_YMD_could_be_day_month_year_day passed
+    ⚠ line 34 reads the private name dateutil.parser._parser._ymd
+tests/test_internals.py::test_YMD_could_be_day_year passed
+    ⚠ line 45 reads the private name dateutil.parser._parser._ymd
+4 cases: 4 passed
+exit=0
