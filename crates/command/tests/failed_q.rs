@@ -289,6 +289,15 @@ fn an_internal_error_keeps_its_exit_code_when_the_file_cannot_be_written() {
         "the internal error of the rewrite blocks both tests, and outweighs the invocation \
          error of the write: {result:?}"
     );
+    let Err(error) = result else {
+        unreachable!("the assert above holds an error");
+    };
+    assert_eq!(error.code(), 125, "the stop exits 125");
+    let lines = error.lines();
+    assert!(
+        matches!(lines.as_slice(), [line] if line.starts_with("purba: invocation error: ")),
+        "the stop writes one invocation error to stderr: {lines:?}"
+    );
 }
 
 #[test]

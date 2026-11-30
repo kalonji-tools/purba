@@ -110,6 +110,12 @@ fn a_path_that_names_nothing_is_an_invocation_error() {
         matches!(&error, Error::Unnamed(Unnamed::Nothing { term, .. }) if *term == typed),
         "the error names the path as the tester typed it: {error:?}"
     );
+    assert_eq!(error.code(), 3, "the stop exits 3");
+    let lines = error.lines();
+    assert!(
+        matches!(lines.as_slice(), [line] if line.starts_with("purba: invocation error: ")),
+        "the stop writes one invocation error to stderr: {lines:?}"
+    );
 }
 
 #[test]

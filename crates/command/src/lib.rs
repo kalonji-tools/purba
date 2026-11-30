@@ -97,6 +97,36 @@ impl fmt::Display for Error {
     }
 }
 
+impl Error {
+    /// The exit code of the run that the error stops: 130 after an interrupt,
+    /// the `code` of a refused write of stdout, or of a refused write or
+    /// removal of `.purba/failed.q`, and 3 for each other error. `die` ends
+    /// purba by the signal of an interrupt at exit, whatever the code.
+    #[must_use]
+    pub const fn code(&self) -> u8 {
+        match self {
+            Self::Interrupted => 130,
+            Self::Refused { code, .. }
+            | Self::Unwritten { code, .. }
+            | Self::Unremoved { code, .. } => *code,
+            _ => 3,
+        }
+    }
+
+    /// The lines that purba writes to stderr for the error, each as an
+    /// invocation error: one for each error of the `PURBA_*` variables, none
+    /// after an interrupt, and one otherwise.
+    #[must_use]
+    pub fn lines(&self) -> Vec<String> {
+        let line = |words: &dyn fmt::Display| format!("purba: invocation error: {words}");
+        match self {
+            Self::Interrupted => Vec::new(),
+            Self::Environment(lines) => lines.iter().map(|words| line(words)).collect(),
+            other => vec![line(other)],
+        }
+    }
+}
+
 /// Runs the tests that the query of `arguments` names, and returns the exit
 /// code that reporting renders.
 ///
@@ -186,11 +216,7 @@ pub fn run_with(
     let mut notice = None;
     let (root, (file, settings)) = match purba_config::walk(folder) {
         Walk::Found { file, settings } => (file.folder, (file.path, settings)),
-        Walk::Unread { file, words } => {
-            not_interrupted()?;
-            report.error(&file.display(), &purba_errors::Error::project(words))?;
-            return Ok(report.finish()?);
-        }
+        Walk::Unread { file, words } => return refused(&file, vec![words], report),
         Walk::Missing {
             project,
             git,
@@ -696,6 +722,70 @@ mod tests {
         let usage = Err("usage: purba [<query>]".to_owned());
         assert_eq!(query_of(&["a.py", "b.py"]), usage, "two arguments");
         assert_eq!(query_of(&["a", "b", "c"]), usage, "three arguments");
+    }
+
+    #[test]
+    fn each_stop_gives_its_code_and_one_invocation_error_for_each_line() {
+        let refused = || io::Error::other("refused");
+        for (error, code, lines) in [
+            (Error::Usage, 3, 1),
+            (
+                Error::Query(purba_selection::query("(").expect_err("an open bracket is no query")),
+                3,
+                1,
+            ),
+            (
+                Error::Environment(vec!["a".to_owned(), "b".to_owned()]),
+                3,
+                2,
+            ),
+            (Error::Folder(refused()), 3, 1),
+            (Error::NoRoot(Place::Folder(PathBuf::from("."))), 3, 1),
+            (Error::Write(refused()), 3, 1),
+            (
+                Error::Refused {
+                    error: refused(),
+                    code: 3,
+                },
+                3,
+                1,
+            ),
+            (
+                Error::Refused {
+                    error: refused(),
+                    code: 125,
+                },
+                125,
+                1,
+            ),
+            (
+                Error::Unwritten {
+                    error: refused(),
+                    code: 125,
+                },
+                125,
+                1,
+            ),
+            (
+                Error::Unremoved {
+                    error: refused(),
+                    code: 125,
+                },
+                125,
+                1,
+            ),
+            (Error::Interrupted, 130, 0),
+        ] {
+            assert_eq!(error.code(), code, "{error:?}: the code of the stop");
+            let written = error.lines();
+            assert_eq!(written.len(), lines, "{error:?}: one line for each error");
+            assert!(
+                written
+                    .iter()
+                    .all(|line| line.starts_with("purba: invocation error: ")),
+                "{error:?}: each line is an invocation error: {written:?}"
+            );
+        }
     }
 
     #[test]

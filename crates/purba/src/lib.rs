@@ -23,15 +23,14 @@ use pyo3::{Bound, PyResult, Python, pyfunction, pymodule, wrap_pyfunction};
 ///
 /// It copies `sys.argv` into a list of strings,
 /// runs command on the list, and returns the exit code. For the error that
-/// stops the run, it writes one line to stderr, and returns 3, or 125 for a
-/// panic. For the errors of the `PURBA_*` variables, it writes one line for
-/// each error, and returns 3. A write that stdout refused once the report exists returns the code
-/// that reporting gives with it: 125 after an internal error, and 3 otherwise.
-/// A run that exits 125 then asks for a report, in two lines on stderr.
+/// stops the run, it writes to stderr the lines that command gives, and
+/// returns the code that command gives. For a panic, it writes one line and
+/// returns 125. For an error before command runs, it writes one line and
+/// returns 3. A run that exits 125 then asks for a report, in two lines on
+/// stderr.
 ///
 /// Before command runs, it gives each interrupt signal purba's signal handler.
-/// After an interrupt before selection ends, it returns 130 and prints nothing
-/// more. purba dies by the signal that it kept once Python finalizes.
+/// purba dies by the signal that it kept once Python finalizes.
 #[pyfunction]
 #[pyo3(name = "_main")]
 fn main(py: Python<'_>) -> u8 {
@@ -68,23 +67,13 @@ fn main(py: Python<'_>) -> u8 {
         purba_command::run(&argv, writable_stdout().map(|()| io::stdout()))
     }) {
         Ok(Ok(code)) => code,
-        // `die` decides the status after an interrupt: it ends purba by the kept signal at exit.
-        Ok(Err(purba_command::Error::Interrupted)) => 130,
-        Ok(Err(
-            error @ (purba_command::Error::Refused { code, .. }
-            | purba_command::Error::Unwritten { code, .. }
-            | purba_command::Error::Unremoved { code, .. }),
-        )) => {
-            stop(&error);
-            code
-        }
-        Ok(Err(purba_command::Error::Environment(lines))) => {
-            for line in &lines {
-                stop(line);
+        Ok(Err(error)) => {
+            for line in error.lines() {
+                // stderr may refuse the write. The run keeps the error's code either way.
+                let _ = writeln!(io::stderr(), "{line}");
             }
-            3
+            error.code()
         }
-        Ok(Err(error)) => stop(&error),
         // Rust's panic hook already wrote the panic's text to stderr, unless
         // `resume_unwind` started the panic.
         Err(payload) => internal(payload.as_ref()),
@@ -106,8 +95,7 @@ fn writable_stdout() -> io::Result<()> {
 }
 
 fn stop(error: &impl Display) -> u8 {
-    // stderr may refuse the write too. `stop` returns 3 either way, and `_main`
-    // keeps the code of a refused write over it.
+    // stderr may refuse the write too. `stop` returns 3 either way.
     let _ = writeln!(io::stderr(), "purba: invocation error: {error}");
     3
 }
