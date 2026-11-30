@@ -22,7 +22,7 @@ In the surveyed documentation, "piece" occurs only in phrases such as "a piece o
 
 Most tools put the set in one module. Two tools split it.
 pytest, unittest, Go, Hamcrest, GoogleTest, Playwright and Akka each hold the core set in one module, package, header or class.
-Each Testing Library package re-exports the full core API.
+The Testing Library packages, "with a few exceptions", re-export the full core API.
 JUnit keeps its core annotations in one package, and its parameterized tests in a second module. RSpec keeps `describe` in one module and its matchers in a second gem.
 
 In testing, "kit" and "testkit" name other things:
@@ -47,7 +47,7 @@ The tiers: [A] a probe in this file ran it, or a line of code or documentation a
 | unittest | Python | CPython v3.14.10 | "a rich set of tools", "the API of unittest"; the tool is a "framework" | tool, assert method, decorator | yes: `unittest`; `unittest.mock` is a second module |
 | JUnit Jupiter | Java | r6.1.3 | "JUnit Jupiter API", "programming model" | annotation, assertion method | partly: core annotations in `org.junit.jupiter.api`, "unless otherwise stated" |
 | Akka | Scala, Java | v2.11.0 | "testkit"; `TestKit` "contains a collection of tools" | tool, method | yes: the class `TestKit` in the module `akka-testkit` |
-| Testing Library | JavaScript | dom v10.4.2, docs at a commit | "core API", "utilities", "family of packages" | query, utility | yes, per package: each re-exports the full core API |
+| Testing Library | JavaScript | dom v10.4.2, docs at a commit | "core API", "utilities", "family of packages" | query, utility | yes, per package: most re-export the full core API, "with a few exceptions" |
 | Go `testing` | Go | go1.27.4 | "support"; "Package testing" | method (of `T`), type | yes: `testing`; helpers sit in other packages |
 | Hamcrest | Java | v3.0 | "a library of matchers" | matcher | yes: the class `org.hamcrest.Matchers` |
 | RSpec | Ruby | rspec-core-v3.13.7 | "DSL"; "matchers" for expectations | method, matcher | no: `RSpec::Core::DSL` and `RSpec::Matchers` |
@@ -64,7 +64,7 @@ The tiers: [A] a probe in this file ran it, or a line of code or documentation a
 | JUnit Platform Test Kit (Java) | an artifact that runs a test plan on one `TestEngine` and checks the results | tests a test engine | §11 [A] |
 | Gradle TestKit (JVM) | a library that runs real builds in a temporary project | tests Gradle plugins and build logic | §11 [A] |
 | Technology Compatibility Kit, TCK (Jakarta EE) | "a set of tools and tests" that checks an implementation against a specification | an implementation runs it | §11 [A] |
-| Neo4j `testkit` | a repository of "Drivers integration/conformance tests" | each driver runs it | §11 [A] |
+| Neo4j `testkit` | a repository of "Drivers integration/conformance tests" | a driver is tested against it (judgment) | §11 [A] |
 | Windows Hardware Lab Kit, HLK | a product that "provides a test framework" for drivers and systems | a vendor runs it for the Windows Hardware Compatibility Program | §11 [A] |
 | medical test kit | a product for a test at home, for example a COVID-19 test | not software | §11, k02 [A] |
 | `pytest-testkit`, `pytest-toolkit`, `pytest-api-kit`, `pytest-django-admin-kit` | third-party pytest plugins | installs them | §11 [A] |
