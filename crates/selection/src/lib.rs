@@ -233,7 +233,7 @@ impl Reason {
 
 /// `reasons` without each reason that a suppression of `suppressions` turns
 /// into a warning, and the warnings that it gives. A test that purba cannot call
-/// keeps every reason, since no suppression reaches it.
+/// keeps every reason.
 fn suppress(reasons: Vec<Reason>, suppressions: &[Suppression]) -> (Vec<Reason>, Vec<Warning>) {
     if reasons.iter().any(Reason::cannot_call) {
         return (reasons, Vec::new());

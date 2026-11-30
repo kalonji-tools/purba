@@ -24,7 +24,7 @@ A way past one verdict must therefore show in the report.
 - **An opt-out that the report does not show.** It is the switch that [purba is always strict](purba-is-always-strict.md#considered-options) refuses, at a smaller scale.
 - **A suppression at a class.** A reader of one method does not see a comment on its class.
 - **One bracket after `project error` that holds every name of the line.** A refused line can give several reasons, and some have no name. The tester would then match each name to its words by their order.
-- **`def-under-block`, `name-without-def` and `returned-value` in the practice tier.** Execution reads an expectation only in a `def` at the top of the module, and only in its last asserts. A suppressed one of the three still reaches no outcome.
+- **`def-under-block`, `name-without-def` and `returned-value` in the practice tier.** Execution reads an expectation only in a `def` at the top of the module, and only in its last asserts. A suppressed one of the three still changes no outcome.
 
 ## Decision Outcome
 
@@ -44,7 +44,7 @@ A way past one verdict must therefore show in the report.
   | the [practice tier](../../CONTEXT.md#practice-tier): a suppression turns its violation into a warning, and the test runs | `foreign-decorator` `foreign-framework` `name-bound-again` `not-one-comparison` `computed-expected` `second-path` `assert-before-expectation` `swallowed-raise` `patched-name` `mock-without-spec` `iterator-read` `type-alone` |
   | never suppressed: a suppressed one would let an outcome stand on what purba did not check | `no-expectation` `readings-differ` `assert-in-reading` `hook-replaced` `no-item` |
   | never suppressed: purba reads no expectation of such a test, so a suppression cannot help | `def-under-block` `name-without-def` `returned-value` |
-  | no name: purba cannot call the test, so no suppression reaches it | an `async` test, a generator, a parameter with no default, a test in a class |
+  | no name: purba cannot call the test, so a suppression cannot help | an `async` test, a generator, a parameter with no default, a test in a class |
 
 - **A tester suppresses a check that execution sees as one that selection sees.** The case then gets the outcome that it would get without that check.
 - **The report shows each suppressed verdict as a warning under the line of its case, and its reason on the line below.** The warning reads `⚠ suppressed [<check>] <words>`. It shows under a case that passed or failed, or that an error blocked. A suppressed verdict is never the outcome of its case.
@@ -55,7 +55,7 @@ A way past one verdict must therefore show in the report.
 - **A suppression that purba judged and that suppresses nothing is a project error, and fails the run.** If purba only warned about such a suppression, the suppression would stay. The Python study above finds suppressions that suppress nothing common.
 - **purba judges a suppression of a check that selection sees at each test that purba can call, whether selection refuses the test or not.**
 - **purba judges a suppression of a check that execution sees only in a case where execution read the paths of the act.** A case that raised leaves such a suppression unjudged. A case that a project error blocked before execution read its paths, and a test that did not run, leave it unjudged too.
-- **A suppression above a test that purba cannot call stays unjudged.** A module's suppression that reaches such a test stays unjudged too.
+- **A suppression that reaches a test that purba cannot call stays unjudged, whether it sits above the test or is the module's.**
 - **purba judges a module's suppression only when it judged that suppression at each test that the suppression reaches.** A module's suppression of a check reaches no test when each test carries its own suppression of that check, so it suppresses nothing. When the module defines one test twice, with a suppression of one check above each `def`, the second suppression reaches no test.
 - **An unused suppression changes no outcome and no warning of a case.** Its line is a project error of the module, and [a tester reads a line for each case](a-tester-runs-purba-on-one-module-and-reads-one-line-for-each-test.md#decision-outcome) places it. The line reads `line <n> suppresses <check>, which <test> does not break`, or `line <n> suppresses <check>, which no test of the module breaks` for a module's suppression. It names no check in brackets, since an unused suppression is no strict check of a test.
 - **An [integrator](../../CONTEXT.md#integrator) caps the suppressed verdicts with a configuration key and a flag.** The cap bounds how many violations a tester suppresses, whether a person or an agent occupies the tester. Where the integrator sets both, the lower value applies. The integrator can refuse every suppression with the cap.
@@ -72,18 +72,18 @@ A way past one verdict must therefore show in the report.
 - **The rule for configuration admits a value that states no fact about the project.** [A concern is what no part can own](a-concern-is-what-no-part-can-own.md#decision-outcome) calls the line between a fact and a switch thin. The cap moves that line.
 - **Execution keeps a copy of the names of the checks of the practice tier that it sees.** Selection's table holds each name. Execution cannot reach selection. A test of dispatch, which reaches both, fails when the copy and the table differ. Execution still names each fault that it sees as a literal. The tests quote each name.
 - **A tester cannot suppress a `def` under a block, a test name with no `def`, or a `return` of a value.** The tester rewrites such a test instead.
-- **A suppression of a test in a class does not count.** No suppression reaches a test that purba cannot call.
+- **A tester cannot suppress a check of a test in a class.** purba cannot call such a test, so a suppression cannot help.
 
 ## Confirmation
 
 `mise run test:rust` checks in `crates/selection/tests/select.rs` each site, each tier and each fault of a suppression, and which suppressions selection judges and counts as used.
-It checks in `crates/execution/tests/run.rs` each of the four checks that execution sees and a suppression reaches.
+It checks in `crates/execution/tests/run.rs` each of the four checks that execution sees and a suppression turns into a warning.
 It checks there in which cases execution judges such a suppression.
 
 `mise run test:wheel` checks in `tests/suppress.bats` the warning under a case that passed and under one that failed, and the count line.
 It checks five faults of a suppression above a test, and a fault of the module.
 It checks the line of each unused suppression after the last case, and a suppression that a raise left unjudged.
-It checks that a module's suppression that one test used, and a suppression above a test that purba cannot call, print nothing.
+It checks that a module's suppression that one test used, and a suppression above an `async` test, print nothing.
 
 No command checks the cap yet.
 [A flag joins the public surface only with a change that purba needs to work as a command](purbas-public-surface-starts-empty-and-has-no-plugin-api.md#decision-outcome), so the cap waits for one.
