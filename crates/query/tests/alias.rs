@@ -589,3 +589,54 @@ fn a_file_that_calls_an_alias_past_255_levels_names_the_file() {
         );
     });
 }
+
+#[test]
+fn a_query_that_enters_its_first_alias_or_file_past_255_levels_names_it() {
+    on_a_named_stack(|| {
+        let aliases = aliases(&[("fast", "a")]);
+        let files = [("f", "a")];
+        let nots = |count: usize, term: &str| format!("{}{term}", "!".repeat(count));
+        assert_eq!(
+            expanded_with(&aliases, &nots(255, "fast"), &files),
+            Err("the query nests deeper than 255 levels through the alias fast".to_owned()),
+            "255 ! put the alias at level 256, so the error names the alias that the walk enters"
+        );
+        assert_eq!(
+            expanded_with(&aliases, &nots(255, "@f"), &files),
+            Err("the query nests deeper than 255 levels through the file f".to_owned()),
+            "255 ! put the @ at level 256, so the error names its file, not an alias"
+        );
+        assert!(
+            expanded_with(&aliases, &nots(254, "fast"), &files).is_ok(),
+            "254 ! and the alias nest 255 levels"
+        );
+        assert!(
+            expanded_with(&aliases, &nots(254, "@f"), &files).is_ok(),
+            "254 ! and the @ nest 255 levels"
+        );
+    });
+}
+
+#[test]
+fn a_query_that_enters_an_alias_or_file_past_255_levels_after_another_alias_names_the_later() {
+    on_a_named_stack(|| {
+        let aliases = aliases(&[("fast", "a"), ("slow", "b")]);
+        let files = [("f", "a"), ("g", "b")];
+        let after_slow = |term: &str| format!("slow & {}{term}", "!".repeat(255));
+        assert_eq!(
+            expanded_with(&aliases, &after_slow("fast"), &files),
+            Err("the query nests deeper than 255 levels through the alias fast".to_owned()),
+            "slow nests one level, so the error names fast, the alias that nests too deep"
+        );
+        assert_eq!(
+            expanded_with(&aliases, &after_slow("@f"), &files),
+            Err("the query nests deeper than 255 levels through the file f".to_owned()),
+            "slow nests one level, so the error names the file of the @ that nests too deep"
+        );
+        assert_eq!(
+            expanded_with(&aliases, &format!("@g & {}fast", "!".repeat(255)), &files),
+            Err("the query nests deeper than 255 levels through the alias fast".to_owned()),
+            "the file g nests one level, so the error names fast, not the file that the walk left"
+        );
+    });
+}
