@@ -116,6 +116,9 @@ pub struct Sites {
     /// The faults of the suppressions above each `def` of a test, by the offset
     /// where it starts: the line, and the words.
     test_faults: HashMap<TextSize, Vec<(usize, String)>>,
+    /// PROTOTYPE: the tags of the comments above each `def` of a test, by the
+    /// offset where it starts: the line, and the word.
+    tags: HashMap<TextSize, Vec<(usize, String)>>,
     /// The suppressions of the module.
     module: Vec<Suppression>,
     /// The faults of the module's suppressions, and of each `# purba:` comment
@@ -155,6 +158,19 @@ impl Sites {
             .collect();
         faults.sort_by_key(|(line, _)| *line);
         faults.into_iter().map(|(_, words)| words).collect()
+    }
+
+    /// PROTOTYPE: the word of each `# purba: tag[…]` above the test whose
+    /// `def`s start at `defs`, by its line.
+    pub fn tags_of(&self, defs: &[TextSize]) -> Vec<String> {
+        let mut tags: Vec<(usize, String)> = unique(defs)
+            .iter()
+            .filter_map(|at| self.tags.get(at))
+            .flatten()
+            .cloned()
+            .collect();
+        tags.sort_by_key(|(line, _)| *line);
+        tags.into_iter().map(|(_, word)| word).collect()
     }
 
     /// Each suppression in the module, above a test or of the module, in source
@@ -203,6 +219,8 @@ enum Read<'a> {
         check: &'a str,
         reason: &'a str,
     },
+    /// PROTOTYPE: a tag, as `# purba: tag[<word>]`, with its word.
+    Tag(&'a str),
     /// No suppression.
     Unread,
 }
@@ -218,6 +236,12 @@ fn read(text: &str) -> Option<Read<'_>> {
         (true, rest)
     } else if let Some(rest) = rest.strip_prefix("suppress[") {
         (false, rest)
+    } else if let Some(rest) = rest.strip_prefix("tag[") {
+        // PROTOTYPE: one tag in each comment, and nothing after it.
+        return Some(match rest.trim_end().strip_suffix(']') {
+            Some(word) if !word.is_empty() && !word.contains([']', ' ', '\t']) => Read::Tag(word),
+            _ => Read::Unread,
+        });
     } else {
         return Some(Read::Unread);
     };
@@ -254,6 +278,7 @@ enum Site {
 
 /// Reads each `# purba:` comment of the module of `facts`. `tests` names each
 /// `def` that is a test, by the offset where it starts.
+#[allow(clippy::too_many_lines)] // PROTOTYPE: the arms of a tag, never merged.
 pub fn sites(facts: &Facts<'_>, tests: &[TextSize]) -> Sites {
     let module = facts.module();
     let body = &module.syntax().body;
@@ -291,6 +316,20 @@ pub fn sites(facts: &Facts<'_>, tests: &[TextSize]) -> Sites {
         let test = def.filter(|def| def.test).map(|def| def.at);
         let in_header = first.is_none_or(|first| line < first);
         match (read, test) {
+            (Read::Tag(word), Some(test)) => {
+                sites
+                    .tags
+                    .entry(test)
+                    .or_default()
+                    .push((line, word.to_owned()));
+            }
+            (Read::Tag(_), None) => {
+                let words = def.map_or_else(
+                    || format!("line {line} tags above no test"),
+                    |def| format!("line {line} tags above {}, which is no test", def.name),
+                );
+                sites.module_faults.push((line, words));
+            }
             (Read::Unread, Some(test)) => push(&mut sites.test_faults, test, line, unread(line)),
             (Read::Unread, None) => sites.module_faults.push((line, unread(line))),
             (
@@ -432,8 +471,8 @@ fn fault(line: usize, check: &str, reason: &str, named: &[Suppression]) -> Optio
 /// The words of a `# purba:` comment at `line` that reads as no suppression.
 fn unread(line: usize) -> String {
     format!(
-        "line {line} is a purba comment that reads as no suppression, \
-         and a suppression reads # purba: suppress[<check>] <reason>"
+        "line {line} is a purba comment that reads as no tag and no suppression; \
+         a tag reads # purba: tag[<word>], and a suppression # purba: suppress[<check>] <reason>"
     )
 }
 

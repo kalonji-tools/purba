@@ -490,7 +490,11 @@ fn select_by(
             reasons.push(Reason::Method);
             reasons.extend(own_reasons(function, facts, Some("self")));
         }
-        test.tags = tag::tags_of(function, imported, module.source());
+        // PROTOTYPE: the tags of `# purba: tag[…]` above the test, then of its
+        // decorators.
+        test.tags = sites.tags_of(&at);
+        test.tags
+            .extend(tag::tags_of(function, imported, module.source()));
         reasons.extend(tag::faults(&test.tags, tags).into_iter().map(Reason::Piece));
         let own = found.facts();
         let lookup = Lookup::new(&function.body, &own.locals, imported, &outside.bound);
