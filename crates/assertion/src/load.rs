@@ -432,8 +432,9 @@ pub trait Readers: Sync {
     /// The operating system refused the fork.
     fn fork(&self, py: Python<'_>) -> io::Result<Option<i32>>;
 
-    /// Waits for the reader `pid` to end, and gives its verdict.
-    fn wait(&self, pid: i32) -> Verdict;
+    /// Waits for the reader `pid` to end, and gives its verdict, or `None`
+    /// when another wait of the test took the reader first.
+    fn wait(&self, pid: i32) -> Option<Verdict>;
 
     /// Ends a reader, with `verdict`.
     fn end(&self, verdict: Verdict) -> !;
@@ -483,9 +484,10 @@ impl Replaced {
 /// What the expectations of one case gave.
 ///
 /// The verdict of each that the case read in order, what each that did not hold
-/// shows, the verdict of each that a reader read alone, why no reader was forked
-/// when the fork failed, and each later expectation that a replay must read
-/// alone, since a thread was alive at the first expectation.
+/// shows, the verdict of each that a reader read alone, why no later reader was
+/// forked when the fork failed or a wait of the test took a reader, and each
+/// later expectation that a replay must read alone, since a thread was alive at
+/// the first expectation.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Readings {
     pub in_order: Vec<(usize, bool)>,
@@ -657,7 +659,14 @@ impl Read {
                     return Ok(false);
                 }
                 Ok(Some(pid)) => {
-                    let verdict = readers.wait(pid);
+                    let Some(verdict) = readers.wait(pid) else {
+                        let expectation = &self.known(later)?.text;
+                        self.state().readings.refused = Some(format!(
+                            "[reaped] a wait in the test took the process that purba forked \
+                             to read {expectation} alone; leave purba's children unwaited"
+                        ));
+                        return Ok(true);
+                    };
                     self.state().readings.alone.push((later, verdict));
                 }
                 Err(error) => {

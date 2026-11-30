@@ -555,7 +555,7 @@ impl Readers for NoReader {
         unreachable!("a process with a thread forks no reader")
     }
 
-    fn wait(&self, _pid: i32) -> Verdict {
+    fn wait(&self, _pid: i32) -> Option<Verdict> {
         unreachable!("a process with a thread forks no reader")
     }
 
@@ -578,8 +578,8 @@ impl Readers for Failing {
         Ok(Some(1))
     }
 
-    fn wait(&self, _pid: i32) -> Verdict {
-        Verdict::Fails
+    fn wait(&self, _pid: i32) -> Option<Verdict> {
+        Some(Verdict::Fails)
     }
 
     fn end(&self, _verdict: Verdict) -> ! {
@@ -682,7 +682,7 @@ impl Readers for Refusing {
         Err(std::io::Error::other("no process left"))
     }
 
-    fn wait(&self, _pid: i32) -> Verdict {
+    fn wait(&self, _pid: i32) -> Option<Verdict> {
         unreachable!("no fork took place")
     }
 
@@ -1049,7 +1049,7 @@ impl Readers for Ending {
         unreachable!("a replay forks no reader")
     }
 
-    fn wait(&self, _pid: i32) -> Verdict {
+    fn wait(&self, _pid: i32) -> Option<Verdict> {
         unreachable!("a replay forks no reader")
     }
 

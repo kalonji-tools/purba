@@ -82,7 +82,7 @@ pub struct Facts {
 
 impl Facts {
     /// The text of the expectation at `index`, when the facts hold it.
-    fn text(&self, index: usize) -> Option<&str> {
+    pub(crate) fn text(&self, index: usize) -> Option<&str> {
         self.texts
             .iter()
             .find(|(held, _)| *held == index)
@@ -294,7 +294,8 @@ pub struct Decided {
 /// 0. the error that purba read last of those that are not a project error;
 /// 1. `interrupted` when the first interrupt landed in the test's step or
 ///    arrived during its replays;
-/// 2. the project error that the test's step or a replay gave;
+/// 2. the project error that the test's step or a replay gave, or that purba
+///    gave for a test's process that a wait took before it sent anything;
 /// 3. a project error for the first fault of each check of the form in turn,
 ///    then for a reading alone that an assert ran inside;
 /// 4. `raised` when the call raised, unless a `with`'s entry or cleanup raised
@@ -304,7 +305,8 @@ pub struct Decided {
 ///    ends with the shape of a `try` of one path when a fault that it names
 ///    lies in a `try` of another shape;
 /// 6. a project error when the two readings of one expectation differ;
-/// 7. a project error when a fork to read a later expectation alone failed, or
+/// 7. a project error when a fork to read a later expectation alone failed,
+///    when a wait took the process that read one alone before its reading, or
 ///    when the module's process ended before a replay sent its reading;
 /// 8. `failed` when a `try` of one path missed, or an expectation did not
 ///    hold, then a project error when no expectation ran, then `passed`;

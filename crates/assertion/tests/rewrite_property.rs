@@ -300,7 +300,7 @@ impl purba_assertion::Readers for NoReader {
         unreachable!("a process with a thread forks no reader")
     }
 
-    fn wait(&self, _pid: i32) -> purba_assertion::Verdict {
+    fn wait(&self, _pid: i32) -> Option<purba_assertion::Verdict> {
         unreachable!("a process with a thread forks no reader")
     }
 
