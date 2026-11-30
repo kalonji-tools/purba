@@ -2559,6 +2559,7 @@ fn read_alone(name: &str, text: &str) -> (purba_selection::Reached, purba_select
         &purba_selection::Patterns::default(),
         &purba_selection::Aliases::default(),
         &purba_selection::Platform::default(),
+        &purba_selection::Tags::default(),
     )
     .expect("a run with no query reaches each test file");
     let selected = reached.select(&from_root(name), &purba_parsing::Facts::of(&module));

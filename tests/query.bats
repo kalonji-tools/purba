@@ -97,17 +97,6 @@ LINES
   [[ -z "${stderr}" ]]
 }
 
-@test "tag() is no term yet, so a query with it does not parse" {
-  track
-
-  run -3 --separate-stderr purba 'tag(slow)'
-
-  local refused='purba: invocation error: column 1: tag( is no term; '
-  refused+='a query takes name( and path('
-  [[ "${stderr}" == "${refused}" ]] || false
-  [[ -z "${output}" ]]
-}
-
 @test "stage two parses only the files that the query reaches" {
   printf 'def (:\n' >"${root}/tests/test_b.py"
   track

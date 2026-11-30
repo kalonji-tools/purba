@@ -152,9 +152,9 @@ fn the_depth_error_names_the_column_of_the_opener_that_goes_too_deep() {
 #[test]
 fn the_scan_of_depth_comes_before_the_parser() {
     assert_eq!(
-        refused(&format!("tag(x) {}", "(".repeat(256))),
+        refused(&format!("name() {}", "(".repeat(256))),
         "the query nests deeper than 255 levels at column 263",
-        "tag( is a parse error, but the scan refuses the depth first"
+        "name() is a parse error, but the scan refuses the depth first"
     );
 }
 
@@ -223,22 +223,39 @@ fn an_empty_term_and_a_letter_outside_the_set_are_parse_errors() {
 }
 
 #[test]
-fn a_call_that_is_no_term_names_the_terms_that_take_a_parenthesis() {
+fn a_tag_is_a_term() {
     assert_eq!(
-        refused("tag(slow)"),
-        "column 1: tag( is no term; a query takes name( and path(",
-        "tag() lands with purba.tag, so the grammar has no tag( yet"
+        parse("tag(slow)"),
+        Ok(Query::Tag("slow".to_owned())),
+        "tag( takes the word of a tag"
     );
     assert_eq!(
-        refused("name(add) | tag(slow)"),
-        "column 13: tag( is no term; a query takes name( and path(",
-        "the column is that of the word before the ("
+        parse("name(add) | !tag(slow-io_2)"),
+        Ok(Query::Or(vec![
+            Query::Name("add".to_owned()),
+            Query::Not(Box::new(Query::Tag("slow-io_2".to_owned()))),
+        ])),
+        "a tag holds letters, digits, _ and -, and stands among the other terms"
+    );
+}
+
+#[test]
+fn a_tag_holds_only_letters_digits_underscores_and_hyphens() {
+    assert_eq!(
+        refused("tag()"),
+        "column 5: expected a tag",
+        "tag() holds no word"
+    );
+    assert_eq!(
+        refused("tag(a.b)"),
+        "column 6: expected )",
+        "a dot ends the word of a tag, though an id takes it"
     );
 }
 
 #[test]
 fn a_missing_term_names_what_may_stand_there() {
-    let expected = "expected an id, name(, path(, @, ! or (";
+    let expected = "expected an id, name(, path(, tag(, @, ! or (";
     assert_eq!(
         refused("name(add) &"),
         format!("column 12: {expected}"),
