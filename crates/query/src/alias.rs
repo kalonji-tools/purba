@@ -295,7 +295,7 @@ impl<'a> Walk<'a> {
                     Some(_) => self.enter(word, None, level + 1),
                 }
             }
-            Query::Name(_) | Query::Path(_) => Ok(tree.clone()),
+            Query::Name(_) | Query::Path(_) | Query::Tag(_) => Ok(tree.clone()),
             Query::At(path) => self
                 .file(path, level + 1)
                 .map(|read| read.unwrap_or_else(|| tree.clone())),

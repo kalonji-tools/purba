@@ -173,6 +173,7 @@ fn tests_inside_a_file(tree: &purba_query::Query, into: &mut Vec<String>) {
         purba_query::Query::Id(text) if text.contains("::") => into.push(text.clone()),
         purba_query::Query::Id(_) | purba_query::Query::Path(_) => {}
         purba_query::Query::Name(text) => into.push(format!("name({text})")),
+        purba_query::Query::Tag(text) => into.push(format!("tag({text})")),
         purba_query::Query::Call { name, .. } => into.push(format!("{name}(")),
         purba_query::Query::At(path) => into.push(format!("@{path}")),
         purba_query::Query::Not(term) => tests_inside_a_file(term, into),
@@ -218,6 +219,8 @@ pub enum Kind {
     Name,
     /// A test file, by a glob.
     Path,
+    /// PROTOTYPE: a tag of `[tool.purba.tags]`.
+    Tag,
 }
 
 impl fmt::Display for Unnamed {
@@ -236,6 +239,7 @@ impl fmt::Display for Unnamed {
                     Kind::Alias => ("test or alias", "the nearest alias is"),
                     Kind::Name => ("test", "the nearest name is"),
                     Kind::Path => ("test file", "the nearest is"),
+                    Kind::Tag => ("tag of [tool.purba.tags]", "the nearest is"),
                 };
                 write!(formatter, "{term} names no {what}")?;
                 if let Some(nearest) = nearest {
@@ -265,6 +269,7 @@ enum Term {
     },
     Name(String),
     Path(String),
+    Tag(String),
     Not(Box<Self>),
     And(Vec<Self>),
     Or(Vec<Self>),
@@ -298,6 +303,7 @@ impl Term {
             purba_query::Query::Id(text) => resolve(text, root, patterns, found, aliases)?,
             purba_query::Query::Name(text) => Self::Name(text.clone()),
             purba_query::Query::Path(glob) => Self::Path(glob.clone()),
+            purba_query::Query::Tag(text) => Self::Tag(text.clone()),
             purba_query::Query::Not(term) => {
                 Self::Not(Box::new(Self::of(term, root, patterns, found, aliases)?))
             }
@@ -333,7 +339,7 @@ impl Term {
                 Some(_) if file == path => Reach::Some,
                 Some(_) => Reach::None,
             },
-            Self::Name(_) => Reach::Some,
+            Self::Name(_) | Self::Tag(_) => Reach::Some,
             Self::Path(glob) => {
                 if matches(glob, file) {
                     Reach::Every
@@ -377,6 +383,7 @@ impl Term {
                 |test| candidate.path == *path && *test == after_the_file(candidate),
             ),
             Self::Name(part) => candidate.function.contains(part.as_str()),
+            Self::Tag(tag) => candidate.tags().contains(tag),
             Self::Path(glob) => matches(glob, &candidate.path),
             Self::Not(term) => !term.picks(candidate),
             Self::And(terms) => terms.iter().all(|term| term.picks(candidate)),
@@ -688,7 +695,7 @@ fn reaches_into(term: &Term, folder: &FromRoot) -> bool {
             let (folder, path) = (folder.as_path(), path.as_path());
             folder.starts_with(path) || path.starts_with(folder)
         }
-        Term::Name(_) | Term::Path(_) | Term::Not(_) => true,
+        Term::Name(_) | Term::Path(_) | Term::Tag(_) | Term::Not(_) => true,
         Term::And(terms) => terms.iter().all(|term| reaches_into(term, folder)),
         Term::Or(terms) => terms.iter().any(|term| reaches_into(term, folder)),
     }
@@ -840,6 +847,18 @@ impl Reached {
                     if let Some(unnamed) = self.unnamed_path(glob) {
                         return Err(unnamed);
                     }
+                }
+                Term::Tag(tag) => {
+                    let tags = crate::registered();
+                    if tags.contains_key(tag) {
+                        continue;
+                    }
+                    return Err(Unnamed::Nothing {
+                        term: format!("tag({tag})"),
+                        kind: Kind::Tag,
+                        nearest: nearest(tag, tags.keys().map(String::as_str)).map(str::to_owned),
+                        reached: None,
+                    });
                 }
                 _ => {}
             }

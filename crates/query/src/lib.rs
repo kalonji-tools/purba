@@ -31,6 +31,8 @@ pub enum Query {
     Name(String),
     /// Each test of a file whose path from the root the glob matches.
     Path(String),
+    /// PROTOTYPE: each test that carries the tag.
+    Tag(String),
     /// The query that the file at the path holds, as the tester typed it.
     At(String),
     /// Each test that the term does not pick.
@@ -110,7 +112,7 @@ impl fmt::Display for Refused {
             ),
             Why::Call(word, None) => write!(
                 formatter,
-                "column {column}: {word}( is no term; a query takes name( and path("
+                "column {column}: {word}( is no term; a query takes name(, path( and tag("
             ),
             Why::Call(word, Some(nearest)) => write!(
                 formatter,
@@ -162,7 +164,7 @@ pub fn any_of(ids: &[String]) -> String {
 }
 
 /// What may stand where a term must.
-const A_TERM: &str = "an id, name(, path(, @, ! or (";
+const A_TERM: &str = "an id, name(, path(, tag(, @, ! or (";
 
 /// What may follow a term at the top of the query.
 const AFTER_A_TERM: &str = "&, | or the end of the query";
@@ -256,6 +258,7 @@ fn unary(input: &mut &str) -> ModalResult<Query> {
         group,
         literal_term("name(", is_word, "a name", Query::Name),
         literal_term("path(", is_glob, "a glob", Query::Path),
+        literal_term("tag(", is_word, "a tag", Query::Tag),
         preceded(
             '@',
             cut_err(take_while(1.., is_word).context(expected("a path"))),
@@ -326,7 +329,7 @@ fn id(input: &mut &str) -> ModalResult<Query> {
 /// of `text`, into the column of its name.
 fn count_columns(tree: &mut Query, text: &str) {
     match tree {
-        Query::Id(_) | Query::Name(_) | Query::Path(_) | Query::At(_) => {}
+        Query::Id(_) | Query::Name(_) | Query::Path(_) | Query::Tag(_) | Query::At(_) => {}
         Query::Not(term) => count_columns(term, text),
         Query::And(terms) | Query::Or(terms) => {
             for term in terms {

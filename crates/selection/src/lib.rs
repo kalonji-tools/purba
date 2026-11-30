@@ -2,8 +2,9 @@
 //! module, refuses each one that purba cannot call or that breaks a rule of its
 //! code, and imports nothing.
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt;
+use std::sync::Mutex;
 
 use purba_config::FromRoot;
 use purba_errors::{Suppressed, Warning};
@@ -71,9 +72,16 @@ pub struct TestId {
     suppressions: Vec<Suppression>,
     reaching: Vec<Suppression>,
     notices: Vec<String>,
+    tags: Vec<String>,
 }
 
 impl TestId {
+    /// PROTOTYPE: each tag that `@purba.tag("literal")` gives the test.
+    #[must_use]
+    pub fn tags(&self) -> &[String] {
+        &self.tags
+    }
+
     /// The test `function` of the module at `path`, in `classes`, with no
     /// suppression.
     fn new(path: &FromRoot, classes: Vec<String>, function: String) -> Self {
@@ -85,6 +93,7 @@ impl TestId {
             suppressions: Vec::new(),
             reaching: Vec::new(),
             notices: Vec::new(),
+            tags: Vec::new(),
         }
     }
 
@@ -455,6 +464,7 @@ fn select_by(
         let first = found.first;
         let classes = found.classes.iter().map(ToString::to_string).collect();
         let mut test = TestId::new(path, classes, function.name.to_string());
+        test.tags = tags_of(function, imported);
         let at: Vec<TextSize> = found.defs.iter().map(Ranged::start).collect();
         let mut reasons: Vec<Reason> = sites
             .faults_of(&at)
@@ -467,7 +477,7 @@ fn select_by(
             reasons.extend(reasons_of(function, facts, first));
         } else {
             reasons.push(Reason::Method);
-            reasons.extend(own_reasons(function, module, Some("self")));
+            reasons.extend(own_reasons(function, module, imported, Some("self")));
         }
         let own = found.facts();
         let lookup = Lookup::new(&function.body, &own.locals, imported, &outside.bound);
@@ -831,7 +841,7 @@ const fn is_never_a_function(value: &Expr) -> bool {
 /// Why purba cannot call `function`, from its `def` and its body. `first` is
 /// where the first `def` of its name starts.
 fn reasons_of(function: &StmtFunctionDef, facts: &Facts<'_>, first: TextSize) -> Vec<Reason> {
-    let mut reasons = own_reasons(function, facts.module(), None);
+    let mut reasons = own_reasons(function, facts.module(), facts.imports(), None);
     let lines = rebound(function, facts, first);
     if !lines.is_empty() {
         reasons.push(Reason::Rebound(function.name.to_string(), lines));
@@ -841,18 +851,29 @@ fn reasons_of(function: &StmtFunctionDef, facts: &Facts<'_>, first: TextSize) ->
 
 /// Why purba cannot call `function`, from its `def` and its body alone, with
 /// no reason for the parameter `aside`.
-fn own_reasons(function: &StmtFunctionDef, module: &Module, aside: Option<&str>) -> Vec<Reason> {
+fn own_reasons(
+    function: &StmtFunctionDef,
+    module: &Module,
+    imports: &HashMap<&str, String>,
+    aside: Option<&str>,
+) -> Vec<Reason> {
     let body = Body::of(&function.body);
     let mut reasons = Vec::new();
-    if !function.decorator_list.is_empty() {
-        reasons.push(Reason::Decorated(
-            function
-                .decorator_list
-                .iter()
-                .map(|decorator| decorator_name(decorator, module.source()))
-                .collect(),
-        ));
+    let foreign: Vec<String> = function
+        .decorator_list
+        .iter()
+        .filter(|decorator| purba_tag(decorator, imports).is_none())
+        .map(|decorator| decorator_name(decorator, module.source()))
+        .collect();
+    if !foreign.is_empty() {
+        reasons.push(Reason::Decorated(foreign));
     }
+    reasons.extend(
+        tags_of(function, imports)
+            .iter()
+            .filter_map(|tag| unregistered(tag))
+            .map(Reason::Fault),
+    );
     if function.is_async {
         reasons.push(Reason::Async);
     } else if body.yields {
@@ -880,6 +901,118 @@ fn decorator_name(decorator: &Decorator, source: &str) -> String {
         || on_one_line(&source[expr.range()]),
         |name| name.to_string(),
     )
+}
+
+/// PROTOTYPE: each tag of `[tool.purba.tags]`, with its meaning.
+pub type Tags = BTreeMap<String, String>;
+
+/// PROTOTYPE: the dial `[tool.purba.tags]`.
+pub static TAGS: purba_config::Dial<Tags> = purba_config::Dial::new("tags", read_tags, Tags::new);
+
+/// PROTOTYPE: the tags of the run, which `register` sets before selection.
+static REGISTERED: Mutex<Tags> = Mutex::new(BTreeMap::new());
+
+/// PROTOTYPE: sets the tags of the run.
+///
+/// # Panics
+///
+/// A thread panicked while it held the tags.
+pub fn register(tags: Tags) {
+    *REGISTERED.lock().expect("the tags") = tags;
+}
+
+/// PROTOTYPE: the registered tags.
+fn registered() -> Tags {
+    REGISTERED.lock().expect("the tags").clone()
+}
+
+/// PROTOTYPE: the table under `[tool.purba.tags]`, each value a meaning.
+fn read_tags(value: &toml::Value) -> Result<Tags, Vec<String>> {
+    let Some(table) = value.as_table() else {
+        return Err(vec![
+            "tags under [tool.purba] is a table of each tag and its meaning, such as \
+             slow = \"takes over a second\""
+                .to_owned(),
+        ]);
+    };
+    let mut tags = Tags::new();
+    let mut errors = Vec::new();
+    for (tag, meaning) in table {
+        match meaning.as_str() {
+            Some(text) if !text.trim().is_empty() => {
+                tags.insert(tag.clone(), text.to_owned());
+            }
+            _ => errors.push(format!(
+                "the tag \"{tag}\" in [tool.purba.tags] has no meaning"
+            )),
+        }
+    }
+    if errors.is_empty() {
+        Ok(tags)
+    } else {
+        Err(errors)
+    }
+}
+
+/// PROTOTYPE: the words of a tag that `[tool.purba.tags]` does not hold, in
+/// the wording that `PURBA_PROTO_WORDS` picks, `a` or `b`; none for a
+/// registered tag.
+fn unregistered(tag: &str) -> Option<String> {
+    let tags = registered();
+    if tags.contains_key(tag) {
+        return None;
+    }
+    let names: Vec<&str> = tags.keys().map(String::as_str).collect();
+    let nearest = purba_config::nearest(tag, &names);
+    let b = std::env::var("PURBA_PROTO_WORDS").is_ok_and(|words| words == "b");
+    Some(match (b, nearest) {
+        (false, Some(near)) => {
+            format!("the tag \"{tag}\" is not in [tool.purba.tags]; the nearest is \"{near}\"")
+        }
+        (false, None) => format!("the tag \"{tag}\" is not in [tool.purba.tags]"),
+        (true, Some(near)) => {
+            format!("[tool.purba.tags] holds no tag \"{tag}\"; did you mean \"{near}\"?")
+        }
+        (true, None) => format!("[tool.purba.tags] holds no tag \"{tag}\""),
+    })
+}
+
+/// PROTOTYPE: the tag of `@purba.tag("literal")`, a call of the name that the
+/// module's imports resolve to `purba.tag`, with one string literal.
+fn purba_tag(decorator: &Decorator, imports: &HashMap<&str, String>) -> Option<String> {
+    let Expr::Call(call) = &decorator.expression else {
+        return None;
+    };
+    let mut parts = Vec::new();
+    let mut current = &*call.func;
+    while let Expr::Attribute(attribute) = current {
+        parts.push(attribute.attr.as_str());
+        current = &attribute.value;
+    }
+    let Expr::Name(root) = current else {
+        return None;
+    };
+    let mut qualified = imports.get(root.id.as_str())?.clone();
+    for part in parts.iter().rev() {
+        qualified.push('.');
+        qualified.push_str(part);
+    }
+    if qualified != "purba.tag" || !call.arguments.keywords.is_empty() {
+        return None;
+    }
+    match &*call.arguments.args {
+        [Expr::StringLiteral(literal)] => Some(literal.value.to_str().to_owned()),
+        _ => None,
+    }
+}
+
+/// PROTOTYPE: each tag of `function`, in the order of its decorators.
+fn tags_of(function: &StmtFunctionDef, imports: &HashMap<&str, String>) -> Vec<String> {
+    function
+        .decorator_list
+        .iter()
+        .filter_map(|decorator| purba_tag(decorator, imports))
+        .collect()
 }
 
 /// `text` on one line: each line trimmed, joined by a space.
