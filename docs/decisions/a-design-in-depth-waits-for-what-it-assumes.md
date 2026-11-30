@@ -82,7 +82,7 @@ Its line in the parts or the concerns then links its design.
 **Downside:**
 
 - **The part that churned most in oxitest comes last.** Command wires the run, so it waits for every part it uses. Until then, the walking skeleton guards it, and so does the invariant [the diagram is the only wiring](../../LANDSCAPE.md#the-invariants).
-- **The item with the highest score waits.** Fixtures waits for the Rust/Python seam, whose only risk stays out of the landscape, so items with lower scores come before it.
+- **The item with the highest score waits.** Dispatch waits for execution, which it uses, so execution comes before it with a lower score.
 - **Some probabilities are judgments.** A wrong judgment carries into the order until a pull request with new evidence corrects it.
 - **The last tie-break is arbitrary.** `mise run fmt:order` prints each step, and names a step that this tie-break decides.
 - **Each design in depth edits the landscape.** Its pull request removes the risk and order lines of its part or concern, links the design, and rewrites each other line it makes untrue.

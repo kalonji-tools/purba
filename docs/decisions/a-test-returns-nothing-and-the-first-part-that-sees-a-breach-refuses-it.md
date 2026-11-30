@@ -43,7 +43,7 @@ Selection takes each `def test…`, and execution calls it.
 - **purba guards the handler of `SIGALRM` too.** No time limit of purba stands on that handler, so a test that replaces it hides no verdict.
 - **A `try` of another shape is refused for its shape.** A `try` with a `finally` whose lines all ran shows no fault, and passes.
 - **A hook that a line of the test replaces fails the case.** A breach of a test is the test's fault, and `failed` names a fault of the code under test.
-- **A `with` that swallows a raise and skips a line fails the case.** The lines that it skips are a path that the case did not take.
+- **A `with` that swallows a raise and skips a line fails the case.** The lines that it skips are a path that the case did not take. In the body, the verdict of a piece wins over such a raise, as [the Rust/Python seam is a kit of pieces that a test imports and that fit together](the-rust-python-seam-is-a-kit-of-pieces-that-a-test-imports-and-that-fit-together.md#decision-outcome) decides.
 - **Execution judges each line of a generator under `contextlib.contextmanager`, and also the lines of its cleanup.** The rule names only the lines before the first expectation. A `with` that holds an expectation runs the cleanup after that expectation.
 - **Only a `with` of the test makes a generator under `contextlib.contextmanager` code that the test calls.** Execution would then not judge a generator that a helper enters.
 - **An assert inside a reading passes when it holds.** The rule judges where the test asserts, not whether the assert holds.

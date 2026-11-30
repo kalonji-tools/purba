@@ -102,6 +102,7 @@
 
 ### the Rust/Python seam
 
+- [The Rust/Python seam is a kit of pieces that a test imports and that fit together](decisions/the-rust-python-seam-is-a-kit-of-pieces-that-a-test-imports-and-that-fit-together.md)
 - [The skeleton crosses the seam in execution, assertion and parsing](decisions/the-skeleton-crosses-the-seam-in-execution-and-assertion.md)
 
 ### strictness

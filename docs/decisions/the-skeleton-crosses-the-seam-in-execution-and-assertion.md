@@ -50,6 +50,7 @@ Each other part takes data.
 - **Reporting writes to Rust's stdout.**
 
 [A loaded module joins sys.modules under its file's name, without .py](a-loaded-module-joins-sys-modules-under-its-files-name.md#decision-outcome) holds where assertion's load puts the module.
+[The Rust/Python seam is a kit of pieces that a test imports and that fit together](the-rust-python-seam-is-a-kit-of-pieces-that-a-test-imports-and-that-fit-together.md#decision-outcome) holds the design in depth of the seam.
 
 **Downside:**
 

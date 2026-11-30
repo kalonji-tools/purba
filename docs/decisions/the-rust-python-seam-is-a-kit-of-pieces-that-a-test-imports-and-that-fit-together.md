@@ -1,0 +1,83 @@
+# The Rust/Python seam is a kit of pieces that a test imports and that fit together
+
+## Context and Problem Statement
+
+[The Rust/Python seam](../../LANDSCAPE.md#the-cross-cutting-concerns) is a concern.
+It was first in [the order of design](https://github.com/kalonji-tools/purba/blob/dfef8bf6/LANDSCAPE.md?plain=1#L179).
+[The skeleton crosses the seam in execution, assertion and parsing](the-skeleton-crosses-the-seam-in-execution-and-assertion.md#decision-outcome) holds what crosses into Rust, and what stays in Python.
+[Which part holds the names that a test imports from purba?](https://github.com/kalonji-tools/purba/issues/1124) found that no part of the landscape holds such a name.
+
+| fact | source |
+|---|---|
+| the extension module adds one name, `_main` | [`crates/purba/src/lib.rs` L152-L156](https://github.com/kalonji-tools/purba/blob/dfef8bf6/crates/purba/src/lib.rs#L152-L156) |
+| no surveyed runner judges every pair of pieces that a test carries | `secondary`: [`research/pieces-that-fit.md` L8](https://github.com/kalonji-tools/purba/blob/cdfb432a/research/pieces-that-fit.md?plain=1#L8) |
+| pytest, rstest and Playwright refuse a few pairs before the run, ward crashes on one pair before the run, vitest refuses a file as it collects it, and JUnit only warns | `secondary`: [`research/pieces-that-fit.md` L11-L16](https://github.com/kalonji-tools/purba/blob/cdfb432a/research/pieces-that-fit.md?plain=1#L11-L16) |
+| at a refused pair, pytest stops the session unless `--continue-on-collection-errors` is given | `secondary`: [`research/pieces-that-fit.md` L11](https://github.com/kalonji-tools/purba/blob/cdfb432a/research/pieces-that-fit.md?plain=1#L11), [L73](https://github.com/kalonji-tools/purba/blob/cdfb432a/research/pieces-that-fit.md?plain=1#L73) |
+| an expected failure absorbs an expected raise that saw no raise in pytest, ward, vitest and Playwright | `secondary`: [`research/pieces-that-fit.md` L21](https://github.com/kalonji-tools/purba/blob/cdfb432a/research/pieces-that-fit.md?plain=1#L21) |
+| pytest registers a marker with "an optional description" | [pytest 9.2.0, `doc/en/how-to/mark.rst` L58](https://github.com/pytest-dev/pytest/blob/9.2.0/doc/en/how-to/mark.rst?plain=1#L58) |
+| vitest registers a tag with a description that it shows "inside error messages when a tag is not found" | [vitest 5.1.2, `docs/config/tags.md` L54-L58](https://github.com/vitest-dev/vitest/blob/v5.1.2/docs/config/tags.md?plain=1#L54-L58) |
+| neither pytest nor vitest requires the description, and neither names the nearest tag | `secondary`: [`research/pieces-that-fit.md` L29](https://github.com/kalonji-tools/purba/blob/cdfb432a/research/pieces-that-fit.md?plain=1#L29) |
+| blind raters scored each line that names the nearest registered tag 4.00 or 5.00, where pytest and oxitest scored under 3 | [How do raters who know nothing of the design score the table that registers each tag, and the lines of its two project errors?](https://github.com/kalonji-tools/purba/issues/1333#issuecomment-7285225021) |
+
+## Considered Options
+
+- **Each name lives in the part that runs it.** `use` then goes to fixtures. The fit of two pieces then has no one place.
+- **The crate of fixtures takes a new name, and holds the pieces.** One crate then holds two jobs. Each [risk](../../LANDSCAPE.md#the-risks) that lands on fixtures then loses its part.
+- **A name needs no declaration.** [purba picks a test by its name, and the tests of a run by one query](https://github.com/kalonji-tools/purba/blob/dfef8bf6/docs/decisions/purba-picks-a-test-by-its-name-and-the-tests-of-a-run-by-one-query.md?plain=1#L133) decided so for a tag. A test with a misspelled tag then runs, and a query for the right word misses it.
+- **A registered list holds each name alone, with no meaning.** A tester who reads the name cannot learn what it promises.
+
+## Decision Outcome
+
+**Reach:** `crates/**`
+
+**Area:** the Rust/Python seam
+
+**The Rust/Python seam is a [kit](../../CONTEXT.md#kit) of [pieces](../../CONTEXT.md#piece) that a test imports and that fit together.**
+The seam holds the kit and what purba's Rust takes from the test's Python, as one design.
+One place then designs how each piece meets each other piece.
+
+- **The kit is a part of its own, and uses no other part.** Its crate is `purba-kit`. It holds each piece: its name, its [slot](../../CONTEXT.md#slot), its [fit](../../CONTEXT.md#fit) with each other piece, and the object that a test calls. Its code is Rust, and reaches Python through PyO3. Selection, fixtures and execution use it.
+- **Fixtures stays a part.** It builds each input that `use(…)` names, and tears it down. The kit holds the name `use`, and fixtures does the work.
+- **A piece joins the kit through its own issue,** as [purba's public surface starts empty and has no plugin API](purbas-public-surface-starts-empty-and-has-no-plugin-api.md#decision-outcome) decides for each name.
+- **A piece sits in one slot: on the `def`, in a typed default, or in the body.** A piece on the `def` is a decorator, so [a test carries only purba's own decorators](a-test-carries-only-purbas-own-decorators.md#decision-outcome) holds its rules.
+- **Selection reads each piece from the source before the run.** Where selection reads a value of a piece, it takes only a literal, and refuses `@tag(SLOW)` and `@tag(*load())`. Selection imports no test file, as [its line in the landscape](../../LANDSCAPE.md#the-parts-and-their-dependencies) says, so it cannot learn the value of a name.
+- **Each pair of pieces fits or does not fit, by a rule, and no pair goes without one.** Selection judges each pair before the run. Where both pieces of a pair that fits give a verdict, the rule names the verdict that wins. pytest, rstest and Playwright refuse a few pairs before the run. purba departs from them: it judges every pair, so that no pair keeps one of its pieces in silence.
+- **A [strict check](../../CONTEXT.md#strict-check) judges each misuse of a piece.** A [suppression](../../CONTEXT.md#suppression) with its reason lets the test run, as with `type-alone` in [a test that expects a raise names more than its type](a-test-that-expects-a-raise-names-more-than-its-type.md#decision-outcome). Selection holds the name of the check, as [a concern's shared names may live in a part](a-concerns-shared-names-may-live-in-a-part.md#decision-outcome) decides for each strict check.
+- **Two pieces that do not fit are a [project error](../../CONTEXT.md#project-error), and no suppression lets the test run.** The error blocks that test alone, and the rest of the run goes on, as [an error stops only the work that depends on it](an-error-stops-only-the-work-that-depends-on-it.md#decision-outcome) decides. So purba needs no switch such as pytest's `--continue-on-collection-errors`.
+- **A piece hands its part data, and never a live object,** as [an outcome is data](../../LANDSCAPE.md#the-invariants) asks of an outcome. In the body, the verdict of a piece wins over a raise that the cleanup of a `with` swallowed. That is an exception to [a test returns nothing, and the first part that sees a breach of a test refuses it](a-test-returns-nothing-and-the-first-part-that-sees-a-breach-refuses-it.md#decision-outcome), where such a `with` fails the case. [The skeleton crosses the seam in execution, assertion and parsing](the-skeleton-crosses-the-seam-in-execution-and-assertion.md#decision-outcome) holds the wrap that keeps that raise. The design in depth of assertion builds the rule.
+- **A piece that takes a name that the tester invents takes it from a registered list, with the meaning of each name.** A name that the list does not hold is a project error, and no suppression lets the test run. The error names the nearest registered name. pytest and vitest register a tag with its meaning. purba departs from both: it requires the meaning, so that a tester who reads a name learns what it promises. [purba picks a test by its name, and the tests of a run by one query](purba-picks-a-test-by-its-name-and-the-tests-of-a-run-by-one-query.md#decision-outcome) holds the first such name, a tag.
+- **The words are kit, piece, slot and fit.** `block` already names a [blocked test](../../CONTEXT.md#blocked-test), and `interface` names the `pub` items of a part in [each part is a crate](each-part-is-a-crate.md#decision-outcome).
+
+**The issue of each piece answers each row of the checklist below.**
+No other location holds the checklist.
+
+1. its slot
+2. what selection reads of it, as literals
+3. its fit with each other piece, and the verdict that wins where both pieces of a pair give one
+4. each strict check of its misuse
+5. each project error of a pair that does not fit
+6. the data that it hands on, and the part that takes it
+7. whether it needs a kind of outcome that `Kind` does not hold
+8. whether it takes a name that the tester invents
+9. whether a query takes a term for it
+10. what an interrupt does to it, and what it tears down
+11. whether a [dial](../../CONTEXT.md#dial) reaches it
+12. its type stub
+13. how it works on each Python that purba supports, under abi3, and on the free-threaded build
+14. what it does outside a run of purba
+15. how the report shows it
+
+**Downside:**
+
+- **Selection links PyO3 through the kit.** `lint:wiring` passes it, because the check reads only the manifest of a part, as [each part is a crate](each-part-is-a-crate.md#decision-outcome) says.
+- **A new piece answers a row of fit for each piece that the kit holds.** The cost of a piece grows with the kit.
+- **A piece whose value selection must read, and that takes no literal, cannot join as it is.** The condition of `@purba.skip_if(sys.version_info < (3, 13))` is one.
+
+## Confirmation
+
+`mise run lint:order` refuses an order of design that still ranks the Rust/Python seam.
+No command checks that the issue of a piece answers each row of the checklist.
+The reviewer of that issue checks it.
+
+[A test carries a tag with purba.tag, and tag(…) picks it](https://github.com/kalonji-tools/purba/issues/1272) builds the kit and its first piece.
+This record answers [Which part holds the names that a test imports from purba?](https://github.com/kalonji-tools/purba/issues/1124).
