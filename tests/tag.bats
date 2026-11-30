@@ -106,6 +106,42 @@ LINES
   [[ -z "${stderr}" ]]
 }
 
+@test "a table in the user's file changes nothing" {
+  tags 'network = "reaches the network"'
+  mkdir -p "${XDG_CONFIG_HOME}/purba"
+  printf '%s\n' '[tags]' 'slow = "takes over a second"' >"${XDG_CONFIG_HOME}/purba/purba.toml"
+  track
+
+  run -3 --separate-stderr purba 'tag(slow)'
+
+  local refused='purba: invocation error: [tool.purba.tags] holds no tag "slow"; '
+  refused+='did you mean "network"?'
+  [[ "${stderr}" == "${refused}" ]] || false
+  [[ -z "${output}" ]]
+}
+
+@test "a tag in an alias names its error only when the query calls the alias" {
+  printf '%s\n' '[tool.purba]' '' '[tool.purba.queries]' 'flaky = "tag(flaky)"' '' \
+    '[tool.purba.tags]' 'slow = "takes over a second"' >"${root}/pyproject.toml"
+  track
+
+  run -0 --separate-stderr purba
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+tests/test_a.py::test_slow passed
+tests/test_a.py::test_plain passed
+2 cases: 2 passed
+LINES
+  [[ -z "${stderr}" ]] || false
+
+  run -3 --separate-stderr purba flaky
+
+  local refused='purba: invocation error: [tool.purba.tags] holds no tag "flaky"; '
+  refused+='did you mean "slow"?'
+  [[ "${stderr}" == "${refused}" ]] || false
+  [[ -z "${output}" ]]
+}
+
 @test "a type checker reads the stub of purba.tag from the installed wheel" {
   local purba python
   purba=$(command -v purba)
@@ -125,7 +161,9 @@ LINES
 @test "outside a run, purba.tag returns the test, and a word that is no str raises TypeError" {
   local same
   same=$'import purba\n\n\ndef test_slow():\n    pass\n\n\n'
-  same+=$'assert purba.tag("slow")(test_slow) is test_slow, "the decorator returns the test"'
+  same+=$'assert purba.tag("unregistered")(test_slow) is test_slow, "it returns the test"'
+  # A folder with no project's file, so no table holds the word.
+  cd "${BATS_TEST_TMPDIR}" || return
 
   run -0 --separate-stderr python -c "${same}"
   run -1 --separate-stderr python -c 'import purba; purba.tag(1)'

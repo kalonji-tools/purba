@@ -19,8 +19,9 @@ fn tags(text: &str) -> Result<Tags, Vec<String>> {
 /// What a run of `query` makes of a project whose one test file,
 /// `tests/test_a.py`, holds `source`, under the tags of `declared`: the id of
 /// each test that selection hands on, then for each one that it refuses, its
-/// id and its words, joined by ` refused: `. Or the words of the error that
-/// stops the run.
+/// id and its words, joined by ` refused: `, then for each unused suppression,
+/// its file and its words, joined by ` unused: `. Or the words of the error
+/// that stops the run.
 fn run(
     name: &str,
     declared: &str,
@@ -63,6 +64,12 @@ fn run(
         );
     }
     reached.check().map_err(|unnamed| unnamed.to_string())?;
+    lines.extend(
+        reached
+            .unused()
+            .iter()
+            .map(|(path, error)| format!("{} unused: {error}", path.display())),
+    );
     Ok(lines)
 }
 
@@ -111,8 +118,8 @@ fn a_tag_in_either_form_picks_its_test() {
 }
 
 #[test]
-fn a_tag_through_an_alias_of_its_import_picks_its_test() {
-    let source = r#"import purba as pb
+fn a_tag_through_an_alias_or_a_name_from_elsewhere_is_a_foreign_decorator() {
+    let aliases = r#"import purba as pb
 from purba import tag as t
 
 
@@ -124,18 +131,77 @@ def test_module_alias():
 @t("slow")
 def test_name_alias():
     pass
+"#;
+    let foreign = |test: &str, name: &str| {
+        format!(
+            "tests/test_a.py::{test} refused: [foreign-decorator] the decorator {name} is not \
+             purba's, and purba cannot see what it does"
+        )
+    };
+    assert_eq!(
+        run("aliases", TWO, aliases, None),
+        Ok(vec![
+            foreign("test_module_alias", "pb.tag"),
+            foreign("test_name_alias", "t"),
+        ]),
+        "only @purba.tag and @tag, through an import with no alias, are purba's"
+    );
+    let elsewhere = r#"from helpers import tag
 
 
-def test_plain():
+@tag("slow")
+def test_helper():
     pass
 "#;
     assert_eq!(
-        run("aliases", TWO, source, Some("tag(slow)")),
+        run("elsewhere", TWO, elsewhere, None),
+        Ok(vec![foreign("test_helper", "tag")]),
+        "a tag that the module imports from elsewhere is not purba's"
+    );
+}
+
+#[test]
+fn a_tag_whose_name_the_module_binds_again_is_refused() {
+    let name = r#"import purba
+from purba import tag
+
+tag = purba.tag
+
+
+@tag("slow")
+def test_name():
+    pass
+
+
+@purba.tag("slow")
+def test_module():
+    pass
+"#;
+    assert_eq!(
+        run("bound-name", TWO, name, None),
         Ok(strings(&[
-            "tests/test_a.py::test_module_alias",
-            "tests/test_a.py::test_name_alias"
+            "tests/test_a.py::test_module",
+            "tests/test_a.py::test_name refused: [name-bound-again] line 4 binds tag again, \
+             and purba cannot see what the name then holds"
         ])),
-        "selection follows the name that the import binds"
+        "a binding of tag after its import refuses the test that uses it"
+    );
+    let module = r#"import purba
+
+purba = None
+
+
+@purba.tag("slow")
+def test_module():
+    pass
+"#;
+    assert_eq!(
+        run("bound-module", TWO, module, None),
+        Ok(strings(&[
+            "tests/test_a.py::test_module refused: [name-bound-again] line 3 binds purba again, \
+             and purba cannot see what the name then holds"
+        ])),
+        "a binding of purba after its import refuses the test that uses it"
     );
 }
 
@@ -196,6 +262,77 @@ fn a_term_of_a_tag_that_the_table_does_not_hold_names_the_nearest() {
         Err("[tool.purba.tags] holds no tag \"slow\"".to_owned()),
         "with no registered tag, the error names none"
     );
+    assert_eq!(
+        run(
+            "first-tag",
+            TWO,
+            BOTH_FORMS,
+            Some("tag(slwo) | tests/absent.py")
+        ),
+        Err("[tool.purba.tags] holds no tag \"slwo\"; did you mean \"slow\"?".to_owned()),
+        "the first term in the order of the text stops the run"
+    );
+    assert_eq!(
+        run(
+            "first-id",
+            TWO,
+            BOTH_FORMS,
+            Some("tests/absent.py | tag(slwo)")
+        ),
+        Err("tests/absent.py names no test; the nearest is tests/test_a.py".to_owned()),
+        "an id before the tag stops the run first"
+    );
+}
+
+#[test]
+fn a_string_that_no_tag_can_be_is_a_tag_that_the_table_does_not_hold() {
+    let source = r#"from purba import tag
+
+
+@tag("")
+def test_empty():
+    pass
+
+
+@tag("a.b")
+def test_dot():
+    pass
+"#;
+    assert_eq!(
+        run("no-tag", TWO, source, None),
+        Ok(strings(&[
+            "tests/test_a.py::test_empty refused: \
+             [tool.purba.tags] holds no tag \"\"; did you mean \"slow\"?",
+            "tests/test_a.py::test_dot refused: \
+             [tool.purba.tags] holds no tag \"a.b\"; did you mean \"slow\"?"
+        ])),
+        "the table holds no such key, so it holds no such tag"
+    );
+}
+
+#[test]
+fn a_tag_holds_letters_outside_ascii() {
+    let source = r#"from purba import tag
+
+
+@tag("långsam")
+def test_slow():
+    pass
+
+
+def test_plain():
+    pass
+"#;
+    assert_eq!(
+        run(
+            "unicode",
+            "[tags]\n\"långsam\" = \"takes over a second\"\n",
+            source,
+            Some("tag(långsam)")
+        ),
+        Ok(strings(&["tests/test_a.py::test_slow"])),
+        "a letter outside ASCII stands in a tag, in the table, on a test and in a term"
+    );
 }
 
 #[test]
@@ -217,9 +354,12 @@ def test_plain():
         Ok(strings(&[
             "tests/test_a.py::test_plain",
             "tests/test_a.py::test_misspelled refused: \
-             [tool.purba.tags] holds no tag \"ntework\"; did you mean \"network\"?"
+             [tool.purba.tags] holds no tag \"ntework\"; did you mean \"network\"?",
+            "tests/test_a.py unused: \
+             line 4 suppresses foreign-decorator, which test_misspelled does not break"
         ])),
-        "the error names the nearest registered tag, and no check names it"
+        "the error names the nearest registered tag, and no check names it, so the \
+         suppression is unused"
     );
 }
 
@@ -410,8 +550,8 @@ fn the_table_registers_each_tag_with_its_meaning() {
         "a project's file with no table registers no tag"
     );
     assert!(
-        tags("[tags]\nlångsam = \"takes over a second\"\nio_2-x = \"reads a file\"\n").is_ok(),
-        "a tag holds letters, digits, _ and -"
+        tags("[tags]\n\"långsam\" = \"takes over a second\"\nio_2-x = \"reads a file\"\n").is_ok(),
+        "a tag holds letters, digits, _ and -, and TOML takes a key outside ASCII only in quotes"
     );
     assert_eq!(
         tags("tags = 1\n"),
