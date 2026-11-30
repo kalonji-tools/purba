@@ -662,8 +662,9 @@ impl Read {
                     let Some(verdict) = readers.wait(pid) else {
                         let expectation = &self.known(later)?.text;
                         self.state().readings.refused = Some(format!(
-                            "[reaped] a wait in the test took the process that purba forked \
-                             to read {expectation} alone; leave purba's children unwaited"
+                            "[reaped] a wait in the test or its module took the process that \
+                             purba forked to read {expectation} alone; leave purba's children \
+                             unwaited"
                         ));
                         return Ok(true);
                     };
