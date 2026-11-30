@@ -1,0 +1,156 @@
+== purba: a run by the tag, when each test of the tag is refused (raters 2 and 3)
+$ <eval>/.venv/bin/purba tag(smoke)
+0 cases
+exit 2
+
+$ <eval>/.venv/bin/purba tests
+tests/test_add_option_format.py::test_invalid_format_float passed
+tests/test_add_option_format.py::test_invalid_format_object passed
+tests/test_add_option_format.py::test_invalid_markups_open_red passed
+tests/test_add_option_format.py::test_invalid_markups_close_red passed
+tests/test_add_option_format.py::test_invalid_markups_close_then_open_level passed
+tests/test_add_option_format.py::test_invalid_markups_close_any passed
+tests/test_add_option_format.py::test_invalid_markups_unknown_tag passed
+tests/test_add_option_format.py::test_markup_in_field_colorize_true passed
+tests/test_add_option_format.py::test_markup_in_field_colorize_false passed
+tests/test_add_option_format.py::test_invalid_format_builtin passed
+24 cases: 20 passed, 4 blocked; 4 project errors
+rerun 4 blocked: purba @.purba/failed.q
+exit 4
+
+== purba: a run by the tag, when the import of the tag is gone
+$ <eval>/.venv/bin/purba tag(smoke)
+0 cases
+exit 2
+
+== oxitest: from oxitest import mark, and three queries (rater 2)
+$ <eval>/.venv/bin/oxitest --color=never -E mark(smoke)
+collected 0 items
+
+
+════════════════════════════════════════════════════════════════════════════════
+  no tests ran
+════════════════════════════════════════════════════════════════════════════════
+exit 0
+
+$ <eval>/.venv/bin/oxitest --color=never -E not mark(smoke)
+collected 20 items from 8 functions
+
+....................
+
+════════════════════════════════════════════════════════════════════════════════
+  20 passed
+════════════════════════════════════════════════════════════════════════════════
+exit 0
+
+$ <eval>/.venv/bin/oxitest --color=never -E mark(smoke) or not mark(smoke)
+collected 21 items from 9 functions
+
+.....................
+
+════════════════════════════════════════════════════════════════════════════════
+  21 passed
+════════════════════════════════════════════════════════════════════════════════
+exit 0
+
+== oxitest: an unregistered mark in the from-import form (rater 2)
+$ <eval>/.venv/bin/oxitest --color=never
+
+
+COLLECTION ERRORS
+════════════════════════════════════════════════════════════════════════════════
+unknown marker 'smokee' on <eval>/redteam/oxitest/tests/test_internals.py::test_YMD_could_be_day
+Hint: register it in pyproject.toml:
+  [tool.oxitest]
+  markers = ["smokee: <description>"]
+
+════════════════════════════════════════════════════════════════════════════════
+  1 collection error
+════════════════════════════════════════════════════════════════════════════════
+exit 3
+
+== pytest: the original file's tests and items (rater 3)
+8
+$ <eval>/.venv/bin/pytest -p no:cacheprovider -q --co tests/test_add_option_format.py
+tests/test_add_option_format.py::test_invalid_format[3.4]
+tests/test_add_option_format.py::test_invalid_format[format2]
+tests/test_add_option_format.py::test_invalid_markups[<red>]
+tests/test_add_option_format.py::test_invalid_markups[</red>]
+tests/test_add_option_format.py::test_invalid_markups[</level><level>]
+tests/test_add_option_format.py::test_invalid_markups[</>]
+tests/test_add_option_format.py::test_invalid_markups[<foobar>]
+tests/test_add_option_format.py::test_markup_in_field[True]
+tests/test_add_option_format.py::test_markup_in_field[False]
+tests/test_add_option_format.py::test_invalid_format_builtin
+
+20 tests collected in 0.01s
+exit 0
+
+== purba: a tag under an alias of its import (rater 1)
+9:@pb.tag("smoke")
+24:@t("smoke")
+34:@purba.tag("smoke")
+45:@purba.tag("smoke")
+$ <eval>/.venv/bin/purba tag(smoke)
+tests/test_internals.py::test_YMD_could_be_day_month passed
+    ⚠ line 11 reads the private name dateutil.parser._parser._ymd
+tests/test_internals.py::test_YMD_could_be_day_month_year passed
+    ⚠ line 26 reads the private name dateutil.parser._parser._ymd
+tests/test_internals.py::test_YMD_could_be_day_month_year_day passed
+    ⚠ line 36 reads the private name dateutil.parser._parser._ymd
+tests/test_internals.py::test_YMD_could_be_day_year passed
+    ⚠ line 47 reads the private name dateutil.parser._parser._ymd
+4 cases: 4 passed
+exit 0
+
+== purba: a query's tag far from each registered tag, and two of them (rater 1)
+$ env PURBA_WORDS=1 <eval>/.venv/bin/purba tag(xyzzy)
+purba: invocation error: tag(xyzzy) names no tag of [tool.purba.tags]; the nearest is smoke
+exit 3
+
+$ env PURBA_WORDS=1 <eval>/.venv/bin/purba tag(smkoe) & tag(smoek)
+purba: invocation error: tag(smkoe) names no tag of [tool.purba.tags]; the nearest is smoke
+exit 3
+
+$ env PURBA_WORDS=2 <eval>/.venv/bin/purba tag(xyzzy)
+purba: invocation error: [tool.purba.tags] holds no tag "xyzzy"; did you mean "smoke"?
+exit 3
+
+$ env PURBA_WORDS=2 <eval>/.venv/bin/purba tag(smkoe) & tag(smoek)
+purba: invocation error: [tool.purba.tags] holds no tag "smkoe"; did you mean "smoke"?
+exit 3
+
+== purba: a passing run after a blocked one, then the rerun (rater 1)
+$ <eval>/.venv/bin/purba tests
+tests/test_add_option_format.py::test_invalid_format_float passed
+tests/test_add_option_format.py::test_invalid_format_object passed
+tests/test_add_option_format.py::test_invalid_markups_open_red passed
+tests/test_add_option_format.py::test_invalid_markups_close_red passed
+tests/test_add_option_format.py::test_invalid_markups_close_then_open_level passed
+tests/test_add_option_format.py::test_invalid_markups_close_any passed
+tests/test_add_option_format.py::test_invalid_markups_unknown_tag passed
+tests/test_add_option_format.py::test_markup_in_field_colorize_true passed
+tests/test_add_option_format.py::test_markup_in_field_colorize_false passed
+tests/test_add_option_format.py::test_invalid_format_builtin passed
+24 cases: 20 passed, 4 blocked; 4 project errors
+rerun 4 blocked: purba @.purba/failed.q
+exit 4
+
+$ <eval>/.venv/bin/purba tests/test_add_option_format.py
+tests/test_add_option_format.py::test_invalid_format_int passed
+tests/test_add_option_format.py::test_invalid_format_float passed
+tests/test_add_option_format.py::test_invalid_format_object passed
+tests/test_add_option_format.py::test_invalid_markups_open_red passed
+tests/test_add_option_format.py::test_invalid_markups_close_red passed
+tests/test_add_option_format.py::test_invalid_markups_close_then_open_level passed
+tests/test_add_option_format.py::test_invalid_markups_close_any passed
+tests/test_add_option_format.py::test_invalid_markups_unknown_tag passed
+tests/test_add_option_format.py::test_markup_in_field_colorize_true passed
+tests/test_add_option_format.py::test_markup_in_field_colorize_false passed
+tests/test_add_option_format.py::test_invalid_format_builtin passed
+20 cases: 20 passed
+exit 0
+
+$ <eval>/.venv/bin/purba @.purba/failed.q
+purba: invocation error: cannot read .purba/failed.q: No such file or directory (os error 2)
+exit 3
