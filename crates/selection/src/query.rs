@@ -681,7 +681,7 @@ fn stage_one_for(
     })
 }
 
-/// Whether `term` can pick a test of a file under `folder`.
+/// Whether `term` can pick a test of a file at or under `folder`.
 fn reaches_into(term: &Term, folder: &FromRoot) -> bool {
     match term {
         Term::Id { path, .. } => {
@@ -695,8 +695,8 @@ fn reaches_into(term: &Term, folder: &FromRoot) -> bool {
 }
 
 impl Reached {
-    /// The test files that the query reaches, and each folder there that stage
-    /// one cannot read.
+    /// The test files that the query reaches, and each path there that
+    /// [`TestFiles::unread`] holds.
     #[must_use]
     pub const fn files(&self) -> &TestFiles {
         &self.files
@@ -710,8 +710,9 @@ impl Reached {
         self.left
     }
 
-    /// Each folder that stage one cannot read, by its path from the root,
-    /// beside its project error, in the order of the paths.
+    /// Each folder that stage one cannot read, and each folder or test file
+    /// whose path no id can hold, by its path from the root, beside its project
+    /// error, in the order of the paths.
     #[must_use]
     pub fn unread(&self) -> Vec<(FromRoot, purba_errors::Error)> {
         self.files

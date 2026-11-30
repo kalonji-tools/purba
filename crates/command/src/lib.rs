@@ -295,9 +295,9 @@ fn record(root: &Path, failures: &[String], code: u8) -> Result<(), Error> {
 /// checks that each term of the query names something. Then it prints the
 /// `notice` of an implicit root, if any, and the line that counts the files
 /// that the platform left out, if any. Then it prints, in the order of the
-/// paths, the line of each folder that stage one cannot read and of each error
-/// that a file met before the run. The error of one file or folder stops only
-/// that one.
+/// paths, the line of each folder that stage one cannot read, of each folder or
+/// test file whose path no id can hold, and of each error that a file met
+/// before the run. The error of one file or folder stops only that one.
 ///
 /// # Errors
 ///

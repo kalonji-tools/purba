@@ -54,14 +54,16 @@ impl fmt::Display for NoTestFile {
 pub struct TestFiles {
     /// Each test file, by its path from the root, in the order of the paths.
     pub files: Vec<FromRoot>,
-    /// Each folder that the walk cannot read, by its path from the root, with
-    /// the text of its error, in the order of the paths.
+    /// Each folder that the walk cannot read, with the text of its error, and
+    /// each folder or test file whose path no id can hold, with the words that
+    /// refuse it. Each is by its path from the root, in the order of the
+    /// paths. One folder refuses each test file under it.
     pub unread: Vec<(FromRoot, String)>,
 }
 
 /// The test files under `path`, or under `root` when no path is given, and
-/// each folder there that the walk cannot read. A test file's name matches a
-/// pattern of `patterns`.
+/// each path there that [`TestFiles::unread`] holds. A test file's name
+/// matches a pattern of `patterns`.
 ///
 /// Each is named by its path from `root`. `root` is canonical. A relative
 /// `path` starts at `root`, and an absolute one must lie under it.
@@ -146,8 +148,8 @@ fn walker(from: &Path) -> WalkBuilder {
 }
 
 /// Each test file under `from`, whose name matches a pattern of `patterns`,
-/// and each folder there that the walk cannot read, by its path from `root`,
-/// sorted.
+/// and each path there that [`TestFiles::unread`] holds, by its path from
+/// `root`, sorted.
 fn walk(root: &Path, from: &Path, patterns: &Patterns) -> TestFiles {
     let mut found = TestFiles::default();
     for entry in walker(from).build() {
@@ -157,7 +159,10 @@ fn walk(root: &Path, from: &Path, patterns: &Patterns) -> TestFiles {
                     && patterns.matches(entry.file_name())
                     && let Some(path) = FromRoot::under(root, entry.path())
                 {
-                    found.files.push(path);
+                    match unnamable(root, &path) {
+                        Some(refused) => found.unread.push(refused),
+                        None => found.files.push(path),
+                    }
                 }
             }
             Err(error) => {
@@ -169,7 +174,50 @@ fn walk(root: &Path, from: &Path, patterns: &Patterns) -> TestFiles {
     }
     found.files.sort();
     found.unread.sort();
+    found.unread.dedup();
     found
+}
+
+/// The outermost folder on `path` whose name holds a character that no id can
+/// hold, or `::`, or else `path` itself, by its path from `root`, with the
+/// words that refuse it. `None` where an id can hold `path`.
+fn unnamable(root: &Path, path: &FromRoot) -> Option<(FromRoot, String)> {
+    let mut at = root.to_path_buf();
+    let mut parts = path.as_path().components().peekable();
+    while let Some(part) = parts.next() {
+        at.push(part);
+        let name = part.as_os_str().to_string_lossy();
+        let mut held: Vec<String> = Vec::new();
+        for (index, c) in name.char_indices() {
+            // An id ends its path at the first `::`.
+            let quoted = if !purba_query::is_word(c) {
+                format!("\"{c}\"")
+            } else if name[index..].starts_with("::") {
+                "\"::\"".to_owned()
+            } else {
+                continue;
+            };
+            if !held.contains(&quoted) {
+                held.push(quoted);
+            }
+        }
+        if held.is_empty() {
+            continue;
+        }
+        let what = if parts.peek().is_some() {
+            "folder"
+        } else {
+            "file"
+        };
+        return Some((
+            FromRoot::under(root, &at)?,
+            format!(
+                "[unnamed-path] the path holds {}, which an id cannot hold; rename the {what}",
+                listed(&held)
+            ),
+        ));
+    }
+    None
 }
 
 /// The folder that `error` names, by its path from `root`, with the text of

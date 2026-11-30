@@ -190,7 +190,8 @@ fn why(error: &ContextError, rest: &str) -> Why {
 }
 
 /// Whether `c` may stand in an id or in the text of `name(…)`.
-fn is_word(c: char) -> bool {
+#[must_use]
+pub fn is_word(c: char) -> bool {
     c.is_alphanumeric() || matches!(c, '_' | '-' | '.' | '/' | ':' | '[' | ']')
 }
 

@@ -414,6 +414,7 @@ fn a_folder_that_stage_one_cannot_read_comes_with_its_error_beside_the_test_file
     let root = project("unread");
     write(&root, "tests/test_a.py", "");
     write(&root, "secret/test_s.py", "");
+    write(&root, "a b/test_x.py", "");
     let secret = root.join("secret");
     fs::set_permissions(&secret, fs::Permissions::from_mode(0o000))
         .expect("the test takes the folder's permissions");
@@ -429,12 +430,113 @@ fn a_folder_that_stage_one_cannot_read_comes_with_its_error_beside_the_test_file
         found,
         Ok(TestFiles {
             files: vec![from_root("tests/test_a.py")],
-            unread: vec![(
-                from_root("secret"),
-                "Permission denied (os error 13)".to_owned()
-            )],
+            unread: vec![
+                (
+                    from_root("a b"),
+                    "[unnamed-path] the path holds \" \", which an id cannot hold; \
+                     rename the folder"
+                        .to_owned()
+                ),
+                (
+                    from_root("secret"),
+                    "Permission denied (os error 13)".to_owned()
+                ),
+            ],
         }),
-        "the test files that stage one found, and the folder it cannot read"
+        "the test files that stage one found, and the folders it refuses, in the order of the paths"
+    );
+}
+
+#[test]
+fn a_test_file_whose_path_no_id_can_hold_comes_with_the_words_that_refuse_it() {
+    // The root's own path holds a space, which refuses nothing.
+    let root = project("unnamable file");
+    for path in [
+        "test_ok.py",
+        "test_é-ü[1].py",
+        "test_a:b.py",
+        "test_a b.py",
+        "test_a+b c+.py",
+        "test_a::b.py",
+        "test_a—b.py",
+    ] {
+        write(&root, path, "");
+    }
+
+    assert_eq!(
+        test_files(&root, None),
+        Ok(TestFiles {
+            files: vec![
+                from_root("test_a:b.py"),
+                from_root("test_ok.py"),
+                from_root("test_é-ü[1].py")
+            ],
+            unread: vec![
+                (
+                    from_root("test_a b.py"),
+                    "[unnamed-path] the path holds \" \", which an id cannot hold; \
+                     rename the file"
+                        .to_owned()
+                ),
+                (
+                    from_root("test_a+b c+.py"),
+                    "[unnamed-path] the path holds \"+\" and \" \", which an id cannot hold; \
+                     rename the file"
+                        .to_owned()
+                ),
+                (
+                    from_root("test_a::b.py"),
+                    "[unnamed-path] the path holds \"::\", which an id cannot hold; \
+                     rename the file"
+                        .to_owned()
+                ),
+                (
+                    from_root("test_a—b.py"),
+                    "[unnamed-path] the path holds \"—\", which an id cannot hold; \
+                     rename the file"
+                        .to_owned()
+                ),
+            ],
+        }),
+        "each character, or ::, that no id can hold, once, in the order of the path"
+    );
+}
+
+#[test]
+fn a_folder_whose_name_no_id_can_hold_gives_one_line_for_the_test_files_under_it() {
+    let root = project("unnamable_folder");
+    for path in [
+        "my tests (old)/test_a.py",
+        "my tests (old)/test_b.py",
+        "my tests (old)/sub dir/test_c.py",
+        "my tests (old)/test_d+e.py",
+        "ok/test_y.py",
+        "ok/c d/test_x.py",
+        "docs (old)/notes.py",
+    ] {
+        write(&root, path, "");
+    }
+
+    assert_eq!(
+        test_files(&root, None),
+        Ok(TestFiles {
+            files: vec![from_root("ok/test_y.py")],
+            unread: vec![
+                (
+                    from_root("my tests (old)"),
+                    "[unnamed-path] the path holds \" \", \"(\" and \")\", which an id \
+                     cannot hold; rename the folder"
+                        .to_owned()
+                ),
+                (
+                    from_root("ok/c d"),
+                    "[unnamed-path] the path holds \" \", which an id cannot hold; \
+                     rename the folder"
+                        .to_owned()
+                ),
+            ],
+        }),
+        "the outermost folder that holds such a character, and no folder without a test file"
     );
 }
 

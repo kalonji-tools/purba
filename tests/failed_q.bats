@@ -67,6 +67,38 @@ LINES
   [[ -z "${stderr}" ]]
 }
 
+@test "a path that no id can hold is a project error, and the rerun runs the other failure" {
+  printf '%s\n' 'def test_x():' '    assert 1 == 2' >'tests/test_a b.py'
+  local refused='tests/test_a b.py project error: [unnamed-path] the path holds " ", '
+  refused+='which an id cannot hold; rename the file'
+
+  run -1 --separate-stderr purba
+
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+${refused}
+tests/test_a.py::test_add passed
+tests/test_a.py::test_sub failed
+    assert 2 - 1 == 2
+      expected  2
+      reading   1
+2 cases: 1 passed, 1 failed; 1 project error
+rerun 1 failed: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]] || false
+
+  run -1 --separate-stderr purba @.purba/failed.q
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+tests/test_a.py::test_sub failed
+    assert 2 - 1 == 2
+      expected  2
+      reading   1
+1 case: 1 failed
+rerun 1 failed: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
 @test "a module that fails at import blocks its tests, and the rerun runs them again" {
   printf '%s\n' 'import no_such_module' '' 'def test_one():' '    pass' >tests/test_b.py
   local count='3 cases: 1 passed, 1 failed, 1 blocked; 1 project error'
