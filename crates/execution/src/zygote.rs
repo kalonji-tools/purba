@@ -644,6 +644,45 @@ fn wait(pid: libc::pid_t) -> libc::c_int {
     }
 }
 
+/// Prototype: waits for the child `pid` to end, and gives its wait status, or
+/// the error of `waitpid` other than `EINTR`.
+fn reap(pid: libc::pid_t) -> io::Result<libc::c_int> {
+    let mut status = 0;
+    loop {
+        // SAFETY: `waitpid` writes the status of `pid` into `status`.
+        let waited = unsafe { libc::waitpid(pid, &raw mut status, 0) };
+        if waited == pid {
+            return Ok(status);
+        }
+        let error = io::Error::last_os_error();
+        if error.kind() != ErrorKind::Interrupted {
+            return Err(error);
+        }
+    }
+}
+
+/// Sets `SIGCHLD` to its default, and gives the action that it replaced. A
+/// process that ignores `SIGCHLD` keeps no status of a child for `waitpid`:
+/// <https://pubs.opengroup.org/onlinepubs/9799919799/functions/wait.html>
+fn hold() -> libc::sigaction {
+    // SAFETY: an all-zero `sigaction` is `SIG_DFL` with no flags and no mask.
+    let default: libc::sigaction = unsafe { std::mem::zeroed() };
+    // SAFETY: as above; `sigaction` writes the old action into it.
+    let mut old: libc::sigaction = unsafe { std::mem::zeroed() };
+    // SAFETY: both pointers name a live `sigaction`.
+    unsafe { libc::sigaction(libc::SIGCHLD, &raw const default, &raw mut old) };
+    old
+}
+
+/// Puts back the action of `SIGCHLD` that [`hold`] replaced.
+fn restore(old: &libc::sigaction) {
+    // SAFETY: `old` is a live `sigaction`; the old action is not asked for.
+    unsafe { libc::sigaction(libc::SIGCHLD, old, std::ptr::null_mut()) };
+}
+
+/// The action of `SIGCHLD` that a reader's fork replaced, until its wait.
+static HELD: Mutex<Option<libc::sigaction>> = Mutex::new(None);
+
 /// Writes what Python buffered for stdout and stderr, so that no child writes
 /// it again. A stream that is gone or that refuses the write keeps its buffer.
 fn flush(py: Python<'_>) {
@@ -726,16 +765,34 @@ fn live_as_zygote(
             _ => break,
         };
         flush(py);
+        let held = hold();
         match fork(py) {
             Ok(Forked::Child) => {
+                restore(&held);
                 drop(tests);
                 live_as_child(py, &mut worker, &children, &function, way, frames)
             }
             Ok(Forked::Parent(pid)) => {
-                let status = wait(pid);
-                send(&mut frames, &Message::Ended(status));
+                let reaped = reap(pid);
+                restore(&held);
+                match reaped {
+                    Ok(status) => send(&mut frames, &Message::Ended(status)),
+                    Err(error) => {
+                        let refusal = match way {
+                            Way::Replay(index) => {
+                                Message::Refused(purba_assertion::reaped_words(Some(index), &error))
+                            }
+                            Way::Test => Message::Error(Error::project(
+                                purba_assertion::reaped_words(None, &error),
+                            )),
+                        };
+                        send(&mut frames, &refusal);
+                        send(&mut frames, &Message::Ended(0));
+                    }
+                }
             }
             Err(error) => {
+                restore(&held);
                 let refusal = match way {
                     Way::Replay(_) => Message::Refused(format!(
                         "purba cannot fork to read an expectation alone: {error}"
@@ -945,7 +1002,14 @@ impl Readers for Forks {
 
     fn fork(&self, py: Python<'_>) -> io::Result<Option<i32>> {
         flush(py);
-        Ok(match fork(py)? {
+        let held = hold();
+        let forked = fork(py);
+        if let Ok(Forked::Parent(_)) = forked {
+            *HELD.lock().unwrap_or_else(PoisonError::into_inner) = Some(held);
+        } else {
+            restore(&held);
+        }
+        Ok(match forked? {
             Forked::Child => None,
             Forked::Parent(pid) => Some(pid),
         })
@@ -953,6 +1017,14 @@ impl Readers for Forks {
 
     fn wait(&self, pid: i32) -> Verdict {
         verdict(wait(pid))
+    }
+
+    fn waited(&self, pid: i32) -> io::Result<Verdict> {
+        let reaped = reap(pid);
+        if let Some(held) = HELD.lock().unwrap_or_else(PoisonError::into_inner).take() {
+            restore(&held);
+        }
+        reaped.map(verdict)
     }
 
     fn end(&self, verdict: Verdict) -> ! {
@@ -1006,6 +1078,10 @@ impl Readers for Replays {
 
     fn wait(&self, pid: i32) -> Verdict {
         READERS.wait(pid)
+    }
+
+    fn waited(&self, pid: i32) -> io::Result<Verdict> {
+        READERS.waited(pid)
     }
 
     fn end(&self, verdict: Verdict) -> ! {

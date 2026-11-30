@@ -435,6 +435,16 @@ pub trait Readers: Sync {
     /// Waits for the reader `pid` to end, and gives its verdict.
     fn wait(&self, pid: i32) -> Verdict;
 
+    /// Prototype: waits for the reader `pid` to end, and gives its verdict, or
+    /// the error of the wait.
+    ///
+    /// # Errors
+    ///
+    /// The wait failed.
+    fn waited(&self, pid: i32) -> io::Result<Verdict> {
+        Ok(self.wait(pid))
+    }
+
     /// Ends a reader, with `verdict`.
     fn end(&self, verdict: Verdict) -> !;
 
@@ -656,10 +666,14 @@ impl Read {
                     self.state().reader = Some(later);
                     return Ok(false);
                 }
-                Ok(Some(pid)) => {
-                    let verdict = readers.wait(pid);
-                    self.state().readings.alone.push((later, verdict));
-                }
+                Ok(Some(pid)) => match readers.waited(pid) {
+                    Ok(verdict) => self.state().readings.alone.push((later, verdict)),
+                    Err(error) => {
+                        self.state().readings.refused =
+                            Some(crate::reaped_words(Some(later), &error));
+                        return Ok(true);
+                    }
+                },
                 Err(error) => {
                     self.state().readings.refused = Some(format!(
                         "purba cannot fork to read an expectation alone: {error}"

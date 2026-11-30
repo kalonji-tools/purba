@@ -372,6 +372,19 @@ pub fn order(mut case: Case, suppressions: &[(&str, &str)]) -> Decided {
     }
 }
 
+/// Prototype: `refused`, with the text of the expectation in place of each
+/// marker `\u{1}<index>\u{1}` that `purba_assertion::reaped_words` wrote.
+fn quoted(refused: &str, facts: &Facts) -> String {
+    let mut parts = refused.split('\u{1}');
+    let mut out = parts.next().unwrap_or_default().to_owned();
+    while let (Some(index), Some(rest)) = (parts.next(), parts.next()) {
+        let text = index.parse().ok().and_then(|index| facts.text(index));
+        out.push_str(text.unwrap_or(index));
+        out.push_str(rest);
+    }
+    out
+}
+
 /// The steps of [`order`] that read the facts, in turn, and whether the
 /// refusal in the facts, in step 7, gave the outcome.
 fn steps(facts: &Facts, suppressing: &mut Suppressing<'_>) -> (Result<Kind, Error>, bool) {
@@ -379,7 +392,7 @@ fn steps(facts: &Facts, suppressing: &mut Suppressing<'_>) -> (Result<Kind, Erro
         return (own, false);
     }
     if let Some(refused) = &facts.refused {
-        return (Err(Error::project(refused.clone())), true);
+        return (Err(Error::project(quoted(refused, facts))), true);
     }
     (of_the_readings(facts), false)
 }
