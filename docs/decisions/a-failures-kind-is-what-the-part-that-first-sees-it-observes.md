@@ -36,7 +36,7 @@ Each part can check an exception class or a branch that it holds.
 | kind | what a part sees | the tester fixes it in |
 |---|---|---|
 | [invocation error](../../CONTEXT.md#invocation-error) | an argument, a path the tester typed, data purba cannot take, a refused write | the command, or where it runs |
-| [project error](../../CONTEXT.md#project-error) | a module that purba cannot read, or that does not parse, decode or load, a folder that stage one cannot read, a folder or test file whose path no id can hold, a `pyproject.toml` on the walk to the root that is not TOML, a value of the project's file that a dial refuses, a key under `[tool.purba]` that no dial owns, a test purba refuses to call, an exception that no test's call raised, a case with no expectation, an expectation whose two readings differ, a breach that execution sees as a case runs, an unused suppression, a function whose name is near `test` | the tester's code |
+| [project error](../../CONTEXT.md#project-error) | a module that purba cannot read, or that does not parse, decode or load, a folder that stage one cannot read, a folder or test file whose path no id can hold, a `pyproject.toml` on the walk to the root that is not TOML, a value of the project's file that a dial refuses, a key under `[tool.purba]` that no dial owns, a test purba refuses to call, an exception that no test's call raised, a case with no expectation, an expectation whose two readings differ, a process that purba forked and cannot wait for before it sent what it read, a breach that execution sees as a case runs, an unused suppression, a function whose name is near `test` | the tester's code |
 | [outcome](../../CONTEXT.md#outcome) | the test's call returned after an expectation ran, or raised, or a `with` of the test raised as it entered or cleaned up | the code under test, or the test |
 | [internal error](../../CONTEXT.md#internal-error) | a panic, an error purba never expects, purba's own `PanicException` that crosses a test's call | a bug report to purba |
 
@@ -61,7 +61,7 @@ A case gets the line of the first of these that it meets. A suppression of a che
 | 4 | a raise that ends the call | `raised`, or `failed` when a `with`'s entry or cleanup raised it |
 | 5 | a line that did not run, a branch that went one way, a `with` that swallowed a raise | a project error, each breach joined by `; ` |
 | 6 | two readings that differ | a project error |
-| 7 | a fork refused, or a module's process that ended before a replay sent its reading | a project error |
+| 7 | a fork refused, a process that purba forked and cannot wait for before it sent what it read, or a module's process that ended before a replay sent its reading | a project error |
 | 8 | a `try` of one path whose statement did not raise, or an expectation that did not hold; no expectation; or each expectation held | `failed`, a project error, or `passed` |
 | 9 | no facts, as the test's process ended before it sent them | a project error when the module's process ended, else `interrupted` when an interrupt arrived, else `raised` that names the signal or the exit code |
 
@@ -87,7 +87,7 @@ flowchart LR
   selection -- "a decorator that is not purba's or not under its own name, a name bound again, a test name with no def, a def under a statement, a test in a class, an async def, a yield, a parameter with no default, a returned value, an expectation that is not one comparison, one of four forms, or an all() or any() of one of these, or that has no literal, a patch, a mock with no spec, an import of pytest, an except that only passes, a fault of a suppression, an unused suppression, a function whose name is near test, a key of the platform that names no system, a query of a platform that does not parse, a tag(), a name(), a call or the id of a test in it, a term of it that names nothing" --> project
   query -- "an alias that names itself" --> project
   assertion["assertion"] -- "a module that does not load, a module named after a loaded module" --> project
-  execution["execution"] -- "a name that is not callable, an input that fixtures cannot build, two inputs that name one fixture, a stock, a reagent twice in a fixture, a thread's exception, a case with no expectation, a fork refused, an expectation whose two readings differ, a line not run, a branch one way, an assert before the first expectation or inside a reading, a hook or the filters replaced, a with that swallowed a raise, an all() of no item, an iterator that an expectation reads" --> project
+  execution["execution"] -- "a name that is not callable, an input that fixtures cannot build, two inputs that name one fixture, a stock, a reagent twice in a fixture, a thread's exception, a case with no expectation, a fork refused, a process that purba forked and cannot wait for before it sent what it read, an expectation whose two readings differ, a line not run, a branch one way, an assert before the first expectation or inside a reading, a hook or the filters replaced, a with that swallowed a raise, an all() of no item, an iterator that an expectation reads" --> project
   execution -- "passed, failed, raised, interrupted" --> outcome["<b>outcome</b>"]
   execution -- "purba's own PanicException" --> internal["<b>internal error</b>"]
   every["every part"] -- "a panic, an error purba never expects" --> internal

@@ -10,7 +10,7 @@ use std::fs::File;
 use std::io::{self, ErrorKind};
 use std::os::fd::{FromRawFd, OwnedFd};
 use std::panic::AssertUnwindSafe;
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Mutex, OnceLock, PoisonError};
 
 use pyo3::Python;
 use pyo3::types::PyAnyMethods;
@@ -87,10 +87,10 @@ pub enum Thread {
 }
 
 /// What a child of the zygote sent, up to its end: the facts of a test, the
-/// verdict of a replay, the zygote's refusal to fork it, each error that it
-/// sent or that a frame held, and whether the first interrupt landed in its
-/// step. Its end is the wait status of the child, or the wait status of the
-/// module's process, which ended first.
+/// verdict of a replay, the zygote's refusal to fork it or its word that a wait
+/// of the module took it, each error that it sent or that a frame held, and
+/// whether the first interrupt landed in its step. Its end is the wait status
+/// of the child, or the wait status of the module's process, which ended first.
 struct Sent {
     facts: Option<Facts>,
     verdict: Option<Verdict>,
@@ -120,19 +120,32 @@ pub struct Stop {
 type Threads = Vec<(Step, Error)>;
 
 /// Why no replay read an expectation alone: the words of the zygote's refusal
-/// to fork it, or of the end of the module's process.
+/// to fork it, or of the end of the module's process, or the index of the
+/// expectation of a replay that a wait of the module took before its verdict.
 enum Refusal {
     Fork(String),
     End(String),
+    Taken(usize),
 }
 
 impl Refusal {
-    /// The words of the refusal.
-    fn words(self) -> String {
-        let (Self::Fork(words) | Self::End(words)) = self;
-        words
+    /// The words of the refusal, with the text of an expectation from `facts`.
+    fn words(self, facts: &Facts) -> String {
+        match self {
+            Self::Fork(words) | Self::End(words) => words,
+            Self::Taken(index) => format!(
+                "[reaped] a wait in the module took the process that purba forked to read {} \
+                 alone; leave purba's children unwaited",
+                facts.text(index).unwrap_or("an expectation")
+            ),
+        }
     }
 }
+
+/// What the zygote sends as its refusal of a test's process or a replay that a
+/// wait of the module took, so that purba keeps the facts or the verdict that
+/// the child sent before it.
+const TAKEN: &str = "a wait of the module took the child";
 
 impl Purba<'_> {
     /// Forks the zygote that forks a process for each test of `module`. Gives
@@ -194,8 +207,10 @@ impl Purba<'_> {
         let (tests_in, tests_out) = pipe().map_err(fork_error)?;
         let (frames_in, frames_out) = pipe().map_err(fork_error)?;
         flush(self.py);
+        let inherited = *INHERITED.get_or_init(hold);
         match fork(self.py).map_err(fork_error)? {
             Forked::Child => {
+                restore(&inherited);
                 drop((tests_out, frames_in));
                 // The life of the child unwinds a panic before it reaches this
                 // frame, so the error goes on a copy of the pipe.
@@ -391,11 +406,15 @@ impl Zygote {
         let window = Window::open();
         let Sent {
             facts,
-            errors,
+            refused,
+            mut errors,
             landed,
             end,
             ..
         } = self.sent(threads);
+        if facts.is_none() && errors.is_empty() && refused.as_deref() == Some(TAKEN) {
+            errors.push(Error::project(REAPED.to_owned()));
+        }
         let mut case = Case {
             facts,
             errors,
@@ -458,9 +477,10 @@ impl Zygote {
 
     /// Asks the zygote for a replay of `function` for each of `case.later()`,
     /// in order, and adds each verdict to the readings alone of the facts. When
-    /// the zygote cannot fork a replay, or the module's process ends before a
-    /// replay sent its reading, it puts the refusal in the facts and asks for
-    /// no later replay, as a test's process does when it cannot fork a reader.
+    /// the zygote cannot fork a replay, the module's process ends before a
+    /// replay sent its reading, or a wait of the module took a replay that sent
+    /// no verdict, it puts the refusal in the facts and asks for no later
+    /// replay, as a test's process does when it cannot fork a reader.
     /// When a replay sends an error or a frame holds no message, it adds the
     /// error to the case. When an interrupt lands during the replays, the case
     /// has `landed`. Either of these two keeps no verdict, and asks for no
@@ -494,15 +514,17 @@ impl Zygote {
             facts.alone.extend(alone);
             if let Some(refused) = refusal {
                 case.ended_a_replay = matches!(refused, Refusal::End(_));
-                facts.refused = Some(refused.words());
+                let words = refused.words(facts);
+                facts.refused = Some(words);
             }
         }
     }
 
     /// Asks the zygote for one replay of `function` that reads the expectation
-    /// at `index` alone, and gives its verdict, or the words of a refusal: the
-    /// zygote could not fork it, or the module's process ended before its
-    /// verdict came. A replay that ends with no verdict gives `Raises`.
+    /// at `index` alone, and gives its verdict, or a refusal: the zygote could
+    /// not fork it, the module's process ended before its verdict came, or a
+    /// wait of the module took it before its verdict came. A replay that ends
+    /// with no verdict gives `Raises`.
     ///
     /// # Errors
     ///
@@ -532,6 +554,8 @@ impl Zygote {
             return Err(error);
         }
         Ok(match (refused, verdict, end) {
+            (Some(refused), Some(verdict), _) if refused == TAKEN => Ok(verdict),
+            (Some(refused), None, _) if refused == TAKEN => Err(Refusal::Taken(index)),
             (Some(refused), _, _) => Err(Refusal::Fork(refused)),
             (None, Some(verdict), _) => Ok(verdict),
             (None, None, Ok(_)) => Ok(Verdict::Raises),
@@ -546,7 +570,8 @@ impl Zygote {
         if let Some(status) = self.reaped {
             return status;
         }
-        let status = wait(self.pid);
+        // Only a pid that is no child, as a stand-in zygote of the tests has, fails the wait.
+        let status = wait(self.pid).unwrap_or(0);
         self.reaped = Some(status);
         interrupt::follow_zygote(0);
         status
@@ -629,20 +654,63 @@ fn pipe() -> io::Result<(OwnedFd, OwnedFd)> {
     Ok(ends)
 }
 
-/// Waits for the child `pid` to end, and gives its wait status.
-fn wait(pid: libc::pid_t) -> libc::c_int {
+/// Waits for the child `pid` to end, and gives its wait status, or each error
+/// of `waitpid` but `EINTR`.
+fn wait(pid: libc::pid_t) -> io::Result<libc::c_int> {
     let mut status = 0;
     loop {
         // SAFETY: `waitpid` writes the status of `pid` into `status`.
         let waited = unsafe { libc::waitpid(pid, &raw mut status, 0) };
         if waited == pid {
-            return status;
+            return Ok(status);
         }
-        if waited < 0 && io::Error::last_os_error().kind() != ErrorKind::Interrupted {
-            return status;
+        let error = io::Error::last_os_error();
+        if error.kind() != ErrorKind::Interrupted {
+            return Err(error);
         }
     }
 }
+
+/// The project error of a test whose process a wait of its module took before
+/// the process sent its facts or an error.
+const REAPED: &str = "[reaped] a wait in the module took the test's process that purba forked; \
+                      leave purba's children unwaited";
+
+/// Whether another wait took the child: a wait of the test, or of its module,
+/// that waits for any child.
+fn reaped(error: &io::Error) -> bool {
+    error.raw_os_error() == Some(libc::ECHILD)
+}
+
+/// Sets `SIGCHLD` to its default, and gives the action that it replaced. A
+/// process that ignores `SIGCHLD` keeps no status of a child for `waitpid`:
+/// <https://pubs.opengroup.org/onlinepubs/9799919799/functions/wait.html>
+fn hold() -> libc::sigaction {
+    // SAFETY: an all-zero `sigaction` is `SIG_DFL`, with no flag and no mask.
+    let default: libc::sigaction = unsafe { std::mem::zeroed() };
+    // SAFETY: as above; `sigaction` writes the old action into it.
+    let mut old: libc::sigaction = unsafe { std::mem::zeroed() };
+    // SAFETY: both pointers name a live `sigaction`.
+    unsafe { libc::sigaction(libc::SIGCHLD, &raw const default, &raw mut old) };
+    old
+}
+
+/// Puts back the action of `SIGCHLD` that [`hold`] replaced.
+fn restore(old: &libc::sigaction) {
+    // SAFETY: `old` is a live `sigaction`, and the old action is not asked for.
+    unsafe { libc::sigaction(libc::SIGCHLD, old, std::ptr::null_mut()) };
+}
+
+/// The action of `SIGCHLD` that the fork of a reader replaced, until purba
+/// waits for the reader.
+static HELD: Mutex<Option<libc::sigaction>> = Mutex::new(None);
+
+/// The action of `SIGCHLD` that purba's own process started with, which each
+/// zygote puts back. purba's own process keeps the default from its first
+/// zygote on, since Linux keeps an ignored `SIGCHLD` across `exec`, which
+/// POSIX leaves to each system:
+/// <https://pubs.opengroup.org/onlinepubs/9799919799/functions/exec.html>
+static INHERITED: OnceLock<libc::sigaction> = OnceLock::new();
 
 /// Writes what Python buffered for stdout and stderr, so that no child writes
 /// it again. A stream that is gone or that refuses the write keeps its buffer.
@@ -726,16 +794,27 @@ fn live_as_zygote(
             _ => break,
         };
         flush(py);
+        let held = hold();
         match fork(py) {
             Ok(Forked::Child) => {
+                restore(&held);
                 drop(tests);
                 live_as_child(py, &mut worker, &children, &function, way, frames)
             }
             Ok(Forked::Parent(pid)) => {
-                let status = wait(pid);
-                send(&mut frames, &Message::Ended(status));
+                let waited = wait(pid);
+                restore(&held);
+                match waited {
+                    Ok(status) => send(&mut frames, &Message::Ended(status)),
+                    Err(error) if reaped(&error) => {
+                        send(&mut frames, &Message::Refused(TAKEN.to_owned()));
+                        send(&mut frames, &Message::Ended(0));
+                    }
+                    Err(error) => panic!("purba cannot wait for its child {pid}: {error}"),
+                }
             }
             Err(error) => {
+                restore(&held);
                 let refusal = match way {
                     Way::Replay(_) => Message::Refused(format!(
                         "purba cannot fork to read an expectation alone: {error}"
@@ -945,14 +1024,31 @@ impl Readers for Forks {
 
     fn fork(&self, py: Python<'_>) -> io::Result<Option<i32>> {
         flush(py);
-        Ok(match fork(py)? {
+        let held = hold();
+        let forked = fork(py);
+        match &forked {
+            Ok(Forked::Parent(_)) => {
+                *HELD.lock().unwrap_or_else(PoisonError::into_inner) = Some(held);
+            }
+            Ok(Forked::Child) | Err(_) => restore(&held),
+        }
+        Ok(match forked? {
             Forked::Child => None,
             Forked::Parent(pid) => Some(pid),
         })
     }
 
-    fn wait(&self, pid: i32) -> Verdict {
-        verdict(wait(pid))
+    fn wait(&self, pid: i32) -> Option<Verdict> {
+        let waited = wait(pid);
+        let held = HELD.lock().unwrap_or_else(PoisonError::into_inner).take();
+        if let Some(held) = held {
+            restore(&held);
+        }
+        match waited {
+            Ok(status) => Some(verdict(status)),
+            Err(error) if reaped(&error) => None,
+            Err(error) => panic!("purba cannot wait for the reader {pid}: {error}"),
+        }
     }
 
     fn end(&self, verdict: Verdict) -> ! {
@@ -1004,7 +1100,7 @@ impl Readers for Replays {
         READERS.fork(py)
     }
 
-    fn wait(&self, pid: i32) -> Verdict {
+    fn wait(&self, pid: i32) -> Option<Verdict> {
         READERS.wait(pid)
     }
 
@@ -1206,7 +1302,12 @@ mod tests {
             let mut threads = Vec::new();
             let verdict = zygote
                 .replay("test_one", 1, &mut threads)
-                .map(|verdict| format!("{:?}", verdict.map_err(Refusal::words)))
+                .map(|verdict| {
+                    format!(
+                        "{:?}",
+                        verdict.map_err(|refused| refused.words(&Facts::default()))
+                    )
+                })
                 .map_err(|error| format!("{error:?}"));
             let threads = threads
                 .iter()

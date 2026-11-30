@@ -12,6 +12,18 @@
 bats_require_minimum_version 1.5.0
 load internal_error.sh
 
+# Runs its arguments with SIGCHLD ignored, through the Python beside purba, so
+# that no shell stands between. Linux keeps an ignored SIGCHLD across exec,
+# which POSIX leaves to each system:
+# https://pubs.opengroup.org/onlinepubs/9799919799/functions/exec.html
+ignoring_sigchld() {
+  local purba
+  purba=$(command -v purba)
+  "${purba%/*}/python" -c 'import os, signal, sys
+signal.signal(signal.SIGCHLD, signal.SIG_IGN)
+os.execvp(sys.argv[1], sys.argv[1:])' "$@"
+}
+
 # A test that builds its module in its own folder runs it from that folder, the root.
 setup() {
   printf '[tool.purba]\n' >"${BATS_TEST_TMPDIR:?set by bats}/pyproject.toml"
@@ -319,4 +331,259 @@ LINES
   expected=$(report_lines "${fault_purba}")
   last=$(tail -n 2 <<<"${stderr}")
   diff -u <(printf '%s\n' "${expected}") <(printf '%s\n' "${last}")
+}
+
+@test "a test that ignores SIGCHLD reads each expectation alone, as one that does not" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import signal' '' 'seen = []' '' '' \
+    'def test_fails_alone():' '    signal.signal(signal.SIGCHLD, signal.SIG_IGN)' \
+    '    assert seen.append(1) is None' '    assert seen == [1]' '' '' \
+    'def test_fails_in_order():' '    signal.signal(signal.SIGCHLD, signal.SIG_IGN)' \
+    '    got = 1' '    assert got == 1' '    assert got == 2' >test_reading.py
+
+  run -1 --separate-stderr purba test_reading.py
+
+  local after='holds after the expectations before it, and not when read alone'
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_reading.py::test_fails_alone project error: [readings-differ] assert seen == [1] ${after}
+test_reading.py::test_fails_in_order failed
+    assert got == 2
+      expected  2
+      reading   1
+2 cases: 1 failed, 1 blocked; 1 project error
+rerun 1 failed, 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a test that SIGKILL ends, in a module that ignores SIGCHLD, names the signal" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import os' 'import signal' 'signal.signal(signal.SIGCHLD, signal.SIG_IGN)' '' \
+    'seen = []' '' '' \
+    'def test_fails_alone():' '    assert seen.append(1) is None' '    assert seen == [1]' '' '' \
+    'def test_killed():' '    got = 1' '    os.kill(os.getpid(), signal.SIGKILL)' \
+    '    assert got == 1' >test_load.py
+
+  run -4 --separate-stderr purba test_load.py
+
+  local after='holds after the expectations before it, and not when read alone'
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_load.py::test_fails_alone project error: [readings-differ] assert seen == [1] ${after}
+test_load.py::test_killed raised: its process died by SIGKILL
+2 cases: 1 raised, 1 blocked; 1 project error
+rerun 1 raised, 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a hook of the test that waits for any child takes the reader, and it is a project error" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import os' '' '' 'def test_reaps():' \
+    '    os.register_at_fork(after_in_parent=lambda: os.waitpid(-1, 0))' \
+    '    got = 1' '    assert got == 1' '    assert got == 2' '    assert got == 3' >test_reap.py
+
+  run -4 --separate-stderr purba test_reap.py
+
+  local took='a wait in the test took the process that purba forked to read assert got == 2 alone'
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_reap.py::test_reaps project error: [reaped] ${took}; leave purba's children unwaited
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a hook of the module that takes a test's process leaves the case the facts it sent" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import os' '' \
+    'os.register_at_fork(after_in_parent=lambda: os.waitpid(-1, 0))' '' '' \
+    'def test_one():' '    assert 1 + 1 == 2' '' '' \
+    'def test_two():' '    raise ValueError("v")' >test_reap_module.py
+
+  run -4 --separate-stderr purba test_reap_module.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_reap_module.py::test_one passed
+test_reap_module.py::test_two raised: ValueError: v
+2 cases: 1 passed, 1 raised
+rerun 1 raised: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a hook of the module that takes a test's process with no facts gives a project error" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import os' 'import signal' '' \
+    'os.register_at_fork(after_in_parent=lambda: os.waitpid(-1, 0))' '' '' \
+    'def test_killed():' '    got = 1' '    os.kill(os.getpid(), signal.SIGKILL)' \
+    '    assert got == 1' >test_reap_killed.py
+
+  run -4 --separate-stderr purba test_reap_killed.py
+
+  local took="a wait in the module took the test's process that purba forked"
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_reap_killed.py::test_killed project error: [reaped] ${took}; leave purba's children unwaited
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a hook of the module that takes a test's process keeps the error it sent" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  # The module drops its test after selection named it, so the test's process
+  # sends an error and no facts.
+  printf '%s\n' 'import os' '' \
+    'os.register_at_fork(after_in_parent=lambda: os.waitpid(-1, 0))' '' '' \
+    'def test_one():' '    assert 1 + 1 == 2' '' '' 'globals().pop("test_one")' >test_gone.py
+
+  run -4 --separate-stderr purba test_gone.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_gone.py::test_one project error: AttributeError: module 'test_gone' has no attribute 'test_one'
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a run that starts with SIGCHLD ignored reads each case as one that starts without" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import os' 'import signal' '' 'seen = []' '' '' \
+    'def test_fails_alone():' '    assert seen.append(1) is None' '    assert seen == [1]' '' '' \
+    'def test_killed():' '    got = 1' '    os.kill(os.getpid(), signal.SIGKILL)' \
+    '    assert got == 1' >test_inherit.py
+
+  run -4 --separate-stderr ignoring_sigchld purba test_inherit.py
+
+  local after='holds after the expectations before it, and not when read alone'
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_inherit.py::test_fails_alone project error: [readings-differ] assert seen == [1] ${after}
+test_inherit.py::test_killed raised: its process died by SIGKILL
+2 cases: 1 raised, 1 blocked; 1 project error
+rerun 1 raised, 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a test that ignores SIGCHLD still ignores it in its process and in each reader" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import ctypes' 'import signal' '' 'libc = ctypes.CDLL(None)' '' '' \
+    'def handler():' '    action = ctypes.create_string_buffer(256)' \
+    '    libc.sigaction(signal.SIGCHLD, None, action)' \
+    '    return ctypes.c_void_p.from_buffer(action).value' '' '' \
+    'def test_keeps_its_setting():' '    signal.signal(signal.SIGCHLD, signal.SIG_IGN)' \
+    '    got = handler()' '    assert got == 1' '    assert handler() == 1' >test_setting.py
+
+  run -0 --separate-stderr purba test_setting.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_setting.py::test_keeps_its_setting passed
+1 case: 1 passed
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a module that ignores SIGCHLD as it loads still ignores it in each test's process" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import ctypes' 'import signal' '' 'signal.signal(signal.SIGCHLD, signal.SIG_IGN)' \
+    'libc = ctypes.CDLL(None)' '' '' \
+    'def handler():' '    action = ctypes.create_string_buffer(256)' \
+    '    libc.sigaction(signal.SIGCHLD, None, action)' \
+    '    return ctypes.c_void_p.from_buffer(action).value' '' '' \
+    'def test_first():' '    got = handler()' '    assert got == 1' '' '' \
+    'def test_second():' '    got = handler()' '    assert got == 1' >test_module_ignores.py
+
+  run -0 --separate-stderr purba test_module_ignores.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_module_ignores.py::test_first passed
+test_module_ignores.py::test_second passed
+2 cases: 2 passed
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a run that starts with SIGCHLD ignored still ignores it in each test's process" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import ctypes' 'import signal' '' 'libc = ctypes.CDLL(None)' '' '' \
+    'def handler():' '    action = ctypes.create_string_buffer(256)' \
+    '    libc.sigaction(signal.SIGCHLD, None, action)' \
+    '    return ctypes.c_void_p.from_buffer(action).value' '' '' \
+    'def test_inherits():' '    got = handler()' '    assert got == 1' >test_run_ignores.py
+
+  run -0 --separate-stderr ignoring_sigchld purba test_run_ignores.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_run_ignores.py::test_inherits passed
+1 case: 1 passed
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a run that starts with SIGCHLD ignored names the exit code of a module's process" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import os' 'os._exit(3)' '' '' 'def test_one():' '    assert 1 == 1' >test_exits.py
+
+  run -4 --separate-stderr ignoring_sigchld purba test_exits.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_exits.py project error: its process exited 3 before its load ended
+test_exits.py::test_one blocked: test_exits.py did not load
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a hook of the module that takes a replay leaves the case the verdict the replay sent" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  # The first fork is the test's process. A thread alive at the first
+  # expectation makes the case read the later one by a replay, the second fork.
+  printf '%s\n' 'import os' 'import threading' '' 'forks = []' '' '' \
+    'def reap_from_the_second_fork():' '    forks.append(1)' '    if len(forks) >= 2:' \
+    '        os.waitpid(-1, 0)' '' '' \
+    'os.register_at_fork(after_in_parent=reap_from_the_second_fork)' '' '' \
+    'def test_replayed():' \
+    '    threading.Thread(target=threading.Event().wait, daemon=True).start()' \
+    '    got = 1' '    assert got == 1' '    assert got == 2' >test_replay.py
+
+  run -1 --separate-stderr purba test_replay.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_replay.py::test_replayed failed
+    assert got == 2
+      expected  2
+      reading   1
+1 case: 1 failed
+rerun 1 failed: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a hook of the module that takes a replay that sent no verdict makes it a project error" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  # The test's process writes the flag, so only the replay, which runs the
+  # test again, ends itself before its verdict.
+  printf '%s\n' 'import os' 'import signal' 'import threading' '' 'forks = []' '' '' \
+    'def reap_from_the_second_fork():' '    forks.append(1)' '    if len(forks) >= 2:' \
+    '        os.waitpid(-1, 0)' '' '' \
+    'os.register_at_fork(after_in_parent=reap_from_the_second_fork)' '' '' \
+    'def end_a_replay():' \
+    '    {True: lambda: os.kill(os.getpid(), signal.SIGKILL), False: lambda: None}[' \
+    '        os.path.exists("flag")' '    ]()' '    open("flag", "w").close()' '    return 2' \
+    '' '' \
+    'def test_replayed():' \
+    '    threading.Thread(target=threading.Event().wait, daemon=True).start()' \
+    '    got = end_a_replay()' '    assert got == 2' '    assert got == 3' >test_lost.py
+
+  run -4 --separate-stderr purba test_lost.py
+
+  local took='a wait in the module took the process that purba forked to read assert got == 3 alone'
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_lost.py::test_replayed project error: [reaped] ${took}; leave purba's children unwaited
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
 }
