@@ -455,6 +455,7 @@ fn a_test_file_whose_path_no_id_can_hold_comes_with_the_words_that_refuse_it() {
         "test_ok.py",
         "test_é-ü[1].py",
         "test_a:b.py",
+        "test_a·b.py",
         "test_a b.py",
         "test_a+b c+.py",
         "test_a::b.py",
@@ -468,6 +469,7 @@ fn a_test_file_whose_path_no_id_can_hold_comes_with_the_words_that_refuse_it() {
         Ok(TestFiles {
             files: vec![
                 from_root("test_a:b.py"),
+                from_root("test_a·b.py"),
                 from_root("test_ok.py"),
                 from_root("test_é-ü[1].py")
             ],

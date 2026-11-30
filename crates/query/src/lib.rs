@@ -189,10 +189,14 @@ fn why(error: &ContextError, rest: &str) -> Why {
     Why::Expected(A_TERM)
 }
 
-/// Whether `c` may stand in an id or in the text of `name(…)`.
+/// Whether `c` may stand in an id or in the text of `name(…)`. It takes each
+/// character that Python takes in a name, so the id of each test that purba
+/// reads is a query.
 #[must_use]
 pub fn is_word(c: char) -> bool {
-    c.is_alphanumeric() || matches!(c, '_' | '-' | '.' | '/' | ':' | '[' | ']')
+    c.is_alphanumeric()
+        || unicode_ident::is_xid_continue(c)
+        || matches!(c, '_' | '-' | '.' | '/' | ':' | '[' | ']')
 }
 
 /// Whether `c` may stand in the glob of `path(…)`.
