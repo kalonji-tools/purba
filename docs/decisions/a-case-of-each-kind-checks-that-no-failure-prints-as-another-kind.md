@@ -43,7 +43,6 @@ It can also change into another kind in the line that reporting writes, or in th
 
 - **`tests/kinds.bats` misses a shape of a kind that it holds no case of.** A thread's exception, a module named after a loaded module and a panic while a module loads are some of them.
 - **`tests/kinds.bats` misses a defect of purba that a part sees as a failed assert.** The `fault` switch causes a panic or an error that purba never expects, and never a wrong answer.
-- **`tests/kinds.bats` misses whether exit code 1 comes before exit code 4.** The panic case meets both, and exits 125. `mise run test:rust` checks that order through command.
 - **`tests/kinds.bats` misses a defect in the code that `fault` adds.** That code runs only in the `fault` wheel.
 - **`tests/kinds.bats` misses a line above the last two on the panic case's stderr.** It does not read that line.
 
