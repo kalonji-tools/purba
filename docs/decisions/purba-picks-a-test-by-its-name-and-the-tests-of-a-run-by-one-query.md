@@ -27,6 +27,9 @@ The choice of a query waited for this design.
 | the shell refuses a query of 10000 ids, about 390 KB: "Argument list too long" | [`proto/1230/RESULTS.md` L74](https://github.com/kalonji-tools/purba/blob/e61910fc/proto/1230/RESULTS.md?plain=1#L74) |
 | in one blind round, which compares only with itself, with 5 as best: a tag scores 3.67 beside pytest's 3.67 and oxitest's 2.33; the line for a name near `test` scores 4.67 beside oxitest's 4.00 and pytest's 1.00; the failures printed as one query score 3.00 beside pytest's 4.00 and oxitest's 5.00 | [`proto/1231/README.md` L14-L16](https://github.com/kalonji-tools/purba/blob/6266c8a1/proto/1231/README.md?plain=1#L14-L16) |
 | raters scored against the line for a name near `test` that the run still exits 0; against the printed query, they scored its 105 to 120 characters to copy and quote, that purba keeps nothing, and that the shell refused it without quotes | [`proto/1231/README.md` L21-L22](https://github.com/kalonji-tools/purba/blob/6266c8a1/proto/1231/README.md?plain=1#L21-L22) |
+| an id holds only letters, digits, `_`, `-`, `.`, `/`, `:`, `[` and `]`, and stage one took any `.py` file whose name starts with `test_`; so a failure in `test_a b.py` made the rerun of `.purba/failed.q` refuse every failure | [query `lib.rs` L192-L195](https://github.com/kalonji-tools/purba/blob/a76e5924/crates/query/src/lib.rs#L192-L195), [`pattern.rs` L42-L46](https://github.com/kalonji-tools/purba/blob/a76e5924/crates/selection/src/pattern.rs#L42-L46), [the probe at `7c940b24`](https://github.com/kalonji-tools/purba/issues/1308) |
+| an id ends its path at its first `::`, so a failure in `test_a::b.py` did the same | [selection `query.rs` L417-L421](https://github.com/kalonji-tools/purba/blob/a76e5924/crates/selection/src/query.rs#L417-L421), [the probe at `95f51b82`](https://github.com/kalonji-tools/purba/issues/1308#issuecomment-7273175685) |
+| in one blind round, which compares only with itself, with 5 as best: the line that refuses such a file scores 2.00, 3.00 and 3.00 in three forms, beside pytest's 5.00 and oxitest's 4.00; two of three raters rank the form with a tag above the form without a tag | [`proto/1306/README.md` L16 and L29](https://github.com/kalonji-tools/purba/blob/c1cd06fc/proto/1306/README.md?plain=1#L16-L29) |
 
 ## Considered Options
 
@@ -55,7 +58,9 @@ flowchart TD
   folder -- yes --> skipped["skipped"]
   folder -- no --> named{"does the name match a pattern of test-files?"}
   named -- no --> plain["not a test file"]
-  named -- yes --> reach{"can the query pick a test of the file?"}
+  named -- yes --> held{"does its path hold a character that no id can hold, or ::?"}
+  held -- yes --> unnamed["project error: unnamed-path, when the query can pick a test there"]
+  held -- no --> reach{"can the query pick a test of the file?"}
   reach -- no --> unread["not read"]
   reach -- yes --> platform{"does the query of this platform leave the file out?"}
   platform -- yes --> left["left out, and counted on a line"]
@@ -84,6 +89,9 @@ flowchart TD
 - **The line prints before any test runs.** It keeps source order among the lines of the tests that selection refuses.
 - **Stage one skips each file or folder that a `.gitignore` file of the project ignores, and each hidden file or folder.** It reads no global file of git, and no `.git/info/exclude`, so a file that only one machine holds changes no outcome. Outside git, it reads no `.gitignore` file.
 - **A folder that stage one cannot read is a [project error](../../CONTEXT.md#project-error) of that folder.** The other files run.
+- **A test file whose path holds a character that no id can hold, or `::`, is a [project error](../../CONTEXT.md#project-error).** An id ends its path at its first `::`. On the file's path, the error names the outermost folder whose name holds such a character or `::`. Where no folder name holds one, the error names the file. One error of a folder stands for each test file under it.
+- **The line names each such character, or `::`, once:** `<path> project error: [unnamed-path] the path holds " ", which an id cannot hold; rename the file`. A folder's line ends with `rename the folder`. The raters scored the words of a file's line.
+- **The line prints when the query can pick a test under its path.** The other files run. So the rerun of `.purba/failed.q` runs the other failures. That rerun does not print the line.
 - **`purba` with no query runs each test file under the [root](../../CONTEXT.md#root).**
 
 A query is the one way to name the tests of a run: `purba <query>`. No flag selects a test.

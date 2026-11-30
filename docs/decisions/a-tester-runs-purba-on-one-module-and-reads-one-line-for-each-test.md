@@ -46,9 +46,10 @@ A console script adds one command and one private name, and the wheel keeps its 
     interrupt{"an interrupt before selection ends?"}
     interrupt -- yes --> silent["no line and no count"]
     interrupt -- no --> paths
-    subgraph paths["each folder that stage one cannot read, and each test file, in the order of the paths"]
-      kind{"a folder, or a test file?"}
+    subgraph paths["each folder that stage one cannot read, each path that no id can hold, and each test file, in the order of the paths"]
+      kind{"a folder, a path that no id can hold, or a test file?"}
       kind -- "a folder" --> folder["the folder's line"]
+      kind -- "a path that no id can hold" --> unnamed["the line of the path"]
       kind -- "a test file" --> parse{"does purba read and parse the module, and does selection meet no internal error?"}
       parse -- no --> module["the module's line, and no line for a test"]
       parse -- yes --> refused["the line of each test that selection refuses, and of each function whose name is near the prefix test, in source order"]
