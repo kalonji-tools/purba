@@ -955,8 +955,9 @@ fn read_tags(value: &toml::Value) -> Result<Tags, Vec<String>> {
 }
 
 /// PROTOTYPE: the words of a tag that `[tool.purba.tags]` does not hold, in
-/// the wording that `PURBA_PROTO_WORDS` picks, `a` or `b`; none for a
-/// registered tag.
+/// the wording that `PURBA_WORDS` picks, `1` (the default) or `2`; none for a
+/// registered tag. The name of the variable says nothing of a prototype, so
+/// that a blind rater does not learn which runner is new.
 fn unregistered(tag: &str) -> Option<String> {
     let tags = registered();
     if tags.contains_key(tag) {
@@ -964,7 +965,7 @@ fn unregistered(tag: &str) -> Option<String> {
     }
     let names: Vec<&str> = tags.keys().map(String::as_str).collect();
     let nearest = purba_config::nearest(tag, &names);
-    let b = std::env::var("PURBA_PROTO_WORDS").is_ok_and(|words| words == "b");
+    let b = std::env::var("PURBA_WORDS").is_ok_and(|words| words == "2");
     Some(match (b, nearest) {
         (false, Some(near)) => {
             format!("the tag \"{tag}\" is not in [tool.purba.tags]; the nearest is \"{near}\"")
