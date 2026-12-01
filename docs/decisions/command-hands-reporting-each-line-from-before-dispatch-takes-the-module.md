@@ -31,6 +31,7 @@ The boundary holds for each step before that hand-off, so a new step needs no ex
 | a module whose parse, selection or rewrite panics, and each test that a panic in the rewrite blocks | [A panic inside a test gives that test an internal error](a-panic-inside-a-test-gives-that-test-an-internal-error.md#decision-outcome) |
 
 After dispatch hands on the last test, command hands reporting the line of each unused suppression, as [a suppression is an outcome and not a switch](a-suppression-is-an-outcome-and-not-a-switch.md#decision-outcome) decides.
+It then hands reporting the line of each registered tag that no test carries, as [purba picks a test by its name, and the tests of a run by one query](purba-picks-a-test-by-its-name-and-the-tests-of-a-run-by-one-query.md#decision-outcome) decides.
 
 **Downside:**
 

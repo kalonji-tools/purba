@@ -18,6 +18,7 @@ A way past one verdict must therefore show in the report.
 | developers rewrite code slightly to suppress a false positive | [Tailoring Programs for Static Analysis via Program Transformation](https://2020.icse-conferences.org/details/icse-2020-papers/72/Tailoring-Programs-for-Static-Analysis-via-Program-Transformation) |
 | coding agents exploit the checks they face | [ImpossibleBench](https://arxiv.org/abs/2510.20270), [EvilGenie](https://arxiv.org/abs/2511.21654) |
 | purba prints `[unnamed-path]`, `[name-near]` and `[reaped]` after `project error:`, and selection's table of checks holds none of the three | [`tests/failed_q.bats` L72](https://github.com/kalonji-tools/purba/blob/0f1a5876/tests/failed_q.bats#L72), [`tests/name_near.bats` L43](https://github.com/kalonji-tools/purba/blob/0f1a5876/tests/name_near.bats#L43), [`tests/kinds.bats` L389](https://github.com/kalonji-tools/purba/blob/0f1a5876/tests/kinds.bats#L389), [a probe of the three](https://github.com/kalonji-tools/purba/pull/1340#issuecomment-7288535327), [`suppression.rs` L42-L76](https://github.com/kalonji-tools/purba/blob/0f1a5876/crates/selection/src/suppression.rs#L42-L76) |
+| in one blind round, which compares only with itself, with 5 as best: the line of a misspelled prefix of a tag scores 3.00 in both of its wordings, beside pytest's 4.33 and oxitest's 2.33; each rater held it at 3 because a run by the tag then leaves the test out with no line | [`proto/1352/README.md` L14 and L30](https://github.com/kalonji-tools/purba/blob/67d800cad647bb5b03df34688dfbf18b3d29c429/proto/1352/README.md?plain=1#L14-L30) |
 
 ## Considered Options
 
@@ -26,6 +27,7 @@ A way past one verdict must therefore show in the report.
 - **A suppression at a class.** A reader of one method does not see a comment on its class.
 - **One bracket after `project error` that holds every name of the line.** A refused line can give several reasons, and some have no name. The tester would then match each name to its words by their order.
 - **`def-under-block`, `name-without-def` and `returned-value` in the practice tier.** Execution reads an expectation only in a `def` at the top of the module, and only in its last asserts. A suppressed one of the three still changes no outcome.
+- **purba says nothing about a comment whose prefix is misspelled, such as `# pruba:`.** The comment is then no comment of purba's. A tag on it drops in silence. A suppression on it drops, so its check refuses the test.
 
 ## Decision Outcome
 
@@ -51,7 +53,7 @@ A way past one verdict must therefore show in the report.
 - **The report shows each suppressed verdict as a warning under the line of its case, and its reason on the line below.** The warning reads `⚠ suppressed [<check>] <words>`. It shows under a case that passed or failed, or that an error blocked. A suppressed verdict is never the outcome of its case.
 - **One check of one test gives one suppressed verdict.** A check of selection or of the paths that one test breaks on two lines gives one warning, which joins both clauses. For an assert before the first expectation, the warning names the first such assert.
 - **The count line counts each suppressed verdict after the errors, such as `; 5 suppressed`.** A suppressed verdict changes no exit code.
-- **Each fault of a suppression is a project error, and a suppression with a fault does not count.** A fault is a `# purba:` comment that does not read as a suppression, or a suppression with no reason. A site that names one check twice has a fault. A name that no check has is a fault. A suppression of a check outside the practice tier is a fault. A `suppress[…]` above no test is a fault. A `suppress-module[…]` below the module's first statement is a fault. A fault directly above a test refuses that test. Any other fault is the module's, and blocks each test of the module.
+- **Each fault of a `# purba:` comment is a project error.** A suppression with a fault does not count. A fault is a `# purba:` comment that reads as no suppression and no [tag](../../CONTEXT.md#tag), or a suppression with no reason. A site that names one check twice has a fault. A name that no check has is a fault. A suppression of a check outside the practice tier is a fault. A `suppress[…]` or a `tag[…]` above no test is a fault. A `suppress-module[…]` below the module's first statement is a fault. A prefix one edit from `purba:`, in upper or lower case, is a fault too, when the rest reads as a suppression or a tag. Its line reads `line 4 starts # pruba:; did you mean # purba: tag[smoke]?`. A fault directly above a test refuses that test. Any other fault is the module's, and blocks each test of the module.
 - **purba counts a suppression as used only when it turns a violation of a selected test into a warning.** A verdict of `unknown` or `clean` passes through it unchanged.
 - **A suppression that purba judged and that suppresses nothing is a project error, and fails the run.** If purba only warned about such a suppression, the suppression would stay. The Python study above finds suppressions that suppress nothing common.
 - **purba judges a suppression of a check that selection sees at each test that purba can call, whether selection refuses the test or not.**
@@ -78,6 +80,7 @@ A way past one verdict must therefore show in the report.
 ## Confirmation
 
 `mise run test:rust` checks in `crates/selection/tests/select.rs` each site, each tier and each fault of a suppression, and which suppressions selection judges and counts as used.
+It checks in `crates/selection/tests/tag.rs` each fault of a tag's comment, and the fault of a prefix near `purba:`.
 It checks in `crates/execution/tests/run.rs` each of the four checks that execution sees and a suppression turns into a warning.
 It checks there in which cases execution judges such a suppression.
 

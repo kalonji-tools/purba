@@ -2,7 +2,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use purba_config::Project;
-use purba_selection::{Aliases, PLATFORM, Patterns, Platform, Reached, Stop};
+use purba_selection::{Aliases, PLATFORM, Patterns, Platform, Reached, Stop, Tags};
 
 /// The system that runs the test, as a key of `[tool.purba.platform]`.
 const THIS: &str = std::env::consts::OS;
@@ -80,6 +80,7 @@ fn reach(root: &Path, text: Option<&str>, platform: &Platform) -> Result<Reached
         &Patterns::default(),
         &Aliases::default(),
         platform,
+        &Tags::default(),
     ) {
         Ok(reached) => Ok(reached),
         Err(Stop::Platform(words)) => Err(words),
@@ -215,7 +216,7 @@ fn an_empty_query_is_refused() {
         platform(&table(OTHER, "")).map(|_| ()),
         Err(vec![format!(
             "{OTHER} under [tool.purba.platform] is no query: \
-             column 1: expected an id, name(, path(, @, ! or ("
+             column 1: expected an id, name(, path(, tag(, @, ! or ("
         )]),
         "an empty value names no file, so it is no query"
     );
@@ -288,6 +289,18 @@ fn a_term_that_picks_tests_is_refused() {
                 .to_owned(),
         ]),
         "a platform leaves out files, so each term that picks a test inside a file is refused"
+    );
+}
+
+#[test]
+fn a_tag_is_refused() {
+    assert_eq!(
+        platform(&table(OTHER, "!tag(slow)")).map(|_| ()),
+        Err(vec![format!(
+            "{OTHER} under [tool.purba.platform] holds tag(slow); \
+             a platform's query takes ids of files and path("
+        )]),
+        "a tag picks tests inside a file, so a platform's query refuses it"
     );
 }
 
@@ -369,6 +382,7 @@ fn reach_stops_at_the_expansion_then_an_id_then_the_platform() {
             &Patterns::default(),
             &Aliases::default(),
             &platform,
+            &Tags::default(),
         )
         .err()
     };

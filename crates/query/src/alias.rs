@@ -194,12 +194,7 @@ impl Aliases {
 /// The name and the parameter, if any, that `key` declares: `fast` or
 /// `stable(x)`.
 fn declaration(key: &str) -> Option<(&str, Option<&str>)> {
-    let is_name = |text: &str| {
-        !text.is_empty()
-            && text
-                .chars()
-                .all(|c| c.is_alphanumeric() || matches!(c, '_' | '-'))
-    };
+    let is_name = |text: &str| !text.is_empty() && text.chars().all(crate::is_tag);
     let (name, parameter) = match key.strip_suffix(')') {
         Some(call) => {
             let (name, parameter) = call.split_once('(')?;
@@ -295,7 +290,7 @@ impl<'a> Walk<'a> {
                     Some(_) => self.enter(word, None, level + 1),
                 }
             }
-            Query::Name(_) | Query::Path(_) => Ok(tree.clone()),
+            Query::Name(_) | Query::Path(_) | Query::Tag(_) => Ok(tree.clone()),
             Query::At(path) => self
                 .file(path, level + 1)
                 .map(|read| read.unwrap_or_else(|| tree.clone())),

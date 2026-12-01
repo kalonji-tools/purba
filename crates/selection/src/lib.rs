@@ -22,6 +22,7 @@ mod pattern;
 mod query;
 mod stage_one;
 mod suppression;
+mod tag;
 
 use lookup::{Lookup, Origin};
 pub use near::NameNear;
@@ -33,6 +34,7 @@ pub use query::{
 pub use stage_one::{NoTestFile, TestFiles, test_files};
 use suppression::Check;
 pub use suppression::{Suppression, seen_by_the_run};
+pub use tag::{TAGS, Tags, Unheld};
 
 /// A test's identity. Only selection constructs one. It displays its path,
 /// then each class on the way to the test, then its function, joined by `::`.
@@ -47,6 +49,7 @@ pub use suppression::{Suppression, seen_by_the_run};
 ///         suppressions: Vec::new(),
 ///         reaching: Vec::new(),
 ///         notices: Vec::new(),
+///         tags: Vec::new(),
 ///     }
 /// }
 /// ```
@@ -71,6 +74,7 @@ pub struct TestId {
     suppressions: Vec<Suppression>,
     reaching: Vec<Suppression>,
     notices: Vec<String>,
+    tags: Vec<String>,
 }
 
 impl TestId {
@@ -85,6 +89,7 @@ impl TestId {
             suppressions: Vec::new(),
             reaching: Vec::new(),
             notices: Vec::new(),
+            tags: Vec::new(),
         }
     }
 
@@ -177,6 +182,9 @@ impl fmt::Display for Refused {
 enum Reason {
     /// A fault of a suppression of the test.
     Fault(String),
+    /// A tag of the test that the table does not hold, or that it carries
+    /// twice: its words.
+    Tag(String),
     Decorated(Vec<String>),
     Async,
     Generator,
@@ -216,7 +224,12 @@ impl Reason {
             Self::WithoutSpec(_) => &suppression::MOCK_WITHOUT_SPEC,
             Self::Imported(..) => &suppression::FOREIGN_FRAMEWORK,
             Self::TypeAlone(..) => &suppression::TYPE_ALONE,
-            Self::Fault(_) | Self::Async | Self::Generator | Self::NoDefault(_) | Self::Method => {
+            Self::Fault(_)
+            | Self::Tag(_)
+            | Self::Async
+            | Self::Generator
+            | Self::NoDefault(_)
+            | Self::Method => {
                 return None;
             }
         })
@@ -270,7 +283,7 @@ fn suppress(reasons: Vec<Reason>, suppressions: &[Suppression]) -> (Vec<Reason>,
 impl fmt::Display for Reason {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Fault(words) => formatter.write_str(words),
+            Self::Fault(words) | Self::Tag(words) => formatter.write_str(words),
             Self::Decorated(names) if names.len() == 1 => write!(
                 formatter,
                 "the decorator {} is not purba's, and purba cannot see what it does",
@@ -417,17 +430,19 @@ fn type_alone(
 /// In a build with the feature `fault`, when `PURBA_FAULT` is `selection`.
 #[must_use]
 pub fn select(path: &FromRoot, facts: &Facts<'_>) -> Selected {
-    select_by(path, facts, &|_| true).0
+    select_by(path, facts, &Tags::default(), &|_| true).0
 }
 
 /// [`select`], with only the tests that `picks` picks among the tests that
-/// selection hands on and refuses. It also gives the names of each test of the
-/// module, picked or not, and the ledger of its suppressions. Each suppression
-/// counts every test that it reaches, so one that reaches a test that `picks`
-/// does not pick stays unjudged.
+/// selection hands on and refuses. `tags` registers each tag that a test may
+/// carry. It also gives the names of each test of the module, picked or not,
+/// and the ledger of its suppressions. Each suppression counts every test
+/// that it reaches, so one that reaches a test that `picks` does not pick
+/// stays unjudged.
 fn select_by(
     path: &FromRoot,
     facts: &Facts<'_>,
+    tags: &Tags,
     picks: &dyn Fn(&TestId) -> bool,
 ) -> (Selected, TestNames, Ledger) {
     if cfg!(feature = "fault")
@@ -469,6 +484,8 @@ fn select_by(
             reasons.push(Reason::Method);
             reasons.extend(own_reasons(function, module, Some("self")));
         }
+        test.tags = sites.tags_of(&at);
+        reasons.extend(tag::faults(&test.tags, tags).into_iter().map(Reason::Tag));
         let own = found.facts();
         let lookup = Lookup::new(&function.body, &own.locals, imported, &outside.bound);
         reasons.extend(faults_of(function, own, module, &lookup, &outside));
@@ -563,6 +580,8 @@ struct TestNames {
     ids: Vec<String>,
     /// The name of the function of each test.
     functions: Vec<String>,
+    /// Each tag that a test carries, which the check of the table reads.
+    tags: Vec<String>,
 }
 
 /// The names of each of `tests` and `refused`.
@@ -572,7 +591,16 @@ fn names_of(tests: &[TestId], refused: &[(TextSize, Refused)]) -> TestNames {
         .chain(refused.iter().map(|(_, refused)| &refused.test))
         .map(|test| (query::after_the_file(test), test.function.clone()))
         .unzip();
-    TestNames { ids, functions }
+    let tags = tests
+        .iter()
+        .chain(refused.iter().map(|(_, refused)| &refused.test))
+        .flat_map(|test| test.tags.iter().cloned())
+        .collect();
+    TestNames {
+        ids,
+        functions,
+        tags,
+    }
 }
 
 /// A line that selection gives before the run.

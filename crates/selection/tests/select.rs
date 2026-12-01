@@ -1794,8 +1794,9 @@ fn each_fault_of_a_suppression_directly_above_a_test_refuses_that_test() {
              and a suppression gives one; \
              [computed-expected] line 20 computes obj, and an expected value is a literal",
             "test_m.py::test_unknown line 23 suppresses slow-test, which is no strict check",
-            "test_m.py::test_unread line 29 is a purba comment that reads as no suppression, \
-             and a suppression reads # purba: suppress[<check>] <reason>",
+            "test_m.py::test_unread line 29 is a purba comment that reads as no tag and no \
+             suppression; a tag reads # purba: tag[<word>], and a suppression \
+             # purba: suppress[<check>] <reason>",
             "test_m.py::test_twice line 36 suppresses computed-expected again, \
              and a site names each check once",
             "test_m.py::test_module_below line 42 suppresses the module below its first statement",
@@ -1936,8 +1937,9 @@ fn a_fault_of_a_suppression_that_sits_above_no_test_is_the_modules() {
         (
             "test_module_broken.py",
             concat!("# purba: skip this module\n", "import json\n",),
-            "line 1 is a purba comment that reads as no suppression, \
-             and a suppression reads # purba: suppress[<check>] <reason>",
+            "line 1 is a purba comment that reads as no tag and no suppression; \
+             a tag reads # purba: tag[<word>], \
+             and a suppression # purba: suppress[<check>] <reason>",
         ),
         (
             "test_module_faults.py",
@@ -2559,6 +2561,7 @@ fn read_alone(name: &str, text: &str) -> (purba_selection::Reached, purba_select
         &purba_selection::Patterns::default(),
         &purba_selection::Aliases::default(),
         &purba_selection::Platform::default(),
+        &purba_selection::Tags::default(),
     )
     .expect("a run with no query reaches each test file");
     let selected = reached.select(&from_root(name), &purba_parsing::Facts::of(&module));

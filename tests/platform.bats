@@ -159,7 +159,7 @@ LINES
   run -4 --separate-stderr purba
 
   error linux " holds name(add)${takes}"
-  error macos ' is no query: column 1: tag( is no term; a query takes name( and path('
+  error macos " holds tag(x)${takes}"
   printed '0 cases; 2 project errors'
 }
 
