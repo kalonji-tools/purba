@@ -161,14 +161,24 @@ impl Sites {
     }
 
     /// The word of each `# purba: tag[…]` above the test whose `def`s start at
-    /// `defs`, by its line.
+    /// `defs`, by its line. A later `def` drops its first comment of each word
+    /// that an earlier `def` carries. So a word twice above one `def` still
+    /// stands twice.
     pub fn tags_of(&self, defs: &[TextSize]) -> Vec<String> {
-        let mut tags: Vec<(usize, String)> = unique(defs)
-            .iter()
-            .filter_map(|at| self.tags.get(at))
-            .flatten()
-            .cloned()
-            .collect();
+        let mut tags: Vec<(usize, String)> = Vec::new();
+        let mut earlier: Vec<&String> = Vec::new();
+        for site in unique(defs).iter().filter_map(|at| self.tags.get(at)) {
+            tags.extend(
+                site.iter()
+                    .enumerate()
+                    .filter(|(at, (_, word))| {
+                        !earlier.contains(&word)
+                            || site[..*at].iter().any(|(_, before)| before == word)
+                    })
+                    .map(|(_, tag)| tag.clone()),
+            );
+            earlier.extend(site.iter().map(|(_, word)| word));
+        }
         tags.sort_by_key(|(line, _)| *line);
         tags.into_iter().map(|(_, word)| word).collect()
     }

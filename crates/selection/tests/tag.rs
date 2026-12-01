@@ -330,6 +330,51 @@ def test_two_tags():
 }
 
 #[test]
+fn a_tag_above_each_def_of_a_test_defined_twice_counts_once() {
+    let source = r"# purba: tag[slow]
+def test_twice():
+    pass
+
+
+# purba: tag[slow]
+# purba: tag[network]
+def test_twice():
+    pass
+";
+    assert_eq!(
+        run("twice_defined", TWO, source, None),
+        Ok(strings(&[
+            "tests/test_a.py::test_twice refused: [name-bound-again] line 8 binds test_twice \
+             again, and purba cannot see what the name then holds"
+        ])),
+        "slow above each def is no tag twice, and network above the second def still counts"
+    );
+}
+
+#[test]
+fn the_same_tag_twice_above_a_later_def_of_a_test_defined_twice_refuses_the_test() {
+    let source = r"# purba: tag[slow]
+def test_twice():
+    pass
+
+
+# purba: tag[slow]
+# purba: tag[slow]
+def test_twice():
+    pass
+";
+    assert_eq!(
+        run("twice_above_one", SLOW, source, None),
+        Ok(strings(&[
+            "tests/test_a.py::test_twice refused: [name-bound-again] line 8 binds test_twice \
+             again, and purba cannot see what the name then holds; the tag \"slow\" stands twice \
+             on the test"
+        ])),
+        "a word twice above one def is a fault, though an earlier def carries it too"
+    );
+}
+
+#[test]
 fn a_tag_comment_that_reads_as_no_tag_refuses_its_test() {
     let source = r"# purba: tag[slow]
 def test_slow():
