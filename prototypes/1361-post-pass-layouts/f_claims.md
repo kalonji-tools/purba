@@ -1,0 +1,1 @@
+- The spec says "Two cases". It is frozen, and the third case comes from a finding, which [the critique record, L88](https://github.com/kalonji-tools/purba/blob/79a5482e/docs/decisions/a-test-critique-reads-a-changes-tests-before-its-code-is-pushed.md?plain=1#L88) allows. Judgement: this is not a breach of the spec.
