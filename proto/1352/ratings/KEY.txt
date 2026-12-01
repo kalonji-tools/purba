@@ -1,0 +1,7 @@
+Which letter was which, per rater. Wording 1 prints `line 4 starts # pruba:, and a tag reads # purba: tag[<word>]` and `smoke under [tool.purba.tags] is a tag that no test carries`; wording 2 prints `line 4 starts # pruba:; did you mean # purba: tag[smoke]?` and `no test carries the tag "smoke" of [tool.purba.tags]`.
+
+rater1: PORT_R = purba, PORT_T = oxitest; wording K = PURBA_WORDS=2, wording M = PURBA_WORDS=1
+rater2: PORT_R = oxitest, PORT_T = purba; wording K = PURBA_WORDS=1, wording M = PURBA_WORDS=2
+rater3: PORT_R = purba, PORT_T = oxitest; wording K = PURBA_WORDS=2, wording M = PURBA_WORDS=1
+
+`shuf` drew purba under R and wording 2 under K for each of the three raters. Rater 2's letters were flipped by hand, so that no letter names the same thing for every rater.

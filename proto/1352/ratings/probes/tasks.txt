@@ -1,0 +1,93 @@
+== 8. a misspelled prefix of the tag
+
+$ <eval>/.venv/bin/pytest -p no:cacheprovider
+collected 20 items / 1 error
+E   NameError: name 'pytset' is not defined
+ERROR tests/test_internals.py - NameError: name 'pytset' is not defined
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+=============================== 1 error in 0.06s ===============================
+[exit 2]
+
+$ <eval>/.venv/bin/pytest -p no:cacheprovider -m smoke
+collected 20 items / 1 error / 20 deselected / 0 selected
+E   NameError: name 'pytset' is not defined
+ERROR tests/test_internals.py - NameError: name 'pytset' is not defined
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+======================= 20 deselected, 1 error in 0.05s ========================
+[exit 2]
+
+$ <eval>/.venv/bin/oxitest --color=never
+collection error in /tmp/claude-1000/-home-snregales-Projects-kalonji-tools/04d2e2a2-9944-4f84-85b2-30a9ef949fb5/scratchpad/eval/probe-tasks/oxitest-8/tests/test_internals.py:
+NameError: name 'oix' is not defined
+  1 collection error
+════════════════════════════════════════════════════════════════════════════════
+[exit 3]
+
+$ <eval>/.venv/bin/oxitest --color=never -E mark(smoke)
+  no tests ran
+════════════════════════════════════════════════════════════════════════════════
+[exit 0]
+
+$ PURBA_WORDS=1 <eval>/.venv/bin/purba tests
+tests/test_internals.py::test_YMD_could_be_day_with_month project error: line 7 starts # pruba:, and a tag reads # purba: tag[<word>]
+24 cases: 23 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+[exit 4]
+
+$ PURBA_WORDS=1 <eval>/.venv/bin/purba tag(smoke)
+    ⚠ line 44 reads the private name dateutil.parser._parser._ymd
+3 cases: 3 passed
+[exit 0]
+
+$ PURBA_WORDS=2 <eval>/.venv/bin/purba tests
+tests/test_internals.py::test_YMD_could_be_day_with_month project error: line 7 starts # pruba:; did you mean # purba: tag[smoke]?
+24 cases: 23 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+[exit 4]
+
+$ PURBA_WORDS=2 <eval>/.venv/bin/purba tag(smoke)
+    ⚠ line 44 reads the private name dateutil.parser._parser._ymd
+3 cases: 3 passed
+[exit 0]
+
+== 9. a registered tag that no test carries
+
+$ <eval>/.venv/bin/pytest -p no:cacheprovider
+
+============================== 21 passed in 0.05s ==============================
+[exit 0]
+
+$ <eval>/.venv/bin/pytest -p no:cacheprovider tests/test_add_option_format.py
+
+============================== 20 passed in 0.04s ==============================
+[exit 0]
+
+$ <eval>/.venv/bin/oxitest --color=never
+  21 passed
+════════════════════════════════════════════════════════════════════════════════
+[exit 0]
+
+$ <eval>/.venv/bin/oxitest --color=never tests/test_add_option_format.py
+  20 passed
+════════════════════════════════════════════════════════════════════════════════
+[exit 0]
+
+$ PURBA_WORDS=1 <eval>/.venv/bin/purba tests
+pyproject.toml project error: smoke under [tool.purba.tags] is a tag that no test carries
+24 cases: 24 passed; 1 project error
+[exit 4]
+
+$ PURBA_WORDS=1 <eval>/.venv/bin/purba tests/test_add_option_format.py
+tests/test_add_option_format.py::test_invalid_format_builtin passed
+20 cases: 20 passed
+[exit 0]
+
+$ PURBA_WORDS=2 <eval>/.venv/bin/purba tests
+pyproject.toml project error: no test carries the tag "smoke" of [tool.purba.tags]
+24 cases: 24 passed; 1 project error
+[exit 4]
+
+$ PURBA_WORDS=2 <eval>/.venv/bin/purba tests/test_add_option_format.py
+tests/test_add_option_format.py::test_invalid_format_builtin passed
+20 cases: 20 passed
+[exit 0]

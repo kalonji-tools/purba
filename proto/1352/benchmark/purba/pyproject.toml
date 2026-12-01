@@ -1,0 +1,9 @@
+[project]
+name = "suite"
+version = "0"
+
+[tool.purba]
+
+# dateutil registers the mark smoke with no meaning; purba asks for one.
+[tool.purba.tags]
+smoke = "a quick check that the core still works"
