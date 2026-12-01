@@ -1,0 +1,16 @@
+== 4. Calls that search or read the tree, beside the Read, Grep and Glob tools
+all tool results: 109798 calls, 292.1M chars
+target is a heuristic on the command text: a path under /tmp/ or $S/ is scratch, under .claude/ is ~/.claude, the rest is the tree
+row                           calls  Mchars  % of all tool chars  Kchars/call  tree M  scratch M  ~/.claude M
+Bash cat                      10027  53.9    18                   5.4          42.9    8.2        2.8
+tool Read                     3348   42.9    15                   12.8         3.5     24.1       15.3
+Bash sed                      9346   37.1    13                   4            31      4.9        1.2
+Bash grep                     10798  25      9                    2.3          20.9    3.6        0.5
+Bash git show rev:path        4848   17.9    6                    3.7          17.9    0          0
+Bash ls                       2015   4.5     2                    2.2          3.5     0.6        0.4
+Bash head                     371    0.9     0                    2.4          0.6     0.3        0
+Bash tail                     323    0.7     0                    2.1          0.4     0.2        0.1
+Bash find                     260    0.4     0                    1.7          0.4     0.1        0
+Bash rg                       19     0       0                    1.9          0       0          0
+subtotal without git show     36507  165.5   57                   4.5          103.2   41.9       20.4
+total with git show rev:path  41355  183.4   63                   4.4          121.1   41.9       20.4

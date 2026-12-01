@@ -1,0 +1,22 @@
+== 2. The 20 largest Bash results (first 60 chars of the command after cd/env; secrets and ids masked)
+rank  Kchars  kind      err    persisted  command (60 chars)
+1     30      sed       false  false      sed 's#https://github.com/kalonji-tools/purba/blob/<hex>
+2     30      sed       false  false      sed -E 's#https://github.com/kalonji-tools/purba/blob/<hex>
+3     30      sed       false  false      sed -n '/On every pull request/,$p' <scratch>
+4     30      sed       false  false      sed -E 's#https://github.com/kalonji-tools/purba/blob/<hex>
+5     30      sed       false  false      sed -n '1,400p' ~/.claude/projects/<project>
+6     30      cat       false  false      cat -n docs/decisions/purba-reads-configuration-from-six-lev
+7     30      gh pr     false  false      gh pr view 1047 -R kalonji-tools/purba --json comments -q '.
+8     30      git show  false  false      git show <hex>:docs/agents/post-pass.md | head -80; echo
+9     30      git diff  false  false      git -C $W diff <hex>..<hex> -- CONTEXT.md docs tests/*.b
+10    29.9    awk       false  false      for f in $(cat $S/second.txt); do awk '/^## Decision Outcome
+11    29.9    other     false  false      wc -l $F; grep -n -v '^docs/decisions/.*:[0-9]*:' $F | head
+12    29.9    gh api    false  false      gh api repos/kalonji-tools/purba/issues/1085/comments --pagi
+13    29.9    sed       false  false      sed -n 6,240p ~/.claude/jobs/<hex>/tmp/rese
+14    29.8    git diff  false  false      git -C $W diff <hex> <hex> -- crates Cargo.lock
+15    29.8    cat       false  false      cat ~/.claude/jobs/<hex>/tmp/g774/list.txt
+16    29.7    sed       false  false      sed -n '1,400p' ~/.claude/projects/<project>
+17    29.7    gh api    false  false      gh api graphql -f query='{repository(owner:"kalonji-tools",n
+18    29.6    cat       false  false      for f in NOTES.md FORM.md OUTPUT.txt CHECKERS.txt ty.toml py
+19    29.6    cat       false  false      cat $S/probe.md; echo "---- CRIT"; cat $S/crit.md
+20    29.6    git diff  false  false      git diff --stat <hex> <hex> | tail -5; cat /tmp/claude-1

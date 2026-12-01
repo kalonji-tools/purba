@@ -1,0 +1,28 @@
+== 3. Turns of rework, priced in the context tokens of the responses (deduped on message id)
+all responses: 99971, context 19367.9M tokens
+event                                        events     retry resp  retry Mctx  span resp  span Mctx  span % ctx  span % price
+failed re-run                                299        299         43.6        388        64.3       0.3         0.3
+refused commit                               334        334         90.4        586        155.9      0.8         0.7
+both                                         633        633         134.1       973        220        1.1         1
+event                                        why        events
+failed re-run                                denied     52
+failed re-run                                exit       246
+failed re-run                                other      1
+refused commit                               denied     6
+refused commit                               exit       2
+refused commit                               prek hook  326
+failed re-runs by kind of command (top 10):
+gh api                                       114
+other                                        48
+gh issue                                     26
+git show                                     25
+cat                                          16
+sed                                          15
+grep                                         12
+gh pr                                        11
+git other                                    10
+awk                                          5
+
+refused commits among all commit calls (deduped on tool_use_id):
+commit calls 2225; failed or prek-refused 348; is_error alone 27
+Bash calls that failed (is_error), deduped: 3024

@@ -1,0 +1,22 @@
+== 5. Is there a size ceiling? Bash results by size band, valid (is_error false) and failed
+band      valid calls  valid Mchars  failed calls  failed Mchars
+<1K       40165        14            1162          0.3
+1-2K      11820        17.1          448           0.6
+2-5K      15729        49.3          727           2.4
+5-10K     7935         55.9          449           3.2
+10-10.5K  466          4.8           216           2.2
+10.5-20K  4325         61.1          22            0.2
+20-29K    1168         28            0             0
+29-31K    73           2.2           0             0
+
+largest valid result: 30000 chars; largest failed result: 11017 chars
+valid results between 29,000 and 31,000 chars: 73
+failed results between 9,500 and 10,500 chars: 238
+persisted to a file (a preview reaches the model): 892 results; preview 1.9M chars, full output 113.3M chars, median full 41.6K
+
+== 5b. ESTIMATE: a lower bashOutputMaxChars turns each valid inline result above it into a ~2,000-char preview
+(an upper bound: it leaves out the reads of the saved file that the preview would cause)
+limit  valid results above  their Mchars  Mchars cut  % of Bash chars
+4000   17089                165.9         131.7       55
+10000  6031                 96            84          35
+20000  1230                 29.9          27.5        11
