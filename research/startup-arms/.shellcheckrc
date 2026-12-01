@@ -1,0 +1,2 @@
+# Throwaway measurement scripts on a branch that is never merged: default checks only.
+disable=SC2016,SC2034,SC2046,SC2086

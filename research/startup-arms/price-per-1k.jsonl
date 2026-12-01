@@ -1,0 +1,6 @@
+{"k":"Explore","n":166,"M_per_1K_read":0.0083,"M_per_1K_asrecorded":0.024322093023255904,"partial":28}
+{"k":"MAIN","n":53312,"M_per_1K_read":2.6656000000000004,"M_per_1K_asrecorded":3.1052292447390073,"partial":555}
+{"k":"claude-code-guide","n":10,"M_per_1K_read":0.0005,"M_per_1K_asrecorded":0.004397767441860464,"partial":7}
+{"k":"fork","n":84,"M_per_1K_read":0.0042,"M_per_1K_asrecorded":0.004199999999999993,"partial":0}
+{"k":"general-purpose","n":44469,"M_per_1K_read":2.2234500000000006,"M_per_1K_asrecorded":3.5702976558167867,"partial":1895}
+{"k":"web-fetch","n":69,"M_per_1K_read":0.00345,"M_per_1K_asrecorded":0.060989246511627904,"partial":62}

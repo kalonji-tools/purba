@@ -1,0 +1,41 @@
+# tool calls in kalonji-tools transcripts, 2026-10-25..2026-12-01, one per tool_use id: name main sub last
+Bash	41668	42055	2026-12-01
+Edit	9399	2746	2026-12-01
+Write	2818	1631	2026-12-01
+Read	1693	1631	2026-12-01
+SubagentHandback	0	1324	2026-12-01
+Agent	1266	30	2026-12-01
+Monitor	808	36	2026-12-01
+Skill	366	26	2026-12-01
+ToolSearch	299	80	2026-12-01
+WebFetch	2	257	2026-12-01
+TaskStop	102	25	2026-12-01
+SendMessage	117	4	2026-11-29
+AskUserQuestion	84	0	2026-11-29
+WebSearch	1	82	2026-12-01
+PushNotification	17	0	2026-12-01
+ListAgents	16	0	2026-11-30
+TaskUpdate	16	0	2026-11-06
+ScheduleWakeup	15	0	2026-11-25
+TaskCreate	9	0	2026-11-06
+SendFeedback	1	0	2026-12-01
+
+# Skill and Agent calls by name
+Agent	general-purpose	1231
+Skill	mattpocock-skills:grilling	127
+Skill	mattpocock-skills:domain-modeling	105
+Skill	cleanup-worktrees	78
+Agent	default	34
+Skill	mattpocock-skills:research	29
+Skill	mattpocock-skills:prototype	25
+Agent	web-fetch	22
+Skill	mattpocock-skills:codebase-design	14
+Skill	resolving-merge-conflicts	7
+Agent	Explore	5
+Skill	mattpocock-skills:wayfinder	3
+Agent	claude-code-guide	2
+Agent	fork	2
+Skill	claude-api	1
+Skill	improve	1
+Skill	superpowers:systematic-debugging	1
+Skill	update-config	1
