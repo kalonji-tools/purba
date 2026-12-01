@@ -768,20 +768,43 @@ impl Ledger {
         self.entries
             .iter()
             .filter(|entry| !entry.used && entry.judged == entry.reaches)
-            .map(|entry| {
-                let Suppression {
-                    check, line, test, ..
-                } = &entry.suppression;
-                test.as_ref().map_or_else(
-                    || {
-                        format!(
-                            "line {line} suppresses {check}, which no test of the module breaks"
-                        )
-                    },
-                    |test| format!("line {line} suppresses {check}, which {test} does not break"),
-                )
-            })
+            .map(|entry| self.words(entry))
             .collect()
+    }
+
+    /// The words of the unused suppression of `entry`. One that reaches no test
+    /// names what suppresses its check in its place.
+    fn words(&self, entry: &Line) -> String {
+        let Suppression {
+            check, line, test, ..
+        } = &entry.suppression;
+        match (test, entry.reaches) {
+            (None, 0) => format!(
+                "line {line} suppresses {check}, which each test of the module suppresses itself"
+            ),
+            (None, _) => {
+                format!("line {line} suppresses {check}, which no test of the module breaks")
+            }
+            (Some(test), 0) => {
+                // A test takes the first of its own suppressions of a check, so
+                // the first in source order is the one that reaches it.
+                let first = self
+                    .entries
+                    .iter()
+                    .find(|other| {
+                        other.suppression.check == *check
+                            && other.suppression.test.as_ref() == Some(test)
+                    })
+                    .map_or(*line, |other| other.suppression.line);
+                format!(
+                    "line {line} suppresses {check}, \
+                     which line {first} already suppresses for {test}"
+                )
+            }
+            (Some(test), _) => {
+                format!("line {line} suppresses {check}, which {test} does not break")
+            }
+        }
     }
 }
 
