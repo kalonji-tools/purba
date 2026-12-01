@@ -70,7 +70,7 @@ A reader of one test then cannot see what runs in its place.
 `mise run test:wheel` checks in `tests/twice.bats` that selection refuses a test that the module defines twice.
 It checks there that a suppression of `name-bound-again` lets such a test run.
 
-`purba.tag` is a decorator of purba.
+purba has no decorator yet: a test carries a tag in a comment.
 The milestone that adds purba's first decorator builds the two forms of its name, and the refusal of that name bound again.
 [purba picks a test by its name, and the tests of a run by one query](purba-picks-a-test-by-its-name-and-the-tests-of-a-run-by-one-query.md#decision-outcome) decides how a run picks its files by platform, through `[tool.purba.platform]`.
 [A test returns nothing, and the first part that sees a breach of a test refuses it](a-test-returns-nothing-and-the-first-part-that-sees-a-breach-refuses-it.md#decision-outcome) says what selection judges in the body.

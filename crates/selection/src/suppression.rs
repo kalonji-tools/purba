@@ -1,5 +1,5 @@
-//! The suppressions of a module: each `# purba:` comment, its site, and its
-//! faults.
+//! The `# purba:` comments of a module: each suppression and each tag, its
+//! site, and its faults.
 
 use std::collections::{HashMap, HashSet};
 
@@ -116,6 +116,9 @@ pub struct Sites {
     /// The faults of the suppressions above each `def` of a test, by the offset
     /// where it starts: the line, and the words.
     test_faults: HashMap<TextSize, Vec<(usize, String)>>,
+    /// The tags above each `def` of a test, by the offset where it starts: the
+    /// line, and the word.
+    tags: HashMap<TextSize, Vec<(usize, String)>>,
     /// The suppressions of the module.
     module: Vec<Suppression>,
     /// The faults of the module's suppressions, and of each `# purba:` comment
@@ -155,6 +158,19 @@ impl Sites {
             .collect();
         faults.sort_by_key(|(line, _)| *line);
         faults.into_iter().map(|(_, words)| words).collect()
+    }
+
+    /// The word of each `# purba: tag[…]` above the test whose `def`s start at
+    /// `defs`, by its line.
+    pub fn tags_of(&self, defs: &[TextSize]) -> Vec<String> {
+        let mut tags: Vec<(usize, String)> = unique(defs)
+            .iter()
+            .filter_map(|at| self.tags.get(at))
+            .flatten()
+            .cloned()
+            .collect();
+        tags.sort_by_key(|(line, _)| *line);
+        tags.into_iter().map(|(_, word)| word).collect()
     }
 
     /// Each suppression in the module, above a test or of the module, in source
@@ -203,7 +219,11 @@ enum Read<'a> {
         check: &'a str,
         reason: &'a str,
     },
-    /// No suppression.
+    /// A tag, as `# purba: tag[<word>]`, with its word.
+    Tag(&'a str),
+    /// A comment whose prefix is near `purba:`, with the words of its fault.
+    Near(String),
+    /// No suppression and no tag.
     Unread,
 }
 
@@ -218,6 +238,11 @@ fn read(text: &str) -> Option<Read<'_>> {
         (true, rest)
     } else if let Some(rest) = rest.strip_prefix("suppress[") {
         (false, rest)
+    } else if let Some(rest) = rest.strip_prefix("tag[") {
+        return Some(match rest.trim_end().strip_suffix(']') {
+            Some(word) if !word.is_empty() && !word.contains([']', ' ', '\t']) => Read::Tag(word),
+            _ => Read::Unread,
+        });
     } else {
         return Some(Read::Unread);
     };
@@ -284,13 +309,16 @@ pub fn sites(facts: &Facts<'_>, tests: &[TextSize]) -> Sites {
     let mut sites = Sites::default();
     let mut found: Vec<(Site, Option<&str>, usize, &str, &str)> = Vec::new();
     for (line, own_line, text) in comments {
-        let Some(read) = read(text) else {
+        let Some(read) = read(text).or_else(|| near(line, text).map(Read::Near)) else {
             continue;
         };
         let def = if own_line { attached(line) } else { None };
         let test = def.filter(|def| def.test).map(|def| def.at);
         let in_header = first.is_none_or(|first| line < first);
         match (read, test) {
+            (Read::Tag(word), test) => sites.tag(line, word, test, def.map(|def| def.name)),
+            (Read::Near(words), Some(test)) => push(&mut sites.test_faults, test, line, words),
+            (Read::Near(words), None) => sites.module_faults.push((line, words)),
             (Read::Unread, Some(test)) => push(&mut sites.test_faults, test, line, unread(line)),
             (Read::Unread, None) => sites.module_faults.push((line, unread(line))),
             (
@@ -346,6 +374,24 @@ pub fn sites(facts: &Facts<'_>, tests: &[TextSize]) -> Sites {
 }
 
 impl Sites {
+    /// Keeps the tag `word` of the comment at `line` above the test whose `def`
+    /// starts at `test`. Above no test, the comment is a fault of the module,
+    /// whose words name the function `name` below it, if any.
+    fn tag(&mut self, line: usize, word: &str, test: Option<TextSize>, name: Option<&str>) {
+        if let Some(test) = test {
+            self.tags
+                .entry(test)
+                .or_default()
+                .push((line, word.to_owned()));
+            return;
+        }
+        let words = name.map_or_else(
+            || format!("line {line} tags above no test"),
+            |name| format!("line {line} tags above {name}, which is no test"),
+        );
+        self.module_faults.push((line, words));
+    }
+
     /// Keeps the suppression of `check` with `reason` at `line` of `site`, above
     /// the test `name`, or the module's when `name` is `None`, or its fault.
     fn settle(&mut self, site: Site, name: Option<&str>, line: usize, check: &str, reason: &str) {
@@ -429,11 +475,30 @@ fn fault(line: usize, check: &str, reason: &str, named: &[Suppression]) -> Optio
     }
 }
 
-/// The words of a `# purba:` comment at `line` that reads as no suppression.
+/// The words of the fault of the comment `text` at `line`, whose prefix is one
+/// edit from `purba:`, in upper or lower case, and whose rest reads as a tag or a
+/// suppression; or `None` for any other comment.
+fn near(line: usize, text: &str) -> Option<String> {
+    let body = text.strip_prefix('#')?.trim_start();
+    let end = body.find(char::is_whitespace).unwrap_or(body.len());
+    let (prefix, rest) = body[..end].find(':').map_or_else(
+        || (&body[..end], &body[end..]),
+        |colon| (&body[..=colon], &body[colon + 1..]),
+    );
+    if purba_config::distance(&prefix.to_lowercase(), "purba:") > 1 {
+        return None;
+    }
+    let fixed = format!("# purba: {}", rest.trim());
+    matches!(read(&fixed)?, Read::Tag(_) | Read::Suppress { .. })
+        .then(|| format!("line {line} starts # {prefix}; did you mean {fixed}?"))
+}
+
+/// The words of a `# purba:` comment at `line` that reads as no tag and no
+/// suppression.
 fn unread(line: usize) -> String {
     format!(
-        "line {line} is a purba comment that reads as no suppression, \
-         and a suppression reads # purba: suppress[<check>] <reason>"
+        "line {line} is a purba comment that reads as no tag and no suppression; \
+         a tag reads # purba: tag[<word>], and a suppression # purba: suppress[<check>] <reason>"
     )
 }
 

@@ -13,6 +13,7 @@ pub use purba_query::{Aliases, any_of};
 
 use crate::pattern::{Patterns, kind};
 use crate::stage_one::{NoTestFile, TestFiles, named, test_files};
+use crate::tag::{Tags, Unheld};
 use crate::{Ledger, Selected, TestId, TestNames};
 
 /// A query that parses, and the name and the form of each alias that expanded
@@ -173,6 +174,7 @@ fn tests_inside_a_file(tree: &purba_query::Query, into: &mut Vec<String>) {
         purba_query::Query::Id(text) if text.contains("::") => into.push(text.clone()),
         purba_query::Query::Id(_) | purba_query::Query::Path(_) => {}
         purba_query::Query::Name(text) => into.push(format!("name({text})")),
+        purba_query::Query::Tag(text) => into.push(format!("tag({text})")),
         purba_query::Query::Call { name, .. } => into.push(format!("{name}(")),
         purba_query::Query::At(path) => into.push(format!("@{path}")),
         purba_query::Query::Not(term) => tests_inside_a_file(term, into),
@@ -202,6 +204,8 @@ pub enum Unnamed {
         /// where a file left out could hold what the term names.
         reached: Option<(usize, usize)>,
     },
+    /// The tag of `tag(…)` is one that `[tool.purba.tags]` does not hold.
+    Tag(Unheld),
 }
 
 /// The kind of thing that a term names.
@@ -224,6 +228,7 @@ impl fmt::Display for Unnamed {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::File(term, why) => write!(formatter, "{term} names no test file: {why}"),
+            Self::Tag(unheld) => unheld.fmt(formatter),
             Self::Nothing {
                 term,
                 kind,
@@ -265,6 +270,7 @@ enum Term {
     },
     Name(String),
     Path(String),
+    Tag(String),
     Not(Box<Self>),
     And(Vec<Self>),
     Or(Vec<Self>),
@@ -280,27 +286,33 @@ enum Reach {
 
 impl Term {
     /// The term of `tree`, with each id resolved from `root`. `aliases` holds
-    /// the name and the form of each alias that expanded the tree.
+    /// the name and the form of each alias that expanded the tree. `tags`
+    /// holds each tag that a term may name.
     fn of(
         tree: &purba_query::Query,
         root: &Path,
         patterns: &Patterns,
         found: &[FromRoot],
         aliases: &[(String, String)],
+        tags: &Tags,
     ) -> Result<Self, Unnamed> {
         let each = |trees: &[purba_query::Query]| -> Result<Vec<Self>, Unnamed> {
             trees
                 .iter()
-                .map(|tree| Self::of(tree, root, patterns, found, aliases))
+                .map(|tree| Self::of(tree, root, patterns, found, aliases, tags))
                 .collect()
         };
         Ok(match tree {
             purba_query::Query::Id(text) => resolve(text, root, patterns, found, aliases)?,
             purba_query::Query::Name(text) => Self::Name(text.clone()),
             purba_query::Query::Path(glob) => Self::Path(glob.clone()),
-            purba_query::Query::Not(term) => {
-                Self::Not(Box::new(Self::of(term, root, patterns, found, aliases)?))
+            purba_query::Query::Tag(tag) => {
+                tags.hold(tag).map_err(Unnamed::Tag)?;
+                Self::Tag(tag.clone())
             }
+            purba_query::Query::Not(term) => Self::Not(Box::new(Self::of(
+                term, root, patterns, found, aliases, tags,
+            )?)),
             purba_query::Query::And(terms) => Self::And(each(terms)?),
             purba_query::Query::Or(terms) => Self::Or(each(terms)?),
             // A query that no alias expanded names no alias, and one that no
@@ -333,7 +345,7 @@ impl Term {
                 Some(_) if file == path => Reach::Some,
                 Some(_) => Reach::None,
             },
-            Self::Name(_) => Reach::Some,
+            Self::Name(_) | Self::Tag(_) => Reach::Some,
             Self::Path(glob) => {
                 if matches(glob, file) {
                     Reach::Every
@@ -377,6 +389,7 @@ impl Term {
                 |test| candidate.path == *path && *test == after_the_file(candidate),
             ),
             Self::Name(part) => candidate.function.contains(part.as_str()),
+            Self::Tag(tag) => candidate.tags.contains(tag),
             Self::Path(glob) => matches(glob, &candidate.path),
             Self::Not(term) => !term.picks(candidate),
             Self::And(terms) => terms.iter().all(|term| term.picks(candidate)),
@@ -583,6 +596,8 @@ pub struct Reached {
     found: Vec<FromRoot>,
     term: Option<Term>,
     left: Option<(&'static str, usize)>,
+    /// Each tag that a test may carry.
+    tags: Tags,
     /// Each file that [`Reached::select`] read, by its path from the root,
     /// beside the names of its tests and the ledger of its suppressions.
     read: Vec<(FromRoot, TestNames, Ledger)>,
@@ -593,7 +608,8 @@ pub struct Reached {
 pub enum Stop {
     /// An alias or a file of `@` does not expand.
     Query(Unparsed),
-    /// An id of the query names no test file.
+    /// An id of the query names no test file, or a tag names none that the
+    /// table holds.
     Unnamed(Unnamed),
     /// The words of each term of a platform's query that names nothing,
     /// beside the key of its system.
@@ -602,7 +618,7 @@ pub enum Stop {
 
 /// Stage one for `query`, once `aliases` and each file of `@` expand it, less
 /// each test file that the query of the running system under `platform`
-/// leaves out.
+/// leaves out. `tags` holds each tag that a test may carry.
 ///
 /// It keeps each test file under `root` whose name matches a pattern of
 /// `patterns`, and that `query` can reach by its path, or each test file when
@@ -617,7 +633,8 @@ pub enum Stop {
 ///   arguments, or the expansion nests deeper than 255 levels; or a file of
 ///   `@` cannot be read, its text does not parse, or its text holds `@`.
 /// - [`Stop::Unnamed`]: an id names no test file. Stage one skips its path,
-///   its file's name is no test file's, or no test file has its path.
+///   its file's name is no test file's, or no test file has its path. Or a
+///   tag names none that `tags` holds.
 /// - [`Stop::Platform`]: a term of a platform's query names nothing.
 pub fn reach(
     root: &Path,
@@ -625,12 +642,13 @@ pub fn reach(
     patterns: &Patterns,
     aliases: &Aliases,
     platform: &Platform,
+    tags: &Tags,
 ) -> Result<Reached, Stop> {
     let query = query
         .map(|query| query.expand(aliases, |path| fs::read_to_string(root.join(path))))
         .transpose()
         .map_err(Stop::Query)?;
-    let mut reached = stage_one_for(root, query.as_ref(), patterns).map_err(Stop::Unnamed)?;
+    let mut reached = stage_one_for(root, query.as_ref(), patterns, tags).map_err(Stop::Unnamed)?;
     reached.left = reached
         .leave_out(root, patterns, platform)
         .map_err(Stop::Platform)?;
@@ -646,6 +664,7 @@ fn stage_one_for(
     root: &Path,
     query: Option<&Query>,
     patterns: &Patterns,
+    tags: &Tags,
 ) -> Result<Reached, Unnamed> {
     let all = test_files(root, None, patterns).unwrap_or_default();
     let Some(Query { tree, aliases }) = query else {
@@ -654,10 +673,11 @@ fn stage_one_for(
             files: all,
             term: None,
             left: None,
+            tags: tags.clone(),
             read: Vec::new(),
         });
     };
-    let term = Term::of(tree, root, patterns, &all.files, aliases)?;
+    let term = Term::of(tree, root, patterns, &all.files, aliases, tags)?;
     let files = TestFiles {
         files: all
             .files
@@ -677,6 +697,7 @@ fn stage_one_for(
         found: all.files,
         term: Some(term),
         left: None,
+        tags: tags.clone(),
         read: Vec::new(),
     })
 }
@@ -688,7 +709,7 @@ fn reaches_into(term: &Term, folder: &FromRoot) -> bool {
             let (folder, path) = (folder.as_path(), path.as_path());
             folder.starts_with(path) || path.starts_with(folder)
         }
-        Term::Name(_) | Term::Path(_) | Term::Not(_) => true,
+        Term::Name(_) | Term::Path(_) | Term::Tag(_) | Term::Not(_) => true,
         Term::And(terms) => terms.iter().all(|term| reaches_into(term, folder)),
         Term::Or(terms) => terms.iter().any(|term| reaches_into(term, folder)),
     }
@@ -729,7 +750,7 @@ impl Reached {
     /// suppression of a check that selection sees.
     pub fn select(&mut self, path: &FromRoot, facts: &Facts<'_>) -> Selected {
         let term = self.term.as_ref();
-        let (selected, names, ledger) = crate::select_by(path, facts, &|test| {
+        let (selected, names, ledger) = crate::select_by(path, facts, &self.tags, &|test| {
             term.is_none_or(|term| term.picks(test))
         });
         self.read.push((path.clone(), names, ledger));
@@ -757,6 +778,37 @@ impl Reached {
                     .unused()
                     .into_iter()
                     .map(move |words| (path.clone(), purba_errors::Error::project(words)))
+            })
+            .collect()
+    }
+
+    /// The project error of each tag that the table registers and that no test
+    /// carries, by its name. It judges the table only when
+    /// [`Reached::select`] read each test file that stage one found, and no
+    /// folder stood unread. Otherwise it gives none.
+    #[must_use]
+    pub fn unused_tags(&self) -> Vec<purba_errors::Error> {
+        let read_each = self.files.unread.is_empty()
+            && self
+                .found
+                .iter()
+                .all(|file| self.read.iter().any(|(path, ..)| path == file));
+        if !read_each {
+            return Vec::new();
+        }
+        self.tags
+            .registered()
+            .iter()
+            .filter(|tag| {
+                !self
+                    .read
+                    .iter()
+                    .any(|(_, names, _)| names.tags.contains(tag))
+            })
+            .map(|tag| {
+                purba_errors::Error::project(format!(
+                    "no test carries the tag \"{tag}\" of [tool.purba.tags]"
+                ))
             })
             .collect()
     }
@@ -889,7 +941,7 @@ impl Reached {
         for &(system, ref tree) in &platform.queries {
             let unnamed =
                 |unnamed: Unnamed| format!("{system} under [tool.purba.platform]: {unnamed}");
-            let term = match Term::of(tree, root, patterns, &self.found, &[]) {
+            let term = match Term::of(tree, root, patterns, &self.found, &[], &Tags::default()) {
                 Ok(term) => term,
                 Err(refusal) => {
                     errors.push(unnamed(refusal));

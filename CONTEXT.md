@@ -230,7 +230,7 @@ A change that a test makes, itself or through a library, to a value outside the 
 
 ### Piece
 
-A name that a [test](#test) imports from purba, such as `purba.tag`.
+A name that a [test](#test) imports from purba.
 
 ### Post pass
 
@@ -366,7 +366,7 @@ A [tester's](#tester) comment that names one [strict check](#strict-check) and g
 
 ### Tag
 
-A word that a [test](#test) carries through `purba.tag`, so that a [query](#query) can pick it.
+A word that a [test](#test) carries in a comment, `# purba: tag[<word>]`, so that a [query](#query) can pick it. The [project's file](#projects-file) registers each tag with its meaning.
 
 ### Technical writer
 

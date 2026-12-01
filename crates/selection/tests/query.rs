@@ -2,7 +2,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use purba_config::FromRoot;
-use purba_selection::{Aliases, Patterns, Platform, Query, Reached, Stop};
+use purba_selection::{Aliases, Patterns, Platform, Query, Reached, Stop, Tags};
 
 /// `path` from the root.
 fn from_root(path: &str) -> FromRoot {
@@ -17,6 +17,7 @@ fn reach(root: &Path, query: &Query) -> Result<Reached, Stop> {
         &Patterns::default(),
         &Aliases::default(),
         &Platform::default(),
+        &Tags::default(),
     )
 }
 
@@ -348,10 +349,10 @@ fn an_id_in_a_folder_that_stage_one_skips_keeps_its_reason() {
 #[test]
 fn a_query_that_does_not_parse_gives_the_words_of_query() {
     assert_eq!(
-        purba_selection::query("tag(slow)")
+        purba_selection::query("name()")
             .map(|_| ())
             .map_err(|refusal| refusal.to_string()),
-        purba_query::parse("tag(slow)")
+        purba_query::parse("name()")
             .map(|_| ())
             .map_err(|refusal| refusal.to_string()),
         "selection hands on the refusal of query, in its words"

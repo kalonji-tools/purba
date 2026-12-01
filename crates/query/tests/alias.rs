@@ -135,7 +135,7 @@ fn a_word_before_a_parenthesis_is_a_call_with_its_column() {
 fn a_call_holds_an_argument() {
     assert_eq!(
         parse("stable()").map_err(|refusal| refusal.to_string()),
-        Err("column 8: expected an id, name(, path(, @, ! or (".to_owned()),
+        Err("column 8: expected an id, name(, path(, tag(, @, ! or (".to_owned()),
         "a call with no argument names no query"
     );
     assert_eq!(
@@ -180,6 +180,19 @@ fn a_call_puts_its_argument_in_place_of_the_parameter() {
             not(path("tests/slow/**")),
         ])),
         "x takes the argument"
+    );
+}
+
+#[test]
+fn an_alias_holds_a_tag() {
+    let aliases = aliases(&[("stable(x)", "x & !tag(flaky)")]);
+    assert_eq!(
+        expanded(&aliases, "stable(tests)"),
+        Ok(Query::And(vec![
+            id("tests"),
+            not(Query::Tag("flaky".to_owned())),
+        ])),
+        "a tag in the body stays a tag"
     );
 }
 
@@ -239,7 +252,7 @@ fn an_argument_that_names_an_alias_expands() {
 fn a_call_that_names_no_alias_names_the_nearest_alias() {
     assert_eq!(
         expanded(&Aliases::default(), "name(add) | foo(x)"),
-        Err("column 13: foo( is no term; a query takes name( and path(".to_owned()),
+        Err("column 13: foo( is no term; a query takes name(, path( and tag(".to_owned()),
         "with no alias, the words stay those of a call that is no term"
     );
     let aliases = aliases(&[("stable(x)", "x")]);
@@ -423,15 +436,6 @@ fn a_body_that_is_no_query_is_refused_in_the_words_of_the_grammar() {
         "the body does not parse"
     );
     assert_eq!(
-        refused(&[("flaky", "tag(flaky)")]),
-        vec![
-            "flaky under [tool.purba.queries] is no query: \
-             column 1: tag( is no term; a query takes name( and path("
-                .to_owned()
-        ],
-        "tag( waits for purba.tag"
-    );
-    assert_eq!(
         refused(&[("fast", "slwo(x)"), ("slow(x)", "x")]),
         vec![
             "fast under [tool.purba.queries]: column 1: slwo( is no term; \
@@ -487,7 +491,7 @@ fn the_refusal_of_the_text_of_a_file_names_the_file() {
     let aliases = aliases(&[("fast", "!path(tests/slow/**)")]);
     assert_eq!(
         expanded_with(&aliases, "@x.q", &[("x.q", "name(add) &")]),
-        Err("x.q: column 12: expected an id, name(, path(, @, ! or (".to_owned()),
+        Err("x.q: column 12: expected an id, name(, path(, tag(, @, ! or (".to_owned()),
         "a text that does not parse names the file, then the column in its text"
     );
     assert_eq!(

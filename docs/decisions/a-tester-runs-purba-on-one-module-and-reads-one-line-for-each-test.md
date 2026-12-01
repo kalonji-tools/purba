@@ -10,7 +10,7 @@ How a run starts joins the [public surface](../../CONTEXT.md#public-surface).
 
 | fact | source |
 |---|---|
-| a console script calls its function with no arguments, and passes the integer it returns to `sys.exit` | [the entry points specification](https://github.com/pypa/packaging.python.org/blob/d1ad4ad3d6d6f3a3582e4c6b8a1b6f8284f4cb3b/source/specifications/entry-points.rst?plain=1#L125-L142) |
+| a console script calls its function with no arguments, and passes the integer it returns to `sys.exit` | [the entry points specification](https://github.com/python/packaging.python.org/blob/d1ad4ad3d6d6f3a3582e4c6b8a1b6f8284f4cb3b/source/specifications/entry-points.rst?plain=1#L125-L142) |
 | maturin wraps an extension module that has no Python source in a package, whose `__init__.py` imports every name in the module's `__all__` | [maturin's PyO3 bindings](https://github.com/PyO3/maturin/blob/v1.15.0/src/binding_generator/pyo3_binding.rs#L147-L158) |
 | PyO3 appends each name that a module adds to its `__all__` | [PyO3's `PyModule::add`](https://github.com/PyO3/pyo3/blob/v0.29.2/src/types/module.rs#L487-L501) |
 | `python -m` on a package runs its `__main__` submodule, and refuses a package that has none | [CPython's `runpy`](https://github.com/python/cpython/blob/v3.15.0/Lib/runpy.py#L145-L156) |
@@ -38,8 +38,8 @@ A console script adds one command and one private name, and the wheel keeps its 
 - **`purba` is a console script.** `pyproject.toml` declares `purba = "purba:_main"` under `[project.scripts]`.
 - **`_main` stays outside the public surface.** The command name `purba` joins it.
 - **A run takes one [query](../../CONTEXT.md#query), and no flag.** [purba picks a test by its name, and the tests of a run by one query](purba-picks-a-test-by-its-name-and-the-tests-of-a-run-by-one-query.md#decision-outcome) holds the query.
-- **For an [invocation error](../../CONTEXT.md#invocation-error), purba writes one line to stderr.** The line says why. It is `purba: invocation error: `, then one of `usage: purba [<query>]`, `column <n>: <what the query expects there>`, `the query nests deeper than 255 levels at column <n>`, `the query nests deeper than 255 levels through the alias <name>`, `<name> takes one argument; write <form>`, `cannot read the working folder: <error>`, `<variable> is <value>; set 1 or 0`, `<variable> is no variable of purba; the nearest is <dial's variable>`, `no pyproject.toml holds [tool.purba]; add it to <file>`, `no pyproject.toml holds [tool.purba]; add one with it to <folder>`, `<id> names no test file: <why>`, `cannot write to stdout: <error>`, `cannot read <file>: <error>`, `<file>: <why its text is no query>`, `the query nests deeper than 255 levels through the file <file>`, `cannot write .purba/failed.q: <error>` and `cannot remove .purba/failed.q: <error>`. A term of the query that names nothing gives `<term> names no test`, `<term> names no test file` or `<term> names no test or alias`, with the nearest of its kind. For the errors of the `PURBA_*` variables, purba writes one such line for each error. Under `-O`, the warning of [a test module keeps its asserts under -O, and a run under -O warns that no other assert runs](a-test-module-keeps-its-asserts-under-o.md#decision-outcome) comes before that line.
-- **A run prints to stdout the lines it finds before the run, then each other test's line, each unused suppression's, and the count.** After a failure, the line that names `.purba/failed.q` comes last, as [the record of selection](purba-picks-a-test-by-its-name-and-the-tests-of-a-run-by-one-query.md#decision-outcome) holds.
+- **For an [invocation error](../../CONTEXT.md#invocation-error), purba writes one line to stderr.** The line says why. It is `purba: invocation error: `, then one of `usage: purba [<query>]`, `column <n>: <what the query expects there>`, `the query nests deeper than 255 levels at column <n>`, `the query nests deeper than 255 levels through the alias <name>`, `<name> takes one argument; write <form>`, `cannot read the working folder: <error>`, `<variable> is <value>; set 1 or 0`, `<variable> is no variable of purba; the nearest is <dial's variable>`, `no pyproject.toml holds [tool.purba]; add it to <file>`, `no pyproject.toml holds [tool.purba]; add one with it to <folder>`, `<id> names no test file: <why>`, `cannot write to stdout: <error>`, `cannot read <file>: <error>`, `<file>: <why its text is no query>`, `the query nests deeper than 255 levels through the file <file>`, `cannot write .purba/failed.q: <error>` and `cannot remove .purba/failed.q: <error>`. A term of the query that names nothing gives `<term> names no test`, `<term> names no test file` or `<term> names no test or alias`, with the nearest of its kind. A term of a tag that the project's file does not register gives `[tool.purba.tags] holds no tag "<tag>"; did you mean "<nearest>"?`. For the errors of the `PURBA_*` variables, purba writes one such line for each error. Under `-O`, the warning of [a test module keeps its asserts under -O, and a run under -O warns that no other assert runs](a-test-module-keeps-its-asserts-under-o.md#decision-outcome) comes before that line.
+- **A run prints to stdout the lines it finds before the run, then each other test's line, each unused suppression's and tag's, and the count.** After a failure, the line that names `.purba/failed.q` comes last, as [the record of selection](purba-picks-a-test-by-its-name-and-the-tests-of-a-run-by-one-query.md#decision-outcome) holds.
 
   ```mermaid
   flowchart TD
@@ -53,12 +53,13 @@ A console script adds one command and one private name, and the wheel keeps its 
       kind -- "a test file" --> parse{"does purba read and parse the module, and does selection meet no internal error?"}
       parse -- no --> module["the module's line, and no line for a test"]
       parse -- yes --> refused["the line of each test that selection refuses, and of each function whose name is near the prefix test, in source order"]
-      refused -- "a suppression of the module has a fault" --> blocked
+      refused -- "a purba comment of the module has a fault" --> blocked
       refused -- "the rewrite met an internal error" --> blocked["the module's line, then each other test's line as blocked"]
     end
     paths --> others["each other test's line, as dispatch hands the test on"]
     others --> unused["the line of each unused suppression, in the order of the paths, and in source order"]
-    unused --> count["the count"]
+    unused --> untagged["the line of each registered tag that no test carries, by its name"]
+    untagged --> count["the count"]
     count -- "a case failed or raised, or a test was blocked" --> rerun["the line that names .purba/failed.q"]
   ```
 
