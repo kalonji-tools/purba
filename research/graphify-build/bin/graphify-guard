@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# PROTOTYPE (#1370): the shipped hook looks for graphify-out/ in its own cwd; a session starts in the parent of the
+# checkouts, so run the hook in the checkout that the tool call names, or else in the payload's cwd.
+P=$(cat)
+d=$(jq -r '(.tool_input|tostring)' <<<"$P" | grep -oE '/home/snregales/Projects/kalonji-tools/purba[A-Za-z0-9._-]*' | head -1)
+[[ -d $d ]] || d=$(jq -r '.cwd // ""' <<<"$P")
+[[ -d $d ]] && d=$(git -C "$d" rev-parse --show-toplevel 2>/dev/null) && cd "$d" || exit 0
+jq -c --arg c "$d" '.cwd=$c' <<<"$P" | /home/snregales/.local/share/purba-1370-graphify/bin/graphify hook-guard "$@"
+exit 0

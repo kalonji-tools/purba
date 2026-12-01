@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# PROTOTYPE (#1370): graphify without a model and without a self-update
+GRAPHIFY_BACKEND=none GRAPHIFY_NO_AUTO_REFRESH=1 exec /home/snregales/.local/share/purba-1370-graphify/venv/bin/graphify "$@"

@@ -1,0 +1,5 @@
+#!/bin/sh
+# PROTOTYPE (#1370): the hooks that Graphify ships skip a linked worktree, and all purba work is in one.
+[ "${GIT_DIR:-}" ] && unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE
+[ -d graphify-out ] || /home/snregales/.local/share/purba-1370-graphify/bin/graphify update . >/dev/null 2>&1
+exit 0

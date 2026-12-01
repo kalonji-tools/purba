@@ -1,0 +1,25 @@
+# arm today
+b1300-1	main=54 sub=11	price=2.472M	spent=3.023M
+b1300-2	main=51 sub=36	price=3.682M	spent=3.682M
+b1300-3	main=62 sub=46	price=4.615M	spent=4.615M
+b1346-1	main=39 sub=32	price=1.973M	spent=2.445M
+b1346-2	main=37 sub=38	price=2.119M	spent=2.119M
+b1346-3	main=36 sub=37	price=2.166M	spent=2.166M
+p1371-1	main=5 sub=21	price=0.464M	spent=0.562M
+p1371-2	main=5 sub=18	price=0.402M	spent=0.449M
+p1371-3	main=5 sub=16	price=0.445M	spent=0.490M
+p1376-1	main=6 sub=45	price=1.267M	spent=1.384M
+p1376-2	main=6 sub=38	price=1.207M	spent=1.325M
+p1376-3	main=6 sub=49	price=1.248M	spent=1.314M
+b1346	mean=2.09M	sd(log)=0.049
+p1371	mean=0.44M	sd(log)=0.073
+b1300	mean=3.59M	sd(log)=0.316
+p1376	mean=1.24M	sd(log)=0.025
+pooled sd(log) of 4 steps=0.164  least saving that passes=10.5%  price total=22.06M spent=23.57M
+without b1300 sd=0.053 (9 per arm) least=4.0%
+# arm graphify, 1 trial of each step
+b1300-1	main=74 sub=45	price=5.021M	spent=5.523M
+b1346-1	main=37 sub=37	price=1.977M	spent=2.451M
+p1371-1	main=5 sub=21	price=0.508M	spent=0.608M
+p1376-1	main=6 sub=40	price=1.256M	spent=1.373M
+# cut by the 5-hour limit, not counted: b1300-1 spent=1.279M, b1346-1 spent=0.900M
