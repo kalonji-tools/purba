@@ -100,6 +100,27 @@ LINES
   [[ -z "${stderr}" ]]
 }
 
+@test "a tag above each def of a test defined twice counts once" {
+  printf '%s\n' \
+    '# purba: tag[slow]' 'def test_b():' '    assert 2 - 2 == 0' '' '' \
+    '# purba: tag[slow]' 'def test_b():' '    assert 2 - 2 == 0' >"${root}/tests/test_b.py"
+  track
+
+  run -4 --separate-stderr purba
+
+  local refused='tests/test_b.py::test_b project error: [name-bound-again] line 7 binds test_b '
+  refused+='again, and purba cannot see what the name then holds'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+${refused}
+tests/test_a.py::test_slow passed
+tests/test_a.py::test_net passed
+tests/test_a.py::test_plain passed
+4 cases: 3 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
 @test "a tag with no meaning is a project error of the project's file" {
   tags 'slow = ""'
   track
