@@ -132,6 +132,27 @@ LINES
   [[ -z "${stderr}" ]]
 }
 
+@test "a suppression that reaches no test names the suppression that takes its place" {
+  cd "${BATS_TEST_DIRNAME}/suppress"
+
+  run -4 --separate-stderr purba test_taken.py
+
+  local again='[name-bound-again] line 17 binds test_twice again, '
+  again+='and purba cannot see what the name then holds'
+  local module='test_taken.py project error:'
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_taken.py::test_twice project error: ${again}
+test_taken.py::test_kept passed
+${module} line 1 suppresses not-one-comparison, which each test of the module suppresses itself
+${module} line 4 suppresses not-one-comparison, which test_kept does not break
+${module} line 10 suppresses not-one-comparison, which test_twice does not break
+${module} line 16 suppresses not-one-comparison, which line 10 already suppresses for test_twice
+2 cases: 1 passed, 1 blocked; 5 project errors
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
 @test "a module suppression that one test uses, and one above an async test, print no line" {
   cd "${BATS_TEST_DIRNAME}/suppress"
 
