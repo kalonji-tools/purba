@@ -1,0 +1,31 @@
+== r1. tag(smoke), with smoke registered and on no test (each rater, and the porter: exit 4, where QUERY.md:29 says 3)
+
+$ <eval>/.venv/bin/purba tag(smoke)
+pyproject.toml project error: smoke under [tool.purba.tags] is a tag that no test carries
+0 cases; 1 project error
+[exit 4]
+-- the same, with the table judged on no run: a query that reaches one file
+
+$ <eval>/.venv/bin/purba tests/test_internals.py & tag(smoke)
+0 cases
+[exit 2]
+
+== r2. rater 1's misspelling, # purab:, in each wording
+
+$ PURBA_WORDS=1 <eval>/.venv/bin/purba tests
+tests/test_internals.py::test_YMD_could_be_day_with_month project error: line 7 starts # purab:, and a tag reads # purba: tag[<word>]
+24 cases: 23 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+[exit 4]
+
+$ PURBA_WORDS=2 <eval>/.venv/bin/purba tests
+tests/test_internals.py::test_YMD_could_be_day_with_month project error: line 7 starts # purab:; did you mean # purba: tag[smoke]?
+24 cases: 23 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+[exit 4]
+
+== r3. tag(smoke) drops the test whose prefix is misspelled, and exits 0 (each rater)
+
+$ <eval>/.venv/bin/purba tag(smoke)
+3 cases: 3 passed
+[exit 0]
