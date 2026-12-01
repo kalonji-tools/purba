@@ -782,6 +782,40 @@ impl Reached {
             .collect()
     }
 
+    /// PROTOTYPE: the project error of each tag that the table registers and
+    /// that no test carries. The table is judged only when [`Reached::select`]
+    /// read each test file that stage one found; otherwise it gives none.
+    /// `PURBA_WORDS=2` gives the second wording.
+    #[must_use]
+    pub fn unused_tags(&self) -> Vec<purba_errors::Error> {
+        let read_each = self.files.unread.is_empty()
+            && self
+                .found
+                .iter()
+                .all(|file| self.read.iter().any(|(path, ..)| path == file));
+        if !read_each {
+            return Vec::new();
+        }
+        let second = std::env::var_os("PURBA_WORDS").is_some_and(|words| words == "2");
+        self.tags
+            .registered()
+            .iter()
+            .filter(|tag| {
+                !self
+                    .read
+                    .iter()
+                    .any(|(_, names, _)| names.tags.contains(tag))
+            })
+            .map(|tag| {
+                purba_errors::Error::project(if second {
+                    format!("no test carries the tag \"{tag}\" of [tool.purba.tags]")
+                } else {
+                    format!("{tag} under [tool.purba.tags] is a tag that no test carries")
+                })
+            })
+            .collect()
+    }
+
     /// The first term of the query, in the order of its text, that names
     /// nothing in the files that [`Reached::select`] read. A file of
     /// [`Reached::files`] that it did not read counts as one that did not

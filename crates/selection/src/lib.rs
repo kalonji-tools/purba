@@ -590,6 +590,8 @@ struct TestNames {
     ids: Vec<String>,
     /// The name of the function of each test.
     functions: Vec<String>,
+    /// PROTOTYPE: each tag that a test carries, picked or not.
+    tags: Vec<String>,
 }
 
 /// The names of each of `tests` and `refused`.
@@ -599,7 +601,16 @@ fn names_of(tests: &[TestId], refused: &[(TextSize, Refused)]) -> TestNames {
         .chain(refused.iter().map(|(_, refused)| &refused.test))
         .map(|test| (query::after_the_file(test), test.function.clone()))
         .unzip();
-    TestNames { ids, functions }
+    let tags = tests
+        .iter()
+        .chain(refused.iter().map(|(_, refused)| &refused.test))
+        .flat_map(|test| test.tags.iter().cloned())
+        .collect();
+    TestNames {
+        ids,
+        functions,
+        tags,
+    }
 }
 
 /// A line that selection gives before the run.

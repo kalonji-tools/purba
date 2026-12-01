@@ -262,6 +262,10 @@ pub fn run_with(
     for (path, error) in reached.unused() {
         report.error(&path.display(), &error)?;
     }
+    // PROTOTYPE: a registered tag that no test carries.
+    for error in reached.unused_tags() {
+        report.error(&file.display(), &error)?;
+    }
     // An interrupted run leaves the failures of the run before it.
     if purba_execution::interrupted() {
         return Ok(report.finish()?);

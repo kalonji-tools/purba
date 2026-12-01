@@ -221,6 +221,9 @@ enum Read<'a> {
     },
     /// PROTOTYPE: a tag, as `# purba: tag[<word>]`, with its word.
     Tag(&'a str),
+    /// PROTOTYPE: a comment whose prefix is near `purba:`, with the words of
+    /// its fault.
+    Near(String),
     /// No suppression.
     Unread,
 }
@@ -309,8 +312,12 @@ pub fn sites(facts: &Facts<'_>, tests: &[TextSize]) -> Sites {
     let mut sites = Sites::default();
     let mut found: Vec<(Site, Option<&str>, usize, &str, &str)> = Vec::new();
     for (line, own_line, text) in comments {
-        let Some(read) = read(text) else {
-            continue;
+        let read = match read(text) {
+            Some(read) => read,
+            None => match near(line, text) {
+                Some(words) => Read::Near(words),
+                None => continue,
+            },
         };
         let def = if own_line { attached(line) } else { None };
         let test = def.filter(|def| def.test).map(|def| def.at);
@@ -330,6 +337,8 @@ pub fn sites(facts: &Facts<'_>, tests: &[TextSize]) -> Sites {
                 );
                 sites.module_faults.push((line, words));
             }
+            (Read::Near(words), Some(test)) => push(&mut sites.test_faults, test, line, words),
+            (Read::Near(words), None) => sites.module_faults.push((line, words)),
             (Read::Unread, Some(test)) => push(&mut sites.test_faults, test, line, unread(line)),
             (Read::Unread, None) => sites.module_faults.push((line, unread(line))),
             (
@@ -466,6 +475,39 @@ fn fault(line: usize, check: &str, reason: &str, named: &[Suppression]) -> Optio
     } else {
         None
     }
+}
+
+/// PROTOTYPE: the words of the fault of the comment `text` at `line` whose
+/// prefix is one edit from `purba:`, case aside, and whose rest reads as a tag
+/// or a suppression, or `None`. `PURBA_WORDS=2` gives the second wording.
+fn near(line: usize, text: &str) -> Option<String> {
+    let body = text.strip_prefix('#')?.trim_start();
+    let end = body.find(char::is_whitespace).unwrap_or(body.len());
+    let (prefix, rest) = body[..end].find(':').map_or_else(
+        || (&body[..end], &body[end..]),
+        |colon| (&body[..=colon], &body[colon + 1..]),
+    );
+    if purba_config::distance(&prefix.to_lowercase(), "purba:") > 1 {
+        return None;
+    }
+    let fixed = format!("# purba: {}", rest.trim());
+    let form = match read(&fixed)? {
+        Read::Tag(_) => "a tag reads # purba: tag[<word>]",
+        Read::Suppress { module: false, .. } => {
+            "a suppression reads # purba: suppress[<check>] <reason>"
+        }
+        Read::Suppress { module: true, .. } => {
+            "a suppression of the module reads # purba: suppress-module[<check>] <reason>"
+        }
+        Read::Near(_) | Read::Unread => return None,
+    };
+    Some(
+        if std::env::var_os("PURBA_WORDS").is_some_and(|words| words == "2") {
+            format!("line {line} starts # {prefix}; did you mean {fixed}?")
+        } else {
+            format!("line {line} starts # {prefix}, and {form}")
+        },
+    )
 }
 
 /// The words of a `# purba:` comment at `line` that reads as no suppression.

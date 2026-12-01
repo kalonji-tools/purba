@@ -55,6 +55,11 @@ fn read(value: &toml::Value) -> Result<Tags, Vec<String>> {
 }
 
 impl Tags {
+    /// PROTOTYPE: each registered tag, in the order of the table.
+    pub(crate) fn registered(&self) -> &[String] {
+        &self.0
+    }
+
     /// Whether the table holds `tag`.
     ///
     /// # Errors
