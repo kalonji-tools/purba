@@ -1,0 +1,5 @@
+# Measured data and the scripts that produced it, on a branch that is never merged.
+[*]
+max_line_length = off
+indent_style = unset
+indent_size = unset

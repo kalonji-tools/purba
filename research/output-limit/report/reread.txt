@@ -1,0 +1,3 @@
+main: cut 320 | read later 92 (29%) | calls 121 | of the read ones, characters back / original 0.49
+sub: cut 559 | read later 310 (55%) | calls 417 | of the read ones, characters back / original 0.89
+trials: cut 65 | read later 23 (35%) | calls 34 | of the read ones, characters back / original 0.86

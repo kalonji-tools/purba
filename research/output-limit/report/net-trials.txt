@@ -1,0 +1,5 @@
+-- net at the re-read rates of today
+20000 ceiling 10.6%  net 1.7%
+10000 ceiling 22.0%  net 1.7%
+5000 ceiling 26.5%  net -0.9%
+3000 ceiling 27.2%  net -3.3%

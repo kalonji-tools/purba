@@ -1,0 +1,43 @@
+tokens per character: 0.410 (median of 275 responses with > 8,000 characters)
+
+b1300: price 10.8M, 260 responses
+  every Bash result gone 30.4% | Bash reads gone 29.5% | Bash+Read gone 31.7%
+  lines already in context 3.0% (9% of Bash+Read characters)
+  limit  20000: cut     41 results | preview, never read again   6.1% | trimmed to the limit   1.2% | each read again whole: -3.5%
+  limit  10000: cut    159 results | preview, never read again  17.5% | trimmed to the limit   7.6% | each read again whole: -16.4%
+  limit   5000: cut    236 results | preview, never read again  21.9% | trimmed to the limit  16.0% | each read again whole: -28.6%
+  limit   3000: cut    279 results | preview, never read again  22.7% | trimmed to the limit  20.7% | each read again whole: -35.7%
+
+b1346: price 6.3M, 219 responses
+  every Bash result gone 36.9% | Bash reads gone 36.9% | Bash+Read gone 38.4%
+  lines already in context 3.2% (8% of Bash+Read characters)
+  limit  20000: cut     60 results | preview, never read again  14.5% | trimmed to the limit   3.6% | each read again whole: -8.9%
+  limit  10000: cut    135 results | preview, never read again  24.5% | trimmed to the limit  13.6% | each read again whole: -18.2%
+  limit   5000: cut    185 results | preview, never read again  28.5% | trimmed to the limit  22.7% | each read again whole: -26.9%
+  limit   3000: cut    208 results | preview, never read again  29.1% | trimmed to the limit  27.2% | each read again whole: -31.6%
+
+p1371: price 1.3M, 55 responses
+  every Bash result gone 47.4% | Bash reads gone 47.4% | Bash+Read gone 47.4%
+  lines already in context 2.8% (6% of Bash+Read characters)
+  limit  20000: cut     12 results | preview, never read again  14.8% | trimmed to the limit   4.4% | each read again whole: -6.4%
+  limit  10000: cut     39 results | preview, never read again  29.7% | trimmed to the limit  15.1% | each read again whole: -18.3%
+  limit   5000: cut     70 results | preview, never read again  37.2% | trimmed to the limit  27.9% | each read again whole: -31.6%
+  limit   3000: cut     76 results | preview, never read again  37.7% | trimmed to the limit  34.8% | each read again whole: -34.9%
+
+p1376: price 3.7M, 132 responses
+  every Bash result gone 42.1% | Bash reads gone 39.1% | Bash+Read gone 53.7%
+  lines already in context 4.4% (8% of Bash+Read characters)
+  limit  20000: cut     34 results | preview, never read again  15.3% | trimmed to the limit   3.6% | each read again whole: -8.0%
+  limit  10000: cut     91 results | preview, never read again  28.1% | trimmed to the limit  14.5% | each read again whole: -20.1%
+  limit   5000: cut    141 results | preview, never read again  32.7% | trimmed to the limit  25.3% | each read again whole: -31.6%
+  limit   3000: cut    161 results | preview, never read again  33.3% | trimmed to the limit  30.9% | each read again whole: -36.5%
+
+ALL: price 22.1M, 666 responses
+  every Bash result gone 35.3% | Bash reads gone 34.3% | Bash+Read gone 38.3%
+  lines already in context 3.3% (8% of Bash+Read characters)
+  limit  20000: cut    147 results | preview, never read again  10.6% | trimmed to the limit   2.5% | each read again whole: -6.0%
+  limit  10000: cut    424 results | preview, never read again  22.0% | trimmed to the limit  10.9% | each read again whole: -17.6%
+  limit   5000: cut    632 results | preview, never read again  26.5% | trimmed to the limit  20.2% | each read again whole: -28.8%
+  limit   3000: cut    724 results | preview, never read again  27.2% | trimmed to the limit  25.1% | each read again whole: -34.6%
+
+recorded cut results 65 | file named by a later call 23 | such calls 34
