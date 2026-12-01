@@ -1,0 +1,8 @@
+[project]
+name = "suite"
+version = "0"
+
+[tool.purba]
+
+[tool.purba.tags]
+smoke = "a quick check that the core works"

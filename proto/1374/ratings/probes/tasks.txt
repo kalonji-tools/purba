@@ -1,0 +1,66 @@
+== 8. a test defined twice
+6:@pytest.mark.smoke
+7:def test_YMD_could_be_day():
+33:@pytest.mark.smoke
+34:def test_YMD_could_be_day():
+
+$ <eval>/.venv/bin/pytest -p no:cacheprovider
+
+============================== 21 passed in 0.09s ==============================
+[exit 0]
+10:@oxi.mark.smoke
+11:def test_YMD_could_be_day():
+37:@oxi.mark.smoke
+38:def test_YMD_could_be_day():
+
+$ <eval>/.venv/bin/oxitest --color=never
+  21 passed
+════════════════════════════════════════════════════════════════════════════════
+[exit 0]
+4:# purba: tag[smoke]
+5:# purba: suppress[assert-before-expectation] the original checks its states in turn, in one test
+6:def test_YMD_could_be_day():
+32:# purba: tag[smoke]
+33:# purba: suppress[assert-before-expectation] the original checks its states in turn, in one test
+34:def test_YMD_could_be_day():
+
+$ PURBA_WORDS=1 <eval>/.venv/bin/purba tests
+tests/test_internals.py::test_YMD_could_be_day project error: [name-bound-again] line 34 binds test_YMD_could_be_day again, and purba cannot see what the name then holds; the tag "smoke" stands twice on the test
+tests/test_internals.py project error: line 33 suppresses assert-before-expectation for no test
+21 cases: 20 passed, 1 blocked; 2 project errors
+rerun 1 blocked: purba @.purba/failed.q
+[exit 4]
+
+$ PURBA_WORDS=2 <eval>/.venv/bin/purba tests
+tests/test_internals.py::test_YMD_could_be_day project error: [name-bound-again] line 34 binds test_YMD_could_be_day again, and purba cannot see what the name then holds; the tag "smoke" stands twice on the test
+tests/test_internals.py project error: line 33 suppresses assert-before-expectation, which line 5 already suppresses for test_YMD_could_be_day
+21 cases: 20 passed, 1 blocked; 2 project errors
+rerun 1 blocked: purba @.purba/failed.q
+[exit 4]
+
+== 9. a file-wide form of what one test already carries
+
+$ <eval>/.venv/bin/pytest -p no:cacheprovider
+
+============================== 21 passed in 0.09s ==============================
+[exit 0]
+
+$ <eval>/.venv/bin/oxitest --color=never
+  21 passed
+════════════════════════════════════════════════════════════════════════════════
+[exit 0]
+# purba: suppress-module[assert-before-expectation] the original checks its states in turn, in one test
+from dateutil.parser._parser import _ymd
+
+
+$ PURBA_WORDS=1 <eval>/.venv/bin/purba tests
+    ⚠ suppressed [assert-before-expectation] line 11: an assert ran in the act; one test checks one state; check this state in a test of its own
+tests/test_internals.py project error: line 1 suppresses assert-before-expectation for no test
+21 cases: 21 passed; 1 project error; 1 suppressed
+[exit 4]
+
+$ PURBA_WORDS=2 <eval>/.venv/bin/purba tests
+    ⚠ suppressed [assert-before-expectation] line 11: an assert ran in the act; one test checks one state; check this state in a test of its own
+tests/test_internals.py project error: line 1 suppresses assert-before-expectation, which each test of the module suppresses itself
+21 cases: 21 passed; 1 project error; 1 suppressed
+[exit 4]

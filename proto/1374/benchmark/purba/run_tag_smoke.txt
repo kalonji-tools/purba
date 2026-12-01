@@ -1,0 +1,7 @@
+tests/test_internals.py::test_YMD_could_be_day passed
+    ⚠ line 7 reads the private name dateutil.parser._parser._ymd
+    ⚠ line 27 reads the private name dateutil.parser._parser._ymd
+    ⚠ suppressed [assert-before-expectation] line 10: an assert ran in the act; one test checks one state; check this state in a test of its own
+      reason: the original checks its states in turn, in one test
+1 case: 1 passed; 1 suppressed
+exit 0

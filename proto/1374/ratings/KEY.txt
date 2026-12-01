@@ -1,0 +1,7 @@
+Which letter was which, per rater. Wording 1 prints `line <n> suppresses <check> for no test`, in both forms; wording 2 prints `line <n> suppresses <check>, which line <m> already suppresses for <test>` for a test's suppression, and `line <n> suppresses <check>, which each test of the module suppresses itself` for a module's.
+
+rater1: PORT_R = oxitest, PORT_T = purba; wording K = PURBA_WORDS=1, wording M = PURBA_WORDS=2
+rater2: PORT_R = purba, PORT_T = oxitest; wording K = PURBA_WORDS=2, wording M = PURBA_WORDS=1
+rater3: PORT_R = purba, PORT_T = oxitest; wording K = PURBA_WORDS=1, wording M = PURBA_WORDS=2
+
+`shuf` drew each letter and each wording.
