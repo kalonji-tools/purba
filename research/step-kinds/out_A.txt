@@ -1,0 +1,13 @@
+== A. kalonji-tools subagents by kind. price = w (in x1, 5m x1.25, 1h x2, read x0.05, out x5); share of ALL kalonji price (1750M)
+kind               n     medM  p90M  sumM    %total
+review: post pass  868   0.34  0.75  354.37  20.3
+research           103   0.6   2.1   91.94   5.3
+review: critique   103   0.74  1.1   79.83   4.6
+build/implement    68    0.37  1.8   45.12   2.6
+review: rater      71    0.38  0.75  31.82   1.8
+explore/search     34    0.49  0.71  17.02   1
+review: audit      39    0.32  0.95  16.93   1
+other              3     0.26  0.4   0.9     0.1
+ALL subagents      1289  0.39  0.93  637.92  36.5
+
+== A2. sample descriptions per kind (5 each, most expensive first)

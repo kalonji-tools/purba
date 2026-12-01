@@ -1,0 +1,60 @@
+== B. main-session segments (responses from one real prompt to the next), nresp>0. share = of ALL kalonji price (1750M)
+   +sub = the segment plus the subagents its Agent calls spawned (depth 2 rolled up)
+class     n     medM   p90M  sumM   %total  medM+sub  sumM+sub  %total+sub
+build     840   0.66   2.1   833.7  47.6    1         1391.5    79.5
+write-up  658   0.22   0.47  164.4  9.4     0.22      212.7     12.2
+other     780   0.086  0.24  94.1   5.4     0.088     123.5     7.1
+round     206   0.058  0.22  19.9   1.1     0.058     22.2      1.3
+ALL       2484  0.21   1.2   1112   63.5    0.21      1749.9    100
+
+== C. build stretches: consecutive build segments in one session file, broken by a non-empty non-build segment or a /clear
+stretches=469  segs/stretch med=1 p90=3  medM=1.2  p90M=4.1  sumM=833.7  |  +sub: medM=2.1  p90M=6.9
+
+== flags behind each class (bd=build Bash, be=Edit/Write in purba, bs=build cmd only inside a Written .sh, wd=gh write Bash, ws=gh write only inside a Written .sh)
+    402 build	bd
+    361 build	bd+be
+     46 build	bd+be+bs
+     16 build	bd+bs
+      8 build	be
+      7 build	bs
+    643 write-up	wd
+      8 write-up	ws
+      7 write-up	wd+ws
+
+== samples: 3 segment first-prompts per class (at the 25/50/75% points by time)
+[build] 2026-11-09 w=1.1M flags=bd,be,wd
+    prompt: keep
+    last:   I renamed the record to the title you chose: **Of the exceptions CPython ignores
+[build] 2026-11-17 w=0.6M flags=bd,be,wd
+    prompt: agree
+    last:   One commit, `a51826ee`, with a tree identical to the backup. Signing off and the
+[build] 2026-11-23 w=0.3M flags=bd,wd
+    prompt: one
+    last:   You merged PR #1202 as `dda17c8e`, and #1190 and #1203 are both closed as
+[other] 2026-11-12 w=0.1M flags=
+    prompt: what is the next design stage
+    last:   The design stages for #949 are finished. What's left is the build, and its first
+[other] 2026-11-18 w=0.2M flags=
+    prompt: clean up
+    last:   That leftover match is only the `main` row; one of its columns happens to contai
+[other] 2026-11-25 w=0M flags=
+    prompt: teacher's hat on, I am a visual first junior dev, explain this pr
+    last:   **Lesson: PR #1237. When GitHub drops a write, say so on the PR.** **1 · The cas
+[round] 2026-11-09 w=0M flags=q
+    prompt: agree with all recommendations
+    last:   Round 2 has one question. With refusal settled, the open point is which no-`def`
+[round] 2026-11-14 w=0M flags=q
+    prompt: agree
+    last:   Round 1 is settled: you agreed to all five ★ options. Round 2 covers the four qu
+[round] 2026-11-17 w=0.1M flags=q
+    prompt: there is one thing that I would also like to add to the map that was not mention by insight is a post TTD step
+    last:   ``` TODAY (TDD record) WITH THE IDEA push test ──▶ CI red ──▶ push code push tes
+[write-up] 2026-11-11 w=0.5M flags=wd
+    prompt: yes, draft the spec for #932
+    last:   ``` #932 spec: posted, issue claimed, type still unset, waiting for your "agree"
+[write-up] 2026-11-17 w=0M flags=wd
+    prompt: agree
+    last:   #1040's spec is agreed, and the read-back confirms its type is now Task. ``` #10
+[write-up] 2026-11-23 w=0.8M flags=wd
+    prompt: next issue
+    last:   I've claimed #1204, filed its rider #1214, and posted a spec on each. Both wait
