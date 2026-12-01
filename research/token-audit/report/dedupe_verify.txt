@@ -1,0 +1,4 @@
+raw lines in window: 213216
+ids whose repeats differ in in/cc/cr (should be 0): 0
+ids whose repeats differ in output_tokens: 2701
+naive sum: 43153129288  deduped sum: 19440030984  overcount factor: 2.22

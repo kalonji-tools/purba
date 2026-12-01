@@ -1,0 +1,21 @@
+== 4. tool_result text chars by tool name, window 2026-10-01..12-01, deduped on tool_use_id
+all transcripts: 109798 results, 292.1M chars; top-15 sessions: 53.9M chars
+tool                                                                         calls  Mchars  %   avgK/call  top15:Mchars  top15:%
+Bash                                                                         84705  241.3   83  2.8        42.9          80
+Read                                                                         3348   42.9    15  12.8       10            19
+WebFetch                                                                     337    2.3     1   6.9        0             0
+Edit                                                                         12145  2.3     1   0.2        0.4           1
+Agent                                                                        1308   1.4     0   1.1        0.3           0
+Write                                                                        4392   0.9     0   0.2        0.1           0
+WebSearch                                                                    139    0.4     0   3          0.1           0
+Monitor                                                                      842    0.3     0   0.3        0             0
+TaskStop                                                                     132    0.2     0   1.3        0             0
+SubagentHandback                                                             1337   0.1     0   0.1        0             0
+AskUserQuestion                                                              95     0.1     0   0.7        0             0
+SendMessage                                                                  121    0       0   0.3        0             0
+
+== 4b. Context size per response (in+cc+cr, K tokens) and share of context tokens by size band
+kind  resp   med  p90  max  >=200K:resp%  >=200K:tok%  >=400K:tok%
+main  54079  229  459  816  59            79           31
+sub   45892  110  191  433  8             17           0
+all   99971  153  380  816  35            61           23

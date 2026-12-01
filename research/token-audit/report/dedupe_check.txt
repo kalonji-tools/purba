@@ -1,0 +1,26 @@
+lines: 213180
+null ids: 0
+distinct ids: 99973
+distinct (id,file): 100197
+ids in >1 file: 224
+--- ids whose repeated lines carry DIFFERENT usage tuples (i,cc,cr,o):
+2701
+--- of those, sample of how they differ (field deltas only, first 5 ids):
+msg_011CgqPP | 2,423,168739,4 | 2,423,168739,577
+msg_011CgqP1 | 2,3239,71597,8 | 2,3239,71597,847
+msg_011CgzcH | 2,1450,218109,510 | 2,1450,218109,8
+msg_011Cgggo | 2,3403,142900,678 | 2,3403,142900,8
+msg_011Cgxk1 | 2,518,158045,2146 | 2,518,158045,3
+--- iterations: lines with nit>1, and lines where top-level != sum(iterations)
+0
+0
+--- sidechain lines in MAIN files (not /subagents/):
+0
+--- models:
+ 211312 claude-opus-5-5
+   1643 claude-fable-5-2
+    196 claude-haiku-5-5
+     29 <synthetic>
+--- timestamp range:
+2026-10-25T12:15:03.914Z
+2026-12-01T11:24:32.416Z
