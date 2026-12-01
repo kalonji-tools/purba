@@ -1,0 +1,38 @@
+== 8. rename the copy alone: the run passes (raters 1, 2, 3)
+
+$ <eval>/.venv/bin/purba tests
+22 cases: 22 passed; 2 suppressed
+[exit 0]
+
+== 8. rename the copy and delete line 33, as wording 1 reads: a new error (raters 2, 3)
+
+$ <eval>/.venv/bin/purba tests
+tests/test_internals.py::test_YMD_could_be_day_again project error: [assert-before-expectation] line 37: an assert ran in the act; one test checks one state; check this state in a test of its own
+22 cases: 21 passed, 1 blocked; 1 project error; 1 suppressed
+rerun 1 blocked: purba @.purba/failed.q
+[exit 4]
+
+== 8. the tag line of a test defined twice: "stands twice" (raters 1, 2, 3)
+4:# purba: tag[smoke]
+6:def test_YMD_could_be_day():
+32:# purba: tag[smoke]
+34:def test_YMD_could_be_day():
+
+$ PURBA_WORDS=2 <eval>/.venv/bin/purba tests
+tests/test_internals.py::test_YMD_could_be_day project error: [name-bound-again] line 34 binds test_YMD_could_be_day again, and purba cannot see what the name then holds; the tag "smoke" stands twice on the test
+tests/test_internals.py project error: line 33 suppresses assert-before-expectation, which line 5 already suppresses for test_YMD_could_be_day
+21 cases: 20 passed, 1 blocked; 2 project errors
+rerun 1 blocked: purba @.purba/failed.q
+[exit 4]
+
+== 9. delete the test's own suppression, as wording 2 offers: the run passes (rater 1)
+# purba: suppress-module[assert-before-expectation] the original checks its states in turn, in one test
+from dateutil.parser._parser import _ymd
+
+
+# purba: tag[smoke]
+def test_YMD_could_be_day():
+
+$ <eval>/.venv/bin/purba tests
+21 cases: 21 passed; 1 suppressed
+[exit 0]
