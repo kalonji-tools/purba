@@ -764,7 +764,10 @@ impl Ledger {
 
     /// The words of each unused suppression that purba judged at each test it
     /// reaches, in source order.
+    /// PROTOTYPE: a suppression that reaches no test gets wording A, or with
+    /// `PURBA_WORDS=2` wording B.
     fn unused(&self) -> Vec<String> {
+        let second = std::env::var_os("PURBA_WORDS").is_some_and(|words| words == "2");
         self.entries
             .iter()
             .filter(|entry| !entry.used && entry.judged == entry.reaches)
@@ -772,6 +775,32 @@ impl Ledger {
                 let Suppression {
                     check, line, test, ..
                 } = &entry.suppression;
+                if entry.reaches == 0 {
+                    if !second {
+                        return format!("line {line} suppresses {check} for no test");
+                    }
+                    let Some(test) = test else {
+                        return format!(
+                            "line {line} suppresses {check}, \
+                             which each test of the module suppresses itself"
+                        );
+                    };
+                    let taken = self.entries.iter().find(|other| {
+                        other.reaches > 0
+                            && other.suppression.check == *check
+                            && other.suppression.test.as_ref() == Some(test)
+                    });
+                    return taken.map_or_else(
+                        || format!("line {line} suppresses {check} for no test"),
+                        |other| {
+                            format!(
+                                "line {line} suppresses {check}, \
+                                 which line {} already suppresses for {test}",
+                                other.suppression.line
+                            )
+                        },
+                    );
+                }
                 test.as_ref().map_or_else(
                     || {
                         format!(

@@ -2666,7 +2666,7 @@ fn a_module_suppression_that_each_test_names_itself_reaches_no_test_and_is_unuse
 
     assert_eq!(
         unused("test_unused_shadowed.py", text, |_| true, |_| Vec::new()),
-        ["line 1 suppresses foreign-decorator, which no test of the module breaks"],
+        ["line 1 suppresses foreign-decorator for no test"],
         "the test's own suppression is used, so the module's reaches no test"
     );
 }
@@ -2792,7 +2792,7 @@ fn a_second_suppression_above_a_test_that_the_module_defines_twice_is_unused() {
 
     assert_eq!(
         unused("test_unused_twice.py", text, |_| true, |_| Vec::new()),
-        ["line 11 suppresses foreign-decorator, which test_wrapped does not break"],
+        ["line 11 suppresses foreign-decorator for no test"],
         "only the first suppression of a check reaches the test"
     );
 }
