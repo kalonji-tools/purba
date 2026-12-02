@@ -165,6 +165,8 @@ def known_failure(reason, /):
     return mark
 
 def skip_if(condition, reason, /):
+    if not isinstance(condition, bool):
+        raise TypeError(f"the condition of skip_if is a {type(condition).__name__}, not a bool")
     def mark(test):
         if not condition:
             return test
