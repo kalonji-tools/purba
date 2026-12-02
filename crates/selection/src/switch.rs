@@ -51,20 +51,7 @@ pub fn of(decorators: &[Decorator]) -> Switches {
                 switches.known_failure = Some(reason.unwrap_or_default());
             }
             Some(SKIP_IF) => {
-                if switches.skip_if {
-                    switches.faults.push(
-                        "skip_if stands twice on the test; join the conditions with or, \
-                         under one reason"
-                            .to_owned(),
-                    );
-                }
-                if reason_at(decorator, 1, 2).is_none() {
-                    switches.faults.push(
-                        "the reason of skip_if is no string literal with text, \
-                         such as \"needs a POSIX pipe\""
-                            .to_owned(),
-                    );
-                }
+                // Two skips fit, and the load checks the reason as a value.
                 if let Expr::Call(call) = &decorator.expression
                     && call
                         .arguments

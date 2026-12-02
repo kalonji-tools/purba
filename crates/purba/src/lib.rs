@@ -167,6 +167,12 @@ def known_failure(reason, /):
 def skip_if(condition, reason, /):
     if not isinstance(condition, bool):
         raise TypeError(f"the condition of skip_if is a {type(condition).__name__}, not a bool")
+    if not isinstance(reason, str):
+        kind = type(reason).__name__
+        article = "an" if kind[0] in "aeiou" else "a"
+        raise TypeError(f"the reason of skip_if is {article} {kind}, not a str")
+    if not reason.strip():
+        raise ValueError("the reason of skip_if is empty")
     def mark(test):
         if not condition:
             return test
