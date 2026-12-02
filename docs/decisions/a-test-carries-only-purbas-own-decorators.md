@@ -36,7 +36,7 @@ A reader of one test then cannot see what runs in its place.
 
 **A [test](../../CONTEXT.md#test) carries only purba's own decorators, under purba's own names.**
 
-- **A decorator of purba belongs to purba's [public surface](../../CONTEXT.md#public-surface).** It joins with a [milestone](../../CONTEXT.md#milestone), as [purba's public surface starts empty and has no plugin API](purbas-public-surface-starts-empty-and-has-no-plugin-api.md#decision-outcome) says.
+- **A decorator of purba belongs to purba's [public surface](../../CONTEXT.md#public-surface).** It joins through the issue that needs it, as [purba's public surface starts empty and has no plugin API](purbas-public-surface-starts-empty-and-has-no-plugin-api.md#decision-outcome) says.
 - **Selection refuses a test that carries any other decorator, as a project error for that test alone.** A reader of the test sees all that purba does to it.
 - **A test names a decorator of purba through `purba`, or through a name that the module imports from purba with no alias.** `@purba.skip`, and `@skip` after `from purba import skip`, are the only forms. After `import purba as p`, selection refuses `@p.skip`.
 - **Selection refuses a test whose decorator uses a name that the module binds again after its import.** A decorator's name bound again does not say what purba does. After `from purba import skip`, `skip = keep` is one such binding.
@@ -71,7 +71,7 @@ A reader of one test then cannot see what runs in its place.
 It checks there that a suppression of `name-bound-again` lets such a test run.
 
 purba has no decorator yet: a test carries a tag in a comment.
-The milestone that adds purba's first decorator builds the two forms of its name, and the refusal of that name bound again.
+The issue that adds purba's first decorator builds the two forms of its name, and the refusal of that name bound again.
 [purba picks a test by its name, and the tests of a run by one query](purba-picks-a-test-by-its-name-and-the-tests-of-a-run-by-one-query.md#decision-outcome) decides how a run picks its files by platform, through `[tool.purba.platform]`.
 [A test returns nothing, and the first part that sees a breach of a test refuses it](a-test-returns-nothing-and-the-first-part-that-sees-a-breach-refuses-it.md#decision-outcome) says what selection judges in the body.
 [A test that selection refuses prints before any test runs](a-test-that-selection-refuses-prints-before-any-test-runs.md#decision-outcome) says when the refused line prints.
