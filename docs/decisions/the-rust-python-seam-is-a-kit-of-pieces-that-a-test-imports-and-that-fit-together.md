@@ -48,12 +48,13 @@ One place then designs how each piece meets each other piece.
 - **A piece that takes a name that the tester invents takes it from a registered list, with the meaning of each name.** A name that the list does not hold is a project error, and no suppression lets the test run. The error names the nearest registered name. pytest and vitest register a tag with its meaning. purba departs from both: it requires the meaning, so that a tester who reads a name learns what it promises. A tag is no piece, since a test carries it in a comment. [purba picks a test by its name, and the tests of a run by one query](purba-picks-a-test-by-its-name-and-the-tests-of-a-run-by-one-query.md#decision-outcome) registers a tag by the same rule.
 - **The words are kit, piece, slot and fit.** `block` already names a [blocked test](../../CONTEXT.md#blocked-test), and `interface` names the `pub` items of a part in [each part is a crate](each-part-is-a-crate.md#decision-outcome).
 
-**The issue of each piece answers each row of the checklist below.**
+**The issue of each form, a piece or a `# purba:` comment, answers each row of the checklist below.**
 No other location holds the checklist.
+[A test carries a # purba: comment for what purba alone reads, and a piece for what Python runs](a-test-carries-a-purba-comment-for-what-purba-alone-reads-and-a-piece-for-what-python-runs.md#decision-outcome) says which form is which.
 
 1. its slot
 2. what selection reads of it, as literals
-3. its fit with each other piece, and the verdict that wins where both pieces of a pair give one
+3. its fit with each other form, and the verdict that wins where both forms of a pair give one
 4. each strict check of its misuse
 5. each project error of a pair that does not fit
 6. the data that it hands on, and the part that takes it
@@ -70,13 +71,13 @@ No other location holds the checklist.
 **Downside:**
 
 - **Selection links PyO3 through the kit.** `lint:wiring` passes it, because the check reads only the manifest of a part, as [each part is a crate](each-part-is-a-crate.md#decision-outcome) says.
-- **A new piece answers a row of fit for each piece that the kit holds.** The cost of a piece grows with the kit.
+- **A new form answers a row of fit for each other form.** The cost of a form grows with each form that joins.
 - **A piece whose value selection must read, and that takes no literal, cannot join as it is.** The condition of `@purba.skip_if(sys.version_info < (3, 13))` is one.
 
 ## Confirmation
 
 `mise run lint:order` refuses an order of design that still ranks the Rust/Python seam.
-No command checks that the issue of a piece answers each row of the checklist.
+No command checks that the issue of a form answers each row of the checklist.
 The reviewer of that issue checks it.
 
 The issue of the first piece builds the kit.
