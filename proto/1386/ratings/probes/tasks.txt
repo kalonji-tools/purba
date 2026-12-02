@@ -1,0 +1,112 @@
+=== pytest, name
+.....................s                                                   [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_template_strings.py:11: Template Strings not supported
+21 passed, 1 skipped in 0.05s
+exit 0
+=== pytest, twice
+.....................s                                                   [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_template_strings.py:11: Template Strings not supported
+21 passed, 1 skipped in 0.05s
+exit 0
+=== pytest, ci
+.....................F                                                   [100%]
+=================================== FAILURES ===================================
+_____________________________ test_template_string _____________________________
+
+writer = <function writer.<locals>.w at 0x723d1cf28d60>
+
+    @pytest.mark.skipif(os.environ.get("CI"), reason="not on CI")
+    def test_template_string(writer):
+        logger.add(writer, format="{message}", colorize=False)
+
+        # We can't just use t"2**8 = {2**8}", because its a syntax error before python-3.14.
+>       logger.info(Template("2**8 = ", Interpolation(2**8)))
+                    ^^^^^^^^
+E       NameError: name 'Template' is not defined
+
+tests/test_template_strings.py:17: NameError
+1 failed, 21 passed in 0.06s
+exit 1
+=== pytest, ci, CI=true
+.....................E                                                   [100%]
+==================================== ERRORS ====================================
+____________________ ERROR at setup of test_template_string ____________________
+name 'true' is not defined
+
+During handling of the above exception, another exception occurred:
+Error evaluating 'skipif' condition
+    true
+NameError: name 'true' is not defined
+
+21 passed, 1 error in 0.05s
+exit 1
+=== oxitest, name
+collected 22 items from 10 functions
+
+.....................s
+
+════════════════════════════════════════════════════════════════════════════════
+  21 passed · 1 skipped
+════════════════════════════════════════════════════════════════════════════════
+exit 0
+=== oxitest, twice
+collected 22 items from 10 functions
+
+.....................s
+
+════════════════════════════════════════════════════════════════════════════════
+  21 passed · 1 skipped
+════════════════════════════════════════════════════════════════════════════════
+exit 0
+=== oxitest, ci
+collected 22 items from 10 functions
+
+.....................E
+
+FAILURES ════════════════════════════════════════════════════════════════════════
+ERROR   <eval>/probe-tasks/oxitest-ci/tests/test_template_strings.py::test_template_string
+      ┌ <eval>/probe-tasks/oxitest-ci/tests/test_template_strings.py:31
+      │
+      │  logger.info(Template("2**8 = ", Interpolation(2**8)))
+      │
+      └ NameError: name 'Template' is not defined
+
+
+════════════════════════════════════════════════════════════════════════════════
+════════════════════════════════════════════════════════════════════════════════
+exit 1
+=== oxitest, ci, CI=true
+collected 22 items from 10 functions
+
+.....................s
+
+════════════════════════════════════════════════════════════════════════════════
+  21 passed · 1 skipped
+════════════════════════════════════════════════════════════════════════════════
+exit 0
+=== purba, name
+tests/test_filesink_watch.py::test_file_deleted_before_write_without_delay project error: the reason of skip_if is no string literal with text, such as "needs a POSIX pipe"
+tests/test_template_strings.py::test_template_string skipped: Template Strings not supported
+22 cases: 20 passed, 1 skipped, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+exit 4
+=== purba, twice
+tests/test_filesink_watch.py::test_file_deleted_before_write_without_delay project error: skip_if stands twice on the test; join the conditions with or, under one reason
+tests/test_template_strings.py::test_template_string skipped: Template Strings not supported
+22 cases: 20 passed, 1 skipped, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+exit 4
+=== purba, ci
+tests/test_template_strings.py project error: TypeError: the condition of skip_if is a NoneType, not a bool
+tests/test_template_strings.py::test_template_string blocked: tests/test_template_strings.py did not load
+22 cases: 21 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+exit 4
+=== purba, ci, CI=true
+tests/test_template_strings.py project error: TypeError: the condition of skip_if is a str, not a bool
+tests/test_template_strings.py::test_template_string blocked: tests/test_template_strings.py did not load
+22 cases: 21 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+exit 4
