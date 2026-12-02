@@ -61,6 +61,13 @@ pub enum Kind {
         exception: String,
         whence: Option<String>,
     },
+    /// A case of a known failure in which an expectation did not hold: the
+    /// reason of the mark.
+    KnownFailure { reason: String },
+    /// A case of a known failure in which each expectation held.
+    KnownFailurePassed,
+    /// A case that `skip_if` switched off: its reason.
+    Skipped { reason: String },
     /// The first interrupt landed during the test's step: its lookup or its
     /// call. The test has this outcome whether it then passed, failed or raised.
     Interrupted,
@@ -220,6 +227,8 @@ pub struct Suppressed {
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Tally {
     pub passed: usize,
+    pub known_failures: usize,
+    pub skipped: usize,
     pub failed: usize,
     pub raised: usize,
     pub interrupted: usize,
@@ -243,6 +252,9 @@ impl Tally {
             Ok(Kind::Passed) => self.passed += 1,
             Ok(Kind::Failed { .. }) => self.failed += 1,
             Ok(Kind::Raised { .. }) => self.raised += 1,
+            Ok(Kind::KnownFailure { .. }) => self.known_failures += 1,
+            Ok(Kind::KnownFailurePassed) => self.failed += 1,
+            Ok(Kind::Skipped { .. }) => self.skipped += 1,
             Ok(Kind::Interrupted) => self.interrupted += 1,
             Err(error) => {
                 self.blocked += 1;
@@ -256,7 +268,14 @@ impl Tally {
     /// are no case.
     #[must_use]
     pub const fn cases(&self) -> usize {
-        self.passed + self.failed + self.raised + self.interrupted + self.blocked + self.unreached
+        self.passed
+            + self.failed
+            + self.raised
+            + self.known_failures
+            + self.skipped
+            + self.interrupted
+            + self.blocked
+            + self.unreached
     }
 
     /// Counts one test that the error of its module blocked.

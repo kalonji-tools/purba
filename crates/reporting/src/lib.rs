@@ -234,7 +234,7 @@ impl<W: Write> Report<W> {
         self.tally.add(result);
         if matches!(
             result,
-            Ok(Kind::Failed { .. } | Kind::Raised { .. }) | Err(_)
+            Ok(Kind::Failed { .. } | Kind::Raised { .. } | Kind::KnownFailurePassed) | Err(_)
         ) {
             self.failures.push(test.to_string());
         }
@@ -267,6 +267,14 @@ impl<W: Write> Report<W> {
                 }
                 out.write_all(lines.as_bytes())
             }
+            Ok(Kind::KnownFailure { reason }) => {
+                writeln!(out, "{test} known failure: {}", one_line(reason))
+            }
+            Ok(Kind::KnownFailurePassed) => writeln!(
+                out,
+                "{test} failed: a known failure passed, so remove its mark"
+            ),
+            Ok(Kind::Skipped { reason }) => writeln!(out, "{test} skipped: {}", one_line(reason)),
             Ok(Kind::Interrupted) => writeln!(out, "{test} interrupted"),
             Err(error) => writeln!(out, "{test} {}", Reason(error)),
         };
@@ -330,6 +338,8 @@ impl<W: Write> Report<W> {
 fn count_line(tally: &Tally) -> String {
     let &Tally {
         passed,
+        known_failures,
+        skipped,
         failed,
         raised,
         interrupted,
@@ -342,8 +352,11 @@ fn count_line(tally: &Tally) -> String {
         suppressed,
     } = tally;
     let cases = tally.cases();
+    let known = format!("known failure{}", plural(known_failures));
     let outcomes: Vec<String> = [
         (passed, "passed"),
+        (known_failures, known.as_str()),
+        (skipped, "skipped"),
         (failed, "failed"),
         (raised, "raised"),
         (interrupted, "interrupted"),
@@ -382,6 +395,9 @@ fn count_line(tally: &Tally) -> String {
 const fn exit_code(tally: &Tally) -> u8 {
     let &Tally {
         passed,
+        known_failures,
+        // A skipped case ran nothing.
+        skipped: _,
         failed,
         raised,
         project_errors,
@@ -404,7 +420,7 @@ const fn exit_code(tally: &Tally) -> u8 {
         1
     } else if raised > 0 || project_errors > 0 {
         4
-    } else if passed == 0 {
+    } else if passed == 0 && known_failures == 0 {
         2
     } else {
         0
