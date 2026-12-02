@@ -8,7 +8,7 @@ use std::ops::ControlFlow;
 use std::path::Path;
 
 use purba_config::FromRoot;
-use purba_errors::{Error, Outcome, Suppressed};
+use purba_errors::{Error, Kind, Outcome, Suppressed};
 use purba_execution::{End, Gave, Purba, Ran, Rewrite, Started, Stop, Thread, Zygote};
 use purba_selection::TestId;
 
@@ -22,6 +22,33 @@ pub trait Test {
     fn suppressions(&self) -> Vec<(&str, &str)> {
         Vec::new()
     }
+
+    /// The reason of the test's known failure, if it is one.
+    fn known_failure(&self) -> Option<&str> {
+        None
+    }
+}
+
+/// The prefix of the exception that `purba.skip_if` raises in place of the
+/// test, when its condition holds.
+const SKIP: &str = "PurbaSkip: ";
+
+/// `result`, read through the mark of a known failure, or a skip.
+fn marked(known_failure: Option<&str>, result: Result<Outcome, Error>) -> Result<Outcome, Error> {
+    let Ok(outcome) = result else {
+        return result;
+    };
+    let kind = match (known_failure, outcome.kind()) {
+        (_, Kind::Raised { exception, .. }) if exception.starts_with(SKIP) => Kind::Skipped {
+            reason: exception[SKIP.len()..].to_owned(),
+        },
+        (Some(reason), Kind::Failed { .. }) => Kind::KnownFailure {
+            reason: reason.to_owned(),
+        },
+        (Some(_), Kind::Passed) => Kind::KnownFailurePassed,
+        _ => return Ok(outcome),
+    };
+    Ok(Outcome::new(kind))
 }
 
 impl Test for TestId {
@@ -34,6 +61,10 @@ impl Test for TestId {
             .iter()
             .map(|suppression| (suppression.check, suppression.reason.as_str()))
             .collect()
+    }
+
+    fn known_failure(&self) -> Option<&str> {
+        Self::known_failure(self)
     }
 }
 
@@ -178,6 +209,7 @@ fn run<T: Test + Clone, B>(
                 suppressed,
                 threads,
             }) => {
+                let result = marked(test.known_failure(), result);
                 each(Handed::Test(test.clone(), result, suppressed))?;
                 for thread in threads {
                     each(match thread {

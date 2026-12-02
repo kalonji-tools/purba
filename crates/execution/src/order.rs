@@ -550,6 +550,10 @@ mod tests {
             ),
             Ok(Kind::Raised { exception, .. }) => format!("raised: {exception}"),
             Ok(Kind::Interrupted) => "interrupted".to_owned(),
+            // Dispatch makes these three, after execution.
+            Ok(Kind::KnownFailure { .. } | Kind::KnownFailurePassed | Kind::Skipped { .. }) => {
+                unreachable!("execution makes no known failure and no skip")
+            }
             Err(error) => error.line(),
         }
     }
