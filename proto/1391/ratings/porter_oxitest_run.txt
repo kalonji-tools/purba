@@ -1,0 +1,10 @@
+collected 2 items
+
+scheduling: strategy LongestFirst
+scheduling: serial (est. 14ms <= spawn overhead 250ms x 22 workers)
+.s
+
+════════════════════════════════════════════════════════════════════════════════
+  1 passed · 1 skipped
+════════════════════════════════════════════════════════════════════════════════
+exit=0

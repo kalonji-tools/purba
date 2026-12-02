@@ -1,0 +1,44 @@
+=== pytest, none
+....................Es                                                   [100%]
+==================================== ERRORS ====================================
+________ ERROR at setup of test_file_deleted_before_write_without_delay ________
+Error evaluating 'skipif': you need to specify reason=STRING when using booleans as conditions.
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_template_strings.py:11: Template Strings not supported
+20 passed, 1 skipped, 1 error in 0.05s
+exit 1
+=== pytest, empty
+.....................s                                                   [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_template_strings.py:12: Skipped
+21 passed, 1 skipped in 0.05s
+exit 0
+=== oxitest, none
+collected 22 items from 10 functions
+
+.....................s
+
+════════════════════════════════════════════════════════════════════════════════
+  21 passed · 1 skipped
+════════════════════════════════════════════════════════════════════════════════
+exit 0
+=== oxitest, empty
+
+STRICT VIOLATIONS
+════════════════════════════════════════════════════════════════════════════════
+  <eval>/probe-tasks/oxitest-empty/tests/test_template_strings.py::test_template_string  missing-mark-reason   skip
+strict violations found — aborting (exit 3)
+exit 3
+=== purba, none
+tests/test_filesink_watch.py project error: TypeError: the reason of skip_if is a NoneType, not a str
+tests/test_filesink_watch.py::test_file_deleted_before_write_without_delay blocked: tests/test_filesink_watch.py did not load
+tests/test_template_strings.py::test_template_string skipped: Template Strings not supported
+22 cases: 20 passed, 1 skipped, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+exit 4
+=== purba, empty
+tests/test_template_strings.py project error: ValueError: the reason of skip_if is empty
+tests/test_template_strings.py::test_template_string blocked: tests/test_template_strings.py did not load
+22 cases: 21 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+exit 4

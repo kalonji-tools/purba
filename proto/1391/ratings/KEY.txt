@@ -1,0 +1,7 @@
+Which letter was which, per rater.
+
+rater1: PORT_R = oxitest, PORT_T = purba
+rater2: PORT_R = purba, PORT_T = oxitest
+rater3: PORT_R = oxitest, PORT_T = purba
+
+The letters were set by hand, so that no letter names the same runner for every rater.

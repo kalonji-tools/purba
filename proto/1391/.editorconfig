@@ -1,0 +1,3 @@
+# A throwaway rating kit: copied tests and captured output keep their own widths.
+[*]
+max_line_length = off
