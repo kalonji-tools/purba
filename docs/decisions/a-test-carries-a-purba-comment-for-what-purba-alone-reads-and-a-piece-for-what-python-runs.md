@@ -26,7 +26,7 @@ No record gives a rule for which form is a piece.
 - **Fit stays a rule of two pieces.** No rule then judges `skip_if` beside a known failure.
 - **A comment answers no checklist.** Its issue then can leave out a row, such as its fit.
 - **A line in the seam's record.** A comment is no piece of the kit.
-- **A comment joins the public surface with a milestone.** [Does a name that a test imports wait for a milestone before it joins purba's public surface?](https://github.com/kalonji-tools/purba/issues/1387) asks that of a name first.
+- **A comment joins the public surface with a milestone.** A `# purba:` comment joins through the issue that needs it, as [purba's public surface starts empty and has no plugin API](purbas-public-surface-starts-empty-and-has-no-plugin-api.md#decision-outcome) says.
 
 ## Decision Outcome
 
@@ -55,4 +55,3 @@ No command checks that a form follows this rule.
 The reviewer of the issue of each form checks it.
 
 This record answers [When does a test carry a # purba: comment, and when a piece that it imports?](https://github.com/kalonji-tools/purba/issues/1384).
-It waits on [Does a name that a test imports wait for a milestone before it joins purba's public surface?](https://github.com/kalonji-tools/purba/issues/1387).
