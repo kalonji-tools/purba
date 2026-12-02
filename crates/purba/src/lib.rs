@@ -152,5 +152,34 @@ fn free_threaded_flag() -> &'static str {
 /// The extension module Python imports as `purba`.
 #[pymodule]
 fn purba(module: &Bound<'_, PyModule>) -> PyResult<()> {
-    module.add_function(wrap_pyfunction!(main, module)?)
+    module.add_function(wrap_pyfunction!(main, module)?)?;
+    // A throwaway prototype of a blind rating: the two switches, in Python.
+    module.py().run(
+        cr#"
+class PurbaSkip(Exception):
+    pass
+
+def known_failure(reason, /):
+    def mark(test):
+        return test
+    return mark
+
+def skip_if(condition, reason, /):
+    def mark(test):
+        if not condition:
+            return test
+        def skipped(*args, **kwargs):
+            raise PurbaSkip(reason)
+        skipped.__name__ = test.__name__
+        skipped.__qualname__ = test.__qualname__
+        return skipped
+    return mark
+"#,
+        Some(&module.dict()),
+        None,
+    )?;
+    for name in ["known_failure", "skip_if"] {
+        module.add(name, module.getattr(name)?)?;
+    }
+    Ok(())
 }

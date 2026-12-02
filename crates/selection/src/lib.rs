@@ -22,6 +22,7 @@ mod pattern;
 mod query;
 mod stage_one;
 mod suppression;
+mod switch;
 mod tag;
 
 use lookup::{Lookup, Origin};
@@ -75,6 +76,7 @@ pub struct TestId {
     reaching: Vec<Suppression>,
     notices: Vec<String>,
     tags: Vec<String>,
+    known_failure: Option<String>,
 }
 
 impl TestId {
@@ -90,6 +92,7 @@ impl TestId {
             reaching: Vec::new(),
             notices: Vec::new(),
             tags: Vec::new(),
+            known_failure: None,
         }
     }
 
@@ -124,6 +127,12 @@ impl TestId {
     #[must_use]
     pub fn function(&self) -> &str {
         &self.function
+    }
+
+    /// The reason of the test's known failure, if it is one.
+    #[must_use]
+    pub fn known_failure(&self) -> Option<&str> {
+        self.known_failure.as_deref()
     }
 }
 
@@ -483,6 +492,23 @@ fn select_by(
         } else {
             reasons.push(Reason::Method);
             reasons.extend(own_reasons(function, module, Some("self")));
+        }
+        let switches = switch::of(&function.decorator_list);
+        let commented = sites.known_failures_of(&at);
+        reasons.extend(switches.faults.into_iter().map(Reason::Fault));
+        if commented.len() + usize::from(switches.known_failure.is_some()) > 1 {
+            reasons.push(Reason::Fault(
+                "the test carries known_failure twice".to_owned(),
+            ));
+        }
+        test.known_failure = switches
+            .known_failure
+            .or_else(|| commented.into_iter().next());
+        if test.known_failure.is_some() && switches.skip_if {
+            reasons.push(Reason::Fault(
+                "the test carries skip_if and known_failure, and a test takes one switch"
+                    .to_owned(),
+            ));
         }
         test.tags = sites.tags_of(&at);
         reasons.extend(tag::faults(&test.tags, tags).into_iter().map(Reason::Tag));
@@ -895,14 +921,14 @@ fn reasons_of(function: &StmtFunctionDef, facts: &Facts<'_>, first: TextSize) ->
 fn own_reasons(function: &StmtFunctionDef, module: &Module, aside: Option<&str>) -> Vec<Reason> {
     let body = Body::of(&function.body);
     let mut reasons = Vec::new();
-    if !function.decorator_list.is_empty() {
-        reasons.push(Reason::Decorated(
-            function
-                .decorator_list
-                .iter()
-                .map(|decorator| decorator_name(decorator, module.source()))
-                .collect(),
-        ));
+    let foreign: Vec<String> = function
+        .decorator_list
+        .iter()
+        .filter(|decorator| !switch::is_switch(decorator))
+        .map(|decorator| decorator_name(decorator, module.source()))
+        .collect();
+    if !foreign.is_empty() {
+        reasons.push(Reason::Decorated(foreign));
     }
     if function.is_async {
         reasons.push(Reason::Async);

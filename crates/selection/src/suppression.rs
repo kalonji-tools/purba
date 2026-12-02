@@ -119,6 +119,9 @@ pub struct Sites {
     /// The tags above each `def` of a test, by the offset where it starts: the
     /// line, and the word.
     tags: HashMap<TextSize, Vec<(usize, String)>>,
+    /// The reason of each `# purba: known_failure[…]` above each `def` of a
+    /// test, by the offset where it starts: the line, and the reason.
+    known_failures: HashMap<TextSize, Vec<(usize, String)>>,
     /// The suppressions of the module.
     module: Vec<Suppression>,
     /// The faults of the module's suppressions, and of each `# purba:` comment
@@ -183,6 +186,19 @@ impl Sites {
         tags.into_iter().map(|(_, word)| word).collect()
     }
 
+    /// The reason of each `# purba: known_failure[…]` above the test whose
+    /// `def`s start at `defs`, by its line.
+    pub fn known_failures_of(&self, defs: &[TextSize]) -> Vec<String> {
+        let mut found: Vec<(usize, String)> = unique(defs)
+            .iter()
+            .filter_map(|at| self.known_failures.get(at))
+            .flatten()
+            .cloned()
+            .collect();
+        found.sort_by_key(|(line, _)| *line);
+        found.into_iter().map(|(_, reason)| reason).collect()
+    }
+
     /// Each suppression in the module, above a test or of the module, in source
     /// order.
     pub fn all(&self) -> Vec<Suppression> {
@@ -231,6 +247,9 @@ enum Read<'a> {
     },
     /// A tag, as `# purba: tag[<word>]`, with its word.
     Tag(&'a str),
+    /// A known failure, as `# purba: known_failure[<reason>]`, with its
+    /// reason, which can be empty.
+    KnownFailure(&'a str),
     /// A comment whose prefix is near `purba:`, with the words of its fault.
     Near(String),
     /// No suppression and no tag.
@@ -253,6 +272,12 @@ fn read(text: &str) -> Option<Read<'_>> {
             Some(word) if !word.is_empty() && !word.contains([']', ' ', '\t']) => Read::Tag(word),
             _ => Read::Unread,
         });
+    } else if let Some(rest) = rest.strip_prefix("known_failure[") {
+        return Some(
+            rest.trim_end()
+                .strip_suffix(']')
+                .map_or(Read::Unread, |reason| Read::KnownFailure(reason.trim())),
+        );
     } else {
         return Some(Read::Unread);
     };
@@ -327,6 +352,30 @@ pub fn sites(facts: &Facts<'_>, tests: &[TextSize]) -> Sites {
         let in_header = first.is_none_or(|first| line < first);
         match (read, test) {
             (Read::Tag(word), test) => sites.tag(line, word, test, def.map(|def| def.name)),
+            (Read::KnownFailure(""), Some(test)) => push(
+                &mut sites.test_faults,
+                test,
+                line,
+                format!(
+                    "line {line} gives a known failure no reason; \
+                     a known failure reads # purba: known_failure[<reason>]"
+                ),
+            ),
+            (Read::KnownFailure(reason), Some(test)) => {
+                push(&mut sites.known_failures, test, line, reason.to_owned());
+            }
+            (Read::KnownFailure(_), None) => sites.module_faults.push((
+                line,
+                def.map_or_else(
+                    || format!("line {line} marks a known failure above no test"),
+                    |def| {
+                        format!(
+                            "line {line} marks a known failure above {}, which is no test",
+                            def.name
+                        )
+                    },
+                ),
+            )),
             (Read::Near(words), Some(test)) => push(&mut sites.test_faults, test, line, words),
             (Read::Near(words), None) => sites.module_faults.push((line, words)),
             (Read::Unread, Some(test)) => push(&mut sites.test_faults, test, line, unread(line)),
@@ -499,16 +548,20 @@ fn near(line: usize, text: &str) -> Option<String> {
         return None;
     }
     let fixed = format!("# purba: {}", rest.trim());
-    matches!(read(&fixed)?, Read::Tag(_) | Read::Suppress { .. })
-        .then(|| format!("line {line} starts # {prefix}; did you mean {fixed}?"))
+    matches!(
+        read(&fixed)?,
+        Read::Tag(_) | Read::KnownFailure(_) | Read::Suppress { .. }
+    )
+    .then(|| format!("line {line} starts # {prefix}; did you mean {fixed}?"))
 }
 
 /// The words of a `# purba:` comment at `line` that reads as no tag and no
 /// suppression.
 fn unread(line: usize) -> String {
     format!(
-        "line {line} is a purba comment that reads as no tag and no suppression; \
-         a tag reads # purba: tag[<word>], and a suppression # purba: suppress[<check>] <reason>"
+        "line {line} is a purba comment that reads as no tag, no known failure and no \
+         suppression; a tag reads # purba: tag[<word>], a known failure \
+         # purba: known_failure[<reason>], and a suppression # purba: suppress[<check>] <reason>"
     )
 }
 
