@@ -1,0 +1,60 @@
+== the decorator, with no import purba: each test of the file is blocked
+$ purba tests
+tests/test_add_option_format.py project error: NameError: name 'purba' is not defined
+tests/test_add_option_format.py::test_format_message blocked: tests/test_add_option_format.py did not load
+tests/test_add_option_format.py::test_format_no_field blocked: tests/test_add_option_format.py did not load
+tests/test_add_option_format.py::test_format_level_twice blocked: tests/test_add_option_format.py did not load
+tests/test_add_option_format.py::test_format_level_attributes blocked: tests/test_add_option_format.py did not load
+tests/test_add_option_format.py::test_format_function blocked: tests/test_add_option_format.py did not load
+tests/test_add_option_format.py::test_format_function_reads_record blocked: tests/test_add_option_format.py did not load
+tests/test_add_option_format.py::test_progressive_format blocked: tests/test_add_option_format.py did not load
+tests/test_add_option_format.py::test_function_format_without_exception blocked: tests/test_add_option_format.py did not load
+tests/test_add_option_format.py::test_function_format_with_exception blocked: tests/test_add_option_format.py did not load
+tests/test_add_option_format.py::test_invalid_format_int blocked: tests/test_add_option_format.py did not load
+tests/test_add_option_format.py::test_invalid_format_float blocked: tests/test_add_option_format.py did not load
+tests/test_add_option_format.py::test_invalid_format_object blocked: tests/test_add_option_format.py did not load
+tests/test_add_option_format.py::test_invalid_markups_open_tag blocked: tests/test_add_option_format.py did not load
+tests/test_add_option_format.py::test_invalid_markups_close_tag blocked: tests/test_add_option_format.py did not load
+tests/test_add_option_format.py::test_invalid_markups_level_tags_reversed blocked: tests/test_add_option_format.py did not load
+tests/test_add_option_format.py::test_invalid_markups_auto_close_tag blocked: tests/test_add_option_format.py did not load
+tests/test_add_option_format.py::test_invalid_markups_unknown_tag blocked: tests/test_add_option_format.py did not load
+tests/test_add_option_format.py::test_markup_in_field_colorize blocked: tests/test_add_option_format.py did not load
+tests/test_add_option_format.py::test_markup_in_field_no_colorize blocked: tests/test_add_option_format.py did not load
+tests/test_add_option_format.py::test_invalid_format_builtin blocked: tests/test_add_option_format.py did not load
+tests/test_parser.py::test_extraneous_numerical_content known failure: dateutil #1029: parser interprets price and percentage as parts of the date
+21 cases: 1 known failure, 20 blocked; 1 project error
+rerun 20 blocked: purba @.purba/failed.q
+exit 4
+
+== the decorator, with import purba
+2:import purba
+75:@purba.known_failure("progressive format drops a character")
+$ purba tests
+tests/test_add_option_format.py::test_progressive_format failed: a known failure passed, so remove its mark
+tests/test_parser.py::test_extraneous_numerical_content known failure: dateutil #1029: parser interprets price and percentage as parts of the date
+21 cases: 19 passed, 1 known failure, 1 failed
+rerun 1 failed: purba @.purba/failed.q
+exit 1
+
+== the comment: one line, no import
+$ purba tests
+tests/test_add_option_format.py::test_progressive_format failed: a known failure passed, so remove its mark
+tests/test_parser.py::test_extraneous_numerical_content known failure: dateutil #1029: parser interprets price and percentage as parts of the date
+21 cases: 19 passed, 1 known failure, 1 failed
+rerun 1 failed: purba @.purba/failed.q
+exit 1
+
+== the comment, with a blank line before the def: each test of the file is blocked
+$ purba tests
+tests/test_parser.py project error: line 13 marks a known failure above no test
+tests/test_parser.py::test_extraneous_numerical_content blocked: tests/test_parser.py did not load
+21 cases: 20 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+exit 4
+
+== the comment, its prefix misspelled
+$ purba tests
+tests/test_parser.py::test_extraneous_numerical_content project error: line 13 starts # pubra:; did you mean # purba: known_failure[dateutil #1029: parser interprets price and percentage as parts of the date]?
+21 cases: 20 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+exit 4
