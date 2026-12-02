@@ -1,0 +1,7 @@
+[default]
+# A rater quoted the hashed module name that oxitest printed.
+extend-ignore-re = ["_oxitest_collect_[0-9a-f]+"]
+
+[default.extend-words]
+# A rater quoted the typo that a type checker caught.
+mesage = "mesage"
