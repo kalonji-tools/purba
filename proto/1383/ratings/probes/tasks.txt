@@ -1,0 +1,76 @@
+== decorator: as ported
+$ purba tests
+tests/test_parser.py::test_extraneous_numerical_content known failure: dateutil #1029: parser interprets price and percentage as parts of the date
+21 cases: 20 passed, 1 known failure
+exit 0
+
+== decorator: 9. the bug is fixed
+$ purba tests
+tests/test_parser.py::test_extraneous_numerical_content failed: a known failure passed, so remove its mark
+21 cases: 20 passed, 1 failed
+rerun 1 failed: purba @.purba/failed.q
+exit 1
+
+== decorator: 10. a misspelled form
+$ purba tests
+tests/test_parser.py::test_extraneous_numerical_content project error: [foreign-decorator] the decorator purba.known_failrue is not purba's, and purba cannot see what it does
+21 cases: 20 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+exit 4
+
+== decorator: 11. a known failure and a skip
+$ purba tests
+tests/test_parser.py::test_extraneous_numerical_content project error: the test carries skip_if and known_failure, and a test takes one switch
+21 cases: 20 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+exit 4
+
+== decorator: 12. what a type checker sees
+$ ty check tests/test_parser.py
+All checks passed!
+15:@purba.known_failure(1)
+$ ty check tests/test_parser.py, the reason a number
+error[invalid-argument-type]: Argument to function `known_failure` is incorrect
+$ purba tests
+tests/test_parser.py::test_extraneous_numerical_content project error: the reason of known_failure is a string literal that is not empty, as @purba.known_failure("<reason>")
+21 cases: 20 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+exit 4
+
+== comment: as ported
+$ purba tests
+tests/test_parser.py::test_extraneous_numerical_content known failure: dateutil #1029: parser interprets price and percentage as parts of the date
+21 cases: 20 passed, 1 known failure
+exit 0
+
+== comment: 9. the bug is fixed
+$ purba tests
+tests/test_parser.py::test_extraneous_numerical_content failed: a known failure passed, so remove its mark
+21 cases: 20 passed, 1 failed
+rerun 1 failed: purba @.purba/failed.q
+exit 1
+
+== comment: 10. a misspelled form
+$ purba tests
+tests/test_parser.py::test_extraneous_numerical_content project error: line 13 is a purba comment that reads as no tag, no known failure and no suppression; a tag reads # purba: tag[<word>], a known failure # purba: known_failure[<reason>], and a suppression # purba: suppress[<check>] <reason>
+21 cases: 20 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+exit 4
+
+== comment: 11. a known failure and a skip
+$ purba tests
+tests/test_parser.py::test_extraneous_numerical_content project error: the test carries skip_if and known_failure, and a test takes one switch
+21 cases: 20 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+exit 4
+
+== comment: 12. what a type checker sees
+$ ty check tests/test_parser.py
+All checks passed!
+13:# purba: known_failure[1]
+$ ty check tests/test_parser.py, the reason a number
+All checks passed!
+$ purba tests
+tests/test_parser.py::test_extraneous_numerical_content known failure: 1
+21 cases: 20 passed, 1 known failure
+exit 0

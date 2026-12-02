@@ -1,0 +1,5 @@
+[project]
+name = "suite"
+version = "0"
+
+[tool.purba]

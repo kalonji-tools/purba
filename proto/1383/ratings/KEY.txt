@@ -1,0 +1,7 @@
+Which letter was which, per rater. `decorator` is purba with `@purba.known_failure("…")`; `comment` is purba with `# purba: known_failure[…]`.
+
+rater1: PORT_K = oxitest, PORT_M = decorator, PORT_W = comment
+rater2: PORT_K = comment, PORT_M = oxitest, PORT_W = decorator
+rater3: PORT_K = decorator, PORT_M = comment, PORT_W = oxitest
+
+The letters form a Latin square: each version stands under each letter once, so the order of the letters favours no version.

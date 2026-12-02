@@ -1,0 +1,23 @@
+tests/test_add_option_format.py::test_format_message passed
+tests/test_add_option_format.py::test_format_no_field passed
+tests/test_add_option_format.py::test_format_level_twice passed
+tests/test_add_option_format.py::test_format_level_attributes passed
+tests/test_add_option_format.py::test_format_function passed
+tests/test_add_option_format.py::test_format_function_reads_record passed
+tests/test_add_option_format.py::test_progressive_format passed
+tests/test_add_option_format.py::test_function_format_without_exception passed
+tests/test_add_option_format.py::test_function_format_with_exception passed
+tests/test_add_option_format.py::test_invalid_format_int passed
+tests/test_add_option_format.py::test_invalid_format_float passed
+tests/test_add_option_format.py::test_invalid_format_object passed
+tests/test_add_option_format.py::test_invalid_markups_open_tag passed
+tests/test_add_option_format.py::test_invalid_markups_close_tag passed
+tests/test_add_option_format.py::test_invalid_markups_level_tags_reversed passed
+tests/test_add_option_format.py::test_invalid_markups_auto_close_tag passed
+tests/test_add_option_format.py::test_invalid_markups_unknown_tag passed
+tests/test_add_option_format.py::test_markup_in_field_colorize passed
+tests/test_add_option_format.py::test_markup_in_field_no_colorize passed
+tests/test_add_option_format.py::test_invalid_format_builtin passed
+tests/test_parser.py::test_extraneous_numerical_content known failure: dateutil #1029: parser interprets price and percentage as parts of the date
+21 cases: 20 passed, 1 known failure
+exit 0
