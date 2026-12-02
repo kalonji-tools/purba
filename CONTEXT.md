@@ -108,7 +108,7 @@ An assert at the end of a [test's](#test) body, or at the end of the body of a `
 
 ### Fit
 
-Whether two [pieces](#piece) may sit on one [test](#test). Two pieces that do not fit are a [project error](#project-error).
+Whether two [forms](#form), each a [piece](#piece) or a `# purba:` comment, may sit on one [test](#test). Two forms that do not fit are a [project error](#project-error).
 
 ### Form
 
@@ -262,7 +262,7 @@ The sentences of a [record](#record) outside its headings, its [reach](#reach), 
 
 ### Public surface
 
-What a [tester](#tester), a [library author](#library-author) or an [integrator](#integrator) can depend on: the names a test imports, the command's flags and exit code, the data purba writes, and the format of its configuration.
+What a [tester](#tester), a [library author](#library-author) or an [integrator](#integrator) can depend on: the names a test imports, the `# purba:` comments it carries, the command's flags and exit code, the data purba writes, and the format of its configuration.
 
 ### Published comment
 
@@ -342,7 +342,7 @@ The property that routes a change to the code owner. A change is architecturally
 
 ### Slot
 
-Where a [piece](#piece) sits in a [test](#test): on the `def`, in a typed default, or in the body.
+Where a [piece](#piece) sits in a [test](#test): on the `def`, in a typed default, or in the body. A `# purba:` comment sits above the `def` or its first decorator, or above the first statement of the module other than its docstring.
 
 ### Stand-in
 
