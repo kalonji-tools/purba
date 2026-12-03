@@ -1,0 +1,43 @@
+=== pytest, holds
+.....................s                                                   [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_template_strings.py:11: Template Strings not supported
+21 passed, 1 skipped in 0.09s
+exit 0
+=== pytest, fails
+....................Xs                                                   [100%]
+=================================== XPASSES ====================================
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_template_strings.py:11: Template Strings not supported
+XPASS tests/test_filesink_watch.py::test_file_deleted_before_write_without_delay - loguru #1300
+20 passed, 1 skipped, 1 xpassed in 0.09s
+exit 0
+=== oxitest, holds
+collected 22 items from 10 functions
+
+.....................s
+
+════════════════════════════════════════════════════════════════════════════════
+  21 passed · 1 skipped
+════════════════════════════════════════════════════════════════════════════════
+exit 0
+=== oxitest, fails
+collected 22 items from 10 functions
+
+....................Xs
+
+════════════════════════════════════════════════════════════════════════════════
+  1 xpassed · 20 passed · 1 skipped
+════════════════════════════════════════════════════════════════════════════════
+exit 1
+=== purba, holds
+tests/test_template_strings.py::test_template_string project error: skip_if stands beside a known failure on the test; a test takes one switch
+22 cases: 21 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+exit 4
+=== purba, fails
+tests/test_filesink_watch.py::test_file_deleted_before_write_without_delay project error: skip_if stands beside a known failure on the test; a test takes one switch
+tests/test_template_strings.py::test_template_string skipped: Template Strings not supported
+22 cases: 20 passed, 1 skipped, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+exit 4
