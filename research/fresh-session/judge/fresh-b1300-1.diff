@@ -1,0 +1,874 @@
+diff --git a/crates/assertion/src/load.rs b/crates/assertion/src/load.rs
+index (hashes dropped) 100644
+--- a/crates/assertion/src/load.rs
++++ b/crates/assertion/src/load.rs
+@@ -432,8 +432,9 @@ pub trait Readers: Sync {
+     /// The operating system refused the fork.
+     fn fork(&self, py: Python<'_>) -> io::Result<Option<i32>>;
+
+-    /// Waits for the reader `pid` to end, and gives its verdict.
+-    fn wait(&self, pid: i32) -> Verdict;
++    /// Waits for the reader `pid` to end, and gives its verdict, or `None`
++    /// when the reader was reaped before this wait, as by a wait in the test.
++    fn wait(&self, pid: i32) -> Option<Verdict>;
+
+     /// Ends a reader, with `verdict`.
+     fn end(&self, verdict: Verdict) -> !;
+@@ -657,8 +658,16 @@ impl Read {
+                     return Ok(false);
+                 }
+                 Ok(Some(pid)) => {
+-                    let verdict = readers.wait(pid);
+-                    self.state().readings.alone.push((later, verdict));
++                    if let Some(verdict) = readers.wait(pid) {
++                        self.state().readings.alone.push((later, verdict));
++                    } else {
++                        self.state().readings.refused = Some(format!(
++                            "[reaped] a wait in the test took the process that purba forked \
++                             to read {} alone; leave purba's children unwaited",
++                            self.known(later)?.text
++                        ));
++                        return Ok(true);
++                    }
+                 }
+                 Err(error) => {
+                     self.state().readings.refused = Some(format!(
+diff --git a/crates/assertion/tests/load.rs b/crates/assertion/tests/load.rs
+index (hashes dropped) 100644
+--- a/crates/assertion/tests/load.rs
++++ b/crates/assertion/tests/load.rs
+@@ -555,7 +555,7 @@ impl Readers for NoReader {
+         unreachable!("a process with a thread forks no reader")
+     }
+
+-    fn wait(&self, _pid: i32) -> Verdict {
++    fn wait(&self, _pid: i32) -> Option<Verdict> {
+         unreachable!("a process with a thread forks no reader")
+     }
+
+@@ -578,8 +578,8 @@ impl Readers for Failing {
+         Ok(Some(1))
+     }
+
+-    fn wait(&self, _pid: i32) -> Verdict {
+-        Verdict::Fails
++    fn wait(&self, _pid: i32) -> Option<Verdict> {
++        Some(Verdict::Fails)
+     }
+
+     fn end(&self, _verdict: Verdict) -> ! {
+@@ -682,7 +682,7 @@ impl Readers for Refusing {
+         Err(std::io::Error::other("no process left"))
+     }
+
+-    fn wait(&self, _pid: i32) -> Verdict {
++    fn wait(&self, _pid: i32) -> Option<Verdict> {
+         unreachable!("no fork took place")
+     }
+
+@@ -1049,7 +1049,7 @@ impl Readers for Ending {
+         unreachable!("a replay forks no reader")
+     }
+
+-    fn wait(&self, _pid: i32) -> Verdict {
++    fn wait(&self, _pid: i32) -> Option<Verdict> {
+         unreachable!("a replay forks no reader")
+     }
+
+diff --git a/crates/assertion/tests/rewrite_property.rs b/crates/assertion/tests/rewrite_property.rs
+index (hashes dropped) 100644
+--- a/crates/assertion/tests/rewrite_property.rs
++++ b/crates/assertion/tests/rewrite_property.rs
+@@ -300,7 +300,7 @@ impl purba_assertion::Readers for NoReader {
+         unreachable!("a process with a thread forks no reader")
+     }
+
+-    fn wait(&self, _pid: i32) -> purba_assertion::Verdict {
++    fn wait(&self, _pid: i32) -> Option<purba_assertion::Verdict> {
+         unreachable!("a process with a thread forks no reader")
+     }
+
+diff --git a/crates/execution/src/fork.rs b/crates/execution/src/fork.rs
+index (hashes dropped) 100644
+--- a/crates/execution/src/fork.rs
++++ b/crates/execution/src/fork.rs
+@@ -11,16 +11,46 @@ use pyo3::Python;
+ /// that run after the fork return.
+ static OWN: AtomicBool = AtomicBool::new(false);
+
+-/// The side of a fork that a process is on.
++/// The side of a fork that a process is on. The parent gets the action of
++/// `SIGCHLD` that the fork held, to restore once it waited for the child.
+ pub enum Forked {
+     Child,
+-    Parent(libc::pid_t),
++    Parent(libc::pid_t, Held),
++}
++
++/// The action of `SIGCHLD` that a fork replaced with the default. A process
++/// that ignores `SIGCHLD` keeps no status of a child for `waitpid`:
++/// <https://pubs.opengroup.org/onlinepubs/9799919799/functions/wait.html>
++pub struct Held(libc::sigaction);
++
++impl Held {
++    /// Sets `SIGCHLD` to its default, and holds the action that it replaced.
++    fn take() -> Self {
++        // SAFETY: an all-zero `sigaction` is `SIG_DFL`, with no flags and no mask.
++        let default: libc::sigaction = unsafe { std::mem::zeroed() };
++        // SAFETY: as above; `sigaction` writes the replaced action into it.
++        let mut old: libc::sigaction = unsafe { std::mem::zeroed() };
++        // SAFETY: both pointers name a live `sigaction`.
++        unsafe { libc::sigaction(libc::SIGCHLD, &raw const default, &raw mut old) };
++        Self(old)
++    }
++
++    /// Puts back the action of `SIGCHLD` that the fork replaced.
++    pub fn restore(&self) {
++        // SAFETY: the action names a live `sigaction`, and no replaced action
++        // is asked for.
++        unsafe { libc::sigaction(libc::SIGCHLD, &raw const self.0, std::ptr::null_mut()) };
++    }
+ }
+
+ /// Forks the process. The fork runs the hooks of `os.register_at_fork`, and the
+ /// child reinitializes Python's threads and locks, as `os.fork` does:
+ /// <https://github.com/python/cpython/blob/v3.15.2/Modules/posixmodule.c#L8707-L8727>
+ ///
++/// Between the hooks before the fork and those after it, `SIGCHLD` is at its
++/// default. The child restores the action before its hooks run, and the parent
++/// gets it in `Forked::Parent`.
++///
+ /// # Errors
+ ///
+ /// The operating system refused the fork.
+@@ -28,23 +58,28 @@ pub fn fork(_py: Python<'_>) -> io::Result<Forked> {
+     OWN.store(true, Ordering::SeqCst);
+     // SAFETY: the caller holds the GIL, which `PyOS_BeforeFork` needs.
+     unsafe { pyo3::ffi::PyOS_BeforeFork() };
++    let held = Held::take();
+     // SAFETY: the child runs only Python and purba's own code, which Python's
+     // hooks after the fork made safe to run.
+     let pid = unsafe { libc::fork() };
+     if pid == 0 {
++        held.restore();
+         // SAFETY: this is the child of the fork that `PyOS_BeforeFork` opened.
+         unsafe { pyo3::ffi::PyOS_AfterFork_Child() };
+         OWN.store(false, Ordering::SeqCst);
+         return Ok(Forked::Child);
+     }
+     let error = io::Error::last_os_error();
++    if pid < 0 {
++        held.restore();
++    }
+     // SAFETY: this is the parent of the fork that `PyOS_BeforeFork` opened.
+     unsafe { pyo3::ffi::PyOS_AfterFork_Parent() };
+     OWN.store(false, Ordering::SeqCst);
+     if pid < 0 {
+         Err(error)
+     } else {
+-        Ok(Forked::Parent(pid))
++        Ok(Forked::Parent(pid, held))
+     }
+ }
+
+diff --git a/crates/execution/src/order.rs b/crates/execution/src/order.rs
+index (hashes dropped) 100644
+--- a/crates/execution/src/order.rs
++++ b/crates/execution/src/order.rs
+@@ -304,8 +304,9 @@ pub struct Decided {
+ ///    ends with the shape of a `try` of one path when a fault that it names
+ ///    lies in a `try` of another shape;
+ /// 6. a project error when the two readings of one expectation differ;
+-/// 7. a project error when a fork to read a later expectation alone failed, or
+-///    when the module's process ended before a replay sent its reading;
++/// 7. a project error when a fork to read a later expectation alone failed,
++///    when a wait other than purba's reaped that fork, or when the module's
++///    process ended before a replay sent its reading;
+ /// 8. `failed` when a `try` of one path missed, or an expectation did not
+ ///    hold, then a project error when no expectation ran, then `passed`;
+ /// 9. with no facts: a project error when the module's process ended, then
+diff --git a/crates/execution/src/zygote.rs b/crates/execution/src/zygote.rs
+index (hashes dropped) 100644
+--- a/crates/execution/src/zygote.rs
++++ b/crates/execution/src/zygote.rs
+@@ -18,7 +18,7 @@ use pyo3::types::PyAnyMethods;
+ use purba_assertion::{Readers, Replaced, Verdict};
+ use purba_errors::catch;
+
+-use crate::fork::{Forked, fork};
++use crate::fork::{Forked, Held, fork};
+ use crate::frame::Message;
+ use crate::interrupt::Window;
+ use crate::order::{Case, Decided, Facts};
+@@ -33,6 +33,9 @@ pub struct Zygote {
+     frames: File,
+     /// The wait status of the zygote, once purba reaped it.
+     reaped: Option<libc::c_int>,
++    /// The action of `SIGCHLD` that the fork of the zygote replaced, until
++    /// purba waits for it.
++    held: Option<Held>,
+     /// Whether the line of the last case names the end of the module's
+     /// process.
+     named: bool,
+@@ -216,13 +219,14 @@ impl Purba<'_> {
+                 }
+                 exit(125)
+             }
+-            Forked::Parent(pid) => {
++            Forked::Parent(pid, held) => {
+                 interrupt::follow_zygote(pid);
+                 Ok(Zygote {
+                     pid,
+                     tests: Some(File::from(tests_out)),
+                     frames: File::from(frames_in),
+                     reaped: None,
++                    held: Some(held),
+                     named: false,
+                 })
+             }
+@@ -541,22 +545,36 @@ impl Zygote {
+
+     /// Closes the pipe of test names, and waits for the zygote to end. Gives
+     /// its wait status. Once it reaped the zygote, it gives that status again.
++    ///
++    /// Only purba's own process can reap the zygote, as it holds `SIGCHLD` at
++    /// its default, so a failed wait panics.
+     fn wait(&mut self) -> libc::c_int {
++        self.reap()
++            .unwrap_or_else(|error| panic!("purba cannot wait for the module's process: {error}"))
++    }
++
++    /// What `wait` gives, with the error of the wait in place of its panic.
++    fn reap(&mut self) -> io::Result<libc::c_int> {
+         self.tests = None;
+         if let Some(status) = self.reaped {
+-            return status;
++            return Ok(status);
++        }
++        let waited = wait(self.pid);
++        if let Some(held) = self.held.take() {
++            held.restore();
+         }
+-        let status = wait(self.pid);
+-        self.reaped = Some(status);
+         interrupt::follow_zygote(0);
+-        status
++        let status = waited?;
++        self.reaped = Some(status);
++        Ok(status)
+     }
+ }
+
+ impl Drop for Zygote {
+-    /// Tells the zygote that no test is left, and waits for it to end.
++    /// Tells the zygote that no test is left, and waits for it to end. A drop
++    /// can run as a panic unwinds, so a failed wait does not panic here.
+     fn drop(&mut self) {
+-        self.wait();
++        drop(self.reap());
+     }
+ }
+
+@@ -629,21 +647,47 @@ fn pipe() -> io::Result<(OwnedFd, OwnedFd)> {
+     Ok(ends)
+ }
+
+-/// Waits for the child `pid` to end, and gives its wait status.
+-fn wait(pid: libc::pid_t) -> libc::c_int {
++/// Waits for the child `pid` to end, and gives its wait status, or the error
++/// of `waitpid` other than `EINTR`.
++fn wait(pid: libc::pid_t) -> io::Result<libc::c_int> {
+     let mut status = 0;
+     loop {
+         // SAFETY: `waitpid` writes the status of `pid` into `status`.
+         let waited = unsafe { libc::waitpid(pid, &raw mut status, 0) };
+         if waited == pid {
+-            return status;
++            return Ok(status);
+         }
+-        if waited < 0 && io::Error::last_os_error().kind() != ErrorKind::Interrupted {
+-            return status;
++        if waited < 0 {
++            let error = io::Error::last_os_error();
++            if error.kind() != ErrorKind::Interrupted {
++                return Err(error);
++            }
+         }
+     }
+ }
+
++/// The wait status that `wait` gave for the child `pid`, or `None` when
++/// `waitpid` failed with `ECHILD`: the child was reaped before purba's wait,
++/// as by a wait of a hook. Any other error needs an option that purba never
++/// passes, so it panics:
++/// <https://pubs.opengroup.org/onlinepubs/9799919799/functions/wait.html>
++fn status(pid: libc::pid_t, waited: io::Result<libc::c_int>) -> Option<libc::c_int> {
++    match waited {
++        Ok(status) => Some(status),
++        Err(error) if error.raw_os_error() == Some(libc::ECHILD) => None,
++        Err(error) => panic!("purba cannot wait for its child {pid}: {error}"),
++    }
++}
++
++/// The words of a case whose test's process or replay a wait in the module
++/// reaped before purba could.
++const REAPED_BY_THE_MODULE: &str = "[reaped] a wait in the module took the test's process that \
++                                    purba forked; leave purba's children unwaited";
++
++/// The action of `SIGCHLD` that the fork of a reader replaced, until purba
++/// waits for the reader.
++static HELD: Mutex<Option<Held>> = Mutex::new(None);
++
+ /// Writes what Python buffered for stdout and stderr, so that no child writes
+ /// it again. A stream that is gone or that refuses the write keeps its buffer.
+ fn flush(py: Python<'_>) {
+@@ -731,9 +775,20 @@ fn live_as_zygote(
+                 drop(tests);
+                 live_as_child(py, &mut worker, &children, &function, way, frames)
+             }
+-            Ok(Forked::Parent(pid)) => {
+-                let status = wait(pid);
+-                send(&mut frames, &Message::Ended(status));
++            Ok(Forked::Parent(pid, held)) => {
++                let waited = wait(pid);
++                held.restore();
++                if let Some(status) = status(pid, waited) {
++                    send(&mut frames, &Message::Ended(status));
++                } else {
++                    let words = REAPED_BY_THE_MODULE.to_owned();
++                    let refusal = match way {
++                        Way::Replay(_) => Message::Refused(words),
++                        Way::Test => Message::Error(Error::project(words)),
++                    };
++                    send(&mut frames, &refusal);
++                    send(&mut frames, &Message::Ended(0));
++                }
+             }
+             Err(error) => {
+                 let refusal = match way {
+@@ -947,12 +1002,20 @@ impl Readers for Forks {
+         flush(py);
+         Ok(match fork(py)? {
+             Forked::Child => None,
+-            Forked::Parent(pid) => Some(pid),
++            Forked::Parent(pid, held) => {
++                *HELD.lock().unwrap_or_else(PoisonError::into_inner) = Some(held);
++                Some(pid)
++            }
+         })
+     }
+
+-    fn wait(&self, pid: i32) -> Verdict {
+-        verdict(wait(pid))
++    fn wait(&self, pid: i32) -> Option<Verdict> {
++        let waited = wait(pid);
++        let held = HELD.lock().unwrap_or_else(PoisonError::into_inner).take();
++        if let Some(held) = held {
++            held.restore();
++        }
++        status(pid, waited).map(verdict)
+     }
+
+     fn end(&self, verdict: Verdict) -> ! {
+@@ -1004,7 +1067,7 @@ impl Readers for Replays {
+         READERS.fork(py)
+     }
+
+-    fn wait(&self, pid: i32) -> Verdict {
++    fn wait(&self, pid: i32) -> Option<Verdict> {
+         READERS.wait(pid)
+     }
+
+@@ -1055,7 +1118,7 @@ mod tests {
+     use super::*;
+
+     use std::io::Write;
+-    use std::sync::mpsc;
++    use std::sync::{LazyLock, mpsc};
+     use std::time::Duration;
+
+     use crate::Kind;
+@@ -1137,6 +1200,25 @@ mod tests {
+         BeforeTheAsk,
+     }
+
++    /// The pids of children that exit 0, one for the end of each stand-in
++    /// zygote, since a wait for a pid that no child has panics. They all start
++    /// before any stand-in opens a pipe: a child holds a copy of each pipe
++    /// until it execs, and a pipe that it holds takes a write that a stand-in
++    /// refuses by its close. 64 is more than the tests of this module ask for;
++    /// a test past it fails at the `expect` of `zygote_on`.
++    static STAND_INS: LazyLock<Mutex<Vec<libc::pid_t>>> = LazyLock::new(|| {
++        let pids = (0..64).map(|_| {
++            let child = std::process::Command::new("true")
++                .spawn()
++                .expect("`true` starts");
++            let pid = libc::pid_t::try_from(child.id()).expect("a pid fits pid_t");
++            // The stand-in's zygote reaps the child by its pid.
++            drop(child);
++            pid
++        });
++        Mutex::new(pids.collect())
++    });
++
+     /// A `Zygote` of the module `test_one.py` that reads `frames`, and a
+     /// receiver that hears when their sender ends, and holds the pipe of
+     /// frames that it hands over.
+@@ -1144,6 +1226,11 @@ mod tests {
+     /// A thread stands in for the zygote and the test's process. It writes
+     /// each frame, and ends as `ends` says.
+     fn zygote_on(frames: Vec<Vec<u8>>, ends: Ends) -> (Zygote, mpsc::Receiver<Option<File>>) {
++        let pid = STAND_INS
++            .lock()
++            .unwrap_or_else(PoisonError::into_inner)
++            .pop()
++            .expect("a child is left for each stand-in");
+         let (frames_in, frames_out) = pipe().expect("a pipe opens");
+         let (tests_in, tests_out) = pipe().expect("a pipe opens");
+         let (sender_done, sent) = mpsc::channel();
+@@ -1185,11 +1272,11 @@ mod tests {
+             sender_done.send(held).ok();
+         });
+         let zygote = Zygote {
+-            // No child has this pid, so a wait for it returns at once.
+-            pid: libc::pid_t::MAX,
++            pid,
+             tests: Some(File::from(tests_out)),
+             frames: File::from(frames_in),
+             reaped: None,
++            held: None,
+             named: false,
+         };
+         (zygote, sent)
+@@ -1219,6 +1306,31 @@ mod tests {
+             .expect("the replay returns without a frame that does not come")
+     }
+
++    #[test]
++    fn a_wait_for_a_zygote_that_is_no_child_panics_and_its_drop_does_not() {
++        let (frames_in, _frames_out) = pipe().expect("a pipe opens");
++        let zygote = Zygote {
++            pid: libc::pid_t::MAX,
++            tests: None,
++            frames: File::from(frames_in),
++            reaped: None,
++            held: None,
++            named: false,
++        };
++        // The zygote drops as the panic unwinds, and a second panic would abort.
++        let waited = std::panic::catch_unwind(AssertUnwindSafe(move || {
++            let mut zygote = zygote;
++            zygote.wait()
++        }));
++        let payload = waited.expect_err("a wait that fails panics");
++        let message = payload.downcast_ref::<String>();
++        assert!(
++            message.is_some_and(|text| text
++                .starts_with("purba cannot wait for the module's process: No child processes")),
++            "the panic names the wait and its cause: {message:?}"
++        );
++    }
++
+     #[test]
+     fn a_replay_charges_each_thread_to_its_owner_and_reads_its_verdict() {
+         let frames = vec![
+@@ -1508,8 +1620,7 @@ mod tests {
+         drop(ran.release);
+     }
+
+-    /// The words of the stand-in's process that ended. No child has its pid,
+-    /// so its wait status reads 0.
++    /// The words of the stand-in's process that ended. Its child exits 0.
+     const ENDED: &str = "the module's process exited 0";
+
+     /// The facts of a case whose two expectations held in order.
+diff --git a/crates/selection/src/suppression.rs b/crates/selection/src/suppression.rs
+index (hashes dropped) 100644
+--- a/crates/selection/src/suppression.rs
++++ b/crates/selection/src/suppression.rs
+@@ -52,7 +52,7 @@ pub const NAME_WITHOUT_DEF: Check = check("name-without-def", Tier::NoExpectatio
+ pub const RETURNED_VALUE: Check = check("returned-value", Tier::NoExpectation, Seen::Selection);
+
+ /// Each strict check, once.
+-const CHECKS: [Check; 20] = [
++const CHECKS: [Check; 21] = [
+     FOREIGN_DECORATOR,
+     FOREIGN_FRAMEWORK,
+     NAME_BOUND_AGAIN,
+@@ -70,6 +70,7 @@ const CHECKS: [Check; 20] = [
+     check("assert-in-reading", Tier::Outcome, Seen::Run),
+     check("hook-replaced", Tier::Outcome, Seen::Run),
+     check("no-item", Tier::Outcome, Seen::Run),
++    check("reaped", Tier::Outcome, Seen::Run),
+     DEF_UNDER_BLOCK,
+     NAME_WITHOUT_DEF,
+     RETURNED_VALUE,
+diff --git a/crates/selection/tests/select.rs b/crates/selection/tests/select.rs
+index (hashes dropped) 100644
+--- a/crates/selection/tests/select.rs
++++ b/crates/selection/tests/select.rs
+@@ -1825,6 +1825,7 @@ fn a_suppression_of_a_check_of_the_never_suppressed_tier_is_refused_by_its_tier(
+             "and an outcome cannot stand without that check",
+         ),
+         ("no-item", "and an outcome cannot stand without that check"),
++        ("reaped", "and an outcome cannot stand without that check"),
+         (
+             "def-under-block",
+             "and a suppression cannot help: purba reads no expectation of such a test",
+diff --git a/docs/decisions/a-failures-kind-is-what-the-part-that-first-sees-it-observes.md b/docs/decisions/a-failures-kind-is-what-the-part-that-first-sees-it-observes.md
+index (hashes dropped) 100644
+--- a/docs/decisions/a-failures-kind-is-what-the-part-that-first-sees-it-observes.md
++++ b/docs/decisions/a-failures-kind-is-what-the-part-that-first-sees-it-observes.md
+@@ -36,7 +36,7 @@ Each part can check an exception class or a branch that it holds.
+ | kind | what a part sees | the tester fixes it in |
+ |---|---|---|
+ | [invocation error](../../CONTEXT.md#invocation-error) | an argument, a path the tester typed, data purba cannot take, a refused write | the command, or where it runs |
+-| [project error](../../CONTEXT.md#project-error) | a module that purba cannot read, or that does not parse, decode or load, a folder that stage one cannot read, a folder or test file whose path no id can hold, a `pyproject.toml` on the walk to the root that is not TOML, a value of the project's file that a dial refuses, a key under `[tool.purba]` that no dial owns, a test purba refuses to call, an exception that no test's call raised, a case with no expectation, an expectation whose two readings differ, a breach that execution sees as a case runs, an unused suppression, a function whose name is near `test` | the tester's code |
++| [project error](../../CONTEXT.md#project-error) | a module that purba cannot read, or that does not parse, decode or load, a folder that stage one cannot read, a folder or test file whose path no id can hold, a `pyproject.toml` on the walk to the root that is not TOML, a value of the project's file that a dial refuses, a key under `[tool.purba]` that no dial owns, a test purba refuses to call, an exception that no test's call raised, a case with no expectation, an expectation whose two readings differ, a test's process, a reader or a replay that a wait other than purba's reaped, a breach that execution sees as a case runs, an unused suppression, a function whose name is near `test` | the tester's code |
+ | [outcome](../../CONTEXT.md#outcome) | the test's call returned after an expectation ran, or raised, or a `with` of the test raised as it entered or cleaned up | the code under test, or the test |
+ | [internal error](../../CONTEXT.md#internal-error) | a panic, an error purba never expects, purba's own `PanicException` that crosses a test's call | a bug report to purba |
+
+@@ -61,7 +61,7 @@ A case gets the line of the first of these that it meets. A suppression of a che
+ | 4 | a raise that ends the call | `raised`, or `failed` when a `with`'s entry or cleanup raised it |
+ | 5 | a line that did not run, a branch that went one way, a `with` that swallowed a raise | a project error, each breach joined by `; ` |
+ | 6 | two readings that differ | a project error |
+-| 7 | a fork refused, or a module's process that ended before a replay sent its reading | a project error |
++| 7 | a fork refused, a reader or a replay that a wait other than purba's reaped, or a module's process that ended before a replay sent its reading | a project error |
+ | 8 | a `try` of one path whose statement did not raise, or an expectation that did not hold; no expectation; or each expectation held | `failed`, a project error, or `passed` |
+ | 9 | no facts, as the test's process ended before it sent them | a project error when the module's process ended, else `interrupted` when an interrupt arrived, else `raised` that names the signal or the exit code |
+
+@@ -87,7 +87,7 @@ flowchart LR
+   selection -- "a decorator that is not purba's or not under its own name, a name bound again, a test name with no def, a def under a statement, a test in a class, an async def, a yield, a parameter with no default, a returned value, an expectation that is not one comparison, one of four forms, or an all() or any() of one of these, or that has no literal, a patch, a mock with no spec, an import of pytest, an except that only passes, a fault of a suppression, an unused suppression, a function whose name is near test, a key of the platform that names no system, a query of a platform that does not parse, a tag(), a name(), a call or the id of a test in it, a term of it that names nothing" --> project
+   query -- "an alias that names itself" --> project
+   assertion["assertion"] -- "a module that does not load, a module named after a loaded module" --> project
+-  execution["execution"] -- "a name that is not callable, an input that fixtures cannot build, two inputs that name one fixture, a stock, a reagent twice in a fixture, a thread's exception, a case with no expectation, a fork refused, an expectation whose two readings differ, a line not run, a branch one way, an assert before the first expectation or inside a reading, a hook or the filters replaced, a with that swallowed a raise, an all() of no item, an iterator that an expectation reads" --> project
++  execution["execution"] -- "a name that is not callable, an input that fixtures cannot build, two inputs that name one fixture, a stock, a reagent twice in a fixture, a thread's exception, a case with no expectation, a fork refused, a test's process, a reader or a replay that a wait other than purba's reaped, an expectation whose two readings differ, a line not run, a branch one way, an assert before the first expectation or inside a reading, a hook or the filters replaced, a with that swallowed a raise, an all() of no item, an iterator that an expectation reads" --> project
+   execution -- "passed, failed, raised, interrupted" --> outcome["<b>outcome</b>"]
+   execution -- "purba's own PanicException" --> internal["<b>internal error</b>"]
+   every["every part"] -- "a panic, an error purba never expects" --> internal
+diff --git a/docs/decisions/a-suppression-is-an-outcome-and-not-a-switch.md b/docs/decisions/a-suppression-is-an-outcome-and-not-a-switch.md
+index (hashes dropped) 100644
+--- a/docs/decisions/a-suppression-is-an-outcome-and-not-a-switch.md
++++ b/docs/decisions/a-suppression-is-an-outcome-and-not-a-switch.md
+@@ -42,7 +42,7 @@ A way past one verdict must therefore show in the report.
+   | tier | checks |
+   |---|---|
+   | the [practice tier](../../CONTEXT.md#practice-tier): a suppression turns its violation into a warning, and the test runs | `foreign-decorator` `foreign-framework` `name-bound-again` `not-one-comparison` `computed-expected` `second-path` `assert-before-expectation` `swallowed-raise` `patched-name` `mock-without-spec` `iterator-read` `type-alone` |
+-  | never suppressed: a suppressed one would let an outcome stand on what purba did not check | `no-expectation` `readings-differ` `assert-in-reading` `hook-replaced` `no-item` |
++  | never suppressed: a suppressed one would let an outcome stand on what purba did not check | `no-expectation` `readings-differ` `assert-in-reading` `hook-replaced` `no-item` `reaped` |
+   | never suppressed: purba reads no expectation of such a test, so a suppression cannot help | `def-under-block` `name-without-def` `returned-value` |
+   | no name: purba cannot call the test, so a suppression cannot help | an `async` test, a generator, a parameter with no default, a test in a class |
+
+diff --git a/tests/fork.bats b/tests/fork.bats
+index (hashes dropped) 100644
+--- a/tests/fork.bats
++++ b/tests/fork.bats
+@@ -83,6 +83,27 @@ rerun 1 blocked: purba @.purba/failed.q
+ LINES
+ }
+
++@test "a refused fork puts back a module's SIGCHLD, so its next test finds its child reaped" {
++  cd "${BATS_TEST_TMPDIR:?set by bats}"
++  # The hook in the parent runs after the refused fork, and lets the next fork through.
++  printf '%s\n' 'import os' 'import signal' 'import sys' \
++    'signal.signal(signal.SIGCHLD, signal.SIG_IGN)' 'open("refuse", "w").close()' '' '' \
++    'def allow():' '    if os.path.exists("refuse"):' '        os.remove("refuse")' '' '' \
++    'os.register_at_fork(after_in_parent=allow)' '' '' \
++    'def test_one():' '    assert 1 == 1' '' '' 'def test_two():' \
++    '    pid = os.posix_spawn(sys.executable, [sys.executable, "-c", ""], os.environ)' \
++    '    got = None' '    try:' '        os.waitpid(pid, 0)' '    except ChildProcessError as e:' \
++    '        got = str(e)' '    assert got == "[Errno 10] No child processes"' >test_arm.py
++
++  run -4 --separate-stderr refusing
++  check <<LINES
++test_arm.py::test_one project error: purba cannot fork: ${EAGAIN}
++test_arm.py::test_two passed
++2 cases: 1 passed, 1 blocked; 1 project error
++rerun 1 blocked: purba @.purba/failed.q
++LINES
++}
++
+ @test "a refused fork of a replay, while a thread is alive, is a project error" {
+   cd "${BATS_TEST_TMPDIR:?set by bats}"
+   printf '%s\n' 'import threading' 'def test_one():' \
+diff --git a/tests/kinds.bats b/tests/kinds.bats
+index (hashes dropped) 100644
+--- a/tests/kinds.bats
++++ b/tests/kinds.bats
+@@ -244,6 +244,210 @@ LINES
+   [[ -z "${stderr}" ]]
+ }
+
++@test "a test that ignores SIGCHLD keeps the readings that differ, and the run exits 1" {
++  cd "${BATS_TEST_TMPDIR:?set by bats}"
++  printf '%s\n' 'import signal' '' 'seen = []' '' '' \
++    'def test_fails_alone():' '    signal.signal(signal.SIGCHLD, signal.SIG_IGN)' \
++    '    assert seen.append(1) is None' '    assert seen == [1]' '' '' \
++    'def test_fails_in_order():' '    signal.signal(signal.SIGCHLD, signal.SIG_IGN)' \
++    '    got = 1' '    assert got == 1' '    assert got == 2' \
++    >test_reading.py
++
++  run -1 --separate-stderr purba test_reading.py
++
++  local after='holds after the expectations before it, and not when read alone'
++  diff -u - <(printf '%s\n' "${output}") <<LINES
++test_reading.py::test_fails_alone project error: [readings-differ] assert seen == [1] ${after}
++test_reading.py::test_fails_in_order failed
++    assert got == 2
++      expected  2
++      reading   1
++2 cases: 1 failed, 1 blocked; 1 project error
++rerun 1 failed, 1 blocked: purba @.purba/failed.q
++LINES
++  [[ -z "${stderr}" ]]
++}
++
++@test "a test that SIGKILL ends, in a module that ignores SIGCHLD, names the signal" {
++  cd "${BATS_TEST_TMPDIR:?set by bats}"
++  printf '%s\n' 'import os' 'import signal' 'signal.signal(signal.SIGCHLD, signal.SIG_IGN)' '' '' \
++    'def test_killed():' '    got = 1' '    os.kill(os.getpid(), signal.SIGKILL)' \
++    '    assert got == 1' \
++    >test_load.py
++
++  run -4 --separate-stderr purba test_load.py
++
++  diff -u - <(printf '%s\n' "${output}") <<'LINES'
++test_load.py::test_killed raised: its process died by SIGKILL
++1 case: 1 raised
++rerun 1 raised: purba @.purba/failed.q
++LINES
++  [[ -z "${stderr}" ]]
++}
++
++@test "each test of a module that ignores SIGCHLD finds its own children reaped" {
++  cd "${BATS_TEST_TMPDIR:?set by bats}"
++  # Under SIG_IGN, the kernel reaps the child, and waitpid raises ChildProcessError.
++  local body=('    pid = os.posix_spawn(sys.executable, [sys.executable, "-c", ""], os.environ)'
++    '    got = None' '    try:' '        os.waitpid(pid, 0)' '    except ChildProcessError as e:'
++    '        got = str(e)' '    assert got == "[Errno 10] No child processes"')
++  printf '%s\n' 'import os' 'import signal' 'import sys' \
++    'signal.signal(signal.SIGCHLD, signal.SIG_IGN)' '' '' \
++    'def test_first():' "${body[@]}" '' '' 'def test_second():' "${body[@]}" \
++    >test_own.py
++
++  run -0 --separate-stderr purba test_own.py
++
++  diff -u - <(printf '%s\n' "${output}") <<'LINES'
++test_own.py::test_first passed
++test_own.py::test_second passed
++2 cases: 2 passed
++LINES
++  [[ -z "${stderr}" ]]
++}
++
++# Writes test_hook.py: a module that ignores SIGCHLD, whose hook $1 of
++# os.register_at_fork spawns a child and records who reaped it, and the lines
++# of its tests after $1.
++hook_module() {
++  printf '%s\n' 'import os' 'import signal' 'import sys' \
++    'signal.signal(signal.SIGCHLD, signal.SIG_IGN)' 'seen = []' '' '' 'def spawn():' \
++    '    pid = os.posix_spawn(sys.executable, [sys.executable, "-c", ""], os.environ)' \
++    '    try:' '        os.waitpid(pid, 0)' '        seen.append("reaped by the hook")' \
++    '    except ChildProcessError:' '        seen.append("reaped by the kernel")' '' '' \
++    "os.register_at_fork(${1}=spawn)" '' '' "${@:2}" \
++    >test_hook.py
++}
++
++@test "a hook after a fork of a module that ignores SIGCHLD finds its own child reaped" {
++  cd "${BATS_TEST_TMPDIR:?set by bats}"
++  hook_module after_in_child 'def test_hook():' '    assert seen == ["reaped by the kernel"]'
++
++  run -0 --separate-stderr purba test_hook.py
++
++  diff -u - <(printf '%s\n' "${output}") <<'LINES'
++test_hook.py::test_hook passed
++1 case: 1 passed
++LINES
++  [[ -z "${stderr}" ]]
++}
++
++@test "a hook before a fork of a module that ignores SIGCHLD finds its own child reaped" {
++  cd "${BATS_TEST_TMPDIR:?set by bats}"
++  hook_module before 'def test_hook():' '    assert seen == ["reaped by the kernel"]'
++
++  run -0 --separate-stderr purba test_hook.py
++
++  diff -u - <(printf '%s\n' "${output}") <<'LINES'
++test_hook.py::test_hook passed
++1 case: 1 passed
++LINES
++  [[ -z "${stderr}" ]]
++}
++
++@test "a hook in the parent after a fork reaps its own child, as SIGCHLD is held at its default" {
++  cd "${BATS_TEST_TMPDIR:?set by bats}"
++  # The zygote runs the hook after it forks the first test, so only the second sees its record.
++  hook_module after_in_parent 'def test_one():' '    assert seen == []' '' '' \
++    'def test_two():' '    assert seen == ["reaped by the hook"]'
++
++  run -0 --separate-stderr purba test_hook.py
++
++  diff -u - <(printf '%s\n' "${output}") <<'LINES'
++test_hook.py::test_one passed
++test_hook.py::test_two passed
++2 cases: 2 passed
++LINES
++  [[ -z "${stderr}" ]]
++}
++
++@test "a raise decides the case before a reader that a wait took" {
++  cd "${BATS_TEST_TMPDIR:?set by bats}"
++  printf '%s\n' 'import os' 'def boom():' '    raise ValueError("boom")' 'def test_reaps():' \
++    '    os.register_at_fork(after_in_parent=lambda: os.waitpid(-1, 0))' \
++    '    got = 1' '    assert got == 1' '    assert got == 2' '    assert boom() is True' \
++    >test_reap.py
++
++  run -4 --separate-stderr purba test_reap.py
++
++  diff -u - <(printf '%s\n' "${output}") <<'LINES'
++test_reap.py::test_reaps raised: ValueError: boom
++    raised in boom() at test_reap.py:3
++1 case: 1 raised
++rerun 1 raised: purba @.purba/failed.q
++LINES
++  [[ -z "${stderr}" ]]
++}
++
++@test "a wait in the module that takes a test's process blocks that case alone" {
++  cd "${BATS_TEST_TMPDIR:?set by bats}"
++  printf '%s\n' 'import os' '' 'forks = []' '' '' \
++    'def reap():' '    forks.append(1)' '    if len(forks) == 1:' \
++    '        os.waitpid(-1, 0)' '' '' \
++    'os.register_at_fork(after_in_parent=reap)' '' '' \
++    'def test_one():' '    assert 1 + 1 == 2' '' '' 'def test_two():' '    assert 2 + 2 == 4' \
++    >test_reap_module.py
++
++  run -4 --separate-stderr purba test_reap_module.py
++
++  local reaped="[reaped] a wait in the module took the test's process that purba forked"
++  diff -u - <(printf '%s\n' "${output}") <<LINES
++test_reap_module.py::test_one project error: ${reaped}; leave purba's children unwaited
++test_reap_module.py::test_two passed
++2 cases: 1 passed, 1 blocked; 1 project error
++rerun 1 blocked: purba @.purba/failed.q
++LINES
++  [[ -z "${stderr}" ]]
++}
++
++@test "a wait in the module that takes a replay is refused, and the run exits 4" {
++  cd "${BATS_TEST_TMPDIR:?set by bats}"
++  # The first fork of the module's process is the test's process, and the
++  # second is the replay, since a live thread stops the test's own readers.
++  printf '%s\n' 'import os' 'import threading' '' 'forks = []' '' '' \
++    'def reap():' '    forks.append(1)' '    if len(forks) == 2:' \
++    '        os.waitpid(-1, 0)' '' '' \
++    'os.register_at_fork(after_in_parent=reap)' '' '' \
++    'def test_threaded():' \
++    '    threading.Thread(target=threading.Event().wait, daemon=True).start()' \
++    '    got = 1' '    assert got == 1' '    assert got == 2' \
++    >test_reap_replay.py
++
++  run -4 --separate-stderr purba test_reap_replay.py
++
++  local reaped="[reaped] a wait in the module took the test's process that purba forked"
++  diff -u - <(printf '%s\n' "${output}") <<LINES
++test_reap_replay.py::test_threaded project error: ${reaped}; leave purba's children unwaited
++1 case: 1 blocked; 1 project error
++rerun 1 blocked: purba @.purba/failed.q
++LINES
++  [[ -z "${stderr}" ]]
++}
++
++@test "a module that SIGKILL ends, under a launcher that ignores SIGCHLD, names the signal" {
++  cd "${BATS_TEST_TMPDIR:?set by bats}"
++  printf '%s\n' 'import os' 'import signal' '' '' \
++    'def test_kills_module():' '    os.kill(os.getppid(), signal.SIGKILL)' '' '' \
++    'def test_after():' '    assert 1 == 1' \
++    >test_zygote_killed.py
++
++  # SIG_IGN for SIGCHLD survives exec, so purba starts with it.
++  local purba
++  purba=$(command -v purba)
++  # shellcheck disable=SC2016 # $0 expands in the inner shell
++  run -4 --separate-stderr bash -c 'trap "" CHLD; exec "$0" test_zygote_killed.py' "${purba}"
++
++  local gone="the module's process died by SIGKILL"
++  diff -u - <(printf '%s\n' "${output}") <<LINES
++test_zygote_killed.py::test_kills_module project error: [no-expectation] no expectation stated
++test_zygote_killed.py project error: ${gone}
++test_zygote_killed.py::test_after blocked: ${gone}
++2 cases: 2 blocked; 2 project errors
++rerun 2 blocked: purba @.purba/failed.q
++LINES
++  [[ -z "${stderr}" ]]
++}
++
+ @test "an expectation that raises gives raised, and no later expectation prints" {
+   cd "${BATS_TEST_TMPDIR:?set by bats}"
+   printf '%s\n' 'def test_one():' '    assert {}["k"] == 1' '    assert 1 == 2' >test_raise_first.py
+diff --git a/tests/strictness.bats b/tests/strictness.bats
+index (hashes dropped) 100644
+--- a/tests/strictness.bats
++++ b/tests/strictness.bats
+@@ -387,6 +387,31 @@ LINES
+   [[ -z "${stderr}" ]]
+ }
+
++@test "[reaped] names the first reader taken, and an outcome cannot stand without it" {
++  cd "${BATS_TEST_DIRNAME}/strictness"
++
++  run -4 --separate-stderr purba test_reaped.py
++
++  local refused='[reaped] a wait in the test took the process that purba forked to read'
++  refused+=" assert got < 2 alone; leave purba's children unwaited"
++  diff -u - <(printf '%s\n' "${output}") <<LINES || false
++test_reaped.py::test_refused project error: ${refused}
++1 case: 1 blocked; 1 project error
++rerun 1 blocked: purba @.purba/failed.q
++LINES
++  [[ -z "${stderr}" ]] || false
++
++  run -4 --separate-stderr purba test_reaped_suppressed.py
++
++  local twin='line 4 suppresses reaped, and an outcome cannot stand without that check'
++  diff -u - <(printf '%s\n' "${output}") <<LINES || false
++test_reaped_suppressed.py::test_suppressed project error: ${twin}
++1 case: 1 blocked; 1 project error
++rerun 1 blocked: purba @.purba/failed.q
++LINES
++  [[ -z "${stderr}" ]]
++}
++
+ @test "[assert-in-reading] is refused, and an outcome cannot stand without it" {
+   cd "${BATS_TEST_DIRNAME}/strictness"
+
+diff --git a/tests/strictness/test_reaped.py b/tests/strictness/test_reaped.py
+new file mode 100644
+index (hashes dropped)
+--- /dev/null
++++ b/tests/strictness/test_reaped.py
+@@ -0,0 +1,9 @@
++import os
++
++
++def test_refused():
++    os.register_at_fork(after_in_parent=lambda: os.waitpid(-1, 0))
++    got = 1
++    assert got == 1
++    assert got < 2
++    assert got == 2
+diff --git a/tests/strictness/test_reaped_suppressed.py b/tests/strictness/test_reaped_suppressed.py
+new file mode 100644
+index (hashes dropped)
+--- /dev/null
++++ b/tests/strictness/test_reaped_suppressed.py
+@@ -0,0 +1,9 @@
++import os
++
++
++# purba: suppress[reaped] this case shows the departure
++def test_suppressed():
++    os.register_at_fork(after_in_parent=lambda: os.waitpid(-1, 0))
++    got = 1
++    assert got == 1
++    assert got == 2

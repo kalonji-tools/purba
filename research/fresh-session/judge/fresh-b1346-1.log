@@ -1,0 +1,5 @@
+--- 0dc7d75 fix(errors): a reaped reader names the test or its module (#1346)
+Assisted-by: Claude:claude-opus-5-5
+
+--- 8ece201 test(errors): expect a reaped reader to name its test or module (#1346)
+Assisted-by: Claude:claude-opus-5-5

@@ -1,0 +1,27 @@
+--- 3ffa62d test(execution): a case keeps its readings when a child is lost (#1300)
+Assisted-by: Claude:claude-opus-5-5
+
+--- 98a4e68 test(execution): check the order and reach of a reaped child (#1300)
+Assisted-by: Claude:claude-opus-5-5
+
+--- d444966 fix(execution): hold SIGCHLD across a fork, and invent no status (#1300)
+Assisted-by: Claude:claude-opus-5-5
+
+--- fd5f9f5 docs(decisions): place a child purba cannot wait for in order (#1300)
+Row 7 named a fork refused and no fork whose wait failed, so the order had no row for a child that a hook reaped. The table of checks lacked reaped, which a line names in brackets. Both lines are drafts for the person who owns the Decision Outcome.
+
+Assisted-by: Claude:claude-opus-5-5
+
+--- b9f6bcc test(execution): a hook after a fork reads the module SIGCHLD (#1300)
+Assisted-by: Claude:claude-opus-5-5
+
+--- ca64d3f test(execution): each hook of a fork reads the module SIGCHLD (#1300)
+Assisted-by: Claude:claude-opus-5-5
+
+--- 83032ae fix(execution): hold SIGCHLD inside the fork, around its hooks (#1300)
+Assisted-by: Claude:claude-opus-5-5
+
+--- 5e71ee1 docs(decisions): place a reaped reader or replay at row 7 (#1300)
+Row 7, L39 and L90 named every process that purba forked and cannot wait for. A test's process that a hook reaped gets the project error of row 2, and a failed wait for the zygote is an internal error.
+
+Assisted-by: Claude:claude-opus-5-5

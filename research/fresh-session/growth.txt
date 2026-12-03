@@ -1,0 +1,8 @@
+fresh/b1346-1 responses before 11 growth 35.0K C0 40K
+today/b1346-1 responses before 2 growth 13.8K C0 242K
+today/b1346-2 responses before 2 growth 19.2K C0 242K
+today/b1346-3 responses before 2 growth 15.1K C0 242K
+fresh/b1300-1 responses before 19 growth 50.9K C0 39K
+today/b1300-1 responses before 15 growth 110.9K C0 282K
+today/b1300-2 responses before 9 growth 132.3K C0 282K
+today/b1300-3 responses before 11 growth 128.0K C0 282K
