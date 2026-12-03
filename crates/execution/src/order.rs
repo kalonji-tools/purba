@@ -1405,6 +1405,14 @@ mod tests {
                 "raised: KeyError: 'k'",
             ),
             (
+                "skipped under the mark",
+                Ok(Kind::Skipped {
+                    reason: "the parser is off".to_owned(),
+                }),
+                reason,
+                "skipped: the parser is off",
+            ),
+            (
                 "an interrupt under the mark",
                 Ok(Kind::Interrupted),
                 reason,

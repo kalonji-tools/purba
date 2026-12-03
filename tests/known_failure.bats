@@ -24,6 +24,12 @@ module() {
     'def test_plain():' '    assert 1 + 1 == 2' >test_k.py
 }
 
+# As `module`, with `@purba.skip_if($1, …)` under the known failure, and the line `$2`.
+beside_skip_if() {
+  local head=$'import purba\n\n\n# purba: known_failure[parser #487]\n'
+  module "${head}@purba.skip_if($1, \"the parser is off\")" "$2"
+}
+
 @test "a known failure whose expectation fails prints its reason, and the run exits 0" {
   module '# purba: known_failure[parser #487]' 'assert 1 + 1 == 3'
 
@@ -90,6 +96,46 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_k.py::test_ambiguous known failure: parser #487
 1 case: 1 known failure
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a known failure beside a skip_if that holds stays skipped under the mark" {
+  beside_skip_if '1 + 1 == 2' 'assert 1 + 1 == 2'
+
+  run -0 --separate-stderr purba test_k.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_k.py::test_ambiguous skipped: the parser is off
+test_k.py::test_plain passed
+2 cases: 1 passed, 1 skipped
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a known failure beside a skip_if that does not hold reads its case that fails" {
+  beside_skip_if '1 + 1 == 3' 'assert 1 + 1 == 3'
+
+  run -0 --separate-stderr purba test_k.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_k.py::test_ambiguous known failure: parser #487
+test_k.py::test_plain passed
+2 cases: 1 passed, 1 known failure
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a known failure beside a skip_if that does not hold fails its case that passes" {
+  beside_skip_if '1 + 1 == 3' 'assert 1 + 1 == 2'
+
+  run -1 --separate-stderr purba test_k.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_k.py::test_ambiguous failed: a known failure passed, so remove its mark
+test_k.py::test_plain passed
+2 cases: 1 passed, 1 failed
+rerun 1 failed: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }

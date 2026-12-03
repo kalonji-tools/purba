@@ -16,6 +16,7 @@ pytest calls the mark `xfail`, and uses it for "a feature not yet implemented, o
 | the person asked for a name clearer than `xfail` | [How does a tester switch a test off with its reason, and what does the run show for it?](https://github.com/kalonji-tools/purba/issues/1019#issuecomment-6917084829) |
 | two `skip_if` on one test fit, and the first condition that is true gives its reason | [How do raters who know nothing of the design score the three lines that refuse a skip_if?](https://github.com/kalonji-tools/purba/issues/1386#issuecomment-7344092400) |
 | a porter of the rating read the reason of a known failure, and not what its case read | [`proto/1383/benchmark/purba-comment/NOTES.md` L21](https://github.com/kalonji-tools/purba/blob/60c7489b/proto/1383/benchmark/purba-comment/NOTES.md?plain=1#L21) |
+| three blind raters scored a refusal of `skip_if` beside a known failure below pytest, where the skip holds and where it does not | [How do raters who know nothing of the design score the line that refuses skip_if beside a known failure?](https://github.com/kalonji-tools/purba/issues/1397#issuecomment-7375691074) |
 
 ## Considered Options
 
@@ -24,6 +25,7 @@ pytest calls the mark `xfail`, and uses it for "a feature not yet implemented, o
 - **The name `xfail`, or an expected failure.** "Expected failure" reads as an [expectation](../../CONTEXT.md#expectation) that failed. The person asked for a clearer name.
 - **Only an expectation that did not hold turns into a known failure.** A known bug that a `with` shows then fails the run.
 - **The first of two known failures fits, as the first true condition of two `skip_if` does.** The line shows one reason, so the second never shows.
+- **`skip_if` and a known failure do not [fit](../../CONTEXT.md#fit), so the pair is a project error.** `skip_if` acts before a case runs, and a known failure acts after it. The raters scored the project error below pytest.
 
 ## Decision Outcome
 
@@ -46,6 +48,7 @@ A raise stays `raised`.
 - **A known failure never fails a run, and counts as a case that ran.** A run whose every case is a known failure exits 0. The count names the column `known failure`, after `raised`.
 - **Execution turns the outcome, once the order decides it.** Selection hands the reason through dispatch, as it hands a suppression.
 - **A test takes one known failure.** Two are a project error of the test: `a known failure stands twice on the test`.
+- **A known failure fits beside `skip_if`.** `skip_if` decides whether a case runs, and a known failure reads the outcome of a case that ran. A case that `skip_if` switches off stays `skipped` under the mark.
 
 **Downside:**
 
@@ -59,12 +62,11 @@ These tests check each line above:
 
 | test | what it checks |
 |---|---|
-| `crates/selection/tests/known_failure.rs` | the comment, its reason, and each of its faults |
+| `crates/selection/tests/known_failure.rs` | the comment, its reason, each of its faults, and the comment beside `skip_if` |
 | `crates/dispatch/tests/hand.rs` | each kind of failed case, a case that passed, and a raise, under the mark |
 | `crates/execution/src/order.rs` | the outcomes that the mark turns, and those it leaves |
 | `crates/execution/tests/interrupt_term.rs` | an interrupt that wins over the mark |
 | `crates/reporting/src/lib.rs` | the lines, the count, the exit code and the rerun |
-| `tests/known_failure.bats` | each line on the installed wheel |
+| `tests/known_failure.bats` | each line on the installed wheel, and the comment beside `skip_if` |
 
 This record answers [A test carries a known failure in a # purba: known_failure[…] comment](https://github.com/kalonji-tools/purba/issues/1388).
-It waits on [@purba.skip_if joins the kit: selection reads its reason, and execution runs its condition](https://github.com/kalonji-tools/purba/issues/1385) for the refusal of `skip_if` beside a known failure.
