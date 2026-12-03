@@ -234,7 +234,7 @@ impl<W: Write> Report<W> {
         self.tally.add(result);
         if matches!(
             result,
-            Ok(Kind::Failed { .. } | Kind::Raised { .. }) | Err(_)
+            Ok(Kind::Failed { .. } | Kind::Raised { .. } | Kind::KnownFailurePassed) | Err(_)
         ) {
             self.failures.push(test.to_string());
         }
@@ -267,6 +267,13 @@ impl<W: Write> Report<W> {
                 }
                 out.write_all(lines.as_bytes())
             }
+            Ok(Kind::KnownFailure { reason }) => {
+                writeln!(out, "{test} known failure: {}", one_line(reason))
+            }
+            Ok(Kind::KnownFailurePassed) => writeln!(
+                out,
+                "{test} failed: a known failure passed, so remove its mark"
+            ),
             Ok(Kind::Interrupted) => writeln!(out, "{test} interrupted"),
             Err(error) => writeln!(out, "{test} {}", Reason(error)),
         };
@@ -332,6 +339,7 @@ fn count_line(tally: &Tally) -> String {
         passed,
         failed,
         raised,
+        known_failures,
         interrupted,
         blocked,
         unreached,
@@ -342,10 +350,12 @@ fn count_line(tally: &Tally) -> String {
         suppressed,
     } = tally;
     let cases = tally.cases();
+    let known = format!("known failure{}", plural(known_failures));
     let outcomes: Vec<String> = [
         (passed, "passed"),
         (failed, "failed"),
         (raised, "raised"),
+        (known_failures, known.as_str()),
         (interrupted, "interrupted"),
         (blocked, "blocked"),
         (unreached, "unreached"),
@@ -387,6 +397,7 @@ const fn exit_code(tally: &Tally) -> u8 {
         project_errors,
         internal_errors,
         invocation_errors,
+        known_failures,
         // A run with an interrupted or an unreached test dies by the signal at
         // exit, whatever its code.
         interrupted: _,
@@ -404,7 +415,7 @@ const fn exit_code(tally: &Tally) -> u8 {
         1
     } else if raised > 0 || project_errors > 0 {
         4
-    } else if passed == 0 {
+    } else if passed == 0 && known_failures == 0 {
         2
     } else {
         0
@@ -978,6 +989,82 @@ mod tests {
     }
 
     #[test]
+    fn a_known_failure_prints_its_reason_and_one_that_passed_fails_the_run() {
+        let known = Kind::KnownFailure {
+            reason: "parser\n#487".to_owned(),
+        };
+
+        let (printed, code) = report_of(&[
+            ("t.py::test_ambiguous", Ok(&known)),
+            ("t.py::test_plain", Ok(&Kind::Passed)),
+        ]);
+
+        assert_eq!(
+            printed,
+            "t.py::test_ambiguous known failure: parser #487\n\
+             t.py::test_plain passed\n\
+             2 cases: 1 passed, 1 known failure\n",
+            "the reason on one line, and the count names the known failure after passed"
+        );
+        assert_eq!(code, 0, "a known failure never fails a run");
+
+        let (printed, code) = report_of(&[
+            ("t.py::test_ambiguous", Ok(&known)),
+            ("t.py::test_two", Ok(&known)),
+        ]);
+        assert_eq!(
+            printed,
+            "t.py::test_ambiguous known failure: parser #487\n\
+             t.py::test_two known failure: parser #487\n\
+             2 cases: 2 known failures\n",
+            "the column takes an s above 1"
+        );
+        assert_eq!(code, 0, "a known failure counts as a case that ran");
+
+        let mut out = Vec::new();
+        let mut report = Report::new(&mut out);
+        report
+            .add(&"t.py::test_fixed", Ok(&Kind::KnownFailurePassed))
+            .expect("a Vec takes every write");
+        report
+            .add(&"t.py::test_still", Ok(&known))
+            .expect("a Vec takes every write");
+        assert_eq!(
+            report.failures(),
+            ["t.py::test_fixed"],
+            "a known failure that passed reruns, and a known failure does not"
+        );
+        let code = report
+            .finish_with_rerun(".purba/failed.q")
+            .expect("a Vec takes every write");
+        assert_eq!(
+            String::from_utf8(out).expect("reporting writes UTF-8"),
+            "t.py::test_fixed failed: a known failure passed, so remove its mark\n\
+             t.py::test_still known failure: parser #487\n\
+             2 cases: 1 failed, 1 known failure\n\
+             rerun 1 failed: purba @.purba/failed.q\n",
+            "a known failure that passed prints as failed, and counts as failed"
+        );
+        assert_eq!(code, 1, "a known failure that passed fails the run");
+    }
+
+    #[test]
+    fn the_count_names_known_failures_after_raised_and_before_interrupted() {
+        assert_eq!(
+            count_line(&Tally {
+                passed: 1,
+                failed: 1,
+                raised: 1,
+                known_failures: 1,
+                interrupted: 1,
+                ..Tally::default()
+            }),
+            "5 cases: 1 passed, 1 failed, 1 raised, 1 known failure, 1 interrupted",
+            "the known failures sit between raised and interrupted"
+        );
+    }
+
+    #[test]
     fn each_case_prints_its_outcome_or_error_and_the_count() {
         let failed = Kind::Failed {
             asserts: vec![quote("assert 1 == 2", Some(("2", "1")))],
@@ -1020,6 +1107,7 @@ mod tests {
             invocation_errors: 0,
             unreached: 0,
             suppressed: 0,
+            known_failures: 0,
         };
         assert_eq!(
             exit_code(&Tally {
@@ -1047,6 +1135,17 @@ mod tests {
             "then a run in which no case passed"
         );
         assert_eq!(exit_code(&tally(2, 0, 0, 0)), 0, "every case passed");
+        let known = |raised, project_errors| Tally {
+            known_failures: 1,
+            ..tally(0, 0, raised, project_errors)
+        };
+        assert_eq!(exit_code(&known(1, 0)), 4, "a raise beside a known failure");
+        assert_eq!(
+            exit_code(&known(0, 1)),
+            4,
+            "an error beside a known failure"
+        );
+        assert_eq!(exit_code(&known(0, 0)), 0, "a known failure alone");
     }
 
     #[test]

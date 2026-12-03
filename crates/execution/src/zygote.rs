@@ -340,12 +340,13 @@ impl Zygote {
     }
 
     /// Asks the zygote to fork a process for the test `function`, which
-    /// `suppressions` reach. Reads the facts of its case, and the error of each
-    /// thread that it found, beside the step that left the thread. When
-    /// the facts name later expectations, it asks for a replay of each, and
-    /// then decides the outcome and the warnings of the case in one order,
-    /// with the readings alone that a test's process that forked its readers
-    /// would have.
+    /// `suppressions` reach, and which carries `known_failure` with its reason,
+    /// if any. Reads the facts of its case, and the error of each thread that
+    /// it found, beside the step that left the thread. When the facts name
+    /// later expectations, it asks for a replay of each, and then decides the
+    /// outcome and the warnings of the case in one order, with the readings
+    /// alone that a test's process that forked its readers would have. The
+    /// known failure then turns a case that failed or passed.
     ///
     /// The process can give `Interrupted` or an error in place of the outcome.
     /// A case with no outcome gives a project error when the module's process
@@ -360,7 +361,12 @@ impl Zygote {
     /// It runs no test when purba's signal handler kept an interrupt, and
     /// gives `Unreached`. Else, once the module's process ended, it runs no
     /// test, and gives that end.
-    pub fn run(&mut self, function: &str, suppressions: &[(&str, &str)]) -> Gave {
+    pub fn run(
+        &mut self,
+        function: &str,
+        suppressions: &[(&str, &str)],
+        known_failure: Option<&str>,
+    ) -> Gave {
         if crate::interrupted() {
             return Gave::Unreached;
         }
@@ -375,7 +381,7 @@ impl Zygote {
             function: function.to_owned(),
         };
         let (result, suppressed, named) = match self.ask(&test) {
-            Ok(()) => self.case(function, suppressions, &mut threads),
+            Ok(()) => self.case(function, suppressions, known_failure, &mut threads),
             Err(gone) => (Err(Error::project(gone)), Suppressed::default(), true),
         };
         self.named = named;
@@ -401,6 +407,7 @@ impl Zygote {
         &mut self,
         function: &str,
         suppressions: &[(&str, &str)],
+        known_failure: Option<&str>,
         threads: &mut Threads,
     ) -> (Result<Outcome, Error>, Suppressed, bool) {
         let window = Window::open();
@@ -430,7 +437,11 @@ impl Zygote {
             suppressed,
             ended,
         } = crate::order::order(case, suppressions);
-        (own.map(outcome), suppressed, ended)
+        (
+            crate::order::marked(own, known_failure).map(outcome),
+            suppressed,
+            ended,
+        )
     }
 
     /// Writes `message` to the zygote. When the zygote no longer reads, it
@@ -1198,7 +1209,7 @@ mod tests {
         let (done, outcome) = mpsc::channel();
         let (release, released) = mpsc::channel::<()>();
         std::thread::spawn(move || {
-            drop(done.send(outcome_of(zygote.run("test_one", &[]))));
+            drop(done.send(outcome_of(zygote.run("test_one", &[], None))));
             released.recv().ok();
         });
         let outcome = outcome
@@ -1573,7 +1584,7 @@ mod tests {
         let (done, outcomes) = mpsc::channel();
         std::thread::spawn(move || {
             for _ in 0..2 {
-                drop(done.send(outcome_of(zygote.run("test_one", &[]))));
+                drop(done.send(outcome_of(zygote.run("test_one", &[], None))));
             }
         });
         let next = || {
@@ -1746,8 +1757,8 @@ mod tests {
     ) -> (Result<Kind, String>, Option<(String, bool)>) {
         let (done, ran) = mpsc::channel();
         std::thread::spawn(move || {
-            let outcome = outcome_of(zygote.run("test_one", &[]));
-            let end = match zygote.run("test_two", &[]) {
+            let outcome = outcome_of(zygote.run("test_one", &[], None));
+            let end = match zygote.run("test_two", &[], None) {
                 Gave::Ended(end) => Some((end.error.line(), end.named)),
                 Gave::Ran(_) | Gave::Unreached => None,
             };

@@ -44,6 +44,7 @@ fn a_tally_adds_each_kind_and_each_error_by_its_kind() {
             invocation_errors: 0,
             unreached: 0,
             suppressed: 0,
+            known_failures: 0,
         },
         "one of each kind, and a test whose own error blocks it counts as blocked \
          and as one error of that error's kind"
@@ -147,11 +148,33 @@ fn a_tally_counts_its_cases_and_no_error_or_suppression() {
         internal_errors: 128,
         invocation_errors: 256,
         suppressed: 512,
+        known_failures: 1024,
     };
     assert_eq!(
         tally.cases(),
-        63,
-        "a case passed, failed, raised, is interrupted, is blocked or is unreached; \
-         an error and a suppression are no case"
+        1087,
+        "a case passed, failed, raised, is a known failure, is interrupted, is blocked or is \
+         unreached; an error and a suppression are no case"
+    );
+}
+
+#[test]
+fn a_known_failure_counts_apart_and_one_that_passed_counts_as_failed() {
+    let mut tally = Tally::default();
+    tally.add(Ok(&Kind::KnownFailure {
+        reason: "parser #487".to_owned(),
+    }));
+    tally.add(Ok(&Kind::KnownFailure {
+        reason: "parser #488".to_owned(),
+    }));
+    tally.add(Ok(&Kind::KnownFailurePassed));
+    assert_eq!(
+        tally,
+        Tally {
+            known_failures: 2,
+            failed: 1,
+            ..Tally::default()
+        },
+        "a known failure counts as one, and a known failure whose case passed fails"
     );
 }

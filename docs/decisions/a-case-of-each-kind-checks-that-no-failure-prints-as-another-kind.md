@@ -3,7 +3,7 @@
 ## Context and Problem Statement
 
 [A line names its kind in the glossary's words](a-line-names-its-kind-in-the-glossarys-words.md#decision-outcome) gives each kind its line and its stream.
-[A run exits 0 only when it checked something and every case passed](a-run-exits-0-only-when-it-checked-something-and-every-test-passed.md#decision-outcome) gives each kind its exit code.
+[A run exits 0 only when it checked something and every case passed or is a known failure](a-run-exits-0-only-when-it-checked-something-and-every-test-passed.md#decision-outcome) gives each kind its exit code.
 On `main` at `77ed22a`, purba prints no line that names a project error, an internal error or an invocation error.
 A failure can change into another kind where a part sees it, or in the error that carries it.
 It can also change into another kind in the line that reporting writes, or in the exit code.

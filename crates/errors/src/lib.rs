@@ -35,14 +35,15 @@ impl Outcome {
         Self { kind }
     }
 
-    /// Whether the case passed, failed, raised, or is `interrupted`.
+    /// Whether the case passed, failed, raised, is a known failure, or is
+    /// `interrupted`.
     #[must_use]
     pub const fn kind(&self) -> &Kind {
         &self.kind
     }
 }
 
-/// Passed, failed, raised or interrupted.
+/// Passed, failed, raised, a known failure, or interrupted.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Kind {
     /// Each expectation that the case read held, and the test returned.
@@ -61,6 +62,12 @@ pub enum Kind {
         exception: String,
         whence: Option<String>,
     },
+    /// The test carries a known failure, and the case would be `Failed`.
+    /// `reason` is the reason of the known failure.
+    KnownFailure { reason: String },
+    /// The test carries a known failure, and the case would be `Passed`. It
+    /// counts as failed.
+    KnownFailurePassed,
     /// The first interrupt landed during the test's step: its lookup or its
     /// call. The test has this outcome whether it then passed, failed or raised.
     Interrupted,
@@ -212,8 +219,9 @@ pub struct Suppressed {
     pub judged: bool,
 }
 
-/// How many cases of a run passed, failed, raised, are `interrupted`, are
-/// blocked or unreached, and how many errors of each kind it met.
+/// How many cases of a run passed, failed, raised, are known failures, are
+/// `interrupted`, or are blocked or unreached. It also counts each error that
+/// the run met, by its kind.
 ///
 /// Each case counts once, and each error once, by its kind. It also counts each
 /// verdict that a suppression turned into a warning.
@@ -222,6 +230,7 @@ pub struct Tally {
     pub passed: usize,
     pub failed: usize,
     pub raised: usize,
+    pub known_failures: usize,
     pub interrupted: usize,
     pub blocked: usize,
     /// Cases that the run never reached, because an interrupt stopped the run.
@@ -241,8 +250,9 @@ impl Tally {
     pub fn add(&mut self, result: Result<&Kind, &Error>) {
         match result {
             Ok(Kind::Passed) => self.passed += 1,
-            Ok(Kind::Failed { .. }) => self.failed += 1,
+            Ok(Kind::Failed { .. } | Kind::KnownFailurePassed) => self.failed += 1,
             Ok(Kind::Raised { .. }) => self.raised += 1,
+            Ok(Kind::KnownFailure { .. }) => self.known_failures += 1,
             Ok(Kind::Interrupted) => self.interrupted += 1,
             Err(error) => {
                 self.blocked += 1;
@@ -251,12 +261,18 @@ impl Tally {
         }
     }
 
-    /// How many cases the run has: each case that passed, failed, raised, is
-    /// `interrupted`, is blocked or is unreached. An error and a suppression
-    /// are no case.
+    /// How many cases the run has: each case that passed, failed, raised, is a
+    /// known failure, is `interrupted`, is blocked or is unreached. An error and
+    /// a suppression are no case.
     #[must_use]
     pub const fn cases(&self) -> usize {
-        self.passed + self.failed + self.raised + self.interrupted + self.blocked + self.unreached
+        self.passed
+            + self.failed
+            + self.raised
+            + self.known_failures
+            + self.interrupted
+            + self.blocked
+            + self.unreached
     }
 
     /// Counts one test that the error of its module blocked.

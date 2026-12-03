@@ -47,7 +47,7 @@ fn through(
         };
         let out = functions
             .iter()
-            .map(|function| match zygote.run(function, suppressions) {
+            .map(|function| match zygote.run(function, suppressions, None) {
                 Gave::Ran(ran) => (
                     ran.result.map(|outcome| outcome.kind().clone()),
                     ran.suppressed,

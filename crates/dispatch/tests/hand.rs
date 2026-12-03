@@ -537,6 +537,115 @@ fn a_test_takes_its_suppressions_into_its_process_and_its_warnings_cross_back() 
     );
 }
 
+/// A test that carries a known failure with its reason, or none.
+#[derive(Clone)]
+struct Marked(&'static str, Option<&'static str>);
+
+impl Test for Marked {
+    fn function(&self) -> &str {
+        self.0
+    }
+
+    fn known_failure(&self) -> Option<&str> {
+        self.1
+    }
+}
+
+#[test]
+fn a_known_failure_takes_each_failed_case_fails_a_case_that_passed_and_keeps_a_raise() {
+    let source = "import contextlib\n\n\
+                  class Broken:\n    def __enter__(self):\n        \
+                  raise ValueError(\"no entry\")\n\n\
+                  \x20   def __exit__(self, *raised):\n        return False\n\n\
+                  @contextlib.contextmanager\ndef leaks():\n    yield\n    \
+                  assert False, 'a handle leaked'\n\n\
+                  class Closed(Exception):\n    pass\n\n\
+                  def keep(title):\n    return title\n\n\
+                  def test_expectation():\n    assert 1 + 1 == 3\n\n\
+                  def test_with():\n    with Broken():\n        total = 1\n    \
+                  assert total == 1\n\n\
+                  def test_cleanup():\n    with leaks():\n        got = 1\n    \
+                  assert got == 1\n\n\
+                  def test_try():\n    got = None\n    try:\n        keep(\"Dune\")\n    \
+                  except Closed as e:\n        got = str(e)\n    assert got == \"closed\"\n\n\
+                  def test_fixed():\n    assert 1 + 1 == 2\n\n\
+                  def test_raise():\n    raise KeyError(\"k\")\n\n\
+                  def test_unmarked():\n    assert 1 + 1 == 3\n";
+    let known = |name| Marked(name, Some("parser #487"));
+    let module = common::module_of(
+        "test_marked.py",
+        source,
+        vec![
+            known("test_expectation"),
+            known("test_with"),
+            known("test_cleanup"),
+            known("test_try"),
+            known("test_fixed"),
+            known("test_raise"),
+            Marked("test_unmarked", None),
+        ],
+    );
+    let mut seen = Vec::new();
+
+    let _: ControlFlow<()> = common::hand(vec![module], |handed| {
+        if let Handed::Test(test, result, _) = handed {
+            seen.push((
+                test.0,
+                result
+                    .map(|outcome| outcome.kind().clone())
+                    .map_err(|err| err.line()),
+            ));
+        }
+        ControlFlow::Continue(())
+    });
+
+    assert_eq!(
+        seen.iter().map(|(name, _)| *name).collect::<Vec<_>>(),
+        [
+            "test_expectation",
+            "test_with",
+            "test_cleanup",
+            "test_try",
+            "test_fixed",
+            "test_raise",
+            "test_unmarked"
+        ],
+        "dispatch hands on each test once, in order"
+    );
+    let reason = || {
+        Ok(Kind::KnownFailure {
+            reason: "parser #487".to_owned(),
+        })
+    };
+    assert_eq!(
+        seen[..6],
+        [
+            ("test_expectation", reason()),
+            ("test_with", reason()),
+            ("test_cleanup", reason()),
+            ("test_try", reason()),
+            ("test_fixed", Ok(Kind::KnownFailurePassed)),
+            (
+                "test_raise",
+                Ok(Kind::Raised {
+                    exception: "KeyError: 'k'".to_owned(),
+                    whence: None,
+                })
+            ),
+        ],
+        "an expectation that did not hold, a with whose entry or cleanup raised and a try of one \
+         path that missed each give the known failure; a case that passed fails; a raise stays \
+         raised"
+    );
+    assert!(
+        matches!(
+            seen.get(6),
+            Some(("test_unmarked", Ok(Kind::Failed { .. })))
+        ),
+        "a test with no known failure keeps its failed outcome: {seen:?}"
+    );
+}
+
 #[test]
 fn the_end_of_the_modules_process_blocks_each_test_left() {
     // The module of `interrupt_ended.rs`, with no interrupt.

@@ -63,7 +63,7 @@ fn a_sigint_that_arrives_as_purba_waits_for_a_replay_makes_the_case_interrupted(
         let Started::Loaded(mut zygote, _) = purba.zygote(&module) else {
             panic!("the zygote loads the module");
         };
-        let Gave::Ran(ran) = zygote.run("test_one", &[]) else {
+        let Gave::Ran(ran) = zygote.run("test_one", &[], None) else {
             panic!("the test runs");
         };
         (

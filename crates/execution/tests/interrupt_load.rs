@@ -31,7 +31,7 @@ fn a_signal_in_a_load_interrupts_it_and_a_modules_signal_handler_lives_only_for_
             let mut run = |module, function| match purba.zygote(module) {
                 Started::Loaded(mut zygote, _) => {
                     steps.push((Ok(()), purba_execution::interrupted()));
-                    match zygote.run(function, &[]) {
+                    match zygote.run(function, &[], None) {
                         Gave::Ran(ran) => ran
                             .result
                             .map(|outcome| outcome.kind().clone())

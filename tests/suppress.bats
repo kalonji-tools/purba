@@ -79,8 +79,9 @@ LINES
   local help='and a suppression cannot help: purba reads no expectation of such a test'
   local returns='[returned-value] the test returns a value, and purba does not read it'
   local outcome='and an outcome cannot stand without that check'
-  local unread='is a purba comment that reads as no tag and no suppression; '
-  unread+='a tag reads # purba: tag[<word>], and a suppression # purba: suppress[<check>] <reason>'
+  local unread='is a purba comment that reads as no tag, no known failure and no suppression; '
+  unread+='a tag reads # purba: tag[<word>], a known failure # purba: known_failure[<reason>], '
+  unread+='and a suppression # purba: suppress[<check>] <reason>'
   local computed='[computed-expected] line 20 computes obj, and an expected value is a literal'
   diff -u - <(printf '%s\n' "${output}") <<LINES
 test_broken.py::test_returns project error: line 5 suppresses returned-value, ${help}; ${returns}
