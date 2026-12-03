@@ -38,8 +38,8 @@ A reader of one test then cannot see what runs in its place.
 
 - **A decorator of purba belongs to purba's [public surface](../../CONTEXT.md#public-surface).** It joins through the issue that needs it, as [purba's public surface starts empty and has no plugin API](purbas-public-surface-starts-empty-and-has-no-plugin-api.md#decision-outcome) says.
 - **Selection refuses a test that carries any other decorator, as a project error for that test alone.** A reader of the test sees all that purba does to it.
-- **A test names a decorator of purba through `purba`, or through a name that the module imports from purba with no alias.** `@purba.skip`, and `@skip` after `from purba import skip`, are the only forms. After `import purba as p`, selection refuses `@p.skip`.
-- **Selection refuses a test whose decorator uses a name that the module binds again after its import.** A decorator's name bound again does not say what purba does. After `from purba import skip`, `skip = keep` is one such binding.
+- **A test names a decorator of purba through `purba`, or through a name that the module imports from purba with no alias.** `@purba.skip_if`, and `@skip_if` after `from purba import skip_if`, are the only forms. After `import purba as p`, selection refuses `@p.skip_if`.
+- **Selection refuses a test whose decorator uses a name that the module binds again after its import.** A decorator's name bound again does not say what purba does. After `from purba import skip_if`, `skip_if = keep` is one such binding.
 - **A decorator of purba returns the function that it takes.** The body that selection judges is then the body that runs.
 - **Selection judges each `def`, under any decorator.** A refused line names the decorator, then each reason in the body.
 - **A suppression of `foreign-decorator` or `name-bound-again` lets the test run.** [A suppression is an outcome and not a switch](a-suppression-is-an-outcome-and-not-a-switch.md#decision-outcome) says how. No suppression lets a test run that selection refuses as a name with no `def` or as a `def` under a statement. purba reads no expectation of such a test.
@@ -70,8 +70,8 @@ A reader of one test then cannot see what runs in its place.
 `mise run test:wheel` checks in `tests/twice.bats` that selection refuses a test that the module defines twice.
 It checks there that a suppression of `name-bound-again` lets such a test run.
 
-purba has no decorator yet: a test carries a tag in a comment.
-The issue that adds purba's first decorator builds the two forms of its name, and the refusal of that name bound again.
+`@purba.skip_if` is purba's first decorator.
+`mise run test:rust` checks in `crates/selection/tests/skip_if.rs` both forms of the decorator's name, the refusal of other forms, and the refusal of `skip_if` or `purba` bound again.
 [purba picks a test by its name, and the tests of a run by one query](purba-picks-a-test-by-its-name-and-the-tests-of-a-run-by-one-query.md#decision-outcome) decides how a run picks its files by platform, through `[tool.purba.platform]`.
 [A test returns nothing, and the first part that sees a breach of a test refuses it](a-test-returns-nothing-and-the-first-part-that-sees-a-breach-refuses-it.md#decision-outcome) says what selection judges in the body.
 [A test that selection refuses prints before any test runs](a-test-that-selection-refuses-prints-before-any-test-runs.md#decision-outcome) says when the refused line prints.

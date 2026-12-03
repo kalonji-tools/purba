@@ -53,7 +53,7 @@ The exit code joins the [public surface](../../CONTEXT.md#public-surface).
 
 **Area:** reporting
 
-**A run exits 0 only when at least one [case](../../CONTEXT.md#case) ran and every case passed or is a [known failure](../../CONTEXT.md#known-failure).**
+**A run exits 0 only when at least one [case](../../CONTEXT.md#case) ran and every case that ran passed or is a [known failure](../../CONTEXT.md#known-failure).**
 
 ```mermaid
 flowchart TD
@@ -66,11 +66,12 @@ flowchart TD
   raised -- yes --> c4["4"]
   raised -- no --> none{"no case ran?"}
   none -- yes --> c2["2"]
-  none -- no --> c0["0: at least one case ran, and every case passed or is a known failure"]
+  none -- no --> c0["0: at least one case ran, and every case that ran passed or is a known failure"]
 ```
 
 - **A case in which no expectation ran gives a project error, and the run exits 4.** The case checked nothing, so the run never reads as clean. Exit 4 also tells it from a failed case.
 - **A known failure counts as a case that ran, and a known failure that passed counts as a failed case.** [A known failure is an outcome, and fails its case once each expectation holds](a-known-failure-is-an-outcome-and-fails-its-case-once-each-expectation-holds.md#decision-outcome) holds both.
+- **A skipped case did not run, and never fails a run.** A run in which `skip_if` switched off every case exits 2, as a run in which no case ran.
 - **An internal error has a code of its own, 125.** `git bisect run` and a system that retries each ask whether the tool itself failed. On 125, `git bisect run` skips the commit, and does not blame it. The line that purba prints names each kind.
 - **The order puts an internal error first, then an invocation error, then a failed case.** An internal error never comes after a failed case. A failed case still comes before what the run could not check.
 - **Command gives the code of each error that stops a run, and `_main` returns it.** An invocation error gives 3. Command gives 125 when purba cannot write stdout, or cannot write or remove `.purba/failed.q`, after an internal error. `_main` gives 3 for an error before command runs. It catches a panic at its boundary, and returns 125.
@@ -87,7 +88,7 @@ flowchart TD
 - **An integrator cannot tell a test that raised from a project error by the code.** A run with either exits 4. The line tells them apart.
 - **A crash before `_main` exits 1, as a failed test does.** CPython exits 1 when `import purba` fails.
 - **A wrapped run's 125 can be the wrapper's.** `timeout` and `env` exit 125 when they fail themselves.
-- **None of the codes 0, 1, 2, 3, 4 and 125 covers a skipped test.** No record chooses its code yet.
+- **By the code, an integrator cannot tell a run in which `skip_if` switched off every case from a run with no case.** Both exit 2. The count tells them apart.
 - **A thread that calls `os._exit` after its test wrote its outcome changes no outcome.** The process of that test then ends before it joins its other threads.
 - **Nothing refuses a call of an argument parser that ends the process.** Only a reviewer finds a call such as `get_matches_from`.
 
@@ -97,6 +98,7 @@ flowchart TD
 It also checks that a call to `os._exit` while a module loads fails the load, though the module catches it.
 It checks that a child that a test forks exits with its own code, whether the call names `status` or not.
 It checks that command returns 1 for a module with a failed test, and returns 2 for a module with no test.
+It checks that command returns 2 for a module in which `skip_if` switches off every case.
 
 `mise run test:wheel` checks that the installed `purba` exits 1 on `test_a.py`, 3 on an invocation error, and 125 when the `fault` wheel panics.
 It checks that a test whose process exits 0 before its outcome prints `raised`, and that the run exits 4.

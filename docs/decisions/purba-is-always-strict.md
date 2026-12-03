@@ -41,7 +41,7 @@ purba buys that right with a [suppression](../../CONTEXT.md#suppression).
 - **A strict check that judges only what a test's code writes guarantees each verdict, so it never answers `unknown`.** [A test returns nothing, and the first part that sees a breach of a test refuses it](a-test-returns-nothing-and-the-first-part-that-sees-a-breach-refuses-it.md#decision-outcome) names each strict check that selection runs. A tester suppresses one of the practice tier with a [suppression](../../CONTEXT.md#suppression).
 - **A value that names a fact about the project is not a switch, and no value of configuration loosens a check.** [A concern is what no part can own](a-concern-is-what-no-part-can-own.md#decision-outcome) holds that rule for configuration, and [purba reads configuration from six levels, and the higher level overwrites the lower](purba-reads-configuration-from-six-levels.md#decision-outcome) applies it to each level.
 - **Selection is not a switch.** Strictness judges only the tests that a run selects, so a tester can migrate one path at a time.
-- **A `skip` or a [known failure](../../CONTEXT.md#known-failure) with a reason is an outcome, and not a switch.** It shows as skipped or as a known failure, and never as passed.
+- **A `skip_if` or a [known failure](../../CONTEXT.md#known-failure) with a reason is an outcome, and not a switch.** It shows as skipped or as a known failure, and never as passed.
 
 **Downside:**
 

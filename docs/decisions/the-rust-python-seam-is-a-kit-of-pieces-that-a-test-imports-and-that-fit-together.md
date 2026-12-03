@@ -72,7 +72,7 @@ No other location holds the checklist.
 
 - **Selection links PyO3 through the kit.** `lint:wiring` passes it, because the check reads only the manifest of a part, as [each part is a crate](each-part-is-a-crate.md#decision-outcome) says.
 - **A new form answers a row of fit for each other form.** The cost of a form grows with each form that joins.
-- **A piece whose value selection must read, and that takes no literal, cannot join as it is.** The condition of `@purba.skip_if(sys.version_info < (3, 13))` is one.
+- **Selection never sees the value of a piece that Python runs.** It reads the name of `@purba.skip_if(sys.version_info < (3, 13), "needs 3.13")`, and refuses a condition that is a literal. Execution takes the reason that the piece sets on the test as data. A name that the module binds to `True` switches the test off everywhere.
 
 ## Confirmation
 
@@ -80,5 +80,6 @@ No other location holds the checklist.
 No command checks that the issue of a form answers each row of the checklist.
 The reviewer of that issue checks it.
 
-The issue of the first piece builds the kit.
+`skip_if` is the first piece of the kit.
+`mise run test:wheel` checks in `tests/skip_if.bats` that the installed `purba` skips a case with its reason, and that a type checker reads its stub.
 This record answers [Which part holds the names that a test imports from purba?](https://github.com/kalonji-tools/purba/issues/1124).

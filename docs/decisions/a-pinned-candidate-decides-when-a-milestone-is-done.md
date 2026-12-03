@@ -47,7 +47,7 @@ The person reads one suite, the desired-state suite, and never the finished code
 | performance | a measurement meets the plan that task two commits |
 
 - **Each upstream name has a migrated test, an excluded test, or no test.** A migrated test keeps the upstream name.
-  An excluded test keeps the name, and carries `skip` or a [known failure](../../CONTEXT.md#known-failure) with a reason.
+  An excluded test keeps the name, and carries `skip_if` or a [known failure](../../CONTEXT.md#known-failure) with a reason.
   The list of names with no test is computed, never written.
 - **The candidate's product source stays as it was at the pin.** A migration that needs a source change shows a wrong candidate or a defect in purba.
 - **A change after task two that widens or reshapes the suite is free.** A change that shrinks it goes back to the person for approval.

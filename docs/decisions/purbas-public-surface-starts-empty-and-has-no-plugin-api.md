@@ -29,7 +29,7 @@ A runner that refuses plugins must say how an integration reaches a test.
 - **A name that a test uses waits for a milestone.** The first piece of the kit then waits for a pinned candidate and its approved desired-state suite.
   It also waits for the harness that runs that candidate.
   The change that added `# purba: tag[…]` already merged with no milestone.
-- **A name that a desired-state suite needs joins before its milestone, and each other name waits.** Such a suite marks an excluded test with `skip` or a [known failure](../../CONTEXT.md#known-failure), as [a pinned candidate decides when a milestone is done](a-pinned-candidate-decides-when-a-milestone-is-done.md#decision-outcome) says.
+- **A name that a desired-state suite needs joins before its milestone, and each other name waits.** Such a suite marks an excluded test with `skip_if` or a [known failure](../../CONTEXT.md#known-failure), as [a pinned candidate decides when a milestone is done](a-pinned-candidate-decides-when-a-milestone-is-done.md#decision-outcome) says.
   Two rules then decide when a name joins.
 
 ## Decision Outcome
@@ -49,7 +49,7 @@ A runner that refuses plugins must say how an integration reaches a test.
 **Downside:**
 
 - **Each pytest plugin that a candidate uses becomes a library or a fixture that the test names.**
-- **A library author has nothing to build against until the first [piece](../../CONTEXT.md#piece) joins the kit.**
+- **A library author has only the one [piece](../../CONTEXT.md#piece) of the kit to build against.**
 - **No candidate proves that a test needs a name before the name joins.** The issue that needs the name, and the review of its pull request, judge the need.
 - **An integration that changes the whole run must become a fixture that each test names.** A Django database for each session is one example.
 
