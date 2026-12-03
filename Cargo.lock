@@ -579,6 +579,13 @@ name = "purba-fixtures"
 version = "0.0.0"
 
 [[package]]
+name = "purba-kit"
+version = "0.0.0"
+dependencies = [
+ "pyo3",
+]
+
+[[package]]
 name = "purba-parsing"
 version = "0.0.0"
 dependencies = [
