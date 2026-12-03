@@ -501,6 +501,18 @@ fn select_by(
         test.tags = sites.tags_of(&at);
         reasons.extend(tag::faults(&test.tags, tags).into_iter().map(Reason::Tag));
         test.known_failure = sites.known_failure_of(&at);
+        // proto 1397: the draft line of #1396, rated blind; never merged.
+        if test.known_failure.is_some()
+            && function
+                .decorator_list
+                .iter()
+                .any(|decorator| piece::of(decorator, imported).is_some())
+        {
+            reasons.push(Reason::Fault(
+                "skip_if stands beside a known failure on the test; a test takes one switch"
+                    .to_owned(),
+            ));
+        }
         let own = found.facts();
         let lookup = Lookup::new(&function.body, &own.locals, imported, &outside.bound);
         reasons.extend(faults_of(function, own, module, &lookup, &outside));
