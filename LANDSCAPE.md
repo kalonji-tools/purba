@@ -61,6 +61,7 @@ flowchart LR
 - **dispatch.** Hands each selected test to a worker and hands on its outcome, or the error it gave in place of one, whatever the worker is. It asks execution for a loaded zygote for each module. For a module that stops before its tests, dispatch hands on the module once, with its error, each thread's error and its tests. For a load that the first interrupt lands in, dispatch hands on no project error. After each load and each test, dispatch hands on the error of each thread that the zygote or the test's process took.
 - **execution.** Imports a selected test's module, builds its inputs through fixtures, calls the test, and makes its outcome. It forks a zygote that loads each module once, and that forks a process for each test.
 - **fixtures.** Builds each input from the fixture that a test names, and tears it down after.
+- **kit.** Holds each piece that a test imports from purba: its name, and the object that a test calls. [The Rust/Python seam is a kit of pieces that a test imports and that fit together](docs/decisions/the-rust-python-seam-is-a-kit-of-pieces-that-a-test-imports-and-that-fit-together.md#decision-outcome) holds its design in depth.
 - **assertion.** Rewrites each assert in a selected module before the run, except a tuple assert, so that a failure shows its values, and loads the module when execution imports it.
 - **reporting.** Renders each outcome as text for a person, and as data for an agent or an integrator.
 
@@ -154,7 +155,7 @@ sequenceDiagram
 
 ## The cross-cutting concerns
 
-- **the Rust/Python seam.** Carries a live Python object between Rust and Python, in parsing, execution, fixtures and assertion. [The Rust/Python seam is a kit of pieces that a test imports and that fit together](docs/decisions/the-rust-python-seam-is-a-kit-of-pieces-that-a-test-imports-and-that-fit-together.md#decision-outcome) holds its design in depth.
+- **the Rust/Python seam.** Carries a live Python object between Rust and Python, in parsing, execution, fixtures, kit and assertion. [The Rust/Python seam is a kit of pieces that a test imports and that fit together](docs/decisions/the-rust-python-seam-is-a-kit-of-pieces-that-a-test-imports-and-that-fit-together.md#decision-outcome) holds its design in depth.
 - **strictness.** Refuses a test that breaks a practice of testing, and shows each departure as a suppression with its reason, in command, selection, dispatch, execution, fixtures, assertion and reporting. No switch turns it off. [purba is always strict](docs/decisions/purba-is-always-strict.md#decision-outcome) holds its design in depth.
 - **configuration.** States facts about the project, tightens a check, or changes behaviour that no check reads, in command, selection, dispatch, execution and reporting. No value loosens a check. Its crate is `purba-config`. [purba reads configuration from six levels, and the higher level overwrites the lower](docs/decisions/purba-reads-configuration-from-six-levels.md#decision-outcome) holds its design in depth.
 - **interrupt handling.** Stops the run on an interrupt and tears down what was built, in command, dispatch, execution, fixtures and reporting. [An interrupt stops the run, and a second one exits at once](docs/decisions/an-interrupt-stops-the-run-and-a-second-one-exits-at-once.md#decision-outcome) holds its design in depth.
