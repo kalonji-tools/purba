@@ -210,7 +210,7 @@ The statement that a contributor has the right to submit a contribution. Only a 
 
 ### Outcome
 
-What a [run](#run) says about one [case](#case) that it reached and that no error blocked: passed, failed, raised, [known failure](#known-failure) or interrupted. A case in which no [expectation](#expectation) ran has no outcome, and gives a [project error](#project-error).
+What a [run](#run) says about one [case](#case) that it reached and that no error blocked: passed, failed, raised, [known failure](#known-failure), skipped or interrupted. A case in which no [expectation](#expectation) ran has no outcome, and gives a [project error](#project-error). A skipped case runs no expectation, and that gives no project error.
 
 ### Outside contribution
 

@@ -45,12 +45,13 @@ The compiler refuses an arrow that a part's manifest does not name.
 | the parts it uses | the `purba-*` entries of each table of dependencies in its `Cargo.toml`, dev and build included |
 | PyO3 | a dependency only of a part that [crosses the seam](the-skeleton-crosses-the-seam-in-execution-and-assertion.md#decision-outcome), as the seam's line in [the landscape](../../LANDSCAPE.md#the-cross-cutting-concerns) names it. A part that the line names may go without PyO3. Any part may name PyO3 among its dev-dependencies. The crate of a concern may name PyO3 only among its dev-dependencies |
 | the crate of a concern | the crate `purba-<x>` that the concern's line in [the landscape](../../LANDSCAPE.md#the-cross-cutting-concerns) names. It uses no part, and each part that the line names may use it |
-| the crate that builds the extension module | `purba`, which holds `#[pymodule]` and `_main`. It uses `purba-command`, `purba-execution` for the wrap of Rust's panic hook and for purba's signal handler, and `purba-errors` for the part of a panic |
+| the crate that builds the extension module | `purba`, which holds `#[pymodule]` and `_main`. It uses `purba-command`, `purba-execution` for the wrap of Rust's panic hook and for purba's signal handler, `purba-errors` for the part of a panic, and `purba-kit` for each piece that the module adds |
 
 ```mermaid
 flowchart TD
   purba --> purba-command
   purba --> purba-execution
+  purba --> purba-kit
   purba-command --> purba-selection
   purba-command --> purba-dispatch
   purba-command --> purba-reporting
@@ -59,11 +60,13 @@ flowchart TD
   purba-command --> purba-execution
   purba-selection --> purba-parsing
   purba-selection --> purba-query
+  purba-selection --> purba-kit
   purba-assertion --> purba-parsing
   purba-dispatch --> purba-selection
   purba-dispatch --> purba-execution
   purba-execution --> purba-fixtures
   purba-execution --> purba-assertion
+  purba-execution --> purba-kit
 ```
 
 The diagram leaves out `purba-errors` and `purba-config`, the crates of the errors and configuration concerns.
