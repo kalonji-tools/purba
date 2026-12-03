@@ -17,6 +17,7 @@ Cargo.toml                        coder packager
 pyproject.toml                    stem packager toolsmith
 /Cargo.lock                       packager
 LICENSE                           packager
+/purba.pyi                        tester coder
 .cargo/deny.toml                  toolsmith packager
 .cargo/check-prose.deny.toml      toolsmith
 .cargo/config.toml                toolsmith

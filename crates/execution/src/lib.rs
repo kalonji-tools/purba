@@ -307,7 +307,9 @@ impl<'py> Worker<'py> {
         self.last = Some(step);
     }
 
-    /// Looks `function` up in the module that `load` loaded. Calls it, unless
+    /// Looks `function` up in the module that `load` loaded. A function whose
+    /// attribute of the kit holds the reason of `skip_if` is never called, and
+    /// its facts hold that reason. Calls any other, unless
     /// the first interrupt landed since `window` opened, and watches the paths
     /// of the call. Also says whether the first interrupt landed in the step.
     /// Gives the facts of the case, or `None` when the first interrupt landed
@@ -323,6 +325,15 @@ impl<'py> Worker<'py> {
             Ok(test) => test,
             Err(err) => return (Err(error(&err)), window.interrupt.kept()),
         };
+        if let Ok(reason) = test.getattr(purba_kit::SKIPPED)
+            && let Ok(reason) = reason.extract::<String>()
+        {
+            let facts = Facts {
+                called: Called::Skipped(reason),
+                ..Facts::default()
+            };
+            return (Ok(Some(facts)), window.interrupt.kept());
+        }
         // A call of an object that is not callable runs no code, and gives
         // CPython's own `TypeError`.
         if !test.is_callable()

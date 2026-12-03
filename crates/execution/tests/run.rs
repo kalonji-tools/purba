@@ -1078,3 +1078,35 @@ fn the_refused_line_of_another_try_ends_with_the_shape_of_a_try_of_one_path() {
         "the shape comes once, after every fault, though the last fault lies outside the try"
     );
 }
+
+#[test]
+fn a_test_that_carries_the_reason_of_skip_if_is_skipped_and_never_called() {
+    // A call of either test writes its name to `called`.
+    let called = std::env::temp_dir().join(format!("purba-skip-{}", std::process::id()));
+    let _ = std::fs::remove_file(&called);
+    let test_skip = module(
+        "test_skip.py",
+        &format!(
+            "def test_off():\n    open({called:?}, 'a').write('off\\n')\n    assert 1 == 1\n\n\
+             test_off.__purba_skip__ = 'needs a POSIX pipe'\n\n\
+             def test_on():\n    open({called:?}, 'a').write('on\\n')\n    assert 1 == 1\n\n\
+             test_on.__purba_skip__ = True\n"
+        ),
+    );
+
+    let kinds = kinds(&test_skip, &["test_off", "test_on"]);
+    let calls = std::fs::read_to_string(&called).unwrap_or_default();
+    let _ = std::fs::remove_file(&called);
+
+    assert_eq!(
+        kinds,
+        [
+            Kind::Skipped {
+                reason: "needs a POSIX pipe".to_owned()
+            },
+            Kind::Passed,
+        ],
+        "a str in the attribute skips the case with that reason, and any other value runs it"
+    );
+    assert_eq!(calls, "on\n", "the skipped test is never called");
+}

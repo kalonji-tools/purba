@@ -40,6 +40,7 @@ tests/**                        build  -scripts  -lint-rust   lint-scripts  -lin
 /pyproject.toml                 build   scripts   lint-rust   lint-scripts  -lint-docs  -lint-macos
 /README.md                      build  -scripts  -lint-rust  -lint-scripts  -lint-docs  -lint-macos
 /LICENSE                        build  -scripts  -lint-rust  -lint-scripts  -lint-docs  -lint-macos
+/purba.pyi                      build  -scripts  -lint-rust  -lint-scripts  -lint-docs  -lint-macos
 .gitignore                      build  -scripts  -lint-rust  -lint-scripts  -lint-docs  -lint-macos
 .gitattributes                  build   scripts  -lint-rust  -lint-scripts  -lint-docs  -lint-macos
 

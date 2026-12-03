@@ -274,6 +274,7 @@ impl<W: Write> Report<W> {
                 out,
                 "{test} failed: a known failure passed, so remove its mark"
             ),
+            Ok(Kind::Skipped { reason }) => writeln!(out, "{test} skipped: {}", one_line(reason)),
             Ok(Kind::Interrupted) => writeln!(out, "{test} interrupted"),
             Err(error) => writeln!(out, "{test} {}", Reason(error)),
         };
@@ -340,6 +341,7 @@ fn count_line(tally: &Tally) -> String {
         failed,
         raised,
         known_failures,
+        skipped,
         interrupted,
         blocked,
         unreached,
@@ -353,6 +355,7 @@ fn count_line(tally: &Tally) -> String {
     let known = format!("known failure{}", plural(known_failures));
     let outcomes: Vec<String> = [
         (passed, "passed"),
+        (skipped, "skipped"),
         (failed, "failed"),
         (raised, "raised"),
         (known_failures, known.as_str()),
@@ -406,6 +409,8 @@ const fn exit_code(tally: &Tally) -> u8 {
         blocked: _,
         // A suppressed verdict changes no exit code.
         suppressed: _,
+        // A skipped case ran nothing, so a run of skipped cases alone exits 2.
+        skipped: _,
     } = tally;
     if internal_errors > 0 {
         125
@@ -1100,6 +1105,7 @@ mod tests {
             passed,
             failed,
             raised,
+            skipped: 0,
             interrupted: 0,
             blocked: 0,
             project_errors,
@@ -1134,6 +1140,14 @@ mod tests {
             2,
             "then a run in which no case passed"
         );
+        assert_eq!(
+            exit_code(&Tally {
+                skipped: 1,
+                ..tally(0, 0, 0, 0)
+            }),
+            2,
+            "a skipped case ran nothing"
+        );
         assert_eq!(exit_code(&tally(2, 0, 0, 0)), 0, "every case passed");
         let known = |raised, project_errors| Tally {
             known_failures: 1,
@@ -1146,6 +1160,49 @@ mod tests {
             "an error beside a known failure"
         );
         assert_eq!(exit_code(&known(0, 0)), 0, "a known failure alone");
+    }
+
+    #[test]
+    fn a_skipped_case_prints_its_reason_and_the_count_names_it_after_passed() {
+        let skipped = Kind::Skipped {
+            reason: "needs a\nPOSIX pipe".to_owned(),
+        };
+        let failed = Kind::Failed {
+            asserts: vec![quote("assert 1 == 2", Some(("2", "1")))],
+        };
+        let raised = Kind::Raised {
+            exception: "KeyError: 'k'".to_owned(),
+            whence: None,
+        };
+
+        let (text, code) = report_of(&[
+            ("t.py::test_pipe", Ok(&skipped)),
+            ("t.py::test_add", Ok(&Kind::Passed)),
+        ]);
+        let (_, beside_failed) = report_of(&[
+            ("t.py::test_pipe", Ok(&skipped)),
+            ("t.py::test_add", Ok(&failed)),
+        ]);
+        let (_, beside_raised) = report_of(&[
+            ("t.py::test_pipe", Ok(&skipped)),
+            ("t.py::test_add", Ok(&raised)),
+        ]);
+        let (_, beside_error) = report_of(&[
+            ("t.py::test_pipe", Ok(&skipped)),
+            ("t.py::test_add", Err("ValueError: boom")),
+        ]);
+
+        assert_eq!(
+            text,
+            "t.py::test_pipe skipped: needs a POSIX pipe\n\
+             t.py::test_add passed\n\
+             2 cases: 1 passed, 1 skipped\n",
+            "the reason on one line, then the count names the skipped case after the passed one"
+        );
+        assert_eq!(code, 0, "a skipped case never fails a run");
+        assert_eq!(beside_failed, 1, "a failed case beside it exits 1");
+        assert_eq!(beside_raised, 4, "a raised case beside it exits 4");
+        assert_eq!(beside_error, 4, "a project error beside it exits 4");
     }
 
     #[test]
