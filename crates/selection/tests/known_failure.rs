@@ -109,6 +109,23 @@ def test_brackets():
 }
 
 #[test]
+fn a_known_failure_beside_skip_if_hands_on_its_reason() {
+    let source = r#"import purba
+
+
+# purba: known_failure[parser #487]
+@purba.skip_if(1 + 1 == 2, "the parser is off")
+def test_both():
+    pass
+"#;
+    assert_eq!(
+        run("beside-skip-if", source),
+        strings(&["tests/test_a.py::test_both known failure: parser #487"]),
+        "a known failure fits beside skip_if: selection refuses neither, and hands on the reason"
+    );
+}
+
+#[test]
 fn a_known_failure_with_no_reason_refuses_its_test() {
     let source = r"# purba: known_failure[]
 def test_empty():
