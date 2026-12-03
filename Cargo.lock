@@ -506,6 +506,7 @@ dependencies = [
  "purba-command",
  "purba-errors",
  "purba-execution",
+ "purba-kit",
  "pyo3",
 ]
 
@@ -571,6 +572,7 @@ dependencies = [
  "purba-config",
  "purba-errors",
  "purba-fixtures",
+ "purba-kit",
  "pyo3",
 ]
 
@@ -618,6 +620,7 @@ dependencies = [
  "ignore",
  "purba-config",
  "purba-errors",
+ "purba-kit",
  "purba-parsing",
  "purba-query",
  "ruff_python_ast",

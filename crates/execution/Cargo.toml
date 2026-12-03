@@ -13,6 +13,7 @@ purba-assertion = { path = "../assertion" }
 purba-config = { path = "../config" }
 purba-errors = { path = "../errors" }
 purba-fixtures = { path = "../fixtures" }
+purba-kit = { path = "../kit" }
 pyo3.workspace = true
 
 [lints]

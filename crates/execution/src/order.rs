@@ -46,6 +46,8 @@ pub enum Called {
         whence: Option<String>,
         assertion: bool,
     },
+    /// `skip_if` switched the test off, so the call never ran: the reason.
+    Skipped(String),
 }
 
 /// Each fact of a case that the order reads, with no Python in it.
@@ -314,6 +316,9 @@ pub struct Decided {
 ///    `interrupted` when an interrupt arrived, then `raised` that names the
 ///    signal or the exit code of the test's process.
 ///
+/// The facts of a case that `skip_if` switched off give `skipped` in place of
+/// steps 3 to 8, since its call never ran.
+///
 /// A fault of a check that a suppression reaches gives a warning in place of
 /// its project error, and the case goes on to the next of these. Each project
 /// error of a strict check names its check in brackets before the words of
@@ -391,6 +396,14 @@ pub fn marked(own: Result<Kind, Error>, known_failure: Option<&str>) -> Result<K
 /// The steps of [`order`] that read the facts, in turn, and whether the
 /// refusal in the facts, in step 7, gave the outcome.
 fn steps(facts: &Facts, suppressing: &mut Suppressing<'_>) -> (Result<Kind, Error>, bool) {
+    if let Called::Skipped(reason) = &facts.called {
+        return (
+            Ok(Kind::Skipped {
+                reason: reason.clone(),
+            }),
+            false,
+        );
+    }
     if let Some(own) = above_the_refusal(facts, suppressing) {
         return (own, false);
     }
@@ -565,6 +578,7 @@ mod tests {
             Ok(Kind::Raised { exception, .. }) => format!("raised: {exception}"),
             Ok(Kind::KnownFailure { reason }) => format!("known failure: {reason}"),
             Ok(Kind::KnownFailurePassed) => "a known failure passed".to_owned(),
+            Ok(Kind::Skipped { reason }) => format!("skipped: {reason}"),
             Ok(Kind::Interrupted) => "interrupted".to_owned(),
             Err(error) => error.line(),
         }

@@ -1,0 +1,3 @@
+from collections.abc import Callable
+
+def skip_if[F: Callable[..., object]](condition: bool, reason: str, /) -> Callable[[F], F]: ...
