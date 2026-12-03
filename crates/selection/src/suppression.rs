@@ -119,6 +119,9 @@ pub struct Sites {
     /// The tags above each `def` of a test, by the offset where it starts: the
     /// line, and the word.
     tags: HashMap<TextSize, Vec<(usize, String)>>,
+    /// The reason of each known failure above each `def` of a test, by the
+    /// offset where it starts: the line, and the reason.
+    known_failures: HashMap<TextSize, Vec<(usize, String)>>,
     /// The suppressions of the module.
     module: Vec<Suppression>,
     /// The faults of the module's suppressions, and of each `# purba:` comment
@@ -146,8 +149,8 @@ impl Sites {
         own.into_iter().chain(module).collect()
     }
 
-    /// The words of each fault of the suppressions of the test whose `def`s
-    /// start at `defs`, by its line.
+    /// The words of each fault of the `# purba:` comments of the test whose
+    /// `def`s start at `defs`, by its line. A second known failure is one.
     pub fn faults_of(&self, defs: &[TextSize]) -> Vec<String> {
         let defs = unique(defs);
         let mut faults: Vec<(usize, String)> = defs
@@ -156,6 +159,9 @@ impl Sites {
             .flatten()
             .cloned()
             .collect();
+        if let Some((line, _)) = carried(&self.known_failures, &defs).get(1) {
+            faults.push((*line, "a known failure stands twice on the test".to_owned()));
+        }
         faults.sort_by_key(|(line, _)| *line);
         faults.into_iter().map(|(_, words)| words).collect()
     }
@@ -165,22 +171,20 @@ impl Sites {
     /// that an earlier `def` carries. So a word twice above one `def` still
     /// stands twice.
     pub fn tags_of(&self, defs: &[TextSize]) -> Vec<String> {
-        let mut tags: Vec<(usize, String)> = Vec::new();
-        let mut earlier: Vec<&String> = Vec::new();
-        for site in unique(defs).iter().filter_map(|at| self.tags.get(at)) {
-            tags.extend(
-                site.iter()
-                    .enumerate()
-                    .filter(|(at, (_, word))| {
-                        !earlier.contains(&word)
-                            || site[..*at].iter().any(|(_, before)| before == word)
-                    })
-                    .map(|(_, tag)| tag.clone()),
-            );
-            earlier.extend(site.iter().map(|(_, word)| word));
-        }
-        tags.sort_by_key(|(line, _)| *line);
-        tags.into_iter().map(|(_, word)| word).collect()
+        carried(&self.tags, defs)
+            .into_iter()
+            .map(|(_, word)| word)
+            .collect()
+    }
+
+    /// The reason of the first known failure above the test whose `def`s start
+    /// at `defs`, as [`Sites::tags_of`] counts a tag. [`Sites::faults_of`]
+    /// names a second one.
+    pub fn known_failure_of(&self, defs: &[TextSize]) -> Option<String> {
+        carried(&self.known_failures, defs)
+            .into_iter()
+            .next()
+            .map(|(_, reason)| reason)
     }
 
     /// Each suppression in the module, above a test or of the module, in source
@@ -212,6 +216,31 @@ impl Sites {
     }
 }
 
+/// The line and the text of each comment of `sites` above the test whose
+/// `def`s start at `defs`, by its line. A later `def` drops its first comment
+/// of each text that an earlier `def` carries. So a text twice above one `def`
+/// still stands twice.
+fn carried(
+    sites: &HashMap<TextSize, Vec<(usize, String)>>,
+    defs: &[TextSize],
+) -> Vec<(usize, String)> {
+    let mut found: Vec<(usize, String)> = Vec::new();
+    let mut earlier: Vec<&String> = Vec::new();
+    for site in unique(defs).iter().filter_map(|at| sites.get(at)) {
+        found.extend(
+            site.iter()
+                .enumerate()
+                .filter(|(at, (_, text))| {
+                    !earlier.contains(&text) || site[..*at].iter().any(|(_, before)| before == text)
+                })
+                .map(|(_, comment)| comment.clone()),
+        );
+        earlier.extend(site.iter().map(|(_, text)| text));
+    }
+    found.sort_by_key(|(line, _)| *line);
+    found
+}
+
 /// `defs` with each offset once, in order.
 fn unique(defs: &[TextSize]) -> Vec<TextSize> {
     let mut defs = defs.to_vec();
@@ -231,9 +260,12 @@ enum Read<'a> {
     },
     /// A tag, as `# purba: tag[<word>]`, with its word.
     Tag(&'a str),
+    /// A known failure, as `# purba: known_failure[<reason>]`, with its
+    /// reason, trimmed, which can be empty.
+    KnownFailure(&'a str),
     /// A comment whose prefix is near `purba:`, with the words of its fault.
     Near(String),
-    /// No suppression and no tag.
+    /// No suppression, no tag and no known failure.
     Unread,
 }
 
@@ -253,6 +285,12 @@ fn read(text: &str) -> Option<Read<'_>> {
             Some(word) if !word.is_empty() && !word.contains([']', ' ', '\t']) => Read::Tag(word),
             _ => Read::Unread,
         });
+    } else if let Some(rest) = rest.strip_prefix("known_failure[") {
+        return Some(
+            rest.trim_end()
+                .strip_suffix(']')
+                .map_or(Read::Unread, |reason| Read::KnownFailure(reason.trim())),
+        );
     } else {
         return Some(Read::Unread);
     };
@@ -327,6 +365,9 @@ pub fn sites(facts: &Facts<'_>, tests: &[TextSize]) -> Sites {
         let in_header = first.is_none_or(|first| line < first);
         match (read, test) {
             (Read::Tag(word), test) => sites.tag(line, word, test, def.map(|def| def.name)),
+            (Read::KnownFailure(reason), test) => {
+                sites.known_failure(line, reason, test, def.map(|def| def.name));
+            }
             (Read::Near(words), Some(test)) => push(&mut sites.test_faults, test, line, words),
             (Read::Near(words), None) => sites.module_faults.push((line, words)),
             (Read::Unread, Some(test)) => push(&mut sites.test_faults, test, line, unread(line)),
@@ -400,6 +441,35 @@ impl Sites {
             |name| format!("line {line} tags above {name}, which is no test"),
         );
         self.module_faults.push((line, words));
+    }
+
+    /// Keeps the known failure with `reason` of the comment at `line` above the
+    /// test whose `def` starts at `test`. An empty reason gives a fault in its
+    /// place. Above no test, the comment is a fault of the module, whose words
+    /// name the function `name` below it, if any.
+    fn known_failure(
+        &mut self,
+        line: usize,
+        reason: &str,
+        test: Option<TextSize>,
+        name: Option<&str>,
+    ) {
+        let Some(test) = test else {
+            let words = name.map_or_else(
+                || format!("line {line} marks a known failure above no test"),
+                |name| format!("line {line} marks a known failure above {name}, which is no test"),
+            );
+            self.module_faults.push((line, words));
+            return;
+        };
+        if reason.is_empty() {
+            let words = format!(
+                "line {line} marks a known failure with no reason, and a known failure gives one"
+            );
+            push(&mut self.test_faults, test, line, words);
+        } else {
+            push(&mut self.known_failures, test, line, reason.to_owned());
+        }
     }
 
     /// Keeps the suppression of `check` with `reason` at `line` of `site`, above
@@ -485,9 +555,9 @@ fn fault(line: usize, check: &str, reason: &str, named: &[Suppression]) -> Optio
     }
 }
 
-/// The words of the fault of the comment `text` at `line`, whose prefix is one
-/// edit from `purba:`, in upper or lower case, and whose rest reads as a tag or a
-/// suppression; or `None` for any other comment.
+/// The words of the fault of the comment `text` at `line`. Its prefix is one
+/// edit from `purba:`, in upper or lower case. Its rest reads as a tag, a known
+/// failure or a suppression. Any other comment gives `None`.
 fn near(line: usize, text: &str) -> Option<String> {
     let body = text.strip_prefix('#')?.trim_start();
     let end = body.find(char::is_whitespace).unwrap_or(body.len());
@@ -499,16 +569,20 @@ fn near(line: usize, text: &str) -> Option<String> {
         return None;
     }
     let fixed = format!("# purba: {}", rest.trim());
-    matches!(read(&fixed)?, Read::Tag(_) | Read::Suppress { .. })
-        .then(|| format!("line {line} starts # {prefix}; did you mean {fixed}?"))
+    matches!(
+        read(&fixed)?,
+        Read::Tag(_) | Read::KnownFailure(_) | Read::Suppress { .. }
+    )
+    .then(|| format!("line {line} starts # {prefix}; did you mean {fixed}?"))
 }
 
-/// The words of a `# purba:` comment at `line` that reads as no tag and no
-/// suppression.
+/// The words of a `# purba:` comment at `line` that reads as no tag, no known
+/// failure and no suppression.
 fn unread(line: usize) -> String {
     format!(
-        "line {line} is a purba comment that reads as no tag and no suppression; \
-         a tag reads # purba: tag[<word>], and a suppression # purba: suppress[<check>] <reason>"
+        "line {line} is a purba comment that reads as no tag, no known failure and no \
+         suppression; a tag reads # purba: tag[<word>], a known failure \
+         # purba: known_failure[<reason>], and a suppression # purba: suppress[<check>] <reason>"
     )
 }
 

@@ -44,7 +44,7 @@ fn purbas_signal_handler_keeps_a_signal_and_raises_it_inside_a_call() {
         ["test_bare", "test_handler", "test_signal"]
             .into_iter()
             .map(|function| {
-                let Gave::Ran(ran) = zygote.run(function, &[]) else {
+                let Gave::Ran(ran) = zygote.run(function, &[], None) else {
                     panic!("the test {function} runs");
                 };
                 (

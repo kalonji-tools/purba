@@ -6,7 +6,7 @@ The walking skeleton needs a way to start a [run](../../CONTEXT.md#run).
 A run must show each [outcome](../../CONTEXT.md#outcome).
 How a run starts joins the [public surface](../../CONTEXT.md#public-surface).
 [purba's public surface starts empty and has no plugin API](purbas-public-surface-starts-empty-and-has-no-plugin-api.md#decision-outcome) lets a name join only with the issue that needs it.
-[A run exits 0 only when it checked something and every case passed](a-run-exits-0-only-when-it-checked-something-and-every-test-passed.md) holds what a run returns.
+[A run exits 0 only when it checked something and every case passed or is a known failure](a-run-exits-0-only-when-it-checked-something-and-every-test-passed.md) holds what a run returns.
 
 | fact | source |
 |---|---|
@@ -82,7 +82,7 @@ rerun 1 failed, 1 blocked: purba @.purba/failed.q
 - **Under a `raised` line, a line names the frame that the exception came from, when it is not the test's own.** Reporting indents it by four spaces. The frame is the innermost one outside Python's standard library: `raised inside the generator gen() at test_iterable.py:3`, or `raised in parse() at test_iterable.py:7`. A raise in the test's own code, or in a comprehension or a `lambda` inside it, adds no line. A raise whose every frame lies in the standard library adds none either. The path is relative to the root, or absolute for a frame outside it.
 - **Under the line of a case, each verdict that a suppression turned into a warning prints with its reason.** [A suppression is an outcome and not a switch](a-suppression-is-an-outcome-and-not-a-switch.md#decision-outcome) says how.
 - **A reason prints on one line.** It breaks at each character that Python's `str.splitlines` reads as a line break. Its lines join with one space, each without the whitespace at its ends. An empty line drops out. Each other control character prints as Python's `repr` writes it, such as `\t` or `\x1b`.
-- **The count names the cases, then each outcome, `blocked`, `unreached` and each kind of error above 0, then the suppressed verdicts.** `case` and each kind of error take an `s`, except at 1. [A line names its kind in the glossary's words](a-line-names-its-kind-in-the-glossarys-words.md#decision-outcome) gives the order of the columns.
+- **The count names the cases, then each outcome, `blocked`, `unreached` and each kind of error above 0, then the suppressed verdicts.** `case`, `known failure` and each kind of error take an `s`, except at 1. [A line names its kind in the glossary's words](a-line-names-its-kind-in-the-glossarys-words.md#decision-outcome) gives the order of the columns.
 - **A run writes no data for an integrator yet.** The integrator reads the exit code.
 
 **Downside:**

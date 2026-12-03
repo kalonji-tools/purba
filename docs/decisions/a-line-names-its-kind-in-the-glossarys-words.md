@@ -2,7 +2,7 @@
 
 ## Context and Problem Statement
 
-[A run exits 0 only when it checked something and every case passed](a-run-exits-0-only-when-it-checked-something-and-every-test-passed.md#decision-outcome) lets a test that raised and a project error share exit 4, because the line that purba prints names each kind.
+[A run exits 0 only when it checked something and every case passed or is a known failure](a-run-exits-0-only-when-it-checked-something-and-every-test-passed.md#decision-outcome) lets a test that raised and a project error share exit 4, because the line that purba prints names each kind.
 On `main` at `09618c5`, a project error prints `error`, and an invocation error prints `purba: ` and its reason with no kind.
 A panic prints only the text of Rust's panic hook, and no line for its test.
 So a [tester](../../CONTEXT.md#tester) cannot tell an internal error from the other kinds by the line.
@@ -58,7 +58,7 @@ purba: internal error: <part>: <message>
 - **A module that an internal error stops prints its line once, and each of its selected tests as blocked.** It takes the shape of a module's project error.
 - **A run that met an internal error ends with two lines on stderr, once.** The first names a bug in purba, purba's version, the Python, the OS and the architecture. The Python carries `t` when it is free-threaded, so a free-threaded 3.14.0 reads `3.14.0t`. A tester's report then shows that a free-threaded build met the error. The second links the defect template. They follow the count, or the line that stopped the run. stdout holds neither line.
 - **purba keeps the text of Rust's own panic hook.** The hook writes the location of the panic, and how to get a backtrace, to stderr. purba writes none of that text. [A panic inside a test gives that test an internal error](a-panic-inside-a-test-gives-that-test-an-internal-error.md#decision-outcome) wraps the hook.
-- **The count always names the [cases](../../CONTEXT.md#case), and names each other column only above 0.** When no semicolon follows the cases, no error happened. The columns keep their order: passed, failed, raised, interrupted, blocked and unreached, then a semicolon, project errors and internal errors. A second semicolon comes before the suppressed verdicts. A comma parts two columns on one side of the semicolon. An invocation error stops the run before the count.
+- **The count always names the [cases](../../CONTEXT.md#case), and names each other column only above 0.** When no semicolon follows the cases, no error happened. The columns keep their order: passed, failed, raised, known failures, interrupted, blocked and unreached, then a semicolon, project errors and internal errors. A second semicolon comes before the suppressed verdicts. A comma parts two columns on one side of the semicolon. An invocation error stops the run before the count.
 
 ```
 3 cases: 3 passed

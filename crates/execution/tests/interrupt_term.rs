@@ -67,7 +67,7 @@ fn a_sigterm_in_a_call_makes_the_test_interrupted_and_each_signal_keeps_a_handle
         let Started::Loaded(mut zygote, _) = purba.zygote(&module) else {
             panic!("the zygote loads the module");
         };
-        let Gave::Ran(ran) = zygote.run("test_term", &[]) else {
+        let Gave::Ran(ran) = zygote.run("test_term", &[], Some("parser #487")) else {
             panic!("the test runs");
         };
         ran.result
@@ -79,7 +79,8 @@ fn a_sigterm_in_a_call_makes_the_test_interrupted_and_each_signal_keeps_a_handle
     assert_eq!(
         kind,
         Ok(Kind::Interrupted),
-        "a SIGTERM in a call makes the test interrupted, as a SIGINT does"
+        "a SIGTERM in a call makes the test interrupted, as a SIGINT does, though the test \
+         carries a known failure and its case passed"
     );
     let expected = before
         .map(|was| {

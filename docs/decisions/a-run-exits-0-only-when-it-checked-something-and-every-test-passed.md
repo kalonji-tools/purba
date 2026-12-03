@@ -1,4 +1,4 @@
-# A run exits 0 only when it checked something and every case passed
+# A run exits 0 only when it checked something and every case passed or is a known failure
 
 ## Context and Problem Statement
 
@@ -10,7 +10,7 @@ The exit code joins the [public surface](../../CONTEXT.md#public-surface).
 
 | fact | source |
 |---|---|
-| a console script passes the integer its function returns to `sys.exit` | [the entry points specification](https://github.com/pypa/packaging.python.org/blob/d1ad4ad3d6d6f3a3582e4c6b8a1b6f8284f4cb3b/source/specifications/entry-points.rst?plain=1#L125-L142) |
+| a console script passes the integer its function returns to `sys.exit` | [the entry points specification](https://github.com/python/packaging.python.org/blob/d1ad4ad3d6d6f3a3582e4c6b8a1b6f8284f4cb3b/source/specifications/entry-points.rst?plain=1#L125-L142) |
 | CPython exits 1 when an exception leaves the file it runs | [CPython's `main.c`](https://github.com/python/cpython/blob/v3.15.0/Modules/main.c#L437-L439), [its exit code](https://github.com/python/cpython/blob/v3.15.0/Modules/main.c#L122-L128) |
 | PyO3 turns a Rust panic into `PanicException`, which derives from `BaseException` and not from `Exception` | [PyO3's `PanicException`](https://github.com/PyO3/pyo3/blob/v0.29.2/src/panic.rs#L6-L16) |
 | clap exits 2 on a usage error | [clap's exit codes](https://github.com/clap-rs/clap/blob/v4.6.7/clap_builder/src/util/mod.rs#L26-L32) |
@@ -53,7 +53,7 @@ The exit code joins the [public surface](../../CONTEXT.md#public-surface).
 
 **Area:** reporting
 
-**A run exits 0 only when at least one [case](../../CONTEXT.md#case) ran and every case passed.**
+**A run exits 0 only when at least one [case](../../CONTEXT.md#case) ran and every case passed or is a [known failure](../../CONTEXT.md#known-failure).**
 
 ```mermaid
 flowchart TD
@@ -66,10 +66,11 @@ flowchart TD
   raised -- yes --> c4["4"]
   raised -- no --> none{"no case ran?"}
   none -- yes --> c2["2"]
-  none -- no --> c0["0: at least one case ran, and every case passed"]
+  none -- no --> c0["0: at least one case ran, and every case passed or is a known failure"]
 ```
 
 - **A case in which no expectation ran gives a project error, and the run exits 4.** The case checked nothing, so the run never reads as clean. Exit 4 also tells it from a failed case.
+- **A known failure counts as a case that ran, and a known failure that passed counts as a failed case.** [A known failure is an outcome, and fails its case once each expectation holds](a-known-failure-is-an-outcome-and-fails-its-case-once-each-expectation-holds.md#decision-outcome) holds both.
 - **An internal error has a code of its own, 125.** `git bisect run` and a system that retries each ask whether the tool itself failed. On 125, `git bisect run` skips the commit, and does not blame it. The line that purba prints names each kind.
 - **The order puts an internal error first, then an invocation error, then a failed case.** An internal error never comes after a failed case. A failed case still comes before what the run could not check.
 - **Command gives the code of each error that stops a run, and `_main` returns it.** An invocation error gives 3. Command gives 125 when purba cannot write stdout, or cannot write or remove `.purba/failed.q`, after an internal error. `_main` gives 3 for an error before command runs. It catches a panic at its boundary, and returns 125.

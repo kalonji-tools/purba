@@ -14,12 +14,13 @@ const TWO: &str = "[tags]\nslow = \"takes over a second\"\nnetwork = \"reaches t
 const THREE: &str = "[tags]\nslow = \"takes over a second\"\nnetwork = \"reaches the network\"\n\
                      flaky = \"fails at times\"\n";
 
-/// The words of a `# purba:` comment that reads as no tag and no suppression,
-/// at `line`.
+/// The words of a `# purba:` comment that reads as no tag, no known failure and
+/// no suppression, at `line`.
 fn unread(line: usize) -> String {
     format!(
-        "line {line} is a purba comment that reads as no tag and no suppression; \
-         a tag reads # purba: tag[<word>], and a suppression # purba: suppress[<check>] <reason>"
+        "line {line} is a purba comment that reads as no tag, no known failure and no \
+         suppression; a tag reads # purba: tag[<word>], a known failure \
+         # purba: known_failure[<reason>], and a suppression # purba: suppress[<check>] <reason>"
     )
 }
 

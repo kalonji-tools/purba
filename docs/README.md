@@ -69,6 +69,7 @@
 
 - [A failed expectation shows its expected value and its reading](decisions/a-failed-expectation-shows-its-expected-value-and-its-reading.md)
 - [A failed line quotes each expectation that did not hold, or else the last assert that did not hold, without its comments](decisions/a-failed-line-quotes-the-last-assert-that-did-not-hold-without-its-comments.md)
+- [A known failure is an outcome, and fails its case once each expectation holds](decisions/a-known-failure-is-an-outcome-and-fails-its-case-once-each-expectation-holds.md)
 - [A worker loads each module once, and command hands each module once](decisions/a-worker-loads-each-module-once.md)
 - [Each test runs in a process of its own](decisions/each-test-runs-in-a-process-of-its-own.md)
 - [Execution calls a test by its function's name, and reporting prints the identity it is given](decisions/execution-calls-a-test-by-its-functions-name.md)
@@ -93,7 +94,7 @@
 
 - [A failed expectation shows its expected value and its reading](decisions/a-failed-expectation-shows-its-expected-value-and-its-reading.md)
 - [A failed line quotes each expectation that did not hold, or else the last assert that did not hold, without its comments](decisions/a-failed-line-quotes-the-last-assert-that-did-not-hold-without-its-comments.md)
-- [A run exits 0 only when it checked something and every case passed](decisions/a-run-exits-0-only-when-it-checked-something-and-every-test-passed.md)
+- [A run exits 0 only when it checked something and every case passed or is a known failure](decisions/a-run-exits-0-only-when-it-checked-something-and-every-test-passed.md)
 - [A test that selection refuses prints before any test runs](decisions/a-test-that-selection-refuses-prints-before-any-test-runs.md)
 - [Command hands reporting each line from before dispatch takes the module](decisions/command-hands-reporting-each-line-from-before-dispatch-takes-the-module.md)
 - [Reporting renders the exit code, and command returns it](decisions/reporting-renders-the-exit-code-and-command-returns-it.md)
@@ -110,6 +111,7 @@
 
 - [A case of each strict check shows its refusal and its departure](decisions/a-case-of-each-strict-check-shows-its-refusal-and-its-departure.md)
 - [A concern's shared names may live in a part](decisions/a-concerns-shared-names-may-live-in-a-part.md)
+- [A known failure is an outcome, and fails its case once each expectation holds](decisions/a-known-failure-is-an-outcome-and-fails-its-case-once-each-expectation-holds.md)
 - [A stand-in enters a test as an argument, so selection refuses a patch and a mock with no spec](decisions/a-stand-in-enters-a-test-as-an-argument.md)
 - [A suppression is an outcome and not a switch](decisions/a-suppression-is-an-outcome-and-not-a-switch.md)
 - [A test module imports no other test framework, so selection refuses an import of pytest](decisions/a-test-module-imports-no-other-test-framework.md)

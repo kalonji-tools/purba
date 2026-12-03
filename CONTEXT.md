@@ -164,6 +164,10 @@ Whether an error is a [project error](#project-error), an [internal error](#inte
 
 The [part](#part) that holds each [piece](#piece).
 
+### Known failure
+
+A test whose code under test has a known bug, which a tester marks with `# purba: known_failure[<reason>]`. It is also the [outcome](#outcome) of the test's [case](#case) when the case fails. A known failure whose case passes fails.
+
 ### Landscape
 
 purba seen whole, in one file, at the level of its parts. It states purba's purpose, surroundings, division, [invariants](#invariant), cross-cutting [concerns](#concern) and [risks](#risk), and the order in which each part and concern is designed in depth.
@@ -206,7 +210,7 @@ The statement that a contributor has the right to submit a contribution. Only a 
 
 ### Outcome
 
-What a [run](#run) says about one [case](#case) that it reached and that no error blocked: passed, failed, raised or interrupted. A case in which no [expectation](#expectation) ran has no outcome, and gives a [project error](#project-error).
+What a [run](#run) says about one [case](#case) that it reached and that no error blocked: passed, failed, raised, [known failure](#known-failure) or interrupted. A case in which no [expectation](#expectation) ran has no outcome, and gives a [project error](#project-error).
 
 ### Outside contribution
 

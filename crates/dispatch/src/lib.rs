@@ -22,6 +22,12 @@ pub trait Test {
     fn suppressions(&self) -> Vec<(&str, &str)> {
         Vec::new()
     }
+
+    /// The reason of the known failure that the test carries. A test has none
+    /// unless it says so.
+    fn known_failure(&self) -> Option<&str> {
+        None
+    }
 }
 
 impl Test for TestId {
@@ -34,6 +40,10 @@ impl Test for TestId {
             .iter()
             .map(|suppression| (suppression.check, suppression.reason.as_str()))
             .collect()
+    }
+
+    fn known_failure(&self) -> Option<&str> {
+        Self::known_failure(self)
     }
 }
 
@@ -172,7 +182,7 @@ fn run<T: Test + Clone, B>(
     }
     let mut tests = tests.into_iter();
     while let Some(test) = tests.next() {
-        match zygote.run(test.function(), &test.suppressions()) {
+        match zygote.run(test.function(), &test.suppressions(), test.known_failure()) {
             Gave::Ran(Ran {
                 result,
                 suppressed,

@@ -130,7 +130,7 @@ fn through(path: &str, source: &str, functions: &[&'static str]) -> Vec<Step> {
                 .collect(),
         )];
         for function in functions {
-            let Gave::Ran(ran) = zygote.run(function, &[]) else {
+            let Gave::Ran(ran) = zygote.run(function, &[], None) else {
                 panic!("the test {function} runs");
             };
             steps.push((

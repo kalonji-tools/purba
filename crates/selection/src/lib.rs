@@ -50,6 +50,7 @@ pub use tag::{TAGS, Tags, Unheld};
 ///         reaching: Vec::new(),
 ///         notices: Vec::new(),
 ///         tags: Vec::new(),
+///         known_failure: None,
 ///     }
 /// }
 /// ```
@@ -75,6 +76,7 @@ pub struct TestId {
     reaching: Vec<Suppression>,
     notices: Vec<String>,
     tags: Vec<String>,
+    known_failure: Option<String>,
 }
 
 impl TestId {
@@ -90,7 +92,14 @@ impl TestId {
             reaching: Vec::new(),
             notices: Vec::new(),
             tags: Vec::new(),
+            known_failure: None,
         }
+    }
+
+    /// The reason of the known failure that the test carries, if any.
+    #[must_use]
+    pub fn known_failure(&self) -> Option<&str> {
+        self.known_failure.as_deref()
     }
 
     /// Each verdict of selection that a suppression turned into a warning, one
@@ -180,7 +189,7 @@ impl fmt::Display for Refused {
 }
 
 enum Reason {
-    /// A fault of a suppression of the test.
+    /// A fault of a `# purba:` comment of the test.
     Fault(String),
     /// A tag of the test that the table does not hold, or that it carries
     /// twice: its words.
@@ -486,6 +495,7 @@ fn select_by(
         }
         test.tags = sites.tags_of(&at);
         reasons.extend(tag::faults(&test.tags, tags).into_iter().map(Reason::Tag));
+        test.known_failure = sites.known_failure_of(&at);
         let own = found.facts();
         let lookup = Lookup::new(&function.body, &own.locals, imported, &outside.bound);
         reasons.extend(faults_of(function, own, module, &lookup, &outside));

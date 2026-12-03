@@ -374,6 +374,20 @@ pub fn order(mut case: Case, suppressions: &[(&str, &str)]) -> Decided {
     }
 }
 
+/// `own`, read under the known failure that the test carries with its reason,
+/// if any. Only `failed` and `passed` turn: the first to a known failure, and
+/// the second to a known failure that passed. Each other outcome and each
+/// error keeps its place.
+pub fn marked(own: Result<Kind, Error>, known_failure: Option<&str>) -> Result<Kind, Error> {
+    match (known_failure, own) {
+        (Some(reason), Ok(Kind::Failed { .. })) => Ok(Kind::KnownFailure {
+            reason: reason.to_owned(),
+        }),
+        (Some(_), Ok(Kind::Passed)) => Ok(Kind::KnownFailurePassed),
+        (_, own) => own,
+    }
+}
+
 /// The steps of [`order`] that read the facts, in turn, and whether the
 /// refusal in the facts, in step 7, gave the outcome.
 fn steps(facts: &Facts, suppressing: &mut Suppressing<'_>) -> (Result<Kind, Error>, bool) {
@@ -549,6 +563,8 @@ mod tests {
                     .join(", ")
             ),
             Ok(Kind::Raised { exception, .. }) => format!("raised: {exception}"),
+            Ok(Kind::KnownFailure { reason }) => format!("known failure: {reason}"),
+            Ok(Kind::KnownFailurePassed) => "a known failure passed".to_owned(),
             Ok(Kind::Interrupted) => "interrupted".to_owned(),
             Err(error) => error.line(),
         }
@@ -1338,6 +1354,64 @@ mod tests {
     /// `try` of one path.
     fn hinted(clause: &str) -> String {
         format!("project error: {clause}; {ONE_PATH}")
+    }
+
+    #[test]
+    fn a_known_failure_turns_only_failed_and_passed() {
+        let reason = Some("parser #487");
+        let failed = || {
+            Ok(Kind::Failed {
+                asserts: vec![Quote::alone("assert 1 == 2".to_owned())],
+            })
+        };
+        let raised = || {
+            Ok(Kind::Raised {
+                exception: "KeyError: 'k'".to_owned(),
+                whence: None,
+            })
+        };
+        let error = || Err(Error::project("[readings-differ] assert x == 1".to_owned()));
+        for (row, own, known_failure, gives) in [
+            (
+                "failed under the mark",
+                failed(),
+                reason,
+                "known failure: parser #487",
+            ),
+            (
+                "passed under the mark",
+                Ok(Kind::Passed),
+                reason,
+                "a known failure passed",
+            ),
+            (
+                "a raise under the mark",
+                raised(),
+                reason,
+                "raised: KeyError: 'k'",
+            ),
+            (
+                "an interrupt under the mark",
+                Ok(Kind::Interrupted),
+                reason,
+                "interrupted",
+            ),
+            (
+                "a project error under the mark",
+                error(),
+                reason,
+                "project error: [readings-differ] assert x == 1",
+            ),
+            (
+                "failed with no mark",
+                failed(),
+                None,
+                "failed: assert 1 == 2",
+            ),
+            ("passed with no mark", Ok(Kind::Passed), None, "passed"),
+        ] {
+            assert_eq!(shown(marked(own, known_failure)), gives, "{row}");
+        }
     }
 
     #[test]

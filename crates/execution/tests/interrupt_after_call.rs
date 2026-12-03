@@ -22,7 +22,7 @@ fn a_sigint_that_arrives_after_the_last_line_of_a_call_leaves_the_case_to_its_fa
         let Started::Loaded(mut zygote, _) = purba.zygote(&module) else {
             panic!("the zygote loads the module");
         };
-        let Gave::Ran(ran) = zygote.run("test_raise", &[]) else {
+        let Gave::Ran(ran) = zygote.run("test_raise", &[], None) else {
             panic!("the test runs");
         };
         (
