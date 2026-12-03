@@ -286,14 +286,15 @@ impl Fields<'_> {
         let pair = |fields: &mut Self| Some((fields.text()?, fields.text()?));
         Some(Facts {
             form: self.list(pair)?,
-            called: if self.flag()? {
-                Called::Raised {
+            called: match self.text()?.as_str() {
+                "0" => Called::Returned,
+                "1" => Called::Raised {
                     exception: self.text()?,
                     whence: self.optional()?.pop(),
                     assertion: self.flag()?,
-                }
-            } else {
-                Called::Returned
+                },
+                "2" => Called::Skipped(self.text()?),
+                _ => return None,
             },
             with: self.optional()?.pop(),
             mark: if self.flag()? {
@@ -434,6 +435,10 @@ fn put_facts(put: &mut impl FnMut(&str), facts: &Facts) {
             put(exception);
             option(put, whence.as_deref());
             put(flag(*assertion));
+        }
+        Called::Skipped(reason) => {
+            put("2");
+            put(reason);
         }
     }
     option(put, facts.with.as_deref());
@@ -652,6 +657,10 @@ pub mod tests {
                     whence: None,
                     assertion: false,
                 },
+                ..Facts::default()
+            })),
+            Message::Facts(Box::new(Facts {
+                called: Called::Skipped(text("needs a POSIX pipe")),
                 ..Facts::default()
             })),
             Message::Facts(Box::default()),

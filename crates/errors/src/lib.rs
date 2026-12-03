@@ -35,15 +35,15 @@ impl Outcome {
         Self { kind }
     }
 
-    /// Whether the case passed, failed, raised, is a known failure, or is
-    /// `interrupted`.
+    /// Whether the case passed, failed, raised, is a known failure, is skipped,
+    /// or is `interrupted`.
     #[must_use]
     pub const fn kind(&self) -> &Kind {
         &self.kind
     }
 }
 
-/// Passed, failed, raised, a known failure, or interrupted.
+/// Passed, failed, raised, a known failure, skipped, or interrupted.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Kind {
     /// Each expectation that the case read held, and the test returned.
@@ -68,6 +68,8 @@ pub enum Kind {
     /// The test carries a known failure, and the case would be `Passed`. It
     /// counts as failed.
     KnownFailurePassed,
+    /// `skip_if` switched the case off, so its call never ran: the reason.
+    Skipped { reason: String },
     /// The first interrupt landed during the test's step: its lookup or its
     /// call. The test has this outcome whether it then passed, failed or raised.
     Interrupted,
@@ -220,8 +222,8 @@ pub struct Suppressed {
 }
 
 /// How many cases of a run passed, failed, raised, are known failures, are
-/// `interrupted`, or are blocked or unreached. It also counts each error that
-/// the run met, by its kind.
+/// skipped or `interrupted`, or are blocked or unreached. It also counts each
+/// error that the run met, by its kind.
 ///
 /// Each case counts once, and each error once, by its kind. It also counts each
 /// verdict that a suppression turned into a warning.
@@ -231,6 +233,7 @@ pub struct Tally {
     pub failed: usize,
     pub raised: usize,
     pub known_failures: usize,
+    pub skipped: usize,
     pub interrupted: usize,
     pub blocked: usize,
     /// Cases that the run never reached, because an interrupt stopped the run.
@@ -253,6 +256,7 @@ impl Tally {
             Ok(Kind::Failed { .. } | Kind::KnownFailurePassed) => self.failed += 1,
             Ok(Kind::Raised { .. }) => self.raised += 1,
             Ok(Kind::KnownFailure { .. }) => self.known_failures += 1,
+            Ok(Kind::Skipped { .. }) => self.skipped += 1,
             Ok(Kind::Interrupted) => self.interrupted += 1,
             Err(error) => {
                 self.blocked += 1;
@@ -262,14 +266,15 @@ impl Tally {
     }
 
     /// How many cases the run has: each case that passed, failed, raised, is a
-    /// known failure, is `interrupted`, is blocked or is unreached. An error and
-    /// a suppression are no case.
+    /// known failure, is skipped or `interrupted`, is blocked or is unreached.
+    /// An error and a suppression are no case.
     #[must_use]
     pub const fn cases(&self) -> usize {
         self.passed
             + self.failed
             + self.raised
             + self.known_failures
+            + self.skipped
             + self.interrupted
             + self.blocked
             + self.unreached
