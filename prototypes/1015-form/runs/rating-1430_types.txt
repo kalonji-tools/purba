@@ -1,0 +1,64 @@
+$ pyright 1.1.414 (strict) probe_nest.py
+probe_nest.py
+  probe_nest.py:23:87 - error: Argument of type "Literal['0']" cannot be assigned to parameter "value" of type "int"
+    "Literal['0']" is not assignable to "int" (reportArgumentType)
+  probe_nest.py:24:76 - error: Argument of type "str" cannot be assigned to parameter "uid" of type "int"
+    "str" is not assignable to "int" (reportArgumentType)
+  probe_nest.py:25:68 - error: Parameter "expected" is already assigned (reportCallIssue)
+3 errors, 0 warnings, 0 informations
+
+$ ty 1.1.0 check probe_nest.py
+probe_nest.py:23:81: error[invalid-argument-type] Argument to function `use` is incorrect: Expected `int`, found `Literal["0"]`
+probe_nest.py:24:72: error[invalid-argument-type] Argument to function `use` is incorrect: Expected `int`, found `str`
+probe_nest.py:25:68: error[parameter-already-assigned] Multiple values provided for parameter `expected` of function `case`
+Found 3 diagnostics
+
+$ python run.py probe_nest.py
+── probe_nest.py
+ test_data_dir  (probe_nest.py:18)
+   ✓ ok › dirs == expected   '/home/0'
+   ✓ bad_value › dirs == expected   '/home/0'
+   ✗ wrong_fixture › dirs == expected   probe_nest.py:24 · assert at line 19
+       expected  '/home/0' (str)
+       reading   '/home/x' (str)
+       why       they differ from character 6: expected '0', read 'x'
+       inputs    expected='/home/0' dirs=use(dirs, uid=use(name))
+       random was seeded for this case; python run.py --seed N probe_nest.py repeats it
+   ! positional refused   probe_nest.py:25
+       passes 1 input(s) by position; name each input, as `case(test_data_dir, name=…)`
+══ 4 cases: 2 passed · 1 failed · 1 refused · 0 blocked   (2 checks held) · seed N · slowest bad_value (probe_nest.py:23) T s
+exit 1
+
+$ pyright 1.1.414 (strict) probe_tune.py
+probe_tune.py
+  probe_tune.py:27:74 - error: Argument of type "Literal['0']" cannot be assigned to parameter "value" of type "int"
+    "Literal['0']" is not assignable to "int" (reportArgumentType)
+  probe_tune.py:32:20 - error: Argument missing for parameter "tune" (reportCallIssue)
+  probe_tune.py:32:38 - error: Argument of type "Literal[3]" cannot be assigned to parameter "tune" of type "Sequence[object]" in function "case"
+    "Literal[3]" is not assignable to "Sequence[object]" (reportArgumentType)
+3 errors, 0 warnings, 0 informations
+
+$ ty 1.1.0 check probe_tune.py
+probe_tune.py:27:68: error[invalid-argument-type] Argument to function `use` is incorrect: Expected `int`, found `Literal["0"]`
+probe_tune.py:32:20: error[missing-argument] No argument provided for required parameter `tune` of function `case`
+probe_tune.py:32:33: error[invalid-argument-type] Argument to function `case` is incorrect: Expected `Sequence[object]`, found `Literal[3]`
+Found 3 diagnostics
+
+$ python run.py probe_tune.py
+── probe_tune.py
+ test_data_dir  (probe_tune.py:18)
+   ✓ ok › dirs == expected   '/home/0'
+   ✓ bad_value › dirs == expected   '/home/0'
+   ! bare_fixture refused   probe_tune.py:28
+       gives tune=[…, uid, …]; tune holds `use(fixture, key=…)` only
+   ! number refused   probe_tune.py:29
+       gives tune=[…, 3, …]; tune holds `use(fixture, key=…)` only
+   ! unreached refused   probe_tune.py:30
+       line 30: tune=[use(home, …)] sets the inputs of home, which no input of test_data_dir uses
+   ! positional refused   probe_tune.py:31
+       passes 1 input(s) by position; name each input, as `case(test_data_dir, name=…)`
+ test_t  (probe_tune.py:22)
+   ! input_named_tune refused   probe_tune.py:32
+       test_t has an input named tune, the name case keeps for `tune=[use(f, …)]`; rename the input
+══ 7 cases: 2 passed · 0 failed · 5 refused · 0 blocked   (2 checks held) · seed N · slowest bad_value (probe_tune.py:27) T s
+exit 1
