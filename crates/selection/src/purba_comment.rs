@@ -708,6 +708,8 @@ pub fn suppress(reasons: Vec<Reason>, suppressions: &[Suppression]) -> (Vec<Reas
 #[derive(Debug, Clone)]
 pub struct Ledger {
     entries: Vec<Line>,
+    /// PROTOTYPE: whether the module has a test, refused or not.
+    has_test: bool,
 }
 
 /// One suppression of a [`Ledger`], and what the run made of it.
@@ -733,7 +735,10 @@ impl Ledger {
                 used: false,
             })
             .collect();
-        let mut ledger = Self { entries };
+        let mut ledger = Self {
+            entries,
+            has_test: !tests.is_empty() || !refused.is_empty(),
+        };
         for test in tests.iter().chain(refused.iter().map(Refused::test)) {
             for reaching in &test.reaching {
                 if let Some(entry) = ledger.entry(reaching) {
@@ -817,6 +822,15 @@ impl Ledger {
             check, line, test, ..
         } = &entry.suppression;
         match (test, entry.reaches) {
+            // PROTOTYPE: a module's suppression in a module with no test gets
+            // wording A, or with `PURBA_WORDS=2` wording B.
+            (None, 0) if !self.has_test => {
+                if std::env::var_os("PURBA_WORDS").is_some_and(|words| words == "2") {
+                    format!("line {line} suppresses {check} in a module with no test")
+                } else {
+                    format!("line {line} suppresses {check}, which no test of the module breaks")
+                }
+            }
             (None, 0) => format!(
                 "line {line} suppresses {check}, which each test of the module suppresses itself"
             ),
