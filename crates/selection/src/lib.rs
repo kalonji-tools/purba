@@ -330,6 +330,27 @@ impl fmt::Display for Reason {
                 formatter,
                 "line {line} is an {function}() {shape}, and an {function}() takes one for, no if"
             ),
+            // PROTOTYPE: a bare name gets wording A with `PURBA_WORDS=1`, or
+            // wording B with `PURBA_WORDS=2`; with neither, the line of `main`.
+            Self::Computes(line, text)
+                if text.chars().all(|c| c == '_' || c.is_alphanumeric())
+                    && std::env::var_os("PURBA_WORDS").is_some_and(|words| words == "1") =>
+            {
+                write!(
+                    formatter,
+                    "line {line} compares to the name {text}, and an expected value is a literal"
+                )
+            }
+            Self::Computes(line, text)
+                if text.chars().all(|c| c == '_' || c.is_alphanumeric())
+                    && std::env::var_os("PURBA_WORDS").is_some_and(|words| words == "2") =>
+            {
+                write!(
+                    formatter,
+                    "line {line} hides its expected value in {text}, \
+                     and an expected value is a literal"
+                )
+            }
             Self::Computes(line, text) => write!(
                 formatter,
                 "line {line} computes {text}, and an expected value is a literal"
