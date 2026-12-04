@@ -36,6 +36,14 @@ checkers() { # checkers <cases.py folder>
 {
   checkers "${scratch}/b" B
   checkers "${scratch}/a" A
+  # the signature tune does not use: a keyword after `*args: P.args`
+  mkdir -p "${scratch}/kw"
+  cp "${here}/probes-b/kwonly_after_args.py" "${scratch}/kw/"
+  echo "\$ pyright kwonly_after_args.py"
+  (cd "${scratch}/kw" && uvx pyright kwonly_after_args.py) | sed "s#${scratch}/kw/##"
+  echo
+  echo "\$ ty check kwonly_after_args.py"
+  (cd "${scratch}/kw" && uvx ty check --output-format concise kwonly_after_args.py)
 } >"${runs}/rating-1430_form-b_checkers.txt" 2>&1
 
 tail -n 1 "${runs}/rating-1430_form-b.txt"

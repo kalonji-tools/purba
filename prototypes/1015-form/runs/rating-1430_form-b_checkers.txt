@@ -20,3 +20,17 @@ test_tune_b.py:51:34: error[unknown-argument] Argument `tune` does not match any
 test_tune_b.py:52:36: error[unknown-argument] Argument `tune` does not match any known parameter of function `case`
 test_tune_b.py:53:31: error[unknown-argument] Argument `tune` does not match any known parameter of function `case`
 Found 5 diagnostics
+
+$ pyright kwonly_after_args.py
+kwonly_after_args.py
+  kwonly_after_args.py:12:45 - error: Keyword parameter "tune" cannot appear in signature after ParamSpec args parameter (reportGeneralTypeIssues)
+  kwonly_after_args.py:20:28 - error: Argument of type "Literal[3]" cannot be assigned to parameter "title" of type "str"
+    "Literal[3]" is not assignable to "str" (reportArgumentType)
+2 errors, 0 warnings, 0 informations
+
+$ ty check kwonly_after_args.py
+kwonly_after_args.py:12:45: error[invalid-paramspec] No parameters may appear between `*args: P.args` and `**kwargs: P.kwargs`
+kwonly_after_args.py:13:6: error[invalid-implicit-return-in-function-with-stub-body] Function always implicitly returns `None`, which is not assignable to return type `R@case`
+kwonly_after_args.py:19:19: error[invalid-argument-type] Argument to function `case` is incorrect: Expected `(title: str)`, found `Literal["a"]`
+kwonly_after_args.py:20:22: error[invalid-argument-type] Argument to function `case` is incorrect: Expected `(title: str)`, found `Literal[3]`
+Found 4 diagnostics

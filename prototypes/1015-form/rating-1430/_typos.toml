@@ -1,0 +1,5 @@
+[default.extend-words]
+# Raters quoted the typos that they planted, and that the checkers caught.
+valu = "valu"
+mesage = "mesage"
+fromat = "fromat"

@@ -1,0 +1,250 @@
+## c8-nest (PORT_K)
+claim: criterion 8: nesting sets uid through dirs; both cases pass
+```python
+def dirs(uid: int = use(uid)) -> Unix:
+    return Unix(appname="foo", use_site_for_root=True)
+
+
+def test_data_dir(expected: str, dirs: Unix = use(dirs)) -> None:
+    os.environ["XDG_DATA_HOME"] = "/xdg/home"
+    os.environ["XDG_DATA_DIRS"] = "/xdg/site"
+    assert dirs.user_data_dir == expected
+
+root = case(test_data_dir, expected="/xdg/site/foo", dirs=use(dirs, uid=use(uid, value=0)))
+user = case(test_data_dir, expected="/xdg/home/foo", dirs=use(dirs, uid=use(uid, value=1000)))
+```
+── tests/test_unix.py
+ test_place_file_with_use_site_for_root_keeps_site_dir_readable  (tests/test_unix.py:63)
+ test_data_dir  (tests/test_unix.py:107)
+══ 6 cases: 6 passed · 0 failed · 0 refused · 0 blocked   (6 checks held) · seed 404905 · slowest config_user (tests/test_unix.py:86) 0.05 s
+exit 0
+
+## c8-tune (PORT_Q)
+claim: criterion 8: tune sets uid through dirs; both cases pass
+```python
+def dirs(uid: int = use(uid)) -> Unix:
+    return Unix(appname="foo", use_site_for_root=True)
+
+
+def test_data_dir(expected: str, dirs: Unix = use(dirs)) -> None:
+    os.environ["XDG_DATA_HOME"] = "/xdg/home"
+    os.environ["XDG_DATA_DIRS"] = "/xdg/site"
+    assert dirs.user_data_dir == expected
+
+root = case(test_data_dir, expected="/xdg/site/foo", tune=[use(uid, value=0)])
+user = case(test_data_dir, expected="/xdg/home/foo", tune=[use(uid, value=1000)])
+```
+── tests/test_unix.py
+ test_place_file_with_use_site_for_root_keeps_site_dir_readable  (tests/test_unix.py:63)
+ test_data_dir  (tests/test_unix.py:107)
+══ 6 cases: 6 passed · 0 failed · 0 refused · 0 blocked   (6 checks held) · seed 893759 · slowest config_user (tests/test_unix.py:86) 0.05 s
+exit 0
+
+## c8-nest-under-tune (PORT_Q)
+claim: the tune variant refuses the nested form
+```python
+def dirs(uid: int = use(uid)) -> Unix:
+    return Unix(appname="foo", use_site_for_root=True)
+
+
+def test_data_dir(expected: str, dirs: Unix = use(dirs)) -> None:
+    os.environ["XDG_DATA_HOME"] = "/xdg/home"
+    os.environ["XDG_DATA_DIRS"] = "/xdg/site"
+    assert dirs.user_data_dir == expected
+
+root = case(test_data_dir, expected="/xdg/site/foo", dirs=use(dirs, uid=use(uid, value=0)))
+```
+── tests/test_unix.py
+ test_place_file_with_use_site_for_root_keeps_site_dir_readable  (tests/test_unix.py:63)
+ test_data_dir  (tests/test_unix.py:107)
+   ! root refused   tests/test_unix.py:112
+       line 112: the input dirs: use(dirs, uid=use(uid, value=…)) sets the inputs of uid inside another fixture; set them in the case: `tune=[use(uid, value=…)]`
+══ 5 cases: 4 passed · 0 failed · 1 refused · 0 blocked   (4 checks held) · seed 432879 · slowest data_user (tests/test_unix.py:96) 0.05 s
+exit 1
+
+## fail-inputs-nest (PORT_K)
+claim: a failure's inputs line hides the uid: uid=use(uid, value=…)
+```python
+def dirs(uid: int = use(uid)) -> Unix:
+    return Unix(appname="foo", use_site_for_root=True)
+
+
+def test_data_dir(expected: str, dirs: Unix = use(dirs)) -> None:
+    os.environ["XDG_DATA_HOME"] = "/xdg/home"
+    os.environ["XDG_DATA_DIRS"] = "/xdg/site"
+    assert dirs.user_data_dir == expected
+
+user = case(test_data_dir, expected="/xdg/HOME/foo", dirs=use(dirs, uid=use(uid, value=1000)))
+```
+── tests/test_unix.py
+ test_place_file_with_use_site_for_root_keeps_site_dir_readable  (tests/test_unix.py:63)
+ test_data_dir  (tests/test_unix.py:107)
+   ✗ user › dirs.user_data_dir == expected   tests/test_unix.py:112 · assert at line 110
+       expected  '/xdg/HOME/foo' (str)
+       reading   '/xdg/home/foo' (str)
+       why       they differ from character 5: expected 'HOME/foo', read 'home/foo'
+       inputs    expected='/xdg/HOME/foo' dirs=use(dirs, uid=…)
+       random was seeded for this case; python run.py --seed 359418 tests/test_unix.py repeats it
+══ 5 cases: 4 passed · 1 failed · 0 refused · 0 blocked   (4 checks held) · seed 359418 · slowest config_root (tests/test_unix.py:81) 0.05 s
+exit 1
+
+## fail-inputs-tune (PORT_Q)
+claim: a failure's inputs line leaves the tune out
+```python
+def dirs(uid: int = use(uid)) -> Unix:
+    return Unix(appname="foo", use_site_for_root=True)
+
+
+def test_data_dir(expected: str, dirs: Unix = use(dirs)) -> None:
+    os.environ["XDG_DATA_HOME"] = "/xdg/home"
+    os.environ["XDG_DATA_DIRS"] = "/xdg/site"
+    assert dirs.user_data_dir == expected
+
+user = case(test_data_dir, expected="/xdg/HOME/foo", tune=[use(uid, value=1000)])
+```
+── tests/test_unix.py
+ test_place_file_with_use_site_for_root_keeps_site_dir_readable  (tests/test_unix.py:63)
+ test_data_dir  (tests/test_unix.py:107)
+   ✗ user › dirs.user_data_dir == expected   tests/test_unix.py:112 · assert at line 110
+       expected  '/xdg/HOME/foo' (str)
+       reading   '/xdg/home/foo' (str)
+       why       they differ from character 5: expected 'HOME/foo', read 'home/foo'
+       inputs    expected='/xdg/HOME/foo'
+       random was seeded for this case; python run.py --seed 36575 tests/test_unix.py repeats it
+══ 5 cases: 4 passed · 1 failed · 0 refused · 0 blocked   (4 checks held) · seed 36575 · slowest data_user (tests/test_unix.py:96) 0.05 s
+exit 1
+
+## twice-one-line-tune (PORT_Q)
+claim: two values on one line name the same line twice
+```python
+def dirs(uid: int = use(uid)) -> Unix:
+    return Unix(appname="foo", use_site_for_root=True)
+
+
+def test_data_dir(expected: str, dirs: Unix = use(dirs)) -> None:
+    os.environ["XDG_DATA_HOME"] = "/xdg/home"
+    os.environ["XDG_DATA_DIRS"] = "/xdg/site"
+    assert dirs.user_data_dir == expected
+
+both = case(test_data_dir, expected="/xdg/site/foo", tune=[use(uid, value=0), use(uid, value=1000)])
+```
+── tests/test_unix.py
+ test_place_file_with_use_site_for_root_keeps_site_dir_readable  (tests/test_unix.py:63)
+ test_data_dir  (tests/test_unix.py:107)
+   ! both refused   tests/test_unix.py:112
+       sets the inputs of uid twice, at test_unix.py:112 and test_unix.py:112; the case has one uid, so keep one `use(uid, …)` that sets them
+══ 5 cases: 4 passed · 0 failed · 1 refused · 0 blocked   (4 checks held) · seed 991171 · slowest data_user (tests/test_unix.py:96) 0.05 s
+exit 1
+
+## case-of-fixture-tune (PORT_Q)
+claim: the hint for a case of a fixture shows x=use(…), never tune
+```python
+uid_zero = case(uid, value=0)
+```
+── tests/test_unix.py
+   ! uid_zero at line 103 is a case of uid, which is no test of this file: a test is a function named `test…`; to set an input of the fixture uid, give it in a case of a test: `case(test_…, x=use(uid, value=…))`
+ test_place_file_with_use_site_for_root_keeps_site_dir_readable  (tests/test_unix.py:63)
+══ 5 cases: 4 passed · 0 failed · 1 refused · 0 blocked   (4 checks held) · seed 661785 · slowest data_user (tests/test_unix.py:96) 0.05 s
+exit 1
+
+## input-named-tune (PORT_Q)
+claim: a test input named tune breaks the import of the file
+```python
+def test_t(tune: int) -> None:
+    assert tune == 3
+
+
+t3 = case(test_t, tune=3)
+```
+── tests/test_unix.py
+   ! the file is refused: importing it raised TypeError: 'int' object is not iterable
+     so none of its tests runs
+══ 0 cases: 0 passed · 0 failed · 0 refused · 0 blocked · 1 file refused   (0 checks held) · seed 881489
+exit 1
+
+## positional-tune (PORT_Q)
+claim: a positional value becomes the tune, with no refusal
+```python
+def dirs(uid: int = use(uid)) -> Unix:
+    return Unix(appname="foo", use_site_for_root=True)
+
+
+def test_data_dir(expected: str, dirs: Unix = use(dirs)) -> None:
+    os.environ["XDG_DATA_HOME"] = "/xdg/home"
+    os.environ["XDG_DATA_DIRS"] = "/xdg/site"
+    assert dirs.user_data_dir == expected
+
+root = case(test_data_dir, [use(uid, value=0)], expected="/xdg/site/foo")
+```
+── tests/test_unix.py
+ test_place_file_with_use_site_for_root_keeps_site_dir_readable  (tests/test_unix.py:63)
+ test_data_dir  (tests/test_unix.py:107)
+══ 5 cases: 5 passed · 0 failed · 0 refused · 0 blocked   (5 checks held) · seed 715160 · slowest config_user (tests/test_unix.py:86) 0.05 s
+exit 0
+
+## positional-nest (PORT_K)
+claim: the nest variant refuses a positional value
+```python
+def dirs(uid: int = use(uid)) -> Unix:
+    return Unix(appname="foo", use_site_for_root=True)
+
+
+def test_data_dir(expected: str, dirs: Unix = use(dirs)) -> None:
+    os.environ["XDG_DATA_HOME"] = "/xdg/home"
+    os.environ["XDG_DATA_DIRS"] = "/xdg/site"
+    assert dirs.user_data_dir == expected
+
+root = case(test_data_dir, [use(uid, value=0)], expected="/xdg/site/foo")
+```
+── tests/test_unix.py
+ test_place_file_with_use_site_for_root_keeps_site_dir_readable  (tests/test_unix.py:63)
+ test_data_dir  (tests/test_unix.py:107)
+   ! root refused   tests/test_unix.py:112
+       passes 1 input(s) by position; name each input, as `case(test_data_dir, name=…)`
+══ 5 cases: 4 passed · 0 failed · 1 refused · 0 blocked   (4 checks held) · seed 604385 · slowest config_root (tests/test_unix.py:81) 0.06 s
+exit 1
+
+## wrong-type-nest (PORT_K)
+claim: a fixture input of the wrong type is not refused
+```python
+def dirs(uid: int = use(uid)) -> Unix:
+    return Unix(appname="foo", use_site_for_root=True)
+
+
+def test_data_dir(expected: str, dirs: Unix = use(dirs)) -> None:
+    os.environ["XDG_DATA_HOME"] = "/xdg/home"
+    os.environ["XDG_DATA_DIRS"] = "/xdg/site"
+    assert dirs.user_data_dir == expected
+
+root = case(test_data_dir, expected="/xdg/site/foo", dirs=use(dirs, uid=use(uid, value="0")))
+```
+── tests/test_unix.py
+ test_place_file_with_use_site_for_root_keeps_site_dir_readable  (tests/test_unix.py:63)
+ test_data_dir  (tests/test_unix.py:107)
+   ✗ root › dirs.user_data_dir == expected   tests/test_unix.py:112 · assert at line 110
+       expected  '/xdg/site/foo' (str)
+       reading   '/xdg/home/foo' (str)
+       why       they differ from character 5: expected 'site/foo', read 'home/foo'
+       inputs    expected='/xdg/site/foo' dirs=use(dirs, uid=…)
+       random was seeded for this case; python run.py --seed 825280 tests/test_unix.py repeats it
+══ 5 cases: 4 passed · 1 failed · 0 refused · 0 blocked   (4 checks held) · seed 825280 · slowest data_root (tests/test_unix.py:91) 0.06 s
+exit 1
+
+## case-of-fixture-oxitest (PORT_M)
+claim: oxitest runs a parametrize on a fixture with no word, exit 0
+```python
+@dataclass(frozen=True)
+class UidCase:
+    value: int
+
+
+@oxi.parametrize(zero=UidCase(value=0), one=UidCase(value=1000))
+@oxi.fixture(lifetime="function")
+def uid_bad(value: int) -> int:
+    return value
+```
+
+════════════════════════════════════════════════════════════════════════════════
+  4 passed
+════════════════════════════════════════════════════════════════════════════════
+exit 0
