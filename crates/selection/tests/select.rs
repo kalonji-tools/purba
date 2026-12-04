@@ -2674,6 +2674,39 @@ fn a_module_suppression_that_each_test_names_itself_reaches_no_test_and_is_unuse
 }
 
 #[test]
+fn a_module_suppression_in_a_module_with_no_test_says_the_module_has_no_test() {
+    let text = concat!(
+        "# purba: suppress-module[foreign-decorator] the module wraps its tests\n",
+        "import os\n",
+    );
+
+    assert_eq!(
+        unused("test_no_test.py", text, |_| true, |_| Vec::new()),
+        ["line 1 suppresses foreign-decorator in a module with no test"],
+        "the module has no test, so its line says that the module has no test"
+    );
+}
+
+#[test]
+fn a_module_suppression_whose_only_test_purba_cannot_call_keeps_its_line() {
+    let text = concat!(
+        "# purba: suppress-module[foreign-decorator] the module wraps its tests\n",
+        "import os\n\n\n",
+        "# purba: suppress[foreign-decorator] purba cannot call the test\n",
+        "@keep\n",
+        "async def test_async():\n",
+        "    value = 1\n",
+        "    assert value == 1\n",
+    );
+
+    assert_eq!(
+        unused("test_only_async.py", text, |_| true, |_| Vec::new()),
+        ["line 1 suppresses foreign-decorator, which each test of the module suppresses itself"],
+        "the module has a test that purba cannot call, and that test carries its own suppression"
+    );
+}
+
+#[test]
 fn a_refused_test_judges_its_suppressions_unless_purba_cannot_call_it() {
     let text = concat!(
         "# purba: suppress[foreign-decorator] purba cannot call the test\n",

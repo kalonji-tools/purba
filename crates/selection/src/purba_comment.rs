@@ -708,6 +708,8 @@ pub fn suppress(reasons: Vec<Reason>, suppressions: &[Suppression]) -> (Vec<Reas
 #[derive(Debug, Clone)]
 pub struct Ledger {
     entries: Vec<Line>,
+    /// Whether the module has a test, whether purba can call it or not.
+    has_test: bool,
 }
 
 /// One suppression of a [`Ledger`], and what the run made of it.
@@ -733,7 +735,10 @@ impl Ledger {
                 used: false,
             })
             .collect();
-        let mut ledger = Self { entries };
+        let mut ledger = Self {
+            entries,
+            has_test: !tests.is_empty() || !refused.is_empty(),
+        };
         for test in tests.iter().chain(refused.iter().map(Refused::test)) {
             for reaching in &test.reaching {
                 if let Some(entry) = ledger.entry(reaching) {
@@ -811,12 +816,16 @@ impl Ledger {
     }
 
     /// The words of the unused suppression of `entry`. One that reaches no test
-    /// names what suppresses its check in its place.
+    /// names what suppresses its check in its place, or that the module has no
+    /// test.
     fn words(&self, entry: &Line) -> String {
         let Suppression {
             check, line, test, ..
         } = &entry.suppression;
         match (test, entry.reaches) {
+            (None, 0) if !self.has_test => {
+                format!("line {line} suppresses {check} in a module with no test")
+            }
             (None, 0) => format!(
                 "line {line} suppresses {check}, which each test of the module suppresses itself"
             ),
