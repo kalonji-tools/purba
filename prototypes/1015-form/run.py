@@ -914,6 +914,11 @@ def refuse_case(
     """Every fault of one case, all at once."""
     faults: list[str] = []
     params = shape.params
+    if form.DEEP == "tune" and "tune" in params:  # `case` takes `tune` for itself
+        return [
+            f"{shape.name} has an input named tune, the name case keeps for `tune=[use(f, …)]`; "
+            "rename the input"
+        ]
     if case.args:
         faults.append(
             f"passes {len(case.args)} input(s) by position; name each input, as "
@@ -969,11 +974,12 @@ def refuse_case(
             )
     for tunes in tunes_in(roots + [u for u in case.tune if isinstance(u, Use)]).values():
         if len(tunes) > 1:  # one fixture has one value in a case, so one TUNE sets it
-            lines = " and ".join(
+            at = dict.fromkeys(
                 f"{os.path.basename(u.file)}:{u.line}" for u in sorted(tunes, key=lambda u: u.line)
-            )
+            )  # two on one line name it once
+            where = f"at {' and '.join(at)}" if len(at) > 1 else f"on {next(iter(at))}"
             faults.append(
-                f"sets the inputs of {name_of(tunes[0].factory)} twice, at {lines}; the case has "
+                f"sets the inputs of {name_of(tunes[0].factory)} twice, {where}; the case has "
                 f"one {name_of(tunes[0].factory)}, so keep one `use({name_of(tunes[0].factory)}, "
                 "…)` that sets them"
             )
@@ -2749,8 +2755,19 @@ class Tally:
     slowest: tuple[float, str] | None = None  # the time of the slowest case, and its name
 
 
+def shown(value: object) -> str:
+    """An input as its case gave it: a TUNE shows each value it sets, however deep."""
+    if isinstance(value, Use) and value.kwargs and not isinstance(value.factory, Case):
+        kwargs = ", ".join(f"{k}={shown(v)}" for k, v in value.kwargs.items())
+        return f"use({name_of(value.factory)}, {kwargs})"
+    return short(value)
+
+
 def show_inputs(case: Case[Any]) -> str:
-    return " ".join(f"{k}={short(v)}" for k, v in case.inputs.items()) or "(none)"
+    given = [f"{k}={shown(v)}" for k, v in case.inputs.items()]
+    if case.tune:
+        given.append(f"tune=[{', '.join(shown(u) for u in case.tune)}]")
+    return " ".join(given) or "(none)"
 
 
 def seconds(took: float) -> str:
@@ -2941,11 +2958,18 @@ def run_file(path: Path, tally: Tally) -> None:
             stopped.add(id(c))
         elif c.test not in shapes:
             keys = ", ".join(f"{k}=…" for k in c.inputs) or "key=…"
+            fixture = name_of(c.test)
+            deep = (
+                f"`tune=[use({fixture}, {keys})]`"
+                if form.DEEP == "tune"
+                else f"`x=use(f, y=use({fixture}, {keys}))`"
+            )
             tune = (
                 ""
-                if name_of(c.test).startswith("test")
-                else f"; to set an input of the fixture {name_of(c.test)}, give it in a case of a "
-                f"test: `case(test_…, x=use({name_of(c.test)}, {keys}))`"
+                if fixture.startswith("test")
+                else f"; to set an input of the fixture {fixture}, give it in a case of a test: "
+                f"`case(test_…, x=use({fixture}, {keys}))`, or where the test does not name "
+                f"{fixture}, {deep}"
             )
             text = (
                 f"   ! {names[id(c)]} at line {c.line} is a case of {name_of(c.test)}, which is no "

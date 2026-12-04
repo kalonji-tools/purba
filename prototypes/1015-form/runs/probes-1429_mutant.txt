@@ -10,7 +10,7 @@ $ python run.py (MUTANT: a TUNE holds only where it is written) test_tune.py tes
    ✗ deep › act   test_tune.py:27
        what      the act raised NotOnShelf: 'Dune' is not on the shelf
                  at test_tune.py:19  library.lend(member, title)
-       inputs    title='Dune' left=[] member=use(cat, library=…)
+       inputs    title='Dune' left=[] member=use(cat, library=use(stocked, books=('Dune',)))
    ⊘ deep › library.shelf == left   blocked: the act did not end as the test says
    ⊘ deep › member.library.shelf == left   blocked: the act did not end as the test says
    ⊘ deep › len(member.library.loans) == 1   blocked: the act did not end as the test says
@@ -41,4 +41,4 @@ $ python run.py (MUTANT: a TUNE holds only where it is written) test_tune.py tes
    ! refused:
        line 67: the input library: use(stocked, …) gives 1 value(s) by position; name each, as `use(f, key=…)`
      so none of its 1 case(s) runs
-══ 9 cases: 2 passed · 2 failed · 5 refused · 0 blocked   (6 checks held) · seed N · slowest few (test_tune.py:26) T s
+══ 9 cases: 2 passed · 2 failed · 5 refused · 0 blocked   (6 checks held) · seed N · slowest plain (test_tune.py:25) T s

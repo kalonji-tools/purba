@@ -49,19 +49,32 @@ CASES_EDITS = [
         "def case(test: Callable[P, R], /, *args: P.args, **kwargs: P.kwargs) -> Case[R]:\n"
         '    """A case of `test`: name each input as `test`\'s parameters do. A type checker reads the call\n'
         '    against `test`."""\n',
-        # a keyword after `*args: P.args` is refused by pyright (PEP 612), so `tune` comes before it
-        "def case(\n"
-        "    test: Callable[P, R], /, tune: Sequence[object] = (), *args: P.args, **kwargs: P.kwargs\n"
-        ") -> Case[R]:\n"
-        '    """A case of `test`: name each input as `test`\'s parameters do. A type checker reads the call\n'
-        "    against `test`. `tune=[use(f, key=…)]` sets an input of a fixture that the test reaches,\n"
-        '    for the whole case."""\n',
+        # a keyword after `*args: P.args` is refused by pyright (PEP 612), so the checkers read
+        # `tune` before it, and the runtime takes it by keyword only
+        "if TYPE_CHECKING:\n"
+        "\n"
+        "    def case(\n"
+        "        test: Callable[P, R], /, tune: Sequence[object] = (), *args: P.args, **kwargs: P.kwargs\n"
+        "    ) -> Case[R]: ...\n"
+        "\n"
+        "else:\n"
+        "\n"
+        "    def case(test, /, *args, **kwargs):\n"
+        '        """A case of `test`: name each input as `test`\'s parameters do. A type checker reads the\n'
+        "        call against `test`. `tune=[use(f, key=…)]` sets an input of a fixture that the test\n"
+        '        reaches, for the whole case."""\n'
+        '        tune = kwargs.pop("tune", ())\n'
+        "        tune = tuple(tune) if isinstance(tune, (list, tuple)) else (tune,)\n",
     ),
     (
+        "    caller = sys._getframe(1)\n"
         "    return Case(test, args, dict(kwargs), caller.f_code.co_filename, caller.f_lineno)\n",
-        "    return Case(\n"
-        "        test, args, dict(kwargs), caller.f_code.co_filename, caller.f_lineno, tuple(tune)\n"
-        "    )\n",
+        "        caller = sys._getframe(1)\n"
+        "        return Case(test, args, dict(kwargs), caller.f_code.co_filename, caller.f_lineno, tune)\n",
+    ),
+    (
+        "from typing import Any, Generic, ParamSpec, TypeVar, cast, overload\n",
+        "from typing import TYPE_CHECKING, Any, Generic, ParamSpec, TypeVar, cast, overload\n",
     ),
     (
         "    reads the keys against the factory. A nested `use(cat, library=use(stocked, books=…))` reaches\n"

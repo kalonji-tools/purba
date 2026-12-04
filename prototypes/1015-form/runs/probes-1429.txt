@@ -1,7 +1,8 @@
 ── test_case_of_a_fixture.py
    ! dune at line 10 is a case of stocked, which is no test of this file: a test is a function named
      `test…`; to set an input of the fixture stocked, give it in a case of a test: `case(test_…,
-     x=use(stocked, books=…))`
+     x=use(stocked, books=…))`, or where the test does not name stocked, `x=use(f, y=use(stocked,
+     books=…))`
 ── test_pick.py
  test_copy  (test_pick.py:28)
    ✓ on_sqlite › db.kind == kind   'sqlite'
@@ -47,5 +48,5 @@
    ✓ deep › library.shelf == left   []
    ✓ deep › member.library.shelf == left   []
    ✓ deep › len(member.library.loans) == 1   1
-══ 12 cases: 6 passed · 0 failed · 6 refused · 0 blocked   (16 checks held) · seed 649249 ·
-  slowest few (test_tune.py:26) 0.02 s
+══ 12 cases: 6 passed · 0 failed · 6 refused · 0 blocked   (16 checks held) · seed 152118 ·
+  slowest deep (test_tune.py:27) 0.02 s
