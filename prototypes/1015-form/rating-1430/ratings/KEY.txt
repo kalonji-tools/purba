@@ -1,0 +1,7 @@
+Which letter was which, per rater. Nest: a case reaches a fixture that its test does not name by nesting `use(…)`. Tune: by `tune=[use(…)]` on the case.
+
+rater1: PORT_K = nest, PORT_M = oxitest, PORT_Q = tune
+rater2: PORT_K = nest, PORT_M = tune, PORT_Q = oxitest
+rater3: PORT_K = nest, PORT_M = tune, PORT_Q = oxitest
+
+`shuf` drew each order.
