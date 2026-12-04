@@ -12,6 +12,7 @@ When the tests of a module share one interpreter, a test can fail for what an ea
 | the forkserver ignored a preload that raised `ImportError`, and the module body ran 6 times for 5 tests | the same |
 | forkserver is "Available on POSIX platforms which support passing file descriptors over Unix pipes", spawn is "Available on POSIX and Windows platforms", and on macOS "The _fork_ start method should be considered unsafe" | [Python's documentation](https://docs.python.org/3/library/multiprocessing.html) |
 | on macOS 26 with Python 3.14, a child crashed in 34 of 40 calls to an Apple framework that its parent called, and in 0 of 40 when the probe forked a zygote that loaded the module and forked the test | [run 43643867901](https://github.com/kalonji-tools/purba/actions/runs/43643867901) of [a probe of a zygote in Python](https://github.com/kalonji-tools/purba/tree/eff7a9d/research/macos-start/zygote) |
+| on a wheel of `main` at `73894a3b` in the dev profile, on CPython 3.12.14, a test that skips takes 5.44 ms in a module of 100 tests whose load leaves a daemon thread alive, 9.72 ms in one of 250 and 18.05 ms in one of 500; with no thread, it takes 0.84 ms to 0.99 ms | [the probe of a threaded load](https://github.com/kalonji-tools/purba/issues/1407#issuecomment-7415874388) |
 
 ## Considered Options
 
@@ -83,6 +84,7 @@ sequenceDiagram
 
 - **A tester pays a fork for each test.**
 - **A module whose load leaves a Python thread alive runs its body, and each `atexit` function that the body registers, once more than its tests.**
+- **The time of a module whose load leaves a Python thread alive grows with the square of the number of its tests.** Each test's process loads the whole module again. In [the probe of a threaded load](https://github.com/kalonji-tools/purba/issues/1407#issuecomment-7415874388), the time of a test grew with the number of tests in its module. The square is a judgement from the three sizes that the probe measured.
 - **A thread that `threading` does not know stays in the zygote when the zygote forks.** A thread that a framework starts below Python is such a thread. A lock that it held stays locked in each test's process.
 - **A thread that `_thread` starts and that outlives the process of its test gives no line.** The run can exit 0.
 - **A module's process that ends after purba got each reading of its last test gives no line.** The run can exit 0.
