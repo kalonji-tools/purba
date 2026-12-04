@@ -2,6 +2,7 @@
 //! a tag of one byte, the length of the text in 4 bytes, and the text in UTF-8.
 //! Each frame holds one message.
 
+use std::fmt::Display;
 use std::io::{self, ErrorKind, Read, Write};
 use std::str::FromStr;
 
@@ -54,7 +55,7 @@ fn read(from: &mut impl Read) -> io::Result<Option<(u8, String)>> {
 
 /// Each message that crosses a pipe between purba, a zygote and a test's
 /// process. Each one is one frame: the tag of its kind, then each of its
-/// fields, as `put` writes it. A field holds any text, a NUL too.
+/// fields, as `Puts` writes it. A field holds any text, a NUL too.
 #[derive(Debug)]
 pub enum Message {
     /// purba names the test to run: the name of its function.
@@ -117,30 +118,56 @@ mod tag {
     pub const ENDED: u8 = b'w';
 }
 
+/// The code of each value of a field that holds one of a few, by the type of
+/// the field.
+mod code {
+    pub mod verdict {
+        pub const HOLDS: &str = "h";
+        pub const FAILS: &str = "f";
+        pub const RAISES: &str = "r";
+        pub const REFUSED: &str = "x";
+    }
+
+    pub mod how {
+        pub const DID_NOT_RUN: &str = "n";
+        pub const ONE_WAY: &str = "o";
+    }
+
+    pub mod called {
+        pub const RETURNED: &str = "0";
+        pub const RAISED: &str = "1";
+        pub const SKIPPED: &str = "2";
+    }
+
+    pub mod shown {
+        pub const VALUES: &str = "1";
+        pub const ITEMS: &str = "2";
+    }
+}
+
 impl Message {
     /// Writes the message as one frame.
     pub fn write(&self, to: &mut impl Write) -> io::Result<()> {
-        let mut text = String::new();
-        let mut put = |field: &str| put(&mut text, field);
+        let mut puts = Puts(String::new());
         let tag = match self {
             Self::Test { function } => {
-                put(function);
+                puts.text(function);
                 tag::TEST
             }
             Self::Replay { function, index } => {
-                put(function);
-                put(&index.to_string());
+                puts.text(function);
+                puts.number(index);
                 tag::REPLAY
             }
             Self::Ready => tag::READY,
             Self::Threaded => tag::THREADED,
             Self::Loaded => tag::LOADED,
             Self::Forked(pid) => {
-                put(&pid.to_string());
+                puts.number(pid);
                 tag::FORKED
             }
             Self::Facts(facts) => {
-                put_facts(&mut put, facts);
+                puts.facts(facts);
                 tag::FACTS
             }
             Self::Interrupted => tag::INTERRUPTED,
@@ -148,42 +175,42 @@ impl Message {
             // message of an internal error.
             Self::Error(error) => match error.kind() {
                 purba_errors::ErrorKind::Project => {
-                    put(&error.to_string());
+                    puts.text(&error.to_string());
                     tag::PROJECT
                 }
                 purba_errors::ErrorKind::Internal { part } => {
-                    put(part);
-                    put(&error.to_string());
+                    puts.text(part);
+                    puts.text(&error.to_string());
                     tag::INTERNAL
                 }
             },
             Self::TestThread(error) => {
-                put(error);
+                puts.text(error);
                 tag::TEST_THREAD
             }
             Self::LoadThread(error) => {
-                put(error);
+                puts.text(error);
                 tag::LOAD_THREAD
             }
             Self::Kept(signum) => {
-                put(&signum.to_string());
+                puts.number(signum);
                 tag::KEPT
             }
             Self::Verdict(verdict) => {
-                put(letter(*verdict));
+                puts.verdict(*verdict);
                 tag::VERDICT
             }
             Self::Refused(words) => {
-                put(words);
+                puts.text(words);
                 tag::REFUSED
             }
             Self::Taken => tag::TAKEN,
             Self::Ended(status) => {
-                put(&status.to_string());
+                puts.number(status);
                 tag::ENDED
             }
         };
-        write(to, tag, &text)
+        write(to, tag, &puts.0)
     }
 
     /// Reads one message. Gives `None` when the pipe ends before a frame
@@ -240,7 +267,7 @@ impl Message {
 struct Fields<'a>(&'a str);
 
 impl Fields<'_> {
-    /// Takes the next field, which `put` wrote.
+    /// Takes the next field, which `Puts::text` wrote.
     fn text(&mut self) -> Option<String> {
         let (length, rest) = self.0.split_once('\0')?;
         let length: usize = length.parse().ok()?;
@@ -254,18 +281,18 @@ impl Fields<'_> {
         self.text()?.parse().ok()
     }
 
-    /// Takes the next field as a verdict, which `letter` wrote.
+    /// Takes the next field as a verdict, which `Puts::verdict` wrote.
     fn verdict(&mut self) -> Option<Verdict> {
         Some(match self.text()?.as_str() {
-            "h" => Verdict::Holds,
-            "f" => Verdict::Fails,
-            "r" => Verdict::Raises,
-            "x" => Verdict::Refused,
+            code::verdict::HOLDS => Verdict::Holds,
+            code::verdict::FAILS => Verdict::Fails,
+            code::verdict::RAISES => Verdict::Raises,
+            code::verdict::REFUSED => Verdict::Refused,
             _ => return None,
         })
     }
 
-    /// Takes the next field as a flag, which `put_facts` wrote as `1` or `0`.
+    /// Takes the next field as a flag, which `Puts::flag` wrote as `1` or `0`.
     fn flag(&mut self) -> Option<bool> {
         match self.text()?.as_str() {
             "1" => Some(true),
@@ -280,26 +307,27 @@ impl Fields<'_> {
         (0..count).map(|_| item(self)).collect()
     }
 
-    /// Takes an option, which `put_facts` wrote as a list of no field or one.
+    /// Takes an option, which `Puts::optional` wrote as a list of no field or
+    /// one.
     /// Gives the list, which `pop` turns into the option.
     fn optional(&mut self) -> Option<Vec<String>> {
         let list = self.list(Self::text)?;
         (list.len() <= 1).then_some(list)
     }
 
-    /// Takes the facts of a case, which `put_facts` wrote.
+    /// Takes the facts of a case, which `Puts::facts` wrote.
     fn facts(&mut self) -> Option<Facts> {
         let pair = |fields: &mut Self| Some((fields.text()?, fields.text()?));
         Some(Facts {
             form: self.list(pair)?,
             called: match self.text()?.as_str() {
-                "0" => Called::Returned,
-                "1" => Called::Raised {
+                code::called::RETURNED => Called::Returned,
+                code::called::RAISED => Called::Raised {
                     exception: self.text()?,
                     whence: self.optional()?.pop(),
                     assertion: self.flag()?,
                 },
-                "2" => Called::Skipped(self.text()?),
+                code::called::SKIPPED => Called::Skipped(self.text()?),
                 _ => return None,
             },
             with: self.optional()?.pop(),
@@ -337,7 +365,7 @@ impl Fields<'_> {
         })
     }
 
-    /// Takes a fault of a path, which `put_paths` wrote.
+    /// Takes a fault of a path, which `Puts::path_fault` wrote.
     fn path_fault(&mut self) -> Option<PathFault> {
         Some(PathFault {
             line: self.number()?,
@@ -347,8 +375,8 @@ impl Fields<'_> {
                 None
             },
             how: match self.text()?.as_str() {
-                "n" => How::DidNotRun,
-                "o" => How::OneWay,
+                code::how::DID_NOT_RUN => How::DidNotRun,
+                code::how::ONE_WAY => How::OneWay,
                 _ => return None,
             },
         })
@@ -357,11 +385,11 @@ impl Fields<'_> {
     /// Takes what an expectation that did not hold shows.
     fn shown(&mut self) -> Option<Shown> {
         Some(match self.text()?.as_str() {
-            "1" => Shown::Values {
+            code::shown::VALUES => Shown::Values {
                 expected: self.text()?,
                 reading: self.text()?,
             },
-            "2" => Shown::Items {
+            code::shown::ITEMS => Shown::Items {
                 heading: self.text()?,
                 items: self.list(Self::text)?,
             },
@@ -370,155 +398,147 @@ impl Fields<'_> {
     }
 }
 
-/// Writes three lists of `facts` through `put`: each fault of the paths, each
-/// `with` that swallowed a raise, and each `try` of the test. Each list is its
-/// count, then its items, as in [`put_facts`].
-fn put_paths(put: &mut impl FnMut(&str), facts: &Facts) {
-    put(&facts.path.len().to_string());
-    for fault in &facts.path {
-        put(&fault.line.to_string());
-        match &fault.reached {
-            Some((at, name)) => {
-                put("1");
-                put(&at.to_string());
-                put(name);
-            }
-            None => put("0"),
-        }
-        put(match fault.how {
-            How::DidNotRun => "n",
-            How::OneWay => "o",
+/// The fields of a frame that are written so far. Each method writes what the
+/// method of [`Fields`] of the same name takes.
+struct Puts(String);
+
+impl Puts {
+    /// Puts `field` after its length in bytes and a NUL, so that a field holds
+    /// any text, a NUL too.
+    fn text(&mut self, field: &str) {
+        self.0.push_str(&field.len().to_string());
+        self.0.push('\0');
+        self.0.push_str(field);
+    }
+
+    /// Puts `number` as a field.
+    fn number(&mut self, number: impl Display) {
+        self.text(&number.to_string());
+    }
+
+    /// Puts `verdict` as a field.
+    fn verdict(&mut self, verdict: Verdict) {
+        self.text(match verdict {
+            Verdict::Holds => code::verdict::HOLDS,
+            Verdict::Fails => code::verdict::FAILS,
+            Verdict::Raises => code::verdict::RAISES,
+            Verdict::Refused => code::verdict::REFUSED,
         });
     }
-    put(&facts.swallowed.len().to_string());
-    for swallow in &facts.swallowed {
-        put(&swallow.with.to_string());
-        put(&swallow.skipped.to_string());
-        put(&swallow.last.to_string());
-    }
-    put(&facts.tries.len().to_string());
-    for attempt in &facts.tries {
-        put(&attempt.lines.start().to_string());
-        put(&attempt.lines.end().to_string());
-        match &attempt.except {
-            Some(except) => {
-                put("1");
-                put(&except.start().to_string());
-                put(&except.end().to_string());
-            }
-            None => put("0"),
-        }
-    }
-}
 
-/// Writes the fields of `facts` through `put`, in the order that
-/// [`Fields::facts`] takes them. A list is its count, then its items, and an
-/// option is a list of no item or one.
-fn put_facts(put: &mut impl FnMut(&str), facts: &Facts) {
-    let flag = |set: bool| if set { "1" } else { "0" };
-    let option = |put: &mut dyn FnMut(&str), value: Option<&str>| {
-        put(flag(value.is_some()));
-        if let Some(value) = value {
-            put(value);
-        }
-    };
-    let pairs = |put: &mut dyn FnMut(&str), pairs: &[(String, String)]| {
-        put(&pairs.len().to_string());
-        for (first, second) in pairs {
-            put(first);
-            put(second);
-        }
-    };
-    pairs(put, &facts.form);
-    match &facts.called {
-        Called::Returned => put("0"),
-        Called::Raised {
-            exception,
-            whence,
-            assertion,
-        } => {
-            put("1");
-            put(exception);
-            option(put, whence.as_deref());
-            put(flag(*assertion));
-        }
-        Called::Skipped(reason) => {
-            put("2");
-            put(reason);
+    /// Puts `set` as `1` or `0`.
+    fn flag(&mut self, set: bool) {
+        self.text(if set { "1" } else { "0" });
+    }
+
+    /// Puts the count of `items`, then each item, which `item` puts.
+    fn list<I>(&mut self, items: &[I], mut item: impl FnMut(&mut Self, &I)) {
+        self.number(items.len());
+        for each in items {
+            item(self, each);
         }
     }
-    option(put, facts.with.as_deref());
-    match &facts.mark {
-        Some((assert, held)) => {
-            put("1");
-            put(assert);
-            put(flag(*held));
+
+    /// Puts `value` as a list of no field or one.
+    fn optional(&mut self, value: Option<&str>) {
+        self.list(value.as_slice(), |puts, value| puts.text(value));
+    }
+
+    /// Puts the facts of a case.
+    fn facts(&mut self, facts: &Facts) {
+        self.list(&facts.form, |puts, (first, second)| {
+            puts.text(first);
+            puts.text(second);
+        });
+        match &facts.called {
+            Called::Returned => self.text(code::called::RETURNED),
+            Called::Raised {
+                exception,
+                whence,
+                assertion,
+            } => {
+                self.text(code::called::RAISED);
+                self.text(exception);
+                self.optional(whence.as_deref());
+                self.flag(*assertion);
+            }
+            Called::Skipped(reason) => {
+                self.text(code::called::SKIPPED);
+                self.text(reason);
+            }
         }
-        None => put("0"),
+        self.optional(facts.with.as_deref());
+        self.flag(facts.mark.is_some());
+        if let Some((assert, held)) = &facts.mark {
+            self.text(assert);
+            self.flag(*held);
+        }
+        self.list(&facts.path, Self::path_fault);
+        self.list(&facts.swallowed, |puts, swallow| {
+            puts.number(swallow.with);
+            puts.number(swallow.skipped);
+            puts.number(swallow.last);
+        });
+        self.list(&facts.tries, |puts, attempt| {
+            puts.number(attempt.lines.start());
+            puts.number(attempt.lines.end());
+            puts.flag(attempt.except.is_some());
+            if let Some(except) = &attempt.except {
+                puts.number(except.start());
+                puts.number(except.end());
+            }
+        });
+        self.optional(facts.refused.as_deref());
+        self.list(&facts.in_order, |puts, (index, held)| {
+            puts.number(index);
+            puts.flag(*held);
+        });
+        self.list(&facts.shown, |puts, (index, shown)| {
+            puts.number(index);
+            puts.shown(shown);
+        });
+        self.list(&facts.alone, |puts, (index, verdict)| {
+            puts.number(index);
+            puts.verdict(*verdict);
+        });
+        self.list(&facts.later, |puts, index| puts.number(index));
+        self.list(&facts.texts, |puts, (index, text)| {
+            puts.number(index);
+            puts.text(text);
+        });
+        self.list(&facts.missed, |puts, words| puts.text(words));
+        self.flag(facts.stated);
     }
-    put_paths(put, facts);
-    option(put, facts.refused.as_deref());
-    put(&facts.in_order.len().to_string());
-    for (index, held) in &facts.in_order {
-        put(&index.to_string());
-        put(flag(*held));
+
+    /// Puts a fault of a path.
+    fn path_fault(&mut self, fault: &PathFault) {
+        self.number(fault.line);
+        self.flag(fault.reached.is_some());
+        if let Some((at, name)) = &fault.reached {
+            self.number(at);
+            self.text(name);
+        }
+        self.text(match fault.how {
+            How::DidNotRun => code::how::DID_NOT_RUN,
+            How::OneWay => code::how::ONE_WAY,
+        });
     }
-    put(&facts.shown.len().to_string());
-    for (index, shown) in &facts.shown {
-        put(&index.to_string());
+
+    /// Puts what an expectation that did not hold shows.
+    fn shown(&mut self, shown: &Shown) {
         match shown {
             Shown::Values { expected, reading } => {
-                put("1");
-                put(expected);
-                put(reading);
+                self.text(code::shown::VALUES);
+                self.text(expected);
+                self.text(reading);
             }
             Shown::Items { heading, items } => {
-                put("2");
-                put(heading);
-                put(&items.len().to_string());
-                for item in items {
-                    put(item);
-                }
+                self.text(code::shown::ITEMS);
+                self.text(heading);
+                self.list(items, |puts, item| puts.text(item));
             }
         }
     }
-    put(&facts.alone.len().to_string());
-    for (index, verdict) in &facts.alone {
-        put(&index.to_string());
-        put(letter(*verdict));
-    }
-    put(&facts.later.len().to_string());
-    for index in &facts.later {
-        put(&index.to_string());
-    }
-    put(&facts.texts.len().to_string());
-    for (index, text) in &facts.texts {
-        put(&index.to_string());
-        put(text);
-    }
-    put(&facts.missed.len().to_string());
-    for words in &facts.missed {
-        put(words);
-    }
-    put(flag(facts.stated));
-}
-
-/// The letter of `verdict` in a frame.
-const fn letter(verdict: Verdict) -> &'static str {
-    match verdict {
-        Verdict::Holds => "h",
-        Verdict::Fails => "f",
-        Verdict::Raises => "r",
-        Verdict::Refused => "x",
-    }
-}
-
-/// Writes `field` after its length in bytes and a NUL, so that a field holds
-/// any text, a NUL too.
-fn put(frame: &mut String, field: &str) {
-    frame.push_str(&field.len().to_string());
-    frame.push('\0');
-    frame.push_str(field);
 }
 
 #[cfg(test)]
@@ -667,6 +687,10 @@ pub mod tests {
             })),
             Message::Facts(Box::new(Facts {
                 called: Called::Skipped(text("needs a POSIX pipe")),
+                ..Facts::default()
+            })),
+            Message::Facts(Box::new(Facts {
+                mark: Some((text("assert x == 1"), true)),
                 ..Facts::default()
             })),
             Message::Facts(Box::default()),
