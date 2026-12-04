@@ -176,9 +176,11 @@ the Rust documentation, and a wheel that does not build or does not load, on
 Linux and macOS, on every Python purba supports. They also refuse a
 failing end-to-end test. They run unless `.config/gates` on `main` marks every
 path your branch changes `-build`, so a new mark takes effect once it merges.
-`Sign-off` records that purba accepted the branch. Your branch must also be current with `main`
-(`strict_required_status_checks_policy`), so a branch that has fallen behind is
-rebased and reviewed against what is there now.
+`Sign-off` records that purba accepted the branch. Your branch need not be
+current with `main` (`strict_required_status_checks_policy` is off). GitHub
+replays its commits onto `main` when it merges, and a conflict refuses the
+merge. `CI` also runs on each push to `main`, so a break that two branches
+make only together shows there.
 
 `Scripts` refuses a failing test of purba's own scripts, or of a cargo script.
 It runs unless `.config/gates` on `main` marks every path your
@@ -190,8 +192,8 @@ lint, a file of mise or what clippy compiles. Those are the paths that
 scripts on macOS, on the same paths as `Scripts`. `CI` is red while either is
 red.
 
-Bring it current by replaying your commits onto the base, not by merging the
-base into them. Every branch in this repository refuses a merge commit. purba
+When a conflict refuses the merge, bring your branch current by replaying your
+commits onto the base, not by merging the base into them. Every branch in this repository refuses a merge commit. purba
 refuses one on a fork too, and the `Origin` check names it. Update with a
 rebase.
 
