@@ -48,5 +48,43 @@
    ✓ deep › library.shelf == left   []
    ✓ deep › member.library.shelf == left   []
    ✓ deep › len(member.library.loans) == 1   1
-══ 12 cases: 6 passed · 0 failed · 6 refused · 0 blocked   (16 checks held) · seed 152118 ·
-  slowest deep (test_tune.py:27) 0.02 s
+── test_tune_stage.py
+ test_join  (test_tune_stage.py:25)
+   ✓ ann › club.members == members   ['ann']
+   ✓ bob › club.members == members   ['bob']
+   ✗ wrong › club.members == members   test_tune_stage.py:35 · assert at line 29
+       expected  ['nobody'] (list)
+       reading   ['zed'] (list)
+       why       [0]: they differ from character 0: expected 'nobody', read 'zed'
+       inputs    name='zed' members=['nobody']
+       random was seeded for this case; python run.py --seed 668710 test_tune_stage.py repeats it
+ test_join_quietly  (test_tune_stage.py:38)
+   ! quiet › checks   test_tune_stage.py:45
+       what      no check ran: end the test with `assert reading == expected`, or expect a raise
+         with `with raises(…):`
+       inputs    name='cy'
+       random was seeded for this case; python run.py --seed 668710 test_tune_stage.py repeats it
+ test_join_only  (test_tune_stage.py:48)
+   ✓ dee › club.members == [name]   ['dee']
+ test_badge  (test_tune_stage.py:69)
+   ✓ plain › badge == text   'ann of 1'
+   ✓ by_use › badge == text   'bob of 1'
+   ✓ by_product › badge == text   'bob of 1'
+   ⊘ after_wrong  blocked: the stage wrong fails its check `club.members == members` at line 29:
+     expected ['nobody'], read ['zed'] ([0]: they differ from character 0: expected 'nobody', read
+     'zed')
+   ✓ after_quiet › badge == text   'cy of 1'
+ test_card  (test_tune_stage.py:81)
+   ✓ deep_plain › card == text   '[ann of 1]'
+   ✓ deep_bob › card == text   '[bob of 1]'
+ test_quiet_badge  (test_tune_stage.py:94)
+   ✓ test_quiet_badge › badge == 'cy of 1'   'cy of 1'
+ test_badge_after_dee  (test_tune_stage.py:99)
+   ✗ after_dee › inputs   test_tune_stage.py:104
+       what      building an input raised AttributeError: 'NoneType' object has no attribute 'name'
+                 at test_tune_stage.py:62  return f"{signed.name} of {len(signed.club.members)}"
+       inputs    text='dee of 1' badge=use(badge, signed=use(<the case at line 55>))
+   ⊘ after_dee › badge == text   blocked: an input was not built
+       random was seeded for this case; python run.py --seed 668710 test_tune_stage.py repeats it
+══ 26 cases: 16 passed · 2 failed · 7 refused · 1 blocked   (26 checks held) · seed 668710
+  · slowest on_pg (test_pick.py:39) 0.02 s

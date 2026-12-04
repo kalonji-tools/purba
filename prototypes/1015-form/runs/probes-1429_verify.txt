@@ -5,5 +5,12 @@ ok  test_refused.py::test_tune_no_default: REFUSED
 ok  test_refused.py::test_tune_a_wrong_key: REFUSED
 ok  test_refused.py::test_tune_by_position: REFUSED
 ok  test_tune.py::test_lend: plain PASS, few PASS, deep PASS
-every probe matches its docstring
+ok  test_tune_stage.py::test_join: ann PASS, bob PASS, wrong FAIL
+ok  test_tune_stage.py::test_join_quietly: REFUSED
+ok  test_tune_stage.py::test_join_only: PASS
+BAD test_tune_stage.py::test_badge: plain PASS, by_use PASS, by_product PASS, after_wrong BLOCKED, after_quiet BLOCKED; got {'after_quiet': 'pass'}
+ok  test_tune_stage.py::test_card: deep_plain PASS, deep_bob PASS
+BAD test_tune_stage.py::test_quiet_badge: BLOCKED; got {'test_quiet_badge': 'pass'}
+BAD test_tune_stage.py::test_badge_after_dee: REFUSED; got {'after_dee': 'fail'}
+3 probe(s) do not match
 ok  test_case_of_a_fixture.py: dune REFUSED, with the hint
