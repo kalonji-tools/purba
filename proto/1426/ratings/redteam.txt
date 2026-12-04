@@ -1,0 +1,90 @@
+== 1. wording 2, then line 1 deleted as the line reads (raters 1 and 2)
+
+$ PURBA_WORDS=2 <eval>/.venv/bin/purba tests/test_wrapped.py
+tests/test_wrapped.py project error: line 1 suppresses assert-before-expectation in a module with no test
+0 cases; 1 project error
+[exit 4]
+
+$ PURBA_WORDS=2 <eval>/.venv/bin/purba tests
+tests/test_add_option_format.py::test_format_a passed
+tests/test_add_option_format.py::test_format_b passed
+tests/test_add_option_format.py::test_format_c passed
+tests/test_add_option_format.py::test_format_d passed
+tests/test_add_option_format.py::test_format_e passed
+tests/test_add_option_format.py::test_format_f passed
+tests/test_add_option_format.py::test_progressive_format passed
+tests/test_add_option_format.py::test_function_format_without_exception passed
+tests/test_add_option_format.py::test_function_format_with_exception passed
+tests/test_add_option_format.py::test_invalid_format_int passed
+tests/test_add_option_format.py::test_invalid_format_float passed
+tests/test_add_option_format.py::test_invalid_format_object passed
+tests/test_add_option_format.py::test_invalid_markups_open passed
+tests/test_add_option_format.py::test_invalid_markups_close passed
+tests/test_add_option_format.py::test_invalid_markups_close_then_open passed
+tests/test_add_option_format.py::test_invalid_markups_bare_close passed
+tests/test_add_option_format.py::test_invalid_markups_unknown passed
+tests/test_add_option_format.py::test_markup_in_field_colorize passed
+tests/test_add_option_format.py::test_markup_in_field_no_colorize passed
+tests/test_add_option_format.py::test_invalid_format_builtin passed
+tests/test_internals.py::test_YMD_could_be_day passed
+    ⚠ line 7 reads the private name dateutil.parser._parser._ymd
+    ⚠ line 27 reads the private name dateutil.parser._parser._ymd
+    ⚠ suppressed [assert-before-expectation] line 10: an assert ran in the act; one test checks one state; check this state in a test of its own
+      reason: the original checks the states of one _ymd in turn
+21 cases: 21 passed; 1 suppressed
+[exit 0]
+
+== 2. wording 1 is also the line of a module whose test does not break the check (rater 3)
+
+$ PURBA_WORDS=1 <eval>/.venv/bin/purba tests/test_wrapped.py
+tests/test_wrapped.py::test_one passed
+tests/test_wrapped.py project error: line 1 suppresses assert-before-expectation, which no test of the module breaks
+1 case: 1 passed; 1 project error
+[exit 4]
+
+$ PURBA_WORDS=2 <eval>/.venv/bin/purba tests/test_wrapped.py
+tests/test_wrapped.py::test_one passed
+tests/test_wrapped.py project error: line 1 suppresses assert-before-expectation, which no test of the module breaks
+1 case: 1 passed; 1 project error
+[exit 4]
+
+== 3. a name bound to a literal as the expected value (the porter, raters 2 and 3)
+
+$ <eval>/.venv/bin/purba tests/test_named.py
+tests/test_named.py::test_module_name project error: [computed-expected] line 6 computes EXPECTED, and an expected value is a literal
+tests/test_named.py::test_local_name project error: [computed-expected] line 12 computes expected, and an expected value is a literal
+2 cases: 2 blocked; 2 project errors
+rerun 2 blocked: purba @.purba/failed.q
+[exit 4]
+
+== 4. a project error of a file prints no rerun line (rater 3)
+
+$ PURBA_WORDS=2 <eval>/.venv/bin/purba tests
+tests/test_add_option_format.py::test_format_a passed
+tests/test_add_option_format.py::test_format_b passed
+tests/test_add_option_format.py::test_format_c passed
+tests/test_add_option_format.py::test_format_d passed
+tests/test_add_option_format.py::test_format_e passed
+tests/test_add_option_format.py::test_format_f passed
+tests/test_add_option_format.py::test_progressive_format passed
+tests/test_add_option_format.py::test_function_format_without_exception passed
+tests/test_add_option_format.py::test_function_format_with_exception passed
+tests/test_add_option_format.py::test_invalid_format_int passed
+tests/test_add_option_format.py::test_invalid_format_float passed
+tests/test_add_option_format.py::test_invalid_format_object passed
+tests/test_add_option_format.py::test_invalid_markups_open passed
+tests/test_add_option_format.py::test_invalid_markups_close passed
+tests/test_add_option_format.py::test_invalid_markups_close_then_open passed
+tests/test_add_option_format.py::test_invalid_markups_bare_close passed
+tests/test_add_option_format.py::test_invalid_markups_unknown passed
+tests/test_add_option_format.py::test_markup_in_field_colorize passed
+tests/test_add_option_format.py::test_markup_in_field_no_colorize passed
+tests/test_add_option_format.py::test_invalid_format_builtin passed
+tests/test_internals.py::test_YMD_could_be_day passed
+    ⚠ line 7 reads the private name dateutil.parser._parser._ymd
+    ⚠ line 27 reads the private name dateutil.parser._parser._ymd
+    ⚠ suppressed [assert-before-expectation] line 10: an assert ran in the act; one test checks one state; check this state in a test of its own
+      reason: the original checks the states of one _ymd in turn
+tests/test_wrapped.py project error: line 1 suppresses assert-before-expectation in a module with no test
+21 cases: 21 passed; 1 project error; 1 suppressed
+[exit 4]
