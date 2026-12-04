@@ -4,7 +4,7 @@ use std::sync::{Mutex, PoisonError};
 
 use common::module;
 use purba_errors::{Error, Kind, Quote, Shown, Suppressed};
-use purba_execution::{Gave, Module, Purba, Started};
+use purba_execution::{Gave, Marks, Module, Purba, Started};
 
 /// The turn of a test to run Python:
 /// <https://doc.rust-lang.org/book/ch11-02-running-tests.html>
@@ -45,9 +45,13 @@ fn through(
             Started::Stopped(stop) => return (Err(stop.error.line()), Vec::new()),
             Started::Unreached => panic!("no interrupt is kept"),
         };
+        let marks = Marks {
+            suppressions: suppressions.to_vec(),
+            known_failure: None,
+        };
         let out = functions
             .iter()
-            .map(|function| match zygote.run(function, suppressions, None) {
+            .map(|function| match zygote.run(function, &marks) {
                 Gave::Ran(ran) => (
                     ran.result.map(|outcome| outcome.kind().clone()),
                     ran.suppressed,

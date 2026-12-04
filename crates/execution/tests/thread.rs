@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 use common::module;
 use purba_errors::Kind;
-use purba_execution::{Gave, Purba, Started, Thread};
+use purba_execution::{Gave, Marks, Purba, Started, Thread};
 
 /// The owner of a thread, as dispatch pairs the step that execution charges:
 /// the test, by the name of its function, or a load, by the path of its module.
@@ -130,7 +130,7 @@ fn through(path: &str, source: &str, functions: &[&'static str]) -> Vec<Step> {
                 .collect(),
         )];
         for function in functions {
-            let Gave::Ran(ran) = zygote.run(function, &[], None) else {
+            let Gave::Ran(ran) = zygote.run(function, &Marks::default()) else {
                 panic!("the test {function} runs");
             };
             steps.push((

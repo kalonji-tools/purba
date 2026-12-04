@@ -5,7 +5,7 @@
 mod common;
 
 use purba_errors::Kind;
-use purba_execution::{Gave, Purba, Started};
+use purba_execution::{Gave, Marks, Purba, Started};
 
 /// A module whose test takes a SIGTERM, then gives SIGTERM its own signal
 /// handler. As its process ends, the test marks one of three answers for each
@@ -67,7 +67,11 @@ fn a_sigterm_in_a_call_makes_the_test_interrupted_and_each_signal_keeps_a_handle
         let Started::Loaded(mut zygote, _) = purba.zygote(&module) else {
             panic!("the zygote loads the module");
         };
-        let Gave::Ran(ran) = zygote.run("test_term", &[], Some("parser #487")) else {
+        let marks = Marks {
+            known_failure: Some("parser #487"),
+            ..Marks::default()
+        };
+        let Gave::Ran(ran) = zygote.run("test_term", &marks) else {
             panic!("the test runs");
         };
         ran.result

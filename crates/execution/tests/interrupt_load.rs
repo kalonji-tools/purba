@@ -2,7 +2,7 @@ mod common;
 
 use common::module;
 use purba_errors::Kind;
-use purba_execution::{Gave, Purba, Started};
+use purba_execution::{Gave, Marks, Purba, Started};
 
 /// A module whose load takes SIGINT, and whose test holds when purba put its
 /// own signal handler back after the load.
@@ -31,7 +31,7 @@ fn a_signal_in_a_load_interrupts_it_and_a_modules_signal_handler_lives_only_for_
             let mut run = |module, function| match purba.zygote(module) {
                 Started::Loaded(mut zygote, _) => {
                     steps.push((Ok(()), purba_execution::interrupted()));
-                    match zygote.run(function, &[], None) {
+                    match zygote.run(function, &Marks::default()) {
                         Gave::Ran(ran) => ran
                             .result
                             .map(|outcome| outcome.kind().clone())

@@ -6,7 +6,7 @@ mod common;
 use std::path::Path;
 
 use purba_errors::Kind;
-use purba_execution::{Gave, Purba, Started};
+use purba_execution::{Gave, Marks, Purba, Started};
 
 /// A test whose thread makes the zygote replay its second expectation. The
 /// case's process marks `ran`, so only the replay finds it. The replay marks
@@ -63,7 +63,7 @@ fn a_sigint_that_arrives_as_purba_waits_for_a_replay_makes_the_case_interrupted(
         let Started::Loaded(mut zygote, _) = purba.zygote(&module) else {
             panic!("the zygote loads the module");
         };
-        let Gave::Ran(ran) = zygote.run("test_one", &[], None) else {
+        let Gave::Ran(ran) = zygote.run("test_one", &Marks::default()) else {
             panic!("the test runs");
         };
         (

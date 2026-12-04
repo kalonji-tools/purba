@@ -9,7 +9,7 @@ use std::path::Path;
 
 use purba_config::FromRoot;
 use purba_errors::{Error, Outcome, Suppressed};
-use purba_execution::{End, Gave, Purba, Ran, Rewrite, Started, Stop, Thread, Zygote};
+use purba_execution::{End, Gave, Marks, Purba, Ran, Rewrite, Started, Stop, Thread, Zygote};
 use purba_selection::TestId;
 
 /// What dispatch reads of a selected test.
@@ -17,16 +17,10 @@ pub trait Test {
     /// The name of the test's function.
     fn function(&self) -> &str;
 
-    /// The name of each check that execution sees and that a suppression of
-    /// the test reaches, beside its reason. A test has none unless it says so.
-    fn suppressions(&self) -> Vec<(&str, &str)> {
-        Vec::new()
-    }
-
-    /// The reason of the known failure that the test carries. A test has none
-    /// unless it says so.
-    fn known_failure(&self) -> Option<&str> {
-        None
+    /// What the test carries into its run. A test carries nothing unless it
+    /// says so.
+    fn marks(&self) -> Marks<'_> {
+        Marks::default()
     }
 }
 
@@ -35,15 +29,15 @@ impl Test for TestId {
         Self::function(self)
     }
 
-    fn suppressions(&self) -> Vec<(&str, &str)> {
-        Self::suppressions(self)
-            .iter()
-            .map(|suppression| (suppression.check, suppression.reason.as_str()))
-            .collect()
-    }
-
-    fn known_failure(&self) -> Option<&str> {
-        Self::known_failure(self)
+    fn marks(&self) -> Marks<'_> {
+        Marks {
+            suppressions: self
+                .suppressions()
+                .iter()
+                .map(|suppression| (suppression.check, suppression.reason.as_str()))
+                .collect(),
+            known_failure: self.known_failure(),
+        }
     }
 }
 
@@ -182,7 +176,7 @@ fn run<T: Test + Clone, B>(
     }
     let mut tests = tests.into_iter();
     while let Some(test) = tests.next() {
-        match zygote.run(test.function(), &test.suppressions(), test.known_failure()) {
+        match zygote.run(test.function(), &test.marks()) {
             Gave::Ran(Ran {
                 result,
                 suppressed,

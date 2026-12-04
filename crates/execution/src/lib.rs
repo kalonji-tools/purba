@@ -28,7 +28,7 @@ use pyo3::exceptions::PyAssertionError;
 use pyo3::types::PyAnyMethods;
 use pyo3::{Bound, Py, PyAny, PyErr, Python};
 use step::{Gives, Met};
-pub use zygote::{End, Gave, Ran, Started, Stop, Thread, Zygote};
+pub use zygote::{End, Gave, Marks, Ran, Started, Stop, Thread, Zygote};
 
 /// A module that dispatch hands [`Purba::zygote`].
 pub struct Module {
