@@ -210,7 +210,9 @@ enum Reason {
     /// An `all()` or an `any()` of another shape: its line, its function, and
     /// the words of its shape.
     EachShape(usize, &'static str, &'static str),
-    Computes(usize, String),
+    /// An expected side that is neither a literal nor an input: its line, and
+    /// what the side is.
+    NoLiteral(usize, String),
     Input(usize, String),
     Patched(usize, String),
     WithoutSpec(usize),
@@ -231,7 +233,7 @@ impl Reason {
             Self::NoDef(..) => &purba_comment::NAME_WITHOUT_DEF,
             Self::Under(_) => &purba_comment::DEF_UNDER_BLOCK,
             Self::NotOneComparison(_) | Self::EachShape(..) => &purba_comment::NOT_ONE_COMPARISON,
-            Self::Computes(..) | Self::Input(..) => &purba_comment::COMPUTED_EXPECTED,
+            Self::NoLiteral(..) | Self::Input(..) => &purba_comment::COMPUTED_EXPECTED,
             Self::Patched(..) => &purba_comment::PATCHED_NAME,
             Self::WithoutSpec(_) => &purba_comment::MOCK_WITHOUT_SPEC,
             Self::Imported(..) => &purba_comment::FOREIGN_FRAMEWORK,
@@ -330,9 +332,9 @@ impl fmt::Display for Reason {
                 formatter,
                 "line {line} is an {function}() {shape}, and an {function}() takes one for, no if"
             ),
-            Self::Computes(line, text) => write!(
+            Self::NoLiteral(line, side) => write!(
                 formatter,
-                "line {line} computes {text}, and an expected value is a literal"
+                "line {line} {side}, and an expected value is a literal"
             ),
             Self::Input(line, name) => write!(
                 formatter,
@@ -779,6 +781,15 @@ fn decorator_name(decorator: &Decorator, source: &str) -> String {
     )
 }
 
+/// What an expected side that is neither a literal nor an input is: a bare
+/// name by its name, and any other side by its text on one line.
+fn no_literal(side: &Expr, source: &str) -> String {
+    match side {
+        Expr::Name(name) => format!("compares to the name {}", name.id),
+        _ => format!("computes {}", on_one_line(&source[side.range()])),
+    }
+}
+
 /// `text` on one line: each line trimmed, joined by a space.
 fn on_one_line(text: &str) -> String {
     text.lines().map(str::trim).collect::<Vec<_>>().join(" ")
@@ -923,7 +934,7 @@ fn faults_of<'a>(
         } = check
         {
             let reason = input(right).or_else(|| input(left)).map_or_else(
-                || Reason::Computes(line(start), on_one_line(&module.source()[right.range()])),
+                || Reason::NoLiteral(line(start), no_literal(right, module.source())),
                 |name| Reason::Input(line(start), name),
             );
             faults.push((start, reason));

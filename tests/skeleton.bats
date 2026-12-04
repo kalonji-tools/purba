@@ -207,7 +207,8 @@ LINES
   local one='[not-one-comparison] line 6 is not one comparison'
   one+=', and an expectation compares a reading by one operator, or reads not x,'
   one+=' isinstance(x, T), x.startswith(y) or x.endswith(y)'
-  local literal='[computed-expected] line 7 computes N, and an expected value is a literal'
+  local literal='[computed-expected] line 7 compares to the name N'
+  literal+=', and an expected value is a literal'
   diff -u - <(printf '%s\n' "${output}") <<LINES
 test_rules.py::test_x project error: ${one}; ${literal}
 test_rules.py::test_y passed

@@ -1113,6 +1113,14 @@ fn computes(line: usize, text: &str) -> String {
     format!("[computed-expected] line {line} computes {text}, and an expected value is a literal")
 }
 
+/// The words of a fault of a bare name on the expected side that is not an input.
+fn named(line: usize, name: &str) -> String {
+    format!(
+        "[computed-expected] line {line} compares to the name {name}, \
+         and an expected value is a literal"
+    )
+}
+
 /// The words of a fault of an input on the expected side.
 fn input(line: usize, name: &str) -> String {
     format!(
@@ -1224,7 +1232,7 @@ fn an_all_or_any_of_one_check_is_an_expectation_whose_expected_side_is_a_literal
     );
     assert_eq!(
         refused,
-        [format!("test_m.py::test_computed {}", computes(23, "size"))],
+        [format!("test_m.py::test_computed {}", named(23, "size"))],
         "the check of each item keeps the rule of an expected value"
     );
 }
@@ -1330,6 +1338,9 @@ fn an_expected_value_that_is_not_a_literal_is_refused() {
             "def test_format():\n    assert x == f\"{y}\"\n\n",
             "def test_input(n=3):\n    assert x == n\n\n",
             "def test_both():\n    assert f() == g(\n        1)\n\n",
+            "def test_local():\n    expected = \"a\"\n    assert x == expected\n\n",
+            "def test_attribute():\n    assert x == os.sep\n\n",
+            "def test_input_left(n=3):\n    assert n == N\n\n",
             "def test_literals():\n",
             "    assert x == \"7\" * 20 + \"\\n\"\n",
             "    assert x == -1\n    assert x == ~1 + 1.5j\n    assert x == b\"x\"\n",
@@ -1347,14 +1358,18 @@ fn an_expected_value_that_is_not_a_literal_is_refused() {
     assert_eq!(
         refused,
         [
-            format!("test_m.py::test_constant {}", computes(4, "N")),
+            format!("test_m.py::test_constant {}", named(4, "N")),
             format!("test_m.py::test_call {}", computes(7, "f()")),
             format!("test_m.py::test_format {}", computes(10, "f\"{y}\"")),
             format!("test_m.py::test_input {}", input(13, "n")),
             format!("test_m.py::test_both {}", computes(16, "g( 1)")),
+            format!("test_m.py::test_local {}", named(21, "expected")),
+            format!("test_m.py::test_attribute {}", computes(24, "os.sep")),
+            format!("test_m.py::test_input_left {}", input(27, "n")),
         ],
-        "a constant, a call, an f-string with a placeholder, and two readings are each \
-         refused, by the text on the right, on one line, and an input by its own words"
+        "a call, an f-string with a placeholder, an attribute and two readings are each \
+         refused, by the text on the right, on one line; a name of the module or of the \
+         test, and an input on either side, each by its own words"
     );
 }
 
@@ -1427,7 +1442,7 @@ fn a_refused_line_names_the_reasons_of_the_def_then_each_fault_of_the_body_in_so
         [format!(
             "test_m.py::test_mixed [foreign-decorator] the decorator dec is not purba's, \
              and purba cannot see what it does; {}; {}",
-            computes(4, "N"),
+            named(4, "N"),
             not_one(5)
         )],
         "the decorator first, then each fault of the body by its line"
@@ -1538,7 +1553,7 @@ fn a_suppression_above_a_def_or_its_decorator_turns_a_practice_check_into_a_warn
             verdict(
                 "test_round_trip",
                 "computed-expected",
-                "line 7 computes obj, and an expected value is a literal",
+                "line 7 compares to the name obj, and an expected value is a literal",
                 "the payload is its own expected value",
             ),
             verdict(
@@ -1581,8 +1596,8 @@ fn a_suppressed_verdict_of_two_lines_is_one_verdict_with_both_clauses() {
         [verdict(
             "test_two_lines",
             "computed-expected",
-            "line 3 computes b, and an expected value is a literal; \
-             line 4 computes d, and an expected value is a literal",
+            "line 3 compares to the name b, and an expected value is a literal; \
+             line 4 compares to the name d, and an expected value is a literal",
             "both sides are digests",
         )],
         "one verdict for one check of one test"
@@ -1621,13 +1636,13 @@ fn a_suppression_of_the_module_reaches_each_test_of_it() {
             verdict(
                 "test_one",
                 "computed-expected",
-                "line 7 computes b, and an expected value is a literal",
+                "line 7 compares to the name b, and an expected value is a literal",
                 "each side is a digest",
             ),
             verdict(
                 "test_two",
                 "computed-expected",
-                "line 11 computes d, and an expected value is a literal",
+                "line 11 compares to the name d, and an expected value is a literal",
                 "each side is a digest",
             ),
         ],
@@ -1663,7 +1678,7 @@ fn a_suppression_that_does_not_reach_every_reason_leaves_the_test_refused_with_i
         [verdict(
             "test_computed_and_bare",
             "computed-expected",
-            "line 4 computes expected, and an expected value is a literal",
+            "line 4 compares to the name expected, and an expected value is a literal",
             "the cache is its own expected value",
         )],
         "the refused test keeps its suppressed verdict"
@@ -1792,7 +1807,8 @@ fn each_fault_of_a_suppression_directly_above_a_test_refuses_that_test() {
              and an outcome cannot stand without that check",
             "test_m.py::test_no_reason line 17 suppresses computed-expected with no reason, \
              and a suppression gives one; \
-             [computed-expected] line 20 computes obj, and an expected value is a literal",
+             [computed-expected] line 20 compares to the name obj, \
+             and an expected value is a literal",
             "test_m.py::test_unknown line 23 suppresses slow-test, which is no strict check",
             "test_m.py::test_unread line 29 is a purba comment that reads as no tag, no known \
              failure and no suppression; a tag reads # purba: tag[<word>], a known failure \

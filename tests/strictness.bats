@@ -131,7 +131,8 @@ LINES
 
   run -4 --separate-stderr purba test_computed_expected.py
 
-  local refused='[computed-expected] line 6 computes N, and an expected value is a literal'
+  local literal='and an expected value is a literal'
+  local refused="[computed-expected] line 6 compares to the name N, ${literal}"
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_computed_expected.py::test_refused project error: ${refused}
 1 case: 1 blocked; 1 project error
@@ -141,9 +142,9 @@ LINES
 
   run -0 --separate-stderr purba test_computed_expected_suppressed.py
 
-  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_computed_expected_suppressed.py::test_suppressed passed
-    ⚠ suppressed [computed-expected] line 7 computes N, and an expected value is a literal
+    ⚠ suppressed [computed-expected] line 7 compares to the name N, ${literal}
       reason: this case shows the departure
 1 case: 1 passed; 1 suppressed
 LINES

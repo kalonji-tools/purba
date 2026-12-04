@@ -1501,7 +1501,7 @@ mod tests {
         report
             .warned(&warning(
                 "computed-expected",
-                "line 10 computes obj, and an expected value is a literal",
+                "line 10 compares to the name obj, and an expected value is a literal",
                 "the payload is its own expected value",
             ))
             .expect("a Vec takes every write");
@@ -1517,7 +1517,7 @@ mod tests {
         assert_eq!(
             String::from_utf8(out).expect("reporting writes UTF-8"),
             "t.py::test_round_trip passed\n    \u{26a0} suppressed [computed-expected] \
-             line 10 computes obj, and an expected value is a literal\n      \
+             line 10 compares to the name obj, and an expected value is a literal\n      \
              reason: the payload is its own expected value\n    \
              \u{26a0} suppressed [assert-before-expectation] line 3 asserts before the first \
              expectation, and only an expectation asserts\n      reason: the act checks its input\n\
