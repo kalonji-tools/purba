@@ -1,0 +1,7 @@
+Which letter was which, per rater. For an expected value that is a bare name, wording 1 prints `line <n> compares to the name <name>, and an expected value is a literal`; wording 2 prints `line <n> hides its expected value in <name>, and an expected value is a literal`.
+
+rater1: PORT_R = oxitest, PORT_T = purba; wording K = PURBA_WORDS=2, wording M = PURBA_WORDS=1
+rater2: PORT_R = oxitest, PORT_T = purba; wording K = PURBA_WORDS=1, wording M = PURBA_WORDS=2
+rater3: PORT_R = oxitest, PORT_T = purba; wording K = PURBA_WORDS=2, wording M = PURBA_WORDS=1
+
+`shuf` drew each letter and each wording.

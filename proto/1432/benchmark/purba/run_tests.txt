@@ -1,0 +1,27 @@
+tests/test_add_option_format.py::test_format_a passed
+tests/test_add_option_format.py::test_format_b passed
+tests/test_add_option_format.py::test_format_c passed
+tests/test_add_option_format.py::test_format_d passed
+tests/test_add_option_format.py::test_format_e passed
+tests/test_add_option_format.py::test_format_f passed
+tests/test_add_option_format.py::test_progressive_format passed
+tests/test_add_option_format.py::test_function_format_without_exception passed
+tests/test_add_option_format.py::test_function_format_with_exception passed
+tests/test_add_option_format.py::test_invalid_format_int passed
+tests/test_add_option_format.py::test_invalid_format_float passed
+tests/test_add_option_format.py::test_invalid_format_object passed
+tests/test_add_option_format.py::test_invalid_markups_open passed
+tests/test_add_option_format.py::test_invalid_markups_close passed
+tests/test_add_option_format.py::test_invalid_markups_close_then_open passed
+tests/test_add_option_format.py::test_invalid_markups_bare_close passed
+tests/test_add_option_format.py::test_invalid_markups_unknown passed
+tests/test_add_option_format.py::test_markup_in_field_colorize passed
+tests/test_add_option_format.py::test_markup_in_field_no_colorize passed
+tests/test_add_option_format.py::test_invalid_format_builtin passed
+tests/test_internals.py::test_YMD_could_be_day passed
+    ⚠ line 7 reads the private name dateutil.parser._parser._ymd
+    ⚠ line 27 reads the private name dateutil.parser._parser._ymd
+    ⚠ suppressed [assert-before-expectation] line 10: an assert ran in the act; one test checks one state; check this state in a test of its own
+      reason: the original checks the states of one _ymd in turn
+21 cases: 21 passed; 1 suppressed
+exit 0

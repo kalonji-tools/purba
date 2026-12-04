@@ -1,0 +1,66 @@
+== 8. an expected value that is a name
+EXPECTED = "a\n"
+
+
+def test_module_name(writer):
+    logger.add(writer, format="{message}")
+    logger.debug("a")
+    assert writer.read() == EXPECTED
+
+
+def test_local_name(writer):
+    expected = "".join(["a", "\n"])
+    logger.add(writer, format="{message}")
+    logger.debug("a")
+    assert writer.read() == expected
+
+$ <eval>/.venv/bin/pytest -p no:cacheprovider
+
+============================== 23 passed in 0.10s ==============================
+[exit 0]
+EXPECTED = "a\n"
+
+
+def test_module_name() -> None:
+    writer = Writer()
+    logger.add(writer, format="{message}")
+    logger.debug("a")
+    assert writer.read() == EXPECTED
+
+
+def test_local_name() -> None:
+    expected = "".join(["a", "\n"])
+    writer = Writer()
+    logger.add(writer, format="{message}")
+    logger.debug("a")
+    assert writer.read() == expected
+
+$ <eval>/.venv/bin/oxitest --color=never
+  <eval>/probe-tasks/oxitest/tests/test_add_option_format.py::test_module_name  bare-assert        line 196
+  <eval>/probe-tasks/oxitest/tests/test_add_option_format.py::test_local_name  bare-assert        line 204
+strict violations found — aborting (exit 3)
+[exit 3]
+EXPECTED = "a\n"
+
+
+def test_module_name():
+    assert format_output("a", "{message}") == EXPECTED
+
+
+def test_local_name():
+    expected = "".join(["a", "\n"])
+    assert format_output("a", "{message}") == expected
+
+$ PURBA_WORDS=1 <eval>/.venv/bin/purba tests
+tests/test_add_option_format.py::test_module_name project error: [computed-expected] line 183 compares to the name EXPECTED, and an expected value is a literal
+tests/test_add_option_format.py::test_local_name project error: [computed-expected] line 188 compares to the name expected, and an expected value is a literal
+23 cases: 21 passed, 2 blocked; 2 project errors; 1 suppressed
+rerun 2 blocked: purba @.purba/failed.q
+[exit 4]
+
+$ PURBA_WORDS=2 <eval>/.venv/bin/purba tests
+tests/test_add_option_format.py::test_module_name project error: [computed-expected] line 183 hides its expected value in EXPECTED, and an expected value is a literal
+tests/test_add_option_format.py::test_local_name project error: [computed-expected] line 188 hides its expected value in expected, and an expected value is a literal
+23 cases: 21 passed, 2 blocked; 2 project errors; 1 suppressed
+rerun 2 blocked: purba @.purba/failed.q
+[exit 4]
