@@ -32,7 +32,7 @@ sequenceDiagram
   command->>dispatch: each module once, as assertion's rewrite of it, and its selected tests
   dispatch->>execution: the module, to load it in the worker of a zygote before its first test
   loop each selected test
-    dispatch->>execution: a function's name, each suppression that reaches its test, and the reason of that test's known failure, if any
+    dispatch->>execution: a function's name, each suppression that reaches its test for a check that execution sees, and the reason of that test's known failure, if any
   end
 ```
 
