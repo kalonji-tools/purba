@@ -31,13 +31,13 @@ bats_require_minimum_version 1.5.0
 test_suppress.py::test_fixture project error: ${fixture}; \
 [computed-expected] line 35 computes len("xy"), ${literal}
 test_suppress.py::test_round_trip passed
-    ${computed} line 10 computes obj, ${literal}
+    ${computed} line 10 compares to the name obj, ${literal}
       ${reason}
 test_suppress.py::test_round_trip_tuple failed
     assert json.loads(json.dumps(obj)) == obj
       expected  {'a': (1, 2)}
       reading   {'a': [1, 2]}
-    ${computed} line 16 computes obj, ${literal}
+    ${computed} line 16 compares to the name obj, ${literal}
       ${reason}
 test_suppress.py::test_digest passed
     ${computed} line 25 computes ${digest}, ${literal}
@@ -61,9 +61,10 @@ LINES
   local subset='[not-one-comparison] line 8 is not one comparison'
   subset+=', and an expectation compares a reading by one operator, or reads not x,'
   subset+=' isinstance(x, T), x.startswith(y) or x.endswith(y)'
+  local literal='and an expected value is a literal'
   diff -u - <(printf '%s\n' "${output}") <<LINES
 test_refused.py::test_refused project error: ${subset}
-    ⚠ suppressed [computed-expected] line 7 computes obj, and an expected value is a literal
+    ⚠ suppressed [computed-expected] line 7 compares to the name obj, ${literal}
       reason: the payload is its own expected value
 1 case: 1 blocked; 1 project error; 1 suppressed
 rerun 1 blocked: purba @.purba/failed.q
@@ -82,7 +83,8 @@ LINES
   local unread='is a purba comment that reads as no tag, no known failure and no suppression; '
   unread+='a tag reads # purba: tag[<word>], a known failure # purba: known_failure[<reason>], '
   unread+='and a suppression # purba: suppress[<check>] <reason>'
-  local computed='[computed-expected] line 20 computes obj, and an expected value is a literal'
+  local computed='[computed-expected] line 20 compares to the name obj'
+  computed+=', and an expected value is a literal'
   diff -u - <(printf '%s\n' "${output}") <<LINES
 test_broken.py::test_returns project error: line 5 suppresses returned-value, ${help}; ${returns}
 test_broken.py::test_logs project error: line 12 suppresses no-expectation, ${outcome}
