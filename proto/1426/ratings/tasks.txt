@@ -1,0 +1,31 @@
+== 8. a file-wide form in a file with no test
+import pytest
+pytestmark = pytest.mark.smoke
+import os
+
+$ <eval>/.venv/bin/pytest -p no:cacheprovider
+
+============================== 21 passed in 0.09s ==============================
+[exit 0]
+import oxitest as oxi
+pytestmark = oxi.mark.smoke
+import os
+
+$ <eval>/.venv/bin/oxitest --color=never
+  21 passed
+════════════════════════════════════════════════════════════════════════════════
+[exit 0]
+# purba: suppress-module[assert-before-expectation] the original checks the states of one _ymd in turn
+import os
+
+$ PURBA_WORDS=1 <eval>/.venv/bin/purba tests
+    ⚠ suppressed [assert-before-expectation] line 10: an assert ran in the act; one test checks one state; check this state in a test of its own
+tests/test_wrapped.py project error: line 1 suppresses assert-before-expectation, which no test of the module breaks
+21 cases: 21 passed; 1 project error; 1 suppressed
+[exit 4]
+
+$ PURBA_WORDS=2 <eval>/.venv/bin/purba tests
+    ⚠ suppressed [assert-before-expectation] line 10: an assert ran in the act; one test checks one state; check this state in a test of its own
+tests/test_wrapped.py project error: line 1 suppresses assert-before-expectation in a module with no test
+21 cases: 21 passed; 1 project error; 1 suppressed
+[exit 4]
