@@ -327,9 +327,7 @@ impl<'py> Worker<'py> {
             Ok(test) => test,
             Err(err) => return (Err(error(&err)), window.interrupt.kept()),
         };
-        if let Ok(reason) = test.getattr(purba_kit::SKIPPED)
-            && let Ok(reason) = reason.extract::<String>()
-        {
+        if let Some(reason) = purba_kit::skipped(&test) {
             let facts = Facts {
                 called: Called::Skipped(reason),
                 ..Facts::default()
