@@ -44,7 +44,7 @@ A test that the author adds for a finding then fails before the code follows, as
 - the design spec;
 - the test list of the implementation plan;
 - the tests in every [layer](../../CONTEXT.md#layer) where a test can check the behaviour, and not only the layers that the change touches;
-- the log of the run of the tests;
+- the [probe](../../CONTEXT.md#probe) of the run of the tests on the code before the change;
 - the records that `mise run list:records` names on the head of the tests.
 
 No tool runs, because the code under test does not exist yet.
@@ -77,8 +77,8 @@ Each finding is a [claim](../../CONTEXT.md#claim), so [a claim links what decide
 
 | first push of the tests | the code waits for |
 |---|---|
-| the run fails | the failed run and the comment |
-| a characterization test, and the run passes | the passed run and the comment. The critique judges no wrong reason |
+| the test fails | the probe of the failed run and the comment |
+| a characterization test, and the test passes | the probe of the passed run and the comment. The critique judges no wrong reason |
 | no push, because the plan names a test that covers the code | nothing. Nobody owes a critique |
 
 **What the author does with a finding:**
@@ -92,7 +92,8 @@ Each finding is a [claim](../../CONTEXT.md#claim), so [a claim links what decide
 | a finding that the author does not act on | writes it in the pull request body, under "What you must decide" |
 
 A test that the author adds or moves goes in a push of the tests alone.
-Its run fails before the code follows.
+Its probe shows it fail before the code follows.
+No step waits for a CI run.
 
 **A later push of tests:** it owes a new critique only when it adds a test that nobody asked for.
 Only a finding of a critique, or the reviewer, asks for a test.
