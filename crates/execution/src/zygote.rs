@@ -77,6 +77,15 @@ pub struct Ran {
     pub threads: Vec<Thread>,
 }
 
+/// What a test carries into its run: the name of each check that execution
+/// sees and that a suppression of the test reaches, beside its reason, and the
+/// reason of its known failure, if any.
+#[derive(Debug, Default)]
+pub struct Marks<'a> {
+    pub suppressions: Vec<(&'a str, &'a str)>,
+    pub known_failure: Option<&'a str>,
+}
+
 /// The error of a thread's exception, beside the step that it charges.
 #[derive(Debug)]
 pub enum Thread {
@@ -313,13 +322,12 @@ impl Zygote {
     }
 
     /// Asks the zygote to fork a process for the test `function`, which
-    /// `suppressions` reach, and which carries `known_failure` with its reason,
-    /// if any. Reads the facts of its case, and the error of each thread that
-    /// it found, beside the step that left the thread. When the facts name
-    /// later expectations, it asks for a replay of each, and then decides the
-    /// outcome and the warnings of the case in one order, with the readings
-    /// alone that a test's process that forked its readers would have. The
-    /// known failure then turns a case that failed or passed.
+    /// carries `marks`. Reads the facts of its case, and the error of each
+    /// thread that it found, beside the step that left the thread. When the
+    /// facts name later expectations, it asks for a replay of each, and then
+    /// decides the outcome and the warnings of the case in one order, with the
+    /// readings alone that a test's process that forked its readers would
+    /// have. The known failure then turns a case that failed or passed.
     ///
     /// The process can give `Interrupted` or an error in place of the outcome.
     /// A case with no outcome gives a project error when the module's process
@@ -334,12 +342,7 @@ impl Zygote {
     /// It runs no test when purba's signal handler kept an interrupt, and
     /// gives `Unreached`. Else, once the module's process ended, it runs no
     /// test, and gives that end.
-    pub fn run(
-        &mut self,
-        function: &str,
-        suppressions: &[(&str, &str)],
-        known_failure: Option<&str>,
-    ) -> Gave {
+    pub fn run(&mut self, function: &str, marks: &Marks<'_>) -> Gave {
         if crate::interrupted() {
             return Gave::Unreached;
         }
@@ -354,7 +357,7 @@ impl Zygote {
             function: function.to_owned(),
         };
         let (result, suppressed, named) = match self.ask(&test) {
-            Ok(()) => self.case(function, suppressions, known_failure, &mut threads),
+            Ok(()) => self.case(function, marks, &mut threads),
             Err(status) => (
                 Err(Error::project(gone(status))),
                 Suppressed::default(),
@@ -383,8 +386,7 @@ impl Zygote {
     fn case(
         &mut self,
         function: &str,
-        suppressions: &[(&str, &str)],
-        known_failure: Option<&str>,
+        marks: &Marks<'_>,
         threads: &mut Threads,
     ) -> (Result<Outcome, Error>, Suppressed, bool) {
         let window = Window::open();
@@ -413,9 +415,9 @@ impl Zygote {
             own,
             suppressed,
             ended,
-        } = crate::order::order(case, suppressions);
+        } = crate::order::order(case, &marks.suppressions);
         (
-            crate::order::marked(own, known_failure).map(outcome),
+            crate::order::marked(own, marks.known_failure).map(outcome),
             suppressed,
             ended,
         )
@@ -1184,7 +1186,7 @@ mod tests {
         let (done, outcome) = mpsc::channel();
         let (release, released) = mpsc::channel::<()>();
         std::thread::spawn(move || {
-            drop(done.send(outcome_of(zygote.run("test_one", &[], None))));
+            drop(done.send(outcome_of(zygote.run("test_one", &Marks::default()))));
             released.recv().ok();
         });
         let outcome = outcome
@@ -1559,7 +1561,7 @@ mod tests {
         let (done, outcomes) = mpsc::channel();
         std::thread::spawn(move || {
             for _ in 0..2 {
-                drop(done.send(outcome_of(zygote.run("test_one", &[], None))));
+                drop(done.send(outcome_of(zygote.run("test_one", &Marks::default()))));
             }
         });
         let next = || {
@@ -1732,8 +1734,8 @@ mod tests {
     ) -> (Result<Kind, String>, Option<(String, bool)>) {
         let (done, ran) = mpsc::channel();
         std::thread::spawn(move || {
-            let outcome = outcome_of(zygote.run("test_one", &[], None));
-            let end = match zygote.run("test_two", &[], None) {
+            let outcome = outcome_of(zygote.run("test_one", &Marks::default()));
+            let end = match zygote.run("test_two", &Marks::default()) {
                 Gave::Ended(end) => Some((end.error.line(), end.named)),
                 Gave::Ran(_) | Gave::Unreached => None,
             };

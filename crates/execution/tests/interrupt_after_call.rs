@@ -3,7 +3,7 @@
 
 mod common;
 
-use purba_execution::{Gave, Purba, Started};
+use purba_execution::{Gave, Marks, Purba, Started};
 
 /// A test that is C's `raise` of SIGINT, so its call runs no line of Python.
 /// purba's native handler notes the signal as it arrives. Python's own C
@@ -22,7 +22,7 @@ fn a_sigint_that_arrives_after_the_last_line_of_a_call_leaves_the_case_to_its_fa
         let Started::Loaded(mut zygote, _) = purba.zygote(&module) else {
             panic!("the zygote loads the module");
         };
-        let Gave::Ran(ran) = zygote.run("test_raise", &[], None) else {
+        let Gave::Ran(ran) = zygote.run("test_raise", &Marks::default()) else {
             panic!("the test runs");
         };
         (

@@ -1,7 +1,7 @@
 mod common;
 
 use purba_errors::Kind;
-use purba_execution::{Gave, Purba, Started};
+use purba_execution::{Gave, Marks, Purba, Started};
 
 /// The tests of a module whose calls take or raise signals. `test_handler`
 /// marks, as its process ends, the type of the signal handler of SIGINT and
@@ -44,7 +44,7 @@ fn purbas_signal_handler_keeps_a_signal_and_raises_it_inside_a_call() {
         ["test_bare", "test_handler", "test_signal"]
             .into_iter()
             .map(|function| {
-                let Gave::Ran(ran) = zygote.run(function, &[], None) else {
+                let Gave::Ran(ran) = zygote.run(function, &Marks::default()) else {
                     panic!("the test {function} runs");
                 };
                 (
