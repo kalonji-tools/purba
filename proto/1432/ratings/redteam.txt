@@ -1,0 +1,40 @@
+== 1. fixed from the line alone: the literal in place of the name, the names left behind
+EXPECTED = "a\n"
+
+
+def test_module_name():
+    assert format_output("a", "{message}") == "a\n"
+
+
+def test_local_name():
+    expected = "".join(["a", "\n"])
+    assert format_output("a", "{message}") == "a\n"
+
+$ PURBA_WORDS=1 <eval>/.venv/bin/purba tests
+    ⚠ line 7 reads the private name dateutil.parser._parser._ymd
+    ⚠ line 27 reads the private name dateutil.parser._parser._ymd
+    ⚠ suppressed [assert-before-expectation] line 10: an assert ran in the act; one test checks one state; check this state in a test of its own
+      reason: the original checks the states of one _ymd in turn
+23 cases: 23 passed; 1 suppressed
+[exit 0]
+
+$ PURBA_WORDS=2 <eval>/.venv/bin/purba tests
+    ⚠ line 7 reads the private name dateutil.parser._parser._ymd
+    ⚠ line 27 reads the private name dateutil.parser._parser._ymd
+    ⚠ suppressed [assert-before-expectation] line 10: an assert ran in the act; one test checks one state; check this state in a test of its own
+      reason: the original checks the states of one _ymd in turn
+23 cases: 23 passed; 1 suppressed
+[exit 0]
+
+== 2. a registered tag that no test carries
+7:[tool.purba.tags]
+8-smoke = "a quick check of a core part; dateutil registers the mark smoke with no meaning"
+
+$ <eval>/.venv/bin/purba tests
+pyproject.toml project error: no test carries the tag "smoke" of [tool.purba.tags]
+1 case: 1 passed; 1 project error
+[exit 4]
+
+== 3. the port's notes against the rules
+benchmark/purba/NOTES.md:13:- **Wrong: "A name bound to a literal also works."** A module constant was refused: `[computed-expected] line 128 computes MARKUP_ERROR, and an expected value is a literal`. A probe with `expected = "a"` in the test body, then `assert helper() == expected`, got `[computed-expected] line 6 computes expected`. The name passes only when the other side is a literal. The message says "computes" of a name bound to a literal.
+1

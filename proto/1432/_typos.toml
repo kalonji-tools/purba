@@ -1,3 +1,3 @@
 [default.extend-words]
-# Two raters quoted the typo that a type checker caught.
-expectd = "expectd"
+# A rater quoted the typo that a type checker caught.
+mesage = "mesage"
