@@ -89,6 +89,9 @@ pub enum Message {
     Verdict(Verdict),
     /// The zygote could not fork a replay: its words.
     Refused(String),
+    /// A wait of the module took the test's process or the replay, so purba
+    /// keeps the facts or the verdict that the child sent before it.
+    Taken,
     /// The test's process or the replay ended: its wait status.
     Ended(libc::c_int),
 }
@@ -110,6 +113,7 @@ mod tag {
     pub const KEPT: u8 = b'k';
     pub const VERDICT: u8 = b'v';
     pub const REFUSED: u8 = b'r';
+    pub const TAKEN: u8 = b'u';
     pub const ENDED: u8 = b'w';
 }
 
@@ -173,6 +177,7 @@ impl Message {
                 put(words);
                 tag::REFUSED
             }
+            Self::Taken => tag::TAKEN,
             Self::Ended(status) => {
                 put(&status.to_string());
                 tag::ENDED
@@ -223,6 +228,7 @@ impl Message {
             tag::KEPT => Self::Kept(fields.number()?),
             tag::VERDICT => Self::Verdict(fields.verdict()?),
             tag::REFUSED => Self::Refused(fields.text()?),
+            tag::TAKEN => Self::Taken,
             tag::ENDED => Self::Ended(fields.number()?),
             _ => return None,
         };
@@ -678,12 +684,13 @@ pub mod tests {
             Message::Verdict(Verdict::Raises),
             Message::Verdict(Verdict::Refused),
             Message::Refused(text("purba cannot fork to read an expectation alone")),
+            Message::Taken,
             Message::Ended(256),
         ]
     }
 
     /// The number of arms of `variant`, one for each variant of `Message`.
-    const VARIANTS: usize = 15;
+    const VARIANTS: usize = 16;
 
     /// The name of the variant of `message`. A variant that this match lacks
     /// fails to compile. The count above it must then grow, and
@@ -704,6 +711,7 @@ pub mod tests {
             Message::Kept(_) => "Kept",
             Message::Verdict(_) => "Verdict",
             Message::Refused(_) => "Refused",
+            Message::Taken => "Taken",
             Message::Ended(_) => "Ended",
         }
     }

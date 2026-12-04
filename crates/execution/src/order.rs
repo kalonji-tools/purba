@@ -56,9 +56,9 @@ pub enum Called {
 /// its check, and what the call gave. It holds the text of a `with` whose
 /// entry or cleanup raised what the call raised, and the last marked assert
 /// beside whether it held. It holds each fault of the paths, each `with` that
-/// swallowed a raise, and each `try` of the test. It holds why no reader or
-/// replay read an expectation alone, when a fork failed or the module's process
-/// ended.
+/// swallowed a raise, and each `try` of the test. It holds why no reader read
+/// an expectation alone, when the test's process could not fork one or a wait
+/// took one.
 /// It holds the verdict of each expectation read in order and of each read
 /// alone, what each that did not hold shows, and each later expectation that a
 /// replay must read alone. It holds the text of each expectation that it names,
@@ -110,9 +110,37 @@ pub struct Case {
     /// The wait status of the test's process, or `Err` with the wait status of
     /// the module's process when it ended first.
     pub end: Result<libc::c_int, libc::c_int>,
-    /// The refusal in the facts is the end of the module's process, which
-    /// ended before a replay sent its reading.
-    pub ended_a_replay: bool,
+    /// Why no replay read a later expectation alone, when purba's process
+    /// refused one.
+    pub refusal: Option<Refusal>,
+}
+
+/// Why no replay read an expectation alone: the zygote could not fork it, the
+/// module's process ended before its verdict, or a wait of the module took it
+/// before its verdict.
+#[derive(Debug)]
+pub enum Refusal {
+    /// The words of the zygote's refusal to fork it.
+    Fork(String),
+    /// The wait status of the module's process.
+    End(libc::c_int),
+    /// The index of the expectation of the replay that the wait took.
+    Taken(usize),
+}
+
+impl Refusal {
+    /// The words of the refusal, with the text of an expectation from `facts`.
+    pub fn words(&self, facts: &Facts) -> String {
+        match self {
+            Self::Fork(words) => words.clone(),
+            Self::End(status) => gone(*status),
+            Self::Taken(index) => format!(
+                "[reaped] a wait in the module took the process that purba forked to read {} \
+                 alone; leave purba's children unwaited",
+                facts.text(*index).unwrap_or("an expectation")
+            ),
+        }
+    }
 }
 
 impl Case {
@@ -138,7 +166,7 @@ impl Case {
             landed: false,
             arrived: false,
             end: Ok(0),
-            ended_a_replay: false,
+            refusal: None,
         }
     }
 }
@@ -326,12 +354,12 @@ pub struct Decided {
 /// sees only when it reaches step 5. Under step 0, 1 or 2, it still reads the
 /// facts for their warnings.
 pub fn order(mut case: Case, suppressions: &[(&str, &str)]) -> Decided {
-    if let (Some(facts), Err(status)) = (case.facts.as_mut(), case.end)
+    if let (Some(facts), Err(status)) = (case.facts.as_ref(), case.end)
         && !facts.later.is_empty()
         && facts.refused.is_none()
+        && case.refusal.is_none()
     {
-        facts.refused = Some(gone(status));
-        case.ended_a_replay = true;
+        case.refusal = Some(Refusal::End(status));
     }
     let mut suppressing = Suppressing {
         suppressions,
@@ -341,7 +369,7 @@ pub fn order(mut case: Case, suppressions: &[(&str, &str)]) -> Decided {
     let of_the_facts = case
         .facts
         .as_ref()
-        .map(|facts| steps(facts, &mut suppressing));
+        .map(|facts| steps(facts, case.refusal.as_ref(), &mut suppressing));
     let internal = case
         .errors
         .iter()
@@ -354,7 +382,7 @@ pub fn order(mut case: Case, suppressions: &[(&str, &str)]) -> Decided {
     } else if let Some(error) = case.errors.pop() {
         Err(error)
     } else if let Some((own, refused)) = of_the_facts {
-        ended = refused && case.ended_a_replay;
+        ended = refused && matches!(case.refusal, Some(Refusal::End(_)));
         own
     } else {
         match case.end {
@@ -393,9 +421,14 @@ pub fn marked(own: Result<Kind, Error>, known_failure: Option<&str>) -> Result<K
     }
 }
 
-/// The steps of [`order`] that read the facts, in turn, and whether the
-/// refusal in the facts, in step 7, gave the outcome.
-fn steps(facts: &Facts, suppressing: &mut Suppressing<'_>) -> (Result<Kind, Error>, bool) {
+/// The steps of [`order`] that read the facts, in turn, and whether a refusal,
+/// in step 7, gave the outcome. Step 7 reads purba's `refusal` of a replay,
+/// then the refusal in the facts, which the test's process wrote.
+fn steps(
+    facts: &Facts,
+    refusal: Option<&Refusal>,
+    suppressing: &mut Suppressing<'_>,
+) -> (Result<Kind, Error>, bool) {
     if let Called::Skipped(reason) = &facts.called {
         return (
             Ok(Kind::Skipped {
@@ -406,6 +439,9 @@ fn steps(facts: &Facts, suppressing: &mut Suppressing<'_>) -> (Result<Kind, Erro
     }
     if let Some(own) = above_the_refusal(facts, suppressing) {
         return (own, false);
+    }
+    if let Some(refusal) = refusal {
+        return (Err(Error::project(refusal.words(facts))), true);
     }
     if let Some(refused) = &facts.refused {
         return (Err(Error::project(refused.clone())), true);
@@ -849,11 +885,11 @@ mod tests {
                 "a refusal that a replay gave beats the end of the module's process",
                 Case {
                     end: Err(libc::SIGKILL),
+                    refusal: Some(Refusal::Fork(
+                        "purba cannot fork to read an expectation alone: EAGAIN".to_owned(),
+                    )),
                     ..Case::of(Facts {
                         later: vec![2],
-                        refused: Some(
-                            "purba cannot fork to read an expectation alone: EAGAIN".to_owned(),
-                        ),
                         ..held()
                     })
                 },

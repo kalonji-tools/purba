@@ -21,7 +21,7 @@ use purba_errors::catch;
 use crate::fork::{Forked, fork};
 use crate::frame::Message;
 use crate::interrupt::Window;
-use crate::order::{Case, Decided, Facts};
+use crate::order::{Case, Decided, Facts, Refusal};
 use crate::step::Met;
 use crate::{Error, Module, Outcome, Purba, Step, Suppressed, Worker, interrupt, outcome, thread};
 
@@ -95,6 +95,7 @@ struct Sent {
     facts: Option<Facts>,
     verdict: Option<Verdict>,
     refused: Option<String>,
+    taken: bool,
     errors: Vec<Error>,
     landed: bool,
     end: Result<libc::c_int, libc::c_int>,
@@ -118,34 +119,6 @@ pub struct Stop {
 
 /// The error of each thread that a test's process found, beside its step.
 type Threads = Vec<(Step, Error)>;
-
-/// Why no replay read an expectation alone: the words of the zygote's refusal
-/// to fork it, or of the end of the module's process, or the index of the
-/// expectation of a replay that a wait of the module took before its verdict.
-enum Refusal {
-    Fork(String),
-    End(String),
-    Taken(usize),
-}
-
-impl Refusal {
-    /// The words of the refusal, with the text of an expectation from `facts`.
-    fn words(self, facts: &Facts) -> String {
-        match self {
-            Self::Fork(words) | Self::End(words) => words,
-            Self::Taken(index) => format!(
-                "[reaped] a wait in the module took the process that purba forked to read {} \
-                 alone; leave purba's children unwaited",
-                facts.text(index).unwrap_or("an expectation")
-            ),
-        }
-    }
-}
-
-/// What the zygote sends as its refusal of a test's process or a replay that a
-/// wait of the module took, so that purba keeps the facts or the verdict that
-/// the child sent before it.
-const TAKEN: &str = "a wait of the module took the child";
 
 impl Purba<'_> {
     /// Forks the zygote that forks a process for each test of `module`. Gives
@@ -382,7 +355,11 @@ impl Zygote {
         };
         let (result, suppressed, named) = match self.ask(&test) {
             Ok(()) => self.case(function, suppressions, known_failure, &mut threads),
-            Err(gone) => (Err(Error::project(gone)), Suppressed::default(), true),
+            Err(status) => (
+                Err(Error::project(gone(status))),
+                Suppressed::default(),
+                true,
+            ),
         };
         self.named = named;
         Gave::Ran(Ran {
@@ -413,13 +390,13 @@ impl Zygote {
         let window = Window::open();
         let Sent {
             facts,
-            refused,
+            taken,
             mut errors,
             landed,
             end,
             ..
         } = self.sent(threads);
-        if facts.is_none() && errors.is_empty() && refused.as_deref() == Some(TAKEN) {
+        if facts.is_none() && errors.is_empty() && taken {
             errors.push(Error::project(REAPED.to_owned()));
         }
         let mut case = Case {
@@ -428,7 +405,7 @@ impl Zygote {
             landed,
             arrived: false,
             end,
-            ended_a_replay: false,
+            refusal: None,
         };
         self.replays(function, &mut case, threads);
         case.arrived = window.arrived();
@@ -445,13 +422,13 @@ impl Zygote {
     }
 
     /// Writes `message` to the zygote. When the zygote no longer reads, it
-    /// waits for it, and gives the words of its end.
-    fn ask(&mut self, message: &Message) -> Result<(), String> {
+    /// waits for it, and gives its wait status.
+    fn ask(&mut self, message: &Message) -> Result<(), libc::c_int> {
         let asked = self.tests.as_mut().map_or_else(
             || Err(ErrorKind::BrokenPipe.into()),
             |tests| message.write(tests),
         );
-        asked.map_err(|_| gone(self.wait()))
+        asked.map_err(|_| self.wait())
     }
 
     /// Reads what a child of the zygote sends, until it ends. The test owns
@@ -461,6 +438,7 @@ impl Zygote {
             facts: None,
             verdict: None,
             refused: None,
+            taken: false,
             errors: Vec::new(),
             landed: false,
             end: Ok(0),
@@ -474,6 +452,7 @@ impl Zygote {
                 Ok(Message::Facts(found)) => sent.facts = Some(*found),
                 Ok(Message::Verdict(verdict)) => sent.verdict = Some(verdict),
                 Ok(Message::Refused(words)) => sent.refused = Some(words),
+                Ok(Message::Taken) => sent.taken = true,
                 Ok(Message::Interrupted) => sent.landed = true,
                 Ok(Message::Error(error)) => sent.errors.push(error),
                 Ok(_) => {}
@@ -490,7 +469,7 @@ impl Zygote {
     /// in order, and adds each verdict to the readings alone of the facts. When
     /// the zygote cannot fork a replay, the module's process ends before a
     /// replay sent its reading, or a wait of the module took a replay that sent
-    /// no verdict, it puts the refusal in the facts and asks for no later
+    /// no verdict, it puts the refusal in the case and asks for no later
     /// replay, as a test's process does when it cannot fork a reader.
     /// When a replay sends an error or a frame holds no message, it adds the
     /// error to the case. When an interrupt lands during the replays, the case
@@ -523,12 +502,8 @@ impl Zygote {
         }
         if let Some(facts) = case.facts.as_mut() {
             facts.alone.extend(alone);
-            if let Some(refused) = refusal {
-                case.ended_a_replay = matches!(refused, Refusal::End(_));
-                let words = refused.words(facts);
-                facts.refused = Some(words);
-            }
         }
+        case.refusal = refusal;
     }
 
     /// Asks the zygote for one replay of `function` that reads the expectation
@@ -551,12 +526,13 @@ impl Zygote {
             function: function.to_owned(),
             index,
         };
-        if let Err(gone) = self.ask(&replay) {
-            return Ok(Err(Refusal::End(gone)));
+        if let Err(status) = self.ask(&replay) {
+            return Ok(Err(Refusal::End(status)));
         }
         let Sent {
             verdict,
             refused,
+            taken,
             mut errors,
             end,
             ..
@@ -564,13 +540,12 @@ impl Zygote {
         if let Some(error) = errors.pop() {
             return Err(error);
         }
-        Ok(match (refused, verdict, end) {
-            (Some(refused), Some(verdict), _) if refused == TAKEN => Ok(verdict),
-            (Some(refused), None, _) if refused == TAKEN => Err(Refusal::Taken(index)),
-            (Some(refused), _, _) => Err(Refusal::Fork(refused)),
-            (None, Some(verdict), _) => Ok(verdict),
-            (None, None, Ok(_)) => Ok(Verdict::Raises),
-            (None, None, Err(status)) => Err(Refusal::End(gone(status))),
+        Ok(match (taken, refused, verdict, end) {
+            (true, _, Some(verdict), _) | (false, None, Some(verdict), _) => Ok(verdict),
+            (true, _, None, _) => Err(Refusal::Taken(index)),
+            (false, Some(refused), _, _) => Err(Refusal::Fork(refused)),
+            (false, None, None, Ok(_)) => Ok(Verdict::Raises),
+            (false, None, None, Err(status)) => Err(Refusal::End(status)),
         })
     }
 
@@ -818,7 +793,7 @@ fn live_as_zygote(
                 match waited {
                     Ok(status) => send(&mut frames, &Message::Ended(status)),
                     Err(error) if reaped(&error) => {
-                        send(&mut frames, &Message::Refused(TAKEN.to_owned()));
+                        send(&mut frames, &Message::Taken);
                         send(&mut frames, &Message::Ended(0));
                     }
                     Err(error) => panic!("purba cannot wait for its child {pid}: {error}"),
@@ -1834,6 +1809,58 @@ mod tests {
             to_the_end((zygote, sent)),
             (the_end(), Some((format!("project error: {ENDED}"), true))),
             "the ask of the test finds the end, which is the case's line, so it names it"
+        );
+    }
+
+    /// Runs a case whose replay of the second expectation the zygote refuses
+    /// with `refusal`, and whose module's process then ends before the frame
+    /// of the replay's end.
+    fn ended_after_a_refusal(refusal: &Message) -> (Result<Kind, String>, Option<(String, bool)>) {
+        let sent = Facts {
+            later: vec![1, 2],
+            ..held_three()
+        };
+        let frames = case(sent).into_iter().chain([frame_of(refusal)]).collect();
+        run_to_the_end(frames)
+    }
+
+    #[test]
+    fn a_module_process_that_ends_after_a_refused_fork_of_a_replay_is_not_named_by_the_case() {
+        assert_eq!(
+            ended_after_a_refusal(&Message::Refused(REFUSAL.to_owned())),
+            (
+                Err(format!("{:?}", Error::project(REFUSAL.to_owned()))),
+                Some((format!("project error: {ENDED}"), false))
+            ),
+            "the case's line is the refused fork, so the end is a line of its own"
+        );
+    }
+
+    #[test]
+    fn a_module_process_that_ends_after_a_replay_that_a_wait_took_is_not_named_by_the_case() {
+        let taken = "[reaped] a wait in the module took the process that purba forked to read \
+                     assert x == 1 alone; leave purba's children unwaited";
+        assert_eq!(
+            ended_after_a_refusal(&Message::Taken),
+            (
+                Err(format!("{:?}", Error::project(taken.to_owned()))),
+                Some((format!("project error: {ENDED}"), false))
+            ),
+            "the case's line is the replay that a wait took, so the end is a line of its own"
+        );
+    }
+
+    #[test]
+    fn a_module_process_that_ends_before_the_replay_of_a_case_that_raised_is_not_named() {
+        let sent = Facts {
+            later: vec![1],
+            ..raised()
+        };
+        let (_, end) = to_the_end(zygote_on(case(sent).into(), Ends::BeforeTheReplay));
+        assert_eq!(
+            end,
+            Some((format!("project error: {ENDED}"), false)),
+            "the case's line is its raise, which beats the end, so the end is a line of its own"
         );
     }
 
