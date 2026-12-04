@@ -1,0 +1,51 @@
+── test_case_of_a_fixture.py
+   ! dune at line 10 is a case of stocked, which is no test of this file: a test is a function named
+     `test…`; to set an input of the fixture stocked, give it in a case of a test: `case(test_…,
+     x=use(stocked, books=…))`
+── test_pick.py
+ test_copy  (test_pick.py:28)
+   ✓ on_sqlite › db.kind == kind   'sqlite'
+   ✓ on_sqlite › log.kind == logged   'sqlite'
+   ✓ on_sqlite › log.rows == seen   ['ann']
+   ✓ on_pg › db.kind == kind   'pg'
+   ✓ on_pg › log.kind == logged   'sqlite'
+   ✓ on_pg › log.rows == seen   []
+── test_refused.py
+ test_two_tunes  (test_refused.py:34)
+   ✓ once › library.shelf == []   []
+   ! twice refused   test_refused.py:44
+       sets the inputs of stocked twice, at test_refused.py:35 and test_refused.py:44; the case has
+         one stocked, so keep one `use(stocked, …)` that sets them
+ test_tune_a_stock  (test_refused.py:47)
+   ! refused:
+       line 47: the input folder: use(LogDir, prefix=…) sets the input of a stock; a stock's state
+         comes from acts, so a case cannot set it
+     so none of its 1 case(s) runs
+ test_tune_no_default  (test_refused.py:54)
+   ! refused:
+       the input library: the fixture named takes name, which has no default; give it one a case may
+         set, `name: T = …`, or a fixture, `name: T = use(…)`
+     so none of its 1 case(s) runs
+ test_tune_a_wrong_key  (test_refused.py:60)
+   ! refused:
+       line 60: the input library: use(stocked, book=…) sets 'book', which is no input of stocked;
+         did you mean 'books'?
+     so none of its 1 case(s) runs
+ test_tune_by_position  (test_refused.py:67)
+   ! refused:
+       line 67: the input library: use(stocked, …) gives 1 value(s) by position; name each, as
+         `use(f, key=…)`
+     so none of its 1 case(s) runs
+── test_tune.py
+ test_lend  (test_tune.py:12)
+   ✓ plain › library.shelf == left   []
+   ✓ plain › member.library.shelf == left   []
+   ✓ plain › len(member.library.loans) == 1   1
+   ✓ few › library.shelf == left   ['Emma']
+   ✓ few › member.library.shelf == left   ['Emma']
+   ✓ few › len(member.library.loans) == 1   1
+   ✓ deep › library.shelf == left   []
+   ✓ deep › member.library.shelf == left   []
+   ✓ deep › len(member.library.loans) == 1   1
+══ 12 cases: 6 passed · 0 failed · 6 refused · 0 blocked   (16 checks held) · seed 649249 ·
+  slowest few (test_tune.py:26) 0.02 s

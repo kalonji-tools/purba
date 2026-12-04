@@ -1,0 +1,10 @@
+{
+  "include": ["typed"],
+  "extraPaths": ["..", "../examples/src", "."],
+  "venvPath": "..",
+  "venv": ".venv",
+  "pythonVersion": "3.12",
+  "typeCheckingMode": "strict",
+  "reportUnusedExpression": false,
+  "reportUnusedCallResult": false
+}

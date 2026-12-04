@@ -1,0 +1,20 @@
+$ python run.py@107b09a6 test_pick.py
+── test_pick.py
+ test_copy  (test_pick.py:28)
+   ✓ on_sqlite › db.kind == kind   'sqlite'
+   ✓ on_sqlite › log.kind == logged   'sqlite'
+   ✓ on_sqlite › log.rows == seen   ['ann']
+   ✓ on_pg › db.kind == kind   'pg'
+   ✓ on_pg › log.kind == logged   'sqlite'
+   ✓ on_pg › log.rows == seen   []
+══ 2 cases: 2 passed · 0 failed · 0 refused · 0 blocked   (6 checks held) · seed N · slowest on_sqlite (test_pick.py:38) T s
+$ python run.py@107b09a6 test_tune.py
+── test_tune.py
+   ! the file is refused: importing it raised TypeError: use() got an unexpected keyword argument 'books'
+     so none of its tests runs
+══ 0 cases: 0 passed · 0 failed · 0 refused · 0 blocked · 1 file refused   (0 checks held) · seed N
+$ python run.py@107b09a6 test_refused.py
+── test_refused.py
+   ! the file is refused: importing it raised TypeError: use() got an unexpected keyword argument 'books'
+     so none of its tests runs
+══ 0 cases: 0 passed · 0 failed · 0 refused · 0 blocked · 1 file refused   (0 checks held) · seed N

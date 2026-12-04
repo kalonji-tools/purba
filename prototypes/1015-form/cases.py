@@ -230,13 +230,25 @@ class Use(Generic[T]):
     """A fixture: the runner calls `factory()` once in each case, inside the case's own process. A
     parameter of the factory whose default is `use(other)` gets `other`'s value of the same case."""
 
-    def __init__(self, factory: Case[Any] | Callable[[], Any]) -> None:
+    def __init__(
+        self,
+        factory: Case[Any] | Callable[..., Any],
+        args: tuple[Any, ...] = (),
+        kwargs: dict[str, Any] | None = None,
+        file: str = "",
+        line: int = 0,
+    ) -> None:
         self.factory: Any = factory
+        self.args = args  # refused before the run: a TUNE names each input
+        self.kwargs = kwargs or {}  # a TUNE: the factory's own inputs, for the whole case
+        self.file = file
+        self.line = line
 
     def __repr__(self) -> str:
         if isinstance(self.factory, Case):
             return f"use(<the case at line {self.factory.line}>)"
-        return f"use({getattr(self.factory, '__name__', self.factory)})"
+        tune = "".join(f", {k}=…" for k in self.kwargs)
+        return f"use({getattr(self.factory, '__name__', self.factory)}{tune})"
 
 
 class Stock(ABC, Generic[T]):
@@ -281,15 +293,20 @@ class Fingerprints(Stock[T]):
 
 
 @overload
-def use(factory: Case[T]) -> T: ...
+def use(factory: Case[T], /) -> T: ...
 @overload
-def use(factory: type[Stock[T]]) -> T: ...
+def use(factory: type[Stock[T]], /) -> T: ...
 @overload
-def use(factory: Callable[[], T]) -> T: ...
-def use(factory: Case[Any] | Callable[[], Any]) -> Any:
+def use(factory: Callable[P, T], /, *args: P.args, **kwargs: P.kwargs) -> T: ...
+def use(factory: Case[Any] | Callable[..., Any], /, *args: Any, **kwargs: Any) -> Any:
     """A fixture as the default of an input: `db: Db = use(UsersDb)`. A type checker sees the value
     it gives. A factory may take fixtures the same way: `def client(app: App = use(make_app))`.
 
+    `use(factory, key=…)` sets an input of the factory, for the whole case: a TUNE. A type checker
+    reads the keys against the factory. A nested `use(cat, library=use(stocked, books=…))` reaches
+    a fixture the test does not name.
+
     `use(stage)`, where `stage` is a case, is that case's product: `signed: Signed = use(ann)`.
     The stage runs first, with its checks; a stage that fails or is refused blocks the test."""
-    return Use(factory)
+    caller = sys._getframe(1)
+    return Use(factory, args, kwargs, caller.f_code.co_filename, caller.f_lineno)

@@ -73,7 +73,7 @@ ok  test_case_names.py::test_lower: plain PASS, twice PASS
 ok  test_composed.py::test_shared_once: PASS
 ok  test_composed.py::test_cycle: REFUSED
 ok  test_composed.py::test_parameter_with_no_default: REFUSED
-ok  test_composed.py::test_parameter_with_a_plain_default: REFUSED
+ok  test_composed.py::test_parameter_with_a_plain_default: PASS
 ok  test_far_home.py::test_member: member PASS, wrong_member FAIL
 ok  test_far_home.py::test_vip_member: REFUSED
 ok  test_far.py::test_buy: PASS

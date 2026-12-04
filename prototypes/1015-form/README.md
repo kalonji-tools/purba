@@ -3,6 +3,38 @@
 This folder is a copy of `../1010-form/`, with eight changes that [the API strategy](https://github.com/kalonji-tools/purba/issues/1015#issuecomment-6911718208) agreed. It is never merged.
 A blind porter reads `FORM.md` alone, and ports tests into the form; blind raters then score the ports. [`benchmark/README.md`](benchmark/README.md) holds the rating.
 
+## #1429: a case picks a fixture or sets its input
+
+On the branch `proto/case-and-fixtures`, from `proto/1015-form` at `107b09a6`, never merged.
+It builds the candidates of [#1427](https://github.com/kalonji-tools/purba/issues/1427#issuecomment-7420252506):
+`use(factory, key=…)` sets an input of a fixture for the whole case, nesting reaches a fixture the test does not name, and the runner refuses the rest before the run.
+`FORM.md` is unchanged: the porter's text belongs to the rating.
+
+| # | the issue asks | result | output |
+|---|---|---|---|
+| 1 | pyright and ty read `use(stocked, books=…)`: a wrong key and a wrong type refused, a bare `use(stocked)` passes | holds: both checkers flag the 7 lines marked `# ✗` and no other; both reveal `Library` | `runs/probes-1429_checkers.txt` |
+| 2 | the same, nested | holds: the reveal is `Member`; `use(cat, library=use(pg_db))` and a wrong key one level down are refused | same |
+| 3 | one `stocked` for the whole case, read by the test and `cat` | holds: `deep` tunes through `cat`, and the test's bare `use(stocked)`, built first, gets the tuned library | `runs/probes-1429.txt` |
+| 4 | `case(stocked, …)` refused, with a hint to TUNE | holds; no checker refuses it, as `stocked` is callable | same |
+| 5 | two TUNEs of one factory in a case refused, naming both lines | holds: `sets the inputs of stocked twice, at test_refused.py:35 and test_refused.py:44` | same |
+| 6 | a TUNE of a stock refused | holds; both checkers also refuse it, as `LogDir()` takes no `prefix` | same |
+| 7 | a tunable parameter with no default refused | holds, also when the case tunes it | same |
+
+Each answer can say no:
+
+- the 1015 runner refuses each TUNE file at import, `use() got an unexpected keyword argument 'books'`, and already runs a PICK (`runs/probes-1429_old-runner.txt`);
+- with the `cases.py` of `107b09a6`, pyright refuses every TUNE line (`runs/probes-1429_checkers_old-cases.txt`);
+- a mutant runner whose TUNE holds only where it is written fails `deep` and `once`: whichever input asks first builds `stocked` (`runs/probes-1429_mutant.txt`).
+
+Also changed: a plain default of a fixture's parameter is now an input a case may set, so `probes/test_composed.py::test_parameter_with_a_plain_default` passes, and its refusal line names a missing default. `arm` claimed the monitoring tool twice when the first file held no test code; it now asks `sys.monitoring` first.
+
+Not probed: a stage inside a TUNE, `use(cat, library=use(ann))`, which `stages_of` does not see; a TUNE inside a fixture's default that a case's TUNE replaces, which still counts as a TUNE (the `shortcut:` in `tunes_in`).
+
+```sh
+bash runall.sh             # the runtime probes, as probes-1429*
+bash probes-1429/check.sh  # pyright 1.1.414 and ty 1.1.0 through uvx, the 1015 runner, the mutant
+```
+
 ## What changed since the form of #1010
 
 1. A check may also be `assert not x`, `assert isinstance(x, T)`, or `assert x.startswith(…)` / `endswith(…)`, each with its own failure line (`probes/test_1015_checks.py`).

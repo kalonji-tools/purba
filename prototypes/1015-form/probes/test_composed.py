@@ -1,6 +1,6 @@
 """A fixture may use a fixture: a factory's parameter whose default is `use(other)` gets `other`'s
-value of the same case. Each factory runs at most once in a case. A cycle, and a parameter that is no
-fixture, are refused before the run."""
+value of the same case. Each factory runs at most once in a case. A cycle, and a parameter with no
+default, are refused before the run; a plain default is an input a case may set."""
 
 from __future__ import annotations
 
@@ -54,13 +54,12 @@ def defaulted(name: str = "ann") -> Shop:
 
 
 def test_parameter_with_no_default(shop: Shop = use(named)) -> None:
-    """REFUSED before the run. Says "the fixture named takes name, whose default is no `use(…)`" """
+    """REFUSED before the run. Says "the fixture named takes name, which has no default" """
     shop.sign_up("bob")
     assert shop.users == ["ann", "bob"]
 
 
 def test_parameter_with_a_plain_default(shop: Shop = use(defaulted)) -> None:
-    """REFUSED before the run. Says "the fixture defaulted takes name, whose default is no
-    `use(…)`" """
+    """PASS: a plain default is an input a case may set, and a bare use(defaulted) takes it."""
     shop.sign_up("bob")
     assert shop.users == ["ann", "bob"]

@@ -62,6 +62,19 @@ verify probes $(cd "${here}/probes" && ls test_*.py)
 run probes_far-alone "${here}/probes" "${undertest}" -- test_far.py
 verify probes_far-alone test_far.py test_far_home.py
 
+# a case picks a fixture or sets its input (#1429); verify.py reads tests, so grep the case of a fixture
+p1429="${here}/probes-1429"
+run probes-1429 "${p1429}" "${here}/examples/src" -- .
+{
+  (cd "${p1429}" && "${py}" -I "${here}/verify.py" "${scratch}/probes-1429.json" test_*.py)
+  tr -s ' \n' ' ' <"${runs}/probes-1429.txt" |
+    grep -q 'give it in a case of a test: `case(test_…, x=use(stocked, books=…))`' &&
+    echo "ok  test_case_of_a_fixture.py: dune REFUSED, with the hint" ||
+    echo "BAD test_case_of_a_fixture.py: the hint is missing"
+} >"${runs}/probes-1429_verify.txt"
+printf '%-30s %s\n' probes-1429_verify "$(grep -c '^ok ' "${runs}/probes-1429_verify.txt") ok, \
+$(grep -c '^BAD' "${runs}/probes-1429_verify.txt") BAD"
+
 # the seed of random (#1015): the same --seed repeats each case's draws, and a picked seed differs
 run seed_1015-a "${here}/probes" "${undertest}" -- --seed 1015 test_1015_seed.py
 run seed_1015-b "${here}/probes" "${undertest}" -- --seed 1015 test_1015_seed.py

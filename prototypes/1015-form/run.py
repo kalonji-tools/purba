@@ -658,7 +658,7 @@ def shape_of(fn: types.FunctionType, src: Source) -> Shape:
     # "checks nothing" is seen while the case runs, when no check ran
     for name, p in shape.params.items():
         if isinstance(p.default, Use):
-            for fault in fixture_faults(name, p.default.factory, []):
+            for fault in fixture_faults(name, p.default, []):
                 if fault not in shape.faults:
                     shape.faults.append(fault)
     return shape
@@ -739,17 +739,40 @@ def fixture_params(factory: object) -> list[inspect.Parameter]:
     return [p for p in params if p.kind not in (p.VAR_POSITIONAL, p.VAR_KEYWORD)]
 
 
-def fixture_faults(name: str, factory: object, trail: list[object]) -> list[str]:
+def fixture_faults(name: str, given: Use[Any], trail: list[object]) -> list[str]:
     """What refuses the fixture of one input, through each fixture it uses: a stock with no watch, a
-    cycle, and a parameter that is no fixture."""
+    cycle, a parameter with no default, and a TUNE by position, of a stock, or of no parameter."""
+    factory = given.factory
     if isinstance(factory, Case):
         return []
     through = f" (through {' → '.join(name_of(f) for f in trail)})" if trail else ""
+    at = f"line {given.line}: " if given.line else ""
+    tune_faults: list[str] = []
+    if given.args:
+        tune_faults.append(
+            f"{at}the input {name}{through}: use({name_of(factory)}, …) gives {len(given.args)} "
+            "value(s) by position; name each, as `use(f, key=…)`"
+        )
+    if isinstance(factory, type) and issubclass(factory, Stock) and given.kwargs:
+        return tune_faults + [
+            f"{at}the input {name}{through}: use({name_of(factory)}, "
+            f"{', '.join(given.kwargs)}=…) sets the input of a stock; a stock's state comes from "
+            "acts, so a case cannot set it"
+        ]
+    params = {p.name for p in fixture_params(factory)}
+    for key, value in given.kwargs.items():
+        if key not in params:
+            tune_faults.append(
+                f"{at}the input {name}{through}: use({name_of(factory)}, {key}=…) sets {key!r}, "
+                f"which is no input of {name_of(factory)}{hint(key, sorted(params))}"
+            )
+        elif isinstance(value, Use):
+            tune_faults += fixture_faults(name, value, [*trail, factory])
     if isinstance(factory, type) and issubclass(factory, Stock):
-        stock, faults = factory, []
+        stock, faults = factory, tune_faults
         if inspect.isabstract(stock):
             missing = ", ".join(sorted(getattr(stock, "__abstractmethods__", ())))
-            return [
+            return faults + [
                 f"the input {name}{through}: the stock {stock.__name__} lacks {missing}; a "
                 "misspelled method leaves it abstract"
             ]
@@ -770,17 +793,45 @@ def fixture_faults(name: str, factory: object, trail: list[object]) -> list[str]
             f"the input {name}: the fixtures {' → '.join(name_of(f) for f in loop)} form a cycle, "
             "so none of them can run first"
         ]
-    faults: list[str] = []
+    faults: list[str] = tune_faults
     for p in fixture_params(factory):
-        if isinstance(p.default, Use):
-            faults += fixture_faults(name, p.default.factory, [*trail, factory])
-        elif p.default is p.empty or inspect.isfunction(factory):
-            # a class keeps its own defaults; a factory function takes only fixtures
+        if p.default is p.empty:  # even when tuned here: a bare `use(f)` elsewhere must work
             faults.append(
-                f"the input {name}{through}: the fixture {name_of(factory)} takes {p.name}, whose "
-                f"default is no `use(…)`; a fixture takes only fixtures: `{p.name}: T = use(…)`"
+                f"the input {name}{through}: the fixture {name_of(factory)} takes {p.name}, which "
+                f"has no default; give it one a case may set, `{p.name}: T = …`, or a fixture, "
+                f"`{p.name}: T = use(…)`"
             )
+        elif isinstance(p.default, Use) and p.name not in given.kwargs:  # a TUNE replaces it
+            faults += fixture_faults(name, p.default, [*trail, factory])
     return faults
+
+
+def tunes_in(roots: list[object]) -> dict[int, list[Use[Any]]]:
+    """Each TUNE, `use(f, key=…)`, that a case reaches, by its factory: in the case line, in the
+    test's defaults, and in each fixture's defaults, but never into a stage."""
+    # shortcut: walks a fixture's defaults even where a TUNE replaces them, so a TUNE inside a
+    # replaced default still counts; walk by the case's own TUNEs first if that case appears.
+    found: dict[int, list[Use[Any]]] = {}
+    seen: set[int] = set()
+    todo = [g for g in roots if isinstance(g, Use)]
+    while todo:
+        u = todo.pop()
+        if id(u) in seen or isinstance(u.factory, Case):
+            continue
+        seen.add(id(u))
+        if u.kwargs:
+            found.setdefault(id(u.factory), []).append(u)
+        todo += [v for v in u.kwargs.values() if isinstance(v, Use)]
+        todo += [p.default for p in fixture_params(u.factory) if isinstance(p.default, Use)]
+    return found
+
+
+def given_of(case: Case[Any]) -> dict[str, object]:
+    """What each input of the case gets: the case line's value, or the test's default."""
+    return {
+        name: case.inputs[name] if name in case.inputs else p.default
+        for name, p in inspect.signature(case.test).parameters.items()
+    }
 
 
 IMMUTABLE = (str, bytes, int, float, bool, type(None), tuple)
@@ -875,7 +926,7 @@ def refuse_case(
                     f"{' | '.join(t.__name__ for t in allowed)}"
                 )
         if isinstance(value, Use):  # a fixture that the case line gives
-            faults += fixture_faults(key, value.factory, [])
+            faults += fixture_faults(key, value, [])
         if isinstance(value, Step):
             earlier = shapes.get(value.case.test)
             if earlier and earlier.returns is None:
@@ -883,6 +934,16 @@ def refuse_case(
                     f"takes {key} from the product of the case at line {value.case.line}, and "
                     f"{earlier.name} returns nothing"
                 )
+    for tunes in tunes_in(list(given_of(case).values())).values():
+        if len(tunes) > 1:  # one fixture has one value in a case, so one TUNE sets it
+            lines = " and ".join(
+                f"{os.path.basename(u.file)}:{u.line}" for u in sorted(tunes, key=lambda u: u.line)
+            )
+            faults.append(
+                f"sets the inputs of {name_of(tunes[0].factory)} twice, at {lines}; the case has "
+                f"one {name_of(tunes[0].factory)}, so keep one `use({name_of(tunes[0].factory)}, "
+                "…)` that sets them"
+            )
     for key, p in params.items():  # use(stage), given in the case or as the default
         given = case.inputs.get(key, p.default)
         if isinstance(given, Use) and isinstance(given.factory, Case):
@@ -1673,7 +1734,7 @@ def arm(files: set[str]) -> None:
     itself again at its next run, which cost about 10 ms a case on loguru's tests when each case's
     process set them. A case's process sets nothing: it inherits the events, and only points them at
     its own watch."""
-    if not ARMED:
+    if MON.get_tool(TOOL) is None:  # ARMED stays empty after a file with no test code
         MON.use_tool_id(TOOL, "purba-form")
         # no watch: the runner's own process
         on = lambda name: lambda *a: getattr(WATCH[-1], name)(*a) if WATCH else None  # noqa: E731
@@ -2066,7 +2127,14 @@ class BeforeRaised(Exception):
     pass
 
 
-def resolve(name: str, given: object, run: Run, top: bool, made: dict[int, object]) -> object:
+def resolve(
+    name: str,
+    given: object,
+    run: Run,
+    top: bool,
+    made: dict[int, object],
+    tunes: dict[int, Use[Any]],
+) -> object:
     if isinstance(given, Step):
         return replay(given.case, run)
     if not isinstance(given, Use):
@@ -2090,10 +2158,12 @@ def resolve(name: str, given: object, run: Run, top: bool, made: dict[int, objec
             run.stock_inputs[name] = stock
         return value
     if id(factory) not in made:  # each factory runs at most once in a case
+        # the case's TUNE of this factory, wherever it is written, sets the one value of the case
+        tuned = tunes[id(factory)].kwargs if id(factory) in tunes else {}
         uses = {
-            p.name: resolve(p.name, p.default, run, False, made)
+            p.name: resolve(p.name, tuned.get(p.name, p.default), run, False, made, tunes)
             for p in fixture_params(factory)
-            if isinstance(p.default, Use)
+            if p.name in tuned or isinstance(p.default, Use)
         }
         made[id(factory)] = factory(**uses)
     return made[id(factory)]
@@ -2106,12 +2176,10 @@ def is_stage(given: object) -> bool:
 def build(case: Case[Any], run: Run, top: bool) -> dict[str, object]:
     """The earlier stages first, as the fork tree has run them before this case starts; then each
     `@before` of the test, top to bottom; then the fixtures, in the order of the parameters."""
-    given = {
-        name: case.inputs[name] if name in case.inputs else p.default
-        for name, p in inspect.signature(case.test).parameters.items()
-    }
+    given = given_of(case)
     made: dict[int, object] = {}
-    built = {n: resolve(n, g, run, top, made) for n, g in given.items() if is_stage(g)}
+    tunes = {f: us[0] for f, us in tunes_in(list(given.values())).items()}  # two are refused
+    built = {n: resolve(n, g, run, top, made, tunes) for n, g in given.items() if is_stage(g)}
     for fn in BEFORE.get(case.test, []):
         try:
             fn()
@@ -2121,7 +2189,7 @@ def build(case: Case[Any], run: Run, top: bool) -> dict[str, object]:
             ) from error
     for n, g in given.items():
         if n not in built:
-            built[n] = resolve(n, g, run, top, made)
+            built[n] = resolve(n, g, run, top, made, tunes)
     return {n: built[n] for n in given}
 
 
@@ -2838,10 +2906,19 @@ def run_file(path: Path, tally: Tally) -> None:
             unnamed.setdefault(c.line, []).append(c)
             stopped.add(id(c))
         elif c.test not in shapes:
-            say(
-                f"   ! {names[id(c)]} at line {c.line} is a case of {name_of(c.test)}, which is no "
-                "test of this file: a test is a function named `test…`"
+            keys = ", ".join(f"{k}=…" for k in c.inputs) or "key=…"
+            tune = (
+                ""
+                if name_of(c.test).startswith("test")
+                else f"; to set an input of the fixture {name_of(c.test)}, give it in a case of a "
+                f"test: `case(test_…, x=use({name_of(c.test)}, {keys}))`"
             )
+            text = (
+                f"   ! {names[id(c)]} at line {c.line} is a case of {name_of(c.test)}, which is no "
+                f"test of this file: a test is a function named `test…`{tune}"
+            )
+            say(text)
+            record(real, name_of(c.test), names[id(c)], "refused", [text])
             tally.refused += 1
             stopped.add(id(c))
     for line, lost in unnamed.items():

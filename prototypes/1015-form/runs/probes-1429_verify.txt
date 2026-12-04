@@ -1,0 +1,9 @@
+ok  test_pick.py::test_copy: on_sqlite PASS, on_pg PASS
+ok  test_refused.py::test_two_tunes: once PASS, twice REFUSED
+ok  test_refused.py::test_tune_a_stock: REFUSED
+ok  test_refused.py::test_tune_no_default: REFUSED
+ok  test_refused.py::test_tune_a_wrong_key: REFUSED
+ok  test_refused.py::test_tune_by_position: REFUSED
+ok  test_tune.py::test_lend: plain PASS, few PASS, deep PASS
+every probe matches its docstring
+ok  test_case_of_a_fixture.py: dune REFUSED, with the hint

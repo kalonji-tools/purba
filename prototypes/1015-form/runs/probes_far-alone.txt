@@ -6,7 +6,7 @@
        reading   ['bob'] (list)
        why       [0]: they differ from character 0: expected 'nobody', read 'bob'
        inputs    name='bob' users=['nobody']
-       random was seeded for this case; python run.py --seed 272336 test_far_home.py repeats it
+       random was seeded for this case; python run.py --seed 155146 test_far_home.py repeats it
  test_vip_member  (test_far_home.py:35), a stage of test_far_home.py
    ! vip_member › path   test_far_home.py:43
        what      line 32 of test_far_home.py (shown, reached from line 38 of the test) never ran:
@@ -18,7 +18,7 @@
          `except` in it takes both ways in a case, or is not there
        inputs    name='cy'
    ✓ vip_member › shop.users == ['CY']   ['CY']
-       random was seeded for this case; python run.py --seed 272336 test_far_home.py repeats it
+       random was seeded for this case; python run.py --seed 155146 test_far_home.py repeats it
  test_buy  (test_far.py:11)
    ✓ test_buy › order.total == 2400   2400
  test_after_far_wrong  (test_far.py:18)
@@ -27,5 +27,5 @@
  test_after_far_refused  (test_far.py:24)
    ⊘ test_after_far_refused  blocked: it takes the product of vip_member (test_far_home.py:43),
      which was refused
-══ 6 cases: 2 passed · 1 failed · 1 refused · 2 blocked   (3 checks held) · seed 272336 ·
-  slowest member (test_far_home.py:25) 0.01 s
+══ 6 cases: 2 passed · 1 failed · 1 refused · 2 blocked   (3 checks held) · seed 155146 ·
+  slowest vip_member (test_far_home.py:43) 0.01 s

@@ -73,7 +73,7 @@
        expected  999 (int)
        reading   1200 (int)
        inputs    session=<product of the case at line 89> sku='BOOK' qty=1 total=999
-       random was seeded for this case; python run.py --seed 4797 test_web.py repeats it
+       random was seeded for this case; python run.py --seed 911827 test_web.py repeats it
  test_read_order  (test_web.py:155)
    ✓ ann_book_open › body['state'] == state   'open'
    ✓ bob_pen_open › body['state'] == state   'open'
@@ -93,6 +93,6 @@
          there
        inputs    app=<product of the case at line 60> name='bob' password='pw-bob'
    ✓ one_way_in › token != ''   't1-bob'
-       random was seeded for this case; python run.py --seed 4797 test_web.py repeats it
-══ 48 cases: 44 passed · 1 failed · 1 refused · 2 blocked   (49 checks held) · seed 4797 ·
-  slowest bob_row (test_store.py:48) 0.03 s
+       random was seeded for this case; python run.py --seed 911827 test_web.py repeats it
+══ 48 cases: 44 passed · 1 failed · 1 refused · 2 blocked   (49 checks held) · seed 911827
+  · slowest bob_row (test_store.py:48) 0.05 s

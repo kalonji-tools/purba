@@ -32,5 +32,5 @@
    ✓ bob › member.name == name   'bob'
  test_second_member  (test_members.py:41)
    ✓ test_second_member › member.library.members == ['ann', 'bob']   ['ann', 'bob']
-══ 11 cases: 11 passed · 0 failed · 0 refused · 0 blocked   (22 checks held) · seed 374568
-  · slowest ann (test_members.py:37) 0.01 s
+══ 11 cases: 11 passed · 0 failed · 0 refused · 0 blocked   (22 checks held) · seed 582785
+  · slowest ann (test_members.py:37) 0.02 s

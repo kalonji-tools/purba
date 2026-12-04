@@ -8,7 +8,7 @@
    ✗ test_raises_with_another_message › raises   test_1015_by_type.py:33
        what      expected ValueError matching 'bob'; it raised ValueError: ann is taken
                  at test_1015_by_type.py:38  with raises(ValueError, match="bob"):
-       random was seeded for this case; python run.py --seed 234880 test_1015_by_type.py repeats it
+       random was seeded for this case; python run.py --seed 11240 test_1015_by_type.py repeats it
  test_warns_checked_by_value  (test_1015_by_type.py:42)
    ✓ test_warns_checked_by_value › warns   DeprecationWarning: old_name is gone; use new_name
    ✓ test_warns_checked_by_value › str(caught.value).startswith('old_name is gone')   'old_name
@@ -41,7 +41,7 @@
        asks      the cart is empty
        expected  empty or false
        reading   [('PEN', 1)] (list)
-       random was seeded for this case; python run.py --seed 234880 test_1015_checks.py repeats it
+       random was seeded for this case; python run.py --seed 11240 test_1015_checks.py repeats it
  test_isinstance_holds  (test_1015_checks.py:31)
    ✓ test_isinstance_holds › isinstance(order, Order)   Order(owner='ann', total=0,
      state='paid')
@@ -52,7 +52,7 @@
      line 46
        expected  an instance of str
        reading   0 (int)
-       random was seeded for this case; python run.py --seed 234880 test_1015_checks.py repeats it
+       random was seeded for this case; python run.py --seed 11240 test_1015_checks.py repeats it
  test_affixes_hold  (test_1015_checks.py:49)
    ✓ ann › shop.users[0].startswith(prefix)   'ann-lee'
    ✓ ann › shop.users[0].endswith('-lee')   'ann-lee'
@@ -65,12 +65,12 @@
      line 66
        expected  to end with 'smith'
        reading   'ann-lee' (str)
-       random was seeded for this case; python run.py --seed 234880 test_1015_checks.py repeats it
+       random was seeded for this case; python run.py --seed 11240 test_1015_checks.py repeats it
  test_affix_of_no_str  (test_1015_checks.py:69)
    ✗ test_affix_of_no_str › shop.users.startswith('a')   test_1015_checks.py:69 · assert at
      line 74
        what      reading it raised AttributeError: 'list' object has no attribute 'startswith'
-       random was seeded for this case; python run.py --seed 234880 test_1015_checks.py repeats it
+       random was seeded for this case; python run.py --seed 11240 test_1015_checks.py repeats it
  test_bare_assert  (test_1015_checks.py:77)
    ! refused:
        line 83: a check compares a reading with the value you expect, with one operator: `assert
@@ -121,7 +121,7 @@
        expected  ['bob'] (list)
        reading   [] (list)
        why       0 items, not 1
-       random was seeded for this case; python run.py --seed 234880 test_1015_private.py repeats it
+       random was seeded for this case; python run.py --seed 11240 test_1015_private.py repeats it
      ⚠ line 34 reads the private name _secret
      ⚠ line 37 reads the private name _log
  test_own_names_are_not_private  (test_1015_private.py:42)
@@ -133,7 +133,7 @@
          `if`, `x if c else y`, `and`, `or`, `while` and `except` in it takes both ways in a case,
          or is not there
    ✓ test_private_and_refused › shown == 'anonymous'   'anonymous'
-       random was seeded for this case; python run.py --seed 234880 test_1015_private.py repeats it
+       random was seeded for this case; python run.py --seed 11240 test_1015_private.py repeats it
      ⚠ line 55 reads the private name _log
 ── test_1015_replaced.py
  test_replaced_and_kept  (test_1015_replaced.py:16)
@@ -150,7 +150,7 @@
        expected  'sent to ann through smtp.test' (str)
        reading   'faked to ann' (str)
        why       they differ from character 0: expected 'sent to ann through ', read 'faked to ann'
-       random was seeded for this case; python run.py --seed 234880 test_1015_replaced.py repeats it
+       random was seeded for this case; python run.py --seed 11240 test_1015_replaced.py repeats it
      ⚠ the act replaced mailer.HOST
      ⚠ the act replaced mailer.PORT
      ⚠ the act replaced mailer.RETRIES
@@ -161,32 +161,32 @@
          `if`, `x if c else y`, `and`, `or`, `while` and `except` in it takes both ways in a case,
          or is not there
    ✓ test_replaced_and_refused › sent == 'faked to ann'   'faked to ann'
-       random was seeded for this case; python run.py --seed 234880 test_1015_replaced.py repeats it
+       random was seeded for this case; python run.py --seed 11240 test_1015_replaced.py repeats it
      ⚠ the act replaced mailer.SMTP
  test_nothing_replaced  (test_1015_replaced.py:56)
    ✓ test_nothing_replaced › sent == 'sent to ann through mail.example'   'sent to ann through
      mail.example'
 ── test_1015_seed.py
  test_draws  (test_1015_seed.py:12)
-   ✓ six › roll >= 1   1
+   ✓ six › roll >= 1   2
  test_shows_the_draw  (test_1015_seed.py:21)
    ✗ d6 › roll == 0   test_1015_seed.py:28 · assert at line 25
        expected  0 (int)
-       reading   5 (int)
+       reading   3 (int)
        inputs    sides=6
-       random was seeded for this case; python run.py --seed 234880 test_1015_seed.py repeats it
+       random was seeded for this case; python run.py --seed 11240 test_1015_seed.py repeats it
    ✗ d20 › roll == 0   test_1015_seed.py:29 · assert at line 25
        expected  0 (int)
-       reading   16 (int)
+       reading   5 (int)
        inputs    sides=20
-       random was seeded for this case; python run.py --seed 234880 test_1015_seed.py repeats it
+       random was seeded for this case; python run.py --seed 11240 test_1015_seed.py repeats it
  test_one_way_draw  (test_1015_seed.py:32)
    ! test_one_way_draw › path   test_1015_seed.py:32
        what      the branch at test_1015_seed.py:36 went one way: the act has one path, so each
          `if`, `x if c else y`, `and`, `or`, `while` and `except` in it takes both ways in a case,
          or is not there
    ✓ test_one_way_draw › kept == 'low'   'low'
-       random was seeded for this case; python run.py --seed 234880 test_1015_seed.py repeats it
+       random was seeded for this case; python run.py --seed 11240 test_1015_seed.py repeats it
 ── test_1015_skip.py
  test_skipped  (test_1015_skip.py:15)
    ○ ann  skipped: the shop has no refunds of a refund yet
@@ -201,7 +201,7 @@
        expected  ['ann'] (list)
        reading   ['builtin', 'ann'] (list)
        why       2 items, not 1
-       random was seeded for this case; python run.py --seed 234880 test_1015_skip.py repeats it
+       random was seeded for this case; python run.py --seed 11240 test_1015_skip.py repeats it
  test_skip_if_passes  (test_1015_skip.py:49)
    ✓ test_skip_if_passes › shop.users == ['ann']   ['ann']
  test_reason_by_name  (test_1015_skip.py:60)
@@ -228,7 +228,7 @@
        expected  ['bob'] (list)
        reading   ['ann'] (list)
        why       [0]: they differ from character 0: expected 'bob', read 'ann'
-       random was seeded for this case; python run.py --seed 234880 test_1015_time.py repeats it
+       random was seeded for this case; python run.py --seed 11240 test_1015_time.py repeats it
  test_quick  (test_1015_time.py:27)
    ✓ test_quick › Shop().users == []   []
  test_slow_and_refused  (test_1015_time.py:32)
@@ -237,7 +237,7 @@
          `if`, `x if c else y`, `and`, `or`, `while` and `except` in it takes both ways in a case,
          or is not there
    ✓ test_slow_and_refused › shown == 'anonymous'   'anonymous'
-       random was seeded for this case; python run.py --seed 234880 test_1015_time.py repeats it
+       random was seeded for this case; python run.py --seed 11240 test_1015_time.py repeats it
 ── test_1015_try.py
  test_try_of_the_form  (test_1015_try.py:14)
    ✓ test_try_of_the_form › seen == ["ValueError: invalid literal for int() with base 1…
@@ -251,7 +251,7 @@
                  at test_1015_try.py:40  parse("1")
    ⊘ test_try_that_does_not_raise › seen == ['handled']   blocked: the act did not end as the
      test says
-       random was seeded for this case; python run.py --seed 234880 test_1015_try.py repeats it
+       random was seeded for this case; python run.py --seed 11240 test_1015_try.py repeats it
  test_try_that_raises_another_type  (test_1015_try.py:46)
    ✗ test_try_that_raises_another_type › act   test_1015_try.py:46
        what      the act raised TypeError: int() argument must be a string, a bytes-like object or a
@@ -259,7 +259,7 @@
                  at test_1015_try.py:50  parse(None)  # ty: ignore[invalid-argument-type]
    ⊘ test_try_that_raises_another_type › seen == ['handled']   blocked: the act did not end as
      the test says
-       random was seeded for this case; python run.py --seed 234880 test_1015_try.py repeats it
+       random was seeded for this case; python run.py --seed 11240 test_1015_try.py repeats it
  test_try_of_two_statements  (test_1015_try.py:56)
    ! test_try_of_two_statements › path   test_1015_try.py:56
        what      line 63 of test_1015_try.py never ran: the act has one path, so each line of it
@@ -270,7 +270,7 @@
          or is not there; a `try` of the form holds one statement and one `except SomeError:`, with
          no `else` and no `finally`, and fails the case when the statement does not raise SomeError
    ✓ test_try_of_two_statements › seen == ['handled']   ['handled']
-       random was seeded for this case; python run.py --seed 234880 test_1015_try.py repeats it
+       random was seeded for this case; python run.py --seed 11240 test_1015_try.py repeats it
  test_try_with_finally  (test_1015_try.py:69)
    ! test_try_with_finally › path   test_1015_try.py:69
        what      the `except` at test_1015_try.py:75 went one way: the act has one path, so each
@@ -278,20 +278,20 @@
          or is not there; a `try` of the form holds one statement and one `except SomeError:`, with
          no `else` and no `finally`, and fails the case when the statement does not raise SomeError
    ✓ test_try_with_finally › seen == ['handled', 'done']   ['handled', 'done']
-       random was seeded for this case; python run.py --seed 234880 test_1015_try.py repeats it
+       random was seeded for this case; python run.py --seed 11240 test_1015_try.py repeats it
  test_bare_except  (test_1015_try.py:82)
    ! test_bare_except › path   test_1015_try.py:82
        what      lines 88, 89 of test_1015_try.py never ran: the act has one path, so each line of
          it runs in every case
    ✓ test_bare_except › seen == ['1']   ['1']
-       random was seeded for this case; python run.py --seed 234880 test_1015_try.py repeats it
+       random was seeded for this case; python run.py --seed 11240 test_1015_try.py repeats it
  test_assert_in_the_except  (test_1015_try.py:93)
    ! test_assert_in_the_except › path   test_1015_try.py:93
        what      an assert ran in the act at test_1015_try.py:99: the act ends at the first check,
          and a function handed to the code may swallow an assert; keep what it sees, and check that
          at the end
    ✓ test_assert_in_the_except › seen == ['handled']   ['handled']
-       random was seeded for this case; python run.py --seed 234880 test_1015_try.py repeats it
+       random was seeded for this case; python run.py --seed 11240 test_1015_try.py repeats it
 ── test_before.py
  test_order  (test_before.py:25)
    ✓ test_order › names() == ['a', 'b', 'ann']   ['a', 'b', 'ann']
@@ -306,7 +306,7 @@
        what      @before(boom) raised RuntimeError: no registry
                  at test_before.py:19  raise RuntimeError("no registry")
    ⊘ test_before_that_raises › names() == ['builtin', 'ann']   blocked: a @before raised
-       random was seeded for this case; python run.py --seed 234880 test_before.py repeats it
+       random was seeded for this case; python run.py --seed 11240 test_before.py repeats it
  test_other_decorator  (test_before.py:76)
    ! refused:
        line 75: `@tagged`: a test takes no decorator but the form's `@before(fn)`, `@skip(reason)`
@@ -325,7 +325,7 @@
        reading   ['ann'] (list)
        why       [0]: they differ from character 0: expected 'bob', read 'ann'
        inputs    name='ann' users=['bob']
-       random was seeded for this case; python run.py --seed 234880 test_blocked.py repeats it
+       random was seeded for this case; python run.py --seed 11240 test_blocked.py repeats it
  test_after_good  (test_blocked.py:23)
    ✓ test_after_good › shop.users == ['ann', 'cy']   ['ann', 'cy']
  test_after_wrong  (test_blocked.py:29)
@@ -340,7 +340,7 @@
          not there
        inputs    name='dee'
    ✓ one_way › shop.users == [name]   ['dee']
-       random was seeded for this case; python run.py --seed 234880 test_blocked.py repeats it
+       random was seeded for this case; python run.py --seed 11240 test_blocked.py repeats it
  test_after_one_way  (test_blocked.py:57)
    ⊘ test_after_one_way  blocked: it takes the product of one_way (test_blocked.py:54), which was
      refused
@@ -359,7 +359,7 @@
        reading   'worker' (str)
        why       they differ from character 0: expected 'nobody', read 'worker'
        inputs    name='worker'
-       random was seeded for this case; python run.py --seed 234880 test_blocked.py repeats it
+       random was seeded for this case; python run.py --seed 11240 test_blocked.py repeats it
  test_after_threaded_wrong  (test_blocked.py:90)
    ↺ test_after_threaded_wrong ran by replay: a thread other than the main one is alive after the
      act (worker), and a fork copies only the thread that forks
@@ -387,14 +387,11 @@
      so none of its 1 case(s) runs
  test_parameter_with_no_default  (test_composed.py:56)
    ! refused:
-       the input shop: the fixture named takes name, whose default is no `use(…)`; a fixture takes
-         only fixtures: `name: T = use(…)`
+       the input shop: the fixture named takes name, which has no default; give it one a case may
+         set, `name: T = …`, or a fixture, `name: T = use(…)`
      so none of its 1 case(s) runs
  test_parameter_with_a_plain_default  (test_composed.py:62)
-   ! refused:
-       the input shop: the fixture defaulted takes name, whose default is no `use(…)`; a fixture
-         takes only fixtures: `name: T = use(…)`
-     so none of its 1 case(s) runs
+   ✓ test_parameter_with_a_plain_default › shop.users == ['ann', 'bob']   ['ann', 'bob']
 ── test_far.py
  test_member  (test_far_home.py:18), a stage of test_far_home.py
    ✓ member › shop.users == users   ['ann']
@@ -403,7 +400,7 @@
        reading   ['bob'] (list)
        why       [0]: they differ from character 0: expected 'nobody', read 'bob'
        inputs    name='bob' users=['nobody']
-       random was seeded for this case; python run.py --seed 234880 test_far_home.py repeats it
+       random was seeded for this case; python run.py --seed 11240 test_far_home.py repeats it
  test_vip_member  (test_far_home.py:35), a stage of test_far_home.py
    ! vip_member › path   test_far_home.py:43
        what      line 32 of test_far_home.py (shown, reached from line 38 of the test) never ran:
@@ -415,7 +412,7 @@
          `except` in it takes both ways in a case, or is not there
        inputs    name='cy'
    ✓ vip_member › shop.users == ['CY']   ['CY']
-       random was seeded for this case; python run.py --seed 234880 test_far_home.py repeats it
+       random was seeded for this case; python run.py --seed 11240 test_far_home.py repeats it
  test_buy  (test_far.py:11)
    ✓ test_buy › order.total == 2400   2400
  test_after_far_wrong  (test_far.py:18)
@@ -432,7 +429,7 @@
        reading   ['bob'] (list)
        why       [0]: they differ from character 0: expected 'nobody', read 'bob'
        inputs    name='bob' users=['nobody']
-       random was seeded for this case; python run.py --seed 234880 test_far_home.py repeats it
+       random was seeded for this case; python run.py --seed 11240 test_far_home.py repeats it
  test_vip_member  (test_far_home.py:35)
    ! vip_member › path   test_far_home.py:43
        what      line 32 of test_far_home.py (shown, reached from line 38 of the test) never ran:
@@ -444,7 +441,7 @@
          `except` in it takes both ways in a case, or is not there
        inputs    name='cy'
    ✓ vip_member › shop.users == ['CY']   ['CY']
-       random was seeded for this case; python run.py --seed 234880 test_far_home.py repeats it
+       random was seeded for this case; python run.py --seed 11240 test_far_home.py repeats it
 ── test_helper_lines.py
  test_helper_branch  (test_helper_lines.py:17)
    ! test_helper_branch › path   test_helper_lines.py:17
@@ -455,7 +452,7 @@
          one way: the act has one path, so each `if`, `x if c else y`, `and`, `or`, `while` and
          `except` in it takes both ways in a case, or is not there
    ✓ test_helper_branch › got == 1   1
-       random was seeded for this case; python run.py --seed 234880 test_helper_lines.py repeats it
+       random was seeded for this case; python run.py --seed 11240 test_helper_lines.py repeats it
  test_helper_of_a_helper  (test_helper_lines.py:25)
    ! test_helper_of_a_helper › path   test_helper_lines.py:25
        what      line 9 of test_helper_lines.py (pick, reached from line 28 of the test) never ran:
@@ -465,7 +462,7 @@
          one way: the act has one path, so each `if`, `x if c else y`, `and`, `or`, `while` and
          `except` in it takes both ways in a case, or is not there
    ✓ test_helper_of_a_helper › total == 4   4
-       random was seeded for this case; python run.py --seed 234880 test_helper_lines.py repeats it
+       random was seeded for this case; python run.py --seed 11240 test_helper_lines.py repeats it
  test_helper_in_a_reading  (test_helper_lines.py:32)
    ! test_helper_in_a_reading › path   test_helper_lines.py:32
        what      line 10 of test_helper_lines.py (pick, reached from line 37 of the test) never ran:
@@ -475,7 +472,7 @@
          one way: the act has one path, so each `if`, `x if c else y`, `and`, `or`, `while` and
          `except` in it takes both ways in a case, or is not there
    ✓ test_helper_in_a_reading › pick(flag) == 1   1
-       random was seeded for this case; python run.py --seed 234880 test_helper_lines.py repeats it
+       random was seeded for this case; python run.py --seed 11240 test_helper_lines.py repeats it
 ── test_paths.py
  test_join_threads  (test_paths.py:29)
    ✓ two_threads › len(threads) == n   2
@@ -492,7 +489,7 @@
          runs in every case
        inputs    n=0
    ✓ no_threads › len(threads) == n   0
-       random was seeded for this case; python run.py --seed 234880 test_paths.py repeats it
+       random was seeded for this case; python run.py --seed 11240 test_paths.py repeats it
  test_module_helper_branch  (test_paths.py:44)
    ! test_module_helper_branch › path   test_paths.py:44
        what      line 19 of test_paths.py (module_helper, reached from line 47 of the test) never
@@ -502,28 +499,28 @@
          went one way: the act has one path, so each `if`, `x if c else y`, `and`, `or`, `while` and
          `except` in it takes both ways in a case, or is not there
    ✓ test_module_helper_branch › got == 1   1
-       random was seeded for this case; python run.py --seed 234880 test_paths.py repeats it
+       random was seeded for this case; python run.py --seed 11240 test_paths.py repeats it
  test_class_branch  (test_paths.py:51)
    ! test_class_branch › path   test_paths.py:51
        what      the branch at test_paths.py:24 (__init__, reached from line 53 of the test) went
          one way: the act has one path, so each `if`, `x if c else y`, `and`, `or`, `while` and
          `except` in it takes both ways in a case, or is not there
    ✓ test_class_branch › box.v == 0   0
-       random was seeded for this case; python run.py --seed 234880 test_paths.py repeats it
+       random was seeded for this case; python run.py --seed 11240 test_paths.py repeats it
  test_ternary  (test_paths.py:57)
    ! test_ternary › path   test_paths.py:57
        what      the branch at test_paths.py:59 went one way: the act has one path, so each `if`, `x
          if c else y`, `and`, `or`, `while` and `except` in it takes both ways in a case, or is not
          there
    ✓ test_ternary › y == 1   1
-       random was seeded for this case; python run.py --seed 234880 test_paths.py repeats it
+       random was seeded for this case; python run.py --seed 11240 test_paths.py repeats it
  test_or_default  (test_paths.py:63)
    ! test_or_default › path   test_paths.py:63
        what      the branch at test_paths.py:65 went one way: the act has one path, so each `if`, `x
          if c else y`, `and`, `or`, `while` and `except` in it takes both ways in a case, or is not
          there
    ✓ test_or_default › shown == 'anonymous'   'anonymous'
-       random was seeded for this case; python run.py --seed 234880 test_paths.py repeats it
+       random was seeded for this case; python run.py --seed 11240 test_paths.py repeats it
  test_callback_branches  (test_paths.py:69)
    ✓ test_callback_branches › seen == ['loud']   ['loud']
  test_callback_by_assignment  (test_paths.py:83)
@@ -536,14 +533,14 @@
          not there
        inputs    items=[1]
    ✓ one_way › odd == [1]   [1]
-       random was seeded for this case; python run.py --seed 234880 test_paths.py repeats it
+       random was seeded for this case; python run.py --seed 11240 test_paths.py repeats it
  test_comprehension_over_nothing  (test_paths.py:117)
    ! empty › path   test_paths.py:123
        what      the loop at test_paths.py:119 ran no round: the act has one path, so each line of
          it runs in every case
        inputs    items=[]
    ✓ empty › doubled == []   []
-       random was seeded for this case; python run.py --seed 234880 test_paths.py repeats it
+       random was seeded for this case; python run.py --seed 11240 test_paths.py repeats it
  test_try_in_the_act  (test_paths.py:126)
    ! test_try_in_the_act › path   test_paths.py:126
        what      line 131 of test_paths.py never ran: the act has one path, so each line of it runs
@@ -554,7 +551,7 @@
          not there; a `try` of the form holds one statement and one `except SomeError:`, with no
          `else` and no `finally`, and fails the case when the statement does not raise SomeError
    ✓ test_try_in_the_act › got == -1   -1
-       random was seeded for this case; python run.py --seed 234880 test_paths.py repeats it
+       random was seeded for this case; python run.py --seed 11240 test_paths.py repeats it
  test_raise_swallowed_at_the_last_line  (test_paths.py:137)
    ✓ test_raise_swallowed_at_the_last_line › log == ['before']   ['before']
  test_assert_in_a_helper  (test_paths.py:146)
@@ -565,7 +562,7 @@
          test): the act ends at the first check, and a function handed to the code may swallow an
          assert; keep what it sees, and check that at the end
    ✓ test_assert_in_a_callback › seen == ['x']   ['x']
-       random was seeded for this case; python run.py --seed 234880 test_paths.py repeats it
+       random was seeded for this case; python run.py --seed 11240 test_paths.py repeats it
  test_line_after_the_raise  (test_paths.py:167)
    ! test_line_after_the_raise › path   test_paths.py:167
        what      line 172 ran after the expected raise: `with raises(…):` ends the act, since
@@ -574,12 +571,12 @@
      'x'
    ✓ test_line_after_the_raise › str(caught.value) == "invalid literal for int() with base 1…
       "invalid literal for int() with base 10: 'x'"
-       random was seeded for this case; python run.py --seed 234880 test_paths.py repeats it
+       random was seeded for this case; python run.py --seed 11240 test_paths.py repeats it
  test_checks_nothing  (test_paths.py:176)
    ! test_checks_nothing › checks   test_paths.py:176
        what      no check ran: end the test with `assert reading == expected`, or expect a raise
          with `with raises(…):`
-       random was seeded for this case; python run.py --seed 234880 test_paths.py repeats it
+       random was seeded for this case; python run.py --seed 11240 test_paths.py repeats it
  test_expected_by_operators  (test_paths.py:181)
    ✓ test_expected_by_operators › text == '7' * 20 + '\n'   '77777777777777777777\n'
  test_callback_called_by_c  (test_paths.py:187)
@@ -591,7 +588,7 @@
          way: the act has one path, so each `if`, `x if c else y`, `and`, `or`, `while` and `except`
          in it takes both ways in a case, or is not there
    ✓ test_callback_called_by_c › ordered == ['a', 'bb']   ['a', 'bb']
-       random was seeded for this case; python run.py --seed 234880 test_paths.py repeats it
+       random was seeded for this case; python run.py --seed 11240 test_paths.py repeats it
 ── test_reading_acts.py
  test_reading_calls_the_code  (test_reading_acts.py:12)
    ✓ test_reading_calls_the_code › wrap(stream) is True   True
@@ -599,14 +596,14 @@
      assert at line 16
        what      it holds when read alone, and fails after the checks before it (line 15): a reading
          before it changed what it reads, and a check reads, it does not act
-       random was seeded for this case; python run.py --seed 234880 test_reading_acts.py repeats it
+       random was seeded for this case; python run.py --seed 11240 test_reading_acts.py repeats it
  test_reading_consumes_a_stream  (test_reading_acts.py:19)
    ✓ test_reading_consumes_a_stream › stream.read() == 'x'   'x'
    ! test_reading_consumes_a_stream › stream.read() == 'x'   test_reading_acts.py:19 · assert at
      line 24
        what      it holds when read alone, and fails after the checks before it (line 23): a reading
          before it changed what it reads, and a check reads, it does not act
-       random was seeded for this case; python run.py --seed 234880 test_reading_acts.py repeats it
+       random was seeded for this case; python run.py --seed 11240 test_reading_acts.py repeats it
  test_pure_readings  (test_reading_acts.py:27)
    ✓ test_pure_readings › seen['a'] == 1   1
    ✓ test_pure_readings › 'b' not in seen   {'a': 1}
@@ -620,8 +617,7 @@
          test_reading_assert.py:12 (check_paid, reached from line 24 of the test): a check is the
          one comparison; let the helper return what it reads, and compare that in the check
    ✓ test_assert_in_a_reading › check_paid(order) is None   None
-       random was seeded for this case; python run.py --seed 234880 test_reading_assert.py repeats
-         it
+       random was seeded for this case; python run.py --seed 11240 test_reading_assert.py repeats it
  test_failing_assert_in_a_reading  (test_reading_assert.py:27)
    ! test_failing_assert_in_a_reading › path   test_reading_assert.py:27
        what      an assert ran inside the reading of the check at line 31, at
@@ -632,8 +628,7 @@
        what      reading it raised AssertionError:
                  at test_reading_assert.py:31  assert check_paid(order) is None
                  at test_reading_assert.py:12  assert order.state == "paid"
-       random was seeded for this case; python run.py --seed 234880 test_reading_assert.py repeats
-         it
+       random was seeded for this case; python run.py --seed 11240 test_reading_assert.py repeats it
  test_helper_that_returns  (test_reading_assert.py:34)
    ✓ test_helper_that_returns › state_of(order) == 'paid'   'paid'
  test_asserting_helper_of_another_module  (test_reading_assert.py:40)
@@ -646,7 +641,7 @@
        expected  ['ann'] (list)
        reading   ['builtin', 'ann'] (list)
        why       2 items, not 1
-       random was seeded for this case; python run.py --seed 234880 test_reset.py repeats it
+       random was seeded for this case; python run.py --seed 11240 test_reset.py repeats it
 ── test_stock_fingerprint.py
  test_reads_through_an_alias  (test_stock_fingerprint.py:42)
    ✓ test_reads_through_an_alias › (same / 'a.log').read_text() == 'line\n'   'line\n'
@@ -660,8 +655,8 @@
      test_stock_fingerprint.py:51 · assert at line 56
        what      it fails when read alone, and holds after the checks before it (line 55): a reading
          before it changed what it reads, and a check reads, it does not act
-       random was seeded for this case; python run.py --seed 234880 test_stock_fingerprint.py
-         repeats it
+       random was seeded for this case; python run.py --seed 11240 test_stock_fingerprint.py repeats
+         it
  test_a_stock_with_no_watch  (test_stock_fingerprint.py:59)
    ! refused:
        the input d: the stock SampleOnly offers neither Fingerprints nor Checkpoints, so a check
@@ -676,7 +671,7 @@
      test_stock_in_a_fixture.py:52 · assert at line 56
        what      reading it changed the stock LogDir: a check reads what the act made, and changes
          nothing
-       random was seeded for this case; python run.py --seed 234880 test_stock_in_a_fixture.py
+       random was seeded for this case; python run.py --seed 11240 test_stock_in_a_fixture.py
          repeats it
  test_stock_with_no_watch  (test_stock_in_a_fixture.py:59)
    ! refused:
@@ -711,7 +706,7 @@
    ✓ journaled › journal.lines() == [name]   ['file']
  test_after_open_file  (test_tree.py:112)
    ↺ test_after_open_file ran by replay: the act left a file, socket or pipe open (fd 6 →
-     /tmp/tmp.i5s1AWx2ey/#3825708 (deleted)), whose offset a fork shares
+     /tmp/tmp.OaGpHC0Ws4/#3720877 (deleted)), whose offset a fork shares
    ✓ test_after_open_file › journal.lines() == ['file']   ['file']
    ✓ test_after_open_file › count('file') == 2   2
 ── test_two_acts.py
@@ -728,7 +723,7 @@
        expected  9 (int)
        reading   1 (int)
        inputs    signed=<product of the case at line 32> sku='BOOK' qty=1 lines=9
-       random was seeded for this case; python run.py --seed 234880 test_use_stage.py repeats it
+       random was seeded for this case; python run.py --seed 11240 test_use_stage.py repeats it
  test_far_checkout  (test_use_far.py:10)
    ✓ test_far_checkout › order.total == 2400   2400
  test_far_after_wrong  (test_use_far.py:16)
@@ -745,13 +740,13 @@
        expected  9 (int)
        reading   1 (int)
        inputs    signed=<product of the case at line 32> sku='BOOK' qty=1 lines=9
-       random was seeded for this case; python run.py --seed 234880 test_use_stage.py repeats it
+       random was seeded for this case; python run.py --seed 11240 test_use_stage.py repeats it
  test_signed_quietly  (test_use_stage.py:47)
    ! quiet › checks   test_use_stage.py:54
        what      no check ran: end the test with `assert reading == expected`, or expect a raise
          with `with raises(…):`
        inputs    name='cy'
-       random was seeded for this case; python run.py --seed 234880 test_use_stage.py repeats it
+       random was seeded for this case; python run.py --seed 11240 test_use_stage.py repeats it
  test_sign_up_only  (test_use_stage.py:57)
    ✓ dee › shop.users == ['dee']   ['dee']
  test_second_sign_up  (test_use_stage.py:66)
@@ -790,7 +785,7 @@
          way: the act has one path, so each `if`, `x if c else y`, `and`, `or`, `while` and `except`
          in it takes both ways in a case, or is not there
    ✓ test_contextmanager_is_watched › shop.users == ['ann']   ['ann']
-       random was seeded for this case; python run.py --seed 234880 test_watch.py repeats it
+       random was seeded for this case; python run.py --seed 11240 test_watch.py repeats it
  test_contextmanager_of_one_path  (test_watch.py:50)
    ✓ test_contextmanager_of_one_path › shop.carts['ann'] == []   []
  test_assert_in_a_contextmanager  (test_watch.py:64)
@@ -799,6 +794,6 @@
          test): the act ends at the first check, and a function handed to the code may swallow an
          assert; keep what it sees, and check that at the end
    ✓ test_assert_in_a_contextmanager › shop.users == ['ann']   ['ann']
-       random was seeded for this case; python run.py --seed 234880 test_watch.py repeats it
-══ 169 cases: 73 passed · 21 failed · 61 refused · 11 blocked · 3 skipped · 1 file refused
-   (123 checks held) · seed 234880 · slowest test_slow (test_1015_time.py:11) 1.2 s
+       random was seeded for this case; python run.py --seed 11240 test_watch.py repeats it
+══ 169 cases: 74 passed · 21 failed · 60 refused · 11 blocked · 3 skipped · 1 file refused
+   (124 checks held) · seed 11240 · slowest test_slow (test_1015_time.py:11) 1.2 s

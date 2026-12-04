@@ -1,0 +1,44 @@
+$ python run.py (MUTANT: a TUNE holds only where it is written) test_tune.py test_refused.py
+── test_tune.py
+ test_lend  (test_tune.py:12)
+   ✓ plain › library.shelf == left   []
+   ✓ plain › member.library.shelf == left   []
+   ✓ plain › len(member.library.loans) == 1   1
+   ✓ few › library.shelf == left   ['Emma']
+   ✓ few › member.library.shelf == left   ['Emma']
+   ✓ few › len(member.library.loans) == 1   1
+   ✗ deep › act   test_tune.py:27
+       what      the act raised NotOnShelf: 'Dune' is not on the shelf
+                 at test_tune.py:19  library.lend(member, title)
+       inputs    title='Dune' left=[] member=use(cat, library=…)
+   ⊘ deep › library.shelf == left   blocked: the act did not end as the test says
+   ⊘ deep › member.library.shelf == left   blocked: the act did not end as the test says
+   ⊘ deep › len(member.library.loans) == 1   blocked: the act did not end as the test says
+       random was seeded for this case; python run.py --seed N test_tune.py repeats it
+── test_refused.py
+ test_two_tunes  (test_refused.py:34)
+   ✗ once › act   test_refused.py:43
+       what      the act raised NotOnShelf: 'Dune' is not on the shelf
+                 at test_refused.py:39  library.lend(member, "Dune")
+       inputs    (none)
+   ⊘ once › library.shelf == []   blocked: the act did not end as the test says
+       random was seeded for this case; python run.py --seed N test_refused.py repeats it
+   ! twice refused   test_refused.py:44
+       sets the inputs of stocked twice, at test_refused.py:35 and test_refused.py:44; the case has one stocked, so keep one `use(stocked, …)` that sets them
+ test_tune_a_stock  (test_refused.py:47)
+   ! refused:
+       line 47: the input folder: use(LogDir, prefix=…) sets the input of a stock; a stock's state comes from acts, so a case cannot set it
+     so none of its 1 case(s) runs
+ test_tune_no_default  (test_refused.py:54)
+   ! refused:
+       the input library: the fixture named takes name, which has no default; give it one a case may set, `name: T = …`, or a fixture, `name: T = use(…)`
+     so none of its 1 case(s) runs
+ test_tune_a_wrong_key  (test_refused.py:60)
+   ! refused:
+       line 60: the input library: use(stocked, book=…) sets 'book', which is no input of stocked; did you mean 'books'?
+     so none of its 1 case(s) runs
+ test_tune_by_position  (test_refused.py:67)
+   ! refused:
+       line 67: the input library: use(stocked, …) gives 1 value(s) by position; name each, as `use(f, key=…)`
+     so none of its 1 case(s) runs
+══ 9 cases: 2 passed · 2 failed · 5 refused · 0 blocked   (6 checks held) · seed N · slowest few (test_tune.py:26) T s

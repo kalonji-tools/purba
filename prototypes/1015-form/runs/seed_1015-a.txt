@@ -20,4 +20,4 @@
    ✓ test_one_way_draw › kept == 'low'   'low'
        random was seeded for this case; python run.py --seed 1015 test_1015_seed.py repeats it
 ══ 4 cases: 1 passed · 2 failed · 1 refused · 0 blocked   (2 checks held) · seed 1015 ·
-  slowest d6 (test_1015_seed.py:28) 0.01 s
+  slowest d20 (test_1015_seed.py:29) 0.01 s

@@ -1,0 +1,30 @@
+$ pyright 1.1.414 -p probes-1429 (strict)
+typed/check_forms.py
+  typed/check_forms.py:18:13 - information: Type of "use(stocked)" is "Library"
+  typed/check_forms.py:19:13 - information: Type of "use(stocked, books=("Dune", ))" is "Library"
+  typed/check_forms.py:20:14 - error: No parameter named "book" (reportCallIssue)
+  typed/check_forms.py:21:20 - error: Argument of type "Literal['Dune']" cannot be assigned to parameter "books" of type "tuple[str, ...]"
+    "Literal['Dune']" is not assignable to "tuple[str, ...]" (reportArgumentType)
+  typed/check_forms.py:22:21 - error: Argument of type "tuple[Literal[1]]" cannot be assigned to parameter "books" of type "tuple[str, ...]"
+    "Literal[1]" is not assignable to "str" (reportArgumentType)
+  typed/check_forms.py:25:13 - information: Type of "use(cat, library=use(stocked, books=("Dune", )))" is "Member"
+  typed/check_forms.py:26:18 - error: Argument of type "Db" cannot be assigned to parameter "library" of type "Library"
+    "Db" is not assignable to "Library" (reportArgumentType)
+  typed/check_forms.py:27:31 - error: No parameter named "book" (reportCallIssue)
+  typed/check_forms.py:32:47 - error: Argument of type "Library" cannot be assigned to parameter "member" of type "Member"
+    "Library" is not assignable to "Member" (reportArgumentType)
+  typed/check_forms.py:40:13 - error: No parameter named "prefix" (reportCallIssue)
+7 errors, 0 warnings, 3 informations
+
+$ ty 1.1.0 check typed/check_forms.py
+typed/check_forms.py:18:13: info[revealed-type] Revealed type: `Library`
+typed/check_forms.py:19:13: info[revealed-type] Revealed type: `Library`
+typed/check_forms.py:20:14: error[unknown-argument] Argument `book` does not match any known parameter of function `use`
+typed/check_forms.py:21:14: error[invalid-argument-type] Argument to function `use` is incorrect: Expected `tuple[str, ...]`, found `Literal["Dune"]`
+typed/check_forms.py:22:14: error[invalid-argument-type] Argument to function `use` is incorrect: Expected `tuple[str, ...]`, found `tuple[Literal[1]]`
+typed/check_forms.py:25:13: info[revealed-type] Revealed type: `Member`
+typed/check_forms.py:26:10: error[invalid-argument-type] Argument to function `use` is incorrect: Expected `Library`, found `Db`
+typed/check_forms.py:27:31: error[unknown-argument] Argument `book` does not match any known parameter of function `use`
+typed/check_forms.py:32:40: error[invalid-argument-type] Argument to function `case` is incorrect: Expected `Member`, found `Library`
+typed/check_forms.py:40:13: error[unknown-argument] Argument `prefix` does not match any known parameter of function `use`
+Found 10 diagnostics

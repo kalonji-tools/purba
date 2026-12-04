@@ -1,0 +1,38 @@
+$ pyright -p typed (strict), with the cases.py of 107b09a6 first on the path
+check_forms.py
+  check_forms.py:18:13 - information: Type of "use(stocked)" is "Library"
+  check_forms.py:19:13 - error: No overloads for "use" match the provided arguments
+    Argument types: ((books: tuple[str, ...] = ("Emma", )) -> Library, tuple[Literal['Dune']]) (reportCallIssue)
+  check_forms.py:19:13 - information: Type of "use(stocked, books=("Dune", ))" is "Unknown"
+  check_forms.py:20:1 - error: No overloads for "use" match the provided arguments
+    Argument types: ((books: tuple[str, ...] = ("Emma", )) -> Library, tuple[Literal['Dune']]) (reportCallIssue)
+  check_forms.py:21:1 - error: No overloads for "use" match the provided arguments
+    Argument types: ((books: tuple[str, ...] = ("Emma", )) -> Library, Literal['Dune']) (reportCallIssue)
+  check_forms.py:22:1 - error: No overloads for "use" match the provided arguments
+    Argument types: ((books: tuple[str, ...] = ("Emma", )) -> Library, tuple[Literal[1]]) (reportCallIssue)
+  check_forms.py:25:13 - error: No overloads for "use" match the provided arguments
+    Argument types: ((library: Library = use(stocked)) -> Member, Unknown) (reportCallIssue)
+  check_forms.py:25:13 - information: Type of "use(cat, library=use(stocked, books=("Dune", )))" is "Unknown"
+  check_forms.py:25:30 - error: No overloads for "use" match the provided arguments
+    Argument types: ((books: tuple[str, ...] = ("Emma", )) -> Library, tuple[Literal['Dune']]) (reportCallIssue)
+  check_forms.py:26:1 - error: No overloads for "use" match the provided arguments
+    Argument types: ((library: Library = use(stocked)) -> Member, Db) (reportCallIssue)
+  check_forms.py:27:1 - error: No overloads for "use" match the provided arguments
+    Argument types: ((library: Library = use(stocked)) -> Member, Unknown) (reportCallIssue)
+  check_forms.py:27:18 - error: No overloads for "use" match the provided arguments
+    Argument types: ((books: tuple[str, ...] = ("Emma", )) -> Library, tuple[Literal['Dune']]) (reportCallIssue)
+  check_forms.py:30:60 - error: No overloads for "use" match the provided arguments
+    Argument types: ((books: tuple[str, ...] = ("Emma", )) -> Library, tuple[Literal['Dune'], Literal['Emma']]) (reportCallIssue)
+  check_forms.py:30:60 - error: Argument type is unknown
+    Argument corresponds to parameter "library" (reportUnknownArgumentType)
+  check_forms.py:31:54 - error: No overloads for "use" match the provided arguments
+    Argument types: ((library: Library = use(stocked)) -> Member, Unknown) (reportCallIssue)
+  check_forms.py:31:54 - error: Argument type is unknown
+    Argument corresponds to parameter "member" (reportUnknownArgumentType)
+  check_forms.py:31:71 - error: No overloads for "use" match the provided arguments
+    Argument types: ((books: tuple[str, ...] = ("Emma", )) -> Library, tuple[Literal['Dune']]) (reportCallIssue)
+  check_forms.py:32:47 - error: Argument of type "Library" cannot be assigned to parameter "member" of type "Member"
+    "Library" is not assignable to "Member" (reportArgumentType)
+  check_forms.py:40:1 - error: No overloads for "use" match the provided arguments
+    Argument types: (type[LogDir], Literal['p']) (reportCallIssue)
+16 errors, 0 warnings, 3 informations
