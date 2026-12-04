@@ -10,7 +10,7 @@ Run the steps in a context that did not write the tests.
 2. Run `mise run list:records` on that head. Read the Decision Outcome and the Confirmation of each record that it prints on every pull request, and of each record that it prints as named by this change.
 3. Read the design spec, and the test list of the implementation plan.
 4. Read the tests in every [layer](../../CONTEXT.md#layer) where a test can check the behaviour.
-5. Read the log of the run of the tests.
+5. Read the [probe](../../CONTEXT.md#probe) of the run of the tests on the code before the change.
 6. Judge the tests on each judgement and each practice that [the record of the test critique](../decisions/a-test-critique-reads-a-changes-tests-before-its-code-is-pushed.md#decision-outcome) names. Measure each judgement against its row.
 
 ## The comment

@@ -44,11 +44,17 @@ Kent Beck's [Canon TDD](https://newsletter.kentbeck.com/p/canon-tdd) defines the
 | refuses a package that two manifests declare | the script reads one manifest |
 | names both files in the refusal | no refusal exists |
 
-**The author pushes the test alone, and its run fails before the code follows.**
-CI runs on the head of a push, so only a push of its own runs the test alone.
-`ci.yml` cancels a run when a new push lands, and a cancelled run proves nothing.
-The failed head outlives a reduction of the commits, because each head that a force push replaced keeps the commits below it.
+**The author sees the test fail before the code follows.**
+The author runs the test on the code before the change, and sees it fail for the reason that the implementation plan gives.
+The author posts that run on the pull request as a [probe](../../CONTEXT.md#probe): its command, its head and its output.
+The author then pushes the test alone, and the code after it.
+No step waits for the CI run of that push.
+
+The head that holds only the test outlives a reduction of the commits, because each head that a force push replaced keeps its commits.
 No gate proves the order.
+
+**A local run proves the failure on one operating system and one Python.**
+A change whose behaviour differs by platform says so in its implementation plan.
 The code also waits for a [test critique](../../CONTEXT.md#test-critique), as [a test critique reads a change's tests before its code is pushed](a-test-critique-reads-a-changes-tests-before-its-code-is-pushed.md#decision-outcome) decides.
 
 **A change with no new behaviour proves its coverage first.**
@@ -60,9 +66,9 @@ The plan says whether its first push fails or passes.
 **Downside:**
 
 - **Nothing refuses a skipped test.** Only the reviewer reads the history, and a reviewer who does not look finds nothing.
-- **A red run costs a wait.** The author waits for CI to report before the code is pushed.
+- **A local run proves less than CI.** CI runs the test on each platform in its matrix, and the probe on one.
 - **Whether a change adds behaviour is a judgement.** A change the author calls a refactor owes a pass instead of a failure.
-- **The proof stays on GitHub.** A run on `main` reads only what merged, so only the pull request shows the failed head.
+- **The proof stays on GitHub.** `main` holds only what merged, so only the pull request shows the probe and the head that holds only the test.
 - **Configuration that no gate reads owes no test.** A wrong value there waits for the change that first reads it.
 
 ## Confirmation
@@ -72,13 +78,14 @@ No command decides any of this, and none is planned.
 | step | what shows it |
 |---|---|
 | the test list came first | the implementation plan in the body of the pull request |
-| the test failed first | a head that holds only the test, with the job that runs the test, such as `Scripts` or `rust`, at `FAILURE` |
+| the test failed first | a probe on the pull request whose output shows the test fail |
+| the probe ran the test alone | the head of the probe holds only the test, and the code follows it |
 
-A head still on the pull request shows its checks there.
-This query reads up to 100 commits below each head that a force push replaced:
+A head still on the pull request shows in its list of commits.
+This query lists up to 100 commits below each head that a force push replaced:
 
 ```
-gh api graphql -f query='{repository(owner:"kalonji-tools",name:"purba"){pullRequest(number:<n>){timelineItems(first:50,itemTypes:[HEAD_REF_FORCE_PUSHED_EVENT]){nodes{... on HeadRefForcePushedEvent{beforeCommit{history(first:100){nodes{oid checkSuites(first:20){nodes{conclusion workflowRun{workflow{name}}}}}}}}}}}}}'
+gh api graphql -f query='{repository(owner:"kalonji-tools",name:"purba"){pullRequest(number:<n>){timelineItems(first:50,itemTypes:[HEAD_REF_FORCE_PUSHED_EVENT]){nodes{... on HeadRefForcePushedEvent{beforeCommit{history(first:100){nodes{oid messageHeadline}}}}}}}}}'
 ```
 
 [`AGENTS.md`](../../AGENTS.md) carries this rule to an agent before it acts.
