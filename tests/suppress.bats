@@ -154,6 +154,18 @@ LINES
   [[ -z "${stderr}" ]]
 }
 
+@test "a module's suppression in a module with no test says that the module has no test" {
+  cd "${BATS_TEST_DIRNAME}/suppress"
+
+  run -4 --separate-stderr purba test_no_test.py
+
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_no_test.py project error: line 1 suppresses not-one-comparison in a module with no test
+0 cases; 1 project error
+LINES
+  [[ -z "${stderr}" ]]
+}
+
 @test "a module suppression that one test uses, and one above an async test, print no line" {
   cd "${BATS_TEST_DIRNAME}/suppress"
 
