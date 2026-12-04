@@ -431,6 +431,24 @@ test_late.py::test_b passed
 LINES
 }
 
+@test "a late thread charges its test when unread code replaced threading.main_thread" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' \
+    'import threading, time' \
+    'def late():' '    time.sleep(0.2)' '    raise ValueError("late")' \
+    'def replace():' '    threading.main_thread = lambda: None' \
+    'def test_a():' '    replace()' \
+    '    threading.Thread(target=late, name="T").start()' '    assert 1 == 1' >test_late.py
+
+  run -4 --separate-stderr purba test_late.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_late.py::test_a passed
+test_late.py::test_a project error: thread T raised ValueError: late
+1 case: 1 passed; 1 project error
+LINES
+}
+
 @test "a daemon thread that a test leaves ends with the test's process, and charges nothing" {
   cd "${BATS_TEST_TMPDIR:?set by bats}"
   printf '%s\n' \
