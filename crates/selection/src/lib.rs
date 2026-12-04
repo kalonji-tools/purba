@@ -6,7 +6,7 @@ use std::collections::HashSet;
 use std::fmt;
 
 use purba_config::FromRoot;
-use purba_errors::{Suppressed, Warning};
+use purba_errors::Warning;
 use purba_parsing::{Arms, Enter, Facts, Module, Node, Shape, TestFacts, origins, walk};
 use ruff_python_ast::name::UnqualifiedName;
 use ruff_python_ast::{
@@ -20,21 +20,21 @@ mod near;
 mod patch;
 mod pattern;
 mod piece;
+mod purba_comment;
 mod query;
 mod stage_one;
-mod suppression;
 mod tag;
 
 use lookup::{Lookup, Origin};
 pub use near::NameNear;
 pub use pattern::{Pattern, Patterns, TEST_FILES};
+use purba_comment::{Check, Ledger, suppress};
+pub use purba_comment::{Suppression, seen_by_the_run};
 pub use query::{
     Aliases, Kind, PLATFORM, Platform, QUERIES, Query, Reached, Stop, Unnamed, Unparsed, any_of,
     query, reach,
 };
 pub use stage_one::{NoTestFile, TestFiles, test_files};
-use suppression::Check;
-pub use suppression::{Suppression, seen_by_the_run};
 pub use tag::{TAGS, Tags, Unheld};
 
 /// A test's identity. Only selection constructs one. It displays its path,
@@ -225,17 +225,17 @@ impl Reason {
     /// says purba cannot call the test, or for a fault of a suppression.
     const fn check(&self) -> Option<&'static Check> {
         Some(match self {
-            Self::Decorated(_) => &suppression::FOREIGN_DECORATOR,
-            Self::ReturnsValue => &suppression::RETURNED_VALUE,
-            Self::Rebound(..) => &suppression::NAME_BOUND_AGAIN,
-            Self::NoDef(..) => &suppression::NAME_WITHOUT_DEF,
-            Self::Under(_) => &suppression::DEF_UNDER_BLOCK,
-            Self::NotOneComparison(_) | Self::EachShape(..) => &suppression::NOT_ONE_COMPARISON,
-            Self::Computes(..) | Self::Input(..) => &suppression::COMPUTED_EXPECTED,
-            Self::Patched(..) => &suppression::PATCHED_NAME,
-            Self::WithoutSpec(_) => &suppression::MOCK_WITHOUT_SPEC,
-            Self::Imported(..) => &suppression::FOREIGN_FRAMEWORK,
-            Self::TypeAlone(..) => &suppression::TYPE_ALONE,
+            Self::Decorated(_) => &purba_comment::FOREIGN_DECORATOR,
+            Self::ReturnsValue => &purba_comment::RETURNED_VALUE,
+            Self::Rebound(..) => &purba_comment::NAME_BOUND_AGAIN,
+            Self::NoDef(..) => &purba_comment::NAME_WITHOUT_DEF,
+            Self::Under(_) => &purba_comment::DEF_UNDER_BLOCK,
+            Self::NotOneComparison(_) | Self::EachShape(..) => &purba_comment::NOT_ONE_COMPARISON,
+            Self::Computes(..) | Self::Input(..) => &purba_comment::COMPUTED_EXPECTED,
+            Self::Patched(..) => &purba_comment::PATCHED_NAME,
+            Self::WithoutSpec(_) => &purba_comment::MOCK_WITHOUT_SPEC,
+            Self::Imported(..) => &purba_comment::FOREIGN_FRAMEWORK,
+            Self::TypeAlone(..) => &purba_comment::TYPE_ALONE,
             Self::Fault(_)
             | Self::Tag(_)
             | Self::Piece(_)
@@ -255,42 +255,6 @@ impl Reason {
             Self::Async | Self::Generator | Self::NoDefault(_) | Self::Method
         )
     }
-}
-
-/// `reasons` without each reason that a suppression of `suppressions` turns
-/// into a warning, and the warnings that it gives. A test that purba cannot call
-/// keeps every reason.
-fn suppress(reasons: Vec<Reason>, suppressions: &[Suppression]) -> (Vec<Reason>, Vec<Warning>) {
-    if reasons.iter().any(Reason::cannot_call) {
-        return (reasons, Vec::new());
-    }
-    let mut kept = Vec::new();
-    let mut suppressed: Vec<Warning> = Vec::new();
-    for reason in reasons {
-        let found = reason
-            .check()
-            .and_then(|check| suppressions.iter().find(|named| named.check == check.name));
-        let Some(suppression) = found else {
-            kept.push(reason);
-            continue;
-        };
-        let words = reason.to_string();
-        match suppressed
-            .iter_mut()
-            .find(|verdict| verdict.check == suppression.check)
-        {
-            Some(verdict) => {
-                verdict.words.push_str("; ");
-                verdict.words.push_str(&words);
-            }
-            None => suppressed.push(Warning {
-                check: suppression.check.to_owned(),
-                words,
-                reason: suppression.reason.clone(),
-            }),
-        }
-    }
-    (kept, suppressed)
 }
 
 impl fmt::Display for Reason {
@@ -470,7 +434,7 @@ fn select_by(
         .iter()
         .flat_map(|test| test.defs.iter().map(Ranged::start))
         .collect();
-    let sites = suppression::sites(facts, &test_defs);
+    let sites = purba_comment::sites(facts, &test_defs);
     let bindings = facts.bindings();
     let imported = facts.imports();
     let outside = outside_tests(facts);
@@ -485,11 +449,8 @@ fn select_by(
         let classes = found.classes.iter().map(ToString::to_string).collect();
         let mut test = TestId::new(path, classes, function.name.to_string());
         let at: Vec<TextSize> = found.defs.iter().map(Ranged::start).collect();
-        let mut reasons: Vec<Reason> = sites
-            .faults_of(&at)
-            .into_iter()
-            .map(Reason::Fault)
-            .collect();
+        let carried = sites.carried(&at, tags);
+        let mut reasons: Vec<Reason> = carried.faults.into_iter().map(Reason::Fault).collect();
         if found.classes.is_empty() {
             places.insert(function.name.as_str());
             reasons.extend(found.under.map(Reason::Under));
@@ -498,13 +459,13 @@ fn select_by(
             reasons.push(Reason::Method);
             reasons.extend(own_reasons(function, facts, Some("self")));
         }
-        test.tags = sites.tags_of(&at);
-        reasons.extend(tag::faults(&test.tags, tags).into_iter().map(Reason::Tag));
-        test.known_failure = sites.known_failure_of(&at);
+        reasons.extend(carried.tag_faults.into_iter().map(Reason::Tag));
+        test.tags = carried.tags;
+        test.known_failure = carried.known_failure;
         let own = found.facts();
         let lookup = Lookup::new(&function.body, &own.locals, imported, &outside.bound);
         reasons.extend(faults_of(function, own, module, &lookup, &outside));
-        let suppressions = sites.of(&at);
+        let suppressions = carried.suppressions;
         let (reasons, suppressed) = suppress(reasons, &suppressions);
         test.suppressed = suppressed;
         test.reaching.clone_from(&suppressions);
@@ -567,7 +528,7 @@ fn select_by(
 fn picked(
     mut tests: Vec<TestId>,
     refused: Vec<(TextSize, Refused)>,
-    sites: &suppression::Sites,
+    sites: &purba_comment::Sites,
     picks: &dyn Fn(&TestId) -> bool,
 ) -> (Vec<TestId>, Vec<TextSize>, Vec<Refused>, Ledger) {
     let (each_at, each): (Vec<TextSize>, Vec<Refused>) = refused.into_iter().unzip();
@@ -677,149 +638,6 @@ impl Selected {
     #[must_use]
     pub fn fault(&self) -> Option<purba_errors::Error> {
         self.fault.clone().map(purba_errors::Error::project)
-    }
-}
-
-/// Each suppression of a module, beside how many tests it reaches, at how many
-/// of them purba judged it, and whether purba counts it as used.
-#[derive(Debug, Clone)]
-struct Ledger {
-    entries: Vec<Line>,
-}
-
-/// One suppression of a [`Ledger`], and what the run made of it.
-#[derive(Debug, Clone)]
-struct Line {
-    suppression: Suppression,
-    reaches: usize,
-    judged: usize,
-    used: bool,
-}
-
-impl Ledger {
-    /// The suppressions of `sites`, each beside how many tests of `tests` and
-    /// `refused` it reaches.
-    fn new(sites: &suppression::Sites, tests: &[TestId], refused: &[Refused]) -> Self {
-        let entries: Vec<Line> = sites
-            .all()
-            .into_iter()
-            .map(|suppression| Line {
-                suppression,
-                reaches: 0,
-                judged: 0,
-                used: false,
-            })
-            .collect();
-        let mut ledger = Self { entries };
-        for test in tests.iter().chain(refused.iter().map(Refused::test)) {
-            for reaching in &test.reaching {
-                if let Some(entry) = ledger.entry(reaching) {
-                    entry.reaches += 1;
-                }
-            }
-        }
-        ledger
-    }
-
-    /// The entry of the suppression at the line of `reaching`.
-    fn entry(&mut self, reaching: &Suppression) -> Option<&mut Line> {
-        self.entries
-            .iter_mut()
-            .find(|entry| entry.suppression.line == reaching.line)
-    }
-
-    /// Judges each suppression of a check that selection sees that reaches
-    /// `test`. Such a suppression counts as used when the test suppressed its
-    /// check.
-    fn read(&mut self, test: &TestId) {
-        for reaching in &test.reaching {
-            if reaching.seen_by_execution() {
-                continue;
-            }
-            let used = test
-                .suppressed
-                .iter()
-                .any(|verdict| verdict.check == reaching.check);
-            if let Some(entry) = self.entry(reaching) {
-                entry.judged += 1;
-                entry.used |= used;
-            }
-        }
-    }
-
-    /// Judges each suppression of a check that execution sees that reaches
-    /// `test`, when execution read the paths of its case. Such a suppression
-    /// counts as used when a warning of `suppressed` names its check.
-    fn ran(&mut self, test: &TestId, suppressed: &Suppressed) {
-        if !suppressed.judged {
-            return;
-        }
-        for reaching in &test.reaching {
-            if !reaching.seen_by_execution() {
-                continue;
-            }
-            let used = suppressed
-                .warnings
-                .iter()
-                .any(|warning| warning.check == reaching.check);
-            if let Some(entry) = self.entry(reaching) {
-                entry.judged += 1;
-                entry.used |= used;
-            }
-        }
-    }
-
-    /// Judges each suppression of a check that selection sees that reaches the
-    /// refused test, unless purba cannot call the test.
-    fn refused(&mut self, refused: &Refused) {
-        if !refused.reasons.iter().any(Reason::cannot_call) {
-            self.read(&refused.test);
-        }
-    }
-
-    /// The words of each unused suppression that purba judged at each test it
-    /// reaches, in source order.
-    fn unused(&self) -> Vec<String> {
-        self.entries
-            .iter()
-            .filter(|entry| !entry.used && entry.judged == entry.reaches)
-            .map(|entry| self.words(entry))
-            .collect()
-    }
-
-    /// The words of the unused suppression of `entry`. One that reaches no test
-    /// names what suppresses its check in its place.
-    fn words(&self, entry: &Line) -> String {
-        let Suppression {
-            check, line, test, ..
-        } = &entry.suppression;
-        match (test, entry.reaches) {
-            (None, 0) => format!(
-                "line {line} suppresses {check}, which each test of the module suppresses itself"
-            ),
-            (None, _) => {
-                format!("line {line} suppresses {check}, which no test of the module breaks")
-            }
-            (Some(test), 0) => {
-                // A test takes the first of its own suppressions of a check, so
-                // the first in source order is the one that reaches it.
-                let first = self
-                    .entries
-                    .iter()
-                    .find(|other| {
-                        other.suppression.check == *check
-                            && other.suppression.test.as_ref() == Some(test)
-                    })
-                    .map_or(*line, |other| other.suppression.line);
-                format!(
-                    "line {line} suppresses {check}, \
-                     which line {first} already suppresses for {test}"
-                )
-            }
-            (Some(test), _) => {
-                format!("line {line} suppresses {check}, which {test} does not break")
-            }
-        }
     }
 }
 

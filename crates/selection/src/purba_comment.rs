@@ -1,11 +1,15 @@
-//! The `# purba:` comments of a module: each suppression and each tag, its
-//! site, and its faults.
+//! The `# purba:` comments of a module: what each test carries from them, their
+//! faults, and whether each suppression is used.
 
 use std::collections::{HashMap, HashSet};
 
+use purba_errors::{Suppressed, Warning};
 use purba_parsing::{Facts, Module};
 use ruff_python_ast::{Expr, Stmt, StmtFunctionDef};
 use ruff_text_size::{Ranged, TextSize};
+
+use crate::tag::{self, Tags};
+use crate::{Reason, Refused, TestId};
 
 /// What a suppression of a strict check does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -129,17 +133,39 @@ pub struct Sites {
     module_faults: Vec<(usize, String)>,
 }
 
+/// What the `# purba:` comments above one test carry.
+pub struct Carried {
+    /// The words of each fault of its comments, by line.
+    pub faults: Vec<String>,
+    /// The words of each fault of its tags against `[tool.purba.tags]`.
+    pub tag_faults: Vec<String>,
+    /// The suppressions that reach it.
+    pub suppressions: Vec<Suppression>,
+    /// The word of each tag, by line.
+    pub tags: Vec<String>,
+    /// The reason of its known failure.
+    pub known_failure: Option<String>,
+}
+
 impl Sites {
-    /// The suppressions that reach the test whose `def`s start at `defs`: its
-    /// own, then the module's of a check that it does not name.
-    pub fn of(&self, defs: &[TextSize]) -> Vec<Suppression> {
-        let defs = unique(defs);
-        let mut own: Vec<Suppression> = Vec::new();
-        for suppression in defs.iter().filter_map(|at| self.tests.get(at)).flatten() {
-            if !own.iter().any(|named| named.check == suppression.check) {
-                own.push(suppression.clone());
-            }
+    /// What the comments above the test whose `def`s start at `defs` carry,
+    /// with its tags checked against `registered`.
+    pub fn carried(&self, defs: &[TextSize], registered: &Tags) -> Carried {
+        let tags = self.tags_of(defs);
+        Carried {
+            faults: self.faults_of(defs),
+            tag_faults: tag::faults(&tags, registered),
+            suppressions: self.of(defs),
+            tags,
+            known_failure: self.known_failure_of(defs),
         }
+    }
+
+    /// The suppressions that reach the test whose `def`s start at `defs`: its
+    /// own, then the module's of a check that it does not name. A site names
+    /// each check once, as [`fault`] holds, so [`once`] keeps one of each.
+    fn of(&self, defs: &[TextSize]) -> Vec<Suppression> {
+        let own = once(&self.tests, defs, |suppression| suppression.check);
         let module = self
             .module
             .iter()
@@ -151,7 +177,7 @@ impl Sites {
 
     /// The words of each fault of the `# purba:` comments of the test whose
     /// `def`s start at `defs`, by its line. A second known failure is one.
-    pub fn faults_of(&self, defs: &[TextSize]) -> Vec<String> {
+    fn faults_of(&self, defs: &[TextSize]) -> Vec<String> {
         let defs = unique(defs);
         let mut faults: Vec<(usize, String)> = defs
             .iter()
@@ -159,7 +185,7 @@ impl Sites {
             .flatten()
             .cloned()
             .collect();
-        if let Some((line, _)) = carried(&self.known_failures, &defs).get(1) {
+        if let Some((line, _)) = once(&self.known_failures, &defs, text).get(1) {
             faults.push((*line, "a known failure stands twice on the test".to_owned()));
         }
         faults.sort_by_key(|(line, _)| *line);
@@ -167,21 +193,19 @@ impl Sites {
     }
 
     /// The word of each `# purba: tag[…]` above the test whose `def`s start at
-    /// `defs`, by its line. A later `def` drops its first comment of each word
-    /// that an earlier `def` carries. So a word twice above one `def` still
-    /// stands twice.
-    pub fn tags_of(&self, defs: &[TextSize]) -> Vec<String> {
-        carried(&self.tags, defs)
+    /// `defs`, by its line, as [`once`] counts it.
+    fn tags_of(&self, defs: &[TextSize]) -> Vec<String> {
+        once(&self.tags, defs, text)
             .into_iter()
             .map(|(_, word)| word)
             .collect()
     }
 
     /// The reason of the first known failure above the test whose `def`s start
-    /// at `defs`, as [`Sites::tags_of`] counts a tag. [`Sites::faults_of`]
-    /// names a second one.
-    pub fn known_failure_of(&self, defs: &[TextSize]) -> Option<String> {
-        carried(&self.known_failures, defs)
+    /// at `defs`, as [`once`] counts it. [`Sites::faults_of`] names a second
+    /// one.
+    fn known_failure_of(&self, defs: &[TextSize]) -> Option<String> {
+        once(&self.known_failures, defs, text)
             .into_iter()
             .next()
             .map(|(_, reason)| reason)
@@ -216,29 +240,40 @@ impl Sites {
     }
 }
 
-/// The line and the text of each comment of `sites` above the test whose
-/// `def`s start at `defs`, by its line. A later `def` drops its first comment
-/// of each text that an earlier `def` carries. So a text twice above one `def`
-/// still stands twice.
-fn carried(
-    sites: &HashMap<TextSize, Vec<(usize, String)>>,
+/// The rule that a test says a thing twice: each comment of `sites` above the
+/// test whose `def`s start at `defs`, by its line, where `said` is what a
+/// comment says. A later `def` drops its first comment of each thing that an
+/// earlier `def` says, as the same comment again. So a thing twice above one
+/// `def` still stands twice, and each kind gives that its own verdict.
+fn once<T: Clone>(
+    sites: &HashMap<TextSize, Vec<T>>,
     defs: &[TextSize],
-) -> Vec<(usize, String)> {
-    let mut found: Vec<(usize, String)> = Vec::new();
-    let mut earlier: Vec<&String> = Vec::new();
+    said: impl Fn(&T) -> &str,
+) -> Vec<T> {
+    let mut found: Vec<T> = Vec::new();
+    let mut earlier: Vec<&str> = Vec::new();
+    // The offsets rise, and each site's comments sit above its own `def`, so
+    // `found` is in the order of the lines.
     for site in unique(defs).iter().filter_map(|at| sites.get(at)) {
         found.extend(
             site.iter()
                 .enumerate()
-                .filter(|(at, (_, text))| {
-                    !earlier.contains(&text) || site[..*at].iter().any(|(_, before)| before == text)
+                .filter(|(at, comment)| {
+                    !earlier.contains(&said(comment))
+                        || site[..*at]
+                            .iter()
+                            .any(|before| said(before) == said(comment))
                 })
                 .map(|(_, comment)| comment.clone()),
         );
-        earlier.extend(site.iter().map(|(_, text)| text));
+        earlier.extend(site.iter().map(&said));
     }
-    found.sort_by_key(|(line, _)| *line);
     found
+}
+
+/// The text of a comment kept with its line.
+fn text((_, text): &(usize, String)) -> &str {
+    text
 }
 
 /// `defs` with each offset once, in order.
@@ -630,6 +665,185 @@ fn start_of_def(function: &StmtFunctionDef) -> TextSize {
         .chain([function.range.start()])
         .min()
         .unwrap_or_default()
+}
+
+/// `reasons` without each reason that a suppression of `suppressions` turns
+/// into a warning, and the warnings that it gives. A test that purba cannot call
+/// keeps every reason.
+pub fn suppress(reasons: Vec<Reason>, suppressions: &[Suppression]) -> (Vec<Reason>, Vec<Warning>) {
+    if reasons.iter().any(Reason::cannot_call) {
+        return (reasons, Vec::new());
+    }
+    let mut kept = Vec::new();
+    let mut suppressed: Vec<Warning> = Vec::new();
+    for reason in reasons {
+        let found = reason
+            .check()
+            .and_then(|check| suppressions.iter().find(|named| named.check == check.name));
+        let Some(suppression) = found else {
+            kept.push(reason);
+            continue;
+        };
+        let words = reason.to_string();
+        match suppressed
+            .iter_mut()
+            .find(|verdict| verdict.check == suppression.check)
+        {
+            Some(verdict) => {
+                verdict.words.push_str("; ");
+                verdict.words.push_str(&words);
+            }
+            None => suppressed.push(Warning {
+                check: suppression.check.to_owned(),
+                words,
+                reason: suppression.reason.clone(),
+            }),
+        }
+    }
+    (kept, suppressed)
+}
+
+/// Each suppression of a module, beside how many tests it reaches, at how many
+/// of them purba judged it, and whether purba counts it as used.
+#[derive(Debug, Clone)]
+pub struct Ledger {
+    entries: Vec<Line>,
+}
+
+/// One suppression of a [`Ledger`], and what the run made of it.
+#[derive(Debug, Clone)]
+struct Line {
+    suppression: Suppression,
+    reaches: usize,
+    judged: usize,
+    used: bool,
+}
+
+impl Ledger {
+    /// The suppressions of `sites`, each beside how many tests of `tests` and
+    /// `refused` it reaches.
+    pub fn new(sites: &Sites, tests: &[TestId], refused: &[Refused]) -> Self {
+        let entries: Vec<Line> = sites
+            .all()
+            .into_iter()
+            .map(|suppression| Line {
+                suppression,
+                reaches: 0,
+                judged: 0,
+                used: false,
+            })
+            .collect();
+        let mut ledger = Self { entries };
+        for test in tests.iter().chain(refused.iter().map(Refused::test)) {
+            for reaching in &test.reaching {
+                if let Some(entry) = ledger.entry(reaching) {
+                    entry.reaches += 1;
+                }
+            }
+        }
+        ledger
+    }
+
+    /// The entry of the suppression at the line of `reaching`.
+    fn entry(&mut self, reaching: &Suppression) -> Option<&mut Line> {
+        self.entries
+            .iter_mut()
+            .find(|entry| entry.suppression.line == reaching.line)
+    }
+
+    /// Judges each suppression of a check that selection sees that reaches
+    /// `test`. Such a suppression counts as used when the test suppressed its
+    /// check.
+    pub fn read(&mut self, test: &TestId) {
+        for reaching in &test.reaching {
+            if reaching.seen_by_execution() {
+                continue;
+            }
+            let used = test
+                .suppressed
+                .iter()
+                .any(|verdict| verdict.check == reaching.check);
+            if let Some(entry) = self.entry(reaching) {
+                entry.judged += 1;
+                entry.used |= used;
+            }
+        }
+    }
+
+    /// Judges each suppression of a check that execution sees that reaches
+    /// `test`, when execution read the paths of its case. Such a suppression
+    /// counts as used when a warning of `suppressed` names its check.
+    pub fn ran(&mut self, test: &TestId, suppressed: &Suppressed) {
+        if !suppressed.judged {
+            return;
+        }
+        for reaching in &test.reaching {
+            if !reaching.seen_by_execution() {
+                continue;
+            }
+            let used = suppressed
+                .warnings
+                .iter()
+                .any(|warning| warning.check == reaching.check);
+            if let Some(entry) = self.entry(reaching) {
+                entry.judged += 1;
+                entry.used |= used;
+            }
+        }
+    }
+
+    /// Judges each suppression of a check that selection sees that reaches the
+    /// refused test, unless purba cannot call the test.
+    pub fn refused(&mut self, refused: &Refused) {
+        if !refused.reasons.iter().any(Reason::cannot_call) {
+            self.read(&refused.test);
+        }
+    }
+
+    /// The words of each unused suppression that purba judged at each test it
+    /// reaches, in source order.
+    pub fn unused(&self) -> Vec<String> {
+        self.entries
+            .iter()
+            .filter(|entry| !entry.used && entry.judged == entry.reaches)
+            .map(|entry| self.words(entry))
+            .collect()
+    }
+
+    /// The words of the unused suppression of `entry`. One that reaches no test
+    /// names what suppresses its check in its place.
+    fn words(&self, entry: &Line) -> String {
+        let Suppression {
+            check, line, test, ..
+        } = &entry.suppression;
+        match (test, entry.reaches) {
+            (None, 0) => format!(
+                "line {line} suppresses {check}, which each test of the module suppresses itself"
+            ),
+            (None, _) => {
+                format!("line {line} suppresses {check}, which no test of the module breaks")
+            }
+            (Some(test), 0) => {
+                // A test takes the first of its own suppressions of a check, so
+                // the first in source order is the one that reaches it.
+                let first = self
+                    .entries
+                    .iter()
+                    .find(|other| {
+                        other.suppression.check == *check
+                            && other.suppression.test.as_ref() == Some(test)
+                    })
+                    .map_or(*line, |other| other.suppression.line);
+                format!(
+                    "line {line} suppresses {check}, \
+                     which line {first} already suppresses for {test}"
+                )
+            }
+            (Some(test), _) => {
+                format!("line {line} suppresses {check}, which {test} does not break")
+            }
+        }
+    }
 }
 
 #[cfg(test)]
