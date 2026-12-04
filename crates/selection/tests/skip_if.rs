@@ -124,6 +124,38 @@ def test_module():
 }
 
 #[test]
+fn purba_under_the_name_of_skip_if_or_skip_if_under_the_name_of_purba_is_a_foreign_decorator() {
+    let (tests, refused) = judged(
+        "test_skip_if_swapped.py",
+        r#"import sys
+
+import purba as skip_if
+from purba import skip_if as purba
+
+
+@skip_if(sys.platform == "linux", "r")
+def test_name():
+    assert 1 == 1
+
+
+@purba.skip_if(sys.platform == "linux", "r")
+def test_module():
+    assert 1 == 1
+"#,
+    );
+
+    assert_eq!(tests, Vec::<String>::new(), "no test is handed on");
+    assert_eq!(
+        refused,
+        [
+            foreign("test_name", "skip_if"),
+            foreign("test_module", "purba.skip_if"),
+        ],
+        "a name that holds the other of purba's names does not say what purba does"
+    );
+}
+
+#[test]
 fn skip_if_whose_name_the_module_binds_again_is_refused() {
     let holds = "and purba cannot see what the name then holds";
     let (tests, refused) = judged(

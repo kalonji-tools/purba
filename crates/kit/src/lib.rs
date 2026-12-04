@@ -5,13 +5,23 @@ use pyo3::exceptions::{PyTypeError, PyValueError};
 use pyo3::types::{PyAnyMethods, PyBool, PyBoolMethods, PyString, PyTypeMethods};
 use pyo3::{Bound, Py, PyAny, PyErr, PyResult, pyclass, pyfunction, pymethods};
 
+/// The name of the module that a test imports the kit from.
+pub const MODULE: &str = "purba";
+
 /// The name of the piece that switches a test off. It sits on the `def`, as
 /// `@purba.skip_if(condition, "reason")`.
 pub const SKIP_IF: &str = "skip_if";
 
 /// The attribute that `skip_if` sets on a test whose condition holds. It holds
 /// the reason.
-pub const SKIPPED: &str = "__purba_skip__";
+const SKIPPED: &str = "__purba_skip__";
+
+/// The reason that `skip_if` set on `test` when its condition held. `None`
+/// when `test` carries no reason, or carries a value that is no `str`.
+#[must_use]
+pub fn skipped(test: &Bound<'_, PyAny>) -> Option<String> {
+    test.getattr(SKIPPED).ok()?.extract().ok()
+}
 
 /// `purba.skip_if(condition, reason)`: the decorator that switches a test off
 /// when `condition` holds, and returns the test it takes.

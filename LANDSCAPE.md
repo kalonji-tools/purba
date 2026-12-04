@@ -77,13 +77,13 @@ flowchart TD
   command -- "whether an interrupt was kept" --> execution
   selection -- "an AST" --> parsing
   selection -- "the text of a query, and the aliases" --> query
-  selection -- "the name of each piece" --> kit
+  selection -- "the name of each piece, and of its module" --> kit
   assertion -- "an AST" --> parsing
   dispatch -- "a selected test" --> selection
   dispatch -- "a module to load, then each test, its outcome, and whether an interrupt was kept" --> execution
   execution -- "the inputs a test names" --> fixtures
   execution -- "a rewritten module" --> assertion
-  execution -- "the attribute that skip_if sets" --> kit
+  execution -- "a test, for the reason that skip_if set on it" --> kit
 ```
 
 ```mermaid

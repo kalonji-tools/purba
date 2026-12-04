@@ -3,13 +3,10 @@
 
 use std::collections::HashMap;
 
-use purba_kit::SKIP_IF;
+use purba_kit::{MODULE, SKIP_IF};
 use purba_parsing::{Facts, origins};
 use ruff_python_ast::{Decorator, Expr, UnaryOp};
 use ruff_text_size::Ranged;
-
-/// The name of the module that a test imports the kit from.
-const PURBA: &str = "purba";
 
 /// A piece that `decorator` names: the name that the module imports from
 /// purba, through which the decorator reaches it, and the words of its fault,
@@ -23,17 +20,25 @@ pub fn of<'d>(
         Expr::Call(call) => (&*call.func, Some(call)),
         other => (other, None),
     };
-    let (root, origin) = match callee {
-        Expr::Name(name) if name.id.as_str() == SKIP_IF => (name.id.as_str(), "purba.skip_if"),
+    // The origin that the module imports `root` from: the kit's module and the
+    // piece for `skip_if`, and the kit's module alone for `purba.skip_if`.
+    let (root, piece) = match callee {
+        Expr::Name(name) if name.id.as_str() == SKIP_IF => (name.id.as_str(), Some(SKIP_IF)),
         Expr::Attribute(attribute) if attribute.attr.as_str() == SKIP_IF => {
             match &*attribute.value {
-                Expr::Name(name) if name.id.as_str() == PURBA => (name.id.as_str(), PURBA),
+                Expr::Name(name) if name.id.as_str() == MODULE => (name.id.as_str(), None),
                 _ => return None,
             }
         }
         _ => return None,
     };
-    if imports.get(root).map(String::as_str) != Some(origin) {
+    let origin = imports.get(root)?;
+    let imported = origin
+        .split_once('.')
+        .map_or((origin.as_str(), None), |(module, name)| {
+            (module, Some(name))
+        });
+    if imported != (MODULE, piece) {
         return None;
     }
     let literal = call
