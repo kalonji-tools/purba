@@ -126,9 +126,6 @@ pub struct Stop {
     pub threads: Vec<Error>,
 }
 
-/// The error of each thread that a test's process found, beside its step.
-type Threads = Vec<(Step, Error)>;
-
 impl Purba<'_> {
     /// Forks the zygote that forks a process for each test of `module`. Gives
     /// the zygote and the error of each thread that the load took, or what
@@ -243,7 +240,7 @@ impl Zygote {
         let window = Window::open();
         let mut threads = Vec::new();
         let end = loop {
-            match self.own(Step::Load, &mut threads) {
+            match self.own(Thread::Load, &mut threads) {
                 Ok(Message::Ready) => break None,
                 Ok(Message::Threaded) => {
                     load.threaded = true;
@@ -255,7 +252,10 @@ impl Zygote {
                 Err(end) => break Some(end),
             }
         };
-        load.threads = threads.into_iter().map(|(_, error)| error).collect();
+        load.threads = threads
+            .into_iter()
+            .map(|(Thread::Test(error) | Thread::Load(error))| error)
+            .collect();
         if let Some((unreadable, status)) = end {
             if let Some(error) = unreadable {
                 load.result = Err(error);
@@ -269,28 +269,26 @@ impl Zygote {
     /// Reads the next message that is the caller's own. On the way, it takes
     /// each message that every caller takes alike. They are an interrupt that
     /// a child kept, the pid of a test's process that the zygote forked, and
-    /// the error of a thread. The error of a thread goes into `threads`, with
-    /// its step. A test's thread gets `running`, the step that runs: the load
-    /// as the zygote loads, and the test in a case. A load's thread gets the
-    /// load.
+    /// the error of a thread. The error of a thread goes into `threads`, as the
+    /// `Thread` of its step. A test's thread gets `running`, the step that runs:
+    /// the load as the zygote loads, and the test in a case. A load's thread
+    /// gets the load.
     ///
     /// When no message comes, it calls `abandon`. It then gives the error of
     /// the frame and the wait status. The error is `None` when the pipe ended
     /// or failed.
     fn own(
         &mut self,
-        running: Step,
-        threads: &mut Threads,
+        running: fn(Error) -> Thread,
+        threads: &mut Vec<Thread>,
     ) -> Result<Message, (Option<Error>, libc::c_int)> {
         loop {
             match self.next() {
                 Ok(Message::Kept(signum)) => interrupt::adopt(signum),
                 Ok(Message::Forked(pid)) => interrupt::follow_test(pid),
-                Ok(Message::TestThread(text)) => {
-                    threads.push((running, Error::project(text)));
-                }
+                Ok(Message::TestThread(text)) => threads.push(running(Error::project(text))),
                 Ok(Message::LoadThread(text)) => {
-                    threads.push((Step::Load, Error::project(text)));
+                    threads.push(Thread::Load(Error::project(text)));
                 }
                 Ok(message) => return Ok(message),
                 Err(unreadable) => {
@@ -368,13 +366,7 @@ impl Zygote {
         Gave::Ran(Ran {
             result,
             suppressed,
-            threads: threads
-                .into_iter()
-                .map(|(step, error)| match step {
-                    Step::Test => Thread::Test(error),
-                    Step::Load => Thread::Load(error),
-                })
-                .collect(),
+            threads,
         })
     }
 
@@ -387,7 +379,7 @@ impl Zygote {
         &mut self,
         function: &str,
         marks: &Marks<'_>,
-        threads: &mut Threads,
+        threads: &mut Vec<Thread>,
     ) -> (Result<Outcome, Error>, Suppressed, bool) {
         let window = Window::open();
         let Sent {
@@ -435,7 +427,7 @@ impl Zygote {
 
     /// Reads what a child of the zygote sends, until it ends. The test owns
     /// each thread that the child's test left.
-    fn sent(&mut self, threads: &mut Threads) -> Sent {
+    fn sent(&mut self, threads: &mut Vec<Thread>) -> Sent {
         let mut sent = Sent {
             facts: None,
             verdict: None,
@@ -446,7 +438,7 @@ impl Zygote {
             end: Ok(0),
         };
         sent.end = loop {
-            match self.own(Step::Test, threads) {
+            match self.own(Thread::Test, threads) {
                 Ok(Message::Ended(status)) => {
                     interrupt::follow_test(0);
                     break Ok(status);
@@ -477,7 +469,7 @@ impl Zygote {
     /// error to the case. When an interrupt lands during the replays, the case
     /// has `landed`. Either of these two keeps no verdict, and asks for no
     /// later replay.
-    fn replays(&mut self, function: &str, case: &mut Case, threads: &mut Threads) {
+    fn replays(&mut self, function: &str, case: &mut Case, threads: &mut Vec<Thread>) {
         let later = case.later().to_vec();
         let window = Window::open();
         let mut alone = Vec::new();
@@ -522,7 +514,7 @@ impl Zygote {
         &mut self,
         function: &str,
         index: usize,
-        threads: &mut Threads,
+        threads: &mut Vec<Thread>,
     ) -> Result<Result<Verdict, Refusal>, Error> {
         let replay = Message::Replay {
             function: function.to_owned(),
@@ -838,19 +830,9 @@ struct Children<'m> {
 /// Whether a Python thread other than the main one is alive, as the hook that
 /// purba took sees.
 fn threaded(py: Python<'_>) -> bool {
-    let Ok(main) = py
-        .import("threading")
-        .and_then(|threading| threading.getattr("main_thread")?.call0())
-    else {
-        return false;
-    };
-    let Some(hook) = thread::taken(py) else {
-        return false;
-    };
-    hook.get()
-        .alive(py)
-        .iter()
-        .any(|thread| !thread.bind(py).is(&main))
+    thread::taken(py)
+        .and_then(|hook| hook.get().others(py).ok())
+        .is_some_and(|others| !others.is_empty())
 }
 
 /// The life of a child of the zygote: a test's process, or a replay, as `way`
@@ -951,22 +933,19 @@ fn silence() {
     }
 }
 
-/// Joins each thread that is alive and is not a daemon, until an interrupt
-/// raises in a join.
+/// Joins each thread other than the main one that is alive and is not a
+/// daemon, until an interrupt raises in a join.
 fn join(py: Python<'_>, worker: &Worker<'_>) {
-    let Ok(main) = py
-        .import("threading")
-        .and_then(|threading| threading.getattr("main_thread")?.call0())
-    else {
+    let Ok(others) = worker.hook.get().others(py) else {
         return;
     };
-    for thread in worker.hook.get().alive(py) {
+    for thread in others {
         let thread = thread.bind(py);
         let daemon = thread
             .getattr("daemon")
             .and_then(|daemon| daemon.is_truthy())
             .unwrap_or(true);
-        if !thread.is(&main) && !daemon && thread.call_method0("join").is_err() {
+        if !daemon && thread.call_method0("join").is_err() {
             return;
         }
     }
@@ -1281,7 +1260,7 @@ mod tests {
 
     /// Replays the expectation at index 1 of `test_one` on `frames`. It gives
     /// the `Debug` text of the verdict or the error, beside the `Debug` text of
-    /// each thread's step and error. A replay that waits for a frame that does
+    /// each `Thread`. A replay that waits for a frame that does
     /// not come fails the case after 10 seconds.
     fn replay_on(frames: Vec<Vec<u8>>) -> (Result<String, String>, Vec<String>) {
         let (mut zygote, _sent) = zygote_on(frames, Ends::Never);
@@ -1299,7 +1278,7 @@ mod tests {
                 .map_err(|error| format!("{error:?}"));
             let threads = threads
                 .iter()
-                .map(|(step, error)| format!("{step:?} {error:?}"))
+                .map(|thread| format!("{thread:?}"))
                 .collect::<Vec<_>>();
             drop(done.send((verdict, threads)));
         });
@@ -1327,14 +1306,12 @@ mod tests {
             threads,
             vec![
                 format!(
-                    "{:?} {:?}",
-                    Step::Test,
-                    Error::project("of the test".to_owned())
+                    "{:?}",
+                    Thread::Test(Error::project("of the test".to_owned()))
                 ),
                 format!(
-                    "{:?} {:?}",
-                    Step::Load,
-                    Error::project("of the load".to_owned())
+                    "{:?}",
+                    Thread::Load(Error::project("of the load".to_owned()))
                 ),
             ],
             "a replay charges a test's thread to the test, and a load's thread to the module, \

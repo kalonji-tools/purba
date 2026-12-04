@@ -141,7 +141,8 @@ pub(crate) struct Worker<'py> {
 }
 
 /// What a load or a call meets, from before its first line of Python: the
-/// window of the first interrupt, and the threads alive then.
+/// window of the first interrupt, and the threads other than the main one that
+/// were alive then.
 struct Window {
     interrupt: interrupt::Window,
     alive: Vec<Py<PyAny>>,
@@ -246,7 +247,7 @@ impl<'py> Worker<'py> {
         let interrupt = interrupt::Window::open();
         Window {
             interrupt,
-            alive: self.hook.get().alive(self.py),
+            alive: self.hook.get().others(self.py).unwrap_or_default(),
         }
     }
 
@@ -293,7 +294,8 @@ impl<'py> Worker<'py> {
         let new: Vec<Py<PyAny>> = self
             .hook
             .get()
-            .alive(self.py)
+            .others(self.py)
+            .unwrap_or_default()
             .into_iter()
             .filter(|thread| {
                 !before

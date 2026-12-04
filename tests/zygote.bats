@@ -78,6 +78,22 @@ LINES
   [[ "${lines}" -eq 3 ]]
 }
 
+@test "a module body that replaced threading.main_thread runs once" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import threading' 'from pathlib import Path' \
+    'with Path("body.log").open("a") as log:' '    log.write("body\n")' \
+    'def replace():' '    threading.main_thread = lambda: None' 'replace()' \
+    'def test_one():' '    assert 1 == 1' \
+    'def test_two():' '    assert 1 == 1' >test_body.py
+
+  run -0 --separate-stderr purba test_body.py
+
+  [[ "${output}" == *$'\n2 cases: 2 passed' ]] || false
+  local lines
+  lines=$(wc -l <body.log)
+  [[ "${lines}" -eq 1 ]]
+}
+
 # The thread makes the zygote replay the second expectation, and the replay kills
 # the zygote. The replay still sends what it read, so the order decides the case,
 # and its call raised. The tests after it print as blocked, and one line of the

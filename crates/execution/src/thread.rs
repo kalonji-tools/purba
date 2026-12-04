@@ -18,8 +18,8 @@ pub struct Raised {
 
 /// Takes the place of `threading.excepthook`. It keeps each exception but
 /// `SystemExit` itself, then calls `threading.__excepthook__`, which prints the
-/// traceback. It also holds the real `threading.enumerate`, so a test that replaces it
-/// changes no owner.
+/// traceback. It also holds the real `threading.enumerate` and
+/// `threading.main_thread`, so a test that replaces either changes no owner.
 ///
 /// It also takes the place of `sys.unraisablehook`, where `CPython` sends the
 /// exception of a thread that `_thread` starts. It keeps that entry alone, and
@@ -29,6 +29,7 @@ pub struct Hook {
     default: Py<PyAny>,
     unraisable_default: Py<PyAny>,
     enumerate: Py<PyAny>,
+    main_thread: Py<PyAny>,
     raised: Mutex<Vec<Raised>>,
 }
 
@@ -118,16 +119,26 @@ impl Hook {
         std::mem::take(&mut *self.raised.lock().unwrap_or_else(PoisonError::into_inner))
     }
 
-    /// The threads that are alive now.
+    /// The threads that are alive now, other than the main one.
+    ///
+    /// # Errors
+    ///
+    /// `threading.main_thread` raised.
     ///
     /// # Panics
     ///
     /// `threading.enumerate` did not give a list.
-    pub fn alive(&self, py: Python<'_>) -> Vec<Py<PyAny>> {
-        self.enumerate
+    pub fn others(&self, py: Python<'_>) -> PyResult<Vec<Py<PyAny>>> {
+        let main = self.main_thread.call0(py)?;
+        let alive = self
+            .enumerate
             .call0(py)
             .and_then(|threads| threads.extract::<Vec<Py<PyAny>>>(py))
-            .expect("threading.enumerate gives a list of threads")
+            .expect("threading.enumerate gives a list of threads");
+        Ok(alive
+            .into_iter()
+            .filter(|thread| !thread.is(&main))
+            .collect())
     }
 }
 
@@ -145,6 +156,7 @@ pub fn hook(py: Python<'_>) -> PyResult<&'static Py<Hook>> {
                 default: threading.getattr("__excepthook__")?.unbind(),
                 unraisable_default: sys.getattr("__unraisablehook__")?.unbind(),
                 enumerate: threading.getattr("enumerate")?.unbind(),
+                main_thread: threading.getattr("main_thread")?.unbind(),
                 raised: Mutex::new(Vec::new()),
             },
         )?;
