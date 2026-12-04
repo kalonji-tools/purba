@@ -1,0 +1,22 @@
+── test_tune_b.py
+ test_lend  (test_tune_b.py:12)
+   ✓ plain › library.shelf == left   []
+   ✓ plain › member.library.shelf == left   []
+   ✓ plain › len(member.library.loans) == 1   1
+   ✓ few › library.shelf == left   ['Emma']
+   ✓ few › member.library.shelf == left   ['Emma']
+   ✓ few › len(member.library.loans) == 1   1
+   ✓ deep › library.shelf == left   []
+   ✓ deep › member.library.shelf == left   []
+   ✓ deep › len(member.library.loans) == 1   1
+   ! nested refused   test_tune_b.py:29
+       line 29: the input member: use(cat, library=use(stocked, books=…)) sets the inputs of stocked inside another fixture; set them in the case: `tune=[use(stocked, books=…)]`
+   ! twice refused   test_tune_b.py:30
+       sets the inputs of stocked twice, at test_tune_b.py:34 and test_tune_b.py:35; the case has one stocked, so keep one `use(stocked, …)` that sets them
+ test_member_only  (test_tune_b.py:43)
+   ✓ reaches › member.library.shelf == []   []
+   ! unreached refused   test_tune_b.py:52
+       line 52: tune=[use(unread, …)] sets the inputs of unread, which no input of test_member_only uses
+   ! bare refused   test_tune_b.py:53
+       gives tune=[…, use(stocked), …]; tune holds `use(fixture, key=…)` only
+══ 8 cases: 4 passed · 0 failed · 4 refused · 0 blocked   (10 checks held) · seed N · slowest deep (test_tune_b.py:28) T s

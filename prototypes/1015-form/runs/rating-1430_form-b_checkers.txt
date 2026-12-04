@@ -1,0 +1,22 @@
+$ pyright 1.1.414 (strict), cases.py of form B
+0 errors, 0 warnings, 0 informations
+
+$ ty 1.1.0 check, cases.py of form B
+All checks passed!
+
+$ pyright 1.1.414 (strict), cases.py of form A
+test_tune_b.py
+  test_tune_b.py:28:47 - error: No parameter named "tune" (reportCallIssue)
+  test_tune_b.py:35:5 - error: No parameter named "tune" (reportCallIssue)
+  test_tune_b.py:51:34 - error: No parameter named "tune" (reportCallIssue)
+  test_tune_b.py:52:36 - error: No parameter named "tune" (reportCallIssue)
+  test_tune_b.py:53:31 - error: No parameter named "tune" (reportCallIssue)
+5 errors, 0 warnings, 0 informations
+
+$ ty 1.1.0 check, cases.py of form A
+test_tune_b.py:28:47: error[unknown-argument] Argument `tune` does not match any known parameter of function `case`
+test_tune_b.py:35:5: error[unknown-argument] Argument `tune` does not match any known parameter of function `case`
+test_tune_b.py:51:34: error[unknown-argument] Argument `tune` does not match any known parameter of function `case`
+test_tune_b.py:52:36: error[unknown-argument] Argument `tune` does not match any known parameter of function `case`
+test_tune_b.py:53:31: error[unknown-argument] Argument `tune` does not match any known parameter of function `case`
+Found 5 diagnostics

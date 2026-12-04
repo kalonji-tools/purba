@@ -1,0 +1,3 @@
+ok  test_tune_b.py::test_lend: plain PASS, few PASS, deep PASS, nested REFUSED, twice REFUSED
+ok  test_tune_b.py::test_member_only: reaches PASS, unreached REFUSED, bare REFUSED
+every probe matches its docstring

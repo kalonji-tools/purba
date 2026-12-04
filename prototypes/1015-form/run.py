@@ -766,6 +766,13 @@ def fixture_faults(name: str, given: Use[Any], trail: list[object]) -> list[str]
                 f"{at}the input {name}{through}: use({name_of(factory)}, {key}=…) sets {key!r}, "
                 f"which is no input of {name_of(factory)}{hint(key, sorted(params))}"
             )
+        elif isinstance(value, Use) and value.kwargs and form.DEEP == "tune":
+            tune_faults.append(
+                f"{at}the input {name}{through}: use({name_of(factory)}, {key}=use("
+                f"{name_of(value.factory)}, {', '.join(value.kwargs)}=…)) sets the inputs of "
+                f"{name_of(value.factory)} inside another fixture; set them in the case: "
+                f"`tune=[use({name_of(value.factory)}, {', '.join(value.kwargs)}=…)]`"
+            )
         elif isinstance(value, Use):
             tune_faults += fixture_faults(name, value, [*trail, factory])
     if isinstance(factory, type) and issubclass(factory, Stock):
@@ -824,6 +831,20 @@ def tunes_in(roots: list[object]) -> dict[int, list[Use[Any]]]:
         todo += [v for v in u.kwargs.values() if isinstance(v, Use)]
         todo += [p.default for p in fixture_params(u.factory) if isinstance(p.default, Use)]
     return found
+
+
+def reached(roots: list[object]) -> set[int]:
+    """Each factory that a case's inputs reach, through the defaults and TUNEs of each fixture."""
+    seen: set[int] = set()
+    todo = [g for g in roots if isinstance(g, Use)]
+    while todo:
+        u = todo.pop()
+        if isinstance(u.factory, Case) or id(u.factory) in seen:
+            continue
+        seen.add(id(u.factory))
+        todo += [v for v in u.kwargs.values() if isinstance(v, Use)]
+        todo += [p.default for p in fixture_params(u.factory) if isinstance(p.default, Use)]
+    return seen
 
 
 def given_of(case: Case[Any]) -> dict[str, object]:
@@ -934,7 +955,19 @@ def refuse_case(
                     f"takes {key} from the product of the case at line {value.case.line}, and "
                     f"{earlier.name} returns nothing"
                 )
-    for tunes in tunes_in(list(given_of(case).values())).values():
+    roots = list(given_of(case).values())
+    reach = reached(roots)
+    for u in case.tune:  # `case(…, tune=[…])`, where DEEP is "tune"
+        if not isinstance(u, Use) or not u.kwargs or isinstance(u.factory, Case):
+            faults.append(f"gives tune=[…, {short(u)}, …]; tune holds `use(fixture, key=…)` only")
+            continue
+        faults += fixture_faults(name_of(u.factory), u, [])
+        if id(u.factory) not in reach:
+            faults.append(
+                f"line {u.line}: tune=[use({name_of(u.factory)}, …)] sets the inputs of "
+                f"{name_of(u.factory)}, which no input of {shape.name} uses"
+            )
+    for tunes in tunes_in(roots + [u for u in case.tune if isinstance(u, Use)]).values():
         if len(tunes) > 1:  # one fixture has one value in a case, so one TUNE sets it
             lines = " and ".join(
                 f"{os.path.basename(u.file)}:{u.line}" for u in sorted(tunes, key=lambda u: u.line)
@@ -2178,7 +2211,8 @@ def build(case: Case[Any], run: Run, top: bool) -> dict[str, object]:
     `@before` of the test, top to bottom; then the fixtures, in the order of the parameters."""
     given = given_of(case)
     made: dict[int, object] = {}
-    tunes = {f: us[0] for f, us in tunes_in(list(given.values())).items()}  # two are refused
+    roots = [*given.values(), *(u for u in case.tune if isinstance(u, Use))]
+    tunes = {f: us[0] for f, us in tunes_in(roots).items()}  # two are refused
     built = {n: resolve(n, g, run, top, made, tunes) for n, g in given.items() if is_stage(g)}
     for fn in BEFORE.get(case.test, []):
         try:

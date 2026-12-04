@@ -110,12 +110,12 @@ The code under test sits outside the tests' folder.
 ## Fixtures: a shared setup
 
 - **Share a setup through a fixture: the default of an input, `use(factory)`.** The runner calls each factory once in each case. A fixture may call the code under test; no check sees what it did. A case may pass its own value instead.
-- **A fixture may use a fixture:** each parameter of a factory has a `use(…)` default, and no other. A test and a fixture that use one factory share its value in the case.
+- **A fixture may use a fixture:** each parameter of a factory has a default, either a fixture, `use(…)`, or a value that a case may set. A test and a fixture that use one factory share its value in the case.
 
   ```python
-  def stocked() -> Library:
+  def stocked(books: tuple[str, ...] = ("Dune", "Emma")) -> Library:
       library = Library()
-      library.stock("Dune", "Emma")
+      library.stock(*books)
       return library
 
   def cat(library: Library = use(stocked)) -> Member:
@@ -123,6 +123,21 @@ The code under test sits outside the tests' folder.
 
   def test_lend(member: Member = use(cat), library: Library = use(stocked)) -> None: ...  # one library
   ```
+
+- **A case may pick another fixture for an input:** `case(test_lend, library=use(empty))`. Only that input changes; a fixture that uses `stocked` keeps it.
+- **A case may set an input of a fixture:** `use(stocked, books=("Dune",))`. Name each input; a type checker reads the names and types against the factory. The value holds for the whole case, so `cat` gets the same library.
+
+  ```python
+  few = case(test_lend, library=use(stocked, books=("Dune",)))
+  ```
+
+- **To set an input of a fixture that the test does not name, nest it in the fixture that uses it:**
+
+  ```python
+  deep = case(test_member, member=use(cat, library=use(stocked, books=("Dune",))))
+  ```
+
+- In a case, one fixture's inputs are set once. A stock's inputs cannot be set: its state comes from acts. `case(stocked, …)` is refused: a case is a case of a test.
 
 - **`@before(fn)` on a test runs `fn()` at the start of each of its cases,** after the stages it takes and before its fixtures. Several run top to bottom. Use it to reset global state; nothing runs after a case, as its process ends.
 
@@ -171,8 +186,8 @@ The code under test sits outside the tests' folder.
 
 ## What the runner refuses, and when
 
-- **Before the run, from the code:** a check in another form, a computed expected value, a check that reads only a value the act cannot change, a `global`, `nonlocal`, `yield`, `await` or `async with`, a `with` inside a loop or another block, a decorator other than `@before`, `@skip` and `@skip_if`, a reason of a skip that is no string literal or is empty, a `raises` or `warns` that checks the type alone, a factory parameter with no `use(…)` default, a cycle of fixtures, and a stock with no watch. A refusal names every fault at once.
-- **After the import:** a misspelled or missing input (with a hint), an input of the wrong type, an input by position, a case with no name or with two, and a stage that returns nothing.
+- **Before the run, from the code:** a check in another form, a computed expected value, a check that reads only a value the act cannot change, a `global`, `nonlocal`, `yield`, `await` or `async with`, a `with` inside a loop or another block, a decorator other than `@before`, `@skip` and `@skip_if`, a reason of a skip that is no string literal or is empty, a `raises` or `warns` that checks the type alone, a factory parameter with no default, a cycle of fixtures, and a stock with no watch. A refusal names every fault at once.
+- **After the import:** a misspelled or missing input (with a hint), an input of the wrong type, an input by position, a case with no name or with two, a stage that returns nothing, a case of a fixture, one fixture's inputs set twice in a case, and an input of a stock set by a case.
 - **While the case runs:** a path of the act that a case did not take (a `try` of another shape among them), an assert in the act or in a reading, a line after an expected raise, a check whose reading changed what a later check reads or changed a stock, and a case in which no check ran.
 - A refusal is the test's fault; a failure is the code's. A case with a refusal counts as refused, even if a check also failed.
 

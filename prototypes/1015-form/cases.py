@@ -28,6 +28,7 @@ W = TypeVar("W", bound=Warning)
 # ── cases ────────────────────────────
 
 CREATED: list[Case[Any]] = []
+DEEP = "nest"  # how a case reaches a fixture that its test does not name: "nest" or "tune"
 
 
 class Case(Generic[R]):
@@ -40,12 +41,14 @@ class Case(Generic[R]):
         inputs: dict[str, Any],
         file: str,
         line: int,
+        tune: tuple[object, ...] = (),
     ) -> None:
         self.test = test
         self.args = args
         self.inputs = inputs
         self.file = file
         self.line = line
+        self.tune = tune  # `tune=[…]`: TUNEs of fixtures that the test does not name
         CREATED.append(self)
 
     @property
