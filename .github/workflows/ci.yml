@@ -137,8 +137,10 @@ jobs:
       - name: Refuse what a commit already refuses
         run: mise x -- prek run --all-files
         env:
-          # Each hook runs a lint that the step above runs when its lane starts.
-          SKIP: shellcheck,editorconfig-checker
+          # Each of the first two hooks runs a lint that the step above runs
+          # when its lane starts. `no-commit-to-branch` refuses a checkout of
+          # `main`, which a run on a push to `main` is, and a job commits nothing.
+          SKIP: shellcheck,editorconfig-checker,no-commit-to-branch
 
       # Nothing else in this job would see a tool installation rewrite a
       # lockfile, and `.config/mise.toml` says it reports success either way.

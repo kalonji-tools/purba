@@ -47,7 +47,7 @@ Of the options that let no broken lint through, these lanes gave the verdict of 
 - **A lint that `.config/lanes` does not name runs on every pull request.** Until it has a lane, a new lint costs time but never skips.
 - **For a lane, `.config/gates` marks what its lints read, their own code and the files of mise.**
 - **`lint-macos` marks the code of a lint, the files of mise and what clippy compiles.** The job `rust` runs only the tests, so clippy reads code under `cfg(target_os = "macos")` only in `Quality-macOS`. A change to `docs/` cannot break a script. It can only show a defect that the script already has.
-- **`prek` runs on every pull request, and skips the hooks `shellcheck` and `editorconfig-checker`.** Each one runs a lint that the lane step of `Quality` runs when its lane starts.
+- **`prek` runs in each run of `Quality`, and skips three hooks.** `shellcheck` and `editorconfig-checker` each run a lint that the lane step of `Quality` runs when its lane starts. `no-commit-to-branch` refuses a checkout of `main`, which a run on a push to `main` is, and a job commits nothing.
 - **A notice of `Quality` names each lane that started, and its log names each lint that skipped.**
 
 [A path not marked to skip starts the gate](a-path-not-marked-to-skip-starts-the-gate.md) says what a path with no mark starts.
