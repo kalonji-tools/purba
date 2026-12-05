@@ -1,0 +1,7 @@
+[project]
+name = "suite"
+version = "0"
+
+# dogpile.cache pyproject.toml L173 at dc9f4233: its test classes end in Test.
+[tool.pytest.ini_options]
+python_classes = "*Test"

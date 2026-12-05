@@ -1,0 +1,60 @@
+
+## l9a_M — leak (a): the case that overwrote seed fails, names restore's line; later cases blocked
+exit 1
+       what      test_overwrite_seed (tests/test_dbm_backend.py:141) left the stock DbmFile changed: after its restore (tests/test_dbm_backend.py:57) its fingerprint differs from the one when the case opened it
+   ⊘ test_seed_is_one  blocked: the stock DbmFile is dirty since test_overwrite_seed (tests/test_dbm_backend.py:141) left it changed
+══ 32 cases: 30 passed · 1 failed · 0 refused · 1 blocked   (32 checks held) · seed 288325 · slowest test_function_format_with_exception (tests/test_add_option_format.py:99) 0.04 s
+
+## l9a_M — leak (a): the line does not say which key changed
+exit 1
+ test_overwrite_seed  (tests/test_dbm_backend.py:141)
+   ✗ test_overwrite_seed › stock   tests/test_dbm_backend.py:141
+       what      test_overwrite_seed (tests/test_dbm_backend.py:141) left the stock DbmFile changed: after its restore (tests/test_dbm_backend.py:57) its fingerprint differs from the one when the case opened it
+   ✓ test_overwrite_seed › backend.get_serialized('seed') == b'2'   b'2'
+       random was seeded for this case; python run.py --seed 974072 tests/test_dbm_backend.py repeats it
+ test_seed_is_one  (tests/test_dbm_backend.py:147)
+
+## l9b_M — leak (b): the case fails and names leftover.txt, not the fixture
+exit 1
+       what      the case made or changed leftover.txt, which is kept
+══ 31 cases: 30 passed · 1 failed · 0 refused · 0 blocked   (32 checks held) · seed 735749 · slowest test_function_format_without_exception (tests/test_add_option_format.py:89) 0.03 s
+
+## c8_M_nocheck — no Fingerprints: every case refused before the run
+exit 1
+       the input db: the stock DbmFile offers Checkpoints and no Fingerprints, so nothing can tell whether its restore restored it
+       the input db: the stock DbmFile offers Checkpoints and no Fingerprints, so nothing can tell whether its restore restored it
+       the input db: the stock DbmFile offers Checkpoints and no Fingerprints, so nothing can tell whether its restore restored it
+══ 30 cases: 20 passed · 0 failed · 10 refused · 0 blocked   (21 checks held) · seed 174951 · slowest test_function_format_with_exception (tests/test_add_option_format.py:99) 0.04 s
+
+## l9a_K — leak (a): exit 1 comes from the victim; the culprit only in a teardown notice
+exit 1
+FAILURES ════════════════════════════════════════════════════════════════════════
+FAILED  $W/l9a_K/tests/test_dbm_backend.py::test_seed_is_one
+  1 failed · 31 passed
+        ┌─ fixture teardown
+        │  fixture 'undo_added_keys' teardown failed during $W/l9a_K/tests/test_dbm_backend.py::test_overwrite_seed: the undo did not put the file back
+
+## l9b_K — leak (b): silent, exit 0
+exit 0
+  31 passed
+
+## c8_K_broken — a broken undo with its check: a warning, exit 0
+exit 0
+  30 passed
+        ┌─ fixture teardown
+        │  fixture 'undo_added_keys' teardown failed during $W/c8_K_broken/tests/test_dbm_backend.py::test_backend_set_get_value[dbm]: the undo did not put the file back
+        ┌─ fixture teardown
+        │  fixture 'undo_added_keys' teardown failed during $W/c8_K_broken/tests/test_dbm_backend.py::test_backend_set_get_value[condition]: the undo did not put the file back
+        ┌─ fixture teardown
+
+## l9a_O — leak (a): ERROR at teardown names the test
+exit 1
+==================================== ERRORS ====================================
+___________________ ERROR at teardown of test_overwrite_seed ___________________
+FAILED tests/test_dbm_backend.py::test_seed_is_one - AssertionError: b'2' != ...
+ERROR tests/test_dbm_backend.py::test_overwrite_seed - AssertionError: the un...
+==================== 1 failed, 31 passed, 1 error in 0.11s =====================
+
+## l9b_O — leak (b): silent, exit 0
+exit 0
+============================== 31 passed in 0.10s ==============================

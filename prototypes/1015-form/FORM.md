@@ -174,6 +174,14 @@ The code under test sits outside the tests' folder.
 
 - **A stock is an input whose state lives outside the process,** such as a database file. Its fixture subclasses `Samples[T]` (`sample()` for each case, `discard(value)` after it), `Checkpoints[T, M]` (`open()`, `checkpoint(value)`, `restore(value, mark)`), or both. A test or a fixture takes it as `db: Path = use(UsersDb)`.
 - For each check, the fixture also subclasses `Fingerprints[T]` (`fingerprint(value)`) or `Checkpoints`. A stock that offers neither is refused before the run. A check whose reading changed a stock is refused, through whatever name it read it.
+- **A `Checkpoints` stock also subclasses `Fingerprints`,** or it is refused before the run. The runner takes its fingerprint when the case opens it, and again after `restore`. If the two differ, the case fails, and its line names the case and the line of `restore`.
+- **A later case that takes a stock left changed is blocked** (`⊘`), also through a fixture, and its line names the case that changed it. A case that does not take that stock runs. A `Samples` stock is never compared and never blocks a case: each case gets its own.
+- A fingerprint reads what `restore` must put back, such as the rows of a database. The bytes of a SQLite file change at each commit, even when no row changes.
+
+## Files
+
+- **Each case has a temporary directory of its own.** `TMPDIR` and `tempfile` point into it, and the runner removes it after the case. If it cannot be removed, the case fails, and the directory is kept.
+- **The runner watches the folder the run starts in.** A file that a case makes or changes there fails the case, and the line names the file. The runner never deletes it, and later cases still run.
 
 ## Each case runs alone
 
@@ -186,7 +194,7 @@ The code under test sits outside the tests' folder.
 
 ## What the runner refuses, and when
 
-- **Before the run, from the code:** a check in another form, a computed expected value, a check that reads only a value the act cannot change, a `global`, `nonlocal`, `yield`, `await` or `async with`, a `with` inside a loop or another block, a decorator other than `@before`, `@skip` and `@skip_if`, a reason of a skip that is no string literal or is empty, a `raises` or `warns` that checks the type alone, a factory parameter with no default, a cycle of fixtures, and a stock with no watch. A refusal names every fault at once.
+- **Before the run, from the code:** a check in another form, a computed expected value, a check that reads only a value the act cannot change, a `global`, `nonlocal`, `yield`, `await` or `async with`, a `with` inside a loop or another block, a decorator other than `@before`, `@skip` and `@skip_if`, a reason of a skip that is no string literal or is empty, a `raises` or `warns` that checks the type alone, a factory parameter with no default, a cycle of fixtures, a stock with no watch, and a `Checkpoints` stock with no `Fingerprints`. A refusal names every fault at once.
 - **After the import:** a misspelled or missing input (with a hint), an input of the wrong type, an input by position, a case with no name or with two, a stage that returns nothing, a case of a fixture, one fixture's inputs set twice in a case, and an input of a stock set by a case.
 - **While the case runs:** a path of the act that a case did not take (a `try` of another shape among them), an assert in the act or in a reading, a line after an expected raise, a check whose reading changed what a later check reads or changed a stock, and a case in which no check ran.
 - A refusal is the test's fault; a failure is the code's. A case with a refusal counts as refused, even if a check also failed.

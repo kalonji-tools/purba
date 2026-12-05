@@ -1,0 +1,3 @@
+rater1 form=M oxitest=K
+rater2 form=K oxitest=M
+rater3 form=M oxitest=K
