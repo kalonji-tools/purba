@@ -793,6 +793,11 @@ def fixture_faults(name: str, given: Use[Any], trail: list[object]) -> list[str]
                 f"the input {name}{through}: the stock {stock.__name__} offers neither "
                 "Fingerprints nor Checkpoints, so a check that changes it cannot be seen"
             )
+        if issubclass(stock, Checkpoints) and not issubclass(stock, Fingerprints):
+            faults.append(
+                f"the input {name}{through}: the stock {stock.__name__} offers Checkpoints and no "
+                "Fingerprints, so nothing can tell whether its restore restored it"
+            )
         return faults
     if factory in trail:
         loop = trail[trail.index(factory) :] + [factory]
@@ -1196,6 +1201,10 @@ class Run:
     stocks: dict[type, tuple[Stock[Any], object, object]] = field(
         default_factory=dict
     )  # stock type → (stock, value, checkpoint)
+    start_prints: dict[type, object] = field(
+        default_factory=dict
+    )  # each Checkpoints stock → its fingerprint when the case opened it
+    tmp: str = ""  # the case's own temporary directory
     stock_inputs: dict[str, Stock[Any]] = field(default_factory=dict)
     replaying: list[str] = field(
         default_factory=list
@@ -2190,8 +2199,12 @@ def resolve(
                 run.stocks[factory] = (stock, stock.sample(), None)
             else:
                 assert isinstance(stock, Checkpoints)
+                if os.path.exists(dirty := dirty_file(factory)):
+                    raise Blocked(Path(dirty).read_text())
                 value = stock.open()
                 run.stocks[factory] = (stock, value, stock.checkpoint(value))
+                if isinstance(stock, Fingerprints):
+                    run.start_prints[factory] = stock.fingerprint(value)
         stock, value, _ = run.stocks[factory]
         if top:
             run.stock_inputs[name] = stock
@@ -2386,6 +2399,7 @@ def fork_stage(run: Run) -> None:
     if pid == 0:  # the stage's own checks
         REAL_ALARM(SECONDS)
         run.kids = []
+        run.tmp = ""  # the continuation removes it, after the later stages
         return
     wait_case(pid, run.case)  # its outcome is in its file before any later stage reads it
     run.cont = True
@@ -2540,6 +2554,7 @@ def in_case(case: Case[Any], run: Run) -> None:
                 stopped = str(error) if isinstance(error, Missed) else raised
             run.memo[id(case)] = product
             spawn_later(run, case, stopped)
+            drop_tmp(run, run.fd)  # the stage's temporary directory, which its product may name
             flush()
             os._exit(0)
         if (
@@ -2603,6 +2618,11 @@ def in_case(case: Case[Any], run: Run) -> None:
                 else:
                     assert isinstance(stock, Checkpoints)
                     stock.restore(value, point)
+                    if (
+                        isinstance(stock, Fingerprints)
+                        and stock.fingerprint(value) != run.start_prints[stock_type]
+                    ):
+                        left_dirty(case, run, stock_type, stock)
             except Exception as error:
                 emit(
                     run.fd,
@@ -2612,6 +2632,31 @@ def in_case(case: Case[Any], run: Run) -> None:
                     why=f"{stock_type.__name__} was not discarded or restored: "
                     f"{type(error).__name__}: {error}",
                 )
+
+
+def dirty_file(stock_type: type) -> str:
+    """Where a case says that it left a stock changed: in the run's folder, so each later case of
+    any file reads it."""
+    return os.path.join(JOBS[0], f"dirty-{stock_type.__module__}.{stock_type.__qualname__}")
+
+
+def left_dirty(case: Case[Any], run: Run, stock_type: type, stock: Stock[Any]) -> None:
+    """A restore that did not restore: fail the case, and block each later case that takes the
+    stock."""
+    restore = type(stock).restore
+    at = f"{rel(inspect.getsourcefile(restore) or '?')}:{inspect.getsourcelines(restore)[1]}"
+    label = f"{run.names.get(id(case), name_of(case.test))} ({rel(case.file)}:{case.line})"
+    emit(
+        run.fd,
+        check="stock",
+        line=0,
+        status="fail",
+        why=f"{label} left the stock {stock_type.__name__} changed: after its restore ({at}) its "
+        "fingerprint differs from the one when the case opened it",
+    )
+    Path(dirty_file(stock_type)).write_text(
+        f"the stock {stock_type.__name__} is dirty since {label} left it changed"
+    )
 
 
 def case_process(case: Case[Any], run: Run) -> typing.NoReturn:
@@ -2625,13 +2670,35 @@ def case_process(case: Case[Any], run: Run) -> typing.NoReturn:
     random.seed(case_seed(case, run.names))
     if run.inherited:
         MON.restart_events()  # the earlier stage's act switched off the events its lines raised
+    run.tmp = os.environ["TMPDIR"] = tempfile.tempdir = tempfile.mkdtemp(prefix="case-", dir=TMP)
     try:
         in_case(case, run)
     except BaseException as error:  # a fault of the runner, shown as it is
         emit(fd, check="runner", line=0, status="fail", why=f"{type(error).__name__}: {error}")
+    drop_tmp(run, fd)
     Path(job(case, "time")).write_text(f"{time.monotonic() - began:.3f}")
     flush()
     os._exit(0)
+
+
+TMP = tempfile.gettempdir()  # the runner's own: each case's temporary directory is made in it
+
+
+def drop_tmp(run: Run, fd: int) -> None:
+    """Remove the case's temporary directory. One that will not go fails the case, and is kept."""
+    if not run.tmp:
+        return
+    try:
+        shutil.rmtree(run.tmp)
+    except OSError as error:
+        emit(
+            fd,
+            check="tmpdir",
+            line=0,
+            status="fail",
+            why=f"its temporary directory {run.tmp} could not be removed, and is kept: "
+            f"{type(error).__name__}: {error}",
+        )
 
 
 SEED = [0]  # the run's seed: `--seed N`, or picked at the start
@@ -2645,12 +2712,47 @@ def case_seed(case: Case[Any], names: dict[int, str]) -> int:
     return int.from_bytes(hashlib.sha256(text.encode()).digest()[:8], "big")
 
 
+TREE = [""]  # the folder the run started in; FORM_TREE=off only to measure what its walk costs
+
+
+def walk(root: str) -> dict[str, tuple[int, int]]:
+    """Each file under root → its size and mtime, past the runner's own folders."""
+    skip = {JOBS[0], TMP}
+    found: dict[str, tuple[int, int]] = {}
+    for top, dirs, files in os.walk(root):
+        dirs[:] = [d for d in dirs if os.path.join(top, d) not in skip]
+        for name in files:
+            path = os.path.join(top, name)
+            try:
+                st = os.lstat(path)
+            except FileNotFoundError:
+                continue
+            found[path] = (st.st_size, st.st_mtime_ns)
+    return found
+
+
 def run_case(case: Case[Any], run: Run) -> None:
+    watch = os.environ.get("FORM_TREE", "on") == "on"
+    before = walk(TREE[0]) if watch else {}
     flush()
     pid = os.fork()
     if pid == 0:
         case_process(case, run)
     wait_case(pid, case)
+    if not watch:
+        return
+    after = walk(TREE[0])
+    # shortcut: a chain's later stages fork inside the root's process, so the root owns their
+    # files; walk in each case's process when a stage must own what it leaves
+    kept = [p for p in after.keys() - before.keys()]
+    kept += [p for p in after.keys() & before.keys() if after[p] != before[p]]
+    changes = [f"made or changed {rel(p)}, which is kept" for p in sorted(kept)]
+    changes += [f"removed {rel(p)}" for p in sorted(before.keys() - after.keys())]
+    if changes:
+        fd = os.open(job(case, "res"), os.O_WRONLY | os.O_CREAT | os.O_APPEND)
+        for text in changes:
+            emit(fd, check="tree", line=0, status="fail", why=f"the case {text}")
+        os.close(fd)
 
 
 def read_case(case: Case[Any]) -> tuple[list[dict[str, Any]], str, float | None]:
@@ -3117,6 +3219,7 @@ def main(argv: list[str]) -> int:
     else:
         SEED[0] = random.SystemRandom().randrange(10**6)
     JOBS.append(tempfile.mkdtemp(prefix="form-"))
+    TREE[0] = os.getcwd()
     try:
         for path in files_in(argv):
             run_file(path, tally)

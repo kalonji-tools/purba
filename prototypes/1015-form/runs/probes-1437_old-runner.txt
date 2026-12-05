@@ -1,0 +1,59 @@
+$ python run.py@a112c624 test_undo.py test_tmpdir.py test_tree.py
+── test_undo.py
+ test_checkpoints_only  (test_undo.py:29)
+   ✓ test_checkpoints_only › names(db) == ['ann', 'bob']   ['ann', 'bob']
+ test_adds_a_row  (test_undo.py:36)
+   ✓ test_adds_a_row › names(db) == ['ann', 'bob']   ['ann', 'bob']
+ test_renames_a_row  (test_undo.py:42)
+   ✓ test_renames_a_row › names(db) == ['eve']   ['eve']
+ test_reads_the_leaky_db  (test_undo.py:49)
+   ✗ test_reads_the_leaky_db › names_now == ['ann']   test_undo.py:49 · assert at line 53
+       expected  ['ann'] (list)
+       reading   ['eve'] (list)
+       why       [0]: they differ from character 0: expected 'ann', read 'eve'
+       random was seeded for this case; python run.py --seed N test_undo.py repeats it
+ test_reaches_it_through_a_fixture  (test_undo.py:60)
+   ✗ test_reaches_it_through_a_fixture › first == 'ann'   test_undo.py:60 · assert at line 63
+       expected  'ann' (str)
+       reading   'eve' (str)
+       why       they differ from character 0: expected 'ann', read 'eve'
+       random was seeded for this case; python run.py --seed N test_undo.py repeats it
+ test_takes_another_stock  (test_undo.py:66)
+   ✓ test_takes_another_stock › names(db) == ['ann', 'cid']   ['ann', 'cid']
+ test_a_sample  (test_undo.py:72)
+   ✓ first › names(db) == ['bob']   ['bob']
+   ✓ second › names(db) == ['bob']   ['bob']
+ test_bytes_as_the_fingerprint  (test_undo.py:83)
+   ✓ test_bytes_as_the_fingerprint › names(db) == ['ann', 'bob']   ['ann', 'bob']
+── test_tmpdir.py
+ test_temp_db  (test_tmpdir.py:23)
+   ✓ one › (where == Path(os.environ['TMPDIR'])) is True   True
+   ✗ one › where.name.startswith('case-') is True   test_tmpdir.py:30 · assert at line 27
+       expected  True (bool)
+       reading   False (bool)
+       why       `False is True` does not hold
+       inputs    (none)
+       random was seeded for this case; python run.py --seed N test_tmpdir.py repeats it
+   ✓ two › (where == Path(os.environ['TMPDIR'])) is True   True
+   ✗ two › where.name.startswith('case-') is True   test_tmpdir.py:31 · assert at line 27
+       expected  True (bool)
+       reading   False (bool)
+       why       `False is True` does not hold
+       inputs    (none)
+       random was seeded for this case; python run.py --seed N test_tmpdir.py repeats it
+ test_a_folder_that_will_not_go  (test_tmpdir.py:34)
+   ✓ test_a_folder_that_will_not_go › locked.exists() is True   True
+── test_tree.py
+ test_leaves_a_file  (test_tree.py:9)
+   ✓ test_leaves_a_file › Path('leftover.txt').read_text() == 'left\n'   'left\n'
+ test_changes_a_file  (test_tree.py:15)
+   ✓ test_changes_a_file › Path('touched.txt').read_text().endswith('more\n') is True   True
+ test_runs_after_them  (test_tree.py:22)
+   ✓ test_runs_after_them › total == 2   2
+══ 15 cases: 11 passed · 4 failed · 0 refused · 0 blocked   (13 checks held) · seed N · slowest test_checkpoints_only (test_undo.py:29) T s
+$ ls $SCRATCH/tmp  # what the old runner leaves where the cases made their files
+tmpf2uxdwjf.db
+tmpndr9e_eq.db
+tmpvi_rnzgv
+tmpvuyaz7pq.db
+tmpxk0q3tch.db

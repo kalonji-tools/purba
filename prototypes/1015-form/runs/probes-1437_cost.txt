@@ -1,0 +1,8 @@
+$ python cost.py $SCRATCH <purba's tree, no build> <a purba checkout, with its build>
+walk of a tree, once (a case walks it twice: before and after)
+     1214 files       6.5 ms  ~/Projects/kalonji-tools/purba.proto-case-and-fixtures
+    60848 files     268.9 ms  ~/Projects/kalonji-tools/purba
+fingerprint of one SQLite file
+      10000 rows     0.3 MiB  bytes      0.5 ms  rows (iterdump)      8.1 ms
+     100000 rows     2.9 MiB  bytes      2.8 ms  rows (iterdump)     89.5 ms
+    1000000 rows    28.8 MiB  bytes     25.4 ms  rows (iterdump)    514.2 ms

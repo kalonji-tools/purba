@@ -1,0 +1,52 @@
+$ python run.py test_undo.py test_tmpdir.py test_tree.py
+── test_undo.py
+ test_checkpoints_only  (test_undo.py:29)
+   ! refused:
+       the input db: the stock CheckpointsOnly offers Checkpoints and no Fingerprints, so nothing can tell whether its restore restored it
+     so none of its 1 case(s) runs
+ test_adds_a_row  (test_undo.py:36)
+   ✓ test_adds_a_row › names(db) == ['ann', 'bob']   ['ann', 'bob']
+ test_renames_a_row  (test_undo.py:42)
+   ✗ test_renames_a_row › stock   test_undo.py:42
+       what      test_renames_a_row (test_undo.py:42) left the stock LeakyDb changed: after its restore (library.py:67) its fingerprint differs from the one when the case opened it
+   ✓ test_renames_a_row › names(db) == ['eve']   ['eve']
+       random was seeded for this case; python run.py --seed N test_undo.py repeats it
+ test_reads_the_leaky_db  (test_undo.py:49)
+   ⊘ test_reads_the_leaky_db  blocked: the stock LeakyDb is dirty since test_renames_a_row (test_undo.py:42) left it changed
+ test_reaches_it_through_a_fixture  (test_undo.py:60)
+   ⊘ test_reaches_it_through_a_fixture  blocked: the stock LeakyDb is dirty since test_renames_a_row (test_undo.py:42) left it changed
+ test_takes_another_stock  (test_undo.py:66)
+   ✓ test_takes_another_stock › names(db) == ['ann', 'cid']   ['ann', 'cid']
+ test_a_sample  (test_undo.py:72)
+   ✓ first › names(db) == ['bob']   ['bob']
+   ✓ second › names(db) == ['bob']   ['bob']
+ test_bytes_as_the_fingerprint  (test_undo.py:83)
+   ✗ test_bytes_as_the_fingerprint › stock   test_undo.py:83
+       what      test_bytes_as_the_fingerprint (test_undo.py:83) left the stock BytesDb changed: after its restore (library.py:83) its fingerprint differs from the one when the case opened it
+   ✓ test_bytes_as_the_fingerprint › names(db) == ['ann', 'bob']   ['ann', 'bob']
+       random was seeded for this case; python run.py --seed N test_undo.py repeats it
+── test_tmpdir.py
+ test_temp_db  (test_tmpdir.py:23)
+   ✓ one › (where == Path(os.environ['TMPDIR'])) is True   True
+   ✓ one › where.name.startswith('case-') is True   True
+   ✓ two › (where == Path(os.environ['TMPDIR'])) is True   True
+   ✓ two › where.name.startswith('case-') is True   True
+ test_a_folder_that_will_not_go  (test_tmpdir.py:34)
+   ✗ test_a_folder_that_will_not_go › tmpdir   test_tmpdir.py:34
+       what      its temporary directory $SCRATCH/tmp/case-nu65kuyz could not be removed, and is kept: PermissionError: [Errno 13] Permission denied: '$SCRATCH/tmp/case-nu65kuyz/tmpx1xmpzud'
+   ✓ test_a_folder_that_will_not_go › locked.exists() is True   True
+       random was seeded for this case; python run.py --seed N test_tmpdir.py repeats it
+── test_tree.py
+ test_leaves_a_file  (test_tree.py:9)
+   ✗ test_leaves_a_file › tree   test_tree.py:9
+       what      the case made or changed leftover.txt, which is kept
+   ✓ test_leaves_a_file › Path('leftover.txt').read_text() == 'left\n'   'left\n'
+       random was seeded for this case; python run.py --seed N test_tree.py repeats it
+ test_changes_a_file  (test_tree.py:15)
+   ✗ test_changes_a_file › tree   test_tree.py:15
+       what      the case made or changed touched.txt, which is kept
+   ✓ test_changes_a_file › Path('touched.txt').read_text().endswith('more\n') is True   True
+       random was seeded for this case; python run.py --seed N test_tree.py repeats it
+ test_runs_after_them  (test_tree.py:22)
+   ✓ test_runs_after_them › total == 2   2
+══ 15 cases: 7 passed · 5 failed · 1 refused · 2 blocked   (14 checks held) · seed N · slowest test_adds_a_row (test_undo.py:36) T s

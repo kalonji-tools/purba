@@ -35,6 +35,43 @@ bash runall.sh             # the runtime probes, as probes-1429*
 bash probes-1429/check.sh  # pyright 1.1.414 and ty 1.1.0 through uvx, the 1015 runner, the mutant
 ```
 
+## #1437: a stock's undo is checked, each case has a temporary directory, the tree is watched
+
+On `proto/case-and-fixtures`, from `a112c624`, never merged.
+It builds the candidates of [#692](https://github.com/kalonji-tools/purba/issues/692#issuecomment-7427071869).
+`FORM.md` is unchanged.
+
+| # | the issue asks | result | output |
+|---|---|---|---|
+| 1 | a `Checkpoints` stock with no `Fingerprints` refused before the run | holds | `runs/probes-1437.txt` |
+| 2 | a restore that leaves the stock changed fails the case, naming the case's line and `restore`'s | holds: `test_renames_a_row (test_undo.py:42) left the stock LeakyDb changed: after its restore (library.py:67) …` | same |
+| 3 | a later case that takes the stock is blocked, naming that case; a case that does not take it runs | holds, also through a fixture's default; `UsersDb` still passes | same |
+| 4 | a `Samples` stock never compared, never blocking | holds: two cases on a discard that removes nothing both pass | same |
+| 5 | `temp_db` lands in the case's own `TMPDIR`; nothing left after the run | holds: three cases, three folders, none left but item 6's | `runs/probes-1437_verify.txt` |
+| 6 | a `TMPDIR` that will not go fails its case | holds: `could not be removed, and is kept: PermissionError` | `runs/probes-1437.txt` |
+| 7 | a file a case makes or changes in the tree fails it, is named and kept; later cases run | holds | same, and `_verify` |
+| 8 | the cost of a walk, and of a SQLite fingerprint | below | `runs/probes-1437_cost.txt` |
+
+Cost, median of 5, warm cache. A case walks twice.
+
+| what | size | once |
+|---|---|---|
+| walk, purba's tree with no build | 1 214 files | 6.5 ms |
+| walk, a purba checkout with its build | 60 848 files (31 039 in `.git`, 29 265 in `target/`, 520 tracked) | 269–387 ms over two runs |
+| SQLite fingerprint, file bytes | 0.3 / 2.9 / 28.8 MiB | 0.5 / 2.8 / 25 ms |
+| SQLite fingerprint, rows (`iterdump`) | same | 8 / 90 / 514 ms |
+
+Found on the way: a fingerprint of a SQLite file's bytes fails a restore that did restore every row (`test_bytes_as_the_fingerprint`), because each commit changes the file's header. The probes fingerprint the rows, which costs 16 to 32 times more.
+
+Each answer can say no: the runner of `a112c624` passes `test_renames_a_row`, then fails the two innocent cases after it, and leaves four database files and the locked folder in the run's `TMPDIR` (`runs/probes-1437_old-runner.txt`).
+`runall.sh` gives the same outcome for every case it ran before, `chains` included.
+
+Not probed: the later stages of a chain fork inside the root case's process, so the root case owns a file they leave in the tree (the `shortcut:` in `run_case`). A server, or a file at an absolute path outside the tree, is not seen. A stage's temporary directory goes after its later stages, and one that will not go fails no case.
+
+```sh
+bash probes-1437/check.sh  # the probes, the runner of a112c624 on them, and the costs
+```
+
 ## What changed since the form of #1010
 
 1. A check may also be `assert not x`, `assert isinstance(x, T)`, or `assert x.startswith(…)` / `endswith(…)`, each with its own failure line (`probes/test_1015_checks.py`).

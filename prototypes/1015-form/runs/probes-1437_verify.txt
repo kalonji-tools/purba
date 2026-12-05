@@ -1,0 +1,18 @@
+ok  test_tmpdir.py::test_temp_db: one PASS, two PASS
+ok  test_tmpdir.py::test_a_folder_that_will_not_go: FAIL
+ok  test_tree.py::test_leaves_a_file: FAIL
+ok  test_tree.py::test_changes_a_file: FAIL
+ok  test_tree.py::test_runs_after_them: PASS
+ok  test_undo.py::test_checkpoints_only: REFUSED
+ok  test_undo.py::test_adds_a_row: PASS
+ok  test_undo.py::test_renames_a_row: FAIL
+ok  test_undo.py::test_reads_the_leaky_db: BLOCKED
+ok  test_undo.py::test_reaches_it_through_a_fixture: BLOCKED
+ok  test_undo.py::test_takes_another_stock: PASS
+ok  test_undo.py::test_a_sample: first PASS, second PASS
+ok  test_undo.py::test_bytes_as_the_fingerprint: FAIL
+every probe matches its docstring
+ok  three cases logged three folders
+ok  only the locked folder is left: $SCRATCH/tmp/case-nu65kuyz
+ok  leftover.txt is kept
+ok  touched.txt is kept
