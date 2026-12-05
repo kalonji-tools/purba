@@ -1,0 +1,12 @@
+p1371-1 haiku/p1371-1
+p1371-2 sonnet/p1371-3
+p1371-3 haiku/p1371-2
+p1371-4 sonnet/p1371-2
+p1371-5 haiku/p1371-3
+p1371-6 sonnet/p1371-1
+p1376-1 haiku/p1376-1
+p1376-2 sonnet/p1376-3
+p1376-3 haiku/p1376-2
+p1376-4 sonnet/p1376-2
+p1376-5 haiku/p1376-3
+p1376-6 sonnet/p1376-1
