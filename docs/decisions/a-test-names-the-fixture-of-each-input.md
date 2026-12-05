@@ -12,7 +12,7 @@ With `src: Tx[SourceDb]`, a reader found the fixture of `src` only through anoth
 | with a fixture of the wrong type in `use(tx, …)`, mypy 2.4.0, pyright 1.1.414 and ty 0.0.93 each reported it; in `@using`, in `= use_any(…)` and in `Annotated[…, From(…)]`, none did | [the type checkers](https://github.com/kalonji-tools/purba/blob/30147b4/proto-700/runs/cases_checkers.txt) |
 | over the eight forms of the prototype, the mean rank of `= use(tx, source)` was 2.38, and of `= use_any(source)` 2.90 | [the readers' answers](https://github.com/kalonji-tools/purba/tree/30147b4/proto-700/runs/readers) |
 | the five inputs of one test took 159 characters in `= use(…)` | [the measures of each line](https://github.com/kalonji-tools/purba/blob/30147b4/proto-700/runs/cases_measure.jsonl) |
-| the experiment shape makes fixtures `use(factory)`, and drops the catalyst and the reagent | [How does the experiment shape meet the walking skeleton?](https://github.com/kalonji-tools/purba/issues/968#issuecomment-6884183158) |
+| the experiment shape names each fixture by `use(…)`, and drops the catalyst and the reagent | [How does the experiment shape meet the walking skeleton?](https://github.com/kalonji-tools/purba/issues/968#issuecomment-6884183158) |
 
 ## Considered Options
 
@@ -28,7 +28,7 @@ With `src: Tx[SourceDb]`, a reader found the fixture of `src` only through anoth
 **Area:** fixtures
 
 **A [test](../../CONTEXT.md#test) names the fixture of each of its [inputs](../../CONTEXT.md#input) in a typed default.**
-The readers gave the typed default a better mean rank than each lost form.
+The readers gave the typed default a better mean rank than `@using`, `use_any` and `Annotated`.
 A type checker sees a fixture of the wrong type.
 
 ```python
@@ -43,13 +43,12 @@ def test_lend(member: Member = use(cat), library: Library = use(stocked)) -> Non
 purba has no public surface for it yet.
 
 - **Each parameter of a fixture has a default: a `use(…)`, or a value.**
-- **Within one case, fixtures calls each fixture once.** Each test and fixture that names it gets that one value, and so do two inputs of one test.
+- **Within one case, fixtures calls each fixture once.** Each test and fixture that names it gets that one value. Two inputs of one test that name one fixture get that one value too.
 - **A parameter with any other default, `*args` and `**kwargs` are not inputs.** purba passes nothing for them.
 
 **Downside:**
 
 - **A test that compares two inputs of one fixture compares one object with itself.**
-
 - **A tester writes two names for each input, where pytest takes one.** One names the parameter, and one names its fixture.
 - **A test with many inputs wraps its line.**
 - **A test reads like a function with defaults.** A call by hand gets the markers of `use`, not the values.

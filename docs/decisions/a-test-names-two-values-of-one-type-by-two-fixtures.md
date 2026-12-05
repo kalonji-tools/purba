@@ -14,15 +14,16 @@ A test of a copy needs two databases: the one that it copies from, and the one t
 | one fixture, `def tx[D: Database](db: D) -> Tx[D]`, built both reagents in the sketch | the same |
 | a type that held both databases hid them from purba, and its fixture built each database itself, not through the fixture of `Database` | the same |
 | in `src: Tx[SourceDb]`, no agent that read blind named the fixture of `src` from the test's line alone; in `= use(tx, source)`, two of three did | [the readers' answers](https://github.com/kalonji-tools/purba/tree/30147b4/proto-700/runs/readers) |
+| the experiment shape has no `use(tx, source)` and no `@fixture` | [How does the experiment shape meet the walking skeleton?](https://github.com/kalonji-tools/purba/issues/968#issuecomment-6884183158) |
 
 The rows of the first prototype that do not name a type checker come from a sketch of the rules, so each is a simulation.
 
 ## Considered Options
 
-- **Two fixtures build the two values, and one generic fixture `tx` draws a reagent from each, `use(tx, source)`.** The experiment shape has no reagent, as [How does the experiment shape meet the walking skeleton?](https://github.com/kalonji-tools/purba/issues/968#issuecomment-6884183158) decides.
-- **The refusal stays, and the tester writes a type that holds both values.** The type hides its values from purba. Its fixture also skips the fixture of `Database`.
+- **Two fixtures under `@fixture` build the two values, and one generic fixture `tx` draws a reagent from each, `use(tx, source)`.** The experiment shape has neither.
+- **The refusal of two inputs that name one fixture stays, and the tester writes a type that holds both values.** The type hides its values from purba. Its fixture also skips the fixture of `Database`.
 - **Two `NewType`s of the type, each with a fixture of its own, and one generic fixture draws a reagent for each.** A reader of `src: Tx[SourceDb]` finds its fixture only through another file.
-- **A `NewType` sits on the input that the test names.** For a stock, a test reaches it through a reagent, so each reagent then needs a `NewType` too.
+- **A `NewType` sits on the input that the test names.** For a stock, a test reached it through a reagent, so each reagent needed a `NewType` too.
 - **Fixtures builds a `NewType` through the fixture of its type.** A fixture that names the type then gets a third value. Only a refusal of execution stops it.
 - **Execution refuses a fixture that names one stock twice.** Both names reach one shared stock.
 

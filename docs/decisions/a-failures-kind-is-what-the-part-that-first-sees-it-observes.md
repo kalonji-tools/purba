@@ -137,4 +137,3 @@ No command checks the rest of this record.
 [A test names the fixture of each input](a-test-names-the-fixture-of-each-input.md#decision-outcome) says how a test names its inputs.
 [A test returns nothing, and the first part that sees a breach of a test refuses it](a-test-returns-nothing-and-the-first-part-that-sees-a-breach-refuses-it.md#decision-outcome) says what a test returns, and which part refuses a test that breaks it.
 [A test carries only purba's own decorators](a-test-carries-only-purbas-own-decorators.md#decision-outcome) says which decorators and bindings selection refuses.
-[A test names two values of one type by two fixtures](a-test-names-two-values-of-one-type-by-two-fixtures.md#decision-outcome) says which fixture execution refuses.
