@@ -169,6 +169,7 @@ The code under test sits outside the tests' folder.
 - **Each stage's act runs once.** The runner forks the stage's process for its checks, and once for each later stage, which takes the product from that process.
   It runs the stage again for each later stage instead (a replay) when, after the act, a thread other than the main one is alive, the chain reads a stock, or the act left a file, socket or pipe open. The report marks such a later stage with `↺` and says why.
 - **A stage that failed, that the runner refused, that was blocked, or that was skipped blocks each later stage.** The line names it: `⊘ test_on_time  blocked: it takes the product of two_weeks (test_due_dates.py:17), which failed`.
+- **A stage that a fixture reaches is a later stage's stage too**, as a fixture's default or as a TUNE value. The line names the fixture: `⊘ after_quiet  blocked: it takes the product of quiet (test_tune_stage.py:45) through badge, which was refused`. A TUNE that replaces a default that is a stage takes that stage out of the case.
 
 ## Stocks
 

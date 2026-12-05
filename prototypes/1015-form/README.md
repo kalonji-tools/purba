@@ -28,7 +28,9 @@ Each answer can say no:
 
 Also changed: a plain default of a fixture's parameter is now an input a case may set, so `probes/test_composed.py::test_parameter_with_a_plain_default` passes, and its refusal line names a missing default. `arm` claimed the monitoring tool twice when the first file held no test code; it now asks `sys.monitoring` first.
 
-Not probed: a stage inside a TUNE, `use(cat, library=use(ann))`, which `stages_of` does not see; a TUNE inside a fixture's default that a case's TUNE replaces, which still counts as a TUNE (the `shortcut:` in `tunes_in`).
+A stage inside a TUNE, `use(badge, signed=use(quiet))`, or as a fixture's default, is a stage of the case: `stages_of` walks the fixtures as `build` does, so it orders, forks and blocks the case, and a stage that returns nothing is refused (`probes-1429/test_tune_stage.py`). A mutant walk that reads a default the TUNE replaces blocks `replaced`.
+
+Not probed: a TUNE inside a fixture's default that a case's TUNE replaces, which still counts as a TUNE (the `shortcut:` in `tunes_in`).
 
 ```sh
 bash runall.sh             # the runtime probes, as probes-1429*

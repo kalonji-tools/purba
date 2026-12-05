@@ -988,15 +988,21 @@ def refuse_case(
                 f"one {name_of(tunes[0].factory)}, so keep one `use({name_of(tunes[0].factory)}, "
                 "…)` that sets them"
             )
-    for key, p in params.items():  # use(stage), given in the case or as the default
-        given = case.inputs.get(key, p.default)
-        if isinstance(given, Use) and isinstance(given.factory, Case):
-            earlier = shapes.get(given.factory.test)
-            if earlier and earlier.returns is None:
-                faults.append(
-                    f"takes {key} from use(<the case at line {given.factory.line}>), and "
-                    f"{earlier.name} returns nothing"
-                )
+    for key, given, via in stage_uses(case):  # the test's, a default's, or a fixture's
+        if via is None and isinstance(given, Step) and key in case.inputs:
+            continue  # refused above
+        stage = stage_of(given)
+        earlier = shapes.get(stage.test)
+        if earlier and earlier.returns is None:
+            took = (
+                f"the product of the case at line {stage.line}"
+                if isinstance(given, Step)
+                else f"use(<the case at line {stage.line}>)"
+            )
+            faults.append(
+                f"takes {key} from {took}{f' through {via}' if via else ''}, and "
+                f"{earlier.name} returns nothing"
+            )
     for (
         check
     ) in shape.checks:  # a check reads the product, or an input that the act can change
@@ -2306,23 +2312,53 @@ def label_of(case: Case[Any], names: dict[int, str]) -> str:
     return names.get(id(case), f"the case at line {case.line}")
 
 
+def stage_of(given: Step[Any] | Use[Any]) -> Case[Any]:
+    return given.case if isinstance(given, Step) else given.factory  # type: ignore[return-value]
+
+
+def stage_uses(case: Case[Any]) -> list[tuple[str, Step[Any] | Use[Any], str | None]]:
+    """Each `earlier.product` or `use(stage)` that a case takes, with its input and the fixture
+    that reaches it (None: the test's own input). Walks the fixtures as `build` builds them: the
+    case's TUNE of a fixture replaces its defaults, and the walk never goes into a stage. The
+    test's own inputs come first."""
+    given = given_of(case)
+    roots = [*given.values(), *(u for u in case.tune if isinstance(u, Use))]
+    tunes = {f: us[0] for f, us in tunes_in(roots).items()}
+    found: list[tuple[str, Step[Any] | Use[Any], str | None]] = []
+    seen: set[int] = set()
+    todo: list[tuple[str, object, str | None]] = [(n, g, None) for n, g in given.items()]
+    while todo:
+        name, g, via = todo.pop(0)
+        if is_stage(g):
+            found.append((name, g, via))  # type: ignore[arg-type]
+            continue
+        if not isinstance(g, Use) or id(g.factory) in seen:
+            continue
+        if isinstance(g.factory, type) and issubclass(g.factory, Stock):
+            continue
+        seen.add(id(g.factory))
+        tuned = tunes[id(g.factory)].kwargs if id(g.factory) in tunes else {}
+        todo += [
+            (p.name, tuned.get(p.name, p.default), name_of(g.factory))
+            for p in fixture_params(g.factory)
+            if p.name in tuned or isinstance(p.default, Use)
+        ]
+    return found
+
+
 def stages_of(case: Case[Any]) -> list[Case[Any]]:
-    """The earlier cases a case takes a product of, once each: `earlier.product` in its case line,
-    or `use(stage)`, in the case line or as a default."""
+    """The earlier cases a case takes a product of, once each, its own inputs' first."""
     found: dict[int, Case[Any]] = {}
-    for name, p in inspect.signature(case.test).parameters.items():
-        given = case.inputs.get(name, p.default)
-        if isinstance(given, Step):
-            found.setdefault(id(given.case), given.case)
-        elif isinstance(given, Use) and isinstance(given.factory, Case):
-            found.setdefault(id(given.factory), given.factory)
+    for _, given, _ in stage_uses(case):
+        found.setdefault(id(stage_of(given)), stage_of(given))
     return list(found.values())
 
 
-def blocked_by(stage: Case[Any], names: dict[int, str], did: str) -> str:
+def blocked_by(stage: Case[Any], taker: Case[Any], names: dict[int, str], did: str) -> str:
+    via = next((v for _, g, v in stage_uses(taker) if stage_of(g) is stage), None)
     return (
-        f"it takes the product of {label_of(stage, names)} ({rel(stage.file)}:{stage.line}), "
-        f"which {did}"
+        f"it takes the product of {label_of(stage, names)} ({rel(stage.file)}:{stage.line})"
+        f"{f' through {via}' if via else ''}, which {did}"
     )
 
 
@@ -2332,7 +2368,7 @@ def stage_gone(case: Case[Any], run: Run) -> str | None:
     for stage in stages_of(case):
         found = results_of(stage)
         if found is not None and (status := outcome(found)) != "pass":
-            return blocked_by(stage, run.names, DID[status])
+            return blocked_by(stage, case, run.names, DID[status])
     return None
 
 
@@ -2423,7 +2459,7 @@ def block_subtree(case: Case[Any], run: Run, why: str) -> None:
     block_case(fd, why)
     os.close(fd)
     for kid in run.tree.get(id(case), []):
-        block_subtree(kid, run, blocked_by(case, run.names, DID["blocked"]))
+        block_subtree(kid, run, blocked_by(case, kid, run.names, DID["blocked"]))
 
 
 def spawn_later(run: Run, stage: Case[Any], stopped: str | None) -> None:
@@ -2432,8 +2468,8 @@ def spawn_later(run: Run, stage: Case[Any], stopped: str | None) -> None:
     REAL_ALARM(0)
     found = results_of(stage)
     status = outcome(found) if found is not None else "pass"
-    why = blocked_by(stage, run.names, DID[status]) if status != "pass" else stopped
     for kid in run.tree.get(id(stage), []):
+        why = blocked_by(stage, kid, run.names, DID[status]) if status != "pass" else stopped
         if why is not None:
             block_subtree(kid, run, why)
             continue

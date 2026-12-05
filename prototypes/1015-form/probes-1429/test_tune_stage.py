@@ -67,7 +67,7 @@ def card(badge: str = use(badge)) -> str:
 
 
 def test_badge(text: str, badge: str = use(badge)) -> None:
-    """plain PASS, by_use PASS, by_product PASS, after_wrong BLOCKED, after_quiet BLOCKED. Says "the stage wrong fails its check" Says "quiet" """
+    """plain PASS, by_use PASS, by_product PASS, after_wrong BLOCKED, after_quiet BLOCKED. Says "wrong (test_tune_stage.py:35) through badge, which failed" Says "quiet (test_tune_stage.py:45) through badge, which was refused" """
     assert badge == text
 
 
@@ -92,12 +92,25 @@ def quiet_badge(signed: Signed = use(quiet)) -> str:
 
 
 def test_quiet_badge(badge: str = use(quiet_badge)) -> None:
-    """BLOCKED: a stage as a fixture's default, with no TUNE. Says "quiet" """
+    """BLOCKED: a stage as a fixture's default, with no TUNE. Says "quiet (test_tune_stage.py:45) through quiet_badge, which was refused" """
     assert badge == "cy of 1"
 
 
+def wrong_badge(signed: Signed = use(wrong)) -> str:
+    return f"{signed.name} of {len(signed.club.members)}"
+
+
+def test_wrong_badge(text: str, badge: str = use(wrong_badge)) -> None:
+    """kept BLOCKED, replaced PASS: a TUNE that replaces a stage default takes that stage out of the case."""
+    assert badge == text
+
+
+kept = case(test_wrong_badge, text="zed of 1")
+replaced = case(test_wrong_badge, text="bob of 1", badge=use(wrong_badge, signed=use(bob)))
+
+
 def test_badge_after_dee(text: str, badge: str = use(badge)) -> None:
-    """REFUSED: test_join_only returns nothing, so it is no stage."""
+    """REFUSED: test_join_only returns nothing, so it is no stage. Says "takes signed from use(<the case at line 55>) through badge, and test_join_only returns nothing" """
     assert badge == text
 
 
