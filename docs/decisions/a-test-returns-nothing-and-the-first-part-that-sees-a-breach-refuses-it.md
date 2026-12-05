@@ -33,9 +33,7 @@ Selection takes each `def test…`, and execution calls it.
 
 - **Selection takes each `def test…`, and execution ignores what the call returns.** A test that returns `False` prints `passed`, and an `async` test prints `unknown`.
 - **A test takes no input until fixtures has its design in depth.** It contradicts the design of fixtures on the day that the design merges.
-- **Two inputs that name one fixture share one object, and purba allows it.** A test that compares two inputs then compares one object with itself.
 - **Execution gives `unknown` to a test that returns a value.** Selection sees the `return` first.
-- **A test names a shared value whose content can change.** Each test that names it then carries the risk.
 - **Each assert at a test's end, except a tuple assert, is an expectation.** An `assert x` checks only that `x` is true. Its line shows no expected value.
 - **An expected value may be a name that the module binds once to a literal.** The assert then hides the value.
 - **The refused line of an expected value that is a name says `hides its expected value in <name>`.** Each rater read it as a metaphor, or as a claim of intent that the test does not make.
@@ -68,8 +66,8 @@ The text of a test shows a `return` of a value before any test runs, so selectio
 |---|---|---|
 | names the fixture of each [input](../../CONTEXT.md#input) in `use(…)` | a parameter with no default | selection |
 | | an input that fixtures cannot build | execution |
-| | two inputs that name one fixture | execution |
-| | an input whose fixture builds a [stock](../../CONTEXT.md#stock), which only a fixture takes | execution |
+| | a parameter of a fixture with no default | execution |
+| | a cycle of fixtures | execution |
 | returns nothing | a `return` of a value in the test's own body | selection |
 | is not a generator | a `yield` in the test's own body | selection |
 | can be `async`, and purba cannot run one yet | an `async def` | selection |
@@ -108,9 +106,8 @@ The text of a test shows a `return` of a value before any test runs, so selectio
 - **Execution judges any other `try` by its paths, and so a `try` in a helper.** When a line of a `try` of another shape in a test's body did not run, the refused line ends with `; a try of one path holds one statement and one except SomeError:, with no else and no finally`.
 - **The words of each breach of a [strict check](../../CONTEXT.md#strict-check) start with the name of the check in brackets, such as `[second-path]`.** [A suppression is an outcome and not a switch](a-suppression-is-an-outcome-and-not-a-switch.md#decision-outcome) holds each name and its tier.
 - **A suppression of a check of the [practice tier](../../CONTEXT.md#practice-tier) lets the test run.** The case then gets the outcome that it would get without that check.
-- **Selection leaves two inputs that name one fixture to execution.** Execution refuses such a test, so no test gets one object under two names. Only execution resolves the names in `use(…)`.
-- **The type of a [catalyst](../../CONTEXT.md#catalyst) proves it immutable.** Fixtures reads the type before it builds the value.
-- **A test reaches a stock only through a [reagent](../../CONTEXT.md#reagent) that a fixture draws from it.** The risk that a test changes what the next test sees sits in one fixture. That fixture undoes what the test changes, such as through one transaction that it rolls back.
+- **Execution refuses a parameter of a fixture with no default, and a cycle of fixtures.** Selection reads one module, and a fixture can come from another. Only execution resolves the names in `use(…)`.
+- **A test takes a [stock](../../CONTEXT.md#stock) as it takes any other input.**
 - **A test follows [arrange, act, assert](../../CONTEXT.md#arrange-act-assert).** An expectation inside a `with` reads before the `with` cleans up, and one after it reads once the cleanup ran.
 - **A tuple assert with items carries no mark, so execution does not refuse it before the first expectation.** [A tuple assert keeps CPython's warning, and selection refuses a test that ends with one](a-tuple-assert-keeps-cpythons-warning-and-counts-as-no-assert.md#decision-outcome) says why it carries none.
 - **Execution watches only the test module's code, and a function of it only when code of the case calls it by name.** The last call that the caller made names the function, a bound method of it, or a class whose `__init__` or `__new__` it is. Execution does not watch a function that C code calls back, such as the `key` of `sorted`. It also does not watch code that a library calls back, or a module that the test imports. It lets a loop's head, a `with`'s exit, an `except`'s match and an assert's test go one way. A line of a loop's body shows that the loop ran a round, and the mark of an assert shows that the assert ran.
@@ -129,7 +126,6 @@ The text of a test shows a `return` of a value before any test runs, so selectio
 
 - **Selection refuses a `return` of a value in a branch that never runs.** The call would return nothing.
 - **purba cannot check what a fixture does with a stock.** A fixture that undoes nothing lets a test change what the next test sees.
-- **A value whose type does not prove it immutable is a stock.** click's `Command` is one, though no outcome of click depends on what a test leaves in it.
 - **Selection reports a name that a library documents with a leading `_`, such as `os._exit`, too.**
 - **Selection does not see a private name in a string, such as `getattr(w, "_flush")`.**
 - **Selection refuses a test that compares two computed values, because neither is a literal.** A test that compares a value with what CPython gives without purba writes that value as a literal.
@@ -177,7 +173,6 @@ For a helper, it checks that the line also names the line of the helper and the 
 
 The designs in depth of fixtures and execution, which [the landscape](../../LANDSCAPE.md#the-order-of-design) ranks, build the rest.
 [A test names the fixture of each input](a-test-names-the-fixture-of-each-input.md#decision-outcome) says how a test names its inputs.
-[What keeps a test from changing an input that other tests share outside its process?](https://github.com/kalonji-tools/purba/issues/692) decides which types prove a value immutable.
 
 [A stand-in enters a test as an argument, so selection refuses a patch and a mock with no spec](a-stand-in-enters-a-test-as-an-argument.md#decision-outcome) says which patches selection refuses.
 [A test that expects a raise names more than its type, so selection refuses an except that only passes](a-test-that-expects-a-raise-names-more-than-its-type.md#decision-outcome) says which `except` selection refuses.

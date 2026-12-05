@@ -12,9 +12,11 @@ With `src: Tx[SourceDb]`, a reader found the fixture of `src` only through anoth
 | with a fixture of the wrong type in `use(tx, …)`, mypy 2.4.0, pyright 1.1.414 and ty 0.0.93 each reported it; in `@using`, in `= use_any(…)` and in `Annotated[…, From(…)]`, none did | [the type checkers](https://github.com/kalonji-tools/purba/blob/30147b4/proto-700/runs/cases_checkers.txt) |
 | over the eight forms of the prototype, the mean rank of `= use(tx, source)` was 2.38, and of `= use_any(source)` 2.90 | [the readers' answers](https://github.com/kalonji-tools/purba/tree/30147b4/proto-700/runs/readers) |
 | the five inputs of one test took 159 characters in `= use(…)` | [the measures of each line](https://github.com/kalonji-tools/purba/blob/30147b4/proto-700/runs/cases_measure.jsonl) |
+| the experiment shape makes fixtures `use(factory)`, and drops the catalyst and the reagent | [How does the experiment shape meet the walking skeleton?](https://github.com/kalonji-tools/purba/issues/968#issuecomment-6884183158) |
 
 ## Considered Options
 
+- **A fixture draws a reagent from a stock, and a test names both, `use(tx, source)`.** The experiment shape has no reagent.
 - **A test names the fixture of each input in a decorator, `@using(src=source)`.** A fixture of the wrong type passed every type checker.
 - **A test names the fixture of each input in a default typed `Any`, `= use_any(source)`.** A fixture of the wrong type passed every type checker.
 - **A test names the fixture of each input in `Annotated[Tx[Database], From(source)]`.** A fixture of the wrong type passed every type checker.
@@ -30,18 +32,23 @@ The readers gave the typed default a better mean rank than each lost form.
 A type checker sees a fixture of the wrong type.
 
 ```python
-def test_copy(src: Tx[Database] = use(tx, source), dst: Tx[Database] = use(tx, target)) -> None: ...
+def stocked(books: tuple[str, ...] = ("Dune", "Emma")) -> Library: ...
+
+def cat(library: Library = use(stocked)) -> Member: ...
+
+def test_lend(member: Member = use(cat), library: Library = use(stocked)) -> None: ...
 ```
 
-`use(source)` names a fixture with no input.
-`use(tx, source)` names the fixture that draws a [reagent](../../CONTEXT.md#reagent), and the [stock](../../CONTEXT.md#stock) that it draws from.
 `use` is a sketch.
 purba has no public surface for it yet.
 
-- **Within one test, fixtures builds each `use(…)` once.** A fixture that names the same `use(…)` as the test gets the value that the test gets.
+- **Each parameter of a fixture has a default: a `use(…)`, or a value.**
+- **Within one case, fixtures calls each fixture once.** Each test and fixture that names it gets that one value, and so do two inputs of one test.
 - **A parameter with any other default, `*args` and `**kwargs` are not inputs.** purba passes nothing for them.
 
 **Downside:**
+
+- **A test that compares two inputs of one fixture compares one object with itself.**
 
 - **A tester writes two names for each input, where pytest takes one.** One names the parameter, and one names its fixture.
 - **A test with many inputs wraps its line.**

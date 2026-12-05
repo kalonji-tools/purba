@@ -54,10 +54,6 @@ A third-party Python project, pinned to a commit, whose tests decide when a [mil
 
 One call of a [test](#test), which a [run](#run) gives at most one [outcome](#outcome). A test with no [inputs](#input) is one case, under the test's own name.
 
-### Catalyst
-
-An [input](#input) that outlives one [test](#test), and whose type proves that no test can change it.
-
 ### Claim
 
 A sentence that states a fact, which a command or a link can decide. A sentence that judges is not one.
@@ -128,7 +124,7 @@ What the author of a [pull request](#pull-request) writes to say how the change 
 
 ### Input
 
-A value that a [test](#test) or a fixture names by the fixture in the default of a parameter. A fixture that draws a [reagent](#reagent) takes its [stock](#stock) as its one parameter with no default.
+A value that a [test](#test) or a fixture names by its fixture, `use(…)`, in the default of a parameter.
 
 ### Integrator
 
@@ -292,10 +288,6 @@ An [actor](#actor) that a [location](#location) serves. A location inherits its 
 
 One read of an [expectation](#expectation) in a [case](#case), and the value that it reads: the side of a comparison that is not the expected value, the `x` of one of the four forms, what the `for` of an `all()` or an `any()` in one of these forms loops over, or else its whole condition. The expected value is the side that is a literal, or the right side when both are.
 
-### Reagent
-
-An [input](#input) that fixtures builds for one [test](#test), and tears down after it.
-
 ### Record
 
 A Markdown file under `docs/decisions/`, titled with a proposition, that reads as current state. It is replaced rather than annotated.
@@ -358,7 +350,7 @@ The [actor](#actor) that arrives at a [location](#location) it does not know yet
 
 ### Stock
 
-An [input](#input) that outlives one [test](#test), and whose content can change. Only a fixture takes it, and that fixture hands each test a [reagent](#reagent) that it draws from the stock.
+An [input](#input) whose state lives outside the process of a [case](#case), such as a database file.
 
 ### Strict check
 
