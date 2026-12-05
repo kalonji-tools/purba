@@ -11,10 +11,10 @@ With `src: Tx[SourceDb]`, a reader found the fixture of `src` only through anoth
 | of the four forms below, three agents that read blind ranked `= use(tx, source)` first in 12 of their 21 rankings | [the readers' answers](https://github.com/kalonji-tools/purba/tree/30147b4/proto-700/runs/readers) |
 | with a fixture of the wrong type in `use(tx, …)`, mypy 2.4.0, pyright 1.1.414 and ty 0.0.93 each reported it; in `@using`, in `= use_any(…)` and in `Annotated[…, From(…)]`, none did | [the type checkers](https://github.com/kalonji-tools/purba/blob/30147b4/proto-700/runs/cases_checkers.txt) |
 | over the eight forms of the prototype, the mean rank of `= use(tx, source)` was 2.38, and of `= use_any(source)` 2.90 | [the readers' answers](https://github.com/kalonji-tools/purba/tree/30147b4/proto-700/runs/readers) |
-| over the seven cases of the same scores, the mean rank of `@using` was 3.53, and of `Annotated[…, From(…)]` 4.76 | [the scores](https://github.com/kalonji-tools/purba/blob/30147b4/proto-700/runs/score.json) |
+| over the seven cases in `score.json`, the mean rank of `@using` was 3.53, and of `Annotated[…, From(…)]` 4.76 | [the scores](https://github.com/kalonji-tools/purba/blob/30147b4/proto-700/runs/score.json) |
 | the five inputs of one test took 159 characters in `= use(…)` | [the measures of each line](https://github.com/kalonji-tools/purba/blob/30147b4/proto-700/runs/cases_measure.jsonl) |
 | the experiment shape names each fixture by `use(…)`, and drops the catalyst and the reagent | [How does the experiment shape meet the walking skeleton?](https://github.com/kalonji-tools/purba/issues/968#issuecomment-6884183158) |
-| in the 1015 form, each parameter of a fixture has a default, a fixture or a value that a case may set | [the form, L113](https://github.com/kalonji-tools/purba/blob/1c7c6f3e/prototypes/1015-form/FORM.md?plain=1#L113) |
+| in the 1015 form, each parameter of a fixture has a default: a fixture, or a value that a case may set | [the form, L113](https://github.com/kalonji-tools/purba/blob/1c7c6f3e/prototypes/1015-form/FORM.md?plain=1#L113) |
 
 ## Considered Options
 
@@ -44,7 +44,7 @@ def test_lend(member: Member = use(cat), library: Library = use(stocked)) -> Non
 `use` is a sketch.
 purba has no public surface for it yet.
 
-- **Each parameter of a fixture has a default: a `use(…)`, or a value.** A case may then set that value.
+- **Each parameter of a fixture has a default: a `use(…)`, or a value.** So fixtures can call each fixture with no value from the test.
 - **Within one case, fixtures calls each fixture once.** Each test and fixture that names it gets that one value. Two inputs of one test that name one fixture get that one value too.
 - **A parameter with any other default, `*args` and `**kwargs` are not inputs.** purba passes nothing for them.
 
