@@ -76,6 +76,7 @@
 
 ### fixtures
 
+- [A case picks a fixture, sets a fixture's parameter, and nests `use` to reach a deeper one](decisions/a-case-picks-a-fixture-sets-a-fixtures-parameter-and-nests-use-to-reach-a-deeper-one.md)
 - [A test names the fixture of each input](decisions/a-test-names-the-fixture-of-each-input.md)
 - [A test names two values of one type by two fixtures](decisions/a-test-names-two-values-of-one-type-by-two-fixtures.md)
 

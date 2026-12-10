@@ -15,6 +15,7 @@ With `src: Tx[SourceDb]`, a reader found the fixture of `src` only through anoth
 | the five inputs of one test took 159 characters in `= use(…)` | [the measures of each line](https://github.com/kalonji-tools/purba/blob/30147b4/proto-700/runs/cases_measure.jsonl) |
 | the experiment shape names each fixture by `use(…)`, and drops the catalyst and the reagent | [How does the experiment shape meet the walking skeleton?](https://github.com/kalonji-tools/purba/issues/968#issuecomment-6884183158) |
 | in the 1015 form, each parameter of a fixture has a default: a fixture, or a value that a case may set | [the form, L113](https://github.com/kalonji-tools/purba/blob/1c7c6f3e/prototypes/1015-form/FORM.md?plain=1#L113) |
+| purba's stub, `purba.pyi`, declares `skip_if` alone | [`purba.pyi` at `f53dd719`](https://github.com/kalonji-tools/purba/blob/f53dd719/purba.pyi) |
 
 ## Considered Options
 
@@ -45,8 +46,8 @@ def test_lend(member: Member = use(cat), library: Library = use(stocked)) -> Non
 purba has no public surface for it yet.
 
 - **Each parameter of a fixture has a default: a `use(…)`, or a value.** So fixtures can call each fixture with no value from the test.
-- **Within one case, fixtures calls each fixture once.** Each test and fixture that names it gets that one value. Two inputs of one test that name one fixture get that one value too.
-- **A parameter with any other default, `*args` and `**kwargs` are not inputs.** purba passes nothing for them.
+- **Within one case, fixtures calls each fixture once.** Each test and fixture that names it gets that one value, unless [a case picks another fixture in its place](a-case-picks-a-fixture-sets-a-fixtures-parameter-and-nests-use-to-reach-a-deeper-one.md#decision-outcome). Two inputs of one test that name one fixture get that one value too.
+- **A parameter with any other default, `*args` and `**kwargs` are not inputs.** purba passes nothing for them, unless [a case sets a fixture's parameter with such a default](a-case-picks-a-fixture-sets-a-fixtures-parameter-and-nests-use-to-reach-a-deeper-one.md#decision-outcome).
 
 **Downside:**
 
