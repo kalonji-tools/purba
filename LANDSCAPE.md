@@ -16,7 +16,7 @@ So a run can go green while checking nothing, and the reader may not notice.
 Each quality wins over every quality below it.
 
 1. **Honest outcome.** Green means a behaviour was checked, `unknown` is never shown as clean, and no outcome depends on the worker that ran the test.
-2. **Explicit.** Nothing affects a test, or its outcome, unless the test names it, and a test names the fixture of each input.
+2. **Explicit.** Nothing affects a test, or its outcome, unless the test or its case names it, and a test names the fixture of each input.
 3. **Legible result.** A person and an agent both read what failed and why, with no re-run.
 4. **Reviewable core.** A change inside one part can be reviewed without reading another part.
 5. **Fast feedback.** Selecting a subset does no work for the tests outside it.
@@ -60,7 +60,7 @@ flowchart LR
 - **parsing.** Reads a test file, turns its source into an AST, and reports a file that does not parse as a project error. It holds what selection and assertion share: the facts of each module and of each test, the asserts at the end of a test, the blocks of a statement, and each assert's shape. [Wayfinder: purba's parsing, reading each module that CPython runs](https://github.com/kalonji-tools/purba/issues/1126) holds its design in depth.
 - **dispatch.** Hands each selected test to a worker and hands on its outcome, or the error it gave in place of one, whatever the worker is. It asks execution for a loaded zygote for each module. For a module that stops before its tests, dispatch hands on the module once, with its error, each thread's error and its tests. For a load that the first interrupt lands in, dispatch hands on no project error. After each load and each test, dispatch hands on the error of each thread that the zygote or the test's process took.
 - **execution.** Imports a selected test's module, builds its inputs through fixtures, calls the test, and makes its outcome. It forks a zygote that loads each module once, and that forks a process for each test.
-- **fixtures.** Builds each input from the fixture that a test names, and tears it down after.
+- **fixtures.** Builds each input from the fixture that a test names, or that its case picks in its place, and tears it down after.
 - **kit.** Holds each piece that a test imports from purba: its name, and the object that a test calls. [The Rust/Python seam is a kit of pieces that a test imports and that fit together](docs/decisions/the-rust-python-seam-is-a-kit-of-pieces-that-a-test-imports-and-that-fit-together.md#decision-outcome) holds its design in depth.
 - **assertion.** Rewrites each assert in a selected module before the run, except a tuple assert, so that a failure shows its values, and loads the module when execution imports it.
 - **reporting.** Renders each outcome as text for a person, and as data for an agent or an integrator.
