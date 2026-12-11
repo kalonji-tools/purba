@@ -1,0 +1,53 @@
+$ FORM_DEFAULTS=none FORM_LINES=nested python run.py --seed 1 probes-1467/test_lines.py
+── probes-1467/test_lines.py
+ test_keep  (probes-1467/test_lines.py:18)
+   ! refused: [default-with-cases] test_keep has cases, so each case names each input:
+       drop the default of keep, `= 2`; give `keep=2` in keep_left_out (line 24)
+     so none of its 2 case(s) runs
+ test_keep_quiet  (probes-1467/test_lines.py:28)
+   ✓ quiet_given › len(library.books) == expected   2
+   ✓ quiet_left_out › len(library.books) == expected   2
+     ⚠ suppressed [default-with-cases] test_keep_quiet has cases, so each case names each input:
+       drop the default of keep, `= 2`; give `keep=2` in quiet_left_out (line 34)
+       the probe leaves keep out on purpose
+ test_count  (probes-1467/test_lines.py:37)
+   ✓ four › len(library.books) == expected   4
+   ! four_again refused   probes-1467/test_lines.py:43
+       [same-inputs] four_again gives the inputs of four (line 42): give it inputs of its own, or remove it
+   ✓ four_spelled › len(library.books) == expected   4
+   ! four_third refused   probes-1467/test_lines.py:45
+       [same-inputs] four_third gives the inputs of four (line 42): give it inputs of its own, or remove it
+ test_count_quiet  (probes-1467/test_lines.py:49)
+   ✓ copy › len(library.books) == expected   4
+   ✓ copy_again › len(library.books) == expected   4
+     ⚠ suppressed [same-inputs] copy_again gives the inputs of copy (line 54): give it inputs of its own, or remove it
+       the probe runs a copy on purpose
+ test_count_unused  (probes-1467/test_lines.py:59)
+   ✓ only › len(library.books) == expected   4
+   ! line 58 suppresses same-inputs, which test_count_unused does not break
+══ 11 cases: 7 passed · 0 failed · 4 refused · 0 blocked · 1 project error · 2 suppressed   (7 checks held) · seed 1 · slowest four_spelled (probes-1467/test_lines.py:44) 0.02 s
+exit 1
+
+$ FORM_DEFAULTS=none FORM_LINES=flat python run.py --seed 1 probes-1467/test_lines.py
+── probes-1467/test_lines.py
+probes-1467/test_lines.py::test_keep project error: [default-with-cases] the parameter keep has a default, and each case of a test names each input
+ test_keep_quiet  (probes-1467/test_lines.py:28)
+   ✓ quiet_given › len(library.books) == expected   2
+   ✓ quiet_left_out › len(library.books) == expected   2
+     ⚠ suppressed [default-with-cases] the parameter keep has a default, and each case of a test names each input
+       the probe leaves keep out on purpose
+ test_count  (probes-1467/test_lines.py:37)
+   ✓ four › len(library.books) == expected   4
+probes-1467/test_lines.py::test_count project error: [same-inputs] the case four_again at line 43 gives the inputs of the case four at line 42
+   ✓ four_spelled › len(library.books) == expected   4
+probes-1467/test_lines.py::test_count project error: [same-inputs] the case four_third at line 45 gives the inputs of the case four at line 42
+ test_count_quiet  (probes-1467/test_lines.py:49)
+   ✓ copy › len(library.books) == expected   4
+   ✓ copy_again › len(library.books) == expected   4
+     ⚠ suppressed [same-inputs] the case copy_again at line 55 gives the inputs of the case copy at line 54
+       the probe runs a copy on purpose
+ test_count_unused  (probes-1467/test_lines.py:59)
+   ✓ only › len(library.books) == expected   4
+   ! line 58 suppresses same-inputs, which test_count_unused does not break
+══ 7 cases: 7 passed · 0 failed · 0 refused · 0 blocked · 4 project errors · 2 suppressed   (7 checks held) · seed 1 · slowest quiet_left_out (probes-1467/test_lines.py:34) 0.03 s
+exit 1

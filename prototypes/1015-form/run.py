@@ -577,7 +577,13 @@ def read_check(stmt: ast.Assert, shape: Shape, src: Source) -> Check | None:
     return Check(stmt, op, reading_left, names, form, kind_text)
 
 
-PRACTICE = {"stock-parameter-set", "temporary-directory-left", "file-left-in-tree"}
+PRACTICE = {
+    "stock-parameter-set",
+    "temporary-directory-left",
+    "file-left-in-tree",
+    "default-with-cases",
+    "same-inputs",
+}
 NAMED = PRACTICE | {"stock-without-fingerprints", "stock-changed-in-reading", "stock-left-changed"}
 SUPPRESS = re.compile(r"#\s*purba:\s*suppress\[([^\]]*)\]\s*(.*)")
 
@@ -611,6 +617,37 @@ def suppressions(
         else:
             found[name] = (at, reason)
     return found, faults[::-1]  # read bottom up, said top down
+
+
+def same_inputs(tree: ast.Module, params: list[str], cases_: list[tuple[str, Case[Any]]]) -> dict[int, tuple[str, Case[Any]]]:
+    """Each later case whose inputs have the text of an earlier case of the test → that earlier case.
+    The text is the syntax tree of each parameter's input, so spacing, comments and order do not
+    count; an input by position counts as the parameter it fills. A `*` or `**` input says no
+    parameter, so its case is never compared."""
+    calls = {
+        s.targets[0].id: s.value
+        for s in tree.body
+        if isinstance(s, ast.Assign)
+        and len(s.targets) == 1
+        and isinstance(s.targets[0], ast.Name)
+        and isinstance(s.value, ast.Call)
+        and isinstance(s.value.func, ast.Name)
+        and s.value.func.id == "case"
+    }
+    seen: list[tuple[str, Case[Any], dict[str | None, str]]] = []
+    later: dict[int, tuple[str, Case[Any]]] = {}
+    for name, c in cases_:
+        call = calls.get(name)
+        if call is None or any(isinstance(a, ast.Starred) for a in call.args) or any(k.arg is None for k in call.keywords):
+            continue
+        text: dict[str | None, str] = {p: ast.dump(a) for p, a in zip(params, call.args[1:])}
+        text |= {k.arg: ast.dump(k.value) for k in call.keywords}
+        earlier = next(((n, e) for n, e, t in seen if t == text), None)
+        if earlier:
+            later[id(c)] = earlier
+        else:
+            seen.append((name, c, text))
+    return later
 
 
 def shape_of(fn: types.FunctionType, src: Source) -> Shape:
@@ -2935,7 +2972,7 @@ class Tally:
     refused: int = 0
     blocked: int = 0
     skipped: int = 0
-    errors: int = 0  # project errors: a suppression that suppresses nothing
+    errors: int = 0  # project errors: a suppression that suppresses nothing, and each flat line
     suppressed: int = 0
     checks: int = 0
     files: int = 0
@@ -3252,38 +3289,66 @@ def run_file(path: Path, tally: Tally) -> None:
             tally.refused += 1
             continue
         kept = [n for n, p in shape.params.items() if p.default is not inspect.Parameter.empty]
+        carried: dict[int, list[str]] = {}  # a check of the test, which a suppression hands to a case
         if form.DEFAULTS == "none" and written and kept:
-            a = shape.node.args
-            pos = a.posonlyargs + a.args
-            said = {x.arg: ast.unparse(d) for x, d in zip(pos[len(pos) - len(a.defaults) :], a.defaults)}
-            said |= {x.arg: ast.unparse(d) for x, d in zip(a.kwonlyargs, a.kw_defaults) if d}
-            lines = []
-            for n in kept:
-                lacks = [f"{cn} (line {c.line})" for cn, c in run_cases if n not in c.inputs]
-                fix = f"; give `{n}={said[n]}` in {', '.join(lacks)}" if lacks else ""
-                lines.append(f"drop the default of {n}, `= {said[n]}`{fix}")
-            text = (
-                f"   ! refused: {shape.name} has cases, so each case names each input:\n       "
-                + "\n       ".join(lines)
-            )
-            queue.append(("say", text))
-            queue.append(("say", f"     so none of its {len(run_cases)} case(s) runs"))
-            for name, _ in run_cases:
-                record(shape.file, shape.name, name, "refused", [text])
-            tally.refused += len(run_cases)
-            stopped |= {id(c) for _, c in run_cases}
-            continue
+            if form.LINES == "flat":
+                which = f"parameters {', '.join(kept)} have defaults" if len(kept) > 1 else f"parameter {kept[0]} has a default"
+                text = f"[default-with-cases] the {which}, and each case of a test names each input"
+            else:
+                a = shape.node.args
+                pos = a.posonlyargs + a.args
+                said = {x.arg: ast.unparse(d) for x, d in zip(pos[len(pos) - len(a.defaults) :], a.defaults)}
+                said |= {x.arg: ast.unparse(d) for x, d in zip(a.kwonlyargs, a.kw_defaults) if d}
+                lines = []
+                for n in kept:
+                    lacks = [f"{cn} (line {c.line})" for cn, c in run_cases if n not in c.inputs]
+                    fix = f"; give `{n}={said[n]}` in {', '.join(lacks)}" if lacks else ""
+                    lines.append(f"drop the default of {n}, `= {said[n]}`{fix}")
+                text = f"[default-with-cases] {shape.name} has cases, so each case names each input:\n       " + "\n       ".join(lines)
+            if "default-with-cases" in shape.suppress:  # the test runs as written; the case that leaves an input out carries the warning
+                lacking = [c for _, c in run_cases if any(n not in c.inputs for n in kept)]
+                carried[id((lacking or [run_cases[0][1]])[0])] = [text]
+            else:
+                if form.LINES == "flat":
+                    queue.pop()  # the line names the test itself
+                    text = f"{rel(shape.file)}::{shape.name} project error: {text}"
+                    queue.append(("say", text))
+                    tally.errors += 1
+                else:
+                    text = f"   ! refused: {text}"
+                    queue.append(("say", text))
+                    queue.append(("say", f"     so none of its {len(run_cases)} case(s) runs"))
+                    tally.refused += len(run_cases)
+                for name, _ in run_cases:
+                    record(shape.file, shape.name, name, "refused", [text])
+                stopped |= {id(c) for _, c in run_cases}
+                continue
+        again = same_inputs(src.tree, list(shape.params), run_cases) if written and not is_far else {}
         for name, case in run_cases:
             csrc, cscope = far_src.get(id(case), (src, scope))
             faults = refuse_case(case, shape, csrc, cscope, shapes, written=written)
+            faults += carried.get(id(case), [])
+            if id(case) in again:
+                en, ec = again[id(case)]
+                faults.append(
+                    f"[same-inputs] the case {name} at line {case.line} gives the inputs of the case {en} at line {ec.line}"
+                    if form.LINES == "flat"
+                    else f"[same-inputs] {name} gives the inputs of {en} (line {ec.line}): give it inputs of its own, or remove it"
+                )
             quiet = [f for f in faults if f[1:].split("]")[0] in shape.suppress]
             faults = [f for f in faults if f not in quiet]
             where = f"{rel(case.file)}:{case.line}"
             if faults:
-                text = f"   ! {name} refused   {where}\n       " + "\n       ".join(faults)
+                flat = [f for f in faults if form.LINES == "flat" and f.startswith("[same-inputs]")]
+                rest = [f for f in faults if f not in flat]
+                text = "\n".join(
+                    [f"{rel(shape.file)}::{shape.name} project error: {f}" for f in flat]
+                    + ([f"   ! {name} refused   {where}\n       " + "\n       ".join(rest)] if rest else [])
+                )
                 queue.append(("say", text))
                 record(shape.file, shape.name, name, "refused", [text])
-                tally.refused += 1
+                tally.errors += len(flat)
+                tally.refused += bool(rest)
                 stopped.add(id(case))
                 continue
             if shape.fn in SKIPS:  # a skipped case never runs

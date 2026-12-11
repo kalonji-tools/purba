@@ -140,6 +140,23 @@ The runner runs each case of a pair below, and refuses none. `compare.py` asks o
 bash probes-1458/check.sh > runs/probes-1458.txt 2>&1  # CPython 3.13 and numpy 2.5.5 through uv
 ```
 
+## #1467: the lines that refuse a default on a test with cases, and a case with the inputs of an earlier case
+
+The runner reads the six names of the checks of stocks and files, and a suppression, from `proto/1461-check-names` at `6b502469`. It adds two checks in the practice tier. `default-with-cases` refuses a test with cases that keeps a default, under `FORM_DEFAULTS=none`. `same-inputs` refuses the later of two cases of a test whose inputs have the same syntax tree, an input by position counted as the parameter it fills. `FORM_LINES` picks the words of both: `nested` under the test, or `flat`, one line that names the test, as a project error.
+
+| case of `probes-1467/test_lines.py` | `nested` | `flat` |
+|---|---|---|
+| `keep_left_out`, under a test that keeps `keep = 2` | `! refused: [default-with-cases] …` | `…::test_keep project error: [default-with-cases] …` |
+| `four_again`: `four`'s inputs, in another order and spacing | `! four_again refused` `[same-inputs]` | `…::test_count project error: [same-inputs] …` |
+| `four_spelled`: `four`'s value, in other text | passes | passes |
+| `four_third`: a third copy | names `four` | names `four` |
+| a suppression of each check | both run, `⚠ suppressed` | both run, `⚠ suppressed` |
+| a suppression of `same-inputs` that suppresses nothing | project error | project error |
+
+```sh
+bash probes-1467/check.sh > runs/probes-1467.txt 2>&1  # CPython 3.13 through uv
+```
+
 ## What changed since the form of #1010
 
 1. A check may also be `assert not x`, `assert isinstance(x, T)`, or `assert x.startswith(…)` / `endswith(…)`, each with its own failure line (`probes/test_1015_checks.py`).

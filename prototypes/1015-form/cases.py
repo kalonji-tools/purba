@@ -33,6 +33,9 @@ DEEP = "nest"  # how a case reaches a fixture that its test does not name: "nest
 # a test with cases: "stay" keeps each default, which a case may leave out; "none" refuses any
 # default, a `= use(…)` or a value, so each case names each input
 DEFAULTS = os.environ.get("FORM_DEFAULTS", "stay")
+# the words of a refused default or a case with the inputs of an earlier one: "nested" under the
+# test, or "flat", one line that names the test
+LINES = os.environ.get("FORM_LINES", "nested")
 
 
 class Case(Generic[R]):
