@@ -121,6 +121,25 @@ bash probes-1456/check.sh  # pyright 1.1.414 and ty 1.4.0 through uvx; RUFF name
 
 [`rating-1457/README.md`](rating-1457/README.md) holds the rating. For it, `none` refuses a default that is a value too (`runs/probes-1457.txt`).
 
+## #1458: two cases of one test that give the same inputs
+
+The runner runs each case of a pair below, and refuses none. `compare.py` asks of each pair whether the later case is the same as the earlier one by text, as selection could see it, and by value, as execution could see it. Text is the syntax tree of each keyword, in any order. Value is `==` on each input, and a `use(…)` is the same when its factory and its arguments are.
+
+| later ≡ earlier | the inputs | text | value | the run |
+|---|---|---|---|---|
+| `two_again` ≡ `two` | `expected=2` twice | same | same | both pass |
+| `two_sum` ≡ `two` | `1 + 1`, then `2` | other | same | both pass |
+| `up_again` ≡ `up` | two lambdas of one text | same | other | both pass |
+| `draw_again` ≡ `draw` | `top=6` twice | same | same | seed 2: `draw` fails, drew 6; `draw_again` passes, drew 2 |
+| `second_n` ≡ `first_n` | `x=n`, with `n` bound again between | same | other | `first_n` reads 2, `second_n` reads 4 |
+| `grid_again` ≡ `grid` | `np.array([1, 2])` twice | same | `==` raises `ValueError` | both pass |
+
+`random` is seeded from the run's seed and the case's name, so two cases with the same inputs can draw other values.
+
+```sh
+bash probes-1458/check.sh > runs/probes-1458.txt 2>&1  # CPython 3.13 and numpy 2.5.5 through uv
+```
+
 ## What changed since the form of #1010
 
 1. A check may also be `assert not x`, `assert isinstance(x, T)`, or `assert x.startswith(…)` / `endswith(…)`, each with its own failure line (`probes/test_1015_checks.py`).

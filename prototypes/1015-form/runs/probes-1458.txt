@@ -1,0 +1,56 @@
+$ FORM_DEFAULTS=none python run.py --seed 1 probes-1458/test_same.py
+── probes-1458/test_same.py
+ test_count  (probes-1458/test_same.py:21)
+   ✓ two › len(library.books) == expected   2
+   ✓ two_again › len(library.books) == expected   2
+   ✓ two_sum › len(library.books) == expected   2
+ test_shout  (probes-1458/test_same.py:30)
+   ✓ up › fmt('a') == expected   'A'
+   ✓ up_again › fmt('a') == expected   'A'
+ test_draw  (probes-1458/test_same.py:38)
+   ✓ draw › n <= 3   3
+   ✓ draw_again › n <= 3   3
+══ 7 cases: 7 passed · 0 failed · 0 refused · 0 blocked   (7 checks held) · seed 1 · slowest two_sum (probes-1458/test_same.py:27) 0.01 s
+exit 0
+
+$ FORM_DEFAULTS=none python run.py --seed 2 probes-1458/test_same.py
+── probes-1458/test_same.py
+ test_count  (probes-1458/test_same.py:21)
+   ✓ two › len(library.books) == expected   2
+   ✓ two_again › len(library.books) == expected   2
+   ✓ two_sum › len(library.books) == expected   2
+ test_shout  (probes-1458/test_same.py:30)
+   ✓ up › fmt('a') == expected   'A'
+   ✓ up_again › fmt('a') == expected   'A'
+ test_draw  (probes-1458/test_same.py:38)
+   ✗ draw › n <= 3   probes-1458/test_same.py:43 · assert at line 40
+       asks      drew 6
+       expected  3 (int)
+       reading   6 (int)
+       why       `6 <= 3` does not hold
+       inputs    top=6
+       random was seeded for this case; python run.py --seed 2 probes-1458/test_same.py repeats it
+   ✓ draw_again › n <= 3   2
+══ 7 cases: 6 passed · 1 failed · 0 refused · 0 blocked   (6 checks held) · seed 2 · slowest draw_again (probes-1458/test_same.py:44) 0.01 s
+exit 1
+
+$ FORM_DEFAULTS=none python run.py --seed 1 probes-1458/test_trap.py
+── probes-1458/test_trap.py
+ test_n  (probes-1458/test_trap.py:10)
+   ✓ first_n › doubled != 0   2
+   ✓ second_n › doubled != 0   4
+ test_grid  (probes-1458/test_trap.py:21)
+   ✓ grid › total == 3   3
+   ✓ grid_again › total == 3   3
+══ 4 cases: 4 passed · 0 failed · 0 refused · 0 blocked   (4 checks held) · seed 1 · slowest grid (probes-1458/test_trap.py:26) 0.01 s
+exit 0
+
+$ python probes-1458/compare.py probes-1458/test_same.py probes-1458/test_trap.py
+two_again   vs two         text=same  value=True
+two_sum     vs two         text=other value=True
+two_sum     vs two_again   text=other value=True
+up_again    vs up          text=same  value=False
+draw_again  vs draw        text=same  value=True
+second_n    vs first_n     text=same  value=False
+grid_again  vs grid        text=same  value=raises ValueError
+exit 0
