@@ -113,17 +113,18 @@ sequenceDiagram
   Note right of tree: a file made or changed is a breach, named and kept
 ```
 
-| a breach | the part that sees it | what the breach costs |
-|---|---|---|
-| the fixture of a stock subclasses neither `Samples` nor `Checkpoints` | execution, as the module loads | a project error of each test that takes the stock |
-| the fixture of a stock subclasses no `Fingerprints` | execution, as the module loads | the same |
-| a reading changed a stock | execution | a project error in place of the outcome, as two readings that differ give |
-| the fingerprint after `restore` differs from the fingerprint that purba took as the case opened the stock | fixtures | a project error of the case, which keeps its outcome |
-| purba cannot remove the temporary directory of the case | execution | the same |
-| the case made or changed a file in the tree | execution | the same |
+| a breach | the part that sees it | what the breach costs | its name |
+|---|---|---|---|
+| the fixture of a stock subclasses neither `Samples` nor `Checkpoints` | execution, as the module loads | a project error of each test that takes the stock | none, and no bracket |
+| the fixture of a stock subclasses no `Fingerprints` | execution, as the module loads | the same | `stock-without-fingerprints` |
+| a reading changed a stock | execution | a project error in place of the outcome, as two readings that differ give | `stock-changed-in-reading` |
+| the fingerprint after `restore` differs from the fingerprint that purba took as the case opened the stock | fixtures | a project error of the case, which keeps its outcome | `stock-left-changed` |
+| purba cannot remove the temporary directory of the case | execution | the same | `temporary-directory-left` |
+| the case made or changed a file in the tree | execution | the same | `file-left-in-tree` |
 
 [A test returns nothing, and the first part that sees a breach of a test refuses it](a-test-returns-nothing-and-the-first-part-that-sees-a-breach-refuses-it.md#decision-outcome) holds each other breach of a test.
 [A failure's kind is what the part that first sees it observes](a-failures-kind-is-what-the-part-that-first-sees-it-observes.md#decision-outcome) holds the kind of each breach, and the part that first sees it.
+[A suppression is an outcome and not a switch](a-suppression-is-an-outcome-and-not-a-switch.md#decision-outcome) holds the tier of each name.
 
 **Downside:**
 
@@ -133,6 +134,7 @@ sequenceDiagram
 - **purba walks the whole tree twice for each case.** A walk of a built checkout takes the most time. The walk is strict on purpose, as [purba is always strict](purba-is-always-strict.md#decision-outcome) allows. A later issue may relax the walk.
 - **A walk charges a case with each file that changed in the tree while the case ran.** Another process can write a file in that time.
 - **The walk charges a case with the file of a stock in the tree, when a correct `restore` writes that file.** The walk compares the time of the last change. The charge is a judgement from the rule of the walk. No probe shows the charge.
+- **A suppression of `file-left-in-tree` above the test is the tester's way past that charge.** A suppression that purba judges is unused in a run where no case of the test leaves a file. It is then a project error.
 - **The line of a file that a case left names the fixtures that the case took, and not the fixture that wrote the file.**
 - **A file that a case left stays, so a later case may read it.**
 - **A later run does not know that a stock changed.** purba takes the first fingerprint of that run from the changed stock.
@@ -142,4 +144,3 @@ sequenceDiagram
 No command checks this record yet.
 [Wayfinder: fixtures, the part that builds each input a test names](https://github.com/kalonji-tools/purba/issues/1435) carries `case`, `use` and the bases of a stock as pieces of the kit.
 Each piece joins the kit through an issue of its own.
-[Is each breach that the records of fixtures add a strict check, and under which name and tier?](https://github.com/kalonji-tools/purba/issues/1454) asks whether each breach of this record is a strict check.
