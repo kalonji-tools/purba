@@ -2643,6 +2643,11 @@ def in_case(case: Case[Any], run: Run) -> None:
         if error is None:
             block_the_rest("it never ran")
         for w in seen:
+            if os.path.realpath(w.filename) == os.path.realpath(__file__) and "fork()" in str(
+                w.message
+            ):  # shortcut: the runner's own fork in a process with a native thread is not the
+                # test's warning; a deadlock in that fork would hang the case, and none has been seen
+                continue
             emit(
                 run.fd,
                 check="warning",

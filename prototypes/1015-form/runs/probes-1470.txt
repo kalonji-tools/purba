@@ -37,7 +37,7 @@ $ FORM_DEFAULTS=none FORM_PIPELINE=any python run.py --seed 1 test_away.py   (in
    ✓ nested › box == [0, 1]   [0, 1]
  test_after  (test_away.py:48)
    ✓ after › box == [0, 1, 9]   [0, 1, 9]
-══ 9 cases: 6 passed · 0 failed · 3 refused · 0 blocked   (6 checks held) · seed 1 · slowest more (test_away.py:24) 0.02 s
+══ 9 cases: 6 passed · 0 failed · 3 refused · 0 blocked   (6 checks held) · seed 1 · slowest more (test_away.py:24) 0.01 s
 exit 1
 
 $ FORM_DEFAULTS=none FORM_PIPELINE=one python run.py --seed 1 test_home.py   (in probes-1470)
