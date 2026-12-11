@@ -192,6 +192,25 @@ The code under test sits outside the tests' folder.
 - **Each case has a temporary directory of its own.** `TMPDIR` and `tempfile` point into it, and the runner removes it after the case. If it cannot be removed, the case fails, and the directory is kept.
 - **The runner watches the folder the run starts in.** A file that a case makes or changes there fails the case, and the line names the file. The runner never deletes it, and later cases still run.
 
+## The names of the checks of stocks and files
+
+- **Six checks put a name in brackets before their words,** such as `[file-left-in-tree] the case made or changed users.db, which is kept`.
+
+  | name | what broke it | can a test suppress it? |
+  |---|---|---|
+  | `stock-without-fingerprints` | the fixture of a `Checkpoints` stock subclasses no `Fingerprints` | never |
+  | `stock-changed-in-reading` | the reading of a check changed a stock | never |
+  | `stock-left-changed` | after `restore`, the stock's fingerprint differs from the one when the case opened it | never |
+  | `stock-parameter-set` | a case sets an input of a stock: `case(test_x, db=use(UsersDb, path=…))` | yes |
+  | `temporary-directory-left` | the runner cannot remove the case's temporary directory | yes |
+  | `file-left-in-tree` | a case made or changed a file in the folder the run starts in | yes |
+
+  A check that is never suppressed would let an outcome stand on what the runner did not check.
+- **A suppression is one comment: `# purba: suppress[<name>] <reason>`,** on its own line directly above the `def` of a test or above its first decorator, with no blank line between. Several can stack, one name each. It covers each case of the test.
+- **A suppressed check never changes the outcome of the case.** The case gets the outcome it would get without that check. The report shows `⚠ suppressed [<name>] <words>` under the case, and the reason on the line below. The count line adds `· N suppressed`.
+- **A suppression with no reason, of a name that no check has, of a check that is never suppressed, or a second one of the same name, refuses the test.**
+- **A suppression that suppresses nothing is a project error** when a case of its test ran: `! line 9 suppresses file-left-in-tree, which test_x does not break`. The count line adds `· N project errors`, and the run exits 1.
+
 ## Each case runs alone
 
 - **Each case runs in a forked process of its own,** so nothing a case does reaches another. Output a case prints is shown only when it fails.
@@ -204,7 +223,7 @@ The code under test sits outside the tests' folder.
 ## What the runner refuses, and when
 
 - **Before the run, from the code:** a check in another form, a computed expected value, a check that reads only a value the act cannot change, a `global`, `nonlocal`, `yield`, `await` or `async with`, a `with` inside a loop or another block, a decorator other than `@before`, `@skip` and `@skip_if`, a reason of a skip that is no string literal or is empty, a `raises` or `warns` that checks the type alone, a factory parameter with no default, a cycle of fixtures, a stock with no watch, and a `Checkpoints` stock with no `Fingerprints`. A refusal names every fault at once.
-- **After the import:** a misspelled or missing input (with a hint), an input of the wrong type, an input by position, a case with no name or with two, a stage that returns nothing, a case of a fixture, one fixture's inputs set twice in a case, and an input of a stock set by a case.
+- **After the import:** a misspelled or missing input (with a hint), an input of the wrong type, an input by position, a case with no name or with two, a stage that returns nothing, a case of a fixture, one fixture's inputs set twice in a case, and an input of a stock set by a case, unless the test suppresses `stock-parameter-set`.
 - **While the case runs:** a path of the act that a case did not take (a `try` of another shape among them), an assert in the act or in a reading, a line after an expected raise, a check whose reading changed what a later check reads or changed a stock, and a case in which no check ran.
 - A refusal is the test's fault; a failure is the code's. A case with a refusal counts as refused, even if a check also failed.
 

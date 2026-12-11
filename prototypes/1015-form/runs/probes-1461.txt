@@ -1,0 +1,93 @@
+$ python run.py --seed 1461 test_breaches.py   (names: picked)
+── test_breaches.py
+ test_no_prints  (test_breaches.py:62)
+   ! refused:
+       [stock-without-fingerprints] the input store: the stock NoPrints offers Checkpoints and no Fingerprints, so nothing can tell whether its restore restored it
+     so none of its 1 case(s) runs
+ test_reading_writes  (test_breaches.py:67)
+   ! test_reading_writes › grow(store) == 'a!'   test_breaches.py:67 · assert at line 69
+       what      [stock-changed-in-reading] reading it changed the stock Store: a check reads what the act made, and changes nothing
+       random was seeded for this case; python run.py --seed 1461 test_breaches.py repeats it
+ test_left_changed  (test_breaches.py:72)
+   ✗ test_left_changed › stock   test_breaches.py:72
+       what      [stock-left-changed] test_left_changed (test_breaches.py:72) left the stock Leaky changed: after its restore (test_breaches.py:40) its fingerprint differs from the one when the case opened it
+   ✓ test_left_changed › store.read_text() == 'changed'   'changed'
+       random was seeded for this case; python run.py --seed 1461 test_breaches.py repeats it
+ test_sets_stock  (test_breaches.py:77)
+   ! sets_mode refused   test_breaches.py:82
+       [stock-parameter-set] line 82: the input store: use(Store, mode=…) sets the input of a stock; a stock's state comes from acts, so a case cannot set it
+ test_sets_stock_quiet  (test_breaches.py:86)
+   ✓ sets_mode_quiet › store.read_text() == 'c'   'c'
+     ⚠ suppressed [stock-parameter-set] line 91: the input store: use(Store, mode=…) sets the input of a stock; a stock's state comes from acts, so a case cannot set it
+       the probe sets the mode on purpose
+ test_locked_dir  (test_breaches.py:94)
+   ✗ test_locked_dir › tmpdir   test_breaches.py:94
+       what      [temporary-directory-left] its temporary directory $SCRATCH/picked/tmp/case-X could not be removed, and is kept: PermissionError: [Errno 13] Permission denied: '$SCRATCH/picked/tmp/case-X/tmpX/locked'
+   ✓ test_locked_dir › len(os.listdir(locked)) == 1   1
+       random was seeded for this case; python run.py --seed 1461 test_breaches.py repeats it
+ test_writes_tree  (test_breaches.py:102)
+   ✗ test_writes_tree › tree   test_breaches.py:102
+       what      [file-left-in-tree] the case made or changed probe-1461-left.txt, which is kept
+   ✓ test_writes_tree › Path('probe-1461-left.txt').read_text() == 'x'   'x'
+       random was seeded for this case; python run.py --seed 1461 test_breaches.py repeats it
+ test_writes_tree_quiet  (test_breaches.py:108)
+   ✓ test_writes_tree_quiet › Path('probe-1461-quiet.txt').read_text() == 'x'   'x'
+     ⚠ suppressed [file-left-in-tree] the case made or changed probe-1461-quiet.txt, which is kept
+       the probe leaves this file on purpose
+ test_unused  (test_breaches.py:114)
+   ✓ test_unused › total == 2   2
+ test_bad_suppressions  (test_breaches.py:122)
+   ! refused:
+       line 119: [stock-left-changed] is never suppressed: a suppressed one would let an outcome stand on what the runner did not check
+       line 120: suppress[file-left-in-tree] gives no reason
+       line 121: suppress[tree-moved] names no check; it has 'file-left-in-tree', 'stock-changed-in-reading', 'stock-left-changed', 'stock-parameter-set', 'stock-without-fingerprints', 'temporary-directory-left'
+     so none of its 1 case(s) runs
+   ! line 113 suppresses temporary-directory-left, which test_unused does not break
+══ 10 cases: 3 passed · 3 failed · 4 refused · 0 blocked · 1 project error · 2 suppressed   (6 checks held) · seed 1461 · slowest test_left_changed (test_breaches.py:72) 0.01 s
+
+$ python run.py --seed 1461 test_breaches.py   (names: weighed)
+── test_breaches.py
+ test_no_prints  (test_breaches.py:62)
+   ! refused:
+       [no-fingerprints] the input store: the stock NoPrints offers Checkpoints and no Fingerprints, so nothing can tell whether its restore restored it
+     so none of its 1 case(s) runs
+ test_reading_writes  (test_breaches.py:67)
+   ! test_reading_writes › grow(store) == 'a!'   test_breaches.py:67 · assert at line 69
+       what      [reading-changed-stock] reading it changed the stock Store: a check reads what the act made, and changes nothing
+       random was seeded for this case; python run.py --seed 1461 test_breaches.py repeats it
+ test_left_changed  (test_breaches.py:72)
+   ✗ test_left_changed › stock   test_breaches.py:72
+       what      [stock-not-restored] test_left_changed (test_breaches.py:72) left the stock Leaky changed: after its restore (test_breaches.py:40) its fingerprint differs from the one when the case opened it
+   ✓ test_left_changed › store.read_text() == 'changed'   'changed'
+       random was seeded for this case; python run.py --seed 1461 test_breaches.py repeats it
+ test_sets_stock  (test_breaches.py:77)
+   ! sets_mode refused   test_breaches.py:82
+       [stock-set-by-case] line 82: the input store: use(Store, mode=…) sets the input of a stock; a stock's state comes from acts, so a case cannot set it
+ test_sets_stock_quiet  (test_breaches.py:86)
+   ✓ sets_mode_quiet › store.read_text() == 'c'   'c'
+     ⚠ suppressed [stock-set-by-case] line 91: the input store: use(Store, mode=…) sets the input of a stock; a stock's state comes from acts, so a case cannot set it
+       the probe sets the mode on purpose
+ test_locked_dir  (test_breaches.py:94)
+   ✗ test_locked_dir › tmpdir   test_breaches.py:94
+       what      [directory-not-removed] its temporary directory $SCRATCH/weighed/tmp/case-X could not be removed, and is kept: PermissionError: [Errno 13] Permission denied: '$SCRATCH/weighed/tmp/case-X/tmpX/locked'
+   ✓ test_locked_dir › len(os.listdir(locked)) == 1   1
+       random was seeded for this case; python run.py --seed 1461 test_breaches.py repeats it
+ test_writes_tree  (test_breaches.py:102)
+   ✗ test_writes_tree › tree   test_breaches.py:102
+       what      [tree-changed] the case made or changed probe-1461-left.txt, which is kept
+   ✓ test_writes_tree › Path('probe-1461-left.txt').read_text() == 'x'   'x'
+       random was seeded for this case; python run.py --seed 1461 test_breaches.py repeats it
+ test_writes_tree_quiet  (test_breaches.py:108)
+   ✓ test_writes_tree_quiet › Path('probe-1461-quiet.txt').read_text() == 'x'   'x'
+     ⚠ suppressed [tree-changed] the case made or changed probe-1461-quiet.txt, which is kept
+       the probe leaves this file on purpose
+ test_unused  (test_breaches.py:114)
+   ✓ test_unused › total == 2   2
+ test_bad_suppressions  (test_breaches.py:122)
+   ! refused:
+       line 119: [stock-not-restored] is never suppressed: a suppressed one would let an outcome stand on what the runner did not check
+       line 120: suppress[tree-changed] gives no reason
+       line 121: suppress[tree-moved] names no check; did you mean 'tree-changed'?
+     so none of its 1 case(s) runs
+   ! line 113 suppresses directory-not-removed, which test_unused does not break
+══ 10 cases: 3 passed · 3 failed · 4 refused · 0 blocked · 1 project error · 2 suppressed   (6 checks held) · seed 1461 · slowest test_left_changed (test_breaches.py:72) 0.01 s
