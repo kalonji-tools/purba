@@ -29,7 +29,7 @@ A module that does not load blocks each of its tests, so one cause can count onc
 
 **A blocked test has no outcome.**
 
-- **A test that an error outside the test blocks prints as [blocked](../../CONTEXT.md#blocked-test), and names what blocked it.** Selection already knows each test that the error cost.
+- **A test that an error outside the test blocks prints as [blocked](../../CONTEXT.md#blocked-test), and names what blocked it.** Selection already knows each test that the error cost, except a test whose case takes a stock that an earlier case changed. [purba checks a stock's undo, gives each case a temporary directory of its own, and watches the tree](purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md#decision-outcome) holds that exception.
 - **A test whose own error blocks it prints that error, and counts as blocked.** Its line says that the fix is in the test.
 - **The error shows once.**
 - **The rule holds for every error that blocks a test, whatever its kind.**

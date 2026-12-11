@@ -127,7 +127,7 @@ The text of a test shows a `return` of a value before any test runs, so selectio
 **Downside:**
 
 - **Selection refuses a `return` of a value in a branch that never runs.** The call would return nothing.
-- **purba cannot check what a fixture does with a stock.** A fixture that undoes nothing lets a test change what the next test sees.
+- **purba sees a change to a stock outside the folder where the run starts only as far as the stock's fingerprint reads.** [purba checks a stock's undo, gives each case a temporary directory of its own, and watches the tree](purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md#decision-outcome) says what purba compares.
 - **Selection reports a name that a library documents with a leading `_`, such as `os._exit`, too.**
 - **Selection does not see a private name in a string, such as `getattr(w, "_flush")`.**
 - **Selection refuses a test that compares two computed values, because neither is a literal.** A test that compares a value with what CPython gives without purba writes that value as a literal.

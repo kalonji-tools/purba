@@ -79,6 +79,7 @@
 - [A case picks a fixture, sets a fixture's parameter, and nests `use` to reach a deeper one](decisions/a-case-picks-a-fixture-sets-a-fixtures-parameter-and-nests-use-to-reach-a-deeper-one.md)
 - [A test names the fixture of each input](decisions/a-test-names-the-fixture-of-each-input.md)
 - [A test names two values of one type by two fixtures](decisions/a-test-names-two-values-of-one-type-by-two-fixtures.md)
+- [purba checks a stock's undo, gives each case a temporary directory of its own, and watches the tree](decisions/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md)
 
 ### assertion
 
