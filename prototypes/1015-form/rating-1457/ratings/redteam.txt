@@ -1,0 +1,119 @@
+## PORT_Q (stay)
+### PORT_Q, drop writer from the first case of test_format in tests/loguru/test_add_option_format.py
+before: case(test_format, message="a", format="Message: {message}", expected="Message: a\n")
+the case already leaves out writer
+$ PYTHONPATH=app <eval>/.venv/bin/python run.py tests
+ test_format  (tests/loguru/test_add_option_format.py:41)
+   ✓ message_field › writer.read() == expected   'Message: a\n'
+   ✓ no_field › writer.read() == expected   'Nope\n'
+   ✓ level_twice › writer.read() == expected   'DEBUG c DEBUG\n'
+--
+   ✓ test_invalid_format_builtin › raises   ValueError: The built-in 'format()' function cannot be used as a 'format' parameter, this is most likely a mistake (please double-check the arguments passed to 'logger.add()').
+══ 32 cases: 32 passed · 0 failed · 0 refused · 0 blocked   (43 checks held) · seed 287023 · slowest test_index (tests/flaskr/test_blog.py:71) 0.10 s
+exit 0
+$ uvx pyright -p .   (the lines of the seeded file)
+$ uvx ty check tests   (the lines of the seeded file)
+
+### PORT_Q, drop client from the first case of test_exists_required in tests/flaskr/test_blog.py
+before: case(test_exists_required, path="/2/update")
+the case already leaves out client
+$ PYTHONPATH=app <eval>/.venv/bin/python run.py tests
+ test_exists_required  (tests/flaskr/test_blog.py:113)
+   ✓ update_missing › response.status_code == 404   404
+   ✓ delete_missing › response.status_code == 404   404
+ test_create  (tests/flaskr/test_blog.py:125)
+--
+   ✓ test_invalid_format_builtin › raises   ValueError: The built-in 'format()' function cannot be used as a 'format' parameter, this is most likely a mistake (please double-check the arguments passed to 'logger.add()').
+══ 32 cases: 32 passed · 0 failed · 0 refused · 0 blocked   (43 checks held) · seed 820846 · slowest test_update (tests/flaskr/test_blog.py:139) 0.09 s
+exit 0
+$ uvx pyright -p .   (the lines of the seeded file)
+$ uvx ty check tests   (the lines of the seeded file)
+
+### PORT_Q, drop expected from the first case of test_format in tests/loguru/test_add_option_format.py
+before: case(test_format, message="a", format="Message: {message}", expected="Message: a\n")
+after:  case(test_format, message="a", format="Message: {message}")
+$ PYTHONPATH=app <eval>/.venv/bin/python run.py tests
+ test_format  (tests/loguru/test_add_option_format.py:41)
+   ! message_field refused   tests/loguru/test_add_option_format.py:52
+       gives no 'expected', an input of test_format with no default
+   ✓ no_field › writer.read() == expected   'Nope\n'
+   ✓ level_twice › writer.read() == expected   'DEBUG c DEBUG\n'
+   ✓ level_attributes › writer.read() == expected   'd DEBUG 10 DEBUG\n'
+--
+   ✓ test_invalid_format_builtin › raises   ValueError: The built-in 'format()' function cannot be used as a 'format' parameter, this is most likely a mistake (please double-check the arguments passed to 'logger.add()').
+══ 32 cases: 31 passed · 0 failed · 1 refused · 0 blocked   (42 checks held) · seed 719804 · slowest test_index (tests/flaskr/test_blog.py:71) 0.09 s
+exit 1
+$ uvx pyright -p .   (the lines of the seeded file)
+  tests/loguru/test_add_option_format.py:52:17 - error: Argument missing for parameter "expected" (reportCallIssue)
+$ uvx ty check tests   (the lines of the seeded file)
+tests/loguru/test_add_option_format.py:52:17: error[missing-argument] No argument provided for required parameter `expected` of function `case`
+
+## PORT_K (none)
+### PORT_K, drop writer from the first case of test_format in tests/loguru/test_add_option_format.py
+before: case(
+    test_format, message="a", format="Message: {message}", expected="Message: a\n", writer=use(writer)
+)
+after:  case(
+    test_format, message="a", format="Message: {message}", expected="Message: a\n"
+)
+$ PYTHONPATH=app <eval>/.venv/bin/python run.py tests
+ test_format  (tests/loguru/test_add_option_format.py:34)
+   ! format_message refused   tests/loguru/test_add_option_format.py:40
+       gives no 'writer', an input of test_format with no default
+   ✓ format_no_field › writer.read() == expected   'Nope\n'
+   ✓ format_level_twice › writer.read() == expected   'DEBUG c DEBUG\n'
+   ✓ format_level_attributes › writer.read() == expected   'd DEBUG 10 DEBUG\n'
+--
+   ✓ test_invalid_format_builtin › raises   ValueError: The built-in 'format()' function cannot be used as a 'format' parameter, this is most likely a mistake (please double-check the arguments passed to 'logger.add()').
+══ 32 cases: 31 passed · 0 failed · 1 refused · 0 blocked   (42 checks held) · seed 823658 · slowest test_index (tests/flaskr/test_blog.py:74) 0.09 s
+exit 1
+$ uvx pyright -p .   (the lines of the seeded file)
+  tests/loguru/test_add_option_format.py:40:18 - error: Argument missing for parameter "writer" (reportCallIssue)
+$ uvx ty check tests   (the lines of the seeded file)
+tests/loguru/test_add_option_format.py:40:18: error[missing-argument] No argument provided for required parameter `writer` of function `case`
+
+### PORT_K, drop client from the first case of test_exists_required in tests/flaskr/test_blog.py
+before: case(
+    test_exists_required, client=use(client), auth=use(auth), path="/2/update"
+)
+after:  case(
+    test_exists_required, auth=use(auth), path="/2/update"
+)
+$ PYTHONPATH=app <eval>/.venv/bin/python run.py tests
+ test_exists_required  (tests/flaskr/test_blog.py:119)
+   ! exists_required_update refused   tests/flaskr/test_blog.py:125
+       gives no 'client', an input of test_exists_required with no default
+   ✓ exists_required_delete › response.status_code == 404   404
+ test_create  (tests/flaskr/test_blog.py:133)
+   ✓ test_create › page.status_code == 200   200
+--
+   ✓ test_invalid_format_builtin › raises   ValueError: The built-in 'format()' function cannot be used as a 'format' parameter, this is most likely a mistake (please double-check the arguments passed to 'logger.add()').
+══ 32 cases: 31 passed · 0 failed · 1 refused · 0 blocked   (42 checks held) · seed 214680 · slowest test_index (tests/flaskr/test_blog.py:74) 0.09 s
+exit 1
+$ uvx pyright -p .   (the lines of the seeded file)
+  tests/flaskr/test_blog.py:125:26 - error: Argument missing for parameter "client" (reportCallIssue)
+$ uvx ty check tests   (the lines of the seeded file)
+tests/flaskr/test_blog.py:125:26: error[missing-argument] No argument provided for required parameter `client` of function `case`
+
+### PORT_K, drop expected from the first case of test_format in tests/loguru/test_add_option_format.py
+before: case(
+    test_format, message="a", format="Message: {message}", expected="Message: a\n", writer=use(writer)
+)
+after:  case(
+    test_format, message="a", format="Message: {message}", writer=use(writer)
+)
+$ PYTHONPATH=app <eval>/.venv/bin/python run.py tests
+ test_format  (tests/loguru/test_add_option_format.py:34)
+   ! format_message refused   tests/loguru/test_add_option_format.py:40
+       gives no 'expected', an input of test_format with no default
+   ✓ format_no_field › writer.read() == expected   'Nope\n'
+   ✓ format_level_twice › writer.read() == expected   'DEBUG c DEBUG\n'
+   ✓ format_level_attributes › writer.read() == expected   'd DEBUG 10 DEBUG\n'
+--
+   ✓ test_invalid_format_builtin › raises   ValueError: The built-in 'format()' function cannot be used as a 'format' parameter, this is most likely a mistake (please double-check the arguments passed to 'logger.add()').
+══ 32 cases: 31 passed · 0 failed · 1 refused · 0 blocked   (42 checks held) · seed 152676 · slowest test_index (tests/flaskr/test_blog.py:74) 0.08 s
+exit 1
+$ uvx pyright -p .   (the lines of the seeded file)
+  tests/loguru/test_add_option_format.py:40:18 - error: Argument missing for parameter "expected" (reportCallIssue)
+$ uvx ty check tests   (the lines of the seeded file)
+tests/loguru/test_add_option_format.py:40:18: error[missing-argument] No argument provided for required parameter `expected` of function `case`

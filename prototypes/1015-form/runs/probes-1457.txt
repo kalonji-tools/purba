@@ -1,0 +1,37 @@
+$ FORM_DEFAULTS=stay python run.py test_value_default.py test_defaults.py   # from probes-1456/, run.py at the commit that adds this file
+── test_value_default.py
+ test_retry  (test_value_default.py:13)
+   ✓ tries_left_out › len(attempts(tries)) == expected   3
+   ✓ tries_set › len(attempts(tries)) == expected   5
+── test_defaults.py
+ test_kept  (test_defaults.py:22)
+   ✓ kept_left › member.name == expected   'cat'
+   ✓ kept_given › member.name == expected   'dog'
+ test_bare  (test_defaults.py:26)
+   ✓ bare_given › member.name == expected   'dog'
+   ! bare_left refused   test_defaults.py:33
+       gives no 'member', an input of test_bare with no default
+   ! bare_no_expected refused   test_defaults.py:34
+       gives no 'expected', an input of test_bare with no default
+══ 7 cases: 5 passed · 0 failed · 2 refused · 0 blocked   (5 checks held) · seed N · slowest tries_set (test_value_default.py:18) T s
+exit 1
+
+$ FORM_DEFAULTS=none python run.py test_value_default.py test_defaults.py   # from probes-1456/, run.py at the commit that adds this file
+── test_value_default.py
+ test_retry  (test_value_default.py:13)
+   ! refused: test_retry has cases, so each case names each input:
+       drop the default of tries, `= 3`; give `tries=3` in tries_left_out (line 17)
+     so none of its 2 case(s) runs
+── test_defaults.py
+ test_kept  (test_defaults.py:22)
+   ! refused: test_kept has cases, so each case names each input:
+       drop the default of member, `= use(cat)`; give `member=use(cat)` in kept_left (line 30)
+     so none of its 2 case(s) runs
+ test_bare  (test_defaults.py:26)
+   ✓ bare_given › member.name == expected   'dog'
+   ! bare_left refused   test_defaults.py:33
+       gives no 'member', an input of test_bare with no default
+   ! bare_no_expected refused   test_defaults.py:34
+       gives no 'expected', an input of test_bare with no default
+══ 7 cases: 1 passed · 0 failed · 6 refused · 0 blocked   (1 checks held) · seed N · slowest bare_given (test_defaults.py:32) T s
+exit 1

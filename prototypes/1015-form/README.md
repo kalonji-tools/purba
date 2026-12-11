@@ -117,6 +117,10 @@ Not probed: `runall.sh`, whose code path `stay` leaves as it was. Selection's re
 bash probes-1456/check.sh  # pyright 1.1.414 and ty 1.4.0 through uvx; RUFF names ruff 0.17.4
 ```
 
+## #1457: the blind rating of a test with cases that keeps no default
+
+[`rating-1457/README.md`](rating-1457/README.md) holds the rating. For it, `none` refuses a default that is a value too (`runs/probes-1457.txt`).
+
 ## What changed since the form of #1010
 
 1. A check may also be `assert not x`, `assert isinstance(x, T)`, or `assert x.startswith(…)` / `endswith(…)`, each with its own failure line (`probes/test_1015_checks.py`).

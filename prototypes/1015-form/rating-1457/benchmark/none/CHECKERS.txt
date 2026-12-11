@@ -1,0 +1,121 @@
+$ cd <eval>/porter-none/form && uvx pyright -p .
+<eval>/porter-none/form/tests/loguru/test_add_option_format.py
+  <eval>/porter-none/form/tests/loguru/test_add_option_format.py:17:9 - error: Expected 0 positional arguments (reportCallIssue)
+  <eval>/porter-none/form/tests/loguru/test_add_option_format.py:17:16 - error: "_logger" is not a known attribute of module "loguru" (reportAttributeAccessIssue)
+  <eval>/porter-none/form/tests/loguru/test_add_option_format.py:19:12 - error: "_logger" is not a known attribute of module "loguru" (reportAttributeAccessIssue)
+  <eval>/porter-none/form/tests/loguru/test_add_option_format.py:24:11 - error: Cannot access attribute "written" for class "FunctionType"
+    Attribute "written" is unknown (reportFunctionMemberAccess)
+  <eval>/porter-none/form/tests/loguru/test_add_option_format.py:26:7 - error: Cannot assign to attribute "written" for class "FunctionType"
+    Attribute "written" is unknown (reportFunctionMemberAccess)
+  <eval>/porter-none/form/tests/loguru/test_add_option_format.py:27:7 - error: Cannot assign to attribute "read" for class "FunctionType"
+    Attribute "read" is unknown (reportFunctionMemberAccess)
+  <eval>/porter-none/form/tests/loguru/test_add_option_format.py:27:32 - error: Cannot access attribute "written" for class "FunctionType"
+    Attribute "written" is unknown (reportFunctionMemberAccess)
+  <eval>/porter-none/form/tests/loguru/test_add_option_format.py:28:7 - error: Cannot assign to attribute "clear" for class "FunctionType"
+    Attribute "clear" is unknown (reportFunctionMemberAccess)
+  <eval>/porter-none/form/tests/loguru/test_add_option_format.py:28:25 - error: Cannot access attribute "written" for class "FunctionType"
+    Attribute "written" is unknown (reportFunctionMemberAccess)
+  <eval>/porter-none/form/tests/loguru/test_add_option_format.py:91:9 - warning: Expression value is unused (reportUnusedExpression)
+  <eval>/porter-none/form/tests/loguru/test_add_option_format.py:101:9 - warning: Expression value is unused (reportUnusedExpression)
+  <eval>/porter-none/form/tests/loguru/test_add_option_format.py:113:9 - error: No overloads for "add" match the provided arguments (reportCallIssue)
+  <eval>/porter-none/form/tests/loguru/test_add_option_format.py:113:35 - error: Argument of type "object" cannot be assigned to parameter "format" of type "str | FormatFunction" in function "add"
+    Type "object" is not assignable to type "str | FormatFunction"
+      "object" is not assignable to "str"
+      Type "object" is not assignable to type "FormatFunction" (reportArgumentType)
+11 errors, 2 warnings, 0 informations
+(exit 1)
+
+$ cd <eval>/porter-none/form && uvx ty check --python <eval>/.venv/bin/python tests
+error[too-many-positional-arguments]: Too many positional arguments to `object.__init__`: expected 1, got 11
+  --> tests/loguru/test_add_option_format.py:17:9
+   |
+17 |         loguru._logger.Core(), None, 0, False, False, False, False, True, [], {}
+   |         ^^^^^^^^^^^^^^^^^^^^^
+info: Method signature here
+   --> stdlib/builtins.pyi:144:9
+    |
+144 |     def __init__(self) -> None: ...
+    |         ^^^^^^^^^^^^^^^^^^^^^^
+
+warning[possibly-missing-submodule]: Submodule `_logger` might not have been imported
+  --> tests/loguru/test_add_option_format.py:17:9
+   |
+17 |         loguru._logger.Core(), None, 0, False, False, False, False, True, [], {}
+   |         ^^^^^^^^^^^^^^
+help: Consider explicitly importing `loguru._logger`
+
+warning[possibly-missing-submodule]: Submodule `_logger` might not have been imported
+  --> tests/loguru/test_add_option_format.py:19:5
+   |
+19 |     loguru._logger.context.set({})
+   |     ^^^^^^^^^^^^^^
+help: Consider explicitly importing `loguru._logger`
+
+error[missing-attribute]: Function `w` has no attribute `written`
+  --> tests/loguru/test_add_option_format.py:24:9
+   |
+24 |         w.written.append(message)
+   |         ^^^^^^^^^
+
+error[missing-attribute]: Unresolved attribute `written` on type `def w(message) -> Unknown`
+  --> tests/loguru/test_add_option_format.py:26:5
+   |
+26 |     w.written = []
+   |     ^^^^^^^^^
+
+error[missing-attribute]: Unresolved attribute `read` on type `def w(message) -> Unknown`
+  --> tests/loguru/test_add_option_format.py:27:5
+   |
+27 |     w.read = lambda: "".join(w.written)
+   |     ^^^^^^
+
+error[missing-attribute]: Function `w` has no attribute `written`
+  --> tests/loguru/test_add_option_format.py:27:30
+   |
+27 |     w.read = lambda: "".join(w.written)
+   |                              ^^^^^^^^^
+
+error[missing-attribute]: Unresolved attribute `clear` on type `def w(message) -> Unknown`
+  --> tests/loguru/test_add_option_format.py:28:5
+   |
+28 |     w.clear = lambda: w.written.clear()
+   |     ^^^^^^^
+
+error[missing-attribute]: Function `w` has no attribute `written`
+  --> tests/loguru/test_add_option_format.py:28:23
+   |
+28 |     w.clear = lambda: w.written.clear()
+   |                       ^^^^^^^^^
+
+error[no-matching-overload]: No overload of bound method `Logger.add` matches arguments
+   --> tests/loguru/test_add_option_format.py:113:9
+    |
+113 |         logger.add(writer, format=format)
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+info: First overload defined here
+   --> <eval>/.venv/lib/python3.12/site-packages/loguru/__init__.pyi:205:5
+    |
+205 | /     @overload
+206 | |     def add(
+207 | |         self,
+208 | |         sink: Union[TextIO, Writable, Callable[[Message], None], Handler],
+209 | |         *,
+210 | |         level: Union[str, int] = ...,
+211 | |         format: Union[str, FormatFunction] = ...,
+212 | |         filter: Optional[Union[str, FilterFunction, FilterDict]] = ...,
+213 | |         colorize: Optional[bool] = ...,
+214 | |         serialize: bool = ...,
+215 | |         backtrace: bool = ...,
+216 | |         diagnose: bool = ...,
+217 | |         enqueue: bool = ...,
+218 | |         context: Optional[Union[str, BaseContext]] = ...,
+219 | |         catch: bool = ...
+220 | |     ) -> int: ...
+    | |_________________^ First overload defined here
+info: Possible overloads for bound method `add`:
+info:   (self, sink: TextIO | Writable | ((Message, /) -> None) | Handler, *, level: str | int = ..., format: str | ((Record, /) -> str) = ..., filter: str | ((Record, /) -> bool) | dict[str | None, str | int] | None = ..., colorize: bool | None = ..., serialize: bool = ..., backtrace: bool = ..., diagnose: bool = ..., enqueue: bool = ..., context: str | BaseContext | None = ..., catch: bool = ...) -> int
+info:   (self, sink: (Message, /) -> Awaitable[None], *, level: str | int = ..., format: str | ((Record, /) -> str) = ..., filter: str | ((Record, /) -> bool) | dict[str | None, str | int] | None = ..., colorize: bool | None = ..., serialize: bool = ..., backtrace: bool = ..., diagnose: bool = ..., enqueue: bool = ..., catch: bool = ..., context: str | BaseContext | None = ..., loop: AbstractEventLoop | None = ...) -> int
+info:   (self, sink: str | PathLike[str], *, level: str | int = ..., format: str | ((Record, /) -> str) = ..., filter: str | ((Record, /) -> bool) | dict[str | None, str | int] | None = ..., colorize: bool | None = ..., serialize: bool = ..., backtrace: bool = ..., diagnose: bool = ..., enqueue: bool = ..., context: str | BaseContext | None = ..., catch: bool = ..., rotation: str | int | time | ... omitted 4 union elements = ..., retention: str | int | timedelta | ((list[str], /) -> None) | None = ..., compression: str | ((str, /) -> None) | None = ..., delay: bool = ..., watch: bool = ..., mode: str = ..., buffering: int = ..., encoding: str = ..., errors: str | None = ..., newline: str | None = ..., closefd: bool = ..., opener: ((str, int, /) -> int) | None = ...) -> int
+
+Found 10 diagnostics
+(exit 1)

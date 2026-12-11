@@ -3197,7 +3197,7 @@ def run_file(path: Path, tally: Tally) -> None:
             record(shape.file, shape.name, shape.name, "refused", [queue[-1][1]])
             tally.refused += 1
             continue
-        kept = [n for n, p in shape.params.items() if isinstance(p.default, Use)]
+        kept = [n for n, p in shape.params.items() if p.default is not inspect.Parameter.empty]
         if form.DEFAULTS == "none" and written and kept:
             a = shape.node.args
             pos = a.posonlyargs + a.args

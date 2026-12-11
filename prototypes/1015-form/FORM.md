@@ -15,7 +15,7 @@ The code under test sits outside the tests' folder.
       assert order.total == 0                       # a check
   ```
 
-- A test whose parameters all have a default, or that has none, runs once under its own name.
+- A test whose parameters all have a default, or that has none, runs once under its own name. A test with cases runs only its cases.
 
 ## The checks
 
@@ -101,7 +101,7 @@ The code under test sits outside the tests' folder.
   bob = case(test_join, name="bob")
   ```
 
-- **Under `FORM_DEFAULTS=none`, a test with cases names no input in a default, and each case names each input.** The runner refuses such a test that keeps a `= use(…)` default, before any of its cases runs, and a type checker flags a case that leaves an input out. A test with no case keeps its defaults. A parameter whose default is a value may still be left out. Under `FORM_DEFAULTS=stay`, the default, a case may leave out an input that has a default.
+- **Under `FORM_DEFAULTS=none`, a test with cases names no input in a default, and each case names each input.** The runner refuses such a test that keeps a default, a `= use(…)` or a value, before any of its cases runs, and a type checker flags a case that leaves an input out. A test with no case keeps its defaults. Under `FORM_DEFAULTS=stay`, the default, a case may leave out an input that has a default.
 
   ```python
   def test_lend(member: Member, library: Library) -> None: ...  # FORM_DEFAULTS=none

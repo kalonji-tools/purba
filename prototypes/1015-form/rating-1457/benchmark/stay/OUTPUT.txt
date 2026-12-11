@@ -1,0 +1,64 @@
+$ cd <eval>/porter-stay/form && PYTHONPATH=app <eval>/.venv/bin/python run.py tests
+── tests/flaskr/test_blog.py
+ test_index  (tests/flaskr/test_blog.py:71)
+   ✓ test_index › b'Log In' in response.data   b'<!doctype html>\n<title>Posts - Flaskr</title>\n<link rel="stylesheet" href="/static/style.css">\n<nav>\n  <h1><a href="/">Flaskr</a></h1>\n  <ul>\n    \n      <li><a … <h1>test title</h1>\n          <div class="about">by test on 2018-01-01</div>\n        </div>\n        \n      </header>\n      <p class="body">test\nbody</p>\n    </article>\n    \n  \n\n</section>'
+   ✓ test_index › b'Register' in response.data   b'<!doctype html>\n<title>Posts - Flaskr</title>\n<link rel="stylesheet" href="/static/style.css">\n<nav>\n  <h1><a href="/">Flaskr</a></h1>\n  <ul>\n    \n      <li><a … <h1>test title</h1>\n          <div class="about">by test on 2018-01-01</div>\n        </div>\n        \n      </header>\n      <p class="body">test\nbody</p>\n    </article>\n    \n  \n\n</section>'
+   ✓ test_index › b'test title' in logged_in.data   b'<!doctype html>\n<title>Posts - Flaskr</title>\n<link rel="stylesheet" href="/static/style.css">\n<nav>\n  <h1><a href="/">Flaskr</a></h1>\n  <ul>\n    \n      <li><span>test</span>\n      <li><a …        </div>\n        \n          <a class="action" href="/1/update">Edit</a>\n        \n      </header>\n      <p class="body">test\nbody</p>\n    </article>\n    \n  \n\n</section>'
+   ✓ test_index › b'by test on 2018-01-01' in logged_in.data   b'<!doctype html>\n<title>Posts - Flaskr</title>\n<link rel="stylesheet" href="/static/style.css">\n<nav>\n  <h1><a href="/">Flaskr</a></h1>\n  <ul>\n    \n      <li><span>test</span>\n      <li><a …        </div>\n        \n          <a class="action" href="/1/update">Edit</a>\n        \n      </header>\n      <p class="body">test\nbody</p>\n    </article>\n    \n  \n\n</section>'
+   ✓ test_index › b'test\nbody' in logged_in.data   b'<!doctype html>\n<title>Posts - Flaskr</title>\n<link rel="stylesheet" href="/static/style.css">\n<nav>\n  <h1><a href="/">Flaskr</a></h1>\n  <ul>\n    \n      <li><span>test</span>\n      <li><a …        </div>\n        \n          <a class="action" href="/1/update">Edit</a>\n        \n      </header>\n      <p class="body">test\nbody</p>\n    </article>\n    \n  \n\n</section>'
+   ✓ test_index › b'href="/1/update"' in logged_in.data   b'<!doctype html>\n<title>Posts - Flaskr</title>\n<link rel="stylesheet" href="/static/style.css">\n<nav>\n  <h1><a href="/">Flaskr</a></h1>\n  <ul>\n    \n      <li><span>test</span>\n      <li><a …        </div>\n        \n          <a class="action" href="/1/update">Edit</a>\n        \n      </header>\n      <p class="body">test\nbody</p>\n    </article>\n    \n  \n\n</section>'
+ test_login_required  (tests/flaskr/test_blog.py:83)
+   ✓ create_login › response.headers['Location'] == '/auth/login'   '/auth/login'
+   ✓ update_login › response.headers['Location'] == '/auth/login'   '/auth/login'
+   ✓ delete_login › response.headers['Location'] == '/auth/login'   '/auth/login'
+ test_author_required  (tests/flaskr/test_blog.py:93)
+   ✓ test_author_required › update.status_code == 403   403
+   ✓ test_author_required › delete.status_code == 403   403
+   ✓ test_author_required › b'href="/1/update"' not in index.data   b'<!doctype html>\n<title>Posts - Flaskr</title>\n<link rel="stylesheet" href="/static/style.css">\n<nav>\n  <h1><a href="/">Flaskr</a></h1>\n  <ul>\n    \n      <li><span>test</span>\n      <li><a … title</h1>\n          <div class="about">by other on 2018-01-01</div>\n        </div>\n        \n      </header>\n      <p class="body">test\nbody</p>\n    </article>\n    \n  \n\n</section>'
+ test_exists_required  (tests/flaskr/test_blog.py:113)
+   ✓ update_missing › response.status_code == 404   404
+   ✓ delete_missing › response.status_code == 404   404
+ test_create  (tests/flaskr/test_blog.py:125)
+   ✓ test_create › page.status_code == 200   200
+   ✓ test_create › count == 2   2
+ test_update  (tests/flaskr/test_blog.py:139)
+   ✓ test_update › page.status_code == 200   200
+   ✓ test_update › post['title'] == 'updated'   'updated'
+ test_create_update_validate  (tests/flaskr/test_blog.py:153)
+   ✓ create_validate › b'Title is required.' in response.data   b'<!doctype html>\n<title>New Post - Flaskr</title>\n<link rel="stylesheet" href="/static/style.css">\n<nav>\n  <h1><a href="/">Flaskr</a></h1>\n  <ul>\n    \n      <li><span>test</span>\n      … name="title" id="title" value="" required>\n    <label for="body">Body</label>\n    <textarea name="body" id="body"></textarea>\n    <input type="submit" value="Save">\n  </form>\n\n</section>'
+   ✓ update_validate › b'Title is required.' in response.data   b'<!doctype html>\n<title>Edit "test title" - Flaskr</title>\n<link rel="stylesheet" href="/static/style.css">\n<nav>\n  <h1><a href="/">Flaskr</a></h1>\n  <ul>\n    \n      <li><span>test</span>\n   …  </form>\n  <hr>\n  <form action="/1/delete" method="post">\n    <input class="danger" type="submit" value="Delete" onclick="return confirm(\'Are you sure?\');">\n  </form>\n\n</section>'
+ test_delete  (tests/flaskr/test_blog.py:165)
+   ✓ test_delete › response.headers['Location'] == '/'   '/'
+   ✓ test_delete › post is None   None
+── tests/loguru/test_add_option_format.py
+ test_format  (tests/loguru/test_add_option_format.py:41)
+   ✓ message_field › writer.read() == expected   'Message: a\n'
+   ✓ no_field › writer.read() == expected   'Nope\n'
+   ✓ level_twice › writer.read() == expected   'DEBUG c DEBUG\n'
+   ✓ level_attributes › writer.read() == expected   'd DEBUG 10 DEBUG\n'
+   ✓ function_format › writer.read() == expected   'e'
+   ✓ function_reads_record › writer.read() == expected   'f DEBUG'
+ test_progressive_format  (tests/loguru/test_add_option_format.py:70)
+   ✓ test_progressive_format › writer.read() == '[DEBUG] Start: .....\n[DEBUG] End\n'   '[DEBUG] Start: .....\n[DEBUG] End\n'
+ test_function_format_without_exception  (tests/loguru/test_add_option_format.py:87)
+   ✓ test_function_format_without_exception › writer.read() == 'Error!\n'   'Error!\n'
+ test_function_format_with_exception  (tests/loguru/test_add_option_format.py:97)
+   ✓ test_function_format_with_exception › lines[0] == 'Error!'   'Error!'
+   ✓ test_function_format_with_exception › lines[-1] == 'ZeroDivisionError: division by zero'   'ZeroDivisionError: division by zero'
+ test_invalid_format  (tests/loguru/test_add_option_format.py:109)
+   ✓ negative_int › raises   TypeError: Invalid format, it should be a string or a function, not: 'int'
+   ✓ a_float › raises   TypeError: Invalid format, it should be a string or a function, not: 'float'
+   ✓ an_object › raises   TypeError: Invalid format, it should be a string or a function, not: 'object'
+ test_invalid_markups  (tests/loguru/test_add_option_format.py:120)
+   ✓ open_red › raises   ValueError: Invalid format, color markups could not be parsed correctly
+   ✓ close_red › raises   ValueError: Invalid format, color markups could not be parsed correctly
+   ✓ close_then_open_level › raises   ValueError: Invalid format, color markups could not be parsed correctly
+   ✓ bare_close › raises   ValueError: Invalid format, color markups could not be parsed correctly
+   ✓ unknown_tag › raises   ValueError: Invalid format, color markups could not be parsed correctly
+ test_markup_in_field  (tests/loguru/test_add_option_format.py:135)
+   ✓ colorized › writer.read() == '</>  <blue>  Test\n'   '</>  <blue>  Test\n'
+   ✓ not_colorized › writer.read() == '</>  <blue>  Test\n'   '</>  <blue>  Test\n'
+ test_invalid_format_builtin  (tests/loguru/test_add_option_format.py:151)
+   ✓ test_invalid_format_builtin › raises   ValueError: The built-in 'format()' function cannot be used as a 'format' parameter, this is most likely a mistake (please double-check the arguments passed to 'logger.add()').
+══ 32 cases: 32 passed · 0 failed · 0 refused · 0 blocked   (43 checks held) · seed 587270 · slowest test_index (tests/flaskr/test_blog.py:71) 0.10 s
+(exit 0)

@@ -1,0 +1,10 @@
+$ cd <eval>/porter-stay/form && uvx pyright -p .
+<eval>/porter-stay/form/tests/loguru/test_add_option_format.py
+  <eval>/porter-stay/form/tests/loguru/test_add_option_format.py:90:9 - warning: Expression value is unused (reportUnusedExpression)
+  <eval>/porter-stay/form/tests/loguru/test_add_option_format.py:100:9 - warning: Expression value is unused (reportUnusedExpression)
+0 errors, 2 warnings, 0 informations
+(exit 0)
+
+$ cd <eval>/porter-stay/form && uvx ty check --python <eval>/.venv/bin/python tests
+All checks passed!
+(exit 0)

@@ -30,8 +30,8 @@ W = TypeVar("W", bound=Warning)
 
 CREATED: list[Case[Any]] = []
 DEEP = "nest"  # how a case reaches a fixture that its test does not name: "nest" or "tune"
-# a test with cases: "stay" keeps each `= use(…)` default, which a case may leave out; "none"
-# refuses one, so each case names each input
+# a test with cases: "stay" keeps each default, which a case may leave out; "none" refuses any
+# default, a `= use(…)` or a value, so each case names each input
 DEFAULTS = os.environ.get("FORM_DEFAULTS", "stay")
 
 

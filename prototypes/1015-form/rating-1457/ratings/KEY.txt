@@ -1,0 +1,3 @@
+rater1 stay=Q none=K oxitest=M
+rater2 stay=Q none=M oxitest=K
+rater3 stay=M none=K oxitest=Q
