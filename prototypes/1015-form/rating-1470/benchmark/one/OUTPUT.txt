@@ -1,0 +1,43 @@
+$ cd form && <venv>/bin/python run.py tests
+── tests/loguru/test_add_option_format.py
+ test_format  (tests/loguru/test_add_option_format.py:34)
+   ✓ format_message › writer.read() == expected   'Message: a\n'
+   ✓ format_no_field › writer.read() == expected   'Nope\n'
+   ✓ format_level_twice › writer.read() == expected   'DEBUG c DEBUG\n'
+   ✓ format_level_attributes › writer.read() == expected   'd DEBUG 10 DEBUG\n'
+   ✓ format_function › writer.read() == expected   'e'
+   ✓ format_function_of_record › writer.read() == expected   'f DEBUG'
+ test_progressive_format  (tests/loguru/test_add_option_format.py:71)
+   ✓ test_progressive_format › writer.read() == '[DEBUG] Start: .....\n[DEBUG] End\n'   '[DEBUG] Start: .....\n[DEBUG] End\n'
+ test_function_format_without_exception  (tests/loguru/test_add_option_format.py:88)
+   ✓ test_function_format_without_exception › writer.read() == 'Error!\n'   'Error!\n'
+ test_function_format_with_exception  (tests/loguru/test_add_option_format.py:98)
+   ✓ test_function_format_with_exception › lines[0] == 'Error!'   'Error!'
+   ✓ test_function_format_with_exception › lines[-1] == 'ZeroDivisionError: division by zero'   'ZeroDivisionError: division by zero'
+ test_invalid_format  (tests/loguru/test_add_option_format.py:110)
+   ✓ invalid_int › raises   TypeError: Invalid format, it should be a string or a function, not: 'int'
+   ✓ invalid_float › raises   TypeError: Invalid format, it should be a string or a function, not: 'float'
+   ✓ invalid_object › raises   TypeError: Invalid format, it should be a string or a function, not: 'object'
+ test_invalid_markups  (tests/loguru/test_add_option_format.py:122)
+   ✓ markup_open › raises   ValueError: Invalid format, color markups could not be parsed correctly
+   ✓ markup_close › raises   ValueError: Invalid format, color markups could not be parsed correctly
+   ✓ markup_crossed › raises   ValueError: Invalid format, color markups could not be parsed correctly
+   ✓ markup_bare_close › raises   ValueError: Invalid format, color markups could not be parsed correctly
+   ✓ markup_unknown › raises   ValueError: Invalid format, color markups could not be parsed correctly
+ test_markup_in_field  (tests/loguru/test_add_option_format.py:137)
+   ✓ colorized › writer.read() == '</>  <blue>  Test\n'   '</>  <blue>  Test\n'
+   ✓ not_colorized › writer.read() == '</>  <blue>  Test\n'   '</>  <blue>  Test\n'
+ test_invalid_format_builtin  (tests/loguru/test_add_option_format.py:153)
+   ✓ test_invalid_format_builtin › raises   ValueError: The built-in 'format()' function cannot be used as a 'format' parameter, this is most likely a mistake (please double-check the arguments passed to 'logger.add()').
+── tests/openfisca/test_write_parquet.py
+./run.py:2792: DeprecationWarning: This process (pid=200010) is multi-threaded, use of fork() may lead to deadlocks in the child.
+  pid = os.fork()
+ test_write_parquet_one_file_per_entity  (tests/openfisca/test_write_parquet.py:19)
+   ✓ one_file_per_entity › df.equals(df2) is True   True
+ test_set_table_in_survey_parquet  (tests/openfisca/test_write_parquet.py:60)
+   ✓ test_set_table_in_survey_parquet › warns   FutureWarning: Starting with pandas version 3.0 all arguments of to_hdf except for the argument 'path_or_buf' will be keyword-only.
+   ✓ test_set_table_in_survey_parquet › len(table) == 4   4
+   ✓ test_set_table_in_survey_parquet › list(table.columns) == ['household_id', 'rent', 'household_…   ['household_id', 'rent', 'household_weight', 'accommodation_size']
+   ✓ test_set_table_in_survey_parquet › int(table.household_weight.sum()) == 2950   2950
+══ 22 cases: 22 passed · 0 failed · 0 refused · 0 blocked   (26 checks held) · seed 565233 · slowest test_set_table_in_survey_parquet (tests/openfisca/test_write_parquet.py:60) 0.16 s
+(exit 0)

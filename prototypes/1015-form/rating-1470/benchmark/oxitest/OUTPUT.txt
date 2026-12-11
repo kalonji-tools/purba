@@ -1,0 +1,20 @@
+$ <venv>/bin/oxitest -vv --color=never
+rootdir: .
+collected 22 items from 10 functions
+
+scheduling: strategy LongestFirst
+scheduling: serial (est. 141ms <= spawn overhead 250ms x 22 workers)
+set_table_in_survey FileNotFoundError : [Errno 2] No such file or directory: '<venv>/lib/python3.12/site-packages/openfisca_survey_manager/tests/data_files/fake.json'
+......................
+
+════════════════════════════════════════════════════════════════════════════════
+  21 passed · 1 warning
+════════════════════════════════════════════════════════════════════════════════
+        ┌─ parquet_collection
+        │  parquet_collection (lifetime="package") co-locates 2 modules onto one worker — parallelism is disabled for ./tests/openfisca. Narrow the fixture's package, or drop to lifetime="module".
+        └─
+        ┌─ test_set_table_in_survey_parquet
+        │  FutureWarning: Starting with pandas version 3.0 all arguments of to_hdf except for the argument 'path_or_buf' will be keyword-only.
+        └─
+════════════════════════════════════════════════════════════════════════════════
+[exit 0]

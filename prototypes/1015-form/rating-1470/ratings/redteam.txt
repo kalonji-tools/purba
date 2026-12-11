@@ -1,0 +1,169 @@
+$ [one, seed a] python run.py tests
+── tests/loguru/test_add_option_format.py
+ test_format  (tests/loguru/test_add_option_format.py:34)
+ test_progressive_format  (tests/loguru/test_add_option_format.py:71)
+ test_function_format_without_exception  (tests/loguru/test_add_option_format.py:88)
+ test_function_format_with_exception  (tests/loguru/test_add_option_format.py:98)
+ test_invalid_format  (tests/loguru/test_add_option_format.py:110)
+ test_invalid_markups  (tests/loguru/test_add_option_format.py:122)
+ test_markup_in_field  (tests/loguru/test_add_option_format.py:137)
+ test_invalid_format_builtin  (tests/loguru/test_add_option_format.py:153)
+── tests/loguru/test_more.py
+   ! format_question  tests/loguru/test_more.py:4  [case-of-another-module] format_question is a case of test_format, a test of tests/loguru/test_add_option_format.py: a case sits in the module of its test, so move it beside test_format
+── tests/openfisca/test_write_parquet.py
+ test_write_parquet_one_file_per_entity  (tests/openfisca/test_write_parquet.py:19)
+ test_set_table_in_survey_parquet  (tests/openfisca/test_write_parquet.py:60)
+══ 23 cases: 22 passed · 0 failed · 1 refused · 0 blocked   (26 checks held) · seed N
+exit 1
+
+$ [one, seed a] python run.py tests/loguru/test_more.py
+── tests/loguru/test_more.py
+   ! format_question  tests/loguru/test_more.py:4  [case-of-another-module] format_question is a case of test_format, a test of tests/loguru/test_add_option_format.py: a case sits in the module of its test, so move it beside test_format
+══ 1 case: 0 passed · 0 failed · 1 refused · 0 blocked   (0 checks held) · seed N
+exit 1
+
+$ [one, seed b] python run.py tests
+── tests/loguru/test_add_option_format.py
+ test_format  (tests/loguru/test_add_option_format.py:34)
+ test_progressive_format  (tests/loguru/test_add_option_format.py:71)
+ test_function_format_without_exception  (tests/loguru/test_add_option_format.py:88)
+ test_function_format_with_exception  (tests/loguru/test_add_option_format.py:98)
+ test_invalid_format  (tests/loguru/test_add_option_format.py:110)
+ test_invalid_markups  (tests/loguru/test_add_option_format.py:122)
+ test_markup_in_field  (tests/loguru/test_add_option_format.py:137)
+ test_invalid_format_builtin  (tests/loguru/test_add_option_format.py:153)
+── tests/openfisca/test_more.py
+ test_household_rows  (tests/openfisca/test_more.py:8)
+   ! test_household_rows refused   tests/openfisca/test_more.py:8
+       [stage-of-another-module] it takes one_file_per_entity, a stage of tests/openfisca/test_write_parquet.py, as location: a pipeline sits in one module, so move test_household_rows into tests/openfisca/test_write_parquet.py, beside one_file_per_entity
+── tests/openfisca/test_write_parquet.py
+ test_write_parquet_one_file_per_entity  (tests/openfisca/test_write_parquet.py:19)
+ test_set_table_in_survey_parquet  (tests/openfisca/test_write_parquet.py:60)
+══ 23 cases: 22 passed · 0 failed · 1 refused · 0 blocked   (26 checks held) · seed N
+exit 1
+
+$ [one, seed b] python run.py tests/openfisca/test_more.py
+── tests/openfisca/test_more.py
+ test_household_rows  (tests/openfisca/test_more.py:8)
+   ! test_household_rows refused   tests/openfisca/test_more.py:8
+       [stage-of-another-module] it takes one_file_per_entity, a stage of tests/openfisca/test_write_parquet.py, as location: a pipeline sits in one module, so move test_household_rows into tests/openfisca/test_write_parquet.py, beside one_file_per_entity
+══ 1 case: 0 passed · 0 failed · 1 refused · 0 blocked   (0 checks held) · seed N
+exit 1
+
+$ [one, seed c] python run.py tests/loguru/test_add_option_format.py
+── tests/loguru/test_add_option_format.py
+   ! writer_case  tests/loguru/test_add_option_format.py:157  writer_case is a case of writer, a fixture: a case is of a test, a function named `test…`; to set an input of the fixture writer, give it in a case of a test: `case(test_…, x=use(writer, key=…))`, or where the test does not name writer, `x=use(f, y=use(writer, key=…))`
+ test_format  (tests/loguru/test_add_option_format.py:34)
+ test_progressive_format  (tests/loguru/test_add_option_format.py:71)
+ test_function_format_without_exception  (tests/loguru/test_add_option_format.py:88)
+ test_function_format_with_exception  (tests/loguru/test_add_option_format.py:98)
+ test_invalid_format  (tests/loguru/test_add_option_format.py:110)
+ test_invalid_markups  (tests/loguru/test_add_option_format.py:122)
+ test_markup_in_field  (tests/loguru/test_add_option_format.py:137)
+ test_invalid_format_builtin  (tests/loguru/test_add_option_format.py:153)
+══ 21 cases: 20 passed · 0 failed · 1 refused · 0 blocked   (21 checks held) · seed N
+exit 1
+
+$ [any, seed a] python run.py tests
+── tests/loguru/test_add_option_format.py
+ test_format  (tests/loguru/test_add_option_format.py:34)
+ test_progressive_format  (tests/loguru/test_add_option_format.py:71)
+ test_function_format_without_exception  (tests/loguru/test_add_option_format.py:88)
+ test_function_format_with_exception  (tests/loguru/test_add_option_format.py:98)
+ test_invalid_format  (tests/loguru/test_add_option_format.py:110)
+ test_invalid_markups  (tests/loguru/test_add_option_format.py:122)
+ test_markup_in_field  (tests/loguru/test_add_option_format.py:137)
+ test_invalid_format_builtin  (tests/loguru/test_add_option_format.py:153)
+── tests/loguru/test_more.py
+   ! format_question at line 4 is a case of test_format, which is no test of this file: a test is a function named `test…`
+── tests/openfisca/test_add_survey_to_collection.py
+ test_write_parquet_one_file_per_entity  (tests/openfisca/test_write_parquet.py:13), a stage of tests/openfisca/test_write_parquet.py
+ test_set_table_in_survey_parquet  (tests/openfisca/test_add_survey_to_collection.py:16)
+── tests/openfisca/test_write_parquet.py
+ test_write_parquet_one_file_per_entity  (tests/openfisca/test_write_parquet.py:13)
+══ 24 cases: 23 passed · 0 failed · 1 refused · 0 blocked   (27 checks held) · seed N
+exit 1
+
+$ [any, seed a] python run.py tests/loguru/test_more.py
+── tests/loguru/test_more.py
+   ! format_question at line 4 is a case of test_format, which is no test of this file: a test is a function named `test…`
+══ 1 case: 0 passed · 0 failed · 1 refused · 0 blocked   (0 checks held) · seed N
+exit 1
+
+$ [any, seed b] python run.py tests
+── tests/loguru/test_add_option_format.py
+ test_format  (tests/loguru/test_add_option_format.py:34)
+ test_progressive_format  (tests/loguru/test_add_option_format.py:71)
+ test_function_format_without_exception  (tests/loguru/test_add_option_format.py:88)
+ test_function_format_with_exception  (tests/loguru/test_add_option_format.py:98)
+ test_invalid_format  (tests/loguru/test_add_option_format.py:110)
+ test_invalid_markups  (tests/loguru/test_add_option_format.py:122)
+ test_markup_in_field  (tests/loguru/test_add_option_format.py:137)
+ test_invalid_format_builtin  (tests/loguru/test_add_option_format.py:153)
+── tests/openfisca/test_add_survey_to_collection.py
+ test_write_parquet_one_file_per_entity  (tests/openfisca/test_write_parquet.py:13), a stage of tests/openfisca/test_write_parquet.py
+ test_set_table_in_survey_parquet  (tests/openfisca/test_add_survey_to_collection.py:16)
+── tests/openfisca/test_more.py
+ test_write_parquet_one_file_per_entity  (tests/openfisca/test_write_parquet.py:13), a stage of tests/openfisca/test_write_parquet.py
+ test_household_rows  (tests/openfisca/test_more.py:8)
+── tests/openfisca/test_write_parquet.py
+ test_write_parquet_one_file_per_entity  (tests/openfisca/test_write_parquet.py:13)
+══ 25 cases: 25 passed · 0 failed · 0 refused · 0 blocked   (29 checks held) · seed N
+exit 0
+
+$ [any, seed b] python run.py tests/openfisca/test_more.py
+── tests/openfisca/test_more.py
+ test_write_parquet_one_file_per_entity  (tests/openfisca/test_write_parquet.py:13), a stage of tests/openfisca/test_write_parquet.py
+ test_household_rows  (tests/openfisca/test_more.py:8)
+══ 2 cases: 2 passed · 0 failed · 0 refused · 0 blocked   (2 checks held) · seed N
+exit 0
+
+$ [any, seed c] python run.py tests/loguru/test_add_option_format.py
+── tests/loguru/test_add_option_format.py
+   ! writer_case at line 157 is a case of writer, which is no test of this file: a test is a function named `test…`; to set an input of the fixture writer, give it in a case of a test: `case(test_…, x=use(writer, key=…))`, or where the test does not name writer, `x=use(f, y=use(writer, key=…))`
+ test_format  (tests/loguru/test_add_option_format.py:34)
+ test_progressive_format  (tests/loguru/test_add_option_format.py:71)
+ test_function_format_without_exception  (tests/loguru/test_add_option_format.py:88)
+ test_function_format_with_exception  (tests/loguru/test_add_option_format.py:98)
+ test_invalid_format  (tests/loguru/test_add_option_format.py:110)
+ test_invalid_markups  (tests/loguru/test_add_option_format.py:122)
+ test_markup_in_field  (tests/loguru/test_add_option_format.py:137)
+ test_invalid_format_builtin  (tests/loguru/test_add_option_format.py:153)
+══ 21 cases: 20 passed · 0 failed · 1 refused · 0 blocked   (21 checks held) · seed N
+exit 1
+
+$ [runner at 7d7d4d03] FORM_DEFAULTS=none python run.py tests
+ test_write  (tests/test_infolder.py:5)
+   ✗ written › tree   tests/test_infolder.py:11
+       what      the case made or changed two.parquet, which is kept
+   ✓ written › len(pd.read_parquet('two.parquet')) == 2   2
+ test_read  (tests/test_infolder.py:14)
+   ✓ test_read › len(pd.read_parquet(path)) == 2   2
+══ 2 cases: 1 passed · 1 failed · 0 refused · 0 blocked   (2 checks held) · seed N
+exit 1
+
+$ [runner at this] FORM_DEFAULTS=none python run.py tests
+ test_write  (tests/test_infolder.py:5)
+   ✗ written › tree   tests/test_infolder.py:11
+       what      the case made or changed two.parquet, which is kept
+   ✓ written › len(pd.read_parquet('two.parquet')) == 2   2
+ test_read  (tests/test_infolder.py:14)
+   ✓ test_read › len(pd.read_parquet(path)) == 2   2
+══ 2 cases: 1 passed · 1 failed · 0 refused · 0 blocked   (2 checks held) · seed N
+exit 1
+
+$ [pytest] pytest -q -p no:cacheprovider tests/openfisca/test_add_survey_to_collection.py
+E               FileNotFoundError: [Errno 2] No such file or directory: '<venv>/lib/python3.12/site-packages/openfisca_survey_manager/tests/data_files/test_parquet_collection/household.parquet'
+<venv>/lib/python3.12/site-packages/pandas/io/common.py:882: FileNotFoundError
+1 failed in 0.46s
+exit 1
+
+$ [pytest] pytest -q -p no:cacheprovider tests
+22 passed, 1 warning in 0.61s
+exit 0
+
+$ [pytest] pytest -q -p no:cacheprovider tests/openfisca/test_add_survey_to_collection.py
+WARNING: cannot execute 'test_set_table_in_survey_parquet' relative to others: 'test_write_parquet.py::TestWriteParquet::test_write_parquet_one_file_per_entity' - ignoring the marker..                                                                        [100%]
+1 passed, 1 warning in 0.52s
+exit 0
+

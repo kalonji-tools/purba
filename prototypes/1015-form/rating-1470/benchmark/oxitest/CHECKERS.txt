@@ -1,0 +1,7 @@
+$ uvx pyright -p .
+0 errors, 0 warnings, 0 informations
+[exit 0]
+
+$ uvx ty check --python <venv>/bin/python tests
+All checks passed!
+[exit 0]

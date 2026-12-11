@@ -1,0 +1,3 @@
+rater1 one=Q any=K oxitest=M
+rater2 one=K any=M oxitest=Q
+rater3 one=K any=Q oxitest=M
