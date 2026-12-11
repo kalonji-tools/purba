@@ -1,0 +1,3 @@
+rater1 nested=Q flat=K oxitest=M
+rater2 nested=Q flat=M oxitest=K
+rater3 nested=M flat=Q oxitest=K

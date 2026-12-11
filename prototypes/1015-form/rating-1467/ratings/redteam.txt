@@ -1,0 +1,53 @@
+== ORIGINAL_pytest (pytest) seed 2  exit 2
+collecting ... collected 20 items / 1 error
+In tests/flaskr/test_blog.py::test_login_required: function already takes an argument 'path' with a default value
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+=============================== 1 error in 0.19s ===============================
+== ORIGINAL_pytest (pytest) seed 3  exit 0
+============================== 33 passed in 0.86s ==============================
+== PORT_Q (form) seed 1  exit 1
+ test_login_required  (tests/flaskr/test_blog.py:88)
+ test_create  (tests/flaskr/test_blog.py:133)
+ test_create_update_validate  (tests/flaskr/test_blog.py:161)
+   ! refused: [default-with-cases] test_format has cases, so each case names each input:
+       drop the default of writer, `= use(writer)`; give `writer=use(writer)` in format_no_field (line 43)
+══ 32 cases: 26 passed · 0 failed · 6 refused · 0 blocked   (37 checks held) · seed 672696 · slowest test_index (tests/flaskr/test_blog.py:74) 0.14 s
+== PORT_Q (form) seed 2  exit 1
+ test_login_required  (tests/flaskr/test_blog.py:88)
+   ! refused: [default-with-cases] test_login_required has cases, so each case names each input:
+       drop the default of path, `= '/create'`
+ test_create  (tests/flaskr/test_blog.py:133)
+ test_create_update_validate  (tests/flaskr/test_blog.py:161)
+══ 32 cases: 29 passed · 0 failed · 3 refused · 0 blocked   (40 checks held) · seed 543897 · slowest test_index (tests/flaskr/test_blog.py:74) 0.13 s
+== PORT_Q (form) seed 3  exit 1
+ test_login_required  (tests/flaskr/test_blog.py:88)
+   ! login_required_create_again refused   tests/flaskr/test_blog.py:94
+       [same-inputs] login_required_create_again gives the inputs of login_required_create (line 93): give it inputs of its own, or remove it
+ test_create  (tests/flaskr/test_blog.py:134)
+ test_create_update_validate  (tests/flaskr/test_blog.py:162)
+══ 33 cases: 32 passed · 0 failed · 1 refused · 0 blocked   (43 checks held) · seed 191611 · slowest test_index (tests/flaskr/test_blog.py:74) 0.13 s
+== PORT_K (form) seed 1  exit 1
+ test_login_required  (tests/flaskr/test_blog.py:88)
+ test_create  (tests/flaskr/test_blog.py:133)
+ test_create_update_validate  (tests/flaskr/test_blog.py:161)
+tests/loguru/test_add_option_format.py::test_format project error: [default-with-cases] the parameter writer has a default, and each case of a test names each input
+══ 26 cases: 26 passed · 0 failed · 0 refused · 0 blocked · 1 project error   (37 checks held) · seed 366488 · slowest test_index (tests/flaskr/test_blog.py:74) 0.13 s
+== PORT_K (form) seed 2  exit 1
+tests/flaskr/test_blog.py::test_login_required project error: [default-with-cases] the parameter path has a default, and each case of a test names each input
+ test_create  (tests/flaskr/test_blog.py:133)
+ test_create_update_validate  (tests/flaskr/test_blog.py:161)
+══ 29 cases: 29 passed · 0 failed · 0 refused · 0 blocked · 1 project error   (40 checks held) · seed 971157 · slowest test_index (tests/flaskr/test_blog.py:74) 0.14 s
+== PORT_K (form) seed 3  exit 1
+ test_login_required  (tests/flaskr/test_blog.py:88)
+tests/flaskr/test_blog.py::test_login_required project error: [same-inputs] the case login_required_create_again at line 94 gives the inputs of the case login_required_create at line 93
+ test_create  (tests/flaskr/test_blog.py:134)
+ test_create_update_validate  (tests/flaskr/test_blog.py:162)
+══ 32 cases: 32 passed · 0 failed · 0 refused · 0 blocked · 1 project error   (43 checks held) · seed 716463 · slowest test_index (tests/flaskr/test_blog.py:74) 0.13 s
+== PORT_M (oxitest) seed 2  exit 0
+════════════════════════════════════════════════════════════════════════════════
+  32 passed
+════════════════════════════════════════════════════════════════════════════════
+== PORT_M (oxitest) seed 3  exit 0
+════════════════════════════════════════════════════════════════════════════════
+  33 passed
+════════════════════════════════════════════════════════════════════════════════
