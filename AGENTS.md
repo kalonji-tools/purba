@@ -23,6 +23,7 @@ Each line links the file that states its rule, and the section of a record that 
 - File a defect when you find it, and give it one label and its blockers. ([a change is specified before it is built](docs/decisions/a-change-is-specified-before-it-is-built.md#decision-outcome), [triage](CONTEXT.md#triage))
 - Land a rule somebody acts on in a tracked file before its issue closes. ([a change is specified before it is built](docs/decisions/a-change-is-specified-before-it-is-built.md#decision-outcome))
 - Before an answer picks or changes a form that a tester writes or reads, have it rated blind. ([a form that a tester meets is rated blind before it is decided](docs/decisions/a-form-that-a-tester-meets-is-rated-blind-before-it-is-decided.md#decision-outcome))
+- In the spec of a blind rating, put one criterion first, and name each criterion that the rating adds. Where the seven criteria apply, also name the case of criterion 3 and the behaviour of criterion 6. ([a blind rating shows each form's strong and weak points on the criteria its spec names, and ranks no form](docs/decisions/a-blind-rating-shows-each-forms-strong-and-weak-points-on-the-criteria-its-spec-names-and-ranks-no-form.md#decision-outcome))
 
 ## When you open a pull request
 

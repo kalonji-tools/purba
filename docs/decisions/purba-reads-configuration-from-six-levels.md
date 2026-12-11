@@ -52,7 +52,7 @@ For one plain value, each surveyed tool overwrites in the same way.
 
 | order | level | where | may set |
 |:-:|---|---|---|
-| 1 | code | beside a test, in a form that a blind rating picks | each dial that its part opens to code |
+| 1 | code | beside a test, in a form that the person picks after a blind rating | each dial that its part opens to code |
 | 2 | the command line | a flag | each dial that the project's file does not keep |
 | 3 | the environment | a `PURBA_*` variable | each dial that the command line may set |
 | 4 | the project | `pyproject.toml`, under `[tool.purba]` | each dial |
