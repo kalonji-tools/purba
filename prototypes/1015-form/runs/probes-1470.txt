@@ -1,0 +1,77 @@
+$ FORM_DEFAULTS=none FORM_PIPELINE=one python run.py --seed 1 test_away.py   (in probes-1470)
+── test_away.py
+   ! two  test_away.py:9  [case-of-another-module] two is a case of test_count, a test of test_home.py: a case sits in the module of its test, so move it beside test_count
+   ! three  test_away.py:10  [case-of-another-module] three is a case of test_count, a test of test_home.py: a case sits in the module of its test, so move it beside test_count
+   ! four  test_away.py:11  four is a case of tally, a fixture: a case is of a test, a function named `test…`; to set an input of the fixture tally, give it in a case of a test: `case(test_…, x=use(tally, start=…))`, or where the test does not name tally, `x=use(f, y=use(tally, start=…))`
+ test_more  (test_away.py:18)
+   ! more refused   test_away.py:24
+       [stage-of-another-module] it takes one, a stage of test_home.py, as box: a pipeline sits in one module, so move test_more into test_home.py, beside one
+ test_product  (test_away.py:27)
+   ! product refused   test_away.py:31
+       [stage-of-another-module] it takes one, a stage of test_home.py, as box: a pipeline sits in one module, so move test_product into test_home.py, beside one
+ test_through  (test_away.py:34)
+   ! through refused   test_away.py:38
+       [stage-of-another-module] it takes one, a stage of test_home.py, through the fixture wrapped: a pipeline sits in one module, so move test_through into test_home.py, beside one
+ test_nested  (test_away.py:41)
+   ! nested refused   test_away.py:45
+       [stage-of-another-module] it takes one, a stage of test_home.py, through the fixture holder: a pipeline sits in one module, so move test_nested into test_home.py, beside one
+ test_after  (test_away.py:48)
+   ⊘ after  blocked: it takes the product of more (test_away.py:24), which was refused
+══ 8 cases: 0 passed · 0 failed · 7 refused · 1 blocked   (0 checks held) · seed 1
+exit 1
+
+$ FORM_DEFAULTS=none FORM_PIPELINE=any python run.py --seed 1 test_away.py   (in probes-1470)
+── test_away.py
+   ! two at line 9 is a case of test_count, which is no test of this file: a test is a function named `test…`
+   ! three at line 10 is a case of test_count, which is no test of this file: a test is a function named `test…`
+   ! four at line 11 is a case of tally, which is no test of this file: a test is a function named `test…`; to set an input of the fixture tally, give it in a case of a test: `case(test_…, x=use(tally, start=…))`, or where the test does not name tally, `x=use(f, y=use(tally, start=…))`
+ test_count  (test_home.py:16), a stage of test_home.py
+   ✓ one › box == [0, n]   [0, 1]
+ test_more  (test_away.py:18)
+   ✓ more › box == [0, 1, 9]   [0, 1, 9]
+ test_product  (test_away.py:27)
+   ✓ product › box == [0, 1]   [0, 1]
+ test_through  (test_away.py:34)
+   ✓ through › box == [0, 1]   [0, 1]
+ test_nested  (test_away.py:41)
+   ✓ nested › box == [0, 1]   [0, 1]
+ test_after  (test_away.py:48)
+   ✓ after › box == [0, 1, 9]   [0, 1, 9]
+══ 9 cases: 6 passed · 0 failed · 3 refused · 0 blocked   (6 checks held) · seed 1 · slowest more (test_away.py:24) 0.02 s
+exit 1
+
+$ FORM_DEFAULTS=none FORM_PIPELINE=one python run.py --seed 1 test_home.py   (in probes-1470)
+── test_home.py
+ test_count  (test_home.py:16)
+   ✓ one › box == [0, n]   [0, 1]
+══ 1 case: 1 passed · 0 failed · 0 refused · 0 blocked   (1 checks held) · seed 1 · slowest one (test_home.py:22) 0.01 s
+exit 0
+
+$ FORM_DEFAULTS=stay FORM_PIPELINE=one python run.py --seed 1 .   (in examples/tests)
+── test_loans.py
+ test_borrow  (test_loans.py:11)
+   ! dune refused   test_loans.py:19
+       [stage-of-another-module] it takes ann, a stage of test_members.py, as member: a pipeline sits in one module, so move test_borrow into test_members.py, beside ann
+ test_late  (test_loans.py:22)
+   ⊘ late  blocked: it takes the product of dune (test_loans.py:19), which was refused
+ test_give_back  (test_loans.py:33)
+   ⊘ nine_days  blocked: it takes the product of late (test_loans.py:29), which was blocked
+ test_lent_book_is_not_on_the_shelf  (test_loans.py:45)
+   ⊘ test_lent_book_is_not_on_the_shelf  blocked: it takes the product of dune (test_loans.py:19), which was refused
+ test_closed_library_lends_nothing  (test_loans.py:52)
+   ! test_closed_library_lends_nothing refused   test_loans.py:52
+       [stage-of-another-module] it takes bob, a stage of test_members.py, as member: a pipeline sits in one module, so move test_closed_library_lends_nothing into test_members.py, beside bob
+── test_members.py
+ test_lend_to_a_member  (test_members.py:22)
+   ✓ test_lend_to_a_member › library.shelf == ['Emma']   ['Emma']
+   ✓ test_lend_to_a_member › [loan.member.name for loan in library.loans] == ['cat']   ['cat']
+ test_join  (test_members.py:29)
+   ✓ ann › library.members == [name]   ['ann']
+   ✓ ann › member.name == name   'ann'
+   ✓ bob › library.members == [name]   ['bob']
+   ✓ bob › member.name == name   'bob'
+ test_second_member  (test_members.py:41)
+   ✓ test_second_member › member.library.members == ['ann', 'bob']   ['ann', 'bob']
+══ 9 cases: 4 passed · 0 failed · 2 refused · 3 blocked   (7 checks held) · seed 1 · slowest ann (test_members.py:37) 0.02 s
+exit 1
+

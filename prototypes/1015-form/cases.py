@@ -33,6 +33,9 @@ DEEP = "nest"  # how a case reaches a fixture that its test does not name: "nest
 # a test with cases: "stay" keeps each default, which a case may leave out; "none" refuses any
 # default, a `= use(…)` or a value, so each case names each input
 DEFAULTS = os.environ.get("FORM_DEFAULTS", "stay")
+# where a stage sits: "any" lets a test take a stage of another module; "one" keeps each pipeline
+# in one module, and refuses a case or a stage of another module
+PIPELINE = os.environ.get("FORM_PIPELINE", "any")
 
 
 class Case(Generic[R]):

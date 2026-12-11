@@ -988,6 +988,19 @@ def refuse_case(
                 f"one {name_of(tunes[0].factory)}, so keep one `use({name_of(tunes[0].factory)}, "
                 "…)` that sets them"
             )
+    for key, given, via in stage_uses(case) if form.PIPELINE == "one" else []:
+        stage = stage_of(given)
+        if os.path.realpath(stage.file) != os.path.realpath(case.file):
+            m = module_of(stage.file)
+            label = (single_names(vars(m)) if m else {}).get(
+                id(stage), f"the case at line {stage.line}"
+            )
+            how = f"through the fixture {via}" if via else f"as {key}"
+            faults.append(
+                f"[stage-of-another-module] it takes {label}, a stage of {rel(stage.file)}, {how}: "
+                f"a pipeline sits in one module, so move {shape.name} into {rel(stage.file)}, "
+                f"beside {label}"
+            )
     for key, given, via in stage_uses(case):  # the test's, a default's, or a fixture's
         if via is None and isinstance(given, Step) and key in case.inputs:
             continue  # refused above
@@ -2866,6 +2879,9 @@ def run_chains(
                 up: Case[Any] | None = first[id(c)]
                 while up is not None and not os.path.exists(job(up, "fallback")):
                     up = first[id(up)]
+                if up is None and outcome(results_of(c) or []) == "blocked":
+                    continue  # a stage that was blocked left it nothing: no replay to tell
+
                 why = "its earlier stage left no result"
                 fell_back[id(c)] = Path(job(up, "fallback")).read_text() if up else why
     return fell_back
@@ -3109,10 +3125,24 @@ def run_file(path: Path, tally: Tally) -> None:
                 f"`case(test_…, x=use({fixture}, {keys}))`, or where the test does not name "
                 f"{fixture}, {deep}"
             )
-            text = (
-                f"   ! {names[id(c)]} at line {c.line} is a case of {name_of(c.test)}, which is no "
-                f"test of this file: a test is a function named `test…`{tune}"
-            )
+            at = f"   ! {names[id(c)]}  {rel(c.file)}:{c.line}  "
+            if form.PIPELINE == "one" and fixture.startswith("test"):  # the name in the import
+                home = getattr(getattr(c.test, "__code__", None), "co_filename", "another module")
+                text = (
+                    f"{at}[case-of-another-module] {names[id(c)]} is a case of {fixture}, a test "
+                    f"of {rel(home)}: a case sits in the module of its test, so move it beside "
+                    f"{fixture}"
+                )
+            elif form.PIPELINE == "one":
+                text = (
+                    f"{at}{names[id(c)]} is a case of {fixture}, a fixture: a case is of a test, "
+                    f"a function named `test…`{tune}"
+                )
+            else:
+                text = (
+                    f"   ! {names[id(c)]} at line {c.line} is a case of {name_of(c.test)}, which "
+                    f"is no test of this file: a test is a function named `test…`{tune}"
+                )
             say(text)
             record(real, name_of(c.test), names[id(c)], "refused", [text])
             tally.refused += 1
@@ -3141,6 +3171,8 @@ def run_file(path: Path, tally: Tally) -> None:
     seen: set[int] = set()
 
     def visit(c: Case[Any]) -> None:
+        if form.PIPELINE == "one":  # the case is refused: a stage of another module never runs
+            return
         for s in stages_of(c):
             if os.path.realpath(s.file) == real or id(s) in seen:
                 continue
