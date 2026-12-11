@@ -1,0 +1,3 @@
+rater1 picked=M weighed=Q oxitest=K
+rater2 picked=K weighed=Q oxitest=M
+rater3 picked=M weighed=Q oxitest=K

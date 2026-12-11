@@ -1,0 +1,97 @@
+== ORIGINAL_pytest.s1  exit 0
+============================== 28 passed in 0.08s ==============================
+== ORIGINAL_pytest.s2  exit 0
+============================== 28 passed in 0.08s ==============================
+== ORIGINAL_pytest.s3  exit 0
+============================== 28 passed in 0.09s ==============================
+== ORIGINAL_pytest.s4  exit 0
+============================== 28 passed in 0.08s ==============================
+== ORIGINAL_pytest.s5  exit 0
+============================== 28 passed in 0.09s ==============================
+== ORIGINAL_pytest.s6  exit 0
+============================== 28 passed in 0.09s ==============================
+== ORIGINAL_pytest.s6sup  exit 0
+============================== 28 passed in 0.08s ==============================
+== PORT_K.s1  exit 0
+════════════════════════════════════════════════════════════════════════════════
+  28 passed
+== PORT_K.s2  exit 0
+════════════════════════════════════════════════════════════════════════════════
+  28 passed
+== PORT_K.s3  exit 0
+════════════════════════════════════════════════════════════════════════════════
+  28 passed
+== PORT_K.s4  exit 0
+════════════════════════════════════════════════════════════════════════════════
+  28 passed
+== PORT_K.s5  exit 0
+════════════════════════════════════════════════════════════════════════════════
+  28 passed
+== PORT_K.s6  exit 0
+════════════════════════════════════════════════════════════════════════════════
+  28 passed
+== PORT_K.s6sup  exit 0
+════════════════════════════════════════════════════════════════════════════════
+  28 passed
+== PORT_M.s1  exit 1
+══ 28 cases: 20 passed · 0 failed · 8 refused · 0 blocked   (21 checks held) · seed 938862 · slowest test_function_format_with_exception (tests/test_add_option_format.py:99) 0.05 s
+       [stock-without-fingerprints] the input db: the stock DbmFile offers Checkpoints and no Fingerprints, so nothing can tell whether its restore restored it
+== PORT_M.s2  exit 1
+══ 28 cases: 24 passed · 0 failed · 4 refused · 0 blocked   (25 checks held) · seed 758039 · slowest test_function_format_with_exception (tests/test_add_option_format.py:99) 0.04 s
+       what      [stock-changed-in-reading] reading it changed the stock DbmFile: a check reads what the act made, and changes nothing
+== PORT_M.s3  exit 0
+══ 28 cases: 28 passed · 0 failed · 0 refused · 0 blocked   (29 checks held) · seed 177819 · slowest test_function_format_with_exception (tests/test_add_option_format.py:99) 0.03 s
+== PORT_M.s3b  exit 0
+══ 28 cases: 28 passed · 0 failed · 0 refused · 0 blocked   (29 checks held) · seed 836320 · slowest test_function_format_with_exception (tests/test_add_option_format.py:99) 0.04 s
+== PORT_M.s4  exit 1
+══ 28 cases: 27 passed · 0 failed · 1 refused · 0 blocked   (28 checks held) · seed 996253 · slowest test_function_format_with_exception (tests/test_add_option_format.py:99) 0.03 s
+       [stock-parameter-set] line 130: the input db: use(DbmFile, name=…) sets the input of a stock; a stock's state comes from acts, so a case cannot set it
+== PORT_M.s5  exit 1
+══ 28 cases: 24 passed · 4 failed · 0 refused · 0 blocked   (29 checks held) · seed 706214 · slowest test_function_format_without_exception (tests/test_add_option_format.py:89) 0.03 s
+       what      [temporary-directory-left] its temporary directory $W/tmp/case-X could not be removed, and is kept: PermissionError: [Errno 13] Permission denied: '$W/tmp/case-X/locked'
+== PORT_M.s6  exit 1
+══ 28 cases: 27 passed · 1 failed · 0 refused · 0 blocked   (29 checks held) · seed 817194 · slowest test_function_format_with_exception (tests/test_add_option_format.py:100) 0.03 s
+       what      [file-left-in-tree] the case made or changed seed6.log, which is kept
+== PORT_M.s6noreason  exit 1
+══ 28 cases: 27 passed · 0 failed · 1 refused · 0 blocked   (28 checks held) · seed 744659 · slowest test_function_format_with_exception (tests/test_add_option_format.py:101) 0.03 s
+       line 71: suppress[file-left-in-tree] gives no reason
+== PORT_M.s6stale  exit 1
+══ 28 cases: 28 passed · 0 failed · 0 refused · 0 blocked · 1 project error   (29 checks held) · seed 958040 · slowest test_function_format_with_exception (tests/test_add_option_format.py:100) 0.03 s
+   ! line 71 suppresses file-left-in-tree, which test_progressive_format does not break
+== PORT_M.s6sup  exit 0
+══ 28 cases: 28 passed · 0 failed · 0 refused · 0 blocked · 1 suppressed   (29 checks held) · seed 642194 · slowest test_function_format_with_exception (tests/test_add_option_format.py:101) 0.03 s
+     ⚠ suppressed [file-left-in-tree] the case made or changed seed6.log, which is kept
+== PORT_M.s6typo  exit 1
+══ 28 cases: 27 passed · 0 failed · 1 refused · 0 blocked   (28 checks held) · seed 257791 · slowest test_function_format_with_exception (tests/test_add_option_format.py:101) 0.03 s
+       line 71: suppress[file-left-in-the-tree] names no check; did you mean 'file-left-in-tree'?
+== PORT_Q.s1  exit 1
+══ 28 cases: 20 passed · 0 failed · 8 refused · 0 blocked   (21 checks held) · seed 168953 · slowest test_function_format_with_exception (tests/test_add_option_format.py:99) 0.03 s
+       [no-fingerprints] the input db: the stock DbmFile offers Checkpoints and no Fingerprints, so nothing can tell whether its restore restored it
+== PORT_Q.s2  exit 1
+══ 28 cases: 24 passed · 0 failed · 4 refused · 0 blocked   (25 checks held) · seed 937801 · slowest test_function_format_with_exception (tests/test_add_option_format.py:99) 0.04 s
+       what      [reading-changed-stock] reading it changed the stock DbmFile: a check reads what the act made, and changes nothing
+== PORT_Q.s3  exit 0
+══ 28 cases: 28 passed · 0 failed · 0 refused · 0 blocked   (29 checks held) · seed 748508 · slowest test_function_format_with_exception (tests/test_add_option_format.py:99) 0.03 s
+== PORT_Q.s3b  exit 0
+══ 28 cases: 28 passed · 0 failed · 0 refused · 0 blocked   (29 checks held) · seed 267160 · slowest test_function_format_without_exception (tests/test_add_option_format.py:89) 0.03 s
+== PORT_Q.s4  exit 1
+══ 28 cases: 27 passed · 0 failed · 1 refused · 0 blocked   (28 checks held) · seed 839114 · slowest test_function_format_with_exception (tests/test_add_option_format.py:99) 0.03 s
+       [stock-set-by-case] line 130: the input db: use(DbmFile, name=…) sets the input of a stock; a stock's state comes from acts, so a case cannot set it
+== PORT_Q.s5  exit 1
+══ 28 cases: 24 passed · 4 failed · 0 refused · 0 blocked   (29 checks held) · seed 730195 · slowest test_function_format_with_exception (tests/test_add_option_format.py:99) 0.04 s
+       what      [directory-not-removed] its temporary directory $W/tmp/case-X could not be removed, and is kept: PermissionError: [Errno 13] Permission denied: '$W/tmp/case-X/locked'
+== PORT_Q.s6  exit 1
+══ 28 cases: 27 passed · 1 failed · 0 refused · 0 blocked   (29 checks held) · seed 796774 · slowest test_function_format_with_exception (tests/test_add_option_format.py:100) 0.03 s
+       what      [tree-changed] the case made or changed seed6.log, which is kept
+== PORT_Q.s6noreason  exit 1
+══ 28 cases: 27 passed · 0 failed · 1 refused · 0 blocked   (28 checks held) · seed 392821 · slowest test_function_format_without_exception (tests/test_add_option_format.py:91) 0.03 s
+       line 71: suppress[tree-changed] gives no reason
+== PORT_Q.s6stale  exit 1
+══ 28 cases: 28 passed · 0 failed · 0 refused · 0 blocked · 1 project error   (29 checks held) · seed 843753 · slowest test_function_format_with_exception (tests/test_add_option_format.py:100) 0.04 s
+   ! line 71 suppresses tree-changed, which test_progressive_format does not break
+== PORT_Q.s6sup  exit 0
+══ 28 cases: 28 passed · 0 failed · 0 refused · 0 blocked · 1 suppressed   (29 checks held) · seed 532342 · slowest test_function_format_with_exception (tests/test_add_option_format.py:101) 0.03 s
+     ⚠ suppressed [tree-changed] the case made or changed seed6.log, which is kept
+== PORT_Q.s6typo  exit 1
+══ 28 cases: 27 passed · 0 failed · 1 refused · 0 blocked   (28 checks held) · seed 463229 · slowest test_function_format_with_exception (tests/test_add_option_format.py:101) 0.03 s
+       line 71: suppress[tree-changes] names no check; did you mean 'tree-changed'?
