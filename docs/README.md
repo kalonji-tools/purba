@@ -149,6 +149,7 @@
 
 ## The pull-request workflow
 
+- [A blind rating shows each form's strong and weak points on the criteria its spec names, and ranks no form](decisions/a-blind-rating-shows-each-forms-strong-and-weak-points-on-the-criteria-its-spec-names-and-ranks-no-form.md)
 - [A change is specified before it is built](decisions/a-change-is-specified-before-it-is-built.md)
 - [A commit message outlives its review](decisions/a-commit-outlives-its-review.md)
 - [A form that a tester meets is rated blind before it is decided](decisions/a-form-that-a-tester-meets-is-rated-blind-before-it-is-decided.md)

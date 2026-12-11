@@ -44,16 +44,16 @@ The rest of the [public surface](../../CONTEXT.md#public-surface), such as an ex
 3. The port covers loguru's [`test_add_option_format.py`](https://github.com/Delgan/loguru/blob/28349be3cd740867bc947eef741c69370ca45735/tests/test_add_option_format.py), and one more real test that shows the change.
 4. Three raters rate, each in a fresh context. They do not see the issue, the design history or an earlier score.
 5. The forms carry shuffled letters, so a rater does not know which form is new.
-6. Each rater runs every form, and adds a case and a test to each. It writes the smallest test that passes in each, and seeds failures.
+6. Each rater runs every form, and seeds failures. Where [the seven criteria](a-blind-rating-shows-each-forms-strong-and-weak-points-on-the-criteria-its-spec-names-and-ranks-no-form.md#decision-outcome) apply, it also adds a case and a test to each form. Where they apply, it also writes the smallest test that passes in each form.
 7. The raters score pytest and oxitest again in each round.
 
 **What the answer reports:**
 
-- A score for each form beside pytest and oxitest, and the sentence "A round compares only with itself."
+- What [a blind rating shows each form's strong and weak points on the criteria its spec names, and ranks no form](a-blind-rating-shows-each-forms-strong-and-weak-points-on-the-criteria-its-spec-names-and-ranks-no-form.md#decision-outcome) says that the answer reports.
 - A link to each rater's scores, to the exact prompt, and to the folder that holds the ported tests, at a commit.
 
 The report of a rating holds [claims](../../CONTEXT.md#claim), so [a claim links what decides it](a-claim-links-what-decides-it.md#decision-outcome) governs these links.
-The person decides, and the rating does not. An answer that picks a form below the top score says why.
+The person decides, and the rating does not.
 
 **Downside:**
 
