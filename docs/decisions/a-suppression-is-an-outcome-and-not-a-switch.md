@@ -32,6 +32,9 @@ A way past one verdict must therefore show in the report.
 - **purba says nothing about a comment whose prefix is misspelled, such as `# pruba:`.** The comment is then no comment of purba's. A tag on it drops in silence. A suppression on it drops, so its check refuses the test.
 - **The line of a suppression that reaches no test says `line <n> suppresses <check> for no test`.** It is true of the suppression, and each rater read it as false. The line does not say which suppression to keep.
 - **The line of a module's suppression in a module with no test says `which no test of the module breaks`.** It is true there, and each rater read it as the line of a module with tests. The same line names a module whose tests do not break the check.
+- **A tier that suppresses none of the six checks of fixtures.** No reason of a tier fits the walk of the tree. The only way past the walk's charge on the file of a stock is then to move the file.
+- **A name that starts with what happened, such as `no-fingerprints` or `reading-changed-stock`.** A search for `[stock-` then misses them.
+- **A suppression of `stock-parameter-set` above the line of the case.** It adds a third site to the two of a test and a module.
 
 ## Decision Outcome
 
@@ -42,16 +45,16 @@ A way past one verdict must therefore show in the report.
 **A suppression is an outcome that the report shows, and not a switch.**
 
 - **A [suppression](../../CONTEXT.md#suppression) names one strict check and gives a reason, in one comment.** purba's Rust alone reads a suppression, so it is a comment, as [a test carries a # purba: comment for what purba alone reads, and a piece for what Python runs](a-test-carries-a-purba-comment-for-what-purba-alone-reads-and-a-piece-for-what-python-runs.md#decision-outcome) says.
-- **A suppression acts at a test or a module, and not at a class.** A test's suppression is `# purba: suppress[<check>] <reason>`, on its own line directly above the `def` or above its first decorator. No blank line separates them. Several suppressions can stack, each with one name. A module's suppression is `# purba: suppress-module[<check>] <reason>`, above its first statement other than its docstring. purba refuses a path pattern in a file of configuration, because nobody reads it beside the test.
-- **Each strict check has a name: its breach, in the glossary's words, in kebab case.** A refused line puts the name in brackets before the words of each check, such as `[computed-expected] line 7 compares to the name obj, and an expected value is a literal`. A project error that no strict check gives can put a name in brackets too, such as `[unnamed-path]`, `[name-near]` and `[reaped]`. Such a name sits in no tier. A reason that says purba cannot call the test has no name and no bracket.
+- **A suppression acts at a test or a module, and not at a class.** A test's suppression is `# purba: suppress[<check>] <reason>`, on its own line directly above the `def` or above its first decorator. No blank line separates them. Several suppressions can stack, each with one name. A suppression of `stock-parameter-set` sits above the test, and not above the `case(…)` that breaks it. It covers each case of the test. A module's suppression is `# purba: suppress-module[<check>] <reason>`, above its first statement other than its docstring. purba refuses a path pattern in a file of configuration, because nobody reads it beside the test.
+- **Each strict check has a name: its breach, in the glossary's words, in kebab case.** A refused line puts the name in brackets before the words of each check, such as `[computed-expected] line 7 compares to the name obj, and an expected value is a literal`. A name about a [stock](../../CONTEXT.md#stock) starts with `stock-`, so `[stock-` finds each. A project error that no strict check gives can put a name in brackets too, such as `[unnamed-path]`, `[name-near]` and `[reaped]`. Such a name sits in no tier. A reason that says purba cannot call the test, or build a case of it, has no name and no bracket.
 - **Each check sits in one tier.**
 
   | tier | checks |
   |---|---|
-  | the [practice tier](../../CONTEXT.md#practice-tier): a suppression turns its violation into a warning, and the test runs | `foreign-decorator` `foreign-framework` `name-bound-again` `not-one-comparison` `computed-expected` `second-path` `assert-before-expectation` `swallowed-raise` `patched-name` `mock-without-spec` `iterator-read` `type-alone` |
-  | never suppressed: a suppressed one would let an outcome stand on what purba did not check | `no-expectation` `readings-differ` `assert-in-reading` `hook-replaced` `no-item` |
+  | the [practice tier](../../CONTEXT.md#practice-tier): a suppression turns its violation into a warning, and the test runs | `foreign-decorator` `foreign-framework` `name-bound-again` `not-one-comparison` `computed-expected` `second-path` `assert-before-expectation` `swallowed-raise` `patched-name` `mock-without-spec` `iterator-read` `type-alone` `stock-parameter-set` `temporary-directory-left` `file-left-in-tree` |
+  | never suppressed: a suppressed one would let an outcome stand on what purba did not check | `no-expectation` `readings-differ` `assert-in-reading` `hook-replaced` `no-item` `stock-without-fingerprints` `stock-changed-in-reading` `stock-left-changed` |
   | never suppressed: purba reads no expectation of such a test, so a suppression cannot help | `def-under-block` `name-without-def` `returned-value` |
-  | no name: purba cannot call the test, so a suppression cannot help | an `async` test, a generator, a parameter with no default, a test in a class |
+  | no name: purba cannot call the test, or build a case of it, so a suppression cannot help | an `async` test, a generator, a parameter with no default, a test in a class, a case that names a fixture, two `use(…)` that set the parameters of one fixture, the fixture of a stock that subclasses neither `Samples` nor `Checkpoints`, an input that fixtures cannot build, a parameter of a fixture with no default, a cycle of fixtures |
 
 - **A tester suppresses a check that execution sees as one that selection sees.** The case then gets the outcome that it would get without that check.
 - **The report shows each suppressed verdict as a warning under the line of its case, and its reason on the line below.** The warning reads `⚠ suppressed [<check>] <words>`. It shows under a case that passed, failed or is a [known failure](../../CONTEXT.md#known-failure), or that an error blocked. A suppressed verdict is never the outcome of its case.
@@ -85,7 +88,7 @@ A way past one verdict must therefore show in the report.
 
 `mise run test:rust` checks in `crates/selection/tests/select.rs` each site, each tier and each fault of a suppression, and which suppressions selection judges and counts as used.
 It checks in `crates/selection/tests/tag.rs` each fault of a tag's comment, and the fault of a prefix near `purba:`.
-It checks in `crates/execution/tests/run.rs` each of the four checks that execution sees and a suppression turns into a warning.
+It checks in `crates/execution/tests/run.rs` each of the four checks that execution sees as a case runs, and that a suppression turns into a warning.
 It checks there in which cases execution judges such a suppression.
 
 `mise run test:wheel` checks in `tests/suppress.bats` the warning under a case that passed and under one that failed, and the count line.
@@ -93,5 +96,7 @@ It checks five faults of a suppression above a test, and a fault of the module.
 It checks the line of each unused suppression after the last case, and a suppression that a raise left unjudged.
 It checks that a module's suppression that one test used, and a suppression above an `async` test, print nothing.
 
+No command checks the six named checks of fixtures yet.
+[Wayfinder: fixtures, the part that builds each input a test names](https://github.com/kalonji-tools/purba/issues/1435) carries `case`, `use` and the bases of a stock as pieces of the kit.
 No command checks the cap yet.
 [A flag joins the public surface only with a change that purba needs to work as a command](purbas-public-surface-starts-empty-and-has-no-plugin-api.md#decision-outcome), so the cap waits for one.

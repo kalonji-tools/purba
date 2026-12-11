@@ -30,7 +30,7 @@ A Rust test of selection fails when a check has no case in the file.
 - **One test for each check, with two runs.** The first run sends the refused case. The second run sends the twin of that case. The twin carries a suppression and its reason. The test matches the exit code, the whole stdout and an empty stderr of each run.
 - **The twin of a check of the practice tier passes.** purba prints the warning and the reason under the line of the test. The run exits 0.
 - **For the twin of a check of the other two tiers, purba prints the fault of the suppression.** The run exits 4. The twin of `name-without-def` puts its suppression at the top of the module, because a suppression above the binding is above no test.
-- **A refusal with no name, the read of a private name and a test that checks through a helper have one run each.** The refusals with no name are an `async` test, a generator, a parameter with no default, and a test in a class.
+- **A refusal with no name, the read of a private name and a test that checks through a helper have one run each.** The refusals with no name that selection sees are an `async` test, a generator, a parameter with no default, and a test in a class.
 - **The Rust test searches `tests/strictness.bats` for `@test "[name]`, the start of a title.** It fails when no line holds that text for a check of the three tiers. Its message names each such check.
 - **The text `@test "[name]` decides whether a check has a case, and a line of a screen does not.** The case of a test that checks through a helper also prints `[no-expectation]` and `[assert-before-expectation]`.
 - **The files that already send a case of a check keep it.**

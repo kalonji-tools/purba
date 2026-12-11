@@ -63,14 +63,16 @@ purba has no public surface for either yet.
 - **A value that a case sets may be any expression.** A nested `use` is such a value, so the nested form needs no code of its own.
 - **Two fixtures of one type in a case get no warning.** A test may need both, as [a test names two values of one type by two fixtures](a-test-names-two-values-of-one-type-by-two-fixtures.md#decision-outcome) shows.
 
-| a case | the breach | the part that sees it |
-|---|---|---|
-| names a test | `case(stocked, …)`, which names a fixture; the refusal shows how to set the fixture's parameter | execution |
-| sets the parameters of one fixture once | two `use(…)` that set the parameters of one fixture; the refusal names both lines | execution |
-| sets no parameter of the fixture of a [stock](../../CONTEXT.md#stock) | a value for a parameter of the fixture of a stock | execution |
+| a case | the breach | the part that sees it | its name |
+|---|---|---|---|
+| names a test | `case(stocked, …)`, which names a fixture; the refusal shows how to set the fixture's parameter | execution | none, and no bracket |
+| sets the parameters of one fixture once | two `use(…)` that set the parameters of one fixture; the refusal names both lines | execution | none, and no bracket |
+| sets no parameter of the fixture of a [stock](../../CONTEXT.md#stock) | a value for a parameter of the fixture of a stock | execution | `stock-parameter-set` |
 
-A case reaches another state of a stock through acts, or through the fixture of another stock, and never through a parameter.
+A case reaches another state of a stock through acts, or through the fixture of another stock.
 Execution refuses each breach as the module loads, before any case runs.
+A suppression of `stock-parameter-set` lets each case of its test run with the value that the case sets.
+[A suppression is an outcome and not a switch](a-suppression-is-an-outcome-and-not-a-switch.md#decision-outcome) holds the tier of each name.
 Selection imports no test file, so it cannot learn which fixture a `use(…)` names.
 
 **Downside:**
