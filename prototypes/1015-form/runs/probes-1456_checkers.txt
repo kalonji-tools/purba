@@ -1,0 +1,40 @@
+$ pyright 1.1.414 -p probes-1456 (strict)
+test_defaults.py
+  test_defaults.py:33:13 - error: Argument missing for parameter "member" (reportCallIssue)
+  test_defaults.py:34:20 - error: Argument missing for parameter "expected" (reportCallIssue)
+2 errors, 0 warnings, 0 information
+
+$ ty 1.4.0 check test_defaults.py test_value_default.py
+test_defaults.py:33:13: error[missing-argument] No argument provided for required parameter `member` of function `case`
+test_defaults.py:34:20: error[missing-argument] No argument provided for required parameter `expected` of function `case`
+Found 2 diagnostics
+
+$ pyright -p benchmark/loguru-format/form
+0 errors, 0 warnings, 0 information
+
+$ ty check (benchmark/loguru-format/form)
+All checks passed!
+
+$ pyright -p benchmark/loguru-format/form-none
+0 errors, 0 warnings, 0 information
+
+$ ty check (benchmark/loguru-format/form-none)
+All checks passed!
+
+$ pyright -p benchmark/flaskr-blog/form
+test_blog.py
+  test_blog.py:18:20 - error: Type of "create_app" is partially unknown
+    Type of "create_app" is "(test_config: Unknown | None = None) -> Flask" (reportUnknownVariableType)
+1 error, 0 warnings, 0 information
+
+$ ty check (benchmark/flaskr-blog/form)
+All checks passed!
+
+$ pyright -p benchmark/flaskr-blog/form-none
+test_blog.py
+  test_blog.py:18:20 - error: Type of "create_app" is partially unknown
+    Type of "create_app" is "(test_config: Unknown | None = None) -> Flask" (reportUnknownVariableType)
+1 error, 0 warnings, 0 information
+
+$ ty check (benchmark/flaskr-blog/form-none)
+All checks passed!

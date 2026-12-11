@@ -1,0 +1,206 @@
+$ diff -u benchmark/loguru-format/form/test_add_option_format.py benchmark/loguru-format/form-none/test_add_option_format.py
+--- form/test_add_option_format.py
++++ form-none/test_add_option_format.py
+@@ -49,33 +49,44 @@
+
+ @before(reset_logger)
+ def test_format(
+-    message: str,
+-    format: str | Callable[[Record], str],
+-    expected: str,
+-    writer: Writer = use(Writer),
++    message: str, format: str | Callable[[Record], str], expected: str, writer: Writer
+ ) -> None:
+     logger.add(writer, format=format)
+     logger.debug(message)
+     assert writer.read() == expected
+
+
+-format_a = case(test_format, message="a", format="Message: {message}", expected="Message: a\n")
+-format_b = case(test_format, message="b", format="Nope", expected="Nope\n")
++format_a = case(
++    test_format,
++    message="a",
++    format="Message: {message}",
++    expected="Message: a\n",
++    writer=use(Writer),
++)
++format_b = case(test_format, message="b", format="Nope", expected="Nope\n", writer=use(Writer))
+ format_c = case(
+-    test_format, message="c", format="{level} {message} {level}", expected="DEBUG c DEBUG\n"
++    test_format,
++    message="c",
++    format="{level} {message} {level}",
++    expected="DEBUG c DEBUG\n",
++    writer=use(Writer),
+ )
+ format_d = case(
+     test_format,
+     message="d",
+     format="{message} {level} {level.no} {level.name}",
+     expected="d DEBUG 10 DEBUG\n",
++    writer=use(Writer),
++)
++format_e = case(
++    test_format, message="e", format=lambda _: "{message}", expected="e", writer=use(Writer)
+ )
+-format_e = case(test_format, message="e", format=lambda _: "{message}", expected="e")
+ format_f = case(
+     test_format,
+     message="f",
+     format=lambda r: "{message} " + r["level"].name,
+     expected="f DEBUG",
++    writer=use(Writer),
+ )
+
+
+@@ -119,32 +130,32 @@
+
+
+ @before(reset_logger)
+-def test_invalid_format(format: object, writer: Writer = use(Writer)) -> None:
++def test_invalid_format(format: object, writer: Writer) -> None:
+     with raises(TypeError, match=r"^Invalid format, it should be a string or a function, not: "):
+         # `format` is the wrong type on purpose; the stub refuses it, the code under test raises.
+         logger.add(writer, format=cast(Any, format))
+
+
+-invalid_format_int = case(test_invalid_format, format=-1)
+-invalid_format_float = case(test_invalid_format, format=3.4)
+-invalid_format_object = case(test_invalid_format, format=object())
++invalid_format_int = case(test_invalid_format, format=-1, writer=use(Writer))
++invalid_format_float = case(test_invalid_format, format=3.4, writer=use(Writer))
++invalid_format_object = case(test_invalid_format, format=object(), writer=use(Writer))
+
+
+ @before(reset_logger)
+-def test_invalid_markups(format: str, writer: Writer = use(Writer)) -> None:
++def test_invalid_markups(format: str, writer: Writer) -> None:
+     with raises(ValueError, match=r"^Invalid format, color markups could not be parsed correctly$"):
+         logger.add(writer, format=format)
+
+
+-invalid_markups_open = case(test_invalid_markups, format="<red>")
+-invalid_markups_close = case(test_invalid_markups, format="</red>")
+-invalid_markups_crossed = case(test_invalid_markups, format="</level><level>")
+-invalid_markups_bare_close = case(test_invalid_markups, format="</>")
+-invalid_markups_unknown = case(test_invalid_markups, format="<foobar>")
++invalid_markups_open = case(test_invalid_markups, format="<red>", writer=use(Writer))
++invalid_markups_close = case(test_invalid_markups, format="</red>", writer=use(Writer))
++invalid_markups_crossed = case(test_invalid_markups, format="</level><level>", writer=use(Writer))
++invalid_markups_bare_close = case(test_invalid_markups, format="</>", writer=use(Writer))
++invalid_markups_unknown = case(test_invalid_markups, format="<foobar>", writer=use(Writer))
+
+
+ @before(reset_logger)
+-def test_markup_in_field(colorize: bool, writer: Writer = use(Writer)) -> None:
++def test_markup_in_field(colorize: bool, writer: Writer) -> None:
+     class F:
+         def __format__(self, spec: str) -> str:
+             return spec
+@@ -155,8 +166,8 @@
+     assert writer.read() == "</>  <blue>  Test\n"
+
+
+-markup_in_field_colorized = case(test_markup_in_field, colorize=True)
+-markup_in_field_plain = case(test_markup_in_field, colorize=False)
++markup_in_field_colorized = case(test_markup_in_field, colorize=True, writer=use(Writer))
++markup_in_field_plain = case(test_markup_in_field, colorize=False, writer=use(Writer))
+
+
+ @before(reset_logger)
+
+$ diff -u benchmark/flaskr-blog/form/test_blog.py benchmark/flaskr-blog/form-none/test_blog.py
+--- form/test_blog.py
++++ form-none/test_blog.py
+@@ -85,14 +85,14 @@
+     assert b'href="/1/update"' in logged_in.data
+
+
+-def test_login_required(path: str, client: FlaskClient = use(client)) -> None:
++def test_login_required(path: str, client: FlaskClient) -> None:
+     response = client.post(path)
+     assert response.headers["Location"] == "/auth/login"
+
+
+-login_required_create = case(test_login_required, path="/create")
+-login_required_update = case(test_login_required, path="/1/update")
+-login_required_delete = case(test_login_required, path="/1/delete")
++login_required_create = case(test_login_required, path="/create", client=use(client))
++login_required_update = case(test_login_required, path="/1/update", client=use(client))
++login_required_delete = case(test_login_required, path="/1/delete", client=use(client))
+
+
+ def test_author_required(
+@@ -115,16 +115,18 @@
+     assert b'href="/1/update"' not in index.data
+
+
+-def test_exists_required(
+-    path: str, client: FlaskClient = use(client), auth: AuthActions = use(auth)
+-) -> None:
++def test_exists_required(path: str, client: FlaskClient, auth: AuthActions) -> None:
+     auth.login()
+     response = client.post(path)
+     assert response.status_code == 404
+
+
+-exists_required_update = case(test_exists_required, path="/2/update")
+-exists_required_delete = case(test_exists_required, path="/2/delete")
++exists_required_update = case(
++    test_exists_required, path="/2/update", client=use(client), auth=use(auth)
++)
++exists_required_delete = case(
++    test_exists_required, path="/2/delete", client=use(client), auth=use(auth)
++)
+
+
+ def test_create(
+@@ -155,16 +157,18 @@
+         assert post["title"] == "updated"
+
+
+-def test_create_update_validate(
+-    path: str, client: FlaskClient = use(client), auth: AuthActions = use(auth)
+-) -> None:
++def test_create_update_validate(path: str, client: FlaskClient, auth: AuthActions) -> None:
+     auth.login()
+     response = client.post(path, data={"title": "", "body": ""})
+     assert b"Title is required." in response.data
+
+
+-create_update_validate_create = case(test_create_update_validate, path="/create")
+-create_update_validate_update = case(test_create_update_validate, path="/1/update")
++create_update_validate_create = case(
++    test_create_update_validate, path="/create", client=use(client), auth=use(auth)
++)
++create_update_validate_update = case(
++    test_create_update_validate, path="/1/update", client=use(client), auth=use(auth)
++)
+
+
+ def test_delete(
+
+$ diff -u first-case/before.py first-case/stay.py   (the first case, defaults stay)
+--- before.py
++++ stay.py
+@@ -4,3 +4,6 @@
+
+
+ def test_lend(member: Member = use(cat), library: Library = use(stocked)) -> None: ...
++
++
++few = case(test_lend, library=use(stocked, books=("Dune",)))
+
+$ diff -u first-case/before.py <to_none.py of stay.py>   (the first case, each case names each input)
+--- before.py
++++ none.py
+@@ -3,4 +3,7 @@
+ from cases import case, use
+
+
+-def test_lend(member: Member = use(cat), library: Library = use(stocked)) -> None: ...
++def test_lend(member: Member, library: Library) -> None: ...
++
++
++few = case(test_lend, library=use(stocked, books=("Dune",)), member=use(cat))

@@ -1,0 +1,10 @@
+{
+  "include": ["test_defaults.py", "test_value_default.py"],
+  "extraPaths": [".."],
+  "venvPath": "..",
+  "venv": ".venv",
+  "pythonVersion": "3.12",
+  "typeCheckingMode": "strict",
+  "reportUnusedExpression": false,
+  "reportUnusedCallResult": false
+}

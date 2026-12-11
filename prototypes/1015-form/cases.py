@@ -8,6 +8,7 @@ it as written.
 
 from __future__ import annotations
 
+import os
 import re
 import sys
 import warnings
@@ -29,6 +30,9 @@ W = TypeVar("W", bound=Warning)
 
 CREATED: list[Case[Any]] = []
 DEEP = "nest"  # how a case reaches a fixture that its test does not name: "nest" or "tune"
+# a test with cases: "stay" keeps each `= use(…)` default, which a case may leave out; "none"
+# refuses one, so each case names each input
+DEFAULTS = os.environ.get("FORM_DEFAULTS", "stay")
 
 
 class Case(Generic[R]):

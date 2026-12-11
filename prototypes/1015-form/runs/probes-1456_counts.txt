@@ -1,0 +1,38 @@
+$ python count.py benchmark/loguru-format/form/test_add_option_format.py benchmark/loguru-format/form-none/test_add_option_format.py
+test_add_option_format.py
+  defaults stay
+    lines of the file           165
+    case(…) statements          16, on 28 lines
+    longest, on one line        127 characters (format_d)
+    tallest                     6 lines (format_d)
+    defaults that no case uses  0
+  each case names each input
+    lines of the file           176
+    case(…) statements          16, on 42 lines
+    longest, on one line        147 characters (format_d)
+    tallest                     7 lines (format_a)
+    defaults that no case uses  0
+  one new input that every case of the test shares, lines changed:
+    test_format                  6 case(s)   defaults stay +1 -0      each case names it +14 -3
+    test_invalid_format          3 case(s)   defaults stay +3 -1      each case names it +6 -4
+    test_invalid_markups         5 case(s)   defaults stay +3 -1      each case names it +16 -6
+    test_markup_in_field         2 case(s)   defaults stay +3 -1      each case names it +7 -3
+
+$ python count.py benchmark/flaskr-blog/form/test_blog.py benchmark/flaskr-blog/form-none/test_blog.py
+test_blog.py
+  defaults stay
+    lines of the file           180
+    case(…) statements          7, on 7 lines
+    longest, on one line        83 characters (create_update_validate_update)
+    tallest                     1 lines (login_required_create)
+    defaults that no case uses  0
+  each case names each input
+    lines of the file           184
+    case(…) statements          7, on 15 lines
+    longest, on one line        121 characters (create_update_validate_update)
+    tallest                     3 lines (exists_required_update)
+    defaults that no case uses  0
+  one new input that every case of the test shares, lines changed:
+    test_login_required          3 case(s)   defaults stay +3 -1      each case names it +10 -4
+    test_exists_required         2 case(s)   defaults stay +4 -1      each case names it +3 -3
+    test_create_update_validate  2 case(s)   defaults stay +4 -1      each case names it +13 -3

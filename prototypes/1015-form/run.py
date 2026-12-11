@@ -3197,6 +3197,28 @@ def run_file(path: Path, tally: Tally) -> None:
             record(shape.file, shape.name, shape.name, "refused", [queue[-1][1]])
             tally.refused += 1
             continue
+        kept = [n for n, p in shape.params.items() if isinstance(p.default, Use)]
+        if form.DEFAULTS == "none" and written and kept:
+            a = shape.node.args
+            pos = a.posonlyargs + a.args
+            said = {x.arg: ast.unparse(d) for x, d in zip(pos[len(pos) - len(a.defaults) :], a.defaults)}
+            said |= {x.arg: ast.unparse(d) for x, d in zip(a.kwonlyargs, a.kw_defaults) if d}
+            lines = []
+            for n in kept:
+                lacks = [f"{cn} (line {c.line})" for cn, c in run_cases if n not in c.inputs]
+                fix = f"; give `{n}={said[n]}` in {', '.join(lacks)}" if lacks else ""
+                lines.append(f"drop the default of {n}, `= {said[n]}`{fix}")
+            text = (
+                f"   ! refused: {shape.name} has cases, so each case names each input:\n       "
+                + "\n       ".join(lines)
+            )
+            queue.append(("say", text))
+            queue.append(("say", f"     so none of its {len(run_cases)} case(s) runs"))
+            for name, _ in run_cases:
+                record(shape.file, shape.name, name, "refused", [text])
+            tally.refused += len(run_cases)
+            stopped |= {id(c) for _, c in run_cases}
+            continue
         for name, case in run_cases:
             csrc, cscope = far_src.get(id(case), (src, scope))
             faults = refuse_case(case, shape, csrc, cscope, shapes, written=written)

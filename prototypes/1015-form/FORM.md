@@ -101,6 +101,14 @@ The code under test sits outside the tests' folder.
   bob = case(test_join, name="bob")
   ```
 
+- **Under `FORM_DEFAULTS=none`, a test with cases names no input in a default, and each case names each input.** The runner refuses such a test that keeps a `= use(…)` default, before any of its cases runs, and a type checker flags a case that leaves an input out. A test with no case keeps its defaults. A parameter whose default is a value may still be left out. Under `FORM_DEFAULTS=stay`, the default, a case may leave out an input that has a default.
+
+  ```python
+  def test_lend(member: Member, library: Library) -> None: ...  # FORM_DEFAULTS=none
+
+  few = case(test_lend, member=use(cat), library=use(stocked, books=("Dune",)))
+  ```
+
 - A type checker reads the call against the test's parameters, and the runner checks each input's type when it can read the annotation. To pass a wrong type on purpose, declare the input `object`.
 - An input that a check uses as its expected value takes a literal in every case.
 - A case that no module name holds (bound again later, built by a loop, never bound), and a case that two names hold, is refused.

@@ -74,6 +74,49 @@ Not probed: the later stages of a chain fork inside the root case's process, so 
 bash probes-1437/check.sh  # the probes, the runner of a112c624 on them, and the costs
 ```
 
+## #1456: a test with cases that keeps no default
+
+On `proto/case-and-fixtures`, from `1c7c6f3e`, never merged.
+`FORM_DEFAULTS=none` picks the form in which each case names each input; `stay`, the default, keeps the form before it.
+`probes-1456/to_none.py` derives each port's `form-none/` from its `form/`, so the two differ only by the form.
+
+| # | the issue asks | result | output |
+|---|---|---|---|
+| 1 | under `none`, a test with cases that keeps a default is refused before its cases run, naming the test, the parameter and the cases | holds: `test_login_required has cases, so each case names each input: drop the default of client, = use(client); give client=use(client) in login_required_create (line 93), …`; under `stay` the same file passes | `runs/probes-1456.txt`, `runs/probes-1456_ports.txt` |
+| 2 | pyright and ty flag a case that leaves out a parameter with no default, and not one with a default | holds: both flag the 2 lines marked `# ✗` and no other; both forms of both ports check alike | `runs/probes-1456_checkers.txt` |
+| 3 | the ports in which each case names each input give each case the same outcome | holds: loguru 20 of 20, flaskr 12 of 12, on one seed | `runs/probes-1456_ports.txt` |
+| 4 | lines, longest `case(…)`, defaults no case uses, the cost of one new shared input | below | `runs/probes-1456_counts.txt`, `runs/probes-1456_diffs.txt` |
+| 5 | the first case of a test; a default that is a value | the first case: `stay` adds the case line, `none` also rewrites the signature and names `member` in the case. A value default may be left out under both: `tries_left_out` passes with `tries=3` | `runs/probes-1456_diffs.txt`, `runs/probes-1456.txt` |
+| 6 | `FORM.md` states each form | holds: one rule under Cases | `FORM.md` |
+| 7 | can selection on `main` see `name = case(test, …)` without importing the file | yes, though no code reads `case` yet: it parses the module, walks each assignment at its level ([`lib.rs` L651](https://github.com/kalonji-tools/purba/blob/dacb290c/crates/selection/src/lib.rs#L651)), resolves a name through the module's imports ([`lookup.rs` L1-L28](https://github.com/kalonji-tools/purba/blob/dacb290c/crates/selection/src/lookup.rs#L1-L28)), and refuses each parameter with no default ([`lib.rs` L763-L766](https://github.com/kalonji-tools/purba/blob/dacb290c/crates/selection/src/lib.rs#L763-L766)) | |
+
+| port | form | lines | `case(…)` lines | longest `case(…)`, on one line | defaults no case uses |
+|---|---|---|---|---|---|
+| loguru, 16 cases | stay | 165 | 28 | 127 characters | 0 |
+| | none | 176 | 42 | 147 characters | 0 |
+| flaskr, 7 cases | stay | 180 | 7 | 83 characters | 0 |
+| | none | 184 | 15 | 121 characters | 0 |
+
+One new input that every case of a test shares, `clock: Clock = use(clock)`, in lines added and removed:
+
+| test | cases | stay | none |
+|---|---|---|---|
+| `test_format` | 6 | +1 −0 | +14 −3 |
+| `test_invalid_format` | 3 | +3 −1 | +6 −4 |
+| `test_invalid_markups` | 5 | +3 −1 | +16 −6 |
+| `test_markup_in_field` | 2 | +3 −1 | +7 −3 |
+| `test_login_required` | 3 | +3 −1 | +10 −4 |
+| `test_exists_required` | 2 | +4 −1 | +3 −3 |
+| `test_create_update_validate` | 2 | +4 −1 | +13 −3 |
+
+The changed statements are formatted as if written fresh (ruff, line length 100, no magic trailing comma). A wide line wraps one argument per line, which costs the most.
+
+Not probed: `runall.sh`, whose code path `stay` leaves as it was. Selection's reading of `case` is a read of the code, not a build.
+
+```sh
+bash probes-1456/check.sh  # pyright 1.1.414 and ty 1.4.0 through uvx; RUFF names ruff 0.17.4
+```
+
 ## What changed since the form of #1010
 
 1. A check may also be `assert not x`, `assert isinstance(x, T)`, or `assert x.startswith(…)` / `endswith(…)`, each with its own failure line (`probes/test_1015_checks.py`).
