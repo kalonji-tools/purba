@@ -52,6 +52,7 @@ import mmap
 import operator
 import os
 import random
+import re
 import shutil
 import signal
 import sys
@@ -201,6 +202,9 @@ class Shape:
         default_factory=list
     )  # the lines of each `with raises(…):`
     faults: list[str] = field(default_factory=list)
+    suppress: dict[str, tuple[int, str]] = field(
+        default_factory=dict
+    )  # each `# purba: suppress[name] reason` above the test: its name → its line and its reason
 
     @property
     def name(self) -> str:
@@ -573,6 +577,42 @@ def read_check(stmt: ast.Assert, shape: Shape, src: Source) -> Check | None:
     return Check(stmt, op, reading_left, names, form, kind_text)
 
 
+PRACTICE = {"stock-parameter-set", "temporary-directory-left", "file-left-in-tree"}
+NAMED = PRACTICE | {"stock-without-fingerprints", "stock-changed-in-reading", "stock-left-changed"}
+SUPPRESS = re.compile(r"#\s*purba:\s*suppress\[([^\]]*)\]\s*(.*)")
+
+
+def suppressions(
+    node: ast.FunctionDef, src: Source
+) -> tuple[dict[str, tuple[int, str]], list[str]]:
+    """Each `# purba: suppress[<name>] <reason>` directly above the test or its first decorator,
+    and the faults among them, which refuse the test."""
+    lines = src.path.read_text().splitlines()
+    i = min([node.lineno, *(d.lineno for d in node.decorator_list)]) - 2  # the line above, 0-based
+    found: dict[str, tuple[int, str]] = {}
+    faults: list[str] = []
+    while i >= 0 and lines[i].lstrip().startswith("#"):
+        m = SUPPRESS.fullmatch(lines[i].strip())
+        i -= 1
+        if not m:
+            continue
+        at, name, reason = i + 2, m.group(1), m.group(2).strip()
+        if name not in NAMED:
+            faults.append(f"line {at}: suppress[{name}] names no check{hint(name, sorted(NAMED))}")
+        elif name not in PRACTICE:
+            faults.append(
+                f"line {at}: [{name}] is never suppressed: a suppressed one would let an outcome "
+                "stand on what the runner did not check"
+            )
+        elif not reason:
+            faults.append(f"line {at}: suppress[{name}] gives no reason")
+        elif name in found:
+            faults.append(f"line {at}: suppress[{name}] again; line {found[name][0]} suppresses it")
+        else:
+            found[name] = (at, reason)
+    return found, faults[::-1]  # read bottom up, said top down
+
+
 def shape_of(fn: types.FunctionType, src: Source) -> Shape:
     node = src.function(fn.__name__)
     if not isinstance(node, ast.FunctionDef):
@@ -587,6 +627,7 @@ def shape_of(fn: types.FunctionType, src: Source) -> Shape:
         )
         return shape
     shape = Shape(fn, node, str(src.path))
+    shape.suppress, shape.faults = suppressions(node, src)
     for dec in node.decorator_list:
         which = form_decorator(dec, fn.__globals__)
         if which is None:
@@ -754,11 +795,11 @@ def fixture_faults(name: str, given: Use[Any], trail: list[object]) -> list[str]
             "value(s) by position; name each, as `use(f, key=…)`"
         )
     if isinstance(factory, type) and issubclass(factory, Stock) and given.kwargs:
-        return tune_faults + [
-            f"{at}the input {name}{through}: use({name_of(factory)}, "
+        tune_faults.append(
+            f"[stock-parameter-set] {at}the input {name}{through}: use({name_of(factory)}, "
             f"{', '.join(given.kwargs)}=…) sets the input of a stock; a stock's state comes from "
             "acts, so a case cannot set it"
-        ]
+        )
     params = {p.name for p in fixture_params(factory)}
     for key, value in given.kwargs.items():
         if key not in params:
@@ -795,8 +836,9 @@ def fixture_faults(name: str, given: Use[Any], trail: list[object]) -> list[str]
             )
         if issubclass(stock, Checkpoints) and not issubclass(stock, Fingerprints):
             faults.append(
-                f"the input {name}{through}: the stock {stock.__name__} offers Checkpoints and no "
-                "Fingerprints, so nothing can tell whether its restore restored it"
+                f"[stock-without-fingerprints] the input {name}{through}: the stock "
+                f"{stock.__name__} offers Checkpoints and no Fingerprints, so nothing can tell "
+                "whether its restore restored it"
             )
         return faults
     if factory in trail:
@@ -2024,7 +2066,8 @@ def read_guarded(
                 check=check.label,
                 line=check.line,
                 status="refused",
-                why=f"reading it changed the stock {stock_type.__name__}: a check reads what the "
+                why=f"[stock-changed-in-reading] reading it changed the stock "
+                f"{stock_type.__name__}: a check reads what the "
                 "act made, and changes nothing",
             )
     return result
@@ -2200,7 +2243,7 @@ def resolve(
         if (
             factory not in run.stocks
         ):  # one sample or checkpoint of each stock, for the whole case and its replays
-            stock = factory()
+            stock = factory(**given.kwargs)  # a case sets one only where the test suppresses it
             if isinstance(stock, Samples):
                 run.stocks[factory] = (stock, stock.sample(), None)
             else:
@@ -2687,7 +2730,8 @@ def left_dirty(case: Case[Any], run: Run, stock_type: type, stock: Stock[Any]) -
         check="stock",
         line=0,
         status="fail",
-        why=f"{label} left the stock {stock_type.__name__} changed: after its restore ({at}) its "
+        why=f"[stock-left-changed] {label} left the stock {stock_type.__name__} changed: after "
+        f"its restore ({at}) its "
         "fingerprint differs from the one when the case opened it",
     )
     Path(dirty_file(stock_type)).write_text(
@@ -2732,7 +2776,9 @@ def drop_tmp(run: Run, fd: int) -> None:
             check="tmpdir",
             line=0,
             status="fail",
-            why=f"its temporary directory {run.tmp} could not be removed, and is kept: "
+            name="temporary-directory-left",
+            why=f"[temporary-directory-left] its temporary directory {run.tmp} could not be "
+            "removed, and is kept: "
             f"{type(error).__name__}: {error}",
         )
 
@@ -2782,12 +2828,13 @@ def run_case(case: Case[Any], run: Run) -> None:
     # files; walk in each case's process when a stage must own what it leaves
     kept = [p for p in after.keys() - before.keys()]
     kept += [p for p in after.keys() & before.keys() if after[p] != before[p]]
-    changes = [f"made or changed {rel(p)}, which is kept" for p in sorted(kept)]
-    changes += [f"removed {rel(p)}" for p in sorted(before.keys() - after.keys())]
+    made = "[file-left-in-tree] the case made or changed"
+    changes = [("file-left-in-tree", f"{made} {rel(p)}, which is kept") for p in sorted(kept)]
+    changes += [(None, f"the case removed {rel(p)}") for p in sorted(before.keys() - after.keys())]
     if changes:
         fd = os.open(job(case, "res"), os.O_WRONLY | os.O_CREAT | os.O_APPEND)
-        for text in changes:
-            emit(fd, check="tree", line=0, status="fail", why=f"the case {text}")
+        for check, text in changes:
+            emit(fd, check="tree", line=0, status="fail", name=check, why=text)
         os.close(fd)
 
 
@@ -2888,6 +2935,8 @@ class Tally:
     refused: int = 0
     blocked: int = 0
     skipped: int = 0
+    errors: int = 0  # project errors: a suppression that suppresses nothing
+    suppressed: int = 0
     checks: int = 0
     files: int = 0
     slowest: tuple[float, str] | None = None  # the time of the slowest case, and its name
@@ -2922,6 +2971,7 @@ def report(
     took: float | None = None,
     private: list[tuple[int, str]] | None = None,
     file: str = "",
+    suppress: dict[str, tuple[int, str]] | None = None,
 ) -> str:
     if len(results) == 1 and results[0]["status"] == "blocked" and results[0]["check"] == "case":
         say(f"   ⊘ {name}  blocked: {results[0]['why']}")
@@ -2931,7 +2981,8 @@ def report(
         tally.slowest = (took, f"{name} ({where})")
     notes = [f"line {line} reads the private name {n}" for line, n in private or []]
     notes += [r["why"] for r in results if r["status"] == "note"]
-    results = [r for r in results if r["status"] != "note"]
+    quiet = [r for r in results if r.get("name") in (suppress or {}) and r["status"] != "pass"]
+    results = [r for r in results if r["status"] != "note" and r not in quiet]
     timed = [took is not None and took >= 1]  # the case's first line shows its time
 
     def first(text: str) -> str:
@@ -2977,6 +3028,9 @@ def report(
         )
     for text in notes:
         say(f"     ⚠ {text}")
+    for r in quiet:  # never the outcome of the case
+        say(f"     ⚠ suppressed {r['why']}\n       {(suppress or {})[r['name']][1]}")
+    tally.suppressed += len(quiet)
     tally.passed += status == "pass"
     tally.failed += status == "fail"
     tally.refused += status == "refused"
@@ -3222,6 +3276,8 @@ def run_file(path: Path, tally: Tally) -> None:
         for name, case in run_cases:
             csrc, cscope = far_src.get(id(case), (src, scope))
             faults = refuse_case(case, shape, csrc, cscope, shapes, written=written)
+            quiet = [f for f in faults if f[1:].split("]")[0] in shape.suppress]
+            faults = [f for f in faults if f not in quiet]
             where = f"{rel(case.file)}:{case.line}"
             if faults:
                 text = f"   ! {name} refused   {where}\n       " + "\n       ".join(faults)
@@ -3237,7 +3293,7 @@ def run_file(path: Path, tally: Tally) -> None:
                 tally.skipped += 1
                 skipped.add(id(case))
                 continue
-            queue.append(("case", (name, case, written, where, shape)))
+            queue.append(("case", (name, case, written, where, shape, quiet)))
             runnable.append(case)
     for c in [*cases, *(c for _, rc, _ in far + plan for _, c in rc)]:
         if id(c) in skipped:
@@ -3245,15 +3301,20 @@ def run_file(path: Path, tally: Tally) -> None:
         elif id(c) in stopped:
             mark_refused(c)
     fell_back = run_chains(runnable, shapes, names)
+    used: dict[int, set[str]] = {}  # each shape that a case judged → the names it suppressed
     for kind_, item in queue:
         if kind_ == "say":
             say(item)
             continue
-        name, case, written, where, shape = item
+        name, case, written, where, shape, quiet = item
         CAPTURE.append([])
         if id(case) in fell_back:
             say(f"   ↺ {name} ran by replay: {fell_back[id(case)]}")
         results, captured, took = read_case(case)
+        results += [
+            dict(check="fixture", line=0, status="fail", name=f[1:].split("]")[0], why=f)
+            for f in quiet
+        ]
         status = report(
             name,
             case if written else None,
@@ -3264,8 +3325,18 @@ def run_file(path: Path, tally: Tally) -> None:
             took,
             shape.private,
             case.file,
+            shape.suppress,
         )
+        if status in ("pass", "fail"):
+            used.setdefault(id(shape), set()).update(
+                r["name"] for r in results if r.get("name") in shape.suppress
+            )
         record(shape.file, shape.name, name, status, CAPTURE.pop())
+    for shape, _, _ in plan:  # a suppression that a judged test does not break
+        for check, (line, _) in shape.suppress.items():
+            if id(shape) in used and check not in used[id(shape)]:
+                say(f"   ! line {line} suppresses {check}, which {shape.name} does not break")
+                tally.errors += 1
 
 
 def main(argv: list[str]) -> int:
@@ -3289,6 +3360,8 @@ def main(argv: list[str]) -> int:
     total = total + tally.skipped
     files = f" · {tally.files} file{'s' * (tally.files != 1)} refused" if tally.files else ""
     skipped = f" · {tally.skipped} skipped" if tally.skipped else ""
+    files += f" · {tally.errors} project error{'s' * (tally.errors != 1)}" if tally.errors else ""
+    files += f" · {tally.suppressed} suppressed" if tally.suppressed else ""
     slowest = (
         f" · slowest {tally.slowest[1]} {seconds(tally.slowest[0])}" if tally.slowest else ""
     )
@@ -3298,7 +3371,7 @@ def main(argv: list[str]) -> int:
         f"   ({tally.checks} checks held) · seed {SEED[0]}{slowest}"
     )
     every = tally.passed and tally.passed + tally.skipped == total
-    return 0 if every and not tally.files else 1
+    return 0 if every and not tally.files and not tally.errors else 1
 
 
 if __name__ == "__main__":
