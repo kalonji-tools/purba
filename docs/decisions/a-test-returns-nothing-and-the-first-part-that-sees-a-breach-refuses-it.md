@@ -45,7 +45,7 @@ Selection takes each `def test…`, and execution calls it.
 - **purba guards the handler of `SIGALRM` too.** No time limit of purba stands on that handler, so a test that replaces it hides no verdict.
 - **A `try` of another shape is refused for its shape.** A `try` with a `finally` whose lines all ran shows no fault, and passes.
 - **A hook that a line of the test replaces fails the case.** A breach of a test is the test's fault, and `failed` names a fault of the code under test.
-- **A `with` that swallows a raise and skips a line fails the case.** The lines that it skips are a path that the case did not take. In the body, the verdict of a piece wins over such a raise, as [the Rust/Python seam is a kit of pieces that a test imports and that fit together](the-rust-python-seam-is-a-kit-of-pieces-that-a-test-imports-and-that-fit-together.md#decision-outcome) decides.
+- **A `with` that swallows a raise and skips a line fails the case.** The lines that it skips are a path that the case did not take.
 - **Execution judges each line of a generator under `contextlib.contextmanager`, and also the lines of its cleanup.** The rule names only the lines before the first expectation. A `with` that holds an expectation runs the cleanup after that expectation.
 - **Only a `with` of the test makes a generator under `contextlib.contextmanager` code that the test calls.** Execution would then not judge a generator that a helper enters.
 - **An assert inside a reading passes when it holds.** The rule judges where the test asserts, not whether the assert holds.
@@ -123,6 +123,7 @@ The text of a test shows a `return` of a value before any test runs, so selectio
 - **Execution refuses the load when other tools already hold both ids.** The module does not run. The line names each tool: `sys.monitoring holds the tool ids 3 and 4 for coverage and profiler, and execution needs one of them to watch`.
 - **Execution refuses a case that changes the events of execution's tool id.** Before the module loads, execution puts a wrapper in the place of `sys.monitoring.set_local_events`. The wrapper sets a flag at each call that changes the events of execution's tool id on a function. After each statement before the first expectation, execution reads that flag and clears it. A set flag refuses the case: `[hook-replaced] line 11 replaced the events of sys.monitoring that purba watches with, and a test keeps purba's hooks`. Execution also refuses a case whose statement changes the events and puts them back. A call that sets the events to the value that they hold changes nothing, so execution allows it. purba does not put the events back, since each case runs in a process of its own.
 - **A raise at the last line of a `with`'s body skips no line, so execution allows a `with` that swallows it.** A raise that the case lets through gives the outcome `raised`. Execution counts no line that the raise skips as a path that the case did not take.
+- **In the test's body, the verdict of a piece wins over a raise that the cleanup of a `with` swallowed.** That is an exception to the row of a `with` that swallowed a raise and skipped a line, as [the Rust/Python seam is a kit of pieces that a test imports and that fit together](the-rust-python-seam-is-a-kit-of-pieces-that-a-test-imports-and-that-fit-together.md#decision-outcome) decides.
 
 **Downside:**
 
