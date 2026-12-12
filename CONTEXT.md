@@ -52,7 +52,7 @@ A third-party Python project, pinned to a commit, whose tests decide when a [mil
 
 ### Case
 
-One call of a [test](#test), which a [run](#run) gives at most one [outcome](#outcome). Each `case(…)` that names a test is a case of it, and a test that no `case(…)` names is one case, under the test's own name.
+One call of a [test](#test), which a [run](#run) gives at most one [outcome](#outcome). Each `case(…)` of a test's own module that names the test is a case of it, and a test that no such `case(…)` names is one case, under the test's own name.
 
 ### Claim
 

@@ -1,0 +1,70 @@
+# A case sits in the module of its test
+
+## Context and Problem Statement
+
+[A case picks a fixture, sets a fixture's parameter, and nests `use` to reach a deeper one](a-case-picks-a-fixture-sets-a-fixtures-parameter-and-nests-use-to-reach-a-deeper-one.md#decision-outcome) gives a [case](../../CONTEXT.md#case) its form, `case(…)`.
+No record says in which module a `case(…)` sits.
+
+| fact | source |
+|---|---|
+| a run whose query names one file parses one file | [the record of a query, L94](https://github.com/kalonji-tools/purba/blob/b9d46b3a/docs/decisions/purba-picks-a-test-by-its-name-and-the-tests-of-a-run-by-one-query.md?plain=1#L94) |
+| selection imports no test file, so it cannot learn the value of a name | [the record of the seam, L43](https://github.com/kalonji-tools/purba/blob/b9d46b3a/docs/decisions/the-rust-python-seam-is-a-kit-of-pieces-that-a-test-imports-and-that-fit-together.md?plain=1#L43) |
+| command lends only each selected module to assertion | [`LANDSCAPE.md`, L57](https://github.com/kalonji-tools/purba/blob/b9d46b3a/LANDSCAPE.md?plain=1#L57) |
+| a suppression acts at a test or a module, and purba counts it as used only when it turns a violation of a selected test into a warning | [the record of a suppression, L48 and L64](https://github.com/kalonji-tools/purba/blob/b9d46b3a/docs/decisions/a-suppression-is-an-outcome-and-not-a-switch.md?plain=1#L48-L64) |
+| selection refuses a test name that a module imports with `from`, whatever the name holds | [the record of a test's decorators, L58](https://github.com/kalonji-tools/purba/blob/b9d46b3a/docs/decisions/a-test-carries-only-purbas-own-decorators.md?plain=1#L58) |
+| the runner of the prototype refuses a case of a test of another module, and runs each other test | [`run.py`, L3112-L3115](https://github.com/kalonji-tools/purba/blob/1b614296/prototypes/1015-form/run.py#L3112-L3115), [the probe](https://github.com/kalonji-tools/purba/blob/8165f03a/prototypes/1015-form/rating-1470/ratings/redteam.txt) |
+| in one blind round, which compares only with itself, with 5 as best, on what the line tells: the line of a case of a test of another module scored 5.00, and the line of the runner of the prototype 2.33; the line of a case of a fixture scored 4.67, and the line of the runner 3.67 | [the rating](https://github.com/kalonji-tools/purba/issues/1470#issuecomment-7649991888) |
+| for a case of a test of another module, the line of the runner of the prototype says that a test is a function named `test…`, though the case names such a function, and gives no change to make | [the rating, the strong and the weak points](https://github.com/kalonji-tools/purba/issues/1470#issuecomment-7649991888) |
+
+## Considered Options
+
+- **A case sits in any module.** The cases of a test then change with the files that a run parses.
+- **`case-of-another-module` in the practice tier.** purba reads no expectation of a test in a module that the run does not select. No site of a suppression reaches such a test either.
+- **The line of the runner of the prototype.** It gives no change to make.
+- **Execution refuses a case of a fixture.** Selection reads the name of the first argument of `case(…)` before execution runs. By that name, selection already tells such a case from a case of a test of another module.
+
+## Decision Outcome
+
+**Reach:** `crates/**` `tests/**` `/CONTEXT.md`
+
+**Area:** fixtures
+
+**A [case](../../CONTEXT.md#case) sits in the module of its test.**
+Selection refuses a `case(…)` of a test of another module, under `case-of-another-module`.
+It tells such a case from a case of a fixture by the name of the first argument of `case(…)`.
+
+```python
+# test_b.py
+from test_a import test_x as x
+
+def writer() -> Writer: ...
+
+two  = case(x, n=2)       # refused: [case-of-another-module]
+mine = case(writer, n=2)  # refused: a case of a fixture, with no bracket
+```
+
+- **A run reads the cases of a test only in the module of that test.** A `case(…)` of another module makes no test one with cases. So `test_x`, which no `case(…)` of `test_a.py` names, keeps its defaults, and runs as one case. `default-with-cases` and `same-inputs` read only the cases in `test_a.py`.
+- **A run that names only the module of the test says nothing of a `case(…)` of that test in another module.** It parses one file, as [purba picks a test by its name, and the tests of a run by one query](purba-picks-a-test-by-its-name-and-the-tests-of-a-run-by-one-query.md#decision-outcome) says. Each run that parses `test_b.py` refuses `two`.
+- **Selection tells the two refusals apart by the name of the first argument of `case(…)`.** A name that starts with `test`, or that an import binds from such a name, gets `case-of-another-module`. Any other name gets the line of a case of a fixture, which names no check and has no bracket. Selection reads which statement binds the name, and not its value. So selection refuses a case of a fixture, and execution does not.
+- **purba never suppresses `case-of-another-module`.** No site of a suppression reaches such a case, because the module of the case holds no test of it. purba also reads no expectation of a test in a module that the run does not select.
+- **Each line is a project error of the module that holds the `case(…)`, and blocks no test.** The line holds the path of that module, as the line of an unused suppression does.
+
+  ```
+  tests/loguru/test_more.py project error: [case-of-another-module] format_question is a case of test_format, a test of tests/loguru/test_add_option_format.py: a case sits in the module of its test, so move it beside test_format
+  tests/loguru/test_add_option_format.py project error: writer_case is a case of writer, a fixture: a case is of a test, a function named `test…`; to set an input of the fixture writer, give it in a case of a test: `case(test_…, x=use(writer, key=…))`, or where the test does not name writer, `x=use(f, y=use(writer, key=…))`
+  ```
+
+[A suppression is an outcome and not a switch](a-suppression-is-an-outcome-and-not-a-switch.md#decision-outcome) holds the tier of `case-of-another-module`.
+
+**Downside:**
+
+- **The line of a case of a fixture calls the name a fixture, whatever the name holds.** Selection cannot tell a fixture from another function.
+- **`from test_a import test_x`, with no alias, also gets `name-without-def`.** The tester then reads two lines for one `case(…)`.
+- **A run of `test_a.py` alone runs `test_x` on its defaults, and says nothing of `two`.**
+- **No probe shows that purba reads no expectation of a test in a module that the run does not select.** The tier of `case-of-another-module` rests in part on command's line in `LANDSCAPE.md`.
+
+## Confirmation
+
+No command checks this record yet.
+[Wayfinder: fixtures, the part that builds each input a test names](https://github.com/kalonji-tools/purba/issues/1435) carries `case` and `use` as pieces of the kit.
+[A case picks a fixture, sets a fixture's parameter, and nests `use` to reach a deeper one](a-case-picks-a-fixture-sets-a-fixtures-parameter-and-nests-use-to-reach-a-deeper-one.md#decision-outcome) holds the other breaches of a case.
