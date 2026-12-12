@@ -66,10 +66,11 @@ The text of a test shows a `return` of a value before any test runs, so selectio
 
 | a test | a breach | the part that sees it |
 |---|---|---|
-| names the fixture of each [input](../../CONTEXT.md#input) in `use(…)` | a parameter with no default | selection |
+| names the fixture of each [input](../../CONTEXT.md#input) in `use(…)` | a parameter with no default of a test with no `case(…)` | selection |
 | | an input that fixtures cannot build | execution |
 | | a parameter of a fixture with no default | execution |
 | | a cycle of fixtures | execution |
+| has no default, when a `case(…)` names it | a default of a test with cases | selection |
 | returns nothing | a `return` of a value in the test's own body | selection |
 | is not a generator | a `yield` in the test's own body | selection |
 | can be `async`, and purba cannot run one yet | an `async def` | selection |
@@ -175,7 +176,7 @@ For a helper, it checks that the line also names the line of the helper and the 
 `tests/iterable.bats` checks a failed `all()`, a failed `any()`, an `all()` with an `if`, an `all()` of no item, and an expectation that reads an iterator.
 
 The designs in depth of fixtures and execution, which [the landscape](../../LANDSCAPE.md#the-order-of-design) ranks, build the rest.
-[A test names the fixture of each input](a-test-names-the-fixture-of-each-input.md#decision-outcome) says how a test names its inputs.
+[A test with no `case(…)` names the fixture of each input](a-test-names-the-fixture-of-each-input.md#decision-outcome) says how a test names its inputs.
 
 [A stand-in enters a test as an argument, so selection refuses a patch and a mock with no spec](a-stand-in-enters-a-test-as-an-argument.md#decision-outcome) says which patches selection refuses.
 [A test that expects a raise names more than its type, so selection refuses an except that only passes](a-test-that-expects-a-raise-names-more-than-its-type.md#decision-outcome) says which `except` selection refuses.

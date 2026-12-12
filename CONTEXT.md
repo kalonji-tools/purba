@@ -52,7 +52,7 @@ A third-party Python project, pinned to a commit, whose tests decide when a [mil
 
 ### Case
 
-One call of a [test](#test), which a [run](#run) gives at most one [outcome](#outcome). A test with no [inputs](#input) is one case, under the test's own name.
+One call of a [test](#test), which a [run](#run) gives at most one [outcome](#outcome). Each `case(…)` that names a test is a case of it, and a test that no `case(…)` names is one case, under the test's own name.
 
 ### Claim
 
@@ -124,7 +124,7 @@ What the author of a [pull request](#pull-request) writes to say how the change 
 
 ### Input
 
-A value that a [test](#test) or a fixture names by its fixture, `use(…)`, in the default of a parameter.
+A value that a [test](#test) or a fixture names by its fixture, `use(…)`, in the default of a parameter, or that each case of a test with cases names.
 
 ### Integrator
 
@@ -370,7 +370,7 @@ The [actor](#actor) that writes purba's documentation for a [reader](#reader) ou
 
 ### Test
 
-A function at the top level of a [test file](#test-file), whose name starts with `test`, as import binds it, that carries only purba's own decorators, under purba's own names, and names the fixture of each of its [inputs](#input). It returns nothing, and is not a generator. A [suppression](#suppression) lets a function that breaks a check of the [practice tier](#practice-tier) run as a test. purba calls it to try to disprove a behaviour.
+A function at the top level of a [test file](#test-file), whose name starts with `test`, as import binds it, that carries only purba's own decorators, under purba's own names, and whose defaults name the fixture of each of its [inputs](#input), or whose cases name each input. It returns nothing, and is not a generator. A [suppression](#suppression) lets a function that breaks a check of the [practice tier](#practice-tier) run as a test. purba calls it to try to disprove a behaviour.
 
 ### Test critique
 

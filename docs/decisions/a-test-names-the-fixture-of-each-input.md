@@ -1,4 +1,4 @@
-# A test names the fixture of each input
+# A test with no `case(…)` names the fixture of each input
 
 ## Context and Problem Statement
 
@@ -30,9 +30,10 @@ With `src: Tx[SourceDb]`, a reader found the fixture of `src` only through anoth
 
 **Area:** fixtures
 
-**A [test](../../CONTEXT.md#test) names the fixture of each of its [inputs](../../CONTEXT.md#input) in a typed default.**
+**A [test](../../CONTEXT.md#test) with no `case(…)` names the fixture of each of its [inputs](../../CONTEXT.md#input) in a typed default.**
 The readers gave the typed default a better mean rank than `@using`, `use_any` and `Annotated`.
 A type checker sees a fixture of the wrong type.
+[A test with cases has no default and no duplicate case](a-test-with-cases-has-no-default-and-no-duplicate-case.md#decision-outcome) says that a test with cases names each input in each case.
 
 ```python
 def stocked(books: tuple[str, ...] = ("Dune", "Emma")) -> Library: ...

@@ -2,7 +2,7 @@
 
 ## Context and Problem Statement
 
-Two inputs that name one fixture get one value, as [a test names the fixture of each input](a-test-names-the-fixture-of-each-input.md#decision-outcome) decides.
+Two inputs that name one fixture get one value, as [a test with no `case(…)` names the fixture of each input](a-test-names-the-fixture-of-each-input.md#decision-outcome) decides.
 A test of a copy needs two databases: the one that it copies from, and the one that it copies to.
 
 | fact | source |
@@ -34,7 +34,7 @@ The rows of the first prototype that do not name a type checker come from a sket
 **Area:** fixtures
 
 **A [test](../../CONTEXT.md#test) names two values of one type by two fixtures.**
-The test's line names where each value comes from.
+The line of the test, or of each of its cases, names where each value comes from.
 
 ```python
 def source() -> Database: ...
@@ -57,4 +57,4 @@ purba has no public surface for it yet.
 
 No command checks this record yet.
 The designs in depth of fixtures and execution, which [the landscape](../../LANDSCAPE.md#the-order-of-design) ranks, build it.
-[A test names the fixture of each input](a-test-names-the-fixture-of-each-input.md#decision-outcome) says how a test names its inputs.
+[A test with no `case(…)` names the fixture of each input](a-test-names-the-fixture-of-each-input.md#decision-outcome) says how a test names its inputs.
