@@ -10,7 +10,7 @@ So a [tester](../../CONTEXT.md#tester) cannot tell an internal error from the ot
 | fact | source |
 |---|---|
 | a run writes no data for an [integrator](../../CONTEXT.md#integrator) yet, and the integrator reads the exit code | [A tester reads a line for each case](a-tester-runs-purba-on-one-module-and-reads-one-line-for-each-test.md#decision-outcome) |
-| purba shows and counts `unknown`, and never shows it as clean | [purba is always strict](purba-is-always-strict.md#decision-outcome) |
+| purba shows `unknown`, and never shows it as clean | [purba is always strict](purba-is-always-strict.md#decision-outcome) |
 | pytest names a status in its count only when a report holds it | [pytest's `terminal.py`](https://github.com/pytest-dev/pytest/blob/9.1.1/src/_pytest/terminal.py#L1461-L1467) |
 | libtest names each status in its count, even at 0 | [libtest's `pretty.rs`](https://github.com/rust-lang/rust/blob/1.99.1/library/test/src/formatters/pretty.rs#L290-L293) |
 | of 12 tools surveyed for how they print an error of their own, 8 name a tracker and 6 print their version | [Which line does each kind of failure print, so that a tester tells the kinds apart?](https://github.com/kalonji-tools/purba/issues/714#issuecomment-6521169909) |
