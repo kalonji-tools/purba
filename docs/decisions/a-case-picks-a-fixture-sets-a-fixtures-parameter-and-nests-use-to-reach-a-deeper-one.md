@@ -2,7 +2,7 @@
 
 ## Context and Problem Statement
 
-A test's signature names the fixture of each input, as [a test names the fixture of each input](a-test-names-the-fixture-of-each-input.md#decision-outcome) decides.
+The signature of a test with no `case(…)` names the fixture of each input, as [a test with no `case(…)` names the fixture of each input](a-test-names-the-fixture-of-each-input.md#decision-outcome) decides.
 No other record gives a case a form to take another fixture, or another value for a parameter of a fixture.
 
 | fact | source |
@@ -45,12 +45,12 @@ def empty() -> Library: ...
 
 def cat(library: Library = use(stocked)) -> Member: ...
 
-def test_lend(member: Member = use(cat), library: Library = use(stocked)) -> None: ...
+def test_lend(member: Member, library: Library) -> None: ...
 
-def test_member(member: Member = use(cat)) -> None: ...
+def test_member(member: Member) -> None: ...
 
-other = case(test_lend, library=use(empty))                                         # picks a fixture
-few   = case(test_lend, library=use(stocked, books=("Dune",)))                      # sets a parameter
+other = case(test_lend, member=use(cat), library=use(empty))                        # picks a fixture
+few   = case(test_lend, member=use(cat), library=use(stocked, books=("Dune",)))     # sets a parameter
 deep  = case(test_member, member=use(cat, library=use(stocked, books=("Dune",))))  # nests use
 ```
 
@@ -58,7 +58,7 @@ deep  = case(test_member, member=use(cat, library=use(stocked, books=("Dune",)))
 purba has no public surface for either yet.
 
 - **A case picks a fixture for one input only.** In `other`, `cat` keeps `use(stocked)`. purba never matches a fixture by type.
-- **A case may set a fixture's parameter whose default is a value, such as `books`.** Otherwise purba passes nothing for such a parameter, as [a test names the fixture of each input](a-test-names-the-fixture-of-each-input.md#decision-outcome) says.
+- **A case may set a fixture's parameter whose default is a value, such as `books`.** Otherwise purba passes nothing for such a parameter, as [a test with no `case(…)` names the fixture of each input](a-test-names-the-fixture-of-each-input.md#decision-outcome) says.
 - **A value that a case sets holds for the whole case.** Each `use(stocked)` of `few` gets it, so the test and `cat` share one library.
 - **A value that a case sets may be any expression.** A nested `use` is such a value, so the nested form needs no code of its own.
 - **Two fixtures of one type in a case get no warning.** A test may need both, as [a test names two values of one type by two fixtures](a-test-names-two-values-of-one-type-by-two-fixtures.md#decision-outcome) shows.
@@ -68,12 +68,17 @@ purba has no public surface for either yet.
 | names a test | `case(stocked, …)`, which names a fixture; the refusal shows how to set the fixture's parameter | execution | none, and no bracket |
 | sets the parameters of one fixture once | two `use(…)` that set the parameters of one fixture; the refusal names both lines | execution | none, and no bracket |
 | sets no parameter of the fixture of a [stock](../../CONTEXT.md#stock) | a value for a parameter of the fixture of a stock | execution | `stock-parameter-set` |
+| names each input of its test | an input with no default that it leaves out | selection | none, and no bracket |
+| gives inputs of its own | the inputs of an earlier case of its test, by their text | selection | `same-inputs` |
 
 A case reaches another state of a stock through acts, or through the fixture of another stock.
-Execution refuses each breach as the module loads, before any case runs.
+Selection refuses each of its breaches as it reads the parse of the module.
+Execution refuses each of its own as the module loads, before any case runs.
+Selection imports no test file, so it cannot learn which fixture a `use(…)` names.
+
 A suppression of `stock-parameter-set` lets each case of its test run with the value that the case sets.
 [A suppression is an outcome and not a switch](a-suppression-is-an-outcome-and-not-a-switch.md#decision-outcome) holds the tier of each name.
-Selection imports no test file, so it cannot learn which fixture a `use(…)` names.
+[A test with cases has no default and no duplicate case](a-test-with-cases-has-no-default-and-no-duplicate-case.md#decision-outcome) says what selection refuses of a test with cases.
 
 **Downside:**
 
