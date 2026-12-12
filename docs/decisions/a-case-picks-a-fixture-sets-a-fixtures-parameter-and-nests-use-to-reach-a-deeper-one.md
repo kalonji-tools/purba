@@ -65,7 +65,8 @@ purba has no public surface for either yet.
 
 | a case | the breach | the part that sees it | its name |
 |---|---|---|---|
-| names a test | `case(stocked, …)`, which names a fixture; the refusal shows how to set the fixture's parameter | execution | none, and no bracket |
+| names a test | `case(stocked, …)`, which names a fixture; the refusal shows how to set the fixture's parameter | selection | none, and no bracket |
+| sits in the module of its test | a test of another module | selection | `case-of-another-module` |
 | sets the parameters of one fixture once | two `use(…)` that set the parameters of one fixture; the refusal names both lines | execution | none, and no bracket |
 | sets no parameter of the fixture of a [stock](../../CONTEXT.md#stock) | a value for a parameter of the fixture of a stock | execution | `stock-parameter-set` |
 | names each input of its test | an input with no default that it leaves out | selection | none, and no bracket |
@@ -79,6 +80,7 @@ Selection imports no test file, so it cannot learn which fixture a `use(…)` na
 A suppression of `stock-parameter-set` lets each case of its test run with the value that the case sets.
 [A suppression is an outcome and not a switch](a-suppression-is-an-outcome-and-not-a-switch.md#decision-outcome) holds the tier of each name.
 [A test with cases has no default and no duplicate case](a-test-with-cases-has-no-default-and-no-duplicate-case.md#decision-outcome) says what selection refuses of a test with cases.
+[A case sits in the module of its test](a-case-sits-in-the-module-of-its-test.md#decision-outcome) says how selection tells a case of a fixture from a case of a test of another module.
 
 **Downside:**
 

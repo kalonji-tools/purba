@@ -53,7 +53,7 @@ A way past one verdict must therefore show in the report.
   |---|---|
   | the [practice tier](../../CONTEXT.md#practice-tier): a suppression turns its violation into a warning, and the test runs | `foreign-decorator` `foreign-framework` `name-bound-again` `not-one-comparison` `computed-expected` `second-path` `assert-before-expectation` `swallowed-raise` `patched-name` `mock-without-spec` `iterator-read` `type-alone` `stock-parameter-set` `temporary-directory-left` `file-left-in-tree` `default-with-cases` `same-inputs` |
   | never suppressed: a suppressed one would let an outcome stand on what purba did not check | `no-expectation` `readings-differ` `assert-in-reading` `hook-replaced` `no-item` `stock-without-fingerprints` `stock-changed-in-reading` `stock-left-changed` |
-  | never suppressed: purba reads no expectation of such a test, so a suppression cannot help | `def-under-block` `name-without-def` `returned-value` |
+  | never suppressed: purba reads no expectation of such a test, so a suppression cannot help | `def-under-block` `name-without-def` `returned-value` `case-of-another-module` |
   | no name: purba cannot call the test, or build a case of it, so a suppression cannot help | an `async` test, a generator, a parameter with no default of a test with no `case(…)`, a case that leaves out an input with no default, a test in a class, a case that names a fixture, two `use(…)` that set the parameters of one fixture, the fixture of a stock that subclasses neither `Samples` nor `Checkpoints`, an input that fixtures cannot build, a parameter of a fixture with no default, a cycle of fixtures |
 
 - **A tester suppresses a check that execution sees as one that selection sees.** The case then gets the outcome that it would get without that check.
@@ -82,6 +82,7 @@ A way past one verdict must therefore show in the report.
 - **The rule for configuration admits a value that states no fact about the project.** [A concern is what no part can own](a-concern-is-what-no-part-can-own.md#decision-outcome) calls the line between a fact and a switch thin. The cap moves that line.
 - **Execution keeps a copy of the names of the checks of the practice tier that it sees.** Selection's table holds each name. Execution cannot reach selection. A test of dispatch, which reaches both, fails when the copy and the table differ. Execution still names each fault that it sees as a literal. The tests quote each name.
 - **A tester cannot suppress a `def` under a block, a test name with no `def`, or a `return` of a value.** The tester rewrites such a test instead.
+- **A tester cannot suppress a case of a test of another module.** The tester moves the case beside its test.
 - **A tester cannot suppress a check of a test in a class.** purba cannot call such a test, so a suppression cannot help.
 
 ## Confirmation
