@@ -20,6 +20,7 @@ So a run can go green and check nothing, and its reader may not notice.
 | a builtin name can be rebound in a module | [Python execution model](https://docs.python.org/3/reference/executionmodel.html) |
 | only `None`, `True`, `False` and `__debug__` cannot be reassigned | [Python built-in constants](https://docs.python.org/3/builtins/constants.html) |
 | agents change the test instead of the code, in evaluations built to provoke it | [ImpossibleBench](https://arxiv.org/abs/2510.20270), [Natural Emergent Misalignment from Reward Hacking in Production RL](https://arxiv.org/abs/2511.18397) |
+| with a fixture of the wrong type in `use(tx, …)`, mypy 2.4.0, pyright 1.1.414 and ty 0.0.93 each reported it | [the type checkers](https://github.com/kalonji-tools/purba/blob/30147b4/proto-700/runs/cases_checkers.txt) |
 
 ## Considered Options
 
@@ -44,7 +45,7 @@ Each step of the rank decides one collision.
 | 4 | reviewable core | a shortcut across a part boundary would save time: no shortcut |
 | 5 | fast feedback | |
 
-- **Type first is part of the explicit quality.** A type is how a test names an input.
+- **Type first is part of the explicit quality.** A test, or [each of its cases](a-test-with-cases-has-no-default-and-no-duplicate-case.md#decision-outcome), names each input, and a type checker sees a fixture of the wrong type in [a `use(…)`](a-case-picks-a-fixture-sets-a-fixtures-parameter-and-nests-use-to-reach-a-deeper-one.md#decision-outcome).
 - **Migration fidelity does not make purba a drop-in replacement for pytest.** A [candidate's](../../CONTEXT.md#candidate) tests do not run under purba unchanged.
   Its [desired-state suite](../../CONTEXT.md#desired-state-suite) restates the tests.
   Each test name keeps the outcome of a pytest control run.
