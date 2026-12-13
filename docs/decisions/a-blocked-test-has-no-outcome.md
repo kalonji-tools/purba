@@ -41,6 +41,7 @@ Reporting chooses the words of this shape:
 
 ```
 test_b.py project error: ValueError: x
+    at test_b.py:1
 test_b.py::test_one blocked: test_b.py did not load
 test_b.py::test_two blocked: test_b.py did not load
 2 cases: 2 blocked; 1 project error
@@ -64,4 +65,5 @@ test_c.py::test_two blocked: the module's process died by SIGKILL
 
 `mise run test:rust` checks the lines and the count when a module does not load, and when a test's own error blocks it.
 `mise run test:wheel` checks them on the installed `purba`.
+No command checks the `at` line under the project error yet. [A load that raised names the top-level line where it stopped, and the frame that raised](a-load-that-raised-names-the-top-level-line-where-it-stopped-and-the-frame-that-raised.md#confirmation) says what builds the `at` line.
 On the `fault` wheel, `mise run test:wheel` checks that a test that a panic stops counts as blocked.

@@ -157,6 +157,7 @@
 - [A case of each kind checks that no failure prints as another kind](decisions/a-case-of-each-kind-checks-that-no-failure-prints-as-another-kind.md)
 - [A failure's kind is what the part that first sees it observes](decisions/a-failures-kind-is-what-the-part-that-first-sees-it-observes.md)
 - [A line names its kind in the glossary's words](decisions/a-line-names-its-kind-in-the-glossarys-words.md)
+- [A load that raised names the top-level line where it stopped, and the frame that raised](decisions/a-load-that-raised-names-the-top-level-line-where-it-stopped-and-the-frame-that-raised.md)
 - [A panic inside a test gives that test an internal error](decisions/a-panic-inside-a-test-gives-that-test-an-internal-error.md)
 - [A test causes an internal error through a switch that only a test build carries](decisions/a-test-causes-an-internal-error-through-a-switch-that-only-a-test-build-carries.md)
 - [A test of the wheel makes each fork fail through a library it preloads](decisions/a-test-of-the-wheel-makes-each-fork-fail-through-a-library-it-preloads.md)
