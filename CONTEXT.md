@@ -294,7 +294,7 @@ A Markdown file under `docs/decisions/`, titled with a proposition, that reads a
 
 ### Refusal
 
-The [location](#location) a check writes into when it turns down a contributor's work. What a check writes when it cannot run is not a refusal.
+The [location](#location) a check writes into when it turns down a contributor's work, or the line purba prints when it turns down a [tester's](#tester) code or configuration. What a check writes when it cannot run is not a refusal.
 
 ### Register
 
