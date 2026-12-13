@@ -71,6 +71,7 @@ purba has no public surface for either yet.
 | sets no parameter of the fixture of a [stock](../../CONTEXT.md#stock) | a value for a parameter of the fixture of a stock | execution | `stock-parameter-set` |
 | names each input of its test | an input with no default that it leaves out | selection | none, and no bracket |
 | gives inputs of its own | the inputs of an earlier case of its test, by their text | selection | `same-inputs` |
+| has [a name of its own](an-id-spells-a-case-by-the-name-that-binds-it.md#decision-outcome) | a `case(…)` with no name of its own, such as one that a comprehension builds | selection | none, and no bracket |
 
 A case reaches another state of a stock through acts, or through the fixture of another stock.
 Selection refuses each of its breaches as it reads the parse of the module.

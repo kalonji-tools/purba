@@ -113,7 +113,7 @@ A query is the one way to name the tests of a run: `purba <query>`. No flag sele
 | `tests` | each test under the folder `tests` |
 | `tests/test_a.py` | each test of that file |
 | `tests/test_a.py::test_add` | that test |
-| `tests/test_a.py::test_add::<case>` | that [case](../../CONTEXT.md#case), when the AST names it |
+| `tests/test_a.py::test_add::<case>` | that [case](../../CONTEXT.md#case), by [the name that binds it](an-id-spells-a-case-by-the-name-that-binds-it.md#decision-outcome) |
 | `tag(slow)` | each test that carries the [tag](../../CONTEXT.md#tag) `slow` |
 | `name(add)` | each test whose name holds `add` |
 | `path(tests/**/db_*.py)` | each test of a file that the glob matches |
@@ -147,12 +147,7 @@ A query is the one way to name the tests of a run: `purba <query>`. No flag sele
 - **nextest moved its platform from a flag into its query.** purba differs: its platform is the system that runs the tests, not the build target, and the project's file holds its query.
 - **The project's file alone sets `test-files`, `[tool.purba.platform]`, `[tool.purba.queries]` and `[tool.purba.tags]`.** Each changes which tests run, so none belongs to one machine or to one command.
 
-Each of these waits for another design.
-
-| what | the design that decides it |
-|---|---|
-| how an id spells a case, in the characters of an id | fixtures |
-| a picker of tests in the terminal | none yet |
+No design decides a picker of tests in the terminal yet.
 
 **Downside:**
 

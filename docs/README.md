@@ -40,6 +40,7 @@
 - [A test module imports no other test framework, so selection refuses an import of pytest](decisions/a-test-module-imports-no-other-test-framework.md)
 - [A test returns nothing, and the first part that sees a breach of a test refuses it](decisions/a-test-returns-nothing-and-the-first-part-that-sees-a-breach-refuses-it.md)
 - [A test that expects a raise names more than its type, so selection refuses an except that only passes](decisions/a-test-that-expects-a-raise-names-more-than-its-type.md)
+- [An id spells a case by the name that binds it](decisions/an-id-spells-a-case-by-the-name-that-binds-it.md)
 - [purba picks a test by its name, and the tests of a run by one query](decisions/purba-picks-a-test-by-its-name-and-the-tests-of-a-run-by-one-query.md)
 
 ### query
@@ -82,6 +83,7 @@
 - [A test with no `case(…)` names the fixture of each input](decisions/a-test-names-the-fixture-of-each-input.md)
 - [A test names two values of one type by two fixtures](decisions/a-test-names-two-values-of-one-type-by-two-fixtures.md)
 - [A test with cases has no default and no duplicate case](decisions/a-test-with-cases-has-no-default-and-no-duplicate-case.md)
+- [An id spells a case by the name that binds it](decisions/an-id-spells-a-case-by-the-name-that-binds-it.md)
 - [Execution refuses an async fixture until purba runs an async test](decisions/execution-refuses-an-async-fixture-until-purba-runs-an-async-test.md)
 - [Fixtures undoes only a stock, even after a first interrupt](decisions/fixtures-undoes-only-a-stock-even-after-a-first-interrupt.md)
 - [purba checks a stock's undo, gives each case a temporary directory of its own, and watches the tree](decisions/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md)
