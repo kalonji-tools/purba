@@ -79,6 +79,7 @@
 - [Execution calls a test by its function's name, and reporting prints the identity it is given](decisions/execution-calls-a-test-by-its-functions-name.md)
 - [Execution refuses a fixture whose function yields](decisions/execution-refuses-a-fixture-whose-function-yields.md)
 - [Execution refuses an async fixture until purba runs an async test](decisions/execution-refuses-an-async-fixture-until-purba-runs-an-async-test.md)
+- [purba ends each child that the process of a case leaves alive](decisions/purba-ends-each-child-that-the-process-of-a-case-leaves-alive.md)
 
 ### fixtures
 
@@ -133,6 +134,7 @@
 - [A test module imports no other test framework, so selection refuses an import of pytest](decisions/a-test-module-imports-no-other-test-framework.md)
 - [A test module keeps its asserts under -O, and a run under -O warns that no other assert runs](decisions/a-test-module-keeps-its-asserts-under-o.md)
 - [A test that expects a raise names more than its type, so selection refuses an except that only passes](decisions/a-test-that-expects-a-raise-names-more-than-its-type.md)
+- [purba ends each child that the process of a case leaves alive](decisions/purba-ends-each-child-that-the-process-of-a-case-leaves-alive.md)
 - [purba is always strict](decisions/purba-is-always-strict.md)
 
 ### configuration
@@ -147,6 +149,7 @@
 - [An interrupt stops the run, and a second one exits at once](decisions/an-interrupt-stops-the-run-and-a-second-one-exits-at-once.md)
 - [An interrupted run prints its count, and dies by the signal](decisions/an-interrupted-run-prints-its-count-and-dies-by-the-signal.md)
 - [Fixtures undoes only a stock, even after a first interrupt](decisions/fixtures-undoes-only-a-stock-even-after-a-first-interrupt.md)
+- [purba ends each child that the process of a case leaves alive](decisions/purba-ends-each-child-that-the-process-of-a-case-leaves-alive.md)
 
 ### errors
 

@@ -46,18 +46,20 @@ def test_get(url: Url = use(Server)) -> None: ...
 - **A first interrupt in a case still undoes each stock, and checks each `restore`, as a normal end does.** In the process of the case, the end goes in this order:
   1. Python unwinds the test, so its `finally` runs.
   2. Fixtures discards or restores each stock, and takes the fingerprint after each `restore`.
-  3. Execution writes the outcome.
+  3. Execution checks each child of the case's process.
+  4. Execution writes the outcome.
 - **A first interrupt that lands in the undo of a stock stops that undo alone.** Fixtures still takes the fingerprint after a `restore` that the interrupt stopped, and undoes each other stock.
-- **A second interrupt ends the process of the case, and skips the undo and the fingerprint.**
+- **A second interrupt ends the process of the case, and skips the undo, the fingerprint and the check of each child left alive.**
 
 [purba checks a stock's undo, gives each case a temporary directory of its own, and watches the tree](purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md#decision-outcome) holds the undo of a stock, and what purba checks after a case.
 [An interrupt puts back no more than a normal end does](an-interrupt-puts-back-no-more-than-a-normal-end-does.md#decision-outcome) holds the order of the end after an interrupt.
 [Execution refuses a fixture whose function yields](execution-refuses-a-fixture-whose-function-yields.md#decision-outcome) holds what purba does with a fixture that yields.
+[purba ends each child that the process of a case leaves alive](purba-ends-each-child-that-the-process-of-a-case-leaves-alive.md#decision-outcome) holds what purba does with such a child.
 
 **Downside:**
 
 - **A server that a fixture starts needs a fingerprint,** because the fixture of a stock always subclasses `Fingerprints`.
-- **A fixture that has no base of a stock and starts a process leaves the process alive, and purba does not see it.** [Does purba see a process that a case leaves alive?](https://github.com/kalonji-tools/purba/issues/1487) asks whether purba should see that process.
+- **A fixture that has no base of a stock, and that leaves a child of the case's process alive, charges its case with `process-left-alive`.**
 - **A thread that is not a daemon and that a fixture starts holds the run,** as [the record of what an interrupt puts back](an-interrupt-puts-back-no-more-than-a-normal-end-does.md#decision-outcome) says of a test's thread.
 - **A function that a fixture registers with `atexit` runs in the process of the case.** [Each test runs in a process of its own](each-test-runs-in-a-process-of-its-own.md#decision-outcome) says so of a test's `atexit` function. purba does not see what the function does.
 - **A second interrupt skips the undo of a stock that the case changed.** A later run does not know that the stock changed, as [the record of a stock's undo](purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md#decision-outcome) says.
@@ -66,4 +68,3 @@ def test_get(url: Url = use(Server)) -> None: ...
 
 No command checks this record yet.
 [Wayfinder: fixtures, the part that builds each input a test names](https://github.com/kalonji-tools/purba/issues/1435) carries the bases of a stock as pieces of the kit.
-[Does purba see a process that a case leaves alive?](https://github.com/kalonji-tools/purba/issues/1487)
