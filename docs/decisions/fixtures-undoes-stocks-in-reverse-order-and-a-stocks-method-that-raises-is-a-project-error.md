@@ -1,0 +1,85 @@
+# Fixtures undoes stocks in reverse order, and a stock's method that raises is a project error
+
+## Context and Problem Statement
+
+[purba checks a stock's undo, gives each case a temporary directory of its own, and watches the tree](purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md#decision-outcome) compares the fingerprint after `restore` with the one that purba took as the case opened the stock.
+No record says what purba does when a method of a stock raises.
+No record says in what order fixtures builds the inputs that a test names, or undoes the stocks of a case.
+
+| fact | source |
+|---|---|
+| on `main`, each line that names a `restore`, a `discard` or a fingerprint beside a raise states a fact of the 1015 runner or of a probe; no line gives the order of the undo, or of a test's parameters at the build | `git grep -n -i -E '(restore\|discard\|fingerprint)[^.]*rais' a1e51e2a -- docs/decisions CONTEXT.md LANDSCAPE.md` finds only [the record of a replay, L17](https://github.com/kalonji-tools/purba/blob/a1e51e2a/docs/decisions/a-replay-runs-to-the-end-of-its-test-and-undoes-each-stock-and-what-it-leaves-is-a-breach-of-its-case.md?plain=1#L17) and [L79](https://github.com/kalonji-tools/purba/blob/a1e51e2a/docs/decisions/a-replay-runs-to-the-end-of-its-test-and-undoes-each-stock-and-what-it-leaves-is-a-breach-of-its-case.md?plain=1#L79), and [the record of a stock's undo, L16](https://github.com/kalonji-tools/purba/blob/a1e51e2a/docs/decisions/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md?plain=1#L16); `git grep -n -i -E 'reverse\|order of (the\|their\|its) (build\|undo\|parameters\|inputs\|stocks)\|order of the test.s parameters\|undoes the stocks' a1e51e2a -- docs/decisions CONTEXT.md LANDSCAPE.md` finds no line about a stock or a build |
+| fixtures builds each input of a fixture before the fixture | [the record of a fixture that yields, L26](https://github.com/kalonji-tools/purba/blob/a1e51e2a/docs/decisions/execution-refuses-a-fixture-whose-function-yields.md?plain=1#L26), [the record of an async fixture, L23](https://github.com/kalonji-tools/purba/blob/a1e51e2a/docs/decisions/execution-refuses-an-async-fixture-until-purba-runs-an-async-test.md?plain=1#L23) |
+| purba takes fingerprint 1 as the case opens a `Checkpoints` stock, before `checkpoint`; after the case, it compares no fingerprint of a `Samples` stock | [the record of a stock's undo, L104](https://github.com/kalonji-tools/purba/blob/a1e51e2a/docs/decisions/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md?plain=1#L104), [L88](https://github.com/kalonji-tools/purba/blob/a1e51e2a/docs/decisions/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md?plain=1#L88) |
+| purba removes the temporary directory of a case after the case | [the same, L90](https://github.com/kalonji-tools/purba/blob/a1e51e2a/docs/decisions/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md?plain=1#L90) |
+| execution sees an input that fixtures cannot build, a project error | [the record of a failure's kind, L55](https://github.com/kalonji-tools/purba/blob/a1e51e2a/docs/decisions/a-failures-kind-is-what-the-part-that-first-sees-it-observes.md?plain=1#L55) |
+| a case that purba cannot build has no name and no bracket | [the record of a test with cases, L54](https://github.com/kalonji-tools/purba/blob/a1e51e2a/docs/decisions/a-test-with-cases-has-no-default-and-no-duplicate-case.md?plain=1#L54) |
+| with the test's `with conn:` still open, a `restore` from a second connection of `sqlite3` raised `OperationalError('database is locked')` | [the probe of a replay's undo](https://github.com/kalonji-tools/purba/issues/1498#issuecomment-7674168424) |
+| `stock-left-changed` is a project error of the case, which keeps its outcome, and purba blocks each later case that takes the stock | [the record of a stock's undo, L121](https://github.com/kalonji-tools/purba/blob/a1e51e2a/docs/decisions/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md?plain=1#L121), [L87](https://github.com/kalonji-tools/purba/blob/a1e51e2a/docs/decisions/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md?plain=1#L87) |
+| a reading that changed a stock is a project error in place of the outcome | [the same, L120](https://github.com/kalonji-tools/purba/blob/a1e51e2a/docs/decisions/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md?plain=1#L120) |
+| a thread's exception after its test returns is a project error of the test, and the test keeps its outcome | [the record of a failure's kind, L81](https://github.com/kalonji-tools/purba/blob/a1e51e2a/docs/decisions/a-failures-kind-is-what-the-part-that-first-sees-it-observes.md?plain=1#L81) |
+| fixtures still takes the fingerprint after a `restore` that a first interrupt stopped, and undoes each other stock | [the record that fixtures undoes only a stock, L51](https://github.com/kalonji-tools/purba/blob/a1e51e2a/docs/decisions/fixtures-undoes-only-a-stock-even-after-a-first-interrupt.md?plain=1#L51) |
+| purba asks for no replay of a case whose own undo left a stock changed; a changed stock that a replay leaves asks for no later replay, and the case keeps its outcome | [the record of a replay, L89-L90](https://github.com/kalonji-tools/purba/blob/a1e51e2a/docs/decisions/a-replay-runs-to-the-end-of-its-test-and-undoes-each-stock-and-what-it-leaves-is-a-breach-of-its-case.md?plain=1#L89-L90) |
+| in the 1015 runner, a `restore`, a `discard` or the fingerprint after a `restore` that raises fails the case with `<stock> was not discarded or restored: …`, and blocks no later case; a `restore` that raises skips the fingerprint | [`run.py` L2698-L2718 at `b87d472b`](https://github.com/kalonji-tools/purba/blob/b87d472b/prototypes/1015-form/run.py#L2698-L2718) |
+| in the 1015 runner, the build of each input sits inside the `try` whose `finally` undoes each stock, and a stock joins that undo only after its `sample` or `checkpoint` returns | [`run.py` L2554-L2558](https://github.com/kalonji-tools/purba/blob/b87d472b/prototypes/1015-form/run.py#L2554-L2558), [L2698-L2699](https://github.com/kalonji-tools/purba/blob/b87d472b/prototypes/1015-form/run.py#L2698-L2699), [L2252-L2262 at `b87d472b`](https://github.com/kalonji-tools/purba/blob/b87d472b/prototypes/1015-form/run.py#L2252-L2262) |
+| in the 1015 runner, a fingerprint that raises at a reading goes up through the test's call | [`run.py` L2054-L2080 at `b87d472b`](https://github.com/kalonji-tools/purba/blob/b87d472b/prototypes/1015-form/run.py#L2054-L2080) |
+| the 1015 runner builds the fixtures in the order of the parameters, builds the inputs of a fixture before it, runs each fixture once in a case, and calls the class of a stock with only the values that a case sets | [`run.py` L2252, L2267-L2300 at `b87d472b`](https://github.com/kalonji-tools/purba/blob/b87d472b/prototypes/1015-form/run.py#L2252-L2300) |
+| the 1015 runner undoes the stocks in the order of their build, and takes each fingerprint right after its `restore` | [`run.py` L2698-L2710 at `b87d472b`](https://github.com/kalonji-tools/purba/blob/b87d472b/prototypes/1015-form/run.py#L2698-L2710) |
+| pytest 9.0.2 prints a fixture's teardown that raises as an error beside the test's pass, `2 passed, 2 errors`, and runs the later test | [the probe of pytest](https://github.com/kalonji-tools/purba/issues/1505#issuecomment-7676094541) |
+| pytest 9.0.2 tears fixtures down in the reverse order of their setup | [the probe of pytest's order](https://github.com/kalonji-tools/purba/issues/1511) |
+| a form is the text that a tester writes or reads, apart from what it means; an answer that picks a form of the report of a run owes a blind rating before the person decides | [`CONTEXT.md` L111](https://github.com/kalonji-tools/purba/blob/a1e51e2a/CONTEXT.md?plain=1#L111), [the record of a blind rating, L34](https://github.com/kalonji-tools/purba/blob/a1e51e2a/docs/decisions/a-form-that-a-tester-meets-is-rated-blind-before-it-is-decided.md?plain=1#L34) |
+
+## Considered Options
+
+- **A `restore` or a `discard` that raises is a breach with a name and a tier.** Nobody has a reason to suppress it, and a case that purba cannot build prints no bracket either.
+- **purba sees nothing beyond the fingerprint.** A `discard` has no fingerprint after it, so a `discard` that raises would give no line.
+- **The case fails, as in the 1015 runner.** Each expectation of the test held.
+- **purba takes no fingerprint after a `restore` that raised, and blocks no case, as the 1015 runner does.** A later case fails on the change, and its line names the later case.
+- **A fingerprint that raises after `restore` blocks no case, as in the 1015 runner.** A later case fails on the change, or its own first fingerprint raises, and each line names the later case.
+- **A fingerprint that raises at a reading ends the test's call, as in the 1015 runner.** The line blames the code of the test.
+- **Fixtures undoes the stocks in the order of their build, as the 1015 runner does.** No order of the parameters of `test_join` works. With `url, users`, `Server` stops first, and the `restore` of `Users` raises. With `users, url`, `Users` cannot connect as it opens.
+- **Fixtures restores each `Checkpoints` stock first, then discards each `Samples` stock.** It orders the two stocks of `test_join`. Two stocks of one kind, such as a schema and its rows, still have no order.
+
+## Decision Outcome
+
+**Reach:** `crates/**` `tests/**`
+
+**Area:** fixtures, errors
+
+**Fixtures undoes the [stocks](../../CONTEXT.md#stock) of a [case](../../CONTEXT.md#case) in the reverse order of their build, and an undo or a fingerprint that raises is a [project error](../../CONTEXT.md#project-error).**
+A stock that the test names first, such as a server, stays up while each later stock undoes.
+
+```python
+class Server(Samples[Url], Fingerprints[Url]): ...          # sample starts a database server, discard stops it
+class Users(Checkpoints[Url, int], Fingerprints[Url]): ...  # open connects to the server, restore deletes the rows that the case added
+
+def test_join(url: Url = use(Server), users: Url = use(Users)) -> None: ...
+```
+
+- **Fixtures builds the inputs of a case in the order of the test's parameters, and the inputs of a fixture before the fixture.** A stock that two paths reach builds once, in the place where fixtures first reaches it. The tester orders the stocks through the order of the parameters.
+- **Fixtures takes the fingerprint after a `restore` right after that `restore`, before it undoes the next stock.** Each later stock undoes first, so the second fingerprint sees the same stocks as the first one did.
+- **The reverse order holds at the end of a case, in a [replay](../../CONTEXT.md#replay), after a first [interrupt](../../CONTEXT.md#interrupt), and when a later stock does not build.**
+- **A `restore` or a `discard` that raises is a project error of the case, which keeps its outcome.** It has no name and no bracket. Its line names the stock, the method and the exception. Its words wait for a blind rating.
+- **purba still takes the fingerprint after a `restore` that raised.** A fingerprint that differs from the one taken as the case opened the stock is `stock-left-changed` too. purba then blocks each later case that takes the stock. A fingerprint that does not differ blocks no case.
+- **A fingerprint that raises after `restore` is a project error of the case, which keeps its outcome.** purba blocks each later case that takes the stock, because it cannot tell that the stock is clean. The line of a blocked case names the case that left the stock unchecked, as [a blocked test has no outcome](a-blocked-test-has-no-outcome.md#decision-outcome) asks.
+- **A fingerprint that raises before or after a [reading](../../CONTEXT.md#reading) is a project error of the case in place of its outcome.** A reading that changed a stock gives the same.
+- **Fixtures still undoes each other stock after a raise.**
+- **When the build of a stock raises, fixtures still undoes each stock that the case built before it, and checks each `restore`.** The case is a project error, as for an input that fixtures cannot build. A stock whose own `open`, `checkpoint`, `sample` or first fingerprint raised gets no undo, since purba holds no value or no mark of it.
+- **A replay gets the same lines, and each names the [expectation](../../CONTEXT.md#expectation) that the replay read.** A raise in a replay's undo, or in a fingerprint after its `restore`, asks for no later replay, as an error of a replay does. The case keeps its outcome, as after the case. A case that got one of the errors above gets no replay.
+
+[purba checks a stock's undo, gives each case a temporary directory of its own, and watches the tree](purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md#decision-outcome) holds the undo of a stock, and what purba checks after a case.
+[A replay runs to the end of its test and undoes each stock, and what it leaves is a breach of its case](a-replay-runs-to-the-end-of-its-test-and-undoes-each-stock-and-what-it-leaves-is-a-breach-of-its-case.md#decision-outcome) holds what a replay builds, undoes and checks.
+[A failure's kind is what the part that first sees it observes](a-failures-kind-is-what-the-part-that-first-sees-it-observes.md#decision-outcome) gives the case its line, and its order 2 leaves out a raise in a replay's undo or in a fingerprint after its `restore`.
+
+**Downside:**
+
+- **purba decides the kind of the line of an undo that raises before a blind rating,** which [a form that a tester meets is rated blind before it is decided](a-form-that-a-tester-meets-is-rated-blind-before-it-is-decided.md#decision-outcome) asks for first. Only the words wait for a rating.
+- **A fingerprint that raises after `restore` blocks each later case that takes the stock, even when the stock is clean.**
+- **A fingerprint that raises at a reading hides the verdict of that reading.**
+- **What a stock's own `sample` or `open` wrote outside the case's temporary directory before it raised stays.** A child that it started is a `process-left-alive` breach, and purba ends the child, as [purba ends each child that the process of a case leaves alive](purba-ends-each-child-that-the-process-of-a-case-leaves-alive.md#decision-outcome) says. That the check of each child runs after a build that raised is a judgement.
+- **A stock that needs another stock only at its undo breaks the undo.** Say `Users.open` returns the url and connects later, and the test names `Users` before `Server`. The build passes, fixtures discards `Server` first, and the `restore` of `Users` raises. The line names only that raise.
+
+## Confirmation
+
+No command checks this record yet.
+[Wayfinder: fixtures, the part that builds each input a test names](https://github.com/kalonji-tools/purba/issues/1435) carries the bases of a stock as pieces of the kit, and asks whether a stock may name another stock through `use`.
