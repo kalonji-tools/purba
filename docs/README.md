@@ -35,6 +35,7 @@
 
 ### selection
 
+- [A module resets at its top, and purba has no `@before` and neither calls nor refuses `setup_module` or `setup_function`](decisions/a-module-resets-at-its-top-and-purba-has-no-before-and-neither-calls-nor-refuses-setup-module-or-setup-function.md)
 - [A stand-in enters a test as an argument, so selection refuses a patch and a mock with no spec](decisions/a-stand-in-enters-a-test-as-an-argument.md)
 - [A test carries only purba's own decorators](decisions/a-test-carries-only-purbas-own-decorators.md)
 - [A test module imports no other test framework, so selection refuses an import of pytest](decisions/a-test-module-imports-no-other-test-framework.md)
@@ -71,6 +72,7 @@
 - [A failed expectation shows its expected value and its reading](decisions/a-failed-expectation-shows-its-expected-value-and-its-reading.md)
 - [A failed line quotes each expectation that did not hold, or else the last assert that did not hold, without its comments](decisions/a-failed-line-quotes-the-last-assert-that-did-not-hold-without-its-comments.md)
 - [A known failure is an outcome, and fails its case once each expectation holds](decisions/a-known-failure-is-an-outcome-and-fails-its-case-once-each-expectation-holds.md)
+- [A module resets at its top, and purba has no `@before` and neither calls nor refuses `setup_module` or `setup_function`](decisions/a-module-resets-at-its-top-and-purba-has-no-before-and-neither-calls-nor-refuses-setup-module-or-setup-function.md)
 - [A worker loads each module once, and command hands each module once](decisions/a-worker-loads-each-module-once.md)
 - [Each test runs in a process of its own](decisions/each-test-runs-in-a-process-of-its-own.md)
 - [Execution calls a test by its function's name, and reporting prints the identity it is given](decisions/execution-calls-a-test-by-its-functions-name.md)
@@ -80,6 +82,7 @@
 
 - [A case picks a fixture, sets a fixture's parameter, and nests `use` to reach a deeper one](decisions/a-case-picks-a-fixture-sets-a-fixtures-parameter-and-nests-use-to-reach-a-deeper-one.md)
 - [A case sits in the module of its test](decisions/a-case-sits-in-the-module-of-its-test.md)
+- [A module resets at its top, and purba has no `@before` and neither calls nor refuses `setup_module` or `setup_function`](decisions/a-module-resets-at-its-top-and-purba-has-no-before-and-neither-calls-nor-refuses-setup-module-or-setup-function.md)
 - [A test with no `case(…)` names the fixture of each input](decisions/a-test-names-the-fixture-of-each-input.md)
 - [A test names two values of one type by two fixtures](decisions/a-test-names-two-values-of-one-type-by-two-fixtures.md)
 - [A test with cases has no default and no duplicate case](decisions/a-test-with-cases-has-no-default-and-no-duplicate-case.md)
