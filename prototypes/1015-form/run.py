@@ -3020,6 +3020,15 @@ def single_names(scope: dict[str, Any]) -> dict[int, str]:
     return {i: ns[0] for i, ns in bound.items() if len(ns) == 1}
 
 
+# ── LOAD LINES ──
+def load_lines(error: BaseException, path: Path) -> list[str]:
+    """The lines under the project error of a test file whose import raised."""
+    return []
+
+
+# ── END LOAD LINES ──
+
+
 def run_file(path: Path, tally: Tally) -> None:
     real = os.path.realpath(path)
     try:
@@ -3035,11 +3044,15 @@ def run_file(path: Path, tally: Tally) -> None:
     try:
         module = load(path)
     except Exception as error:
-        say(
-            f"── {rel(path)}\n   ! the file is refused: importing it raised "
-            f"{type(error).__name__}: {error}\n     so none of its tests runs"
-        )
-        record(real, None, None, "file refused", [f"{type(error).__name__}: {error}"])
+        name, text = rel(path), f"{type(error).__name__}: {error}"
+        lines = [f"{name} project error: {text}"] + [f"    {x}" for x in load_lines(error, path)]
+        for stmt in src.tree.body:  # the module did not load, so its source names its tests
+            if isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef)) and stmt.name.startswith(
+                "test"
+            ):
+                lines.append(f"{name}::{stmt.name} blocked: {name} did not load")
+        say(f"── {name}\n" + "\n".join(f"   {x}" for x in lines))
+        record(real, None, None, "file refused", [text])
         tally.files += 1
         return
     scope = vars(module)
