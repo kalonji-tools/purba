@@ -1,0 +1,192 @@
+## pytest, seed a
+........                                                                 [100%]
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/dogpile/test_dbm_backend.py::DBMBackendTest::test_backend_set_get_value
+PASSED tests/dogpile/test_dbm_backend.py::DBMBackendTest::test_backend_delete
+PASSED tests/dogpile/test_dbm_backend.py::DBMBackendConditionTest::test_backend_set_get_value
+PASSED tests/dogpile/test_dbm_backend.py::DBMBackendConditionTest::test_backend_delete
+PASSED tests/dogpile/test_dbm_backend.py::DBMBackendProxyTest::test_backend_set_get_value
+PASSED tests/dogpile/test_dbm_backend.py::DBMBackendProxyTest::test_backend_delete
+PASSED tests/dogpile/test_dbm_backend.py::DBMBackendNoLockTest::test_backend_set_get_value
+PASSED tests/dogpile/test_dbm_backend.py::DBMBackendNoLockTest::test_backend_delete
+8 passed
+exit 0
+
+## pytest, seed b-true
+........                                                                 [100%]
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/dogpile/test_dbm_backend.py::DBMBackendTest::test_backend_set_get_value
+PASSED tests/dogpile/test_dbm_backend.py::DBMBackendTest::test_backend_delete
+PASSED tests/dogpile/test_dbm_backend.py::DBMBackendConditionTest::test_backend_set_get_value
+PASSED tests/dogpile/test_dbm_backend.py::DBMBackendConditionTest::test_backend_delete
+PASSED tests/dogpile/test_dbm_backend.py::DBMBackendProxyTest::test_backend_set_get_value
+PASSED tests/dogpile/test_dbm_backend.py::DBMBackendProxyTest::test_backend_delete
+PASSED tests/dogpile/test_dbm_backend.py::DBMBackendNoLockTest::test_backend_set_get_value
+PASSED tests/dogpile/test_dbm_backend.py::DBMBackendNoLockTest::test_backend_delete
+8 passed
+exit 0
+
+## pytest, seed b-false
+......                                                                   [100%]
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/dogpile/test_dbm_backend.py::DBMBackendTest::test_backend_set_get_value
+PASSED tests/dogpile/test_dbm_backend.py::DBMBackendTest::test_backend_delete
+PASSED tests/dogpile/test_dbm_backend.py::DBMBackendProxyTest::test_backend_set_get_value
+PASSED tests/dogpile/test_dbm_backend.py::DBMBackendProxyTest::test_backend_delete
+PASSED tests/dogpile/test_dbm_backend.py::DBMBackendNoLockTest::test_backend_set_get_value
+PASSED tests/dogpile/test_dbm_backend.py::DBMBackendNoLockTest::test_backend_delete
+6 passed
+exit 0
+
+## oxitest, seed a
+rootdir: /tmp/tmp.wWOg7In4xt/tmp.vMyoPAJcgv
+collected 8 items from 2 functions
+scheduling: strategy LongestFirst
+scheduling: serial (est. 4ms <= spawn overhead 250ms x 22 workers)
+........
+════════════════════════════════════════════════════════════════════════════════
+  8 passed
+════════════════════════════════════════════════════════════════════════════════
+exit 0
+
+## oxitest, seed b-true
+rootdir: /tmp/tmp.wWOg7In4xt/tmp.NomixorTjj
+collected 8 items from 2 functions
+scheduling: strategy LongestFirst
+scheduling: serial (est. 4ms <= spawn overhead 250ms x 22 workers)
+........
+════════════════════════════════════════════════════════════════════════════════
+  8 passed
+════════════════════════════════════════════════════════════════════════════════
+exit 0
+
+## oxitest, seed b-false
+rootdir: /tmp/tmp.wWOg7In4xt/tmp.u9a20xg8qi
+collected 6 items from 2 functions
+scheduling: strategy LongestFirst
+scheduling: serial (est. 4ms <= spawn overhead 250ms x 22 workers)
+......
+════════════════════════════════════════════════════════════════════════════════
+  6 passed
+════════════════════════════════════════════════════════════════════════════════
+exit 0
+
+## runs, seed a
+── tests/dogpile/test_dbm_backend.py
+   ! a case of test_backend_delete at line 120 has no name, so the run cannot show it: bind each case to a name of its own, `name = case(test, …)`, once
+ test_backend_set_get_value  (tests/dogpile/test_dbm_backend.py:72)
+   ✓ dbm_set_get_value › backend.get_serialized(some_key) == b'some value'   b'some value'
+   ✓ condition_set_get_value › backend.get_serialized(some_key) == b'some value'   b'some value'
+   ✓ proxy_set_get_value › backend.get_serialized(some_key) == b'some value'   b'some value'
+   ✓ no_lock_set_get_value › backend.get_serialized(some_key) == b'some value'   b'some value'
+ test_backend_delete  (tests/dogpile/test_dbm_backend.py:79)
+   ✓ dbm_delete › isinstance(backend.get_serialized(some_key), NoValue)   <dogpile.cache.api.NoValue object>
+   ✓ proxy_delete › isinstance(backend.get_serialized(some_key), NoValue)   <dogpile.cache.api.NoValue object>
+   ✓ no_lock_delete › isinstance(backend.get_serialized(some_key), NoValue)   <dogpile.cache.api.NoValue object>
+   ✓ condition_delete › isinstance(backend.get_serialized(some_key), NoValue)   <dogpile.cache.api.NoValue object>
+══ 9 cases: 8 passed · 0 failed · 1 refused · 0 blocked   (8 checks held)
+exit 1
+
+## runs, seed b-true
+── tests/dogpile/test_dbm_backend.py
+ test_backend_set_get_value  (tests/dogpile/test_dbm_backend.py:72)
+   ✓ dbm_set_get_value › backend.get_serialized(some_key) == b'some value'   b'some value'
+   ✓ condition_set_get_value › backend.get_serialized(some_key) == b'some value'   b'some value'
+   ✓ proxy_set_get_value › backend.get_serialized(some_key) == b'some value'   b'some value'
+   ✓ no_lock_set_get_value › backend.get_serialized(some_key) == b'some value'   b'some value'
+ test_backend_delete  (tests/dogpile/test_dbm_backend.py:79)
+   ✓ dbm_delete › isinstance(backend.get_serialized(some_key), NoValue)   <dogpile.cache.api.NoValue object>
+   ✓ condition_delete › isinstance(backend.get_serialized(some_key), NoValue)   <dogpile.cache.api.NoValue object>
+   ✓ proxy_delete › isinstance(backend.get_serialized(some_key), NoValue)   <dogpile.cache.api.NoValue object>
+   ✓ no_lock_delete › isinstance(backend.get_serialized(some_key), NoValue)   <dogpile.cache.api.NoValue object>
+══ 8 cases: 8 passed · 0 failed · 0 refused · 0 blocked   (8 checks held)
+exit 0
+
+## runs, seed b-false
+── tests/dogpile/test_dbm_backend.py
+ test_backend_set_get_value  (tests/dogpile/test_dbm_backend.py:72)
+   ✓ dbm_set_get_value › backend.get_serialized(some_key) == b'some value'   b'some value'
+   ✓ condition_set_get_value › backend.get_serialized(some_key) == b'some value'   b'some value'
+   ✓ proxy_set_get_value › backend.get_serialized(some_key) == b'some value'   b'some value'
+   ✓ no_lock_set_get_value › backend.get_serialized(some_key) == b'some value'   b'some value'
+ test_backend_delete  (tests/dogpile/test_dbm_backend.py:79)
+   ✓ dbm_delete › isinstance(backend.get_serialized(some_key), NoValue)   <dogpile.cache.api.NoValue object>
+   ✓ proxy_delete › isinstance(backend.get_serialized(some_key), NoValue)   <dogpile.cache.api.NoValue object>
+   ✓ no_lock_delete › isinstance(backend.get_serialized(some_key), NoValue)   <dogpile.cache.api.NoValue object>
+══ 7 cases: 7 passed · 0 failed · 0 refused · 0 blocked   (7 checks held)
+exit 0
+
+## refuses, seed a
+── tests/dogpile/test_dbm_backend.py
+   ! DBMBackendConditionTest_delete is bound at lines 144 and 174, so the name holds no one case: give each case a name of its own
+ test_backend_set_get_value  (tests/dogpile/test_dbm_backend.py:117)
+   ✓ DBMBackendConditionTest_set_get_value › backend.get_serialized(some_key) == b'some value'   b'some value'
+   ✓ DBMBackendProxyTest_set_get_value › backend.get_serialized(some_key) == b'some value'   b'some value'
+   ✓ DBMBackendNoLockTest_set_get_value › backend.get_serialized(some_key) == b'some value'   b'some value'
+ test_backend_delete  (tests/dogpile/test_dbm_backend.py:134)
+   ✓ DBMBackendProxyTest_delete › isinstance(backend.get_serialized(some_key), NoValue)   <dogpile.cache.api.NoValue object>
+   ✓ DBMBackendNoLockTest_delete › isinstance(backend.get_serialized(some_key), NoValue)   <dogpile.cache.api.NoValue object>
+ test_fcntl_backend_set_get_value  (tests/dogpile/test_dbm_backend.py:151)
+   ✓ DBMBackendTest_set_get_value › backend.get_serialized(some_key) == b'some value'   b'some value'
+ test_fcntl_backend_delete  (tests/dogpile/test_dbm_backend.py:161)
+   ✓ DBMBackendTest_delete › isinstance(backend.get_serialized(some_key), NoValue)   <dogpile.cache.api.NoValue object>
+══ 9 cases: 7 passed · 0 failed · 2 refused · 0 blocked   (7 checks held)
+exit 1
+
+## refuses, seed b-true
+── tests/dogpile/test_dbm_backend.py
+   ! DBMBackendConditionTest_delete at line 146 sits under the `if` at line 145, and the runner cannot see whether import binds it: put each case at the top of the module; to run a case only where a condition holds, give
+ test_backend_set_get_value  (tests/dogpile/test_dbm_backend.py:117)
+   ✓ DBMBackendConditionTest_set_get_value › backend.get_serialized(some_key) == b'some value'   b'some value'
+   ✓ DBMBackendProxyTest_set_get_value › backend.get_serialized(some_key) == b'some value'   b'some value'
+   ✓ DBMBackendNoLockTest_set_get_value › backend.get_serialized(some_key) == b'some value'   b'some value'
+ test_backend_delete  (tests/dogpile/test_dbm_backend.py:134)
+   ✓ DBMBackendProxyTest_delete › isinstance(backend.get_serialized(some_key), NoValue)   <dogpile.cache.api.NoValue object>
+   ✓ DBMBackendNoLockTest_delete › isinstance(backend.get_serialized(some_key), NoValue)   <dogpile.cache.api.NoValue object>
+ test_fcntl_backend_set_get_value  (tests/dogpile/test_dbm_backend.py:153)
+   ✓ DBMBackendTest_set_get_value › backend.get_serialized(some_key) == b'some value'   b'some value'
+ test_fcntl_backend_delete  (tests/dogpile/test_dbm_backend.py:163)
+   ✓ DBMBackendTest_delete › isinstance(backend.get_serialized(some_key), NoValue)   <dogpile.cache.api.NoValue object>
+══ 8 cases: 7 passed · 0 failed · 1 refused · 0 blocked   (7 checks held)
+exit 1
+
+## refuses, seed b-false
+── tests/dogpile/test_dbm_backend.py
+   ! DBMBackendConditionTest_delete at line 146 sits under the `if` at line 145, and the runner cannot see whether import binds it: put each case at the top of the module; to run a case only where a condition holds, give
+ test_backend_set_get_value  (tests/dogpile/test_dbm_backend.py:117)
+   ✓ DBMBackendConditionTest_set_get_value › backend.get_serialized(some_key) == b'some value'   b'some value'
+   ✓ DBMBackendProxyTest_set_get_value › backend.get_serialized(some_key) == b'some value'   b'some value'
+   ✓ DBMBackendNoLockTest_set_get_value › backend.get_serialized(some_key) == b'some value'   b'some value'
+ test_backend_delete  (tests/dogpile/test_dbm_backend.py:134)
+   ✓ DBMBackendProxyTest_delete › isinstance(backend.get_serialized(some_key), NoValue)   <dogpile.cache.api.NoValue object>
+   ✓ DBMBackendNoLockTest_delete › isinstance(backend.get_serialized(some_key), NoValue)   <dogpile.cache.api.NoValue object>
+ test_fcntl_backend_set_get_value  (tests/dogpile/test_dbm_backend.py:153)
+   ✓ DBMBackendTest_set_get_value › backend.get_serialized(some_key) == b'some value'   b'some value'
+ test_fcntl_backend_delete  (tests/dogpile/test_dbm_backend.py:163)
+   ✓ DBMBackendTest_delete › isinstance(backend.get_serialized(some_key), NoValue)   <dogpile.cache.api.NoValue object>
+══ 8 cases: 7 passed · 0 failed · 1 refused · 0 blocked   (7 checks held)
+exit 1
+
+## runs, two cases, the second with a computed expected value: at the top, and under one if
+── tests/dogpile/test_dbm_backend.py
+ test_backend_set_get_value  (tests/dogpile/test_dbm_backend.py:72)
+   ✓ dbm_set_get_value › backend.get_serialized(some_key) == b'some value'   b'some value'
+   ✓ condition_set_get_value › backend.get_serialized(some_key) == b'some value'   b'some value'
+   ✓ proxy_set_get_value › backend.get_serialized(some_key) == b'some value'   b'some value'
+   ✓ no_lock_set_get_value › backend.get_serialized(some_key) == b'some value'   b'some value'
+ test_backend_delete  (tests/dogpile/test_dbm_backend.py:79)
+   ✓ dbm_delete › isinstance(backend.get_serialized(some_key), NoValue)   <dogpile.cache.api.NoValue object>
+   ✓ condition_delete › isinstance(backend.get_serialized(some_key), NoValue)   <dogpile.cache.api.NoValue object>
+   ✓ proxy_delete › isinstance(backend.get_serialized(some_key), NoValue)   <dogpile.cache.api.NoValue object>
+   ✓ no_lock_delete › isinstance(backend.get_serialized(some_key), NoValue)   <dogpile.cache.api.NoValue object>
+ test_expected  (tests/dogpile/test_dbm_backend.py:148)
+   ✓ top_first › got == expected   1
+   ! top_second refused   tests/dogpile/test_dbm_backend.py:154
+       gives expected=…, an expected value, which computes `len('a')`; an expected value is a literal, or operators on literals, so the test cannot compute what the code computes
+   ✓ under_first › got == expected   1
+   ✓ under_second › got == expected   1
+══ 12 cases: 11 passed · 0 failed · 1 refused · 0 blocked   (11 checks held)
+exit 1

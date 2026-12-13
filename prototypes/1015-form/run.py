@@ -3020,6 +3020,93 @@ def single_names(scope: dict[str, Any]) -> dict[int, str]:
     return {i: ns[0] for i, ns in bound.items() if len(ns) == 1}
 
 
+BLOCKS = {
+    ast.If: "if",
+    ast.For: "for",
+    ast.AsyncFor: "async for",
+    ast.While: "while",
+    ast.Try: "try",
+    ast.TryStar: "try",
+    ast.With: "with",
+    ast.AsyncWith: "async with",
+    ast.Match: "match",
+}
+
+
+def refuse_by_source(
+    src: Source,
+    cases: list[Case[Any]],
+    names: dict[int, str],
+    stopped: set[int],
+    real: str,
+    tally: Tally,
+) -> None:
+    """Under `TOP_ONLY`, a case is read from the source: refuse each `case(…)` under a statement at
+    the module's level, whether or not import ran it, and each case of a name that the module binds
+    again, which holds no one case."""
+
+    def target(stmt: ast.stmt, line: int) -> str | None:
+        for node in ast.walk(stmt):
+            if isinstance(node, ast.Assign) and node.lineno <= line <= (node.end_lineno or line):
+                if len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+                    return node.targets[0].id
+        return None
+
+    def refuse(lost: list[Case[Any]], test: str, label: str, text: str) -> None:
+        say(text)
+        for c in lost:
+            stopped.add(id(c))
+            names.pop(id(c), None)
+        for _ in lost or [None]:  # a `case(…)` that import never ran still counts once
+            record(real, test, label, "refused", [text])
+        tally.refused += len(lost) or 1
+
+    for stmt in src.tree.body:
+        if type(stmt) not in BLOCKS:
+            continue
+        for call in ast.walk(stmt):
+            if not (
+                isinstance(call, ast.Call)
+                and (
+                    (isinstance(call.func, ast.Name) and call.func.id == "case")
+                    or (isinstance(call.func, ast.Attribute) and call.func.attr == "case")
+                )
+            ):
+                continue
+            line = call.lineno
+            lost = [c for c in cases if c.line == line]
+            first = call.args[0] if call.args else None
+            test = first.id if isinstance(first, ast.Name) else "a test"
+            label = target(stmt, line) or f"a case of {test}"
+            built = f", which built {len(lost)} cases" if len(lost) > 1 else ""
+            it = "them" if len(lost) > 1 else "it"
+            refuse(
+                lost,
+                test,
+                label,
+                f"   ! {label} at line {line} sits under the `{BLOCKS[type(stmt)]}` at line "
+                f"{stmt.lineno}{built}, and the runner cannot see whether import binds {it}: put "
+                "each case at the top of the module; to run a case only where a condition holds, "
+                "give it a test of its own under @skip_if",
+            )
+    again: dict[str, list[Case[Any]]] = {}
+    for c in cases:
+        stmt = src.statement_at(c.line)
+        if stmt is None or type(stmt) in BLOCKS or id(c) in stopped:
+            continue
+        if (name := target(stmt, c.line)) and len(src.bindings.get(name, [])) > 1:
+            again.setdefault(name, []).append(c)
+    for name, lost in again.items():
+        lines = [str(n) for n in src.bindings[name]]
+        refuse(
+            lost,
+            name_of(lost[0].test),
+            name,
+            f"   ! {name} is bound at lines {', '.join(lines[:-1])} and {lines[-1]}, so the name "
+            "holds no one case: give each case a name of its own",
+        )
+
+
 def run_file(path: Path, tally: Tally) -> None:
     real = os.path.realpath(path)
     try:
@@ -3081,7 +3168,11 @@ def run_file(path: Path, tally: Tally) -> None:
     shapes = {t: shape_of(t, src) for t in tests}
     stopped: set[int] = set()
     unnamed: dict[int, list[Case[Any]]] = {}
+    if getattr(form, "TOP_ONLY", False):
+        refuse_by_source(src, cases, names, stopped, real, tally)
     for c in cases:
+        if id(c) in stopped:
+            continue
         if len(bound.get(id(c), [])) > 1:
             text = (
                 f"   ! a case of {name_of(c.test)} at line {c.line} has two names, "

@@ -1,0 +1,3 @@
+rater1 runs=Q refuses=K oxitest=M
+rater2 runs=M refuses=K oxitest=Q
+rater3 runs=Q refuses=K oxitest=M
