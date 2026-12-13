@@ -62,7 +62,7 @@ same = case(test_lend, library=use(stocked, books=("Dune",)), member=use(cat))  
   tests/flaskr/test_blog.py::test_login_required::login_required_create_again project error: [same-inputs] login_required_create_again gives the inputs of login_required_create (line 93): give it inputs of its own, or remove it
   ```
 
-  [The record of a query, L116](https://github.com/kalonji-tools/purba/blob/1c980a85/docs/decisions/purba-picks-a-test-by-its-name-and-the-tests-of-a-run-by-one-query.md?plain=1#L116) gives the id of a case as `<file>::<test>::<case>`. How an id spells a case waits on the design of fixtures, as [its L154](https://github.com/kalonji-tools/purba/blob/1c980a85/docs/decisions/purba-picks-a-test-by-its-name-and-the-tests-of-a-run-by-one-query.md?plain=1#L154) says. The example spells a case by the name that binds it.
+  The id of a case ends in the name that binds it, as [an id spells a case by the name that binds it](an-id-spells-a-case-by-the-name-that-binds-it.md#decision-outcome) decides.
 - **A suppression of either check sits above the test, and covers each case of the test.** Under a suppression of `default-with-cases`, the test runs with its default. Its warning shows under the first case that leaves out an input, or under the first case when none does. Under a suppression of `same-inputs`, each case runs. One warning holds the words of each later case, and shows under the first of them.
 
 **Downside:**

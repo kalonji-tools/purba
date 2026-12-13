@@ -71,7 +71,7 @@ The text of a test shows a `return` of a value before any test runs, so selectio
 | | a parameter of a fixture with no default | execution |
 | | a cycle of fixtures | execution |
 | | [an async fixture](execution-refuses-an-async-fixture-until-purba-runs-an-async-test.md#decision-outcome), or a fixture's value that is a coroutine or an async generator | execution |
-| has no default, when a `case(…)` of its module names it | a default of a test with cases | selection |
+| has no default, when a `case(…)` of its module that has a name of its own names it | a default of a test with cases | selection |
 | returns nothing | a `return` of a value in the test's own body | selection |
 | is not a generator | a `yield` in the test's own body | selection |
 | can be `async`, and purba cannot run one yet | an `async def` | selection |
