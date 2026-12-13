@@ -1,0 +1,70 @@
+# Execution refuses a fixture whose function yields
+
+## Context and Problem Statement
+
+A [test](../../CONTEXT.md#test) names the fixture of each [input](../../CONTEXT.md#input) in `use(…)`, as [a test with no `case(…)` names the fixture of each input](a-test-names-the-fixture-of-each-input.md#decision-outcome) says.
+No record says what purba does with a fixture whose function yields.
+
+| fact | source |
+|---|---|
+| a `yield` in the body of a function makes it a generator function; a call of it returns a generator, which is an iterator, and runs none of the body | [Python's reference](https://docs.python.org/3/reference/expressions.html#yield-expressions) |
+| the pytest fixtures of flaskr and loguru yield, and run their cleanup after the `yield` | [flaskr's `conftest.py` L28-L32](https://github.com/kalonji-tools/purba/blob/7d7d4d03/prototypes/1015-form/benchmark/flaskr-blog/pytest/conftest.py#L28-L32), [loguru's `conftest.py` L17-L18](https://github.com/kalonji-tools/purba/blob/7d7d4d03/prototypes/1015-form/benchmark/loguru-format/pytest/conftest.py#L17-L18) |
+| the fixture of an input that is not a stock has no step after its case | [the record of a fixture's undo, L44](https://github.com/kalonji-tools/purba/blob/923edb01/docs/decisions/fixtures-undoes-only-a-stock-even-after-a-first-interrupt.md?plain=1#L44) |
+| before fixtures builds the first input of a case, execution checks each fixture that the case reaches, and refuses an async fixture as a project error with no name | [the record of an async fixture, L46](https://github.com/kalonji-tools/purba/blob/923edb01/docs/decisions/execution-refuses-an-async-fixture-until-purba-runs-an-async-test.md?plain=1#L46), [L48](https://github.com/kalonji-tools/purba/blob/923edb01/docs/decisions/execution-refuses-an-async-fixture-until-purba-runs-an-async-test.md?plain=1#L48) |
+| selection imports no test file, so it cannot learn which fixture a `use(…)` names | [the record of a test that returns nothing, L113](https://github.com/kalonji-tools/purba/blob/923edb01/docs/decisions/a-test-returns-nothing-and-the-first-part-that-sees-a-breach-refuses-it.md?plain=1#L113) |
+| an expectation may read an iterator that a parameter holds | [the record of a test that returns nothing, L82](https://github.com/kalonji-tools/purba/blob/923edb01/docs/decisions/a-test-returns-nothing-and-the-first-part-that-sees-a-breach-refuses-it.md?plain=1#L82) |
+| the 1015 runner calls a fixture that yields, and takes the generator as the input; the rest after the `yield`, and a `finally` around it, ran in none of the 5 cases that reach such a fixture | [`run.py` L2207 at `a112c624`](https://github.com/kalonji-tools/purba/blob/a112c624/prototypes/1015-form/run.py#L2207), [the probe](https://github.com/kalonji-tools/purba/issues/1499#issuecomment-7674449036) |
+| the 1015 runner fails a case when the value does not fit the type that the test declares, and passes an input with no type; no record on `main` checks the type of an input | [`run.py` L2482-L2500 at `a112c624`](https://github.com/kalonji-tools/purba/blob/a112c624/prototypes/1015-form/run.py#L2482-L2500), [the probe](https://github.com/kalonji-tools/purba/issues/1499#issuecomment-7674449036); `git grep -n -i -E 'type that the test declares\|declared type\|the type of (an\|each) input\|input of the wrong type\|fits the type' 923edb01 -- docs CONTEXT.md LANDSCAPE.md` finds only a fact of the 1015 runner |
+| pyright 1.1.414 in strict mode flags `db: Path = use(temp_db)`, and the same input of a fixture under `@contextmanager`, since `use(f)` gives what `f` returns; it flags an input with no type only because it has no type | [`cases.py` L303 at `a112c624`](https://github.com/kalonji-tools/purba/blob/a112c624/prototypes/1015-form/cases.py#L303), [the probe](https://github.com/kalonji-tools/purba/issues/1499#issuecomment-7674449036) |
+| `inspect.isgeneratorfunction` gives `False` for a function under `@contextmanager`, whose call gives a context manager, and `True` for a function with a `yield` in a branch that never runs | [the probe of a generator function](https://github.com/kalonji-tools/purba/pull/1514#issuecomment-7677771081) |
+| no record on `main` says what purba does with a fixture whose function yields, or with a stock whose method yields | `git grep -n -i -E 'yield' 923edb01 -- docs CONTEXT.md LANDSCAPE.md` finds 11 lines, and of them only [the record of a fixture's undo, L23](https://github.com/kalonji-tools/purba/blob/923edb01/docs/decisions/fixtures-undoes-only-a-stock-even-after-a-first-interrupt.md?plain=1#L23) names a fixture that yields, in an option that lost |
+
+## Considered Options
+
+- **No refusal: the test gets the generator.** purba runs nothing after the `yield`. A case whose input has no type passes.
+- **Selection refuses such a fixture.** Selection imports no test file, so it cannot learn which fixture a `use(…)` names.
+- **Execution refuses a value that is a generator, after the call.** Fixtures builds each input of the fixture first. Execution also refuses a fixture that returns a generator expression, an iterator that a test can read.
+- **A strict check names it, as `fixture-yields`, in the practice tier.** A suppression would give the test the generator, and purba would still run nothing after the `yield`.
+
+## Decision Outcome
+
+**Reach:** `crates/**` `tests/**`
+
+**Area:** fixtures, execution
+
+**Execution refuses a fixture whose function yields.**
+[Fixtures undoes only a stock, even after a first interrupt](fixtures-undoes-only-a-stock-even-after-a-first-interrupt.md#decision-outcome) gives the fixture of an input that is not a stock no step after its case, so purba runs nothing after a `yield`.
+
+```python
+def temp_db() -> Iterator[Path]:
+    path = Path(tempfile.mkstemp()[1])
+    yield path
+    path.unlink()                                       # never runs
+
+def test_insert(db: Path = use(temp_db)) -> None: ...   # refused before any input builds
+```
+
+```text
+tests/test_db.py::test_insert project error: temp_db, the fixture of db, yields, and purba runs nothing after a yield: return the value, or make temp_db the fixture of a stock
+```
+
+- **Before fixtures builds the first input of a case, execution checks each fixture that the case reaches.** It refuses the case when one is a generator function, as it refuses [an async fixture](execution-refuses-an-async-fixture-until-purba-runs-an-async-test.md#decision-outcome). A `yield` in a branch that never runs makes a generator function too. So fixtures builds no input, and no stock, for such a case.
+- **Execution does not refuse a value that is a generator.** A generator that a fixture returns is an iterator, which a test can read in a parameter.
+- **The case is a [project error](../../CONTEXT.md#project-error), and its refusal has no name.** A suppression would give the test the generator, and purba would still run nothing after the `yield`.
+- **The line names the fixture, its input, and the two ways out.** For a deeper fixture, the line also names the fixture that uses it, as `temp_db, the fixture of db through app, yields`. For a case that reaches two such fixtures, its one line names each.
+- **A fixture under `@contextmanager` passes the check.** Its function is no generator function, so the test gets a context manager, which the test can enter by `with`.
+
+**Downside:**
+
+- **Execution refuses a fixture that yields values for a test to read.** The tester writes it to return `iter([…])` or a generator expression.
+- **A fixture that returns the generator of another function passes the check.** The test gets the generator, and purba runs nothing after the `yield`.
+- **Where a test does not enter a fixture under `@contextmanager`, the rest after its `yield` never runs.** Only a type checker flags it, and only where the test declares the type of the input.
+- **Execution finds a fixture whose function yields in the process of a case, and not before the run.** purba prints the refusal for each case of the test, as it does for an async fixture.
+- **No record says what purba does with a stock whose method yields.**
+- **The words of the line are a sketch.** No blind rating scored them.
+
+## Confirmation
+
+No command checks this record yet.
+[Wayfinder: fixtures, the part that builds each input a test names](https://github.com/kalonji-tools/purba/issues/1435) carries the bases of a stock as pieces of the kit, and asks whether a base refuses a stock whose method yields.
+[A test returns nothing, and the first part that sees a breach of a test refuses it](a-test-returns-nothing-and-the-first-part-that-sees-a-breach-refuses-it.md#decision-outcome) refuses a `yield` in a test's own body.

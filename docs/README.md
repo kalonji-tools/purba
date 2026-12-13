@@ -77,6 +77,7 @@
 - [A worker loads each module once, and command hands each module once](decisions/a-worker-loads-each-module-once.md)
 - [Each test runs in a process of its own](decisions/each-test-runs-in-a-process-of-its-own.md)
 - [Execution calls a test by its function's name, and reporting prints the identity it is given](decisions/execution-calls-a-test-by-its-functions-name.md)
+- [Execution refuses a fixture whose function yields](decisions/execution-refuses-a-fixture-whose-function-yields.md)
 - [Execution refuses an async fixture until purba runs an async test](decisions/execution-refuses-an-async-fixture-until-purba-runs-an-async-test.md)
 
 ### fixtures
@@ -89,6 +90,7 @@
 - [A test names two values of one type by two fixtures](decisions/a-test-names-two-values-of-one-type-by-two-fixtures.md)
 - [A test with cases has no default and no duplicate case](decisions/a-test-with-cases-has-no-default-and-no-duplicate-case.md)
 - [An id spells a case by the name that binds it](decisions/an-id-spells-a-case-by-the-name-that-binds-it.md)
+- [Execution refuses a fixture whose function yields](decisions/execution-refuses-a-fixture-whose-function-yields.md)
 - [Execution refuses an async fixture until purba runs an async test](decisions/execution-refuses-an-async-fixture-until-purba-runs-an-async-test.md)
 - [Fixtures undoes only a stock, even after a first interrupt](decisions/fixtures-undoes-only-a-stock-even-after-a-first-interrupt.md)
 - [purba checks a stock's undo, gives each case a temporary directory of its own, and watches the tree](decisions/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md)
