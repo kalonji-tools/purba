@@ -83,6 +83,7 @@
 - [A test names two values of one type by two fixtures](decisions/a-test-names-two-values-of-one-type-by-two-fixtures.md)
 - [A test with cases has no default and no duplicate case](decisions/a-test-with-cases-has-no-default-and-no-duplicate-case.md)
 - [Execution refuses an async fixture until purba runs an async test](decisions/execution-refuses-an-async-fixture-until-purba-runs-an-async-test.md)
+- [Fixtures undoes only a stock, even after a first interrupt](decisions/fixtures-undoes-only-a-stock-even-after-a-first-interrupt.md)
 - [purba checks a stock's undo, gives each case a temporary directory of its own, and watches the tree](decisions/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md)
 
 ### assertion
@@ -136,6 +137,7 @@
 - [An interrupt puts back no more than a normal end does](decisions/an-interrupt-puts-back-no-more-than-a-normal-end-does.md)
 - [An interrupt stops the run, and a second one exits at once](decisions/an-interrupt-stops-the-run-and-a-second-one-exits-at-once.md)
 - [An interrupted run prints its count, and dies by the signal](decisions/an-interrupted-run-prints-its-count-and-dies-by-the-signal.md)
+- [Fixtures undoes only a stock, even after a first interrupt](decisions/fixtures-undoes-only-a-stock-even-after-a-first-interrupt.md)
 
 ### errors
 

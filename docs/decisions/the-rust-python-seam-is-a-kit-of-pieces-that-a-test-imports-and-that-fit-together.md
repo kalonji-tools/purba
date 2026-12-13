@@ -37,7 +37,7 @@ The seam holds the kit and what purba's Rust takes from the test's Python, as on
 One place then designs how each piece meets each other piece.
 
 - **The kit is a part of its own, and uses no other part.** Its crate is `purba-kit`. It holds each piece: its name, its [slot](../../CONTEXT.md#slot), its [fit](../../CONTEXT.md#fit) with each other piece, and the object that a test calls. Its code is Rust, and reaches Python through PyO3. Selection, fixtures and execution use it.
-- **Fixtures stays a part.** It builds each input that `use(…)` names, and tears it down. The kit holds the name `use`, and fixtures does the work.
+- **Fixtures stays a part.** It builds each input that `use(…)` names. After each case, it undoes each stock and checks each `restore`. The kit holds the name `use`, and fixtures does the work.
 - **A piece joins the kit through its own issue,** as [purba's public surface starts empty and has no plugin API](purbas-public-surface-starts-empty-and-has-no-plugin-api.md#decision-outcome) decides for each name.
 - **A piece sits in one slot: on the `def`, in a typed default, or in the body.** A piece on the `def` is a decorator, so [a test carries only purba's own decorators](a-test-carries-only-purbas-own-decorators.md#decision-outcome) holds its rules.
 - **Selection reads each piece from the source before the run.** Where selection reads a value of a piece, it takes only a literal. Selection imports no test file, as [its line in the landscape](../../LANDSCAPE.md#the-parts-and-their-dependencies) says, so it cannot learn the value of a name.

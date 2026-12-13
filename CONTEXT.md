@@ -350,7 +350,7 @@ The [actor](#actor) that arrives at a [location](#location) it does not know yet
 
 ### Stock
 
-An [input](#input) whose state lives outside the process of a [case](#case), such as a database file.
+An [input](#input) whose state lives outside the process of a [case](#case) and outside the case's temporary directory, such as a shared database file.
 
 ### Strict check
 
