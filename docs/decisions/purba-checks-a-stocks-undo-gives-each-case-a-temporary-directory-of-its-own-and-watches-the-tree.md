@@ -126,13 +126,14 @@ sequenceDiagram
 [A failure's kind is what the part that first sees it observes](a-failures-kind-is-what-the-part-that-first-sees-it-observes.md#decision-outcome) holds the kind of each breach, and the part that first sees it.
 [A suppression is an outcome and not a switch](a-suppression-is-an-outcome-and-not-a-switch.md#decision-outcome) holds the tier of each name.
 [Fixtures undoes only a stock, even after a first interrupt](fixtures-undoes-only-a-stock-even-after-a-first-interrupt.md#decision-outcome) holds what fixtures runs after a case, and after an interrupt.
+[A replay runs to the end of its test and undoes each stock, and what it leaves is a breach of its case](a-replay-runs-to-the-end-of-its-test-and-undoes-each-stock-and-what-it-leaves-is-a-breach-of-its-case.md#decision-outcome) holds what a replay builds, undoes and checks.
 
 **Downside:**
 
 - **purba sees a change to a stock outside the tree only as far as the stock's fingerprint reads.** A fingerprint that reads less than `restore` puts back lets a change through. A fingerprint of the bytes of a SQLite file differs after a `restore` that put back each row.
 - **Where a fingerprint is a hash, the line of the breach shows two strings of hex.** Only a fingerprint that a tester can read says what changed. Nobody measured the memory that such a fingerprint takes for each case.
 - **purba does not see a change to a server that no stock names, or a write outside the tree and outside the temporary directory.**
-- **purba walks the whole tree twice for each case.** A walk of a built checkout takes the most time. The walk is strict on purpose, as [purba is always strict](purba-is-always-strict.md#decision-outcome) allows. A later issue may relax the walk.
+- **purba walks the whole tree twice for each case, and once more after its last replay.** A walk of a built checkout takes the most time. The walk is strict on purpose, as [purba is always strict](purba-is-always-strict.md#decision-outcome) allows. A later issue may relax the walk.
 - **A walk charges a case with each file that changed in the tree while the case ran.** Another process can write a file in that time.
 - **The walk charges a case with the file of a stock in the tree, when a correct `restore` writes that file.** The walk compares the time of the last change. The charge is a judgement from the rule of the walk. No probe shows the charge.
 - **A suppression of `file-left-in-tree` above the test is the tester's way past that charge.** A suppression that purba judges is unused in a run where no case of the test leaves a file. It is then a project error.

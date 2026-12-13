@@ -1,0 +1,114 @@
+# A replay runs to the end of its test and undoes each stock, and what it leaves is a breach of its case
+
+## Context and Problem Statement
+
+In [each test runs in a process of its own](each-test-runs-in-a-process-of-its-own.md#decision-outcome), the zygote forks a [replay](../../CONTEXT.md#replay) for each later expectation when a Python thread is alive at the first expectation.
+[purba checks a stock's undo, gives each case a temporary directory of its own, and watches the tree](purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md#decision-outcome) says what purba builds, undoes and checks for a case.
+No record says what a replay builds, undoes and checks, or how it ends.
+
+| fact | source |
+|---|---|
+| on `main`, a replay ends at its reading: `REPLAYS` sends the verdict and ends the process by `_exit`, which runs no `with` exit and no `finally` | [`lib.rs` L421-L424](https://github.com/kalonji-tools/purba/blob/74bd5cb6/crates/execution/src/lib.rs#L421-L424), [`zygote.rs` L1074-L1090](https://github.com/kalonji-tools/purba/blob/74bd5cb6/crates/execution/src/zygote.rs#L1074-L1090), [L731-L735](https://github.com/kalonji-tools/purba/blob/74bd5cb6/crates/execution/src/zygote.rs#L731-L735) |
+| an expectation is an assert at the end of the test's body, or at the end of the body of a `with` that comes just before such asserts, with only other expectations or tuple asserts after it, so only another expectation, a tuple assert or the exit of that `with` can follow a replay's reading | [`CONTEXT.md` L103](https://github.com/kalonji-tools/purba/blob/74bd5cb6/CONTEXT.md?plain=1#L103) |
+| a replay reads only its own expectation, and passes by each other one | [`load.rs` L625-L640](https://github.com/kalonji-tools/purba/blob/74bd5cb6/crates/assertion/src/load.rs#L625-L640), [L1015-L1025](https://github.com/kalonji-tools/purba/blob/74bd5cb6/crates/assertion/src/load.rs#L1015-L1025) |
+| on `main`, a replay whose reading reaches an assert ends there by `_exit`, and the case's own process records `assert-in-reading` and runs on | [`load.rs` L375-L398](https://github.com/kalonji-tools/purba/blob/74bd5cb6/crates/assertion/src/load.rs#L375-L398) |
+| purba asks for no replay of a case that has an error, and for no later replay after a replay that sends an error | [`order.rs` L151-L158](https://github.com/kalonji-tools/purba/blob/74bd5cb6/crates/execution/src/order.rs#L151-L158), [`zygote.rs` L462-L501](https://github.com/kalonji-tools/purba/blob/74bd5cb6/crates/execution/src/zygote.rs#L462-L501) |
+| purba compares two readings of one expectation by their verdicts, holds, fails or raises, and not by the values that they read | [`order.rs` L293-L309](https://github.com/kalonji-tools/purba/blob/74bd5cb6/crates/execution/src/order.rs#L293-L309) |
+| with the test's `with conn:` still open, a `restore` from a second connection of `sqlite3` raised `OperationalError('database is locked')`; after the `with` exit, the same `restore` left 0 rows | [the probe of a replay's undo](https://github.com/kalonji-tools/purba/issues/1498#issuecomment-7674168424) |
+| `open(path, "x")` raises `FileExistsError` when the file exists | [the probe of `open`](https://github.com/kalonji-tools/purba/pull/1513#issuecomment-7676564736) |
+| each breach after a case names that case, and not a later case | [the record of a stock's undo, L38](https://github.com/kalonji-tools/purba/blob/74bd5cb6/docs/decisions/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md?plain=1#L38) |
+| purba takes the fingerprint of each stock before and after each reading | [the same, L89](https://github.com/kalonji-tools/purba/blob/74bd5cb6/docs/decisions/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md?plain=1#L89) |
+| a stock left changed, a temporary directory that purba cannot remove, and a file left in the tree are each a project error of the case, which keeps its outcome | [the same, L121-L123](https://github.com/kalonji-tools/purba/blob/74bd5cb6/docs/decisions/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md?plain=1#L121-L123) |
+| in the process of a case, Python unwinds the test first, so its `finally` runs, and fixtures then undoes each stock | [fixtures undoes only a stock, even after a first interrupt, L46-L49](https://github.com/kalonji-tools/purba/blob/74bd5cb6/docs/decisions/fixtures-undoes-only-a-stock-even-after-a-first-interrupt.md?plain=1#L46-L49) |
+| a server that a case starts with `subprocess.Popen` outlives the run, and a later case cannot bind its port | [the probe on a wheel built from `3088186f`](https://github.com/kalonji-tools/purba/pull/1496#issuecomment-7671162121) |
+| a case with a suppressed check gets the outcome that it would get without that check | [a suppression is an outcome and not a switch, L59](https://github.com/kalonji-tools/purba/blob/74bd5cb6/docs/decisions/a-suppression-is-an-outcome-and-not-a-switch.md?plain=1#L59) |
+| purba never shows `unknown`, the verdict of a strict check that cannot guarantee clean, as clean | [purba is always strict, L41](https://github.com/kalonji-tools/purba/blob/74bd5cb6/docs/decisions/purba-is-always-strict.md?plain=1#L41) |
+| a project error that the test's step or a replay gave takes the case's line, in row 2 of the order of the kinds record | [a failure's kind is what the part that first sees it observes, L67](https://github.com/kalonji-tools/purba/blob/74bd5cb6/docs/decisions/a-failures-kind-is-what-the-part-that-first-sees-it-observes.md?plain=1#L67) |
+| a walk of a purba checkout with its build takes 269 ms to 387 ms | [the record of a stock's undo, L19](https://github.com/kalonji-tools/purba/blob/74bd5cb6/docs/decisions/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md?plain=1#L19) |
+| `main` has no code of a stock, of a temporary directory for each case, of the walk of the tree, or of the check of a process left alive | `git grep -n -i -E 'stock\|checkpoint\|fingerprint\|Samples' 74bd5cb6 -- crates python` finds nothing; `git grep -n -i -E 'TMPDIR\|tempdir\|subreaper\|left-in-tree\|left-alive\|temporary-directory\|os\.walk\|walkdir' 74bd5cb6 -- crates python` finds only `CARGO_TARGET_TMPDIR` in tests |
+
+## Considered Options
+
+- **purba trusts the replay's undo.** A later case that reads the change fails, and its line names the later case, and not the case that changed the stock.
+- **A replay reuses the case's temporary directory, which purba removes after the last replay.** The replay's act meets the files of the case. An `open(…, "x")` raises, and the case gets `readings-differ`.
+- **A replay writes into the `TMPDIR` of the run.** Its files stay there, and no walk sees them.
+- **A replay ends at its reading, and purba walks the tree after each replay.** purba would charge the case with a file that the `with` exit removes, since that exit does not run in such a replay.
+- **purba walks the tree after the case's process only.** A file that a replay leaves stays in the tree, and no line names it.
+- **purba walks the tree once, after the last replay.** The replays run on a file that the case's process left.
+- **purba does not see a process that a replay leaves alive, as on `main`.** The process outlives the run, and holds its port.
+- **A replay ends by `_exit` after the undo and the check, with no join and no `atexit` function.** A cleanup that the test registers with `atexit` would not run, and the walk would charge its file to the case.
+- **A replay whose reading reaches an assert ends there, as on `main`.** Its undo does not run, and no line names a stock that its act left changed.
+- **A breach that a replay leaves takes the case's line, as a project error of a replay does on `main`.** The same breach after the case keeps the case's outcome.
+
+## Decision Outcome
+
+**Reach:** `crates/**` `tests/**`
+
+**Area:** execution, fixtures
+
+**A [replay](../../CONTEXT.md#replay) runs to the end of its test and undoes each [stock](../../CONTEXT.md#stock), and what it leaves is a breach of its [case](../../CONTEXT.md#case).**
+A breach in a replay names the case, as each breach after a case names that case, and not a later case.
+
+```mermaid
+sequenceDiagram
+  participant purba
+  participant tree as the tree where the run starts
+  participant case as the case's process
+  participant replay as a replay of a later expectation
+  purba->>tree: walk 1
+  purba->>case: a temporary directory of its own
+  case->>case: build each stock, run the test, undo each stock
+  case->>purba: the facts of the case
+  purba->>case: remove its directory
+  purba->>tree: walk 2
+  Note right of tree: a file made or changed is a breach of the case, and asks for no replay
+  loop each expectation after the first
+    purba->>replay: a temporary directory of its own
+    replay->>replay: build each stock again, and run the act again
+    replay->>replay: read its one expectation, pass by each other one, run the with exit
+    replay->>replay: undo each stock, take the fingerprint after each restore
+    replay->>replay: list each process left alive, join each thread, run atexit
+    replay->>purba: what it read, and each breach
+    purba->>replay: remove its directory
+  end
+  purba->>tree: walk 3
+  Note right of tree: a file made or changed is a breach of the case
+```
+
+- **A replay builds each stock again.** A replay is a fork of the zygote, so the values of the case's process are gone. It opens and marks each `Checkpoints` stock, samples each `Samples` stock, and runs the act of the test again.
+- **A replay reads its one expectation, passes by each other one, and runs to the end of its test.** So the `with` exit of the test runs before the undo, as in the case's process. A `restore` under a `with` that still holds the stock can wait, and raise.
+- **A replay whose reading reaches an assert runs on to the end of its test.** It records `assert-in-reading`, as the case's own process does, so its undo and its checks still run.
+- **A replay ends the way the case's process ends.** Fixtures restores each `Checkpoints` stock and discards each `Samples` stock. Execution then lists each process that the replay left alive. The replay joins each thread that is not a daemon, runs its `atexit` functions, and ends.
+- **purba takes the fingerprint of each stock before and after the replay's reading, as it does for each reading.** A reading of a replay that changed a stock is a breach of the case.
+- **purba compares the fingerprint after the replay's `restore` with the one that it took as the replay opened the stock.** Two that differ are a `stock-left-changed` breach of the case, which keeps its outcome. purba blocks each later case that takes the stock.
+- **Each replay gets a temporary directory of its own.** `TMPDIR` and `tempfile` point to it. purba removes the directory of the case before the first replay, and the directory of each replay as that replay ends. A directory that purba cannot remove is a `temporary-directory-left` breach of the case. When it is the directory of the case, purba asks for no replay.
+- **A process that a replay leaves alive is a `process-left-alive` breach of the case.** purba ends it, as it ends a process that the case's process leaves.
+- **purba walks the tree before the case, after the case's process, and after the last replay.** A file that the case's process made or changed is a `file-left-in-tree` breach of the case, and purba asks for no replay. A file that the walk after the last replay finds is a `file-left-in-tree` breach of the case too.
+- **A suppressed breach asks for each replay.** A case with a suppressed check gets the outcome that it would get without that check. purba never shows `unknown` as clean.
+- **The line of a breach in a replay names the case and the expectation that the replay read.** Only the walk after the last replay sees a file that a replay left, so its line names the case alone.
+- **purba asks for no replay of a case whose own undo left a stock changed.** Its breach is an error of the case. A replay would open the changed stock, and its reading could differ from the reading in order for that reason alone.
+- **A changed stock, a temporary directory or a process that a replay leaves asks for no later replay, as an error of a replay does.** Each stays a breach of the case, which keeps its outcome, as after the case.
+
+[Each test runs in a process of its own](each-test-runs-in-a-process-of-its-own.md#decision-outcome) holds when the zygote forks a replay.
+[purba checks a stock's undo, gives each case a temporary directory of its own, and watches the tree](purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md#decision-outcome) holds what purba builds, undoes and checks for a case.
+[A failure's kind is what the part that first sees it observes](a-failures-kind-is-what-the-part-that-first-sees-it-observes.md#decision-outcome) gives the case its line, and its order 2 leaves out what a replay leaves.
+
+**Downside:**
+
+- **Each replay runs the act on the stock again.** It adds an open, a mark, a `restore` and their fingerprints.
+- **A case whose undo left a stock changed reads its later expectations in order only.**
+- **A case whose process left a file in the tree, or its own temporary directory, reads its later expectations in order only.**
+- **Under a suppression, the replays run on the file that the case left.**
+- **After a replay that leaves a changed stock, a temporary directory or a process, purba reads each later expectation in order only.**
+- **A replay runs the rest of its test, its `with` exit, the join of each thread that is not a daemon, and its `atexit` functions.** Past its reading, it takes as long as the case's process. Nobody measured that time.
+- **Each replay makes and removes a temporary directory.**
+- **purba walks the tree three times for a case with replays, and not twice.**
+- **Only the walk after the last replay sees a file that only a replay leaves.** The later replays run on it, and the line cannot say which replay left it.
+- **The line of a breach in a replay is a sketch.** No blind rating scored it. The design in depth of assertion decides its layout.
+
+## Confirmation
+
+No command checks this record yet.
+[Wayfinder: fixtures, the part that builds each input a test names](https://github.com/kalonji-tools/purba/issues/1435) carries the bases of a stock as pieces of the kit.
+Each piece joins the kit through an issue of its own.
+[Write the record that purba ends each process that a case leaves alive](https://github.com/kalonji-tools/purba/issues/1508) writes the record of `process-left-alive`.
