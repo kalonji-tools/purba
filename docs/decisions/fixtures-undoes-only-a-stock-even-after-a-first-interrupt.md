@@ -52,6 +52,7 @@ def test_get(url: Url = use(Server)) -> None: ...
 
 [purba checks a stock's undo, gives each case a temporary directory of its own, and watches the tree](purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md#decision-outcome) holds the undo of a stock, and what purba checks after a case.
 [An interrupt puts back no more than a normal end does](an-interrupt-puts-back-no-more-than-a-normal-end-does.md#decision-outcome) holds the order of the end after an interrupt.
+[Execution refuses a fixture whose function yields](execution-refuses-a-fixture-whose-function-yields.md#decision-outcome) holds what purba does with a fixture that yields.
 
 **Downside:**
 
