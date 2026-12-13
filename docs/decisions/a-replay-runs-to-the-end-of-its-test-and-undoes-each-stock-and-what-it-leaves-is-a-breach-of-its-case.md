@@ -67,7 +67,7 @@ sequenceDiagram
     replay->>replay: build each stock again, and run the act again
     replay->>replay: read its one expectation, pass by each other one, run the with exit
     replay->>replay: undo each stock, take the fingerprint after each restore
-    replay->>replay: list each process left alive, join each thread, run atexit
+    replay->>replay: list each child left alive, join each thread, run atexit
     replay->>purba: what it read, and each breach
     purba->>replay: remove its directory
   end
@@ -78,11 +78,11 @@ sequenceDiagram
 - **A replay builds each stock again.** A replay is a fork of the zygote, so the values of the case's process are gone. It opens and marks each `Checkpoints` stock, samples each `Samples` stock, and runs the act of the test again.
 - **A replay reads its one expectation, passes by each other one, and runs to the end of its test.** So the `with` exit of the test runs before the undo, as in the case's process. A `restore` under a `with` that still holds the stock can wait, and raise.
 - **A replay whose reading reaches an assert runs on to the end of its test.** It records `assert-in-reading`, as the case's own process does, so its undo and its checks still run.
-- **A replay ends the way the case's process ends.** Fixtures restores each `Checkpoints` stock and discards each `Samples` stock. Execution then lists each process that the replay left alive. The replay joins each thread that is not a daemon, runs its `atexit` functions, and ends.
+- **A replay ends the way the case's process ends.** Fixtures restores each `Checkpoints` stock and discards each `Samples` stock. Execution then lists each child of the replay's process. The replay joins each thread that is not a daemon, runs its `atexit` functions, and ends.
 - **purba takes the fingerprint of each stock before and after the replay's reading, as it does for each reading.** A reading of a replay that changed a stock is a breach of the case.
 - **purba compares the fingerprint after the replay's `restore` with the one that it took as the replay opened the stock.** Two that differ are a `stock-left-changed` breach of the case, which keeps its outcome. purba blocks each later case that takes the stock.
 - **Each replay gets a temporary directory of its own.** `TMPDIR` and `tempfile` point to it. purba removes the directory of the case before the first replay, and the directory of each replay as that replay ends. A directory that purba cannot remove is a `temporary-directory-left` breach of the case. When it is the directory of the case, purba asks for no replay.
-- **A process that a replay leaves alive is a `process-left-alive` breach of the case.** purba ends it, as it ends a process that the case's process leaves.
+- **A child that the replay's process leaves alive is a `process-left-alive` breach of the case.** purba ends it, as it ends each child that the case's process leaves.
 - **purba walks the tree before the case, after the case's process, and after the last replay.** A file that the case's process made or changed is a `file-left-in-tree` breach of the case, and purba asks for no replay. A file that the walk after the last replay finds is a `file-left-in-tree` breach of the case too.
 - **A suppressed breach asks for each replay.** A case with a suppressed check gets the outcome that it would get without that check. purba never shows `unknown` as clean.
 - **The line of a breach in a replay names the case and the expectation that the replay read.** Only the walk after the last replay sees a file that a replay left, so its line names the case alone.
@@ -91,6 +91,7 @@ sequenceDiagram
 
 [Each test runs in a process of its own](each-test-runs-in-a-process-of-its-own.md#decision-outcome) holds when the zygote forks a replay.
 [purba checks a stock's undo, gives each case a temporary directory of its own, and watches the tree](purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md#decision-outcome) holds what purba builds, undoes and checks for a case.
+[purba ends each child that the process of a case leaves alive](purba-ends-each-child-that-the-process-of-a-case-leaves-alive.md#decision-outcome) holds `process-left-alive`.
 [A failure's kind is what the part that first sees it observes](a-failures-kind-is-what-the-part-that-first-sees-it-observes.md#decision-outcome) gives the case its line, and its order 2 leaves out what a replay leaves.
 
 **Downside:**
@@ -111,4 +112,3 @@ sequenceDiagram
 No command checks this record yet.
 [Wayfinder: fixtures, the part that builds each input a test names](https://github.com/kalonji-tools/purba/issues/1435) carries the bases of a stock as pieces of the kit.
 Each piece joins the kit through an issue of its own.
-[Write the record that purba ends each process that a case leaves alive](https://github.com/kalonji-tools/purba/issues/1508) writes the record of `process-left-alive`.
