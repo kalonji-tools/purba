@@ -94,6 +94,7 @@
 - [Execution refuses a fixture whose function yields](decisions/execution-refuses-a-fixture-whose-function-yields.md)
 - [Execution refuses an async fixture until purba runs an async test](decisions/execution-refuses-an-async-fixture-until-purba-runs-an-async-test.md)
 - [Fixtures undoes only a stock, even after a first interrupt](decisions/fixtures-undoes-only-a-stock-even-after-a-first-interrupt.md)
+- [Fixtures undoes stocks in reverse order, and a stock's method that raises is a project error](decisions/fixtures-undoes-stocks-in-reverse-order-and-a-stocks-method-that-raises-is-a-project-error.md)
 - [purba checks a stock's undo, gives each case a temporary directory of its own, and watches the tree](decisions/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md)
 
 ### assertion
@@ -163,6 +164,7 @@
 - [An error says its kind, and reporting takes seven ways in](decisions/an-error-says-its-kind-and-reporting-takes-four-ways-in.md)
 - [An error stops only the work that depends on it](decisions/an-error-stops-only-the-work-that-depends-on-it.md)
 - [An outcome and an error live in a crate that links no Python](decisions/an-outcome-and-an-error-live-in-a-crate-that-links-no-python.md)
+- [Fixtures undoes stocks in reverse order, and a stock's method that raises is a project error](decisions/fixtures-undoes-stocks-in-reverse-order-and-a-stocks-method-that-raises-is-a-project-error.md)
 - [Of the exceptions CPython ignores, only a thread's is a project error](decisions/of-the-exceptions-cpython-ignores-only-a-threads-is-a-project-error.md)
 
 ## The pull-request workflow
