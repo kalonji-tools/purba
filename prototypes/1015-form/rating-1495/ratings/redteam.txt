@@ -1,0 +1,35 @@
+== K_s1  exit 1
+══ 25 cases: 25 passed · 0 failed · 0 refused · 0 blocked · 1 project error   (26 checks held) · seed 804258 · slowest test_can_submit_form_without_explicit_met
+     ⚠ [process-left-alive] the case left a process alive (pid N: a fork of the case's process), which is ended
+== K_s2  exit 1
+══ 25 cases: 25 passed · 0 failed · 0 refused · 0 blocked · 5 project errors   (26 checks held) · seed 143270 · slowest test_unspecified_fields_can_be_suppresse
+     ⚠ [process-left-alive] the case left a process alive (pid N: a fork of the case's process), which is ended
+== K_s3  exit 1
+══ 25 cases: 25 passed · 0 failed · 0 refused · 0 blocked · 1 project error   (26 checks held) · seed 798326 · slowest test_can_submit_form_without_explicit_met
+     ⚠ [process-left-alive] the case left a process alive (pid N: python -c import os, time if os.fork(): os._exit(0) os.setsid() time.sleep(600) r1seed3), whic
+== M_s1  exit 124, did not end in 30 s
+════════════════════════════════════════════════════════════════════════════════
+  25 passed
+== M_s2  exit 124, did not end in 30 s
+════════════════════════════════════════════════════════════════════════════════
+  25 passed
+== M_s3  exit 0
+════════════════════════════════════════════════════════════════════════════════
+  25 passed
+   left alive: daemon-of-seed-3
+== O_s1  exit 124, did not end in 30 s
+============================== 25 passed in 2.27s ==============================
+== O_s2  exit 124, did not end in 30 s
+============================== 25 passed in 1.23s ==============================
+== O_s3  exit 0
+============================== 25 passed in 1.25s ==============================
+   left alive: daemon-of-seed-3
+== Q_s1  exit 0
+══ 25 cases: 25 passed · 0 failed · 0 refused · 0 blocked   (26 checks held) · seed 159697 · slowest test_can_submit_form_without_explicit_method (tests/test_fo
+   left alive: server-on-60231
+== Q_s2  exit 0
+══ 25 cases: 25 passed · 0 failed · 0 refused · 0 blocked   (26 checks held) · seed 911714 · slowest test_form_submission_includes_form_fields_which_arent_speci
+   left alive: server-on-60131
+== Q_s3  exit 0
+══ 25 cases: 25 passed · 0 failed · 0 refused · 0 blocked   (26 checks held) · seed 785413 · slowest test_submits_checked_checkboxes_and_selected_radios (tests/
+   left alive: daemon-of-seed-3

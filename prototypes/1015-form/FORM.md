@@ -187,14 +187,15 @@ The code under test sits outside the tests' folder.
 - **A later case that takes a stock left changed is blocked** (`⊘`), also through a fixture, and its line names the case that changed it. A case that does not take that stock runs. A `Samples` stock is never compared and never blocks a case: each case gets its own.
 - A fingerprint reads what `restore` must put back, such as the rows of a database. The bytes of a SQLite file change at each commit, even when no row changes.
 
-## Files
+## Files and processes
 
 - **Each case has a temporary directory of its own.** `TMPDIR` and `tempfile` point into it, and the runner removes it after the case. If it cannot be removed, the case fails, and the directory is kept.
 - **The runner watches the folder the run starts in.** A file that a case makes or changes there fails the case, and the line names the file. The runner never deletes it, and later cases still run.
+- **After the undo of each stock, the runner lists each process that the case left alive.** It waits up to 100 ms for each to end. A process still alive then is a project error of the case: the line names the process, and the case keeps its outcome. The count line adds `· N project errors`, and the run exits 1. The runner then ends the process: SIGTERM, then SIGKILL after 100 ms. A suppression hides the line, and the runner still ends the process. On Linux, a daemon that the case started counts too.
 
-## The names of the checks of stocks and files
+## The names of the checks of stocks, files and processes
 
-- **Six checks put a name in brackets before their words,** such as `[file-left-in-tree] the case made or changed users.db, which is kept`.
+- **Seven checks put a name in brackets before their words,** such as `[file-left-in-tree] the case made or changed users.db, which is kept`.
 
   | name | what broke it | can a test suppress it? |
   |---|---|---|
@@ -204,6 +205,7 @@ The code under test sits outside the tests' folder.
   | `stock-parameter-set` | a case sets an input of a stock: `case(test_x, db=use(UsersDb, path=…))` | yes |
   | `temporary-directory-left` | the runner cannot remove the case's temporary directory | yes |
   | `file-left-in-tree` | a case made or changed a file in the folder the run starts in | yes |
+  | `process-left-alive` | a case left a process alive after the undo of each stock | yes |
 
   A check that is never suppressed would let an outcome stand on what the runner did not check.
 - **A suppression is one comment: `# purba: suppress[<name>] <reason>`,** on its own line directly above the `def` of a test or above its first decorator, with no blank line between. Several can stack, one name each. It covers each case of the test.

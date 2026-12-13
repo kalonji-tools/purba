@@ -38,6 +38,7 @@ from __future__ import annotations
 import ast
 import builtins
 import contextlib
+import ctypes
 import difflib
 import dis
 import hashlib
@@ -577,7 +578,12 @@ def read_check(stmt: ast.Assert, shape: Shape, src: Source) -> Check | None:
     return Check(stmt, op, reading_left, names, form, kind_text)
 
 
-PRACTICE = {"stock-parameter-set", "temporary-directory-left", "file-left-in-tree"}
+PRACTICE = {
+    "stock-parameter-set",
+    "temporary-directory-left",
+    "file-left-in-tree",
+    "process-left-alive",
+}
 NAMED = PRACTICE | {"stock-without-fingerprints", "stock-changed-in-reading", "stock-left-changed"}
 SUPPRESS = re.compile(r"#\s*purba:\s*suppress\[([^\]]*)\]\s*(.*)")
 
@@ -2739,8 +2745,84 @@ def left_dirty(case: Case[Any], run: Run, stock_type: type, stock: Stock[Any]) -
     )
 
 
+PR_SET_CHILD_SUBREAPER = 36
+GRACE = 0.1  # one wait of 100 ms: before a process is named, and between SIGTERM and SIGKILL
+
+
+def become_subreaper() -> None:
+    """A process that a child of the case orphans, such as a daemon, comes back to the case."""
+    # shortcut: Linux only; elsewhere the case sees only its own children, as on macOS
+    with contextlib.suppress(OSError, AttributeError):
+        ctypes.CDLL(None, use_errno=True).prctl(PR_SET_CHILD_SUBREAPER, 1, 0, 0, 0)
+
+
+def live_children() -> list[int]:
+    try:
+        with open(f"/proc/self/task/{os.getpid()}/children") as f:
+            pids = [int(p) for p in f.read().split()]
+    except OSError:  # shortcut: no /proc, so the check sees nothing; use waitpid off Linux
+        return []
+    alive = []
+    for pid in pids:
+        with contextlib.suppress(OSError, IndexError):
+            with open(f"/proc/{pid}/stat") as f:
+                if f.read().rsplit(")", 1)[1].split()[0] != "Z":
+                    alive.append(pid)
+    return alive
+
+
+def alive_after(seconds: float) -> list[int]:
+    """Reap each child that ends within `seconds`; the children still alive then."""
+    deadline = time.monotonic() + seconds
+    while True:
+        with contextlib.suppress(ChildProcessError):
+            while os.waitpid(-1, os.WNOHANG)[0]:
+                pass
+        alive = live_children()
+        if not alive or time.monotonic() >= deadline:
+            return alive
+        time.sleep(0.002)
+
+
+def command_of(pid: int) -> str:
+    try:
+        with open(f"/proc/{pid}/cmdline", "rb") as f:
+            argv = f.read().rstrip(b"\0").split(b"\0")
+        with open("/proc/self/cmdline", "rb") as f:
+            if f.read().rstrip(b"\0").split(b"\0") == argv:
+                return "a fork of the case's process"  # a multiprocessing.Process runs no command
+    except OSError:
+        return "a process that ended as the runner read it"
+    words = [a.decode(errors="replace") for a in argv]
+    return " ".join(" ".join([Path(words[0]).name, *words[1:]]).split())  # one line
+
+
+def end_what_the_case_left(fd: int) -> None:
+    """Name each process that the case left alive, and end it.
+
+    A project error of the case, which keeps its outcome. It runs after the undo of each stock.
+    A suppression only hides the line: the process is still ended.
+    """
+    left = alive_after(GRACE)
+    for pid in left:
+        what = f"the case left a process alive (pid {pid}: {command_of(pid)}), which is ended"
+        emit(fd, check="process", line=0, status="note", name="process-left-alive", error=True,
+             why=f"[process-left-alive] {what}")
+    for _ in range(10):  # an ended process may orphan its own children to the case
+        if not left:
+            return
+        for pid in left:
+            with contextlib.suppress(ProcessLookupError):
+                os.kill(pid, signal.SIGTERM)
+        for pid in alive_after(GRACE):
+            with contextlib.suppress(ProcessLookupError):
+                os.kill(pid, signal.SIGKILL)
+        left = alive_after(1.0)
+
+
 def case_process(case: Case[Any], run: Run) -> typing.NoReturn:
     """The body of a case's own process: its results and output go to files of its own."""
+    become_subreaper()
     fd = os.open(job(case, "res"), os.O_WRONLY | os.O_CREAT | os.O_APPEND)
     out = os.open(job(case, "out"), os.O_WRONLY | os.O_CREAT | os.O_APPEND)
     os.dup2(out, 1)
@@ -2755,6 +2837,8 @@ def case_process(case: Case[Any], run: Run) -> typing.NoReturn:
         in_case(case, run)
     except BaseException as error:  # a fault of the runner, shown as it is
         emit(fd, check="runner", line=0, status="fail", why=f"{type(error).__name__}: {error}")
+    # shortcut: only here; a stage that forks its later stages ends by os._exit in in_case first
+    end_what_the_case_left(fd)
     drop_tmp(run, fd)
     Path(job(case, "time")).write_text(f"{time.monotonic() - began:.3f}")
     flush()
@@ -2935,7 +3019,7 @@ class Tally:
     refused: int = 0
     blocked: int = 0
     skipped: int = 0
-    errors: int = 0  # project errors: a suppression that suppresses nothing
+    errors: int = 0  # project errors: a suppression that suppresses nothing, a process left alive
     suppressed: int = 0
     checks: int = 0
     files: int = 0
@@ -2980,8 +3064,9 @@ def report(
     if took is not None and (tally.slowest is None or took > tally.slowest[0]):
         tally.slowest = (took, f"{name} ({where})")
     notes = [f"line {line} reads the private name {n}" for line, n in private or []]
-    notes += [r["why"] for r in results if r["status"] == "note"]
     quiet = [r for r in results if r.get("name") in (suppress or {}) and r["status"] != "pass"]
+    notes += [r["why"] for r in results if r["status"] == "note" and r not in quiet]
+    tally.errors += sum(1 for r in results if r.get("error") and r not in quiet)
     results = [r for r in results if r["status"] != "note" and r not in quiet]
     timed = [took is not None and took >= 1]  # the case's first line shows its time
 
