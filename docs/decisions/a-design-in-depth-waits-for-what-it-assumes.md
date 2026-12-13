@@ -68,7 +68,7 @@ A risk stays out of the landscape when it scores less than a high impact at a lo
 | an outcome depends on the worker | dispatch | honest outcome | high | high | oxitest's worker protocol drew the most fixes per line among its large parts |
 | purba's own error shows as a test failure | errors | honest outcome | high | medium | oxitest's shared errors drew 13 fixes and 10 bug issues |
 | an interrupt leaves a fixture built | interrupt handling | honest outcome, because the next run starts from what the stopped run left | high | medium | a judgment, because no oxitest fix names an interrupt |
-| an async fixture leaves its loop or its task | fixtures | honest outcome | high | medium | oxitest amended its async strategy twice for the task and the teardown |
+| an async fixture leaves its loop or its task | execution | honest outcome | high | medium | oxitest amended its async strategy twice for the task and the teardown. [Does purba refuse an async fixture until the design of execution runs an async test?](https://github.com/kalonji-tools/purba/issues/1482#issuecomment-7660339064) lands it on execution. |
 | a test imports another directory's module of the same name | execution | honest outcome | high | medium | a judgment. Under pytest 9.1.1, a test that imports `helper` fails or passes by which other directory ran first, as [Add the risk that a test imports another directory's module of the same name](https://github.com/kalonji-tools/purba/issues/636) shows. |
 | a change in one part edits another part | command | reviewable core | medium | high | oxitest's pipeline drew 59 fixes, and changed its internal shape three times in five weeks |
 | strictness refuses a test that checks | strictness | legible result | medium | medium | a judgment. oxitest's narrower strict checks drew 2 fixes, but purba's explicit scenario asks more. |
@@ -82,7 +82,7 @@ Its line in the parts or the concerns then links its design.
 **Downside:**
 
 - **The part that churned most in oxitest comes last.** Command wires the run, so it waits for every part it uses. Until then, the walking skeleton guards it, and so does the invariant [the diagram is the only wiring](../../LANDSCAPE.md#the-invariants).
-- **The item with the highest score waits.** Dispatch waits for execution, which it uses, so execution comes before it with a lower score.
+- **The item with the highest score waits.** Execution waits for fixtures and assertion, which it uses, so both come before it with lower scores.
 - **Some probabilities are judgments.** A wrong judgment carries into the order until a pull request with new evidence corrects it.
 - **The last tie-break is arbitrary.** `mise run fmt:order` prints each step, and names a step that this tie-break decides.
 - **Each design in depth edits the landscape.** Its pull request removes the risk and order lines of its part or concern, links the design, and rewrites each other line it makes untrue.

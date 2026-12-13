@@ -73,6 +73,7 @@
 - [A worker loads each module once, and command hands each module once](decisions/a-worker-loads-each-module-once.md)
 - [Each test runs in a process of its own](decisions/each-test-runs-in-a-process-of-its-own.md)
 - [Execution calls a test by its function's name, and reporting prints the identity it is given](decisions/execution-calls-a-test-by-its-functions-name.md)
+- [Execution refuses an async fixture until purba runs an async test](decisions/execution-refuses-an-async-fixture-until-purba-runs-an-async-test.md)
 
 ### fixtures
 
@@ -81,6 +82,7 @@
 - [A test with no `case(…)` names the fixture of each input](decisions/a-test-names-the-fixture-of-each-input.md)
 - [A test names two values of one type by two fixtures](decisions/a-test-names-two-values-of-one-type-by-two-fixtures.md)
 - [A test with cases has no default and no duplicate case](decisions/a-test-with-cases-has-no-default-and-no-duplicate-case.md)
+- [Execution refuses an async fixture until purba runs an async test](decisions/execution-refuses-an-async-fixture-until-purba-runs-an-async-test.md)
 - [purba checks a stock's undo, gives each case a temporary directory of its own, and watches the tree](decisions/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md)
 
 ### assertion

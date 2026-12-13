@@ -51,13 +51,13 @@ purba holds no product code, so no gate over an invariant has anything to read y
 | the diagram is the only wiring | each part has a boundary that a tool reads | the code of the second part | a `pub use` of another part's crate or of an item of it, a use by the crate `purba`, a message of the sequence drawn with an arrow other than `->>` or `-->>` or with no space around its arrow, and an import between parts in Python until the Python half is built |
 
 **The async invariants have no gate.** Only a run shows which loop and which task hold a value.
-The design of fixtures reduces the [risk](../../LANDSCAPE.md#the-risks) that an async fixture leaves its loop or its task.
+The design of execution reduces the [risk](../../LANDSCAPE.md#the-risks) that an async fixture leaves its loop or its task.
 
 **Downside:**
 
 - **A gate that needs a part's design waits for that design.** If the design does not meet the condition in the table, the invariant stays with the reviewer. The pull request that adds that design rewrites the row.
 - **The table names a miss for each gate, so the reviewer still checks each invariant.**
-- **No gate refuses a breach of an async invariant.** A test of the design of fixtures sees one breach, and not the class.
+- **No gate refuses a breach of an async invariant.** A test of the design of execution sees one breach, and not the class.
 
 ## Confirmation
 
