@@ -1,0 +1,236 @@
+=== seed a, pytest, run tests
+ERROR tests/loguru/test_add_option_format.py::test_function_format_without_exception
+ERROR tests/loguru/test_add_option_format.py::test_function_format_with_exception
+ERROR tests/loguru/test_add_option_format.py::test_invalid_format[-1] - Runti...
+ERROR tests/loguru/test_add_option_format.py::test_invalid_format[3.4] - Runt...
+ERROR tests/loguru/test_add_option_format.py::test_invalid_format[format2] - ...
+ERROR tests/loguru/test_add_option_format.py::test_invalid_markups[<red>] - R...
+ERROR tests/loguru/test_add_option_format.py::test_invalid_markups[</red>] - ...
+ERROR tests/loguru/test_add_option_format.py::test_invalid_markups[</level><level>]
+ERROR tests/loguru/test_add_option_format.py::test_invalid_markups[</>] - Run...
+ERROR tests/loguru/test_add_option_format.py::test_invalid_markups[<foobar>]
+ERROR tests/loguru/test_add_option_format.py::test_markup_in_field[True] - Ru...
+ERROR tests/loguru/test_add_option_format.py::test_markup_in_field[False] - R...
+ERROR tests/loguru/test_add_option_format.py::test_invalid_format_builtin - R...
+5 passed, 20 errors in 0.14s
+exit 1
+=== seed a, pytest, run tests/loguru
+ERROR tests/loguru/test_add_option_format.py::test_function_format_without_exception
+ERROR tests/loguru/test_add_option_format.py::test_function_format_with_exception
+ERROR tests/loguru/test_add_option_format.py::test_invalid_format[-1] - Runti...
+ERROR tests/loguru/test_add_option_format.py::test_invalid_format[3.4] - Runt...
+ERROR tests/loguru/test_add_option_format.py::test_invalid_format[format2] - ...
+ERROR tests/loguru/test_add_option_format.py::test_invalid_markups[<red>] - R...
+ERROR tests/loguru/test_add_option_format.py::test_invalid_markups[</red>] - ...
+ERROR tests/loguru/test_add_option_format.py::test_invalid_markups[</level><level>]
+ERROR tests/loguru/test_add_option_format.py::test_invalid_markups[</>] - Run...
+ERROR tests/loguru/test_add_option_format.py::test_invalid_markups[<foobar>]
+ERROR tests/loguru/test_add_option_format.py::test_markup_in_field[True] - Ru...
+ERROR tests/loguru/test_add_option_format.py::test_markup_in_field[False] - R...
+ERROR tests/loguru/test_add_option_format.py::test_invalid_format_builtin - R...
+20 errors in 0.08s
+exit 1
+=== seed a, before, run tests
+   ⊘ colorized › writer.read() == '</>  <blue>  Test\n'   blocked: a @before raised
+       random was seeded for this case; python run.py --seed 857763 tests/loguru/test_add_option_format.py repeats it
+   ✗ not_colorized › before   tests/loguru/test_add_option_format.py:150
+       what      @before(reset_logger) raised RuntimeError: seeded
+                 at tests/loguru/test_add_option_format.py:15  raise RuntimeError("seeded")
+       inputs    writer=use(writer) colorize=False
+   ⊘ not_colorized › writer.read() == '</>  <blue>  Test\n'   blocked: a @before raised
+       random was seeded for this case; python run.py --seed 857763 tests/loguru/test_add_option_format.py repeats it
+ test_invalid_format_builtin  (tests/loguru/test_add_option_format.py:154)
+   ✗ test_invalid_format_builtin › before   tests/loguru/test_add_option_format.py:154
+       what      @before(reset_logger) raised RuntimeError: seeded
+                 at tests/loguru/test_add_option_format.py:15  raise RuntimeError("seeded")
+       random was seeded for this case; python run.py --seed 857763 tests/loguru/test_add_option_format.py repeats it
+══ 25 cases: 5 passed · 20 failed · 0 refused · 0 blocked   (15 checks held) · seed 857763 · slowest extend_empty (tests/freezegun/test_configure.py:86) 0.03 s
+exit 1
+=== seed a, before, run tests/loguru
+   ⊘ colorized › writer.read() == '</>  <blue>  Test\n'   blocked: a @before raised
+       random was seeded for this case; python run.py --seed 56668 tests/loguru/test_add_option_format.py repeats it
+   ✗ not_colorized › before   tests/loguru/test_add_option_format.py:150
+       what      @before(reset_logger) raised RuntimeError: seeded
+                 at tests/loguru/test_add_option_format.py:15  raise RuntimeError("seeded")
+       inputs    writer=use(writer) colorize=False
+   ⊘ not_colorized › writer.read() == '</>  <blue>  Test\n'   blocked: a @before raised
+       random was seeded for this case; python run.py --seed 56668 tests/loguru/test_add_option_format.py repeats it
+ test_invalid_format_builtin  (tests/loguru/test_add_option_format.py:154)
+   ✗ test_invalid_format_builtin › before   tests/loguru/test_add_option_format.py:154
+       what      @before(reset_logger) raised RuntimeError: seeded
+                 at tests/loguru/test_add_option_format.py:15  raise RuntimeError("seeded")
+       random was seeded for this case; python run.py --seed 56668 tests/loguru/test_add_option_format.py repeats it
+══ 20 cases: 0 passed · 20 failed · 0 refused · 0 blocked   (0 checks held) · seed 56668 · slowest invalid_int (tests/loguru/test_add_option_format.py:117) 0.00 s
+exit 1
+=== seed a, top, run tests
+   ✓ extend_by_tensorflow › _freeze_time_init_mock.call_count == 1   1
+   ✓ extend_by_tensorflow › _freeze_time_init_mock.call_args.args == ()   ()
+   ✓ extend_by_tensorflow › _freeze_time_init_mock.call_args.kwargs == {'time_to_freeze…   {'time_to_freeze_str': '2020-10-06', 'tz_offset': 0, 'ignore': ['nose.plugins', 'six.moves', 'django.utils.six.moves', 'google.gax', 'threading', 'multiprocessing', 'queue', 'selenium', '_pytest.terminal.', '_pytest.runner.', 'gi', 'prompt_toolkit', 'tensorflow'], 'tick': False, 'as_arg': False, 'as_kwarg': '', 'auto_tick_seconds': 0, 'real_asyncio': False}
+   ✓ extend_by_nothing › _freeze_time_init_mock.call_count == 1   1
+   ✓ extend_by_nothing › _freeze_time_init_mock.call_args.args == ()   ()
+   ✓ extend_by_nothing › _freeze_time_init_mock.call_args.kwargs == {'time_to_freeze…   {'time_to_freeze_str': '2020-10-06', 'tz_offset': 0, 'ignore': ['nose.plugins', 'six.moves', 'django.utils.six.moves', 'google.gax', 'threading', 'multiprocessing', 'queue', 'selenium', '_pytest.terminal.', '_pytest.runner.', 'gi', 'prompt_toolkit'], 'tick': False, 'as_arg': False, 'as_kwarg': '', 'auto_tick_seconds': 0, 'real_asyncio': False}
+ test_extend_default_ignore_list_duplicate_items  (tests/freezegun/test_configure.py:102)
+   ✓ test_extend_default_ignore_list_duplicate_items › _freeze_time_init_mock.call_count == 1   1
+   ✓ test_extend_default_ignore_list_duplicate_items › _freeze_time_init_mock.call_args.args == ()   ()
+   ✓ test_extend_default_ignore_list_duplicate_items › _freeze_time_init_mock.call_args.kwargs == {'time_to_freeze…   {'time_to_freeze_str': '2020-10-06', 'tz_offset': 0, 'ignore': ['nose.plugins', 'six.moves', 'django.utils.six.moves', 'google.gax', 'threading', 'multiprocessing', 'queue', 'selenium', '_pytest.terminal.', '_pytest.runner.', 'gi', 'prompt_toolkit', 'tensorflow', 'pymongo', 'rabbitmq'], 'tick': False, 'as_arg': False, 'as_kwarg': '', 'auto_tick_seconds': 0, 'real_asyncio': False}
+── tests/loguru/test_add_option_format.py
+   ! the file is refused: importing it raised RuntimeError: seeded
+     so none of its tests runs
+══ 5 cases: 5 passed · 0 failed · 0 refused · 0 blocked · 1 file refused   (15 checks held) · seed 789757 · slowest test_extend_default_ignore_list_duplicate_items (tests/freezegun/test_configure.py:102) 0.03 s
+exit 1
+=== seed a, top, run tests/loguru
+── tests/loguru/test_add_option_format.py
+   ! the file is refused: importing it raised RuntimeError: seeded
+     so none of its tests runs
+══ 0 cases: 0 passed · 0 failed · 0 refused · 0 blocked · 1 file refused   (0 checks held) · seed 392049
+exit 1
+=== seed a, oxitest, run tests
+      │
+      └ Error in fixture 'reset_logger': seeded
+      │    Hint: check the fixture function body for the exception above. If using a yield fixture, the error is in setup (before yield).
+plain - test_markup_in_field
+      │  colorize = False
+      │
+      └ Error in fixture 'reset_logger': seeded
+      │    Hint: check the fixture function body for the exception above. If using a yield fixture, the error is in setup (before yield).
+ERROR   ./tests/loguru/test_add_option_format.py::test_invalid_format_builtin
+      └ Error in fixture 'reset_logger': seeded
+      │    Hint: check the fixture function body for the exception above. If using a yield fixture, the error is in setup (before yield).
+════════════════════════════════════════════════════════════════════════════════
+  20 errors · 5 passed
+════════════════════════════════════════════════════════════════════════════════
+exit 1
+=== seed a, oxitest, run tests/loguru
+      │
+      └ Error in fixture 'reset_logger': seeded
+      │    Hint: check the fixture function body for the exception above. If using a yield fixture, the error is in setup (before yield).
+plain - test_markup_in_field
+      │  colorize = False
+      │
+      └ Error in fixture 'reset_logger': seeded
+      │    Hint: check the fixture function body for the exception above. If using a yield fixture, the error is in setup (before yield).
+ERROR   ./tests/loguru/test_add_option_format.py::test_invalid_format_builtin
+      └ Error in fixture 'reset_logger': seeded
+      │    Hint: check the fixture function body for the exception above. If using a yield fixture, the error is in setup (before yield).
+════════════════════════════════════════════════════════════════════════════════
+  20 errors
+════════════════════════════════════════════════════════════════════════════════
+exit 1
+=== seed b, pytest, run tests
+E       RuntimeError: seeded
+tests/freezegun/test_configure.py:10: RuntimeError
+______ ERROR at setup of test_extend_default_ignore_list_duplicate_items _______
+    def setup_function() -> None:
+>       raise RuntimeError("seeded")
+E       RuntimeError: seeded
+tests/freezegun/test_configure.py:10: RuntimeError
+=========================== short test summary info ============================
+ERROR tests/freezegun/test_configure.py::test_default_ignore_list_is_overridden[ignorelist0]
+ERROR tests/freezegun/test_configure.py::test_default_ignore_list_is_overridden[ignorelist1]
+ERROR tests/freezegun/test_configure.py::test_extend_default_ignore_list[ignorelist0]
+ERROR tests/freezegun/test_configure.py::test_extend_default_ignore_list[ignorelist1]
+ERROR tests/freezegun/test_configure.py::test_extend_default_ignore_list_duplicate_items
+20 passed, 5 errors in 0.17s
+exit 1
+=== seed b, pytest, run tests/freezegun
+E       RuntimeError: seeded
+tests/freezegun/test_configure.py:10: RuntimeError
+______ ERROR at setup of test_extend_default_ignore_list_duplicate_items _______
+    def setup_function() -> None:
+>       raise RuntimeError("seeded")
+E       RuntimeError: seeded
+tests/freezegun/test_configure.py:10: RuntimeError
+=========================== short test summary info ============================
+ERROR tests/freezegun/test_configure.py::test_default_ignore_list_is_overridden[ignorelist0]
+ERROR tests/freezegun/test_configure.py::test_default_ignore_list_is_overridden[ignorelist1]
+ERROR tests/freezegun/test_configure.py::test_extend_default_ignore_list[ignorelist0]
+ERROR tests/freezegun/test_configure.py::test_extend_default_ignore_list[ignorelist1]
+ERROR tests/freezegun/test_configure.py::test_extend_default_ignore_list_duplicate_items
+5 errors in 0.07s
+exit 1
+=== seed b, before, run tests
+   ✓ invalid_float › raises   TypeError: Invalid format, it should be a string or a function, not: 'float'
+   ✓ invalid_object › raises   TypeError: Invalid format, it should be a string or a function, not: 'object'
+ test_invalid_markups  (tests/loguru/test_add_option_format.py:122)
+   ✓ markup_open › raises   ValueError: Invalid format, color markups could not be parsed correctly
+   ✓ markup_close › raises   ValueError: Invalid format, color markups could not be parsed correctly
+   ✓ markup_crossed › raises   ValueError: Invalid format, color markups could not be parsed correctly
+   ✓ markup_bare_close › raises   ValueError: Invalid format, color markups could not be parsed correctly
+   ✓ markup_unknown › raises   ValueError: Invalid format, color markups could not be parsed correctly
+ test_markup_in_field  (tests/loguru/test_add_option_format.py:137)
+   ✓ colorized › writer.read() == '</>  <blue>  Test\n'   '</>  <blue>  Test\n'
+   ✓ not_colorized › writer.read() == '</>  <blue>  Test\n'   '</>  <blue>  Test\n'
+ test_invalid_format_builtin  (tests/loguru/test_add_option_format.py:153)
+   ✓ test_invalid_format_builtin › raises   ValueError: The built-in 'format()' function cannot be used as a 'format' parameter, this is most likely a mistake (please double-check the arguments passed to 'logger.add()').
+══ 25 cases: 20 passed · 5 failed · 0 refused · 0 blocked   (21 checks held) · seed 84113 · slowest test_function_format_without_exception (tests/loguru/test_add_option_format.py:88) 0.08 s
+exit 1
+=== seed b, before, run tests/freezegun
+       inputs    ignorelist=[] expected_ignore_list=['nose.plugins', 'six.moves', 'django.utils.six.moves', 'google.gax', 'threading', 'multiprocessing', 'queue', 'selenium', '_pytest.terminal.', '_pytest.runner.', 'gi', 'prompt_toolkit']
+   ⊘ extend_empty › _freeze_time_init_mock.call_count == 1   blocked: a @before raised
+   ⊘ extend_empty › _freeze_time_init_mock.call_args.args == ()   blocked: a @before raised
+   ⊘ extend_empty › _freeze_time_init_mock.call_args.kwargs == {'time_to_freeze…   blocked: a @before raised
+       random was seeded for this case; python run.py --seed 84410 tests/freezegun/test_configure.py repeats it
+ test_extend_default_ignore_list_duplicate_items  (tests/freezegun/test_configure.py:111)
+   ✗ test_extend_default_ignore_list_duplicate_items › before   tests/freezegun/test_configure.py:111
+       what      @before(seeded_reset) raised RuntimeError: seeded
+                 at tests/freezegun/test_configure.py:15  raise RuntimeError("seeded")
+   ⊘ test_extend_default_ignore_list_duplicate_items › _freeze_time_init_mock.call_count == 1   blocked: a @before raised
+   ⊘ test_extend_default_ignore_list_duplicate_items › _freeze_time_init_mock.call_args.args == ()   blocked: a @before raised
+   ⊘ test_extend_default_ignore_list_duplicate_items › _freeze_time_init_mock.call_args.kwargs == {'time_to_freeze…   blocked: a @before raised
+       random was seeded for this case; python run.py --seed 84410 tests/freezegun/test_configure.py repeats it
+══ 5 cases: 0 passed · 5 failed · 0 refused · 0 blocked   (0 checks held) · seed 84410 · slowest test_extend_default_ignore_list_duplicate_items (tests/freezegun/test_configure.py:111) 0.01 s
+exit 1
+=== seed b, top, run tests
+   ✓ a_float › raises   TypeError: Invalid format, it should be a string or a function, not: 'float'
+   ✓ an_object › raises   TypeError: Invalid format, it should be a string or a function, not: 'object'
+ test_invalid_markups  (tests/loguru/test_add_option_format.py:114)
+   ✓ red_left_open › raises   ValueError: Invalid format, color markups could not be parsed correctly
+   ✓ red_closed_unopened › raises   ValueError: Invalid format, color markups could not be parsed correctly
+   ✓ level_closed_before_opened › raises   ValueError: Invalid format, color markups could not be parsed correctly
+   ✓ bare_closing_tag › raises   ValueError: Invalid format, color markups could not be parsed correctly
+   ✓ unknown_tag › raises   ValueError: Invalid format, color markups could not be parsed correctly
+ test_markup_in_field  (tests/loguru/test_add_option_format.py:130)
+   ✓ colorized › writer.read() == '</>  <blue>  Test\n'   '</>  <blue>  Test\n'
+   ✓ not_colorized › writer.read() == '</>  <blue>  Test\n'   '</>  <blue>  Test\n'
+ test_invalid_format_builtin  (tests/loguru/test_add_option_format.py:145)
+   ✓ test_invalid_format_builtin › raises   ValueError: The built-in 'format()' function cannot be used as a 'format' parameter, this is most likely a mistake (please double-check the arguments passed to 'logger.add()').
+══ 20 cases: 20 passed · 0 failed · 0 refused · 0 blocked · 1 file refused   (21 checks held) · seed 420608 · slowest test_function_format_with_exception (tests/loguru/test_add_option_format.py:93) 0.08 s
+exit 1
+=== seed b, top, run tests/freezegun
+── tests/freezegun/test_configure.py
+   ! the file is refused: importing it raised RuntimeError: seeded
+     so none of its tests runs
+══ 0 cases: 0 passed · 0 failed · 0 refused · 0 blocked · 1 file refused   (0 checks held) · seed 993440
+exit 1
+=== seed b, oxitest, run tests
+      │
+      └ Error in fixture 'reset_freezegun_config': seeded
+      │    Hint: check the fixture function body for the exception above. If using a yield fixture, the error is in setup (before yield).
+empty - test_extend_default_ignore_list
+      │  ignorelist = []
+      │
+      └ Error in fixture 'reset_freezegun_config': seeded
+      │    Hint: check the fixture function body for the exception above. If using a yield fixture, the error is in setup (before yield).
+ERROR   ./tests/freezegun/test_configure.py::test_extend_default_ignore_list_duplicate_items
+      └ Error in fixture 'reset_freezegun_config': seeded
+      │    Hint: check the fixture function body for the exception above. If using a yield fixture, the error is in setup (before yield).
+════════════════════════════════════════════════════════════════════════════════
+  5 errors · 20 passed
+════════════════════════════════════════════════════════════════════════════════
+exit 1
+=== seed b, oxitest, run tests/freezegun
+      │
+      └ Error in fixture 'reset_freezegun_config': seeded
+      │    Hint: check the fixture function body for the exception above. If using a yield fixture, the error is in setup (before yield).
+empty - test_extend_default_ignore_list
+      │  ignorelist = []
+      │
+      └ Error in fixture 'reset_freezegun_config': seeded
+      │    Hint: check the fixture function body for the exception above. If using a yield fixture, the error is in setup (before yield).
+ERROR   ./tests/freezegun/test_configure.py::test_extend_default_ignore_list_duplicate_items
+      └ Error in fixture 'reset_freezegun_config': seeded
+      │    Hint: check the fixture function body for the exception above. If using a yield fixture, the error is in setup (before yield).
+════════════════════════════════════════════════════════════════════════════════
+  5 errors
+════════════════════════════════════════════════════════════════════════════════
+exit 1
