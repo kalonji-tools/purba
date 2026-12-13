@@ -1,0 +1,521 @@
+═════ pytest · seed 0
+============================== 25 passed in 0.09s ==============================
+exit=0
+═════ pytest · seed 1
+==================================== ERRORS ====================================
+_______ ERROR at setup of test_format[a-Message: {message}-Message: a\n] _______
+    @pytest.fixture(autouse=True)
+    def reset_logger():
+>       raise RuntimeError("seeded")
+E       RuntimeError: seeded
+tests/loguru/conftest.py:9: RuntimeError
+_________________ ERROR at setup of test_format[b-Nope-Nope\n] _________________
+    @pytest.fixture(autouse=True)
+    def reset_logger():
+>       raise RuntimeError("seeded")
+E       RuntimeError: seeded
+tests/loguru/conftest.py:9: RuntimeError
+__ ERROR at setup of test_format[c-{level} {message} {level}-DEBUG c DEBUG\n] __
+    @pytest.fixture(autouse=True)
+    def reset_logger():
+>       raise RuntimeError("seeded")
+E       RuntimeError: seeded
+tests/loguru/conftest.py:9: RuntimeError
+_ ERROR at setup of test_format[d-{message} {level} {level.no} {level.name}-d DEBUG 10 DEBUG\n] _
+    @pytest.fixture(autouse=True)
+    def reset_logger():
+>       raise RuntimeError("seeded")
+E       RuntimeError: seeded
+tests/loguru/conftest.py:9: RuntimeError
+_________________ ERROR at setup of test_format[e-<lambda>-e] __________________
+    @pytest.fixture(autouse=True)
+    def reset_logger():
+>       raise RuntimeError("seeded")
+E       RuntimeError: seeded
+tests/loguru/conftest.py:9: RuntimeError
+______________ ERROR at setup of test_format[f-<lambda>-f DEBUG] _______________
+    @pytest.fixture(autouse=True)
+    def reset_logger():
+>       raise RuntimeError("seeded")
+E       RuntimeError: seeded
+tests/loguru/conftest.py:9: RuntimeError
+__________________ ERROR at setup of test_progressive_format ___________________
+    @pytest.fixture(autouse=True)
+    def reset_logger():
+exit=1
+═════ pytest · seed 2
+==================================== ERRORS ====================================
+_______ ERROR at setup of test_format[a-Message: {message}-Message: a\n] _______
+    @pytest.fixture(autouse=True)
+    def reset_logger():
+>       loguru.logger.remove(12345)
+--
+        ValueError
+            If ``handler_id`` is not ``None`` but there is no active handler with such id.
+        Examples
+        --------
+--
+            raise TypeError(
+                "Invalid handler id, it should be an integer as returned "
+                "by the 'add()' method (or None), not: '%s'" % type(handler_id).__name__
+            )
+--
+>               raise ValueError("There is no existing handler with id %d" % handler_id) from None
+E               ValueError: There is no existing handler with id 12345
+<venv>/lib/python3.12/site-packages/loguru/_logger.py:1109: ValueError
+_________________ ERROR at setup of test_format[b-Nope-Nope\n] _________________
+    @pytest.fixture(autouse=True)
+    def reset_logger():
+>       loguru.logger.remove(12345)
+--
+        ValueError
+            If ``handler_id`` is not ``None`` but there is no active handler with such id.
+        Examples
+        --------
+--
+            raise TypeError(
+                "Invalid handler id, it should be an integer as returned "
+                "by the 'add()' method (or None), not: '%s'" % type(handler_id).__name__
+            )
+--
+>               raise ValueError("There is no existing handler with id %d" % handler_id) from None
+E               ValueError: There is no existing handler with id 12345
+<venv>/lib/python3.12/site-packages/loguru/_logger.py:1109: ValueError
+__ ERROR at setup of test_format[c-{level} {message} {level}-DEBUG c DEBUG\n] __
+    @pytest.fixture(autouse=True)
+    def reset_logger():
+exit=1
+═════ pytest · seed 3
+collected 20 items / 1 error
+==================================== ERRORS ====================================
+______________ ERROR collecting tests/freezegun/test_configure.py ______________
+tests/freezegun/test_configure.py:1: in <module>
+    import seeded
+tests/freezegun/seeded.py:1: in <module>
+    raise RuntimeError("seeded")
+E   RuntimeError: seeded
+=========================== short test summary info ============================
+ERROR tests/freezegun/test_configure.py - RuntimeError: seeded
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+=============================== 1 error in 0.06s ===============================
+exit=2
+═════ oxitest · seed 0
+  25 passed
+════════════════════════════════════════════════════════════════════════════════
+exit=0
+═════ oxitest · seed 1
+      └ Error in fixture 'reset_logger': seeded
+      │    Hint: check the fixture function body for the exception above. If using a yield fixture, the error is in setup (before yield).
+no_fields - test_format
+      │  message = 'b', fmt = 'Nope', expected = 'Nope\n'
+      │
+      └ Error in fixture 'reset_logger': seeded
+      │    Hint: check the fixture function body for the exception above. If using a yield fixture, the error is in setup (before yield).
+level_twice - test_format
+      │  message = 'c', fmt = '{level} {message} {level}', expected = 'DEBUG c DEBUG\n'
+      │
+      └ Error in fixture 'reset_logger': seeded
+      │    Hint: check the fixture function body for the exception above. If using a yield fixture, the error is in setup (before yield).
+level_attributes - test_format
+      │  message = 'd', fmt = '{message} {level} {level.no} {level.name}', expected = 'd DEBUG 10 DEBUG\n'
+      │
+      └ Error in fixture 'reset_logger': seeded
+      │    Hint: check the fixture function body for the exception above. If using a yield fixture, the error is in setup (before yield).
+function_constant - test_format
+      │  message = 'e', fmt = <function <lambda> at 0x73279b607060>, expected = 'e'
+      │
+      └ Error in fixture 'reset_logger': seeded
+      │    Hint: check the fixture function body for the exception above. If using a yield fixture, the error is in setup (before yield).
+function_reads_record - test_format
+      │  message = 'f', fmt = <function <lambda> at 0x73279b607880>, expected = 'f DEBUG'
+      │
+      └ Error in fixture 'reset_logger': seeded
+      │    Hint: check the fixture function body for the exception above. If using a yield fixture, the error is in setup (before yield).
+ERROR   ./tests/loguru/test_add_option_format.py::test_progressive_format
+      └ Error in fixture 'reset_logger': seeded
+      │    Hint: check the fixture function body for the exception above. If using a yield fixture, the error is in setup (before yield).
+ERROR   ./tests/loguru/test_add_option_format.py::test_function_format_without_exception
+      └ Error in fixture 'reset_logger': seeded
+      │    Hint: check the fixture function body for the exception above. If using a yield fixture, the error is in setup (before yield).
+ERROR   ./tests/loguru/test_add_option_format.py::test_function_format_with_exception
+      └ Error in fixture 'reset_logger': seeded
+      │    Hint: check the fixture function body for the exception above. If using a yield fixture, the error is in setup (before yield).
+negative_int - test_invalid_format
+      │  fmt = -1
+      │
+      └ Error in fixture 'reset_logger': seeded
+exit=1
+═════ oxitest · seed 2
+      └ Error in fixture 'reset_logger': There is no existing handler with id 12345
+      │    Hint: check the fixture function body for the exception above. If using a yield fixture, the error is in setup (before yield).
+no_fields - test_format
+      │  message = 'b', fmt = 'Nope', expected = 'Nope\n'
+      │
+      └ Error in fixture 'reset_logger': There is no existing handler with id 12345
+      │    Hint: check the fixture function body for the exception above. If using a yield fixture, the error is in setup (before yield).
+level_twice - test_format
+      │  message = 'c', fmt = '{level} {message} {level}', expected = 'DEBUG c DEBUG\n'
+      │
+      └ Error in fixture 'reset_logger': There is no existing handler with id 12345
+      │    Hint: check the fixture function body for the exception above. If using a yield fixture, the error is in setup (before yield).
+level_attributes - test_format
+      │  message = 'd', fmt = '{message} {level} {level.no} {level.name}', expected = 'd DEBUG 10 DEBUG\n'
+      │
+      └ Error in fixture 'reset_logger': There is no existing handler with id 12345
+      │    Hint: check the fixture function body for the exception above. If using a yield fixture, the error is in setup (before yield).
+function_constant - test_format
+      │  message = 'e', fmt = <function <lambda> at 0x71f0e88fb100>, expected = 'e'
+      │
+      └ Error in fixture 'reset_logger': There is no existing handler with id 12345
+      │    Hint: check the fixture function body for the exception above. If using a yield fixture, the error is in setup (before yield).
+function_reads_record - test_format
+      │  message = 'f', fmt = <function <lambda> at 0x71f0e88fb920>, expected = 'f DEBUG'
+      │
+      └ Error in fixture 'reset_logger': There is no existing handler with id 12345
+      │    Hint: check the fixture function body for the exception above. If using a yield fixture, the error is in setup (before yield).
+ERROR   ./tests/loguru/test_add_option_format.py::test_progressive_format
+      └ Error in fixture 'reset_logger': There is no existing handler with id 12345
+      │    Hint: check the fixture function body for the exception above. If using a yield fixture, the error is in setup (before yield).
+ERROR   ./tests/loguru/test_add_option_format.py::test_function_format_without_exception
+      └ Error in fixture 'reset_logger': There is no existing handler with id 12345
+      │    Hint: check the fixture function body for the exception above. If using a yield fixture, the error is in setup (before yield).
+ERROR   ./tests/loguru/test_add_option_format.py::test_function_format_with_exception
+      └ Error in fixture 'reset_logger': There is no existing handler with id 12345
+      │    Hint: check the fixture function body for the exception above. If using a yield fixture, the error is in setup (before yield).
+negative_int - test_invalid_format
+      │  fmt = -1
+      │
+      └ Error in fixture 'reset_logger': There is no existing handler with id 12345
+exit=1
+═════ oxitest · seed 3
+COLLECTION ERRORS
+════════════════════════════════════════════════════════════════════════════════
+collection error in ./tests/freezegun/test_configure.py:
+Traceback (most recent call last):
+  File "/home/snregales/Projects/kalonji-tools/oxitest/python/oxitest/_bridge/_loader.py", line 277, in _load_module
+    exec(code, module.__dict__)  # noqa: S102 — exec required for AST-rewritten module loading
+--
+    import seeded
+  File "./seeded.py", line 1, in <module>
+    raise RuntimeError("seeded")
+RuntimeError: seeded
+════════════════════════════════════════════════════════════════════════════════
+  1 collection error
+════════════════════════════════════════════════════════════════════════════════
+exit=3
+═════ none · seed 0
+   ✓ test_function_format_without_exception › writer.read() == 'Error!\n'   'Error!\n'
+ test_function_format_with_exception  (tests/loguru/test_add_option_format.py:93)
+   ✓ test_function_format_with_exception › lines[0] == 'Error!'   'Error!'
+   ✓ test_function_format_with_exception › lines[-1] == 'ZeroDivisionError: division by zero'   'ZeroDivisionError: division by zero'
+ test_invalid_format  (tests/loguru/test_add_option_format.py:104)
+   ✓ minus_one › raises   TypeError: Invalid format, it should be a string or a function, not: 'int'
+   ✓ a_float › raises   TypeError: Invalid format, it should be a string or a function, not: 'float'
+   ✓ an_object › raises   TypeError: Invalid format, it should be a string or a function, not: 'object'
+ test_invalid_markups  (tests/loguru/test_add_option_format.py:114)
+   ✓ red_left_open › raises   ValueError: Invalid format, color markups could not be parsed correctly
+   ✓ red_closed_unopened › raises   ValueError: Invalid format, color markups could not be parsed correctly
+   ✓ level_closed_before_opened › raises   ValueError: Invalid format, color markups could not be parsed correctly
+   ✓ bare_closing_tag › raises   ValueError: Invalid format, color markups could not be parsed correctly
+   ✓ unknown_tag › raises   ValueError: Invalid format, color markups could not be parsed correctly
+ test_markup_in_field  (tests/loguru/test_add_option_format.py:130)
+   ✓ colorized › writer.read() == '</>  <blue>  Test\n'   '</>  <blue>  Test\n'
+   ✓ not_colorized › writer.read() == '</>  <blue>  Test\n'   '</>  <blue>  Test\n'
+--
+   ✓ test_invalid_format_builtin › raises   ValueError: The built-in 'format()' function cannot be used as a 'format' parameter, this is most likely a mistake (please double-check the arguments passed to 'logger.add()').
+══ 25 cases: 25 passed · 0 failed · 0 refused · 0 blocked   (36 checks held) · seed 1 · slowest test_function_format_with_exception (tests/loguru/test_add_option_format.py:93) 0.04 s
+exit=0
+═════ none · seed 1
+   tests/loguru/test_add_option_format.py project error: RuntimeError: seeded
+   tests/loguru/test_add_option_format.py::test_format blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_progressive_format blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_function_format_without_exception blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_function_format_with_exception blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_invalid_format blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_invalid_markups blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_markup_in_field blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_invalid_format_builtin blocked: tests/loguru/test_add_option_format.py did not load
+══ 5 cases: 5 passed · 0 failed · 0 refused · 0 blocked · 1 file refused   (15 checks held) · seed 1 · slowest threading_and_tensorflow (tests/freezegun/test_configure.py:35) 0.02 s
+exit=1
+═════ none · seed 2
+   tests/loguru/test_add_option_format.py project error: ValueError: There is no existing handler with id 12345
+   tests/loguru/test_add_option_format.py::test_format blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_progressive_format blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_function_format_without_exception blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_function_format_with_exception blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_invalid_format blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_invalid_markups blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_markup_in_field blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_invalid_format_builtin blocked: tests/loguru/test_add_option_format.py did not load
+══ 5 cases: 5 passed · 0 failed · 0 refused · 0 blocked · 1 file refused   (15 checks held) · seed 1 · slowest test_extend_default_ignore_list_duplicate_items (tests/freezegun/test_configure.py:102) 0.02 s
+exit=1
+═════ none · seed 3
+   tests/freezegun/test_configure.py project error: RuntimeError: seeded
+   tests/freezegun/test_configure.py::test_default_ignore_list_is_overridden blocked: tests/freezegun/test_configure.py did not load
+   tests/freezegun/test_configure.py::test_extend_default_ignore_list blocked: tests/freezegun/test_configure.py did not load
+   tests/freezegun/test_configure.py::test_extend_default_ignore_list_duplicate_items blocked: tests/freezegun/test_configure.py did not load
+── tests/loguru/test_add_option_format.py
+ test_format  (tests/loguru/test_add_option_format.py:32)
+   ✓ message_field › writer.read() == expected   'Message: a\n'
+--
+   ✓ test_function_format_without_exception › writer.read() == 'Error!\n'   'Error!\n'
+ test_function_format_with_exception  (tests/loguru/test_add_option_format.py:93)
+   ✓ test_function_format_with_exception › lines[0] == 'Error!'   'Error!'
+   ✓ test_function_format_with_exception › lines[-1] == 'ZeroDivisionError: division by zero'   'ZeroDivisionError: division by zero'
+ test_invalid_format  (tests/loguru/test_add_option_format.py:104)
+   ✓ minus_one › raises   TypeError: Invalid format, it should be a string or a function, not: 'int'
+   ✓ a_float › raises   TypeError: Invalid format, it should be a string or a function, not: 'float'
+   ✓ an_object › raises   TypeError: Invalid format, it should be a string or a function, not: 'object'
+ test_invalid_markups  (tests/loguru/test_add_option_format.py:114)
+   ✓ red_left_open › raises   ValueError: Invalid format, color markups could not be parsed correctly
+   ✓ red_closed_unopened › raises   ValueError: Invalid format, color markups could not be parsed correctly
+   ✓ level_closed_before_opened › raises   ValueError: Invalid format, color markups could not be parsed correctly
+   ✓ bare_closing_tag › raises   ValueError: Invalid format, color markups could not be parsed correctly
+   ✓ unknown_tag › raises   ValueError: Invalid format, color markups could not be parsed correctly
+ test_markup_in_field  (tests/loguru/test_add_option_format.py:130)
+   ✓ colorized › writer.read() == '</>  <blue>  Test\n'   '</>  <blue>  Test\n'
+   ✓ not_colorized › writer.read() == '</>  <blue>  Test\n'   '</>  <blue>  Test\n'
+--
+   ✓ test_invalid_format_builtin › raises   ValueError: The built-in 'format()' function cannot be used as a 'format' parameter, this is most likely a mistake (please double-check the arguments passed to 'logger.add()').
+══ 20 cases: 20 passed · 0 failed · 0 refused · 0 blocked · 1 file refused   (21 checks held) · seed 1 · slowest test_function_format_with_exception (tests/loguru/test_add_option_format.py:93) 0.04 s
+exit=1
+═════ innermost · seed 0
+   ✓ test_function_format_without_exception › writer.read() == 'Error!\n'   'Error!\n'
+ test_function_format_with_exception  (tests/loguru/test_add_option_format.py:93)
+   ✓ test_function_format_with_exception › lines[0] == 'Error!'   'Error!'
+   ✓ test_function_format_with_exception › lines[-1] == 'ZeroDivisionError: division by zero'   'ZeroDivisionError: division by zero'
+ test_invalid_format  (tests/loguru/test_add_option_format.py:104)
+   ✓ minus_one › raises   TypeError: Invalid format, it should be a string or a function, not: 'int'
+   ✓ a_float › raises   TypeError: Invalid format, it should be a string or a function, not: 'float'
+   ✓ an_object › raises   TypeError: Invalid format, it should be a string or a function, not: 'object'
+ test_invalid_markups  (tests/loguru/test_add_option_format.py:114)
+   ✓ red_left_open › raises   ValueError: Invalid format, color markups could not be parsed correctly
+   ✓ red_closed_unopened › raises   ValueError: Invalid format, color markups could not be parsed correctly
+   ✓ level_closed_before_opened › raises   ValueError: Invalid format, color markups could not be parsed correctly
+   ✓ bare_closing_tag › raises   ValueError: Invalid format, color markups could not be parsed correctly
+   ✓ unknown_tag › raises   ValueError: Invalid format, color markups could not be parsed correctly
+ test_markup_in_field  (tests/loguru/test_add_option_format.py:130)
+   ✓ colorized › writer.read() == '</>  <blue>  Test\n'   '</>  <blue>  Test\n'
+   ✓ not_colorized › writer.read() == '</>  <blue>  Test\n'   '</>  <blue>  Test\n'
+--
+   ✓ test_invalid_format_builtin › raises   ValueError: The built-in 'format()' function cannot be used as a 'format' parameter, this is most likely a mistake (please double-check the arguments passed to 'logger.add()').
+══ 25 cases: 25 passed · 0 failed · 0 refused · 0 blocked   (36 checks held) · seed 1 · slowest test_function_format_with_exception (tests/loguru/test_add_option_format.py:93) 0.04 s
+exit=0
+═════ innermost · seed 1
+   tests/loguru/test_add_option_format.py project error: RuntimeError: seeded
+       raised in reset_logger() at tests/loguru/test_add_option_format.py:11
+   tests/loguru/test_add_option_format.py::test_format blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_progressive_format blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_function_format_without_exception blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_function_format_with_exception blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_invalid_format blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_invalid_markups blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_markup_in_field blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_invalid_format_builtin blocked: tests/loguru/test_add_option_format.py did not load
+══ 5 cases: 5 passed · 0 failed · 0 refused · 0 blocked · 1 file refused   (15 checks held) · seed 1 · slowest threading_and_tensorflow (tests/freezegun/test_configure.py:35) 0.02 s
+exit=1
+═════ innermost · seed 2
+   tests/loguru/test_add_option_format.py project error: ValueError: There is no existing handler with id 12345
+       raised in remove() at <venv>/lib/python3.12/site-packages/loguru/_logger.py:1109
+   tests/loguru/test_add_option_format.py::test_format blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_progressive_format blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_function_format_without_exception blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_function_format_with_exception blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_invalid_format blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_invalid_markups blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_markup_in_field blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_invalid_format_builtin blocked: tests/loguru/test_add_option_format.py did not load
+══ 5 cases: 5 passed · 0 failed · 0 refused · 0 blocked · 1 file refused   (15 checks held) · seed 1 · slowest test_extend_default_ignore_list_duplicate_items (tests/freezegun/test_configure.py:102) 0.02 s
+exit=1
+═════ innermost · seed 3
+   tests/freezegun/test_configure.py project error: RuntimeError: seeded
+       raised in <module>() at tests/freezegun/seeded.py:1
+   tests/freezegun/test_configure.py::test_default_ignore_list_is_overridden blocked: tests/freezegun/test_configure.py did not load
+   tests/freezegun/test_configure.py::test_extend_default_ignore_list blocked: tests/freezegun/test_configure.py did not load
+   tests/freezegun/test_configure.py::test_extend_default_ignore_list_duplicate_items blocked: tests/freezegun/test_configure.py did not load
+── tests/loguru/test_add_option_format.py
+ test_format  (tests/loguru/test_add_option_format.py:32)
+   ✓ message_field › writer.read() == expected   'Message: a\n'
+--
+   ✓ test_function_format_without_exception › writer.read() == 'Error!\n'   'Error!\n'
+ test_function_format_with_exception  (tests/loguru/test_add_option_format.py:93)
+   ✓ test_function_format_with_exception › lines[0] == 'Error!'   'Error!'
+   ✓ test_function_format_with_exception › lines[-1] == 'ZeroDivisionError: division by zero'   'ZeroDivisionError: division by zero'
+ test_invalid_format  (tests/loguru/test_add_option_format.py:104)
+   ✓ minus_one › raises   TypeError: Invalid format, it should be a string or a function, not: 'int'
+   ✓ a_float › raises   TypeError: Invalid format, it should be a string or a function, not: 'float'
+   ✓ an_object › raises   TypeError: Invalid format, it should be a string or a function, not: 'object'
+ test_invalid_markups  (tests/loguru/test_add_option_format.py:114)
+   ✓ red_left_open › raises   ValueError: Invalid format, color markups could not be parsed correctly
+   ✓ red_closed_unopened › raises   ValueError: Invalid format, color markups could not be parsed correctly
+   ✓ level_closed_before_opened › raises   ValueError: Invalid format, color markups could not be parsed correctly
+   ✓ bare_closing_tag › raises   ValueError: Invalid format, color markups could not be parsed correctly
+   ✓ unknown_tag › raises   ValueError: Invalid format, color markups could not be parsed correctly
+ test_markup_in_field  (tests/loguru/test_add_option_format.py:130)
+   ✓ colorized › writer.read() == '</>  <blue>  Test\n'   '</>  <blue>  Test\n'
+   ✓ not_colorized › writer.read() == '</>  <blue>  Test\n'   '</>  <blue>  Test\n'
+--
+   ✓ test_invalid_format_builtin › raises   ValueError: The built-in 'format()' function cannot be used as a 'format' parameter, this is most likely a mistake (please double-check the arguments passed to 'logger.add()').
+══ 20 cases: 20 passed · 0 failed · 0 refused · 0 blocked · 1 file refused   (21 checks held) · seed 1 · slowest test_function_format_with_exception (tests/loguru/test_add_option_format.py:93) 0.03 s
+exit=1
+═════ module · seed 0
+   ✓ test_function_format_without_exception › writer.read() == 'Error!\n'   'Error!\n'
+ test_function_format_with_exception  (tests/loguru/test_add_option_format.py:93)
+   ✓ test_function_format_with_exception › lines[0] == 'Error!'   'Error!'
+   ✓ test_function_format_with_exception › lines[-1] == 'ZeroDivisionError: division by zero'   'ZeroDivisionError: division by zero'
+ test_invalid_format  (tests/loguru/test_add_option_format.py:104)
+   ✓ minus_one › raises   TypeError: Invalid format, it should be a string or a function, not: 'int'
+   ✓ a_float › raises   TypeError: Invalid format, it should be a string or a function, not: 'float'
+   ✓ an_object › raises   TypeError: Invalid format, it should be a string or a function, not: 'object'
+ test_invalid_markups  (tests/loguru/test_add_option_format.py:114)
+   ✓ red_left_open › raises   ValueError: Invalid format, color markups could not be parsed correctly
+   ✓ red_closed_unopened › raises   ValueError: Invalid format, color markups could not be parsed correctly
+   ✓ level_closed_before_opened › raises   ValueError: Invalid format, color markups could not be parsed correctly
+   ✓ bare_closing_tag › raises   ValueError: Invalid format, color markups could not be parsed correctly
+   ✓ unknown_tag › raises   ValueError: Invalid format, color markups could not be parsed correctly
+ test_markup_in_field  (tests/loguru/test_add_option_format.py:130)
+   ✓ colorized › writer.read() == '</>  <blue>  Test\n'   '</>  <blue>  Test\n'
+   ✓ not_colorized › writer.read() == '</>  <blue>  Test\n'   '</>  <blue>  Test\n'
+--
+   ✓ test_invalid_format_builtin › raises   ValueError: The built-in 'format()' function cannot be used as a 'format' parameter, this is most likely a mistake (please double-check the arguments passed to 'logger.add()').
+══ 25 cases: 25 passed · 0 failed · 0 refused · 0 blocked   (36 checks held) · seed 1 · slowest test_function_format_with_exception (tests/loguru/test_add_option_format.py:93) 0.04 s
+exit=0
+═════ module · seed 1
+   tests/loguru/test_add_option_format.py project error: RuntimeError: seeded
+       at tests/loguru/test_add_option_format.py:19
+   tests/loguru/test_add_option_format.py::test_format blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_progressive_format blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_function_format_without_exception blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_function_format_with_exception blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_invalid_format blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_invalid_markups blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_markup_in_field blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_invalid_format_builtin blocked: tests/loguru/test_add_option_format.py did not load
+══ 5 cases: 5 passed · 0 failed · 0 refused · 0 blocked · 1 file refused   (15 checks held) · seed 1 · slowest threading_and_tensorflow (tests/freezegun/test_configure.py:35) 0.02 s
+exit=1
+═════ module · seed 2
+   tests/loguru/test_add_option_format.py project error: ValueError: There is no existing handler with id 12345
+       at tests/loguru/test_add_option_format.py:19
+   tests/loguru/test_add_option_format.py::test_format blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_progressive_format blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_function_format_without_exception blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_function_format_with_exception blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_invalid_format blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_invalid_markups blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_markup_in_field blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_invalid_format_builtin blocked: tests/loguru/test_add_option_format.py did not load
+══ 5 cases: 5 passed · 0 failed · 0 refused · 0 blocked · 1 file refused   (15 checks held) · seed 1 · slowest threading_and_tensorflow (tests/freezegun/test_configure.py:35) 0.02 s
+exit=1
+═════ module · seed 3
+   tests/freezegun/test_configure.py project error: RuntimeError: seeded
+       at tests/freezegun/test_configure.py:3
+   tests/freezegun/test_configure.py::test_default_ignore_list_is_overridden blocked: tests/freezegun/test_configure.py did not load
+   tests/freezegun/test_configure.py::test_extend_default_ignore_list blocked: tests/freezegun/test_configure.py did not load
+   tests/freezegun/test_configure.py::test_extend_default_ignore_list_duplicate_items blocked: tests/freezegun/test_configure.py did not load
+── tests/loguru/test_add_option_format.py
+ test_format  (tests/loguru/test_add_option_format.py:32)
+   ✓ message_field › writer.read() == expected   'Message: a\n'
+--
+   ✓ test_function_format_without_exception › writer.read() == 'Error!\n'   'Error!\n'
+ test_function_format_with_exception  (tests/loguru/test_add_option_format.py:93)
+   ✓ test_function_format_with_exception › lines[0] == 'Error!'   'Error!'
+   ✓ test_function_format_with_exception › lines[-1] == 'ZeroDivisionError: division by zero'   'ZeroDivisionError: division by zero'
+ test_invalid_format  (tests/loguru/test_add_option_format.py:104)
+   ✓ minus_one › raises   TypeError: Invalid format, it should be a string or a function, not: 'int'
+   ✓ a_float › raises   TypeError: Invalid format, it should be a string or a function, not: 'float'
+   ✓ an_object › raises   TypeError: Invalid format, it should be a string or a function, not: 'object'
+ test_invalid_markups  (tests/loguru/test_add_option_format.py:114)
+   ✓ red_left_open › raises   ValueError: Invalid format, color markups could not be parsed correctly
+   ✓ red_closed_unopened › raises   ValueError: Invalid format, color markups could not be parsed correctly
+   ✓ level_closed_before_opened › raises   ValueError: Invalid format, color markups could not be parsed correctly
+   ✓ bare_closing_tag › raises   ValueError: Invalid format, color markups could not be parsed correctly
+   ✓ unknown_tag › raises   ValueError: Invalid format, color markups could not be parsed correctly
+ test_markup_in_field  (tests/loguru/test_add_option_format.py:130)
+   ✓ colorized › writer.read() == '</>  <blue>  Test\n'   '</>  <blue>  Test\n'
+   ✓ not_colorized › writer.read() == '</>  <blue>  Test\n'   '</>  <blue>  Test\n'
+--
+   ✓ test_invalid_format_builtin › raises   ValueError: The built-in 'format()' function cannot be used as a 'format' parameter, this is most likely a mistake (please double-check the arguments passed to 'logger.add()').
+══ 20 cases: 20 passed · 0 failed · 0 refused · 0 blocked · 1 file refused   (21 checks held) · seed 1 · slowest test_function_format_with_exception (tests/loguru/test_add_option_format.py:93) 0.03 s
+exit=1
+═════ both · seed 0
+   ✓ test_function_format_without_exception › writer.read() == 'Error!\n'   'Error!\n'
+ test_function_format_with_exception  (tests/loguru/test_add_option_format.py:93)
+   ✓ test_function_format_with_exception › lines[0] == 'Error!'   'Error!'
+   ✓ test_function_format_with_exception › lines[-1] == 'ZeroDivisionError: division by zero'   'ZeroDivisionError: division by zero'
+ test_invalid_format  (tests/loguru/test_add_option_format.py:104)
+   ✓ minus_one › raises   TypeError: Invalid format, it should be a string or a function, not: 'int'
+   ✓ a_float › raises   TypeError: Invalid format, it should be a string or a function, not: 'float'
+   ✓ an_object › raises   TypeError: Invalid format, it should be a string or a function, not: 'object'
+ test_invalid_markups  (tests/loguru/test_add_option_format.py:114)
+   ✓ red_left_open › raises   ValueError: Invalid format, color markups could not be parsed correctly
+   ✓ red_closed_unopened › raises   ValueError: Invalid format, color markups could not be parsed correctly
+   ✓ level_closed_before_opened › raises   ValueError: Invalid format, color markups could not be parsed correctly
+   ✓ bare_closing_tag › raises   ValueError: Invalid format, color markups could not be parsed correctly
+   ✓ unknown_tag › raises   ValueError: Invalid format, color markups could not be parsed correctly
+ test_markup_in_field  (tests/loguru/test_add_option_format.py:130)
+   ✓ colorized › writer.read() == '</>  <blue>  Test\n'   '</>  <blue>  Test\n'
+   ✓ not_colorized › writer.read() == '</>  <blue>  Test\n'   '</>  <blue>  Test\n'
+--
+   ✓ test_invalid_format_builtin › raises   ValueError: The built-in 'format()' function cannot be used as a 'format' parameter, this is most likely a mistake (please double-check the arguments passed to 'logger.add()').
+══ 25 cases: 25 passed · 0 failed · 0 refused · 0 blocked   (36 checks held) · seed 1 · slowest test_function_format_with_exception (tests/loguru/test_add_option_format.py:93) 0.04 s
+exit=0
+═════ both · seed 1
+   tests/loguru/test_add_option_format.py project error: RuntimeError: seeded
+       at tests/loguru/test_add_option_format.py:19
+       raised in reset_logger() at tests/loguru/test_add_option_format.py:11
+   tests/loguru/test_add_option_format.py::test_format blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_progressive_format blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_function_format_without_exception blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_function_format_with_exception blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_invalid_format blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_invalid_markups blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_markup_in_field blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_invalid_format_builtin blocked: tests/loguru/test_add_option_format.py did not load
+══ 5 cases: 5 passed · 0 failed · 0 refused · 0 blocked · 1 file refused   (15 checks held) · seed 1 · slowest threading_and_tensorflow (tests/freezegun/test_configure.py:35) 0.02 s
+exit=1
+═════ both · seed 2
+   tests/loguru/test_add_option_format.py project error: ValueError: There is no existing handler with id 12345
+       at tests/loguru/test_add_option_format.py:19
+       raised in remove() at <venv>/lib/python3.12/site-packages/loguru/_logger.py:1109
+   tests/loguru/test_add_option_format.py::test_format blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_progressive_format blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_function_format_without_exception blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_function_format_with_exception blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_invalid_format blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_invalid_markups blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_markup_in_field blocked: tests/loguru/test_add_option_format.py did not load
+   tests/loguru/test_add_option_format.py::test_invalid_format_builtin blocked: tests/loguru/test_add_option_format.py did not load
+══ 5 cases: 5 passed · 0 failed · 0 refused · 0 blocked · 1 file refused   (15 checks held) · seed 1 · slowest extend_by_tensorflow (tests/freezegun/test_configure.py:63) 0.02 s
+exit=1
+═════ both · seed 3
+   tests/freezegun/test_configure.py project error: RuntimeError: seeded
+       at tests/freezegun/test_configure.py:3
+       raised in <module>() at tests/freezegun/seeded.py:1
+   tests/freezegun/test_configure.py::test_default_ignore_list_is_overridden blocked: tests/freezegun/test_configure.py did not load
+   tests/freezegun/test_configure.py::test_extend_default_ignore_list blocked: tests/freezegun/test_configure.py did not load
+   tests/freezegun/test_configure.py::test_extend_default_ignore_list_duplicate_items blocked: tests/freezegun/test_configure.py did not load
+── tests/loguru/test_add_option_format.py
+ test_format  (tests/loguru/test_add_option_format.py:32)
+   ✓ message_field › writer.read() == expected   'Message: a\n'
+--
+   ✓ test_function_format_without_exception › writer.read() == 'Error!\n'   'Error!\n'
+ test_function_format_with_exception  (tests/loguru/test_add_option_format.py:93)
+   ✓ test_function_format_with_exception › lines[0] == 'Error!'   'Error!'
+   ✓ test_function_format_with_exception › lines[-1] == 'ZeroDivisionError: division by zero'   'ZeroDivisionError: division by zero'
+ test_invalid_format  (tests/loguru/test_add_option_format.py:104)
+   ✓ minus_one › raises   TypeError: Invalid format, it should be a string or a function, not: 'int'
+   ✓ a_float › raises   TypeError: Invalid format, it should be a string or a function, not: 'float'
+   ✓ an_object › raises   TypeError: Invalid format, it should be a string or a function, not: 'object'
+ test_invalid_markups  (tests/loguru/test_add_option_format.py:114)
+   ✓ red_left_open › raises   ValueError: Invalid format, color markups could not be parsed correctly
+   ✓ red_closed_unopened › raises   ValueError: Invalid format, color markups could not be parsed correctly
+   ✓ level_closed_before_opened › raises   ValueError: Invalid format, color markups could not be parsed correctly
+   ✓ bare_closing_tag › raises   ValueError: Invalid format, color markups could not be parsed correctly
+   ✓ unknown_tag › raises   ValueError: Invalid format, color markups could not be parsed correctly
+ test_markup_in_field  (tests/loguru/test_add_option_format.py:130)
+   ✓ colorized › writer.read() == '</>  <blue>  Test\n'   '</>  <blue>  Test\n'
+   ✓ not_colorized › writer.read() == '</>  <blue>  Test\n'   '</>  <blue>  Test\n'
+--
+   ✓ test_invalid_format_builtin › raises   ValueError: The built-in 'format()' function cannot be used as a 'format' parameter, this is most likely a mistake (please double-check the arguments passed to 'logger.add()').
+══ 20 cases: 20 passed · 0 failed · 0 refused · 0 blocked · 1 file refused   (21 checks held) · seed 1 · slowest test_function_format_without_exception (tests/loguru/test_add_option_format.py:84) 0.03 s
+exit=1

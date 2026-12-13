@@ -1,0 +1,3 @@
+rater1 none=Q innermost=W module=K both=M oxitest=T
+rater2 none=Q innermost=M module=K both=W oxitest=T
+rater3 none=M innermost=K module=W both=Q oxitest=T
