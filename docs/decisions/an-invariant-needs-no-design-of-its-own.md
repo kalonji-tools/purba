@@ -62,7 +62,7 @@ One instance breaks an absence, so a reviewer can point at the breach.
 **Downside:**
 
 - **Execution sets the detail of a report before it returns the outcome.** Reporting cannot ask a live object for more, so execution renders each value in the test's own process.
-- **A test that uses an async fixture that serves many tests must run on that fixture's loop.** Tests that share a loop can share what each one leaves on it. The design of execution carries that cost.
+- **A test that uses an async fixture must run on that fixture's loop.** The design of execution carries that cost.
 - **A new dependency between parts needs a landscape change first.** The diagram changes before the code does.
 
 ## Confirmation

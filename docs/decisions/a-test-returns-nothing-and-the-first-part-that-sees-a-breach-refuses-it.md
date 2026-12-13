@@ -70,6 +70,7 @@ The text of a test shows a `return` of a value before any test runs, so selectio
 | | an input that fixtures cannot build | execution |
 | | a parameter of a fixture with no default | execution |
 | | a cycle of fixtures | execution |
+| | [an async fixture](execution-refuses-an-async-fixture-until-purba-runs-an-async-test.md#decision-outcome), or a fixture's value that is a coroutine or an async generator | execution |
 | has no default, when a `case(…)` of its module names it | a default of a test with cases | selection |
 | returns nothing | a `return` of a value in the test's own body | selection |
 | is not a generator | a `yield` in the test's own body | selection |
