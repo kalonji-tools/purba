@@ -4,6 +4,7 @@
 //! end of their module's process blocked, and the error of a thread. It also
 //! hands on each test that an interrupt left unreached.
 
+use std::fmt::Display;
 use std::ops::ControlFlow;
 use std::path::Path;
 
@@ -38,6 +39,7 @@ impl Test for TestId {
                 .collect(),
             known_failure: self.known_failure(),
             case: self.case(),
+            blocked: &[],
         }
     }
 }
@@ -94,6 +96,9 @@ pub enum Handed<T> {
     LoadThread(FromRoot, Error),
     /// A test that the run never reached, because an interrupt stopped the run.
     Unreached(T),
+    /// A test that takes a stock that an earlier case left changed, beside the
+    /// words that block it. It never ran.
+    Blocked(T, String),
 }
 
 /// Asks execution for a loaded zygote for each module of `modules` that has a
@@ -127,13 +132,18 @@ pub enum Handed<T> {
 ///
 /// A panic that crosses the load of a module or the run of a test gives that
 /// module or that test an internal error.
-pub fn hand<T: Test + Clone, B>(
+///
+/// A stock that the `restore` of a case left changed blocks each later test
+/// that takes it, in this module and in each later one. `each` takes such a
+/// test as blocked, with words that name the case.
+pub fn hand<T: Test + Clone + Display, B>(
     root: &Path,
     folder: &Path,
     modules: Vec<Module<T>>,
     mut each: impl FnMut(Handed<T>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
     purba_execution::attach(root, folder, |purba: &Purba<'_>| {
+        let mut blocked = Vec::new();
         for module in modules {
             if module.tests.is_empty() {
                 continue;
@@ -142,7 +152,14 @@ pub fn hand<T: Test + Clone, B>(
             let executable = purba_execution::Module::new(module.path, module.rewrite);
             match purba.zygote(&executable) {
                 Started::Loaded(mut zygote, threads) => {
-                    run(&mut zygote, path, threads, module.tests, &mut each)?;
+                    run(
+                        &mut zygote,
+                        path,
+                        threads,
+                        module.tests,
+                        &mut blocked,
+                        &mut each,
+                    )?;
                 }
                 Started::Stopped(Stop { error, threads }) => each(Handed::Stopped {
                     path,
@@ -164,12 +181,15 @@ pub fn hand<T: Test + Clone, B>(
 /// Hands `each` the error of each thread that the load of the module at `path`
 /// took. Then runs each of `tests` in a process that `zygote` forks, and hands
 /// `each` what it gives. Once the module's process ended, it hands each test
-/// left as blocked by that end.
-fn run<T: Test + Clone, B>(
+/// left as blocked by that end. `blocked` holds the key of each stock that a
+/// case left changed, beside the words that block a later test that takes it,
+/// and gains each stock that a test of this module leaves changed.
+fn run<T: Test + Clone + Display, B>(
     zygote: &mut Zygote,
     path: FromRoot,
     threads: Vec<Error>,
     tests: Vec<T>,
+    blocked: &mut Vec<(String, String)>,
     each: &mut impl FnMut(Handed<T>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
     for error in threads {
@@ -177,12 +197,22 @@ fn run<T: Test + Clone, B>(
     }
     let mut tests = tests.into_iter();
     while let Some(test) = tests.next() {
-        match zygote.run(test.function(), &test.marks()) {
+        let marks = Marks {
+            blocked,
+            ..test.marks()
+        };
+        match zygote.run(test.function(), &marks) {
             Gave::Ran(Ran {
                 result,
                 suppressed,
                 threads,
+                changed,
             }) => {
+                blocked.extend(
+                    changed
+                        .iter()
+                        .map(|stock| (stock.key.clone(), stock.blocks(&test))),
+                );
                 each(Handed::Test(test.clone(), result, suppressed))?;
                 for thread in threads {
                     each(match thread {
@@ -191,6 +221,7 @@ fn run<T: Test + Clone, B>(
                     })?;
                 }
             }
+            Gave::Blocked(words) => each(Handed::Blocked(test, words))?,
             Gave::Unreached => each(Handed::Unreached(test))?,
             Gave::Ended(End { error, named }) => {
                 return each(Handed::Ended {

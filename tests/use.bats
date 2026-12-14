@@ -173,5 +173,5 @@ LINES
   run -1 ty check --python empty --extra-search-path "${purelib}" bad.py
 
   [[ "${output}" == *'error[invalid-parameter-default]'* ]] || false
-  [[ "${output}" == *'error[missing-argument]'* ]]
+  [[ "${output}" == *'error[no-matching-overload]'* ]]
 }

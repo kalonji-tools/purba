@@ -45,7 +45,8 @@ fn dispatch_hands_on_each_test_after_an_interrupt_as_unreached() {
             Handed::Stopped { .. }
             | Handed::Ended { .. }
             | Handed::TestThread(..)
-            | Handed::LoadThread(..) => Seen::Other,
+            | Handed::LoadThread(..)
+            | Handed::Blocked(..) => Seen::Other,
         });
         ControlFlow::Continue(())
     });

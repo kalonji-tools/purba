@@ -15,6 +15,7 @@ mod whence;
 mod zygote;
 
 use std::any::Any;
+use std::cell::RefCell;
 use std::ops::ControlFlow;
 use std::panic::AssertUnwindSafe;
 use std::path::{Path, PathBuf};
@@ -29,7 +30,7 @@ use pyo3::exceptions::PyAssertionError;
 use pyo3::types::PyAnyMethods;
 use pyo3::{Bound, Py, PyAny, PyErr, Python};
 use step::{Gives, Met};
-pub use zygote::{End, Gave, Marks, Ran, Started, Stop, Thread, Zygote};
+pub use zygote::{Changed, End, Gave, Marks, Ran, Started, Stop, Thread, Zygote};
 
 /// A module that dispatch hands [`Purba::zygote`].
 pub struct Module {
@@ -130,7 +131,7 @@ pub fn attach<R>(root: &Path, folder: &Path, work: impl for<'py> FnOnce(&Purba<'
 ///
 /// It loads at most one module, the one of its process, and keeps it and its
 /// path, or keeps only its path when its load failed. It keeps the step that
-/// left each thread alive.
+/// left each thread alive, and what the undo of the test's stocks gave.
 pub(crate) struct Worker<'py> {
     py: Python<'py>,
     loaded: Option<Loaded<'py>>,
@@ -139,6 +140,7 @@ pub(crate) struct Worker<'py> {
     folders: &'py whence::Folders,
     owners: Vec<(Py<PyAny>, Step)>,
     last: Option<Step>,
+    undone: RefCell<purba_fixtures::Undone>,
 }
 
 /// What `call` gives: the facts of the case, or `None` when the first interrupt
@@ -171,6 +173,10 @@ impl<'py> Worker<'py> {
             folders,
             owners: Vec::new(),
             last: None,
+            undone: RefCell::new(purba_fixtures::Undone {
+                errors: Vec::new(),
+                changed: Vec::new(),
+            }),
         }
     }
 
@@ -181,14 +187,15 @@ impl<'py> Worker<'py> {
     /// first interrupt landed in the step. When it landed before the test's
     /// call, the call does not run. It decides nothing from them. Each thread
     /// that the step leaves alive gets the test as its step, unless it has
-    /// one.
+    /// one. A stock of `blocked` blocks the test.
     fn gather(
         &mut self,
         function: &str,
         named: Option<&str>,
+        blocked: &[(String, String)],
     ) -> (Option<Facts>, Result<(), Error>, Met) {
         let window = self.open();
-        let (own, interrupted) = self.call(&window, function, named);
+        let (own, interrupted) = self.call(&window, function, named, blocked);
         let met = self.close(&window, Step::Test, interrupted);
         match own {
             Ok(facts) => (facts, Ok(()), met),
@@ -348,12 +355,20 @@ impl<'py> Worker<'py> {
     /// test has cases, and calls it with them, unless
     /// the first interrupt landed since `window` opened, and watches the paths
     /// of the call. An input that fixtures refused, and a fixture that raised,
-    /// give a project error. Also says whether
+    /// give a project error. A stock of `blocked` gives facts that hold the
+    /// words that block the test. After the call, or after a build that
+    /// stopped, it undoes each stock that fixtures built. Also says whether
     /// the first interrupt landed in the step.
     /// Gives the facts of the case, or `None` when the first interrupt landed
     /// before the call. When a thread was alive at the first expectation, the
     /// facts hold each later expectation for a replay.
-    fn call(&self, window: &Window, function: &str, named: Option<&str>) -> Given {
+    fn call(
+        &self,
+        window: &Window,
+        function: &str,
+        named: Option<&str>,
+        blocked: &[(String, String)],
+    ) -> Given {
         let py = self.py;
         let loaded = match self.module() {
             Ok(loaded) => loaded,
@@ -377,8 +392,8 @@ impl<'py> Worker<'py> {
         {
             return (Err(error(&err)), window.interrupt.kept());
         }
-        let inputs = match self.build(window, &test, named) {
-            ControlFlow::Continue(inputs) => inputs,
+        let (inputs, stocks) = match self.build(window, &test, named, blocked) {
+            ControlFlow::Continue(built) => built,
             ControlFlow::Break(given) => return given,
         };
         let tested = loaded.test(function);
@@ -396,6 +411,7 @@ impl<'py> Worker<'py> {
             Ok(called)
         });
         let path = watch.finish(py);
+        landed |= self.undo(stocks);
         let Watched {
             result,
             mark,
@@ -456,41 +472,71 @@ impl<'py> Worker<'py> {
         (Ok(Some(facts)), landed)
     }
 
-    /// The inputs of `test`, which fixtures builds in an interrupt window, or
+    /// The inputs of `test` and its stocks, which fixtures builds in an
+    /// interrupt window, as its case `named` gives them when it has one, or
     /// what `call` gives in their place: `None` when the first interrupt landed
-    /// since `window` opened, or the project error of an input that fixtures
-    /// refused or of a fixture that raised.
+    /// since `window` opened, the project error of an input that fixtures
+    /// refused or of a fixture that raised, or the facts of a test that a stock
+    /// of `blocked` blocks. In their place, it undoes each stock that fixtures
+    /// built before it stopped.
     fn build(
         &self,
         window: &Window,
         test: &Bound<'py, PyAny>,
         named: Option<&str>,
-    ) -> ControlFlow<Given, purba_fixtures::Inputs<'py>> {
+        blocked: &[(String, String)],
+    ) -> ControlFlow<Given, (purba_fixtures::Inputs<'py>, purba_fixtures::Stocks)> {
         let case = match self.case(named) {
             Ok(case) => case,
             Err(error) => return ControlFlow::Break((Err(error), window.interrupt.kept())),
         };
         let shown = |file: &str| whence::from_root(self.folders, file);
-        let (built, _) = interrupt::calling(self.py, || {
+        let ((built, stocks), _) = interrupt::calling(self.py, || {
             let case = case.as_ref().map(|(name, object)| (*name, object));
-            purba_fixtures::inputs(test, case, &shown)
+            purba_fixtures::inputs(test, case, blocked, &shown)
         });
-        if window.interrupt.kept() {
-            return ControlFlow::Break((Ok(None), true));
-        }
-        match built {
-            Ok(inputs) => ControlFlow::Continue(inputs),
-            Err(purba_fixtures::Unbuilt(words)) => {
-                ControlFlow::Break((Err(Error::project(words)), false))
+        let given = if window.interrupt.kept() {
+            (Ok(None), true)
+        } else {
+            match built {
+                Ok(inputs) => return ControlFlow::Continue((inputs, stocks)),
+                Err(purba_fixtures::Unbuilt::Refused(words)) => (Err(Error::project(words)), false),
+                Err(purba_fixtures::Unbuilt::Blocked(words)) => {
+                    let facts = Facts {
+                        called: Called::Blocked(words),
+                        ..Facts::default()
+                    };
+                    (Ok(Some(facts)), false)
+                }
             }
-        }
+        };
+        self.undo(stocks);
+        ControlFlow::Break(given)
+    }
+
+    /// Undoes `stocks` in an interrupt window, so that the first interrupt
+    /// stops the method that it lands in alone. Keeps what the undo gives for
+    /// [`Worker::undone`], and says whether the first interrupt landed in it.
+    fn undo(&self, stocks: purba_fixtures::Stocks) -> bool {
+        let (undone, landed) =
+            interrupt::calling(self.py, || stocks.undo(self.py, &self.folders.root, true));
+        let mut kept = self.undone.borrow_mut();
+        kept.errors.extend(undone.errors);
+        kept.changed.extend(undone.changed);
+        landed
+    }
+
+    /// What the undo of the test's stocks gave, once.
+    pub(crate) fn undone(&self) -> purba_fixtures::Undone {
+        std::mem::take(&mut self.undone.borrow_mut())
     }
 
     /// Runs `function` of the module that `load` loaded again, with the
-    /// inputs of its case `named` when it has one, as a replay
-    /// that reads only the expectation at `index`. At that expectation,
-    /// `REPLAYS` sends the verdict and ends the process. It returns when the
-    /// call returned before it reached that expectation.
+    /// inputs of its case `named` when it has one, as a replay that reads only
+    /// the expectation at `index`. It builds the stocks again, and `REPLAYS`
+    /// keeps them. At that expectation, `REPLAYS` undoes them, sends the
+    /// verdict and ends the process. It returns when the call returned before
+    /// it reached that expectation, or when the build stopped.
     ///
     /// # Errors
     ///
@@ -511,7 +557,9 @@ impl<'py> Worker<'py> {
         let shown = |file: &str| whence::from_root(self.folders, file);
         let _ = interrupt::calling(py, || {
             let case = case.as_ref().map(|(name, object)| (*name, object));
-            purba_fixtures::inputs(&test, case, &shown).map(|inputs| {
+            let (built, stocks) = purba_fixtures::inputs(&test, case, &[], &shown);
+            zygote::REPLAYS.keep(stocks);
+            built.map(|inputs| {
                 loaded.replay(&zygote::REPLAYS, index, || {
                     test.call(&inputs.args, Some(&inputs.kwargs))
                 })

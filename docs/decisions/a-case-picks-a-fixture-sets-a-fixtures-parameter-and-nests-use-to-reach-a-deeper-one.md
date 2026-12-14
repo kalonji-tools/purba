@@ -127,5 +127,4 @@ It checks that two `use(…)` that set one fixture's parameters are a project er
 It checks that each case carries the `skip_if` and the tag of its test.
 
 [Refuse in selection a case of another module, a default beside cases, a duplicate case, and each input that a case cannot give](https://github.com/kalonji-tools/purba/issues/1537) builds the other refusals of selection in the table.
-[Refuse a fixture that yields or is async, a value by position in `use(…)`, and a key that a fixture does not take](https://github.com/kalonji-tools/purba/issues/1539) builds the refusal of a value by position in a `use(…)`.
-[Build the bases of a stock, so that fixtures undoes each stock in reverse order and checks each restore by its fingerprints](https://github.com/kalonji-tools/purba/issues/1538) builds `stock-parameter-set`.
+[Refuse a fixture that yields or is async, a value by position in `use(…)`, and a key that a fixture does not take](https://github.com/kalonji-tools/purba/issues/1539) builds the refusal of a value by position in a `use(…)`, and `stock-parameter-set`.

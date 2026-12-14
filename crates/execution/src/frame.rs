@@ -58,11 +58,13 @@ fn read(from: &mut impl Read) -> io::Result<Option<(u8, String)>> {
 /// fields, as `Puts` writes it. A field holds any text, a NUL too.
 #[derive(Debug)]
 pub enum Message {
-    /// purba names the test to run: the name of its function, and the name of
-    /// its case, if it has one.
+    /// purba names the test to run: the name of its function, the name of its
+    /// case, if it has one, and the key of each stock that an earlier case
+    /// left changed, beside the words that block a test that takes it.
     Test {
         function: String,
         case: Option<String>,
+        blocked: Vec<(String, String)>,
     },
     /// purba asks for a replay of the test `function`, of its `case`, that
     /// reads the expectation at `index` alone.
@@ -92,6 +94,12 @@ pub enum Message {
     TestThread(String),
     /// The error of a thread that the load left, as text.
     LoadThread(String),
+    /// A project error beside the outcome of the test, from the undo of its
+    /// stocks, as text.
+    Beside(String),
+    /// A stock that the test's `restore` left changed: the key of its class,
+    /// and its name.
+    Changed { key: String, name: String },
     /// The first interrupt that the process kept: the number of its signal.
     Kept(i32),
     /// What a replay read of its expectation.
@@ -119,6 +127,8 @@ mod tag {
     pub const INTERNAL: u8 = b'x';
     pub const TEST_THREAD: u8 = b'h';
     pub const LOAD_THREAD: u8 = b'H';
+    pub const BESIDE: u8 = b'b';
+    pub const CHANGED: u8 = b'd';
     pub const KEPT: u8 = b'k';
     pub const VERDICT: u8 = b'v';
     pub const REFUSED: u8 = b'r';
@@ -145,6 +155,7 @@ mod code {
         pub const RETURNED: &str = "0";
         pub const RAISED: &str = "1";
         pub const SKIPPED: &str = "2";
+        pub const BLOCKED: &str = "3";
     }
 
     pub mod shown {
@@ -158,9 +169,17 @@ impl Message {
     pub fn write(&self, to: &mut impl Write) -> io::Result<()> {
         let mut puts = Puts(String::new());
         let tag = match self {
-            Self::Test { function, case } => {
+            Self::Test {
+                function,
+                case,
+                blocked,
+            } => {
                 puts.text(function);
                 puts.optional(case.as_deref());
+                puts.list(blocked, |puts, (key, words)| {
+                    puts.text(key);
+                    puts.text(words);
+                });
                 tag::TEST
             }
             Self::Replay {
@@ -206,6 +225,15 @@ impl Message {
                 puts.text(error);
                 tag::LOAD_THREAD
             }
+            Self::Beside(error) => {
+                puts.text(error);
+                tag::BESIDE
+            }
+            Self::Changed { key, name } => {
+                puts.text(key);
+                puts.text(name);
+                tag::CHANGED
+            }
             Self::Kept(signum) => {
                 puts.number(signum);
                 tag::KEPT
@@ -245,10 +273,12 @@ impl Message {
     /// holds none.
     fn of(tag: u8, text: &str) -> Option<Self> {
         let mut fields = Fields(text);
+        let pair = |fields: &mut Fields<'_>| Some((fields.text()?, fields.text()?));
         let message = match tag {
             tag::TEST => Self::Test {
                 function: fields.text()?,
                 case: fields.optional()?.pop(),
+                blocked: fields.list(pair)?,
             },
             tag::REPLAY => Self::Replay {
                 function: fields.text()?,
@@ -268,6 +298,11 @@ impl Message {
             })),
             tag::TEST_THREAD => Self::TestThread(fields.text()?),
             tag::LOAD_THREAD => Self::LoadThread(fields.text()?),
+            tag::BESIDE => Self::Beside(fields.text()?),
+            tag::CHANGED => Self::Changed {
+                key: fields.text()?,
+                name: fields.text()?,
+            },
             tag::KEPT => Self::Kept(fields.number()?),
             tag::VERDICT => Self::Verdict(fields.verdict()?),
             tag::REFUSED => Self::Refused(fields.text()?),
@@ -344,6 +379,7 @@ impl Fields<'_> {
                     assertion: self.flag()?,
                 },
                 code::called::SKIPPED => Called::Skipped(self.text()?),
+                code::called::BLOCKED => Called::Blocked(self.text()?),
                 _ => return None,
             },
             with: self.optional()?.pop(),
@@ -481,6 +517,10 @@ impl Puts {
             Called::Skipped(reason) => {
                 self.text(code::called::SKIPPED);
                 self.text(reason);
+            }
+            Called::Blocked(words) => {
+                self.text(code::called::BLOCKED);
+                self.text(words);
             }
         }
         self.optional(facts.with.as_deref());
@@ -639,14 +679,16 @@ pub mod tests {
     /// is optional.
     fn each_variant() -> Vec<Message> {
         let text = |words: &str| format!("{words}\0\n é");
-        vec![
+        let mut each = vec![
             Message::Test {
                 function: text("test_one"),
                 case: None,
+                blocked: Vec::new(),
             },
             Message::Test {
                 function: text("test_one"),
                 case: Some(text("few")),
+                blocked: vec![(text("stocks:Users"), text("left Users changed"))],
             },
             Message::Replay {
                 function: text("test_one"),
@@ -704,6 +746,36 @@ pub mod tests {
                 stated: true,
                 ..facts_of_the_paths(text)
             })),
+            Message::Interrupted,
+            Message::Error(Error::project(text("[no-expectation] no expectation ran"))),
+            Message::Error(internal(panic::Caught {
+                part: text("assertion"),
+                message: text("a panic"),
+            })),
+            Message::TestThread(text("thread A raised ValueError")),
+            Message::LoadThread(text("thread L raised ValueError")),
+            Message::Beside(text("Users.restore raised OSError")),
+            Message::Changed {
+                key: text("stocks:Users"),
+                name: text("Users"),
+            },
+            Message::Kept(libc::SIGTERM),
+            Message::Verdict(Verdict::Holds),
+            Message::Verdict(Verdict::Fails),
+            Message::Verdict(Verdict::Raises),
+            Message::Verdict(Verdict::Refused),
+            Message::Refused(text("purba cannot fork to read an expectation alone")),
+            Message::Taken,
+            Message::Ended(256),
+        ];
+        each.extend(facts_of_each_call(text));
+        each
+    }
+
+    /// The facts of a case for each way that its call ends but the one of
+    /// `each_variant`, of a marked assert that held, and with no field set.
+    fn facts_of_each_call(text: impl Fn(&str) -> String) -> Vec<Message> {
+        vec![
             Message::Facts(Box::new(Facts {
                 called: Called::Raised {
                     exception: text("ValueError: no"),
@@ -717,31 +789,19 @@ pub mod tests {
                 ..Facts::default()
             })),
             Message::Facts(Box::new(Facts {
+                called: Called::Blocked(text("test_db.py::test_join left Users changed")),
+                ..Facts::default()
+            })),
+            Message::Facts(Box::new(Facts {
                 mark: Some((text("assert x == 1"), true)),
                 ..Facts::default()
             })),
             Message::Facts(Box::default()),
-            Message::Interrupted,
-            Message::Error(Error::project(text("[no-expectation] no expectation ran"))),
-            Message::Error(internal(panic::Caught {
-                part: text("assertion"),
-                message: text("a panic"),
-            })),
-            Message::TestThread(text("thread A raised ValueError")),
-            Message::LoadThread(text("thread L raised ValueError")),
-            Message::Kept(libc::SIGTERM),
-            Message::Verdict(Verdict::Holds),
-            Message::Verdict(Verdict::Fails),
-            Message::Verdict(Verdict::Raises),
-            Message::Verdict(Verdict::Refused),
-            Message::Refused(text("purba cannot fork to read an expectation alone")),
-            Message::Taken,
-            Message::Ended(256),
         ]
     }
 
     /// The number of arms of `variant`, one for each variant of `Message`.
-    const VARIANTS: usize = 16;
+    const VARIANTS: usize = 18;
 
     /// The name of the variant of `message`. A variant that this match lacks
     /// fails to compile. The count above it must then grow, and
@@ -759,6 +819,8 @@ pub mod tests {
             Message::Error(_) => "Error",
             Message::TestThread(_) => "TestThread",
             Message::LoadThread(_) => "LoadThread",
+            Message::Beside(_) => "Beside",
+            Message::Changed { .. } => "Changed",
             Message::Kept(_) => "Kept",
             Message::Verdict(_) => "Verdict",
             Message::Refused(_) => "Refused",

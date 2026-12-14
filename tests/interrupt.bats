@@ -303,6 +303,110 @@ LINES
   [[ ! -e slept ]]
 }
 
+# The modules of tests/stock import its stocks, and log each call of a stock.
+in_stock() {
+  cp -R "${BATS_TEST_DIRNAME}/stock/." "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR}" || return
+  export PYTHONPATH=.
+}
+
+@test "a Ctrl-C in a test's call still undoes each stock in reverse order, and checks each" {
+  in_stock
+
+  run -0 --separate-stderr interrupt test_stopped_call.py 0
+
+  local changed="[stock-left-changed] Leaky after restore at stocks.py:61: ['a'] != []"
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_stopped_call.py::test_stopped interrupted
+test_stopped_call.py::test_stopped project error: ${changed}
+1 case: 1 interrupted; 1 project error
+LINES
+  [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
+  diff -u - log.txt <<'LINES'
+Server.sample
+Users.__init__ url
+Users.open
+Users.fingerprint
+Users.checkpoint
+Leaky.open
+Leaky.restore
+Users.restore
+Users.fingerprint
+Server.discard url
+LINES
+}
+
+@test "a Ctrl-C in a fixture undoes each stock built before it, and the call never starts" {
+  in_stock
+
+  run -0 --separate-stderr interrupt test_stopped_build.py 0
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_stopped_build.py::test_stopped interrupted
+1 case: 1 interrupted
+LINES
+  [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
+  diff -u - log.txt <<'LINES'
+Server.sample
+Users.__init__ url
+Users.open
+Users.fingerprint
+Users.checkpoint
+Users.restore
+Users.fingerprint
+Server.discard url
+LINES
+  [[ ! -e called ]]
+}
+
+@test "a Ctrl-C in a restore stops it alone, and its fingerprint and each other undo still run" {
+  in_stock
+
+  run -0 --separate-stderr interrupt test_stopped_undo.py 0
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_stopped_undo.py::test_stopped interrupted
+1 case: 1 interrupted
+LINES
+  [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
+  diff -u - log.txt <<'LINES'
+Server.sample
+Slow.fingerprint
+Slow.restore
+Slow.fingerprint
+Server.discard url
+LINES
+}
+
+@test "a Ctrl-C in a replay still undoes each stock that the replay built" {
+  in_stock
+
+  run -0 --separate-stderr interrupt test_stopped_replay.py 0
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_stopped_replay.py::test_stopped interrupted
+1 case: 1 interrupted
+LINES
+  [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
+  diff -u - log.txt <<'LINES'
+Server.sample
+Users.__init__ url
+Users.open
+Users.fingerprint
+Users.checkpoint
+Users.restore
+Users.fingerprint
+Server.discard url
+Server.sample
+Users.__init__ url
+Users.open
+Users.fingerprint
+Users.checkpoint
+Users.restore
+Server.discard url
+LINES
+}
+
 @test "a Ctrl-C that reaches a process of the run after purba forwarded it counts once" {
   cd "${BATS_TEST_TMPDIR:?set by bats}"
   printf '%s\n' 'import time' 'from pathlib import Path' \

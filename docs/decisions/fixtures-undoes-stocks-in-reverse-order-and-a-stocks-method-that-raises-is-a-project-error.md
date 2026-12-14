@@ -98,4 +98,21 @@ def test_join(url: Url = use(Server), users: Url = use(Users)) -> None: ...
 
 ## Confirmation
 
-No command checks this record yet.
+`mise run test:wheel` checks in `tests/stock.bats` that fixtures builds the stocks of a case in the order of the test's parameters.
+It checks that a stock builds after the stock that its `__init__` names.
+It checks that fixtures undoes each stock in reverse order, in a case and in a replay.
+In a case, it checks that fixtures takes the fingerprint after a `restore` before the next undo.
+
+It checks that a build that stops at a later input undoes each stock built before it.
+It checks that a `restore` that raises is a project error of a case that keeps its outcome, while each other stock still undoes.
+`tests/interrupt.bats` checks the reverse order after a first interrupt.
+
+[Make a restore, a discard or a fingerprint after a restore that raises a project error of its case, and undo each other stock](https://github.com/kalonji-tools/purba/issues/1540) builds the frame under the line of a raise.
+It also builds the fingerprint after a `restore` that raised, and the block after a fingerprint that raises after `restore`.
+It builds the words "after restore" in the line of a fingerprint that raises after `restore`.
+It builds the rule that a case whose undo raised gets no replay.
+It builds the rule that a raise in the undo of a replay asks for no later replay.
+It builds the check that tells an interrupt from a `KeyboardInterrupt` that an undo raises with no signal, as [a `KeyboardInterrupt` that no signal caused is the test's own raise](a-keyboardinterrupt-that-no-signal-caused-is-the-tests-own-raise.md#decision-outcome) says.
+
+The design in depth of execution builds the project error of a fingerprint that raises at a reading.
+The design in depth of assertion decides the lines of a replay.

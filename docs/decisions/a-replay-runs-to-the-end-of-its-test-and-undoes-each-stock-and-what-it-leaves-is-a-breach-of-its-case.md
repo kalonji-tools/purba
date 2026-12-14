@@ -106,7 +106,15 @@ sequenceDiagram
 - **purba walks the tree three times for a case with replays, and not twice.**
 - **Only the walk after the last replay sees a file that only a replay leaves.** The later replays run on it, and the line cannot say which replay left it.
 - **The line of a breach in a replay is a sketch.** No blind rating scored it. The design in depth of assertion decides its layout.
+- **Until a replay runs to the end of its test, it undoes each stock at its expectation, as its process ends.** The test's `with` is still open then. A `restore` that needs that `with` closed can wait, and raise, as L79 says of a `restore` under such a `with`.
+- **Until the line of a breach in a replay exists, a replay takes no fingerprint after its `restore`.** A replay that leaves a stock changed prints nothing and blocks no case, so a later case can read the change.
 
 ## Confirmation
 
-No command checks this record yet.
+`mise run test:wheel` checks in `tests/stock.bats` that a replay builds each stock again, and undoes each with no fingerprint after `restore`.
+It checks that a case whose undo left a stock changed gets no replay.
+
+The design in depth of execution builds the rest of the replay.
+It runs the replay to the end of its test, and builds the temporary directory of each replay and the walk of the tree.
+It also ends each child that a replay leaves alive.
+The design in depth of assertion decides the line of a breach in a replay.

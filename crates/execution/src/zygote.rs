@@ -10,6 +10,7 @@ use std::fs::File;
 use std::io::{self, ErrorKind};
 use std::os::fd::{FromRawFd, OwnedFd};
 use std::panic::AssertUnwindSafe;
+use std::path::Path;
 use std::sync::{Mutex, OnceLock, PoisonError};
 
 use pyo3::Python;
@@ -21,7 +22,7 @@ use purba_errors::catch;
 use crate::fork::{Forked, fork};
 use crate::frame::Message;
 use crate::interrupt::Window;
-use crate::order::{Case, Decided, Facts, Refusal};
+use crate::order::{Called, Case, Decided, Facts, Refusal};
 use crate::step::Met;
 use crate::{Error, Module, Outcome, Purba, Step, Suppressed, Worker, interrupt, outcome, thread};
 
@@ -65,31 +66,56 @@ pub enum Gave {
     Unreached,
     /// The module's process ended at an earlier test, so the test does not run.
     Ended(End),
+    /// The test takes a stock that an earlier case left changed, so it does
+    /// not run: the words that block it.
+    Blocked(String),
 }
 
 /// A test that ran: its outcome, or the error in its place, what its
-/// suppressions gave, and the error of each thread, in the order that the
-/// threads raised them.
+/// suppressions gave, the error of each thread, in the order that the threads
+/// raised them, and each stock that its `restore` left changed.
 #[derive(Debug)]
 pub struct Ran {
     pub result: Result<Outcome, Error>,
     pub suppressed: Suppressed,
     pub threads: Vec<Thread>,
+    pub changed: Vec<Changed>,
+}
+
+/// A stock that a case's `restore` left changed: the key of its class, which
+/// the process of a later test reads, and the name of its class.
+#[derive(Debug, Clone)]
+pub struct Changed {
+    pub key: String,
+    pub name: String,
+}
+
+impl Changed {
+    /// The words that block a later test that takes the stock, which `case`
+    /// left changed.
+    #[must_use]
+    pub fn blocks(&self, case: &impl std::fmt::Display) -> String {
+        format!("{case} left {} changed", self.name)
+    }
 }
 
 /// What a test carries into its run.
 ///
 /// It holds the name of each check that execution sees and that a suppression
 /// of the test reaches, beside its reason, the reason of its known failure, if
-/// any, and the name of its case, if any.
+/// any, and the name of its case, if any. It also holds the key of each stock
+/// that an earlier case left changed, beside the words that block a test that
+/// takes it.
 #[derive(Debug, Default)]
 pub struct Marks<'a> {
     pub suppressions: Vec<(&'a str, &'a str)>,
     pub known_failure: Option<&'a str>,
     pub case: Option<&'a str>,
+    pub blocked: &'a [(String, String)],
 }
 
-/// The error of a thread's exception, beside the step that it charges.
+/// The error of a thread's exception, beside the step that it charges. The
+/// undo of a test's stocks gives its errors beside the test as `Test` too.
 #[derive(Debug)]
 pub enum Thread {
     /// The test that the test's process ran.
@@ -101,8 +127,9 @@ pub enum Thread {
 /// What a child of the zygote sent, up to its end: the facts of a test, the
 /// verdict of a replay, the zygote's refusal to fork it or its word that a wait
 /// of the module took it, each error that it sent or that a frame held, and
-/// whether the first interrupt landed in its step. Its end is the wait status
-/// of the child, or the wait status of the module's process, which ended first.
+/// whether the first interrupt landed in its step, and each stock that its
+/// `restore` left changed. Its end is the wait status of the child, or the
+/// wait status of the module's process, which ended first.
 struct Sent {
     facts: Option<Facts>,
     verdict: Option<Verdict>,
@@ -110,7 +137,20 @@ struct Sent {
     taken: bool,
     errors: Vec<Error>,
     landed: bool,
+    changed: Vec<Changed>,
     end: Result<libc::c_int, libc::c_int>,
+}
+
+/// What `case` gives: what the test that ran gave, or the words that blocked
+/// it.
+enum Cased {
+    Ran {
+        result: Result<Outcome, Error>,
+        suppressed: Suppressed,
+        named: bool,
+        changed: Vec<Changed>,
+    },
+    Blocked(String),
 }
 
 /// What the load of a zygote gave: its result, the error of each thread that
@@ -290,6 +330,7 @@ impl Zygote {
                 Ok(Message::Kept(signum)) => interrupt::adopt(signum),
                 Ok(Message::Forked(pid)) => interrupt::follow_test(pid),
                 Ok(Message::TestThread(text)) => threads.push(running(Error::project(text))),
+                Ok(Message::Beside(text)) => threads.push(Thread::Test(Error::project(text))),
                 Ok(Message::LoadThread(text)) => {
                     threads.push(Thread::Load(Error::project(text)));
                 }
@@ -343,6 +384,9 @@ impl Zygote {
     /// It runs no test when purba's signal handler kept an interrupt, and
     /// gives `Unreached`. Else, once the module's process ended, it runs no
     /// test, and gives that end.
+    ///
+    /// A test that takes a stock of `marks.blocked` gives `Blocked` with its
+    /// words, and its process builds nothing.
     pub fn run(&mut self, function: &str, marks: &Marks<'_>) -> Gave {
         if crate::interrupted() {
             return Gave::Unreached;
@@ -357,43 +401,65 @@ impl Zygote {
         let test = Message::Test {
             function: function.to_owned(),
             case: marks.case.map(ToOwned::to_owned),
+            blocked: marks.blocked.to_vec(),
         };
-        let (result, suppressed, named) = match self.ask(&test) {
+        let cased = match self.ask(&test) {
             Ok(()) => self.case(function, marks, &mut threads),
-            Err(status) => (
-                Err(Error::project(gone(status))),
-                Suppressed::default(),
-                true,
-            ),
+            Err(status) => Cased::Ran {
+                result: Err(Error::project(gone(status))),
+                suppressed: Suppressed::default(),
+                named: true,
+                changed: Vec::new(),
+            },
         };
-        self.named = named;
-        Gave::Ran(Ran {
-            result,
-            suppressed,
-            threads,
-        })
+        match cased {
+            Cased::Ran {
+                result,
+                suppressed,
+                named,
+                changed,
+            } => {
+                self.named = named;
+                Gave::Ran(Ran {
+                    result,
+                    suppressed,
+                    threads,
+                    changed,
+                })
+            }
+            Cased::Blocked(words) => {
+                self.named = false;
+                Gave::Blocked(words)
+            }
+        }
     }
 
     /// Reads the case of the test `function`, which the zygote forked, and
     /// asks for its replays. Gives what `order` decides from all that the case
     /// met: the outcome or what takes its place, what the suppressions of the
-    /// case gave, and whether the end of the module's process took the place
-    /// of the outcome.
-    fn case(
-        &mut self,
-        function: &str,
-        marks: &Marks<'_>,
-        threads: &mut Vec<Thread>,
-    ) -> (Result<Outcome, Error>, Suppressed, bool) {
+    /// case gave, whether the end of the module's process took the place of
+    /// the outcome, and each stock that its `restore` left changed. A case
+    /// whose `restore` left a stock changed gets no replay, since a replay
+    /// would open the changed stock. Gives the words that blocked a test,
+    /// which never ran.
+    fn case(&mut self, function: &str, marks: &Marks<'_>, threads: &mut Vec<Thread>) -> Cased {
         let window = Window::open();
         let Sent {
             facts,
             taken,
             mut errors,
             landed,
+            changed,
             end,
             ..
         } = self.sent(threads);
+        if let Some(Facts {
+            called: Called::Blocked(words),
+            ..
+        }) = facts
+        {
+            return Cased::Blocked(words);
+        }
         if facts.is_none() && errors.is_empty() && taken {
             errors.push(Error::project(REAPED.to_owned()));
         }
@@ -405,18 +471,21 @@ impl Zygote {
             end,
             refusal: None,
         };
-        self.replays(function, marks.case, &mut case, threads);
+        if changed.is_empty() {
+            self.replays(function, marks.case, &mut case, threads);
+        }
         case.arrived = window.arrived();
         let Decided {
             own,
             suppressed,
             ended,
         } = crate::order::order(case, &marks.suppressions);
-        (
-            crate::order::marked(own, marks.known_failure).map(outcome),
+        Cased::Ran {
+            result: crate::order::marked(own, marks.known_failure).map(outcome),
             suppressed,
-            ended,
-        )
+            named: ended,
+            changed,
+        }
     }
 
     /// Writes `message` to the zygote. When the zygote no longer reads, it
@@ -439,6 +508,7 @@ impl Zygote {
             taken: false,
             errors: Vec::new(),
             landed: false,
+            changed: Vec::new(),
             end: Ok(0),
         };
         sent.end = loop {
@@ -453,6 +523,7 @@ impl Zygote {
                 Ok(Message::Taken) => sent.taken = true,
                 Ok(Message::Interrupted) => sent.landed = true,
                 Ok(Message::Error(error)) => sent.errors.push(error),
+                Ok(Message::Changed { key, name }) => sent.changed.push(Changed { key, name }),
                 Ok(_) => {}
                 Err((unreadable, status)) => {
                     sent.errors.extend(unreadable);
@@ -780,13 +851,17 @@ fn live_as_zygote(
         loads: !load,
     };
     while let Ok(Some(Ok(message))) = Message::read(&mut tests) {
-        let (function, named, way) = match message {
-            Message::Test { function, case } => (function, case, Way::Test),
+        let (function, named, way, blocked) = match message {
+            Message::Test {
+                function,
+                case,
+                blocked,
+            } => (function, case, Way::Test, blocked),
             Message::Replay {
                 function,
                 case,
                 index,
-            } => (function, case, Way::Replay(index)),
+            } => (function, case, Way::Replay(index), Vec::new()),
             _ => break,
         };
         flush(py);
@@ -799,8 +874,7 @@ fn live_as_zygote(
                     py,
                     &mut worker,
                     &children,
-                    &function,
-                    named.as_deref(),
+                    (&function, named.as_deref(), &blocked),
                     way,
                     frames,
                 )
@@ -865,22 +939,23 @@ fn threaded(py: Python<'_>) -> bool {
 /// that the test forks and that returns from the test ends with no frame.
 ///
 /// A test's process runs the test `function`, as its case `named` gives its
-/// inputs when it has one, and sends each thing that its
-/// step met: its facts, its own error, a panic that the hook noted, and
+/// inputs when it has one, and which a stock of `blocked` can block. It sends
+/// each thing that its step met: its facts, each error and each changed stock
+/// of the undo of its stocks, its own error, a panic that the hook noted, and
 /// whether the first interrupt landed in the step. It decides nothing from
 /// them. It then joins its threads, runs its `atexit` functions, and sends the
 /// error of each thread.
 ///
 /// A replay runs the test again, and reads only the expectation at its index.
-/// It ends at that expectation, and `REPLAYS` sends its verdict. It writes
-/// nothing to stdout or stderr, since the case wrote what the test writes
-/// once. It sends no error of a thread, since the case sent them once.
+/// It ends at that expectation, and `REPLAYS` undoes its stocks and sends its
+/// verdict. It writes nothing to stdout or stderr, since the case wrote what
+/// the test writes once. It sends no error of a thread, since the case sent
+/// them once.
 fn live_as_child(
     py: Python<'_>,
     worker: &mut Worker<'_>,
     children: &Children<'_>,
-    function: &str,
-    named: Option<&str>,
+    (function, named, blocked): (&str, Option<&str>, &[(String, String)]),
     way: Way,
     mut frames: File,
 ) -> ! {
@@ -910,7 +985,7 @@ fn live_as_child(
         }
         match way {
             Way::Test => {
-                let (gathered, own, step) = worker.gather(function, named);
+                let (gathered, own, step) = worker.gather(function, named, blocked);
                 facts = gathered;
                 met = step;
                 own
@@ -924,6 +999,16 @@ fn live_as_child(
     }
     if let Some(facts) = facts {
         send(&mut frames, &Message::Facts(Box::new(facts)));
+    }
+    let undone = worker.undone();
+    for words in undone.errors {
+        send(&mut frames, &Message::Beside(words));
+    }
+    for purba_fixtures::Changed { key, name } in undone.changed {
+        send(&mut frames, &Message::Changed { key, name });
+    }
+    if let Way::Replay(_) = way {
+        REPLAYS.undo(py);
     }
     match (way, result) {
         (Way::Replay(_), Ok(())) if !met.interrupted => REPLAYS.end(Verdict::Raises),
@@ -1063,15 +1148,17 @@ impl Readers for Forks {
 }
 
 /// The readers of a replay. A replay reads one expectation, and forks no
-/// reader. It ends by sending its verdict and the first interrupt that it
-/// kept to purba, as frames, on the pipe that it holds. A process that the
-/// test forks in the replay ends as a reader does.
+/// reader. It ends by undoing its stocks, then sending its verdict and the
+/// first interrupt that it kept to purba, as frames, on the pipe that it
+/// holds. A process that the test forks in the replay ends as a reader does.
 pub struct Replays {
     frames: Mutex<Option<(libc::pid_t, File)>>,
+    stocks: Mutex<Option<purba_fixtures::Stocks>>,
 }
 
 pub static REPLAYS: Replays = Replays {
     frames: Mutex::new(None),
+    stocks: Mutex::new(None),
 };
 
 impl Replays {
@@ -1080,6 +1167,25 @@ impl Replays {
     fn hold(&self, pid: libc::pid_t, frames: &File) {
         if let Ok(copy) = frames.try_clone() {
             *self.frames.lock().unwrap_or_else(PoisonError::into_inner) = Some((pid, copy));
+        }
+    }
+
+    /// Keeps the stocks that the replay built, for its end to undo.
+    pub(crate) fn keep(&self, stocks: purba_fixtures::Stocks) {
+        *self.stocks.lock().unwrap_or_else(PoisonError::into_inner) = Some(stocks);
+    }
+
+    /// Undoes the stocks that the replay built, once, with no fingerprint
+    /// after `restore`, since the line of a breach in a replay waits on the
+    /// design of assertion. Drops what the undo gives.
+    pub(crate) fn undo(&self, py: Python<'_>) {
+        let stocks = self
+            .stocks
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .take();
+        if let Some(stocks) = stocks {
+            drop(stocks.undo(py, Path::new(""), false));
         }
     }
 }
@@ -1108,6 +1214,7 @@ impl Readers for Replays {
         if let Some((pid, mut frames)) = held
             && pid == own
         {
+            Python::attach(|py| self.undo(py));
             send(&mut frames, &Message::Verdict(verdict));
             send_kept(&mut frames);
             exit(0)
@@ -1740,7 +1847,7 @@ mod tests {
             let outcome = outcome_of(zygote.run("test_one", &Marks::default()));
             let end = match zygote.run("test_two", &Marks::default()) {
                 Gave::Ended(end) => Some((end.error.line(), end.named)),
-                Gave::Ran(_) | Gave::Unreached => None,
+                Gave::Ran(_) | Gave::Unreached | Gave::Blocked(_) => None,
             };
             drop(done.send((outcome, end)));
         });
