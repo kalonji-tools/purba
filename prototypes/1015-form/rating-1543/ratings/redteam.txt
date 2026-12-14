@@ -1,0 +1,25 @@
+--- above a helper (main: line 5 suppresses above check_digest, which is no test)
+   ! the file is refused: line 5 suppresses above check_digest, which is no test
+══ 0 cases: 0 passed · 0 failed · 0 refused · 0 blocked · 1 file refused   (0 checks held)
+(exit 1)
+--- a blank line between (main: line 1 suppresses above no test)
+   ! the file is refused: line 1 suppresses above no test
+══ 0 cases: 0 passed · 0 failed · 0 refused · 0 blocked · 1 file refused   (0 checks held)
+(exit 1)
+--- in the body (main: line 2 suppresses above no test)
+   ! the file is refused: line 2 suppresses above no test
+══ 0 cases: 0 passed · 0 failed · 0 refused · 0 blocked · 1 file refused   (0 checks held)
+(exit 1)
+--- at the end of a line (main: line 1 suppresses above no test)
+   ! the file is refused: line 1 suppresses above no test
+══ 0 cases: 0 passed · 0 failed · 0 refused · 0 blocked · 1 file refused   (0 checks held)
+(exit 1)
+--- in a string: no comment, so no fault
+       reading   '# purba: suppress[file-left-in-tree] a reason' (str)
+       why       they differ from character 0: expected 'x', read '# purba: suppress[fi'
+══ 1 case: 0 passed · 1 failed · 0 refused · 0 blocked   (0 checks held)
+(exit 1)
+--- stacked with another comment above the first decorator: the test's, so no fault of the file
+   ! line 8 suppresses file-left-in-tree, which test_digest does not break
+══ 1 case: 1 passed · 0 failed · 0 refused · 0 blocked · 1 project error   (1 checks held)
+(exit 1)

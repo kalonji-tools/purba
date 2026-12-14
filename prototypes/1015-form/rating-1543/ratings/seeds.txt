@@ -1,0 +1,123 @@
+===== its-def
+--- no seed
+══ 53 cases: 53 passed · 0 failed · 0 refused · 0 blocked   (54 checks held) · seed N · slowest test_function_format_with_exception (tests/test_add_option_format.py:98) T s
+(exit 0)
+--- seed 1: a case gives each input by position; its test has a decorator
+   ! enable_no_frame_available refused   tests/test_activation.py:176
+       [value-by-position] enable_no_frame_available passes 2 inputs by position: name each: writer=…, incomplete_frame_context=…
+       a test can suppress it above its def: # purba: suppress[value-by-position] <reason>
+══ 53 cases: 52 passed · 0 failed · 1 refused · 0 blocked   (53 checks held) · seed N · slowest test_function_format_without_exception (tests/test_add_option_format.py:88) T s
+(exit 1)
+--- seed 1, the comment above the first decorator
+     ⚠ suppressed [value-by-position] enable_no_frame_available passes 2 inputs by position: name each: writer=…, incomplete_frame_context=…
+       the seed runs on purpose
+══ 53 cases: 53 passed · 0 failed · 0 refused · 0 blocked · 1 suppressed   (54 checks held) · seed N · slowest test_function_format_with_exception (tests/test_add_option_format.py:98) T s
+(exit 0)
+--- seed 1, the comment between the decorator and the def
+   ! the file is refused: line 161 suppresses above no test
+     so none of its tests runs
+══ 20 cases: 20 passed · 0 failed · 0 refused · 0 blocked · 1 file refused   (21 checks held) · seed N · slowest test_function_format_with_exception (tests/test_add_option_format.py:98) T s
+(exit 1)
+--- seed 1, the comment above the case
+   ! the file is refused: line 176 suppresses above no test
+     so none of its tests runs
+══ 20 cases: 20 passed · 0 failed · 0 refused · 0 blocked · 1 file refused   (21 checks held) · seed N · slowest test_function_format_with_exception (tests/test_add_option_format.py:98) T s
+(exit 1)
+--- seed 2: a test with no decorator keeps a file in the tree
+   ✗ test_seeded › tree   tests/test_add_option_format.py:159
+       what      [file-left-in-tree] the case made or changed seeded.txt, which is kept
+                 a test can suppress it above its def: # purba: suppress[file-left-in-tree] <reason>
+══ 54 cases: 53 passed · 1 failed · 0 refused · 0 blocked   (55 checks held) · seed N · slowest test_function_format_with_exception (tests/test_add_option_format.py:99) T s
+(exit 1)
+--- seed 2, the comment above the def
+     ⚠ suppressed [file-left-in-tree] the case made or changed seeded.txt, which is kept
+       the seed runs on purpose
+══ 54 cases: 54 passed · 0 failed · 0 refused · 0 blocked · 1 suppressed   (55 checks held) · seed N · slowest test_function_format_with_exception (tests/test_add_option_format.py:99) T s
+(exit 0)
+--- seed 2, the comment above a function that is no test
+   ! the file is refused: line 13 suppresses above reset_logger, which is no test
+     so none of its tests runs
+══ 33 cases: 33 passed · 0 failed · 0 refused · 0 blocked · 1 file refused   (33 checks held) · seed N · slowest disable_module_dot (tests/test_activation.py:72) T s
+(exit 1)
+===== line-n
+--- no seed
+══ 53 cases: 53 passed · 0 failed · 0 refused · 0 blocked   (54 checks held) · seed N · slowest test_function_format_with_exception (tests/test_add_option_format.py:98) T s
+(exit 0)
+--- seed 1: a case gives each input by position; its test has a decorator
+   ! enable_no_frame_available refused   tests/test_activation.py:176
+       [value-by-position] enable_no_frame_available passes 2 inputs by position: name each: writer=…, incomplete_frame_context=…
+       a test can suppress it above line 160: # purba: suppress[value-by-position] <reason>
+══ 53 cases: 52 passed · 0 failed · 1 refused · 0 blocked   (53 checks held) · seed N · slowest test_function_format_without_exception (tests/test_add_option_format.py:88) T s
+(exit 1)
+--- seed 1, the comment above the first decorator
+     ⚠ suppressed [value-by-position] enable_no_frame_available passes 2 inputs by position: name each: writer=…, incomplete_frame_context=…
+       the seed runs on purpose
+══ 53 cases: 53 passed · 0 failed · 0 refused · 0 blocked · 1 suppressed   (54 checks held) · seed N · slowest test_function_format_with_exception (tests/test_add_option_format.py:98) T s
+(exit 0)
+--- seed 1, the comment between the decorator and the def
+   ! the file is refused: line 161 suppresses above no test
+     so none of its tests runs
+══ 20 cases: 20 passed · 0 failed · 0 refused · 0 blocked · 1 file refused   (21 checks held) · seed N · slowest test_function_format_without_exception (tests/test_add_option_format.py:88) T s
+(exit 1)
+--- seed 1, the comment above the case
+   ! the file is refused: line 176 suppresses above no test
+     so none of its tests runs
+══ 20 cases: 20 passed · 0 failed · 0 refused · 0 blocked · 1 file refused   (21 checks held) · seed N · slowest test_function_format_with_exception (tests/test_add_option_format.py:98) T s
+(exit 1)
+--- seed 2: a test with no decorator keeps a file in the tree
+   ✗ test_seeded › tree   tests/test_add_option_format.py:159
+       what      [file-left-in-tree] the case made or changed seeded.txt, which is kept
+                 a test can suppress it above line 159: # purba: suppress[file-left-in-tree] <reason>
+══ 54 cases: 53 passed · 1 failed · 0 refused · 0 blocked   (55 checks held) · seed N · slowest test_function_format_with_exception (tests/test_add_option_format.py:99) T s
+(exit 1)
+--- seed 2, the comment above the def
+     ⚠ suppressed [file-left-in-tree] the case made or changed seeded.txt, which is kept
+       the seed runs on purpose
+══ 54 cases: 54 passed · 0 failed · 0 refused · 0 blocked · 1 suppressed   (55 checks held) · seed N · slowest test_function_format_with_exception (tests/test_add_option_format.py:99) T s
+(exit 0)
+--- seed 2, the comment above a function that is no test
+   ! the file is refused: line 13 suppresses above reset_logger, which is no test
+     so none of its tests runs
+══ 33 cases: 33 passed · 0 failed · 0 refused · 0 blocked · 1 file refused   (33 checks held) · seed N · slowest enable_no_frame_available (tests/test_activation.py:176) T s
+(exit 1)
+===== first-decorator
+--- no seed
+══ 53 cases: 53 passed · 0 failed · 0 refused · 0 blocked   (54 checks held) · seed N · slowest test_function_format_with_exception (tests/test_add_option_format.py:98) T s
+(exit 0)
+--- seed 1: a case gives each input by position; its test has a decorator
+   ! enable_no_frame_available refused   tests/test_activation.py:176
+       [value-by-position] enable_no_frame_available passes 2 inputs by position: name each: writer=…, incomplete_frame_context=…
+       a test can suppress it above its first decorator: # purba: suppress[value-by-position] <reason>
+══ 53 cases: 52 passed · 0 failed · 1 refused · 0 blocked   (53 checks held) · seed N · slowest test_function_format_with_exception (tests/test_add_option_format.py:98) T s
+(exit 1)
+--- seed 1, the comment above the first decorator
+     ⚠ suppressed [value-by-position] enable_no_frame_available passes 2 inputs by position: name each: writer=…, incomplete_frame_context=…
+       the seed runs on purpose
+══ 53 cases: 53 passed · 0 failed · 0 refused · 0 blocked · 1 suppressed   (54 checks held) · seed N · slowest test_function_format_without_exception (tests/test_add_option_format.py:88) T s
+(exit 0)
+--- seed 1, the comment between the decorator and the def
+   ! the file is refused: line 161 suppresses above no test
+     so none of its tests runs
+══ 20 cases: 20 passed · 0 failed · 0 refused · 0 blocked · 1 file refused   (21 checks held) · seed N · slowest test_function_format_with_exception (tests/test_add_option_format.py:98) T s
+(exit 1)
+--- seed 1, the comment above the case
+   ! the file is refused: line 176 suppresses above no test
+     so none of its tests runs
+══ 20 cases: 20 passed · 0 failed · 0 refused · 0 blocked · 1 file refused   (21 checks held) · seed N · slowest test_function_format_with_exception (tests/test_add_option_format.py:98) T s
+(exit 1)
+--- seed 2: a test with no decorator keeps a file in the tree
+   ✗ test_seeded › tree   tests/test_add_option_format.py:159
+       what      [file-left-in-tree] the case made or changed seeded.txt, which is kept
+                 a test can suppress it above its def: # purba: suppress[file-left-in-tree] <reason>
+══ 54 cases: 53 passed · 1 failed · 0 refused · 0 blocked   (55 checks held) · seed N · slowest test_function_format_with_exception (tests/test_add_option_format.py:99) T s
+(exit 1)
+--- seed 2, the comment above the def
+     ⚠ suppressed [file-left-in-tree] the case made or changed seeded.txt, which is kept
+       the seed runs on purpose
+══ 54 cases: 54 passed · 0 failed · 0 refused · 0 blocked · 1 suppressed   (55 checks held) · seed N · slowest test_function_format_with_exception (tests/test_add_option_format.py:99) T s
+(exit 0)
+--- seed 2, the comment above a function that is no test
+   ! the file is refused: line 13 suppresses above reset_logger, which is no test
+     so none of its tests runs
+══ 33 cases: 33 passed · 0 failed · 0 refused · 0 blocked · 1 file refused   (33 checks held) · seed N · slowest disable_test (tests/test_activation.py:68) T s
+(exit 1)

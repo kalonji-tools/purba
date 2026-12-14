@@ -1,0 +1,3 @@
+rater1 its-def=M line-n=T first-decorator=K oxitest=Q
+rater2 its-def=Q line-n=T first-decorator=K oxitest=M
+rater3 its-def=Q line-n=K first-decorator=M oxitest=T
