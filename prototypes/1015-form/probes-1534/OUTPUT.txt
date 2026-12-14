@@ -1,0 +1,74 @@
+$ (forms/sketch) python run.py test_seeds.py
+── test_seeds.py
+ test_insert  (test_seeds.py:27)
+   ! refused:
+       temp_db, the fixture of db, yields, and the runner runs nothing after a yield: return the value, or make temp_db the fixture of a stock
+     so none of its 1 case(s) runs
+ test_app  (test_seeds.py:32)
+   ! refused:
+       temp_db, the fixture of app through app, yields, and the runner runs nothing after a yield: return the value, or make temp_db the fixture of a stock
+     so none of its 1 case(s) runs
+ test_discard  (test_seeds.py:51)
+   ✓ test_discard › scratch.read_text() == 'x'   'x'
+     ⚠ project error: Scratch.discard raised FileNotFoundError: [Errno 2] No such file or directory: '<tmp>/shared/scratch.txt'
+ test_restore  (test_seeds.py:84)
+   ✓ test_restore › rows(users) == []   []
+     ⚠ project error: Users.restore raised OperationalError: no such table: user
+ test_guests  (test_seeds.py:108)
+   ✓ test_guests › rows(guests) == []   []
+     ⚠ project error: Guests.fingerprint raised RuntimeError: seeded after restore
+ test_later_guests  (test_seeds.py:113)
+   ⊘ test_later_guests  blocked: test_guests (test_seeds.py:108) left Guests unchecked
+══ 6 cases: 3 passed · 0 failed · 2 refused · 1 blocked · 3 project errors   (3 checks held) · seed N · slowest test_restore (test_seeds.py:84) T s
+(exit 1)
+
+$ (forms/where) python run.py test_seeds.py
+── test_seeds.py
+ test_insert  (test_seeds.py:27)
+   ! refused:
+       temp_db, the fixture of db, yields at test_seeds.py:18, and the runner runs nothing after a yield: return the value, or make temp_db the fixture of a stock
+     so none of its 1 case(s) runs
+ test_app  (test_seeds.py:32)
+   ! refused:
+       temp_db, the fixture of app through app, yields at test_seeds.py:18, and the runner runs nothing after a yield: return the value, or make temp_db the fixture of a stock
+     so none of its 1 case(s) runs
+ test_discard  (test_seeds.py:51)
+   ✓ test_discard › scratch.read_text() == 'x'   'x'
+     ⚠ project error: Scratch.discard raised FileNotFoundError: [Errno 2] No such file or directory: '<tmp>/shared/scratch.txt'
+           raised in discard() at test_seeds.py:45
+ test_restore  (test_seeds.py:84)
+   ✓ test_restore › rows(users) == []   []
+     ⚠ project error: Users.restore raised OperationalError: no such table: user
+           raised in restore() at test_seeds.py:78
+ test_guests  (test_seeds.py:108)
+   ✓ test_guests › rows(guests) == []   []
+     ⚠ project error: Guests.fingerprint raised RuntimeError: seeded after restore
+           raised in fingerprint() at test_seeds.py:104
+ test_later_guests  (test_seeds.py:113)
+   ⊘ test_later_guests  blocked: test_guests (test_seeds.py:108) left Guests unchecked
+══ 6 cases: 3 passed · 0 failed · 2 refused · 1 blocked · 3 project errors   (3 checks held) · seed N · slowest test_restore (test_seeds.py:84) T s
+(exit 1)
+
+$ (forms/bases) python run.py test_seeds.py
+── test_seeds.py
+ test_insert  (test_seeds.py:27)
+   ! refused:
+       temp_db, the fixture of db, yields, and the runner runs nothing after a yield: return the value, or make temp_db a class of Samples and Fingerprints, with the rest in discard
+     so none of its 1 case(s) runs
+ test_app  (test_seeds.py:32)
+   ! refused:
+       temp_db, the fixture of app through app, yields, and the runner runs nothing after a yield: return the value, or make temp_db a class of Samples and Fingerprints, with the rest in discard
+     so none of its 1 case(s) runs
+ test_discard  (test_seeds.py:51)
+   ✓ test_discard › scratch.read_text() == 'x'   'x'
+     ⚠ project error: Scratch.discard raised FileNotFoundError: [Errno 2] No such file or directory: '<tmp>/shared/scratch.txt'
+ test_restore  (test_seeds.py:84)
+   ✓ test_restore › rows(users) == []   []
+     ⚠ project error: Users.restore raised OperationalError: no such table: user
+ test_guests  (test_seeds.py:108)
+   ✓ test_guests › rows(guests) == []   []
+     ⚠ project error: Guests.fingerprint raised RuntimeError: seeded after restore
+ test_later_guests  (test_seeds.py:113)
+   ⊘ test_later_guests  blocked: test_guests (test_seeds.py:108) left Guests unchecked
+══ 6 cases: 3 passed · 0 failed · 2 refused · 1 blocked · 3 project errors   (3 checks held) · seed N · slowest test_restore (test_seeds.py:84) T s
+(exit 1)

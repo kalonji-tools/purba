@@ -58,6 +58,7 @@ import signal
 import sys
 import sysconfig
 import tempfile
+import textwrap
 import threading
 import time
 import traceback
@@ -781,6 +782,34 @@ def fixture_params(factory: object) -> list[inspect.Parameter]:
     return [p for p in params if p.kind not in (p.VAR_POSITIONAL, p.VAR_KEYWORD)]
 
 
+def first_yield(fn: Any) -> str:
+    """The file and line of the first `yield` in the body of a generator function, outside any
+    function it defines."""
+    lines, start = inspect.getsourcelines(fn)
+    top = ast.parse(textwrap.dedent("".join(lines))).body[0]
+    todo, found = list(ast.iter_child_nodes(top)), []
+    while todo:
+        node = todo.pop()
+        if isinstance(node, (ast.Yield, ast.YieldFrom)):
+            found.append(node.lineno)
+        elif not isinstance(
+            node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)
+        ):
+            todo.extend(ast.iter_child_nodes(node))
+    return f"{rel(inspect.getsourcefile(fn) or '?')}:{start + min(found) - 1}"
+
+
+def yields(name: str, factory: object, trail: list[object]) -> str:
+    """The line of a fixture whose function yields: the runner calls it and gets a generator, so
+    nothing after its `yield` would ever run."""
+    fixture = name_of(factory)
+    through = f" through {' → '.join(name_of(f) for f in trail)}" if trail else ""
+    return (
+        f"{fixture}, the fixture of {name}{through}, yields, and the runner runs nothing after a yield: "
+        f"return the value, or make {fixture} the fixture of a stock"
+    )
+
+
 def fixture_faults(name: str, given: Use[Any], trail: list[object]) -> list[str]:
     """What refuses the fixture of one input, through each fixture it uses: a stock with no watch, a
     cycle, a parameter with no default, and a TUNE by position, of a stock, or of no parameter."""
@@ -856,6 +885,8 @@ def fixture_faults(name: str, given: Use[Any], trail: list[object]) -> list[str]
             "so none of them can run first"
         ]
     faults: list[str] = tune_faults
+    if inspect.isgeneratorfunction(factory):  # a `yield` in a branch that never runs counts too
+        faults.append(yields(name, factory, trail))
     for p in fixture_params(factory):
         if p.default is p.empty:  # even when tuned here: a bare `use(f)` elsewhere must work
             faults.append(
@@ -2703,7 +2734,7 @@ def in_case(case: Case[Any], run: Run) -> None:
                 status="fail",
                 why=f"an error that no code saw: {text}",
             )
-    finally:
+    finally:  # a raise in one undo leaves each other stock to its own undo
         for stock_type, (stock, value, point) in run.stocks.items():
             try:
                 if isinstance(stock, Samples):
@@ -2711,20 +2742,48 @@ def in_case(case: Case[Any], run: Run) -> None:
                 else:
                     assert isinstance(stock, Checkpoints)
                     stock.restore(value, point)
-                    if (
-                        isinstance(stock, Fingerprints)
-                        and stock.fingerprint(value) != run.start_prints[stock_type]
-                    ):
-                        left_dirty(case, run, stock_type, stock)
             except Exception as error:
-                emit(
-                    run.fd,
-                    check="stock",
-                    line=0,
-                    status="fail",
-                    why=f"{stock_type.__name__} was not discarded or restored: "
-                    f"{type(error).__name__}: {error}",
+                undo_raised(run, stock_type, "discard" if isinstance(stock, Samples) else "restore", error)
+            if isinstance(stock, Samples) or not isinstance(stock, Fingerprints):
+                continue
+            try:  # also after a restore that raised: only the fingerprint can say what it left
+                after = stock.fingerprint(value)
+            except Exception as error:  # the stock may be clean, but nothing can tell
+                undo_raised(run, stock_type, "fingerprint", error)
+                Path(dirty_file(stock_type)).write_text(
+                    f"{run.names.get(id(case), name_of(case.test))} ({rel(case.file)}:{case.line}) "
+                    f"left {stock_type.__name__} unchecked"
                 )
+                continue
+            if after != run.start_prints[stock_type]:
+                left_dirty(case, run, stock_type, stock)
+
+
+def raised_in(error: BaseException) -> str:
+    """The innermost frame of a raise outside Python's standard library."""
+    lib = {os.path.realpath(sysconfig.get_paths()[k]) + os.sep for k in ("stdlib", "platstdlib")}
+    outside = [
+        f
+        for f in traceback.extract_tb(error.__traceback__)
+        if not os.path.realpath(f.filename).startswith(tuple(lib))
+    ]
+    f = outside[-1]
+    return f"raised in {f.name}() at {rel(f.filename)}:{f.lineno}"
+
+
+def undo_raised(run: Run, stock_type: type, method: str, error: Exception) -> None:
+    """A restore, a discard, or a fingerprint after restore, that raised: a project error under the
+    case, which keeps its outcome."""
+    after = " after restore" if method == "fingerprint" else ""
+    emit(
+        run.fd,
+        check="stock",
+        line=0,
+        status="note",
+        error=True,
+        why=f"project error: {stock_type.__name__}.{method} raised {type(error).__name__}: "
+        f"{error}{after}",
+    )
 
 
 def dirty_file(stock_type: type) -> str:
@@ -2949,7 +3008,7 @@ class Tally:
     refused: int = 0
     blocked: int = 0
     skipped: int = 0
-    errors: int = 0  # project errors: a suppression that suppresses nothing
+    errors: int = 0  # project errors: a suppression that suppresses nothing, an undo that raised
     suppressed: int = 0
     checks: int = 0
     files: int = 0
@@ -2995,6 +3054,7 @@ def report(
         tally.slowest = (took, f"{name} ({where})")
     notes = [f"line {line} reads the private name {n}" for line, n in private or []]
     notes += [r["why"] for r in results if r["status"] == "note"]
+    tally.errors += sum(1 for r in results if r.get("error"))  # the case keeps its outcome
     quiet = [r for r in results if r.get("name") in (suppress or {}) and r["status"] != "pass"]
     results = [r for r in results if r["status"] != "note" and r not in quiet]
     timed = [took is not None and took >= 1]  # the case's first line shows its time
