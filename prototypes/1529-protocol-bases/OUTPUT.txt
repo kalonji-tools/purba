@@ -1,0 +1,146 @@
+=== nominal: pyright pyright 1.1.414
+L26 error: Method "sample" overrides class "Samples" in an incompatible manner
+L32 error: Method "sample" overrides class "Samples" in an incompatible manner
+L40 error: Method "discard" overrides class "Samples" in an incompatible manner
+L72 error: No overloads for "use" match the provided arguments (reportCallIssue)
+L72 error: No parameter named "nope" (reportCallIssue)
+L73 error: No overloads for "use" match the provided arguments (reportCallIssue)
+L73 error: Argument of type "Literal['5']" cannot be assigned to parameter "rows" of type "int"
+L74 error: Expression of type "Path" cannot be assigned to parameter of type "Url"
+=== nominal: ty 0.0.113
+L26 error[incompatible-method-override] Invalid override of method `sample`: Definition is incompatible with `Samples.sample`
+L32 error[incompatible-method-override] Invalid override of method `sample`: Definition is incompatible with `Samples.sample`
+L40 error[incompatible-method-override] Invalid override of method `discard`: Definition is incompatible with `Samples.discard`
+L72 error[no-matching-overload] No overload of function `use` matches arguments
+L73 error[no-matching-overload] No overload of function `use` matches arguments
+L74 error[invalid-parameter-default] Default value of type `Path` is not assignable to annotated parameter type `Url`
+=== nominal: tags
+L18 S1
+L26 M1
+L32 M2
+L40 M3
+L44 C1
+L50 C2
+L59 C3
+L65 C4
+L70 U1
+L71 U2
+L72 U3
+L73 U4
+L74 U5
+L75 U6
+L76 U7
+L77 U8
+L78 U9
+L79 U10
+L80 U11
+L81 U12
+=== protocol: pyright pyright 1.1.414
+L72 error: No overloads for "use" match the provided arguments (reportCallIssue)
+L72 error: No parameter named "nope" (reportCallIssue)
+L73 error: No overloads for "use" match the provided arguments (reportCallIssue)
+L73 error: Argument of type "Literal['5']" cannot be assigned to parameter "rows" of type "int"
+L74 error: Expression of type "Path" cannot be assigned to parameter of type "Url"
+L75 error: Expression of type "Lacks" cannot be assigned to parameter of type "Path"
+L78 error: Expression of type "AsyncServer" cannot be assigned to parameter of type "Url"
+L79 error: Expression of type "float" cannot be assigned to parameter of type "Sampler"
+L80 error: Expression of type "YieldServer" cannot be assigned to parameter of type "Url"
+L81 error: Expression of type "AsyncDiscard" cannot be assigned to parameter of type "Url"
+=== protocol: ty 0.0.113
+L72 error[no-matching-overload] No overload of function `use` matches arguments
+L73 error[no-matching-overload] No overload of function `use` matches arguments
+L74 error[invalid-parameter-default] Default value of type `Path` is not assignable to annotated parameter type `Url`
+L75 error[invalid-parameter-default] Default value of type `Lacks` is not assignable to annotated parameter type `Path`
+L79 error[invalid-parameter-default] Default value of type `float` is not assignable to annotated parameter type `Sampler`
+L81 error[invalid-parameter-default] Default value of type `AsyncDiscard` is not assignable to annotated parameter type `Url`
+=== protocol: tags
+L18 S1
+L26 M1
+L32 M2
+L40 M3
+L44 C1
+L50 C2
+L59 C3
+L65 C4
+L70 U1
+L71 U2
+L72 U3
+L73 U4
+L74 U5
+L75 U6
+L76 U7
+L77 U8
+L78 U9
+L79 U10
+L80 U11
+L81 U12
+=== run time on 3.12.15
+Python 3.12.15
+
+UsersDb, a Checkpoints stock
+  nominal : stock: Checkpoints
+  protocol: stock: Checkpoints
+
+Lacks, a Checkpoints stock with no restore
+  nominal : refused as the module loads: lacks restore
+  protocol: plain fixture: purba calls the class and gives its instance
+
+Both kinds
+  nominal : refused: both Samples and Checkpoints
+  protocol: refused: both Samples and Checkpoints
+
+A Samples stock that forgot Fingerprints
+  nominal : refused: stock-without-fingerprints
+  protocol: refused: stock-without-fingerprints
+
+Sampler, a helper with sample and discard
+  nominal : plain fixture: purba calls the class and gives its instance
+  protocol: refused: stock-without-fingerprints
+
+Cache, a helper with open, checkpoint, restore and fingerprint
+  nominal : plain fixture: purba calls the class and gives its instance
+  protocol: stock: Checkpoints
+
+KeyPair, a helper with fingerprint
+  nominal : plain fixture: purba calls the class and gives its instance
+  protocol: plain fixture: purba calls the class and gives its instance
+
+WrongSig, restore that takes no value and no mark
+  nominal : stock: Checkpoints
+  protocol: stock: Checkpoints
+  note    : neither run-time check reads the signature of restore
+=== run time on 3.14.4
+Python 3.14.4
+
+UsersDb, a Checkpoints stock
+  nominal : stock: Checkpoints
+  protocol: stock: Checkpoints
+
+Lacks, a Checkpoints stock with no restore
+  nominal : refused as the module loads: lacks restore
+  protocol: plain fixture: purba calls the class and gives its instance
+
+Both kinds
+  nominal : refused: both Samples and Checkpoints
+  protocol: refused: both Samples and Checkpoints
+
+A Samples stock that forgot Fingerprints
+  nominal : refused: stock-without-fingerprints
+  protocol: refused: stock-without-fingerprints
+
+Sampler, a helper with sample and discard
+  nominal : plain fixture: purba calls the class and gives its instance
+  protocol: refused: stock-without-fingerprints
+
+Cache, a helper with open, checkpoint, restore and fingerprint
+  nominal : plain fixture: purba calls the class and gives its instance
+  protocol: stock: Checkpoints
+
+KeyPair, a helper with fingerprint
+  nominal : plain fixture: purba calls the class and gives its instance
+  protocol: plain fixture: purba calls the class and gives its instance
+
+WrongSig, restore that takes no value and no mark
+  nominal : stock: Checkpoints
+  protocol: stock: Checkpoints
+  note    : neither run-time check reads the signature of restore
