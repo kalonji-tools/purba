@@ -18,6 +18,9 @@ No record says what purba does with a fixture whose function yields.
 | pyright 1.1.414 in strict mode flags `db: Path = use(temp_db)`, and the same input of a fixture under `@contextmanager`, since `use(f)` gives what `f` returns; it flags an input with no type only because it has no type | [`cases.py` L303 at `a112c624`](https://github.com/kalonji-tools/purba/blob/a112c624/prototypes/1015-form/cases.py#L303), [the probe](https://github.com/kalonji-tools/purba/issues/1499#issuecomment-7674449036) |
 | `inspect.isgeneratorfunction` gives `False` for a function under `@contextmanager`, whose call gives a context manager, and `True` for a function with a `yield` in a branch that never runs | [the probe of a generator function](https://github.com/kalonji-tools/purba/pull/1514#issuecomment-7677771081) |
 | no record on `main` says what purba does with a fixture whose function yields, or with a stock whose method yields | `git grep -n -i -E 'yield' 923edb01 -- docs CONTEXT.md LANDSCAPE.md` finds 11 lines, and of them only [the record of a fixture's undo, L23](https://github.com/kalonji-tools/purba/blob/923edb01/docs/decisions/fixtures-undoes-only-a-stock-even-after-a-first-interrupt.md?plain=1#L23) names a fixture that yields, in an option that lost |
+| on what the line tells, when a fixture yields, raters scored the way out that names the bases 4.67, the line number of the `yield` 4.33, and the sketch 3.67; each form changed one thing of the sketch; pytest and oxitest ran the fixture with no fault | [the rating](https://github.com/kalonji-tools/purba/issues/1534#issuecomment-7700805863) |
+| each rater found that the way out "make app the fixture of a stock" sends the tester to the rules | [the same](https://github.com/kalonji-tools/purba/issues/1534#issuecomment-7700805863) |
+| each rater found that `app, the fixture of client through client` reads badly; there the input `client` and the fixture that it names share a name | [the same](https://github.com/kalonji-tools/purba/issues/1534#issuecomment-7700805863) |
 
 ## Considered Options
 
@@ -25,6 +28,9 @@ No record says what purba does with a fixture whose function yields.
 - **Selection refuses such a fixture.** Selection imports no test file, so it cannot learn which fixture a `use(…)` names.
 - **Execution refuses a value that is a generator, after the call.** Fixtures builds each input of the fixture first. Execution also refuses a fixture that returns a generator expression, an iterator that a test can read.
 - **A strict check names it, as `fixture-yields`, in the practice tier.** A suppression would give the test the generator, and purba would still run nothing after the `yield`.
+- **The words of the sketch, with no line number of the `yield`, and with "make temp_db the fixture of a stock".** The raters scored them 3.67. "The fixture of a stock" sends the tester to the rules.
+- **Only the line number of the `yield`.** The raters scored it 4.33. It keeps the way out of the sketch.
+- **Only the way out that names the bases.** The raters scored it 4.67, the top mean. It gives no line number of the `yield`.
 
 ## Decision Outcome
 
@@ -45,13 +51,13 @@ def test_insert(db: Path = use(temp_db)) -> None: ...   # refused before any inp
 ```
 
 ```text
-tests/test_db.py::test_insert project error: temp_db, the fixture of db, yields, and purba runs nothing after a yield: return the value, or make temp_db the fixture of a stock
+tests/test_db.py::test_insert project error: temp_db, the fixture of db, yields at tests/test_db.py:9, and purba runs nothing after a yield: return the value, or make temp_db a class of Samples and Fingerprints, with the rest in discard
 ```
 
 - **Before fixtures builds the first input of a case, execution checks each fixture that the case reaches.** It refuses the case when one is a generator function, as it refuses [an async fixture](execution-refuses-an-async-fixture-until-purba-runs-an-async-test.md#decision-outcome). A `yield` in a branch that never runs makes a generator function too. So fixtures builds no input, and no stock, for such a case.
 - **Execution does not refuse a value that is a generator.** A generator that a fixture returns is an iterator, which a test can read in a parameter.
 - **The case is a [project error](../../CONTEXT.md#project-error), and its refusal has no name.** A suppression would give the test the generator, and purba would still run nothing after the `yield`.
-- **The line names the fixture, its input, and the two ways out.** For a deeper fixture, the line also names the fixture that uses it, as `temp_db, the fixture of db through app, yields`. For a case that reaches two such fixtures, its one line names each.
+- **The line names the fixture, its input, the file and line number of its first `yield`, and the two ways out.** The second way out names the bases of a stock, and where the rest after the `yield` goes. The person picked these words after [a blind rating](https://github.com/kalonji-tools/purba/issues/1534#issuecomment-7700805863). For a deeper fixture, the line also names the fixture that uses it, as `temp_db, the fixture of db through app, yields at tests/test_db.py:9`. For a case that reaches two such fixtures, its one line names each.
 - **A fixture under `@contextmanager` passes the check.** Its function is no generator function, so the test gets a context manager, which the test can enter by `with`.
 
 **Downside:**
@@ -60,7 +66,8 @@ tests/test_db.py::test_insert project error: temp_db, the fixture of db, yields,
 - **A fixture that returns the generator of another function passes the check.** The test gets the generator, and purba runs nothing after the `yield`.
 - **Where a test does not enter a fixture under `@contextmanager`, the rest after its `yield` never runs.** Only a type checker flags it, and only where the test declares the type of the input.
 - **Execution finds a fixture whose function yields in the process of a case, and not before the run.** purba prints the refusal for each case of the test, as it does for an async fixture.
-- **The words of the line are a sketch.** No blind rating scored them.
+- **Where an input and the fixture that it names share a name, the line repeats the name,** as `temp_db, the fixture of app through app, yields at tests/test_db.py:9`. Each rater found that such a line reads badly, and the person kept the rated words.
+- **No rater scored the line number of the `yield` and the way out that names the bases together.** Two forms each changed one of the two in the sketch, and the person picked both.
 
 ## Confirmation
 
