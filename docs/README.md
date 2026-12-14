@@ -216,6 +216,7 @@
 
 ## Repository tooling
 
+- [A change to the landscape starts no job of the build](decisions/a-change-to-the-landscape-starts-no-job-of-the-build.md)
 - [A crate joins when its relief exceeds its pain](decisions/a-crate-joins-when-its-relief-exceeds-its-pain.md)
 - [A failure report comments only on an issue that `GITHUB_TOKEN` opened](decisions/a-failure-report-comments-only-on-an-issue-that-github-token-opened.md)
 - [A forecast finds the crates for each stated need](decisions/a-forecast-finds-the-crates-for-each-stated-need.md)

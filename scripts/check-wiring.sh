@@ -5,17 +5,21 @@
 # Each crate of a concern that names pyo3.
 # Each use of the crate of a concern by a part that the concern's line does not name.
 # Each part that the crate of a concern uses.
+# Each part that the landscape names and PARTS in crates/errors/src/panic.rs does
+# not hold, and each name that PARTS holds and the landscape does not name.
 #
 #   the decision:  docs/decisions/each-part-is-a-crate.md
+#   the decision:  docs/decisions/a-change-to-the-landscape-starts-no-job-of-the-build.md
 #   the task:      mise run lint:wiring
 #
 #   check-wiring.sh
 #
-# Exits 1 when it refuses, and 2 when the landscape or a manifest cannot be read.
+# Exits 1 when it refuses, and 2 when the landscape, PARTS or a manifest cannot be read.
 #
 # The crate `purba` builds the extension module and is not a part, so the check
 # skips it. An arrow reads only as `a -- "label" --> b`, as order-of-design.sh
-# reads it, and a message only as `->>` or `-->>`.
+# reads it, and a message only as `->>` or `-->>`. PARTS reads as each text in
+# double quotes from the line that starts `const PARTS: ` to the first `];`.
 set -euo pipefail
 
 # shellcheck source=scripts/report.sh
@@ -34,6 +38,22 @@ grep -qx "## ${section}" "${landscape}" ||
 concerns='The cross-cutting concerns'
 grep -qx "## ${concerns}" "${landscape}" ||
   cannot "${landscape} has no section named \"${concerns}\"."
+held_in=crates/errors/src/panic.rs
+[[ -r "${held_in}" ]] ||
+  cannot "${held_in} cannot be read."
+held=$(awk '
+  /^const PARTS: / { found = 1; inside = 1 }
+  inside {
+    rest = $0
+    while (match(rest, /"[^"]*"/)) {
+      print substr(rest, RSTART + 1, RLENGTH - 2)
+      rest = substr(rest, RSTART + RLENGTH)
+    }
+  }
+  inside && /\];/ { exit }
+  END { exit !found }
+' "${held_in}") ||
+  cannot "${held_in} has no list named PARTS."
 
 # The parts after the last ", in " of the first sentence of the seam's line, one
 # to a line.
@@ -107,8 +127,10 @@ drawn=$(awk -v section="## ${section}" '
 
 # shellcheck disable=SC2016 # jq's own variables, not the shell's
 findings=$(jq -nr --arg top "${top}/" --arg drawn "${drawn}" --arg seam "${seam}" \
-  --arg concern_crates "${concern_crates}" --argjson crates "${crates}" '
+  --arg concern_crates "${concern_crates}" --argjson crates "${crates}" \
+  --arg held "${held}" --arg landscape "${landscape}" --arg held_in "${held_in}" '
   ($drawn | split("\n") | map(select(. != "") | split("\t"))) as $lines
+  | ($held | split("\n") | map(select(. != ""))) as $held
   | ($concern_crates | split("\n") | map(select(. != "") | split("\t")
       | {key: .[0], value: (.[1] // "" | split(", "))}) | from_entries) as $concern
   | ($seam | split("\n") | map(select(. != ""))) as $seam
@@ -125,6 +147,8 @@ findings=$(jq -nr --arg top "${top}/" --arg drawn "${drawn}" --arg seam "${seam}
   | [
       ($members[] | select((.part | IN($parts[]) | not) and $concern[.name] == null)
         | "no-part-crate\t\(.name), in \(.manifest)"),
+      ($parts[] | select(IN($held[]) | not) | "unheld-part\t\(.), in \($landscape)"),
+      ($held[] | select(IN($parts[]) | not) | "unnamed-part\t\(.), in \($held_in)"),
       ($members[] | select(.part | IN($parts[])) | . as $member | .uses[]
         | select($concern["purba-\(.)"] == null)
         | select("\($member.part) \(.)" | IN($arrows[]) | not)
@@ -167,6 +191,19 @@ found=$(refusals no-part-crate)
 [[ -z "${found}" ]] || refuse \
   "A crate named purba-<part> is refused when <part> is no part of the diagram, because \
 the check reads the arrows of a part only. Name the part in the landscape, or rename the crate." \
+  "${found}"
+
+found=$(refusals unheld-part)
+[[ -z "${found}" ]] || refuse \
+  "A part that the landscape names is refused when PARTS does not hold it, because a \
+panic in its crate then names no part. Add the part to PARTS, or remove it from the landscape." \
+  "${found}"
+
+found=$(refusals unnamed-part)
+[[ -z "${found}" ]] || refuse \
+  "A name in PARTS is refused when the landscape names no such part, because a panic \
+then names a part that the landscape does not hold. Name the part in the landscape, or remove it \
+from PARTS." \
   "${found}"
 
 found=$(refusals undrawn)
