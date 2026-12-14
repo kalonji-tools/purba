@@ -67,5 +67,8 @@ case(test_join, name="cat")         # refused: no name binds it
 
 ## Confirmation
 
-No command checks this record yet.
+`mise run test:wheel` checks in `tests/case.bats` that a case runs under the id that its name spells, in NFKC.
+It checks that a query and `.purba/failed.q` name a case by that id.
+It checks the line of each shape of a `case(…)` with no name of its own, and that the line blocks no test.
+`mise run test:rust` checks the rows of `own_name` in `crates/selection/src/case.rs`.
 [A case sits in the module of its test](a-case-sits-in-the-module-of-its-test.md#decision-outcome) holds the other refusals of a `case(…)` that blocks no test.

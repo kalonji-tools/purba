@@ -174,16 +174,21 @@ impl<'py> Worker<'py> {
         }
     }
 
-    /// Calls `function` of the module that `load` loaded, and gathers the
+    /// Calls `function` of the module that `load` loaded, with the inputs of
+    /// its case `named` when it has one, and gathers the
     /// facts of its case, when the call ran. Also gives the step's own error,
     /// and what the step met: a panic that the hook noted, and whether the
     /// first interrupt landed in the step. When it landed before the test's
     /// call, the call does not run. It decides nothing from them. Each thread
     /// that the step leaves alive gets the test as its step, unless it has
     /// one.
-    fn gather(&mut self, function: &str) -> (Option<Facts>, Result<(), Error>, Met) {
+    fn gather(
+        &mut self,
+        function: &str,
+        named: Option<&str>,
+    ) -> (Option<Facts>, Result<(), Error>, Met) {
         let window = self.open();
-        let (own, interrupted) = self.call(&window, function);
+        let (own, interrupted) = self.call(&window, function, named);
         let met = self.close(&window, Step::Test, interrupted);
         match own {
             Ok(facts) => (facts, Ok(()), met),
@@ -246,6 +251,27 @@ impl<'py> Worker<'py> {
                 .unwrap_or_else(|| "the module".as_ref());
             Error::project(format!("{} did not load", path.display()))
         })
+    }
+
+    /// The name `named` beside the object that the loaded module binds to it,
+    /// or `None` for a test with no case.
+    ///
+    /// # Errors
+    ///
+    /// The module did not load, or binds no `named`.
+    fn case<'n>(
+        &self,
+        named: Option<&'n str>,
+    ) -> Result<Option<(&'n str, Bound<'py, PyAny>)>, Error> {
+        let Some(name) = named else {
+            return Ok(None);
+        };
+        let object = self
+            .module()?
+            .module()
+            .getattr(name)
+            .map_err(|err| error(&err))?;
+        Ok(Some((name, object)))
     }
 
     /// Opens the window of a step, before its first line of Python.
@@ -318,7 +344,8 @@ impl<'py> Worker<'py> {
     /// Looks `function` up in the module that `load` loaded. A function whose
     /// attribute of the kit holds the reason of `skip_if` is never called, and
     /// its facts hold that reason. Builds the inputs of any other through
-    /// fixtures, and calls it with them, unless
+    /// fixtures, from the object that the module binds to `named` when the
+    /// test has cases, and calls it with them, unless
     /// the first interrupt landed since `window` opened, and watches the paths
     /// of the call. An input that fixtures refused, and a fixture that raised,
     /// give a project error. Also says whether
@@ -326,7 +353,7 @@ impl<'py> Worker<'py> {
     /// Gives the facts of the case, or `None` when the first interrupt landed
     /// before the call. When a thread was alive at the first expectation, the
     /// facts hold each later expectation for a replay.
-    fn call(&self, window: &Window, function: &str) -> Given {
+    fn call(&self, window: &Window, function: &str, named: Option<&str>) -> Given {
         let py = self.py;
         let loaded = match self.module() {
             Ok(loaded) => loaded,
@@ -350,7 +377,7 @@ impl<'py> Worker<'py> {
         {
             return (Err(error(&err)), window.interrupt.kept());
         }
-        let inputs = match self.build(window, &test) {
+        let inputs = match self.build(window, &test, named) {
             ControlFlow::Continue(inputs) => inputs,
             ControlFlow::Break(given) => return given,
         };
@@ -433,12 +460,21 @@ impl<'py> Worker<'py> {
     /// what `call` gives in their place: `None` when the first interrupt landed
     /// since `window` opened, or the project error of an input that fixtures
     /// refused or of a fixture that raised.
-    fn build<'a>(
+    fn build(
         &self,
         window: &Window,
-        test: &Bound<'a, PyAny>,
-    ) -> ControlFlow<Given, purba_fixtures::Inputs<'a>> {
-        let (built, _) = interrupt::calling(self.py, || purba_fixtures::inputs(test));
+        test: &Bound<'py, PyAny>,
+        named: Option<&str>,
+    ) -> ControlFlow<Given, purba_fixtures::Inputs<'py>> {
+        let case = match self.case(named) {
+            Ok(case) => case,
+            Err(error) => return ControlFlow::Break((Err(error), window.interrupt.kept())),
+        };
+        let shown = |file: &str| whence::from_root(self.folders, file);
+        let (built, _) = interrupt::calling(self.py, || {
+            let case = case.as_ref().map(|(name, object)| (*name, object));
+            purba_fixtures::inputs(test, case, &shown)
+        });
         if window.interrupt.kept() {
             return ControlFlow::Break((Ok(None), true));
         }
@@ -450,23 +486,32 @@ impl<'py> Worker<'py> {
         }
     }
 
-    /// Runs `function` of the module that `load` loaded again, as a replay
+    /// Runs `function` of the module that `load` loaded again, with the
+    /// inputs of its case `named` when it has one, as a replay
     /// that reads only the expectation at `index`. At that expectation,
     /// `REPLAYS` sends the verdict and ends the process. It returns when the
     /// call returned before it reached that expectation.
     ///
     /// # Errors
     ///
-    /// The module did not load, or has no `function`.
-    pub(crate) fn replay(&self, function: &str, index: usize) -> Result<(), Error> {
+    /// The module did not load, or has no `function`, or binds no `named`.
+    pub(crate) fn replay(
+        &self,
+        function: &str,
+        named: Option<&str>,
+        index: usize,
+    ) -> Result<(), Error> {
         let py = self.py;
         let loaded = self.module()?;
         let test = loaded
             .module()
             .getattr(function)
             .map_err(|err| error(&err))?;
+        let case = self.case(named)?;
+        let shown = |file: &str| whence::from_root(self.folders, file);
         let _ = interrupt::calling(py, || {
-            purba_fixtures::inputs(&test).map(|inputs| {
+            let case = case.as_ref().map(|(name, object)| (*name, object));
+            purba_fixtures::inputs(&test, case, &shown).map(|inputs| {
                 loaded.replay(&zygote::REPLAYS, index, || {
                     test.call(&inputs.args, Some(&inputs.kwargs))
                 })

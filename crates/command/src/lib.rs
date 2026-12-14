@@ -367,6 +367,9 @@ fn before_the_run(
                         &near.error(),
                     )?;
                 }
+                purba_selection::Before::Nameless(nameless) => {
+                    report.error(&nameless.path().display(), &nameless.error())?;
+                }
             }
         }
         match rewritten {

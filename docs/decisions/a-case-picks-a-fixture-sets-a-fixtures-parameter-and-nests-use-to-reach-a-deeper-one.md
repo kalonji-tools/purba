@@ -68,7 +68,7 @@ def case[**P](test: Callable[P, None], /, *args: P.args, **kwargs: P.kwargs) -> 
 - **Each mark of a test covers each of its cases:** `skip_if`, a [known failure](../../CONTEXT.md#known-failure), a [tag](../../CONTEXT.md#tag) and a [suppression](../../CONTEXT.md#suppression). To mark one case alone, the tester gives the case a test of its own, as [a case under a condition](an-id-spells-a-case-by-the-name-that-binds-it.md#decision-outcome) does.
 - **An input that the test compares to is an expected value, and each case gives it as a literal.** [A test returns nothing, and the first part that sees a breach of a test refuses it](a-test-returns-nothing-and-the-first-part-that-sees-a-breach-refuses-it.md#decision-outcome) holds the line of `computed-expected`.
 - **`case(…)` fits each other piece, adds no kind of outcome, takes no name that the tester invents, and reaches no dial.** A query names a case by its id, so `case(…)` needs no term of its own.
-- **The code of `case` waits on the build of fixtures.**
+- **The code of `case` keeps no value by position.** purba refuses two breaches that the table below lists: a `case(…)` with no name of its own, and two `use(…)` that set one fixture's parameters. The Confirmation names the issue that builds each of the other refusals.
 
 - **A case picks a fixture for one input only.** In `other`, `cat` keeps `use(stocked)`. purba never matches a fixture by type.
 - **A case may set a fixture's parameter whose default is a value, such as `books`.** Otherwise purba passes nothing for such a parameter, as [a test with no `case(…)` names the fixture of each input](a-test-names-the-fixture-of-each-input.md#decision-outcome) says.
@@ -100,7 +100,7 @@ tests/test_library.py::test_member::emma project error: [value-by-position] use(
 
 A case reaches another state of a stock through acts, or through the fixture of another stock.
 Selection refuses each of its breaches as it reads the parse of the module.
-Execution refuses each of its own as the module loads, before any case runs.
+Execution refuses each of its own in the process of the case, before it calls any fixture of the case.
 Selection imports no test file, so it cannot learn which fixture a `use(…)` names.
 
 A suppression of `stock-parameter-set` lets each case of its test run with the value that the case sets.
@@ -121,4 +121,11 @@ A suppression of `stock-parameter-set` lets each case of its test run with the v
 
 ## Confirmation
 
-No command checks this record yet.
+`mise run test:wheel` checks in `tests/case.bats` that a case picks a fixture, sets a fixture's parameter, and nests `use`.
+It checks that a replay of a case gets the inputs that the case gives.
+It checks that two `use(…)` that set one fixture's parameters are a project error of the case.
+It checks that each case carries the `skip_if` and the tag of its test.
+
+[Refuse in selection a case of another module, a default beside cases, a duplicate case, and each input that a case cannot give](https://github.com/kalonji-tools/purba/issues/1537) builds the other refusals of selection in the table.
+[Refuse a fixture that yields or is async, a value by position in `use(…)`, and a key that a fixture does not take](https://github.com/kalonji-tools/purba/issues/1539) builds the refusal of a value by position in a `use(…)`.
+[Build the bases of a stock, so that fixtures undoes each stock in reverse order and checks each restore by its fingerprints](https://github.com/kalonji-tools/purba/issues/1538) builds `stock-parameter-set`.

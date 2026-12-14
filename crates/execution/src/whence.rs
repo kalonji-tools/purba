@@ -13,6 +13,19 @@ pub struct Folders {
     pub run: PathBuf,
 }
 
+/// `file`, as Python names it, from the root when it sits under the root, and
+/// else as it is.
+pub fn from_root(folders: &Folders, file: &str) -> String {
+    let real = |path: &std::path::Path| path.canonicalize().ok();
+    match (real(&folders.run.join(file)), real(&folders.root)) {
+        (Some(real), Some(root)) => real.strip_prefix(&root).map_or_else(
+            |_| real.display().to_string(),
+            |path| path.display().to_string(),
+        ),
+        _ => file.to_owned(),
+    }
+}
+
 /// The flag of the code of a generator function.
 /// <https://docs.python.org/3.12/library/inspect.html#inspect.CO_GENERATOR>
 const GENERATOR: u32 = 0x20;

@@ -47,7 +47,7 @@ fn through(
         };
         let marks = Marks {
             suppressions: suppressions.to_vec(),
-            known_failure: None,
+            ..Marks::default()
         };
         let out = functions
             .iter()

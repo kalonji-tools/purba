@@ -154,5 +154,6 @@ fn free_threaded_flag() -> &'static str {
 fn purba(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(main, module)?)?;
     module.add_function(wrap_pyfunction!(purba_kit::skip_if, module)?)?;
-    module.add_function(wrap_pyfunction!(purba_kit::use_, module)?)
+    module.add_function(wrap_pyfunction!(purba_kit::use_, module)?)?;
+    module.add_function(wrap_pyfunction!(purba_kit::case, module)?)
 }

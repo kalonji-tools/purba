@@ -58,11 +58,19 @@ fn read(from: &mut impl Read) -> io::Result<Option<(u8, String)>> {
 /// fields, as `Puts` writes it. A field holds any text, a NUL too.
 #[derive(Debug)]
 pub enum Message {
-    /// purba names the test to run: the name of its function.
-    Test { function: String },
-    /// purba asks for a replay of the test `function` that reads the
-    /// expectation at `index` alone.
-    Replay { function: String, index: usize },
+    /// purba names the test to run: the name of its function, and the name of
+    /// its case, if it has one.
+    Test {
+        function: String,
+        case: Option<String>,
+    },
+    /// purba asks for a replay of the test `function`, of its `case`, that
+    /// reads the expectation at `index` alone.
+    Replay {
+        function: String,
+        case: Option<String>,
+        index: usize,
+    },
     /// The load ended, and the zygote forks each test from now on.
     Ready,
     /// A thread is alive after the load, and the zygote ends.
@@ -150,12 +158,18 @@ impl Message {
     pub fn write(&self, to: &mut impl Write) -> io::Result<()> {
         let mut puts = Puts(String::new());
         let tag = match self {
-            Self::Test { function } => {
+            Self::Test { function, case } => {
                 puts.text(function);
+                puts.optional(case.as_deref());
                 tag::TEST
             }
-            Self::Replay { function, index } => {
+            Self::Replay {
+                function,
+                case,
+                index,
+            } => {
                 puts.text(function);
+                puts.optional(case.as_deref());
                 puts.number(index);
                 tag::REPLAY
             }
@@ -234,9 +248,11 @@ impl Message {
         let message = match tag {
             tag::TEST => Self::Test {
                 function: fields.text()?,
+                case: fields.optional()?.pop(),
             },
             tag::REPLAY => Self::Replay {
                 function: fields.text()?,
+                case: fields.optional()?.pop(),
                 index: fields.number()?,
             },
             tag::READY => Self::Ready,
@@ -626,9 +642,20 @@ pub mod tests {
         vec![
             Message::Test {
                 function: text("test_one"),
+                case: None,
+            },
+            Message::Test {
+                function: text("test_one"),
+                case: Some(text("few")),
             },
             Message::Replay {
                 function: text("test_one"),
+                case: Some(text("few")),
+                index: 2,
+            },
+            Message::Replay {
+                function: text("test_one"),
+                case: None,
                 index: 2,
             },
             Message::Ready,

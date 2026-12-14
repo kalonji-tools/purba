@@ -1125,7 +1125,7 @@ fn named(line: usize, name: &str) -> String {
 fn input(line: usize, name: &str) -> String {
     format!(
         "[computed-expected] line {line} compares to the input {name}, \
-         and an expected value is a literal until purba has cases"
+         and an expected value is a literal"
     )
 }
 

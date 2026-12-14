@@ -387,7 +387,10 @@ impl Term {
         match self {
             Self::Id { path, test, .. } => test.as_ref().map_or_else(
                 || candidate.path.as_path().starts_with(path.as_path()),
-                |test| candidate.path == *path && *test == after_the_file(candidate),
+                |test| {
+                    candidate.path == *path
+                        && (*test == after_the_file(candidate) || *test == of_the_test(candidate))
+                },
             ),
             Self::Name(part) => candidate.function.contains(part.as_str()),
             Self::Tag(tag) => candidate.tags.contains(tag),
@@ -412,9 +415,18 @@ impl Term {
     }
 }
 
-/// The classes and the function of `test`, joined by `::`: its id after the
-/// path of its file.
+/// The classes, the function and the case of `test`, joined by `::`: its id
+/// after the path of its file.
 pub fn after_the_file(test: &TestId) -> String {
+    let mut parts = test.classes.clone();
+    parts.push(test.function.clone());
+    parts.extend(test.case.clone());
+    parts.join("::")
+}
+
+/// The classes and the function of `test`, joined by `::`: the id of its test
+/// after the path of its file, which picks each case of the test.
+pub fn of_the_test(test: &TestId) -> String {
     let mut parts = test.classes.clone();
     parts.push(test.function.clone());
     parts.join("::")

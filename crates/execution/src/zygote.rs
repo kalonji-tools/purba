@@ -77,13 +77,16 @@ pub struct Ran {
     pub threads: Vec<Thread>,
 }
 
-/// What a test carries into its run: the name of each check that execution
-/// sees and that a suppression of the test reaches, beside its reason, and the
-/// reason of its known failure, if any.
+/// What a test carries into its run.
+///
+/// It holds the name of each check that execution sees and that a suppression
+/// of the test reaches, beside its reason, the reason of its known failure, if
+/// any, and the name of its case, if any.
 #[derive(Debug, Default)]
 pub struct Marks<'a> {
     pub suppressions: Vec<(&'a str, &'a str)>,
     pub known_failure: Option<&'a str>,
+    pub case: Option<&'a str>,
 }
 
 /// The error of a thread's exception, beside the step that it charges.
@@ -353,6 +356,7 @@ impl Zygote {
         let mut threads = Vec::new();
         let test = Message::Test {
             function: function.to_owned(),
+            case: marks.case.map(ToOwned::to_owned),
         };
         let (result, suppressed, named) = match self.ask(&test) {
             Ok(()) => self.case(function, marks, &mut threads),
@@ -401,7 +405,7 @@ impl Zygote {
             end,
             refusal: None,
         };
-        self.replays(function, &mut case, threads);
+        self.replays(function, marks.case, &mut case, threads);
         case.arrived = window.arrived();
         let Decided {
             own,
@@ -469,13 +473,19 @@ impl Zygote {
     /// error to the case. When an interrupt lands during the replays, the case
     /// has `landed`. Either of these two keeps no verdict, and asks for no
     /// later replay.
-    fn replays(&mut self, function: &str, case: &mut Case, threads: &mut Vec<Thread>) {
+    fn replays(
+        &mut self,
+        function: &str,
+        named: Option<&str>,
+        case: &mut Case,
+        threads: &mut Vec<Thread>,
+    ) {
         let later = case.later().to_vec();
         let window = Window::open();
         let mut alone = Vec::new();
         let mut refusal = None;
         for index in later {
-            let replayed = match self.replay(function, index, threads) {
+            let replayed = match self.replay(function, named, index, threads) {
                 Ok(replayed) => replayed,
                 Err(error) => {
                     case.errors.push(error);
@@ -513,11 +523,13 @@ impl Zygote {
     fn replay(
         &mut self,
         function: &str,
+        named: Option<&str>,
         index: usize,
         threads: &mut Vec<Thread>,
     ) -> Result<Result<Verdict, Refusal>, Error> {
         let replay = Message::Replay {
             function: function.to_owned(),
+            case: named.map(ToOwned::to_owned),
             index,
         };
         if let Err(status) = self.ask(&replay) {
@@ -768,9 +780,13 @@ fn live_as_zygote(
         loads: !load,
     };
     while let Ok(Some(Ok(message))) = Message::read(&mut tests) {
-        let (function, way) = match message {
-            Message::Test { function } => (function, Way::Test),
-            Message::Replay { function, index } => (function, Way::Replay(index)),
+        let (function, named, way) = match message {
+            Message::Test { function, case } => (function, case, Way::Test),
+            Message::Replay {
+                function,
+                case,
+                index,
+            } => (function, case, Way::Replay(index)),
             _ => break,
         };
         flush(py);
@@ -779,7 +795,15 @@ fn live_as_zygote(
             Ok(Forked::Child) => {
                 restore(&held);
                 drop(tests);
-                live_as_child(py, &mut worker, &children, &function, way, frames)
+                live_as_child(
+                    py,
+                    &mut worker,
+                    &children,
+                    &function,
+                    named.as_deref(),
+                    way,
+                    frames,
+                )
             }
             Ok(Forked::Parent(pid)) => {
                 let waited = wait(pid);
@@ -840,7 +864,8 @@ fn threaded(py: Python<'_>) -> bool {
 /// and sends what it found and the first interrupt that it kept. A process
 /// that the test forks and that returns from the test ends with no frame.
 ///
-/// A test's process runs the test `function`, and sends each thing that its
+/// A test's process runs the test `function`, as its case `named` gives its
+/// inputs when it has one, and sends each thing that its
 /// step met: its facts, its own error, a panic that the hook noted, and
 /// whether the first interrupt landed in the step. It decides nothing from
 /// them. It then joins its threads, runs its `atexit` functions, and sends the
@@ -855,6 +880,7 @@ fn live_as_child(
     worker: &mut Worker<'_>,
     children: &Children<'_>,
     function: &str,
+    named: Option<&str>,
     way: Way,
     mut frames: File,
 ) -> ! {
@@ -884,12 +910,12 @@ fn live_as_child(
         }
         match way {
             Way::Test => {
-                let (gathered, own, step) = worker.gather(function);
+                let (gathered, own, step) = worker.gather(function, named);
                 facts = gathered;
                 met = step;
                 own
             }
-            Way::Replay(index) => worker.replay(function, index),
+            Way::Replay(index) => worker.replay(function, named, index),
         }
     });
     // SAFETY: `getpid` only gives the pid of the process.
@@ -1268,7 +1294,7 @@ mod tests {
         std::thread::spawn(move || {
             let mut threads = Vec::new();
             let verdict = zygote
-                .replay("test_one", 1, &mut threads)
+                .replay("test_one", None, 1, &mut threads)
                 .map(|verdict| {
                     format!(
                         "{:?}",
