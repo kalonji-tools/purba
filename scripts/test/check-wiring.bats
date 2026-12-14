@@ -29,6 +29,11 @@ part, because no arrow of the parts diagram draws that use. Name the part in the
 or remove the dependency."
   concern_uses_part="The crate of a concern uses no part, because each part may use it. Remove \
 the dependency."
+  unheld_part="A part that the landscape names is refused when PARTS does not hold it, because a \
+panic in its crate then names no part. Add the part to PARTS, or remove it from the landscape."
+  unnamed_part="A name in PARTS is refused when the landscape names no such part, because a panic \
+then names a part that the landscape does not hold. Name the part in the landscape, or remove it \
+from PARTS."
 
   # Alpha has no crate, so its arrows are not read against a manifest.
   landscape '  beta ->> gamma: a path' '  gamma -->> beta: a tree'
@@ -36,6 +41,21 @@ the dependency."
   crate purba
   crate beta 'purba-gamma = { path = "../gamma" }'
   crate gamma
+  # PARTS lives in the crate of errors, and cargo refuses a member with no manifest.
+  errors_line 'every part'
+  crate errors
+  parts alpha beta gamma
+}
+
+# PARTS in crates/errors/src/panic.rs, one name to a line, as rustfmt writes it. A text in
+# double quotes comes before the list and after it, as in the real file.
+parts() {
+  {
+    printf 'const NOT_TEXT: &str = "Box<dyn Any>";\n\n'
+    printf 'const PARTS: [&str; %d] = [\n' $#
+    printf '    "%s",\n' "$@"
+    printf '];\n\nfn part(file: &str) -> Option<&str> {\n    file.strip_prefix("crates/")\n}\n'
+  } >crates/errors/src/panic.rs
 }
 
 # The landscape, with each argument as one more message of the sequence.
@@ -412,6 +432,7 @@ crate() {
 }
 
 @test "a concern's line that names no crate leaves a crate of the concern's name refused" {
+  sed -i "s/ Its crate is \`purba-errors\`\.\$//" LANDSCAPE.md
   crate errors
   crate gamma 'purba-errors = { path = "../errors" }'
 
@@ -482,4 +503,74 @@ Its crate is \`purba-errors\`./" LANDSCAPE.md
   [[ "${status}" -eq 1 ]]
   output_has_line "${concern_unnamed}"
   [[ "${output}" == *"  gamma uses purba-config, in crates/gamma/Cargo.toml"* ]]
+}
+
+@test "a part that the landscape names and PARTS does not hold is refused" {
+  parts alpha beta
+
+  run "${script}"
+
+  [[ "${status}" -eq 1 ]]
+  output_has_line "${unheld_part}"
+  output_has_line "  gamma, in LANDSCAPE.md"
+}
+
+@test "a name that PARTS holds and the landscape does not name is refused" {
+  parts alpha beta gamma delta
+
+  run "${script}"
+
+  [[ "${status}" -eq 1 ]]
+  output_has_line "${unnamed_part}"
+  output_has_line "  delta, in crates/errors/src/panic.rs"
+}
+
+@test "a part renamed in PARTS alone reads both refusals" {
+  parts alpha beta delta
+
+  run "${script}"
+
+  [[ "${status}" -eq 1 ]]
+  [[ "${output}" == *"${unheld_part}"$'\n'"  gamma, in LANDSCAPE.md"* ]]
+  [[ "${output}" == *"${unnamed_part}"$'\n'"  delta, in crates/errors/src/panic.rs"* ]]
+}
+
+@test "PARTS on one line is read, and no name before it or after it" {
+  printf '%s\n' 'const X: &str = "gamma";' 'const PARTS: [&str; 2] = ["alpha", "beta"];' \
+    'const Y: &str = "gamma";' >crates/errors/src/panic.rs
+
+  run "${script}"
+
+  [[ "${status}" -eq 1 ]]
+  [[ "${output}" == "${unheld_part}"$'\n'"  gamma, in LANDSCAPE.md" ]]
+}
+
+@test "an empty PARTS refuses each part of the landscape" {
+  printf 'const PARTS: [&str; 0] = [];\n' >crates/errors/src/panic.rs
+
+  run "${script}"
+
+  [[ "${status}" -eq 1 ]]
+  output_has_line "${unheld_part}"
+  output_has_line "  alpha, in LANDSCAPE.md"
+  output_has_line "  beta, in LANDSCAPE.md"
+  output_has_line "  gamma, in LANDSCAPE.md"
+}
+
+@test "a file of PARTS that is missing cannot be read" {
+  rm crates/errors/src/panic.rs
+
+  run "${script}"
+
+  [[ "${status}" -eq 2 ]]
+  [[ "${output}" == *'crates/errors/src/panic.rs cannot be read.'* ]]
+}
+
+@test "a file with no PARTS cannot be read" {
+  sed -i 's/^const PARTS: /const LIST: /' crates/errors/src/panic.rs
+
+  run "${script}"
+
+  [[ "${status}" -eq 2 ]]
+  [[ "${output}" == *'crates/errors/src/panic.rs has no list named PARTS.'* ]]
 }

@@ -12,6 +12,7 @@ Dispatch and execution carried each half as a field.
 | a rename of the hook inside assertion alone fails 11 tests of dispatch and execution | [Assertion's rewrite crosses command, dispatch and execution whole, and only assertion opens it](https://github.com/kalonji-tools/purba/issues/720) |
 | "A field of a module crosses from command to dispatch to execution. A new field edits each of them." | [the identity record](https://github.com/kalonji-tools/purba/blob/09618c5/docs/decisions/execution-calls-a-test-by-its-functions-name.md?plain=1#L51) |
 | `mise run lint:wiring` refuses a dev-dependency of dispatch on assertion, and reads no Rust source | [Assertion's rewrite crosses command, dispatch and execution whole, and only assertion opens it](https://github.com/kalonji-tools/purba/issues/720), [`scripts/check-wiring.sh`](https://github.com/kalonji-tools/purba/blob/f40c283/scripts/check-wiring.sh) |
+| of the Rust source, `mise run lint:wiring` reads only the names of `PARTS`, and no `use` | [the probe of what `lint:wiring` reads](https://github.com/kalonji-tools/purba/pull/1531#issuecomment-7698242251) |
 
 ## Considered Options
 
@@ -49,7 +50,7 @@ flowchart LR
 
 **Downside:**
 
-- **Dispatch names a type of assertion, and the parts diagram draws no arrow between them.** `mise run lint:wiring` reads no Rust source, so it does not see the use. The reviewer looks for a use other than to carry the rewrite. [Each part is a crate](each-part-is-a-crate.md#decision-outcome) names this cost for each re-export.
+- **Dispatch names a type of assertion, and the parts diagram draws no arrow between them.** `mise run lint:wiring` reads no `use` in the Rust source, so it does not see this one. The reviewer looks for a use other than to carry the rewrite. [Each part is a crate](each-part-is-a-crate.md#decision-outcome) names this cost for each re-export.
 - **The tests of dispatch and execution build a rewrite through assertion's interface.** Parsing or the function `rewrite` can then fail them with a defect of its own.
 - **Any part that holds a rewrite can read it.** `text()`, `asserts()` and `expectations()` stay public for assertion's own tests. Nothing refuses another part that calls them.
 - **Assertion gains a public function that only tests call.** This is `Rewrite::of_source`. It calls `parse_source`, which parsing makes public for it. `parse` also calls `parse_source`.

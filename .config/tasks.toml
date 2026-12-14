@@ -154,7 +154,8 @@ run = "ec"
 description = """\
 Refuse a use between two parts that the parts diagram does not draw, a part off the \
 Rust/Python seam that names pyo3, a concern's crate that names pyo3, a use of a concern's crate \
-by a part that the concern's line does not name, and a concern's crate that uses a part"""
+by a part that the concern's line does not name, a concern's crate that uses a part, and a \
+part that the landscape names and PARTS does not hold, or the reverse"""
 run = "scripts/check-wiring.sh"
 
 #   the decision:  docs/decisions/a-forecast-finds-the-crates-for-each-stated-need.md

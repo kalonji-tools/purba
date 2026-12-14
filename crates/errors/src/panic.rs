@@ -98,7 +98,7 @@ fn record(info: &PanicHookInfo<'_>) {
 }
 
 /// The parts, as "The parts and their dependencies" in `LANDSCAPE.md` names
-/// them.
+/// them. `scripts/check-wiring.sh` reads this list as text and compares the two.
 const PARTS: [&str; 10] = [
     "command",
     "selection",
@@ -165,22 +165,6 @@ mod tests {
 
     #[test]
     fn each_part_names_itself() {
-        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../LANDSCAPE.md");
-        let landscape =
-            std::fs::read_to_string(path).unwrap_or_else(|error| panic!("{path}: {error}"));
-        let mut parts: Vec<&str> = landscape
-            .lines()
-            .skip_while(|line| *line != "## The parts and their dependencies")
-            .skip(1)
-            .take_while(|line| !line.starts_with("## "))
-            .filter_map(|line| line.strip_prefix("- **")?.split_once(".**"))
-            .map(|(name, _)| name)
-            .collect();
-        let mut held = PARTS;
-        parts.sort_unstable();
-        held.sort_unstable();
-
-        assert_eq!(parts, held, "{path} names the parts that PARTS holds");
         for name in PARTS {
             assert_eq!(
                 part(&format!("crates/{name}/src/lib.rs")),

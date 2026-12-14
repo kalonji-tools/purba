@@ -72,6 +72,7 @@ flowchart TD
 The diagram leaves out `purba-errors` and `purba-config`, the crates of the errors and configuration concerns.
 
 [Every crate lives under crates/](every-crate-lives-under-crates.md#decision-outcome) holds where each crate lives.
+[A change to the landscape starts no job of the build](a-change-to-the-landscape-starts-no-job-of-the-build.md#decision-outcome) holds the check of the parts that `PARTS` holds.
 [Execution calls a test by its function's name, and reporting prints the identity it is given](execution-calls-a-test-by-its-functions-name.md#decision-outcome) holds how a test crosses a part that does not use selection.
 
 - **A check compares the arrows of the manifests with the diagram.** It reads the `purba-*` edges from `cargo metadata`, and the arrows of the parts diagram in [the landscape](../../LANDSCAPE.md#the-parts-and-their-dependencies). It also refuses a call in the sequence of one run that goes along no drawn arrow, and an answer that goes back along none. It refuses a drawn arrow between two crates that the manifest does not use. It refuses a message whose end is not a part, an actor or `_main`. It refuses a part that names PyO3 outside its dev-dependencies, when the seam's line does not name the part. It refuses the crate of a concern that names PyO3 outside its dev-dependencies. It refuses a part that uses a concern's crate when the concern's line does not name the part. It refuses a part that a concern's crate uses. It skips the crate `purba`, which is not a part.
