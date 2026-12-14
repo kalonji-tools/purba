@@ -53,5 +53,6 @@ def test_copy(src: Database = use(source), dst: Database = use(target)) -> None:
 ## Confirmation
 
 No command checks this record yet.
-The designs in depth of fixtures and execution, which [the landscape](../../LANDSCAPE.md#the-order-of-design) ranks, build it.
+The build of fixtures and the design in depth of execution build it.
+[The landscape](../../LANDSCAPE.md#the-order-of-design) ranks execution.
 [A test with no `case(…)` names the fixture of each input](a-test-names-the-fixture-of-each-input.md#decision-outcome) says how a test names its inputs.
