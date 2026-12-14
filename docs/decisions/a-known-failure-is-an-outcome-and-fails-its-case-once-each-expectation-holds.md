@@ -44,6 +44,7 @@ A raise stays `raised`.
 - **The reason is the text between the brackets, without the white space at its ends.** Nothing follows the last bracket. A reason of white space alone is no reason. [A suppression is an outcome and not a switch](a-suppression-is-an-outcome-and-not-a-switch.md#decision-outcome) holds each fault of the comment.
 - **A case that fails gives `known failure`, whatever made it fail.** An expectation that did not hold gives it, and so does a `try` of one path that did not raise. A marked assert gives it, and so does a `with` whose entry or cleanup raised. Its line is `<test> known failure: <reason>`.
 - **A case in which each expectation holds fails.** Its line is `<test> failed: a known failure passed, so remove its mark`. It counts as failed, and the rerun takes it.
+- **A known failure covers each case of its test,** as [the record of a case's forms](a-case-picks-a-fixture-sets-a-fixtures-parameter-and-nests-use-to-reach-a-deeper-one.md#decision-outcome) says of each mark.
 - **Each other line keeps its place in [the order of a failure's kinds](a-failures-kind-is-what-the-part-that-first-sees-it-observes.md#decision-outcome).** A raise stays `raised`, a project error stays, and `interrupted` wins over the mark.
 - **A known failure never fails a run, and counts as a case that ran.** A run whose every case is a known failure exits 0. The count names the column `known failure`, after `raised`.
 - **Execution turns the outcome, once the order decides it.** Selection hands the reason through dispatch, as it hands a suppression.

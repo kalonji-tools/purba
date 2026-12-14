@@ -43,12 +43,30 @@ def cat(library: Library = use(stocked)) -> Member: ...
 def test_lend(member: Member = use(cat), library: Library = use(stocked)) -> None: ...
 ```
 
-`use` is a sketch.
-purba has no public surface for it yet.
+The stub of `use`:
+
+```python
+@overload
+def use[**P, T](fixture: Callable[P, Samples[T]], /, *args: P.args, **kwargs: P.kwargs) -> T: ...
+@overload
+def use[**P, T, M](fixture: Callable[P, Checkpoints[T, M]], /, *args: P.args, **kwargs: P.kwargs) -> T: ...
+@overload
+def use[**P, T](fixture: Callable[P, T], /, *args: P.args, **kwargs: P.kwargs) -> T: ...
+```
+
+The first two overloads take the class of a [stock](../../CONTEXT.md#stock), and give the stock's value.
+[purba checks a stock's undo, gives each case a temporary directory of its own, and watches the tree](purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md#decision-outcome) holds the bases of a stock.
 
 - **Each parameter of a fixture has a default: a `use(…)`, or a value.** So fixtures can call each fixture with no value from the test.
 - **Within one case, fixtures calls each fixture once.** Each test and fixture that names it gets that one value, unless [a case picks another fixture in its place](a-case-picks-a-fixture-sets-a-fixtures-parameter-and-nests-use-to-reach-a-deeper-one.md#decision-outcome). Two inputs of one test that name one fixture get that one value too.
 - **A parameter with any other default, `*args` and `**kwargs` are not inputs.** purba passes nothing for them, unless [a case sets a fixture's parameter with such a default](a-case-picks-a-fixture-sets-a-fixtures-parameter-and-nests-use-to-reach-a-deeper-one.md#decision-outcome).
+- **`use(…)` sits in a typed default of a test or a fixture, or as a value of `case(…)` or of another `use(…)`.** It returns an object of a frozen class, which holds no state that changes. The object takes its source line from `sys._getframe` as Python calls `use`.
+- **Execution refuses a value by position in `use(…)`, under `value-by-position`, in the [practice tier](../../CONTEXT.md#practice-tier).** pyright and ty pass it. Its line names the key to write, as [the record of a case's forms](a-case-picks-a-fixture-sets-a-fixtures-parameter-and-nests-use-to-reach-a-deeper-one.md#decision-outcome) shows.
+- **A key that the fixture does not take is an input that fixtures cannot build.** It is a [project error](../../CONTEXT.md#project-error) with no name and no bracket. A type checker flags it, and a value of the wrong type.
+- **A case that `skip_if` switched off builds no input.** So a fixture that raises cannot hide the skip.
+- **A `use(…)` in the body of a test gets no check.** It returns its marker, and fixtures builds no input for it.
+- **A case that passes shows no `use`.** `use` fits each other piece, and adds no kind of outcome. It takes no name that the tester invents, gives a query no term, and reaches no dial.
+- **The code of `use` waits on the build of fixtures.** [`crates/fixtures/src/lib.rs` L1 at `0c7fc264`](https://github.com/kalonji-tools/purba/blob/0c7fc264/crates/fixtures/src/lib.rs#L1) shows that fixtures builds no input on `main`.
 
 **Downside:**
 
@@ -56,6 +74,8 @@ purba has no public surface for it yet.
 - **A tester writes two names for each input, where pytest takes one.** One names the parameter, and one names its fixture.
 - **A test with many inputs wraps its line.**
 - **A test reads like a function with defaults.** A call by hand gets the markers of `use`, not the values.
+- **A `use(…)` in the body of a test gets the marker, and no line says why.**
+- **A type checker passes a value by position, and only the run refuses it.**
 
 ## Confirmation
 

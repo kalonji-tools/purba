@@ -52,10 +52,23 @@ def test_member(member: Member) -> None: ...
 other = case(test_lend, member=use(cat), library=use(empty))                        # picks a fixture
 few   = case(test_lend, member=use(cat), library=use(stocked, books=("Dune",)))     # sets a parameter
 deep  = case(test_member, member=use(cat, library=use(stocked, books=("Dune",))))  # nests use
+pos   = case(test_lend, use(cat), use(stocked))                                     # refused: value-by-position
+emma  = case(test_member, member=use(cat, library=use(stocked, ("Emma",))))         # refused: value-by-position
 ```
 
-`case` is a sketch, as `use` is.
-purba has no public surface for either yet.
+The stub of `case`:
+
+```python
+def case[**P](test: Callable[P, None], /, *args: P.args, **kwargs: P.kwargs) -> object: ...
+```
+
+- **`case(…)` sits at the module's level, bound to a name.** Python builds its object as the module loads, an object of a frozen class with no state that changes. Outside a run, `case(…)` returns that object and runs nothing.
+- **The stub takes a test that returns `None`, and returns `object`.** pyright and ty then flag a case of a fixture that returns a value. They also flag a case of an `async` test, and of a test that returns a value.
+- **Selection reads only the text of a `case(…)`.** It reads the name of the case's test, the name that binds the `case(…)`, each key, and the syntax tree of each value.
+- **Each mark of a test covers each of its cases:** `skip_if`, a [known failure](../../CONTEXT.md#known-failure), a [tag](../../CONTEXT.md#tag) and a [suppression](../../CONTEXT.md#suppression). To mark one case alone, the tester gives the case a test of its own, as [a case under a condition](an-id-spells-a-case-by-the-name-that-binds-it.md#decision-outcome) does.
+- **An input that the test compares to is an expected value, and each case gives it as a literal.** [A test returns nothing, and the first part that sees a breach of a test refuses it](a-test-returns-nothing-and-the-first-part-that-sees-a-breach-refuses-it.md#decision-outcome) holds the line of `computed-expected`.
+- **`case(…)` fits each other piece, adds no kind of outcome, takes no name that the tester invents, and reaches no dial.** A query names a case by its id, so `case(…)` needs no term of its own.
+- **The code of `case` waits on the build of fixtures,** as the code of `use` does.
 
 - **A case picks a fixture for one input only.** In `other`, `cat` keeps `use(stocked)`. purba never matches a fixture by type.
 - **A case may set a fixture's parameter whose default is a value, such as `books`.** Otherwise purba passes nothing for such a parameter, as [a test with no `case(…)` names the fixture of each input](a-test-names-the-fixture-of-each-input.md#decision-outcome) says.
@@ -72,6 +85,18 @@ purba has no public surface for either yet.
 | names each input of its test | an input with no default that it leaves out | selection | none, and no bracket |
 | gives inputs of its own | the inputs of an earlier case of its test, by their text | selection | `same-inputs` |
 | has [a name of its own](an-id-spells-a-case-by-the-name-that-binds-it.md#decision-outcome) | a `case(…)` with no name of its own, such as one that a comprehension builds | selection | none, and no bracket |
+| gives each value by its key | a value by position in `case(…)` | selection | `value-by-position` |
+| gives each value by its key | a value by position in a `use(…)` that the case reaches | execution | `value-by-position` |
+| names each input | an input that `*` or `**` unpacks | selection | none, and no bracket |
+| names only inputs of its test | a key that the test does not take | selection | none, and no bracket |
+
+The line of a value by position names each key to write, as the person picked after [a blind rating](https://github.com/kalonji-tools/purba/issues/1526#issuecomment-7694619751).
+The words after the bracket are the rated ones.
+
+```text
+tests/test_library.py::test_lend::pos project error: [value-by-position] pos passes 2 inputs by position: name each: member=…, library=…
+tests/test_library.py::test_member::emma project error: [value-by-position] use(stocked, …) gives 1 value by position; name it: books=… (line 15)
+```
 
 A case reaches another state of a stock through acts, or through the fixture of another stock.
 Selection refuses each of its breaches as it reads the parse of the module.
@@ -87,9 +112,13 @@ A suppression of `stock-parameter-set` lets each case of its test run with the v
 
 - **A nested line is long.** It names each fixture between the test and the fixture whose parameter it sets.
 - **purba does not check the type of a value that a case sets.** A type checker flags `use(uid, value="0")`. The runner of the prototype passes a case with that `use`, because `dirs` formats the value into a path.
+- **One name has two parts that see it.** Selection sees `value-by-position` in `case(…)`, and execution sees it in `use(…)`.
+- **A mark for one case copies the test's body into a test of its own.** The two copies can drift.
+- **A type checker passes a value by position, and only the run refuses it.**
+- **A tester cannot build cases from a table with `**`.**
+- **Python builds the values of each case as the module loads, whether the run picks the case or not.**
+- **The hover of a case's name shows `object`.**
 
 ## Confirmation
 
 No command checks this record yet.
-[Wayfinder: fixtures, the part that builds each input a test names](https://github.com/kalonji-tools/purba/issues/1435) carries `case` and `use` as pieces of the kit.
-Each piece joins the kit through an issue of its own.

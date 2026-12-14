@@ -3,7 +3,7 @@
 ## Context and Problem Statement
 
 A test carries two forms from purba: a `# purba:` comment, and a [piece](../../CONTEXT.md#piece) that it imports.
-[The seam's record](the-rust-python-seam-is-a-kit-of-pieces-that-a-test-imports-and-that-fit-together.md#decision-outcome) gives a piece one of three slots.
+[The seam's record](the-rust-python-seam-is-a-kit-of-pieces-that-a-test-imports-and-that-fit-together.md#decision-outcome) gives each piece one slot.
 No record gives a rule for which form is a piece.
 
 | fact | source |

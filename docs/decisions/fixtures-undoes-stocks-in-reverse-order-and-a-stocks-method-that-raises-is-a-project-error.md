@@ -56,7 +56,7 @@ class Users(Checkpoints[Url, int], Fingerprints[Url]): ...  # open connects to t
 def test_join(url: Url = use(Server), users: Url = use(Users)) -> None: ...
 ```
 
-- **Fixtures builds the inputs of a case in the order of the test's parameters, and the inputs of a fixture before the fixture.** A stock that two paths reach builds once, in the place where fixtures first reaches it. The tester orders the stocks through the order of the parameters.
+- **Fixtures builds the inputs of a case in the order of the test's parameters, and the inputs of a fixture before the fixture.** A stock that two paths reach builds once, in the place where fixtures first reaches it. The tester orders the stocks through the order of the parameters. A stock that names another stock in its own `__init__` builds after that other stock, and undoes before it.
 - **Fixtures takes the fingerprint after a `restore` right after that `restore`, before it undoes the next stock.** Each later stock undoes first, so the second fingerprint sees the same stocks as the first one did.
 - **The reverse order holds at the end of a case, in a [replay](../../CONTEXT.md#replay), after a first [interrupt](../../CONTEXT.md#interrupt), and when a later stock does not build.**
 - **A `restore` or a `discard` that raises is a project error of the case, which keeps its outcome.** It has no name and no bracket. Its line names the stock, the method and the exception. Its words wait for a blind rating.
@@ -77,9 +77,8 @@ def test_join(url: Url = use(Server), users: Url = use(Users)) -> None: ...
 - **A fingerprint that raises after `restore` blocks each later case that takes the stock, even when the stock is clean.**
 - **A fingerprint that raises at a reading hides the verdict of that reading.**
 - **What a stock's own `sample` or `open` wrote outside the case's temporary directory before it raised stays.** A child that it started is a `process-left-alive` breach, and purba ends the child, as [purba ends each child that the process of a case leaves alive](purba-ends-each-child-that-the-process-of-a-case-leaves-alive.md#decision-outcome) says. That the check of each child runs after a build that raised is a judgement.
-- **A stock that needs another stock only at its undo breaks the undo.** Say `Users.open` returns the url and connects later, and the test names `Users` before `Server`. The build passes, fixtures discards `Server` first, and the `restore` of `Users` raises. The line names only that raise.
+- **A stock that needs another stock only at its undo, and does not name it in its `__init__`, breaks the undo.** Say `Users.open` returns the url and connects later, and the test names `Users` before `Server`. The build passes, fixtures discards `Server` first, and the `restore` of `Users` raises. The line names only that raise.
 
 ## Confirmation
 
 No command checks this record yet.
-[Wayfinder: fixtures, the part that builds each input a test names](https://github.com/kalonji-tools/purba/issues/1435) carries the bases of a stock as pieces of the kit, and asks whether a stock may name another stock through `use`.

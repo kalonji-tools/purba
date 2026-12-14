@@ -44,9 +44,6 @@ def target() -> Database: ...
 def test_copy(src: Database = use(source), dst: Database = use(target)) -> None: ...
 ```
 
-`use` is a sketch.
-purba has no public surface for it yet.
-
 - **A test names two values of any other type by two fixtures too.** `alice: User = use(alice)` and `bob: User = use(bob)` name two users.
 
 **Downside:**
