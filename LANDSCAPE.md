@@ -60,7 +60,7 @@ flowchart LR
 - **parsing.** Reads a test file, turns its source into an AST, and reports a file that does not parse as a project error. It holds what selection and assertion share: the facts of each module and of each test, the asserts at the end of a test, the blocks of a statement, and each assert's shape. [Wayfinder: purba's parsing, reading each module that CPython runs](https://github.com/kalonji-tools/purba/issues/1126) holds its design in depth.
 - **dispatch.** Hands each selected test to a worker and hands on its outcome, or the error it gave in place of one, whatever the worker is. It asks execution for a loaded zygote for each module. For a module that stops before its tests, dispatch hands on the module once, with its error, each thread's error and its tests. For a load that the first interrupt lands in, dispatch hands on no project error. After each load and each test, dispatch hands on the error of each thread that the zygote or the test's process took.
 - **execution.** Imports a selected test's module, builds through fixtures each input that `use(…)` names, calls the test, and makes its outcome. It forks a zygote that loads each module once, and that forks a process for each test.
-- **fixtures.** Builds each input that `use(…)` names, in a test or in each of its cases. After each case, it undoes each stock and checks each `restore`.
+- **fixtures.** Builds each input that `use(…)` names, in a test or in each of its cases. After each case, it undoes each stock and checks each `restore`. [Wayfinder: fixtures, the part that builds each input a test names](https://github.com/kalonji-tools/purba/issues/1435) holds its design in depth.
 - **kit.** Holds each piece that a test imports from purba: its name, and the object that a test calls. [The Rust/Python seam is a kit of pieces that a test imports and that fit together](docs/decisions/the-rust-python-seam-is-a-kit-of-pieces-that-a-test-imports-and-that-fit-together.md#decision-outcome) holds its design in depth.
 - **assertion.** Rewrites each assert in a selected module before the run, except a tuple assert, so that a failure shows its values, and loads the module when execution imports it.
 - **reporting.** Renders each outcome as text for a person, and as data for an agent or an integrator.
@@ -169,7 +169,6 @@ sequenceDiagram
 
 Each [risk](CONTEXT.md#risk) lands on the one part or concern whose design in depth reduces it.
 
-- **a fixture reaches a test that never named it.** Given two tests where only the first names a fixture, when both run, then the outcome of the second depends on that fixture. Lands on fixtures; probability high, impact high.
 - **an outcome depends on the worker.** Given a selection, when it runs on one worker and then on many, then the outcome of some test differs. Lands on dispatch; probability high, impact high.
 - **an async fixture leaves its loop or its task.** Given an async test that names an async fixture, when its case runs, then the fixture's value sits on a loop or a task other than the test's. Lands on execution; probability medium, impact high.
 - **a test imports another directory's module of the same name.** Given two test directories that each hold `helper.py`, when both run, then a test reads the other directory's `helper`, and its outcome depends on which test ran first. Lands on execution; probability medium, impact high.
@@ -179,12 +178,11 @@ Each [risk](CONTEXT.md#risk) lands on the one part or concern whose design in de
 
 Each part or concern waits for the parts it uses and the concerns that cross it, and risk orders what nothing blocks.
 
-1. **fixtures.**
-2. **assertion.**
-3. **execution.**
-4. **dispatch.**
-5. **reporting.**
-6. **command.**
+1. **assertion.**
+2. **execution.**
+3. **dispatch.**
+4. **reporting.**
+5. **command.**
 
 [A design in depth waits for what it assumes](docs/decisions/a-design-in-depth-waits-for-what-it-assumes.md) holds why for these two sections.
 

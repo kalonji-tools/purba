@@ -177,7 +177,8 @@ It checks that execution watches a module that takes the tool id 3 alone.
 For a helper, it checks that the line also names the line of the helper and the name of the helper.
 `tests/iterable.bats` checks a failed `all()`, a failed `any()`, an `all()` with an `if`, an `all()` of no item, and an expectation that reads an iterator.
 
-The designs in depth of fixtures and execution, which [the landscape](../../LANDSCAPE.md#the-order-of-design) ranks, build the rest.
+The build of fixtures and the design in depth of execution build the rest.
+[The landscape](../../LANDSCAPE.md#the-order-of-design) ranks execution.
 [A test with no `case(…)` names the fixture of each input](a-test-names-the-fixture-of-each-input.md#decision-outcome) says how a test names its inputs.
 
 [A stand-in enters a test as an argument, so selection refuses a patch and a mock with no spec](a-stand-in-enters-a-test-as-an-argument.md#decision-outcome) says which patches selection refuses.

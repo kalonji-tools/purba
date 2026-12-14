@@ -35,7 +35,7 @@ The order of design must also put the effort where a failure is likely and costs
 **A design in depth waits for every part it uses and every concern that crosses it, and risk orders what nothing blocks.**
 No design assumes what a later design can undo.
 The effort goes where a failure is likely and costs most.
-[The landscape](../../LANDSCAPE.md#the-order-of-design) ranks each part and concern.
+[The landscape](../../LANDSCAPE.md#the-order-of-design) ranks each part and concern whose line does not link its design.
 
 ```math
 \begin{aligned}
@@ -82,7 +82,7 @@ Its line in the parts or the concerns then links its design.
 **Downside:**
 
 - **The part that churned most in oxitest comes last.** Command wires the run, so it waits for every part it uses. Until then, the walking skeleton guards it, and so does the invariant [the diagram is the only wiring](../../LANDSCAPE.md#the-invariants).
-- **The item with the highest score waits.** Execution waits for fixtures and assertion, which it uses, so both come before it with lower scores.
+- **The item with the highest score waits.** Execution waits for assertion, which it uses, so assertion comes before it with a lower score.
 - **Some probabilities are judgments.** A wrong judgment carries into the order until a pull request with new evidence corrects it.
 - **The last tie-break is arbitrary.** `mise run fmt:order` prints each step, and names a step that this tie-break decides.
 - **Each design in depth edits the landscape.** Its pull request removes the risk and order lines of its part or concern, links the design, and rewrites each other line it makes untrue.
