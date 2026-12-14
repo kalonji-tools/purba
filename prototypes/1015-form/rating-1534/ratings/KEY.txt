@@ -1,0 +1,3 @@
+rater1 sketch=Q where=M bases=T oxitest=K
+rater2 sketch=M where=K bases=T oxitest=Q
+rater3 sketch=M where=Q bases=T oxitest=K

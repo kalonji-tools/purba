@@ -1,0 +1,7 @@
+== the refusal lines of seed 1, each form
+== seed 1 yields, form bases: exit 1: 25 lines
+== seed 1 yields, form sketch: exit 1: 25 lines
+== seed 1 yields, form where: exit 1: 25 lines
+== seed 1 fixed by returning the value: app returns, with no cleanup
+══ 32 cases: 32 passed · 0 failed · 0 refused · 0 blocked   (43 checks held) · seed N · slowest test_index (tests/flaskr/test_blog.py:53) T s
+(exit 0)
