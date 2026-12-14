@@ -1,0 +1,87 @@
+== rater3/K_base  exit 0
+══ 53 cases: 53 passed · 0 failed · 0 refused · 0 blocked   (54 checks held) · seed N · slowest test_function_format_with_exception (tests/test_add_option_format.py:98) 0.04 s
+== rater3/K_s1  exit 1
+══ 53 cases: 52 passed · 0 failed · 1 refused · 0 blocked   (53 checks held) · seed N · slowest test_function_format_with_exception (tests/test_add_option_format.py:98) 0.04 s
+       [parameter-by-position] use(incomplete_frame, …) gives 1 value by position; name it: simulate=… (line 183)
+== rater3/K_s1a  exit 0
+══ 53 cases: 53 passed · 0 failed · 0 refused · 0 blocked   (54 checks held) · seed N · slowest test_function_format_with_exception (tests/test_add_option_format.py:98) 0.04 s
+== rater3/K_s2  exit 1
+══ 53 cases: 52 passed · 0 failed · 1 refused · 0 blocked   (53 checks held) · seed N · slowest test_function_format_with_exception (tests/test_add_option_format.py:98) 0.03 s
+       [parameter-by-position] enable_no_frame_available passes 2 inputs by position: name each: writer=…, incomplete_frame_context=…
+== rater3/K_s2sup  exit 0
+══ 53 cases: 53 passed · 0 failed · 0 refused · 0 blocked · 1 suppressed   (54 checks held) · seed N · slowest test_function_format_with_exception (tests/test_add_option_format.py:98) 0.04 s
+     ⚠ suppressed [parameter-by-position] enable_no_frame_available passes 2 inputs by position: name each: writer=…, incomplete_frame_context=…
+== rater3/K_s2sup_atcase  exit 1
+══ 53 cases: 52 passed · 0 failed · 1 refused · 0 blocked   (53 checks held) · seed N · slowest test_function_format_with_exception (tests/test_add_option_format.py:98) 0.03 s
+       [parameter-by-position] enable_no_frame_available passes 2 inputs by position: name each: writer=…, incomplete_frame_context=…
+== rater3/K_s2sup_noreason  exit 1
+══ 53 cases: 51 passed · 0 failed · 2 refused · 0 blocked   (52 checks held) · seed N · slowest test_function_format_without_exception (tests/test_add_option_format.py:88) 0.03 s
+       line 160: suppress[parameter-by-position] gives no reason
+== rater3/K_s3  exit 1
+══ 53 cases: 52 passed · 0 failed · 1 refused · 0 blocked   (53 checks held) · seed N · slowest test_function_format_with_exception (tests/test_add_option_format.py:98) 0.04 s
+       [parameter-by-position] format_message passes 4 inputs by position: name each: message=…, format=…, expected=…, writer=…
+== rater3/M_base  exit 0
+══ 53 cases: 53 passed · 0 failed · 0 refused · 0 blocked   (54 checks held) · seed N · slowest test_function_format_with_exception (tests/test_add_option_format.py:98) 0.03 s
+== rater3/M_s1  exit 1
+══ 53 cases: 52 passed · 0 failed · 1 refused · 0 blocked   (53 checks held) · seed N · slowest test_function_format_with_exception (tests/test_add_option_format.py:98) 0.03 s
+       [parameter-by-position] use(incomplete_frame, …) gives 1 value by position; name it: simulate=… (line 183)
+== rater3/M_s1a  exit 0
+══ 53 cases: 53 passed · 0 failed · 0 refused · 0 blocked   (54 checks held) · seed N · slowest test_function_format_with_exception (tests/test_add_option_format.py:98) 0.04 s
+== rater3/M_s2  exit 1
+══ 53 cases: 52 passed · 0 failed · 1 refused · 0 blocked   (53 checks held) · seed N · slowest test_function_format_with_exception (tests/test_add_option_format.py:98) 0.04 s
+       [parameter-by-position] enable_no_frame_available passes 2 inputs by position: name each
+== rater3/M_s2sup  exit 0
+══ 53 cases: 53 passed · 0 failed · 0 refused · 0 blocked · 1 suppressed   (54 checks held) · seed N · slowest test_function_format_with_exception (tests/test_add_option_format.py:98) 0.03 s
+     ⚠ suppressed [parameter-by-position] enable_no_frame_available passes 2 inputs by position: name each
+== rater3/M_s3  exit 1
+══ 53 cases: 52 passed · 0 failed · 1 refused · 0 blocked   (53 checks held) · seed N · slowest test_function_format_with_exception (tests/test_add_option_format.py:98) 0.04 s
+       [parameter-by-position] format_message passes 4 inputs by position: name each
+== rater3/O_base  exit 0
+============================== 53 passed in 0.12s ==============================
+== rater3/O_s1  exit 0
+============================== 53 passed in 0.13s ==============================
+== rater3/O_s2  exit 1
+========================= 1 failed, 52 passed in 0.14s =========================
+== rater3/O_s2xfail  exit 0
+======================== 52 passed, 1 xfailed in 0.14s =========================
+XFAIL tests/test_activation.py::test_enable[True-] - values given by position, swapped on purpose: name=True must raise
+== rater3/O_s3  exit 1
+========================= 1 failed, 52 passed in 0.13s =========================
+== rater3/Q_base  exit 0
+════════════════════════════════════════════════════════════════════════════════
+  53 passed
+== rater3/Q_s1s2  exit 0
+════════════════════════════════════════════════════════════════════════════════
+  53 passed
+== rater3/Q_s3  exit 0
+════════════════════════════════════════════════════════════════════════════════
+  53 passed
+== rater3/Q_s3swap  exit 1
+════════════════════════════════════════════════════════════════════════════════
+  1 failed · 52 passed
+FAILURES ════════════════════════════════════════════════════════════════════════
+== rater3/T_base  exit 0
+══ 53 cases: 53 passed · 0 failed · 0 refused · 0 blocked   (54 checks held) · seed N · slowest test_function_format_with_exception (tests/test_add_option_format.py:98) 0.03 s
+== rater3/T_s1  exit 1
+══ 53 cases: 52 passed · 0 failed · 1 refused · 0 blocked   (53 checks held) · seed N · slowest test_function_format_with_exception (tests/test_add_option_format.py:98) 0.03 s
+       [value-by-position] use(incomplete_frame, …) gives 1 value by position; name it: simulate=… (line 183)
+== rater3/T_s1a  exit 0
+══ 53 cases: 53 passed · 0 failed · 0 refused · 0 blocked   (54 checks held) · seed N · slowest test_function_format_with_exception (tests/test_add_option_format.py:98) 0.03 s
+== rater3/T_s2  exit 1
+══ 53 cases: 52 passed · 0 failed · 1 refused · 0 blocked   (53 checks held) · seed N · slowest test_function_format_with_exception (tests/test_add_option_format.py:98) 0.03 s
+       [value-by-position] enable_no_frame_available passes 2 inputs by position: name each
+== rater3/T_s2sup  exit 0
+══ 53 cases: 53 passed · 0 failed · 0 refused · 0 blocked · 1 suppressed   (54 checks held) · seed N · slowest test_function_format_with_exception (tests/test_add_option_format.py:98) 0.03 s
+     ⚠ suppressed [value-by-position] enable_no_frame_available passes 2 inputs by position: name each
+== rater3/T_s2supwrong  exit 1
+══ 53 cases: 51 passed · 0 failed · 2 refused · 0 blocked   (52 checks held) · seed N · slowest test_function_format_with_exception (tests/test_add_option_format.py:98) 0.04 s
+       line 160: suppress[parameter-by-position] names no check; did you mean 'value-by-position'?
+== rater3/T_s3  exit 1
+══ 53 cases: 52 passed · 0 failed · 1 refused · 0 blocked   (53 checks held) · seed N · slowest test_function_format_with_exception (tests/test_add_option_format.py:98) 0.04 s
+       [value-by-position] format_message passes 4 inputs by position: name each
+== rater2/K_s3extra  exit 0
+══ 53 cases: 53 passed · 0 failed · 0 refused · 0 blocked · 1 suppressed   (54 checks held) · seed N · slowest test_function_format_with_exception (tests/test_add_option_format.py:99) 0.03 s
+     ⚠ suppressed [parameter-by-position] format_message passes 5 inputs by position: name each
+== rater2/Q_s3extra  exit 0
+══ 53 cases: 53 passed · 0 failed · 0 refused · 0 blocked · 1 suppressed   (54 checks held) · seed N · slowest test_function_format_without_exception (tests/test_add_option_format.py:89) 0.03 s
+     ⚠ suppressed [parameter-by-position] format_message passes 5 inputs by position: name each: message=…, format=…, expected=…, writer=…

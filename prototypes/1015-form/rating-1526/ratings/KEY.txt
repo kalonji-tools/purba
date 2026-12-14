@@ -1,0 +1,3 @@
+rater1 sketch=T second-name=M keyed-case-line=K oxitest=Q
+rater2 sketch=K second-name=M keyed-case-line=Q oxitest=T
+rater3 sketch=M second-name=T keyed-case-line=K oxitest=Q
