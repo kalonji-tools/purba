@@ -20,7 +20,7 @@ bats_require_minimum_version 1.5.0
   bare+=' a reading by one operator, or reads not x, isinstance(x, T), x.startswith(y)'
   bare+=' or x.endswith(y)'
   local input='[computed-expected] line 66 compares to the input expected, and an expected'
-  input+=' value is a literal until purba has cases'
+  input+=' value is a literal'
   local filters='[hook-replaced] line 47 replaced the warning filters, and a test keeps the'
   filters+=' filters that the run began with'
   local act='[assert-before-expectation] line 59: an assert ran in the act; one test checks'

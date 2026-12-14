@@ -272,7 +272,49 @@ fn a_test_that_is_not_in_its_file_names_the_nearest_test() {
             "tests/test_a.py::test_add::neg names no test; the nearest is tests/test_a.py::test_add"
                 .to_owned()
         ),
-        "no case has an id yet, so a third part names nothing"
+        "test_add has no case, so a third part names nothing"
+    );
+}
+
+#[test]
+fn the_id_of_a_test_picks_each_of_its_cases_and_the_id_of_a_case_picks_it_alone() {
+    let root = project("cases");
+    fs::create_dir_all(root.join("tests")).expect("the test makes the folder");
+    fs::write(
+        root.join("tests/test_c.py"),
+        "from purba import case\n\n\
+         def test_add(n, want):\n    got = n + 1\n    assert got == want\n\n\
+         one = case(test_add, n=1, want=2)\n\
+         two = case(test_add, n=2, want=3)\n",
+    )
+    .expect("the test writes the module");
+    assert_eq!(
+        picked(&root, "tests/test_c.py::test_add"),
+        Ok((
+            strings(&["tests/test_c.py"]),
+            strings(&[
+                "tests/test_c.py::test_add::one",
+                "tests/test_c.py::test_add::two"
+            ])
+        )),
+        "the id of the test picks each of its cases, in the order of their lines"
+    );
+    assert_eq!(
+        picked(&root, "tests/test_c.py::test_add::two"),
+        Ok((
+            strings(&["tests/test_c.py"]),
+            strings(&["tests/test_c.py::test_add::two"])
+        )),
+        "the id of a case picks that case alone"
+    );
+    assert_eq!(
+        picked(&root, "tests/test_c.py::test_add::tow"),
+        Err(
+            "tests/test_c.py::test_add::tow names no test; the nearest is \
+             tests/test_c.py::test_add::two"
+                .to_owned()
+        ),
+        "the third part differs first, and two is nearest to tow"
     );
 }
 
@@ -482,7 +524,7 @@ fn the_line_of_a_name_near_test_comes_under_a_query_that_picks_no_test_of_its_fi
         .iter()
         .filter_map(|line| match line {
             purba_selection::Before::NameNear(near) => Some(near.name().to_owned()),
-            purba_selection::Before::Refused(_) => None,
+            purba_selection::Before::Refused(_) | purba_selection::Before::Nameless(_) => None,
         })
         .collect();
     assert_eq!(

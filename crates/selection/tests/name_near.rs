@@ -30,6 +30,9 @@ fn lines(name: &str, text: &str) -> Vec<String> {
             purba_selection::Before::NameNear(near) => {
                 format!("{}::{} {near}", near.path().display(), near.name())
             }
+            purba_selection::Before::Nameless(nameless) => {
+                format!("{} {nameless}", nameless.path().display())
+            }
         })
         .collect()
 }

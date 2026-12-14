@@ -37,6 +37,7 @@ impl Test for TestId {
                 .map(|suppression| (suppression.check, suppression.reason.as_str()))
                 .collect(),
             known_failure: self.known_failure(),
+            case: self.case(),
         }
     }
 }

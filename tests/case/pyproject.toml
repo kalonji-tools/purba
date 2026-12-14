@@ -1,0 +1,4 @@
+[tool.purba]
+
+[tool.purba.tags]
+slow = "takes over a second"

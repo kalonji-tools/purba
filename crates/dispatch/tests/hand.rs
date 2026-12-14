@@ -465,7 +465,7 @@ impl Test for Suppressing {
     fn marks(&self) -> Marks<'_> {
         Marks {
             suppressions: self.1.to_vec(),
-            known_failure: None,
+            ..Marks::default()
         }
     }
 }
@@ -552,8 +552,8 @@ impl Test for Marked {
 
     fn marks(&self) -> Marks<'_> {
         Marks {
-            suppressions: Vec::new(),
             known_failure: self.1,
+            ..Marks::default()
         }
     }
 }

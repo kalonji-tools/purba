@@ -14,6 +14,8 @@ use ruff_python_ast::{
 };
 use ruff_text_size::{Ranged, TextSize};
 
+mod calls;
+mod case;
 mod framework;
 mod lookup;
 mod near;
@@ -25,6 +27,7 @@ mod query;
 mod stage_one;
 mod tag;
 
+pub use calls::Nameless;
 use lookup::{Lookup, Origin};
 pub use near::NameNear;
 pub use pattern::{Pattern, Patterns, TEST_FILES};
@@ -38,7 +41,8 @@ pub use stage_one::{NoTestFile, TestFiles, test_files};
 pub use tag::{TAGS, Tags, Unheld};
 
 /// A test's identity. Only selection constructs one. It displays its path,
-/// then each class on the way to the test, then its function, joined by `::`.
+/// then each class on the way to the test, then its function, then its case
+/// when it has one, joined by `::`.
 ///
 /// ```compile_fail,E0451
 /// fn forge(path: purba_config::FromRoot) -> purba_selection::TestId {
@@ -52,6 +56,7 @@ pub use tag::{TAGS, Tags, Unheld};
 ///         notices: Vec::new(),
 ///         tags: Vec::new(),
 ///         known_failure: None,
+///         case: None,
 ///     }
 /// }
 /// ```
@@ -78,13 +83,15 @@ pub struct TestId {
     notices: Vec<String>,
     tags: Vec<String>,
     known_failure: Option<String>,
+    case: Option<String>,
 }
 
 impl TestId {
     /// The test `function` of the module at `path`, in `classes`, with no
-    /// suppression.
+    /// suppression and no case.
     fn new(path: &FromRoot, classes: Vec<String>, function: String) -> Self {
         Self {
+            case: None,
             path: path.clone(),
             classes,
             function,
@@ -135,6 +142,12 @@ impl TestId {
     pub fn function(&self) -> &str {
         &self.function
     }
+
+    /// The name of the test's case, or `None` for a test with no case.
+    #[must_use]
+    pub fn case(&self) -> Option<&str> {
+        self.case.as_deref()
+    }
 }
 
 impl fmt::Display for TestId {
@@ -143,7 +156,11 @@ impl fmt::Display for TestId {
         for class in &self.classes {
             write!(formatter, "::{class}")?;
         }
-        write!(formatter, "::{}", self.function)
+        write!(formatter, "::{}", self.function)?;
+        if let Some(case) = &self.case {
+            write!(formatter, "::{case}")?;
+        }
+        Ok(())
     }
 }
 
@@ -250,6 +267,13 @@ impl Reason {
         })
     }
 
+    /// Whether this reason holds in a test with cases. Each case gives the
+    /// inputs of such a test, so a parameter needs no default, and an
+    /// expected value may be an input.
+    const fn holds_with_cases(&self) -> bool {
+        !matches!(self, Self::NoDefault(_) | Self::Input(..))
+    }
+
     /// Whether this reason says that purba cannot call the test.
     const fn cannot_call(&self) -> bool {
         matches!(
@@ -339,7 +363,7 @@ impl fmt::Display for Reason {
             Self::Input(line, name) => write!(
                 formatter,
                 "line {line} compares to the input {name}, \
-                 and an expected value is a literal until purba has cases"
+                 and an expected value is a literal"
             ),
             Self::Patched(line, target) => write!(
                 formatter,
@@ -437,9 +461,9 @@ fn select_by(
         .flat_map(|test| test.defs.iter().map(Ranged::start))
         .collect();
     let sites = purba_comment::sites(facts, &test_defs);
-    let bindings = facts.bindings();
     let imported = facts.imports();
     let outside = outside_tests(facts);
+    let cases = calls::read(path, facts);
     let mut tests = Vec::new();
     let mut refused = Vec::new();
     let mut places: HashSet<&str> = HashSet::new();
@@ -467,6 +491,11 @@ fn select_by(
         let own = found.facts();
         let lookup = Lookup::new(&function.body, &own.locals, imported, &outside.bound);
         reasons.extend(faults_of(function, own, module, &lookup, &outside));
+        let named = found.classes.is_empty().then(|| function.name.as_str());
+        let cases = named.and_then(|name| cases.of.get(name));
+        if cases.is_some() {
+            reasons.retain(Reason::holds_with_cases);
+        }
         let suppressions = carried.suppressions;
         let (reasons, suppressed) = suppress(reasons, &suppressions);
         test.suppressed = suppressed;
@@ -477,13 +506,37 @@ fn select_by(
             .collect();
         if reasons.is_empty() {
             test.notices = notices_of(function, module, &lookup);
-            tests.push(test);
+            tests.extend(each_case(test, cases));
         } else {
             refused.push((first, Refused { test, reasons }));
         }
     }
+    refused.extend(without_def(path, facts, &places));
+    refused.sort_by_key(|(offset, _)| *offset);
+    let names = names_of(&tests, &refused);
+    let (tests, refused_at, refused, ledger) = picked(tests, refused, &sites, picks);
+    let selected = Selected {
+        tests,
+        refused,
+        refused_at,
+        near: near::names_near(path, facts),
+        nameless: cases.nameless,
+        fault: sites.module_fault(),
+    };
+    (selected, names, ledger)
+}
+
+/// Each test name that the module of `facts` binds with no `def`, as a test
+/// that selection refuses, where its first binding sits. A name in `places`
+/// has a `def`, and a binding that never holds a function does not count.
+fn without_def(
+    path: &FromRoot,
+    facts: &Facts<'_>,
+    places: &HashSet<&str>,
+) -> Vec<(TextSize, Refused)> {
     let never = never_a_function(facts.statements());
-    for (name, found) in bindings {
+    let mut refused = Vec::new();
+    for (name, found) in facts.bindings() {
         if !name.starts_with("test") || places.contains(name) {
             continue;
         }
@@ -498,7 +551,7 @@ fn select_by(
         offsets.sort_unstable();
         let mut lines: Vec<usize> = offsets
             .iter()
-            .map(|offset| module.position(*offset).line())
+            .map(|offset| facts.module().position(*offset).line())
             .collect();
         lines.dedup();
         let test = TestId::new(path, Vec::new(), (*name).to_string());
@@ -510,17 +563,22 @@ fn select_by(
             },
         ));
     }
-    refused.sort_by_key(|(offset, _)| *offset);
-    let names = names_of(&tests, &refused);
-    let (tests, refused_at, refused, ledger) = picked(tests, refused, &sites, picks);
-    let selected = Selected {
-        tests,
-        refused,
-        refused_at,
-        near: near::names_near(path, facts),
-        fault: sites.module_fault(),
-    };
-    (selected, names, ledger)
+    refused
+}
+
+/// `test` once for each of its `cases`, under the name of the case, in their
+/// order, or `test` alone where it has no case.
+fn each_case(test: TestId, cases: Option<&Vec<&str>>) -> Vec<TestId> {
+    match cases {
+        Some(names) => names
+            .iter()
+            .map(|name| TestId {
+                case: Some((*name).to_owned()),
+                ..test.clone()
+            })
+            .collect(),
+        None => vec![test],
+    }
 }
 
 /// The tests of `tests` and of `refused` that `picks` picks, where each refused
@@ -564,10 +622,16 @@ struct TestNames {
 
 /// The names of each of `tests` and `refused`.
 fn names_of(tests: &[TestId], refused: &[(TextSize, Refused)]) -> TestNames {
+    // A case also gives the id of its test, which picks each of its cases.
     let (ids, functions) = tests
         .iter()
         .chain(refused.iter().map(|(_, refused)| &refused.test))
-        .map(|test| (query::after_the_file(test), test.function.clone()))
+        .flat_map(|test| {
+            let of_the_case = test.case.is_some().then(|| query::of_the_test(test));
+            std::iter::once(query::after_the_file(test))
+                .chain(of_the_case)
+                .map(|id| (id, test.function.clone()))
+        })
         .unzip();
     let tags = tests
         .iter()
@@ -587,16 +651,20 @@ pub enum Before<'s> {
     Refused(&'s Refused),
     /// A function whose name is near `test`.
     NameNear(&'s NameNear),
+    /// A `case(…)` with no name of its own.
+    Nameless(&'s Nameless),
 }
 
 /// What selection made of a module: its tests, the tests that it refuses, each
-/// name near `test`, and the fault of its suppressions.
+/// name near `test`, each `case(…)` with no name of its own, and the fault of
+/// its suppressions.
 pub struct Selected {
     tests: Vec<TestId>,
     refused: Vec<Refused>,
     /// Where each test of `refused` sits.
     refused_at: Vec<TextSize>,
     near: Vec<(TextSize, NameNear)>,
+    nameless: Vec<(TextSize, Nameless)>,
     fault: Option<String>,
 }
 
@@ -613,8 +681,8 @@ impl Selected {
         &self.refused
     }
 
-    /// Each test that selection refuses, and each name near `test`, in source
-    /// order.
+    /// Each test that selection refuses, each name near `test`, and each
+    /// `case(…)` with no name of its own, in source order.
     #[must_use]
     pub fn before_the_run(&self) -> Vec<Before<'_>> {
         let mut lines: Vec<(TextSize, Before<'_>)> = self
@@ -626,6 +694,11 @@ impl Selected {
                 self.near
                     .iter()
                     .map(|(at, near)| (*at, Before::NameNear(near))),
+            )
+            .chain(
+                self.nameless
+                    .iter()
+                    .map(|(at, nameless)| (*at, Before::Nameless(nameless))),
             )
             .collect();
         lines.sort_by_key(|(at, _)| *at);
