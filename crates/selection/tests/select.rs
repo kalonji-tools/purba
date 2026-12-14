@@ -1943,6 +1943,24 @@ fn a_fault_of_a_suppression_that_sits_above_no_test_is_the_modules() {
             "line 1 suppresses above no test",
         ),
         (
+            "test_between.py",
+            concat!(
+                "import functools\n\n\n@functools.cache\n",
+                "# purba: suppress[foreign-decorator] the cache keeps the result\n",
+                "def test_cached():\n    assert 1 == 1\n",
+            ),
+            "line 5 suppresses above no test",
+        ),
+        (
+            "test_between_two.py",
+            concat!(
+                "import functools\n\n\n@functools.cache\n",
+                "# purba: suppress[foreign-decorator] the cache keeps the result\n",
+                "@keep\ndef test_cached():\n    assert 1 == 1\n",
+            ),
+            "line 5 suppresses above no test",
+        ),
+        (
             "test_module_low.py",
             concat!(
                 "import hashlib\n",

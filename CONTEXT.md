@@ -338,7 +338,7 @@ The property that routes a change to the code owner. A change is architecturally
 
 ### Slot
 
-Where a [piece](#piece) sits in a [test](#test) or a fixture: on the `def`, in a typed default, in the body, as a value of another piece, at the module's level, bound to a name, or in the bases of a class. A `# purba:` comment sits above the `def` or its first decorator, or above the first statement of the module other than its docstring.
+Where a [piece](#piece) sits in a [test](#test) or a fixture: on the `def`, in a typed default, in the body, as a value of another piece, at the module's level, bound to a name, or in the bases of a class. A `# purba:` comment sits above a test's first decorator, or above its `def` when it has none, or above the first statement of the module other than its docstring.
 
 ### Stand-in
 
