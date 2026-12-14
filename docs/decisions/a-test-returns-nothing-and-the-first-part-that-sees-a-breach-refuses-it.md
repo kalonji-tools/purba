@@ -176,6 +176,7 @@ It checks that execution watches a module that takes the tool id 3 alone.
 `tests/strict.bats` checks a private name, the four forms and a `try` of one path on one module. It also checks a callback, the warning filters, an assert in the act and an input on the expected side.
 For a helper, it checks that the line also names the line of the helper and the name of the helper.
 `tests/iterable.bats` checks a failed `all()`, a failed `any()`, an `all()` with an `if`, an `all()` of no item, and an expectation that reads an iterator.
+`tests/use.bats` checks that execution refuses a parameter of a fixture with no default, and a cycle of fixtures.
 
 The build of fixtures and the design in depth of execution build the rest.
 [The landscape](../../LANDSCAPE.md#the-order-of-design) ranks execution.

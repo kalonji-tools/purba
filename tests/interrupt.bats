@@ -236,6 +236,73 @@ LINES
   [[ ! -e three ]]
 }
 
+@test "a Ctrl-C in a fixture cuts it short, the test is interrupted, and its call never starts" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import time' 'from pathlib import Path' 'from purba import use' \
+    'def slow() -> int:' '    try:' '        Path("marker").touch()' '        time.sleep(3)' \
+    '        Path("slept").touch()' '    finally:' '        Path("finally").touch()' \
+    '    return 1' \
+    'def test_one():' '    assert 1 == 1' \
+    'def test_two(n: int = use(slow)):' '    Path("two").touch()' \
+    'def test_three():' '    Path("three").touch()' >test_fixture.py
+
+  run -0 --separate-stderr interrupt test_fixture.py 0
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_fixture.py::test_one passed
+test_fixture.py::test_two interrupted
+3 cases: 1 passed, 1 interrupted, 1 unreached
+LINES
+  [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
+  [[ -e finally ]] || false
+  [[ ! -e slept ]] || false
+  [[ ! -e two ]] || false
+  [[ ! -e three ]]
+}
+
+@test "a Ctrl-C that a fixture catches makes the test interrupted, and its call never starts" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import time' 'from pathlib import Path' 'from purba import use' \
+    'def slow() -> int:' '    try:' '        Path("marker").touch()' '        time.sleep(3)' \
+    '    except KeyboardInterrupt:' '        Path("caught").touch()' '    return 1' \
+    'def test_one():' '    assert 1 == 1' \
+    'def test_two(n: int = use(slow)):' '    Path("two").touch()' \
+    'def test_three():' '    Path("three").touch()' >test_caught.py
+
+  run -0 --separate-stderr interrupt test_caught.py 0
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_caught.py::test_one passed
+test_caught.py::test_two interrupted
+3 cases: 1 passed, 1 interrupted, 1 unreached
+LINES
+  [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
+  [[ -e caught ]] || false
+  [[ ! -e two ]] || false
+  [[ ! -e three ]]
+}
+
+@test "a Ctrl-C while a replay builds its inputs cuts the fixture short, and interrupts the test" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import threading, time' 'from pathlib import Path' 'from purba import use' \
+    'def slow() -> int:' '    replay = Path("ran").exists()' \
+    '    Path(["ran", "marker"][replay]).touch()' '    time.sleep(3 * replay)' \
+    '    Path(["built", "slept"][replay]).touch()' '    return 1' \
+    'def test_one(n: int = use(slow)):' \
+    '    threading.Thread(target=threading.Event().wait, daemon=True).start()' \
+    '    got = n' '    assert got == 1' '    assert got == 2' >test_replay_build.py
+
+  run -0 --separate-stderr interrupt test_replay_build.py 0
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_replay_build.py::test_one interrupted
+1 case: 1 interrupted
+LINES
+  [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
+  [[ -e built ]] || false
+  [[ ! -e slept ]]
+}
+
 @test "a Ctrl-C that reaches a process of the run after purba forwarded it counts once" {
   cd "${BATS_TEST_TMPDIR:?set by bats}"
   printf '%s\n' 'import time' 'from pathlib import Path' \

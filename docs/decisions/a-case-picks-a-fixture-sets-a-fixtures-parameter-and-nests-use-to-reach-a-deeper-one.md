@@ -68,7 +68,7 @@ def case[**P](test: Callable[P, None], /, *args: P.args, **kwargs: P.kwargs) -> 
 - **Each mark of a test covers each of its cases:** `skip_if`, a [known failure](../../CONTEXT.md#known-failure), a [tag](../../CONTEXT.md#tag) and a [suppression](../../CONTEXT.md#suppression). To mark one case alone, the tester gives the case a test of its own, as [a case under a condition](an-id-spells-a-case-by-the-name-that-binds-it.md#decision-outcome) does.
 - **An input that the test compares to is an expected value, and each case gives it as a literal.** [A test returns nothing, and the first part that sees a breach of a test refuses it](a-test-returns-nothing-and-the-first-part-that-sees-a-breach-refuses-it.md#decision-outcome) holds the line of `computed-expected`.
 - **`case(…)` fits each other piece, adds no kind of outcome, takes no name that the tester invents, and reaches no dial.** A query names a case by its id, so `case(…)` needs no term of its own.
-- **The code of `case` waits on the build of fixtures,** as the code of `use` does.
+- **The code of `case` waits on the build of fixtures.**
 
 - **A case picks a fixture for one input only.** In `other`, `cat` keeps `use(stocked)`. purba never matches a fixture by type.
 - **A case may set a fixture's parameter whose default is a value, such as `books`.** Otherwise purba passes nothing for such a parameter, as [a test with no `case(…)` names the fixture of each input](a-test-names-the-fixture-of-each-input.md#decision-outcome) says.

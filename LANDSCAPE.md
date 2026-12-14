@@ -84,6 +84,7 @@ flowchart TD
   execution -- "the inputs a test names" --> fixtures
   execution -- "a rewritten module" --> assertion
   execution -- "a test, for the reason that skip_if set on it" --> kit
+  fixtures -- "a default, for the fixture that use() names" --> kit
 ```
 
 ```mermaid

@@ -2,7 +2,7 @@
 //! object that a test calls.
 
 use pyo3::exceptions::{PyTypeError, PyValueError};
-use pyo3::types::{PyAnyMethods, PyBool, PyBoolMethods, PyString, PyTypeMethods};
+use pyo3::types::{PyAnyMethods, PyBool, PyBoolMethods, PyDict, PyString, PyTuple, PyTypeMethods};
 use pyo3::{Bound, Py, PyAny, PyErr, PyResult, pyclass, pyfunction, pymethods};
 
 /// The name of the module that a test imports the kit from.
@@ -87,4 +87,34 @@ impl Skip {
         }
         Ok(test)
     }
+}
+
+/// `purba.use(fixture, /, *args, **kwargs)`: the object that names `fixture`
+/// as the fixture of an input, in a typed default. It calls nothing, and keeps
+/// neither a value by position nor a key.
+#[pyfunction]
+#[pyo3(name = "use", signature = (fixture, /, *_args, **_kwargs))]
+#[must_use]
+pub fn use_(
+    fixture: Bound<'_, PyAny>,
+    _args: &Bound<'_, PyTuple>,
+    _kwargs: Option<&Bound<'_, PyDict>>,
+) -> Use {
+    Use {
+        fixture: fixture.unbind(),
+    }
+}
+
+/// What `use` gives: the fixture that it names. It holds no state that
+/// changes.
+#[pyclass(frozen, module = "purba")]
+pub struct Use {
+    fixture: Py<PyAny>,
+}
+
+/// The fixture that `value` names, when `use` gave `value`.
+#[must_use]
+pub fn used<'py>(value: &Bound<'py, PyAny>) -> Option<Bound<'py, PyAny>> {
+    let used = value.cast::<Use>().ok()?;
+    Some(used.get().fixture.bind(value.py()).clone())
 }
