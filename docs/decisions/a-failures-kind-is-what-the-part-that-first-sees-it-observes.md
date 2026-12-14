@@ -29,6 +29,7 @@ On `main` at `efb4c9c`, purba prints `error` for a test that raised, a module th
 - **The words purba used: usage error, diagnostic and error inside purba.** A full disk is no usage error. "Diagnostic" names no place to fix. "Error inside purba" is a phrase and not a name.
 - **A forged pass is a defect.** `_purba_ran` is not on the [public surface](../../CONTEXT.md#public-surface), so a hand call breaks no promise.
 - **A `with` whose entry or cleanup raises is a breach of a test.** The code that the `with` runs raised, so the case fails.
+- **A fixture that raises gives its case `raised`.** The raise can come from the code under test that the fixture calls. But the body of the test never ran, and the build of a stock that raises is a project error.
 
 ## Decision Outcome
 
@@ -55,6 +56,7 @@ The name of each error kind says where the tester fixes the error.
 - **A test that purba refuses to call is a project error for that test alone.** Selection sees an `async def`, a `yield`, and a `return` of a value. It sees a parameter with no default of a test with no `case(…)`, and a default of a test with cases. It also sees a decorator that is not purba's or not under purba's own name, and a name bound again. It sees a test name with no `def`, a `def` under a statement, and a test in a class. It sees an [expectation](../../CONTEXT.md#expectation) that is neither one comparison nor `not x`, `isinstance(x, T)`, `x.startswith(y)` or `x.endswith(y)`, nor an `all()` or an `any()` of one of these. It sees a comparison with no literal on either side too. It also sees a [patch](../../CONTEXT.md#patch) and a mock with no spec in a test's body. It sees an import of pytest in a test module, and an `except` in a test's body that only passes. A [private name](../../CONTEXT.md#private-name) gives a [notice](../../CONTEXT.md#notice) under the case, and no error. Execution sees a name that is not callable, and an input that fixtures cannot build. It also sees a parameter of a fixture with no default, and a cycle of fixtures. It sees an async fixture, and a fixture's value that is a coroutine or an async generator. It sees a fixture whose function yields too. It sees a stock whose method is `async` or yields, and a value by position in a `use(…)`.
 - **A case that selection refuses is a project error for that case alone.** Selection sees a case that leaves out an input with no default, and a case with the inputs of an earlier case. It also sees a value by position, an input that `*` or `**` unpacks, and a key that the test does not take.
 - **A `case(…)` that names no test of its module, or has no name of its own, is a project error of that module.** It blocks no test. Selection sees a case of a test of another module, and a case of a fixture. It also sees a `case(…)` with no name of its own.
+- **A fixture that raises as fixtures builds an input is a project error of its case,** as [the build of a stock that raises](fixtures-undoes-stocks-in-reverse-order-and-a-stocks-method-that-raises-is-a-project-error.md#decision-outcome) is. The body of the test never ran. The line names the fixture and its raise.
 - **A breach that execution sees as a case runs, or after the case, is a project error for that test alone.** Execution sees most such breaches in the lines before the first expectation, others at a reading, and others after the case. It sees a line that did not run, and a branch that went one way only. It sees a marked assert outside the cleanup of a `with` or inside a reading. It also sees a hook or the warning filters that a statement replaced. It sees a `with` that swallowed a raise and skipped a line. At the reading of an expectation, it sees an `all()` whose reading holds no item, and a name that holds an iterator.
 - **A module that replaced a hook or the warning filters as it loaded is a project error of the module.** Execution sees it at the end of the load, and the error blocks each test of the module.
 
@@ -114,6 +116,7 @@ flowchart LR
 - **A daemon thread that is alive when the process of its test ends gives no line.** The run can exit 0.
 - **A library that replaces `threading.excepthook` and puts it back inside one call hides a thread's exception from purba.** The thread is a `threading.Thread` that raises during that call. purba sees a hook replaced only after a statement of the test before its first expectation, and as the module loads. A hook that a reading replaces hides each later thread's exception too.
 - **A hook that a library registers gets the line of a hook of the module.** A library can register a hook when the module imports it. Its wait is in neither the test nor the module.
+- **The line of a fixture that raises names no frame.** When code that the fixture calls raised, the line does not say where.
 
 ## Confirmation
 
@@ -130,6 +133,8 @@ It checks that a `with` whose entry or cleanup raised prints `failed`.
 It checks that a module that its encoding cannot decode prints a project error.
 It checks that a module named after a loaded module prints a project error.
 It checks each of the three `[reaped]` lines.
+
+`mise run test:wheel` checks in `tests/use.bats` that a fixture that raises prints a project error that names it.
 No command checks the rest of this record.
 
 [A case of each kind checks that no failure prints as another kind](a-case-of-each-kind-checks-that-no-failure-prints-as-another-kind.md#decision-outcome) names the gate of the kinds.

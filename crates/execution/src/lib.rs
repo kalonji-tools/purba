@@ -15,6 +15,7 @@ mod whence;
 mod zygote;
 
 use std::any::Any;
+use std::ops::ControlFlow;
 use std::panic::AssertUnwindSafe;
 use std::path::{Path, PathBuf};
 
@@ -139,6 +140,11 @@ pub(crate) struct Worker<'py> {
     owners: Vec<(Py<PyAny>, Step)>,
     last: Option<Step>,
 }
+
+/// What `call` gives: the facts of the case, or `None` when the first interrupt
+/// landed before the call, or an error; and whether the first interrupt landed
+/// in the step.
+type Given = (Result<Option<Facts>, Error>, bool);
 
 /// What a load or a call meets, from before its first line of Python: the
 /// window of the first interrupt, and the threads other than the main one that
@@ -311,13 +317,16 @@ impl<'py> Worker<'py> {
 
     /// Looks `function` up in the module that `load` loaded. A function whose
     /// attribute of the kit holds the reason of `skip_if` is never called, and
-    /// its facts hold that reason. Calls any other, unless
+    /// its facts hold that reason. Builds the inputs of any other through
+    /// fixtures, and calls it with them, unless
     /// the first interrupt landed since `window` opened, and watches the paths
-    /// of the call. Also says whether the first interrupt landed in the step.
+    /// of the call. An input that fixtures refused, and a fixture that raised,
+    /// give a project error. Also says whether
+    /// the first interrupt landed in the step.
     /// Gives the facts of the case, or `None` when the first interrupt landed
     /// before the call. When a thread was alive at the first expectation, the
     /// facts hold each later expectation for a replay.
-    fn call(&self, window: &Window, function: &str) -> (Result<Option<Facts>, Error>, bool) {
+    fn call(&self, window: &Window, function: &str) -> Given {
         let py = self.py;
         let loaded = match self.module() {
             Ok(loaded) => loaded,
@@ -341,10 +350,10 @@ impl<'py> Worker<'py> {
         {
             return (Err(error(&err)), window.interrupt.kept());
         }
-        let purba_fixtures::Inputs {} = purba_fixtures::inputs(function);
-        if window.interrupt.kept() {
-            return (Ok(None), true);
-        }
+        let inputs = match self.build(window, &test) {
+            ControlFlow::Continue(inputs) => inputs,
+            ControlFlow::Break(given) => return given,
+        };
         let tested = loaded.test(function);
         let before = tested.first_expectation().unwrap_or(usize::MAX);
         thread::hold_filters(py);
@@ -352,7 +361,9 @@ impl<'py> Worker<'py> {
         let mut landed = false;
         let watched = loaded.watch(&zygote::READERS, || {
             let (called, inside) = interrupt::calling(py, || {
-                std::panic::catch_unwind(AssertUnwindSafe(|| test.call0()))
+                std::panic::catch_unwind(AssertUnwindSafe(|| {
+                    test.call(&inputs.args, Some(&inputs.kwargs))
+                }))
             });
             landed = inside;
             Ok(called)
@@ -418,6 +429,27 @@ impl<'py> Worker<'py> {
         (Ok(Some(facts)), landed)
     }
 
+    /// The inputs of `test`, which fixtures builds in an interrupt window, or
+    /// what `call` gives in their place: `None` when the first interrupt landed
+    /// since `window` opened, or the project error of an input that fixtures
+    /// refused or of a fixture that raised.
+    fn build<'a>(
+        &self,
+        window: &Window,
+        test: &Bound<'a, PyAny>,
+    ) -> ControlFlow<Given, purba_fixtures::Inputs<'a>> {
+        let (built, _) = interrupt::calling(self.py, || purba_fixtures::inputs(test));
+        if window.interrupt.kept() {
+            return ControlFlow::Break((Ok(None), true));
+        }
+        match built {
+            Ok(inputs) => ControlFlow::Continue(inputs),
+            Err(purba_fixtures::Unbuilt(words)) => {
+                ControlFlow::Break((Err(Error::project(words)), false))
+            }
+        }
+    }
+
     /// Runs `function` of the module that `load` loaded again, as a replay
     /// that reads only the expectation at `index`. At that expectation,
     /// `REPLAYS` sends the verdict and ends the process. It returns when the
@@ -434,7 +466,11 @@ impl<'py> Worker<'py> {
             .getattr(function)
             .map_err(|err| error(&err))?;
         let _ = interrupt::calling(py, || {
-            loaded.replay(&zygote::REPLAYS, index, || test.call0())
+            purba_fixtures::inputs(&test).map(|inputs| {
+                loaded.replay(&zygote::REPLAYS, index, || {
+                    test.call(&inputs.args, Some(&inputs.kwargs))
+                })
+            })
         });
         Ok(())
     }

@@ -66,7 +66,7 @@ The first two overloads take the class of a [stock](../../CONTEXT.md#stock), and
 - **A case that `skip_if` switched off builds no input.** So a fixture that raises cannot hide the skip.
 - **A `use(…)` in the body of a test gets no check.** It returns its marker, and fixtures builds no input for it.
 - **A case that passes shows no `use`.** `use` fits each other piece, and adds no kind of outcome. It takes no name that the tester invents, gives a query no term, and reaches no dial.
-- **The code of `use` waits on the build of fixtures.** [`crates/fixtures/src/lib.rs` L1 at `0c7fc264`](https://github.com/kalonji-tools/purba/blob/0c7fc264/crates/fixtures/src/lib.rs#L1) shows that fixtures builds no input on `main`.
+- **The code of `use` takes a fixture, and not the class of a stock.** It keeps no key, no value by position and no source line yet. The Confirmation names the issue that builds each.
 
 **Downside:**
 
@@ -80,7 +80,12 @@ The first two overloads take the class of a [stock](../../CONTEXT.md#stock), and
 ## Confirmation
 
 `mise run test:rust` checks that selection refuses a parameter with no default.
-The build of fixtures and the design in depth of execution build the rest.
-[The landscape](../../LANDSCAPE.md#the-order-of-design) ranks execution.
+`mise run test:wheel` checks in `tests/use.bats` that a test gets the value of each fixture it names, one value for each fixture in a case.
+It checks that a replay builds the inputs again, and that a case that `skip_if` switched off builds no input.
+It checks that fixtures builds no input for a `use(…)` in the body of a test.
+
+[Build `case`, so that a case picks a fixture, sets a fixture's parameter and nests `use`, under an id that its name spells](https://github.com/kalonji-tools/purba/issues/1536) builds the key of a `use(…)`.
+[Build the bases of a stock, so that fixtures undoes each stock in reverse order and checks each restore by its fingerprints](https://github.com/kalonji-tools/purba/issues/1538) builds the overloads of a stock.
+[Refuse a fixture that yields or is async, a value by position in `use(…)`, and a key that a fixture does not take](https://github.com/kalonji-tools/purba/issues/1539) builds the refusals of a value by position and of a key, and the source line of `use(…)`.
 [A test returns nothing, and the first part that sees a breach of a test refuses it](a-test-returns-nothing-and-the-first-part-that-sees-a-breach-refuses-it.md#decision-outcome) says which part refuses a test that breaks this record.
 [A test names two values of one type by two fixtures](a-test-names-two-values-of-one-type-by-two-fixtures.md#decision-outcome) says how a test names two values of one type.
