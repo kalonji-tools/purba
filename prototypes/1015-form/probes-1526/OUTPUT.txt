@@ -1,0 +1,95 @@
+$ (forms/sketch) python run.py test_seeds.py
+── test_seeds.py
+ test_log_before_enable  (test_seeds.py:42)
+   ✓ clean › writer.read() == 'yes\n'   'yes\n'
+   ! seed_use refused   test_seeds.py:53
+       [parameter-by-position] use(incomplete_frame, …) gives 1 value by position; name it: simulate=… (line 53)
+   ! seed_case refused   test_seeds.py:54
+       [parameter-by-position] seed_case passes 2 inputs by position: name each
+══ 3 cases: 1 passed · 0 failed · 2 refused · 0 blocked   (1 checks held) · seed N · slowest clean (test_seeds.py:52) T s
+(exit 1)
+
+$ (forms/sketch) python run.py test_suppressed.py
+── test_suppressed.py
+ test_log_before_enable  (test_suppressed.py:37)
+   ✓ seed_use › writer.read() == 'yes\n'   'yes\n'
+   ✓ seed_use › frame == 'no_frame_available'   'no_frame_available'
+     ⚠ suppressed [parameter-by-position] use(incomplete_frame, …) gives 1 value by position; name it: simulate=… (line 48)
+       the probe runs each seed
+   ✓ seed_case › writer.read() == 'yes\n'   'yes\n'
+   ✓ seed_case › frame == 'no_frame_available'   'no_frame_available'
+     ⚠ suppressed [parameter-by-position] seed_case passes 2 inputs by position: name each
+       the probe runs each seed
+ test_default  (test_suppressed.py:53)
+   ✓ test_default › frame == 'no_frame_available'   'no_frame_available'
+     ⚠ suppressed [parameter-by-position] use(incomplete_frame, …) gives 1 value by position; name it: simulate=… (line 53)
+       the probe runs a default by position
+ test_clean  (test_suppressed.py:58)
+   ✓ clean › writer.read() == 'yes\n'   'yes\n'
+   ! line 57 suppresses parameter-by-position, which test_clean does not break
+══ 4 cases: 4 passed · 0 failed · 0 refused · 0 blocked · 1 project error · 3 suppressed   (6 checks held) · seed N · slowest seed_use (test_suppressed.py:48) T s
+(exit 1)
+
+$ (forms/second-name) python run.py test_seeds.py
+── test_seeds.py
+ test_log_before_enable  (test_seeds.py:42)
+   ✓ clean › writer.read() == 'yes\n'   'yes\n'
+   ! seed_use refused   test_seeds.py:53
+       [value-by-position] use(incomplete_frame, …) gives 1 value by position; name it: simulate=… (line 53)
+   ! seed_case refused   test_seeds.py:54
+       [value-by-position] seed_case passes 2 inputs by position: name each
+══ 3 cases: 1 passed · 0 failed · 2 refused · 0 blocked   (1 checks held) · seed N · slowest clean (test_seeds.py:52) T s
+(exit 1)
+
+$ (forms/second-name) python run.py test_suppressed.py
+── test_suppressed.py
+ test_log_before_enable  (test_suppressed.py:37)
+   ✓ seed_use › writer.read() == 'yes\n'   'yes\n'
+   ✓ seed_use › frame == 'no_frame_available'   'no_frame_available'
+     ⚠ suppressed [value-by-position] use(incomplete_frame, …) gives 1 value by position; name it: simulate=… (line 48)
+       the probe runs each seed
+   ✓ seed_case › writer.read() == 'yes\n'   'yes\n'
+   ✓ seed_case › frame == 'no_frame_available'   'no_frame_available'
+     ⚠ suppressed [value-by-position] seed_case passes 2 inputs by position: name each
+       the probe runs each seed
+ test_default  (test_suppressed.py:53)
+   ✓ test_default › frame == 'no_frame_available'   'no_frame_available'
+     ⚠ suppressed [value-by-position] use(incomplete_frame, …) gives 1 value by position; name it: simulate=… (line 53)
+       the probe runs a default by position
+ test_clean  (test_suppressed.py:58)
+   ✓ clean › writer.read() == 'yes\n'   'yes\n'
+   ! line 57 suppresses value-by-position, which test_clean does not break
+══ 4 cases: 4 passed · 0 failed · 0 refused · 0 blocked · 1 project error · 3 suppressed   (6 checks held) · seed N · slowest seed_use (test_suppressed.py:48) T s
+(exit 1)
+
+$ (forms/keyed-case-line) python run.py test_seeds.py
+── test_seeds.py
+ test_log_before_enable  (test_seeds.py:42)
+   ✓ clean › writer.read() == 'yes\n'   'yes\n'
+   ! seed_use refused   test_seeds.py:53
+       [parameter-by-position] use(incomplete_frame, …) gives 1 value by position; name it: simulate=… (line 53)
+   ! seed_case refused   test_seeds.py:54
+       [parameter-by-position] seed_case passes 2 inputs by position: name each: writer=…, frame=…
+══ 3 cases: 1 passed · 0 failed · 2 refused · 0 blocked   (1 checks held) · seed N · slowest clean (test_seeds.py:52) T s
+(exit 1)
+
+$ (forms/keyed-case-line) python run.py test_suppressed.py
+── test_suppressed.py
+ test_log_before_enable  (test_suppressed.py:37)
+   ✓ seed_use › writer.read() == 'yes\n'   'yes\n'
+   ✓ seed_use › frame == 'no_frame_available'   'no_frame_available'
+     ⚠ suppressed [parameter-by-position] use(incomplete_frame, …) gives 1 value by position; name it: simulate=… (line 48)
+       the probe runs each seed
+   ✓ seed_case › writer.read() == 'yes\n'   'yes\n'
+   ✓ seed_case › frame == 'no_frame_available'   'no_frame_available'
+     ⚠ suppressed [parameter-by-position] seed_case passes 2 inputs by position: name each: writer=…, frame=…
+       the probe runs each seed
+ test_default  (test_suppressed.py:53)
+   ✓ test_default › frame == 'no_frame_available'   'no_frame_available'
+     ⚠ suppressed [parameter-by-position] use(incomplete_frame, …) gives 1 value by position; name it: simulate=… (line 53)
+       the probe runs a default by position
+ test_clean  (test_suppressed.py:58)
+   ✓ clean › writer.read() == 'yes\n'   'yes\n'
+   ! line 57 suppresses parameter-by-position, which test_clean does not break
+══ 4 cases: 4 passed · 0 failed · 0 refused · 0 blocked · 1 project error · 3 suppressed   (6 checks held) · seed N · slowest seed_case (test_suppressed.py:49) T s
+(exit 1)
