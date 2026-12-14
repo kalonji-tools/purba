@@ -272,6 +272,23 @@ def helper():
         ]),
         "a known failure above a function that is no test is a fault of the module"
     );
+    let between = r"import functools
+
+
+# purba: suppress[foreign-decorator] the cache keeps the result of the test
+@functools.cache
+# purba: known_failure[parser #487]
+def test_cached():
+    pass
+";
+    assert_eq!(
+        run("between", between),
+        strings(&[
+            "tests/test_a.py::test_cached",
+            "tests/test_a.py fault: line 6 marks a known failure above no test",
+        ]),
+        "a known failure between a decorator and its def stands above no test"
+    );
 }
 
 #[test]
