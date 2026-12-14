@@ -76,12 +76,11 @@ class Fingerprints[T]:
 
 - **The kit builds each base in Rust, as `#[pyclass(subclass, generic, frozen)]` with no field.** A base that is not frozen holds a field, and Python refuses a class with two such bases: `multiple bases have instance lay-out conflict`. Each `#[new]` takes `*args` and `**kwargs`, so that a stock's `__init__` gets its inputs. One `abi3` wheel holds the bases for 3.12, 3.13 and 3.14. A free-threaded Python needs a wheel of its own, as for each piece. [The probe of the bases](https://github.com/kalonji-tools/purba/issues/1524#issuecomment-7693185066) shows each of these, but ran the `#[new]` that takes `*args` only on 3.12.15 and 3.14.4.
 - **The stub declares no `ABC`,** since no base holds one at run time.
-- **A stock that lacks a method of its base is a [project error](../../CONTEXT.md#project-error) as the module loads, with no name and no bracket.** PyO3 has no abstract method, so the kit checks each method by hand. Outside a run, the class of a stock is a plain class. The kit refuses to build a stock that lacks a method.
+- **A stock that lacks a method of its base is a [project error](../../CONTEXT.md#project-error) with no name and no bracket.** Execution refuses it before fixtures builds the first input of the case. PyO3 has no abstract method, so the kit checks each method by hand. Outside a run, the class of a stock is a plain class. The kit refuses to build a stock that lacks a method.
 - **A stock may name another stock, or a fixture, through a `use(…)` in a parameter of its `__init__`.** Fixtures builds that input before the stock, and undoes the stock before that input. Execution refuses such a parameter with no default, and a cycle, as for the parameter of a fixture.
 - **A value that a case sets for a parameter of a stock's `__init__`, also through a nested `use(…)`, is `stock-parameter-set`.**
 - **Execution refuses a stock with a method that is an `async def`, an async generator function or a generator function.** It refuses the stock before fixtures builds the first input of the case. It also refuses the case when a method gives a coroutine or an async generator. The refusal of an `async` method lifts when purba runs an async test, as [the refusal of an async fixture](execution-refuses-an-async-fixture-until-purba-runs-an-async-test.md#decision-outcome) does. The refusal of a method that yields stays, since `discard` and `restore` undo the stock.
 - **A case that passes shows no stock.** A known failure, a tag and a suppression fit beside a stock. The bases add no kind of outcome, take no name that the tester invents, give a query no term, and reach no dial.
-- **The code of the bases waits on the build of fixtures.**
 
 The first figure shows the bases of a stock, and when purba calls each method.
 
@@ -143,9 +142,9 @@ sequenceDiagram
 
 | a breach | the part that sees it | what the breach costs | its name |
 |---|---|---|---|
-| the fixture of a stock subclasses both or neither of `Samples` and `Checkpoints` | execution, as the module loads | a project error of each test that takes the stock | none, and no bracket |
-| the fixture of a stock subclasses no `Fingerprints` | execution, as the module loads | the same | `stock-without-fingerprints` |
-| the stock lacks a method of its base | execution, as the module loads | the same | none, and no bracket |
+| the fixture of a stock subclasses both or neither of `Samples` and `Checkpoints` | execution, before the first input of the case builds | a project error of each test that takes the stock | none, and no bracket |
+| the fixture of a stock subclasses no `Fingerprints` | execution, before the first input of the case builds | the same | `stock-without-fingerprints` |
+| the stock lacks a method of its base | execution, before the first input of the case builds | the same | none, and no bracket |
 | a method of the stock is `async` or yields | execution, before the first input of the case builds | a project error of the case | none, and no bracket |
 | a reading changed a stock | execution | a project error in place of the outcome, as two readings that differ give | `stock-changed-in-reading` |
 | the fingerprint after `restore` differs from the fingerprint that purba took as the case opened the stock | fixtures | a project error of the case, which keeps its outcome | `stock-left-changed` |
@@ -176,7 +175,20 @@ sequenceDiagram
 - **A type checker passes a stock that lacks a method, and only purba refuses it.**
 - **Nothing refuses a stock whose `Samples` and `Fingerprints` take different types,** such as `Samples[Url]` with `Fingerprints[Path]`.
 - **A type checker passes a value that a `use(…)` sets for a stock, and only execution refuses it.**
+- **A broken stock prints one line for each case that takes it, and not one line for its module.** A class statement that raised as the module loads would print one line. It would also stop each test of the module that does not take the stock.
 
 ## Confirmation
 
-No command checks this record yet.
+`mise run test:wheel` checks in `tests/stock.bats` that a case builds each stock in order and passes, and that a `Samples` stock discards its value.
+It checks that a `restore` that leaves a stock changed is `stock-left-changed`.
+It checks that the change blocks each later case that takes the stock: directly, through a fixture, through another stock, and in a later module.
+It checks that a case that does not take the stock runs, and that a blocked case builds no stock.
+
+It checks each refusal of a broken stock, before any fixture runs.
+It checks that outside a run, the kit refuses to build a stock that lacks a method.
+It checks that a type checker reads the bases from the wheel.
+`tests/strictness.bats` checks that no suppression reaches `stock-without-fingerprints` or `stock-left-changed`.
+
+[Refuse a fixture that yields or is async, a value by position in `use(…)`, and a key that a fixture does not take](https://github.com/kalonji-tools/purba/issues/1539) builds `stock-parameter-set`, and the refusal of a method that gives a coroutine or an async generator.
+[Rate blind the lines of a stock that a case left changed, of each case that it blocks, and of each refusal of a stock](https://github.com/kalonji-tools/purba/issues/1551) picks the words of each line.
+The design in depth of execution builds the fingerprints around a reading, the temporary directory of each case and the walk of the tree.

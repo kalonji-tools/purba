@@ -66,4 +66,11 @@ def test_get(url: Url = use(Server)) -> None: ...
 
 ## Confirmation
 
-No command checks this record yet.
+`mise run test:wheel` checks in `tests/interrupt.bats` that after a first interrupt in a test's call, fixtures still undoes each stock in reverse order.
+It checks that fixtures then still compares the two fingerprints of each `Checkpoints` stock.
+It checks that after a first interrupt in a fixture, fixtures undoes each stock built before it.
+It checks that after a first interrupt in a replay, fixtures still undoes each stock that the replay built.
+It checks that a first interrupt in a `restore` stops that `restore` alone, while its fingerprint and each other undo still run.
+It checks in `tests/stock.bats` that a `Samples` stock discards its value.
+
+The design in depth of execution builds the check of each child that the process of a case leaves alive.

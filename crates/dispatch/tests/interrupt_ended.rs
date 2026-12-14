@@ -38,7 +38,10 @@ fn an_interrupt_beats_the_end_of_the_modules_process_for_each_test_left() {
             Handed::Test(test, ..) => Seen::Test(test.0),
             Handed::Unreached(test) => Seen::Unreached(test.0),
             Handed::Ended { tests, .. } => Seen::Ended(tests.iter().map(|test| test.0).collect()),
-            Handed::Stopped { .. } | Handed::TestThread(..) | Handed::LoadThread(..) => Seen::Other,
+            Handed::Stopped { .. }
+            | Handed::TestThread(..)
+            | Handed::LoadThread(..)
+            | Handed::Blocked(..) => Seen::Other,
         });
         ControlFlow::Continue(())
     });

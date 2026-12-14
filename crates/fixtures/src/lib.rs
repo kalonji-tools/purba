@@ -1,8 +1,13 @@
 //! Fixtures: builds the inputs that a test names, each through the fixture
-//! that its `use(…)` names, or from the value that its case gives.
+//! that its `use(…)` names, or from the value that its case gives, and undoes
+//! each stock after the case.
 
-use pyo3::types::{PyAnyMethods, PyDict, PyDictMethods, PyTuple};
-use pyo3::{Bound, PyAny, PyErr, PyResult, intern};
+use std::path::Path;
+
+use purba_kit::Base;
+use pyo3::exceptions::PyKeyboardInterrupt;
+use pyo3::types::{PyAnyMethods, PyDict, PyDictMethods, PyTuple, PyType};
+use pyo3::{Bound, Py, PyAny, PyErr, PyResult, Python, intern};
 
 /// The inputs of one test: the values that it takes by place, then by name.
 pub struct Inputs<'py> {
@@ -12,14 +17,50 @@ pub struct Inputs<'py> {
     pub kwargs: Bound<'py, PyDict>,
 }
 
-/// Why fixtures gives a test no inputs: the words of a project error of the
-/// test.
-pub struct Unbuilt(pub String);
+/// Why fixtures gives a test no inputs.
+pub enum Unbuilt {
+    /// The words of a project error of the test.
+    Refused(String),
+    /// The words that block the test: an earlier case left a stock that it
+    /// takes changed.
+    Blocked(String),
+}
 
 impl From<PyErr> for Unbuilt {
     fn from(err: PyErr) -> Self {
-        Self(err.to_string())
+        Self::Refused(err.to_string())
     }
+}
+
+/// Each stock that a case built, in the order of its build.
+#[derive(Default)]
+pub struct Stocks(Vec<Stock>);
+
+/// A stock that a case built.
+struct Stock {
+    object: Py<PyAny>,
+    /// The value that `sample` or `open` gave.
+    value: Py<PyAny>,
+    /// The mark of a `Checkpoints` stock, and the fingerprint that fixtures
+    /// took as the case opened it. A `Samples` stock has neither.
+    mark: Option<(Py<PyAny>, Py<PyAny>)>,
+}
+
+/// What the undo of the stocks of a case gives: the words of each project
+/// error beside the case's outcome, and each stock that a `restore` left
+/// changed.
+#[derive(Default)]
+pub struct Undone {
+    pub errors: Vec<String>,
+    pub changed: Vec<Changed>,
+}
+
+/// A stock that a `restore` left changed: the key that the walk of a later
+/// case reads, `<module>:<qualified name>` of its class, and the name of its
+/// class.
+pub struct Changed {
+    pub key: String,
+    pub name: String,
 }
 
 /// What a function, the test or a fixture, takes from fixtures.
@@ -29,6 +70,9 @@ struct Takes<'py> {
     by_place: Vec<Taken<'py>>,
     /// The name of each parameter that it takes by name, and its value.
     by_name: Vec<(String, Taken<'py>)>,
+    /// The base of the stock that the function builds, when it is the class
+    /// of a stock.
+    stock: Option<Base>,
 }
 
 /// A value that a function takes.
@@ -72,20 +116,40 @@ type Settings<'py> = Vec<(Bound<'py, PyAny>, Bound<'py, PyDict>)>;
 /// `case` gives the name of the case and its object, for a test with cases. A
 /// key of the case gives its input, and a `use(…)` in a default of `test` gives
 /// the value of its fixture. Fixtures first walks each fixture, then calls
-/// each once, each after the fixtures that it names. `shown` gives the name of
-/// a file as a line shows it.
+/// each once, each after the fixtures that it names. Of a stock, it gives the
+/// value of `sample`, or of `open` once it took the first fingerprint and the
+/// mark. `blocked` holds the key of each stock that an earlier case left
+/// changed, beside the words that block a case that takes it. `shown` gives
+/// the name of a file as a line shows it.
+///
+/// The stocks come back whether the build ends or stops, and the caller undoes
+/// them.
 ///
 /// # Errors
 ///
 /// The words name an object of the case that `case` did not give for `test`,
 /// two `use(…)` that set the parameters of one fixture, a parameter with no
-/// default, a cycle of fixtures, or a fixture that is not callable, before
-/// fixtures calls any fixture. Or they name a fixture that raised, and its
-/// raise.
+/// default, a cycle of fixtures, a fixture that is not callable, or a broken
+/// stock, before fixtures calls any fixture. Or they name a fixture or a
+/// method of a stock that raised, and its raise. Or they block the case, since
+/// it takes a stock of `blocked`.
 pub fn inputs<'py>(
     test: &Bound<'py, PyAny>,
     case: Option<(&str, &Bound<'py, PyAny>)>,
+    blocked: &[(String, String)],
     shown: &dyn Fn(&str) -> String,
+) -> (Result<Inputs<'py>, Unbuilt>, Stocks) {
+    let mut stocks = Stocks::default();
+    let built = build(test, case, blocked, shown, &mut stocks);
+    (built, stocks)
+}
+
+fn build<'py>(
+    test: &Bound<'py, PyAny>,
+    case: Option<(&str, &Bound<'py, PyAny>)>,
+    blocked: &[(String, String)],
+    shown: &dyn Fn(&str) -> String,
+    stocks: &mut Stocks,
 ) -> Result<Inputs<'py>, Unbuilt> {
     let py = test.py();
     let signature = py
@@ -96,7 +160,10 @@ pub fn inputs<'py>(
         Some((name, object)) => match purba_kit::cased(object) {
             Some((of, keys)) if of.is(test) => Some(keys),
             _ => {
-                return Err(Unbuilt(format!("{name} is no case(…) of {}", named(test))));
+                return Err(Unbuilt::Refused(format!(
+                    "{name} is no case(…) of {}",
+                    named(test)
+                )));
             }
         },
     };
@@ -105,7 +172,14 @@ pub fn inputs<'py>(
     let wants = takes(&signature, test, given.as_ref(), false)?;
     let mut order = Vec::new();
     for fixture in wants.fixtures() {
-        walk(&signature, &settings, fixture, &mut Vec::new(), &mut order)?;
+        walk(
+            &signature,
+            &settings,
+            blocked,
+            fixture,
+            &mut Vec::new(),
+            &mut order,
+        )?;
     }
     let mut built = Vec::new();
     for takes in &order {
@@ -113,11 +187,20 @@ pub fn inputs<'py>(
         let value = takes
             .function
             .call(&args, Some(&kwargs))
-            .map_err(|err| Unbuilt(format!("{} raised {err}", named(&takes.function))))?;
+            .map_err(|err| raised(&named(&takes.function), &err))?;
+        let value = match takes.stock {
+            Some(base) => stocks.open(&value, base)?,
+            None => value,
+        };
         built.push((takes.function.clone(), value));
     }
     let (args, kwargs) = arguments(&wants, &built)?;
     Ok(Inputs { args, kwargs })
+}
+
+/// The project error of `err`, which `what` raised.
+fn raised(what: &str, err: &PyErr) -> Unbuilt {
+    Unbuilt::Refused(format!("{what} raised {err}"))
 }
 
 /// Each fixture that a `use(…)` with a key sets, read from the defaults of
@@ -182,7 +265,7 @@ fn settings<'py>(
                 .map(|(file, line)| format!("{file}:{line}"))
                 .collect();
             let fixture = named(&used.fixture);
-            return Err(Unbuilt(format!(
+            return Err(Unbuilt::Refused(format!(
                 "{subject} sets the parameters of {fixture} twice, at {}; the case has one \
                  {fixture}, so keep one use({fixture}, …) that sets them",
                 places.join(" and ")
@@ -220,10 +303,12 @@ fn defaults<'py>(
 }
 
 /// Puts `fixture` in `order` after each fixture that it names. `path` holds
-/// the fixtures on the way to it.
+/// the fixtures on the way to it. A broken stock is refused, and a stock of
+/// `blocked` blocks the case.
 fn walk<'py>(
     signature: &Bound<'py, PyAny>,
     settings: &Settings<'py>,
+    blocked: &[(String, String)],
     fixture: &Bound<'py, PyAny>,
     path: &mut Vec<Bound<'py, PyAny>>,
     order: &mut Vec<Takes<'py>>,
@@ -233,7 +318,7 @@ fn walk<'py>(
     }
     if let Some(start) = path.iter().position(|on| on.is(fixture)) {
         let names: Vec<String> = path[start..].iter().chain([fixture]).map(named).collect();
-        return Err(Unbuilt(format!(
+        return Err(Unbuilt::Refused(format!(
             "a cycle of fixtures: {}",
             names.join(" → ")
         )));
@@ -245,14 +330,22 @@ fn walk<'py>(
     {
         return Err(err.into());
     }
+    let stock = purba_kit::stock(fixture).map_err(Unbuilt::Refused)?;
+    if stock.is_some() {
+        let key = key(fixture);
+        if let Some((_, words)) = blocked.iter().find(|(changed, _)| *changed == key) {
+            return Err(Unbuilt::Blocked(words.clone()));
+        }
+    }
     let set = settings
         .iter()
         .find(|(set, _)| set.is(fixture))
         .map(|(_, keys)| keys);
-    let takes = takes(signature, fixture, set, true)?;
+    let mut takes = takes(signature, fixture, set, true)?;
+    takes.stock = stock;
     path.push(fixture.clone());
     for inner in takes.fixtures() {
-        walk(signature, settings, inner, path, order)?;
+        walk(signature, settings, blocked, inner, path, order)?;
     }
     path.pop();
     order.push(takes);
@@ -275,6 +368,7 @@ fn takes<'py>(
         function: function.clone(),
         by_place: Vec::new(),
         by_name: Vec::new(),
+        stock: None,
     };
     let mut names = Vec::new();
     let parameters = signature
@@ -302,7 +396,7 @@ fn takes<'py>(
         } else if let Some(used) = purba_kit::used(&default) {
             Some(Taken::Fixture(used.fixture))
         } else if default.is(parameter.getattr(intern!(py, "empty"))?) {
-            return Err(Unbuilt(format!(
+            return Err(Unbuilt::Refused(format!(
                 "the parameter {name} of {} has no default, \
                  and purba cannot see which fixture builds it",
                 named(function)
@@ -356,4 +450,150 @@ fn named(function: &Bound<'_, PyAny>) -> String {
         .getattr(intern!(function.py(), "__name__"))
         .and_then(|name| name.extract())
         .unwrap_or_else(|_| function.to_string())
+}
+
+/// The key of the class of a stock: `<module>:<qualified name>`.
+fn key(class: &Bound<'_, PyAny>) -> String {
+    let module: String = class
+        .getattr(intern!(class.py(), "__module__"))
+        .and_then(|module| module.extract())
+        .unwrap_or_default();
+    format!("{module}:{}", purba_kit::qualname(class))
+}
+
+impl Stocks {
+    /// Keeps `stock`, the object of the stock of `base`, and gives its value.
+    fn open<'py>(
+        &mut self,
+        stock: &Bound<'py, PyAny>,
+        base: Base,
+    ) -> Result<Bound<'py, PyAny>, Unbuilt> {
+        let name = purba_kit::qualname(stock.get_type().as_any());
+        let call = |method: &str, args: Bound<'py, PyTuple>| {
+            stock
+                .call_method1(method, args)
+                .map_err(|err| raised(&format!("{name}.{method}"), &err))
+        };
+        let py = stock.py();
+        let (value, mark) = match base {
+            Base::Samples => (call("sample", PyTuple::empty(py))?, None),
+            Base::Checkpoints => {
+                let value = call("open", PyTuple::empty(py))?;
+                let first = call("fingerprint", PyTuple::new(py, [&value])?)?;
+                let mark = call("checkpoint", PyTuple::new(py, [&value])?)?;
+                (value, Some((mark.unbind(), first.unbind())))
+            }
+        };
+        self.0.push(Stock {
+            object: stock.clone().unbind(),
+            value: value.clone().unbind(),
+            mark,
+        });
+        Ok(value)
+    }
+
+    /// Undoes each stock in the reverse order of its build: `discard` for a
+    /// `Samples` stock, and `restore` for a `Checkpoints` stock. When `check`
+    /// holds, it takes the fingerprint after each `restore` before the next
+    /// undo, and compares it with the one taken as the case opened the stock.
+    /// The line of a changed stock names where `restore` sits, from `root`.
+    ///
+    /// An interrupt stops the method that it lands in alone. A `restore` that
+    /// raises gets no fingerprint.
+    #[must_use]
+    pub fn undo(self, py: Python<'_>, root: &Path, check: bool) -> Undone {
+        let mut undone = Undone::default();
+        for Stock {
+            object,
+            value,
+            mark,
+        } in self.0.into_iter().rev()
+        {
+            let stock = object.bind(py);
+            let value = value.bind(py);
+            let class = stock.get_type();
+            let name = purba_kit::qualname(class.as_any());
+            let Some((mark, first)) = mark else {
+                if let Err(err) = stock.call_method1(intern!(py, "discard"), (value,)) {
+                    undone.raised(py, &format!("{name}.discard"), &err);
+                }
+                continue;
+            };
+            if let Err(err) = stock.call_method1(intern!(py, "restore"), (value, mark.bind(py)))
+                && undone.raised(py, &format!("{name}.restore"), &err)
+            {
+                continue;
+            }
+            if !check {
+                continue;
+            }
+            let second = match stock.call_method1(intern!(py, "fingerprint"), (value,)) {
+                Ok(second) => second,
+                Err(err) => {
+                    undone.raised(py, &format!("{name}.fingerprint"), &err);
+                    continue;
+                }
+            };
+            let first = first.bind(py);
+            // shortcut: two fingerprints whose `!=` raises count as changed;
+            // name the raise once a tester meets one.
+            if second.ne(first).unwrap_or(true) {
+                undone.errors.push(format!(
+                    "[stock-left-changed] {name} after restore{}: {} != {}",
+                    at(&class, root),
+                    repr_of(&second),
+                    repr_of(first)
+                ));
+                undone.changed.push(Changed {
+                    key: key(class.as_any()),
+                    name,
+                });
+            }
+        }
+        undone
+    }
+}
+
+impl Undone {
+    /// Keeps the words of `err`, which `what` raised, and says that it kept
+    /// them. It keeps nothing when an interrupt stopped `what`.
+    fn raised(&mut self, py: Python<'_>, what: &str, err: &PyErr) -> bool {
+        // shortcut: a `KeyboardInterrupt` that a stock raises with no signal
+        // counts as an interrupt too; tell the two apart once a test needs it.
+        if err.is_instance_of::<PyKeyboardInterrupt>(py) {
+            return false;
+        }
+        self.errors.push(format!("{what} raised {err}"));
+        true
+    }
+}
+
+/// ` at <path>:<line>` of the `restore` of `class`, the path from `root`, or
+/// nothing when `restore` has no code of its own.
+fn at(class: &Bound<'_, PyType>, root: &Path) -> String {
+    let place = || -> PyResult<String> {
+        let code = class
+            .getattr(intern!(class.py(), "restore"))?
+            .getattr(intern!(class.py(), "__code__"))?;
+        let file: String = code
+            .getattr(intern!(class.py(), "co_filename"))?
+            .extract()?;
+        let line: usize = code
+            .getattr(intern!(class.py(), "co_firstlineno"))?
+            .extract()?;
+        let file = Path::new(&file)
+            .canonicalize()
+            .unwrap_or_else(|_| file.into());
+        let root = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
+        let shown = file.strip_prefix(&root).unwrap_or(&file);
+        Ok(format!(" at {}:{line}", shown.display()))
+    };
+    place().unwrap_or_default()
+}
+
+/// The `repr` of a fingerprint, or else its text.
+fn repr_of(value: &Bound<'_, PyAny>) -> String {
+    value
+        .repr()
+        .map_or_else(|_| value.to_string(), |repr| repr.to_string())
 }

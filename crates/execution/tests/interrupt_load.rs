@@ -38,6 +38,7 @@ fn a_signal_in_a_load_interrupts_it_and_a_modules_signal_handler_lives_only_for_
                             .map_err(|error| error.to_string()),
                         Gave::Unreached => Err("unreached".to_owned()),
                         Gave::Ended(end) => Err(end.error.to_string()),
+                        Gave::Blocked(words) => Err(words),
                     }
                 }
                 Started::Stopped(stop) => {

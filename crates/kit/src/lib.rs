@@ -3,9 +3,10 @@
 
 use pyo3::exceptions::{PyTypeError, PyValueError};
 use pyo3::types::{
-    PyAnyMethods, PyBool, PyBoolMethods, PyDict, PyDictMethods, PyString, PyTuple, PyTypeMethods,
+    PyAnyMethods, PyBool, PyBoolMethods, PyDict, PyDictMethods, PyString, PyTuple, PyType,
+    PyTypeMethods,
 };
-use pyo3::{Bound, Py, PyAny, PyErr, PyResult, pyclass, pyfunction, pymethods};
+use pyo3::{Bound, Py, PyAny, PyErr, PyResult, PyTypeInfo, intern, pyclass, pyfunction, pymethods};
 
 /// The name of the module that a test imports the kit from.
 pub const MODULE: &str = "purba";
@@ -198,4 +199,163 @@ pub fn cased<'py>(value: &Bound<'py, PyAny>) -> Option<(Bound<'py, PyAny>, Bound
     let py = value.py();
     let case = value.cast::<Case>().ok()?.get();
     Some((case.test.bind(py).clone(), case.keys.bind(py).clone()))
+}
+
+/// `purba.Samples`: the base of a stock that gives a new value for each case,
+/// through `sample`, and discards it after the case, through `discard`.
+#[pyclass(subclass, generic, frozen, module = "purba")]
+pub struct Samples;
+
+/// `purba.Checkpoints`: the base of a stock that gives a value through `open`,
+/// marks it before the case through `checkpoint`, and restores it to that mark
+/// after the case through `restore`.
+#[pyclass(subclass, generic, frozen, module = "purba")]
+pub struct Checkpoints;
+
+/// `purba.Fingerprints`: the base through which a stock reads what it holds,
+/// through `fingerprint`.
+#[pyclass(subclass, generic, frozen, module = "purba")]
+pub struct Fingerprints;
+
+// A base holds no field, so Python takes a class with two bases. Its `#[new]`
+// takes each value, so that the `__init__` of a stock gets its inputs.
+macro_rules! base {
+    ($base:ident) => {
+        #[pymethods]
+        impl $base {
+            /// Builds a stock of `class`.
+            ///
+            /// # Errors
+            ///
+            /// `TypeError` when `class` lacks a method of one of its bases.
+            #[new]
+            #[classmethod]
+            // Fixtures reads the parameters of a stock with no `__init__` of
+            // its own from this signature, and the default names `cls` too.
+            #[pyo3(signature = (*_args, **_kwargs), text_signature = "(*args, **kwargs)")]
+            fn new(
+                class: &Bound<'_, PyType>,
+                _args: &Bound<'_, PyTuple>,
+                _kwargs: Option<&Bound<'_, PyDict>>,
+            ) -> PyResult<Self> {
+                match lacks(class) {
+                    Some(words) => Err(PyTypeError::new_err(words)),
+                    None => Ok(Self),
+                }
+            }
+        }
+    };
+}
+
+base!(Samples);
+base!(Checkpoints);
+base!(Fingerprints);
+
+/// Which of `Samples` and `Checkpoints` a stock subclasses.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Base {
+    Samples,
+    Checkpoints,
+}
+
+/// The name of each base, and the name of each method of it, in order.
+fn methods(class: &Bound<'_, PyType>) -> Vec<(&'static str, &'static str)> {
+    let py = class.py();
+    [
+        (
+            Samples::type_object(py),
+            "Samples",
+            ["sample", "discard"].as_slice(),
+        ),
+        (
+            Checkpoints::type_object(py),
+            "Checkpoints",
+            ["open", "checkpoint", "restore"].as_slice(),
+        ),
+        (
+            Fingerprints::type_object(py),
+            "Fingerprints",
+            ["fingerprint"].as_slice(),
+        ),
+    ]
+    .into_iter()
+    .filter(|(base, _, _)| class.is_subclass(base).unwrap_or(false))
+    .flat_map(|(_, name, methods)| methods.iter().map(move |method| (name, *method)))
+    .collect()
+}
+
+/// The words that refuse a stock of `class` that lacks a method of its base:
+/// the first that it lacks, in the order of the bases.
+fn lacks(class: &Bound<'_, PyType>) -> Option<String> {
+    let (base, method) = methods(class)
+        .into_iter()
+        .find(|(_, method)| !class.hasattr(*method).unwrap_or(false))?;
+    Some(format!("{} lacks {method} of {base}", qualname(class)))
+}
+
+/// The `__qualname__` of `class`, or else its text.
+#[must_use]
+pub fn qualname(class: &Bound<'_, PyAny>) -> String {
+    class
+        .getattr(intern!(class.py(), "__qualname__"))
+        .and_then(|name| name.extract())
+        .unwrap_or_else(|_| class.to_string())
+}
+
+/// The base of the stock that `fixture` names, or `None` when `fixture` is no
+/// class of a stock.
+///
+/// # Errors
+///
+/// The words that refuse a broken stock: one that subclasses both or neither
+/// of `Samples` and `Checkpoints`, one with no `Fingerprints`, one that lacks a
+/// method of its base, and one with a method that is `async` or yields.
+pub fn stock(fixture: &Bound<'_, PyAny>) -> Result<Option<Base>, String> {
+    let Ok(class) = fixture.cast::<PyType>() else {
+        return Ok(None);
+    };
+    let py = class.py();
+    let of = |base: Bound<'_, PyType>| class.is_subclass(&base).unwrap_or(false);
+    let samples = of(Samples::type_object(py));
+    let checkpoints = of(Checkpoints::type_object(py));
+    let fingerprints = of(Fingerprints::type_object(py));
+    let name = qualname(class);
+    let base = match (samples, checkpoints, fingerprints) {
+        (false, false, false) => return Ok(None),
+        (true, true, _) => return Err(format!("{name} subclasses Samples and Checkpoints")),
+        (false, false, true) => {
+            return Err(format!(
+                "{name} subclasses Fingerprints, and neither Samples nor Checkpoints"
+            ));
+        }
+        (true, false, _) => Base::Samples,
+        (false, true, _) => Base::Checkpoints,
+    };
+    if !fingerprints {
+        return Err(format!(
+            "[stock-without-fingerprints] {name} subclasses {base:?} and no Fingerprints"
+        ));
+    }
+    if let Some(words) = lacks(class) {
+        return Err(words);
+    }
+    let inspect = py
+        .import(intern!(py, "inspect"))
+        .map_err(|err| err.to_string())?;
+    for (_, method) in methods(class) {
+        let asks = |test: &str| -> Result<bool, String> {
+            let function = class.getattr(method).map_err(|err| err.to_string())?;
+            inspect
+                .call_method1(test, (function,))
+                .and_then(|is| is.is_truthy())
+                .map_err(|err| err.to_string())
+        };
+        if asks("iscoroutinefunction")? || asks("isasyncgenfunction")? {
+            return Err(format!("{name}.{method} is async"));
+        }
+        if asks("isgeneratorfunction")? {
+            return Err(format!("{name}.{method} yields"));
+        }
+    }
+    Ok(Some(base))
 }

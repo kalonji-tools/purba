@@ -426,6 +426,7 @@ fn hand(
             } => report.ended(&path.display(), &error, named, &tests),
             Handed::LoadThread(path, error) => report.error(&path.display(), &error),
             Handed::TestThread(test, error) => report.error(&test, &error),
+            Handed::Blocked(test, words) => report.blocked(&test, words),
             Handed::Unreached(_) => {
                 report.unreached();
                 Ok(())

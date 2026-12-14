@@ -1844,6 +1844,14 @@ fn a_suppression_of_a_check_of_the_never_suppressed_tier_is_refused_by_its_tier(
         ),
         ("no-item", "and an outcome cannot stand without that check"),
         (
+            "stock-without-fingerprints",
+            "and an outcome cannot stand without that check",
+        ),
+        (
+            "stock-left-changed",
+            "and an outcome cannot stand without that check",
+        ),
+        (
             "def-under-block",
             "and a suppression cannot help: purba reads no expectation of such a test",
         ),

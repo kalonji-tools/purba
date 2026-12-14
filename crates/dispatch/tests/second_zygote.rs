@@ -65,6 +65,7 @@ fn seen(module: Module<Named>) -> Vec<String> {
                 format!("thread {}", err.line())
             }
             Handed::Unreached(test) => format!("unreached {}", test.0),
+            Handed::Blocked(test, words) => format!("blocked {} {words}", test.0),
         });
         std::ops::ControlFlow::<()>::Continue(())
     });

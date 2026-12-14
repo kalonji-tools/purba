@@ -1,4 +1,4 @@
-# An error says its kind, and reporting takes seven ways in
+# An error says its kind, and reporting takes eight ways in
 
 ## Context and Problem Statement
 
@@ -25,22 +25,23 @@ On `main` at `bc83b7a`, reporting decoded the kind and counted an internal error
 
 **Area:** errors
 
-**An error says its kind, and reporting takes seven ways in.**
+**An error says its kind, and reporting takes eight ways in.**
 A new kind and the rule that counts it change in `purba-errors` alone.
 
 - **An error says its kind.** `error.kind()` gives `ErrorKind::Project`, or `ErrorKind::Internal` with the part that found it.
 - **Any part builds a project error, through `Error::project`.** Selection builds one for a test or a case that it refuses. It builds one for a `case(…)` that names no test of its module, or that has no name of its own. It builds one for a fault of a module's `# purba:` comment, and for each unused suppression. It builds one for each registered tag that no test carries. It builds one for a folder that stage one cannot read, and for a function whose name is near `test`. It builds one for a folder or test file whose path no id can hold. Command builds one for a module that does not parse. It builds one for a `pyproject.toml` on the walk that is not TOML. It builds one for a value of the project's file that a dial refuses, and for a key under `[tool.purba]` that no dial owns.
 - **Only execution and `catch` build an internal error.** Clippy refuses a call of `Error::internal` outside execution, as [an outcome and an error live in a crate that links no Python](an-outcome-and-an-error-live-in-a-crate-that-links-no-python.md#decision-outcome) decides. `catch` builds one for a panic that crosses it.
 - **The `Tally` of `purba-errors` counts each error by its kind.** Reporting picks no counter.
-- **Reporting takes seven ways in.** `finish` or `finish_with_rerun` ends the report. The seven ways in are these:
+- **Reporting takes eight ways in.** `finish` or `finish_with_rerun` ends the report. The eight ways in are these:
   - `case` takes a test with its outcome or its error, each [notice](../../CONTEXT.md#notice) of the test, and each verdict that a suppression turned into a warning. It writes the line, then each notice, then each warning that selection judged, then each warning that execution judged. A notice and a warning count no test.
   - `error` takes a test, a module, a folder, a `pyproject.toml`, or a function whose name is near `test`, with its error. It counts no blocked test.
   - `stopped` takes a module that stopped before its tests ran, with its error, each thread's error, and its tests. It writes the error once, then each thread's error, then each test as blocked.
   - `ended` takes a module whose process ended after one of its tests ran. It also takes the error of that end, a flag that says whether that test's line named it, and each test left. It writes the error once, unless that line named it, then each test as blocked by the end.
+  - `blocked` takes a test, with words that name what blocks it, such as the case that left a [stock](../../CONTEXT.md#stock) that the test takes changed. It writes the test as blocked.
   - `unreached` takes an [unreached test](../../CONTEXT.md#unreached-test). It writes no line.
   - `notice` takes a [notice](../../CONTEXT.md#notice) of the run. Command calls it before the first line. It writes the notice on its own line. It counts nothing.
   - `left_out` takes a system and the count of the files that its query under `[tool.purba.platform]` leaves out. Command calls it before the first line, after the notice. It writes one line. It counts nothing.
-- **Reporting's tests reach it through the seven ways in, `finish`, `finish_with_rerun`, and its private writers.** An outcome goes through the private `add`. An error, a notice of a case and a warning go through the private `line`, `noticed` and `warned`.
+- **Reporting's tests reach it through the eight ways in, `finish`, `finish_with_rerun`, and its private writers.** An outcome goes through the private `add`. An error, a notice of a case and a warning go through the private `line`, `noticed` and `warned`.
 
 **Downside:**
 

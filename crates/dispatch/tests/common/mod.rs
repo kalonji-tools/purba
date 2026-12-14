@@ -9,7 +9,7 @@ use purba_execution::Rewrite;
 
 /// Hands `modules` to dispatch. The root is the empty path, so the path of
 /// each module starts at the working folder, where the run starts too.
-pub fn hand<T: Test + Clone, B>(
+pub fn hand<T: Test + Clone + std::fmt::Display, B>(
     modules: Vec<Module<T>>,
     each: impl FnMut(Handed<T>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
@@ -24,6 +24,12 @@ pub struct Named(pub &'static str);
 impl Test for Named {
     fn function(&self) -> &str {
         self.0
+    }
+}
+
+impl std::fmt::Display for Named {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(self.0)
     }
 }
 

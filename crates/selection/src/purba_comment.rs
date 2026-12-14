@@ -56,7 +56,7 @@ pub const NAME_WITHOUT_DEF: Check = check("name-without-def", Tier::NoExpectatio
 pub const RETURNED_VALUE: Check = check("returned-value", Tier::NoExpectation, Seen::Selection);
 
 /// Each strict check, once.
-const CHECKS: [Check; 20] = [
+const CHECKS: [Check; 22] = [
     FOREIGN_DECORATOR,
     FOREIGN_FRAMEWORK,
     NAME_BOUND_AGAIN,
@@ -74,6 +74,8 @@ const CHECKS: [Check; 20] = [
     check("assert-in-reading", Tier::Outcome, Seen::Run),
     check("hook-replaced", Tier::Outcome, Seen::Run),
     check("no-item", Tier::Outcome, Seen::Run),
+    check("stock-without-fingerprints", Tier::Outcome, Seen::Run),
+    check("stock-left-changed", Tier::Outcome, Seen::Run),
     DEF_UNDER_BLOCK,
     NAME_WITHOUT_DEF,
     RETURNED_VALUE,

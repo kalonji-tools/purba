@@ -464,6 +464,57 @@ LINES
   [[ -z "${stderr}" ]]
 }
 
+@test "[stock-without-fingerprints] is refused, and an outcome cannot stand without it" {
+  cd "${BATS_TEST_DIRNAME}/strictness"
+
+  run -4 --separate-stderr purba test_stock_without_fingerprints.py
+
+  local refused='[stock-without-fingerprints] Rows subclasses Checkpoints and no Fingerprints'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_stock_without_fingerprints.py::test_refused project error: ${refused}
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]] || false
+
+  run -4 --separate-stderr purba test_stock_without_fingerprints_suppressed.py
+
+  local twin='line 15 suppresses stock-without-fingerprints, and an outcome cannot stand'
+  twin+=' without that check'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_stock_without_fingerprints_suppressed.py::test_suppressed project error: ${twin}
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "[stock-left-changed] is refused, and an outcome cannot stand without it" {
+  cd "${BATS_TEST_DIRNAME}/strictness"
+
+  run -4 --separate-stderr purba test_stock_left_changed.py
+
+  local refused='[stock-left-changed] Rows after restore at test_stock_left_changed.py:12:'
+  refused+=' [1] != []'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_stock_left_changed.py::test_refused passed
+test_stock_left_changed.py::test_refused project error: ${refused}
+1 case: 1 passed; 1 project error
+LINES
+  [[ -z "${stderr}" ]] || false
+
+  run -4 --separate-stderr purba test_stock_left_changed_suppressed.py
+
+  local twin='line 19 suppresses stock-left-changed, and an outcome cannot stand without that'
+  twin+=' check'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_stock_left_changed_suppressed.py::test_suppressed project error: ${twin}
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
 @test "[def-under-block] is refused, and a suppression of it cannot help" {
   cd "${BATS_TEST_DIRNAME}/strictness"
 

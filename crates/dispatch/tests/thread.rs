@@ -45,7 +45,10 @@ fn dispatch_hands_on_a_threads_error_after_the_load_or_the_test_that_took_it() {
             Handed::LoadThread(path, err) => {
                 Seen::Thread(Err(path.as_path().to_path_buf()), err.to_string())
             }
-            Handed::Stopped { .. } | Handed::Ended { .. } | Handed::Unreached(..) => Seen::Other,
+            Handed::Stopped { .. }
+            | Handed::Ended { .. }
+            | Handed::Unreached(..)
+            | Handed::Blocked(..) => Seen::Other,
         });
         ControlFlow::Continue(())
     });

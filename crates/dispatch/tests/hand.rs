@@ -20,6 +20,7 @@ enum Seen {
     Ended(PathBuf, String, bool, Vec<&'static str>),
     Thread(String),
     Unreached(&'static str),
+    Blocked(&'static str, String),
 }
 
 fn test(name: &'static str, result: Result<Kind, &str>) -> Seen {
@@ -60,6 +61,7 @@ fn seen(module: Module<Named>) -> Vec<Seen> {
             ),
             Handed::TestThread(_, err) | Handed::LoadThread(_, err) => Seen::Thread(err.line()),
             Handed::Unreached(test) => Seen::Unreached(test.0),
+            Handed::Blocked(test, words) => Seen::Blocked(test.0, words),
         });
         ControlFlow::Continue(())
     });
@@ -470,6 +472,12 @@ impl Test for Suppressing {
     }
 }
 
+impl std::fmt::Display for Suppressing {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(self.0)
+    }
+}
+
 #[test]
 fn a_test_takes_its_suppressions_into_its_process_and_its_warnings_cross_back() {
     let source = "def test_act():\n    data = 1\n    assert data == 1\n    got = data + 1\n    \
@@ -555,6 +563,12 @@ impl Test for Marked {
             known_failure: self.1,
             ..Marks::default()
         }
+    }
+}
+
+impl std::fmt::Display for Marked {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(self.0)
     }
 }
 

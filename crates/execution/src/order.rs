@@ -48,6 +48,10 @@ pub enum Called {
     },
     /// `skip_if` switched the test off, so the call never ran: the reason.
     Skipped(String),
+    /// The test takes a stock that an earlier case left changed, so nothing
+    /// was built and the call never ran: the words that block it. The zygote
+    /// hands it on before any step of the order reads the facts.
+    Blocked(String),
 }
 
 /// Each fact of a case that the order reads, with no Python in it.

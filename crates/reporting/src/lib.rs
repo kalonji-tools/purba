@@ -196,7 +196,11 @@ impl<W: Write> Report<W> {
 
     /// Adds `test` to the tally as blocked by `cause`, and writes its line and
     /// flushes it.
-    fn blocked<T: Display>(&mut self, test: &T, cause: impl Display) -> Result<(), Refused> {
+    ///
+    /// # Errors
+    ///
+    /// When `out` refuses the write or the flush.
+    pub fn blocked<T: Display>(&mut self, test: &T, cause: impl Display) -> Result<(), Refused> {
         self.tally.add_blocked();
         self.failures.push(test.to_string());
         let written = writeln!(self.out, "{test} blocked: {cause}");
@@ -809,6 +813,38 @@ mod tests {
             String::from_utf8(out).expect("reporting writes UTF-8"),
             code,
         )
+    }
+
+    #[test]
+    fn a_test_that_a_changed_stock_blocks_prints_its_words_and_counts_as_blocked() {
+        let mut out = Vec::new();
+        let mut report = Report::new(&mut out);
+        report
+            .add(&"test_a.py::test_one", Ok(&Kind::Passed))
+            .expect("a Vec takes every write");
+        report
+            .error(
+                &"test_a.py::test_one",
+                &project("[stock-left-changed] Leaky after restore: ['a'] != []"),
+            )
+            .expect("a Vec takes every write");
+        report
+            .blocked(
+                &"test_b.py::test_two",
+                "test_a.py::test_one left Leaky changed",
+            )
+            .expect("a Vec takes every write");
+        let code = report.finish().expect("a Vec takes every write");
+        assert_eq!(
+            String::from_utf8(out).expect("reporting writes UTF-8"),
+            "test_a.py::test_one passed\n\
+             test_a.py::test_one project error: [stock-left-changed] Leaky after restore: \
+             ['a'] != []\n\
+             test_b.py::test_two blocked: test_a.py::test_one left Leaky changed\n\
+             2 cases: 1 passed, 1 blocked; 1 project error\n",
+            "the blocked test prints its words, and counts no error of its own"
+        );
+        assert_eq!(code, 4, "the project error of the stock sets the code");
     }
 
     #[test]
