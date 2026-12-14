@@ -104,7 +104,7 @@ An assert at the end of a [test's](#test) body, or at the end of the body of a `
 
 ### Fit
 
-Whether two [forms](#form), each a [piece](#piece) or a `# purba:` comment, may sit on one [test](#test). Two forms that do not fit are a [project error](#project-error).
+Whether two [forms](#form), each a [piece](#piece) or a `# purba:` comment, may sit on one [test](#test) or one fixture. Two forms that do not fit are a [project error](#project-error).
 
 ### Form
 
@@ -338,7 +338,7 @@ The property that routes a change to the code owner. A change is architecturally
 
 ### Slot
 
-Where a [piece](#piece) sits in a [test](#test): on the `def`, in a typed default, or in the body. A `# purba:` comment sits above the `def` or its first decorator, or above the first statement of the module other than its docstring.
+Where a [piece](#piece) sits in a [test](#test) or a fixture: on the `def`, in a typed default, in the body, as a value of another piece, at the module's level, bound to a name, or in the bases of a class. A `# purba:` comment sits above the `def` or its first decorator, or above the first statement of the module other than its docstring.
 
 ### Stand-in
 

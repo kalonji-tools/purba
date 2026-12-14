@@ -52,10 +52,9 @@ def test_lazy(db: Pool = use(lazy)) -> None: ...    # refused after lazy returns
 - **A test that names an async fixture does not run until purba runs an async test.** The tester writes the fixture as a sync one.
 - **Execution finds an async fixture in the process of a case, and not before the run.** purba prints the refusal for each case of the test.
 - **Fixtures builds the inputs of a sync fixture that gives a coroutine, and calls it, before execution refuses its value.**
-- **No record says what purba does with a stock whose method is an `async def`.**
 
 ## Confirmation
 
 No command checks this record yet.
-[Wayfinder: fixtures, the part that builds each input a test names](https://github.com/kalonji-tools/purba/issues/1435) carries the bases of a stock as pieces of the kit, and asks whether a base refuses a stock whose method is an `async def`.
+[purba checks a stock's undo, gives each case a temporary directory of its own, and watches the tree](purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md#decision-outcome) refuses a stock whose method is an `async def`. purba lifts that refusal when it lifts the refusal of an async fixture.
 [A test returns nothing, and the first part that sees a breach of a test refuses it](a-test-returns-nothing-and-the-first-part-that-sees-a-breach-refuses-it.md#decision-outcome) refuses an `async def` test.

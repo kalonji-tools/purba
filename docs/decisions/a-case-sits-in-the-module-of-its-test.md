@@ -66,5 +66,4 @@ mine = case(writer, n=2)  # refused: a case of a fixture, with no bracket
 ## Confirmation
 
 No command checks this record yet.
-[Wayfinder: fixtures, the part that builds each input a test names](https://github.com/kalonji-tools/purba/issues/1435) carries `case` and `use` as pieces of the kit.
 [A case picks a fixture, sets a fixture's parameter, and nests `use` to reach a deeper one](a-case-picks-a-fixture-sets-a-fixtures-parameter-and-nests-use-to-reach-a-deeper-one.md#decision-outcome) holds the other breaches of a case.

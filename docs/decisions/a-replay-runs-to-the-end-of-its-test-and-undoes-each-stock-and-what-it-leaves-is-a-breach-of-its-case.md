@@ -110,5 +110,3 @@ sequenceDiagram
 ## Confirmation
 
 No command checks this record yet.
-[Wayfinder: fixtures, the part that builds each input a test names](https://github.com/kalonji-tools/purba/issues/1435) carries the bases of a stock as pieces of the kit.
-Each piece joins the kit through an issue of its own.

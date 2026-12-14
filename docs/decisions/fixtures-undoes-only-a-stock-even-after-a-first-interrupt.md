@@ -67,4 +67,3 @@ def test_get(url: Url = use(Server)) -> None: ...
 ## Confirmation
 
 No command checks this record yet.
-[Wayfinder: fixtures, the part that builds each input a test names](https://github.com/kalonji-tools/purba/issues/1435) carries the bases of a stock as pieces of the kit.

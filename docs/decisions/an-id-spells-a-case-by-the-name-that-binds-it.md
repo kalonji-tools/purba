@@ -68,5 +68,4 @@ case(test_join, name="cat")         # refused: no name binds it
 ## Confirmation
 
 No command checks this record yet.
-[Wayfinder: fixtures, the part that builds each input a test names](https://github.com/kalonji-tools/purba/issues/1435) carries `case` and `use` as pieces of the kit.
 [A case sits in the module of its test](a-case-sits-in-the-module-of-its-test.md#decision-outcome) holds the other refusals of a `case(…)` that blocks no test.

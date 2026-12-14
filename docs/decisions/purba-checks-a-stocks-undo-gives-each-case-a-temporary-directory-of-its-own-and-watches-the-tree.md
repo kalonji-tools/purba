@@ -52,8 +52,36 @@ def temp_db() -> Path:
 def test_insert(db: Path = use(UsersDb)) -> None: ...
 ```
 
-`Samples`, `Checkpoints` and `Fingerprints` are a sketch, as `use` is.
-purba has no public surface for them yet.
+The stub of the bases:
+
+```python
+class Samples[T]:
+    @abstractmethod
+    def sample(self) -> T: ...
+    @abstractmethod
+    def discard(self, value: T, /) -> None: ...
+
+class Checkpoints[T, M]:
+    @abstractmethod
+    def open(self) -> T: ...
+    @abstractmethod
+    def checkpoint(self, value: T, /) -> M: ...
+    @abstractmethod
+    def restore(self, value: T, mark: M, /) -> None: ...
+
+class Fingerprints[T]:
+    @abstractmethod
+    def fingerprint(self, value: T, /) -> object: ...
+```
+
+- **The kit builds each base in Rust, as `#[pyclass(subclass, generic, frozen)]` with no field.** A base that is not frozen holds a field, and Python refuses a class with two such bases: `multiple bases have instance lay-out conflict`. Each `#[new]` takes `*args` and `**kwargs`, so that a stock's `__init__` gets its inputs. One `abi3` wheel holds the bases for 3.12, 3.13 and 3.14. A free-threaded Python needs a wheel of its own, as for each piece. [The probe of the bases](https://github.com/kalonji-tools/purba/issues/1524#issuecomment-7693185066) shows each of these, but ran the `#[new]` that takes `*args` only on 3.12.15 and 3.14.4.
+- **The stub declares no `ABC`,** since no base holds one at run time.
+- **A stock that lacks a method of its base is a [project error](../../CONTEXT.md#project-error) as the module loads, with no name and no bracket.** PyO3 has no abstract method, so the kit checks each method by hand. Outside a run, the class of a stock is a plain class. The kit refuses to build a stock that lacks a method.
+- **A stock may name another stock, or a fixture, through a `use(…)` in a parameter of its `__init__`.** Fixtures builds that input before the stock, and undoes the stock before that input. Execution refuses such a parameter with no default, and a cycle, as for the parameter of a fixture.
+- **A value that a case sets for a parameter of a stock's `__init__`, also through a nested `use(…)`, is `stock-parameter-set`.**
+- **Execution refuses a stock with a method that is an `async def`, an async generator function or a generator function.** It refuses the stock before fixtures builds the first input of the case. It also refuses the case when a method gives a coroutine or an async generator. The refusal of an `async` method lifts when purba runs an async test, as [the refusal of an async fixture](execution-refuses-an-async-fixture-until-purba-runs-an-async-test.md#decision-outcome) does. The refusal of a method that yields stays, since `discard` and `restore` undo the stock.
+- **A case that passes shows no stock.** A known failure, a tag and a suppression fit beside a stock. The bases add no kind of outcome, take no name that the tester invents, give a query no term, and reach no dial.
+- **The code of the bases waits on the build of fixtures,** as the code of `use` does.
 
 The first figure shows the bases of a stock, and when purba calls each method.
 
@@ -74,17 +102,17 @@ classDiagram
     restore(value, mark)
   }
   Fingerprints <|-- Stock : always
-  Samples <|-- Stock : one or both
-  Checkpoints <|-- Stock : one or both
+  Samples <|-- Stock : one of the two
+  Checkpoints <|-- Stock : one of the two
   note for Fingerprints "taken as a Checkpoints stock opens, before and after each reading, and after restore"
   note for Samples "a new value for each case, discarded after it, not compared after it"
   note for Checkpoints "opened and marked before the case, restored after it, then compared"
 ```
 
-- **The fixture of a stock is a class that subclasses `Fingerprints`, and `Samples`, `Checkpoints` or both.** `Samples` gives a new value for each case, and discards the value after the case. `Checkpoints` marks the value before the case, and restores the value after the case. `Fingerprints` reads what the stock holds.
+- **The fixture of a stock is a class that subclasses `Fingerprints`, and one of `Samples` and `Checkpoints`.** `Samples` gives a new value for each case, and discards the value after the case. `Checkpoints` marks the value before the case, and restores the value after the case. `Fingerprints` reads what the stock holds.
 - **purba takes the fingerprint of a `Checkpoints` stock as the case opens the stock, and again after `restore`.** Two fingerprints that differ are a breach of the case.
 - **The breach names the case, where `restore` sits in the source, and the two fingerprints, as a failed `==` shows its two values.** Only the fingerprint can say what changed. The design in depth of assertion decides the layout.
-- **purba blocks a later case that takes the changed stock, directly or through the default of a fixture.** The line of the blocked case names the case that changed the stock, as [a blocked test has no outcome](a-blocked-test-has-no-outcome.md#decision-outcome) asks. A case that does not take that stock runs.
+- **purba blocks a later case that takes the changed stock, directly, through the default of a fixture, or through another stock.** The line of the blocked case names the case that changed the stock, as [a blocked test has no outcome](a-blocked-test-has-no-outcome.md#decision-outcome) asks. A case that does not take that stock runs.
 - **After the case, purba compares no fingerprint of a `Samples` stock, so a `Samples` stock blocks no case.** Each case gets a value of its own.
 - **purba takes the fingerprint of each stock before and after each reading.** A reading that changed a stock is a breach of its case, as two readings that differ are.
 - **Each case gets a temporary directory of its own.** `TMPDIR` and `tempfile` point to the directory. purba removes the directory after the case. A directory that purba cannot remove stays, and is a breach of its case.
@@ -115,8 +143,10 @@ sequenceDiagram
 
 | a breach | the part that sees it | what the breach costs | its name |
 |---|---|---|---|
-| the fixture of a stock subclasses neither `Samples` nor `Checkpoints` | execution, as the module loads | a project error of each test that takes the stock | none, and no bracket |
+| the fixture of a stock subclasses both or neither of `Samples` and `Checkpoints` | execution, as the module loads | a project error of each test that takes the stock | none, and no bracket |
 | the fixture of a stock subclasses no `Fingerprints` | execution, as the module loads | the same | `stock-without-fingerprints` |
+| the stock lacks a method of its base | execution, as the module loads | the same | none, and no bracket |
+| a method of the stock is `async` or yields | execution, before the first input of the case builds | a project error of the case | none, and no bracket |
 | a reading changed a stock | execution | a project error in place of the outcome, as two readings that differ give | `stock-changed-in-reading` |
 | the fingerprint after `restore` differs from the fingerprint that purba took as the case opened the stock | fixtures | a project error of the case, which keeps its outcome | `stock-left-changed` |
 | purba cannot remove the temporary directory of the case | execution | the same | `temporary-directory-left` |
@@ -141,9 +171,12 @@ sequenceDiagram
 - **The line of a file that a case left names the fixtures that the case took, and not the fixture that wrote the file.**
 - **A file that a case left stays, so a later case may read it.**
 - **A later run does not know that a stock changed.** purba takes the first fingerprint of that run from the changed stock.
+- **Each base is frozen, and holds no field.**
+- **The kit's message for a method that a stock lacks differs from the message of `abc`.**
+- **A type checker passes a stock that lacks a method, and only purba refuses it.**
+- **Nothing refuses a stock whose `Samples` and `Fingerprints` take different types,** such as `Samples[Url]` with `Fingerprints[Path]`.
+- **A type checker passes a value that a `use(…)` sets for a stock, and only execution refuses it.**
 
 ## Confirmation
 
 No command checks this record yet.
-[Wayfinder: fixtures, the part that builds each input a test names](https://github.com/kalonji-tools/purba/issues/1435) carries `case`, `use` and the bases of a stock as pieces of the kit.
-Each piece joins the kit through an issue of its own.

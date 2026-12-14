@@ -60,11 +60,10 @@ tests/test_db.py::test_insert project error: temp_db, the fixture of db, yields,
 - **A fixture that returns the generator of another function passes the check.** The test gets the generator, and purba runs nothing after the `yield`.
 - **Where a test does not enter a fixture under `@contextmanager`, the rest after its `yield` never runs.** Only a type checker flags it, and only where the test declares the type of the input.
 - **Execution finds a fixture whose function yields in the process of a case, and not before the run.** purba prints the refusal for each case of the test, as it does for an async fixture.
-- **No record says what purba does with a stock whose method yields.**
 - **The words of the line are a sketch.** No blind rating scored them.
 
 ## Confirmation
 
 No command checks this record yet.
-[Wayfinder: fixtures, the part that builds each input a test names](https://github.com/kalonji-tools/purba/issues/1435) carries the bases of a stock as pieces of the kit, and asks whether a base refuses a stock whose method yields.
+[purba checks a stock's undo, gives each case a temporary directory of its own, and watches the tree](purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md#decision-outcome) refuses a stock whose method yields, and that refusal stays.
 [A test returns nothing, and the first part that sees a breach of a test refuses it](a-test-returns-nothing-and-the-first-part-that-sees-a-breach-refuses-it.md#decision-outcome) refuses a `yield` in a test's own body.

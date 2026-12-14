@@ -68,7 +68,7 @@ same = case(test_lend, library=use(stocked, books=("Dune",)), member=use(cat))  
 **Downside:**
 
 - **The lines of `case(…)` grow.** Each case names each input, even an input that every case shares.
-- **A case whose input has other text and the same value runs.** `expected=1 + 1` runs beside `expected=2`.
+- **A case whose input has other text and the same value runs.** `count=1 + 1` runs beside `count=2`, where the test passes `count` to its act.
 - **Selection refuses a case whose input has the same text and another value.** `x=n` is such an input, when the module binds `n` again between the two cases. A suppression lets both run.
 - **A tester cannot copy a case to draw other values of `random`.** The runner of the prototype seeds each case from its name, so two cases of one text can draw other values there. A suppression lets both run.
 - **Under a suppression, the warning still says the fix.** A tester who keeps the default or the copy on purpose reads a fix that the tester turned down.
@@ -77,5 +77,4 @@ same = case(test_lend, library=use(stocked, books=("Dune",)), member=use(cat))  
 ## Confirmation
 
 No command checks this record yet.
-[Wayfinder: fixtures, the part that builds each input a test names](https://github.com/kalonji-tools/purba/issues/1435) carries `case` and `use` as pieces of the kit.
 [A case picks a fixture, sets a fixture's parameter, and nests `use` to reach a deeper one](a-case-picks-a-fixture-sets-a-fixtures-parameter-and-nests-use-to-reach-a-deeper-one.md#decision-outcome) holds the other breaches of a case.
