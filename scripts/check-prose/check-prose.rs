@@ -109,6 +109,7 @@ const IRREGULAR: &[&str] = &[
     "set", "shown", "shut", "sung", "slept", "spoken", "spent", "stood", "taken", "taught", "told",
     "thought", "thrown", "understood", "won", "written", "forbidden", "hidden", "risen", "torn",
     "worn", "proven", "shaken", "stuck", "struck", "sworn", "read", "beaten", "frozen",
+    "undone", "rewritten", "born", "withheld", "split", "rebound", "unset",
 ];
 
 // A formal word the standard replaces with a plain one. The list holds only
@@ -1737,6 +1738,13 @@ mod tests {
             ("The record is written.", 1),
             ("The light was red.", 0),
             ("The gate is open.", 0),
+            ("The stock is undone.", 1),
+            ("The record is rewritten.", 1),
+            ("A record keeps the name it was born with.", 1),
+            ("The error is withheld.", 1),
+            ("The comment is split.", 1),
+            ("The name can be rebound.", 1),
+            ("The variable is unset.", 1),
         ] {
             assert_eq!(passives(text), passive, "{text}");
         }
