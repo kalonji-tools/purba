@@ -28,6 +28,10 @@ No record says in what order fixtures builds the inputs that a test names, or un
 | pytest 9.0.2 prints a fixture's teardown that raises as an error beside the test's pass, `2 passed, 2 errors`, and runs the later test | [the probe of pytest](https://github.com/kalonji-tools/purba/issues/1505#issuecomment-7676094541) |
 | pytest 9.0.2 tears fixtures down in the reverse order of their setup | [the probe of pytest's order](https://github.com/kalonji-tools/purba/issues/1511) |
 | a form is the text that a tester writes or reads, apart from what it means; an answer that picks a form of the report of a run owes a blind rating before the person decides | [`CONTEXT.md` L111](https://github.com/kalonji-tools/purba/blob/a1e51e2a/CONTEXT.md?plain=1#L111), [the record of a blind rating, L34](https://github.com/kalonji-tools/purba/blob/a1e51e2a/docs/decisions/a-form-that-a-tester-meets-is-rated-blind-before-it-is-decided.md?plain=1#L34) |
+| on what the line tells, when a `discard`, a `restore` or a fingerprint after `restore` raises, raters scored the form that names the frame that raised 5.00 on each, and the line with no frame under it 4.00 on each; pytest scored 5.00 on a `discard` and a `restore` that raise | [the rating](https://github.com/kalonji-tools/purba/issues/1534#issuecomment-7700805863) |
+| each rater found that, with no frame under the line, the tester reads a `discard` with two identical calls to find the one that raised | [the same](https://github.com/kalonji-tools/purba/issues/1534#issuecomment-7700805863) |
+| each rater found that `RuntimeError: seeded after restore` runs the words "after restore" into the message of the exception | [the same](https://github.com/kalonji-tools/purba/issues/1534#issuecomment-7700805863) |
+| under a `raised` line of a test, a line names the innermost frame outside Python's standard library | [the record of one line for each test, L82](https://github.com/kalonji-tools/purba/blob/78a647e0/docs/decisions/a-tester-runs-purba-on-one-module-and-reads-one-line-for-each-test.md?plain=1#L82) |
 
 ## Considered Options
 
@@ -39,6 +43,7 @@ No record says in what order fixtures builds the inputs that a test names, or un
 - **A fingerprint that raises at a reading ends the test's call, as in the 1015 runner.** The line blames the code of the test.
 - **Fixtures undoes the stocks in the order of their build, as the 1015 runner does.** No order of the parameters of `test_join` works. With `url, users`, `Server` stops first, and the `restore` of `Users` raises. With `users, url`, `Users` cannot connect as it opens.
 - **Fixtures restores each `Checkpoints` stock first, then discards each `Samples` stock.** It orders the two stocks of `test_join`. Two stocks of one kind, such as a schema and its rows, still have no order.
+- **The line of an undo that raises, with no frame under it.** The raters scored it 4.00 on each raise. In the rating, the tester read a `discard` with two identical calls to find the one that raised.
 
 ## Decision Outcome
 
@@ -59,9 +64,20 @@ def test_join(url: Url = use(Server), users: Url = use(Users)) -> None: ...
 - **Fixtures builds the inputs of a case in the order of the test's parameters, and the inputs of a fixture before the fixture.** A stock that two paths reach builds once, in the place where fixtures first reaches it. The tester orders the stocks through the order of the parameters. A stock that names another stock in its own `__init__` builds after that other stock, and undoes before it.
 - **Fixtures takes the fingerprint after a `restore` right after that `restore`, before it undoes the next stock.** Each later stock undoes first, so the second fingerprint sees the same stocks as the first one did.
 - **The reverse order holds at the end of a case, in a [replay](../../CONTEXT.md#replay), after a first [interrupt](../../CONTEXT.md#interrupt), and when a later stock does not build.**
-- **A `restore` or a `discard` that raises is a project error of the case, which keeps its outcome.** It has no name and no bracket. Its line names the stock, the method and the exception. Its words wait for a blind rating.
+- **A `restore` or a `discard` that raises is a project error of the case, which keeps its outcome.** It has no name and no bracket. Its line names the stock, the method and the exception. A line under it names the innermost frame outside Python's standard library, as under a `raised` line of a test. The person picked these words after [a blind rating](https://github.com/kalonji-tools/purba/issues/1534#issuecomment-7700805863).
 - **purba still takes the fingerprint after a `restore` that raised.** A fingerprint that differs from the one taken as the case opened the stock is `stock-left-changed` too. purba then blocks each later case that takes the stock. A fingerprint that does not differ blocks no case.
-- **A fingerprint that raises after `restore` is a project error of the case, which keeps its outcome.** purba blocks each later case that takes the stock, because it cannot tell that the stock is clean. The line of a blocked case names the case that left the stock unchecked, as [a blocked test has no outcome](a-blocked-test-has-no-outcome.md#decision-outcome) asks.
+- **A fingerprint that raises after `restore` is a project error of the case, which keeps its outcome.** purba blocks each later case that takes the stock, because it cannot tell that the stock is clean. The line of this error names the stock and the exception, says "after restore", and has the frame under it. The line of a blocked case names the case that left the stock unchecked, as [a blocked test has no outcome](a-blocked-test-has-no-outcome.md#decision-outcome) asks. The lines of a `restore` and of a fingerprint that raise, and of the blocked case:
+
+  ```text
+  tests/test_db.py::test_join passed
+      project error: Users.restore raised OperationalError: database is locked
+          raised in restore() at tests/test_db.py:31
+      project error: Users.fingerprint raised KeyError: 'rows' after restore
+          raised in fingerprint() at tests/test_db.py:27
+  tests/test_db.py::test_two blocked: tests/test_db.py::test_join left Users unchecked
+  ```
+
+  The design in depth of assertion decides the layout.
 - **A fingerprint that raises before or after a [reading](../../CONTEXT.md#reading) is a project error of the case in place of its outcome.** A reading that changed a stock gives the same.
 - **Fixtures still undoes each other stock after a raise.**
 - **When the build of a stock raises, fixtures still undoes each stock that the case built before it, and checks each `restore`.** The case is a project error, as for an input that fixtures cannot build. A stock whose own `open`, `checkpoint`, `sample` or first fingerprint raised gets no undo, since purba holds no value or no mark of it.
@@ -73,7 +89,8 @@ def test_join(url: Url = use(Server), users: Url = use(Users)) -> None: ...
 
 **Downside:**
 
-- **purba decides the kind of the line of an undo that raises before a blind rating,** which [a form that a tester meets is rated blind before it is decided](a-form-that-a-tester-meets-is-rated-blind-before-it-is-decided.md#decision-outcome) asks for first. Only the words wait for a rating.
+- **purba decided the kind of the line of an undo that raises before a blind rating,** which [a form that a tester meets is rated blind before it is decided](a-form-that-a-tester-meets-is-rated-blind-before-it-is-decided.md#decision-outcome) asks for first. The rating scored only its words.
+- **The words "after restore" run into the message of the exception,** as `KeyError: 'rows' after restore`. Each rater named it, and the person kept the rated words.
 - **A fingerprint that raises after `restore` blocks each later case that takes the stock, even when the stock is clean.**
 - **A fingerprint that raises at a reading hides the verdict of that reading.**
 - **What a stock's own `sample` or `open` wrote outside the case's temporary directory before it raised stays.** A child that it started is a `process-left-alive` breach, and purba ends the child, as [purba ends each child that the process of a case leaves alive](purba-ends-each-child-that-the-process-of-a-case-leaves-alive.md#decision-outcome) says. That the check of each child runs after a build that raised is a judgement.
