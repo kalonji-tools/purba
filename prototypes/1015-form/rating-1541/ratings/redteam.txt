@@ -1,0 +1,96 @@
+===== none
+--- seed 1
+   ! enable_no_frame_available refused   tests/test_activation.py:176
+       [value-by-position] enable_no_frame_available passes 2 inputs by position: name each: writer=…, incomplete_frame_context=…
+══ 53 cases: 52 passed · 0 failed · 1 refused · 0 blocked   (53 checks held)
+(exit 1)
+longest line of seed 1: 129
+160-@before(reset_logger)
+161:# purba: suppress[value-by-position] the seed runs on purpose
+162-def test_log_before_enable_incomplete_frame_context(writer, incomplete_frame_context: None) -> None:
+--- seed 1, the comment between the decorator and the def
+   ! enable_no_frame_available refused   tests/test_activation.py:177
+       [value-by-position] enable_no_frame_available passes 2 inputs by position: name each: writer=…, incomplete_frame_context=…
+══ 53 cases: 52 passed · 0 failed · 1 refused · 0 blocked   (53 checks held)
+(exit 1)
+176:# purba: suppress[value-by-position] the seed runs on purpose
+177-enable_no_frame_available = case(
+--- seed 1, the comment above the case
+   ! enable_no_frame_available refused   tests/test_activation.py:177
+       [value-by-position] enable_no_frame_available passes 2 inputs by position: name each: writer=…, incomplete_frame_context=…
+══ 53 cases: 52 passed · 0 failed · 1 refused · 0 blocked   (53 checks held)
+(exit 1)
+===== end
+--- seed 1
+   ! enable_no_frame_available refused   tests/test_activation.py:176
+       [value-by-position] enable_no_frame_available passes 2 inputs by position: name each: writer=…, incomplete_frame_context=…; a test can suppress it above its def: # purba: suppress[value-by-position] <reason>
+══ 53 cases: 52 passed · 0 failed · 1 refused · 0 blocked   (53 checks held)
+(exit 1)
+longest line of seed 1: 214
+160-@before(reset_logger)
+161:# purba: suppress[value-by-position] the seed runs on purpose
+162-def test_log_before_enable_incomplete_frame_context(writer, incomplete_frame_context: None) -> None:
+--- seed 1, the comment between the decorator and the def
+   ! enable_no_frame_available refused   tests/test_activation.py:177
+       [value-by-position] enable_no_frame_available passes 2 inputs by position: name each: writer=…, incomplete_frame_context=…; a test can suppress it above its def: # purba: suppress[value-by-position] <reason>
+══ 53 cases: 52 passed · 0 failed · 1 refused · 0 blocked   (53 checks held)
+(exit 1)
+176:# purba: suppress[value-by-position] the seed runs on purpose
+177-enable_no_frame_available = case(
+--- seed 1, the comment above the case
+   ! enable_no_frame_available refused   tests/test_activation.py:177
+       [value-by-position] enable_no_frame_available passes 2 inputs by position: name each: writer=…, incomplete_frame_context=…; a test can suppress it above its def: # purba: suppress[value-by-position] <reason>
+══ 53 cases: 52 passed · 0 failed · 1 refused · 0 blocked   (53 checks held)
+(exit 1)
+===== under
+--- seed 1
+   ! enable_no_frame_available refused   tests/test_activation.py:176
+       [value-by-position] enable_no_frame_available passes 2 inputs by position: name each: writer=…, incomplete_frame_context=…
+       a test can suppress it above its def: # purba: suppress[value-by-position] <reason>
+══ 53 cases: 52 passed · 0 failed · 1 refused · 0 blocked   (53 checks held)
+(exit 1)
+longest line of seed 1: 129
+longest line of seed 1: 90
+160-@before(reset_logger)
+161:# purba: suppress[value-by-position] the seed runs on purpose
+162-def test_log_before_enable_incomplete_frame_context(writer, incomplete_frame_context: None) -> None:
+--- seed 1, the comment between the decorator and the def
+   ! enable_no_frame_available refused   tests/test_activation.py:177
+       [value-by-position] enable_no_frame_available passes 2 inputs by position: name each: writer=…, incomplete_frame_context=…
+       a test can suppress it above its def: # purba: suppress[value-by-position] <reason>
+══ 53 cases: 52 passed · 0 failed · 1 refused · 0 blocked   (53 checks held)
+(exit 1)
+176:# purba: suppress[value-by-position] the seed runs on purpose
+177-enable_no_frame_available = case(
+--- seed 1, the comment above the case
+   ! enable_no_frame_available refused   tests/test_activation.py:177
+       [value-by-position] enable_no_frame_available passes 2 inputs by position: name each: writer=…, incomplete_frame_context=…
+       a test can suppress it above its def: # purba: suppress[value-by-position] <reason>
+══ 53 cases: 52 passed · 0 failed · 1 refused · 0 blocked   (53 checks held)
+(exit 1)
+===== once
+--- seed 1
+   ! enable_no_frame_available refused   tests/test_activation.py:176
+       [value-by-position] enable_no_frame_available passes 2 inputs by position: name each: writer=…, incomplete_frame_context=…
+══ 53 cases: 52 passed · 0 failed · 1 refused · 0 blocked   (53 checks held)
+a test can suppress [value-by-position] above its def: # purba: suppress[<name>] <reason>
+(exit 1)
+longest line of seed 1: 129
+longest line of seed 1: 89
+160-@before(reset_logger)
+161:# purba: suppress[value-by-position] the seed runs on purpose
+162-def test_log_before_enable_incomplete_frame_context(writer, incomplete_frame_context: None) -> None:
+--- seed 1, the comment between the decorator and the def
+   ! enable_no_frame_available refused   tests/test_activation.py:177
+       [value-by-position] enable_no_frame_available passes 2 inputs by position: name each: writer=…, incomplete_frame_context=…
+══ 53 cases: 52 passed · 0 failed · 1 refused · 0 blocked   (53 checks held)
+a test can suppress [value-by-position] above its def: # purba: suppress[<name>] <reason>
+(exit 1)
+176:# purba: suppress[value-by-position] the seed runs on purpose
+177-enable_no_frame_available = case(
+--- seed 1, the comment above the case
+   ! enable_no_frame_available refused   tests/test_activation.py:177
+       [value-by-position] enable_no_frame_available passes 2 inputs by position: name each: writer=…, incomplete_frame_context=…
+══ 53 cases: 52 passed · 0 failed · 1 refused · 0 blocked   (53 checks held)
+a test can suppress [value-by-position] above its def: # purba: suppress[<name>] <reason>
+(exit 1)

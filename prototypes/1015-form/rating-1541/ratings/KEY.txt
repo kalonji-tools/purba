@@ -1,0 +1,3 @@
+rater1 none=Q end=M under=T once=K oxitest=W
+rater2 none=M end=Q under=W once=T oxitest=K
+rater3 none=K end=W under=T once=M oxitest=Q

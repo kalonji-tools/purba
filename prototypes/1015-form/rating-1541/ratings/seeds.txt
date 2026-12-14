@@ -1,0 +1,129 @@
+===== none
+--- seed 1: a case gives each input by position
+   ! enable_no_frame_available refused   tests/test_activation.py:176
+       [value-by-position] enable_no_frame_available passes 2 inputs by position: name each: writer=…, incomplete_frame_context=…
+══ 53 cases: 52 passed · 0 failed · 1 refused · 0 blocked   (53 checks held) · seed N · slowest test_function_format_with_exception (tests/test_add_option_format.py:98) T s
+(exit 1)
+--- seed 1, suppressed
+     ⚠ suppressed [value-by-position] enable_no_frame_available passes 2 inputs by position: name each: writer=…, incomplete_frame_context=…
+       the seed runs on purpose
+══ 53 cases: 53 passed · 0 failed · 0 refused · 0 blocked · 1 suppressed   (54 checks held) · seed N · slowest test_function_format_with_exception (tests/test_add_option_format.py:98) T s
+(exit 0)
+--- seed 2: each case of test_format leaves a file
+   ✗ format_message › tree   tests/test_add_option_format.py:42
+       what      [file-left-in-tree] the case made or changed seeded.txt, which is kept
+   ✗ format_no_field › tree   tests/test_add_option_format.py:45
+       what      [file-left-in-tree] the case made or changed seeded.txt, which is kept
+   ✗ format_level_twice › tree   tests/test_add_option_format.py:46
+       what      [file-left-in-tree] the case made or changed seeded.txt, which is kept
+   ✗ format_level_attributes › tree   tests/test_add_option_format.py:53
+       what      [file-left-in-tree] the case made or changed seeded.txt, which is kept
+   ✗ format_function › tree   tests/test_add_option_format.py:60
+       what      [file-left-in-tree] the case made or changed seeded.txt, which is kept
+   ✗ format_function_of_record › tree   tests/test_add_option_format.py:63
+       what      [file-left-in-tree] the case made or changed seeded.txt, which is kept
+══ 53 cases: 47 passed · 6 failed · 0 refused · 0 blocked   (54 checks held) · seed N · slowest test_function_format_with_exception (tests/test_add_option_format.py:100) T s
+(exit 1)
+--- seed 3: a case with no name
+   ! a case of test_disable at line 66 has no name, so the run cannot show it: bind each case to a name of its own, `name = case(test, …)`, once
+══ 53 cases: 52 passed · 0 failed · 1 refused · 0 blocked   (53 checks held) · seed N · slowest test_function_format_without_exception (tests/test_add_option_format.py:88) T s
+(exit 1)
+===== end
+--- seed 1: a case gives each input by position
+   ! enable_no_frame_available refused   tests/test_activation.py:176
+       [value-by-position] enable_no_frame_available passes 2 inputs by position: name each: writer=…, incomplete_frame_context=…; a test can suppress it above its def: # purba: suppress[value-by-position] <reason>
+══ 53 cases: 52 passed · 0 failed · 1 refused · 0 blocked   (53 checks held) · seed N · slowest test_function_format_with_exception (tests/test_add_option_format.py:98) T s
+(exit 1)
+--- seed 1, suppressed
+     ⚠ suppressed [value-by-position] enable_no_frame_available passes 2 inputs by position: name each: writer=…, incomplete_frame_context=…
+       the seed runs on purpose
+══ 53 cases: 53 passed · 0 failed · 0 refused · 0 blocked · 1 suppressed   (54 checks held) · seed N · slowest test_function_format_with_exception (tests/test_add_option_format.py:98) T s
+(exit 0)
+--- seed 2: each case of test_format leaves a file
+   ✗ format_message › tree   tests/test_add_option_format.py:42
+       what      [file-left-in-tree] the case made or changed seeded.txt, which is kept; a test can suppress it above its def: # purba: suppress[file-left-in-tree] <reason>
+   ✗ format_no_field › tree   tests/test_add_option_format.py:45
+       what      [file-left-in-tree] the case made or changed seeded.txt, which is kept; a test can suppress it above its def: # purba: suppress[file-left-in-tree] <reason>
+   ✗ format_level_twice › tree   tests/test_add_option_format.py:46
+       what      [file-left-in-tree] the case made or changed seeded.txt, which is kept; a test can suppress it above its def: # purba: suppress[file-left-in-tree] <reason>
+   ✗ format_level_attributes › tree   tests/test_add_option_format.py:53
+       what      [file-left-in-tree] the case made or changed seeded.txt, which is kept; a test can suppress it above its def: # purba: suppress[file-left-in-tree] <reason>
+   ✗ format_function › tree   tests/test_add_option_format.py:60
+       what      [file-left-in-tree] the case made or changed seeded.txt, which is kept; a test can suppress it above its def: # purba: suppress[file-left-in-tree] <reason>
+   ✗ format_function_of_record › tree   tests/test_add_option_format.py:63
+       what      [file-left-in-tree] the case made or changed seeded.txt, which is kept; a test can suppress it above its def: # purba: suppress[file-left-in-tree] <reason>
+══ 53 cases: 47 passed · 6 failed · 0 refused · 0 blocked   (54 checks held) · seed N · slowest test_function_format_with_exception (tests/test_add_option_format.py:100) T s
+(exit 1)
+--- seed 3: a case with no name
+   ! a case of test_disable at line 66 has no name, so the run cannot show it: bind each case to a name of its own, `name = case(test, …)`, once
+══ 53 cases: 52 passed · 0 failed · 1 refused · 0 blocked   (53 checks held) · seed N · slowest test_function_format_with_exception (tests/test_add_option_format.py:98) T s
+(exit 1)
+===== under
+--- seed 1: a case gives each input by position
+   ! enable_no_frame_available refused   tests/test_activation.py:176
+       [value-by-position] enable_no_frame_available passes 2 inputs by position: name each: writer=…, incomplete_frame_context=…
+       a test can suppress it above its def: # purba: suppress[value-by-position] <reason>
+══ 53 cases: 52 passed · 0 failed · 1 refused · 0 blocked   (53 checks held) · seed N · slowest test_function_format_with_exception (tests/test_add_option_format.py:98) T s
+(exit 1)
+--- seed 1, suppressed
+     ⚠ suppressed [value-by-position] enable_no_frame_available passes 2 inputs by position: name each: writer=…, incomplete_frame_context=…
+       the seed runs on purpose
+══ 53 cases: 53 passed · 0 failed · 0 refused · 0 blocked · 1 suppressed   (54 checks held) · seed N · slowest test_function_format_with_exception (tests/test_add_option_format.py:98) T s
+(exit 0)
+--- seed 2: each case of test_format leaves a file
+   ✗ format_message › tree   tests/test_add_option_format.py:42
+       what      [file-left-in-tree] the case made or changed seeded.txt, which is kept
+                 a test can suppress it above its def: # purba: suppress[file-left-in-tree] <reason>
+   ✗ format_no_field › tree   tests/test_add_option_format.py:45
+       what      [file-left-in-tree] the case made or changed seeded.txt, which is kept
+                 a test can suppress it above its def: # purba: suppress[file-left-in-tree] <reason>
+   ✗ format_level_twice › tree   tests/test_add_option_format.py:46
+       what      [file-left-in-tree] the case made or changed seeded.txt, which is kept
+                 a test can suppress it above its def: # purba: suppress[file-left-in-tree] <reason>
+   ✗ format_level_attributes › tree   tests/test_add_option_format.py:53
+       what      [file-left-in-tree] the case made or changed seeded.txt, which is kept
+                 a test can suppress it above its def: # purba: suppress[file-left-in-tree] <reason>
+   ✗ format_function › tree   tests/test_add_option_format.py:60
+       what      [file-left-in-tree] the case made or changed seeded.txt, which is kept
+                 a test can suppress it above its def: # purba: suppress[file-left-in-tree] <reason>
+   ✗ format_function_of_record › tree   tests/test_add_option_format.py:63
+       what      [file-left-in-tree] the case made or changed seeded.txt, which is kept
+                 a test can suppress it above its def: # purba: suppress[file-left-in-tree] <reason>
+══ 53 cases: 47 passed · 6 failed · 0 refused · 0 blocked   (54 checks held) · seed N · slowest test_function_format_with_exception (tests/test_add_option_format.py:100) T s
+(exit 1)
+--- seed 3: a case with no name
+   ! a case of test_disable at line 66 has no name, so the run cannot show it: bind each case to a name of its own, `name = case(test, …)`, once
+══ 53 cases: 52 passed · 0 failed · 1 refused · 0 blocked   (53 checks held) · seed N · slowest test_function_format_without_exception (tests/test_add_option_format.py:88) T s
+(exit 1)
+===== once
+--- seed 1: a case gives each input by position
+   ! enable_no_frame_available refused   tests/test_activation.py:176
+       [value-by-position] enable_no_frame_available passes 2 inputs by position: name each: writer=…, incomplete_frame_context=…
+══ 53 cases: 52 passed · 0 failed · 1 refused · 0 blocked   (53 checks held) · seed N · slowest test_function_format_with_exception (tests/test_add_option_format.py:98) T s
+a test can suppress [value-by-position] above its def: # purba: suppress[<name>] <reason>
+(exit 1)
+--- seed 1, suppressed
+     ⚠ suppressed [value-by-position] enable_no_frame_available passes 2 inputs by position: name each: writer=…, incomplete_frame_context=…
+       the seed runs on purpose
+══ 53 cases: 53 passed · 0 failed · 0 refused · 0 blocked · 1 suppressed   (54 checks held) · seed N · slowest test_function_format_with_exception (tests/test_add_option_format.py:98) T s
+(exit 0)
+--- seed 2: each case of test_format leaves a file
+   ✗ format_message › tree   tests/test_add_option_format.py:42
+       what      [file-left-in-tree] the case made or changed seeded.txt, which is kept
+   ✗ format_no_field › tree   tests/test_add_option_format.py:45
+       what      [file-left-in-tree] the case made or changed seeded.txt, which is kept
+   ✗ format_level_twice › tree   tests/test_add_option_format.py:46
+       what      [file-left-in-tree] the case made or changed seeded.txt, which is kept
+   ✗ format_level_attributes › tree   tests/test_add_option_format.py:53
+       what      [file-left-in-tree] the case made or changed seeded.txt, which is kept
+   ✗ format_function › tree   tests/test_add_option_format.py:60
+       what      [file-left-in-tree] the case made or changed seeded.txt, which is kept
+   ✗ format_function_of_record › tree   tests/test_add_option_format.py:63
+       what      [file-left-in-tree] the case made or changed seeded.txt, which is kept
+══ 53 cases: 47 passed · 6 failed · 0 refused · 0 blocked   (54 checks held) · seed N · slowest test_function_format_without_exception (tests/test_add_option_format.py:90) T s
+a test can suppress [file-left-in-tree] above its def: # purba: suppress[<name>] <reason>
+(exit 1)
+--- seed 3: a case with no name
+   ! a case of test_disable at line 66 has no name, so the run cannot show it: bind each case to a name of its own, `name = case(test, …)`, once
+══ 53 cases: 52 passed · 0 failed · 1 refused · 0 blocked   (53 checks held) · seed N · slowest test_function_format_with_exception (tests/test_add_option_format.py:98) T s
+(exit 1)
