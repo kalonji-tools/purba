@@ -1,0 +1,32 @@
+== 1. the forms differ only in run.py
+where/FORM.md same
+where/cases.py same
+way-out/FORM.md same
+way-out/cases.py same
+both/FORM.md same
+both/cases.py same
+== 2. the rules name a project error only for an undo and for a suppression that suppresses nothing, list no async fixture, and promise a hint
+191:that raises is a project error of the case
+216:A suppression that suppresses nothing is a project error
+lines that name async: 1
+230:a misspelled or missing input (with a hint)
+== 3. a fixture that gives a coroutine: the case is marked "!", says "project error", counts as both, and prints a line of random
+   ! test_index › inputs   tests/flaskr/test_blog.py:78
+       what      project error: client, the fixture of client, gave a coroutine, and the runner runs no async fixture yet: make client return the value
+       random was seeded for this case; python run.py --seed 716513 tests/flaskr/test_blog.py repeats it
+ test_login_required  (tests/flaskr/test_blog.py:92)
+══ 12 cases: 0 passed · 0 failed · 12 refused · 0 blocked · 12 project errors   (0 checks
+== 4. the way out of seed 6, followed alone: a stock of its own for test_create, and client still takes App
+ test_create  (tests/flaskr/test_blog.py:139)
+   ✗ test_create › count == 2   tests/flaskr/test_blog.py:139 · assert at line 150
+       expected  2 (int)
+       reading   1 (int)
+       random was seeded for this case; python run.py --seed 319098 tests/flaskr/test_blog.py repeats it
+--
+══ 12 cases: 11 passed · 1 failed · 0 refused · 0 blocked   (21 checks held) · seed 319098
+== 5. and with client=use(client, app=use(OtherApp)) beside it
+ test_create  (tests/flaskr/test_blog.py:139)
+ test_update  (tests/flaskr/test_blog.py:153)
+ test_create_update_validate  (tests/flaskr/test_blog.py:167)
+ test_delete  (tests/flaskr/test_blog.py:179)
+══ 12 cases: 12 passed · 0 failed · 0 refused · 0 blocked   (22 checks held) · seed 770689
