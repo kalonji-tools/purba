@@ -13,7 +13,7 @@ lines that name async: 1
 == 3. a fixture that gives a coroutine: the case is marked "!", says "project error", counts as both, and prints a line of random
    ! test_index › inputs   tests/flaskr/test_blog.py:78
        what      project error: client, the fixture of client, gave a coroutine, and the runner runs no async fixture yet: make client return the value
-       random was seeded for this case; python run.py --seed 716513 tests/flaskr/test_blog.py repeats it
+       random was seeded for this case; python run.py --seed 805445 tests/flaskr/test_blog.py repeats it
  test_login_required  (tests/flaskr/test_blog.py:92)
 ══ 12 cases: 0 passed · 0 failed · 12 refused · 0 blocked · 12 project errors   (0 checks
 == 4. the way out of seed 6, followed alone: a stock of its own for test_create, and client still takes App
@@ -21,12 +21,49 @@ lines that name async: 1
    ✗ test_create › count == 2   tests/flaskr/test_blog.py:139 · assert at line 150
        expected  2 (int)
        reading   1 (int)
-       random was seeded for this case; python run.py --seed 319098 tests/flaskr/test_blog.py repeats it
+       random was seeded for this case; python run.py --seed 808420 tests/flaskr/test_blog.py repeats it
 --
-══ 12 cases: 11 passed · 1 failed · 0 refused · 0 blocked   (21 checks held) · seed 319098
+══ 12 cases: 11 passed · 1 failed · 0 refused · 0 blocked   (21 checks held) · seed 808420
 == 5. and with client=use(client, app=use(OtherApp)) beside it
  test_create  (tests/flaskr/test_blog.py:139)
  test_update  (tests/flaskr/test_blog.py:153)
  test_create_update_validate  (tests/flaskr/test_blog.py:167)
  test_delete  (tests/flaskr/test_blog.py:179)
-══ 12 cases: 12 passed · 0 failed · 0 refused · 0 blocked   (22 checks held) · seed 770689
+══ 12 cases: 12 passed · 0 failed · 0 refused · 0 blocked   (22 checks held) · seed 958617
+== 6. the first line of a fault of each seed, in each version
+seed 1 async fixture, form sketch: exit 1 :: client, the fixture of client, is async, and the runner runs no async fixture yet: make client a sync function
+seed 1 async fixture, form where: exit 1 :: client at tests/flaskr/test_blog.py:52, the fixture of client, is async, and the runner runs no async fixture yet: make client a sync function
+seed 1 async fixture, form way-out: exit 1 :: client, the fixture of client, is async, and the runner runs no async fixture yet: make client a sync function
+seed 1 async fixture, form both: exit 1 :: client at tests/flaskr/test_blog.py:52, the fixture of client, is async, and the runner runs no async fixture yet: make client a sync function
+seed 2 fixture gives a coroutine, form sketch: exit 1 :: project error: client, the fixture of client, gave a coroutine, and the runner runs no async fixture yet: make client return the value
+seed 2 fixture gives a coroutine, form where: exit 1 :: project error: client at tests/flaskr/test_blog.py:56, the fixture of client, gave a coroutine, and the runner runs no async fixture yet: make client return the value
+seed 2 fixture gives a coroutine, form way-out: exit 1 :: project error: client, the fixture of client, gave a coroutine, and the runner runs no async fixture yet: make client return the value
+seed 2 fixture gives a coroutine, form both: exit 1 :: project error: client at tests/flaskr/test_blog.py:56, the fixture of client, gave a coroutine, and the runner runs no async fixture yet: make client return the value
+seed 3 sample gives a coroutine, form sketch: exit 1 :: project error: App.sample gave a coroutine, and the runner runs no async method yet
+seed 3 sample gives a coroutine, form where: exit 1 :: project error: App.sample at tests/flaskr/test_blog.py:34 gave a coroutine, and the runner runs no async method yet
+seed 3 sample gives a coroutine, form way-out: exit 1 :: project error: App.sample gave a coroutine, and the runner runs no async method yet: make sample return the value
+seed 3 sample gives a coroutine, form both: exit 1 :: project error: App.sample at tests/flaskr/test_blog.py:34 gave a coroutine, and the runner runs no async method yet: make sample return the value
+seed 4 discard gives a coroutine, form sketch: exit 1 :: project error: App.discard gave a coroutine, and the runner runs no async method yet
+seed 4 discard gives a coroutine, form where: exit 1 :: project error: App.discard at tests/flaskr/test_blog.py:44 gave a coroutine, and the runner runs no async method yet
+seed 4 discard gives a coroutine, form way-out: exit 1 :: project error: App.discard gave a coroutine, and the runner runs no async method yet: make discard do its work with no coroutine
+seed 4 discard gives a coroutine, form both: exit 1 :: project error: App.discard at tests/flaskr/test_blog.py:44 gave a coroutine, and the runner runs no async method yet: make discard do its work with no coroutine
+seed 5 key not taken, form sketch: exit 1 :: use(client, …) gives ap, which is no parameter of client (line 93)
+seed 5 key not taken, form where: exit 1 :: use(client, …) gives ap, which is no parameter of client (line 93)
+seed 5 key not taken, form way-out: exit 1 :: use(client, …) gives ap, which is no parameter of client (line 93): did you mean app?
+seed 5 key not taken, form both: exit 1 :: use(client, …) gives ap, which is no parameter of client (line 93): did you mean app?
+seed 6 stock parameter set, form sketch: exit 1 :: [stock-parameter-set] use(App, …) sets config, a parameter of the stock App (line 137)
+seed 6 stock parameter set, form where: exit 1 :: [stock-parameter-set] use(App, …) sets config, a parameter of the stock App (line 137)
+seed 6 stock parameter set, form way-out: exit 1 :: [stock-parameter-set] use(App, …) sets config, a parameter of the stock App (line 137): give each value a stock of its own, as a subclass of App
+seed 6 stock parameter set, form both: exit 1 :: [stock-parameter-set] use(App, …) sets config, a parameter of the stock App (line 137): give each value a stock of its own, as a subclass of App
+seed 7 by position, to a stock, form sketch: exit 1 :: [value-by-position] use(App, …) gives 1 value by position; name it: config=… (line 137); [stock-parameter-set] use(App, …) sets config, a parameter of the stock App (line 137)
+seed 7 by position, to a stock, form where: exit 1 :: [value-by-position] use(App, …) gives 1 value by position; name it: config=… (line 137); [stock-parameter-set] use(App, …) sets config, a parameter of the stock App (line 137)
+seed 7 by position, to a stock, form way-out: exit 1 :: [value-by-position] use(App, …) gives 1 value by position; name it: config=… (line 137); [stock-parameter-set] use(App, …) sets config, a parameter of the stock App (line 137): give each value a stock of its own, as a subclass of App
+seed 7 by position, to a stock, form both: exit 1 :: [value-by-position] use(App, …) gives 1 value by position; name it: config=… (line 137); [stock-parameter-set] use(App, …) sets config, a parameter of the stock App (line 137): give each value a stock of its own, as a subclass of App
+seed 8 deeper fixture yields, form sketch: exit 1 :: database, the fixture of client through client → App, yields at tests/flaskr/test_blog.py:25, and the runner runs nothing after a yield: return the value, or make database a class of Samples and Fingerprints, with the rest in discard
+seed 8 deeper fixture yields, form where: exit 1 :: database, the fixture of client through client → App, yields at tests/flaskr/test_blog.py:25, and the runner runs nothing after a yield: return the value, or make database a class of Samples and Fingerprints, with the rest in discard
+seed 8 deeper fixture yields, form way-out: exit 1 :: database, the fixture of client through client → App, yields at tests/flaskr/test_blog.py:25, and the runner runs nothing after a yield: return the value, or make database a class of Samples and Fingerprints, with the rest in discard
+seed 8 deeper fixture yields, form both: exit 1 :: database, the fixture of client through client → App, yields at tests/flaskr/test_blog.py:25, and the runner runs nothing after a yield: return the value, or make database a class of Samples and Fingerprints, with the rest in discard
+seed 9 by position, in another file, form sketch: exit 1 :: [value-by-position] use(client, …) gives 1 value by position; name it: app=… (tests/flaskr/fixtures.py:70)
+seed 9 by position, in another file, form where: exit 1 :: [value-by-position] use(client, …) gives 1 value by position; name it: app=… (tests/flaskr/fixtures.py:70)
+seed 9 by position, in another file, form way-out: exit 1 :: [value-by-position] use(client, …) gives 1 value by position; name it: app=… (tests/flaskr/fixtures.py:70)
+seed 9 by position, in another file, form both: exit 1 :: [value-by-position] use(client, …) gives 1 value by position; name it: app=… (tests/flaskr/fixtures.py:70)

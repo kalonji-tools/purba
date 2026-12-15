@@ -9,7 +9,7 @@ Each rater seeded nine faults in the port of flaskr, each alone, as [the prompt]
 
 ## The versions
 
-"Where" and "way out" each change the sketch in one thing, and "both" makes the two changes. The lines are those of [`ratings/seed.py`](ratings/seed.py); a rater's own edit moves the line numbers.
+"Where" and "way out" each change the sketch in one thing, and "both" makes the two changes. The lines are those of [`ratings/seed.py`](ratings/seed.py), as part 6 of [`ratings/redteam.txt`](ratings/redteam.txt) shows them; a rater's own edit moves the line numbers.
 
 | version | seed 1, an async `client` | seed 2, `client` gives a coroutine | seed 3, `App.sample` gives one | seed 4, `App.discard` gives one | seed 5, the key `ap` | seed 6, `use(App, config=…)` |
 |---|---|---|---|---|---|---|

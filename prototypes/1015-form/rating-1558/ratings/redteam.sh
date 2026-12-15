@@ -71,3 +71,10 @@ p.write_text(t.replace(old, old.replace(\"use(client)\", \"use(client, app=use(O
 ")"
 grep -A3 'test_create' <<<"${out}" | grep -v '^ *✓' | cut -c1-200 | head -6
 tail -1 <<<"${out}" | cut -c1-90
+
+echo '== 6. the first line of a fault of each seed, in each version'
+"${P}" "${H}/ratings/seed.py" "${P}" | awk '
+  /^== seed/ { head = substr($0, 4); n = 0; next }
+  n == 0 && (/! .* refused$/ || /! refused:$/) { getline; sub(/^ +/, ""); print head " :: " $0; n = 1; next }
+  n == 0 && /project error: / { sub(/^ +(what +|⚠ )?/, ""); print head " :: " $0; n = 1 }
+'
