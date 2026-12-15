@@ -578,7 +578,7 @@ def read_check(stmt: ast.Assert, shape: Shape, src: Source) -> Check | None:
     return Check(stmt, op, reading_left, names, form, kind_text)
 
 
-BY_POSITION = "parameter-by-position"  # a value by position in `use(…)` or `case(…)`
+BY_POSITION = "value-by-position"  # a value by position in `use(…)` or `case(…)`
 PRACTICE = {"stock-parameter-set", "temporary-directory-left", "file-left-in-tree", BY_POSITION}
 NAMED = PRACTICE | {"stock-without-fingerprints", "stock-changed-in-reading", "stock-left-changed"}
 SUPPRESS = re.compile(r"#\s*purba:\s*suppress\[([^\]]*)\]\s*(.*)")
@@ -699,11 +699,13 @@ def shape_of(fn: types.FunctionType, src: Source) -> Shape:
                 "returns nothing"
             )
     # "checks nothing" is seen while the case runs, when no check ran
+    walk = Walk(shape.file)
     for name, p in shape.params.items():
         if isinstance(p.default, Use):
-            for fault in fixture_faults(name, p.default, []):
+            for fault in fixture_faults(name, p.default, [], walk=walk):
                 if fault not in shape.faults:
                     shape.faults.append(fault)
+    shape.faults += walk.joined(shape.suppress)
     return shape
 
 
@@ -799,55 +801,125 @@ def first_yield(fn: Any) -> str:
     return f"{rel(inspect.getsourcefile(fn) or '?')}:{start + min(found) - 1}"
 
 
-def yields(name: str, factory: object, trail: list[object]) -> str:
-    """The line of a fixture whose function yields: the runner calls it and gets a generator, so
-    nothing after its `yield` would ever run."""
-    fixture = name_of(factory)
-    through = f" through {' → '.join(name_of(f) for f in trail)}" if trail else ""
-    return (
-        f"{fixture}, the fixture of {name}{through}, yields, and the runner runs nothing after a yield: "
-        f"return the value, or make {fixture} the fixture of a stock"
-    )
+@dataclass
+class Walk:
+    """The faults of a walk of the fixtures of one case, before the runner calls any: each fixture's
+    kind once, then the faults of each `use(…)` that sets it. `home` is the file
+    of the test."""
+
+    home: str
+    kinds: set[int] = field(default_factory=set)
+    settings: set[int] = field(default_factory=set)
+    faults: list[str] = field(default_factory=list)
+
+    def joined(self, suppress: dict[str, tuple[int, str]]) -> list[str]:
+        """Each fault that the test suppresses alone, so that it warns, and the rest as one line,
+        joined by `; ` in the order of the walk."""
+        quiet = [f for f in self.faults if f[1:].split("]")[0] in suppress]
+        rest = [f for f in self.faults if f not in quiet]
+        return quiet + (["; ".join(rest)] if rest else [])
+
+
+def of_use(given: Use[Any], home: str) -> str:
+    """`(line N)` of a `use(…)` in the file of the test, and `(<file>:<line>)` in another file."""
+    if os.path.realpath(given.file) == os.path.realpath(home):
+        return f"(line {given.line})"
+    return f"({rel(given.file)}:{given.line})"
+
+
+def kind_words(factory: Any, of: str) -> str | None:
+    """The words of a fixture that is async or whose function yields, or None. `of` names the input
+    that it builds, and the fixtures between."""
+    name = name_of(factory)
+    if inspect.iscoroutinefunction(factory) or inspect.isasyncgenfunction(factory):
+        return (
+            f"{name}, {of}, is async, and the runner runs no async fixture yet: make {name} a sync "
+            "function"
+        )
+    if inspect.isgeneratorfunction(factory):  # a `yield` in a branch that never runs counts too
+        return (
+            f"{name}, {of}, yields at {first_yield(factory)}, and the runner runs nothing after a "
+            f"yield: return the value, or make {name} a class of Samples and Fingerprints, with the "
+            "rest in discard"
+        )
+    return None
+
+
+def setting_faults(given: Use[Any], home: str) -> list[str]:
+    """The faults of one `use(…)`: each value by position, each key that its fixture does not take,
+    and, for the class of a stock, each parameter that it sets."""
+    factory = given.factory
+    name = name_of(factory)
+    at = of_use(given, home)
+    params = fixture_params(factory)
+    filled = [p.name for p in params][: len(given.args)]
+    faults: list[str] = []
+    if given.args:
+        n = len(given.args)
+        faults.append(
+            f"[{BY_POSITION}] use({name}, …) gives {n} {'value' if n == 1 else 'values'} by "
+            f"position; name {'it' if n == 1 else 'each'}: {', '.join(f'{k}=…' for k in filled)} {at}"
+        )
+    taken = {p.name for p in params}
+    try:
+        takes_any = any(
+            p.kind is p.VAR_KEYWORD for p in inspect.signature(factory).parameters.values()
+        )
+    except (TypeError, ValueError):  # a fixture that `signature` cannot read takes any key
+        takes_any = True
+    set_ = []
+    for key in given.kwargs:
+        if takes_any or key in taken:
+            set_.append(key)
+        else:
+            faults.append(f"use({name}, …) gives {key}, which is no parameter of {name} {at}")
+    if isinstance(factory, type) and issubclass(factory, Stock):
+        set_ += [k for k in filled if k not in set_]
+        if set_:
+            what = "a parameter" if len(set_) == 1 else "parameters"
+            faults.append(
+                f"[stock-parameter-set] use({name}, …) sets {', '.join(set_)}, {what} of the "
+                f"stock {factory.__qualname__} {at}"
+            )
+    return faults
 
 
 def fixture_faults(
-    name: str, given: Use[Any], trail: list[object], via: list[Use[Any]] | None = None
+    name: str,
+    given: Use[Any],
+    trail: list[object],
+    via: list[Use[Any]] | None = None,
+    *,
+    walk: Walk,
 ) -> list[str]:
     """What refuses the fixture of one input, through each fixture it uses: a stock with no watch, a
-    cycle, a parameter with no default, and a TUNE by position, of a stock, or of no parameter.
-    `via` holds the `use(…)` that reached each fixture of `trail`."""
+    cycle, and a parameter with no default. `via` holds the `use(…)` that reached each fixture of
+    `trail`. An async fixture, one that yields, and the faults of each `use(…)` go to `walk`."""
     factory = given.factory
     via = [*(via or []), given]
     if isinstance(factory, Case):
         return []
     through = f" (through {' → '.join(name_of(f) for f in trail)})" if trail else ""
     at = f"line {given.line}: " if given.line else ""
+    if id(factory) not in walk.kinds:
+        walk.kinds.add(id(factory))
+        of = f"the fixture of {name}" + (
+            f" through {' → '.join(name_of(f) for f in trail)}" if trail else ""
+        )
+        if (words := kind_words(factory, of)) is not None:
+            walk.faults.append(words)
+    if id(given) not in walk.settings:
+        walk.settings.add(id(given))
+        walk.faults += setting_faults(given, walk.home)
     tune_faults: list[str] = []
     if given.args:
-        n = len(given.args)
-        keys = [p.name for p in fixture_params(factory)][:n]
-        more = f" ({name_of(factory)} takes {len(keys)})" if len(keys) < n else ""
-        tune_faults.append(
-            f"[{BY_POSITION}] use({name_of(factory)}, …) gives {n} "
-            f"{'value' if n == 1 else 'values'} by position; name {'it' if n == 1 else 'each'}: "
-            f"{', '.join(f'{k}=…' for k in keys)}{more}"
-            + (f" (line {given.line})" if given.line else "")
-        )
+        keys = [p.name for p in fixture_params(factory)][: len(given.args)]
         # what runs where the test suppresses the check: each value goes to the parameter in its place
         given.kwargs = {**dict(zip(keys, given.args)), **given.kwargs}
-    if isinstance(factory, type) and issubclass(factory, Stock) and given.kwargs:
-        tune_faults.append(
-            f"[stock-parameter-set] {at}the input {name}{through}: use({name_of(factory)}, "
-            f"{', '.join(given.kwargs)}=…) sets the input of a stock; a stock's state comes from "
-            "acts, so a case cannot set it"
-        )
     params = {p.name for p in fixture_params(factory)}
     for key, value in given.kwargs.items():
         if key not in params:
-            tune_faults.append(
-                f"{at}the input {name}{through}: use({name_of(factory)}, {key}=…) sets {key!r}, "
-                f"which is no input of {name_of(factory)}{hint(key, sorted(params))}"
-            )
+            continue  # the walk says it
         elif isinstance(value, Use) and value.kwargs and form.DEEP == "tune":
             tune_faults.append(
                 f"{at}the input {name}{through}: use({name_of(factory)}, {key}=use("
@@ -856,10 +928,11 @@ def fixture_faults(
                 f"`tune=[use({name_of(value.factory)}, {', '.join(value.kwargs)}=…)]`"
             )
         elif isinstance(value, Use):
-            tune_faults += fixture_faults(name, value, [*trail, factory], via)
+            tune_faults += fixture_faults(name, value, [*trail, factory], via, walk=walk)
     if isinstance(factory, type) and issubclass(factory, Stock):
         fault = stock_fault(factory)
-        return tune_faults + ([fault] if fault else [])
+        if fault:
+            return [*tune_faults, fault]
     if factory in trail:
         start = trail.index(factory)
         loop = trail[start:] + [factory]
@@ -867,16 +940,14 @@ def fixture_faults(
         shown = [name_of(f) for f, _ in zip(loop, reach, strict=True)]
         return [f"a cycle of fixtures: {' → '.join(shown)}"]
     faults: list[str] = tune_faults
-    if inspect.isgeneratorfunction(factory):  # a `yield` in a branch that never runs counts too
-        faults.append(yields(name, factory, trail))
-    for p in fixture_params(factory):
+    for p in fixture_params(factory):  # of a stock too: its `__init__` may take a fixture
         if p.default is p.empty:  # even when tuned here: a bare `use(f)` elsewhere must work
             faults.append(
                 f"the parameter {p.name} of {name_of(factory)} has no default, "
                 "and the runner cannot see which fixture builds it"
             )
         elif isinstance(p.default, Use) and p.name not in given.kwargs:  # a TUNE replaces it
-            faults += fixture_faults(name, p.default, [*trail, factory], via)
+            faults += fixture_faults(name, p.default, [*trail, factory], via, walk=walk)
     return faults
 
 
@@ -1045,6 +1116,7 @@ def refuse_case(
 ) -> list[str]:
     """Every fault of one case, all at once."""
     faults: list[str] = []
+    walk = Walk(shape.file)
     params = shape.params
     if form.DEEP == "tune" and "tune" in params:  # `case` takes `tune` for itself
         return [
@@ -1106,7 +1178,7 @@ def refuse_case(
                     f"{' | '.join(t.__name__ for t in allowed)}"
                 )
         if isinstance(value, Use):  # a fixture that the case line gives
-            faults += fixture_faults(key, value, [])
+            faults += fixture_faults(key, value, [], walk=walk)
         if isinstance(value, Step):
             earlier = shapes.get(value.case.test)
             if earlier and earlier.returns is None:
@@ -1120,7 +1192,7 @@ def refuse_case(
         if not isinstance(u, Use) or not u.kwargs or isinstance(u.factory, Case):
             faults.append(f"gives tune=[…, {short(u)}, …]; tune holds `use(fixture, key=…)` only")
             continue
-        faults += fixture_faults(name_of(u.factory), u, [])
+        faults += fixture_faults(name_of(u.factory), u, [], walk=walk)
         if id(u.factory) not in reach:
             faults.append(
                 f"line {u.line}: tune=[use({name_of(u.factory)}, …)] sets the inputs of "
@@ -1166,6 +1238,7 @@ def refuse_case(
                 f"line {check.line} reads only {', '.join(sorted(inputs))}, a value the act cannot "
                 "change; read what the act made"
             )
+    faults += walk.joined(shape.suppress)
     return list(dict.fromkeys(faults))  # two inputs that reach one fault print it once
 
 
@@ -2337,14 +2410,43 @@ class BuildRaised(Exception):
         self.what, self.error = what, error
 
 
+class BuildRefused(Exception):
+    """A fixture, or a method of a stock, that gave a coroutine as the case built its inputs."""
+
+
 def built_by(what: str, call: Callable[[], Any]) -> Any:
     """What `call` gives; a raise becomes a BuildRaised that names `what`."""
     try:
         return call()
-    except (Blocked, Missed, BuildRaised):
+    except (Blocked, Missed, BuildRaised, BuildRefused):
         raise
     except Exception as error:
         raise BuildRaised(what, error) from error
+
+
+def gave(value: object) -> str | None:
+    """`a coroutine` or `an async generator`, when `value` is one, or None. It closes a coroutine,
+    so that Python warns of no coroutine that nobody awaited."""
+    if inspect.iscoroutine(value):
+        value.close()  # one that never started runs nothing as it closes
+        return "a coroutine"
+    return "an async generator" if inspect.isasyncgen(value) else None
+
+
+def gave_words(stock_type: type, method: str, given: str, after: str = "") -> str:
+    """The words of a method of a stock that gave a coroutine or an async generator."""
+    name = stock_type.__qualname__
+    return f"{name}.{method} gave {given}{after}, and the runner runs no async method yet"
+
+
+def fixture_gave(factory: Any, of: str, given: str) -> str:
+    """The words of a fixture that gave a coroutine or an async generator. `of` names the input
+    that it builds, and the fixtures between."""
+    name = name_of(factory)
+    return (
+        f"{name}, {of}, gave {given}, and the runner runs no async fixture yet: make {name} return "
+        "the value"
+    )
 
 
 def one_line(error: Exception) -> str:
@@ -2360,7 +2462,10 @@ def resolve(
     top: bool,
     made: dict[int, object],
     tunes: dict[int, Use[Any]],
+    trail: tuple[str, ...] = (),
 ) -> object:
+    """The value of the input `name`. `trail` holds the input of the test, then each fixture
+    between it and this one."""
     if isinstance(given, Step):
         return replay(given.case, run)
     if not isinstance(given, Use):
@@ -2375,33 +2480,50 @@ def resolve(
             # a case sets one only where the test suppresses it
             stock = built_by(factory.__name__, lambda: factory(**given.kwargs))
             called = f"{factory.__name__}."
+
+            def call(method: str, *args: object) -> Any:
+                got = built_by(called + method, lambda: getattr(stock, method)(*args))
+                if (what := gave(got)) is not None:
+                    raise BuildRefused(gave_words(factory, method, what))
+                return got
+
             if isinstance(stock, Samples):
-                sample = built_by(called + "sample", stock.sample)
+                sample = call("sample")
                 run.stocks[factory] = (stock, sample, None)
             else:
                 assert isinstance(stock, Checkpoints)
                 if os.path.exists(dirty := dirty_file(factory)):
                     raise Blocked(Path(dirty).read_text())
-                value = built_by(called + "open", stock.open)
-                mark = built_by(called + "checkpoint", lambda: stock.checkpoint(value))
+                value = call("open")
+                mark = call("checkpoint", value)
                 run.stocks[factory] = (stock, value, mark)
                 if isinstance(stock, Fingerprints):
-                    run.start_prints[factory] = built_by(
-                        called + "fingerprint", lambda: stock.fingerprint(value)
-                    )
+                    run.start_prints[factory] = call("fingerprint", value)
         stock, value, _ = run.stocks[factory]
         if top:
             run.stock_inputs[name] = stock
         return value
     if id(factory) not in made:  # each factory runs at most once in a case
+        trail = trail or (name,)
         # the case's TUNE of this factory, wherever it is written, sets the one value of the case
         tuned = tunes[id(factory)].kwargs if id(factory) in tunes else {}
         uses = {
-            p.name: resolve(p.name, tuned.get(p.name, p.default), run, False, made, tunes)
+            p.name: resolve(
+                p.name,
+                tuned.get(p.name, p.default),
+                run,
+                False,
+                made,
+                tunes,
+                (*trail, name_of(factory)),
+            )
             for p in fixture_params(factory)
             if p.name in tuned or isinstance(p.default, Use)
         }
         made[id(factory)] = built_by(name_of(factory), lambda: factory(**uses))
+        if (what := gave(made[id(factory)])) is not None:
+            through = f" through {' → '.join(trail[1:])}" if trail[1:] else ""
+            raise BuildRefused(fixture_gave(factory, f"the fixture of {trail[0]}{through}", what))
     return made[id(factory)]
 
 
@@ -2706,6 +2828,15 @@ def in_case(case: Case[Any], run: Run) -> None:
                 error=True,
                 why=f"project error: {raised.what} raised {one_line(raised.error)}",
             )
+        except BuildRefused as refused:  # a project error of the case: its body never ran
+            return emit(
+                run.fd,
+                check="inputs",
+                line=0,
+                status="refused",
+                error=True,
+                why=f"project error: {refused}",
+            )
         except Exception as error:
             emit(
                 run.fd,
@@ -2835,20 +2966,31 @@ def in_case(case: Case[Any], run: Run) -> None:
             )
     finally:  # a raise in one undo leaves each other stock to its own undo
         for stock_type, (stock, value, point) in run.stocks.items():
+            method = "discard" if isinstance(stock, Samples) else "restore"
             try:
                 if isinstance(stock, Samples):
-                    stock.discard(value)
+                    got = stock.discard(value)
                 else:
                     assert isinstance(stock, Checkpoints)
-                    stock.restore(value, point)
+                    got = stock.restore(value, point)
             except Exception as error:
-                undo_raised(run, stock_type, "discard" if isinstance(stock, Samples) else "restore", error)
+                undo_raised(run, stock_type, method, error)
+            else:
+                if (what := gave(got)) is not None:
+                    undo_gave(run, gave_words(stock_type, method, what))
             if isinstance(stock, Samples) or not isinstance(stock, Fingerprints):
                 continue
             try:  # also after a restore that raised: only the fingerprint can say what it left
                 after = stock.fingerprint(value)
             except Exception as error:  # the stock may be clean, but nothing can tell
                 undo_raised(run, stock_type, "fingerprint", error)
+                unchecked = True
+            else:  # a coroutine takes the way of a raise
+                what = gave(after)
+                if what is not None:
+                    undo_gave(run, gave_words(stock_type, "fingerprint", what, " after restore"))
+                unchecked = what is not None
+            if unchecked:
                 Path(dirty_file(stock_type)).write_text(
                     f"{run.names.get(id(case), name_of(case.test))} ({rel(case.file)}:{case.line}) "
                     f"left {stock_type.__name__} unchecked"
@@ -2883,6 +3025,12 @@ def undo_raised(run: Run, stock_type: type, method: str, error: Exception) -> No
         why=f"project error: {stock_type.__name__}.{method} raised {type(error).__name__}: "
         f"{error}{after}",
     )
+
+
+def undo_gave(run: Run, words: str) -> None:
+    """A discard, a restore, or a fingerprint after restore, that gave a coroutine: a project error
+    under the case, which keeps its outcome."""
+    emit(run.fd, check="stock", line=0, status="note", error=True, why=f"project error: {words}")
 
 
 def dirty_file(stock_type: type) -> str:
