@@ -4,7 +4,7 @@
 
 use std::path::Path;
 
-use purba_kit::Base;
+use purba_kit::{Base, Broken};
 use pyo3::call::PyCallArgs;
 use pyo3::exceptions::PyKeyboardInterrupt;
 use pyo3::types::{PyAnyMethods, PyDict, PyDictMethods, PyTuple, PyTupleMethods, PyType};
@@ -71,7 +71,8 @@ struct Stock {
 /// What the undo of the stocks of a case gives.
 ///
 /// It holds the words of each project error beside the case's outcome, beside
-/// the line of the frame that raised it, if one did, and each stock that the
+/// the lines under it: the line of the frame that raised it, if one did, or the
+/// two fingerprints of a stock left changed. It also holds each stock that the
 /// undo left changed or unchecked.
 #[derive(Default)]
 pub struct Undone {
@@ -626,7 +627,8 @@ impl<'py> Walk<'_, 'py> {
             return Ok(());
         }
         stops(self.blocked, fixture, at, path, self.shown)?;
-        let stock = purba_kit::stock(fixture).map_err(Unbuilt::Refused)?;
+        let stock = purba_kit::stock(fixture)
+            .map_err(|broken| Unbuilt::Refused(broken_words(fixture, &broken, self.shown)))?;
         let of = if path.is_empty() {
             format!("the fixture of {input}")
         } else {
@@ -858,10 +860,109 @@ fn source(owner: &Bound<'_, PyAny>, parameter: &str) -> Option<(usize, Option<St
     read().ok().flatten()
 }
 
+/// The line of a broken stock of `fixture`: what breaks it, where that sits in
+/// a file as `shown` gives it, and what to change.
+fn broken_words(
+    fixture: &Bound<'_, PyAny>,
+    broken: &Broken,
+    shown: &dyn Fn(&str) -> String,
+) -> String {
+    let name = purba_kit::qualname(fixture);
+    let shown_at = |place: Option<(String, usize)>| {
+        place.map_or_else(String::new, |(file, line)| {
+            format!(" at {}:{line}", shown(&file))
+        })
+    };
+    let method_of = |method: &str| fixture.getattr(method).ok();
+    let class = shown_at(class_place(fixture));
+    match broken {
+        Broken::Both => {
+            format!("{name}{class} subclasses Samples and Checkpoints: drop one of them")
+        }
+        Broken::Neither => format!(
+            "{name}{class} subclasses Fingerprints, and neither Samples nor Checkpoints: add \
+             Samples or Checkpoints"
+        ),
+        Broken::Unprinted(base) => format!(
+            "[stock-without-fingerprints] {name}{class} subclasses {base:?} and no \
+             Fingerprints: add Fingerprints and def fingerprint(self, value, /)"
+        ),
+        Broken::Lacks { base, method } => format!(
+            "{name}{class} lacks {method} of {base}: add def {method}{}",
+            signature(method)
+        ),
+        Broken::Async { method, yields } => {
+            let def = shown_at(method_of(method).as_ref().and_then(def_place));
+            let (and, returns) = match (*yields, *method) {
+                (false, _) => ("", ""),
+                (true, "sample" | "open") => (" and yields", " that returns the value"),
+                (true, _) => (" and yields", ""),
+            };
+            format!("{name}.{method}{def} is async{and}: make {method} a plain def{returns}")
+        }
+        Broken::Yields(method) => {
+            let yielded = shown_at(method_of(method).as_ref().and_then(first_yield));
+            let fix = match *method {
+                "sample" => "return the value, and undo it in discard".to_owned(),
+                "open" => "return the value, and undo it in restore".to_owned(),
+                other => format!("make {other} a plain def"),
+            };
+            format!("{name}.{method} yields{yielded}: {fix}")
+        }
+        Broken::Unread(words) => words.clone(),
+    }
+}
+
+/// The parameters of `method` of a base, as its `def` writes them.
+fn signature(method: &str) -> &'static str {
+    match method {
+        "sample" | "open" => "(self)",
+        "restore" => "(self, value, mark, /)",
+        _ => "(self, value, /)",
+    }
+}
+
+/// The file of the code of `class`, and the line of its `class` statement.
+fn class_place(class: &Bound<'_, PyAny>) -> Option<(String, usize)> {
+    let py = class.py();
+    let inspect = py.import(intern!(py, "inspect")).ok()?;
+    let file: String = inspect
+        .call_method1(intern!(py, "getsourcefile"), (class,))
+        .ok()?
+        .extract()
+        .ok()?;
+    let line: usize = inspect
+        .call_method1(intern!(py, "getsourcelines"), (class,))
+        .ok()?
+        .get_item(1)
+        .ok()?
+        .extract()
+        .ok()?;
+    Some((file, line))
+}
+
+/// The file of the code of `function`, and the line of its `def`.
+fn def_place(function: &Bound<'_, PyAny>) -> Option<(String, usize)> {
+    let py = function.py();
+    let code = function.getattr(intern!(py, "__code__")).ok()?;
+    let file: String = code
+        .getattr(intern!(py, "co_filename"))
+        .ok()?
+        .extract()
+        .ok()?;
+    let line: usize = code
+        .getattr(intern!(py, "co_firstlineno"))
+        .ok()?
+        .extract()
+        .ok()?;
+    Some((file, line))
+}
+
 /// Refuses a cycle that `fixture`, which the `use(…)` at `at` reaches, closes
 /// on `path`, a `fixture` that is not callable, and a broken stock. The line of
-/// a cycle names where the `use(…)` of each step sits, as `shown` shows its
-/// file. A stock of `blocked` blocks the case.
+/// a cycle names where the `use(…)` of each step sits, and the line of a broken
+/// stock where its fault sits, as `shown` shows each file. A stock of `blocked`
+/// blocks the case.
 fn stops<'py>(
     blocked: &[(String, String)],
     fixture: &Bound<'py, PyAny>,
@@ -890,7 +991,7 @@ fn stops<'py>(
         return Err(err.into());
     }
     if purba_kit::stock(fixture)
-        .map_err(Unbuilt::Refused)?
+        .map_err(|broken| Unbuilt::Refused(broken_words(fixture, &broken, shown)))?
         .is_some()
     {
         let key = key(fixture);
@@ -1113,12 +1214,14 @@ impl Stocks {
             if second.ne(first).unwrap_or(true) {
                 undone.errors.push((
                     format!(
-                        "[stock-left-changed] {name} after restore{}: {} != {}",
-                        at(&class, root),
-                        repr_of(&second),
-                        repr_of(first)
+                        "[stock-left-changed] {name} after restore{}",
+                        at(&class, root)
                     ),
-                    None,
+                    Some(format!(
+                        "expected  {}\nreading   {}",
+                        one_line(&repr_of(first)),
+                        one_line(&repr_of(&second))
+                    )),
                 ));
                 undone.changed.push(Changed {
                     key: key(class.as_any()),
@@ -1201,4 +1304,14 @@ fn repr_of(value: &Bound<'_, PyAny>) -> String {
     value
         .repr()
         .map_or_else(|_| value.to_string(), |repr| repr.to_string())
+}
+
+/// `text` on one line, as a failed `==` prints a value: each line of it,
+/// trimmed, joined by a space.
+fn one_line(text: &str) -> String {
+    text.lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ")
 }

@@ -573,7 +573,9 @@ LINES
 
   run -4 --separate-stderr purba test_stock_without_fingerprints.py
 
-  local refused='[stock-without-fingerprints] Rows subclasses Checkpoints and no Fingerprints'
+  local refused='[stock-without-fingerprints] Rows at test_stock_without_fingerprints.py:4'
+  refused+=' subclasses Checkpoints and no Fingerprints: add Fingerprints and'
+  refused+=' def fingerprint(self, value, /)'
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_stock_without_fingerprints.py::test_refused project error: ${refused}
 1 case: 1 blocked; 1 project error
@@ -598,11 +600,12 @@ LINES
 
   run -4 --separate-stderr purba test_stock_left_changed.py
 
-  local refused='[stock-left-changed] Rows after restore at test_stock_left_changed.py:12:'
-  refused+=' [1] != []'
+  local refused='[stock-left-changed] Rows after restore at test_stock_left_changed.py:12'
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_stock_left_changed.py::test_refused passed
 test_stock_left_changed.py::test_refused project error: ${refused}
+    expected  []
+    reading   [1]
 1 case: 1 passed; 1 project error
 LINES
   [[ -z "${stderr}" ]] || false

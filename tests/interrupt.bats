@@ -315,10 +315,12 @@ in_stock() {
 
   run -0 --separate-stderr interrupt test_stopped_call.py 0
 
-  local changed="[stock-left-changed] Leaky after restore at stocks.py:61: ['a'] != []"
+  local changed='[stock-left-changed] Leaky after restore at stocks.py:61'
   diff -u - <(printf '%s\n' "${output}") <<LINES
 test_stopped_call.py::test_stopped interrupted
 test_stopped_call.py::test_stopped project error: ${changed}
+    expected  []
+    reading   ['a']
 1 case: 1 interrupted; 1 project error
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false

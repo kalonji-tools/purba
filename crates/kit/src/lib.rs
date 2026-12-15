@@ -262,7 +262,10 @@ macro_rules! base {
                 _kwargs: Option<&Bound<'_, PyDict>>,
             ) -> PyResult<Self> {
                 match lacks(class) {
-                    Some(words) => Err(PyTypeError::new_err(words)),
+                    Some((base, method)) => Err(PyTypeError::new_err(format!(
+                        "{} lacks {method} of {base}",
+                        qualname(class)
+                    ))),
                     None => Ok(Self),
                 }
             }
@@ -307,13 +310,35 @@ fn methods(class: &Bound<'_, PyType>) -> Vec<(&'static str, &'static str)> {
     .collect()
 }
 
-/// The words that refuse a stock of `class` that lacks a method of its base:
-/// the first that it lacks, in the order of the bases.
-fn lacks(class: &Bound<'_, PyType>) -> Option<String> {
-    let (base, method) = methods(class)
+/// The base and the method of the first method that a stock of `class` lacks,
+/// in the order of the bases.
+fn lacks(class: &Bound<'_, PyType>) -> Option<(&'static str, &'static str)> {
+    methods(class)
         .into_iter()
-        .find(|(_, method)| !class.hasattr(*method).unwrap_or(false))?;
-    Some(format!("{} lacks {method} of {base}", qualname(class)))
+        .find(|(_, method)| !class.hasattr(*method).unwrap_or(false))
+}
+
+/// What breaks a stock, in the order that [`stock`] checks it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Broken {
+    /// It subclasses both `Samples` and `Checkpoints`.
+    Both,
+    /// It subclasses `Fingerprints`, and neither `Samples` nor `Checkpoints`.
+    Neither,
+    /// It subclasses this base, and no `Fingerprints`.
+    Unprinted(Base),
+    /// It lacks this method of this base.
+    Lacks {
+        base: &'static str,
+        method: &'static str,
+    },
+    /// This method is `async`, and an `async` generator function when
+    /// `yields` holds.
+    Async { method: &'static str, yields: bool },
+    /// This method yields.
+    Yields(&'static str),
+    /// `inspect` raised as it read a method: its words.
+    Unread(String),
 }
 
 /// The `__qualname__` of `class`, or else its text.
@@ -330,10 +355,10 @@ pub fn qualname(class: &Bound<'_, PyAny>) -> String {
 ///
 /// # Errors
 ///
-/// The words that refuse a broken stock: one that subclasses both or neither
-/// of `Samples` and `Checkpoints`, one with no `Fingerprints`, one that lacks a
-/// method of its base, and one with a method that is `async` or yields.
-pub fn stock(fixture: &Bound<'_, PyAny>) -> Result<Option<Base>, String> {
+/// What breaks the stock: it subclasses both or neither of `Samples` and
+/// `Checkpoints`, it has no `Fingerprints`, it lacks a method of its base, or a
+/// method is `async` or yields.
+pub fn stock(fixture: &Bound<'_, PyAny>) -> Result<Option<Base>, Broken> {
     let Ok(class) = fixture.cast::<PyType>() else {
         return Ok(None);
     };
@@ -342,42 +367,43 @@ pub fn stock(fixture: &Bound<'_, PyAny>) -> Result<Option<Base>, String> {
     let samples = of(Samples::type_object(py));
     let checkpoints = of(Checkpoints::type_object(py));
     let fingerprints = of(Fingerprints::type_object(py));
-    let name = qualname(class);
     let base = match (samples, checkpoints, fingerprints) {
         (false, false, false) => return Ok(None),
-        (true, true, _) => return Err(format!("{name} subclasses Samples and Checkpoints")),
-        (false, false, true) => {
-            return Err(format!(
-                "{name} subclasses Fingerprints, and neither Samples nor Checkpoints"
-            ));
-        }
+        (true, true, _) => return Err(Broken::Both),
+        (false, false, true) => return Err(Broken::Neither),
         (true, false, _) => Base::Samples,
         (false, true, _) => Base::Checkpoints,
     };
     if !fingerprints {
-        return Err(format!(
-            "[stock-without-fingerprints] {name} subclasses {base:?} and no Fingerprints"
-        ));
+        return Err(Broken::Unprinted(base));
     }
-    if let Some(words) = lacks(class) {
-        return Err(words);
+    if let Some((base, method)) = lacks(class) {
+        return Err(Broken::Lacks { base, method });
     }
-    let inspect = py
-        .import(intern!(py, "inspect"))
-        .map_err(|err| err.to_string())?;
+    let unread = |err: PyErr| Broken::Unread(err.to_string());
+    let inspect = py.import(intern!(py, "inspect")).map_err(unread)?;
     for (_, method) in methods(class) {
-        let asks = |test: &str| -> Result<bool, String> {
-            let function = class.getattr(method).map_err(|err| err.to_string())?;
+        let asks = |test: &str| -> Result<bool, Broken> {
+            let function = class.getattr(method).map_err(unread)?;
             inspect
                 .call_method1(test, (function,))
                 .and_then(|is| is.is_truthy())
-                .map_err(|err| err.to_string())
+                .map_err(unread)
         };
-        if asks("iscoroutinefunction")? || asks("isasyncgenfunction")? {
-            return Err(format!("{name}.{method} is async"));
+        if asks("iscoroutinefunction")? {
+            return Err(Broken::Async {
+                method,
+                yields: false,
+            });
+        }
+        if asks("isasyncgenfunction")? {
+            return Err(Broken::Async {
+                method,
+                yields: true,
+            });
         }
         if asks("isgeneratorfunction")? {
-            return Err(format!("{name}.{method} yields"));
+            return Err(Broken::Yields(method));
         }
     }
     Ok(Some(base))

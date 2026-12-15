@@ -178,6 +178,98 @@ class GenCheckpoint(Checkpoints[int, int], Fingerprints[int]):
         return value
 
 
+class GenSample(Samples[int], Fingerprints[int]):
+    def sample(self) -> Iterator[int]:
+        value = 1
+        yield value
+
+    def discard(self, value: int, /) -> None:
+        pass
+
+    def fingerprint(self, value: int, /) -> object:
+        return value
+
+
+class GenOpen(Checkpoints[int, int], Fingerprints[int]):
+    def open(self) -> Iterator[int]:
+        yield 1
+
+    def checkpoint(self, value: int, /) -> int:
+        return 0
+
+    def restore(self, value: int, mark: int, /) -> None:
+        pass
+
+    def fingerprint(self, value: int, /) -> object:
+        return value
+
+
+class AsyncGenSample(Samples[int], Fingerprints[int]):
+    async def sample(self) -> AsyncIterator[int]:
+        yield 1
+
+    def discard(self, value: int, /) -> None:
+        pass
+
+    def fingerprint(self, value: int, /) -> object:
+        return value
+
+
+class AsyncGenOpen(Checkpoints[int, int], Fingerprints[int]):
+    async def open(self) -> AsyncIterator[int]:
+        yield 1
+
+    def checkpoint(self, value: int, /) -> int:
+        return 0
+
+    def restore(self, value: int, mark: int, /) -> None:
+        pass
+
+    def fingerprint(self, value: int, /) -> object:
+        return value
+
+
+class NoSample(Samples[int], Fingerprints[int]):
+    def discard(self, value: int, /) -> None:
+        pass
+
+    def fingerprint(self, value: int, /) -> object:
+        return value
+
+
+class NoDiscard(Samples[int], Fingerprints[int]):
+    def sample(self) -> int:
+        return 1
+
+    def drop(self, value: int, /) -> None:
+        pass
+
+    def fingerprint(self, value: int, /) -> object:
+        return value
+
+
+class NoOpen(Checkpoints[int, int], Fingerprints[int]):
+    def checkpoint(self, value: int, /) -> int:
+        return 0
+
+    def restore(self, value: int, mark: int, /) -> None:
+        pass
+
+    def fingerprint(self, value: int, /) -> object:
+        return value
+
+
+class NoCheckpoint(Checkpoints[int, int], Fingerprints[int]):
+    def open(self) -> int:
+        return 1
+
+    def restore(self, value: int, mark: int, /) -> None:
+        pass
+
+    def fingerprint(self, value: int, /) -> object:
+        return value
+
+
 def test_both(n: int = use(touched), m: int = use(Both)) -> None:
     got = n + m
     assert got == 2
@@ -234,6 +326,46 @@ def test_gen(n: int = use(Gen)) -> None:
 
 
 def test_gen_checkpoint(n: int = use(GenCheckpoint)) -> None:
+    got = n
+    assert got == 1
+
+
+def test_gen_sample(n: int = use(GenSample)) -> None:
+    got = n
+    assert got == 1
+
+
+def test_gen_open(n: int = use(GenOpen)) -> None:
+    got = n
+    assert got == 1
+
+
+def test_async_gen_sample(n: int = use(AsyncGenSample)) -> None:
+    got = n
+    assert got == 1
+
+
+def test_async_gen_open(n: int = use(AsyncGenOpen)) -> None:
+    got = n
+    assert got == 1
+
+
+def test_no_sample(n: int = use(NoSample)) -> None:
+    got = n
+    assert got == 1
+
+
+def test_no_discard(n: int = use(NoDiscard)) -> None:
+    got = n
+    assert got == 1
+
+
+def test_no_open(n: int = use(NoOpen)) -> None:
+    got = n
+    assert got == 1
+
+
+def test_no_checkpoint(n: int = use(NoCheckpoint)) -> None:
     got = n
     assert got == 1
 

@@ -80,6 +80,7 @@ class Fingerprints[T]:
 - **A stock may name another stock, or a fixture, through a `use(…)` in a parameter of its `__init__`.** Fixtures builds that input before the stock, and undoes the stock before that input. Execution refuses such a parameter with no default, and a cycle, as for the parameter of a fixture.
 - **A value that a case sets for a parameter of a stock's `__init__`, also through a nested `use(…)`, is `stock-parameter-set`.** A key or a value by position in a stock's `use(…)` is `stock-parameter-set` wherever that `use(…)` sits. It sets the parameter for the whole case.
 - **Execution refuses a stock with a method that is an `async def`, an async generator function or a generator function.** It refuses the stock before fixtures builds the first input of the case. It also refuses the case when a method gives a coroutine or an async generator as fixtures builds the stock. Where `discard`, `restore` or the fingerprint after `restore` gives one, its line is a project error beside the outcome. A fingerprint that gives one leaves its stock unchecked, as one that raises does. The refusal of an `async` method lifts when purba runs an async test, as [the refusal of an async fixture](execution-refuses-an-async-fixture-until-purba-runs-an-async-test.md#decision-outcome) does. The refusal of a method that yields stays, since `discard` and `restore` undo the stock.
+- **Each refusal of a broken stock names where its fault sits, and what to change.** The line names the line of the stock's `class`, of an `async` method's `def`, or of a method's first `yield`. So a stock that lacks `discard` gives `App at tests/test_blog.py:22 lacks discard of Samples: add def discard(self, value, /)`. The way out of each refusal is `drop one of them`, `add Samples or Checkpoints`, `add Fingerprints and def fingerprint(self, value, /)`, `add def` with the parameters of the method that the stock lacks, or `make <method> a plain def`. The line tells a `sample` that yields to `return the value, and undo it in discard`. It tells an `open` that yields to `return the value, and undo it in restore`. A method that is an `async` generator function `is async and yields`. The line tells a `sample` or an `open` that is one to `make <method> a plain def that returns the value`. The person picked these words after [a blind rating](https://github.com/kalonji-tools/purba/issues/1551#issuecomment-7734639349).
 - **A case that passes shows no stock.** A known failure, a tag and a suppression fit beside a stock. The bases add no kind of outcome, take no name that the tester invents, give a query no term, and reach no dial.
 
 The first figure shows the bases of a stock, and when purba calls each method.
@@ -110,7 +111,7 @@ classDiagram
 
 - **The fixture of a stock is a class that subclasses `Fingerprints`, and one of `Samples` and `Checkpoints`.** `Samples` gives a new value for each case, and discards the value after the case. `Checkpoints` marks the value before the case, and restores the value after the case. `Fingerprints` reads what the stock holds.
 - **purba takes the fingerprint of a `Checkpoints` stock as the case opens the stock, and again after `restore`.** Two fingerprints that differ are a breach of the case.
-- **The breach names the case, where `restore` sits in the source, and the two fingerprints, as a failed `==` shows its two values.** Only the fingerprint can say what changed. The design in depth of assertion decides the layout.
+- **The breach names the case, where `restore` sits in the source, and the two fingerprints, as a failed `==` shows its two values.** Only the fingerprint can say what changed. The fingerprints sit under the line of the breach, each on a line of its own. `expected` is the fingerprint as the case opened the stock, and `reading` is the fingerprint after `restore`. The person picked this layout after [a blind rating](https://github.com/kalonji-tools/purba/issues/1551#issuecomment-7734639349).
 - **purba blocks a later case that takes the changed stock, directly, through the default of a fixture, or through another stock.** The line of the blocked case names the case that changed the stock, as [a blocked test has no outcome](a-blocked-test-has-no-outcome.md#decision-outcome) asks. A case that does not take that stock runs.
 - **After the case, purba compares no fingerprint of a `Samples` stock, so a `Samples` stock blocks no case.** Each case gets a value of its own.
 - **purba takes the fingerprint of each stock before and after each reading.** A reading that changed a stock is a breach of its case, as two readings that differ are.
@@ -161,7 +162,7 @@ sequenceDiagram
 **Downside:**
 
 - **purba sees a change to a stock outside the tree only as far as the stock's fingerprint reads.** A fingerprint that reads less than `restore` puts back lets a change through. A fingerprint of the bytes of a SQLite file differs after a `restore` that put back each row.
-- **Where a fingerprint is a hash, the line of the breach shows two strings of hex.** Only a fingerprint that a tester can read says what changed. Nobody measured the memory that such a fingerprint takes for each case.
+- **Where a fingerprint is a hash, the breach shows two strings of hex.** Only a fingerprint that a tester can read says what changed. Nobody measured the memory that such a fingerprint takes for each case.
 - **purba does not see a change to a server that no stock names, or a write outside the tree and outside the temporary directory.**
 - **purba walks the whole tree twice for each case, and once more after its last replay.** A walk of a built checkout takes the most time. The walk is strict on purpose, as [purba is always strict](purba-is-always-strict.md#decision-outcome) allows. A later issue may relax the walk.
 - **A walk charges a case with each file that changed in the tree while the case ran.** Another process can write a file in that time.
@@ -176,15 +177,24 @@ sequenceDiagram
 - **Nothing refuses a stock whose `Samples` and `Fingerprints` take different types,** such as `Samples[Url]` with `Fingerprints[Path]`.
 - **A type checker passes a value that a `use(…)` sets for a stock, and only execution refuses it.**
 - **A broken stock prints one line for each case that takes it, and not one line for its module.** A class statement that raised as the module loads would print one line. It would also stop each test of the module that does not take the stock.
+- **A broken stock gives only its first fault, where a case gives each of its faults.** A method that the stock lacks comes before a method that yields. So a port of a pytest fixture that yields, with its `discard` dropped, gets only the line of `discard`.
+- **The way out of a stock with no `Fingerprints` asks for `def fingerprint(self, value, /)`, also when the class has one.**
+- **The line of a method that a stock lacks names that method, and not a misspelled one beside it.**
+- **`drop one of them` does not say which base to drop.**
+- **A decorated class, or a decorated `async` method, names the line of its decorator,** as [the probe of the test critique](https://github.com/kalonji-tools/purba/pull/1564#issuecomment-7735086036) shows.
+
+[How do raters who know nothing of the design score a refusal of a stock that names each of its faults, and a way out that asks only for what the stock lacks?](https://github.com/kalonji-tools/purba/issues/1563) rates the words of a stock's first fault, of `def fingerprint`, of a misspelled method, and of `drop one of them`.
 
 ## Confirmation
 
 `mise run test:wheel` checks in `tests/stock.bats` that a case builds each stock in order and passes, and that a `Samples` stock discards its value.
 It checks that a `restore` that leaves a stock changed is `stock-left-changed`.
+It checks that the two fingerprints sit under its line, each on a line of its own.
 It checks that the change blocks each later case that takes the stock: directly, through a fixture, through another stock, and in a later module.
 It checks that a case that does not take the stock runs, and that a blocked case builds no stock.
 
-It checks each refusal of a broken stock, before any fixture runs.
+It checks each refusal of a broken stock, before any fixture runs, with its location and its way out.
+It checks the location of a broken stock of another module.
 It checks that outside a run, the kit refuses to build a stock that lacks a method.
 It checks that a type checker reads the bases from the wheel.
 `tests/strictness.bats` checks that no suppression reaches `stock-without-fingerprints` or `stock-left-changed`.
@@ -195,6 +205,5 @@ It checks that such a method is a project error beside the outcome as the stock 
 It checks that a fingerprint after `restore` that gives one blocks the later case of the stock.
 It checks `stock-parameter-set` in a typed default, in the default of a fixture, by position, and in a case.
 
-[Rate blind the lines of a stock that a case left changed, of each case that it blocks, and of each refusal of a stock](https://github.com/kalonji-tools/purba/issues/1551) picks the words of each line.
 [Rate blind the lines of an async fixture, of a coroutine that a fixture or a stock's method gives, of a key that a fixture does not take, of `stock-parameter-set`, of a deeper fixture that yields, and of a value by position in another file](https://github.com/kalonji-tools/purba/issues/1558) picks the words of `stock-parameter-set`, and of a method that gives a coroutine.
 The design in depth of execution builds the fingerprints around a reading, the temporary directory of each case and the walk of the tree.

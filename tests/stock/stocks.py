@@ -166,3 +166,12 @@ class Jammed(Checkpoints[Path, int], Fingerprints[Path]):
         if self.restored:
             raise KeyError("rows")
         return value.read_text().splitlines()
+
+
+# It subclasses no Fingerprints, so each test of another module that takes it is refused.
+class Unwatched(Samples[int]):
+    def sample(self) -> int:
+        return 1
+
+    def discard(self, value: int, /) -> None:
+        pass
