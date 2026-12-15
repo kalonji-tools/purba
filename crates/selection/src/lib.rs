@@ -26,8 +26,9 @@ mod purba_comment;
 mod query;
 mod stage_one;
 mod tag;
+mod with_cases;
 
-pub use calls::Nameless;
+pub use calls::Stray;
 use lookup::{Lookup, Origin};
 pub use near::NameNear;
 pub use pattern::{Pattern, Patterns, TEST_FILES};
@@ -104,6 +105,14 @@ impl TestId {
         }
     }
 
+    /// The id of the case named `name` of this test, with its marks.
+    fn of_case(&self, name: &str) -> Self {
+        Self {
+            case: Some(name.to_owned()),
+            ..self.clone()
+        }
+    }
+
     /// The reason of the known failure that the test carries, if any.
     #[must_use]
     pub fn known_failure(&self) -> Option<&str> {
@@ -169,19 +178,53 @@ impl fmt::Display for TestId {
 ///
 /// ```compile_fail,E0451
 /// fn forge(test: purba_selection::TestId) -> purba_selection::Refused {
-///     purba_selection::Refused { test, reasons: Vec::new() }
+///     purba_selection::Refused { test, reasons: Vec::new(), blocked: Vec::new() }
 /// }
 /// ```
 pub struct Refused {
     test: TestId,
     reasons: Vec<Reason>,
+    /// Each case of the test that the refusal blocks.
+    blocked: Vec<TestId>,
 }
 
 impl Refused {
+    /// The refusal of `test` for `reasons`. Where a reason is
+    /// `default-with-cases`, it blocks each of `cases`.
+    fn of(test: TestId, reasons: Vec<Reason>, cases: Option<&Vec<calls::Case<'_>>>) -> Self {
+        let blocks = reasons
+            .iter()
+            .any(|reason| matches!(reason, Reason::DefaultWithCases(..)));
+        let blocked = cases
+            .filter(|_| blocks)
+            .into_iter()
+            .flatten()
+            .map(|case| test.of_case(case.name))
+            .collect();
+        Self {
+            test,
+            reasons,
+            blocked,
+        }
+    }
+
     /// The test that selection refuses.
     #[must_use]
     pub const fn test(&self) -> &TestId {
         &self.test
+    }
+
+    /// Each case of the test that the query picks, where the refusal blocks
+    /// each case of the test: a test with cases that keeps a default.
+    #[must_use]
+    pub fn blocked(&self) -> &[TestId] {
+        &self.blocked
+    }
+
+    /// What blocks each case of [`Refused::blocked`], in the words of its line.
+    #[must_use]
+    pub fn cause(&self) -> String {
+        format!("{} keeps a default beside its cases", self.test.function)
     }
 
     /// The project error of the test, in the words of each reason.
@@ -237,6 +280,91 @@ enum Reason {
     /// An `except` that only passes: its line, its type as written or `None`
     /// for a bare `except:`, and whether it is an `except*`.
     TypeAlone(usize, Option<String>, bool),
+    /// The defaults of a test with cases: the test, and each input with a
+    /// default.
+    DefaultWithCases(String, Vec<Kept>),
+    /// A fault of one case of a test with cases.
+    Case(CaseFault),
+}
+
+/// A fault of one case of a test with cases.
+enum CaseFault {
+    /// An input with no default that the case leaves out: the case, the input,
+    /// and the test.
+    LeftOut(String, String, String),
+    /// The inputs of an earlier case: the case, the earlier case, and its line.
+    SameInputs(String, String, usize),
+    /// Values by position: the case, how many, and the input that each fills.
+    ByPosition(String, usize, Vec<String>),
+    /// Inputs that the case unpacks: the case, by which star, the test, and
+    /// each input of the test.
+    Unpacks(String, &'static str, String, Vec<String>),
+    /// A key that the test does not take: the case, the key, and the test.
+    NoKey(String, String, String),
+    /// A value that is no literal, which the case gives an input that the
+    /// test compares to: the case, the input, the text of the value, and its
+    /// line.
+    Given(String, String, String, usize),
+}
+
+impl CaseFault {
+    /// The strict check that gives this fault, or `None` for a fault that
+    /// says purba cannot build the case.
+    const fn check(&self) -> Option<&'static Check> {
+        match self {
+            Self::SameInputs(..) => Some(&purba_comment::SAME_INPUTS),
+            Self::ByPosition(..) => Some(&purba_comment::VALUE_BY_POSITION),
+            Self::Given(..) => Some(&purba_comment::COMPUTED_EXPECTED),
+            Self::LeftOut(..) | Self::Unpacks(..) | Self::NoKey(..) => None,
+        }
+    }
+}
+
+impl fmt::Display for CaseFault {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::LeftOut(case, input, test) => write!(
+                formatter,
+                "{case} gives no {input}, an input of {test} with no default"
+            ),
+            Self::SameInputs(case, earlier, line) => write!(
+                formatter,
+                "{case} gives the inputs of {earlier} (line {line}): \
+                 give it inputs of its own, or remove it"
+            ),
+            Self::ByPosition(case, 1, inputs) => write!(
+                formatter,
+                "{case} passes 1 input by position: name it: {}",
+                each_key(inputs)
+            ),
+            Self::ByPosition(case, count, inputs) => write!(
+                formatter,
+                "{case} passes {count} inputs by position: name each: {}",
+                each_key(inputs)
+            ),
+            Self::Unpacks(case, star, test, inputs) => write!(
+                formatter,
+                "{case} unpacks its inputs with {star}: name each input, as case({test}, {})",
+                each_key(inputs)
+            ),
+            Self::NoKey(case, key, test) => {
+                write!(formatter, "{case} gives {key}, which is no input of {test}")
+            }
+            Self::Given(case, input, value, line) => write!(
+                formatter,
+                "{case} gives {input} the value {value} (line {line}), \
+                 and an expected value is a literal"
+            ),
+        }
+    }
+}
+
+/// An input with a default of a test with cases: its name, the text of its
+/// default, and each case that leaves it out, beside the line of that case.
+struct Kept {
+    input: String,
+    default: String,
+    lacking: Vec<(String, usize)>,
 }
 
 impl Reason {
@@ -255,6 +383,8 @@ impl Reason {
             Self::WithoutSpec(_) => &purba_comment::MOCK_WITHOUT_SPEC,
             Self::Imported(..) => &purba_comment::FOREIGN_FRAMEWORK,
             Self::TypeAlone(..) => &purba_comment::TYPE_ALONE,
+            Self::DefaultWithCases(..) => &purba_comment::DEFAULT_WITH_CASES,
+            Self::Case(fault) => return fault.check(),
             Self::Fault(_)
             | Self::Tag(_)
             | Self::Piece(_)
@@ -268,18 +398,28 @@ impl Reason {
     }
 
     /// Whether this reason holds in a test with cases. Each case gives the
-    /// inputs of such a test, so a parameter needs no default, and an
-    /// expected value may be an input.
+    /// inputs of such a test, so a parameter needs no default, and each case
+    /// gives the value of an input that the test compares to.
     const fn holds_with_cases(&self) -> bool {
         !matches!(self, Self::NoDefault(_) | Self::Input(..))
     }
 
-    /// Whether this reason says that purba cannot call the test.
+    /// The line and the name of an input that the test compares to.
+    fn compared(&self) -> Option<(usize, String)> {
+        match self {
+            Self::Input(line, name) => Some((*line, name.clone())),
+            _ => None,
+        }
+    }
+
+    /// Whether this reason says that purba cannot call the test, or cannot
+    /// build a case of it.
     const fn cannot_call(&self) -> bool {
-        matches!(
-            self,
-            Self::Async | Self::Generator | Self::NoDefault(_) | Self::Method
-        )
+        match self {
+            Self::Async | Self::Generator | Self::NoDefault(_) | Self::Method => true,
+            Self::Case(fault) => fault.check().is_none(),
+            _ => false,
+        }
     }
 }
 
@@ -381,8 +521,51 @@ impl fmt::Display for Reason {
             Self::TypeAlone(line, kind, star) => {
                 type_alone(formatter, *line, kind.as_deref(), *star)
             }
+            Self::DefaultWithCases(test, defaults) => kept_defaults(formatter, test, defaults),
+            Self::Case(fault) => write!(formatter, "{fault}"),
         }
     }
+}
+
+/// Each of `inputs` as a key to write: `member=…, library=…`.
+fn each_key(inputs: &[String]) -> String {
+    inputs
+        .iter()
+        .map(|input| format!("{input}=…"))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+/// Writes the words of `default-with-cases` of `test`, for each input with a
+/// default of `defaults`.
+fn kept_defaults(formatter: &mut fmt::Formatter<'_>, test: &str, defaults: &[Kept]) -> fmt::Result {
+    write!(
+        formatter,
+        "{test} has cases, so each case names each input: "
+    )?;
+    for (index, kept) in defaults.iter().enumerate() {
+        let Kept {
+            input,
+            default,
+            lacking,
+        } = kept;
+        if index > 0 {
+            formatter.write_str("; ")?;
+        }
+        write!(formatter, "drop the default of {input}, `= {default}`")?;
+        if !lacking.is_empty() {
+            let cases: Vec<String> = lacking
+                .iter()
+                .map(|(case, line)| format!("{case} (line {line})"))
+                .collect();
+            write!(
+                formatter,
+                "; give `{input}={default}` in {}",
+                cases.join(", ")
+            )?;
+        }
+    }
+    Ok(())
 }
 
 /// Writes the words of an `except` that only passes, at `line`, of the type
@@ -493,22 +676,34 @@ fn select_by(
         reasons.extend(faults_of(function, own, module, &lookup, &outside));
         let named = found.classes.is_empty().then(|| function.name.as_str());
         let cases = named.and_then(|name| cases.of.get(name));
-        if cases.is_some() {
+        let mut compared = Vec::new();
+        if let Some(cases) = cases {
+            compared = reasons.iter().filter_map(Reason::compared).collect();
             reasons.retain(Reason::holds_with_cases);
+            reasons.extend(with_cases::kept_defaults(function, cases, module));
         }
         let suppressions = carried.suppressions;
         let (reasons, suppressed) = suppress(reasons, &suppressions);
         test.suppressed = suppressed;
         test.reaching.clone_from(&suppressions);
         test.suppressions = suppressions
-            .into_iter()
-            .filter(Suppression::seen_by_execution)
+            .iter()
+            .filter(|suppression| suppression.seen_by_execution())
+            .cloned()
             .collect();
-        if reasons.is_empty() {
-            test.notices = notices_of(function, module, &lookup);
-            tests.extend(each_case(test, cases));
-        } else {
-            refused.push((first, Refused { test, reasons }));
+        if !reasons.is_empty() {
+            refused.push((first, Refused::of(test, reasons, cases)));
+            continue;
+        }
+        test.notices = notices_of(function, module, &lookup);
+        match cases {
+            None => tests.push(test),
+            Some(cases) => {
+                let (run, stopped) =
+                    with_cases::each(&test, function, cases, &compared, module, &suppressions);
+                tests.extend(run);
+                refused.extend(stopped);
+            }
         }
     }
     refused.extend(without_def(path, facts, &places));
@@ -520,7 +715,7 @@ fn select_by(
         refused,
         refused_at,
         near: near::names_near(path, facts),
-        nameless: cases.nameless,
+        strays: cases.strays,
         fault: sites.module_fault(),
     };
     (selected, names, ledger)
@@ -560,25 +755,11 @@ fn without_def(
             Refused {
                 test,
                 reasons: vec![Reason::NoDef((*name).to_string(), lines)],
+                blocked: Vec::new(),
             },
         ));
     }
     refused
-}
-
-/// `test` once for each of its `cases`, under the name of the case, in their
-/// order, or `test` alone where it has no case.
-fn each_case(test: TestId, cases: Option<&Vec<&str>>) -> Vec<TestId> {
-    match cases {
-        Some(names) => names
-            .iter()
-            .map(|name| TestId {
-                case: Some((*name).to_owned()),
-                ..test.clone()
-            })
-            .collect(),
-        None => vec![test],
-    }
 }
 
 /// The tests of `tests` and of `refused` that `picks` picks, where each refused
@@ -597,10 +778,16 @@ fn picked(
     for test in &tests {
         ledger.read(test);
     }
+    // A refusal that blocks each case of its test counts when the query picks
+    // the test or one of those cases, and keeps each case that it picks.
     let (refused_at, refused): (Vec<TextSize>, Vec<Refused>) = each_at
         .into_iter()
         .zip(each)
-        .filter(|(_, refused)| picks(&refused.test))
+        .filter_map(|(at, mut refused)| {
+            let whole = picks(&refused.test);
+            refused.blocked.retain(|case| picks(case));
+            (whole || !refused.blocked.is_empty()).then_some((at, refused))
+        })
         .unzip();
     for test in &refused {
         ledger.refused(test);
@@ -625,7 +812,11 @@ fn names_of(tests: &[TestId], refused: &[(TextSize, Refused)]) -> TestNames {
     // A case also gives the id of its test, which picks each of its cases.
     let (ids, functions) = tests
         .iter()
-        .chain(refused.iter().map(|(_, refused)| &refused.test))
+        .chain(
+            refused
+                .iter()
+                .flat_map(|(_, refused)| std::iter::once(&refused.test).chain(&refused.blocked)),
+        )
         .flat_map(|test| {
             let of_the_case = test.case.is_some().then(|| query::of_the_test(test));
             std::iter::once(query::after_the_file(test))
@@ -651,20 +842,20 @@ pub enum Before<'s> {
     Refused(&'s Refused),
     /// A function whose name is near `test`.
     NameNear(&'s NameNear),
-    /// A `case(…)` with no name of its own.
-    Nameless(&'s Nameless),
+    /// A `case(…)` that makes no case of a test of its module.
+    Stray(&'s Stray),
 }
 
 /// What selection made of a module: its tests, the tests that it refuses, each
-/// name near `test`, each `case(…)` with no name of its own, and the fault of
-/// its suppressions.
+/// name near `test`, each `case(…)` that makes no case of a test of the module,
+/// and the fault of its suppressions.
 pub struct Selected {
     tests: Vec<TestId>,
     refused: Vec<Refused>,
     /// Where each test of `refused` sits.
     refused_at: Vec<TextSize>,
     near: Vec<(TextSize, NameNear)>,
-    nameless: Vec<(TextSize, Nameless)>,
+    strays: Vec<(TextSize, Stray)>,
     fault: Option<String>,
 }
 
@@ -682,7 +873,7 @@ impl Selected {
     }
 
     /// Each test that selection refuses, each name near `test`, and each
-    /// `case(…)` with no name of its own, in source order.
+    /// `case(…)` that makes no case of a test of the module, in source order.
     #[must_use]
     pub fn before_the_run(&self) -> Vec<Before<'_>> {
         let mut lines: Vec<(TextSize, Before<'_>)> = self
@@ -696,9 +887,9 @@ impl Selected {
                     .map(|(at, near)| (*at, Before::NameNear(near))),
             )
             .chain(
-                self.nameless
+                self.strays
                     .iter()
-                    .map(|(at, nameless)| (*at, Before::Nameless(nameless))),
+                    .map(|(at, stray)| (*at, Before::Stray(stray))),
             )
             .collect();
         lines.sort_by_key(|(at, _)| *at);

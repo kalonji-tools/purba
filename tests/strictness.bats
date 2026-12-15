@@ -338,6 +338,86 @@ LINES
   [[ -z "${stderr}" ]]
 }
 
+@test "[default-with-cases] is refused, and a suppression with a reason lets the test pass" {
+  cd "${BATS_TEST_DIRNAME}/strictness"
+
+  run -4 --separate-stderr purba test_default_with_cases.py
+
+  local refused='[default-with-cases] test_refused has cases, so each case names each input:'
+  # shellcheck disable=SC2016 # the backticks are words of the line, not a command
+  refused+=' drop the default of n, `= 1`'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_default_with_cases.py::test_refused project error: ${refused}
+test_default_with_cases.py::test_refused::one blocked: test_refused keeps a default beside its cases
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]] || false
+
+  run -0 --separate-stderr purba test_default_with_cases_suppressed.py
+
+  local twin='[default-with-cases] test_suppressed has cases, so each case names each input:'
+  # shellcheck disable=SC2016 # the backticks are words of the line, not a command
+  twin+=' drop the default of n, `= 1`'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_default_with_cases_suppressed.py::test_suppressed::one passed
+    ⚠ suppressed ${twin}
+      reason: this case shows the departure
+1 case: 1 passed; 1 suppressed
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "[same-inputs] is refused, and a suppression with a reason lets the test pass" {
+  cd "${BATS_TEST_DIRNAME}/strictness"
+
+  run -4 --separate-stderr purba test_same_inputs.py
+
+  local same='again gives the inputs of one (line 8): give it inputs of its own, or remove it'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_same_inputs.py::test_refused::again project error: [same-inputs] ${same}
+test_same_inputs.py::test_refused::one passed
+2 cases: 1 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]] || false
+
+  run -0 --separate-stderr purba test_same_inputs_suppressed.py
+
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_same_inputs_suppressed.py::test_suppressed::one passed
+test_same_inputs_suppressed.py::test_suppressed::again passed
+    ⚠ suppressed [same-inputs] ${same/line 8/line 9}
+      reason: this case shows the departure
+2 cases: 2 passed; 1 suppressed
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "[value-by-position] is refused, and a suppression with a reason lets the test pass" {
+  cd "${BATS_TEST_DIRNAME}/strictness"
+
+  run -4 --separate-stderr purba test_value_by_position.py
+
+  local place='one passes 1 input by position: name it: n=…'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_value_by_position.py::test_refused::one project error: [value-by-position] ${place}
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]] || false
+
+  run -0 --separate-stderr purba test_value_by_position_suppressed.py
+
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_value_by_position_suppressed.py::test_suppressed::one passed
+    ⚠ suppressed [value-by-position] ${place}
+      reason: this case shows the departure
+1 case: 1 passed; 1 suppressed
+LINES
+  [[ -z "${stderr}" ]]
+}
+
 @test "[no-expectation] is refused, and an outcome cannot stand without it" {
   cd "${BATS_TEST_DIRNAME}/strictness"
 
@@ -597,6 +677,36 @@ LINES
   [[ -z "${stderr}" ]]
 }
 
+@test "[case-of-another-module] is refused, and a suppression of it cannot help" {
+  cd "${BATS_TEST_DIRNAME}/strictness"
+
+  # PYTHONPATH lets the module import test_generator.py, which sits beside it.
+  run -4 --separate-stderr env PYTHONPATH=. purba test_case_of_another_module.py
+
+  local refused='[case-of-another-module] again is a case of test_generator, a test of the'
+  refused+=' module test_generator: a case sits in the module of its test, so move it beside'
+  refused+=' test_generator'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_case_of_another_module.py project error: ${refused}
+test_case_of_another_module.py::test_here passed
+1 case: 1 passed; 1 project error
+LINES
+  [[ -z "${stderr}" ]] || false
+
+  run -4 --separate-stderr env PYTHONPATH=. purba test_case_of_another_module_suppressed.py
+
+  local fault='line 5 suppresses case-of-another-module, and a suppression cannot help: purba'
+  fault+=' reads no expectation of such a test'
+  local id='test_case_of_another_module_suppressed.py'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+${id}::test_suppressed project error: ${fault}
+${id} project error: ${refused}
+1 case: 1 blocked; 2 project errors
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
 @test "an async test is refused with no name" {
   cd "${BATS_TEST_DIRNAME}/strictness"
 
@@ -647,6 +757,84 @@ LINES
 test_class.py::TestBox::test_method project error: purba cannot call a method of a class
 1 case: 1 blocked; 1 project error
 rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a case of a fixture is refused with no name, and blocks no test" {
+  cd "${BATS_TEST_DIRNAME}/strictness"
+
+  run -4 --separate-stderr purba test_case_of_fixture.py
+
+  local line='mine is a case of fixture, a fixture: a case is of a test, a function named'
+  # shellcheck disable=SC2016 # the backticks are words of the line, not a command
+  line+=' `test…`; to set an input of the fixture fixture, give it in a case of a test:'
+  # shellcheck disable=SC2016 # the backticks are words of the line, not a command
+  line+=' `case(test_…, x=use(fixture, key=…))`, or where the test does not name fixture,'
+  # shellcheck disable=SC2016 # the backticks are words of the line, not a command
+  line+=' `x=use(f, y=use(fixture, key=…))`'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_case_of_fixture.py project error: ${line}
+test_case_of_fixture.py::test_here passed
+1 case: 1 passed; 1 project error
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a case that leaves out an input with no default is refused with no name" {
+  cd "${BATS_TEST_DIRNAME}/strictness"
+
+  run -4 --separate-stderr purba test_left_out.py
+
+  local line='few gives no b, an input of test_left_out with no default'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_left_out.py::test_left_out::few project error: ${line}
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "an input that a case unpacks by ** is refused with no name" {
+  cd "${BATS_TEST_DIRNAME}/strictness"
+
+  run -4 --separate-stderr purba test_unpacked.py
+
+  local line='wide unpacks its inputs with **: name each input, as case(test_unpacked, n=…)'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_unpacked.py::test_unpacked::wide project error: ${line}
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a key of a case that the test does not take is refused with no name" {
+  cd "${BATS_TEST_DIRNAME}/strictness"
+
+  run -4 --separate-stderr purba test_unknown_key.py
+
+  local line='typo gives m, which is no input of test_unknown_key'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_unknown_key.py::test_unknown_key::typo project error: ${line}
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a case with no name of its own is refused with no name, and blocks no test" {
+  cd "${BATS_TEST_DIRNAME}/strictness"
+
+  run -4 --separate-stderr purba test_nameless.py
+
+  local line='a case of test_nameless at line 8 has no name, so the run cannot show it: bind'
+  # shellcheck disable=SC2016 # the backticks are words of the line, not a command
+  line+=' each case to a name of its own, `name = case(test, …)`, once'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_nameless.py project error: ${line}
+test_nameless.py::test_nameless passed
+1 case: 1 passed; 1 project error
 LINES
   [[ -z "${stderr}" ]]
 }

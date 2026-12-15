@@ -1,4 +1,5 @@
-//! Each call of `case` in a module, and the name of its own of each.
+//! Each call of `case` in a module, the name of its own of each, and the line
+//! of each that makes no case of a test of the module.
 
 use std::collections::{HashMap, HashSet};
 use std::fmt;
@@ -10,15 +11,18 @@ use ruff_python_ast::{Expr, ExprCall};
 use ruff_text_size::{Ranged, TextSize};
 
 use crate::case::own_name;
+use crate::purba_comment::CASE_OF_ANOTHER_MODULE;
 
 /// A `case(…)` of a module, as selection reads it from the module's text.
 struct Call<'m> {
-    /// Where the call starts.
-    at: TextSize,
     /// The text of its first argument, on one line, which names its test.
     test: String,
+    /// Its first argument.
+    first: &'m Expr,
     /// Its name of its own, or `None` when it has none.
     name: Option<&'m str>,
+    /// The call itself.
+    node: &'m ExprCall,
 }
 
 /// Each `case(…)` of the module that `facts` reads, in source order, at any
@@ -35,31 +39,38 @@ fn of<'m>(facts: &Facts<'m>) -> Vec<Call<'m>> {
         };
         walk([Node::Stmt(statement)], &mut calls);
         for call in calls.found {
-            let Some(test) = call.arguments.args.first() else {
+            let Some(first) = call.arguments.args.first() else {
                 continue;
             };
             found.push(Call {
-                at: call.start(),
-                test: on_one_line(&source[test.range()]),
+                test: on_one_line(&source[first.range()]),
+                first,
                 name: own_name(statement, call.range(), facts.bindings()),
+                node: call,
             });
         }
     }
     found
 }
 
+/// A case of a test of the module: its name of its own, and its `case(…)`,
+/// whose arguments after the first give its inputs.
+pub struct Case<'m> {
+    pub name: &'m str,
+    pub call: &'m ExprCall,
+}
+
 /// What selection reads of the `case(…)` of a module.
 pub struct Cases<'m> {
-    /// The names of the cases of each test, by the name of the test, in
-    /// source order.
-    pub of: HashMap<String, Vec<&'m str>>,
-    /// Each `case(…)` with no name of its own, where it starts.
-    pub nameless: Vec<(TextSize, Nameless)>,
+    /// The cases of each test, by the name of the test, in source order.
+    pub of: HashMap<String, Vec<Case<'m>>>,
+    /// Each `case(…)` that makes no case of a test of the module, where it
+    /// starts.
+    pub strays: Vec<(TextSize, Stray)>,
 }
 
 /// The cases of the module at `path`. A test counts when it sits at the
-/// module's level, outside a class. A `case(…)` with a name of its own whose
-/// first argument names no such test counts nowhere.
+/// module's level, outside a class.
 pub fn read<'m>(path: &FromRoot, facts: &Facts<'m>) -> Cases<'m> {
     let own_tests: HashSet<&str> = facts
         .tests()
@@ -70,37 +81,116 @@ pub fn read<'m>(path: &FromRoot, facts: &Facts<'m>) -> Cases<'m> {
         .collect();
     let mut cases = Cases {
         of: HashMap::new(),
-        nameless: Vec::new(),
+        strays: Vec::new(),
     };
     for call in of(facts) {
-        match call.name {
+        let at = call.node.start();
+        let kind = match call.name {
             Some(name) if own_tests.contains(call.test.as_str()) => {
-                cases.of.entry(call.test).or_default().push(name);
+                cases.of.entry(call.test).or_default().push(Case {
+                    name,
+                    call: call.node,
+                });
+                continue;
             }
-            Some(_) => {}
-            None => cases.nameless.push((
-                call.at,
-                Nameless {
-                    path: path.clone(),
-                    line: facts.module().position(call.at).line(),
-                    test: call.test,
-                },
-            )),
-        }
+            Some(name) => foreign(name, call.first, call.test, facts.imports()),
+            None => Kind::Nameless {
+                line: facts.module().position(at).line(),
+                test: call.test,
+            },
+        };
+        cases.strays.push((
+            at,
+            Stray {
+                path: path.clone(),
+                kind,
+            },
+        ));
     }
     cases
 }
 
-/// A `case(…)` with no name of its own, which is a project error of its
-/// module and blocks no test. Only selection constructs one. It displays the
-/// words of its line.
-pub struct Nameless {
-    path: FromRoot,
-    test: String,
-    line: usize,
+/// What the `case(…)` named `case`, whose first argument `first` reads as
+/// `written` and names no test of the module, is a case of. A name that starts
+/// with `test`, or that an import binds from such a name, names a test of
+/// another module, and a dotted name counts by its last name. Its base names
+/// the module only where an import binds the first name of that base. Any
+/// other first argument names a fixture.
+fn foreign(case: &str, first: &Expr, written: String, imports: &HashMap<&str, String>) -> Kind {
+    let (test, module) = match first {
+        Expr::Name(name) => imports.get(name.id.as_str()).map_or_else(
+            || (name.id.to_string(), None),
+            |origin| {
+                origin.rsplit_once('.').map_or_else(
+                    || (origin.clone(), None),
+                    |(module, last)| (last.to_owned(), Some(module.to_owned())),
+                )
+            },
+        ),
+        Expr::Attribute(attribute) => {
+            let base = written
+                .rsplit_once('.')
+                .map_or(written.as_str(), |(base, _)| base);
+            let (head, rest) = base.split_once('.').unwrap_or((base, ""));
+            let module = imports.get(head).map(|origin| {
+                if rest.is_empty() {
+                    origin.clone()
+                } else {
+                    format!("{origin}.{rest}")
+                }
+            });
+            (attribute.attr.to_string(), module)
+        }
+        _ => {
+            return Kind::Fixture {
+                case: case.to_owned(),
+                name: written,
+            };
+        }
+    };
+    let named = matches!(first, Expr::Name(name) if name.id.starts_with("test"));
+    if named || test.starts_with("test") {
+        Kind::OtherModule {
+            case: case.to_owned(),
+            test,
+            module,
+        }
+    } else {
+        Kind::Fixture {
+            case: case.to_owned(),
+            name: written,
+        }
+    }
 }
 
-impl Nameless {
+/// A `case(…)` that makes no case of a test of its module.
+///
+/// It has no name of its own, or it is a case of a test of another module or
+/// of a fixture. It is a project error of its module, and blocks no test. Only
+/// selection constructs one. It displays the words of its line.
+pub struct Stray {
+    path: FromRoot,
+    kind: Kind,
+}
+
+/// What a [`Stray`] is.
+enum Kind {
+    /// A `case(…)` with no name of its own: the test that it names, and its
+    /// line.
+    Nameless { test: String, line: usize },
+    /// A case of a test of another module: its name, the name of the test,
+    /// and the module as its import names it, or `None` where no import binds
+    /// the name.
+    OtherModule {
+        case: String,
+        test: String,
+        module: Option<String>,
+    },
+    /// A case of a fixture: its name, and the text of its first argument.
+    Fixture { case: String, name: String },
+}
+
+impl Stray {
     /// The path of the module of the `case(…)`, from the root.
     #[must_use]
     pub const fn path(&self) -> &FromRoot {
@@ -114,14 +204,33 @@ impl Nameless {
     }
 }
 
-impl fmt::Display for Nameless {
+impl fmt::Display for Stray {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            formatter,
-            "a case of {} at line {} has no name, so the run cannot show it: bind each case \
-             to a name of its own, `name = case(test, …)`, once",
-            self.test, self.line
-        )
+        match &self.kind {
+            Kind::Nameless { test, line } => write!(
+                formatter,
+                "a case of {test} at line {line} has no name, so the run cannot show it: bind \
+                 each case to a name of its own, `name = case(test, …)`, once"
+            ),
+            Kind::OtherModule { case, test, module } => {
+                let check = CASE_OF_ANOTHER_MODULE.name;
+                write!(formatter, "[{check}] {case} is a case of {test}")?;
+                if let Some(module) = module {
+                    write!(formatter, ", a test of the module {module}")?;
+                }
+                write!(
+                    formatter,
+                    ": a case sits in the module of its test, so move it beside {test}"
+                )
+            }
+            Kind::Fixture { case, name } => write!(
+                formatter,
+                "{case} is a case of {name}, a fixture: a case is of a test, a function named \
+                 `test…`; to set an input of the fixture {name}, give it in a case of a test: \
+                 `case(test_…, x=use({name}, key=…))`, or where the test does not name \
+                 {name}, `x=use(f, y=use({name}, key=…))`"
+            ),
+        }
     }
 }
 

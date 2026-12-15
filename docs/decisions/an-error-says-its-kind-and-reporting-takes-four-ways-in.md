@@ -37,7 +37,7 @@ A new kind and the rule that counts it change in `purba-errors` alone.
   - `error` takes a test, a module, a folder, a `pyproject.toml`, or a function whose name is near `test`, with its error. It counts no blocked test.
   - `stopped` takes a module that stopped before its tests ran, with its error, each thread's error, and its tests. It writes the error once, then each thread's error, then each test as blocked.
   - `ended` takes a module whose process ended after one of its tests ran. It also takes the error of that end, a flag that says whether that test's line named it, and each test left. It writes the error once, unless that line named it, then each test as blocked by the end.
-  - `blocked` takes a test, with words that name what blocks it, such as the case that left a [stock](../../CONTEXT.md#stock) that the test takes changed. It writes the test as blocked.
+  - `blocked` takes a test, with words that name what blocks it, such as the case that left a [stock](../../CONTEXT.md#stock) that the test takes changed. It writes the test as blocked. Command also calls it for each case of a test with cases that keeps a default, after the error of that test.
   - `unreached` takes an [unreached test](../../CONTEXT.md#unreached-test). It writes no line.
   - `notice` takes a [notice](../../CONTEXT.md#notice) of the run. Command calls it before the first line. It writes the notice on its own line. It counts nothing.
   - `left_out` takes a system and the count of the files that its query under `[tool.purba.platform]` leaves out. Command calls it before the first line, after the notice. It writes one line. It counts nothing.

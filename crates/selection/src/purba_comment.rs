@@ -54,9 +54,17 @@ pub const TYPE_ALONE: Check = check("type-alone", Tier::Practice, Seen::Selectio
 pub const DEF_UNDER_BLOCK: Check = check("def-under-block", Tier::NoExpectation, Seen::Selection);
 pub const NAME_WITHOUT_DEF: Check = check("name-without-def", Tier::NoExpectation, Seen::Selection);
 pub const RETURNED_VALUE: Check = check("returned-value", Tier::NoExpectation, Seen::Selection);
+pub const CASE_OF_ANOTHER_MODULE: Check = check(
+    "case-of-another-module",
+    Tier::NoExpectation,
+    Seen::Selection,
+);
+pub const DEFAULT_WITH_CASES: Check = check("default-with-cases", Tier::Practice, Seen::Selection);
+pub const SAME_INPUTS: Check = check("same-inputs", Tier::Practice, Seen::Selection);
+pub const VALUE_BY_POSITION: Check = check("value-by-position", Tier::Practice, Seen::Selection);
 
 /// Each strict check, once.
-const CHECKS: [Check; 22] = [
+const CHECKS: [Check; 26] = [
     FOREIGN_DECORATOR,
     FOREIGN_FRAMEWORK,
     NAME_BOUND_AGAIN,
@@ -79,6 +87,10 @@ const CHECKS: [Check; 22] = [
     DEF_UNDER_BLOCK,
     NAME_WITHOUT_DEF,
     RETURNED_VALUE,
+    CASE_OF_ANOTHER_MODULE,
+    DEFAULT_WITH_CASES,
+    SAME_INPUTS,
+    VALUE_BY_POSITION,
 ];
 
 /// The strict check named `name`, or `None` when no check has that name.
@@ -762,6 +774,18 @@ impl Ledger {
     /// `test`. Such a suppression counts as used when the test suppressed its
     /// check.
     pub fn read(&mut self, test: &TestId) {
+        self.judge(test, false);
+    }
+
+    /// [`Ledger::read`], where `cases_unjudged` says that selection judged no
+    /// case of `test`. A suppression of a check that a case breaks then stays
+    /// unjudged, unless the test itself used it.
+    fn judge(&mut self, test: &TestId, cases_unjudged: bool) {
+        let of_a_case = [
+            SAME_INPUTS.name,
+            VALUE_BY_POSITION.name,
+            COMPUTED_EXPECTED.name,
+        ];
         for reaching in &test.reaching {
             if reaching.seen_by_execution() {
                 continue;
@@ -770,6 +794,9 @@ impl Ledger {
                 .suppressed
                 .iter()
                 .any(|verdict| verdict.check == reaching.check);
+            if !used && cases_unjudged && of_a_case.contains(&reaching.check) {
+                continue;
+            }
             if let Some(entry) = self.entry(reaching) {
                 entry.judged += 1;
                 entry.used |= used;
@@ -800,10 +827,11 @@ impl Ledger {
     }
 
     /// Judges each suppression of a check that selection sees that reaches the
-    /// refused test, unless purba cannot call the test.
+    /// refused test, unless purba cannot call the test. A refusal that blocks
+    /// each case of the test leaves each case unjudged.
     pub fn refused(&mut self, refused: &Refused) {
         if !refused.reasons.iter().any(Reason::cannot_call) {
-            self.read(&refused.test);
+            self.judge(&refused.test, !refused.blocked().is_empty());
         }
     }
 

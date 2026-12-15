@@ -310,14 +310,27 @@ LINES
   [[ -z "${stderr}" ]]
 }
 
-@test "an input that a case leaves out takes its default" {
+@test "under a suppression of default-with-cases, an input that a case leaves out takes a default" {
   cd "${BATS_TEST_DIRNAME}/case"
 
   run -0 --separate-stderr purba test_left.py
 
-  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+  local step='    ⚠ suppressed [default-with-cases] test_add has cases, so each case names each'
+  # shellcheck disable=SC2016 # the backticks are words of the line, not a command
+  step+=' input: drop the default of step, `= 1`; give `step=1` in one (line 12)'
+  local k='    ⚠ suppressed [default-with-cases] test_mul has cases, so each case names each'
+  # shellcheck disable=SC2016 # the backticks are words of the line, not a command
+  k+=' input: drop the default of k, `= 2`'
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_left.py::test_add::full passed
 test_left.py::test_add::one passed
-1 case: 1 passed
+${step}
+      reason: most cases add one
+test_left.py::test_mul::double passed
+${k}
+      reason: the default shows the usual factor
+test_left.py::test_mul::triple passed
+4 cases: 4 passed; 2 suppressed
 LINES
   [[ -z "${stderr}" ]]
 }

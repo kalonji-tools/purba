@@ -68,7 +68,7 @@ def case[**P](test: Callable[P, None], /, *args: P.args, **kwargs: P.kwargs) -> 
 - **Each mark of a test covers each of its cases:** `skip_if`, a [known failure](../../CONTEXT.md#known-failure), a [tag](../../CONTEXT.md#tag) and a [suppression](../../CONTEXT.md#suppression). To mark one case alone, the tester gives the case a test of its own, as [a case under a condition](an-id-spells-a-case-by-the-name-that-binds-it.md#decision-outcome) does.
 - **An input that the test compares to is an expected value, and each case gives it as a literal.** [A test returns nothing, and the first part that sees a breach of a test refuses it](a-test-returns-nothing-and-the-first-part-that-sees-a-breach-refuses-it.md#decision-outcome) holds the line of `computed-expected`.
 - **`case(…)` fits each other piece, adds no kind of outcome, takes no name that the tester invents, and reaches no dial.** A query names a case by its id, so `case(…)` needs no term of its own.
-- **The code of `case` keeps no value by position.** purba refuses two breaches that the table below lists: a `case(…)` with no name of its own, and two `use(…)` that set one fixture's parameters. The Confirmation names the issue that builds each of the other refusals.
+- **The code of `case` keeps each value by position, and a case gives one only under a suppression of `value-by-position`.** Fixtures gives each value to the parameter at its place. purba refuses each breach that the table below lists, except those for which the Confirmation names an issue.
 
 - **A case picks a fixture for one input only.** In `other`, `cat` keeps `use(stocked)`. purba never matches a fixture by type.
 - **A case may set a fixture's parameter whose default is a value, such as `books`.** Otherwise purba passes nothing for such a parameter, as [a test with no `case(…)` names the fixture of each input](a-test-names-the-fixture-of-each-input.md#decision-outcome) says.
@@ -98,6 +98,18 @@ tests/test_library.py::test_lend::pos project error: [value-by-position] pos pas
 tests/test_library.py::test_member::emma project error: [value-by-position] use(stocked, …) gives 1 value by position; name it: books=… (line 15)
 ```
 
+The faults of one case show on one line, joined by `; `, in the order of the rows of the table.
+Selection cannot read each input of a case that unpacks by `*` or `**`.
+So such a case gets no line for an input that it leaves out.
+A case that unpacks by `**` gets no line for a key either.
+[Rate blind the lines of a case that leaves out an input, unpacks its inputs, gives a key that its test does not take, or gives an expected value that is no literal, of a case of another module, and of a case that a default blocks](https://github.com/kalonji-tools/purba/issues/1554) rates the words of the lines with no name, which are a candidate:
+
+```text
+tests/test_library.py::test_lend::few project error: few gives no library, an input of test_lend with no default
+tests/test_library.py::test_lend::wide project error: wide unpacks its inputs with **: name each input, as case(test_lend, member=…, library=…)
+tests/test_library.py::test_lend::typo project error: typo gives membr, which is no input of test_lend
+```
+
 A case reaches another state of a stock through acts, or through the fixture of another stock.
 Selection refuses each of its breaches as it reads the parse of the module.
 Execution refuses each of its own in the process of the case, before it calls any fixture of the case.
@@ -115,6 +127,8 @@ A suppression of `stock-parameter-set` lets each case of its test run with the v
 - **One name has two parts that see it.** Selection sees `value-by-position` in `case(…)`, and execution sees it in `use(…)`.
 - **A mark for one case copies the test's body into a test of its own.** The two copies can drift.
 - **A type checker passes a value by position, and only the run refuses it.**
+- **Under a suppression of `value-by-position`, a key that names the input that a value by position fills keeps its own value.** CPython 3.12.14 raises a `TypeError` for that call, as [a probe](https://github.com/kalonji-tools/purba/pull/1555#issuecomment-7715377248) shows.
+- **A `**kwargs` of a test takes no key of a case.** Fixtures passes it nothing, so selection refuses each key that only it would take.
 - **A tester cannot build cases from a table with `**`.**
 - **Python builds the values of each case as the module loads, whether the run picks the case or not.**
 - **The hover of a case's name shows `object`.**
@@ -125,6 +139,7 @@ A suppression of `stock-parameter-set` lets each case of its test run with the v
 It checks that a replay of a case gets the inputs that the case gives.
 It checks that two `use(…)` that set one fixture's parameters are a project error of the case.
 It checks that each case carries the `skip_if` and the tag of its test.
+It checks in `tests/case_refused.bats` each refusal of selection in the table.
+It checks that a suppression of `value-by-position` runs each case with its values by position.
 
-[Refuse in selection a case of another module, a default beside cases, a duplicate case, and each input that a case cannot give](https://github.com/kalonji-tools/purba/issues/1537) builds the other refusals of selection in the table.
 [Refuse a fixture that yields or is async, a value by position in `use(…)`, and a key that a fixture does not take](https://github.com/kalonji-tools/purba/issues/1539) builds the refusal of a value by position in a `use(…)`, and `stock-parameter-set`.
