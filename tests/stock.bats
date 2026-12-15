@@ -153,15 +153,255 @@ LINES
 @test "a restore that raises is a project error beside the outcome, and each other stock undoes" {
   run -4 --separate-stderr purba test_undo_raise.py
 
-  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+  local raised='project error: Locked.restore raised OSError: database is locked'
+  diff -u - <(printf '%s\n' "${output}") <<LINES
 test_undo_raise.py::test_stuck passed
-test_undo_raise.py::test_stuck project error: Stuck.restore raised OSError: database is locked
-1 case: 1 passed; 1 project error
+test_undo_raise.py::test_stuck ${raised}
+    raised in restore() at stocks.py:81
+test_undo_raise.py::test_after passed
+test_undo_raise.py::test_after ${raised}
+    raised in restore() at stocks.py:81
+2 cases: 2 passed; 2 project errors
+LINES
+  # purba takes the fingerprint after the restore that raised. It does not
+  # differ, so no case is blocked.
+  diff -u - log.txt <<'LINES'
+Server.sample
+Locked.open
+Locked.fingerprint
+Locked.restore
+Locked.fingerprint
+Server.discard url
+Locked.open
+Locked.fingerprint
+Locked.restore
+Locked.fingerprint
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a restore that raises and leaves its stock changed blocks each later case of it" {
+  run -4 --separate-stderr purba test_undo_changed.py
+
+  local changed="[stock-left-changed] Locked after restore at stocks.py:79: ['a'] != []"
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_undo_changed.py::test_spill passed
+test_undo_changed.py::test_spill project error: Locked.restore raised OSError: database is locked
+    raised in restore() at stocks.py:81
+test_undo_changed.py::test_spill project error: ${changed}
+test_undo_changed.py::test_next blocked: test_undo_changed.py::test_spill left Locked changed
+2 cases: 1 passed, 1 blocked; 2 project errors
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  diff -u - log.txt <<'LINES'
+Locked.open
+Locked.fingerprint
+Locked.restore
+Locked.fingerprint
+LINES
+  [[ ! -e next ]] || false
+  [[ -z "${stderr}" ]]
+}
+
+@test "a fingerprint that raises after restore blocks each later case of its stock" {
+  run -4 --separate-stderr purba 'test_undo_fingerprint.py | test_undo_unchecked.py'
+
+  local by='test_undo_fingerprint.py::test_blind left Blind unchecked'
+  local raised="project error: Blind.fingerprint raised KeyError: 'rows' after restore"
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_undo_fingerprint.py::test_blind passed
+test_undo_fingerprint.py::test_blind ${raised}
+    raised in fingerprint() at stocks.py:122
+test_undo_fingerprint.py::test_later blocked: ${by}
+test_undo_fingerprint.py::test_plain passed
+test_undo_unchecked.py::test_other_module blocked: ${by}
+4 cases: 2 passed, 2 blocked; 1 project error
+rerun 2 blocked: purba @.purba/failed.q
 LINES
   diff -u - log.txt <<'LINES'
 Server.sample
+Blind.open
+Blind.fingerprint
+Blind.restore
+Blind.fingerprint
 Server.discard url
 LINES
+  [[ ! -e later && ! -e other ]] || false
+  [[ -z "${stderr}" ]]
+}
+
+@test "a restore that raises, then a fingerprint that raises, gives both lines and the block" {
+  run -4 --separate-stderr purba test_undo_jammed.py
+
+  local fingerprint="project error: Jammed.fingerprint raised KeyError: 'rows' after restore"
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_undo_jammed.py::test_jammed passed
+test_undo_jammed.py::test_jammed project error: Jammed.restore raised OSError: database is locked
+    raised in restore() at stocks.py:162
+test_undo_jammed.py::test_jammed ${fingerprint}
+    raised in fingerprint() at stocks.py:167
+test_undo_jammed.py::test_later blocked: test_undo_jammed.py::test_jammed left Jammed unchecked
+2 cases: 1 passed, 1 blocked; 2 project errors
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  diff -u - log.txt <<'LINES'
+Server.sample
+Jammed.open
+Jammed.fingerprint
+Jammed.restore
+Jammed.fingerprint
+Server.discard url
+LINES
+  [[ ! -e later ]] || false
+  [[ -z "${stderr}" ]]
+}
+
+@test "a discard that raises is a project error beside the outcome, and blocks no case" {
+  run -4 --separate-stderr purba test_undo_discard.py
+
+  local raised='project error: Held.discard raised RuntimeError: still in use'
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_undo_discard.py::test_held passed
+test_undo_discard.py::test_held ${raised}
+    raised in discard() at stocks.py:96
+test_undo_discard.py::test_again passed
+test_undo_discard.py::test_again ${raised}
+    raised in discard() at stocks.py:96
+2 cases: 2 passed; 2 project errors
+LINES
+  diff -u - log.txt <<'LINES'
+Server.sample
+Held.sample
+Held.discard held
+Server.discard url
+Held.sample
+Held.discard held
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "the line under the raise of an undo names its innermost frame outside the standard library" {
+  run -4 --separate-stderr purba test_undo_frame.py
+
+  local gone='Gone.discard raised FileNotFoundError: [Errno 2] No such file or directory:'
+  gone+=" 'gone.txt'"
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_undo_frame.py::test_nested passed
+test_undo_frame.py::test_nested project error: Nested.restore raised OSError: database is locked
+    raised in wipe() at test_undo_frame.py:7
+test_undo_frame.py::test_gone passed
+test_undo_frame.py::test_gone project error: ${gone}
+    raised in discard() at test_undo_frame.py:33
+2 cases: 2 passed; 2 project errors
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a case whose undo raised gets no replay" {
+  run -1 --separate-stderr purba test_undo_replay.py
+
+  local blind="project error: Blind.fingerprint raised KeyError: 'rows' after restore"
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_undo_replay.py::test_locked failed
+    assert got == 1
+      expected  1
+      reading   0
+test_undo_replay.py::test_locked project error: Locked.restore raised OSError: database is locked
+    raised in restore() at stocks.py:81
+test_undo_replay.py::test_held failed
+    assert got == 5
+      expected  5
+      reading   4
+test_undo_replay.py::test_held project error: Held.discard raised RuntimeError: still in use
+    raised in discard() at stocks.py:96
+test_undo_replay.py::test_blind failed
+    assert got == 1
+      expected  1
+      reading   0
+test_undo_replay.py::test_blind ${blind}
+    raised in fingerprint() at stocks.py:122
+3 cases: 3 failed; 3 project errors
+rerun 3 failed: purba @.purba/failed.q
+LINES
+  diff -u - log.txt <<'LINES'
+Locked.open
+Locked.fingerprint
+Locked.restore
+Locked.fingerprint
+Held.sample
+Held.discard held
+Blind.open
+Blind.fingerprint
+Blind.restore
+Blind.fingerprint
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a replay whose undo raises keeps its verdict, asks for no later replay, and prints nothing" {
+  run -4 --separate-stderr purba test_replay_undo.py
+
+  local differs='[readings-differ] assert seen == 1 holds when read alone, and not after the'
+  differs+=' expectations before it'
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_replay_undo.py::test_picky project error: ${differs}
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  # The case, then the replay of `seen == 1`, whose restore raises. Its undo
+  # still discards Server, and takes no fingerprint after the restore. No replay
+  # reads `got == 2`.
+  diff -u - log.txt <<'LINES'
+Server.sample
+Picky.open
+Picky.fingerprint
+Picky.restore
+Picky.fingerprint
+Server.discard url
+Server.sample
+Picky.open
+Picky.fingerprint
+Picky.restore
+Server.discard url
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a KeyboardInterrupt that an undo raises with no signal is a raise of the undo" {
+  run -4 --separate-stderr purba test_undo_ctrl.py
+
+  local by='test_undo_ctrl.py::test_flinch left Flinch unchecked'
+  local flinch='Flinch.fingerprint raised KeyboardInterrupt: after restore'
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_undo_ctrl.py::test_breaks passed
+test_undo_ctrl.py::test_breaks project error: Breaks.restore raised KeyboardInterrupt:
+    raised in restore() at stocks.py:139
+test_undo_ctrl.py::test_snaps passed
+test_undo_ctrl.py::test_snaps project error: Snaps.discard raised KeyboardInterrupt:
+    raised in discard() at test_undo_ctrl.py:15
+test_undo_ctrl.py::test_flinch passed
+test_undo_ctrl.py::test_flinch project error: ${flinch}
+    raised in fingerprint() at test_undo_ctrl.py:42
+test_undo_ctrl.py::test_later blocked: ${by}
+test_undo_ctrl.py::test_next passed
+5 cases: 4 passed, 1 blocked; 3 project errors
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  diff -u - log.txt <<'LINES'
+Server.sample
+Breaks.open
+Breaks.fingerprint
+Breaks.restore
+Breaks.fingerprint
+Server.discard url
+Snaps.sample
+Snaps.discard
+Flinch.open
+Flinch.fingerprint
+Flinch.restore
+Flinch.fingerprint
+LINES
+  [[ ! -e later ]] || false
   [[ -z "${stderr}" ]]
 }
 

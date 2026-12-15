@@ -19,12 +19,16 @@ pub struct Refused {
     pub code: u8,
 }
 
-/// The line of an error, with its text on one line.
+/// The line of an error, with its text on one line, and the line of the frame
+/// that it came from under it, as under a `raised` line.
 struct Reason<'a>(&'a Error);
 
 impl Display for Reason<'_> {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.write_str(&self.0.line_with(one_line))
+        formatter.write_str(&self.0.line_with(one_line))?;
+        self.0.frame().map_or(Ok(()), |frame| {
+            write!(formatter, "\n    {}", one_line(frame))
+        })
     }
 }
 
@@ -898,6 +902,30 @@ mod tests {
              test_t.py::test_one project error: thread T raised ValueError: late\n\
              1 case: 1 passed; 1 project error\n",
             "the test's line, then the error on its own line, counted once and blocking no test"
+        );
+        assert_eq!(code, 4, "the project error makes the run exit 4");
+    }
+
+    #[test]
+    fn a_project_error_with_a_frame_prints_the_frame_on_the_line_below() {
+        let mut out = Vec::new();
+        let mut report = Report::new(&mut out);
+        report
+            .add(&"test_t.py::test_one", Ok(&Kind::Passed))
+            .expect("a Vec takes every write");
+        let raised = project("Users.restore raised OSError: database is locked")
+            .raised_in(Some("raised in restore() at stocks.py:31".to_owned()));
+        report
+            .error(&"test_t.py::test_one", &raised)
+            .expect("a Vec takes every write");
+        let code = report.finish().expect("a Vec takes every write");
+        assert_eq!(
+            String::from_utf8(out).expect("reporting writes UTF-8"),
+            "test_t.py::test_one passed\n\
+             test_t.py::test_one project error: Users.restore raised OSError: database is \
+             locked\n    raised in restore() at stocks.py:31\n\
+             1 case: 1 passed; 1 project error\n",
+            "the frame, indented, below the line of the error, which counts once"
         );
         assert_eq!(code, 4, "the project error makes the run exit 4");
     }

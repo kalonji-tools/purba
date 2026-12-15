@@ -38,7 +38,9 @@ const GENERATOR: u32 = 0x20;
 ///
 /// It is `None` when every frame lies in the standard library, and when that
 /// frame runs the code of `test`, or of a comprehension or a `lambda` inside
-/// it, since a raise in the test's own code needs no line of its own.
+/// it, since a raise in the test's own code needs no line of its own. A raise
+/// that no test made, such as one of a stock's method, has no `test`, and its
+/// own frame counts.
 ///
 /// The path is relative to the root of `folders`, after each symbolic link
 /// resolves, and absolute outside it.
@@ -46,7 +48,7 @@ pub fn of(
     py: Python<'_>,
     folders: &Folders,
     err: &PyErr,
-    test: &Bound<'_, PyAny>,
+    test: Option<&Bound<'_, PyAny>>,
 ) -> Option<String> {
     line(py, folders, err, test).ok().flatten()
 }
@@ -55,7 +57,7 @@ fn line(
     py: Python<'_>,
     folders: &Folders,
     err: &PyErr,
-    test: &Bound<'_, PyAny>,
+    test: Option<&Bound<'_, PyAny>>,
 ) -> PyResult<Option<String>> {
     let path = py.import("os.path")?;
     let run = folders.run.as_path().into_pyobject(py)?.into_any();
@@ -93,10 +95,10 @@ fn line(
     let Some((code, lineno)) = innermost else {
         return Ok(None);
     };
-    if test
-        .getattr("__code__")
-        .is_ok_and(|own| is_own(&own, &code).unwrap_or(false))
-    {
+    if test.is_some_and(|test| {
+        test.getattr("__code__")
+            .is_ok_and(|own| is_own(&own, &code).unwrap_or(false))
+    }) {
         return Ok(None);
     }
     let file = real(&code.getattr("co_filename")?)?;

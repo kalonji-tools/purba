@@ -104,15 +104,27 @@ It checks that fixtures undoes each stock in reverse order, in a case and in a r
 In a case, it checks that fixtures takes the fingerprint after a `restore` before the next undo.
 
 It checks that a build that stops at a later input undoes each stock built before it.
-It checks that a `restore` that raises is a project error of a case that keeps its outcome, while each other stock still undoes.
-`tests/interrupt.bats` checks the reverse order after a first interrupt.
+It checks that a `restore` or a `discard` that raises is a project error of a case that keeps its outcome.
+It checks that a line under each names the frame that raised.
+It checks that fixtures still undoes each other stock.
+It checks that the frame is the innermost one outside Python's standard library, also when the stock's method calls the function that raised.
 
-[Make a restore, a discard or a fingerprint after a restore that raises a project error of its case, and undo each other stock](https://github.com/kalonji-tools/purba/issues/1540) builds the frame under the line of a raise.
-It also builds the fingerprint after a `restore` that raised, and the block after a fingerprint that raises after `restore`.
-It builds the words "after restore" in the line of a fingerprint that raises after `restore`.
-It builds the rule that a case whose undo raised gets no replay.
-It builds the rule that a raise in the undo of a replay asks for no later replay.
-It builds the check that tells an interrupt from a `KeyboardInterrupt` that an undo raises with no signal, as [a `KeyboardInterrupt` that no signal caused is the test's own raise](a-keyboardinterrupt-that-no-signal-caused-is-the-tests-own-raise.md#decision-outcome) says.
+It checks that fixtures takes the fingerprint after a `restore` that raised.
+A fingerprint that does not differ blocks no case, and one that differs blocks each later case of the stock.
+It checks that the line of a fingerprint that raises after `restore` says "after restore", with the frame under it.
+Such a fingerprint blocks each later case of its stock, also in another module.
+A `restore` that raises, then a fingerprint that raises, gives both lines and the block.
+It checks that a `discard` that raises blocks no case.
+
+It checks that a case whose `restore`, `discard` or fingerprint after `restore` raised gets no replay.
+It checks that a replay whose undo raised keeps its verdict, and asks for no later replay.
+It checks that a `KeyboardInterrupt` that a `restore`, a `discard` or a fingerprint after `restore` raises with no signal is a raise of the undo.
+That check applies to an undo the rule of [a `KeyboardInterrupt` that no signal caused is the test's own raise](a-keyboardinterrupt-that-no-signal-caused-is-the-tests-own-raise.md#decision-outcome).
+
+`tests/interrupt.bats` checks the reverse order after a first interrupt.
+It checks that a first interrupt in a `restore` or a `discard` stops that method alone.
+It checks that after a first interrupt in the test's call, a `KeyboardInterrupt` that a `restore` raises itself is a raise of the undo.
 
 The design in depth of execution builds the project error of a fingerprint that raises at a reading.
 The design in depth of assertion decides the lines of a replay.
+Until then, a raise in the undo of a replay prints nothing.

@@ -378,6 +378,45 @@ Server.discard url
 LINES
 }
 
+@test "a Ctrl-C in a discard stops it alone, and each other undo still runs" {
+  in_stock
+
+  run -0 --separate-stderr interrupt test_stopped_discard.py 0
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_stopped_discard.py::test_stopped interrupted
+1 case: 1 interrupted
+LINES
+  [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
+  diff -u - log.txt <<'LINES'
+Server.sample
+SlowDrop.discard
+Server.discard url
+LINES
+}
+
+@test "after a Ctrl-C in the call, a KeyboardInterrupt that a restore raises itself is its raise" {
+  in_stock
+
+  run -0 --separate-stderr interrupt test_stopped_then_raised.py 0
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_stopped_then_raised.py::test_stopped interrupted
+test_stopped_then_raised.py::test_stopped project error: Breaks.restore raised KeyboardInterrupt:
+    raised in restore() at stocks.py:139
+1 case: 1 interrupted; 1 project error
+LINES
+  [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
+  diff -u - log.txt <<'LINES'
+Server.sample
+Breaks.open
+Breaks.fingerprint
+Breaks.restore
+Breaks.fingerprint
+Server.discard url
+LINES
+}
+
 @test "a Ctrl-C in a replay still undoes each stock that the replay built" {
   in_stock
 

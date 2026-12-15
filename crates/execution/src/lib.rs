@@ -518,8 +518,14 @@ impl<'py> Worker<'py> {
     /// stops the method that it lands in alone. Keeps what the undo gives for
     /// [`Worker::undone`], and says whether the first interrupt landed in it.
     fn undo(&self, stocks: purba_fixtures::Stocks) -> bool {
-        let (undone, landed) =
-            interrupt::calling(self.py, || stocks.undo(self.py, &self.folders.root, true));
+        let frame = |err: &PyErr| whence::of(self.py, self.folders, err, None);
+        let undoing = purba_fixtures::Undoing {
+            frame: &frame,
+            kept: &interrupt::kept_now,
+        };
+        let (undone, landed) = interrupt::calling(self.py, || {
+            stocks.undo(self.py, &self.folders.root, true, &undoing)
+        });
         let mut kept = self.undone.borrow_mut();
         kept.errors.extend(undone.errors);
         kept.changed.extend(undone.changed);
@@ -585,7 +591,7 @@ fn raised_by(
         .map(|(_, text)| text.clone());
     let called = Called::Raised {
         exception: err.to_string(),
-        whence: whence::of(py, folders, err, test),
+        whence: whence::of(py, folders, err, Some(test)),
         assertion: err.is_instance_of::<PyAssertionError>(py),
     };
     (called, with)

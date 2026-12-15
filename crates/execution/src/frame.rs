@@ -95,11 +95,22 @@ pub enum Message {
     /// The error of a thread that the load left, as text.
     LoadThread(String),
     /// A project error beside the outcome of the test, from the undo of its
-    /// stocks, as text.
-    Beside(String),
-    /// A stock that the test's `restore` left changed: the key of its class,
-    /// and its name.
-    Changed { key: String, name: String },
+    /// stocks: its words, and the line of the frame that raised it, if one did.
+    Beside {
+        words: String,
+        frame: Option<String>,
+    },
+    /// The undo of the test's process gave a project error, or a method of a
+    /// stock raised in the undo of a replay. purba asks for no replay of the
+    /// case, or no later replay.
+    UndoRaised,
+    /// A stock that the test's undo left changed or unchecked: the key of its
+    /// class, its name, and whether it is unchecked.
+    Changed {
+        key: String,
+        name: String,
+        unchecked: bool,
+    },
     /// The first interrupt that the process kept: the number of its signal.
     Kept(i32),
     /// What a replay read of its expectation.
@@ -128,6 +139,7 @@ mod tag {
     pub const TEST_THREAD: u8 = b'h';
     pub const LOAD_THREAD: u8 = b'H';
     pub const BESIDE: u8 = b'b';
+    pub const UNDO_RAISED: u8 = b'z';
     pub const CHANGED: u8 = b'd';
     pub const KEPT: u8 = b'k';
     pub const VERDICT: u8 = b'v';
@@ -225,13 +237,20 @@ impl Message {
                 puts.text(error);
                 tag::LOAD_THREAD
             }
-            Self::Beside(error) => {
-                puts.text(error);
+            Self::Beside { words, frame } => {
+                puts.text(words);
+                puts.optional(frame.as_deref());
                 tag::BESIDE
             }
-            Self::Changed { key, name } => {
+            Self::UndoRaised => tag::UNDO_RAISED,
+            Self::Changed {
+                key,
+                name,
+                unchecked,
+            } => {
                 puts.text(key);
                 puts.text(name);
+                puts.flag(*unchecked);
                 tag::CHANGED
             }
             Self::Kept(signum) => {
@@ -298,10 +317,15 @@ impl Message {
             })),
             tag::TEST_THREAD => Self::TestThread(fields.text()?),
             tag::LOAD_THREAD => Self::LoadThread(fields.text()?),
-            tag::BESIDE => Self::Beside(fields.text()?),
+            tag::BESIDE => Self::Beside {
+                words: fields.text()?,
+                frame: fields.optional()?.pop(),
+            },
+            tag::UNDO_RAISED => Self::UndoRaised,
             tag::CHANGED => Self::Changed {
                 key: fields.text()?,
                 name: fields.text()?,
+                unchecked: fields.flag()?,
             },
             tag::KEPT => Self::Kept(fields.number()?),
             tag::VERDICT => Self::Verdict(fields.verdict()?),
@@ -754,10 +778,15 @@ pub mod tests {
             })),
             Message::TestThread(text("thread A raised ValueError")),
             Message::LoadThread(text("thread L raised ValueError")),
-            Message::Beside(text("Users.restore raised OSError")),
+            Message::Beside {
+                words: text("Users.restore raised OSError"),
+                frame: Some(text("raised in restore() at stocks.py:31")),
+            },
+            Message::UndoRaised,
             Message::Changed {
                 key: text("stocks:Users"),
                 name: text("Users"),
+                unchecked: true,
             },
             Message::Kept(libc::SIGTERM),
             Message::Verdict(Verdict::Holds),
@@ -801,7 +830,7 @@ pub mod tests {
     }
 
     /// The number of arms of `variant`, one for each variant of `Message`.
-    const VARIANTS: usize = 18;
+    const VARIANTS: usize = 19;
 
     /// The name of the variant of `message`. A variant that this match lacks
     /// fails to compile. The count above it must then grow, and
@@ -819,7 +848,8 @@ pub mod tests {
             Message::Error(_) => "Error",
             Message::TestThread(_) => "TestThread",
             Message::LoadThread(_) => "LoadThread",
-            Message::Beside(_) => "Beside",
+            Message::Beside { .. } => "Beside",
+            Message::UndoRaised => "UndoRaised",
             Message::Changed { .. } => "Changed",
             Message::Kept(_) => "Kept",
             Message::Verdict(_) => "Verdict",
