@@ -858,30 +858,8 @@ def fixture_faults(
         elif isinstance(value, Use):
             tune_faults += fixture_faults(name, value, [*trail, factory], via)
     if isinstance(factory, type) and issubclass(factory, Stock):
-        stock, faults = factory, tune_faults
-        if inspect.isabstract(stock):
-            missing = ", ".join(sorted(getattr(stock, "__abstractmethods__", ())))
-            return faults + [
-                f"the input {name}{through}: the stock {stock.__name__} lacks {missing}; a "
-                "misspelled method leaves it abstract"
-            ]
-        if not issubclass(stock, (Samples, Checkpoints)):
-            faults.append(
-                f"the input {name}{through}: the stock {stock.__name__} offers neither Samples nor "
-                "Checkpoints, so nothing seals it for the case"
-            )
-        if not issubclass(stock, (Fingerprints, Checkpoints)):  # by its type, not the names read
-            faults.append(
-                f"the input {name}{through}: the stock {stock.__name__} offers neither "
-                "Fingerprints nor Checkpoints, so a check that changes it cannot be seen"
-            )
-        if issubclass(stock, Checkpoints) and not issubclass(stock, Fingerprints):
-            faults.append(
-                f"[stock-without-fingerprints] the input {name}{through}: the stock "
-                f"{stock.__name__} offers Checkpoints and no Fingerprints, so nothing can tell "
-                "whether its restore restored it"
-            )
-        return faults
+        fault = stock_fault(factory)
+        return tune_faults + ([fault] if fault else [])
     if factory in trail:
         start = trail.index(factory)
         loop = trail[start:] + [factory]
@@ -919,6 +897,43 @@ def written_annotation(fn: Any, param: str) -> str:
     args = [*top.args.posonlyargs, *top.args.args, *top.args.kwonlyargs]
     found = [a.annotation for a in args if a.arg == param and a.annotation is not None]
     return f": {ast.unparse(found[0])}" if found else ""
+
+
+STOCK_METHODS = (
+    ("Samples", Samples, ("sample", "discard")),
+    ("Checkpoints", Checkpoints, ("open", "checkpoint", "restore")),
+    ("Fingerprints", Fingerprints, ("fingerprint",)),
+)
+
+
+def stock_fault(stock: type) -> str | None:
+    """The words that refuse a broken stock, in this order: both or neither of Samples and
+    Checkpoints, no Fingerprints, a method that it lacks, then a method that is async or yields. A
+    method that only its base declares counts as lacked."""
+    name = stock.__qualname__
+    who = name
+    samples, checkpoints = issubclass(stock, Samples), issubclass(stock, Checkpoints)
+    if samples and checkpoints:
+        return f"{who} subclasses Samples and Checkpoints"
+    if not samples and not checkpoints:
+        if not issubclass(stock, Fingerprints):
+            return None
+        return f"{who} subclasses Fingerprints, and neither Samples nor Checkpoints"
+    if not issubclass(stock, Fingerprints):
+        base = "Samples" if samples else "Checkpoints"
+        return f"[stock-without-fingerprints] {who} subclasses {base} and no Fingerprints"
+    methods = [(b, m) for b, kind, ms in STOCK_METHODS if issubclass(stock, kind) for m in ms]
+    for base, method in methods:
+        found = getattr(stock, method, None)
+        if found is None or getattr(found, "__isabstractmethod__", False):
+            return f"{who} lacks {method} of {base}"
+    for _, method in methods:
+        function = getattr(stock, method)
+        if inspect.iscoroutinefunction(function) or inspect.isasyncgenfunction(function):
+            return f"{name}.{method} is async"
+        if inspect.isgeneratorfunction(function):
+            return f"{name}.{method} yields"
+    return None
 
 
 def tunes_in(roots: list[object]) -> dict[int, list[Use[Any]]]:
@@ -2815,7 +2830,7 @@ def in_case(case: Case[Any], run: Run) -> None:
                 )
                 continue
             if after != run.start_prints[stock_type]:
-                left_dirty(case, run, stock_type, stock)
+                left_dirty(case, run, stock_type, stock, after)
 
 
 def raised_in(error: BaseException) -> str:
@@ -2851,24 +2866,25 @@ def dirty_file(stock_type: type) -> str:
     return os.path.join(JOBS[0], f"dirty-{stock_type.__module__}.{stock_type.__qualname__}")
 
 
-def left_dirty(case: Case[Any], run: Run, stock_type: type, stock: Stock[Any]) -> None:
-    """A restore that did not restore: fail the case, and block each later case that takes the
-    stock."""
+def left_dirty(
+    case: Case[Any], run: Run, stock_type: type, stock: Stock[Any], after: object
+) -> None:
+    """A restore that did not restore: a project error under the case, which keeps its outcome, and
+    a block of each later case that takes the stock."""
     restore = type(stock).restore
     at = f"{rel(inspect.getsourcefile(restore) or '?')}:{inspect.getsourcelines(restore)[1]}"
-    label = f"{run.names.get(id(case), name_of(case.test))} ({rel(case.file)}:{case.line})"
+    before = run.start_prints[stock_type]
     emit(
         run.fd,
         check="stock",
         line=0,
-        status="fail",
-        why=f"[stock-left-changed] {label} left the stock {stock_type.__name__} changed: after "
-        f"its restore ({at}) its "
-        "fingerprint differs from the one when the case opened it",
+        status="note",
+        error=True,
+        why=f"project error: [stock-left-changed] {stock_type.__qualname__} after restore at {at}: "
+        f"{after!r} != {before!r}",
     )
-    Path(dirty_file(stock_type)).write_text(
-        f"the stock {stock_type.__name__} is dirty since {label} left it changed"
-    )
+    label = f"{run.names.get(id(case), name_of(case.test))} ({rel(case.file)}:{case.line})"
+    Path(dirty_file(stock_type)).write_text(f"{label} left {stock_type.__qualname__} changed")
 
 
 def case_process(case: Case[Any], run: Run) -> typing.NoReturn:
