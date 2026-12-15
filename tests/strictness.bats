@@ -418,6 +418,30 @@ LINES
   [[ -z "${stderr}" ]]
 }
 
+@test "[stock-parameter-set] is refused, and a suppression with a reason lets the test pass" {
+  cd "${BATS_TEST_DIRNAME}/strictness"
+
+  run -4 --separate-stderr purba test_stock_parameter_set.py
+
+  local set='[stock-parameter-set] use(Sized, …) sets size, a parameter of the stock Sized'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_stock_parameter_set.py::test_refused project error: ${set} (line 18)
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]] || false
+
+  run -0 --separate-stderr purba test_stock_parameter_set_suppressed.py
+
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_stock_parameter_set_suppressed.py::test_suppressed passed
+    ⚠ suppressed ${set} (line 19)
+      reason: this case shows the departure
+1 case: 1 passed; 1 suppressed
+LINES
+  [[ -z "${stderr}" ]]
+}
+
 @test "[no-expectation] is refused, and an outcome cannot stand without it" {
   cd "${BATS_TEST_DIRNAME}/strictness"
 

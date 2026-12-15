@@ -29,6 +29,8 @@ pub enum Seen {
     Selection,
     /// While a case runs, where execution and assertion see it.
     Run,
+    /// In the text of the module, and while a case runs.
+    Both,
 }
 
 /// A strict check: its name, its tier, and the part that sees it.
@@ -61,10 +63,10 @@ pub const CASE_OF_ANOTHER_MODULE: Check = check(
 );
 pub const DEFAULT_WITH_CASES: Check = check("default-with-cases", Tier::Practice, Seen::Selection);
 pub const SAME_INPUTS: Check = check("same-inputs", Tier::Practice, Seen::Selection);
-pub const VALUE_BY_POSITION: Check = check("value-by-position", Tier::Practice, Seen::Selection);
+pub const VALUE_BY_POSITION: Check = check("value-by-position", Tier::Practice, Seen::Both);
 
 /// Each strict check, once.
-const CHECKS: [Check; 26] = [
+const CHECKS: [Check; 27] = [
     FOREIGN_DECORATOR,
     FOREIGN_FRAMEWORK,
     NAME_BOUND_AGAIN,
@@ -84,6 +86,7 @@ const CHECKS: [Check; 26] = [
     check("no-item", Tier::Outcome, Seen::Run),
     check("stock-without-fingerprints", Tier::Outcome, Seen::Run),
     check("stock-left-changed", Tier::Outcome, Seen::Run),
+    check("stock-parameter-set", Tier::Practice, Seen::Run),
     DEF_UNDER_BLOCK,
     NAME_WITHOUT_DEF,
     RETURNED_VALUE,
@@ -104,7 +107,7 @@ fn by_name(name: &str) -> Option<&'static Check> {
 pub fn seen_by_the_run() -> impl Iterator<Item = &'static str> {
     CHECKS
         .iter()
-        .filter(|check| check.tier == Tier::Practice && check.seen == Seen::Run)
+        .filter(|check| check.tier == Tier::Practice && check.seen != Seen::Selection)
         .map(|check| check.name)
 }
 
@@ -119,10 +122,15 @@ pub struct Suppression {
 }
 
 impl Suppression {
-    /// Whether execution, and not selection, sees its check.
+    /// Whether execution sees its check, alone or beside selection.
     #[must_use]
     pub fn seen_by_execution(&self) -> bool {
-        by_name(self.check).is_some_and(|check| check.seen == Seen::Run)
+        by_name(self.check).is_some_and(|check| check.seen != Seen::Selection)
+    }
+
+    /// Whether selection and execution both see its check.
+    fn seen_by_both(&self) -> bool {
+        by_name(self.check).is_some_and(|check| check.seen == Seen::Both)
     }
 }
 
@@ -781,19 +789,23 @@ impl Ledger {
     /// case of `test`. A suppression of a check that a case breaks then stays
     /// unjudged, unless the test itself used it.
     fn judge(&mut self, test: &TestId, cases_unjudged: bool) {
-        let of_a_case = [
-            SAME_INPUTS.name,
-            VALUE_BY_POSITION.name,
-            COMPUTED_EXPECTED.name,
-        ];
+        let of_a_case = [SAME_INPUTS.name, COMPUTED_EXPECTED.name];
         for reaching in &test.reaching {
-            if reaching.seen_by_execution() {
-                continue;
-            }
             let used = test
                 .suppressed
                 .iter()
                 .any(|verdict| verdict.check == reaching.check);
+            if reaching.seen_by_execution() {
+                // Execution judges a check that both parts see, and the use
+                // of selection counts too.
+                if used
+                    && reaching.seen_by_both()
+                    && let Some(entry) = self.entry(reaching)
+                {
+                    entry.used = true;
+                }
+                continue;
+            }
             if !used && cases_unjudged && of_a_case.contains(&reaching.check) {
                 continue;
             }

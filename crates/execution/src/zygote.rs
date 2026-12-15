@@ -413,6 +413,12 @@ impl Zygote {
             function: function.to_owned(),
             case: marks.case.map(ToOwned::to_owned),
             blocked: marks.blocked.to_vec(),
+            suppressed: marks
+                .suppressions
+                .iter()
+                .filter(|(check, _)| purba_fixtures::SUPPRESSIBLE.contains(check))
+                .map(|(check, _)| (*check).to_owned())
+                .collect(),
         };
         let cased = match self.ask(&test) {
             Ok(()) => self.case(function, marks, &mut threads),
@@ -879,17 +885,18 @@ fn live_as_zygote(
         loads: !load,
     };
     while let Ok(Some(Ok(message))) = Message::read(&mut tests) {
-        let (function, named, way, blocked) = match message {
+        let (function, named, way, blocked, suppressed) = match message {
             Message::Test {
                 function,
                 case,
                 blocked,
-            } => (function, case, Way::Test, blocked),
+                suppressed,
+            } => (function, case, Way::Test, blocked, suppressed),
             Message::Replay {
                 function,
                 case,
                 index,
-            } => (function, case, Way::Replay(index), Vec::new()),
+            } => (function, case, Way::Replay(index), Vec::new(), Vec::new()),
             _ => break,
         };
         flush(py);
@@ -902,7 +909,7 @@ fn live_as_zygote(
                     py,
                     &mut worker,
                     &children,
-                    (&function, named.as_deref(), &blocked),
+                    (&function, named.as_deref(), &blocked, &suppressed),
                     way,
                     frames,
                 )
@@ -961,13 +968,23 @@ fn threaded(py: Python<'_>) -> bool {
         .is_some_and(|others| !others.is_empty())
 }
 
+/// What a message asks of a child: the test's function, the name of its case,
+/// the stocks that block it, and the checks that its suppressions reach.
+type Asked<'a> = (
+    &'a str,
+    Option<&'a str>,
+    &'a [(String, String)],
+    &'a [String],
+);
+
 /// The life of a child of the zygote: a test's process, or a replay, as `way`
 /// says. Each child sends its pid, loads the module when `children` says so,
 /// and sends what it found and the first interrupt that it kept. A process
 /// that the test forks and that returns from the test ends with no frame.
 ///
 /// A test's process runs the test `function`, as its case `named` gives its
-/// inputs when it has one, and which a stock of `blocked` can block. It sends
+/// inputs when it has one, and which a stock of `blocked` can block. Fixtures
+/// lets through each fault of a check of `suppressed`. It sends
 /// each thing that its step met: its facts, each error and each changed stock
 /// of the undo of its stocks, its own error, a panic that the hook noted, and
 /// whether the first interrupt landed in the step. It decides nothing from
@@ -983,7 +1000,7 @@ fn live_as_child(
     py: Python<'_>,
     worker: &mut Worker<'_>,
     children: &Children<'_>,
-    (function, named, blocked): (&str, Option<&str>, &[(String, String)]),
+    (function, named, blocked, suppressed): Asked<'_>,
     way: Way,
     mut frames: File,
 ) -> ! {
@@ -1013,7 +1030,7 @@ fn live_as_child(
         }
         match way {
             Way::Test => {
-                let (gathered, own, step) = worker.gather(function, named, blocked);
+                let (gathered, own, step) = worker.gather(function, named, blocked, suppressed);
                 facts = gathered;
                 met = step;
                 own

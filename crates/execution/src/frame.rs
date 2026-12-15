@@ -60,11 +60,14 @@ fn read(from: &mut impl Read) -> io::Result<Option<(u8, String)>> {
 pub enum Message {
     /// purba names the test to run: the name of its function, the name of its
     /// case, if it has one, and the key of each stock that an earlier case
-    /// left changed, beside the words that block a test that takes it.
+    /// left changed, beside the words that block a test that takes it. It also
+    /// names each check that fixtures sees and that a suppression of the test
+    /// reaches.
     Test {
         function: String,
         case: Option<String>,
         blocked: Vec<(String, String)>,
+        suppressed: Vec<String>,
     },
     /// purba asks for a replay of the test `function`, of its `case`, that
     /// reads the expectation at `index` alone.
@@ -185,6 +188,7 @@ impl Message {
                 function,
                 case,
                 blocked,
+                suppressed,
             } => {
                 puts.text(function);
                 puts.optional(case.as_deref());
@@ -192,6 +196,7 @@ impl Message {
                     puts.text(key);
                     puts.text(words);
                 });
+                puts.list(suppressed, |puts, check| puts.text(check));
                 tag::TEST
             }
             Self::Replay {
@@ -298,6 +303,7 @@ impl Message {
                 function: fields.text()?,
                 case: fields.optional()?.pop(),
                 blocked: fields.list(pair)?,
+                suppressed: fields.list(Fields::text)?,
             },
             tag::REPLAY => Self::Replay {
                 function: fields.text()?,
@@ -703,17 +709,8 @@ pub mod tests {
     /// is optional.
     fn each_variant() -> Vec<Message> {
         let text = |words: &str| format!("{words}\0\n é");
-        let mut each = vec![
-            Message::Test {
-                function: text("test_one"),
-                case: None,
-                blocked: Vec::new(),
-            },
-            Message::Test {
-                function: text("test_one"),
-                case: Some(text("few")),
-                blocked: vec![(text("stocks:Users"), text("left Users changed"))],
-            },
+        let mut each = tests_of_each_shape(text);
+        each.extend([
             Message::Replay {
                 function: text("test_one"),
                 case: Some(text("few")),
@@ -796,9 +793,34 @@ pub mod tests {
             Message::Refused(text("purba cannot fork to read an expectation alone")),
             Message::Taken,
             Message::Ended(256),
-        ];
+        ]);
         each.extend(facts_of_each_call(text));
         each
+    }
+
+    /// The message of a test with no case and no name of a check, with a case,
+    /// a blocked stock and two names, and with one name.
+    fn tests_of_each_shape(text: impl Fn(&str) -> String) -> Vec<Message> {
+        vec![
+            Message::Test {
+                function: text("test_one"),
+                case: None,
+                blocked: Vec::new(),
+                suppressed: Vec::new(),
+            },
+            Message::Test {
+                function: text("test_one"),
+                case: Some(text("few")),
+                blocked: vec![(text("stocks:Users"), text("left Users changed"))],
+                suppressed: vec![text("value-by-position"), text("stock-parameter-set")],
+            },
+            Message::Test {
+                function: text("test_one"),
+                case: None,
+                blocked: Vec::new(),
+                suppressed: vec![text("stock-parameter-set")],
+            },
+        ]
     }
 
     /// The facts of a case for each way that its call ends but the one of

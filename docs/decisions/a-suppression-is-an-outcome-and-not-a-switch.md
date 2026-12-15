@@ -65,6 +65,7 @@ A way past one verdict must therefore show in the report.
 - **A suppression that purba judged and that suppresses nothing is a project error, and fails the run.** If purba only warned about such a suppression, the suppression would stay. The Python study above finds suppressions that suppress nothing common.
 - **purba judges a suppression of a check that selection sees at each test that purba can call, whether selection refuses the test or not.**
 - **purba judges a suppression of a check that execution sees only in a case where execution read the paths of the act.** A case that raised leaves such a suppression unjudged. A case that a project error blocked before execution read its paths, and a test that did not run, leave it unjudged too.
+- **A suppression of `value-by-position` counts as used when selection or execution turns its breach into a warning.** Selection sees it in a `case(…)`, and execution sees it in a `use(…)`. purba judges it as a suppression of a check that execution sees.
 - **A suppression that reaches a test that purba cannot call stays unjudged, whether it sits above the test or is the module's.**
 - **purba judges a module's suppression only when it judged that suppression at each test that the suppression reaches.** A module's suppression of a check reaches no test when each test carries its own suppression of that check, so it suppresses nothing. When the module defines one test twice, with a suppression of one check above each `def`, the second suppression reaches no test.
 - **An unused suppression changes no outcome and no warning of a case.** Its line is a project error of the module, and [a tester reads a line for each case](a-tester-runs-purba-on-one-module-and-reads-one-line-for-each-test.md#decision-outcome) places it. The line reads `line <n> suppresses <check>, which <test> does not break`, or `line <n> suppresses <check>, which no test of the module breaks` for a module's suppression. The line of a suppression that reaches no test names what takes its place: `line <n> suppresses <check>, which line <m> already suppresses for <test>`, or `line <n> suppresses <check>, which each test of the module suppresses itself` for a module's suppression. In a module with no test, the line of a module's suppression reads `line <n> suppresses <check> in a module with no test`. No test that the suppression reaches breaks the check that it suppresses. So the line names no check in brackets, since the name of a check is its breach.
@@ -75,6 +76,7 @@ A way past one verdict must therefore show in the report.
 **Downside:**
 
 - **A suppression hides a true violation as well as a false positive.** purba cannot judge a reason. The Java study above finds false positives a minor share of suppressions.
+- **A suppressed fault that fixtures sees shows no warning when the case stops before its call.** Another fault, a raise, a coroutine, a stock that does not open, or a block can stop it.
 - **A module suppression covers tests that the tester did not read.**
 - **A better check fails a run whose suppression it empties.** The tester must then remove the suppression.
 - **purba reports an unused suppression above a test whose act raises only in a run in which the act returns.**
@@ -89,7 +91,8 @@ A way past one verdict must therefore show in the report.
 
 `mise run test:rust` checks in `crates/selection/tests/select.rs` each site, each tier and each fault of a suppression, and which suppressions selection judges and counts as used.
 It checks in `crates/selection/tests/tag.rs` each fault of a tag's comment, and the fault of a prefix near `purba:`.
-It checks in `crates/execution/tests/run.rs` each of the four checks that execution sees as a case runs, and that a suppression turns into a warning.
+It checks in `crates/execution/tests/run.rs` each of the four checks that execution sees as the test's call runs.
+It checks that a suppression turns the breach of each into a warning.
 It checks there in which cases execution judges such a suppression.
 
 `mise run test:wheel` checks in `tests/suppress.bats` the warning under a case that passed and under one that failed, and the count line.
@@ -97,6 +100,7 @@ It checks five faults of a suppression above a test, and a fault of the module.
 It checks the line of each unused suppression after the last case, and a suppression that a raise left unjudged.
 It checks that a module's suppression that one test used, and a suppression above an `async` test, print nothing.
 
-No command checks a named check of fixtures yet.
+It checks in `tests/use_refused.bats` a suppression of `value-by-position`, and one of `stock-parameter-set`.
+It checks that a suppression of `value-by-position` that only execution uses counts as used.
 No command checks the cap yet.
 [A flag joins the public surface only with a change that purba needs to work as a command](purbas-public-surface-starts-empty-and-has-no-plugin-api.md#decision-outcome), so the cap waits for one.

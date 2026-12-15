@@ -59,14 +59,14 @@ The first two overloads take the class of a [stock](../../CONTEXT.md#stock), and
 
 - **Each parameter of a fixture has a default: a `use(…)`, or a value.** So fixtures can call each fixture with no value from the test.
 - **Within one case, fixtures calls each fixture once.** Each test and fixture that names it gets that one value, unless [a case picks another fixture in its place](a-case-picks-a-fixture-sets-a-fixtures-parameter-and-nests-use-to-reach-a-deeper-one.md#decision-outcome). Two inputs of one test that name one fixture get that one value too.
-- **A parameter with any other default, `*args` and `**kwargs` are not inputs.** purba passes nothing for them, unless a `use(…)` with a key sets such a parameter, in a case or in a typed default. The key sets it for the whole case, as [a case sets a fixture's parameter](a-case-picks-a-fixture-sets-a-fixtures-parameter-and-nests-use-to-reach-a-deeper-one.md#decision-outcome).
+- **A parameter with any other default, `*args` and `**kwargs` are not inputs.** purba passes nothing for them, unless a `use(…)` sets such a parameter, in a case or in a typed default. It sets one by a key, or by a value by position under a suppression of `value-by-position`. The key sets it for the whole case, as [a case sets a fixture's parameter](a-case-picks-a-fixture-sets-a-fixtures-parameter-and-nests-use-to-reach-a-deeper-one.md#decision-outcome).
 - **`use(…)` sits in a typed default of a test or a fixture, or as a value of `case(…)` or of another `use(…)`.** It returns an object of a frozen class, which holds no state that changes. The object takes its source line from `sys._getframe` as Python calls `use`.
 - **Execution refuses a value by position in `use(…)`, under `value-by-position`, in the [practice tier](../../CONTEXT.md#practice-tier).** pyright and ty pass it. Its line names the key to write, as [the record of a case's forms](a-case-picks-a-fixture-sets-a-fixtures-parameter-and-nests-use-to-reach-a-deeper-one.md#decision-outcome) shows.
-- **A key that the fixture does not take is an input that fixtures cannot build.** It is a [project error](../../CONTEXT.md#project-error) with no name and no bracket. A type checker flags it, and a value of the wrong type.
+- **A key that the fixture does not take is an input that fixtures cannot build.** It is a [project error](../../CONTEXT.md#project-error) with no name and no bracket. A type checker flags it, and a value of the wrong type. Execution refuses it before fixtures calls any fixture of the case. A fixture with `**kwargs` takes each key. The words of the line wait on [the rating](https://github.com/kalonji-tools/purba/issues/1558): `use(cat, …) gives membr, which is no parameter of cat (line 15)`.
 - **A case that `skip_if` switched off builds no input.** So a fixture that raises cannot hide the skip.
 - **A `use(…)` in the body of a test gets no check.** It returns its marker, and fixtures builds no input for it.
 - **A case that passes shows no `use`.** `use` fits each other piece, and adds no kind of outcome. It takes no name that the tester invents, gives a query no term, and reaches no dial.
-- **The code of `use` takes a fixture or the class of a stock.** It keeps each key and its source line, and no value by position yet. The Confirmation names the issue that refuses a value by position.
+- **The code of `use` takes a fixture or the class of a stock.** It keeps each key, each value by position, and its source line. Under a suppression of `value-by-position`, fixtures gives each value to the parameter at its place. A key keeps its value over a value by position.
 
 **Downside:**
 
@@ -86,6 +86,9 @@ It checks that fixtures builds no input for a `use(…)` in the body of a test.
 It checks in `tests/case.bats` that a key in a typed default sets the parameter of its fixture for the whole case.
 It checks in `tests/stock.bats` that a type checker reads the two overloads of `use` that take the class of a stock.
 
-[Refuse a fixture that yields or is async, a value by position in `use(…)`, and a key that a fixture does not take](https://github.com/kalonji-tools/purba/issues/1539) builds the refusals of a value by position and of a key.
+`mise run test:wheel` checks in `tests/use_refused.bats` that execution refuses a value by position in a `use(…)` before any fixture runs.
+It checks the same of a key that the fixture does not take.
+It checks that a fixture with `**kwargs` takes a key, and that under a suppression of `value-by-position` the fixture takes each value at its place.
+
 [A test returns nothing, and the first part that sees a breach of a test refuses it](a-test-returns-nothing-and-the-first-part-that-sees-a-breach-refuses-it.md#decision-outcome) says which part refuses a test that breaks this record.
 [A test names two values of one type by two fixtures](a-test-names-two-values-of-one-type-by-two-fixtures.md#decision-outcome) says how a test names two values of one type.

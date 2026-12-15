@@ -178,6 +178,9 @@ For a helper, it checks that the line also names the line of the helper and the 
 `tests/iterable.bats` checks a failed `all()`, a failed `any()`, an `all()` with an `if`, an `all()` of no item, and an expectation that reads an iterator.
 `tests/use.bats` checks that execution refuses a parameter of a fixture with no default, and a cycle of fixtures.
 
+`tests/use_refused.bats` checks that execution refuses a fixture that yields or is async.
+It checks the refusal of a value by position in a `use(…)`, and of a key that a fixture does not take.
+
 The build of fixtures and the design in depth of execution build the rest.
 [The landscape](../../LANDSCAPE.md#the-order-of-design) ranks execution.
 [A test with no `case(…)` names the fixture of each input](a-test-names-the-fixture-of-each-input.md#decision-outcome) says how a test names its inputs.
