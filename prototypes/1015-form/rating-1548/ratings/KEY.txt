@@ -1,0 +1,3 @@
+rater1 sketch=M where=Q way-out=W both=K oxitest=T
+rater2 sketch=Q where=T way-out=K both=M oxitest=W
+rater3 sketch=M where=T way-out=K both=W oxitest=Q
