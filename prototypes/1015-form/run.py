@@ -1026,6 +1026,14 @@ def case_call(case: Case[Any], src: Source) -> ast.Call | None:
     return None
 
 
+def imported_from(src: Source, name: str) -> str | None:
+    """The module of a `from … import name`, as the import writes it, or None."""
+    for node in ast.walk(src.tree):
+        if isinstance(node, ast.ImportFrom) and any(a.name == name for a in node.names):
+            return "." * node.level + (node.module or "")
+    return None
+
+
 def refuse_case(
     case: Case[Any],
     shape: Shape,
@@ -1053,25 +1061,42 @@ def refuse_case(
         # shortcut: a key that also names a value by position keeps the key's value; refuse it
         # once a test meets it. What runs where the test suppresses the check:
         case.inputs = {**positional, **case.inputs}
-    for key in case.inputs:
-        if key not in params:
-            faults.append(
-                f"gives {key!r}, which is no input of {shape.name}{hint(key, list(params))}"
-            )
-    for name, p in params.items():
-        if name not in case.inputs and p.default is inspect.Parameter.empty:
-            faults.append(f"gives no {name!r}, an input of {shape.name} with no default")
     call = case_call(case, src)
+    # read from the source alone, which cannot say what `*` or `**` unpacks: such a case gets
+    # no line for an input it leaves out, and `**` none for a key
+    star = (
+        "**"
+        if call is not None and any(kw.arg is None for kw in call.keywords)
+        else "*"
+        if call is not None and any(isinstance(a, ast.Starred) for a in call.args[1:])
+        else ""
+    )
+    who = label
+    if not star:
+        for name, p in params.items():
+            if name not in case.inputs and p.default is inspect.Parameter.empty:
+                faults.append(f"{who} gives no {name}, an input of {shape.name} with no default")
+    if star:
+        each = ", ".join(f"{p}=…" for p in params)
+        faults.append(
+            f"{who} unpacks its inputs with {star}: name each input, as case({shape.name}, {each})"
+        )
+    if star != "**":
+        for key in case.inputs:
+            if key not in params:
+                faults.append(f"{who} gives {key}, which is no input of {shape.name}")
     if call is None and written:
         faults.append(
             f"is not written `case({shape.name}, …)`; call `case` with the test's own name, "
             "so the runner can read the expected values"
         )
-    elif call is not None and any(kw.arg is None for kw in call.keywords):
-        faults.append("passes inputs with `**`; name each input, as `case(…, name=…)`")
     for kw in call.keywords if call else []:
-        if kw.arg in shape.expected_inputs and (why := literal_or_why(kw.value, src)) is not None:
-            faults.append(f"gives {kw.arg}=…, an expected value, which {why}")
+        if kw.arg in shape.expected_inputs and literal_or_why(kw.value, src) is not None:
+            text = " ".join((ast.get_source_segment(src.path.read_text(), kw.value) or "").split())
+            faults.append(
+                f"[computed-expected] {label} gives {kw.arg} the value {text} "
+                f"(line {kw.value.lineno}), and an expected value is a literal"
+            )
     for key, value in case.inputs.items():
         if key in params and not isinstance(value, (Step, Use)):
             allowed = annotation_types(params[key].annotation, scope)
@@ -3312,13 +3337,23 @@ def run_file(path: Path, tally: Tally) -> None:
                 f"`case(test_…, x=use({fixture}, {keys}))`, or where the test does not name "
                 f"{fixture}, {deep}"
             )
-            text = (
-                f"   ! {names[id(c)]} at line {c.line} is a case of {name_of(c.test)}, which is no "
-                f"test of this file: a test is a function named `test…`{tune}"
-            )
+            if fixture.startswith("test"):  # a project error, that blocks no test
+                who = names[id(c)]
+                module = imported_from(src, fixture)
+                of = f", a test of the module {module}" if module else ""
+                text = (
+                    f"   ! [case-of-another-module] {who} is a case of {fixture}{of}: a case sits "
+                    f"in the module of its test, so move it beside {fixture}"
+                )
+                tally.errors += 1
+            else:
+                text = (
+                    f"   ! {names[id(c)]} at line {c.line} is a case of {name_of(c.test)}, which is "
+                    f"no test of this file: a test is a function named `test…`{tune}"
+                )
+                tally.refused += 1
             say(text)
             record(real, name_of(c.test), names[id(c)], "refused", [text])
-            tally.refused += 1
             stopped.add(id(c))
     for line, lost in unnamed.items():  # one line for each `case(…)` in the source
         text = (
@@ -3417,10 +3452,12 @@ def run_file(path: Path, tally: Tally) -> None:
                 + "\n       ".join(lines)
             )
             queue.append(("say", text))
-            queue.append(("say", f"     so none of its {len(run_cases)} case(s) runs"))
+            tally.errors += 1  # the error counts once, and each case is blocked
             for name, _ in run_cases:
-                record(shape.file, shape.name, name, "refused", [text])
-            tally.refused += len(run_cases)
+                why = f"{shape.name} keeps a default beside its cases"
+                queue.append(("say", f"   ⊘ {name}  blocked: {why}"))
+                record(shape.file, shape.name, name, "blocked", [text, why])
+            tally.blocked += len(run_cases)
             stopped |= {id(c) for _, c in run_cases}
             continue
         for name, case in run_cases:
@@ -3432,7 +3469,7 @@ def run_file(path: Path, tally: Tally) -> None:
             faults = [f for f in faults if f not in quiet]
             where = f"{rel(case.file)}:{case.line}"
             if faults:
-                text = f"   ! {name} refused   {where}\n       " + "\n       ".join(faults)
+                text = f"   ! {name} refused\n       " + "\n       ".join(faults)
                 queue.append(("say", text))
                 record(shape.file, shape.name, name, "refused", [text])
                 tally.refused += 1
