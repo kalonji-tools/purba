@@ -30,6 +30,9 @@ Selection takes each `def test…`, and execution calls it.
 | in one blind round, which compares only with itself, with 5 as best: the refused line of an expected value that is a name scores 3.00 when it says `compares to the name EXPECTED`, and 2.00 when it says `hides its expected value in EXPECTED`, beside pytest's 5.00 and oxitest's 4.67; each rater read "hides" as a metaphor or a false claim of intent | [`proto/1432/README.md` L12-L24](https://github.com/kalonji-tools/purba/blob/0288c3897a613b258e3331630df302bbc3880cc4/proto/1432/README.md?plain=1#L12-L24) |
 | the experiment shape drops the catalyst and the reagent | [How does the experiment shape meet the walking skeleton?](https://github.com/kalonji-tools/purba/issues/968#issuecomment-6884183158) |
 | selection imports no test file, so it cannot learn the value of a name | [the record of the seam, L43](https://github.com/kalonji-tools/purba/blob/3d021543/docs/decisions/the-rust-python-seam-is-a-kit-of-pieces-that-a-test-imports-and-that-fit-together.md?plain=1#L43) |
+| a fixture with no code of its own gets a line that names no `def`, and a default with no annotation | [`tests/use.bats` L95-L97](https://github.com/kalonji-tools/purba/blob/951ee6fa/tests/use.bats#L95-L97) |
+| the landscape keeps one parser in selection and assertion alone | [`LANDSCAPE.md` L152](https://github.com/kalonji-tools/purba/blob/951ee6fa/LANDSCAPE.md?plain=1#L152) |
+| `ast.unparse` writes code that parses to an equal tree, so its text can differ from the source | [the documentation of `ast.unparse`](https://docs.python.org/3.12/library/ast.html#ast.unparse) |
 
 ## Considered Options
 
@@ -111,7 +114,12 @@ The text of a test shows a `return` of a value before any test runs, so selectio
 - **Execution judges any other `try` by its paths, and so a `try` in a helper.** When a line of a `try` of another shape in a test's body did not run, the refused line ends with `; a try of one path holds one statement and one except SomeError:, with no else and no finally`.
 - **The words of each breach of a [strict check](../../CONTEXT.md#strict-check) start with the name of the check in brackets, such as `[second-path]`.** [A suppression is an outcome and not a switch](a-suppression-is-an-outcome-and-not-a-switch.md#decision-outcome) holds each name and its tier.
 - **A suppression of a check of the [practice tier](../../CONTEXT.md#practice-tier) lets the test run.** The case then gets the outcome that it would get without that check.
-- **Execution refuses a parameter of a fixture with no default, and a cycle of fixtures.** Selection imports no test file, so it cannot learn which fixture a `use(…)` names.
+- **Execution refuses a parameter of a fixture with no default, and a cycle of fixtures.** Selection imports no test file, so it cannot learn which fixture a `use(…)` names. The line of a parameter with no default names the line of the `def` of its fixture, and the default to write. For a stock, it names its `__init__`, or its `class` where Python wrote the `__init__`, as for a dataclass. The line of a cycle names the line of the `use(…)` that reaches each fixture after an arrow, and says to drop one. The person picked these words after [a blind rating](https://github.com/kalonji-tools/purba/issues/1548#issuecomment-7733207754):
+
+  ```text
+  tests/test_db.py::test_join project error: the parameter url of db at tests/test_db.py:9 has no default, and purba cannot see which fixture builds it: give url a default, `url: str = use(…)`, or a value
+  tests/test_db.py::test_lead_in project error: a cycle of fixtures: db → pool (tests/test_db.py:13) → db (tests/test_db.py:26): drop one use(…) of it
+  ```
 - **A test takes a [stock](../../CONTEXT.md#stock) as it takes any other input.** The experiment shape has no reagent to stand between them.
 - **A test follows [arrange, act, assert](../../CONTEXT.md#arrange-act-assert).** An expectation inside a `with` reads before the `with` cleans up, and one after it reads once the cleanup ran.
 - **A tuple assert with items carries no mark, so execution does not refuse it before the first expectation.** [A tuple assert keeps CPython's warning, and selection refuses a test that ends with one](a-tuple-assert-keeps-cpythons-warning-and-counts-as-no-assert.md#decision-outcome) says why it carries none.
@@ -157,6 +165,9 @@ The text of a test shows a `return` of a value before any test runs, so selectio
 - **A module that binds its own `all` or `any` still gets the rules of Python's.** Selection reads the name, and not what the module binds to it.
 - **`iterator-read` does not see an iterator behind an attribute, such as `shelf.rows`, or behind a name of the module.**
 - **An iterator that an expectation makes itself runs the code under test inside the reading.** A raise there gives the outcome `raised`. A line under it names the frame of the raise when that frame is not the test's own.
+- **The line of a cycle does not say which `use(…)` to drop.** The line of each `use(…)` shows where a key of a case closed the cycle.
+- **A fixture with no code of its own, such as a `functools.partial`, gets a line that names no `def`.** The default that the line writes has no annotation.
+- **Fixtures reads the source of a fixture with Python's `ast`, outside the parts that keep one parser.** [The landscape](../../LANDSCAPE.md#the-invariants) keeps one parser in selection and assertion alone. [The record of ruff](purba-parses-python-with-ruff.md#decision-outcome) names this exception. The annotation of a line is the text that [`ast.unparse`](https://docs.python.org/3.12/library/ast.html#ast.unparse) writes back. That text can differ from the source in its spaces or its quotes.
 
 ## Confirmation
 
@@ -176,7 +187,10 @@ It checks that execution watches a module that takes the tool id 3 alone.
 `tests/strict.bats` checks a private name, the four forms and a `try` of one path on one module. It also checks a callback, the warning filters, an assert in the act and an input on the expected side.
 For a helper, it checks that the line also names the line of the helper and the name of the helper.
 `tests/iterable.bats` checks a failed `all()`, a failed `any()`, an `all()` with an `if`, an `all()` of no item, and an expectation that reads an iterator.
+
 `tests/use.bats` checks that execution refuses a parameter of a fixture with no default, and a cycle of fixtures.
+It checks the words of each line. It also checks the line of a cycle that a key of a case closes.
+`tests/stock.bats` checks them for a parameter of a stock's `__init__` and of a dataclass, and for a stock that reaches itself.
 
 `tests/use_refused.bats` checks that execution refuses a fixture that yields or is async.
 It checks the refusal of a value by position in a `use(…)`, and of a key that a fixture does not take.

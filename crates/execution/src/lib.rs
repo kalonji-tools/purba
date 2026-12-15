@@ -497,10 +497,11 @@ impl<'py> Worker<'py> {
             Err(error) => return ControlFlow::Break((Err(error), window.interrupt.kept())),
         };
         let shown = |file: &str| whence::from_root(self.folders, file);
+        let frame = |err: &PyErr| whence::of(self.py, self.folders, err, None);
         let suppressed: Vec<&str> = suppressed.iter().map(String::as_str).collect();
         let ((built, stocks), _) = interrupt::calling(self.py, || {
             let case = case.as_ref().map(|(name, object)| (*name, object));
-            purba_fixtures::inputs(test, case, blocked, &suppressed, &shown)
+            purba_fixtures::inputs(test, case, blocked, &suppressed, &shown, &frame)
         });
         let given = if window.interrupt.kept() {
             (Ok(None), true)
@@ -508,6 +509,9 @@ impl<'py> Worker<'py> {
             match built {
                 Ok(inputs) => return ControlFlow::Continue((inputs, stocks)),
                 Err(purba_fixtures::Unbuilt::Refused(words)) => (Err(Error::project(words)), false),
+                Err(purba_fixtures::Unbuilt::Raised(words, frame)) => {
+                    (Err(Error::project(words).raised_in(frame)), false)
+                }
                 Err(purba_fixtures::Unbuilt::Blocked(words)) => {
                     let facts = Facts {
                         called: Called::Blocked(words),
@@ -568,12 +572,19 @@ impl<'py> Worker<'py> {
             .map_err(|err| error(&err))?;
         let case = self.case(named)?;
         let shown = |file: &str| whence::from_root(self.folders, file);
+        let frame = |err: &PyErr| whence::of(py, self.folders, err, None);
         let _ = interrupt::calling(py, || {
             let case = case.as_ref().map(|(name, object)| (*name, object));
             // The case that a replay repeats ran with each fault that a
             // suppression let through, so the replay lets each through too.
-            let (built, stocks) =
-                purba_fixtures::inputs(&test, case, &[], &purba_fixtures::SUPPRESSIBLE, &shown);
+            let (built, stocks) = purba_fixtures::inputs(
+                &test,
+                case,
+                &[],
+                &purba_fixtures::SUPPRESSIBLE,
+                &shown,
+                &frame,
+            );
             zygote::REPLAYS.keep(stocks);
             built.map(|inputs| {
                 loaded.replay(&zygote::REPLAYS, index, || {

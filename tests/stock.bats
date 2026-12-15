@@ -98,8 +98,11 @@ LINES
   local both='Both subclasses Samples and Checkpoints'
   local neither='Neither subclasses Fingerprints, and neither Samples nor Checkpoints'
   local samples='[stock-without-fingerprints] BareSamples subclasses Samples and no Fingerprints'
-  local orphan='the parameter url of Orphan has no default, and purba cannot see which fixture'
-  orphan+=' builds it'
+  local orphan='the parameter url of Orphan at test_broken.py:89 has no default, and purba'
+  orphan+=' cannot see which fixture builds it: give url a default,'
+  # shellcheck disable=SC2016 # the backticks are words of the line, not a command
+  orphan+=' `url: str = use(…)`, or a value'
+  local loop='a cycle of fixtures: Loop → Loop (test_broken.py:117): drop one use(…) of it'
   diff -u - <(printf '%s\n' "${output}") <<LINES
 test_broken.py::test_both project error: ${both}
 test_broken.py::test_both_through_a_fixture project error: ${both}
@@ -114,7 +117,7 @@ test_broken.py::test_async_gen project error: AsyncGen.discard is async
 test_broken.py::test_gen project error: Gen.restore yields
 test_broken.py::test_gen_checkpoint project error: GenCheckpoint.checkpoint yields
 test_broken.py::test_orphan project error: ${orphan}
-test_broken.py::test_loop project error: a cycle of fixtures: Loop → Loop
+test_broken.py::test_loop project error: ${loop}
 test_broken.py::test_other passed
 15 cases: 1 passed, 14 blocked; 14 project errors
 rerun 14 blocked: purba @.purba/failed.q
@@ -128,7 +131,9 @@ LINES
 
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_early.py::test_fixture_raises project error: boom raised ConnectionError: no
+    raised in boom() at test_early.py:9
 test_early.py::test_stock_raises project error: Late.open raised OSError: down
+    raised in open() at test_early.py:15
 2 cases: 2 blocked; 2 project errors
 rerun 2 blocked: purba @.purba/failed.q
 LINES
@@ -147,6 +152,26 @@ Late.open
 Server.discard url
 LINES
   [[ ! -e called ]] || false
+  [[ -z "${stderr}" ]]
+}
+
+@test "a sample that raises in the standard library names its frame, and a dataclass its class" {
+  run -4 --separate-stderr purba test_built.py
+
+  local parsed='Parsed.sample raised JSONDecodeError: Expecting property name enclosed in double'
+  parsed+=' quotes: line 1 column 2 (char 1)'
+  local config='the parameter url of Config at test_built.py:20 has no default, and purba cannot'
+  # shellcheck disable=SC2016 # the backticks are words of the line, not a command
+  config+=' see which fixture builds it: give url a default, `url: str = use(…)`, or a value'
+  # json.loads raises inside the standard library, so the frame is that of sample. The class of
+  # the dataclass sits under @dataclass, at line 20.
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_built.py::test_parsed project error: ${parsed}
+    raised in sample() at test_built.py:9
+test_built.py::test_config project error: ${config}
+2 cases: 2 blocked; 2 project errors
+rerun 2 blocked: purba @.purba/failed.q
+LINES
   [[ -z "${stderr}" ]]
 }
 

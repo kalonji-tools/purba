@@ -58,6 +58,9 @@ With the feature, ruff's parser grows the stack while it parses a module that ne
 From `0.0.19` the feature is off by default.
 Without it, purba's test of a module that nests deeper than its stack aborts with a stack overflow.
 
+Fixtures reads the source of a fixture with Python's `ast`, to name the line of its `def` and the annotation of a parameter.
+[A test returns nothing, and the first part that sees a breach of a test refuses it](a-test-returns-nothing-and-the-first-part-that-sees-a-breach-refuses-it.md#decision-outcome) holds that exception.
+
 [Parsing refuses a module that opens a bracket inside 200 others](parsing-refuses-a-module-that-opens-a-bracket-inside-200-others.md#decision-outcome) and [parsing refuses a module whose chain of operators reaches 6,000](parsing-refuses-a-module-whose-chain-of-operators-reaches-6000.md#decision-outcome) hold the refusals of the deep modules that the feature does not keep from an overflow.
 
 | crate | what the seam needs from it |

@@ -47,13 +47,14 @@ LINES
   [[ -z "${stderr}" ]]
 }
 
-@test "a fixture that raises is a project error of its case that names the fixture" {
+@test "a fixture that raises is a project error of its case that names the fixture and its frame" {
   cd "${BATS_TEST_DIRNAME}/use"
 
   run -4 --separate-stderr purba test_raise.py
 
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_raise.py::test_join project error: db raised ConnectionError: no
+    raised in db() at test_raise.py:7
 test_raise.py::test_other passed
 2 cases: 1 passed, 1 blocked; 1 project error
 rerun 1 blocked: purba @.purba/failed.q
@@ -69,6 +70,7 @@ LINES
 
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_bare.py::test_stopped project error: stop raised KeyboardInterrupt:
+    raised in stop() at test_bare.py:5
 test_bare.py::test_other passed
 2 cases: 1 passed, 1 blocked; 1 project error
 rerun 1 blocked: purba @.purba/failed.q
@@ -76,34 +78,130 @@ LINES
   [[ -z "${stderr}" ]]
 }
 
-@test "a parameter of a fixture with no default is a project error, and no fixture runs" {
+@test "a fixture's parameter with no default is a project error that names its def and a default" {
   cd "${BATS_TEST_DIRNAME}/use"
 
   run -4 --separate-stderr purba test_no_default.py
 
-  local words='has no default, and purba cannot see which fixture builds it'
+  local words='has no default, and purba cannot see which fixture builds it: give url a default,'
+  # shellcheck disable=SC2016 # the backticks are words of the line, not a command
+  local typed="${words}"' `url: str = use(…)`, or a value'
+  # shellcheck disable=SC2016 # the backticks are words of the line, not a command
+  local bare="${words}"' `url = use(…)`, or a value'
+  local db="the parameter url of db at test_no_default.py:9 ${typed}"
+  local keyed="the parameter url of keyed at test_no_default.py:13 ${typed}"
+  local unannotated="the parameter url of unannotated at test_no_default.py:17 ${bare}"
+  # len has no code of its own, so its line names no def, and its default no annotation.
+  local builtin='the parameter obj of len has no default, and purba cannot see which fixture'
+  # shellcheck disable=SC2016 # the backticks are words of the line, not a command
+  builtin+=' builds it: give obj a default, `obj = use(…)`, or a value'
   diff -u - <(printf '%s\n' "${output}") <<LINES
-test_no_default.py::test_join project error: the parameter url of db ${words}
-test_no_default.py::test_keyed project error: the parameter url of keyed ${words}
+test_no_default.py::test_join project error: ${db}
+test_no_default.py::test_keyed project error: ${keyed}
+test_no_default.py::test_unannotated project error: ${unannotated}
 test_no_default.py::test_other passed
-3 cases: 1 passed, 2 blocked; 2 project errors
-rerun 2 blocked: purba @.purba/failed.q
+test_no_default.py::test_builtin project error: ${builtin}
+5 cases: 1 passed, 4 blocked; 4 project errors
+rerun 4 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
 
-@test "a cycle of fixtures is a project error that names each fixture of the cycle" {
+@test "a cycle of fixtures is a project error that names the use(…) of each step of the cycle" {
   cd "${BATS_TEST_DIRNAME}/use"
 
   run -4 --separate-stderr purba test_cycle.py
 
-  diff -u - <(printf '%s\n' "${output}") <<'LINES'
-test_cycle.py::test_join project error: a cycle of fixtures: db → pool → db
-test_cycle.py::test_lead_in project error: a cycle of fixtures: db → pool → db
-test_cycle.py::test_self project error: a cycle of fixtures: me → me
+  local db='a cycle of fixtures: db → pool (test_cycle.py:13) → db (test_cycle.py:26):'
+  db+=' drop one use(…) of it'
+  local me='a cycle of fixtures: me → me (test_cycle.py:27): drop one use(…) of it'
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_cycle.py::test_join project error: ${db}
+test_cycle.py::test_lead_in project error: ${db}
+test_cycle.py::test_self project error: ${me}
 test_cycle.py::test_other passed
 4 cases: 1 passed, 3 blocked; 3 project errors
 rerun 3 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a cycle that a key of a case closes names the use(…) of that key" {
+  cd "${BATS_TEST_DIRNAME}/use"
+
+  run -4 --separate-stderr purba test_cycle_case.py
+
+  # The use(auth) that closes the cycle has a line of its own, apart from case(…) and each key.
+  local cycle='a cycle of fixtures: client → auth (test_cycle_case.py:22) →'
+  cycle+=' client (test_cycle_case.py:8): drop one use(…) of it'
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_cycle_case.py::test_login::looped project error: ${cycle}
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a fixture that raises in a function that it calls names the frame of that function" {
+  cd "${BATS_TEST_DIRNAME}/use"
+
+  run -4 --separate-stderr purba test_raise_inner.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_raise_inner.py::test_join project error: db raised ConnectionError: no
+    raised in connect() at test_raise_inner.py:5
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "the line of a parameter with no default writes its annotation as the source does" {
+  cd "${BATS_TEST_DIRNAME}/use"
+
+  run -4 --separate-stderr purba test_written.py
+
+  local words='has no default, and purba cannot see which fixture builds it:'
+  # shellcheck disable=SC2016 # the backticks are words of the line, not a command
+  local listed=" ${words} give urls a default, \`urls: list[str] = use(…)\`, or a value"
+  # shellcheck disable=SC2016 # the backticks are words of the line, not a command
+  local opened=" ${words} give path a default, \`path: str = use(…)\`, or a value"
+  # Python gives pathlib.Path for this annotation, and the source writes Path.
+  # shellcheck disable=SC2016 # the backticks are words of the line, not a command
+  local located=" ${words} give where a default, \`where: Path = use(…)\`, or a value"
+  # The def of opened sits under @contextmanager, at line 13.
+  listed="the parameter urls of listed at test_written.py:8${listed}"
+  opened="the parameter path of opened at test_written.py:13${opened}"
+  located="the parameter where of located at test_written.py:17${located}"
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_written.py::test_listed project error: ${listed}
+test_written.py::test_opened project error: ${opened}
+test_written.py::test_located project error: ${located}
+3 cases: 3 blocked; 3 project errors
+rerun 3 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "the lines of a fixture name the path of its module from the root, also of another module" {
+  cd "${BATS_TEST_DIRNAME}/use"
+
+  # The test imports the fixtures of deep/far.py as deep.far, from the root.
+  PYTHONPATH=. run -4 --separate-stderr purba deep/test_far.py
+
+  local words='has no default, and purba cannot see which fixture builds it:'
+  # shellcheck disable=SC2016 # the backticks are words of the line, not a command
+  words+=' give url a default, `url: str = use(…)`, or a value'
+  local loop='a cycle of fixtures: loop → tip (deep/far.py:8) → loop (deep/far.py:21):'
+  loop+=' drop one use(…) of it'
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+deep/test_far.py::test_far project error: the parameter url of far at deep/test_far.py:5 ${words}
+deep/test_far.py::test_loop project error: ${loop}
+deep/test_far.py::test_broken project error: broken raised ConnectionError: far
+    raised in broken() at deep/far.py:13
+deep/test_far.py::test_wide project error: the parameter url of wide at deep/far.py:16 ${words}
+4 cases: 4 blocked; 4 project errors
+rerun 4 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
