@@ -1,0 +1,10 @@
+== 1. the rules sheet: a stock of both bases, the tag table, and every fault at once
+185:- **A stock is an input whose state lives outside the process,** such as a database file. Its fixture subclasses `Samples[T]` (`sample()` for each case, `discard(value)` after it), `Checkpoints[T, M]` (`open()`, `checkpoint(value)`, `restore(value, mark)`), or both. A test or a fixture takes it as `db: Path = use(UsersDb)`.
+203:  | `stock-without-fingerprints` | the fixture of a `Checkpoints` stock subclasses no `Fingerprints` | never |
+228:- **Before the run, from the code:** a check in another form, a computed expected value, a check that reads only a value the act cannot change, a `global`, `nonlocal`, `yield`, `await` or `async with`, a `with` inside a loop or another block, a decorator other than `@before`, `@skip` and `@skip_if`, a reason of a skip that is no string literal or is empty, a `raises` or `warns` that checks the type alone, a factory parameter with no default, a cycle of fixtures, a fixture whose function yields, a stock with no watch, and a `Checkpoints` stock with no `Fingerprints`. A refusal names every fault at once.
+== 2. the runner gives one fault of a stock: a lacked method before a method that yields
+   ! refused:
+       App at tests/flaskr/test_blog.py:22 lacks discard of Samples: add def discard(self, value, /)
+lines that name a yield: 0
+== 3. the way out of a stock with no Fingerprints names fingerprint, also when the class has one
+56:        '{base} and no Fingerprints: add Fingerprints and def fingerprint(self, value, /)"',
