@@ -109,8 +109,9 @@ pub enum Shown {
 /// Why a run made no outcome: a project error or an internal error.
 ///
 /// A project error is text, such as Python's error or a test that selection
-/// refuses. Any part builds one with [`Error::project`]. One may also hold the
-/// line of the frame that it came from, which [`Error::raised_in`] gives it.
+/// refuses. Any part builds one with [`Error::project`]. One may also hold lines
+/// under it, such as the line of the frame that it came from, which
+/// [`Error::raised_in`] gives it.
 /// An internal error is a panic, with the part that found it and its message.
 /// Only execution builds one with [`Error::internal`], and clippy refuses a
 /// call of it outside execution. [`catch`] builds one for a panic that crosses
@@ -141,8 +142,9 @@ impl Error {
         Self(Reason::Project(text, None))
     }
 
-    /// This error, with `frame` as the line of the frame that it came from,
-    /// when it is a project error and `frame` holds one.
+    /// This error, with `frame` as the lines under it, when it is a project
+    /// error and `frame` holds them: the line of the frame that it came from,
+    /// or the two fingerprints of a stock that it left changed.
     #[must_use]
     pub fn raised_in(self, frame: Option<String>) -> Self {
         match self.0 {
@@ -151,7 +153,7 @@ impl Error {
         }
     }
 
-    /// The line of the frame that a project error came from, if it holds one.
+    /// The lines under a project error, if it holds them.
     #[must_use]
     pub fn frame(&self) -> Option<&str> {
         match &self.0 {

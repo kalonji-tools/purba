@@ -98,7 +98,8 @@ pub enum Message {
     /// The error of a thread that the load left, as text.
     LoadThread(String),
     /// A project error beside the outcome of the test, from the undo of its
-    /// stocks: its words, and the line of the frame that raised it, if one did.
+    /// stocks: its words, and the lines under it: the line of the frame that
+    /// raised it, if one did, or the two fingerprints of a stock left changed.
     Beside {
         words: String,
         frame: Option<String>,

@@ -45,10 +45,12 @@ LINES
   run -4 --separate-stderr purba 'test_leak.py | test_through.py | test_twin.py'
 
   local by='test_leak.py::test_leak left Leaky changed'
-  local changed="[stock-left-changed] Leaky after restore at stocks.py:61: ['a'] != []"
+  local changed='[stock-left-changed] Leaky after restore at stocks.py:61'
   diff -u - <(printf '%s\n' "${output}") <<LINES
 test_leak.py::test_leak passed
 test_leak.py::test_leak project error: ${changed}
+    expected  []
+    reading   ['a']
 test_leak.py::test_later blocked: ${by}
 test_leak.py::test_via blocked: ${by}
 test_leak.py::test_plain passed
@@ -75,13 +77,15 @@ LINES
 @test "a case that leaves its stock changed gets no replay" {
   run -1 --separate-stderr purba test_leak_replay.py
 
-  local changed="[stock-left-changed] Leaky after restore at stocks.py:61: ['a'] != []"
+  local changed='[stock-left-changed] Leaky after restore at stocks.py:61'
   diff -u - <(printf '%s\n' "${output}") <<LINES
 test_leak_replay.py::test_leaks failed
     assert got == 3
       expected  3
       reading   2
 test_leak_replay.py::test_leaks project error: ${changed}
+    expected  []
+    reading   ['a']
 1 case: 1 failed; 1 project error
 rerun 1 failed: purba @.purba/failed.q
 LINES
@@ -95,9 +99,36 @@ LINES
 @test "each broken stock is a project error of each case that takes it, and no fixture runs" {
   run -4 --separate-stderr purba test_broken.py
 
-  local both='Both subclasses Samples and Checkpoints'
-  local neither='Neither subclasses Fingerprints, and neither Samples nor Checkpoints'
-  local samples='[stock-without-fingerprints] BareSamples subclasses Samples and no Fingerprints'
+  local both='Both at test_broken.py:12 subclasses Samples and Checkpoints: drop one of them'
+  local neither='Neither at test_broken.py:50 subclasses Fingerprints, and neither Samples nor'
+  neither+=' Checkpoints: add Samples or Checkpoints'
+  local samples='[stock-without-fingerprints] BareSamples at test_broken.py:55 subclasses Samples'
+  samples+=' and no Fingerprints: add Fingerprints and def fingerprint(self, value, /)'
+  local lacking='Lacking at test_broken.py:120 lacks restore of Checkpoints:'
+  lacking+=' add def restore(self, value, mark, /)'
+  local no_print='NoPrint at test_broken.py:63 lacks fingerprint of Fingerprints:'
+  no_print+=' add def fingerprint(self, value, /)'
+  local async_sample='Async.sample at test_broken.py:132 is async: make sample a plain def'
+  local async_open='AsyncOpen.open at test_broken.py:75 is async: make open a plain def'
+  local async_gen='AsyncGen.discard at test_broken.py:146 is async and yields:'
+  async_gen+=' make discard a plain def'
+  local gen='Gen.restore yields at test_broken.py:161: make restore a plain def'
+  local gen_checkpoint='GenCheckpoint.checkpoint yields at test_broken.py:172:'
+  gen_checkpoint+=' make checkpoint a plain def'
+  local gen_sample='GenSample.sample yields at test_broken.py:184:'
+  gen_sample+=' return the value, and undo it in discard'
+  local gen_open='GenOpen.open yields at test_broken.py:195:'
+  gen_open+=' return the value, and undo it in restore'
+  local async_gen_sample='AsyncGenSample.sample at test_broken.py:208 is async and yields:'
+  async_gen_sample+=' make sample a plain def that returns the value'
+  local async_gen_open='AsyncGenOpen.open at test_broken.py:219 is async and yields:'
+  async_gen_open+=' make open a plain def that returns the value'
+  local no_sample='NoSample at test_broken.py:232 lacks sample of Samples: add def sample(self)'
+  local no_discard='NoDiscard at test_broken.py:240 lacks discard of Samples:'
+  no_discard+=' add def discard(self, value, /)'
+  local no_open='NoOpen at test_broken.py:251 lacks open of Checkpoints: add def open(self)'
+  local no_checkpoint='NoCheckpoint at test_broken.py:262 lacks checkpoint of Checkpoints:'
+  no_checkpoint+=' add def checkpoint(self, value, /)'
   local orphan='the parameter url of Orphan at test_broken.py:89 has no default, and purba'
   orphan+=' cannot see which fixture builds it: give url a default,'
   # shellcheck disable=SC2016 # the backticks are words of the line, not a command
@@ -109,20 +140,54 @@ test_broken.py::test_both_through_a_fixture project error: ${both}
 test_broken.py::test_both_through_a_stock project error: ${both}
 test_broken.py::test_neither project error: ${neither}
 test_broken.py::test_bare_samples project error: ${samples}
-test_broken.py::test_lacking project error: Lacking lacks restore of Checkpoints
-test_broken.py::test_no_print project error: NoPrint lacks fingerprint of Fingerprints
-test_broken.py::test_async project error: Async.sample is async
-test_broken.py::test_async_open project error: AsyncOpen.open is async
-test_broken.py::test_async_gen project error: AsyncGen.discard is async
-test_broken.py::test_gen project error: Gen.restore yields
-test_broken.py::test_gen_checkpoint project error: GenCheckpoint.checkpoint yields
+test_broken.py::test_lacking project error: ${lacking}
+test_broken.py::test_no_print project error: ${no_print}
+test_broken.py::test_async project error: ${async_sample}
+test_broken.py::test_async_open project error: ${async_open}
+test_broken.py::test_async_gen project error: ${async_gen}
+test_broken.py::test_gen project error: ${gen}
+test_broken.py::test_gen_checkpoint project error: ${gen_checkpoint}
+test_broken.py::test_gen_sample project error: ${gen_sample}
+test_broken.py::test_gen_open project error: ${gen_open}
+test_broken.py::test_async_gen_sample project error: ${async_gen_sample}
+test_broken.py::test_async_gen_open project error: ${async_gen_open}
+test_broken.py::test_no_sample project error: ${no_sample}
+test_broken.py::test_no_discard project error: ${no_discard}
+test_broken.py::test_no_open project error: ${no_open}
+test_broken.py::test_no_checkpoint project error: ${no_checkpoint}
 test_broken.py::test_orphan project error: ${orphan}
 test_broken.py::test_loop project error: ${loop}
 test_broken.py::test_other passed
-15 cases: 1 passed, 14 blocked; 14 project errors
-rerun 14 blocked: purba @.purba/failed.q
+23 cases: 1 passed, 22 blocked; 22 project errors
+rerun 22 blocked: purba @.purba/failed.q
 LINES
   [[ ! -e touched ]] || false
+  [[ -z "${stderr}" ]]
+}
+
+@test "a broken stock of another module names the line of its class in that module" {
+  run -4 --separate-stderr purba test_elsewhere.py
+
+  local unwatched='[stock-without-fingerprints] Unwatched at stocks.py:172 subclasses Samples'
+  unwatched+=' and no Fingerprints: add Fingerprints and def fingerprint(self, value, /)'
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_elsewhere.py::test_elsewhere project error: ${unwatched}
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a fingerprint whose repr spans lines prints each fingerprint on one line" {
+  run -4 --separate-stderr purba test_tall.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_tall.py::test_tall passed
+test_tall.py::test_tall project error: [stock-left-changed] Tall after restore at test_tall.py:28
+    expected  rows: x
+    reading   rows: x y
+1 case: 1 passed; 1 project error
+LINES
   [[ -z "${stderr}" ]]
 }
 
@@ -208,12 +273,14 @@ LINES
 @test "a restore that raises and leaves its stock changed blocks each later case of it" {
   run -4 --separate-stderr purba test_undo_changed.py
 
-  local changed="[stock-left-changed] Locked after restore at stocks.py:79: ['a'] != []"
+  local changed='[stock-left-changed] Locked after restore at stocks.py:79'
   diff -u - <(printf '%s\n' "${output}") <<LINES
 test_undo_changed.py::test_spill passed
 test_undo_changed.py::test_spill project error: Locked.restore raised OSError: database is locked
     raised in restore() at stocks.py:81
 test_undo_changed.py::test_spill project error: ${changed}
+    expected  []
+    reading   ['a']
 test_undo_changed.py::test_next blocked: test_undo_changed.py::test_spill left Locked changed
 2 cases: 1 passed, 1 blocked; 2 project errors
 rerun 1 blocked: purba @.purba/failed.q

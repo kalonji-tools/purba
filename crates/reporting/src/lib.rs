@@ -19,16 +19,17 @@ pub struct Refused {
     pub code: u8,
 }
 
-/// The line of an error, with its text on one line, and the line of the frame
-/// that it came from under it, as under a `raised` line.
+/// The line of an error, with its text on one line, and each line under it,
+/// such as the frame that it came from, as under a `raised` line.
 struct Reason<'a>(&'a Error);
 
 impl Display for Reason<'_> {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str(&self.0.line_with(one_line))?;
-        self.0.frame().map_or(Ok(()), |frame| {
-            write!(formatter, "\n    {}", one_line(frame))
-        })
+        for line in self.0.frame().into_iter().flat_map(str::lines) {
+            write!(formatter, "\n    {}", one_line(line))?;
+        }
+        Ok(())
     }
 }
 
@@ -829,7 +830,8 @@ mod tests {
         report
             .error(
                 &"test_a.py::test_one",
-                &project("[stock-left-changed] Leaky after restore: ['a'] != []"),
+                &project("[stock-left-changed] Leaky after restore at stocks.py:61")
+                    .raised_in(Some("expected  []\nreading   ['a']".to_owned())),
             )
             .expect("a Vec takes every write");
         report
@@ -842,8 +844,8 @@ mod tests {
         assert_eq!(
             String::from_utf8(out).expect("reporting writes UTF-8"),
             "test_a.py::test_one passed\n\
-             test_a.py::test_one project error: [stock-left-changed] Leaky after restore: \
-             ['a'] != []\n\
+             test_a.py::test_one project error: [stock-left-changed] Leaky after restore at \
+             stocks.py:61\n    expected  []\n    reading   ['a']\n\
              test_b.py::test_two blocked: test_a.py::test_one left Leaky changed\n\
              2 cases: 1 passed, 1 blocked; 1 project error\n",
             "the blocked test prints its words, and counts no error of its own"
@@ -928,6 +930,29 @@ mod tests {
             "the frame, indented, below the line of the error, which counts once"
         );
         assert_eq!(code, 4, "the project error makes the run exit 4");
+    }
+
+    #[test]
+    fn a_project_error_with_two_lines_under_it_prints_each_line_indented() {
+        let mut out = Vec::new();
+        let mut report = Report::new(&mut out);
+        report
+            .add(&"test_t.py::test_one", Ok(&Kind::Passed))
+            .expect("a Vec takes every write");
+        let changed = project("[stock-left-changed] Users after restore at stocks.py:31")
+            .raised_in(Some("expected  []\nreading   ['a']".to_owned()));
+        report
+            .error(&"test_t.py::test_one", &changed)
+            .expect("a Vec takes every write");
+        report.finish().expect("a Vec takes every write");
+        assert_eq!(
+            String::from_utf8(out).expect("reporting writes UTF-8"),
+            "test_t.py::test_one passed\n\
+             test_t.py::test_one project error: [stock-left-changed] Users after restore at \
+             stocks.py:31\n    expected  []\n    reading   ['a']\n\
+             1 case: 1 passed; 1 project error\n",
+            "each line under the error on a line of its own, indented"
+        );
     }
 
     #[test]
