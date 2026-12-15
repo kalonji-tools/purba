@@ -109,7 +109,8 @@ pub enum Shown {
 /// Why a run made no outcome: a project error or an internal error.
 ///
 /// A project error is text, such as Python's error or a test that selection
-/// refuses. Any part builds one with [`Error::project`].
+/// refuses. Any part builds one with [`Error::project`]. One may also hold the
+/// line of the frame that it came from, which [`Error::raised_in`] gives it.
 /// An internal error is a panic, with the part that found it and its message.
 /// Only execution builds one with [`Error::internal`], and clippy refuses a
 /// call of it outside execution. [`catch`] builds one for a panic that crosses
@@ -119,7 +120,7 @@ pub struct Error(Reason);
 
 #[derive(Debug)]
 enum Reason {
-    Project(String),
+    Project(String, Option<String>),
     Internal(panic::Caught),
 }
 
@@ -137,7 +138,26 @@ impl Error {
     /// A project error of `text`.
     #[must_use]
     pub const fn project(text: String) -> Self {
-        Self(Reason::Project(text))
+        Self(Reason::Project(text, None))
+    }
+
+    /// This error, with `frame` as the line of the frame that it came from,
+    /// when it is a project error and `frame` holds one.
+    #[must_use]
+    pub fn raised_in(self, frame: Option<String>) -> Self {
+        match self.0 {
+            Reason::Project(text, _) => Self(Reason::Project(text, frame)),
+            internal @ Reason::Internal(_) => Self(internal),
+        }
+    }
+
+    /// The line of the frame that a project error came from, if it holds one.
+    #[must_use]
+    pub fn frame(&self) -> Option<&str> {
+        match &self.0 {
+            Reason::Project(_, frame) => frame.as_deref(),
+            Reason::Internal(_) => None,
+        }
     }
 
     /// The internal error of `caught`. Only execution and [`catch`] build one.
@@ -151,7 +171,7 @@ impl Error {
     #[must_use]
     pub fn kind(&self) -> ErrorKind<'_> {
         match &self.0 {
-            Reason::Project(_) => ErrorKind::Project,
+            Reason::Project(..) => ErrorKind::Project,
             Reason::Internal(caught) => ErrorKind::Internal { part: &caught.part },
         }
     }
@@ -168,7 +188,7 @@ impl Error {
     #[must_use]
     pub fn line_with(&self, text: impl FnOnce(&str) -> String) -> String {
         match &self.0 {
-            Reason::Project(own) => format!("project error: {}", text(own)),
+            Reason::Project(own, _) => format!("project error: {}", text(own)),
             Reason::Internal(caught) => {
                 format!("internal error: {}: {}", caught.part, text(&caught.message))
             }
@@ -184,7 +204,7 @@ impl Error {
 impl fmt::Display for Error {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match &self.0 {
-            Reason::Project(text) => formatter.write_str(text),
+            Reason::Project(text, _) => formatter.write_str(text),
             Reason::Internal(caught) => formatter.write_str(&caught.message),
         }
     }

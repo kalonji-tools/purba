@@ -63,3 +63,106 @@ class Leaky(Checkpoints[Path, int], Fingerprints[Path]):
 
     def fingerprint(self, value: Path, /) -> object:
         return value.read_text().splitlines()
+
+
+# Its restore raises, and puts nothing back.
+class Locked(Checkpoints[Path, int], Fingerprints[Path]):
+    def open(self) -> Path:
+        log("Locked.open")
+        rows = Path("locked.txt")
+        rows.touch()
+        return rows
+
+    def checkpoint(self, value: Path, /) -> int:
+        return 0
+
+    def restore(self, value: Path, mark: int, /) -> None:
+        log("Locked.restore")
+        raise OSError("database is locked")
+
+    def fingerprint(self, value: Path, /) -> object:
+        log("Locked.fingerprint")
+        return value.read_text().splitlines()
+
+
+# Its discard raises.
+class Held(Samples[str], Fingerprints[str]):
+    def sample(self) -> str:
+        log("Held.sample")
+        return "held"
+
+    def discard(self, value: str, /) -> None:
+        log(f"Held.discard {value}")
+        raise RuntimeError("still in use")
+
+    def fingerprint(self, value: str, /) -> object:
+        return value
+
+
+# Its fingerprint raises once its restore ran.
+class Blind(Checkpoints[Path, int], Fingerprints[Path]):
+    restored = False
+
+    def open(self) -> Path:
+        log("Blind.open")
+        rows = Path("blind.txt")
+        rows.touch()
+        return rows
+
+    def checkpoint(self, value: Path, /) -> int:
+        return 0
+
+    def restore(self, value: Path, mark: int, /) -> None:
+        log("Blind.restore")
+        self.restored = True
+
+    def fingerprint(self, value: Path, /) -> object:
+        log("Blind.fingerprint")
+        if self.restored:
+            raise KeyError("rows")
+        return value.read_text().splitlines()
+
+
+# Its own `KeyboardInterrupt`, which no signal caused, stops its restore.
+class Breaks(Checkpoints[Path, int], Fingerprints[Path]):
+    def open(self) -> Path:
+        log("Breaks.open")
+        rows = Path("breaks.txt")
+        rows.touch()
+        return rows
+
+    def checkpoint(self, value: Path, /) -> int:
+        return 0
+
+    def restore(self, value: Path, mark: int, /) -> None:
+        log("Breaks.restore")
+        raise KeyboardInterrupt
+
+    def fingerprint(self, value: Path, /) -> object:
+        log("Breaks.fingerprint")
+        return value.read_text().splitlines()
+
+
+# Its restore raises, and then its fingerprint raises too.
+class Jammed(Checkpoints[Path, int], Fingerprints[Path]):
+    restored = False
+
+    def open(self) -> Path:
+        log("Jammed.open")
+        rows = Path("jammed.txt")
+        rows.touch()
+        return rows
+
+    def checkpoint(self, value: Path, /) -> int:
+        return 0
+
+    def restore(self, value: Path, mark: int, /) -> None:
+        log("Jammed.restore")
+        self.restored = True
+        raise OSError("database is locked")
+
+    def fingerprint(self, value: Path, /) -> object:
+        log("Jammed.fingerprint")
+        if self.restored:
+            raise KeyError("rows")
+        return value.read_text().splitlines()

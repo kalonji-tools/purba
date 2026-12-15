@@ -5,6 +5,7 @@
 use std::path::Path;
 
 use purba_kit::Base;
+use pyo3::call::PyCallArgs;
 use pyo3::exceptions::PyKeyboardInterrupt;
 use pyo3::types::{PyAnyMethods, PyDict, PyDictMethods, PyTuple, PyTupleMethods, PyType};
 use pyo3::{Bound, Py, PyAny, PyErr, PyResult, Python, intern};
@@ -46,21 +47,34 @@ struct Stock {
     mark: Option<(Py<PyAny>, Py<PyAny>)>,
 }
 
-/// What the undo of the stocks of a case gives: the words of each project
-/// error beside the case's outcome, and each stock that a `restore` left
-/// changed.
+/// What the undo of the stocks of a case gives.
+///
+/// It holds the words of each project error beside the case's outcome, beside
+/// the line of the frame that raised it, if one did, and each stock that the
+/// undo left changed or unchecked.
 #[derive(Default)]
 pub struct Undone {
-    pub errors: Vec<String>,
+    pub errors: Vec<(String, Option<String>)>,
     pub changed: Vec<Changed>,
 }
 
-/// A stock that a `restore` left changed: the key that the walk of a later
-/// case reads, `<module>:<qualified name>` of its class, and the name of its
-/// class.
+/// A stock that the undo left changed, or unchecked.
+///
+/// A stock is unchecked when its fingerprint after `restore` raised. It holds
+/// the key that the walk of a later case reads, `<module>:<qualified name>` of
+/// its class, and the name of its class.
 pub struct Changed {
     pub key: String,
     pub name: String,
+    pub unchecked: bool,
+}
+
+/// What the undo reads from the process that runs it: the line of the frame
+/// that a raise came from, if it names one, and whether purba's signal handler
+/// has kept the first interrupt.
+pub struct Undoing<'a> {
+    pub frame: &'a dyn Fn(&PyErr) -> Option<String>,
+    pub kept: &'a dyn Fn() -> bool,
 }
 
 /// What a function, the test or a fixture, takes from fixtures.
@@ -530,13 +544,14 @@ impl Stocks {
     /// Undoes each stock in the reverse order of its build: `discard` for a
     /// `Samples` stock, and `restore` for a `Checkpoints` stock. When `check`
     /// holds, it takes the fingerprint after each `restore` before the next
-    /// undo, and compares it with the one taken as the case opened the stock.
-    /// The line of a changed stock names where `restore` sits, from `root`.
+    /// undo, also after a `restore` that raised, and compares it with the one
+    /// taken as the case opened the stock. The line of a changed stock names
+    /// where `restore` sits, from `root`. A fingerprint that raises leaves its
+    /// stock unchecked.
     ///
-    /// An interrupt stops the method that it lands in alone. A `restore` that
-    /// raises gets no fingerprint.
+    /// An interrupt stops the method that it lands in alone.
     #[must_use]
-    pub fn undo(self, py: Python<'_>, root: &Path, check: bool) -> Undone {
+    pub fn undo(self, py: Python<'_>, root: &Path, check: bool, undoing: &Undoing<'_>) -> Undone {
         let mut undone = Undone::default();
         for Stock {
             object,
@@ -549,23 +564,26 @@ impl Stocks {
             let class = stock.get_type();
             let name = purba_kit::qualname(class.as_any());
             let Some((mark, first)) = mark else {
-                if let Err(err) = stock.call_method1(intern!(py, "discard"), (value,)) {
-                    undone.raised(py, &format!("{name}.discard"), &err);
-                }
+                let _ = undone.call(stock, &name, "discard", (value,), "", undoing);
                 continue;
             };
-            if let Err(err) = stock.call_method1(intern!(py, "restore"), (value, mark.bind(py)))
-                && undone.raised(py, &format!("{name}.restore"), &err)
-            {
-                continue;
-            }
+            let restore = (value, mark.bind(py));
+            let _ = undone.call(stock, &name, "restore", restore, "", undoing);
             if !check {
                 continue;
             }
-            let second = match stock.call_method1(intern!(py, "fingerprint"), (value,)) {
+            let after = " after restore";
+            let taken = undone.call(stock, &name, "fingerprint", (value,), after, undoing);
+            let second = match taken {
                 Ok(second) => second,
-                Err(err) => {
-                    undone.raised(py, &format!("{name}.fingerprint"), &err);
+                Err(kept) => {
+                    if kept {
+                        undone.changed.push(Changed {
+                            key: key(class.as_any()),
+                            name,
+                            unchecked: true,
+                        });
+                    }
                     continue;
                 }
             };
@@ -573,15 +591,19 @@ impl Stocks {
             // shortcut: two fingerprints whose `!=` raises count as changed;
             // name the raise once a tester meets one.
             if second.ne(first).unwrap_or(true) {
-                undone.errors.push(format!(
-                    "[stock-left-changed] {name} after restore{}: {} != {}",
-                    at(&class, root),
-                    repr_of(&second),
-                    repr_of(first)
+                undone.errors.push((
+                    format!(
+                        "[stock-left-changed] {name} after restore{}: {} != {}",
+                        at(&class, root),
+                        repr_of(&second),
+                        repr_of(first)
+                    ),
+                    None,
                 ));
                 undone.changed.push(Changed {
                     key: key(class.as_any()),
                     name,
+                    unchecked: false,
                 });
             }
         }
@@ -590,16 +612,32 @@ impl Stocks {
 }
 
 impl Undone {
-    /// Keeps the words of `err`, which `what` raised, and says that it kept
-    /// them. It keeps nothing when an interrupt stopped `what`.
-    fn raised(&mut self, py: Python<'_>, what: &str, err: &PyErr) -> bool {
-        // shortcut: a `KeyboardInterrupt` that a stock raises with no signal
-        // counts as an interrupt too; tell the two apart once a test needs it.
-        if err.is_instance_of::<PyKeyboardInterrupt>(py) {
-            return false;
-        }
-        self.errors.push(format!("{what} raised {err}"));
-        true
+    /// Calls `method` of `stock`, whose class is `name`, with `args`, and gives
+    /// what it returned. When it raises, it keeps the words `<name>.<method>
+    /// raised <exception>`, then `after`, beside the line of the frame that
+    /// raised, and gives `Err(true)`. It keeps nothing, and gives `Err(false)`,
+    /// for the `KeyboardInterrupt` of the first interrupt, which purba's signal
+    /// handler kept during the call.
+    fn call<'py>(
+        &mut self,
+        stock: &Bound<'py, PyAny>,
+        name: &str,
+        method: &str,
+        args: impl PyCallArgs<'py>,
+        after: &str,
+        undoing: &Undoing<'_>,
+    ) -> Result<Bound<'py, PyAny>, bool> {
+        let kept = (undoing.kept)();
+        stock.call_method1(method, args).map_err(|err| {
+            if err.is_instance_of::<PyKeyboardInterrupt>(stock.py()) && !kept && (undoing.kept)() {
+                return false;
+            }
+            // An exception with no message ends in `: `, as `KeyboardInterrupt: `.
+            let raised = err.to_string();
+            let words = format!("{name}.{method} raised {}{after}", raised.trim_end());
+            self.errors.push((words, (undoing.frame)(&err)));
+            true
+        })
     }
 }
 
