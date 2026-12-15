@@ -265,8 +265,10 @@ LINES
   line+='; [value-by-position] use(stocked, …) gives 1 value by position;'
   line+=' name it: books=… (line 18)'
   # A fault that stops the walk drops each fault before it.
-  local stop='the parameter url of no_default has no default, and purba cannot see which'
-  stop+=' fixture builds it'
+  local stop='the parameter url of no_default at test_joined.py:22 has no default, and purba'
+  stop+=' cannot see which fixture builds it: give url a default,'
+  # shellcheck disable=SC2016 # the backticks are words of the line, not a command
+  stop+=' `url: str = use(…)`, or a value'
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_joined.py::test_joined project error: ${line}
 test_joined.py::test_stop project error: ${stop}

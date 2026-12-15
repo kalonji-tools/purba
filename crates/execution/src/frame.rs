@@ -226,6 +226,7 @@ impl Message {
             Self::Error(error) => match error.kind() {
                 purba_errors::ErrorKind::Project => {
                     puts.text(&error.to_string());
+                    puts.optional(error.frame());
                     tag::PROJECT
                 }
                 purba_errors::ErrorKind::Internal { part } => {
@@ -316,7 +317,9 @@ impl Message {
             tag::FORKED => Self::Forked(fields.number()?),
             tag::FACTS => Self::Facts(Box::new(fields.facts()?)),
             tag::INTERRUPTED => Self::Interrupted,
-            tag::PROJECT => Self::Error(Error::project(fields.text()?)),
+            tag::PROJECT => {
+                Self::Error(Error::project(fields.text()?).raised_in(fields.optional()?.pop()))
+            }
             tag::INTERNAL => Self::Error(internal(panic::Caught {
                 part: fields.text()?,
                 message: fields.text()?,
@@ -769,6 +772,10 @@ pub mod tests {
             })),
             Message::Interrupted,
             Message::Error(Error::project(text("[no-expectation] no expectation ran"))),
+            Message::Error(
+                Error::project(text("db raised ConnectionError: no"))
+                    .raised_in(Some(text("raised in db() at test_raise.py:7"))),
+            ),
             Message::Error(internal(panic::Caught {
                 part: text("assertion"),
                 message: text("a panic"),
