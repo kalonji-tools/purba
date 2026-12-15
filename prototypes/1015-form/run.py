@@ -810,10 +810,14 @@ def yields(name: str, factory: object, trail: list[object]) -> str:
     )
 
 
-def fixture_faults(name: str, given: Use[Any], trail: list[object]) -> list[str]:
+def fixture_faults(
+    name: str, given: Use[Any], trail: list[object], via: list[Use[Any]] | None = None
+) -> list[str]:
     """What refuses the fixture of one input, through each fixture it uses: a stock with no watch, a
-    cycle, a parameter with no default, and a TUNE by position, of a stock, or of no parameter."""
+    cycle, a parameter with no default, and a TUNE by position, of a stock, or of no parameter.
+    `via` holds the `use(…)` that reached each fixture of `trail`."""
     factory = given.factory
+    via = [*(via or []), given]
     if isinstance(factory, Case):
         return []
     through = f" (through {' → '.join(name_of(f) for f in trail)})" if trail else ""
@@ -852,7 +856,7 @@ def fixture_faults(name: str, given: Use[Any], trail: list[object]) -> list[str]
                 f"`tune=[use({name_of(value.factory)}, {', '.join(value.kwargs)}=…)]`"
             )
         elif isinstance(value, Use):
-            tune_faults += fixture_faults(name, value, [*trail, factory])
+            tune_faults += fixture_faults(name, value, [*trail, factory], via)
     if isinstance(factory, type) and issubclass(factory, Stock):
         stock, faults = factory, tune_faults
         if inspect.isabstract(stock):
@@ -879,24 +883,42 @@ def fixture_faults(name: str, given: Use[Any], trail: list[object]) -> list[str]
             )
         return faults
     if factory in trail:
-        loop = trail[trail.index(factory) :] + [factory]
-        return [
-            f"the input {name}: the fixtures {' → '.join(name_of(f) for f in loop)} form a cycle, "
-            "so none of them can run first"
-        ]
+        start = trail.index(factory)
+        loop = trail[start:] + [factory]
+        reach = [None, *via[start + 1 :]]  # the `use(…)` that reaches each fixture after an arrow
+        shown = [name_of(f) for f, _ in zip(loop, reach, strict=True)]
+        return [f"a cycle of fixtures: {' → '.join(shown)}"]
     faults: list[str] = tune_faults
     if inspect.isgeneratorfunction(factory):  # a `yield` in a branch that never runs counts too
         faults.append(yields(name, factory, trail))
     for p in fixture_params(factory):
         if p.default is p.empty:  # even when tuned here: a bare `use(f)` elsewhere must work
             faults.append(
-                f"the input {name}{through}: the fixture {name_of(factory)} takes {p.name}, which "
-                f"has no default; give it one a case may set, `{p.name}: T = …`, or a fixture, "
-                f"`{p.name}: T = use(…)`"
+                f"the parameter {p.name} of {name_of(factory)} has no default, "
+                "and the runner cannot see which fixture builds it"
             )
         elif isinstance(p.default, Use) and p.name not in given.kwargs:  # a TUNE replaces it
-            faults += fixture_faults(name, p.default, [*trail, factory])
+            faults += fixture_faults(name, p.default, [*trail, factory], via)
     return faults
+
+
+def def_at(fn: Any) -> str:
+    """The file and line of the `def` of a function."""
+    return f"{rel(inspect.getsourcefile(fn) or '?')}:{inspect.getsourcelines(fn)[1]}"
+
+
+def use_at(u: Use[Any] | None) -> str:
+    """` (<file>:<line>)` of the `use(…)` that reaches a fixture, or nothing."""
+    return f" ({rel(u.file)}:{u.line})" if u is not None and u.line else ""
+
+
+def written_annotation(fn: Any, param: str) -> str:
+    """`: <annotation>` of a parameter, as its `def` writes it, or nothing."""
+    top = ast.parse(textwrap.dedent(inspect.getsource(fn))).body[0]
+    assert isinstance(top, (ast.FunctionDef, ast.AsyncFunctionDef))
+    args = [*top.args.posonlyargs, *top.args.args, *top.args.kwonlyargs]
+    found = [a.annotation for a in args if a.arg == param and a.annotation is not None]
+    return f": {ast.unparse(found[0])}" if found else ""
 
 
 def tunes_in(roots: list[object]) -> dict[int, list[Use[Any]]]:
@@ -1066,14 +1088,12 @@ def refuse_case(
             )
     for tunes in tunes_in(roots + [u for u in case.tune if isinstance(u, Use)]).values():
         if len(tunes) > 1:  # one fixture has one value in a case, so one TUNE sets it
-            at = dict.fromkeys(
-                f"{os.path.basename(u.file)}:{u.line}" for u in sorted(tunes, key=lambda u: u.line)
-            )  # two on one line name it once
-            where = f"at {' and '.join(at)}" if len(at) > 1 else f"on {next(iter(at))}"
+            at = sorted({f"{rel(u.file)}:{u.line}" for u in tunes})  # two on one line name it once
+            fixture = name_of(tunes[0].factory)
             faults.append(
-                f"sets the inputs of {name_of(tunes[0].factory)} twice, {where}; the case has "
-                f"one {name_of(tunes[0].factory)}, so keep one `use({name_of(tunes[0].factory)}, "
-                "…)` that sets them"
+                f"{label or shape.name} sets the parameters of {fixture} twice, at "
+                f"{' and '.join(at)}; the case has one {fixture}, so keep one use({fixture}, …) "
+                "that sets them"
             )
     for key, given, via in stage_uses(case):  # the test's, a default's, or a fixture's
         if via is None and isinstance(given, Step) and key in case.inputs:
@@ -1106,7 +1126,7 @@ def refuse_case(
                 f"line {check.line} reads only {', '.join(sorted(inputs))}, a value the act cannot "
                 "change; read what the act made"
             )
-    return faults
+    return list(dict.fromkeys(faults))  # two inputs that reach one fault print it once
 
 
 # ── ② IMPORT: each test's last asserts become checks, as pytest rewrites an assert ──
@@ -2269,6 +2289,30 @@ class BeforeRaised(Exception):
     pass
 
 
+class BuildRaised(Exception):
+    """A fixture, or a method of a stock, that raised as the case built its inputs."""
+
+    def __init__(self, what: str, error: Exception) -> None:
+        super().__init__(what)
+        self.what, self.error = what, error
+
+
+def built_by(what: str, call: Callable[[], Any]) -> Any:
+    """What `call` gives; a raise becomes a BuildRaised that names `what`."""
+    try:
+        return call()
+    except (Blocked, Missed, BuildRaised):
+        raise
+    except Exception as error:
+        raise BuildRaised(what, error) from error
+
+
+def one_line(error: Exception) -> str:
+    """`<type>: <message>`, each line of the message joined into one."""
+    lines = (part.strip() for part in str(error).splitlines())
+    return f"{type(error).__name__}: {' '.join(part for part in lines if part)}"
+
+
 def resolve(
     name: str,
     given: object,
@@ -2288,17 +2332,23 @@ def resolve(
         if (
             factory not in run.stocks
         ):  # one sample or checkpoint of each stock, for the whole case and its replays
-            stock = factory(**given.kwargs)  # a case sets one only where the test suppresses it
+            # a case sets one only where the test suppresses it
+            stock = built_by(factory.__name__, lambda: factory(**given.kwargs))
+            called = f"{factory.__name__}."
             if isinstance(stock, Samples):
-                run.stocks[factory] = (stock, stock.sample(), None)
+                sample = built_by(called + "sample", stock.sample)
+                run.stocks[factory] = (stock, sample, None)
             else:
                 assert isinstance(stock, Checkpoints)
                 if os.path.exists(dirty := dirty_file(factory)):
                     raise Blocked(Path(dirty).read_text())
-                value = stock.open()
-                run.stocks[factory] = (stock, value, stock.checkpoint(value))
+                value = built_by(called + "open", stock.open)
+                mark = built_by(called + "checkpoint", lambda: stock.checkpoint(value))
+                run.stocks[factory] = (stock, value, mark)
                 if isinstance(stock, Fingerprints):
-                    run.start_prints[factory] = stock.fingerprint(value)
+                    run.start_prints[factory] = built_by(
+                        called + "fingerprint", lambda: stock.fingerprint(value)
+                    )
         stock, value, _ = run.stocks[factory]
         if top:
             run.stock_inputs[name] = stock
@@ -2311,7 +2361,7 @@ def resolve(
             for p in fixture_params(factory)
             if p.name in tuned or isinstance(p.default, Use)
         }
-        made[id(factory)] = factory(**uses)
+        made[id(factory)] = built_by(name_of(factory), lambda: factory(**uses))
     return made[id(factory)]
 
 
@@ -2607,6 +2657,15 @@ def in_case(case: Case[Any], run: Run) -> None:
                 trace=frames(error.__cause__ or error, shape.file),
             )
             return block_the_rest("a @before raised")
+        except BuildRaised as raised:  # a project error of the case: its body never ran
+            return emit(
+                run.fd,
+                check="inputs",
+                line=0,
+                status="refused",
+                error=True,
+                why=f"project error: {raised.what} raised {one_line(raised.error)}",
+            )
         except Exception as error:
             emit(
                 run.fd,
@@ -3245,13 +3304,10 @@ def run_file(path: Path, tally: Tally) -> None:
             record(real, name_of(c.test), names[id(c)], "refused", [text])
             tally.refused += 1
             stopped.add(id(c))
-    for line, lost in unnamed.items():
-        count = f"{len(lost)} cases" if len(lost) > 1 else "a case"
+    for line, lost in unnamed.items():  # one line for each `case(…)` in the source
         text = (
-            f"   ! {count} of {name_of(lost[0].test)} at line {line} "
-            f"{'have' if len(lost) > 1 else 'has'} no name, so the run cannot show "
-            f"{'them' if len(lost) > 1 else 'it'}: bind each case to a name of its own, `name "
-            "= case(test, …)`, once"
+            f"   ! a case of {name_of(lost[0].test)} at line {line} has no name, so the run cannot "
+            "show it: bind each case to a name of its own, `name = case(test, …)`, once"
         )
         say(text)
         for _ in lost:
