@@ -46,6 +46,12 @@ def test_lazy(db: Pool = use(lazy)) -> None: ...    # refused after lazy returns
 - **Before fixtures builds the first input of a case, execution checks each fixture that the case reaches.** It refuses the case when one is a coroutine function or an async generator function. So fixtures builds no input for a case that execution refuses by its fixture.
 - **After fixtures calls a fixture, execution refuses the case when the value is a coroutine or an async generator.** A sync fixture that gives one passes the first check.
 - **The case is a [project error](../../CONTEXT.md#project-error).** purba cannot build such a case, so its refusal has no name and no bracket.
+- **The line names the fixture and its input, as the line of [a fixture that yields](execution-refuses-a-fixture-whose-function-yields.md#decision-outcome) does.** Fixtures closes a coroutine, so Python warns of no coroutine that nobody awaited. The words wait on [the rating](https://github.com/kalonji-tools/purba/issues/1558).
+
+```text
+tests/test_db.py::test_query project error: pool, the fixture of db, is async, and purba runs no async fixture yet: make pool a sync function
+tests/test_db.py::test_lazy project error: lazy, the fixture of db, gave a coroutine, and purba runs no async fixture yet: make lazy return the value
+```
 
 **Downside:**
 
@@ -55,6 +61,8 @@ def test_lazy(db: Pool = use(lazy)) -> None: ...    # refused after lazy returns
 
 ## Confirmation
 
-No command checks this record yet.
+`mise run test:wheel` checks in `tests/use_refused.bats` that execution refuses an async fixture and an async generator function before any fixture runs.
+It checks that execution refuses a fixture that gives a coroutine or an async generator, and undoes the stock built before it.
+It checks that Python prints no warning of the coroutine.
 [purba checks a stock's undo, gives each case a temporary directory of its own, and watches the tree](purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md#decision-outcome) refuses a stock whose method is an `async def`. purba lifts that refusal when it lifts the refusal of an async fixture.
 [A test returns nothing, and the first part that sees a breach of a test refuses it](a-test-returns-nothing-and-the-first-part-that-sees-a-breach-refuses-it.md#decision-outcome) refuses an `async def` test.

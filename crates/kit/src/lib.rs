@@ -100,17 +100,18 @@ pub const CASE: &str = "case";
 /// as the fixture of an input.
 ///
 /// It sits in a typed default, or in a value of a `case(…)` or of another
-/// `use(…)`. It calls nothing. It keeps each key with its value, and the file
-/// and line of its call, but no value by position.
+/// `use(…)`. It calls nothing. It keeps each key with its value, each value by
+/// position, which fixtures gives where a suppression lets it, and the file and
+/// line of its call.
 ///
 /// # Errors
 ///
 /// Python holds no frame that calls `use`.
 #[pyfunction]
-#[pyo3(name = "use", signature = (fixture, /, *_args, **kwargs))]
+#[pyo3(name = "use", signature = (fixture, /, *args, **kwargs))]
 pub fn use_(
     fixture: Bound<'_, PyAny>,
-    _args: &Bound<'_, PyTuple>,
+    args: &Bound<'_, PyTuple>,
     kwargs: Option<&Bound<'_, PyDict>>,
 ) -> PyResult<Use> {
     let py = fixture.py();
@@ -120,18 +121,21 @@ pub fn use_(
             .map(PyDictMethods::copy)
             .transpose()?
             .map(Bound::unbind),
+        by_place: args.clone().unbind(),
         file: frame.getattr("f_code")?.getattr("co_filename")?.extract()?,
         line: frame.getattr("f_lineno")?.extract()?,
         fixture: fixture.unbind(),
     })
 }
 
-/// What `use` gives: the fixture that it names, each key with its value, and
-/// where Python called `use`. It holds no state that changes.
+/// What `use` gives: the fixture that it names, each key with its value, each
+/// value by position, and where Python called `use`. It holds no state that
+/// changes.
 #[pyclass(frozen, module = "purba")]
 pub struct Use {
     fixture: Py<PyAny>,
     keys: Option<Py<PyDict>>,
+    by_place: Py<PyTuple>,
     file: String,
     line: usize,
 }
@@ -142,6 +146,8 @@ pub struct Used<'py> {
     pub fixture: Bound<'py, PyAny>,
     /// Each key with its value, or `None` when it has no key.
     pub keys: Option<Bound<'py, PyDict>>,
+    /// Each value by position, in order.
+    pub by_place: Bound<'py, PyTuple>,
     /// The file of the code that called `use`, as Python names it.
     pub file: String,
     /// The line of the code that called `use`.
@@ -156,6 +162,7 @@ pub fn used<'py>(value: &Bound<'py, PyAny>) -> Option<Used<'py>> {
     Some(Used {
         fixture: used.fixture.bind(py).clone(),
         keys: used.keys.as_ref().map(|keys| keys.bind(py).clone()),
+        by_place: used.by_place.bind(py).clone(),
         file: used.file.clone(),
         line: used.line,
     })

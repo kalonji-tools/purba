@@ -187,15 +187,17 @@ impl<'py> Worker<'py> {
     /// first interrupt landed in the step. When it landed before the test's
     /// call, the call does not run. It decides nothing from them. Each thread
     /// that the step leaves alive gets the test as its step, unless it has
-    /// one. A stock of `blocked` blocks the test.
+    /// one. A stock of `blocked` blocks the test. `suppressed` names each check
+    /// of fixtures that a suppression of the test reaches.
     fn gather(
         &mut self,
         function: &str,
         named: Option<&str>,
         blocked: &[(String, String)],
+        suppressed: &[String],
     ) -> (Option<Facts>, Result<(), Error>, Met) {
         let window = self.open();
-        let (own, interrupted) = self.call(&window, function, named, blocked);
+        let (own, interrupted) = self.call(&window, function, named, blocked, suppressed);
         let met = self.close(&window, Step::Test, interrupted);
         match own {
             Ok(facts) => (facts, Ok(()), met),
@@ -356,9 +358,11 @@ impl<'py> Worker<'py> {
     /// the first interrupt landed since `window` opened, and watches the paths
     /// of the call. An input that fixtures refused, and a fixture that raised,
     /// give a project error. A stock of `blocked` gives facts that hold the
-    /// words that block the test. After the call, or after a build that
-    /// stopped, it undoes each stock that fixtures built. Also says whether
-    /// the first interrupt landed in the step.
+    /// words that block the test. Each fault of fixtures that a check of
+    /// `suppressed` names goes into the facts as a fault of the form. After
+    /// the call, or after a build that stopped, it undoes each stock that
+    /// fixtures built. Also says whether the first interrupt landed in the
+    /// step.
     /// Gives the facts of the case, or `None` when the first interrupt landed
     /// before the call. When a thread was alive at the first expectation, the
     /// facts hold each later expectation for a replay.
@@ -368,6 +372,7 @@ impl<'py> Worker<'py> {
         function: &str,
         named: Option<&str>,
         blocked: &[(String, String)],
+        suppressed: &[String],
     ) -> Given {
         let py = self.py;
         let loaded = match self.module() {
@@ -392,7 +397,7 @@ impl<'py> Worker<'py> {
         {
             return (Err(error(&err)), window.interrupt.kept());
         }
-        let (inputs, stocks) = match self.build(window, &test, named, blocked) {
+        let (inputs, stocks) = match self.build(window, &test, named, blocked, suppressed) {
             ControlFlow::Continue(built) => built,
             ControlFlow::Break(given) => return given,
         };
@@ -453,7 +458,7 @@ impl<'py> Worker<'py> {
                 .collect()
         };
         let facts = Facts {
-            form: owned(form),
+            form: owned(inputs.suppressed.into_iter().chain(form).collect()),
             called,
             with,
             mark: mark.map(|(assert, held)| (assert.to_owned(), held)),
@@ -485,15 +490,17 @@ impl<'py> Worker<'py> {
         test: &Bound<'py, PyAny>,
         named: Option<&str>,
         blocked: &[(String, String)],
+        suppressed: &[String],
     ) -> ControlFlow<Given, (purba_fixtures::Inputs<'py>, purba_fixtures::Stocks)> {
         let case = match self.case(named) {
             Ok(case) => case,
             Err(error) => return ControlFlow::Break((Err(error), window.interrupt.kept())),
         };
         let shown = |file: &str| whence::from_root(self.folders, file);
+        let suppressed: Vec<&str> = suppressed.iter().map(String::as_str).collect();
         let ((built, stocks), _) = interrupt::calling(self.py, || {
             let case = case.as_ref().map(|(name, object)| (*name, object));
-            purba_fixtures::inputs(test, case, blocked, &shown)
+            purba_fixtures::inputs(test, case, blocked, &suppressed, &shown)
         });
         let given = if window.interrupt.kept() {
             (Ok(None), true)
@@ -563,7 +570,10 @@ impl<'py> Worker<'py> {
         let shown = |file: &str| whence::from_root(self.folders, file);
         let _ = interrupt::calling(py, || {
             let case = case.as_ref().map(|(name, object)| (*name, object));
-            let (built, stocks) = purba_fixtures::inputs(&test, case, &[], &shown);
+            // The case that a replay repeats ran with each fault that a
+            // suppression let through, so the replay lets each through too.
+            let (built, stocks) =
+                purba_fixtures::inputs(&test, case, &[], &purba_fixtures::SUPPRESSIBLE, &shown);
             zygote::REPLAYS.keep(stocks);
             built.map(|inputs| {
                 loaded.replay(&zygote::REPLAYS, index, || {
@@ -600,11 +610,13 @@ fn raised_by(
 /// The checks that execution sees, of those that a suppression turns into a
 /// warning. Selection's table names the same checks, and a test of dispatch
 /// compares the two.
-pub const SUPPRESSIBLE: [&str; 4] = [
+pub const SUPPRESSIBLE: [&str; 6] = [
     "second-path",
     "assert-before-expectation",
     "swallowed-raise",
     "iterator-read",
+    purba_fixtures::SUPPRESSIBLE[0],
+    purba_fixtures::SUPPRESSIBLE[1],
 ];
 
 /// Sets each hook of the process that a run needs.

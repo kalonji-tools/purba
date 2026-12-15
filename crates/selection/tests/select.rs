@@ -2852,6 +2852,53 @@ fn a_suppression_of_a_check_of_execution_is_judged_only_where_execution_read_it(
 }
 
 #[test]
+fn a_suppression_of_value_by_position_counts_as_used_when_either_part_used_it() {
+    let text = concat!(
+        "from purba import case, use\n\n\n",
+        "def stocked(books=(\"Dune\",)):\n",
+        "    return list(books)\n\n\n",
+        "# purba: suppress[value-by-position] the case gives by place\n",
+        "def test_case(n):\n",
+        "    got = n\n",
+        "    assert got == 1\n\n\n",
+        "one = case(test_case, 1)\n\n\n",
+        "# purba: suppress[value-by-position] a use(…) gives by place\n",
+        "def test_use(books=use(stocked, (\"Emma\",))):\n",
+        "    got = books\n",
+        "    assert got == [\"Emma\"]\n\n\n",
+        "# purba: suppress[stock-parameter-set] nothing sets a stock\n",
+        "def test_plain():\n",
+        "    value = 1\n",
+        "    assert value == 1\n",
+    );
+    let use_warned = |function: &str| {
+        if function == "test_use" {
+            vec!["value-by-position"]
+        } else {
+            Vec::new()
+        }
+    };
+    let by_use = "line 17 suppresses value-by-position, which test_use does not break";
+    let plain = "line 23 suppresses stock-parameter-set, which test_plain does not break";
+
+    assert_eq!(
+        unused("test_by_place_parts.py", text, |_| true, use_warned),
+        [plain],
+        "selection uses the suppression of test_case, and execution the one of test_use"
+    );
+    assert_eq!(
+        unused("test_by_place_parts.py", text, |_| true, |_| Vec::new()),
+        [by_use, plain],
+        "execution judges a suppression that selection does not use, and finds it unused"
+    );
+    assert_eq!(
+        unused("test_by_place_parts.py", text, |_| false, |_| Vec::new()),
+        Vec::<&str>::new(),
+        "where execution read no case, it leaves its part of each suppression unjudged"
+    );
+}
+
+#[test]
 fn a_second_suppression_above_a_test_that_the_module_defines_twice_is_unused() {
     let text = concat!(
         "import os\n\n\n",

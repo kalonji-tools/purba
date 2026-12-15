@@ -10,12 +10,29 @@ use pyo3::exceptions::PyKeyboardInterrupt;
 use pyo3::types::{PyAnyMethods, PyDict, PyDictMethods, PyTuple, PyTupleMethods, PyType};
 use pyo3::{Bound, Py, PyAny, PyErr, PyResult, Python, intern};
 
-/// The inputs of one test: the values that it takes by place, then by name.
+/// The checks of the practice tier that fixtures sees before it calls any
+/// fixture. A suppression of one lets the case run with its values.
+pub const SUPPRESSIBLE: [&str; 2] = [VALUE_BY_POSITION, STOCK_PARAMETER_SET];
+
+const VALUE_BY_POSITION: &str = "value-by-position";
+const STOCK_PARAMETER_SET: &str = "stock-parameter-set";
+
+/// The inputs of one test: the values that it takes by place, then by name,
+/// and the words of each fault that a suppression let through.
 pub struct Inputs<'py> {
     /// The values that the test takes by place, in order.
     pub args: Bound<'py, PyTuple>,
     /// The values that the test takes by name.
     pub kwargs: Bound<'py, PyDict>,
+    /// The check and the words of each fault that a suppression reaches.
+    pub suppressed: Vec<(&'static str, String)>,
+}
+
+/// A fault of a case that fixtures sees before it calls any fixture: the check
+/// that names it, if any, and its words.
+struct Fault {
+    check: Option<&'static str>,
+    words: String,
 }
 
 /// Why fixtures gives a test no inputs.
@@ -80,13 +97,17 @@ pub struct Undoing<'a> {
 /// What a function, the test or a fixture, takes from fixtures.
 struct Takes<'py> {
     function: Bound<'py, PyAny>,
-    /// Each value that it takes by place, in order.
-    by_place: Vec<Taken<'py>>,
+    /// The name of each parameter that it takes by place, and its value, in
+    /// order.
+    by_place: Vec<(String, Taken<'py>)>,
     /// The name of each parameter that it takes by name, and its value.
     by_name: Vec<(String, Taken<'py>)>,
     /// The base of the stock that the function builds, when it is the class
     /// of a stock.
     stock: Option<Base>,
+    /// How a line names the fixture: the input that reaches it, and each
+    /// fixture on the way, as `the fixture of db through app`.
+    of: String,
 }
 
 /// A value that a function takes.
@@ -109,21 +130,29 @@ impl<'py> Taken<'py> {
 }
 
 impl<'py> Takes<'py> {
-    /// Each fixture that the function takes, in the order of its parameters.
-    fn fixtures(&self) -> impl Iterator<Item = &Bound<'py, PyAny>> {
+    /// Each fixture that the function takes, beside the name of its parameter,
+    /// in the order of its parameters.
+    fn fixtures(&self) -> impl Iterator<Item = (&str, &Bound<'py, PyAny>)> {
         self.by_place
             .iter()
-            .chain(self.by_name.iter().map(|(_, taken)| taken))
-            .filter_map(|taken| match taken {
-                Taken::Fixture(fixture) => Some(fixture),
+            .chain(&self.by_name)
+            .filter_map(|(name, taken)| match taken {
+                Taken::Fixture(fixture) => Some((name.as_str(), fixture)),
                 Taken::Value(_) => None,
             })
     }
 }
 
-/// Each fixture whose parameters a `use(…)` with a key sets for the whole
-/// case, beside those keys.
-type Settings<'py> = Vec<(Bound<'py, PyAny>, Bound<'py, PyDict>)>;
+/// A fixture whose parameters a `use(…)` with a key or a value by position
+/// sets for the whole case: each value under the name of its parameter, and
+/// the faults of that `use(…)`.
+struct Setting<'py> {
+    fixture: Bound<'py, PyAny>,
+    keys: Bound<'py, PyDict>,
+    faults: Vec<Fault>,
+}
+
+type Settings<'py> = Vec<Setting<'py>>;
 
 /// The inputs of `test`, from the keys of its case and the defaults of `test`.
 ///
@@ -133,8 +162,9 @@ type Settings<'py> = Vec<(Bound<'py, PyAny>, Bound<'py, PyDict>)>;
 /// each once, each after the fixtures that it names. Of a stock, it gives the
 /// value of `sample`, or of `open` once it took the first fingerprint and the
 /// mark. `blocked` holds the key of each stock that an earlier case left
-/// changed, beside the words that block a case that takes it. `shown` gives
-/// the name of a file as a line shows it.
+/// changed, beside the words that block a case that takes it. `suppressed`
+/// names each check of [`SUPPRESSIBLE`] that a suppression of the test
+/// reaches. `shown` gives the name of a file as a line shows it.
 ///
 /// The stocks come back whether the build ends or stops, and the caller undoes
 /// them.
@@ -144,17 +174,21 @@ type Settings<'py> = Vec<(Bound<'py, PyAny>, Bound<'py, PyDict>)>;
 /// The words name an object of the case that `case` did not give for `test`,
 /// two `use(…)` that set the parameters of one fixture, a parameter with no
 /// default, a cycle of fixtures, a fixture that is not callable, or a broken
-/// stock, before fixtures calls any fixture. Or they name a fixture or a
-/// method of a stock that raised, and its raise. Or they block the case, since
-/// it takes a stock of `blocked`.
+/// stock, before fixtures calls any fixture. Or, joined by `; `, they name
+/// each fixture that yields or is async, and each value by position, key that
+/// a fixture does not take, or key of a stock that no suppression reaches. Or
+/// they name a fixture or a method of a stock that raised, or that gave a
+/// coroutine or an async generator. Or they block the case, since it takes a
+/// stock of `blocked`.
 pub fn inputs<'py>(
     test: &Bound<'py, PyAny>,
     case: Option<(&str, &Bound<'py, PyAny>)>,
     blocked: &[(String, String)],
+    suppressed: &[&str],
     shown: &dyn Fn(&str) -> String,
 ) -> (Result<Inputs<'py>, Unbuilt>, Stocks) {
     let mut stocks = Stocks::default();
-    let built = build(test, case, blocked, shown, &mut stocks);
+    let built = build(test, case, blocked, suppressed, shown, &mut stocks);
     (built, stocks)
 }
 
@@ -162,6 +196,7 @@ fn build<'py>(
     test: &Bound<'py, PyAny>,
     case: Option<(&str, &Bound<'py, PyAny>)>,
     blocked: &[(String, String)],
+    suppressed: &[&str],
     shown: &dyn Fn(&str) -> String,
     stocks: &mut Stocks,
 ) -> Result<Inputs<'py>, Unbuilt> {
@@ -172,7 +207,7 @@ fn build<'py>(
     let given = match case {
         None => None,
         Some((name, object)) => match purba_kit::cased(object) {
-            Some(cased) if cased.test.is(test) => Some(placed(&signature, cased)?),
+            Some(cased) if cased.test.is(test) => Some(placed(&signature, &cased)?),
             _ => {
                 return Err(Unbuilt::Refused(format!(
                     "{name} is no case(…) of {}",
@@ -182,18 +217,37 @@ fn build<'py>(
         },
     };
     let subject = case.map_or_else(|| named(test), |(name, _)| name.to_owned());
-    let settings = settings(&signature, test, given.as_ref(), &subject, shown)?;
+    let place = Place::of(test, shown);
+    let settings = settings(&signature, test, given.as_ref(), &subject, &place)?;
     let wants = takes(&signature, test, given.as_ref(), false)?;
-    let mut order = Vec::new();
-    for fixture in wants.fixtures() {
-        walk(
-            &signature,
-            &settings,
-            blocked,
-            fixture,
-            &mut Vec::new(),
-            &mut order,
-        )?;
+    let mut walk = Walk {
+        signature: &signature,
+        settings: &settings,
+        blocked,
+        shown,
+        order: Vec::new(),
+        faults: Vec::new(),
+    };
+    for (input, fixture) in wants.fixtures() {
+        walk.walk(fixture, input, &mut Vec::new())?;
+    }
+    let Walk { order, faults, .. } = walk;
+    let (suppressed, refused): (Vec<Fault>, Vec<Fault>) = faults
+        .into_iter()
+        .partition(|fault| fault.check.is_some_and(|check| suppressed.contains(&check)));
+    if !refused.is_empty() {
+        // shortcut: a fault that a suppression reaches gives no warning when
+        // the case stops before its call: another fault, a raise, a coroutine,
+        // a stock that does not open, or a block; carry it once a tester meets
+        // one.
+        let words: Vec<String> = refused
+            .into_iter()
+            .map(|fault| match fault.check {
+                Some(check) => format!("[{check}] {}", fault.words),
+                None => fault.words,
+            })
+            .collect();
+        return Err(Unbuilt::Refused(words.join("; ")));
     }
     let mut built = Vec::new();
     for takes in &order {
@@ -202,6 +256,14 @@ fn build<'py>(
             .function
             .call(&args, Some(&kwargs))
             .map_err(|err| raised(&named(&takes.function), &err))?;
+        if let Some(gave) = awaitable(&value) {
+            let name = named(&takes.function);
+            return Err(Unbuilt::Refused(format!(
+                "{name}, {}, gave {gave}, and purba runs no async fixture yet: make {name} \
+                 return the value",
+                takes.of
+            )));
+        }
         let value = match takes.stock {
             Some(base) => stocks.open(&value, base)?,
             None => value,
@@ -209,7 +271,61 @@ fn build<'py>(
         built.push((takes.function.clone(), value));
     }
     let (args, kwargs) = arguments(&wants, &built)?;
-    Ok(Inputs { args, kwargs })
+    Ok(Inputs {
+        args,
+        kwargs,
+        suppressed: suppressed
+            .into_iter()
+            .filter_map(|fault| Some((fault.check?, fault.words)))
+            .collect(),
+    })
+}
+
+/// `a coroutine` or `an async generator`, when `value` is one, or `None`. It
+/// closes a coroutine, so that Python warns of no coroutine that nobody
+/// awaited.
+fn awaitable(value: &Bound<'_, PyAny>) -> Option<&'static str> {
+    let py = value.py();
+    let inspect = py.import(intern!(py, "inspect")).ok()?;
+    let is = |test: &Bound<'_, pyo3::types::PyString>| {
+        inspect
+            .call_method1(test, (value,))
+            .and_then(|is| is.is_truthy())
+            .unwrap_or(false)
+    };
+    if is(intern!(py, "iscoroutine")) {
+        // A coroutine that never started runs nothing as it closes.
+        let _ = value.call_method0(intern!(py, "close"));
+        return Some("a coroutine");
+    }
+    is(intern!(py, "isasyncgen")).then_some("an async generator")
+}
+
+/// Where a line says that a `use(…)` sits: `(line 15)` in the file of the
+/// test, and `(shelves.py:8)` in another file.
+struct Place<'a> {
+    file: Option<String>,
+    shown: &'a dyn Fn(&str) -> String,
+}
+
+impl<'a> Place<'a> {
+    fn of(test: &Bound<'_, PyAny>, shown: &'a dyn Fn(&str) -> String) -> Self {
+        let py = test.py();
+        let file = test
+            .getattr(intern!(py, "__code__"))
+            .and_then(|code| code.getattr(intern!(py, "co_filename")))
+            .and_then(|file| file.extract())
+            .ok();
+        Self { file, shown }
+    }
+
+    fn of_use(&self, used: &purba_kit::Used<'_>) -> String {
+        if self.file.as_deref() == Some(used.file.as_str()) {
+            format!("(line {})", used.line)
+        } else {
+            format!("({}:{})", (self.shown)(&used.file), used.line)
+        }
+    }
 }
 
 /// The project error of `err`, which `what` raised.
@@ -222,40 +338,68 @@ fn raised(what: &str, err: &PyErr) -> Unbuilt {
 /// `signature`. A key keeps its own value over a value by position.
 fn placed<'py>(
     signature: &Bound<'py, PyAny>,
-    cased: purba_kit::Cased<'py>,
+    cased: &purba_kit::Cased<'py>,
 ) -> PyResult<Bound<'py, PyDict>> {
-    if cased.by_place.is_empty() {
-        return Ok(cased.keys);
-    }
-    let py = cased.test.py();
     let keys = cased.keys.copy()?;
-    let parameters = signature
-        .call1((&cased.test,))?
+    put_by_place(signature, &cased.test, &keys, &cased.by_place)?;
+    Ok(keys)
+}
+
+/// Puts each value of `by_place` into `keys`, under the name of the parameter
+/// of `function` at its place, read by `signature`, unless a key names that
+/// parameter. It gives the name of each parameter that a value fills.
+fn put_by_place<'py>(
+    signature: &Bound<'py, PyAny>,
+    function: &Bound<'py, PyAny>,
+    keys: &Bound<'py, PyDict>,
+    by_place: &Bound<'py, PyTuple>,
+) -> PyResult<Vec<String>> {
+    if by_place.is_empty() {
+        return Ok(Vec::new());
+    }
+    let places = parameters(signature, function)?
+        .into_iter()
+        .filter(|(_, kind)| kind.starts_with("POSITIONAL"))
+        .map(|(name, _)| name);
+    let mut filled = Vec::new();
+    for (name, value) in places.zip(by_place.iter()) {
+        if !keys.contains(&name)? {
+            keys.set_item(&name, value)?;
+        }
+        filled.push(name);
+    }
+    Ok(filled)
+}
+
+/// The name and the kind of each parameter of `function`, read by `signature`,
+/// in order.
+fn parameters<'py>(
+    signature: &Bound<'py, PyAny>,
+    function: &Bound<'py, PyAny>,
+) -> PyResult<Vec<(String, String)>> {
+    let py = function.py();
+    let mut found = Vec::new();
+    for parameter in signature
+        .call1((function,))?
         .getattr(intern!(py, "parameters"))?
-        .call_method0(intern!(py, "values"))?;
-    let mut places = Vec::new();
-    for parameter in parameters.try_iter()? {
+        .call_method0(intern!(py, "values"))?
+        .try_iter()?
+    {
         let parameter = parameter?;
         let kind: String = parameter
             .getattr(intern!(py, "kind"))?
             .getattr(intern!(py, "name"))?
             .extract()?;
-        if kind.starts_with("POSITIONAL") {
-            places.push(parameter.getattr(intern!(py, "name"))?);
-        }
+        found.push((parameter.getattr(intern!(py, "name"))?.extract()?, kind));
     }
-    for (name, value) in places.into_iter().zip(cased.by_place.iter()) {
-        if !keys.contains(&name)? {
-            keys.set_item(name, value)?;
-        }
-    }
-    Ok(keys)
+    Ok(found)
 }
 
-/// Each fixture that a `use(…)` with a key sets, read from the defaults of
-/// `test`, from each value of the case `given`, and from each `use(…)` that
-/// those reach: in its keys and in the defaults of its fixture. A default that
-/// a set value replaces counts too. One `use(…)` that two ways reach is one.
+/// Each fixture that a `use(…)` with a key or a value by position sets, read
+/// from the defaults of `test`, from each value of the case `given`, and from
+/// each `use(…)` that those reach: in its values and in the defaults of its
+/// fixture. A default that a set value replaces counts too. One `use(…)` that
+/// two ways reach is one.
 ///
 /// # Errors
 ///
@@ -266,7 +410,7 @@ fn settings<'py>(
     test: &Bound<'py, PyAny>,
     given: Option<&Bound<'py, PyDict>>,
     subject: &str,
-    shown: &dyn Fn(&str) -> String,
+    place: &Place<'_>,
 ) -> Result<Settings<'py>, Unbuilt> {
     let mut todo = defaults(signature, test);
     todo.extend(given.into_iter().flat_map(PyDictMethods::values));
@@ -285,26 +429,24 @@ fn settings<'py>(
             walked.push(used.fixture.clone());
             todo.extend(defaults(signature, &used.fixture));
         }
-        if let Some(keys) = &used.keys {
-            todo.extend(keys.values());
+        if used.keys.is_some() || !used.by_place.is_empty() {
+            todo.extend(used.keys.iter().flat_map(PyDictMethods::values));
+            todo.extend(used.by_place.iter());
             found.push(used);
         }
     }
     let mut settings: Settings<'py> = Vec::new();
     for (at, used) in found.iter().enumerate() {
-        let Some(keys) = &used.keys else {
-            continue;
-        };
         if settings
             .iter()
-            .any(|(fixture, _)| fixture.is(&used.fixture))
+            .any(|setting| setting.fixture.is(&used.fixture))
         {
             continue;
         }
         let mut places: Vec<(String, usize)> = found[at..]
             .iter()
             .filter(|other| other.fixture.is(&used.fixture))
-            .map(|other| (shown(&other.file), other.line))
+            .map(|other| ((place.shown)(&other.file), other.line))
             .collect();
         if places.len() > 1 {
             places.sort();
@@ -320,9 +462,100 @@ fn settings<'py>(
                 places.join(" and ")
             )));
         }
-        settings.push((used.fixture.clone(), keys.clone()));
+        settings.push(setting(signature, used, place)?);
     }
     Ok(settings)
+}
+
+/// What `used` sets for the whole case, and its faults: each value by
+/// position, each key that its fixture does not take, and, for the class of a
+/// stock, each parameter that it sets. Where `signature` cannot read the
+/// fixture, it takes any key, and a value by position names no key.
+fn setting<'py>(
+    signature: &Bound<'py, PyAny>,
+    used: &purba_kit::Used<'py>,
+    place: &Place<'_>,
+) -> PyResult<Setting<'py>> {
+    let fixture = &used.fixture;
+    let name = named(fixture);
+    let at = place.of_use(used);
+    let keys = match &used.keys {
+        Some(keys) => keys.copy()?,
+        None => PyDict::new(fixture.py()),
+    };
+    let read = parameters(signature, fixture).ok();
+    let mut faults = Vec::new();
+    let filled = match read {
+        Some(_) => put_by_place(signature, fixture, &keys, &used.by_place)?,
+        None => Vec::new(),
+    };
+    if !used.by_place.is_empty() {
+        let count = used.by_place.len();
+        let (values, them) = if count == 1 {
+            ("value", "it")
+        } else {
+            ("values", "each")
+        };
+        let names: Vec<String> = filled.iter().map(|name| format!("{name}=…")).collect();
+        faults.push(Fault {
+            check: Some(VALUE_BY_POSITION),
+            words: format!(
+                "use({name}, …) gives {count} {values} by position; name {them}: {} {at}",
+                names.join(", ")
+            ),
+        });
+    }
+    let takes_any = read
+        .as_ref()
+        .is_none_or(|parameters| parameters.iter().any(|(_, kind)| kind == "VAR_KEYWORD"));
+    let mut set = Vec::new();
+    for key in used.keys.iter().flat_map(PyDictMethods::keys) {
+        let key: String = key.extract()?;
+        let taken = takes_any
+            || read.as_ref().is_some_and(|parameters| {
+                parameters
+                    .iter()
+                    .any(|(parameter, kind)| *parameter == key && !kind.starts_with("VAR_"))
+            });
+        if taken {
+            set.push(key);
+        } else {
+            faults.push(Fault {
+                check: None,
+                words: format!(
+                    "use({name}, …) gives {key}, which is no parameter of {name} \
+                     {at}"
+                ),
+            });
+        }
+    }
+    if matches!(purba_kit::stock(fixture), Ok(Some(_))) {
+        for name in filled {
+            if !set.contains(&name) {
+                set.push(name);
+            }
+        }
+        if !set.is_empty() {
+            let stock = purba_kit::qualname(fixture);
+            let what = if set.len() == 1 {
+                "a parameter"
+            } else {
+                "parameters"
+            };
+            faults.push(Fault {
+                check: Some(STOCK_PARAMETER_SET),
+                words: format!(
+                    "use({name}, …) sets {}, {what} of the stock {stock} {at}",
+                    set.join(", ")
+                ),
+            });
+        }
+    }
+    Ok(Setting {
+        fixture: fixture.clone(),
+        keys,
+        faults,
+    })
 }
 
 /// The default of each parameter of `function` that has one, or none where
@@ -351,20 +584,156 @@ fn defaults<'py>(
     read().unwrap_or_default()
 }
 
-/// Puts `fixture` in `order` after each fixture that it names. `path` holds
-/// the fixtures on the way to it. A broken stock is refused, and a stock of
-/// `blocked` blocks the case.
-fn walk<'py>(
-    signature: &Bound<'py, PyAny>,
-    settings: &Settings<'py>,
+/// The walk of the fixtures of a case, before fixtures calls any of them.
+struct Walk<'a, 'py> {
+    signature: &'a Bound<'py, PyAny>,
+    settings: &'a Settings<'py>,
+    blocked: &'a [(String, String)],
+    shown: &'a dyn Fn(&str) -> String,
+    /// Each fixture, after each fixture that it names.
+    order: Vec<Takes<'py>>,
+    /// Each fault of the case, in the order of the walk.
+    faults: Vec<Fault>,
+}
+
+impl<'py> Walk<'_, 'py> {
+    /// Puts `fixture` in the order after each fixture that it names, and keeps
+    /// its faults and the faults of the `use(…)` that sets it. The input
+    /// `input` of the test reaches it through each fixture of `path`. A cycle
+    /// and a broken stock are refused, and a stock of `blocked` blocks the
+    /// case.
+    fn walk(
+        &mut self,
+        fixture: &Bound<'py, PyAny>,
+        input: &str,
+        path: &mut Vec<Bound<'py, PyAny>>,
+    ) -> Result<(), Unbuilt> {
+        if self.order.iter().any(|done| done.function.is(fixture)) {
+            return Ok(());
+        }
+        stops(self.blocked, fixture, path)?;
+        let stock = purba_kit::stock(fixture).map_err(Unbuilt::Refused)?;
+        let of = if path.is_empty() {
+            format!("the fixture of {input}")
+        } else {
+            let names: Vec<String> = path.iter().map(named).collect();
+            format!("the fixture of {input} through {}", names.join(" → "))
+        };
+        if let Some(words) = kind(fixture, &of, self.shown) {
+            self.faults.push(Fault { check: None, words });
+        }
+        let setting = self
+            .settings
+            .iter()
+            .find(|setting| setting.fixture.is(fixture));
+        if let Some(setting) = setting {
+            self.faults.extend(setting.faults.iter().map(|fault| Fault {
+                check: fault.check,
+                words: fault.words.clone(),
+            }));
+        }
+        let mut takes = takes(self.signature, fixture, setting.map(|set| &set.keys), true)?;
+        takes.stock = stock;
+        takes.of = of;
+        let inner: Vec<Bound<'py, PyAny>> =
+            takes.fixtures().map(|(_, inner)| inner.clone()).collect();
+        path.push(fixture.clone());
+        for inner in &inner {
+            self.walk(inner, input, path)?;
+        }
+        path.pop();
+        self.order.push(takes);
+        Ok(())
+    }
+}
+
+/// The words of `fixture` when its function yields or is async, or `None`.
+/// `of` says how the line names the fixture.
+fn kind(fixture: &Bound<'_, PyAny>, of: &str, shown: &dyn Fn(&str) -> String) -> Option<String> {
+    let py = fixture.py();
+    let inspect = py.import(intern!(py, "inspect")).ok()?;
+    let is = |test: &Bound<'_, pyo3::types::PyString>| {
+        inspect
+            .call_method1(test, (fixture,))
+            .and_then(|is| is.is_truthy())
+            .unwrap_or(false)
+    };
+    let name = named(fixture);
+    if is(intern!(py, "iscoroutinefunction")) || is(intern!(py, "isasyncgenfunction")) {
+        return Some(format!(
+            "{name}, {of}, is async, and purba runs no async fixture yet: make {name} a sync \
+             function"
+        ));
+    }
+    if !is(intern!(py, "isgeneratorfunction")) {
+        return None;
+    }
+    let at = first_yield(fixture).map_or_else(String::new, |(file, line)| {
+        format!(" at {}:{line}", shown(&file))
+    });
+    Some(format!(
+        "{name}, {of}, yields{at}, and purba runs nothing after a yield: return the value, or \
+         make {name} a class of Samples and Fingerprints, with the rest in discard"
+    ))
+}
+
+/// The file of the code of `function`, and the line of its first `yield`, or
+/// of its `def` when the compiler dropped each `yield`.
+fn first_yield(function: &Bound<'_, PyAny>) -> Option<(String, usize)> {
+    let py = function.py();
+    let code = function.getattr(intern!(py, "__code__")).ok()?;
+    let file: String = code
+        .getattr(intern!(py, "co_filename"))
+        .ok()?
+        .extract()
+        .ok()?;
+    let mut first: Option<usize> = None;
+    for instruction in py
+        .import(intern!(py, "dis"))
+        .ok()?
+        .call_method1(intern!(py, "get_instructions"), (&code,))
+        .ok()?
+        .try_iter()
+        .ok()?
+    {
+        let instruction = instruction.ok()?;
+        let opname: String = instruction
+            .getattr(intern!(py, "opname"))
+            .ok()?
+            .extract()
+            .ok()?;
+        if opname != "YIELD_VALUE" {
+            continue;
+        }
+        let line: Option<usize> = instruction
+            .getattr(intern!(py, "positions"))
+            .ok()?
+            .getattr(intern!(py, "lineno"))
+            .ok()?
+            .extract()
+            .ok()?;
+        if let Some(line) = line {
+            first = Some(first.map_or(line, |first| first.min(line)));
+        }
+    }
+    let line = match first {
+        Some(line) => line,
+        None => code
+            .getattr(intern!(py, "co_firstlineno"))
+            .ok()?
+            .extract()
+            .ok()?,
+    };
+    Some((file, line))
+}
+
+/// Refuses a cycle that `fixture` closes on `path`, a `fixture` that is not
+/// callable, and a broken stock. A stock of `blocked` blocks the case.
+fn stops<'py>(
     blocked: &[(String, String)],
     fixture: &Bound<'py, PyAny>,
-    path: &mut Vec<Bound<'py, PyAny>>,
-    order: &mut Vec<Takes<'py>>,
+    path: &[Bound<'py, PyAny>],
 ) -> Result<(), Unbuilt> {
-    if order.iter().any(|done| done.function.is(fixture)) {
-        return Ok(());
-    }
     if let Some(start) = path.iter().position(|on| on.is(fixture)) {
         let names: Vec<String> = path[start..].iter().chain([fixture]).map(named).collect();
         return Err(Unbuilt::Refused(format!(
@@ -379,25 +748,15 @@ fn walk<'py>(
     {
         return Err(err.into());
     }
-    let stock = purba_kit::stock(fixture).map_err(Unbuilt::Refused)?;
-    if stock.is_some() {
+    if purba_kit::stock(fixture)
+        .map_err(Unbuilt::Refused)?
+        .is_some()
+    {
         let key = key(fixture);
         if let Some((_, words)) = blocked.iter().find(|(changed, _)| *changed == key) {
             return Err(Unbuilt::Blocked(words.clone()));
         }
     }
-    let set = settings
-        .iter()
-        .find(|(set, _)| set.is(fixture))
-        .map(|(_, keys)| keys);
-    let mut takes = takes(signature, fixture, set, true)?;
-    takes.stock = stock;
-    path.push(fixture.clone());
-    for inner in takes.fixtures() {
-        walk(signature, settings, blocked, inner, path, order)?;
-    }
-    path.pop();
-    order.push(takes);
     Ok(())
 }
 
@@ -418,6 +777,7 @@ fn takes<'py>(
         by_place: Vec::new(),
         by_name: Vec::new(),
         stock: None,
+        of: String::new(),
     };
     let mut names = Vec::new();
     let parameters = signature
@@ -454,7 +814,7 @@ fn takes<'py>(
             by_place.then_some(Taken::Value(default))
         };
         match (by_place, input) {
-            (true, Some(input)) => takes.by_place.push(input),
+            (true, Some(input)) => takes.by_place.push((name.clone(), input)),
             (false, Some(input)) => takes.by_name.push((name.clone(), input)),
             (_, None) => {}
         }
@@ -485,7 +845,7 @@ fn arguments<'py>(
             .expect("the walk builds each fixture before the function that names it"),
         Taken::Value(value) => value.clone(),
     };
-    let args = PyTuple::new(py, takes.by_place.iter().map(value))?;
+    let args = PyTuple::new(py, takes.by_place.iter().map(|(_, taken)| value(taken)))?;
     let kwargs = PyDict::new(py);
     for (name, taken) in &takes.by_name {
         kwargs.set_item(name, value(taken))?;
@@ -519,9 +879,13 @@ impl Stocks {
     ) -> Result<Bound<'py, PyAny>, Unbuilt> {
         let name = purba_kit::qualname(stock.get_type().as_any());
         let call = |method: &str, args: Bound<'py, PyTuple>| {
-            stock
+            let value = stock
                 .call_method1(method, args)
-                .map_err(|err| raised(&format!("{name}.{method}"), &err))
+                .map_err(|err| raised(&format!("{name}.{method}"), &err))?;
+            awaitable(&value).map_or_else(
+                || Ok(value.clone()),
+                |gave| Err(Unbuilt::Refused(gave_words(&name, method, gave))),
+            )
         };
         let py = stock.py();
         let (value, mark) = match base {
@@ -615,9 +979,10 @@ impl Undone {
     /// Calls `method` of `stock`, whose class is `name`, with `args`, and gives
     /// what it returned. When it raises, it keeps the words `<name>.<method>
     /// raised <exception>`, then `after`, beside the line of the frame that
-    /// raised, and gives `Err(true)`. It keeps nothing, and gives `Err(false)`,
-    /// for the `KeyboardInterrupt` of the first interrupt, which purba's signal
-    /// handler kept during the call.
+    /// raised, and gives `Err(true)`. A coroutine or an async generator that it
+    /// gives takes the way of a raise, with no frame. It keeps nothing, and
+    /// gives `Err(false)`, for the `KeyboardInterrupt` of the first interrupt,
+    /// which purba's signal handler kept during the call.
     fn call<'py>(
         &mut self,
         stock: &Bound<'py, PyAny>,
@@ -628,7 +993,7 @@ impl Undone {
         undoing: &Undoing<'_>,
     ) -> Result<Bound<'py, PyAny>, bool> {
         let kept = (undoing.kept)();
-        stock.call_method1(method, args).map_err(|err| {
+        let value = stock.call_method1(method, args).map_err(|err| {
             if err.is_instance_of::<PyKeyboardInterrupt>(stock.py()) && !kept && (undoing.kept)() {
                 return false;
             }
@@ -637,8 +1002,19 @@ impl Undone {
             let words = format!("{name}.{method} raised {}{after}", raised.trim_end());
             self.errors.push((words, (undoing.frame)(&err)));
             true
-        })
+        })?;
+        if let Some(gave) = awaitable(&value) {
+            self.errors.push((gave_words(name, method, gave), None));
+            return Err(true);
+        }
+        Ok(value)
     }
+}
+
+/// The words of `method` of the stock `name`, which gave `gave`, a coroutine or
+/// an async generator.
+fn gave_words(name: &str, method: &str, gave: &str) -> String {
+    format!("{name}.{method} gave {gave}, and purba runs no async method yet")
 }
 
 /// ` at <path>:<line>` of the `restore` of `class`, the path from `root`, or

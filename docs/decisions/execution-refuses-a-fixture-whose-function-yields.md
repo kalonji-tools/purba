@@ -57,12 +57,13 @@ tests/test_db.py::test_insert project error: temp_db, the fixture of db, yields 
 - **Before fixtures builds the first input of a case, execution checks each fixture that the case reaches.** It refuses the case when one is a generator function, as it refuses [an async fixture](execution-refuses-an-async-fixture-until-purba-runs-an-async-test.md#decision-outcome). A `yield` in a branch that never runs makes a generator function too. So fixtures builds no input, and no stock, for such a case.
 - **Execution does not refuse a value that is a generator.** A generator that a fixture returns is an iterator, which a test can read in a parameter.
 - **The case is a [project error](../../CONTEXT.md#project-error), and its refusal has no name.** A suppression would give the test the generator, and purba would still run nothing after the `yield`.
-- **The line names the fixture, its input, the file and line number of its first `yield`, and the two ways out.** The second way out names the bases of a stock, and where the rest after the `yield` goes. The person picked these words after [a blind rating](https://github.com/kalonji-tools/purba/issues/1534#issuecomment-7700805863). For a deeper fixture, the line also names the fixture that uses it, as `temp_db, the fixture of db through app, yields at tests/test_db.py:9`. For a case that reaches two such fixtures, its one line names each.
+- **The line names the fixture, its input, the file and line number of its first `yield`, and the two ways out.** The second way out names the bases of a stock, and where the rest after the `yield` goes. The person picked these words after [a blind rating](https://github.com/kalonji-tools/purba/issues/1534#issuecomment-7700805863). For a deeper fixture, the line also names each fixture between the input and it, as `temp_db, the fixture of db through app, yields at tests/test_db.py:9`. The line joins two or more such fixtures by `→`, as `through pool → app`, in words that wait on [the rating](https://github.com/kalonji-tools/purba/issues/1558). For a case that reaches two such fixtures, its one line names each, joined by `; `.
 - **A fixture under `@contextmanager` passes the check.** Its function is no generator function, so the test gets a context manager, which the test can enter by `with`.
 
 **Downside:**
 
 - **Execution refuses a fixture that yields values for a test to read.** The tester writes it to return `iter([…])` or a generator expression.
+- **Where the compiler drops each `yield`, as under `if False:`, the line names the line of the `def`.** The code of the fixture then holds no `yield`.
 - **A fixture that returns the generator of another function passes the check.** The test gets the generator, and purba runs nothing after the `yield`.
 - **Where a test does not enter a fixture under `@contextmanager`, the rest after its `yield` never runs.** Only a type checker flags it, and only where the test declares the type of the input.
 - **Execution finds a fixture whose function yields in the process of a case, and not before the run.** purba prints the refusal for each case of the test, as it does for an async fixture.
@@ -71,6 +72,8 @@ tests/test_db.py::test_insert project error: temp_db, the fixture of db, yields 
 
 ## Confirmation
 
-No command checks this record yet.
+`mise run test:wheel` checks in `tests/use_refused.bats` that execution refuses a fixture that yields before any fixture runs.
+It checks a fixture through one fixture and through two, two such fixtures in one case, and a `yield` that never runs.
+It checks that a fixture under `@contextmanager`, and a fixture that returns a generator, pass.
 [purba checks a stock's undo, gives each case a temporary directory of its own, and watches the tree](purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md#decision-outcome) refuses a stock whose method yields, and that refusal stays.
 [A test returns nothing, and the first part that sees a breach of a test refuses it](a-test-returns-nothing-and-the-first-part-that-sees-a-breach-refuses-it.md#decision-outcome) refuses a `yield` in a test's own body.

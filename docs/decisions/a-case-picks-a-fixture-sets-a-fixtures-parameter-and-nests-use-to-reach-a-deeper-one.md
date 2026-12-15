@@ -68,7 +68,7 @@ def case[**P](test: Callable[P, None], /, *args: P.args, **kwargs: P.kwargs) -> 
 - **Each mark of a test covers each of its cases:** `skip_if`, a [known failure](../../CONTEXT.md#known-failure), a [tag](../../CONTEXT.md#tag) and a [suppression](../../CONTEXT.md#suppression). To mark one case alone, the tester gives the case a test of its own, as [a case under a condition](an-id-spells-a-case-by-the-name-that-binds-it.md#decision-outcome) does.
 - **An input that the test compares to is an expected value, and each case gives it as a literal.** [A test returns nothing, and the first part that sees a breach of a test refuses it](a-test-returns-nothing-and-the-first-part-that-sees-a-breach-refuses-it.md#decision-outcome) holds the line of `computed-expected`.
 - **`case(…)` fits each other piece, adds no kind of outcome, takes no name that the tester invents, and reaches no dial.** A query names a case by its id, so `case(…)` needs no term of its own.
-- **The code of `case` keeps each value by position, and a case gives one only under a suppression of `value-by-position`.** Fixtures gives each value to the parameter at its place. purba refuses each breach that the table below lists, except those for which the Confirmation names an issue.
+- **The code of `case` keeps each value by position, and a case gives one only under a suppression of `value-by-position`.** Fixtures gives each value to the parameter at its place. purba refuses each breach that the table below lists.
 
 - **A case picks a fixture for one input only.** In `other`, `cat` keeps `use(stocked)`. purba never matches a fixture by type.
 - **A case may set a fixture's parameter whose default is a value, such as `books`.** Otherwise purba passes nothing for such a parameter, as [a test with no `case(…)` names the fixture of each input](a-test-names-the-fixture-of-each-input.md#decision-outcome) says.
@@ -98,7 +98,20 @@ tests/test_library.py::test_lend::pos project error: [value-by-position] pos pas
 tests/test_library.py::test_member::emma project error: [value-by-position] use(stocked, …) gives 1 value by position; name it: books=… (line 15)
 ```
 
-The faults of one case show on one line, joined by `; `, in the order of the rows of the table.
+For a `use(…)` in a file other than the test's, the line writes `(shelves.py:8)` in place of `(line 8)`.
+That form, and the line of `stock-parameter-set`, wait on [the rating](https://github.com/kalonji-tools/purba/issues/1558).
+
+```text
+tests/test_db.py::test_join project error: [stock-parameter-set] use(Users, …) sets size, a parameter of the stock Users (line 14)
+```
+
+The faults of one case that selection sees show on one line, joined by `; `, in the order of the rows of the table.
+Those that execution sees show on one line, joined by `; `, in the order that fixtures walks them.
+On that line, the fault of a value by position in a `use(…)` comes before the `stock-parameter-set` of that `use(…)`.
+A fault that stops the walk shows alone, and the line drops each fault before it.
+A parameter with no default, a cycle and a fixture that is not callable stop the walk.
+So do a broken stock, and two `use(…)` that set one fixture.
+
 Selection cannot read each input of a case that unpacks by `*` or `**`.
 So such a case gets no line for an input that it leaves out.
 A case that unpacks by `**` gets no line for a key either.
@@ -142,4 +155,5 @@ It checks that each case carries the `skip_if` and the tag of its test.
 It checks in `tests/case_refused.bats` each refusal of selection in the table.
 It checks that a suppression of `value-by-position` runs each case with its values by position.
 
-[Refuse a fixture that yields or is async, a value by position in `use(…)`, and a key that a fixture does not take](https://github.com/kalonji-tools/purba/issues/1539) builds the refusal of a value by position in a `use(…)`, and `stock-parameter-set`.
+`mise run test:wheel` checks in `tests/use_refused.bats` that execution refuses a value by position in a `use(…)` that a case reaches, and `stock-parameter-set`.
+It checks that a suppression of each lets each case run, with a warning under each case.
