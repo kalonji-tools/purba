@@ -654,7 +654,8 @@ fn trivia(source: &str, tokens: &[Token]) -> Vec<TextRange> {
 /// Whether `expr` is a literal: a string, bytes, a number, `True`, `False`,
 /// `None`, `...`, an f-string with no placeholder, an operator on literals, or
 /// a list, tuple, set or dict of these.
-fn is_literal(expr: &Expr) -> bool {
+#[must_use]
+pub fn is_literal(expr: &Expr) -> bool {
     // A walk that recurses once for each level of nesting overflows the stack
     // on an expression that nests deeper than the stack.
     let mut pending = vec![expr];

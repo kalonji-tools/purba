@@ -351,6 +351,12 @@ fn before_the_run(
         };
         for line in selected.before_the_run() {
             match line {
+                purba_selection::Before::Refused(refused) if !refused.blocked().is_empty() => {
+                    report.error(refused.test(), &refused.error())?;
+                    for case in refused.blocked() {
+                        report.blocked(case, refused.cause())?;
+                    }
+                }
                 purba_selection::Before::Refused(refused) => {
                     let test = refused.test();
                     report.case(
@@ -367,8 +373,8 @@ fn before_the_run(
                         &near.error(),
                     )?;
                 }
-                purba_selection::Before::Nameless(nameless) => {
-                    report.error(&nameless.path().display(), &nameless.error())?;
+                purba_selection::Before::Stray(stray) => {
+                    report.error(&stray.path().display(), &stray.error())?;
                 }
             }
         }

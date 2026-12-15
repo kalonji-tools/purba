@@ -162,17 +162,17 @@ pub fn used<'py>(value: &Bound<'py, PyAny>) -> Option<Used<'py>> {
 }
 
 /// `purba.case(test, /, *args, **kwargs)`: a case of `test`, which gives the
-/// input of each key its value. It runs nothing, and keeps no value by
-/// position.
+/// input of each key its value. It runs nothing. It keeps each value by
+/// position too, which a case gives where a suppression lets it.
 ///
 /// # Errors
 ///
 /// The copy of the keys raised.
 #[pyfunction]
-#[pyo3(name = "case", signature = (test, /, *_args, **kwargs))]
+#[pyo3(name = "case", signature = (test, /, *args, **kwargs))]
 pub fn case(
     test: Bound<'_, PyAny>,
-    _args: &Bound<'_, PyTuple>,
+    args: &Bound<'_, PyTuple>,
     kwargs: Option<&Bound<'_, PyDict>>,
 ) -> PyResult<Case> {
     let keys = match kwargs {
@@ -182,23 +182,39 @@ pub fn case(
     Ok(Case {
         test: test.unbind(),
         keys: keys.unbind(),
+        by_place: args.clone().unbind(),
     })
 }
 
-/// What `case` gives: its test, and each key with its value. It holds no
-/// state that changes.
+/// What `case` gives: its test, each key with its value, and each value by
+/// position. It holds no state that changes.
 #[pyclass(frozen, module = "purba")]
 pub struct Case {
     test: Py<PyAny>,
     keys: Py<PyDict>,
+    by_place: Py<PyTuple>,
 }
 
-/// The test of `value`, and each key with its value, when `case` gave `value`.
+/// What fixtures reads of a `case(…)`.
+pub struct Cased<'py> {
+    /// Its test.
+    pub test: Bound<'py, PyAny>,
+    /// Each key with its value.
+    pub keys: Bound<'py, PyDict>,
+    /// Each value by position, in order.
+    pub by_place: Bound<'py, PyTuple>,
+}
+
+/// What fixtures reads of `value`, when `case` gave `value`.
 #[must_use]
-pub fn cased<'py>(value: &Bound<'py, PyAny>) -> Option<(Bound<'py, PyAny>, Bound<'py, PyDict>)> {
+pub fn cased<'py>(value: &Bound<'py, PyAny>) -> Option<Cased<'py>> {
     let py = value.py();
     let case = value.cast::<Case>().ok()?.get();
-    Some((case.test.bind(py).clone(), case.keys.bind(py).clone()))
+    Some(Cased {
+        test: case.test.bind(py).clone(),
+        keys: case.keys.bind(py).clone(),
+        by_place: case.by_place.bind(py).clone(),
+    })
 }
 
 /// `purba.Samples`: the base of a stock that gives a new value for each case,

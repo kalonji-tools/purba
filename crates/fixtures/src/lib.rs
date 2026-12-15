@@ -6,7 +6,7 @@ use std::path::Path;
 
 use purba_kit::Base;
 use pyo3::exceptions::PyKeyboardInterrupt;
-use pyo3::types::{PyAnyMethods, PyDict, PyDictMethods, PyTuple, PyType};
+use pyo3::types::{PyAnyMethods, PyDict, PyDictMethods, PyTuple, PyTupleMethods, PyType};
 use pyo3::{Bound, Py, PyAny, PyErr, PyResult, Python, intern};
 
 /// The inputs of one test: the values that it takes by place, then by name.
@@ -158,7 +158,7 @@ fn build<'py>(
     let given = match case {
         None => None,
         Some((name, object)) => match purba_kit::cased(object) {
-            Some((of, keys)) if of.is(test) => Some(keys),
+            Some(cased) if cased.test.is(test) => Some(placed(&signature, cased)?),
             _ => {
                 return Err(Unbuilt::Refused(format!(
                     "{name} is no case(…) of {}",
@@ -201,6 +201,41 @@ fn build<'py>(
 /// The project error of `err`, which `what` raised.
 fn raised(what: &str, err: &PyErr) -> Unbuilt {
     Unbuilt::Refused(format!("{what} raised {err}"))
+}
+
+/// Each key of the case `cased` with its value, and each value by position of
+/// it under the name of the parameter of its test at its place, read by
+/// `signature`. A key keeps its own value over a value by position.
+fn placed<'py>(
+    signature: &Bound<'py, PyAny>,
+    cased: purba_kit::Cased<'py>,
+) -> PyResult<Bound<'py, PyDict>> {
+    if cased.by_place.is_empty() {
+        return Ok(cased.keys);
+    }
+    let py = cased.test.py();
+    let keys = cased.keys.copy()?;
+    let parameters = signature
+        .call1((&cased.test,))?
+        .getattr(intern!(py, "parameters"))?
+        .call_method0(intern!(py, "values"))?;
+    let mut places = Vec::new();
+    for parameter in parameters.try_iter()? {
+        let parameter = parameter?;
+        let kind: String = parameter
+            .getattr(intern!(py, "kind"))?
+            .getattr(intern!(py, "name"))?
+            .extract()?;
+        if kind.starts_with("POSITIONAL") {
+            places.push(parameter.getattr(intern!(py, "name"))?);
+        }
+    }
+    for (name, value) in places.into_iter().zip(cased.by_place.iter()) {
+        if !keys.contains(&name)? {
+            keys.set_item(name, value)?;
+        }
+    }
+    Ok(keys)
 }
 
 /// Each fixture that a `use(…)` with a key sets, read from the defaults of

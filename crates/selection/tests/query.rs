@@ -524,7 +524,7 @@ fn the_line_of_a_name_near_test_comes_under_a_query_that_picks_no_test_of_its_fi
         .iter()
         .filter_map(|line| match line {
             purba_selection::Before::NameNear(near) => Some(near.name().to_owned()),
-            purba_selection::Before::Refused(_) | purba_selection::Before::Nameless(_) => None,
+            purba_selection::Before::Refused(_) | purba_selection::Before::Stray(_) => None,
         })
         .collect();
     assert_eq!(

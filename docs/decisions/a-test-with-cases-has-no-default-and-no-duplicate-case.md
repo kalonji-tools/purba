@@ -60,10 +60,14 @@ same = case(test_lend, library=use(stocked, books=("Dune",)), member=use(cat))  
   ```
   tests/loguru/test_add_option_format.py::test_format project error: [default-with-cases] test_format has cases, so each case names each input: drop the default of writer, `= use(writer)`; give `writer=use(writer)` in format_no_field (line 43)
   tests/flaskr/test_blog.py::test_login_required::login_required_create_again project error: [same-inputs] login_required_create_again gives the inputs of login_required_create (line 93): give it inputs of its own, or remove it
+  tests/loguru/test_add_option_format.py::test_format::format_no_field blocked: test_format keeps a default beside its cases
   ```
+
+  [Rate blind the lines of a case that leaves out an input, unpacks its inputs, gives a key that its test does not take, or gives an expected value that is no literal, of a case of another module, and of a case that a default blocks](https://github.com/kalonji-tools/purba/issues/1554) rates the words of the blocked line, which are a candidate.
 
   The id of a case ends in the name that binds it, as [an id spells a case by the name that binds it](an-id-spells-a-case-by-the-name-that-binds-it.md#decision-outcome) decides.
 - **A suppression of either check sits above the test, and covers each case of the test.** Under a suppression of `default-with-cases`, the test runs with its default. Its warning shows under the first case that leaves out an input, or under the first case when none does. Under a suppression of `same-inputs`, each case runs. One warning holds the words of each later case, and shows under the first of them.
+- **Selection judges no case of a test that keeps a default.** So a suppression of a check that a case breaks stays unjudged there, unless the body of the test breaks that check.
 
 **Downside:**
 
@@ -73,8 +77,13 @@ same = case(test_lend, library=use(stocked, books=("Dune",)), member=use(cat))  
 - **A tester cannot copy a case to draw other values of `random`.** The runner of the prototype seeds each case from its name, so two cases of one text can draw other values there. A suppression lets both run.
 - **Under a suppression, the warning still says the fix.** A tester who keeps the default or the copy on purpose reads a fix that the tester turned down.
 - **A second copy of a case runs under the reason that the tester gave for the first.** A suppression covers each case of the test.
+- **A test that keeps a default shows no fault of its cases.** Each shows once the default goes, or under a suppression of `default-with-cases`.
 
 ## Confirmation
 
-No command checks this record yet.
+`mise run test:wheel` checks in `tests/case_refused.bats` that selection refuses a test with cases that keeps a default, under `default-with-cases`.
+It checks that each case that the query picks prints as blocked.
+It checks that selection refuses the later of two cases whose inputs have one syntax tree, under `same-inputs`, and that the earlier runs.
+It checks that a suppression of either check lets each case run.
+`tests/case_refused.bats` and `tests/case.bats` check where the warning of each suppression shows.
 [A case picks a fixture, sets a fixture's parameter, and nests `use` to reach a deeper one](a-case-picks-a-fixture-sets-a-fixtures-parameter-and-nests-use-to-reach-a-deeper-one.md#decision-outcome) holds the other breaches of a case.
