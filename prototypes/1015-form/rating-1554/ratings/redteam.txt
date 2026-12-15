@@ -1,0 +1,19 @@
+== 1. the rules sheet: a hint, the line that repeats a seed, and the count of bracket checks
+230:- **After the import:** a misspelled or missing input (with a hint), an input of the wrong type, a value by position in a case or a `use(…)`, unless the test suppresses `parameter-by-position`, a case with no name or with two, a stage that returns nothing, a case of a fixture, one fixture's inputs set twice in a case, and an input of a stock set by a case, unless the test suppresses `stock-parameter-set`.
+240:- A case that took 1 s or more shows its time on its first line: `  1.2 s`. A failed or refused case says how to repeat its values of `random`: `python run.py --seed N file`.
+200:- **Seven checks put a name in brackets before their words,** such as `[file-left-in-tree] the case made or changed users.db, which is kept`.
+== 2. the forms differ only in run.py
+where/FORM.md same
+where/cases.py same
+way-out/FORM.md same
+way-out/cases.py same
+both/FORM.md same
+both/cases.py same
+== 3. the line of seed 3 is the first line of the case, and the key sits on the next
+125:exists_required_update = case(
+126:    test_exists_required, client=use(client), auth=use(auth), path="/2/update"
+== 4. a refused case of seeds 1 to 4 prints no line that repeats its seed
+   ! exists_required_update refused
+       exists_required_update gives no path, an input of test_exists_required with no default
+       exists_required_update gives pth, which is no input of test_exists_required
+lines that name --seed: 0
