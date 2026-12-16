@@ -62,6 +62,7 @@ The plan names the test that covers the code.
 Where no test does, the first push adds a [characterization test](https://michaelfeathers.silvrback.com/characterization-testing) that passes against the old code.
 The change then keeps that test green.
 The plan says whether its first push fails or passes.
+A test that a finding of the test critique asks for may pass too, in any change, as [a test that a finding asks for may pass before the code, when the change keeps what it checks, and then fails under a mutant](a-test-that-a-finding-asks-for-may-pass-before-the-code.md#decision-outcome) decides.
 
 **Downside:**
 

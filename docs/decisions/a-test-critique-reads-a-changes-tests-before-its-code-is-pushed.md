@@ -32,7 +32,7 @@ A behaviour that no test checks then reaches the test list only after the code.
 **Area:** workflow
 
 **A [test critique](../../CONTEXT.md#test-critique) reads a change's tests before its code is pushed.**
-A test that the author adds for a finding then fails before the code follows, as [an implementation follows test-driven development](an-implementation-follows-test-driven-development.md#decision-outcome) asks.
+A test that the author adds for a finding then runs on the code before the change, as [an implementation follows test-driven development](an-implementation-follows-test-driven-development.md#decision-outcome) asks.
 
 **The name:** a test critique, never a review, a pass or a run.
 `CONTEXT.md` holds no `_Avoid_` line for "review", because [the gate](the-glossary-stays-open-and-a-gate-rewrites-each-word-it-avoids.md#decision-outcome) would rewrite each "review" of the reviewer.
@@ -93,6 +93,7 @@ Each finding is a [claim](../../CONTEXT.md#claim), so [a claim links what decide
 
 A test that the author adds or moves goes in a push of the tests alone.
 Its probe shows it fail before the code follows.
+A test of a behaviour that the change keeps may pass there instead, as [a test that a finding asks for may pass before the code, when the change keeps what it checks, and then fails under a mutant](a-test-that-a-finding-asks-for-may-pass-before-the-code.md#decision-outcome) decides.
 No step waits for a CI run.
 
 **A later push of tests:** it owes a new critique only when it adds a test that nobody asked for.
