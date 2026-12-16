@@ -17,12 +17,10 @@ use crate::stage_one::{NoTestFile, TestFiles, named, test_files};
 use crate::tag::{Tags, Unheld};
 use crate::{Selected, TestId, TestNames};
 
-/// A query that parses, and the name and the form of each alias that expanded
-/// it, so that a bare word that names nothing can name the nearest alias.
+/// A query that parses.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Query {
     tree: purba_query::Query,
-    aliases: Vec<(String, String)>,
 }
 
 impl Query {
@@ -40,13 +38,7 @@ impl Query {
         read: impl FnMut(&str) -> io::Result<String>,
     ) -> Result<Self, Unparsed> {
         let tree = aliases.expand(&self.tree, read).map_err(Unparsed)?;
-        let aliases = aliases
-            .names()
-            .into_iter()
-            .zip(aliases.forms())
-            .map(|(name, form)| (name.to_owned(), form.to_owned()))
-            .collect();
-        Ok(Self { tree, aliases })
+        Ok(Self { tree })
     }
 }
 
@@ -69,10 +61,7 @@ impl fmt::Display for Unparsed {
 /// Why the text is no query.
 pub fn query(text: &str) -> Result<Query, Unparsed> {
     purba_query::parse(text)
-        .map(|tree| Query {
-            tree,
-            aliases: Vec::new(),
-        })
+        .map(|tree| Query { tree })
         .map_err(Unparsed)
 }
 
@@ -287,14 +276,14 @@ enum Reach {
 
 impl Term {
     /// The term of `tree`, with each id resolved from `root`. `aliases` holds
-    /// the name and the form of each alias that expanded the tree. `tags`
-    /// holds each tag that a term may name.
+    /// each alias that a bare word may name. `tags` holds each tag that a term
+    /// may name.
     fn of(
         tree: &purba_query::Query,
         root: &Path,
         patterns: &Patterns,
         found: &[FromRoot],
-        aliases: &[(String, String)],
+        aliases: &Aliases,
         tags: &Tags,
     ) -> Result<Self, Unnamed> {
         let each = |trees: &[purba_query::Query]| -> Result<Vec<Self>, Unnamed> {
@@ -438,7 +427,7 @@ fn resolve(
     root: &Path,
     patterns: &Patterns,
     found: &[FromRoot],
-    aliases: &[(String, String)],
+    aliases: &Aliases,
 ) -> Result<Term, Unnamed> {
     let (typed, in_file) = text
         .split_once("::")
@@ -447,29 +436,19 @@ fn resolve(
         });
     let missing = || {
         let id = nearest_path(typed, root, found);
-        let names: Vec<&str> = aliases.iter().map(|(name, _)| name.as_str()).collect();
-        let could_be_an_alias = !aliases.is_empty()
-            && text
-                .chars()
-                .all(|c| c.is_alphanumeric() || matches!(c, '_' | '-'));
-        let alias = could_be_an_alias
-            .then(|| purba_config::nearest(text, &names))
+        let alias = text
+            .chars()
+            .all(|c| c.is_alphanumeric() || matches!(c, '_' | '-'))
+            .then(|| aliases.nearest(text))
             .flatten();
         let (kind, nearest) = match (alias, id) {
-            (_, id) if !could_be_an_alias => (Kind::Id, id),
-            (Some(alias), Some(id))
-                if purba_config::distance(text, &id) < purba_config::distance(text, alias) =>
+            (None, id) => (Kind::Id, id),
+            (Some((name, _)), Some(id))
+                if purba_config::distance(text, &id) < purba_config::distance(text, name) =>
             {
                 (Kind::IdOrAlias, Some(id))
             }
-            (Some(alias), _) => (
-                Kind::Alias,
-                aliases
-                    .iter()
-                    .find(|(name, _)| name == alias)
-                    .map(|(_, form)| form.clone()),
-            ),
-            (None, id) => (Kind::IdOrAlias, id),
+            (Some((_, form)), _) => (Kind::Alias, Some(form.to_owned())),
         };
         Unnamed::Nothing {
             term: text.to_owned(),
@@ -540,30 +519,25 @@ fn nearest_path(typed: &str, root: &Path, found: &[FromRoot]) -> Option<String> 
 fn nearest_parts(parts: &[String], candidates: &[Vec<String>]) -> Vec<String> {
     let mut near: Vec<String> = Vec::new();
     for part in parts {
-        let mut here: Vec<&String> = Vec::new();
+        let mut here: Vec<&str> = Vec::new();
         for candidate in candidates {
             if candidate.starts_with(&near)
                 && let Some(next) = candidate.get(near.len())
-                && !here.contains(&next)
+                && !here.contains(&next.as_str())
             {
                 here.push(next);
             }
         }
-        if here.contains(&part) {
+        if here.contains(&part.as_str()) {
             near.push(part.clone());
             continue;
         }
-        if let Some(nearest) = nearest(part, here.iter().map(|each| each.as_str())) {
+        if let Some(nearest) = purba_config::nearest(part, &here) {
             near.push(nearest.to_owned());
         }
         break;
     }
     near
-}
-
-/// The candidate nearest to `word` by edit distance, the first on a tie.
-fn nearest<'c>(word: &str, candidates: impl Iterator<Item = &'c str>) -> Option<&'c str> {
-    candidates.min_by_key(|candidate| purba_config::distance(word, candidate))
 }
 
 /// Whether the glob `glob` matches the path `file`, from the root. `*` and `?`
@@ -675,7 +649,8 @@ pub fn reach(root: &Path, query: Option<&Query>, dials: &Dials) -> Result<Reache
         .map(|query| query.expand(aliases, |path| fs::read_to_string(root.join(path))))
         .transpose()
         .map_err(Stop::Query)?;
-    let mut reached = stage_one_for(root, query.as_ref(), patterns, tags).map_err(Stop::Unnamed)?;
+    let mut reached =
+        stage_one_for(root, query.as_ref(), patterns, aliases, tags).map_err(Stop::Unnamed)?;
     reached.left = reached
         .leave_out(root, patterns, platform)
         .map_err(Stop::Platform)?;
@@ -691,10 +666,11 @@ fn stage_one_for(
     root: &Path,
     query: Option<&Query>,
     patterns: &Patterns,
+    aliases: &Aliases,
     tags: &Tags,
 ) -> Result<Reached, Unnamed> {
     let all = test_files(root, None, patterns).unwrap_or_default();
-    let Some(Query { tree, aliases }) = query else {
+    let Some(Query { tree }) = query else {
         return Ok(Reached {
             found: all.files.clone(),
             files: all,
@@ -911,7 +887,7 @@ impl Reached {
                     return Err(Unnamed::Nothing {
                         term: format!("name({text})"),
                         kind: Kind::Name,
-                        nearest: nearest(text, names.into_iter()).map(str::to_owned),
+                        nearest: purba_config::nearest(text, &names).map(str::to_owned),
                         reached: counted,
                     });
                 }
@@ -938,10 +914,11 @@ impl Reached {
             .iter()
             .map(|file| file.display().to_string())
             .collect();
+        let shown: Vec<&str> = shown.iter().map(String::as_str).collect();
         Some(Unnamed::Nothing {
             term: format!("path({glob})"),
             kind: Kind::Path,
-            nearest: nearest(fixed, shown.iter().map(String::as_str)).map(str::to_owned),
+            nearest: purba_config::nearest(fixed, &shown).map(str::to_owned),
             reached: None,
         })
     }
@@ -968,7 +945,14 @@ impl Reached {
         for &(system, ref tree) in &platform.queries {
             let unnamed =
                 |unnamed: Unnamed| format!("{system} under [tool.purba.platform]: {unnamed}");
-            let term = match Term::of(tree, root, patterns, &self.found, &[], &Tags::default()) {
+            let term = match Term::of(
+                tree,
+                root,
+                patterns,
+                &self.found,
+                &Aliases::default(),
+                &Tags::default(),
+            ) {
                 Ok(term) => term,
                 Err(refusal) => {
                     errors.push(unnamed(refusal));

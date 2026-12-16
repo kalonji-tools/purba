@@ -55,7 +55,7 @@ enum Stop {
 
 impl Aliases {
     /// The aliases that `declared` declares, each as its key and the text of
-    /// its query. `nearest` names the alias nearest to a call that names none.
+    /// its query. `nearest` names the alias nearest to a word.
     ///
     /// # Errors
     ///
@@ -178,16 +178,15 @@ impl Aliases {
             .collect()
     }
 
-    /// The name of each alias, sorted.
+    /// The name and the key of the alias nearest to `word`, by the `nearest`
+    /// that [`Aliases::new`] took, if any.
     #[must_use]
-    pub fn names(&self) -> Vec<&str> {
-        self.declared.keys().map(String::as_str).collect()
-    }
-
-    /// The key that declares the alias `name`, if any.
-    #[must_use]
-    pub fn form(&self, name: &str) -> Option<&str> {
-        self.declared.get(name).map(|alias| alias.form.as_str())
+    pub fn nearest(&self, word: &str) -> Option<(&str, &str)> {
+        let names: Vec<&str> = self.declared.keys().map(String::as_str).collect();
+        let name = (self.nearest)(word, &names)?;
+        self.declared
+            .get_key_value(name)
+            .map(|(name, alias)| (name.as_str(), alias.form.as_str()))
     }
 }
 
@@ -322,10 +321,7 @@ impl<'a> Walk<'a> {
                 column,
             } => match self.aliases.declared.get(name) {
                 None => {
-                    let names = self.aliases.names();
-                    let nearest = (self.aliases.nearest)(name, &names)
-                        .and_then(|nearest| self.aliases.form(nearest))
-                        .map(str::to_owned);
+                    let nearest = self.aliases.nearest(name).map(|(_, form)| form.to_owned());
                     Err(self.refused(*column, Why::Call(name.clone(), nearest)))
                 }
                 Some(alias) if alias.parameter.is_none() => {
