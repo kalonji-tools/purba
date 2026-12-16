@@ -2599,15 +2599,8 @@ fn read_alone(name: &str, text: &str) -> (purba_selection::Reached, purba_select
     let file = root.join(name);
     fs::write(&file, text).expect("the test writes its module");
     let module = purba_parsing::parse(&file).expect("the module parses");
-    let mut reached = purba_selection::reach(
-        &root,
-        None,
-        &purba_selection::Patterns::default(),
-        &purba_selection::Aliases::default(),
-        &purba_selection::Platform::default(),
-        &purba_selection::Tags::default(),
-    )
-    .expect("a run with no query reaches each test file");
+    let mut reached = purba_selection::reach(&root, None, &purba_selection::Dials::default())
+        .expect("a run with no query reaches each test file");
     let selected = reached.select(&from_root(name), &purba_parsing::Facts::of(&module));
     (reached, selected)
 }

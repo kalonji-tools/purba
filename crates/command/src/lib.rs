@@ -234,18 +234,11 @@ pub fn run_with(
             (step.into_folder(), Default::default())
         }
     };
-    let (patterns, aliases, platform, tags) = match dials(settings) {
+    let dials = match dials(settings) {
         Ok(dials) => dials,
         Err(errors) => return refused(&file, errors, report),
     };
-    let mut reached = match purba_selection::reach(
-        &root,
-        query.as_ref(),
-        &patterns,
-        &aliases,
-        &platform,
-        &tags,
-    ) {
+    let mut reached = match purba_selection::reach(&root, query.as_ref(), &dials) {
         Ok(reached) => reached,
         Err(Stop::Query(why)) => return Err(Error::Query(why)),
         Err(Stop::Unnamed(why)) => return Err(Error::Unnamed(why)),
@@ -464,43 +457,18 @@ fn typed(arguments: &[String]) -> Result<Option<String>, Error> {
     }
 }
 
-/// The values of the dials of selection.
-type Dials = (
-    purba_selection::Patterns,
-    purba_selection::Aliases,
-    purba_selection::Platform,
-    purba_selection::Tags,
-);
-
-/// The patterns of a test file, the aliases, the platform and the tags that
-/// the table `settings` under `[tool.purba]` sets, or the words of each error
-/// of a dial, and then of each key that no dial owns.
-fn dials(settings: toml::Table) -> Result<Dials, Vec<String>> {
-    let project = purba_config::Project::new(settings);
-    let patterns = project.resolve(&purba_selection::TEST_FILES);
-    let aliases = project.resolve(&purba_selection::QUERIES);
-    let platform = project.resolve(&purba_selection::PLATFORM);
-    let tags = project.resolve(&purba_selection::TAGS);
-    let mut errors = project.unknown(&[
-        purba_selection::TEST_FILES.key(),
-        purba_selection::QUERIES.key(),
-        purba_selection::PLATFORM.key(),
-        purba_selection::TAGS.key(),
-    ]);
-    match (patterns, aliases, platform, tags) {
-        (Ok(patterns), Ok(aliases), Ok(platform), Ok(tags)) if errors.is_empty() => {
-            Ok((patterns.value, aliases.value, platform.value, tags.value))
-        }
-        (patterns, aliases, platform, tags) => {
-            let mut words = Vec::new();
-            words.extend(patterns.err().unwrap_or_default());
-            words.extend(aliases.err().unwrap_or_default());
-            words.extend(platform.err().unwrap_or_default());
-            words.extend(tags.err().unwrap_or_default());
-            words.append(&mut errors);
-            Err(words)
-        }
-    }
+/// The dials of selection that the table `settings` under `[tool.purba]` sets,
+/// or the words of each error of a dial, and then of each key that no dial
+/// owns.
+fn dials(settings: toml::Table) -> Result<purba_selection::Dials, Vec<String>> {
+    let mut gather = purba_config::Gather::new(purba_config::Project::new(settings));
+    let dials = purba_selection::Dials {
+        patterns: gather.take(&purba_selection::TEST_FILES),
+        aliases: gather.take(&purba_selection::QUERIES),
+        platform: gather.take(&purba_selection::PLATFORM),
+        tags: gather.take(&purba_selection::TAGS),
+    };
+    gather.finish(dials)
 }
 
 /// Writes each of `errors` as a project error of the project's file at `file`,

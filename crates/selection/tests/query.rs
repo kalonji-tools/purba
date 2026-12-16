@@ -2,7 +2,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use purba_config::FromRoot;
-use purba_selection::{Aliases, Patterns, Platform, Query, Reached, Stop, Tags};
+use purba_selection::{Dials, Query, Reached, Stop};
 
 /// `path` from the root.
 fn from_root(path: &str) -> FromRoot {
@@ -11,14 +11,7 @@ fn from_root(path: &str) -> FromRoot {
 
 /// Stage one for `query` in `root`, with no alias and no platform.
 fn reach(root: &Path, query: &Query) -> Result<Reached, Stop> {
-    purba_selection::reach(
-        root,
-        Some(query),
-        &Patterns::default(),
-        &Aliases::default(),
-        &Platform::default(),
-        &Tags::default(),
-    )
+    purba_selection::reach(root, Some(query), &Dials::default())
 }
 
 /// A project of git at a new, empty folder for the test `name`, by its

@@ -2,7 +2,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use purba_config::Project;
-use purba_selection::{Aliases, PLATFORM, Patterns, Platform, Stop, TAGS, Tags};
+use purba_selection::{Dials, PLATFORM, Platform, Stop, TAGS, Tags};
 
 /// `[tool.purba.tags]` with `slow`.
 const SLOW: &str = "[tags]\nslow = \"takes over a second\"\n";
@@ -75,10 +75,11 @@ fn run_on(
     let mut reached = purba_selection::reach(
         &root,
         query.as_ref(),
-        &Patterns::default(),
-        &Aliases::default(),
-        platform,
-        &tags,
+        &Dials {
+            platform: platform.clone(),
+            tags,
+            ..Dials::default()
+        },
     )
     .map_err(|stop| match stop {
         Stop::Unnamed(unnamed) => unnamed.to_string(),

@@ -2,7 +2,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use purba_config::Project;
-use purba_selection::{Aliases, Patterns, Platform, TAGS, Tags};
+use purba_selection::{Dials, TAGS, Tags};
 
 /// `[tool.purba.tags]` with `slow`.
 const SLOW: &str = "[tags]\nslow = \"takes over a second\"\n";
@@ -33,10 +33,10 @@ fn run(name: &str, source: &str) -> Vec<String> {
     let mut reached = purba_selection::reach(
         &root,
         None,
-        &Patterns::default(),
-        &Aliases::default(),
-        &Platform::default(),
-        &tags(SLOW),
+        &Dials {
+            tags: tags(SLOW),
+            ..Dials::default()
+        },
     )
     .expect("a run with no query reaches each test file");
     let mut lines = Vec::new();
