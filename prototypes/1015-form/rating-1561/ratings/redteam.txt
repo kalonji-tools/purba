@@ -1,0 +1,37 @@
+== in each run: the lines that carry Python's suggestion, a note or a way out, and the count line
+== seed 1 fixture, version main: exit 1 | did you mean: 0 | note: 0 | write/import: 0 | blocked lines: 0 | ══ 32 cases: 20 passed · 0 failed · 12 refused · 0 blocked · 12 project errors   (21 checks held)
+== seed 1 fixture, version python: exit 1 | did you mean: 12 | note: 0 | write/import: 0 | blocked lines: 0 | ══ 32 cases: 20 passed · 0 failed · 12 refused · 0 blocked · 12 project errors   (21 checks held)
+== seed 1 fixture, version own: exit 1 | did you mean: 0 | note: 0 | write/import: 12 | blocked lines: 0 | ══ 32 cases: 20 passed · 0 failed · 12 refused · 0 blocked · 12 project errors   (21 checks held)
+== seed 2 stock, version main: exit 1 | did you mean: 0 | note: 0 | write/import: 0 | blocked lines: 0 | ══ 32 cases: 20 passed · 0 failed · 12 refused · 0 blocked · 12 project errors   (21 checks held)
+== seed 2 stock, version python: exit 1 | did you mean: 12 | note: 0 | write/import: 0 | blocked lines: 0 | ══ 32 cases: 20 passed · 0 failed · 12 refused · 0 blocked · 12 project errors   (21 checks held)
+== seed 2 stock, version own: exit 1 | did you mean: 0 | note: 0 | write/import: 12 | blocked lines: 0 | ══ 32 cases: 20 passed · 0 failed · 12 refused · 0 blocked · 12 project errors   (21 checks held)
+== seed 3 act, version main: exit 1 | did you mean: 0 | note: 0 | write/import: 0 | blocked lines: 6 | ══ 32 cases: 31 passed · 1 failed · 0 refused · 0 blocked   (37 checks held)
+== seed 3 act, version python: exit 1 | did you mean: 1 | note: 0 | write/import: 0 | blocked lines: 6 | ══ 32 cases: 31 passed · 1 failed · 0 refused · 0 blocked   (37 checks held)
+== seed 3 act, version own: exit 1 | did you mean: 0 | note: 0 | write/import: 1 | blocked lines: 6 | ══ 32 cases: 31 passed · 1 failed · 0 refused · 0 blocked   (37 checks held)
+== seed 4 import, version main: exit 1 | did you mean: 0 | note: 0 | write/import: 0 | blocked lines: 0 | ══ 20 cases: 20 passed · 0 failed · 0 refused · 0 blocked · 1 file refused   (21 checks held)
+== seed 4 import, version python: exit 1 | did you mean: 1 | note: 0 | write/import: 0 | blocked lines: 0 | ══ 20 cases: 20 passed · 0 failed · 0 refused · 0 blocked · 1 file refused   (21 checks held)
+== seed 4 import, version own: exit 1 | did you mean: 0 | note: 0 | write/import: 1 | blocked lines: 0 | ══ 20 cases: 20 passed · 0 failed · 0 refused · 0 blocked · 1 file refused   (21 checks held)
+== seed 5 note, version main: exit 1 | did you mean: 0 | note: 0 | write/import: 0 | blocked lines: 0 | ══ 32 cases: 20 passed · 0 failed · 12 refused · 0 blocked · 12 project errors   (21 checks held)
+== seed 5 note, version python: exit 1 | did you mean: 0 | note: 12 | write/import: 0 | blocked lines: 0 | ══ 32 cases: 20 passed · 0 failed · 12 refused · 0 blocked · 12 project errors   (21 checks held)
+== seed 5 note, version own: exit 1 | did you mean: 0 | note: 12 | write/import: 0 | blocked lines: 0 | ══ 32 cases: 20 passed · 0 failed · 12 refused · 0 blocked · 12 project errors   (21 checks held)
+== seed 6 wrong guess, version main: exit 1 | did you mean: 0 | note: 0 | write/import: 0 | blocked lines: 3 | ══ 32 cases: 31 passed · 1 failed · 0 refused · 0 blocked   (40 checks held)
+== seed 6 wrong guess, version python: exit 1 | did you mean: 1 | note: 0 | write/import: 0 | blocked lines: 3 | ══ 32 cases: 31 passed · 1 failed · 0 refused · 0 blocked   (40 checks held)
+== seed 6 wrong guess, version own: exit 1 | did you mean: 0 | note: 0 | write/import: 1 | blocked lines: 3 | ══ 32 cases: 31 passed · 1 failed · 0 refused · 0 blocked   (40 checks held)
+== seed 4: the lines of the refused file
+--
+     so none of its tests runs
+── tests/loguru/test_add_option_format.py
+   ! the file is refused: importing it raised ImportError: cannot import name 'create_ap' from 'flaskr' (./app/flaskr/__init__.py)
+   ! the file is refused: importing it raised ImportError: cannot import name 'create_ap' from 'flaskr' (./app/flaskr/__init__.py). Did you mean: 'create_app'?
+     write create_app, not create_ap
+== seed 6 in "own", with its way out followed: fetch → patch
+1
+exit 0
+══ 32 cases: 32 passed · 0 failed · 0 refused · 0 blocked   (43 checks held)
+1
+== seed 3 in pytest: does its line keep Python's suggestion?
+1
+E       NameError: name 'clinet' is not defined
+== Python's suggestion of a name, by how far the wrong name is
+auht.login()     NameError: name 'auht' is not defined
+clinet.get('/')  NameError: name 'clinet' is not defined. Did you mean: 'client'?

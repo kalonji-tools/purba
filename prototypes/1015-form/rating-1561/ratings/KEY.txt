@@ -1,0 +1,3 @@
+rater1 main=T python=K own=M oxitest=Q
+rater2 main=T python=K own=M oxitest=Q
+rater3 main=M python=T own=Q oxitest=K
