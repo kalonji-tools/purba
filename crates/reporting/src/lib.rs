@@ -264,6 +264,11 @@ impl<W: Write> Report<W> {
                                 let _ = writeln!(lines, "      {}", one_line(line));
                             }
                         }
+                        Some(Shown::Notes(notes)) => {
+                            for line in notes {
+                                let _ = writeln!(lines, "      {}", one_line(line));
+                            }
+                        }
                         None => {}
                     }
                 }
@@ -271,8 +276,8 @@ impl<W: Write> Report<W> {
             }
             Ok(Kind::Raised { exception, whence }) => {
                 let mut lines = format!("{test} raised: {}\n", one_line(exception));
-                if let Some(whence) = whence {
-                    let _ = writeln!(lines, "    {}", one_line(whence));
+                for line in whence.iter().flat_map(|whence| whence.lines()) {
+                    let _ = writeln!(lines, "    {}", one_line(line));
                 }
                 out.write_all(lines.as_bytes())
             }

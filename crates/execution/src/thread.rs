@@ -102,7 +102,7 @@ impl Hook {
         let exception = if value.is_none() {
             kind.getattr("__qualname__")?.str()?.to_string()
         } else {
-            PyErr::from_value(value.clone()).to_string()
+            purba_kit::told(&PyErr::from_value(value.clone())).text
         };
         self.raised
             .lock()

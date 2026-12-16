@@ -177,6 +177,7 @@ mod code {
     pub mod shown {
         pub const VALUES: &str = "1";
         pub const ITEMS: &str = "2";
+        pub const NOTES: &str = "3";
     }
 }
 
@@ -409,6 +410,7 @@ impl Fields<'_> {
                 code::called::RETURNED => Called::Returned,
                 code::called::RAISED => Called::Raised {
                     exception: self.text()?,
+                    notes: self.list(Self::text)?,
                     whence: self.optional()?.pop(),
                     assertion: self.flag()?,
                 },
@@ -479,6 +481,7 @@ impl Fields<'_> {
                 heading: self.text()?,
                 items: self.list(Self::text)?,
             },
+            code::shown::NOTES => Shown::Notes(self.list(Self::text)?),
             _ => return None,
         })
     }
@@ -540,11 +543,13 @@ impl Puts {
             Called::Returned => self.text(code::called::RETURNED),
             Called::Raised {
                 exception,
+                notes,
                 whence,
                 assertion,
             } => {
                 self.text(code::called::RAISED);
                 self.text(exception);
+                self.list(notes, |puts, note| puts.text(note));
                 self.optional(whence.as_deref());
                 self.flag(*assertion);
             }
@@ -626,6 +631,10 @@ impl Puts {
                 self.text(code::shown::ITEMS);
                 self.text(heading);
                 self.list(items, |puts, item| puts.text(item));
+            }
+            Shown::Notes(notes) => {
+                self.text(code::shown::NOTES);
+                self.list(notes, |puts, note| puts.text(note));
             }
         }
     }
@@ -736,6 +745,7 @@ pub mod tests {
                 ],
                 called: Called::Raised {
                     exception: text("ValueError: no"),
+                    notes: vec![text("a note"), text("another")],
                     whence: Some(text("helper")),
                     assertion: true,
                 },
@@ -838,6 +848,7 @@ pub mod tests {
             Message::Facts(Box::new(Facts {
                 called: Called::Raised {
                     exception: text("ValueError: no"),
+                    notes: vec![],
                     whence: None,
                     assertion: false,
                 },

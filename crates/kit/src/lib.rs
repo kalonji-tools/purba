@@ -1,12 +1,14 @@
 //! The kit: each piece that a test imports from purba, its name, and the
 //! object that a test calls.
 
-use pyo3::exceptions::{PyTypeError, PyValueError};
+use pyo3::exceptions::{PySyntaxError, PyTypeError, PyValueError};
 use pyo3::types::{
     PyAnyMethods, PyBool, PyBoolMethods, PyDict, PyDictMethods, PyString, PyTuple, PyType,
     PyTypeMethods,
 };
-use pyo3::{Bound, Py, PyAny, PyErr, PyResult, PyTypeInfo, intern, pyclass, pyfunction, pymethods};
+use pyo3::{
+    Bound, Py, PyAny, PyErr, PyResult, PyTypeInfo, Python, intern, pyclass, pyfunction, pymethods,
+};
 
 /// The name of the module that a test imports the kit from.
 pub const MODULE: &str = "purba";
@@ -350,6 +352,71 @@ pub fn qualname(class: &Bound<'_, PyAny>) -> String {
         .unwrap_or_else(|_| class.to_string())
 }
 
+/// What purba prints of an exception: its text with Python's suggestion, and
+/// the lines of its notes.
+pub struct Told {
+    /// `<type>: <message>`, then the suggestion that Python adds, such as
+    /// `. Did you mean: 'name'?`.
+    pub text: String,
+    /// Each line of each note that `add_note` gave the exception.
+    pub notes: Vec<String>,
+}
+
+/// What purba prints of `err`. A `SyntaxError` gets no suggestion, since
+/// Python prints its text over lines of its own. When Python cannot print
+/// `err`, the text is `<type>: <message>` alone, with no note.
+#[must_use]
+pub fn told(err: &PyErr) -> Told {
+    let text = err.to_string();
+    let (suggestion, notes) = Python::attach(|py| shown(py, err, &text)).unwrap_or_default();
+    Told {
+        text: text + &suggestion,
+        notes,
+    }
+}
+
+/// What `traceback.TracebackException` prints past `text`, the text of `err`:
+/// the rest of the line, and each line of each note.
+fn shown(py: Python<'_>, err: &PyErr, text: &str) -> PyResult<(String, Vec<String>)> {
+    let shown = py
+        .import(intern!(py, "traceback"))?
+        .getattr(intern!(py, "TracebackException"))?
+        .call_method1(intern!(py, "from_exception"), (err.value(py),))?;
+    let printed = || -> PyResult<String> {
+        let lines = shown.call_method0(intern!(py, "format_exception_only"))?;
+        PyString::new(py, "")
+            .call_method1(intern!(py, "join"), (lines,))?
+            .extract()
+    };
+    let all = printed()?;
+    shown.setattr(intern!(py, "__notes__"), py.None())?;
+    let bare = printed()?;
+    let notes = all
+        .strip_prefix(&bare)
+        .unwrap_or_default()
+        .lines()
+        .map(str::to_owned)
+        .collect();
+    // Python names the type with its module, and purba with its qualname, so
+    // the two agree only from the message on.
+    let message = text.split_once(": ").map_or("", |(_, message)| message);
+    let suggestion = match bare.trim_end_matches('\n').split_once(": ") {
+        Some((_, rest)) if !message.is_empty() && !err.is_instance_of::<PySyntaxError>(py) => {
+            rest.strip_prefix(message).unwrap_or_default()
+        }
+        _ => "",
+    };
+    Ok((suggestion.to_owned(), notes))
+}
+
+/// The lines under the line of an exception: each line of `notes`, then
+/// `frame`. `None` when there is neither.
+#[must_use]
+pub fn under(notes: &[String], frame: Option<String>) -> Option<String> {
+    let lines: Vec<String> = notes.iter().cloned().chain(frame).collect();
+    (!lines.is_empty()).then(|| lines.join("\n"))
+}
+
 /// The base of the stock that `fixture` names, or `None` when `fixture` is no
 /// class of a stock.
 ///
@@ -380,7 +447,7 @@ pub fn stock(fixture: &Bound<'_, PyAny>) -> Result<Option<Base>, Broken> {
     if let Some((base, method)) = lacks(class) {
         return Err(Broken::Lacks { base, method });
     }
-    let unread = |err: PyErr| Broken::Unread(err.to_string());
+    let unread = |err: PyErr| Broken::Unread(told(&err).text);
     let inspect = py.import(intern!(py, "inspect")).map_err(unread)?;
     for (_, method) in methods(class) {
         let asks = |test: &str| -> Result<bool, Broken> {

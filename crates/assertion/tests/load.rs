@@ -991,6 +991,7 @@ fn values(shown: Shown) -> (String, String) {
     match shown {
         Shown::Values { expected, reading } => (expected, reading),
         Shown::Items { heading, .. } => panic!("a check of one value shows no items: {heading}"),
+        Shown::Notes(notes) => panic!("a check of one value shows no notes: {notes:?}"),
     }
 }
 

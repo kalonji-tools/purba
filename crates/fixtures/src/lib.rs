@@ -40,8 +40,9 @@ pub enum Unbuilt {
     /// The words of a project error of the test.
     Refused(String),
     /// The words of a project error of the test, which a fixture or a method
-    /// of a stock raised, beside the line of the frame that it came from, if
-    /// one names it.
+    /// of a stock raised, beside the lines under it: each line of each note
+    /// of the exception, then the line of the frame that it came from, if one
+    /// names it.
     Raised(String, Option<String>),
     /// The words that block the test: an earlier case left a stock that it
     /// takes changed.
@@ -50,7 +51,7 @@ pub enum Unbuilt {
 
 impl From<PyErr> for Unbuilt {
     fn from(err: PyErr) -> Self {
-        Self::Refused(err.to_string())
+        Self::Refused(purba_kit::told(&err).text)
     }
 }
 
@@ -71,9 +72,10 @@ struct Stock {
 /// What the undo of the stocks of a case gives.
 ///
 /// It holds the words of each project error beside the case's outcome, beside
-/// the lines under it: the line of the frame that raised it, if one did, or the
-/// two fingerprints of a stock left changed. It also holds each stock that the
-/// undo left changed or unchecked.
+/// the lines under it: each line of each note of the exception, then the line
+/// of the frame that raised it, if one did, or the two fingerprints of a stock
+/// left changed. It also holds each stock that the undo left changed or
+/// unchecked.
 #[derive(Default)]
 pub struct Undone {
     pub errors: Vec<(String, Option<String>)>,
@@ -341,10 +343,13 @@ impl<'a> Place<'a> {
     }
 }
 
-/// The project error of `err`, which `what` raised, beside the line of the
-/// frame that it came from, which `frame` reads.
+/// The project error of `err`, which `what` raised, beside each line of each
+/// note of `err` and the line of the frame that it came from, which `frame`
+/// reads.
 fn raised(what: &str, err: &PyErr, frame: &dyn Fn(&PyErr) -> Option<String>) -> Unbuilt {
-    Unbuilt::Raised(format!("{what} raised {err}"), frame(err))
+    let told = purba_kit::told(err);
+    let under = purba_kit::under(&told.notes, frame(err));
+    Unbuilt::Raised(format!("{what} raised {}", told.text), under)
 }
 
 /// Each key of the case `cased` with its value, and each value by position of
@@ -1295,9 +1300,10 @@ impl Undone {
                 return false;
             }
             // An exception with no message ends in `: `, as `KeyboardInterrupt: `.
-            let raised = err.to_string();
-            let words = format!("{name}.{method} raised {}{after}", raised.trim_end());
-            self.errors.push((words, (undoing.frame)(&err)));
+            let told = purba_kit::told(&err);
+            let words = format!("{name}.{method} raised {}{after}", told.text.trim_end());
+            let under = purba_kit::under(&told.notes, (undoing.frame)(&err));
+            self.errors.push((words, under));
             true
         })?;
         if let Some(gave) = awaitable(&value) {

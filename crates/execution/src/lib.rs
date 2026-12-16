@@ -71,7 +71,8 @@ const fn outcome(kind: Kind) -> Outcome {
 }
 
 fn error(err: &PyErr) -> Error {
-    Error::project(err.to_string())
+    let told = purba_kit::told(err);
+    Error::project(told.text).raised_in(purba_kit::under(&told.notes, None))
 }
 
 /// Names what a case replaced since the filters were last held: a hook of the
@@ -606,12 +607,14 @@ fn raised_by(
     test: &Bound<'_, PyAny>,
 ) -> (Called, Option<String>) {
     let value = err.value(py);
+    let told = purba_kit::told(err);
     let with = raised
         .iter()
         .find(|(exception, _)| exception.bind(py).is(value))
-        .map(|(_, text)| text.clone());
+        .map(|(_, text)| format!("{text} {}", told.text));
     let called = Called::Raised {
-        exception: err.to_string(),
+        exception: told.text,
+        notes: told.notes,
         whence: whence::of(py, folders, err, Some(test)),
         assertion: err.is_instance_of::<PyAssertionError>(py),
     };

@@ -1640,6 +1640,7 @@ mod tests {
         Facts {
             called: crate::order::Called::Raised {
                 exception: "ValueError: boom".to_owned(),
+                notes: vec![],
                 whence: None,
                 assertion: false,
             },

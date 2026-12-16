@@ -39,10 +39,12 @@ pub enum Called {
     #[default]
     Returned,
     /// The call raised. `exception` is the type and the message of the
-    /// exception, `whence` names the frame that it came from when that is not
-    /// the test's own, and `assertion` says whether it is an `AssertionError`.
+    /// exception, `notes` each line of its notes, `whence` names the frame that
+    /// it came from when that is not the test's own, and `assertion` says
+    /// whether it is an `AssertionError`.
     Raised {
         exception: String,
+        notes: Vec<String>,
         whence: Option<String>,
         assertion: bool,
     },
@@ -476,13 +478,17 @@ fn above_the_refusal(
     }
     if let Called::Raised {
         exception,
+        notes,
         whence,
         assertion,
     } = &facts.called
     {
         if let Some(with) = &facts.with {
             return Some(Ok(Kind::Failed {
-                asserts: vec![Quote::alone(with.clone())],
+                asserts: vec![Quote {
+                    assert: with.clone(),
+                    shown: (!notes.is_empty()).then(|| Shown::Notes(notes.clone())),
+                }],
             }));
         }
         if let Some((assert, false)) = &facts.mark
@@ -494,7 +500,7 @@ fn above_the_refusal(
         }
         return Some(Ok(Kind::Raised {
             exception: exception.clone(),
-            whence: whence.clone(),
+            whence: purba_kit::under(notes, whence.clone()),
         }));
     }
     suppressing.judged = true;
@@ -628,6 +634,7 @@ mod tests {
     fn raised(exception: &str) -> Called {
         Called::Raised {
             exception: exception.to_owned(),
+            notes: vec![],
             whence: None,
             assertion: false,
         }
@@ -1046,6 +1053,7 @@ mod tests {
                 Facts {
                     called: Called::Raised {
                         exception: "AssertionError".to_owned(),
+                        notes: vec![],
                         whence: None,
                         assertion: true,
                     },
