@@ -1,4 +1,4 @@
-from kept import Kept, Lazy, Leaky, Streamy, Stuck, Twice
+from kept import Kept, Lazy, Leaky, Marked, Opened, Printed, Streamy, Stuck, Twice
 from purba import use
 
 
@@ -30,5 +30,20 @@ def test_fingerprint(rows: list[int] = use(Twice)) -> None:
 
 # The coroutine of the fingerprint above left Twice unchecked, so this case waits.
 def test_later(rows: list[int] = use(Twice)) -> None:
+    got = rows
+    assert got == []
+
+
+def test_open(rows: list[int] = use(Opened)) -> None:
+    got = rows
+    assert got == []
+
+
+def test_first(rows: list[int] = use(Printed)) -> None:
+    got = rows
+    assert got == []
+
+
+def test_checkpoint(rows: list[int] = use(Marked)) -> None:
     got = rows
     assert got == []

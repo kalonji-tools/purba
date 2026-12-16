@@ -46,11 +46,11 @@ def test_lazy(db: Pool = use(lazy)) -> None: ...    # refused after lazy returns
 - **Before fixtures builds the first input of a case, execution checks each fixture that the case reaches.** It refuses the case when one is a coroutine function or an async generator function. So fixtures builds no input for a case that execution refuses by its fixture.
 - **After fixtures calls a fixture, execution refuses the case when the value is a coroutine or an async generator.** A sync fixture that gives one passes the first check.
 - **The case is a [project error](../../CONTEXT.md#project-error).** purba cannot build such a case, so its refusal has no name and no bracket.
-- **The line names the fixture and its input, as the line of [a fixture that yields](execution-refuses-a-fixture-whose-function-yields.md#decision-outcome) does.** Fixtures closes a coroutine, so Python warns of no coroutine that nobody awaited. The words wait on [the rating](https://github.com/kalonji-tools/purba/issues/1558).
+- **The line names the fixture, the file and line of its `def`, and its input.** It names the input as the line of [a fixture that yields](execution-refuses-a-fixture-whose-function-yields.md#decision-outcome) does. Fixtures closes a coroutine, so Python warns of no coroutine that nobody awaited. The person picked these words after [a blind rating](https://github.com/kalonji-tools/purba/issues/1558#issuecomment-7751349626).
 
 ```text
-tests/test_db.py::test_query project error: pool, the fixture of db, is async, and purba runs no async fixture yet: make pool a sync function
-tests/test_db.py::test_lazy project error: lazy, the fixture of db, gave a coroutine, and purba runs no async fixture yet: make lazy return the value
+tests/test_db.py::test_query project error: pool at tests/test_db.py:1, the fixture of db, is async, and purba runs no async fixture yet: make pool a sync function
+tests/test_db.py::test_lazy project error: lazy at tests/test_db.py:4, the fixture of db, gave a coroutine, and purba runs no async fixture yet: make lazy return the value
 ```
 
 **Downside:**
@@ -58,11 +58,15 @@ tests/test_db.py::test_lazy project error: lazy, the fixture of db, gave a corou
 - **A test that names an async fixture does not run until purba runs an async test.** The tester writes the fixture as a sync one.
 - **Execution finds an async fixture in the process of a case, and not before the run.** purba prints the refusal for each case of the test.
 - **Fixtures builds the inputs of a sync fixture that gives a coroutine, and calls it, before execution refuses its value.**
+- **A decorated fixture names the line of its first decorator,** as [the probe of post pass 1](https://github.com/kalonji-tools/purba/pull/1567#issuecomment-7752324332) shows.
+- **A fixture with no code of its own, such as a `functools.partial`, names no location.**
 
 ## Confirmation
 
 `mise run test:wheel` checks in `tests/use_refused.bats` that execution refuses an async fixture and an async generator function before any fixture runs.
 It checks that execution refuses a fixture that gives a coroutine or an async generator, and undoes the stock built before it.
 It checks that Python prints no warning of the coroutine.
+It checks that each line names the line of the fixture's `def`, and that a `functools.partial` names none.
+
 [purba checks a stock's undo, gives each case a temporary directory of its own, and watches the tree](purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md#decision-outcome) refuses a stock whose method is an `async def`. purba lifts that refusal when it lifts the refusal of an async fixture.
 [A test returns nothing, and the first part that sees a breach of a test refuses it](a-test-returns-nothing-and-the-first-part-that-sees-a-breach-refuses-it.md#decision-outcome) refuses an `async def` test.

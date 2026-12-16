@@ -424,8 +424,9 @@ LINES
   run -4 --separate-stderr purba test_stock_parameter_set.py
 
   local set='[stock-parameter-set] use(Sized, …) sets size, a parameter of the stock Sized'
+  local way=': give each value a stock of its own, as a subclass of Sized'
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
-test_stock_parameter_set.py::test_refused project error: ${set} (line 18)
+test_stock_parameter_set.py::test_refused project error: ${set} (line 18)${way}
 1 case: 1 blocked; 1 project error
 rerun 1 blocked: purba @.purba/failed.q
 LINES
@@ -435,7 +436,7 @@ LINES
 
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_stock_parameter_set_suppressed.py::test_suppressed passed
-    ⚠ suppressed ${set} (line 19)
+    ⚠ suppressed ${set} (line 19)${way}
       reason: this case shows the departure
 1 case: 1 passed; 1 suppressed
 LINES

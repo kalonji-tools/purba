@@ -51,18 +51,28 @@ LINES
   run -4 --separate-stderr purba test_async.py
 
   local yet='and purba runs no async fixture yet'
-  local query="pool, the fixture of db, is async, ${yet}: make pool a sync function"
-  local rows="rows, the fixture of r, is async, ${yet}: make rows a sync function"
-  local lazy="lazy, the fixture of db, gave a coroutine, ${yet}: make lazy return the value"
-  local stream="stream, the fixture of r, gave an async generator, ${yet}:"
+  # Each line names the line of the fixture's def, and a partial, which has no
+  # def, names none.
+  local query="pool at test_async.py:12, the fixture of db, is async, ${yet}:"
+  query+=' make pool a sync function'
+  local rows="rows at test_async.py:16, the fixture of r, is async, ${yet}:"
+  rows+=' make rows a sync function'
+  local lazy="lazy at test_async.py:20, the fixture of db, gave a coroutine, ${yet}:"
+  lazy+=' make lazy return the value'
+  local stream="stream at test_async.py:24, the fixture of r, gave an async generator, ${yet}:"
   stream+=' make stream return the value'
+  local sized="sized_pool, the fixture of db, is async, ${yet}: make sized_pool a sync function"
+  local sized_lazy="sized_lazy, the fixture of db, gave a coroutine, ${yet}:"
+  sized_lazy+=' make sized_lazy return the value'
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_async.py::test_query project error: ${query}
 test_async.py::test_rows project error: ${rows}
 test_async.py::test_lazy project error: ${lazy}
 test_async.py::test_stream project error: ${stream}
-4 cases: 4 blocked; 4 project errors
-rerun 4 blocked: purba @.purba/failed.q
+test_async.py::test_sized project error: ${sized}
+test_async.py::test_sized_lazy project error: ${sized_lazy}
+6 cases: 6 blocked; 6 project errors
+rerun 6 blocked: purba @.purba/failed.q
 LINES
   # The stock built before lazy undoes, and boom, after lazy, never runs.
   diff -u - log.txt <<'LINES' || false
@@ -76,22 +86,37 @@ LINES
 @test "a method of a stock that gives a coroutine refuses its case, or is an error beside it" {
   run -4 --separate-stderr purba test_stock_coroutine.py
 
-  local yet='gave a coroutine, and purba runs no async method yet'
-  local stream='Streamy.sample gave an async generator, and purba runs no async method yet'
+  # Each line names the line of the method's def, and what to change.
+  local yet='and purba runs no async method yet: make'
+  local value='return the value'
+  local undo='do its work with no coroutine'
+  local sample="Lazy.sample at kept.py:46 gave a coroutine, ${yet} sample ${value}"
+  local stream="Streamy.sample at kept.py:70 gave an async generator, ${yet} sample ${value}"
+  local discard="Leaky.discard at kept.py:61 gave a coroutine, ${yet} discard ${undo}"
+  local restore="Stuck.restore at kept.py:88 gave a coroutine, ${yet} restore ${undo}"
+  local print="Twice.fingerprint at kept.py:109 gave a coroutine after restore, ${yet}"
+  print+=" fingerprint ${value}"
+  local open="Opened.open at kept.py:130 gave a coroutine, ${yet} open ${value}"
+  # The first fingerprint, as the stock opens, says no "after restore".
+  local first="Printed.fingerprint at kept.py:154 gave a coroutine, ${yet} fingerprint ${value}"
+  local mark="Marked.checkpoint at kept.py:163 gave a coroutine, ${yet} checkpoint ${value}"
   # A fingerprint that gives a coroutine leaves its stock unchecked, as one that raises.
   local later='test_stock_coroutine.py::test_fingerprint left Twice unchecked'
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
-test_stock_coroutine.py::test_sample project error: Lazy.sample ${yet}
+test_stock_coroutine.py::test_sample project error: ${sample}
 test_stock_coroutine.py::test_stream project error: ${stream}
 test_stock_coroutine.py::test_discard passed
-test_stock_coroutine.py::test_discard project error: Leaky.discard ${yet}
+test_stock_coroutine.py::test_discard project error: ${discard}
 test_stock_coroutine.py::test_restore passed
-test_stock_coroutine.py::test_restore project error: Stuck.restore ${yet}
+test_stock_coroutine.py::test_restore project error: ${restore}
 test_stock_coroutine.py::test_fingerprint passed
-test_stock_coroutine.py::test_fingerprint project error: Twice.fingerprint ${yet}
+test_stock_coroutine.py::test_fingerprint project error: ${print}
 test_stock_coroutine.py::test_later blocked: ${later}
-6 cases: 3 passed, 3 blocked; 5 project errors
-rerun 3 blocked: purba @.purba/failed.q
+test_stock_coroutine.py::test_open project error: ${open}
+test_stock_coroutine.py::test_first project error: ${first}
+test_stock_coroutine.py::test_checkpoint project error: ${mark}
+9 cases: 3 passed, 6 blocked; 8 project errors
+rerun 6 blocked: purba @.purba/failed.q
 LINES
   # Kept undoes before Lazy refuses its case, and after Leaky gives a coroutine.
   diff -u - log.txt <<'LINES' || false
@@ -166,7 +191,7 @@ LINES
   local by='⚠ suppressed [value-by-position]'
   local moby="${by} moby passes 2 inputs by position: name each: member=…, seen=…"
   local use="${by} use(stocked, …) gives 1 value by position; name it: books=…"
-  local typo='use(cat, …) gives membr, which is no parameter of cat (line 33)'
+  local typo='use(cat, …) gives membr, which is no parameter of cat (line 33): cat takes library'
   # CPython 3.12 to 3.14 give this message alike; 3.14 rewords that of list.index.
   local raised="ValueError: invalid literal for int() with base 10: 'Emma'"
   # A case that raises, or that another fault refuses, leaves execution's part
@@ -202,16 +227,29 @@ LINES
 @test "a key that the fixture does not take is refused before any fixture runs" {
   run -4 --separate-stderr purba test_key.py
 
-  local typo='use(cat, …) gives membr, which is no parameter of cat (line 24)'
-  local star='use(spread, …) gives items, which is no parameter of spread (line 34)'
-  local book='use(stocked, …) gives book, which is no parameter of stocked (line 44)'
+  # A key near a parameter names it, and a key near none names each parameter.
+  local typo='use(cat, …) gives membr, which is no parameter of cat (line 24): cat takes library'
+  local star='use(spread, …) gives items, which is no parameter of spread (line 34):'
+  star+=' spread takes no parameter'
+  local book='use(stocked, …) gives book, which is no parameter of stocked (line 44):'
+  book+=' did you mean books?'
+  local wide='use(grid, …) gives width, which is no parameter of grid (line 52):'
+  wide+=' grid takes rows, cols'
+  # autx sits at the cutoff of the second parameter, and autxx just below it.
+  local cutoff='use(entry, …) gives autx, which is no parameter of entry (line 63):'
+  cutoff+=' did you mean author?'
+  local below='use(entry, …) gives autxx, which is no parameter of entry (line 68):'
+  below+=' entry takes title, author'
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_key.py::test_typo project error: ${typo}
 test_key.py::test_loose passed
 test_key.py::test_star project error: ${star}
 test_key.py::test_member::typo project error: ${book}
-4 cases: 1 passed, 3 blocked; 3 project errors
-rerun 3 blocked: purba @.purba/failed.q
+test_key.py::test_wide project error: ${wide}
+test_key.py::test_cutoff project error: ${cutoff}
+test_key.py::test_below project error: ${below}
+7 cases: 1 passed, 6 blocked; 6 project errors
+rerun 6 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -220,14 +258,18 @@ LINES
   run -4 --separate-stderr purba test_stock_parameter.py
 
   local set='[stock-parameter-set] use(Sized, …) sets size, a parameter of the stock Sized'
+  local way=': give each value a stock of its own, as a subclass of Sized'
   local place='[value-by-position] use(Sized, …) gives 1 value by position; name it: size=…'
+  local two='[stock-parameter-set] use(Two, …) sets size, colour, parameters of the stock Two'
+  two+=' (line 36): give each value a stock of its own, as a subclass of Two'
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
-test_stock_parameter.py::test_key project error: ${set} (line 13)
-test_stock_parameter.py::test_place project error: ${place} (line 18); ${set} (line 18)
-test_stock_parameter.py::test_fixture project error: ${set} (line 9)
-test_stock_parameter.py::test_case::big project error: ${set} (line 33)
-4 cases: 4 blocked; 4 project errors
-rerun 4 blocked: purba @.purba/failed.q
+test_stock_parameter.py::test_key project error: ${set} (line 13)${way}
+test_stock_parameter.py::test_place project error: ${place} (line 18); ${set} (line 18)${way}
+test_stock_parameter.py::test_fixture project error: ${set} (line 9)${way}
+test_stock_parameter.py::test_case::big project error: ${set} (line 33)${way}
+test_stock_parameter.py::test_two project error: ${two}
+5 cases: 5 blocked; 5 project errors
+rerun 5 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]] || false
 
@@ -237,10 +279,10 @@ LINES
   local unused='line 15 suppresses stock-parameter-set, which test_plain does not break'
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_stock_parameter_suppressed.py::test_case::small passed
-    ⚠ suppressed ${set} (line 11)
+    ⚠ suppressed ${set} (line 11)${way}
 ${reason}
 test_stock_parameter_suppressed.py::test_case::big passed
-    ⚠ suppressed ${set} (line 12)
+    ⚠ suppressed ${set} (line 12)${way}
 ${reason}
 test_stock_parameter_suppressed.py::test_plain passed
 test_stock_parameter_suppressed.py project error: ${unused}
@@ -257,11 +299,12 @@ LINES
   local line='[value-by-position] use(Sized, …) gives 1 value by position;'
   line+=' name it: size=… (line 28)'
   line+='; [stock-parameter-set] use(Sized, …) sets size, a parameter of the stock'
-  line+=' Sized (line 28)'
+  line+=' Sized (line 28): give each value a stock of its own, as a subclass of Sized'
   line+='; temp_db, the fixture of db, yields at test_joined.py:10, and purba runs nothing'
   line+=' after a yield: return the value, or make temp_db a class of Samples and'
   line+=' Fingerprints, with the rest in discard'
-  line+='; use(cat, …) gives membr, which is no parameter of cat (line 28)'
+  line+='; use(cat, …) gives membr, which is no parameter of cat (line 28): cat takes'
+  line+=' library'
   line+='; [value-by-position] use(stocked, …) gives 1 value by position;'
   line+=' name it: books=… (line 18)'
   # A fault that stops the walk drops each fault before it.

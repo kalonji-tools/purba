@@ -1,4 +1,5 @@
 from collections.abc import AsyncIterator, Coroutine
+from functools import partial
 
 from kept import Kept, later
 from purba import use
@@ -41,4 +42,22 @@ def test_lazy(kept: int = use(Kept), db: int = use(lazy), n: int = use(boom)) ->
 
 def test_stream(r: AsyncIterator[int] = use(stream)) -> None:
     got = r
+    assert got == 1
+
+
+# A partial has no code of its own, so its line names no def. Its __name__
+# keeps the address of the partial out of the line.
+sized_pool = partial(pool)
+sized_pool.__name__ = "sized_pool"  # type: ignore[attr-defined]
+sized_lazy = partial(lazy)
+sized_lazy.__name__ = "sized_lazy"  # type: ignore[attr-defined]
+
+
+def test_sized(db: int = use(sized_pool)) -> None:
+    got = db
+    assert got == 1
+
+
+def test_sized_lazy(db: int = use(sized_lazy)) -> None:
+    got = db
     assert got == 1
