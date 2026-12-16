@@ -10,7 +10,9 @@ use std::path::Path;
 
 use purba_config::FromRoot;
 use purba_errors::{Error, Outcome, Suppressed};
-use purba_execution::{End, Gave, Marks, Purba, Ran, Rewrite, Started, Stop, Thread, Zygote};
+use purba_execution::{
+    Changed, End, Gave, Marks, Purba, Ran, Rewrite, Started, Stop, Thread, Zygote,
+};
 use purba_selection::TestId;
 
 /// What dispatch reads of a selected test.
@@ -18,10 +20,15 @@ pub trait Test {
     /// The name of the test's function.
     fn function(&self) -> &str;
 
-    /// What the test carries into its run. A test carries nothing unless it
-    /// says so.
-    fn marks(&self) -> Marks<'_> {
-        Marks::default()
+    /// What the test carries into its run, beside `blocked`: each stock that
+    /// an earlier case left changed or unchecked. A test carries nothing else
+    /// unless it says so. An impl that overrides this passes `blocked` on, or
+    /// no stock blocks its test.
+    fn marks<'a>(&'a self, blocked: &'a [Changed]) -> Marks<'a> {
+        Marks {
+            blocked,
+            ..Marks::default()
+        }
     }
 }
 
@@ -30,7 +37,7 @@ impl Test for TestId {
         Self::function(self)
     }
 
-    fn marks(&self) -> Marks<'_> {
+    fn marks<'a>(&'a self, blocked: &'a [Changed]) -> Marks<'a> {
         Marks {
             suppressions: self
                 .suppressions()
@@ -39,7 +46,7 @@ impl Test for TestId {
                 .collect(),
             known_failure: self.known_failure(),
             case: self.case(),
-            blocked: &[],
+            blocked,
         }
     }
 }
@@ -96,8 +103,8 @@ pub enum Handed<T> {
     LoadThread(FromRoot, Error),
     /// A test that the run never reached, because an interrupt stopped the run.
     Unreached(T),
-    /// A test that takes a stock that an earlier case left changed, beside the
-    /// words that block it. It never ran.
+    /// A test that takes a stock that an earlier case left changed or
+    /// unchecked, beside the words that block it. It never ran.
     Blocked(T, String),
 }
 
@@ -133,9 +140,9 @@ pub enum Handed<T> {
 /// A panic that crosses the load of a module or the run of a test gives that
 /// module or that test an internal error.
 ///
-/// A stock that the `restore` of a case left changed blocks each later test
-/// that takes it, in this module and in each later one. `each` takes such a
-/// test as blocked, with words that name the case.
+/// A stock that the `restore` of a case left changed or unchecked blocks each
+/// later test that takes it, in this module and in each later one. `each`
+/// takes such a test as blocked, with words that name the case.
 pub fn hand<T: Test + Clone + Display, B>(
     root: &Path,
     folder: &Path,
@@ -181,15 +188,15 @@ pub fn hand<T: Test + Clone + Display, B>(
 /// Hands `each` the error of each thread that the load of the module at `path`
 /// took. Then runs each of `tests` in a process that `zygote` forks, and hands
 /// `each` what it gives. Once the module's process ended, it hands each test
-/// left as blocked by that end. `blocked` holds the key of each stock that a
-/// case left changed, beside the words that block a later test that takes it,
-/// and gains each stock that a test of this module leaves changed.
+/// left as blocked by that end. `blocked` holds each stock that a case left
+/// changed or unchecked, and gains each stock that a test of this module
+/// leaves changed or unchecked, which names that test.
 fn run<T: Test + Clone + Display, B>(
     zygote: &mut Zygote,
     path: FromRoot,
     threads: Vec<Error>,
     tests: Vec<T>,
-    blocked: &mut Vec<(String, String)>,
+    blocked: &mut Vec<Changed>,
     each: &mut impl FnMut(Handed<T>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
     for error in threads {
@@ -197,22 +204,14 @@ fn run<T: Test + Clone + Display, B>(
     }
     let mut tests = tests.into_iter();
     while let Some(test) = tests.next() {
-        let marks = Marks {
-            blocked,
-            ..test.marks()
-        };
-        match zygote.run(test.function(), &marks) {
+        match zygote.run(test.function(), &test.marks(blocked)) {
             Gave::Ran(Ran {
                 result,
                 suppressed,
                 threads,
                 changed,
             }) => {
-                blocked.extend(
-                    changed
-                        .iter()
-                        .map(|stock| (stock.key.clone(), stock.blocks(&test))),
-                );
+                blocked.extend(changed.into_iter().map(|stock| stock.left_by(&test)));
                 each(Handed::Test(test.clone(), result, suppressed))?;
                 for thread in threads {
                     each(match thread {

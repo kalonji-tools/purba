@@ -26,11 +26,12 @@ pub use purba_assertion::Rewrite;
 use purba_assertion::{Loaded, Readings, Watched};
 use purba_config::FromRoot;
 use purba_errors::{Error, ErrorKind, Kind, Outcome, Quote, Suppressed, Warning, panic};
+pub use purba_fixtures::Changed;
 use pyo3::exceptions::PyAssertionError;
 use pyo3::types::PyAnyMethods;
 use pyo3::{Bound, Py, PyAny, PyErr, Python};
 use step::{Gives, Met};
-pub use zygote::{Changed, End, Gave, Marks, Ran, Started, Stop, Thread, Zygote};
+pub use zygote::{End, Gave, Marks, Ran, Started, Stop, Thread, Zygote};
 
 /// A module that dispatch hands [`Purba::zygote`].
 pub struct Module {
@@ -194,7 +195,7 @@ impl<'py> Worker<'py> {
         &mut self,
         function: &str,
         named: Option<&str>,
-        blocked: &[(String, String)],
+        blocked: &[Changed],
         suppressed: &[String],
     ) -> (Option<Facts>, Result<(), Error>, Met) {
         let window = self.open();
@@ -372,7 +373,7 @@ impl<'py> Worker<'py> {
         window: &Window,
         function: &str,
         named: Option<&str>,
-        blocked: &[(String, String)],
+        blocked: &[Changed],
         suppressed: &[String],
     ) -> Given {
         let py = self.py;
@@ -490,7 +491,7 @@ impl<'py> Worker<'py> {
         window: &Window,
         test: &Bound<'py, PyAny>,
         named: Option<&str>,
-        blocked: &[(String, String)],
+        blocked: &[Changed],
         suppressed: &[String],
     ) -> ControlFlow<Given, (purba_fixtures::Inputs<'py>, purba_fixtures::Stocks)> {
         let case = match self.case(named) {

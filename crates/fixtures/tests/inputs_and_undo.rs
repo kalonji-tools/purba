@@ -65,6 +65,9 @@ def test_two(first: str = use(First), second: str = use(Second)):
 
 def test_leaky(rows: list = use(Leaky)):
     pass
+
+def test_later(rows: list = use(Leaky)):
+    pass
 ";
 
 /// Runs `check` on a module of `CASES` in `cases.py`, named `name`, once a
@@ -199,26 +202,36 @@ fn a_fixture_that_raises_gives_the_line_of_the_values_frame_under_its_words() {
 #[test]
 fn a_test_that_takes_a_stock_that_an_earlier_case_left_changed_is_blocked() {
     with_cases(c"blocked", |cases| {
-        let blocked = [(
-            "blocked:First".to_owned(),
-            "an earlier case left First changed".to_owned(),
-        )];
-        let (built, _) =
-            purba_fixtures::inputs(&test(cases, "test_used"), None, &blocked, &[], &undoing());
+        let view = undoing();
+        let (built, stocks) =
+            purba_fixtures::inputs(&test(cases, "test_leaky"), None, &[], &[], &view);
+        if let Err(unbuilt) = &built {
+            panic!("test_leaky builds: {}", told(unbuilt));
+        }
+        let blocked: Vec<_> = stocks
+            .undo(cases.py(), true, &view)
+            .changed
+            .into_iter()
+            .map(|changed| changed.left_by(&"test_leaky"))
+            .collect();
+        let (built, stocks) =
+            purba_fixtures::inputs(&test(cases, "test_later"), None, &blocked, &[], &view);
         let Err(Unbuilt::Blocked(words)) = &built else {
             panic!(
-                "test_used takes the blocked First, and it gave {}",
+                "test_later takes Leaky, which test_leaky left changed, and it gave {}",
                 gave(&built)
             );
         };
         assert_eq!(
-            words, "an earlier case left First changed",
-            "the block gives the words that blocked hold for First"
+            words, "test_leaky left Leaky changed",
+            "the block names the case that left Leaky changed"
         );
+        let undone = stocks.undo(cases.py(), true, &view);
         assert!(
-            log(cases).is_empty(),
-            "a blocked test builds no stock: {:?}",
-            log(cases)
+            undone.errors.is_empty() && undone.changed.is_empty(),
+            "a blocked test opens no Leaky, so its undo restores none: {:?} {:?}",
+            undone.errors,
+            undone.changed
         );
     });
 }
