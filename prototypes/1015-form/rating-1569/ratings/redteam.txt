@@ -1,0 +1,58 @@
+== bare: def test_config(**config)
+    ══ 2 cases: 2 passed · 0 failed · 0 refused · 0 blocked   (3 checks held) · seed 166946 · slowest test_hello (tests/flaskr/test_factory.py:51) 0.05 s
+    exit 0
+== says-none: def test_config(**config)
+    ══ 2 cases: 2 passed · 0 failed · 0 refused · 0 blocked   (3 checks held) · seed 912853 · slowest test_hello (tests/flaskr/test_factory.py:51) 0.05 s
+    exit 0
+== says-add: def test_config(**config)
+    ══ 2 cases: 2 passed · 0 failed · 0 refused · 0 blocked   (3 checks held) · seed 369840 · slowest test_hello (tests/flaskr/test_factory.py:51) 0.05 s
+    exit 0
+== add-or-drop: def test_config(**config)
+    ══ 2 cases: 2 passed · 0 failed · 0 refused · 0 blocked   (3 checks held) · seed 770518 · slowest test_hello (tests/flaskr/test_factory.py:51) 0.06 s
+    exit 0
+== drop-note: def test_config(**config)
+    ══ 2 cases: 2 passed · 0 failed · 0 refused · 0 blocked   (3 checks held) · seed 393691 · slowest test_hello (tests/flaskr/test_factory.py:51) 0.05 s
+    exit 0
+== drop-note: def test_config(*args), testing_on = case(test_config, TESTING=True)
+    testing_on (line 52) gives TESTING, which is no input of test_config: add the input TESTING to test_config, or drop TESTING from testing_on; *args takes no key of a case
+    ══ 2 cases: 1 passed · 0 failed · 1 refused · 0 blocked   (1 checks held) · seed 309638 · slowest test_hello (tests/flaskr/test_factory.py:55) 0.05 s
+    exit 1
+== drop-note: def test_config(debug, **config), testing_on = case(test_config, debug=False, TESTING=True)
+    testing_on (line 52) gives TESTING, which is no input of test_config: test_config takes debug
+    ══ 2 cases: 1 passed · 0 failed · 1 refused · 0 blocked   (1 checks held) · seed 177563 · slowest test_hello (tests/flaskr/test_factory.py:55) 0.05 s
+    exit 1
+== says-add: def test_config(testing), testing_on = case(test_config, testing=True)
+    ══ 2 cases: 2 passed · 0 failed · 0 refused · 0 blocked   (3 checks held) · seed 597944 · slowest test_hello (tests/flaskr/test_factory.py:55) 0.06 s
+    exit 0
+== add-or-drop: def test_config(testing), testing_on = case(test_config, testing=True)
+    ══ 2 cases: 2 passed · 0 failed · 0 refused · 0 blocked   (3 checks held) · seed 600866 · slowest test_hello (tests/flaskr/test_factory.py:55) 0.05 s
+    exit 0
+== add-or-drop: def test_config(), testing_on = case(test_config)
+    ══ 2 cases: 2 passed · 0 failed · 0 refused · 0 blocked   (3 checks held) · seed 766700 · slowest test_hello (tests/flaskr/test_factory.py:55) 0.05 s
+    exit 0
+== add-or-drop: def test_config(TESTING, **config), testing_on = case(test_config, TESTING=True)
+    ══ 2 cases: 2 passed · 0 failed · 0 refused · 0 blocked   (3 checks held) · seed 201682 · slowest test_hello (tests/flaskr/test_factory.py:55) 0.05 s
+    exit 0
+== pytest: seed 2, parametrize(("testing", "expected"), [(True, True)])
+    In tests/flaskr/test_factory.py::test_config: function uses no argument 'testing'
+    !!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+    1 error in 0.05s
+    exit 2
+== oxitest: two cases of a Config(testing) on def test_config()
+    ┌ /tmp/claude-1569/eval/.venv/lib/python3.12/site-packages/oxitest/_bridge/_runners.py:160
+    └ TypeError: test_config() got an unexpected keyword argument 'testing'
+    ┌ /tmp/claude-1569/eval/.venv/lib/python3.12/site-packages/oxitest/_bridge/_runners.py:160
+    └ TypeError: test_config() got an unexpected keyword argument 'testing'
+    2 errors · 33 passed
+    exit 1
+== oxitest: two cases of a Config(TESTING) on def test_config(**config)
+    35 passed
+    exit 0
+== the versions differ only in these lines of run.py
+   bare vs says-none: hunks ['1096c1096', '1098,1099c1098']
+   says-none vs says-add: hunks ['1096c1096']
+   says-add vs add-or-drop: hunks ['1096c1096']
+   add-or-drop vs drop-note: hunks ['1039a1040,1049', '1096a1107']
+   FORM.md and cases.py the same in each version: True
+    FORM.md:113: - `*args` and `**kwargs` take no key of a case.
+    FORM.md:241: - A case that took 1 s or more shows its time on its first line: `  1.2 s`. A failed or refused case says how to repeat
