@@ -1,0 +1,3 @@
+rater1 main=W each=Q exact=K both=M oxitest=T
+rater2 main=K each=M exact=W both=Q oxitest=T
+rater3 main=T each=K exact=W both=Q oxitest=M
