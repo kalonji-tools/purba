@@ -600,6 +600,64 @@ LINES
   [[ -z "${stderr}" ]]
 }
 
+@test "the child of a fork that returns from a test undoes no stock of its case" {
+  run -0 --separate-stderr purba 'test_fork.py::test_in_call'
+
+  local path='and the lines before the first expectation take one path'
+  local one="line 68 reaches line 11 of fork, which went one way only, ${path}"
+  local unrun="line 68 reaches line 14 of fork, which did not run, ${path}"
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_fork.py::test_in_call passed
+    ⚠ suppressed [second-path] ${one}; ${unrun}
+      reason: the child of the fork returns from the test
+1 case: 1 passed; 1 suppressed
+LINES
+  diff -u - log.txt <<'LINES'
+First.sample case
+Rows.open case
+Rows.fingerprint case
+Rows.checkpoint case
+Rows.restore case
+Rows.fingerprint case
+First.discard case
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "the child of a fork in a build undoes only each stock that it built" {
+  run -0 --separate-stderr purba 'test_fork.py::test_in_build'
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_fork.py::test_in_build passed
+1 case: 1 passed
+LINES
+  diff -u - log.txt <<'LINES'
+First.sample case
+Second.sample child
+Second.discard child
+Second.sample case
+Second.discard case
+First.discard case
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "the child of a fork whose build stops undoes no stock of its case" {
+  run -0 --separate-stderr purba 'test_fork.py::test_in_stopped_build'
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_fork.py::test_in_stopped_build passed
+1 case: 1 passed
+LINES
+  diff -u - log.txt <<'LINES'
+First.sample case
+late child
+late case
+First.discard case
+LINES
+  [[ -z "${stderr}" ]]
+}
+
 @test "outside a run, the kit refuses to build a stock that lacks a method of its base" {
   local code
   code=$'from purba import Checkpoints, Fingerprints\n\n\n'
