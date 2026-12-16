@@ -29,3 +29,10 @@ fixed = [case(writer)]
 # No import binds the base of this dotted name, so its line names no module.
 box = test_fmt
 boxed = case(box.test_format, n=7)
+# Its name, its case(…) and its test sit on lines of their own.
+split = (
+    case(
+        fmt,
+        n=8,
+    )
+)

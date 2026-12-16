@@ -38,16 +38,17 @@ bats_require_minimum_version 1.5.0
   local strays
   strays=$(
     cat <<LINES
-${other} again is a case of test_format, ${fmt}
-${other} dotted is a case of test_format, ${fmt}
-${other} aliased is a case of test_format, ${fmt}
-${other} plain is a case of test_format, ${fmt}
-${other} bound is a case of test_alias: ${move} test_alias
+${other} again (line 19) is a case of test_format, ${fmt}
+${other} dotted (line 20) is a case of test_format, ${fmt}
+${other} aliased (line 21) is a case of test_format, ${fmt}
+${other} plain (line 22) is a case of test_format, ${fmt}
+${other} bound (line 23) is a case of test_alias: ${move} test_alias
 test_more.py project error: writer_case is a case of writer, ${fixture//@/writer}
 test_more.py project error: lam is a case of lambda: None, ${fixture//@/lambda: None}
 test_more.py project error: a case of fmt at line 27 ${nameless}
 test_more.py project error: a case of writer at line 28 ${nameless}
-${other} boxed is a case of test_format: ${move} test_format
+${other} boxed (line 31) is a case of test_format: ${move} test_format
+${other} split (line 34) is a case of test_format, ${fmt}
 LINES
   )
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
@@ -55,7 +56,7 @@ test_more.py::test_format ${unbound} 4 binds test_format ${held}
 test_more.py::test_alias ${unbound} 17 binds test_alias ${held}
 ${strays}
 test_more.py::test_here passed
-3 cases: 1 passed, 2 blocked; 12 project errors
+3 cases: 1 passed, 2 blocked; 13 project errors
 rerun 2 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]] || false
@@ -65,7 +66,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 ${strays}
 test_more.py::test_here passed
-1 case: 1 passed; 10 project errors
+1 case: 1 passed; 11 project errors
 LINES
   [[ -z "${stderr}" ]] || false
 
@@ -78,7 +79,7 @@ test_more.py::test_alias ${unbound} 17 binds test_alias ${held}
 ${strays}
 test_fmt.py::test_format passed
 test_more.py::test_here passed
-4 cases: 2 passed, 2 blocked; 12 project errors
+4 cases: 2 passed, 2 blocked; 13 project errors
 rerun 2 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]] || false
@@ -146,26 +147,43 @@ LINES
   run -4 --separate-stderr purba test_cannot.py
 
   local each='name each input, as case(test_lend, member=…, library=…)'
-  local few='test_cannot.py::test_lend::few project error: few gives no library, an input of'
-  few+=' test_lend with no default'
-  local typo='test_cannot.py::test_lend::typo project error: typo gives no member, an input of'
-  typo+=' test_lend with no default; typo gives membr, which is no input of test_lend'
+  local few='test_cannot.py::test_lend::few project error: few (line 12) gives no library, an'
+  few+=' input of test_lend with no default: give library=… in few'
+  local typo='test_cannot.py::test_lend::typo project error: typo (line 17) gives no member, an'
+  typo+=' input of test_lend with no default: give member=… in typo; typo (line 17) gives'
+  typo+=' membr, which is no input of test_lend: did you mean member?'
+  local loose='test_cannot.py::test_kw::loose project error: loose (line 26) gives more, which'
+  loose+=' is no input of test_kw: test_kw takes n'
   local pos='[value-by-position] pos passes 2 inputs by position: name each:'
   pos+=' member=…, library=…'
+  local wrapped='test_cannot.py::test_lend::wrapped project error: wrapped (line 31) gives no'
+  wrapped+=' library, an input of test_lend with no default: give library=… in wrapped; wrapped'
+  wrapped+=' (line 31) gives shelf, which is no input of test_lend: test_lend takes member, library'
+  local given='test_cannot.py::test_lend::given project error: given (line 42) gives membr,'
+  given+=' which is no input of test_lend: did you mean member?'
+  local none='gives x, which is no input of'
   diff -u - <(printf '%s\n' "${output}") <<LINES
 ${few}
 test_cannot.py::test_lend::pos project error: ${pos}
 test_cannot.py::test_lend::one project error: [value-by-position] one passes 1 input by \
 position: name it: member=…
-test_cannot.py::test_lend::wide project error: wide unpacks its inputs with **: ${each}
-test_cannot.py::test_lend::star project error: star unpacks its inputs with *: ${each}
+test_cannot.py::test_lend::wide project error: wide (line 15) unpacks its inputs with **: ${each}
+test_cannot.py::test_lend::star project error: star (line 16) unpacks its inputs with *: ${each}
 ${typo}
-test_cannot.py::test_kw::loose project error: loose gives more, which is no input of test_kw
+${loose}
 test_cannot.py::test_lend::extra project error: [value-by-position] extra passes 3 inputs by \
 position: name each: member=…, library=…
+${wrapped}
+test_cannot.py::test_lend::spread project error: spread (line 37) unpacks its inputs with **: \
+${each}
+${given}
+test_cannot.py::test_none::nothing project error: nothing (line 55) ${none} test_none: test_none \
+takes no input
+test_cannot.py::test_rest::rest project error: rest (line 56) ${none} test_rest: test_rest takes \
+no input
 test_cannot.py::test_lend::good passed
-9 cases: 1 passed, 8 blocked; 8 project errors
-rerun 8 blocked: purba @.purba/failed.q
+14 cases: 1 passed, 13 blocked; 13 project errors
+rerun 13 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }

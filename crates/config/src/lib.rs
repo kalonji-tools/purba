@@ -245,6 +245,53 @@ pub fn nearest<'a>(name: &str, names: &[&'a str]) -> Option<&'a str> {
         .min_by_key(|candidate| distance(name, candidate))
 }
 
+/// The first of `names` that shares the highest ratio of letters with `name`,
+/// at least six tenths, or `None`.
+///
+/// The ratio is that of `SequenceMatcher` in Python's `difflib`, so the name is
+/// the one that `difflib.get_close_matches(name, names, n=1)` gives, but in a
+/// tie, where `difflib` takes the name that sorts last.
+/// <https://docs.python.org/3/library/difflib.html#difflib.get_close_matches>
+#[must_use]
+pub fn close<'a>(name: &str, names: &[&'a str]) -> Option<&'a str> {
+    let word: Vec<char> = name.chars().collect();
+    let mut best: Option<(&'a str, usize, usize)> = None;
+    for candidate in names.iter().copied() {
+        let letters: Vec<char> = candidate.chars().collect();
+        let shared = 2 * shared(&letters, &word);
+        let total = letters.len() + word.len();
+        let higher = best.is_none_or(|(_, most, of)| shared * of > most * total);
+        if 10 * shared >= 6 * total && higher {
+            best = Some((candidate, shared, total));
+        }
+    }
+    best.map(|(candidate, ..)| candidate)
+}
+
+/// The letters of the blocks that `one` and `other` share, as `difflib` finds
+/// them: the longest common run, the earliest in `one` and then in `other`,
+/// then the same on each side of it.
+fn shared(one: &[char], other: &[char]) -> usize {
+    let mut longest = (0, 0, 0);
+    for at in 0..one.len() {
+        for from in 0..other.len() {
+            let size = one[at..]
+                .iter()
+                .zip(&other[from..])
+                .take_while(|(letter, against)| letter == against)
+                .count();
+            if size > longest.2 {
+                longest = (at, from, size);
+            }
+        }
+    }
+    let (at, from, size) = longest;
+    if size == 0 {
+        return 0;
+    }
+    size + shared(&one[..at], &other[..from]) + shared(&one[at + size..], &other[from + size..])
+}
+
 /// What the walk up from the working folder to the project's file finds.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Walk {
