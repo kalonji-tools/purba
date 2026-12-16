@@ -3,15 +3,30 @@
 
 use pyo3::exceptions::{PySyntaxError, PyTypeError, PyValueError};
 use pyo3::types::{
-    PyAnyMethods, PyBool, PyBoolMethods, PyDict, PyDictMethods, PyString, PyTuple, PyType,
-    PyTypeMethods,
+    PyAnyMethods, PyBool, PyBoolMethods, PyDict, PyDictMethods, PyModule, PyModuleMethods,
+    PyString, PyTuple, PyType, PyTypeMethods,
 };
 use pyo3::{
     Bound, Py, PyAny, PyErr, PyResult, PyTypeInfo, Python, intern, pyclass, pyfunction, pymethods,
+    wrap_pyfunction,
 };
 
 /// The name of the module that a test imports the kit from.
 pub const MODULE: &str = "purba";
+
+/// Adds each piece of the kit to `module`.
+///
+/// # Errors
+///
+/// `module` refused a piece.
+pub fn add(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    module.add_function(wrap_pyfunction!(skip_if, module)?)?;
+    module.add_function(wrap_pyfunction!(use_, module)?)?;
+    module.add_function(wrap_pyfunction!(case, module)?)?;
+    module.add_class::<Samples>()?;
+    module.add_class::<Checkpoints>()?;
+    module.add_class::<Fingerprints>()
+}
 
 /// The name of the piece that switches a test off. It sits on the `def`, as
 /// `@purba.skip_if(condition, "reason")`.
