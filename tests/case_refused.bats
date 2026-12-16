@@ -178,10 +178,10 @@ ${wrapped}
 test_cannot.py::test_lend::spread project error: spread (line 37) unpacks its inputs with **: \
 ${each}
 ${given}
-test_cannot.py::test_none::nothing project error: nothing (line 55) ${none} test_none: test_none \
-takes no input
-test_cannot.py::test_rest::rest project error: rest (line 56) ${none} test_rest: test_rest takes \
-no input
+test_cannot.py::test_none::nothing project error: nothing (line 55) ${none} test_none: add the \
+input x to test_none, or drop x from nothing
+test_cannot.py::test_rest::rest project error: rest (line 56) ${none} test_rest: add the input x \
+to test_rest, or drop x from rest; **extra takes no key of a case
 test_cannot.py::test_none::unpacked project error: unpacked (line 71) unpacks its inputs with **: \
 ${to_none} **table from unpacked
 test_cannot.py::test_none::starred project error: starred (line 72) unpacks its inputs with *: \
@@ -205,9 +205,21 @@ test_cannot.py::test_none::literal project error: literal (line 79) unpacks its 
 ${to_none} **{ "x": 1, "y": 2, } from literal
 test_cannot.py::test_none::twice project error: twice (line 87) unpacks its inputs with **: \
 ${to_none} **table and **more from twice
+test_cannot.py::test_args::args_key project error: args_key (line 88) ${none} test_args: add the \
+input x to test_args, or drop x from args_key; *args takes no key of a case
+test_cannot.py::test_both::both_key project error: both_key (line 89) ${none} test_both: add the \
+input x to test_both, or drop x from both_key; **extra takes no key of a case
+test_cannot.py::test_rest::two_keys project error: two_keys (line 90) ${none} test_rest: add the \
+input x to test_rest, or drop x from two_keys; **extra takes no key of a case; two_keys (line 90) \
+gives y, which is no input of test_rest: add the input y to test_rest, or drop y from two_keys; \
+**extra takes no key of a case
+test_cannot.py::test_args::star_key project error: star_key (line 91) unpacks its inputs with *: \
+add each input to test_args, or drop *values from star_key; *args takes no key of a case; star_key \
+(line 91) ${none} test_args: add the input x to test_args, or drop x from star_key; *args takes no \
+key of a case
 test_cannot.py::test_lend::good passed
-24 cases: 1 passed, 23 blocked; 23 project errors
-rerun 23 blocked: purba @.purba/failed.q
+28 cases: 1 passed, 27 blocked; 27 project errors
+rerun 27 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }

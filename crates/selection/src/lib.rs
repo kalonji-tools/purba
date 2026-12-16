@@ -309,8 +309,9 @@ enum CaseFault {
         Option<String>,
     ),
     /// A key that the test does not take: the case, its line, the key, the
-    /// test, and each input of the test.
-    NoKey(String, usize, String, String, Vec<String>),
+    /// test, each input of the test, and the `**kwargs` of the test, else its
+    /// `*args`.
+    NoKey(String, usize, String, String, Vec<String>, Option<String>),
     /// A value that is no literal, which the case gives an input that the
     /// test compares to: the case, the input, the text of the value, and its
     /// line.
@@ -370,7 +371,7 @@ impl fmt::Display for CaseFault {
                     write!(formatter, "; {rest} takes no key of a case")
                 })
             }
-            Self::NoKey(case, line, key, test, inputs) => {
+            Self::NoKey(case, line, key, test, inputs, rest) => {
                 write!(
                     formatter,
                     "{case} (line {line}) gives {key}, which is no input of {test}: "
@@ -378,7 +379,15 @@ impl fmt::Display for CaseFault {
                 let names: Vec<&str> = inputs.iter().map(String::as_str).collect();
                 match purba_config::close(key, &names) {
                     Some(near) => write!(formatter, "did you mean {near}?"),
-                    None if names.is_empty() => write!(formatter, "{test} takes no input"),
+                    None if names.is_empty() => {
+                        write!(
+                            formatter,
+                            "add the input {key} to {test}, or drop {key} from {case}"
+                        )?;
+                        rest.as_ref().map_or(Ok(()), |rest| {
+                            write!(formatter, "; {rest} takes no key of a case")
+                        })
+                    }
                     None => write!(formatter, "{test} takes {}", names.join(", ")),
                 }
             }
