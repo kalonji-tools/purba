@@ -1,4 +1,4 @@
-from kept import Sized
+from kept import Sized, Two
 from purba import case, use
 
 
@@ -31,3 +31,8 @@ def test_case(size: int, want: int) -> None:
 
 
 big = case(test_case, size=use(Sized, size=3), want=3)
+
+
+def test_two(size: int = use(Two, size=2, colour=3)) -> None:
+    got = size
+    assert got == 5

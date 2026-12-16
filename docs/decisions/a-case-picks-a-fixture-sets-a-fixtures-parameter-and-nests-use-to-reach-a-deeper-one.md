@@ -99,10 +99,11 @@ tests/test_library.py::test_member::emma project error: [value-by-position] use(
 ```
 
 For a `use(…)` in a file other than the test's, the line writes `(shelves.py:8)` in place of `(line 8)`.
-That form, and the line of `stock-parameter-set`, wait on [the rating](https://github.com/kalonji-tools/purba/issues/1558).
+The line of `stock-parameter-set` ends with what to change.
+The person kept the form of a `use(…)` in another file, and picked the words of `stock-parameter-set`, after [a blind rating](https://github.com/kalonji-tools/purba/issues/1558#issuecomment-7751349626).
 
 ```text
-tests/test_db.py::test_join project error: [stock-parameter-set] use(Users, …) sets size, a parameter of the stock Users (line 14)
+tests/test_db.py::test_join project error: [stock-parameter-set] use(Users, …) sets size, a parameter of the stock Users (line 14): give each value a stock of its own, as a subclass of Users
 ```
 
 The faults of one case that selection sees show on one line, joined by `; `, in the order of the rows of the table.

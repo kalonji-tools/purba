@@ -270,14 +270,15 @@ fn build<'py>(
             .map_err(|err| raised(&named(&takes.function), &err, frame))?;
         if let Some(gave) = awaitable(&value) {
             let name = named(&takes.function);
+            let at = located(def_place(&takes.function), shown);
             return Err(Unbuilt::Refused(format!(
-                "{name}, {}, gave {gave}, and purba runs no async fixture yet: make {name} \
+                "{name}{at}, {}, gave {gave}, and purba runs no async fixture yet: make {name} \
                  return the value",
                 takes.of
             )));
         }
         let value = match takes.stock {
-            Some(base) => stocks.open(&value, base, frame)?,
+            Some(base) => stocks.open(&value, base, shown, frame)?,
             None => value,
         };
         built.push((takes.function.clone(), value));
@@ -533,11 +534,21 @@ fn setting<'py>(
         if taken {
             set.push(key);
         } else {
+            let names: Vec<&str> = read
+                .iter()
+                .flatten()
+                .filter(|(_, kind)| !kind.starts_with("VAR_"))
+                .map(|(parameter, _)| parameter.as_str())
+                .collect();
+            let way = match near(fixture.py(), &key, &names) {
+                Some(near) => format!("did you mean {near}?"),
+                None if names.is_empty() => format!("{name} takes no parameter"),
+                None => format!("{name} takes {}", names.join(", ")),
+            };
             faults.push(Fault {
                 check: None,
                 words: format!(
-                    "use({name}, …) gives {key}, which is no parameter of {name} \
-                     {at}"
+                    "use({name}, …) gives {key}, which is no parameter of {name} {at}: {way}"
                 ),
             });
         }
@@ -558,7 +569,8 @@ fn setting<'py>(
             faults.push(Fault {
                 check: Some(STOCK_PARAMETER_SET),
                 words: format!(
-                    "use({name}, …) sets {}, {what} of the stock {stock} {at}",
+                    "use({name}, …) sets {}, {what} of the stock {stock} {at}: give each value \
+                     a stock of its own, as a subclass of {stock}",
                     set.join(", ")
                 ),
             });
@@ -569,6 +581,20 @@ fn setting<'py>(
         keys,
         faults,
     })
+}
+
+/// The first of `names` that `difflib.get_close_matches` finds near `key`, or
+/// `None`.
+/// <https://docs.python.org/3/library/difflib.html#difflib.get_close_matches>
+fn near(py: Python<'_>, key: &str, names: &[&str]) -> Option<String> {
+    py.import(intern!(py, "difflib"))
+        .ok()?
+        .call_method1(intern!(py, "get_close_matches"), (key, names.to_vec(), 1))
+        .ok()?
+        .get_item(0)
+        .ok()?
+        .extract()
+        .ok()
 }
 
 /// The default of each parameter of `function` that has one, or none where
@@ -679,17 +705,16 @@ fn kind(fixture: &Bound<'_, PyAny>, of: &str, shown: &dyn Fn(&str) -> String) ->
     };
     let name = named(fixture);
     if is(intern!(py, "iscoroutinefunction")) || is(intern!(py, "isasyncgenfunction")) {
+        let at = located(def_place(fixture), shown);
         return Some(format!(
-            "{name}, {of}, is async, and purba runs no async fixture yet: make {name} a sync \
-             function"
+            "{name}{at}, {of}, is async, and purba runs no async fixture yet: make {name} a \
+             sync function"
         ));
     }
     if !is(intern!(py, "isgeneratorfunction")) {
         return None;
     }
-    let at = first_yield(fixture).map_or_else(String::new, |(file, line)| {
-        format!(" at {}:{line}", shown(&file))
-    });
+    let at = located(first_yield(fixture), shown);
     Some(format!(
         "{name}, {of}, yields{at}, and purba runs nothing after a yield: return the value, or \
          make {name} a class of Samples and Fingerprints, with the rest in discard"
@@ -868,11 +893,7 @@ fn broken_words(
     shown: &dyn Fn(&str) -> String,
 ) -> String {
     let name = purba_kit::qualname(fixture);
-    let shown_at = |place: Option<(String, usize)>| {
-        place.map_or_else(String::new, |(file, line)| {
-            format!(" at {}:{line}", shown(&file))
-        })
-    };
+    let shown_at = |place| located(place, shown);
     let method_of = |method: &str| fixture.getattr(method).ok();
     let class = shown_at(class_place(fixture));
     match broken {
@@ -939,6 +960,13 @@ fn class_place(class: &Bound<'_, PyAny>) -> Option<(String, usize)> {
         .extract()
         .ok()?;
     Some((file, line))
+}
+
+/// ` at <file>:<line>` of `place`, the file as `shown` gives it, or nothing.
+fn located(place: Option<(String, usize)>, shown: &dyn Fn(&str) -> String) -> String {
+    place.map_or_else(String::new, |(file, line)| {
+        format!(" at {}:{line}", shown(&file))
+    })
 }
 
 /// The file of the code of `function`, and the line of its `def`.
@@ -1127,21 +1155,27 @@ fn key(class: &Bound<'_, PyAny>) -> String {
 
 impl Stocks {
     /// Keeps `stock`, the object of the stock of `base`, and gives its value.
-    /// `frame` reads the line of the frame that a raise came from.
+    /// `shown` gives the name of a file as a line shows it, and `frame` the
+    /// line of the frame that a raise came from.
     fn open<'py>(
         &mut self,
         stock: &Bound<'py, PyAny>,
         base: Base,
+        shown: &dyn Fn(&str) -> String,
         frame: &dyn Fn(&PyErr) -> Option<String>,
     ) -> Result<Bound<'py, PyAny>, Unbuilt> {
-        let name = purba_kit::qualname(stock.get_type().as_any());
+        let class = stock.get_type();
+        let name = purba_kit::qualname(class.as_any());
         let call = |method: &str, args: Bound<'py, PyTuple>| {
             let value = stock
                 .call_method1(method, args)
                 .map_err(|err| raised(&format!("{name}.{method}"), &err, frame))?;
             awaitable(&value).map_or_else(
                 || Ok(value.clone()),
-                |gave| Err(Unbuilt::Refused(gave_words(&name, method, gave))),
+                |gave| {
+                    let at = method_at(class.as_any(), method, shown);
+                    Err(Unbuilt::Refused(gave_words(&name, method, &at, gave, "")))
+                },
             )
         };
         let py = stock.py();
@@ -1185,16 +1219,16 @@ impl Stocks {
             let class = stock.get_type();
             let name = purba_kit::qualname(class.as_any());
             let Some((mark, first)) = mark else {
-                let _ = undone.call(stock, &name, "discard", (value,), "", undoing);
+                let _ = undone.call(stock, "discard", (value,), "", root, undoing);
                 continue;
             };
             let restore = (value, mark.bind(py));
-            let _ = undone.call(stock, &name, "restore", restore, "", undoing);
+            let _ = undone.call(stock, "restore", restore, "", root, undoing);
             if !check {
                 continue;
             }
             let after = " after restore";
-            let taken = undone.call(stock, &name, "fingerprint", (value,), after, undoing);
+            let taken = undone.call(stock, "fingerprint", (value,), after, root, undoing);
             let second = match taken {
                 Ok(second) => second,
                 Err(kept) => {
@@ -1215,7 +1249,7 @@ impl Stocks {
                 undone.errors.push((
                     format!(
                         "[stock-left-changed] {name} after restore{}",
-                        at(&class, root)
+                        rooted_at(&class, "restore", root)
                     ),
                     Some(format!(
                         "expected  {}\nreading   {}",
@@ -1235,22 +1269,26 @@ impl Stocks {
 }
 
 impl Undone {
-    /// Calls `method` of `stock`, whose class is `name`, with `args`, and gives
-    /// what it returned. When it raises, it keeps the words `<name>.<method>
-    /// raised <exception>`, then `after`, beside the line of the frame that
-    /// raised, and gives `Err(true)`. A coroutine or an async generator that it
-    /// gives takes the way of a raise, with no frame. It keeps nothing, and
-    /// gives `Err(false)`, for the `KeyboardInterrupt` of the first interrupt,
-    /// which purba's signal handler kept during the call.
+    /// Calls `method` of `stock` with `args`, and gives what it returned. When
+    /// it raises, it keeps the words `<name>.<method> raised <exception>`,
+    /// where `<name>` is the qualified name of its class, then `after`, beside
+    /// the line of
+    /// the frame that raised, and gives `Err(true)`. A coroutine or an async
+    /// generator that it gives takes the way of a raise, with no frame, and its
+    /// words name where `method` sits, from `root`. It keeps nothing, and gives
+    /// `Err(false)`, for the `KeyboardInterrupt` of the first interrupt, which
+    /// purba's signal handler kept during the call.
     fn call<'py>(
         &mut self,
         stock: &Bound<'py, PyAny>,
-        name: &str,
         method: &str,
         args: impl PyCallArgs<'py>,
         after: &str,
+        root: &Path,
         undoing: &Undoing<'_>,
     ) -> Result<Bound<'py, PyAny>, bool> {
+        let class = stock.get_type();
+        let name = purba_kit::qualname(class.as_any());
         let kept = (undoing.kept)();
         let value = stock.call_method1(method, args).map_err(|err| {
             if err.is_instance_of::<PyKeyboardInterrupt>(stock.py()) && !kept && (undoing.kept)() {
@@ -1263,40 +1301,51 @@ impl Undone {
             true
         })?;
         if let Some(gave) = awaitable(&value) {
-            self.errors.push((gave_words(name, method, gave), None));
+            let at = rooted_at(&class, method, root);
+            self.errors
+                .push((gave_words(&name, method, &at, gave, after), None));
             return Err(true);
         }
         Ok(value)
     }
 }
 
-/// The words of `method` of the stock `name`, which gave `gave`, a coroutine or
-/// an async generator.
-fn gave_words(name: &str, method: &str, gave: &str) -> String {
-    format!("{name}.{method} gave {gave}, and purba runs no async method yet")
+/// The words of `method` of the stock `name`, which sits `at`, and gave `gave`,
+/// a coroutine or an async generator, then `after`, and what to change.
+fn gave_words(name: &str, method: &str, at: &str, gave: &str, after: &str) -> String {
+    let fix = match method {
+        "discard" | "restore" => "do its work with no coroutine",
+        _ => "return the value",
+    };
+    format!(
+        "{name}.{method}{at} gave {gave}{after}, and purba runs no async method yet: make \
+         {method} {fix}"
+    )
 }
 
-/// ` at <path>:<line>` of the `restore` of `class`, the path from `root`, or
-/// nothing when `restore` has no code of its own.
-fn at(class: &Bound<'_, PyType>, root: &Path) -> String {
-    let place = || -> PyResult<String> {
-        let code = class
-            .getattr(intern!(class.py(), "restore"))?
-            .getattr(intern!(class.py(), "__code__"))?;
-        let file: String = code
-            .getattr(intern!(class.py(), "co_filename"))?
-            .extract()?;
-        let line: usize = code
-            .getattr(intern!(class.py(), "co_firstlineno"))?
-            .extract()?;
-        let file = Path::new(&file)
+/// ` at <file>:<line>` of the `def` of `method` of `class`, the file as
+/// `shown` gives it, or nothing when `method` has no code of its own.
+fn method_at(class: &Bound<'_, PyAny>, method: &str, shown: &dyn Fn(&str) -> String) -> String {
+    located(
+        class.getattr(method).ok().as_ref().and_then(def_place),
+        shown,
+    )
+}
+
+/// ` at <path>:<line>` of `method` of `class`, the path from `root`, or
+/// nothing when `method` has no code of its own.
+fn rooted_at(class: &Bound<'_, PyType>, method: &str, root: &Path) -> String {
+    let shown = |file: &str| {
+        let file = Path::new(file)
             .canonicalize()
             .unwrap_or_else(|_| file.into());
         let root = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
-        let shown = file.strip_prefix(&root).unwrap_or(&file);
-        Ok(format!(" at {}:{line}", shown.display()))
+        file.strip_prefix(&root)
+            .unwrap_or(&file)
+            .display()
+            .to_string()
     };
-    place().unwrap_or_default()
+    method_at(class.as_any(), method, &shown)
 }
 
 /// The `repr` of a fingerprint, or else its text.

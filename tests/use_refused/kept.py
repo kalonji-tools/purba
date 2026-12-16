@@ -123,3 +123,62 @@ class Sized(Samples[int], Fingerprints[int]):
 
     def fingerprint(self, value: int, /) -> object:
         return value
+
+
+# Its open gives a coroutine.
+class Opened(Checkpoints[list[int], int], Fingerprints[list[int]]):
+    def open(self) -> list[int]:
+        return later()  # type: ignore[return-value]
+
+    def checkpoint(self, value: list[int], /) -> int:
+        return len(value)
+
+    def restore(self, value: list[int], mark: int, /) -> None:
+        del value[mark:]
+
+    def fingerprint(self, value: list[int], /) -> object:
+        return list(value)
+
+
+# Its first fingerprint gives a coroutine, as purba opens it.
+class Printed(Checkpoints[list[int], int], Fingerprints[list[int]]):
+    def open(self) -> list[int]:
+        return []
+
+    def checkpoint(self, value: list[int], /) -> int:
+        return len(value)
+
+    def restore(self, value: list[int], mark: int, /) -> None:
+        del value[mark:]
+
+    def fingerprint(self, value: list[int], /) -> object:
+        return later()
+
+
+# Its checkpoint gives a coroutine.
+class Marked(Checkpoints[list[int], int], Fingerprints[list[int]]):
+    def open(self) -> list[int]:
+        return []
+
+    def checkpoint(self, value: list[int], /) -> int:
+        return later()  # type: ignore[return-value]
+
+    def restore(self, value: list[int], mark: int, /) -> None:
+        del value[mark:]
+
+    def fingerprint(self, value: list[int], /) -> object:
+        return list(value)
+
+
+class Two(Samples[int], Fingerprints[int]):
+    def __init__(self, size: int = 1, colour: int = 0) -> None:
+        self.size = size + colour
+
+    def sample(self) -> int:
+        return self.size
+
+    def discard(self, value: int, /) -> None:
+        pass
+
+    def fingerprint(self, value: int, /) -> object:
+        return value
