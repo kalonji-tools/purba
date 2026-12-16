@@ -1432,13 +1432,13 @@ def setup_at(error: BaseException, file: str, test: str, run: Run) -> tuple[str,
                 return (
                     "setup",
                     f"setting up `with {setup.text}` at line {setup.line} raised "
-                    f"{type(error).__name__}: {error}{hint(error)}",
+                    f"{type(error).__name__}: {error}{suggestion(error)}",
                 )
             if reached == len(setup.lines) - 1:
                 return (
                     "undo",
                     f"the undo of `with {setup.text}` at line {setup.line} raised "
-                    f"{type(error).__name__}: {error}{hint(error)}",
+                    f"{type(error).__name__}: {error}{suggestion(error)}",
                 )
     return None
 
@@ -2090,7 +2090,7 @@ def check_one(
             check=check.label,
             line=check.line,
             status="fail",
-            why=f"reading it raised {type(error).__name__}: {error}{hint(error)}",
+            why=f"reading it raised {type(error).__name__}: {error}{suggestion(error)}",
             trace=[*notes_of(error), *frames(error, shape.file), *way_out(error)],
         )
     if check.form not in AFFIXES:
@@ -2308,7 +2308,7 @@ def built_by(what: str, call: Callable[[], Any]) -> Any:
         raise BuildRaised(what, error) from error
 
 
-def hint(error: object) -> str:
+def suggestion(error: object) -> str:
     """What Python's traceback adds after the text of `error`, such as `. Did you mean: 'x'?`, with
     no notes; empty for a `SyntaxError`, which keeps the runner's words."""
     if not isinstance(error, BaseException) or isinstance(error, SyntaxError):
@@ -2405,7 +2405,7 @@ def build(case: Case[Any], run: Run, top: bool) -> dict[str, object]:
             fn()
         except Exception as error:
             raise BeforeRaised(
-                f"@before({name_of(fn)}) raised {type(error).__name__}: {error}{hint(error)}"
+                f"@before({name_of(fn)}) raised {type(error).__name__}: {error}{suggestion(error)}"
             ) from error
     for n, g in given.items():
         if n not in built:
@@ -2428,7 +2428,7 @@ def replay(step: Case[Any], run: Run) -> object:
     except (Blocked, Missed) as why:
         raise Blocked(str(why)) from None
     except Exception as error:
-        raise Blocked(f"the step {label} raised {type(error).__name__}: {error}{hint(error)}") from None
+        raise Blocked(f"the step {label} raised {type(error).__name__}: {error}{suggestion(error)}") from None
     finally:
         run.replaying.pop()
     run.memo[id(step)] = product
@@ -2653,9 +2653,9 @@ def in_case(case: Case[Any], run: Run) -> None:
     run.fds = open_fds()
     shape = run.shapes[case.test]
     lost: list[str] = []
-    sys.unraisablehook = lambda u: lost.append(f"{type(u.exc_value).__name__}: {u.exc_value}{hint(u.exc_value)}")
+    sys.unraisablehook = lambda u: lost.append(f"{type(u.exc_value).__name__}: {u.exc_value}{suggestion(u.exc_value)}")
     threading.excepthook = lambda h: lost.append(
-        f"in a thread, {h.exc_type.__name__}: {h.exc_value}{hint(h.exc_value)}"
+        f"in a thread, {h.exc_type.__name__}: {h.exc_value}{suggestion(h.exc_value)}"
     )
 
     def block_the_rest(why: str) -> None:
@@ -2687,7 +2687,7 @@ def in_case(case: Case[Any], run: Run) -> None:
                 line=0,
                 status="refused",
                 error=True,
-                why=f"project error: {raised.what} raised {one_line(raised.error)}{hint(raised.error)}"
+                why=f"project error: {raised.what} raised {one_line(raised.error)}{suggestion(raised.error)}"
                 + "".join(
                     f"\n{' ' * 21}{line}"
                     for line in [
@@ -2703,7 +2703,7 @@ def in_case(case: Case[Any], run: Run) -> None:
                 check="inputs",
                 line=0,
                 status="fail",
-                why=f"building an input raised {type(error).__name__}: {error}{hint(error)}",
+                why=f"building an input raised {type(error).__name__}: {error}{suggestion(error)}",
                 trace=[*notes_of(error), *frames(error, shape.file), *way_out(error)],
             )
             return block_the_rest("an input was not built")
@@ -2764,7 +2764,7 @@ def in_case(case: Case[Any], run: Run) -> None:
             if stopped is None and run.swallowed is not None:
                 stopped = f"{label}: {run.swallowed}"
             if stopped is None and error is not None:
-                raised = f"the stage {label} raised {type(error).__name__}: {error}{hint(error)}"
+                raised = f"the stage {label} raised {type(error).__name__}: {error}{suggestion(error)}"
                 stopped = str(error) if isinstance(error, Missed) else raised
             run.memo[id(case)] = product
             spawn_later(run, case, stopped)
@@ -2799,7 +2799,7 @@ def in_case(case: Case[Any], run: Run) -> None:
             label, why = (
                 (error.form, str(error))
                 if isinstance(error, Missed)
-                else at or ("act", f"the act raised {type(error).__name__}: {error}{hint(error)}")
+                else at or ("act", f"the act raised {type(error).__name__}: {error}{suggestion(error)}")
             )
             emit(
                 run.fd, check=label, line=0, status="fail", why=why, trace=[*notes_of(error), *frames(error, shape.file), *way_out(error)]
@@ -2917,7 +2917,7 @@ def case_process(case: Case[Any], run: Run) -> typing.NoReturn:
     try:
         in_case(case, run)
     except BaseException as error:  # a fault of the runner, shown as it is
-        emit(fd, check="runner", line=0, status="fail", why=f"{type(error).__name__}: {error}{hint(error)}")
+        emit(fd, check="runner", line=0, status="fail", why=f"{type(error).__name__}: {error}{suggestion(error)}")
     drop_tmp(run, fd)
     Path(job(case, "time")).write_text(f"{time.monotonic() - began:.3f}")
     flush()
@@ -2942,7 +2942,7 @@ def drop_tmp(run: Run, fd: int) -> None:
             name="temporary-directory-left",
             why=f"[temporary-directory-left] its temporary directory {run.tmp} could not be "
             "removed, and is kept: "
-            f"{type(error).__name__}: {error}{hint(error)}",
+            f"{type(error).__name__}: {error}{suggestion(error)}",
         )
 
 
@@ -3255,11 +3255,11 @@ def run_file(path: Path, tally: Tally) -> None:
     except Exception as error:
         say(
             f"── {rel(path)}\n   ! the file is refused: importing it raised "
-            f"{type(error).__name__}: {error}{hint(error)}"
+            f"{type(error).__name__}: {error}{suggestion(error)}"
             + "".join(f"\n     {line}" for line in [*notes_of(error), *way_out(error)])
             + "\n     so none of its tests runs"
         )
-        record(real, None, None, "file refused", [f"{type(error).__name__}: {error}{hint(error)}"])
+        record(real, None, None, "file refused", [f"{type(error).__name__}: {error}{suggestion(error)}"])
         tally.files += 1
         return
     scope = vars(module)

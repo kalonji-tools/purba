@@ -2308,7 +2308,7 @@ def built_by(what: str, call: Callable[[], Any]) -> Any:
         raise BuildRaised(what, error) from error
 
 
-def hint(error: object) -> str:
+def suggestion(error: object) -> str:
     """What Python's traceback adds after the text of `error`, such as `. Did you mean: 'x'?`, with
     no notes; empty for a `SyntaxError`, which keeps the runner's words."""
     if not isinstance(error, BaseException) or isinstance(error, SyntaxError):
@@ -2328,7 +2328,7 @@ def notes_of(error: BaseException) -> list[str]:
 def way_out(error: BaseException) -> list[str]:
     """The suggestion of Python's traceback, as a way out: `write <near>, not <name>`, or
     `import <module>`. `<name>` is the name that the exception names."""
-    said = hint(error)
+    said = suggestion(error)
     if near := re.fullmatch(r"\. Did you mean: '(.+)'\?", said):
         name = getattr(error, "name_from", None) or getattr(error, "name", None)
         return [f"write {near[1]}, not {name}"] if name else []

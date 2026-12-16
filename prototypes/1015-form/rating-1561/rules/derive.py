@@ -25,7 +25,7 @@ ANCHOR = "\n\ndef one_line(error: Exception) -> str:\n"
 
 HINT = '''
 
-def hint(error: object) -> str:
+def suggestion(error: object) -> str:
     """What Python's traceback adds after the text of `error`, such as `. Did you mean: 'x'?`, with
     no notes; empty for a `SyntaxError`, which keeps the runner's words."""
     if not isinstance(error, BaseException) or isinstance(error, SyntaxError):
@@ -54,7 +54,7 @@ WAY_OUT_OWN = '''
 def way_out(error: BaseException) -> list[str]:
     """The suggestion of Python's traceback, as a way out: `write <near>, not <name>`, or
     `import <module>`. `<name>` is the name that the exception names."""
-    said = hint(error)
+    said = suggestion(error)
     if near := re.fullmatch(r"\\. Did you mean: '(.+)'\\?", said):
         name = getattr(error, "name_from", None) or getattr(error, "name", None)
         return [f"write {near[1]}, not {name}"] if name else []
@@ -90,6 +90,8 @@ for part, times in ((ANCHOR, 1), (RAISED_TEXT + '"' + RAISED_UNDER, 1), (FRAMES,
     assert RUN.count(part) == times, f"moved: {part[:40]!r}"
 for part in TEXTS:
     assert part in RUN, f"moved: {part[:40]!r}"
+for name in ("suggestion", "notes_of", "way_out"):  # a name the runner defines would be replaced
+    assert f"\ndef {name}(" not in RUN, f"the runner defines {name}"
 
 
 def version(suggest: bool, way: str) -> str:
@@ -99,8 +101,8 @@ def version(suggest: bool, way: str) -> str:
     if suggest:
         for text in TEXTS:
             value = text.rsplit("{", 1)[1].rstrip("}")
-            run = run.replace(text, text + "{hint(" + value + ")}")
-        run = run.replace(RAISED_TEXT, RAISED_TEXT + "{hint(raised.error)}")
+            run = run.replace(text, text + "{suggestion(" + value + ")}")
+        run = run.replace(RAISED_TEXT, RAISED_TEXT + "{suggestion(raised.error)}")
     run = run.replace('"' + RAISED_UNDER, '"' + RAISED_UNDER_ALL)
     run = run.replace(FRAMES, FRAMES_ALL)
     return run.replace(REFUSED_TAIL, REFUSED_TAIL_ALL)
