@@ -117,6 +117,7 @@
 - [Command hands reporting each line from before dispatch takes the module](decisions/command-hands-reporting-each-line-from-before-dispatch-takes-the-module.md)
 - [Reporting renders the exit code, and command returns it](decisions/reporting-renders-the-exit-code-and-command-returns-it.md)
 - [Reporting writes each line as dispatch hands it the test](decisions/reporting-writes-each-line-as-dispatch-hands-it-the-test.md)
+- [The refusal of a check in the practice tier says where a test suppresses it](decisions/the-refusal-of-a-check-in-the-practice-tier-says-where-a-test-suppresses-it.md)
 - [The report names only the free-threaded flag](decisions/the-report-names-only-the-free-threaded-flag.md)
 
 ### the Rust/Python seam
@@ -137,6 +138,7 @@
 - [A test that expects a raise names more than its type, so selection refuses an except that only passes](decisions/a-test-that-expects-a-raise-names-more-than-its-type.md)
 - [purba ends each child that the process of a case leaves alive](decisions/purba-ends-each-child-that-the-process-of-a-case-leaves-alive.md)
 - [purba is always strict](decisions/purba-is-always-strict.md)
+- [The refusal of a check in the practice tier says where a test suppresses it](decisions/the-refusal-of-a-check-in-the-practice-tier-says-where-a-test-suppresses-it.md)
 
 ### configuration
 

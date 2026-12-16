@@ -59,11 +59,15 @@ same = case(test_lend, library=use(stocked, books=("Dune",)), member=use(cat))  
 
   ```
   tests/loguru/test_add_option_format.py::test_format project error: [default-with-cases] test_format has cases, so each case names each input: drop the default of writer, `= use(writer)`; give `writer=use(writer)` in format_no_field (line 43)
+      a test can suppress it above its def: # purba: suppress[default-with-cases] <reason>
   tests/flaskr/test_blog.py::test_login_required::login_required_create_again project error: [same-inputs] login_required_create_again gives the inputs of login_required_create (line 93): give it inputs of its own, or remove it
+      a test can suppress it above its def: # purba: suppress[same-inputs] <reason>
   tests/loguru/test_add_option_format.py::test_format::format_no_field blocked: test_format keeps a default beside its cases
   ```
 
   The person kept the words of the blocked line after [a blind rating](https://github.com/kalonji-tools/purba/issues/1554#issuecomment-7746954313).
+  [The refusal of a check in the practice tier says where a test suppresses it](the-refusal-of-a-check-in-the-practice-tier-says-where-a-test-suppresses-it.md#decision-outcome) gives the line under each such refusal.
+  [Its Confirmation](the-refusal-of-a-check-in-the-practice-tier-says-where-a-test-suppresses-it.md#confirmation) says what builds that line.
 
   The id of a case ends in the name that binds it, as [an id spells a case by the name that binds it](an-id-spells-a-case-by-the-name-that-binds-it.md#decision-outcome) decides.
 - **A suppression of either check sits above the test, and covers each case of the test.** Under a suppression of `default-with-cases`, the test runs with its default. Its warning shows under the first case that leaves out an input, or under the first case when none does. Under a suppression of `same-inputs`, each case runs. One warning holds the words of each later case, and shows under the first of them.
