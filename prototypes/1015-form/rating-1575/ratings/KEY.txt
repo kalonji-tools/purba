@@ -1,0 +1,3 @@
+rater1 bare=M main=T end=Q oxitest=K
+rater2 bare=M main=T end=Q oxitest=K
+rater3 bare=Q main=K end=T oxitest=M
