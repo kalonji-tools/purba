@@ -142,6 +142,8 @@ It checks that a module named after a loaded module prints a project error.
 It checks each of the three `[reaped]` lines.
 
 `mise run test:wheel` checks in `tests/use.bats` that a fixture that raises prints a project error that names it, and its frame on the line under it.
+It checks the same lines for a fixture that raises only in a replay.
+It checks the refusal of a fixture whose value is a coroutine only in a replay.
 
 `mise run test:wheel` checks in `tests/exception_words.bats` that a line that prints an exception adds Python's suggestion.
 It checks that the line of a fixture, a stock's method, a load, a test and a `with` that raised prints each note.

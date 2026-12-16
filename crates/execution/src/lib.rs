@@ -554,11 +554,14 @@ impl<'py> Worker<'py> {
     /// the expectation at `index`. It builds the stocks again, and `REPLAYS`
     /// keeps them. At that expectation, `REPLAYS` undoes them, sends the
     /// verdict and ends the process. It returns when the call returned before
-    /// it reached that expectation, or when the build stopped.
+    /// it reached that expectation, or when the first interrupt landed as the
+    /// inputs built.
     ///
     /// # Errors
     ///
-    /// The module did not load, or has no `function`, or binds no `named`.
+    /// The module did not load, or has no `function`, or binds no `named`. Or
+    /// the build of the inputs stopped, and the error is the one that
+    /// [`Worker::build`] gives.
     pub(crate) fn replay(
         &self,
         function: &str,
@@ -574,7 +577,7 @@ impl<'py> Worker<'py> {
         let case = self.case(named)?;
         let shown = |file: &str| whence::from_root(self.folders, file);
         let frame = |err: &PyErr| whence::of(py, self.folders, err, None);
-        let _ = interrupt::calling(py, || {
+        let (built, landed) = interrupt::calling(py, || {
             let case = case.as_ref().map(|(name, object)| (*name, object));
             // The case that a replay repeats ran with each fault that a
             // suppression let through, so the replay lets each through too.
@@ -593,7 +596,17 @@ impl<'py> Worker<'py> {
                 })
             })
         });
-        Ok(())
+        match built {
+            Ok(_) => Ok(()),
+            Err(_) if landed => Ok(()),
+            Err(purba_fixtures::Unbuilt::Raised(words, frame)) => {
+                Err(Error::project(words).raised_in(frame))
+            }
+            // A replay gives fixtures no blocked stock, so no `Blocked` comes back.
+            Err(
+                purba_fixtures::Unbuilt::Refused(words) | purba_fixtures::Unbuilt::Blocked(words),
+            ) => Err(Error::project(words)),
+        }
     }
 }
 

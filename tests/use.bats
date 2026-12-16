@@ -47,6 +47,55 @@ LINES
   [[ -z "${stderr}" ]]
 }
 
+@test "a fixture that raises only in a replay gives the line of a fixture that raises" {
+  cp "${BATS_TEST_DIRNAME}"/use/{pyproject.toml,test_replay_raise.py} "${BATS_TEST_TMPDIR:?}"
+  cd "${BATS_TEST_TMPDIR}" || return
+
+  run -4 --separate-stderr purba test_replay_raise.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_replay_raise.py::test_replayed project error: flaky raised ConnectionError: only in the replay
+    raised in flaky() at test_replay_raise.py:10
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]] || false
+  [[ -e built ]]
+}
+
+@test "a KeyboardInterrupt that a fixture raises with no signal only in a replay is its raise" {
+  cp "${BATS_TEST_DIRNAME}"/use/{pyproject.toml,test_replay_bare.py} "${BATS_TEST_TMPDIR:?}"
+  cd "${BATS_TEST_TMPDIR}" || return
+
+  run -4 --separate-stderr purba test_replay_bare.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_replay_bare.py::test_replayed project error: stop raised KeyboardInterrupt:
+    raised in stop() at test_replay_bare.py:10
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]] || false
+  [[ -e built ]]
+}
+
+@test "a fixture that gives a coroutine only in a replay gives the refusal of a coroutine" {
+  cp "${BATS_TEST_DIRNAME}"/use/{pyproject.toml,test_replay_coroutine.py} "${BATS_TEST_TMPDIR:?}"
+  cd "${BATS_TEST_TMPDIR}" || return
+
+  run -4 --separate-stderr purba test_replay_coroutine.py
+
+  local lazy='lazy at test_replay_coroutine.py:13, the fixture of n, gave a coroutine, and purba'
+  lazy+=' runs no async fixture yet: make lazy return the value'
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_replay_coroutine.py::test_replayed project error: ${lazy}
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]] || false
+  [[ -e built ]]
+}
+
 @test "a fixture that raises is a project error of its case that names the fixture and its frame" {
   cd "${BATS_TEST_DIRNAME}/use"
 
