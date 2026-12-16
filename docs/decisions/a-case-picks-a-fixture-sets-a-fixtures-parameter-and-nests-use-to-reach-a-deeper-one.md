@@ -124,7 +124,7 @@ The line of a case is the line where its `case(…)` starts, as [the person pick
 The refused line of a key names the input that [`difflib.get_close_matches`](https://docs.python.org/3/library/difflib.html#difflib.get_close_matches) of Python puts first for it, at its cutoff of six tenths.
 Where `difflib` gives none, the line names each input of the test.
 A test that takes no input gets `<test> takes no input`.
-These words wait on [How do raters who know nothing of the design score the line of a key that a case gives to a test that takes no input?](https://github.com/kalonji-tools/purba/issues/1566).
+These words wait on [Give the way out that a blind rating picked for a key that a case gives to a test that takes no input](https://github.com/kalonji-tools/purba/issues/1571).
 Where two inputs tie, `difflib` puts first the name that sorts last.
 purba names the first of them in the order of the test's inputs, which is the order that the tester reads.
 
@@ -133,6 +133,16 @@ tests/test_library.py::test_lend::few project error: few (line 12) gives no libr
 tests/test_library.py::test_lend::wide project error: wide (line 15) unpacks its inputs with **: name each input, as case(test_lend, member=…, library=…)
 tests/test_library.py::test_lend::typo project error: typo (line 17) gives no member, an input of test_lend with no default: give member=… in typo; typo (line 17) gives membr, which is no input of test_lend: did you mean member?
 tests/test_library.py::test_lend::far project error: far (line 18) gives shelf, which is no input of test_lend: test_lend takes member, library
+```
+
+A case that unpacks its inputs, of a test that takes no input, gets the words that the person picked after [a blind rating](https://github.com/kalonji-tools/purba/issues/1568#issuecomment-7767693185).
+Its refusal says to add each input to the test, or to drop what the case unpacks.
+It names each value that the case unpacks by its star and the text of the value, on one line.
+It drops the parentheses around a value and a space after its star, as [a probe](https://github.com/kalonji-tools/purba/pull/1573#issuecomment-7768664223) shows.
+It adds that the `**kwargs` of the test, or else its `*args`, takes no key of a case.
+
+```text
+tests/flaskr/test_factory.py::test_config::testing_on project error: testing_on (line 53) unpacks its inputs with **: add each input to test_config, or drop **settings from testing_on; **config takes no key of a case
 ```
 
 A case reaches another state of a stock through acts, or through the fixture of another stock.
@@ -155,6 +165,10 @@ A suppression of `stock-parameter-set` lets each case of its test run with the v
 - **Under a suppression of `value-by-position`, a key that names the input that a value by position fills keeps its own value.** CPython 3.12.14 raises a `TypeError` for that call, as [a probe](https://github.com/kalonji-tools/purba/pull/1555#issuecomment-7715377248) shows.
 - **A `**kwargs` of a test takes no key of a case.** Fixtures passes it nothing, so selection refuses each key that only it would take.
 - **A tester cannot build cases from a table with `**`.**
+- **No line names a key that a case unpacks.** Selection reads the text of the case, not the dict that it unpacks.
+- **"add each input" leads to a second refusal.** After the tester adds an input to the test, the case still unpacks, and its refusal names each input to write, as [a probe](https://github.com/kalonji-tools/purba/pull/1573#issuecomment-7768664223) shows.
+- **"drop" in two cases of one test gives them the same inputs.** The later case then gets `same-inputs`, whose line says to give it inputs of its own, or remove it, as [a probe](https://github.com/kalonji-tools/purba/issues/1568#issuecomment-7767204058) shows.
+- **A case that gives no input, of a test that takes no input, passes.** No line says that the case gives the test nothing, as [the same probe](https://github.com/kalonji-tools/purba/issues/1568#issuecomment-7767204058) shows.
 - **One misspelled key gives two faults.** `typo` above gives no `member`, and gives `membr`, which is no input.
 - **The line of a case is the line where its `case(…)` starts.** It is neither the line of a key on a later line of the case, nor the line of the dict that the case unpacks.
 - **Python builds the values of each case as the module loads, whether the run picks the case or not.**
@@ -171,6 +185,11 @@ It checks that a suppression of `value-by-position` runs each case with its valu
 
 `tests/case_refused.bats` checks the refusal of a case that leaves out an input, unpacks its inputs, or gives a key that its test does not take.
 It checks that each names the line where its `case(…)` starts, also in a case over several lines, and says what to change.
+It checks the refusal of a case that unpacks by `*`, by `**` or by both, of a test that takes no input.
+It checks the refusal of such a case of a test that takes only `**kwargs`, only `*args`, or both.
+It checks the refusal of a case that unpacks a value over several lines, or two values by `**`.
+It checks the refusal of a case of a test that takes an input and `**kwargs`.
+
 `mise run test:rust` checks in `crates/config/tests/project.rs` that a line names for a key the input that `difflib.get_close_matches` puts first.
 It checks that a tie gives the first input.
 
