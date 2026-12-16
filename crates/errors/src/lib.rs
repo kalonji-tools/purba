@@ -56,7 +56,8 @@ pub enum Kind {
     /// The test's call raised, and the outcome is not `Failed` or
     /// `Interrupted`. A test whose process ends before its outcome gives
     /// `Raised` too. `exception` is the type and the message of the exception,
-    /// or how the process ended, as text. `whence` names the frame that the
+    /// or how the process ended, as text. `whence` holds the lines under it:
+    /// each line of each note of the exception, then the frame that the
     /// exception came from, when it is not the test's own.
     Raised {
         exception: String,
@@ -76,7 +77,7 @@ pub enum Kind {
 }
 
 /// The text of an assert that did not hold, or of the `with` that raised, and
-/// what an expectation that compares two values shows.
+/// what it shows.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Quote {
     pub assert: String,
@@ -94,7 +95,7 @@ impl Quote {
     }
 }
 
-/// What an expectation that did not hold shows.
+/// What an expectation that did not hold shows, or a `with` that raised.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Shown {
     /// A check of one value: its expected value and its reading. Each is the
@@ -104,6 +105,8 @@ pub enum Shown {
     /// An `all()` or an `any()`: a heading, and a line for each item that a
     /// failure names.
     Items { heading: String, items: Vec<String> },
+    /// The `with` that raised: each line of each note of its exception.
+    Notes(Vec<String>),
 }
 
 /// Why a run made no outcome: a project error or an internal error.
@@ -143,8 +146,9 @@ impl Error {
     }
 
     /// This error, with `frame` as the lines under it, when it is a project
-    /// error and `frame` holds them: the line of the frame that it came from,
-    /// or the two fingerprints of a stock that it left changed.
+    /// error and `frame` holds them: each line of each note of its exception,
+    /// then the line of the frame that it came from, or the two fingerprints
+    /// of a stock that it left changed.
     #[must_use]
     pub fn raised_in(self, frame: Option<String>) -> Self {
         match self.0 {

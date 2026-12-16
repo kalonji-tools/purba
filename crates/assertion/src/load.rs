@@ -846,8 +846,9 @@ struct With {
 
 impl With {
     /// Keeps `err`, which the `what` of the `with` raised, and gives it back.
+    /// Execution adds the text of `err` to the words that it keeps.
     fn keep(&self, py: Python<'_>, err: PyErr, what: &str) -> PyErr {
-        let text = format!("the {what} of the with at line {} raised {err}", self.line);
+        let text = format!("the {what} of the with at line {} raised", self.line);
         let value = err.value(py).clone().into_any().unbind();
         self.read.get().state().raised.push((value, text));
         err
