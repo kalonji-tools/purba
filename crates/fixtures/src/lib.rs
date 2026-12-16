@@ -602,6 +602,30 @@ fn near(py: Python<'_>, key: &str, names: &[&str]) -> Option<String> {
         .ok()
 }
 
+/// The name of each function that the body of `class` defines and that is no
+/// method of a base, or none when Python cannot read the body.
+fn own_functions(class: &Bound<'_, PyAny>) -> Vec<String> {
+    let py = class.py();
+    let read = || -> PyResult<Vec<String>> {
+        let isfunction = py
+            .import(intern!(py, "inspect"))?
+            .getattr(intern!(py, "isfunction"))?;
+        let body = class.getattr(intern!(py, "__dict__"))?;
+        let mut names = Vec::new();
+        for name in body.try_iter()? {
+            let name = name?;
+            if isfunction.call1((body.get_item(&name)?,))?.is_truthy()? {
+                let name: String = name.extract()?;
+                if !purba_kit::is_method(&name) {
+                    names.push(name);
+                }
+            }
+        }
+        Ok(names)
+    };
+    read().unwrap_or_default()
+}
+
 /// The default of each parameter of `function` that has one, or none where
 /// `signature` cannot read `function`.
 fn defaults<'py>(
@@ -657,9 +681,7 @@ impl<'py> Walk<'_, 'py> {
         if self.order.iter().any(|done| done.function.is(fixture)) {
             return Ok(());
         }
-        stops(self.blocked, fixture, at, path, self.shown)?;
-        let stock = purba_kit::stock(fixture)
-            .map_err(|broken| Unbuilt::Refused(broken_words(fixture, &broken, self.shown)))?;
+        let stock = stops(self.blocked, fixture, at, path, self.shown)?;
         let of = if path.is_empty() {
             format!("the fixture of {input}")
         } else {
@@ -890,9 +912,23 @@ fn source(owner: &Bound<'_, PyAny>, parameter: &str) -> Option<(usize, Option<St
     read().ok().flatten()
 }
 
-/// The line of a broken stock of `fixture`: what breaks it, where that sits in
-/// a file as `shown` gives it, and what to change.
+/// The line of a broken stock of `fixture`: for each fault, what breaks it,
+/// where that sits in a file as `shown` gives it, and what to change, joined by
+/// `; `.
 fn broken_words(
+    fixture: &Bound<'_, PyAny>,
+    broken: &[Broken],
+    shown: &dyn Fn(&str) -> String,
+) -> String {
+    broken
+        .iter()
+        .map(|fault| fault_words(fixture, fault, shown))
+        .collect::<Vec<_>>()
+        .join("; ")
+}
+
+/// The words of one fault of a broken stock of `fixture`.
+fn fault_words(
     fixture: &Bound<'_, PyAny>,
     broken: &Broken,
     shown: &dyn Fn(&str) -> String,
@@ -902,21 +938,40 @@ fn broken_words(
     let method_of = |method: &str| fixture.getattr(method).ok();
     let class = shown_at(class_place(fixture));
     match broken {
-        Broken::Both => {
+        Broken::Both { drop: None } => {
             format!("{name}{class} subclasses Samples and Checkpoints: drop one of them")
         }
+        Broken::Both { drop: Some(base) } => format!(
+            "{name}{class} subclasses Samples and Checkpoints: drop {base}, as {name} has no \
+             method of it"
+        ),
         Broken::Neither => format!(
             "{name}{class} subclasses Fingerprints, and neither Samples nor Checkpoints: add \
              Samples or Checkpoints"
         ),
-        Broken::Unprinted(base) => format!(
-            "[stock-without-fingerprints] {name}{class} subclasses {base:?} and no \
-             Fingerprints: add Fingerprints and def fingerprint(self, value, /)"
-        ),
-        Broken::Lacks { base, method } => format!(
-            "{name}{class} lacks {method} of {base}: add def {method}{}",
-            signature(method)
-        ),
+        Broken::Unprinted(base) => {
+            let def = if fixture.hasattr("fingerprint").unwrap_or(false) {
+                ""
+            } else {
+                " and def fingerprint(self, value, /)"
+            };
+            format!(
+                "[stock-without-fingerprints] {name}{class} subclasses {base:?} and no \
+                 Fingerprints: add Fingerprints{def}"
+            )
+        }
+        Broken::Lacks { base, method } => {
+            let own = own_functions(fixture);
+            let names: Vec<&str> = own.iter().map(String::as_str).collect();
+            let way = near(fixture.py(), method, &names).map_or_else(
+                || format!("add def {method}{}", signature(method)),
+                |near| {
+                    let def = shown_at(method_of(&near).as_ref().and_then(def_place));
+                    format!("rename {near}{def} to {method}")
+                },
+            );
+            format!("{name}{class} lacks {method} of {base}: {way}")
+        }
         Broken::Async { method, yields } => {
             let def = shown_at(method_of(method).as_ref().and_then(def_place));
             let (and, returns) = match (*yields, *method) {
@@ -995,14 +1050,14 @@ fn def_place(function: &Bound<'_, PyAny>) -> Option<(String, usize)> {
 /// on `path`, a `fixture` that is not callable, and a broken stock. The line of
 /// a cycle names where the `use(…)` of each step sits, and the line of a broken
 /// stock where its fault sits, as `shown` shows each file. A stock of `blocked`
-/// blocks the case.
+/// blocks the case. Gives the base of `fixture` when it is the class of a stock.
 fn stops<'py>(
     blocked: &[(String, String)],
     fixture: &Bound<'py, PyAny>,
     at: &At,
     path: &[(Bound<'py, PyAny>, At)],
     shown: &dyn Fn(&str) -> String,
-) -> Result<(), Unbuilt> {
+) -> Result<Option<Base>, Unbuilt> {
     if let Some(start) = path.iter().position(|(on, _)| on.is(fixture)) {
         let steps: Vec<String> = path[start + 1..]
             .iter()
@@ -1023,16 +1078,15 @@ fn stops<'py>(
     {
         return Err(err.into());
     }
-    if purba_kit::stock(fixture)
-        .map_err(|broken| Unbuilt::Refused(broken_words(fixture, &broken, shown)))?
-        .is_some()
-    {
+    let stock = purba_kit::stock(fixture)
+        .map_err(|broken| Unbuilt::Refused(broken_words(fixture, &broken, shown)))?;
+    if stock.is_some() {
         let key = key(fixture);
         if let Some((_, words)) = blocked.iter().find(|(changed, _)| *changed == key) {
             return Err(Unbuilt::Blocked(words.clone()));
         }
     }
-    Ok(())
+    Ok(stock)
 }
 
 /// What `function` takes from fixtures, read by `signature`. A parameter that
