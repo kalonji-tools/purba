@@ -2,7 +2,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use purba_config::Project;
-use purba_selection::{Dials, PLATFORM, Platform, Reached, Stop};
+use purba_selection::{Dials, PLATFORM, Platform, QUERIES, Reached, Stop};
 
 /// The system that runs the test, as a key of `[tool.purba.platform]`.
 const THIS: &str = std::env::consts::OS;
@@ -168,6 +168,31 @@ fn a_term_of_either_system_that_names_nothing_is_refused() {
         left_out("names-nothing", &declared, None),
         Err(words),
         "each run checks the query of each system against the files that stage one found"
+    );
+}
+
+#[test]
+fn a_bare_word_of_a_platform_names_no_alias_of_the_project() {
+    let root = project("bare-word");
+    let platform = platform(&table(THIS, "fsat")).expect("the table is taken");
+    let table: toml::Table = "[queries]\nfast = \"name(f)\"\n"
+        .parse()
+        .expect("the test writes TOML");
+    let aliases = Project::new(table)
+        .resolve(&QUERIES)
+        .expect("the alias is taken")
+        .value;
+    let dials = Dials {
+        aliases,
+        platform,
+        ..Dials::default()
+    };
+    assert_eq!(
+        purba_selection::reach(&root, None, &dials).err(),
+        Some(Stop::Platform(vec![format!(
+            "{THIS} under [tool.purba.platform]: fsat names no test; the nearest is tests"
+        )])),
+        "a platform's query expands no alias, so its bare word names none"
     );
 }
 

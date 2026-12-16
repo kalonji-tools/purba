@@ -264,6 +264,39 @@ fn a_call_that_names_no_alias_names_the_nearest_alias() {
 }
 
 #[test]
+fn the_alias_nearest_to_a_word_comes_as_its_name_and_its_form() {
+    let aliases = aliases(&[("fast", "name(f)"), ("stable(x)", "x")]);
+    assert_eq!(
+        aliases.nearest("stale"),
+        Some(("stable", "stable(x)")),
+        "the name is what the nearest by edits reads, and the form is the key that declares it"
+    );
+}
+
+#[test]
+fn a_word_that_no_alias_is_near_has_no_nearest_alias() {
+    assert_eq!(
+        Aliases::default().nearest("fast"),
+        None,
+        "with no alias, no alias is nearest"
+    );
+    assert_eq!(
+        aliases(&[("fast", "name(f)")]).nearest("slow"),
+        None,
+        "where the nearest by edits names no alias, none is nearest"
+    );
+}
+
+#[test]
+fn a_tie_between_two_aliases_goes_to_the_name_that_sorts_first() {
+    assert_eq!(
+        aliases(&[("stable(x)", "x"), ("slow", "name(s)")]).nearest("stale"),
+        Some(("slow", "slow")),
+        "initial ties slow and stable, and the nearest takes the names sorted"
+    );
+}
+
+#[test]
 fn a_call_gives_an_alias_as_many_arguments_as_it_takes() {
     let aliases = aliases(&[("fast", "name(f)"), ("stable(x)", "x")]);
     assert_eq!(
