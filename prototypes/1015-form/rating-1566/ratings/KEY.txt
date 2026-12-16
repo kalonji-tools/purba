@@ -1,0 +1,3 @@
+rater1 bare=W says-none=K says-add=T oxitest=M
+rater2 bare=T says-none=W says-add=K oxitest=M
+rater3 bare=K says-none=W says-add=M oxitest=T

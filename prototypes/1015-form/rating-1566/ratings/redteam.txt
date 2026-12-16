@@ -1,0 +1,48 @@
+== bare: def test_config(**config), no case
+    ✗ test_config › runner   tests/flaskr/test_factory.py:43
+    what      KeyError: 'config'
+    ══ 2 cases: 1 passed · 1 failed · 0 refused · 0 blocked   (1 checks held) · seed 433026 · slowest test_hello (tests/flaskr/test_factory.py:51) 0.05 s
+    exit 1
+== bare: def test_config(TESTING, **config), testing_on = case(test_config, TESTING=True)
+    ✗ testing_on › runner   tests/flaskr/test_factory.py:52
+    what      KeyError: 'config'
+    ══ 2 cases: 1 passed · 1 failed · 0 refused · 0 blocked   (1 checks held) · seed 662020 · slowest test_hello (tests/flaskr/test_factory.py:55) 0.05 s
+    exit 1
+== says-none: def test_config(**config), no case
+    ✗ test_config › runner   tests/flaskr/test_factory.py:43
+    what      KeyError: 'config'
+    ══ 2 cases: 1 passed · 1 failed · 0 refused · 0 blocked   (1 checks held) · seed 459091 · slowest test_hello (tests/flaskr/test_factory.py:51) 0.05 s
+    exit 1
+== says-none: def test_config(TESTING, **config), testing_on = case(test_config, TESTING=True)
+    ✗ testing_on › runner   tests/flaskr/test_factory.py:52
+    what      KeyError: 'config'
+    ══ 2 cases: 1 passed · 1 failed · 0 refused · 0 blocked   (1 checks held) · seed 876170 · slowest test_hello (tests/flaskr/test_factory.py:55) 0.05 s
+    exit 1
+== says-add: def test_config(**config), no case
+    ✗ test_config › runner   tests/flaskr/test_factory.py:43
+    what      KeyError: 'config'
+    ══ 2 cases: 1 passed · 1 failed · 0 refused · 0 blocked   (1 checks held) · seed 645787 · slowest test_hello (tests/flaskr/test_factory.py:51) 0.05 s
+    exit 1
+== says-add: def test_config(TESTING, **config), testing_on = case(test_config, TESTING=True)
+    ✗ testing_on › runner   tests/flaskr/test_factory.py:52
+    what      KeyError: 'config'
+    ══ 2 cases: 1 passed · 1 failed · 0 refused · 0 blocked   (1 checks held) · seed 6287 · slowest test_hello (tests/flaskr/test_factory.py:55) 0.05 s
+    exit 1
+== says-add: the way out of seed 1 followed, def test_config(testing), testing never read
+    ══ 2 cases: 2 passed · 0 failed · 0 refused · 0 blocked   (3 checks held) · seed 869582 · slowest test_hello (tests/flaskr/test_factory.py:55) 0.05 s
+    exit 0
+== pytest: seed 2, parametrize(("testing", "expected"), [(True, True)])
+    In tests/flaskr/test_factory.py::test_config: function uses no argument 'testing'
+    !!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+    1 error in 0.04s
+    exit 2
+== oxitest: seed 1 with one case, @oxi.parametrize(testing_on=Config(testing=True))
+    ./tests/flaskr/test_factory.py::test_config    single-case-parametrize
+    strict violations found — aborting (exit 3)
+    exit 3
+== the versions differ only in these lines of run.py
+   bare vs says-none: hunks ['1090,1092c1090,1097']
+   says-none vs says-add: hunks ['1095c1095']
+   FORM.md and cases.py the same in each version: True
+== the rules sheet promises a --seed line for a refused case
+    FORM.md:240: - A case that took 1 s or more shows its time on its first line: `  1.2 s`. A failed or refused case says how to repeat
