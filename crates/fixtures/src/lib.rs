@@ -82,15 +82,39 @@ pub struct Undone {
     pub changed: Vec<Changed>,
 }
 
-/// A stock that the undo left changed, or unchecked.
+/// A stock that the undo of a case left changed, or unchecked.
 ///
 /// A stock is unchecked when its fingerprint after `restore` raised. It holds
 /// the key that the walk of a later case reads, `<module>:<qualified name>` of
-/// its class, and the name of its class.
+/// its class, the name of its class, and the case that left it. The undo
+/// leaves the case empty, and [`Changed::left_by`] writes it.
+#[derive(Debug, Clone)]
 pub struct Changed {
     pub key: String,
     pub name: String,
     pub unchecked: bool,
+    pub case: String,
+}
+
+impl Changed {
+    /// The stock, which `case` left changed or unchecked.
+    #[must_use]
+    pub fn left_by(self, case: &impl std::fmt::Display) -> Self {
+        Self {
+            case: case.to_string(),
+            ..self
+        }
+    }
+
+    /// The words that block a later case that takes the stock.
+    fn blocks(&self) -> String {
+        let left = if self.unchecked {
+            "unchecked"
+        } else {
+            "changed"
+        };
+        format!("{} left {} {left}", self.case, self.name)
+    }
 }
 
 /// What fixtures reads from the process that runs it.
@@ -176,8 +200,8 @@ type Settings<'py> = Vec<Setting<'py>>;
 /// the value of its fixture. Fixtures first walks each fixture, then calls
 /// each once, each after the fixtures that it names. Of a stock, it gives the
 /// value of `sample`, or of `open` once it took the first fingerprint and the
-/// mark. `blocked` holds the key of each stock that an earlier case left
-/// changed, beside the words that block a case that takes it. `suppressed`
+/// mark. `blocked` holds each stock that an earlier case left changed or
+/// unchecked. `suppressed`
 /// names each check of [`SUPPRESSIBLE`] that a suppression of the test
 /// reaches. `undoing` gives the name of a file as a line shows it, and the
 /// line of the frame that a raise came from, if it names one.
@@ -199,7 +223,7 @@ type Settings<'py> = Vec<Setting<'py>>;
 pub fn inputs<'py>(
     test: &Bound<'py, PyAny>,
     case: Option<(&str, &Bound<'py, PyAny>)>,
-    blocked: &[(String, String)],
+    blocked: &[Changed],
     suppressed: &[&str],
     undoing: &Undoing<'_>,
 ) -> (Result<Inputs<'py>, Unbuilt>, Stocks) {
@@ -212,7 +236,7 @@ pub fn inputs<'py>(
 fn build<'py>(
     test: &Bound<'py, PyAny>,
     case: Option<(&str, &Bound<'py, PyAny>)>,
-    blocked: &[(String, String)],
+    blocked: &[Changed],
     suppressed: &[&str],
     shown: &dyn Fn(&str) -> String,
     frame: &dyn Fn(&PyErr) -> Option<String>,
@@ -660,7 +684,7 @@ fn defaults<'py>(
 struct Walk<'a, 'py> {
     signature: &'a Bound<'py, PyAny>,
     settings: &'a Settings<'py>,
-    blocked: &'a [(String, String)],
+    blocked: &'a [Changed],
     shown: &'a dyn Fn(&str) -> String,
     /// Each fixture, after each fixture that it names.
     order: Vec<Takes<'py>>,
@@ -1056,7 +1080,7 @@ fn def_place(function: &Bound<'_, PyAny>) -> Option<(String, usize)> {
 /// stock where its fault sits, as `shown` shows each file. A stock of `blocked`
 /// blocks the case. Gives the base of `fixture` when it is the class of a stock.
 fn stops<'py>(
-    blocked: &[(String, String)],
+    blocked: &[Changed],
     fixture: &Bound<'py, PyAny>,
     at: &At,
     path: &[(Bound<'py, PyAny>, At)],
@@ -1086,8 +1110,8 @@ fn stops<'py>(
         .map_err(|broken| Unbuilt::Refused(broken_words(fixture, &broken, shown)))?;
     if stock.is_some() {
         let key = key(fixture);
-        if let Some((_, words)) = blocked.iter().find(|(changed, _)| *changed == key) {
-            return Err(Unbuilt::Blocked(words.clone()));
+        if let Some(changed) = blocked.iter().find(|changed| changed.key == key) {
+            return Err(Unbuilt::Blocked(changed.blocks()));
         }
     }
     Ok(stock)
@@ -1309,6 +1333,7 @@ impl Stocks {
                             key: key(class.as_any()),
                             name,
                             unchecked: true,
+                            case: String::new(),
                         });
                     }
                     continue;
@@ -1333,6 +1358,7 @@ impl Stocks {
                     key: key(class.as_any()),
                     name,
                     unchecked: false,
+                    case: String::new(),
                 });
             }
         }

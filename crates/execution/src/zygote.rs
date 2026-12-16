@@ -17,6 +17,7 @@ use pyo3::{PyErr, Python};
 
 use purba_assertion::{Readers, Replaced, Verdict};
 use purba_errors::catch;
+use purba_fixtures::Changed;
 
 use crate::fork::{Forked, fork};
 use crate::frame::Message;
@@ -65,14 +66,16 @@ pub enum Gave {
     Unreached,
     /// The module's process ended at an earlier test, so the test does not run.
     Ended(End),
-    /// The test takes a stock that an earlier case left changed, so it does
-    /// not run: the words that block it.
+    /// The test takes a stock that an earlier case left changed or unchecked,
+    /// so it does not run: the words that block it.
     Blocked(String),
 }
 
-/// A test that ran: its outcome, or the error in its place, what its
-/// suppressions gave, the error of each thread, in the order that the threads
-/// raised them, and each stock that its `restore` left changed.
+/// A test that ran: its outcome, or the error in its place.
+///
+/// It also holds what its suppressions gave, the error of each thread, in the
+/// order that the threads raised them, and each stock that its `restore` left
+/// changed or unchecked.
 #[derive(Debug)]
 pub struct Ran {
     pub result: Result<Outcome, Error>,
@@ -81,43 +84,18 @@ pub struct Ran {
     pub changed: Vec<Changed>,
 }
 
-/// A stock that a case's undo left changed, or unchecked since its fingerprint
-/// after `restore` raised: the key of its class, which the process of a later
-/// test reads, and the name of its class.
-#[derive(Debug, Clone)]
-pub struct Changed {
-    pub key: String,
-    pub name: String,
-    pub unchecked: bool,
-}
-
-impl Changed {
-    /// The words that block a later test that takes the stock, which `case`
-    /// left changed or unchecked.
-    #[must_use]
-    pub fn blocks(&self, case: &impl std::fmt::Display) -> String {
-        let left = if self.unchecked {
-            "unchecked"
-        } else {
-            "changed"
-        };
-        format!("{case} left {} {left}", self.name)
-    }
-}
-
 /// What a test carries into its run.
 ///
 /// It holds the name of each check that execution sees and that a suppression
 /// of the test reaches, beside its reason, the reason of its known failure, if
-/// any, and the name of its case, if any. It also holds the key of each stock
-/// that an earlier case left changed, beside the words that block a test that
-/// takes it.
+/// any, and the name of its case, if any. It also holds each stock that an
+/// earlier case left changed or unchecked.
 #[derive(Debug, Default)]
 pub struct Marks<'a> {
     pub suppressions: Vec<(&'a str, &'a str)>,
     pub known_failure: Option<&'a str>,
     pub case: Option<&'a str>,
-    pub blocked: &'a [(String, String)],
+    pub blocked: &'a [Changed],
 }
 
 /// The error of a thread's exception, beside the step that it charges. The
@@ -542,15 +520,7 @@ impl Zygote {
                 Ok(Message::Interrupted) => sent.landed = true,
                 Ok(Message::Error(error)) => sent.errors.push(error),
                 Ok(Message::UndoRaised) => sent.undo_raised = true,
-                Ok(Message::Changed {
-                    key,
-                    name,
-                    unchecked,
-                }) => sent.changed.push(Changed {
-                    key,
-                    name,
-                    unchecked,
-                }),
+                Ok(Message::Changed(changed)) => sent.changed.push(changed),
                 Ok(_) => {}
                 Err((unreadable, status)) => {
                     sent.errors.extend(unreadable);
@@ -969,12 +939,7 @@ fn threaded(py: Python<'_>) -> bool {
 
 /// What a message asks of a child: the test's function, the name of its case,
 /// the stocks that block it, and the checks that its suppressions reach.
-type Asked<'a> = (
-    &'a str,
-    Option<&'a str>,
-    &'a [(String, String)],
-    &'a [String],
-);
+type Asked<'a> = (&'a str, Option<&'a str>, &'a [Changed], &'a [String]);
 
 /// The life of a child of the zygote: a test's process, or a replay, as `way`
 /// says. Each child sends its pid, loads the module when `children` says so,
@@ -1051,20 +1016,8 @@ fn live_as_child(
     for (words, frame) in undone.errors {
         send(&mut frames, &Message::Beside { words, frame });
     }
-    for purba_fixtures::Changed {
-        key,
-        name,
-        unchecked,
-    } in undone.changed
-    {
-        send(
-            &mut frames,
-            &Message::Changed {
-                key,
-                name,
-                unchecked,
-            },
-        );
+    for changed in undone.changed {
+        send(&mut frames, &Message::Changed(changed));
     }
     if let Way::Replay(_) = way
         && REPLAYS.undo(py)

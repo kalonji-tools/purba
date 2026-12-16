@@ -8,6 +8,7 @@ use std::str::FromStr;
 
 use purba_assertion::{Swallowed, Try, Verdict};
 use purba_errors::Shown;
+use purba_fixtures::Changed;
 
 use crate::order::{Called, Facts, How, PathFault};
 use crate::{Error, internal, panic};
@@ -59,14 +60,13 @@ fn read(from: &mut impl Read) -> io::Result<Option<(u8, String)>> {
 #[derive(Debug)]
 pub enum Message {
     /// purba names the test to run: the name of its function, the name of its
-    /// case, if it has one, and the key of each stock that an earlier case
-    /// left changed, beside the words that block a test that takes it. It also
-    /// names each check that fixtures sees and that a suppression of the test
-    /// reaches.
+    /// case, if it has one, and each stock that an earlier case left changed
+    /// or unchecked. It also names each check that fixtures sees and that a
+    /// suppression of the test reaches.
     Test {
         function: String,
         case: Option<String>,
-        blocked: Vec<(String, String)>,
+        blocked: Vec<Changed>,
         suppressed: Vec<String>,
     },
     /// purba asks for a replay of the test `function`, of its `case`, that
@@ -108,13 +108,8 @@ pub enum Message {
     /// stock raised in the undo of a replay. purba asks for no replay of the
     /// case, or no later replay.
     UndoRaised,
-    /// A stock that the test's undo left changed or unchecked: the key of its
-    /// class, its name, and whether it is unchecked.
-    Changed {
-        key: String,
-        name: String,
-        unchecked: bool,
-    },
+    /// A stock that the test's undo left changed or unchecked.
+    Changed(Changed),
     /// The first interrupt that the process kept: the number of its signal.
     Kept(i32),
     /// What a replay read of its expectation.
@@ -194,10 +189,7 @@ impl Message {
             } => {
                 puts.text(function);
                 puts.optional(case.as_deref());
-                puts.list(blocked, |puts, (key, words)| {
-                    puts.text(key);
-                    puts.text(words);
-                });
+                puts.list(blocked, Puts::changed);
                 puts.list(suppressed, |puts, check| puts.text(check));
                 tag::TEST
             }
@@ -251,14 +243,8 @@ impl Message {
                 tag::BESIDE
             }
             Self::UndoRaised => tag::UNDO_RAISED,
-            Self::Changed {
-                key,
-                name,
-                unchecked,
-            } => {
-                puts.text(key);
-                puts.text(name);
-                puts.flag(*unchecked);
+            Self::Changed(changed) => {
+                puts.changed(changed);
                 tag::CHANGED
             }
             Self::Kept(signum) => {
@@ -300,12 +286,11 @@ impl Message {
     /// holds none.
     fn of(tag: u8, text: &str) -> Option<Self> {
         let mut fields = Fields(text);
-        let pair = |fields: &mut Fields<'_>| Some((fields.text()?, fields.text()?));
         let message = match tag {
             tag::TEST => Self::Test {
                 function: fields.text()?,
                 case: fields.optional()?.pop(),
-                blocked: fields.list(pair)?,
+                blocked: fields.list(Fields::changed)?,
                 suppressed: fields.list(Fields::text)?,
             },
             tag::REPLAY => Self::Replay {
@@ -333,11 +318,7 @@ impl Message {
                 frame: fields.optional()?.pop(),
             },
             tag::UNDO_RAISED => Self::UndoRaised,
-            tag::CHANGED => Self::Changed {
-                key: fields.text()?,
-                name: fields.text()?,
-                unchecked: fields.flag()?,
-            },
+            tag::CHANGED => Self::Changed(fields.changed()?),
             tag::KEPT => Self::Kept(fields.number()?),
             tag::VERDICT => Self::Verdict(fields.verdict()?),
             tag::REFUSED => Self::Refused(fields.text()?),
@@ -399,6 +380,17 @@ impl Fields<'_> {
     fn optional(&mut self) -> Option<Vec<String>> {
         let list = self.list(Self::text)?;
         (list.len() <= 1).then_some(list)
+    }
+
+    /// Takes a stock that a case left changed or unchecked, which
+    /// `Puts::changed` wrote.
+    fn changed(&mut self) -> Option<Changed> {
+        Some(Changed {
+            key: self.text()?,
+            name: self.text()?,
+            unchecked: self.flag()?,
+            case: self.text()?,
+        })
     }
 
     /// Takes the facts of a case, which `Puts::facts` wrote.
@@ -531,6 +523,14 @@ impl Puts {
     /// Puts `value` as a list of no field or one.
     fn optional(&mut self, value: Option<&str>) {
         self.list(value.as_slice(), |puts, value| puts.text(value));
+    }
+
+    /// Puts a stock that a case left changed or unchecked.
+    fn changed(&mut self, changed: &Changed) {
+        self.text(&changed.key);
+        self.text(&changed.name);
+        self.flag(changed.unchecked);
+        self.text(&changed.case);
     }
 
     /// Puts the facts of a case.
@@ -798,11 +798,12 @@ pub mod tests {
                 frame: Some(text("raised in restore() at stocks.py:31")),
             },
             Message::UndoRaised,
-            Message::Changed {
+            Message::Changed(Changed {
                 key: text("stocks:Users"),
                 name: text("Users"),
                 unchecked: true,
-            },
+                case: String::new(),
+            }),
             Message::Kept(libc::SIGTERM),
             Message::Verdict(Verdict::Holds),
             Message::Verdict(Verdict::Fails),
@@ -829,7 +830,12 @@ pub mod tests {
             Message::Test {
                 function: text("test_one"),
                 case: Some(text("few")),
-                blocked: vec![(text("stocks:Users"), text("left Users changed"))],
+                blocked: vec![Changed {
+                    key: text("stocks:Users"),
+                    name: text("Users"),
+                    unchecked: false,
+                    case: text("test_db.py::test_join"),
+                }],
                 suppressed: vec![text("value-by-position"), text("stock-parameter-set")],
             },
             Message::Test {
@@ -891,7 +897,7 @@ pub mod tests {
             Message::LoadThread(_) => "LoadThread",
             Message::Beside { .. } => "Beside",
             Message::UndoRaised => "UndoRaised",
-            Message::Changed { .. } => "Changed",
+            Message::Changed(_) => "Changed",
             Message::Kept(_) => "Kept",
             Message::Verdict(_) => "Verdict",
             Message::Refused(_) => "Refused",

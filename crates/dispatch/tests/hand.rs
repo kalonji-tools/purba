@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use common::{Named, module};
 use purba_dispatch::{Handed, Module, Test};
 use purba_errors::{Error, Kind, Quote, Shown};
-use purba_execution::Marks;
+use purba_execution::{Changed, Marks};
 
 /// What dispatch hands on, as data a test can compare.
 #[derive(Debug, PartialEq)]
@@ -464,9 +464,10 @@ impl Test for Suppressing {
         self.0
     }
 
-    fn marks(&self) -> Marks<'_> {
+    fn marks<'a>(&'a self, blocked: &'a [Changed]) -> Marks<'a> {
         Marks {
             suppressions: self.1.to_vec(),
+            blocked,
             ..Marks::default()
         }
     }
@@ -558,9 +559,10 @@ impl Test for Marked {
         self.0
     }
 
-    fn marks(&self) -> Marks<'_> {
+    fn marks<'a>(&'a self, blocked: &'a [Changed]) -> Marks<'a> {
         Marks {
             known_failure: self.1,
+            blocked,
             ..Marks::default()
         }
     }
