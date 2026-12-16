@@ -67,6 +67,8 @@ struct Stock {
     /// The mark of a `Checkpoints` stock, and the fingerprint that fixtures
     /// took as the case opened it. A `Samples` stock has neither.
     mark: Option<(Py<PyAny>, Py<PyAny>)>,
+    /// The pid of the process that built it.
+    pid: u32,
 }
 
 /// What the undo of the stocks of a case gives.
@@ -1251,6 +1253,7 @@ impl Stocks {
             object: stock.clone().unbind(),
             value: value.clone().unbind(),
             mark,
+            pid: std::process::id(),
         });
         Ok(value)
     }
@@ -1263,16 +1266,24 @@ impl Stocks {
     /// where `restore` sits, from `root`. A fingerprint that raises leaves its
     /// stock unchecked.
     ///
+    /// It calls no method of a stock that another process built, such as the
+    /// stock that the child of a fork holds a copy of.
+    ///
     /// An interrupt stops the method that it lands in alone.
     #[must_use]
     pub fn undo(self, py: Python<'_>, root: &Path, check: bool, undoing: &Undoing<'_>) -> Undone {
         let mut undone = Undone::default();
+        let own = std::process::id();
         for Stock {
             object,
             value,
             mark,
+            pid,
         } in self.0.into_iter().rev()
         {
+            if pid != own {
+                continue;
+            }
             let stock = object.bind(py);
             let value = value.bind(py);
             let class = stock.get_type();

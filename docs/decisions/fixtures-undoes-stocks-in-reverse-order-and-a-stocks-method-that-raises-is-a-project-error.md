@@ -64,6 +64,7 @@ def test_join(url: Url = use(Server), users: Url = use(Users)) -> None: ...
 - **Fixtures builds the inputs of a case in the order of the test's parameters, and the inputs of a fixture before the fixture.** A stock that two paths reach builds once, in the place where fixtures first reaches it. The tester orders the stocks through the order of the parameters. A stock that names another stock in its own `__init__` builds after that other stock, and undoes before it.
 - **Fixtures takes the fingerprint after a `restore` right after that `restore`, before it undoes the next stock.** Each later stock undoes first, so the second fingerprint sees the same stocks as the first one did.
 - **The reverse order holds at the end of a case, in a [replay](../../CONTEXT.md#replay), after a first [interrupt](../../CONTEXT.md#interrupt), and when a later stock does not build.**
+- **Only the process that built a stock undoes it.** A test or a fixture may fork. The child holds a copy of each stock that the case built before the fork, and undoes none of them. It undoes each stock that it built itself.
 - **A `restore` or a `discard` that raises is a project error of the case, which keeps its outcome.** It has no name and no bracket. Its line names the stock, the method and the exception. A line under it names the innermost frame outside Python's standard library, as under a `raised` line of a test. The person picked these words after [a blind rating](https://github.com/kalonji-tools/purba/issues/1534#issuecomment-7700805863).
 - **purba still takes the fingerprint after a `restore` that raised.** A fingerprint that differs from the one taken as the case opened the stock is `stock-left-changed` too. purba then blocks each later case that takes the stock. A fingerprint that does not differ blocks no case.
 - **A fingerprint that raises after `restore` is a project error of the case, which keeps its outcome.** purba blocks each later case that takes the stock, because it cannot tell that the stock is clean. The line of this error names the stock and the exception, says "after restore", and has the frame under it. The line of a blocked case names the case that left the stock unchecked, as [a blocked test has no outcome](a-blocked-test-has-no-outcome.md#decision-outcome) asks. The lines of a `restore` and of a fingerprint that raise, and of the blocked case:
@@ -95,6 +96,7 @@ def test_join(url: Url = use(Server), users: Url = use(Users)) -> None: ...
 - **A fingerprint that raises at a reading hides the verdict of that reading.**
 - **What a stock's own `sample` or `open` wrote outside the case's temporary directory before it raised stays.** A child that it started is a `process-left-alive` breach, and purba ends the child, as [purba ends each child that the process of a case leaves alive](purba-ends-each-child-that-the-process-of-a-case-leaves-alive.md#decision-outcome) says. That the check of each child runs after a build that raised is a judgement.
 - **A stock that needs another stock only at its undo, and does not name it in its `__init__`, breaks the undo.** Say `Users.open` returns the url and connects later, and the test names `Users` before `Server`. The build passes, fixtures discards `Server` first, and the `restore` of `Users` raises. The line names only that raise.
+- **The undo of the child of a fork prints nothing.** The child ends before it sends what its undo gives. So a `discard` or a `restore` that raises there gives no project error, and a stock that it leaves changed blocks no case.
 
 ## Confirmation
 
@@ -102,6 +104,8 @@ def test_join(url: Url = use(Server), users: Url = use(Users)) -> None: ...
 It checks that a stock builds after the stock that its `__init__` names.
 It checks that fixtures undoes each stock in reverse order, in a case and in a replay.
 In a case, it checks that fixtures takes the fingerprint after a `restore` before the next undo.
+It checks that the child of a fork undoes only the stocks that it built.
+It checks this for a fork in the test, a fork in a fixture, and a build that stops in the child.
 
 It checks that a build that stops at a later input undoes each stock built before it.
 It checks that the line of a fixture or a stock's `open` that raises as the case builds has its frame under it.
