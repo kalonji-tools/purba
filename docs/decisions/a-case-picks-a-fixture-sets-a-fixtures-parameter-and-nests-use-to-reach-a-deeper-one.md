@@ -93,10 +93,14 @@ def case[**P](test: Callable[P, None], /, *args: P.args, **kwargs: P.kwargs) -> 
 
 The line of a value by position names each key to write, as the person picked after [a blind rating](https://github.com/kalonji-tools/purba/issues/1526#issuecomment-7694619751).
 The words after the bracket are the rated ones.
+[The refusal of a check in the practice tier says where a test suppresses it](the-refusal-of-a-check-in-the-practice-tier-says-where-a-test-suppresses-it.md#decision-outcome) gives the line under each such refusal.
+[Its Confirmation](the-refusal-of-a-check-in-the-practice-tier-says-where-a-test-suppresses-it.md#confirmation) says what builds that line.
 
 ```text
 tests/test_library.py::test_lend::pos project error: [value-by-position] pos passes 2 inputs by position: name each: member=…, library=…
+    a test can suppress it above its def: # purba: suppress[value-by-position] <reason>
 tests/test_library.py::test_member::emma project error: [value-by-position] use(stocked, …) gives 1 value by position; name it: books=… (line 15)
+    a test can suppress it above its def: # purba: suppress[value-by-position] <reason>
 ```
 
 For a `use(…)` in a file other than the test's, the line writes `(shelves.py:8)` in place of `(line 8)`.
@@ -105,6 +109,7 @@ The person kept the form of a `use(…)` in another file, and picked the words o
 
 ```text
 tests/test_db.py::test_join project error: [stock-parameter-set] use(Users, …) sets size, a parameter of the stock Users (line 14): give each value a stock of its own, as a subclass of Users
+    a test can suppress it above its def: # purba: suppress[stock-parameter-set] <reason>
 ```
 
 The faults of one case that selection sees show on one line, joined by `; `, in the order of the rows of the table.
