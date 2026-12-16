@@ -1,0 +1,3 @@
+rater1 bare=T add-or-drop=K drop-note=M oxitest=W
+rater2 bare=K add-or-drop=M drop-note=T oxitest=W
+rater3 bare=K add-or-drop=W drop-note=M oxitest=T

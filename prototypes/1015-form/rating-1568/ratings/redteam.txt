@@ -1,0 +1,82 @@
+== bare: def test_config(); 'settings = {"TESTING": True}\ntesting_on = case(test_config, **settings)'
+    testing_on (line 53) unpacks its inputs with **: name each input, as case(test_config, )
+    ══ 34 cases: 33 passed · 0 failed · 1 refused · 0 blocked   (35 checks held) · seed 201197 · slowest test_index (tests/flaskr/test_blog.py:74) 0.09 s
+    exit 1
+== bare: def test_config(**config); 'settings = {"TESTING": True}\ntesting_on = case(test_config, **settings)'
+    testing_on (line 53) unpacks its inputs with **: name each input, as case(test_config, )
+    ══ 34 cases: 33 passed · 0 failed · 1 refused · 0 blocked   (35 checks held) · seed 234507 · slowest test_index (tests/flaskr/test_blog.py:74) 0.08 s
+    exit 1
+== add-or-drop: def test_config(); 'settings = {"TESTING": True}\ntesting_on = case(test_config, **settings)'
+    testing_on (line 53) unpacks its inputs with **: add each input to test_config, or drop **settings from testing_on
+    ══ 34 cases: 33 passed · 0 failed · 1 refused · 0 blocked   (35 checks held) · seed 277112 · slowest test_index (tests/flaskr/test_blog.py:74) 0.09 s
+    exit 1
+== add-or-drop: def test_config(**config); 'settings = {"TESTING": True}\ntesting_on = case(test_config, **settings)'
+    testing_on (line 53) unpacks its inputs with **: add each input to test_config, or drop **settings from testing_on
+    ══ 34 cases: 33 passed · 0 failed · 1 refused · 0 blocked   (35 checks held) · seed 438350 · slowest test_index (tests/flaskr/test_blog.py:74) 0.09 s
+    exit 1
+== drop-note: def test_config(); 'settings = {"TESTING": True}\ntesting_on = case(test_config, **settings)'
+    testing_on (line 53) unpacks its inputs with **: add each input to test_config, or drop **settings from testing_on
+    ══ 34 cases: 33 passed · 0 failed · 1 refused · 0 blocked   (35 checks held) · seed 702929 · slowest test_index (tests/flaskr/test_blog.py:74) 0.09 s
+    exit 1
+== drop-note: def test_config(**config); 'settings = {"TESTING": True}\ntesting_on = case(test_config, **settings)'
+    testing_on (line 53) unpacks its inputs with **: add each input to test_config, or drop **settings from testing_on; **config takes no key of a case
+    ══ 34 cases: 33 passed · 0 failed · 1 refused · 0 blocked   (35 checks held) · seed 41134 · slowest test_index (tests/flaskr/test_blog.py:74) 0.09 s
+    exit 1
+== drop-note: def test_config(*args); 'values = (True,)\ntesting_on = case(test_config, *values)'
+    testing_on (line 53) unpacks its inputs with *: add each input to test_config, or drop *values from testing_on; *args takes no key of a case
+    ══ 2 cases: 1 passed · 0 failed · 1 refused · 0 blocked   (1 checks held) · seed 369733 · slowest test_hello (tests/flaskr/test_factory.py:56) 0.05 s
+    exit 1
+== drop-note: def test_config(); 'values = (True,)\nsettings = {"TESTING": True}\ntesting_on = case(test_config, *values, **settings)'
+    testing_on (line 54) unpacks its inputs with **: add each input to test_config, or drop *values and **settings from testing_on
+    ══ 2 cases: 1 passed · 0 failed · 1 refused · 0 blocked   (1 checks held) · seed 790584 · slowest test_hello (tests/flaskr/test_factory.py:57) 0.04 s
+    exit 1
+== add-or-drop: def test_config(TESTING); 'settings = {"TESTING": True}\ntesting_on = case(test_config, **settings)'
+    testing_on (line 53) unpacks its inputs with **: name each input, as case(test_config, TESTING=…)
+    ══ 2 cases: 1 passed · 0 failed · 1 refused · 0 blocked   (1 checks held) · seed 410782 · slowest test_hello (tests/flaskr/test_factory.py:56) 0.04 s
+    exit 1
+== add-or-drop: def test_config(TESTING); 'testing_on = case(test_config, TESTING=True)'
+    ══ 2 cases: 2 passed · 0 failed · 0 refused · 0 blocked   (3 checks held) · seed 734954 · slowest test_hello (tests/flaskr/test_factory.py:55) 0.05 s
+    exit 0
+== bare: def test_config(); 'testing_on = case(test_config, )'
+    ══ 2 cases: 2 passed · 0 failed · 0 refused · 0 blocked   (3 checks held) · seed 446881 · slowest test_hello (tests/flaskr/test_factory.py:55) 0.05 s
+    exit 0
+== add-or-drop: def test_config(); 'testing_on = case(test_config)'
+    ══ 2 cases: 2 passed · 0 failed · 0 refused · 0 blocked   (3 checks held) · seed 867184 · slowest test_hello (tests/flaskr/test_factory.py:55) 0.05 s
+    exit 0
+== add-or-drop: def test_config(); 'testing_on = case(test_config)\ntesting_off = case(test_config)'
+    [same-inputs] testing_off gives the inputs of testing_on (line 52): give it inputs of its own, or remove it
+    ══ 3 cases: 2 passed · 0 failed · 1 refused · 0 blocked   (3 checks held) · seed 793643 · slowest test_hello (tests/flaskr/test_factory.py:56) 0.05 s
+    exit 1
+== the runner holds the keys that a case unpacks, as it runs
+    {'TESTING': True}
+== pytest: @pytest.mark.parametrize("TESTING", [True]) on def test_config()
+    In tests/flaskr/test_factory.py::test_config: function uses no argument 'TESTING'
+    !!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+    1 error in 0.11s
+    exit 2
+== pytest: @pytest.mark.parametrize("TESTING", [True]) on def test_config(**config)
+    In tests/flaskr/test_factory.py::test_config: function uses no argument 'TESTING'
+    !!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+    1 error in 0.10s
+    exit 2
+== pytest: @pytest.mark.parametrize("TESTING", [True, False]) on def test_config()
+    In tests/flaskr/test_factory.py::test_config: function uses no argument 'TESTING'
+    !!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+    1 error in 0.11s
+    exit 2
+== oxitest: two cases of a Config(TESTING) on def test_config()
+    ┌ /tmp/claude-1568/eval/.venv/lib/python3.12/site-packages/oxitest/_bridge/_runners.py:160
+    └ TypeError: test_config() got an unexpected keyword argument 'TESTING'
+    ┌ /tmp/claude-1568/eval/.venv/lib/python3.12/site-packages/oxitest/_bridge/_runners.py:160
+    └ TypeError: test_config() got an unexpected keyword argument 'TESTING'
+    2 errors · 33 passed
+    exit 1
+== oxitest: two cases of a Config(TESTING) on def test_config(**config)
+    35 passed
+    exit 0
+== the versions differ only in these lines of run.py
+   bare vs add-or-drop: hunks ['1106a1107,1113', '1108a1116,1118']
+   add-or-drop vs drop-note: hunks ['1118a1119']
+   FORM.md and cases.py the same in each version: True
+    FORM.md:212: | `same-inputs` | a case gives each input an expression of the same syntax tree as an earlier case of its test | yes |
+    FORM.md:242: - A case that took 1 s or more shows its time on its first line: `  1.2 s`. A failed or refused case says how to repeat
