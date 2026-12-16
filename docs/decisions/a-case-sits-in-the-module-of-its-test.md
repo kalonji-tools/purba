@@ -50,10 +50,10 @@ mine = case(writer, n=2)  # refused: a case of a fixture, with no bracket
 - **Selection tells the two refusals apart by the name of the first argument of `case(…)`.** A name that starts with `test`, or that an import binds from such a name, gets `case-of-another-module`. A dotted name, such as `test_a.test_x`, counts by its last name. Any other first argument gets the line of a case of a fixture, which names no check and has no bracket. Selection reads which statement binds the name, and not its value. So selection refuses a case of a fixture, and execution does not.
 - **purba never suppresses `case-of-another-module`.** No site of a suppression reaches such a case, because the module of the case holds no test of it. purba also reads no expectation of a test in a module that the run does not select.
 - **Each line is a project error of the module that holds the `case(…)`, and blocks no test.** The line holds the path of that module, as the line of an unused suppression does.
-- **The line of a case of a test of another module names the test by its name in its own module.** It names that module as its import names it. A first argument that no import binds names no module. [Rate blind the lines of a case that leaves out an input, unpacks its inputs, gives a key that its test does not take, or gives an expected value that is no literal, of a case of another module, and of a case that a default blocks](https://github.com/kalonji-tools/purba/issues/1554) rates these words, which are a candidate.
+- **The line of a case of a test of another module names the test by its name in its own module.** It names that module as its import names it. A first argument that no import binds names no module. It names the line number of the case after the name of the case, as the person picked after [a blind rating](https://github.com/kalonji-tools/purba/issues/1554#issuecomment-7746954313). That line is the line where the `case(…)` starts, as [the person picked](https://github.com/kalonji-tools/purba/issues/1554#issuecomment-7750587195).
 
   ```
-  tests/loguru/test_more.py project error: [case-of-another-module] format_question is a case of test_format, a test of the module test_add_option_format: a case sits in the module of its test, so move it beside test_format
+  tests/loguru/test_more.py project error: [case-of-another-module] format_question (line 4) is a case of test_format, a test of the module test_add_option_format: a case sits in the module of its test, so move it beside test_format
   tests/loguru/test_add_option_format.py project error: writer_case is a case of writer, a fixture: a case is of a test, a function named `test…`; to set an input of the fixture writer, give it in a case of a test: `case(test_…, x=use(writer, key=…))`, or where the test does not name writer, `x=use(f, y=use(writer, key=…))`
   ```
 
@@ -74,4 +74,6 @@ It checks a case that names its test by an alias, by a dotted name, or by a name
 It checks a case of a fixture too.
 It checks that a run of the module of that test runs the test once, on its default.
 It checks that a suppression of `case-of-another-module` is a fault.
+
+`tests/case_refused.bats` checks that the line of `case-of-another-module` names the line where the `case(…)` starts, also in a case over several lines.
 [A case picks a fixture, sets a fixture's parameter, and nests `use` to reach a deeper one](a-case-picks-a-fixture-sets-a-fixtures-parameter-and-nests-use-to-reach-a-deeper-one.md#decision-outcome) holds the other breaches of a case.

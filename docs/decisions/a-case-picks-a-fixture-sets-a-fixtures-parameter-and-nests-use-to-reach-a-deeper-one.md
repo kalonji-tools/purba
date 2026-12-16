@@ -19,6 +19,7 @@ No other record gives a case a form to take another fixture, or another value fo
 | a nested `use` needs no code of its own; `tune` takes `Sequence[object]`, and sits before `*args: P.args` for the type checkers; the person weighed the type checkers above the scores of the rating; the runner of the prototype passes a case with `value="0"`, because `dirs` formats the value into a path | [the answer of the form of a case](https://github.com/kalonji-tools/purba/issues/1427#issuecomment-7425214375) |
 | purba's stub, `purba.pyi`, declares `skip_if` alone | [`purba.pyi` at `f53dd719`](https://github.com/kalonji-tools/purba/blob/f53dd719/purba.pyi) |
 | selection imports no test file, so it cannot learn the value of a name | [the record of the seam, L43](https://github.com/kalonji-tools/purba/blob/f53dd719/docs/decisions/the-rust-python-seam-is-a-kit-of-pieces-that-a-test-imports-and-that-fit-together.md?plain=1#L43) |
+| `difflib.get_close_matches` keeps each name whose ratio to the word is at least its cutoff of 0.6, and puts the highest first; in a tie, it puts first the name that sorts last | [`difflib.py` L666](https://github.com/python/cpython/blob/v3.12.14/Lib/difflib.py#L666) and [L706-L710 at `v3.12.14`](https://github.com/python/cpython/blob/v3.12.14/Lib/difflib.py#L706-L710) |
 
 ## Considered Options
 
@@ -116,12 +117,22 @@ So do a broken stock, and two `use(…)` that set one fixture.
 Selection cannot read each input of a case that unpacks by `*` or `**`.
 So such a case gets no line for an input that it leaves out.
 A case that unpacks by `**` gets no line for a key either.
-[Rate blind the lines of a case that leaves out an input, unpacks its inputs, gives a key that its test does not take, or gives an expected value that is no literal, of a case of another module, and of a case that a default blocks](https://github.com/kalonji-tools/purba/issues/1554) rates the words of the lines with no name, which are a candidate:
+
+Each of the lines below names the line of its case, and says what to change, as the person picked after [a blind rating](https://github.com/kalonji-tools/purba/issues/1554#issuecomment-7746954313).
+The line of a case is the line where its `case(…)` starts, as [the person picked](https://github.com/kalonji-tools/purba/issues/1554#issuecomment-7750587195).
+
+The refused line of a key names the input that [`difflib.get_close_matches`](https://docs.python.org/3/library/difflib.html#difflib.get_close_matches) of Python puts first for it, at its cutoff of six tenths.
+Where `difflib` gives none, the line names each input of the test.
+A test that takes no input gets `<test> takes no input`.
+These words wait on [How do raters who know nothing of the design score the line of a key that a case gives to a test that takes no input?](https://github.com/kalonji-tools/purba/issues/1566).
+Where two inputs tie, `difflib` puts first the name that sorts last.
+purba names the first of them in the order of the test's inputs, which is the order that the tester reads.
 
 ```text
-tests/test_library.py::test_lend::few project error: few gives no library, an input of test_lend with no default
-tests/test_library.py::test_lend::wide project error: wide unpacks its inputs with **: name each input, as case(test_lend, member=…, library=…)
-tests/test_library.py::test_lend::typo project error: typo gives membr, which is no input of test_lend
+tests/test_library.py::test_lend::few project error: few (line 12) gives no library, an input of test_lend with no default: give library=… in few
+tests/test_library.py::test_lend::wide project error: wide (line 15) unpacks its inputs with **: name each input, as case(test_lend, member=…, library=…)
+tests/test_library.py::test_lend::typo project error: typo (line 17) gives no member, an input of test_lend with no default: give member=… in typo; typo (line 17) gives membr, which is no input of test_lend: did you mean member?
+tests/test_library.py::test_lend::far project error: far (line 18) gives shelf, which is no input of test_lend: test_lend takes member, library
 ```
 
 A case reaches another state of a stock through acts, or through the fixture of another stock.
@@ -144,6 +155,8 @@ A suppression of `stock-parameter-set` lets each case of its test run with the v
 - **Under a suppression of `value-by-position`, a key that names the input that a value by position fills keeps its own value.** CPython 3.12.14 raises a `TypeError` for that call, as [a probe](https://github.com/kalonji-tools/purba/pull/1555#issuecomment-7715377248) shows.
 - **A `**kwargs` of a test takes no key of a case.** Fixtures passes it nothing, so selection refuses each key that only it would take.
 - **A tester cannot build cases from a table with `**`.**
+- **One misspelled key gives two faults.** `typo` above gives no `member`, and gives `membr`, which is no input.
+- **The line of a case is the line where its `case(…)` starts.** It is neither the line of a key on a later line of the case, nor the line of the dict that the case unpacks.
 - **Python builds the values of each case as the module loads, whether the run picks the case or not.**
 - **The hover of a case's name shows `object`.**
 
@@ -155,6 +168,11 @@ It checks that two `use(…)` that set one fixture's parameters are a project er
 It checks that each case carries the `skip_if` and the tag of its test.
 It checks in `tests/case_refused.bats` each refusal of selection in the table.
 It checks that a suppression of `value-by-position` runs each case with its values by position.
+
+`tests/case_refused.bats` checks the refusal of a case that leaves out an input, unpacks its inputs, or gives a key that its test does not take.
+It checks that each names the line where its `case(…)` starts, also in a case over several lines, and says what to change.
+`mise run test:rust` checks in `crates/config/tests/project.rs` that a line names for a key the input that `difflib.get_close_matches` puts first.
+It checks that a tie gives the first input.
 
 `mise run test:wheel` checks in `tests/use_refused.bats` that execution refuses a value by position in a `use(…)` that a case reaches, and `stock-parameter-set`.
 It checks that a suppression of each lets each case run, with a warning under each case.

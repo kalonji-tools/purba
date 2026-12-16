@@ -711,9 +711,9 @@ LINES
   # PYTHONPATH lets the module import test_generator.py, which sits beside it.
   run -4 --separate-stderr env PYTHONPATH=. purba test_case_of_another_module.py
 
-  local refused='[case-of-another-module] again is a case of test_generator, a test of the'
-  refused+=' module test_generator: a case sits in the module of its test, so move it beside'
-  refused+=' test_generator'
+  local refused='[case-of-another-module] again (line 10) is a case of test_generator, a test'
+  refused+=' of the module test_generator: a case sits in the module of its test, so move it'
+  refused+=' beside test_generator'
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_case_of_another_module.py project error: ${refused}
 test_case_of_another_module.py::test_here passed
@@ -728,7 +728,7 @@ LINES
   local id='test_case_of_another_module_suppressed.py'
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 ${id}::test_suppressed project error: ${fault}
-${id} project error: ${refused}
+${id} project error: ${refused/line 10/line 11}
 1 case: 1 blocked; 2 project errors
 rerun 1 blocked: purba @.purba/failed.q
 LINES
@@ -814,7 +814,7 @@ LINES
 
   run -4 --separate-stderr purba test_left_out.py
 
-  local line='few gives no b, an input of test_left_out with no default'
+  local line='few (line 8) gives no b, an input of test_left_out with no default: give b=… in few'
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_left_out.py::test_left_out::few project error: ${line}
 1 case: 1 blocked; 1 project error
@@ -828,7 +828,8 @@ LINES
 
   run -4 --separate-stderr purba test_unpacked.py
 
-  local line='wide unpacks its inputs with **: name each input, as case(test_unpacked, n=…)'
+  local line='wide (line 9) unpacks its inputs with **: name each input, as case(test_unpacked,'
+  line+=' n=…)'
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_unpacked.py::test_unpacked::wide project error: ${line}
 1 case: 1 blocked; 1 project error
@@ -842,7 +843,8 @@ LINES
 
   run -4 --separate-stderr purba test_unknown_key.py
 
-  local line='typo gives m, which is no input of test_unknown_key'
+  local line='typo (line 8) gives m, which is no input of test_unknown_key: test_unknown_key'
+  line+=' takes n'
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_unknown_key.py::test_unknown_key::typo project error: ${line}
 1 case: 1 blocked; 1 project error

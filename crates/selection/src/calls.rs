@@ -85,6 +85,7 @@ pub fn read<'m>(path: &FromRoot, facts: &Facts<'m>) -> Cases<'m> {
     };
     for call in of(facts) {
         let at = call.node.start();
+        let line = facts.module().position(at).line();
         let kind = match call.name {
             Some(name) if own_tests.contains(call.test.as_str()) => {
                 cases.of.entry(call.test).or_default().push(Case {
@@ -93,9 +94,9 @@ pub fn read<'m>(path: &FromRoot, facts: &Facts<'m>) -> Cases<'m> {
                 });
                 continue;
             }
-            Some(name) => foreign(name, call.first, call.test, facts.imports()),
+            Some(name) => foreign(name, line, call.first, call.test, facts.imports()),
             None => Kind::Nameless {
-                line: facts.module().position(at).line(),
+                line,
                 test: call.test,
             },
         };
@@ -110,13 +111,19 @@ pub fn read<'m>(path: &FromRoot, facts: &Facts<'m>) -> Cases<'m> {
     cases
 }
 
-/// What the `case(…)` named `case`, whose first argument `first` reads as
-/// `written` and names no test of the module, is a case of. A name that starts
-/// with `test`, or that an import binds from such a name, names a test of
-/// another module, and a dotted name counts by its last name. Its base names
-/// the module only where an import binds the first name of that base. Any
-/// other first argument names a fixture.
-fn foreign(case: &str, first: &Expr, written: String, imports: &HashMap<&str, String>) -> Kind {
+/// What the `case(…)` named `case`, which starts at `line`, and whose first
+/// argument `first` reads as `written` and names no test of the module, is a
+/// case of. A name that starts with `test`, or that an import binds from such a
+/// name, names a test of another module, and a dotted name counts by its last
+/// name. Its base names the module only where an import binds the first name of
+/// that base. Any other first argument names a fixture.
+fn foreign(
+    case: &str,
+    line: usize,
+    first: &Expr,
+    written: String,
+    imports: &HashMap<&str, String>,
+) -> Kind {
     let (test, module) = match first {
         Expr::Name(name) => imports.get(name.id.as_str()).map_or_else(
             || (name.id.to_string(), None),
@@ -152,6 +159,7 @@ fn foreign(case: &str, first: &Expr, written: String, imports: &HashMap<&str, St
     if named || test.starts_with("test") {
         Kind::OtherModule {
             case: case.to_owned(),
+            line,
             test,
             module,
         }
@@ -178,11 +186,12 @@ enum Kind {
     /// A `case(…)` with no name of its own: the test that it names, and its
     /// line.
     Nameless { test: String, line: usize },
-    /// A case of a test of another module: its name, the name of the test,
-    /// and the module as its import names it, or `None` where no import binds
-    /// the name.
+    /// A case of a test of another module: its name, its line, the name of the
+    /// test, and the module as its import names it, or `None` where no import
+    /// binds the name.
     OtherModule {
         case: String,
+        line: usize,
         test: String,
         module: Option<String>,
     },
@@ -212,9 +221,17 @@ impl fmt::Display for Stray {
                 "a case of {test} at line {line} has no name, so the run cannot show it: bind \
                  each case to a name of its own, `name = case(test, …)`, once"
             ),
-            Kind::OtherModule { case, test, module } => {
+            Kind::OtherModule {
+                case,
+                line,
+                test,
+                module,
+            } => {
                 let check = CASE_OF_ANOTHER_MODULE.name;
-                write!(formatter, "[{check}] {case} is a case of {test}")?;
+                write!(
+                    formatter,
+                    "[{check}] {case} (line {line}) is a case of {test}"
+                )?;
                 if let Some(module) = module {
                     write!(formatter, ", a test of the module {module}")?;
                 }

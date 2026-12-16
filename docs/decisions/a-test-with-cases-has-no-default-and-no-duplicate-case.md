@@ -63,7 +63,7 @@ same = case(test_lend, library=use(stocked, books=("Dune",)), member=use(cat))  
   tests/loguru/test_add_option_format.py::test_format::format_no_field blocked: test_format keeps a default beside its cases
   ```
 
-  [Rate blind the lines of a case that leaves out an input, unpacks its inputs, gives a key that its test does not take, or gives an expected value that is no literal, of a case of another module, and of a case that a default blocks](https://github.com/kalonji-tools/purba/issues/1554) rates the words of the blocked line, which are a candidate.
+  The person kept the words of the blocked line after [a blind rating](https://github.com/kalonji-tools/purba/issues/1554#issuecomment-7746954313).
 
   The id of a case ends in the name that binds it, as [an id spells a case by the name that binds it](an-id-spells-a-case-by-the-name-that-binds-it.md#decision-outcome) decides.
 - **A suppression of either check sits above the test, and covers each case of the test.** Under a suppression of `default-with-cases`, the test runs with its default. Its warning shows under the first case that leaves out an input, or under the first case when none does. Under a suppression of `same-inputs`, each case runs. One warning holds the words of each later case, and shows under the first of them.
@@ -78,6 +78,7 @@ same = case(test_lend, library=use(stocked, books=("Dune",)), member=use(cat))  
 - **Under a suppression, the warning still says the fix.** A tester who keeps the default or the copy on purpose reads a fix that the tester turned down.
 - **A second copy of a case runs under the reason that the tester gave for the first.** A suppression covers each case of the test.
 - **A test that keeps a default shows no fault of its cases.** Each shows once the default goes, or under a suppression of `default-with-cases`.
+- **The line of `default-with-cases` gives no line of the default.** It gives the line of each case that leaves out the input.
 
 ## Confirmation
 

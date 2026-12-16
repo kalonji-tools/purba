@@ -289,18 +289,19 @@ enum Reason {
 
 /// A fault of one case of a test with cases.
 enum CaseFault {
-    /// An input with no default that the case leaves out: the case, the input,
-    /// and the test.
-    LeftOut(String, String, String),
+    /// An input with no default that the case leaves out: the case, its line,
+    /// the input, and the test.
+    LeftOut(String, usize, String, String),
     /// The inputs of an earlier case: the case, the earlier case, and its line.
     SameInputs(String, String, usize),
     /// Values by position: the case, how many, and the input that each fills.
     ByPosition(String, usize, Vec<String>),
-    /// Inputs that the case unpacks: the case, by which star, the test, and
-    /// each input of the test.
-    Unpacks(String, &'static str, String, Vec<String>),
-    /// A key that the test does not take: the case, the key, and the test.
-    NoKey(String, String, String),
+    /// Inputs that the case unpacks: the case, its line, by which star, the
+    /// test, and each input of the test.
+    Unpacks(String, usize, &'static str, String, Vec<String>),
+    /// A key that the test does not take: the case, its line, the key, the
+    /// test, and each input of the test.
+    NoKey(String, usize, String, String, Vec<String>),
     /// A value that is no literal, which the case gives an input that the
     /// test compares to: the case, the input, the text of the value, and its
     /// line.
@@ -323,9 +324,10 @@ impl CaseFault {
 impl fmt::Display for CaseFault {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::LeftOut(case, input, test) => write!(
+            Self::LeftOut(case, line, input, test) => write!(
                 formatter,
-                "{case} gives no {input}, an input of {test} with no default"
+                "{case} (line {line}) gives no {input}, an input of {test} with no default: \
+                 give {input}=… in {case}"
             ),
             Self::SameInputs(case, earlier, line) => write!(
                 formatter,
@@ -342,13 +344,23 @@ impl fmt::Display for CaseFault {
                 "{case} passes {count} inputs by position: name each: {}",
                 each_key(inputs)
             ),
-            Self::Unpacks(case, star, test, inputs) => write!(
+            Self::Unpacks(case, line, star, test, inputs) => write!(
                 formatter,
-                "{case} unpacks its inputs with {star}: name each input, as case({test}, {})",
+                "{case} (line {line}) unpacks its inputs with {star}: name each input, as \
+                 case({test}, {})",
                 each_key(inputs)
             ),
-            Self::NoKey(case, key, test) => {
-                write!(formatter, "{case} gives {key}, which is no input of {test}")
+            Self::NoKey(case, line, key, test, inputs) => {
+                write!(
+                    formatter,
+                    "{case} (line {line}) gives {key}, which is no input of {test}: "
+                )?;
+                let names: Vec<&str> = inputs.iter().map(String::as_str).collect();
+                match purba_config::close(key, &names) {
+                    Some(near) => write!(formatter, "did you mean {near}?"),
+                    None if names.is_empty() => write!(formatter, "{test} takes no input"),
+                    None => write!(formatter, "{test} takes {}", names.join(", ")),
+                }
             }
             Self::Given(case, input, value, line) => write!(
                 formatter,

@@ -298,6 +298,8 @@ fn faults(
 ) -> Vec<Reason> {
     let name = || case.name.to_owned();
     let test = function.name.to_string();
+    let starts = module.position(case.call.start()).line();
+    let each = || inputs.iter().map(|input| input.name.to_owned()).collect();
     let mut reasons = Vec::new();
     if !given.unpacks() {
         reasons.extend(
@@ -309,6 +311,7 @@ fn faults(
                 .map(|input| {
                     Reason::Case(CaseFault::LeftOut(
                         name(),
+                        starts,
                         input.name.to_owned(),
                         test.clone(),
                     ))
@@ -340,12 +343,12 @@ fn faults(
             (true, false) => "**",
             _ => "* and **",
         };
-        let each = inputs.iter().map(|input| input.name.to_owned()).collect();
         reasons.push(Reason::Case(CaseFault::Unpacks(
             name(),
+            starts,
             how,
             test.clone(),
-            each,
+            each(),
         )));
     }
     if given.doubles.is_empty() {
@@ -355,7 +358,13 @@ fn faults(
                 .iter()
                 .filter(|(key, _)| !inputs.iter().any(|input| input.name == *key))
                 .map(|(key, _)| {
-                    Reason::Case(CaseFault::NoKey(name(), (*key).to_owned(), test.clone()))
+                    Reason::Case(CaseFault::NoKey(
+                        name(),
+                        starts,
+                        (*key).to_owned(),
+                        test.clone(),
+                        each(),
+                    ))
                 }),
         );
     }
