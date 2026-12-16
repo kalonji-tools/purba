@@ -54,3 +54,34 @@ def test_rest(**extra: int) -> None:
 
 nothing = case(test_none, x=1)
 rest = case(test_rest, x=1)
+
+
+def test_args(*args: int) -> None:
+    got = 1
+    assert got == 1
+
+
+def test_both(*args: int, **extra: int) -> None:
+    got = 1
+    assert got == 1
+
+
+values = (1,)
+
+unpacked = case(test_none, **table)
+starred = case(test_none, *values)
+mixed = case(test_none, *values, **table)
+rest_unpacked = case(test_rest, **table)
+args_starred = case(test_args, *values)
+both_unpacked = case(test_both, **table)
+both_starred = case(test_both, *values)
+kw_unpacked = case(test_kw, **table)
+literal = case(
+    test_none,
+    **{
+        "x": 1,
+        "y": 2,
+    },
+)
+more = {"z": 3}
+twice = case(test_none, **table, **more)

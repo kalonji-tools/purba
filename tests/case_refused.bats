@@ -162,6 +162,7 @@ LINES
   local given='test_cannot.py::test_lend::given project error: given (line 42) gives membr,'
   given+=' which is no input of test_lend: did you mean member?'
   local none='gives x, which is no input of'
+  local to_none='add each input to test_none, or drop'
   diff -u - <(printf '%s\n' "${output}") <<LINES
 ${few}
 test_cannot.py::test_lend::pos project error: ${pos}
@@ -181,9 +182,32 @@ test_cannot.py::test_none::nothing project error: nothing (line 55) ${none} test
 takes no input
 test_cannot.py::test_rest::rest project error: rest (line 56) ${none} test_rest: test_rest takes \
 no input
+test_cannot.py::test_none::unpacked project error: unpacked (line 71) unpacks its inputs with **: \
+${to_none} **table from unpacked
+test_cannot.py::test_none::starred project error: starred (line 72) unpacks its inputs with *: \
+${to_none} *values from starred
+test_cannot.py::test_none::mixed project error: mixed (line 73) unpacks its inputs with * and **: \
+${to_none} *values and **table from mixed
+test_cannot.py::test_rest::rest_unpacked project error: rest_unpacked (line 74) unpacks its inputs \
+with **: add each input to test_rest, or drop **table from rest_unpacked; **extra takes no key of \
+a case
+test_cannot.py::test_args::args_starred project error: args_starred (line 75) unpacks its inputs \
+with *: add each input to test_args, or drop *values from args_starred; *args takes no key of a case
+test_cannot.py::test_both::both_unpacked project error: both_unpacked (line 76) unpacks its inputs \
+with **: add each input to test_both, or drop **table from both_unpacked; **extra takes no key of \
+a case
+test_cannot.py::test_both::both_starred project error: both_starred (line 77) unpacks its inputs \
+with *: add each input to test_both, or drop *values from both_starred; **extra takes no key of a \
+case
+test_cannot.py::test_kw::kw_unpacked project error: kw_unpacked (line 78) unpacks its inputs with \
+**: name each input, as case(test_kw, n=…)
+test_cannot.py::test_none::literal project error: literal (line 79) unpacks its inputs with **: \
+${to_none} **{ "x": 1, "y": 2, } from literal
+test_cannot.py::test_none::twice project error: twice (line 87) unpacks its inputs with **: \
+${to_none} **table and **more from twice
 test_cannot.py::test_lend::good passed
-14 cases: 1 passed, 13 blocked; 13 project errors
-rerun 13 blocked: purba @.purba/failed.q
+24 cases: 1 passed, 23 blocked; 23 project errors
+rerun 23 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }

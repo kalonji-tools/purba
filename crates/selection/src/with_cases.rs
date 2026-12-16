@@ -38,6 +38,20 @@ fn inputs(parameters: &Parameters) -> Vec<Input<'_>> {
         .collect()
 }
 
+/// The `**kwargs` of a test, else its `*args`, with its star.
+fn rest(parameters: &Parameters) -> Option<String> {
+    parameters
+        .kwarg
+        .as_ref()
+        .map(|kwarg| format!("**{}", kwarg.name))
+        .or_else(|| {
+            parameters
+                .vararg
+                .as_ref()
+                .map(|vararg| format!("*{}", vararg.name))
+        })
+}
+
 /// What a `case(…)` gives after its test: each value by position, each key
 /// with its value, and each value that it unpacks by `*` and by `**`.
 struct Given<'m> {
@@ -73,6 +87,19 @@ impl<'m> Given<'m> {
     /// Whether it unpacks, so that selection cannot read each input it gives.
     const fn unpacks(&self) -> bool {
         !self.stars.is_empty() || !self.doubles.is_empty()
+    }
+
+    /// The text of each value that it unpacks, with its star, on one line, in
+    /// the order of the case.
+    fn unpacked(&self, module: &Module) -> Vec<String> {
+        let written = |star: &str, value: &Expr| {
+            format!("{star}{}", on_one_line(&module.source()[value.range()]))
+        };
+        self.stars
+            .iter()
+            .map(|value| written("*", value))
+            .chain(self.doubles.iter().map(|value| written("**", value)))
+            .collect()
     }
 
     /// The name of the input that each value by position fills, in order.
@@ -349,6 +376,8 @@ fn faults(
             how,
             test.clone(),
             each(),
+            given.unpacked(module),
+            rest(&function.parameters),
         )));
     }
     if given.doubles.is_empty() {

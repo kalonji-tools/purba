@@ -297,8 +297,17 @@ enum CaseFault {
     /// Values by position: the case, how many, and the input that each fills.
     ByPosition(String, usize, Vec<String>),
     /// Inputs that the case unpacks: the case, its line, by which star, the
-    /// test, and each input of the test.
-    Unpacks(String, usize, &'static str, String, Vec<String>),
+    /// test, each input of the test, each value that the case unpacks with its
+    /// star, and the `**kwargs` of the test, else its `*args`.
+    Unpacks(
+        String,
+        usize,
+        &'static str,
+        String,
+        Vec<String>,
+        Vec<String>,
+        Option<String>,
+    ),
     /// A key that the test does not take: the case, its line, the key, the
     /// test, and each input of the test.
     NoKey(String, usize, String, String, Vec<String>),
@@ -344,12 +353,23 @@ impl fmt::Display for CaseFault {
                 "{case} passes {count} inputs by position: name each: {}",
                 each_key(inputs)
             ),
-            Self::Unpacks(case, line, star, test, inputs) => write!(
+            Self::Unpacks(case, line, star, test, inputs, _, _) if !inputs.is_empty() => write!(
                 formatter,
                 "{case} (line {line}) unpacks its inputs with {star}: name each input, as \
                  case({test}, {})",
                 each_key(inputs)
             ),
+            Self::Unpacks(case, line, star, test, _, unpacked, rest) => {
+                write!(
+                    formatter,
+                    "{case} (line {line}) unpacks its inputs with {star}: add each input to \
+                     {test}, or drop {} from {case}",
+                    unpacked.join(" and ")
+                )?;
+                rest.as_ref().map_or(Ok(()), |rest| {
+                    write!(formatter, "; {rest} takes no key of a case")
+                })
+            }
             Self::NoKey(case, line, key, test, inputs) => {
                 write!(
                     formatter,
