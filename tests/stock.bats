@@ -165,6 +165,56 @@ LINES
   [[ -z "${stderr}" ]]
 }
 
+@test "a broken stock names each of its faults, joined by ; and each with its exact way out" {
+  run -4 --separate-stderr purba test_faults.py
+
+  local both='BothBases at test_faults.py:6 subclasses Samples and Checkpoints:'
+  both+=' drop Checkpoints, as BothBases has no method of it'
+  local printless='[stock-without-fingerprints] Printless at test_faults.py:17 subclasses'
+  printless+=' Samples and no Fingerprints: add Fingerprints'
+  local misspelled='Misspelled at test_faults.py:28 lacks discard of Samples:'
+  misspelled+=' rename discad at test_faults.py:32 to discard'
+  local ported='Ported at test_faults.py:39 lacks discard of Samples:'
+  ported+=' add def discard(self, value, /); Ported.sample yields at test_faults.py:42:'
+  ported+=' return the value, and undo it in discard'
+  local two='[stock-without-fingerprints] PrintlessMisspelled at test_faults.py:49 subclasses'
+  two+=' Samples and no Fingerprints: add Fingerprints; PrintlessMisspelled at'
+  two+=' test_faults.py:49 lacks discard of Samples: rename discad at test_faults.py:53'
+  two+=' to discard'
+  local opaque='[stock-without-fingerprints] Opaque at test_faults.py:65 subclasses Samples'
+  opaque+=' and no Fingerprints: add Fingerprints and def fingerprint(self, value, /);'
+  opaque+=' LookupError: odd'
+  local lacked='TwoLacked at test_faults.py:102 lacks checkpoint of Checkpoints:'
+  lacked+=' add def checkpoint(self, value, /); TwoLacked at test_faults.py:102 lacks'
+  lacked+=' restore of Checkpoints: add def restore(self, value, mark, /)'
+  local kinds='TwoKinds.sample yields at test_faults.py:112: return the value, and undo it'
+  kinds+=' in discard; TwoKinds.discard at test_faults.py:114 is async: make discard a'
+  kinds+=' plain def'
+  local checkpointed='Checkpointed at test_faults.py:125 subclasses Samples and Checkpoints:'
+  checkpointed+=' drop Samples, as Checkpointed has no method of it'
+  local methodless='Methodless at test_faults.py:139 subclasses Samples and Checkpoints:'
+  methodless+=' drop one of them'
+  local print_only='PrintOnly at test_faults.py:144 subclasses Fingerprints, and neither'
+  print_only+=' Samples nor Checkpoints: add Samples or Checkpoints'
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_faults.py::test_both_bases project error: ${both}
+test_faults.py::test_printless project error: ${printless}
+test_faults.py::test_misspelled project error: ${misspelled}
+test_faults.py::test_ported project error: ${ported}
+test_faults.py::test_printless_misspelled project error: ${two}
+test_faults.py::test_opaque project error: ${opaque}
+test_faults.py::test_two_lacked project error: ${lacked}
+test_faults.py::test_two_kinds project error: ${kinds}
+test_faults.py::test_after_a_fault project error: ${two}
+test_faults.py::test_checkpointed project error: ${checkpointed}
+test_faults.py::test_methodless project error: ${methodless}
+test_faults.py::test_print_only project error: ${print_only}
+12 cases: 12 blocked; 12 project errors
+rerun 12 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
 @test "a broken stock of another module names the line of its class in that module" {
   run -4 --separate-stderr purba test_elsewhere.py
 

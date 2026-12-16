@@ -287,29 +287,32 @@ pub enum Base {
 }
 
 /// The name of each base, and the name of each method of it, in order.
+const METHODS: [(&str, &[&str]); 3] = [
+    ("Samples", &["sample", "discard"]),
+    ("Checkpoints", &["open", "checkpoint", "restore"]),
+    ("Fingerprints", &["fingerprint"]),
+];
+
+/// The name of each base that `class` subclasses, and the name of each method
+/// of it, in order.
 fn methods(class: &Bound<'_, PyType>) -> Vec<(&'static str, &'static str)> {
     let py = class.py();
     [
-        (
-            Samples::type_object(py),
-            "Samples",
-            ["sample", "discard"].as_slice(),
-        ),
-        (
-            Checkpoints::type_object(py),
-            "Checkpoints",
-            ["open", "checkpoint", "restore"].as_slice(),
-        ),
-        (
-            Fingerprints::type_object(py),
-            "Fingerprints",
-            ["fingerprint"].as_slice(),
-        ),
+        Samples::type_object(py),
+        Checkpoints::type_object(py),
+        Fingerprints::type_object(py),
     ]
     .into_iter()
-    .filter(|(base, _, _)| class.is_subclass(base).unwrap_or(false))
-    .flat_map(|(_, name, methods)| methods.iter().map(move |method| (name, *method)))
+    .zip(METHODS)
+    .filter(|(base, _)| class.is_subclass(base).unwrap_or(false))
+    .flat_map(|(_, (name, methods))| methods.iter().map(move |method| (name, *method)))
     .collect()
+}
+
+/// Whether `name` is the name of a method of a base.
+#[must_use]
+pub fn is_method(name: &str) -> bool {
+    METHODS.iter().any(|(_, methods)| methods.contains(&name))
 }
 
 /// The base and the method of the first method that a stock of `class` lacks,
@@ -323,8 +326,9 @@ fn lacks(class: &Bound<'_, PyType>) -> Option<(&'static str, &'static str)> {
 /// What breaks a stock, in the order that [`stock`] checks it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Broken {
-    /// It subclasses both `Samples` and `Checkpoints`.
-    Both,
+    /// It subclasses both `Samples` and `Checkpoints`. `drop` names the one of
+    /// them that it has no method of, when it has a method of the other.
+    Both { drop: Option<&'static str> },
     /// It subclasses `Fingerprints`, and neither `Samples` nor `Checkpoints`.
     Neither,
     /// It subclasses this base, and no `Fingerprints`.
@@ -422,34 +426,69 @@ pub fn under(notes: &[String], frame: Option<String>) -> Option<String> {
 ///
 /// # Errors
 ///
-/// What breaks the stock: it subclasses both or neither of `Samples` and
-/// `Checkpoints`, it has no `Fingerprints`, it lacks a method of its base, or a
-/// method is `async` or yields.
-pub fn stock(fixture: &Bound<'_, PyAny>) -> Result<Option<Base>, Broken> {
+/// Each fault of the stock, in the order that it finds them.
+pub fn stock(fixture: &Bound<'_, PyAny>) -> Result<Option<Base>, Vec<Broken>> {
     let Ok(class) = fixture.cast::<PyType>() else {
         return Ok(None);
     };
     let py = class.py();
     let of = |base: Bound<'_, PyType>| class.is_subclass(&base).unwrap_or(false);
+    let has = |method: &str| class.hasattr(method).unwrap_or(false);
     let samples = of(Samples::type_object(py));
     let checkpoints = of(Checkpoints::type_object(py));
     let fingerprints = of(Fingerprints::type_object(py));
     let base = match (samples, checkpoints, fingerprints) {
         (false, false, false) => return Ok(None),
-        (true, true, _) => return Err(Broken::Both),
-        (false, false, true) => return Err(Broken::Neither),
+        (true, true, _) => {
+            let none_of = |(_, methods): (&str, &[&str])| !methods.iter().any(|method| has(method));
+            let drop = match (none_of(METHODS[0]), none_of(METHODS[1])) {
+                (false, true) => Some(METHODS[1].0),
+                (true, false) => Some(METHODS[0].0),
+                _ => None,
+            };
+            return Err(vec![Broken::Both { drop }]);
+        }
+        (false, false, true) => return Err(vec![Broken::Neither]),
         (true, false, _) => Base::Samples,
         (false, true, _) => Base::Checkpoints,
     };
-    if !fingerprints {
-        return Err(Broken::Unprinted(base));
+    let (held, lacked): (Vec<_>, Vec<_>) = methods(class)
+        .into_iter()
+        .partition(|&(_, method)| has(method));
+    let mut broken: Vec<Broken> = (!fingerprints)
+        .then_some(Broken::Unprinted(base))
+        .into_iter()
+        .chain(
+            lacked
+                .into_iter()
+                .map(|(base, method)| Broken::Lacks { base, method }),
+        )
+        .collect();
+    if let Err(unread) = kinds(class, &held, &mut broken) {
+        broken.push(unread);
     }
-    if let Some((base, method)) = lacks(class) {
-        return Err(Broken::Lacks { base, method });
+    if broken.is_empty() {
+        Ok(Some(base))
+    } else {
+        Err(broken)
     }
+}
+
+/// Adds to `broken` an `Async` or a `Yields` fault for each method of `held`
+/// that is `async` or yields.
+///
+/// # Errors
+///
+/// The words of a raise as it reads a method.
+fn kinds(
+    class: &Bound<'_, PyType>,
+    held: &[(&'static str, &'static str)],
+    broken: &mut Vec<Broken>,
+) -> Result<(), Broken> {
+    let py = class.py();
     let unread = |err: PyErr| Broken::Unread(told(&err).text);
     let inspect = py.import(intern!(py, "inspect")).map_err(unread)?;
-    for (_, method) in methods(class) {
+    for &(_, method) in held {
         let asks = |test: &str| -> Result<bool, Broken> {
             let function = class.getattr(method).map_err(unread)?;
             inspect
@@ -458,20 +497,18 @@ pub fn stock(fixture: &Bound<'_, PyAny>) -> Result<Option<Base>, Broken> {
                 .map_err(unread)
         };
         if asks("iscoroutinefunction")? {
-            return Err(Broken::Async {
+            broken.push(Broken::Async {
                 method,
                 yields: false,
             });
-        }
-        if asks("isasyncgenfunction")? {
-            return Err(Broken::Async {
+        } else if asks("isasyncgenfunction")? {
+            broken.push(Broken::Async {
                 method,
                 yields: true,
             });
-        }
-        if asks("isgeneratorfunction")? {
-            return Err(Broken::Yields(method));
+        } else if asks("isgeneratorfunction")? {
+            broken.push(Broken::Yields(method));
         }
     }
-    Ok(Some(base))
+    Ok(())
 }
