@@ -4,7 +4,8 @@ use purba_fixtures::{Inputs, Unbuilt, Undoing};
 use pyo3::types::{PyAnyMethods, PyModule};
 use pyo3::{Bound, PyAny, PyErr, Python};
 
-/// The module of the tests. Each method of a stock writes its name to `LOG`.
+/// The module of the tests. `sample` and `discard` of `First` and `Second`
+/// write their names to `LOG`.
 const CASES: &CStr = c"
 from purba import Checkpoints, Fingerprints, Samples, use
 

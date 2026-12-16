@@ -949,11 +949,11 @@ type Asked<'a> = (&'a str, Option<&'a str>, &'a [Changed], &'a [String]);
 /// A test's process runs the test `function`, as its case `named` gives its
 /// inputs when it has one, and which a stock of `blocked` can block. Fixtures
 /// lets through each fault of a check of `suppressed`. It sends
-/// each thing that its step met: its facts, each error and each changed stock
-/// of the undo of its stocks, its own error, a panic that the hook noted, and
-/// whether the first interrupt landed in the step. It decides nothing from
-/// them. It then joins its threads, runs its `atexit` functions, and sends the
-/// error of each thread.
+/// each thing that its step met: its facts, each error and each changed or
+/// unchecked stock of the undo of its stocks, its own error, a panic that the
+/// hook noted, and whether the first interrupt landed in the step. It decides
+/// nothing from them. It then joins its threads, runs its `atexit` functions,
+/// and sends the error of each thread.
 ///
 /// A replay runs the test again, and reads only the expectation at its index.
 /// It ends at that expectation, and `REPLAYS` undoes its stocks and sends its
