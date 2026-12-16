@@ -2,12 +2,10 @@
 //! that its `use(…)` names, or from the value that its case gives, and undoes
 //! each stock after the case.
 
-use std::path::Path;
-
 use purba_kit::{Base, Broken};
 use pyo3::call::PyCallArgs;
 use pyo3::exceptions::PyKeyboardInterrupt;
-use pyo3::types::{PyAnyMethods, PyDict, PyDictMethods, PyTuple, PyTupleMethods, PyType};
+use pyo3::types::{PyAnyMethods, PyDict, PyDictMethods, PyTuple, PyTupleMethods};
 use pyo3::{Bound, Py, PyAny, PyErr, PyResult, Python, intern};
 
 /// The checks of the practice tier that fixtures sees before it calls any
@@ -95,13 +93,17 @@ pub struct Changed {
     pub unchecked: bool,
 }
 
-/// What the undo reads from the process that runs it: the line of the frame
-/// that a raise came from, if it names one, and whether purba's signal handler
-/// has kept the first interrupt.
+/// What fixtures reads from the process that runs it.
 pub struct Undoing<'a> {
-    pub frame: &'a dyn Fn(&PyErr) -> Option<String>,
-    pub kept: &'a dyn Fn() -> bool,
+    /// The name of a file as a line shows it.
+    pub shown: Box<dyn Fn(&str) -> String + 'a>,
+    /// The line of the frame that a raise came from, if it names one.
+    pub frame: Frame<'a>,
+    /// Whether purba's signal handler has kept the first interrupt.
+    pub kept: Box<dyn Fn() -> bool + 'a>,
 }
+
+type Frame<'a> = Box<dyn Fn(&PyErr) -> Option<String> + 'a>;
 
 /// What a function, the test or a fixture, takes from fixtures.
 struct Takes<'py> {
@@ -177,8 +179,8 @@ type Settings<'py> = Vec<Setting<'py>>;
 /// mark. `blocked` holds the key of each stock that an earlier case left
 /// changed, beside the words that block a case that takes it. `suppressed`
 /// names each check of [`SUPPRESSIBLE`] that a suppression of the test
-/// reaches. `shown` gives the name of a file as a line shows it, and `frame`
-/// the line of the frame that a raise came from, if it names one.
+/// reaches. `undoing` gives the name of a file as a line shows it, and the
+/// line of the frame that a raise came from, if it names one.
 ///
 /// The stocks come back whether the build ends or stops, and the caller undoes
 /// them.
@@ -199,10 +201,10 @@ pub fn inputs<'py>(
     case: Option<(&str, &Bound<'py, PyAny>)>,
     blocked: &[(String, String)],
     suppressed: &[&str],
-    shown: &dyn Fn(&str) -> String,
-    frame: &dyn Fn(&PyErr) -> Option<String>,
+    undoing: &Undoing<'_>,
 ) -> (Result<Inputs<'py>, Unbuilt>, Stocks) {
     let mut stocks = Stocks::default();
+    let (shown, frame) = (&*undoing.shown, &*undoing.frame);
     let built = build(test, case, blocked, suppressed, shown, frame, &mut stocks);
     (built, stocks)
 }
@@ -1263,15 +1265,15 @@ impl Stocks {
     /// holds, it takes the fingerprint after each `restore` before the next
     /// undo, also after a `restore` that raised, and compares it with the one
     /// taken as the case opened the stock. The line of a changed stock names
-    /// where `restore` sits, from `root`. A fingerprint that raises leaves its
-    /// stock unchecked.
+    /// where `restore` sits, the file as `undoing` shows it. A fingerprint that
+    /// raises leaves its stock unchecked.
     ///
     /// It calls no method of a stock that another process built, such as the
     /// stock that the child of a fork holds a copy of.
     ///
     /// An interrupt stops the method that it lands in alone.
     #[must_use]
-    pub fn undo(self, py: Python<'_>, root: &Path, check: bool, undoing: &Undoing<'_>) -> Undone {
+    pub fn undo(self, py: Python<'_>, check: bool, undoing: &Undoing<'_>) -> Undone {
         let mut undone = Undone::default();
         let own = std::process::id();
         for Stock {
@@ -1289,16 +1291,16 @@ impl Stocks {
             let class = stock.get_type();
             let name = purba_kit::qualname(class.as_any());
             let Some((mark, first)) = mark else {
-                let _ = undone.call(stock, "discard", (value,), "", root, undoing);
+                let _ = undone.call(stock, "discard", (value,), "", undoing);
                 continue;
             };
             let restore = (value, mark.bind(py));
-            let _ = undone.call(stock, "restore", restore, "", root, undoing);
+            let _ = undone.call(stock, "restore", restore, "", undoing);
             if !check {
                 continue;
             }
             let after = " after restore";
-            let taken = undone.call(stock, "fingerprint", (value,), after, root, undoing);
+            let taken = undone.call(stock, "fingerprint", (value,), after, undoing);
             let second = match taken {
                 Ok(second) => second,
                 Err(kept) => {
@@ -1319,7 +1321,7 @@ impl Stocks {
                 undone.errors.push((
                     format!(
                         "[stock-left-changed] {name} after restore{}",
-                        rooted_at(&class, "restore", root)
+                        method_at(class.as_any(), "restore", &*undoing.shown)
                     ),
                     Some(format!(
                         "expected  {}\nreading   {}",
@@ -1345,16 +1347,15 @@ impl Undone {
     /// the line of
     /// the frame that raised, and gives `Err(true)`. A coroutine or an async
     /// generator that it gives takes the way of a raise, with no frame, and its
-    /// words name where `method` sits, from `root`. It keeps nothing, and gives
-    /// `Err(false)`, for the `KeyboardInterrupt` of the first interrupt, which
-    /// purba's signal handler kept during the call.
+    /// words name where `method` sits, the file as `undoing` shows it. It keeps
+    /// nothing, and gives `Err(false)`, for the `KeyboardInterrupt` of the
+    /// first interrupt, which purba's signal handler kept during the call.
     fn call<'py>(
         &mut self,
         stock: &Bound<'py, PyAny>,
         method: &str,
         args: impl PyCallArgs<'py>,
         after: &str,
-        root: &Path,
         undoing: &Undoing<'_>,
     ) -> Result<Bound<'py, PyAny>, bool> {
         let class = stock.get_type();
@@ -1372,7 +1373,7 @@ impl Undone {
             true
         })?;
         if let Some(gave) = awaitable(&value) {
-            let at = rooted_at(&class, method, root);
+            let at = method_at(class.as_any(), method, &*undoing.shown);
             self.errors
                 .push((gave_words(&name, method, &at, gave, after), None));
             return Err(true);
@@ -1401,22 +1402,6 @@ fn method_at(class: &Bound<'_, PyAny>, method: &str, shown: &dyn Fn(&str) -> Str
         class.getattr(method).ok().as_ref().and_then(def_place),
         shown,
     )
-}
-
-/// ` at <path>:<line>` of `method` of `class`, the path from `root`, or
-/// nothing when `method` has no code of its own.
-fn rooted_at(class: &Bound<'_, PyType>, method: &str, root: &Path) -> String {
-    let shown = |file: &str| {
-        let file = Path::new(file)
-            .canonicalize()
-            .unwrap_or_else(|_| file.into());
-        let root = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
-        file.strip_prefix(&root)
-            .unwrap_or(&file)
-            .display()
-            .to_string()
-    };
-    method_at(class.as_any(), method, &shown)
 }
 
 /// The `repr` of a fingerprint, or else its text.

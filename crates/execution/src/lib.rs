@@ -497,12 +497,11 @@ impl<'py> Worker<'py> {
             Ok(case) => case,
             Err(error) => return ControlFlow::Break((Err(error), window.interrupt.kept())),
         };
-        let shown = |file: &str| whence::from_root(self.folders, file);
-        let frame = |err: &PyErr| whence::of(self.py, self.folders, err, None);
+        let undoing = self.undoing();
         let suppressed: Vec<&str> = suppressed.iter().map(String::as_str).collect();
         let ((built, stocks), _) = interrupt::calling(self.py, || {
             let case = case.as_ref().map(|(name, object)| (*name, object));
-            purba_fixtures::inputs(test, case, blocked, &suppressed, &shown, &frame)
+            purba_fixtures::inputs(test, case, blocked, &suppressed, &undoing)
         });
         let given = if window.interrupt.kept() {
             (Ok(None), true)
@@ -530,18 +529,24 @@ impl<'py> Worker<'py> {
     /// stops the method that it lands in alone. Keeps what the undo gives for
     /// [`Worker::undone`], and says whether the first interrupt landed in it.
     fn undo(&self, stocks: purba_fixtures::Stocks) -> bool {
-        let frame = |err: &PyErr| whence::of(self.py, self.folders, err, None);
-        let undoing = purba_fixtures::Undoing {
-            frame: &frame,
-            kept: &interrupt::kept_now,
-        };
-        let (undone, landed) = interrupt::calling(self.py, || {
-            stocks.undo(self.py, &self.folders.root, true, &undoing)
-        });
+        let undoing = self.undoing();
+        let (undone, landed) = interrupt::calling(self.py, || stocks.undo(self.py, true, &undoing));
         let mut kept = self.undone.borrow_mut();
         kept.errors.extend(undone.errors);
         kept.changed.extend(undone.changed);
         landed
+    }
+
+    /// What fixtures reads from this process: each file from the root, the
+    /// line of the frame that a raise came from, and whether purba's signal
+    /// handler kept the first interrupt.
+    fn undoing(&self) -> purba_fixtures::Undoing<'py> {
+        let (py, folders) = (self.py, self.folders);
+        purba_fixtures::Undoing {
+            shown: Box::new(move |file: &str| whence::from_root(folders, file)),
+            frame: Box::new(move |err: &PyErr| whence::of(py, folders, err, None)),
+            kept: Box::new(interrupt::kept_now),
+        }
     }
 
     /// What the undo of the test's stocks gave, once.
@@ -575,20 +580,13 @@ impl<'py> Worker<'py> {
             .getattr(function)
             .map_err(|err| error(&err))?;
         let case = self.case(named)?;
-        let shown = |file: &str| whence::from_root(self.folders, file);
-        let frame = |err: &PyErr| whence::of(py, self.folders, err, None);
+        let undoing = self.undoing();
         let (built, landed) = interrupt::calling(py, || {
             let case = case.as_ref().map(|(name, object)| (*name, object));
             // The case that a replay repeats ran with each fault that a
             // suppression let through, so the replay lets each through too.
-            let (built, stocks) = purba_fixtures::inputs(
-                &test,
-                case,
-                &[],
-                &purba_fixtures::SUPPRESSIBLE,
-                &shown,
-                &frame,
-            );
+            let (built, stocks) =
+                purba_fixtures::inputs(&test, case, &[], &purba_fixtures::SUPPRESSIBLE, &undoing);
             zygote::REPLAYS.keep(stocks);
             built.map(|inputs| {
                 loaded.replay(&zygote::REPLAYS, index, || {

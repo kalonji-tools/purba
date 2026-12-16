@@ -10,11 +10,10 @@ use std::fs::File;
 use std::io::{self, ErrorKind};
 use std::os::fd::{FromRawFd, OwnedFd};
 use std::panic::AssertUnwindSafe;
-use std::path::Path;
 use std::sync::{Mutex, OnceLock, PoisonError};
 
-use pyo3::Python;
 use pyo3::types::PyAnyMethods;
+use pyo3::{PyErr, Python};
 
 use purba_assertion::{Readers, Replaced, Verdict};
 use purba_errors::catch;
@@ -1247,15 +1246,11 @@ impl Replays {
             .unwrap_or_else(PoisonError::into_inner)
             .take();
         let undoing = purba_fixtures::Undoing {
-            frame: &|_| None,
-            kept: &interrupt::kept_now,
+            shown: Box::new(|file: &str| file.to_owned()),
+            frame: Box::new(|_: &PyErr| None),
+            kept: Box::new(interrupt::kept_now),
         };
-        stocks.is_some_and(|stocks| {
-            !stocks
-                .undo(py, Path::new(""), false, &undoing)
-                .errors
-                .is_empty()
-        })
+        stocks.is_some_and(|stocks| !stocks.undo(py, false, &undoing).errors.is_empty())
     }
 }
 
