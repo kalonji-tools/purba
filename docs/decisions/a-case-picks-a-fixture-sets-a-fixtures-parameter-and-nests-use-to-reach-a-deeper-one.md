@@ -110,9 +110,11 @@ tests/test_db.py::test_join project error: [stock-parameter-set] use(Users, …)
 The faults of one case that selection sees show on one line, joined by `; `, in the order of the rows of the table.
 Those that execution sees show on one line, joined by `; `, in the order that fixtures walks them.
 On that line, the fault of a value by position in a `use(…)` comes before the `stock-parameter-set` of that `use(…)`.
+
 A fault that stops the walk shows alone, and the line drops each fault before it.
 A parameter with no default, a cycle and a fixture that is not callable stop the walk.
 So do a broken stock, and two `use(…)` that set one fixture.
+A broken stock shows each of its own faults on that line.
 
 Selection cannot read each input of a case that unpacks by `*` or `**`.
 So such a case gets no line for an input that it leaves out.
