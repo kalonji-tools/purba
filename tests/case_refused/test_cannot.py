@@ -85,3 +85,7 @@ literal = case(
 )
 more = {"z": 3}
 twice = case(test_none, **table, **more)
+args_key = case(test_args, x=1)
+both_key = case(test_both, x=1)
+two_keys = case(test_rest, x=1, y=2)
+star_key = case(test_args, *values, x=1)

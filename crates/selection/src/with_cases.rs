@@ -393,6 +393,7 @@ fn faults(
                         (*key).to_owned(),
                         test.clone(),
                         each(),
+                        rest(&function.parameters),
                     ))
                 }),
         );
