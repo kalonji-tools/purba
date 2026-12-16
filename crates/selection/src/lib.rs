@@ -35,8 +35,8 @@ pub use pattern::{Pattern, Patterns, TEST_FILES};
 use purba_comment::{Check, Ledger, suppress};
 pub use purba_comment::{Suppression, seen_by_the_run};
 pub use query::{
-    Aliases, Kind, PLATFORM, Platform, QUERIES, Query, Reached, Stop, Unnamed, Unparsed, any_of,
-    query, reach,
+    Aliases, Dials, Kind, PLATFORM, Platform, QUERIES, Query, Reached, Stop, Unnamed, Unparsed,
+    any_of, query, reach,
 };
 pub use stage_one::{NoTestFile, TestFiles, test_files};
 pub use tag::{TAGS, Tags, Unheld};

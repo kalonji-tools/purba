@@ -285,6 +285,23 @@ unknown() {
   printed '0 cases; 2 project errors'
 }
 
+@test "purba names each dial's error in the order it takes them, and a tie names the first dial" {
+  project 'test-files = []' 'plates = 1' '' '[tool.purba.queries]' 'loop = "loop"' '' \
+    '[tool.purba.platform]' 'linx = "!path(tests/**)"' '' '[tool.purba.tags]' 'slow = ""'
+  two_files
+  cd "${root}"
+
+  run -4 --separate-stderr purba
+
+  local error='pyproject.toml project error:'
+  empty pyproject.toml
+  want+=("${error} loop under [tool.purba.queries] names itself")
+  want+=("${error} linx under [tool.purba.platform] is no system; the nearest is linux")
+  want+=("${error} the tag \"slow\" in [tool.purba.tags] has no meaning")
+  unknown plates platform
+  printed '0 cases; 5 project errors'
+}
+
 @test "a named path with a refused value exits 4, and names the error of the list" {
   project 'test-files = []'
   two_files

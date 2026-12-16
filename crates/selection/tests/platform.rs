@@ -2,7 +2,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use purba_config::Project;
-use purba_selection::{Aliases, PLATFORM, Patterns, Platform, Reached, Stop, Tags};
+use purba_selection::{Dials, PLATFORM, Platform, Reached, Stop};
 
 /// The system that runs the test, as a key of `[tool.purba.platform]`.
 const THIS: &str = std::env::consts::OS;
@@ -77,10 +77,10 @@ fn reach(root: &Path, text: Option<&str>, platform: &Platform) -> Result<Reached
     match purba_selection::reach(
         root,
         query.as_ref(),
-        &Patterns::default(),
-        &Aliases::default(),
-        platform,
-        &Tags::default(),
+        &Dials {
+            platform: platform.clone(),
+            ..Dials::default()
+        },
     ) {
         Ok(reached) => Ok(reached),
         Err(Stop::Platform(words)) => Err(words),
@@ -379,10 +379,10 @@ fn reach_stops_at_the_expansion_then_an_id_then_the_platform() {
         purba_selection::reach(
             &root,
             query.as_ref(),
-            &Patterns::default(),
-            &Aliases::default(),
-            &platform,
-            &Tags::default(),
+            &Dials {
+                platform: platform.clone(),
+                ..Dials::default()
+            },
         )
         .err()
     };

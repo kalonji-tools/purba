@@ -629,14 +629,29 @@ pub enum Stop {
     Platform(Vec<String>),
 }
 
-/// Stage one for `query`, once `aliases` and each file of `@` expand it, less
-/// each test file that the query of the running system under `platform`
-/// leaves out. `tags` holds each tag that a test may carry.
+/// The value of each dial of selection. Each takes the default of its dial
+/// by `Default`.
+#[derive(Debug, Clone, Default)]
+pub struct Dials {
+    /// The patterns of a test file's name, under `test-files`.
+    pub patterns: Patterns,
+    /// The aliases of a query, under `[tool.purba.queries]`.
+    pub aliases: Aliases,
+    /// The query of each system, under `[tool.purba.platform]`.
+    pub platform: Platform,
+    /// Each tag that a test may carry, under `[tool.purba.tags]`.
+    pub tags: Tags,
+}
+
+/// Stage one for `query`, once the aliases of `dials` and each file of `@`
+/// expand it, less each test file that the query of the running system in
+/// `dials` leaves out.
 ///
-/// It keeps each test file under `root` whose name matches a pattern of
-/// `patterns`, and that `query` can reach by its path, or each test file when
-/// no query is given. Each id of the query starts at `root`, as does the path
-/// of each file of `@`.
+/// The tags of `dials` hold each tag that a test may carry. It keeps each
+/// test file under `root` whose name matches a pattern of `dials`, and that
+/// `query` can reach by its path, or each test file when no query is given.
+/// Each id of the query starts at `root`, as does the path of each file of
+/// `@`.
 ///
 /// # Errors
 ///
@@ -647,16 +662,15 @@ pub enum Stop {
 ///   `@` cannot be read, its text does not parse, or its text holds `@`.
 /// - [`Stop::Unnamed`]: an id names no test file. Stage one skips its path,
 ///   its file's name is no test file's, or no test file has its path. Or a
-///   tag names none that `tags` holds.
+///   tag names none that the tags of `dials` hold.
 /// - [`Stop::Platform`]: a term of a platform's query names nothing.
-pub fn reach(
-    root: &Path,
-    query: Option<&Query>,
-    patterns: &Patterns,
-    aliases: &Aliases,
-    platform: &Platform,
-    tags: &Tags,
-) -> Result<Reached, Stop> {
+pub fn reach(root: &Path, query: Option<&Query>, dials: &Dials) -> Result<Reached, Stop> {
+    let Dials {
+        patterns,
+        aliases,
+        platform,
+        tags,
+    } = dials;
     let query = query
         .map(|query| query.expand(aliases, |path| fs::read_to_string(root.join(path))))
         .transpose()

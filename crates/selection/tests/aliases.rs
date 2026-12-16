@@ -2,7 +2,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use purba_config::Project;
-use purba_selection::{Aliases, Patterns, Platform, QUERIES, Stop, Tags};
+use purba_selection::{Aliases, Dials, QUERIES, Stop};
 
 /// The words of a project's file that holds `fast = "!path(tests/slow/**)"`.
 const FAST: &str = "[queries]\nfast = \"!path(tests/slow/**)\"\n";
@@ -48,10 +48,10 @@ fn picked(root: &Path, declared: &str, text: &str) -> Result<Vec<String>, String
     let mut reached = purba_selection::reach(
         root,
         Some(&query),
-        &Patterns::default(),
-        &aliases,
-        &Platform::default(),
-        &Tags::default(),
+        &Dials {
+            aliases,
+            ..Dials::default()
+        },
     )
     .map_err(|stop| match stop {
         Stop::Query(refusal) => refusal.to_string(),

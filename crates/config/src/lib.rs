@@ -2,6 +2,8 @@
 //! resolves each dial from its levels, keeps the level of each value, and
 //! names each key that no dial owns and each variable whose name is near a
 //! dial's. It also holds the type of a path from the root.
+//!
+//! [`Gather`] gives command each value without its level.
 
 use std::collections::BTreeMap;
 use std::ffi::{OsStr, OsString};
@@ -202,6 +204,56 @@ impl Project {
                 }
             })
             .collect()
+    }
+}
+
+/// The dials that command takes from the project's level: the key of each,
+/// and the words of each value that a dial refuses.
+#[derive(Debug)]
+pub struct Gather {
+    project: Project,
+    keys: Vec<&'static str>,
+    words: Vec<String>,
+}
+
+impl Gather {
+    /// A gather over `project` that has taken no dial.
+    #[must_use]
+    pub const fn new(project: Project) -> Self {
+        Self {
+            project,
+            keys: Vec::new(),
+            words: Vec::new(),
+        }
+    }
+
+    /// The value of `dial`, without its level. A value that the dial refuses
+    /// keeps its words and gives the dial's default, which [`Gather::finish`]
+    /// never gives.
+    pub fn take<T>(&mut self, dial: &Dial<T>) -> T {
+        self.keys.push(dial.key);
+        match self.project.resolve(dial) {
+            Ok(resolved) => resolved.value,
+            Err(mut words) => {
+                self.words.append(&mut words);
+                (dial.default)()
+            }
+        }
+    }
+
+    /// `value`, which holds the value of each dial taken.
+    ///
+    /// # Errors
+    ///
+    /// The words of each refusal, in the order taken, then the words of each
+    /// key that no dial taken owns.
+    pub fn finish<V>(mut self, value: V) -> Result<V, Vec<String>> {
+        self.words.extend(self.project.unknown(&self.keys));
+        if self.words.is_empty() {
+            Ok(value)
+        } else {
+            Err(self.words)
+        }
     }
 }
 
