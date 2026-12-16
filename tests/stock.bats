@@ -579,6 +579,27 @@ LINES
   [[ -z "${stderr}" ]]
 }
 
+@test "a stock whose sample raises only in a replay gives its line, and no later replay runs" {
+  run -4 --separate-stderr purba test_replay_build.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_replay_build.py::test_replayed project error: Late.sample raised OSError: down in the replay
+    raised in sample() at test_replay_build.py:13
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  diff -u - log.txt <<'LINES'
+Server.sample
+Late.sample
+Late.discard
+Server.discard url
+Server.sample
+Late.sample
+Server.discard url
+LINES
+  [[ -z "${stderr}" ]]
+}
+
 @test "outside a run, the kit refuses to build a stock that lacks a method of its base" {
   local code
   code=$'from purba import Checkpoints, Fingerprints\n\n\n'

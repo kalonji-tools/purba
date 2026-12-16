@@ -119,6 +119,8 @@ It checks that a `discard` that raises blocks no case.
 
 It checks that a case whose `restore`, `discard` or fingerprint after `restore` raised gets no replay.
 It checks that a replay whose undo raised keeps its verdict, and asks for no later replay.
+It checks that a stock whose `sample` raises only in a replay gives the line of its build, with the frame under it.
+That replay still undoes each stock that it built before, and purba asks for no later replay.
 It checks that a `KeyboardInterrupt` that a `restore`, a `discard` or a fingerprint after `restore` raises with no signal is a raise of the undo.
 That check applies to an undo the rule of [a `KeyboardInterrupt` that no signal caused is the test's own raise](a-keyboardinterrupt-that-no-signal-caused-is-the-tests-own-raise.md#decision-outcome).
 
@@ -129,3 +131,5 @@ It checks that after a first interrupt in the test's call, a `KeyboardInterrupt`
 The design in depth of execution builds the project error of a fingerprint that raises at a reading.
 The design in depth of assertion decides the lines of a replay.
 Until then, a raise in the undo of a replay prints nothing.
+Until then too, a replay whose build stops prints the line of the build of the case.
+That line names no expectation.
