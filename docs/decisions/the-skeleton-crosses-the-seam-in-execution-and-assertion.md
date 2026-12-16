@@ -1,9 +1,9 @@
-# The skeleton crosses the seam in execution, assertion and parsing
+# purba crosses the seam in execution, assertion, parsing, fixtures and kit
 
 ## Context and Problem Statement
 
 [Every part of the skeleton is Rust, inside the extension module](every-part-of-the-skeleton-is-rust-inside-the-extension-module.md#decision-outcome), so the walking skeleton reaches Python only through PyO3.
-[The landscape](../../LANDSCAPE.md#the-cross-cutting-concerns) names the Rust/Python seam a concern of execution, fixtures, assertion and parsing.
+[The landscape](../../LANDSCAPE.md#the-cross-cutting-concerns) names the Rust/Python seam a concern of execution, fixtures, kit, assertion and parsing.
 Each part that reaches Python must say what crosses, and what stays in Python.
 
 | fact | source |
@@ -12,6 +12,7 @@ Each part that reaches Python must say what crosses, and what stays in Python.
 | `sys.argv` starts with the script's name | [the `sys` module](https://docs.python.org/3.14/library/sys.html#sys.argv) |
 | `sys.stdout` is block-buffered when it is not interactive | [the `sys` module](https://docs.python.org/3.14/library/sys.html#sys.stdout) |
 | pytest 9.1.1 reports as failed a test that raises `AssertionError` from `unittest`'s `assertEqual` | [What a failed line quotes](https://github.com/kalonji-tools/purba/issues/627#issuecomment-6398220855) |
+| the landscape names the Rust/Python seam a concern of parsing, execution, fixtures, kit and assertion | [`LANDSCAPE.md` L161 at `c6d93c01`](https://github.com/kalonji-tools/purba/blob/c6d93c01/LANDSCAPE.md?plain=1#L161) |
 
 ## Considered Options
 
@@ -27,7 +28,7 @@ Each part that reaches Python must say what crosses, and what stays in Python.
 
 **Area:** the Rust/Python seam
 
-**The walking skeleton crosses the seam in execution, assertion and parsing.**
+**purba crosses the seam in execution, assertion, parsing, fixtures and kit.**
 Each other part takes data.
 
 | part | what crosses into Rust | what stays in Python |
@@ -35,8 +36,9 @@ Each other part takes data.
 | assertion | the module that assertion's load makes from the rewritten source, the index of the last marked assert that did not hold, or else of the last one that ran, and whether it held, whether each [expectation](../../CONTEXT.md#expectation) held, read in order and alone, the `repr` of each side of an expectation that did not hold, and the heading and each item line that a failed `all()` or `any()` shows, as text, the first assert before the first expectation or inside a reading, the first hook replaced before it, an `all()` of no item, or a name of an expectation that holds an iterator, and each exception that a `with` of a test raised or swallowed | the module's namespace |
 | execution | whether the call returned or raised `AssertionError`, the type and message of each other exception, and the frame of the call's raise, as text, and each line and branch that `sys.monitoring` hands execution | the traceback, the frames that execution and assertion walk to find who called a function, the line of the test and the frame of a raise, and the locals of the test's frame that assertion reads for an iterator |
 | fixtures | the name and kind of each parameter that `inspect.signature` reads, and the words of a refused input or of a fixture that raised, as text | each fixture and its value, in the process of the case |
+| kit | whether the condition of `skip_if` holds, the reason that `skip_if` set on a test, the file and line of each `use(…)`, the name of the class of a stock, and which base it takes or each fault of it, and the text and notes of an exception | the fixture and the keys and the values by position of a `use(…)`, the test, the class of a stock and the values that a case sets, which `use(…)`, `case(…)` and a base of a stock hand their part, in the processes that load the module and run the case |
 | parsing | the text that the codec of a declared encoding gives, or the codec's error, as text | the codec |
-| command, selection, dispatch and reporting | nothing | |
+| command, selection, query, dispatch and reporting | nothing | |
 
 - **Parsing hands the bytes of a module that declares an encoding other than UTF-8 to CPython's codec of that name.** It also hands the codec a module that declares an alias of UTF-8, such as `utf8`, and that Rust cannot decode. [Parsing decodes a module by its declaration, with CPython's codecs](parsing-decodes-a-module-by-its-declaration-with-cpythons-codecs.md#decision-outcome) and [Parsing refuses a byte that is not UTF-8 in a comment, as CPython 3.14.1 does](parsing-refuses-a-byte-that-is-not-utf-8-in-a-comment.md#decision-outcome) say when.
 - **Command's entry `_main` copies `sys.argv` into a list of strings, and keeps no Python object.** Command takes the arguments as data, as [a concern is what no part can own](a-concern-is-what-no-part-can-own.md#decision-outcome) states.
@@ -86,4 +88,5 @@ It checks that a thread alive at the first expectation gives a replay for each l
 
 [Parsing decodes a module by its declaration, with CPython's codecs](parsing-decodes-a-module-by-its-declaration-with-cpythons-codecs.md#confirmation) and [Parsing refuses a byte that is not UTF-8 in a comment, as CPython 3.14.1 does](parsing-refuses-a-byte-that-is-not-utf-8-in-a-comment.md#confirmation) name what checks parsing's row.
 
-No command checks the rest.
+`mise run test:rust` also checks that kit reads the reason that `skip_if` set on a test whose condition held.
+It checks that kit reads the text and the notes of an exception.

@@ -44,7 +44,7 @@ CPython 3.14.1 and later check each byte of such a module, in a comment too.
 
 **Downside:**
 
-- **Parsing crosses the seam for a module that declares an alias of UTF-8 and that Rust cannot decode.** [The skeleton crosses the seam in execution, assertion and parsing](the-skeleton-crosses-the-seam-in-execution-and-assertion.md#decision-outcome) names what crosses.
+- **Parsing crosses the seam for a module that declares an alias of UTF-8 and that Rust cannot decode.** [purba crosses the seam in execution, assertion, parsing, fixtures and kit](the-skeleton-crosses-the-seam-in-execution-and-assertion.md#decision-outcome) names what crosses.
 - **On 3.12, 3.13 and 3.14.0, purba refuses a module that CPython imports.** The tester declares the encoding that the byte is in, such as `latin-1`, or fixes the byte.
 - **The words say `but no encoding declared` for a module that declares `utf-8`.** CPython 3.14.4 says the same.
 
