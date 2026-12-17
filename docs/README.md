@@ -99,6 +99,7 @@
 
 ### assertion
 
+- [A bool equals only a bool in an expectation](decisions/a-bool-equals-only-a-bool-in-an-expectation.md)
 - [A failed expectation shows its expected value and its reading](decisions/a-failed-expectation-shows-its-expected-value-and-its-reading.md)
 - [A failed line quotes each expectation that did not hold, or else the last assert that did not hold, without its comments](decisions/a-failed-line-quotes-the-last-assert-that-did-not-hold-without-its-comments.md)
 - [A loaded module joins sys.modules under its file's name, without .py](decisions/a-loaded-module-joins-sys-modules-under-its-files-name.md)
@@ -110,6 +111,7 @@
 
 ### reporting
 
+- [A bool equals only a bool in an expectation](decisions/a-bool-equals-only-a-bool-in-an-expectation.md)
 - [A failed expectation shows its expected value and its reading](decisions/a-failed-expectation-shows-its-expected-value-and-its-reading.md)
 - [A failed line quotes each expectation that did not hold, or else the last assert that did not hold, without its comments](decisions/a-failed-line-quotes-the-last-assert-that-did-not-hold-without-its-comments.md)
 - [A run exits 0 only when it checked something and every case passed or is a known failure](decisions/a-run-exits-0-only-when-it-checked-something-and-every-test-passed.md)

@@ -100,8 +100,14 @@ impl Quote {
 pub enum Shown {
     /// A check of one value: its expected value and its reading. Each is the
     /// `repr` of its value, beside the name of its class when the two `repr`s
-    /// are the same. The expected value reads by the rule of its operator.
-    Values { expected: String, reading: String },
+    /// are the same. The expected value reads by the rule of its operator. The
+    /// why names the item where a bool met a value that is not a bool, when that
+    /// failed an `==` that Python holds.
+    Values {
+        expected: String,
+        reading: String,
+        why: Option<String>,
+    },
     /// An `all()` or an `any()`: a heading, and a line for each item that a
     /// failure names.
     Items { heading: String, items: Vec<String> },

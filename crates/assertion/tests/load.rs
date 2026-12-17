@@ -616,6 +616,7 @@ fn the_first_expectation_reads_each_later_one_alone_before_it_reads_in_order() {
                     Shown::Values {
                         expected: "[2]".to_owned(),
                         reading: "[1]".to_owned(),
+                        why: None,
                     },
                 )],
                 alone: vec![(1, Verdict::Fails), (2, Verdict::Fails)],
@@ -745,8 +746,13 @@ fn a_test_that_rebinds_the_expectation_hook_gives_the_name_error_and_the_hook_is
 }
 
 /// What a test of `SHOWS` gave: how its call ended, each verdict in order, and
-/// the expected value and the reading of each expectation that did not hold.
-type Seen = (String, Vec<(usize, bool)>, Vec<(String, String)>);
+/// the expected value, the reading and the why of each expectation that did not
+/// hold.
+type Seen = (
+    String,
+    Vec<(usize, bool)>,
+    Vec<(String, String, Option<String>)>,
+);
 
 const SHOWS: &str = "class One:\n    def __repr__(self):\n        return '1'\n\n\
     class NoRepr:\n    def __repr__(self):\n        raise ValueError('no repr')\n\n\
@@ -823,7 +829,7 @@ fn a_failed_expectation_shows_its_expected_value_and_its_reading() {
             (
                 "returned".to_owned(),
                 vec![(index, false)],
-                vec![(expected.to_owned(), reading.to_owned())],
+                vec![(expected.to_owned(), reading.to_owned(), None)],
             )
         };
         assert_eq!(
@@ -909,7 +915,7 @@ fn a_failed_check_of_each_of_the_four_reads_shows_its_expected_value_in_words() 
             (
                 "returned".to_owned(),
                 vec![(index, false)],
-                vec![(expected.to_owned(), reading.to_owned())],
+                vec![(expected.to_owned(), reading.to_owned(), None)],
             )
         };
         let held = |index: usize| ("returned".to_owned(), vec![(index, true)], Vec::new());
@@ -934,6 +940,183 @@ fn a_failed_check_of_each_of_the_four_reads_shows_its_expected_value_in_words() 
              Python decides each, and its raise stays the test's"
         );
     });
+}
+
+const BOOLS: &str = "class Key(str):\n    def __repr__(self):\n\
+    \x20       raise ValueError('no repr')\n\n\
+    def test_count():\n    got = True\n    assert got == 1\n\n\
+    def test_left():\n    got = True\n    assert 1 == got\n\n\
+    def test_rows():\n    got = [True]\n    assert got == [1]\n\n\
+    def test_deep():\n    got = [(1, True)]\n    assert got == [(1, 1)]\n\n\
+    def test_keys():\n    got = {'a': True}\n    assert got == {'a': 1}\n\n\
+    def test_created():\n    got = 1\n    assert got == True\n\n\
+    def test_bools():\n    got = [True]\n    assert got == [True]\n\n\
+    def test_half():\n    got = 2.0\n    assert got == 2\n\n\
+    def test_not():\n    got = True\n    assert got != 1\n\n\
+    def test_both():\n    got = [True, 2]\n    assert got == [1, 3]\n\n\
+    def test_float():\n    got = True\n    assert got == 1.0\n\n\
+    def test_false():\n    got = False\n    assert got == 0\n\n\
+    def test_twice():\n    got = [True, True]\n    assert got == [1, 1]\n\n\
+    def test_key():\n    got = {Key('a'): True}\n    assert got == {'a': 1}\n";
+
+#[test]
+fn an_eq_that_python_holds_fails_where_a_bool_meets_a_value_that_is_not_a_bool() {
+    let tests = [
+        "test_count",
+        "test_left",
+        "test_rows",
+        "test_deep",
+        "test_keys",
+        "test_created",
+        "test_bools",
+        "test_half",
+        "test_not",
+        "test_both",
+        "test_float",
+        "test_false",
+        "test_twice",
+        "test_key",
+    ];
+    let seen: Vec<Seen> = watched(BOOLS, "test_bools.py", &tests)
+        .into_iter()
+        .map(|(result, in_order, shown)| {
+            (result, in_order, shown.into_iter().map(values).collect())
+        })
+        .collect();
+    let failed = |index: usize, expected: &str, reading: &str, why: Option<&str>| {
+        (
+            "returned".to_owned(),
+            vec![(index, false)],
+            vec![(
+                expected.to_owned(),
+                reading.to_owned(),
+                why.map(str::to_owned),
+            )],
+        )
+    };
+    let held = |index: usize| ("returned".to_owned(), vec![(index, true)], Vec::new());
+    assert_eq!(
+        seen,
+        [
+            failed(0, "1", "True", Some("a bool is not an int")),
+            failed(1, "1", "True", Some("a bool is not an int")),
+            failed(2, "[1]", "[True]", Some("[0]: a bool is not an int")),
+            failed(
+                3,
+                "[(1, 1)]",
+                "[(1, True)]",
+                Some("[0][1]: a bool is not an int")
+            ),
+            failed(
+                4,
+                "{'a': 1}",
+                "{'a': True}",
+                Some("['a']: a bool is not an int")
+            ),
+            failed(5, "True", "1", Some("an int is not a bool")),
+            held(6),
+            held(7),
+            failed(8, "!= 1", "True", None),
+            failed(9, "[1, 3]", "[True, 2]", None),
+            failed(10, "1.0", "True", Some("a bool is not a float")),
+            failed(11, "0", "False", Some("a bool is not an int")),
+            failed(
+                12,
+                "[1, 1]",
+                "[True, True]",
+                Some("[0]: a bool is not an int")
+            ),
+            failed(
+                13,
+                "{'a': 1}",
+                "(repr raised ValueError: no repr)",
+                Some("['a']: a bool is not an int")
+            ),
+        ],
+        "an == that Python holds fails where a bool meets a value that is not a bool, at \
+             any item of a list, a tuple or a dict, and its why names the first such item, \
+             by the key of the expected value, then the class of the reading, then the class \
+             of the expected value; a bool meets a bool, a float meets an int, != and an == \
+             that Python fails each stay Python's, with no why"
+    );
+}
+
+/// How a test's call ended, each verdict in order, and what each expectation
+/// that did not hold shows.
+type Ended = (String, Vec<(usize, bool)>, Vec<Shown>);
+
+/// How each of `tests` of `source`, loaded as `file`, ended.
+fn watched(source: &str, file: &str, tests: &[&str]) -> Vec<Ended> {
+    Python::initialize();
+    Python::attach(|py| {
+        let rewrite = Rewrite::of_source(source, tests).expect("the source parses");
+        let loaded =
+            purba_assertion::load(py, Path::new(file), &rewrite).expect("the module loads");
+        tests
+            .iter()
+            .map(|name| {
+                let test = loaded.module().getattr(*name).unwrap();
+                let Watched {
+                    result, readings, ..
+                } = loaded.watch(&NO_READER, || test.call0());
+                let result = result.map_or_else(|err| err.to_string(), |_| "returned".to_owned());
+                let shown = readings.shown.into_iter().map(|(_, shown)| shown).collect();
+                (result, readings.in_order, shown)
+            })
+            .collect()
+    })
+}
+
+const EACH: &str = "def test_all():\n    got = [True]\n    assert all(c == 1 for c in got)\n\n\
+    def test_any():\n    got = [True]\n    assert any(c == 1 for c in got)\n";
+
+#[test]
+fn an_all_or_an_any_reads_each_item_by_the_rule_and_its_lines_show_no_why() {
+    let items = |index: usize, heading: &str| {
+        (
+            "returned".to_owned(),
+            vec![(index, false)],
+            vec![Shown::Items {
+                heading: heading.to_owned(),
+                items: vec!["[0]  True".to_owned()],
+            }],
+        )
+    };
+    assert_eq!(
+        watched(EACH, "test_each.py", &["test_all", "test_any"]),
+        [
+            items(0, "the first item that breaks  c == 1"),
+            items(1, "none of 1 item holds  c == 1"),
+        ],
+        "an all() and an any() read each item by the rule of ==, and each shows its \
+         heading and its item line, with no why"
+    );
+}
+
+const OPERATORS: &str = "def test_ge():\n    got = True\n    assert got >= 1\n\n\
+    def test_in():\n    got = True\n    assert got in [1]\n";
+
+#[test]
+fn an_operator_but_eq_stays_pythons_where_a_bool_meets_a_number() {
+    let held = |index: usize| ("returned".to_owned(), vec![(index, true)], Vec::new());
+    assert_eq!(
+        watched(OPERATORS, "test_operators.py", &["test_ge", "test_in"]),
+        [held(0), held(1)],
+        ">= and in give Python's verdict where a bool meets a number"
+    );
+}
+
+const DICTS: &str =
+    "def test_order():\n    got = {'a': 1, 'b': True}\n    assert got == {'b': True, 'a': 1}\n";
+
+#[test]
+fn a_dict_is_read_by_its_keys_and_not_by_its_order() {
+    assert_eq!(
+        watched(DICTS, "test_dicts.py", &["test_order"]),
+        [("returned".to_owned(), vec![(0, true)], Vec::new())],
+        "two dicts with the same items in another order hold, as no bool meets a number \
+         at one key"
+    );
 }
 
 /// What a test of `TRIES` gave: the words of each missed `try`, and each verdict in
@@ -985,11 +1168,15 @@ fn a_try_of_one_path_whose_statement_does_not_raise_is_missed_and_its_expectatio
     });
 }
 
-/// The expected value and the reading that `shown` holds, as a check of one
-/// value shows them.
-fn values(shown: Shown) -> (String, String) {
+/// The expected value, the reading and the why that `shown` holds, as a check
+/// of one value shows them.
+fn values(shown: Shown) -> (String, String, Option<String>) {
     match shown {
-        Shown::Values { expected, reading } => (expected, reading),
+        Shown::Values {
+            expected,
+            reading,
+            why,
+        } => (expected, reading, why),
         Shown::Items { heading, .. } => panic!("a check of one value shows no items: {heading}"),
         Shown::Notes(notes) => panic!("a check of one value shows no notes: {notes:?}"),
     }
