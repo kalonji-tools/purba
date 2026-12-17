@@ -6,8 +6,8 @@ use purba_parsing::Reads;
 use pyo3::basic::CompareOp;
 use pyo3::exceptions::{PyImportError, PyIndexError, PyNameError};
 use pyo3::types::{
-    PyAnyMethods, PyDict, PyDictMethods, PyModule, PyModuleMethods, PyTuple, PyTupleMethods,
-    PyTypeMethods,
+    PyAnyMethods, PyBool, PyDict, PyDictMethods, PyList, PyModule, PyModuleMethods, PyTuple,
+    PyTupleMethods, PyTypeMethods,
 };
 use pyo3::{Bound, IntoPyObject, Py, PyAny, PyErr, PyResult, Python, pyclass, pymethods};
 use ruff_python_ast::CmpOp;
@@ -42,22 +42,101 @@ fn holds(op: CmpOp, left: &Bound<'_, PyAny>, right: &Bound<'_, PyAny>) -> PyResu
     }
 }
 
+/// Where a bool met a value that is not a bool: the index or the key of each
+/// step down to the two items, then the expected item and the item of the
+/// reading.
+type Met<'py> = (Vec<Bound<'py, PyAny>>, Bound<'py, PyAny>, Bound<'py, PyAny>);
+
+/// Where a bool meets a value that is not a bool in `expected` and `reading`:
+/// the first such item, at any depth of a list, a tuple or a dict. It reads a
+/// dict by the keys of `expected`. It takes no `repr`, so that a reader ends
+/// with its verdict before any.
+fn bool_met<'py>(
+    expected: &Bound<'py, PyAny>,
+    reading: &Bound<'py, PyAny>,
+) -> PyResult<Option<Met<'py>>> {
+    let is_bool = |value: &Bound<'py, PyAny>| value.is_instance_of::<PyBool>();
+    if is_bool(expected) != is_bool(reading) {
+        return Ok(Some((Vec::new(), expected.clone(), reading.clone())));
+    }
+    let deeper = |step: Bound<'py, PyAny>,
+                  expected: Bound<'py, PyAny>,
+                  reading: Bound<'py, PyAny>|
+     -> PyResult<Option<Met<'py>>> {
+        Ok(
+            bool_met(&expected, &reading)?.map(|(mut path, expected, reading)| {
+                path.insert(0, step);
+                (path, expected, reading)
+            }),
+        )
+    };
+    if let (Ok(expected), Ok(reading)) = (expected.cast::<PyDict>(), reading.cast::<PyDict>()) {
+        for (key, item) in expected.iter() {
+            if let Some(other) = reading.get_item(&key)?
+                && let Some(met) = deeper(key, item, other)?
+            {
+                return Ok(Some(met));
+            }
+        }
+        return Ok(None);
+    }
+    let is_sequence = |value: &Bound<'py, PyAny>| {
+        value.is_instance_of::<PyList>() || value.is_instance_of::<PyTuple>()
+    };
+    if is_sequence(expected) && is_sequence(reading) {
+        for index in 0..expected.len()?.min(reading.len()?) {
+            let step = index.into_pyobject(expected.py())?.into_any();
+            let (item, other) = (expected.get_item(index)?, reading.get_item(index)?);
+            if let Some(met) = deeper(step, item, other)? {
+                return Ok(Some(met));
+            }
+        }
+    }
+    Ok(None)
+}
+
+/// Whether `value` and `right` hold by `op`, as Python's own operator decides,
+/// but an `==` fails where a bool meets a value that is not a bool, and gives
+/// where. `expected_left` says whether `value` is the expected value.
+fn compared<'py>(
+    op: CmpOp,
+    expected_left: bool,
+    value: &Bound<'py, PyAny>,
+    right: &Bound<'py, PyAny>,
+) -> PyResult<(bool, Option<Met<'py>>)> {
+    if !holds(op, value, right)? {
+        return Ok((false, None));
+    }
+    if op != CmpOp::Eq {
+        return Ok((true, None));
+    }
+    let (expected, reading) = if expected_left {
+        (value, right)
+    } else {
+        (right, value)
+    };
+    Ok(bool_met(expected, reading)?.map_or((true, None), |met| (false, Some(met))))
+}
+
 /// Whether `value`, and `other` when the expectation hands one, hold by
-/// `check`, as Python decides. With no check, `value` holds when it is true.
-/// It is `None` when the values do not match the check. Then no check or `not`
-/// gets two values, a check of two values gets one, or the check is of an
+/// `check`, as Python decides, but an `==` fails where a bool meets a value
+/// that is not a bool, and gives where. With no check, `value` holds when it is
+/// true. It is `None` when the values do not match the check. Then no check or
+/// `not` gets two values, a check of two values gets one, or the check is of an
 /// `all()` or an `any()`.
-fn held(
+fn held<'py>(
     check: Option<&Check>,
-    value: &Bound<'_, PyAny>,
-    other: Option<&Bound<'_, PyAny>>,
-) -> PyResult<Option<bool>> {
+    value: &Bound<'py, PyAny>,
+    other: Option<&Bound<'py, PyAny>>,
+) -> PyResult<Option<(bool, Option<Met<'py>>)>> {
     let read = |method: &str, argument: &Bound<'_, PyAny>| {
         value.call_method1(method, (argument,))?.is_truthy()
     };
     match (check, other) {
         (None, None) => value.is_truthy(),
-        (Some(Check::Compare { op, .. }), Some(right)) => holds(*op, value, right),
+        (Some(Check::Compare { op, expected_left }), Some(right)) => {
+            return compared(*op, *expected_left, value, right).map(Some);
+        }
         (
             Some(Check::Read {
                 read: Reads::Not, ..
@@ -85,7 +164,7 @@ fn held(
         ) => read("endswith", argument),
         _ => return Ok(None),
     }
-    .map(Some)
+    .map(|holds| Some((holds, None)))
 }
 
 /// Whether `value` is an iterator that one reading empties: its type has
@@ -114,12 +193,41 @@ fn class_of(value: &Bound<'_, PyAny>) -> String {
         .map_or_default(|name| name.to_string())
 }
 
+/// `name` after its article: `an int`, `a bool`.
+fn article(name: &str) -> String {
+    let an = name.starts_with(['a', 'e', 'i', 'o', 'u', 'A', 'E', 'I', 'O', 'U']);
+    format!("{} {name}", if an { "an" } else { "a" })
+}
+
+/// The words of where a bool met a value that is not a bool: the `repr` of the
+/// index or the key of each step, then the class of the item of the reading,
+/// then the class of the expected item.
+fn why((path, expected, reading): &Met<'_>) -> String {
+    let words = format!(
+        "{} is not {}",
+        article(&class_of(reading)),
+        article(&class_of(expected))
+    );
+    if path.is_empty() {
+        return words;
+    }
+    let mut at = String::new();
+    for step in path {
+        at.push('[');
+        at.push_str(&text_of(step).unwrap_or_else(|text| text));
+        at.push(']');
+    }
+    format!("{at}: {words}")
+}
+
 /// What an expectation that checks `value`, and `other` when it hands one, by
-/// `check` shows.
+/// `check` shows. `met` is where a bool met a value that is not a bool, when
+/// that failed an `==` that Python holds.
 fn shown(
     check: &Check,
     value: &Bound<'_, PyAny>,
     other: Option<&Bound<'_, PyAny>>,
+    met: Option<&Met<'_>>,
 ) -> Option<Shown> {
     let (op, expected_left, right) = match (check, other) {
         (Check::Compare { op, expected_left }, Some(right)) => (*op, *expected_left, right),
@@ -139,7 +247,11 @@ fn shown(
                 Reads::Start => (format!("to start with {}", argument()), reading),
                 Reads::End => (format!("to end with {}", argument()), reading),
             };
-            return Some(Shown::Values { expected, reading });
+            return Some(Shown::Values {
+                expected,
+                reading,
+                why: None,
+            });
         }
         (Check::Compare { .. }, None) | (Check::Each(_), _) => return None,
     };
@@ -161,6 +273,7 @@ fn shown(
     Some(Shown::Values {
         expected: rule(op, expected_left, expected_text.unwrap_or_else(|text| text)),
         reading: reading_text.unwrap_or_else(|text| text),
+        why: met.map(why),
     })
 }
 
@@ -186,7 +299,7 @@ fn read_each<'py>(
             3 => (row.get_item(1)?, Some(row.get_item(2)?)),
             _ => return Ok(None),
         };
-        let Some(holds) = held(Some(&items.item), &first, second.as_ref())? else {
+        let Some((holds, _)) = held(Some(&items.item), &first, second.as_ref())? else {
             return Ok(None);
         };
         let value = reading_side(&items.item, first, second);
@@ -735,7 +848,7 @@ impl Read {
                     if read == 0 && !items.any {
                         self.fault("no-item", items.empty.clone());
                     }
-                    (Ok(Some(held)), rows, read)
+                    (Ok(Some((held, None))), rows, read)
                 }
                 Ok(None) => (Ok(None), Vec::new(), 0),
                 Err(err) => (Err(err), Vec::new(), 0),
@@ -749,18 +862,18 @@ impl Read {
         };
         if let (Some(_), Some(readers)) = (reader, readers) {
             readers.end(match held {
-                Ok(Some(true)) => Verdict::Holds,
-                Ok(Some(false)) => Verdict::Fails,
+                Ok(Some((true, _))) => Verdict::Holds,
+                Ok(Some((false, _))) => Verdict::Fails,
                 Ok(None) | Err(_) => Verdict::Raises,
             });
         }
         fault();
-        let Some(held) = held? else {
+        let Some((held, met)) = held? else {
             self.mismatched(index)
         };
         let shown = |check: &Check| match check {
             Check::Each(items) => Some(shown_items(items, &rows, read)),
-            check => shown(check, value, other.as_ref()),
+            check => shown(check, value, other.as_ref(), met.as_ref()),
         };
         if !held && let Some(shown) = check.as_ref().and_then(shown) {
             self.state().readings.shown.push((index, shown));

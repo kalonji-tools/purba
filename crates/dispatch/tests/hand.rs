@@ -113,6 +113,7 @@ fn each_outcome_stands_beside_its_test() {
                         shown: Some(Shown::Values {
                             expected: "2".to_owned(),
                             reading: "1".to_owned(),
+                            why: None,
                         }),
                     }]
                 })
@@ -386,6 +387,7 @@ fn what_a_failed_expectation_shows_crosses_the_fork_whole() {
         shown: Some(Shown::Values {
             expected: expected.to_owned(),
             reading: "a\0b".to_owned(),
+            why: None,
         }),
     };
     assert_eq!(

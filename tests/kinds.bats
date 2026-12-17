@@ -236,6 +236,78 @@ LINES
   [[ -z "${stderr}" ]]
 }
 
+@test "a bool never equals a number in an expectation, and the line under the reading says why" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cat >test_bool.py <<'PY'
+def test_count():
+    count = True
+    assert count == 1
+
+
+def test_rows():
+    rows = [True]
+    assert rows == [1]
+
+
+def test_created():
+    created = 1
+    assert created == True
+
+
+def test_half():
+    half = 2.0
+    assert half == 2
+
+
+def test_not():
+    count = True
+    assert count != 1
+
+
+def test_two():
+    count, rows = True, [True]
+    assert count == 1
+    assert rows == [1]
+PY
+
+  run -1 --separate-stderr purba test_bool.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_bool.py::test_count failed
+    assert count == 1
+      expected  1
+      reading   True
+      why       a bool is not an int
+test_bool.py::test_rows failed
+    assert rows == [1]
+      expected  [1]
+      reading   [True]
+      why       [0]: a bool is not an int
+test_bool.py::test_created failed
+    assert created == True
+      expected  True
+      reading   1
+      why       an int is not a bool
+test_bool.py::test_half passed
+test_bool.py::test_not failed
+    assert count != 1
+      expected  != 1
+      reading   True
+test_bool.py::test_two failed
+    assert count == 1
+      expected  1
+      reading   True
+      why       a bool is not an int
+    assert rows == [1]
+      expected  [1]
+      reading   [True]
+      why       [0]: a bool is not an int
+6 cases: 1 passed, 5 failed
+rerun 5 failed: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
 @test "an expectation that a reading before it changed is refused, and the run exits 4" {
   cd "${BATS_TEST_TMPDIR:?set by bats}"
   printf '%s\n' 'seen = []' '' '' \

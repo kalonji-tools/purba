@@ -24,6 +24,7 @@ fn shown(assert: &str, expected: &str, reading: &str) -> Quote {
         shown: Some(Shown::Values {
             expected: expected.to_owned(),
             reading: reading.to_owned(),
+            why: None,
         }),
     }
 }

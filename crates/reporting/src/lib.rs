@@ -255,9 +255,16 @@ impl<W: Write> Report<W> {
                 for quote in asserts {
                     let _ = writeln!(lines, "    {}", one_line(&quote.assert));
                     match &quote.shown {
-                        Some(Shown::Values { expected, reading }) => {
+                        Some(Shown::Values {
+                            expected,
+                            reading,
+                            why,
+                        }) => {
                             let _ = writeln!(lines, "      expected  {}", one_line(expected));
                             let _ = writeln!(lines, "      reading   {}", one_line(reading));
+                            if let Some(why) = why {
+                                let _ = writeln!(lines, "      why       {}", one_line(why));
+                            }
                         }
                         Some(Shown::Items { heading, items }) => {
                             for line in iter::once(heading).chain(items) {
@@ -487,6 +494,7 @@ mod tests {
             shown: shown.map(|(expected, reading)| Shown::Values {
                 expected: expected.to_owned(),
                 reading: reading.to_owned(),
+                why: None,
             }),
         }
     }
@@ -1417,6 +1425,14 @@ mod tests {
             asserts: vec![
                 quote("assert got == []", Some(("[]", "[\n  -1,\n]"))),
                 quote("assert len(got) == 0", Some(("0", "a\x00b"))),
+                Quote {
+                    assert: "assert rows == [1]".to_owned(),
+                    shown: Some(Shown::Values {
+                        expected: "[1]".to_owned(),
+                        reading: "[True]".to_owned(),
+                        why: Some("[0]: a bool\nis not an int".to_owned()),
+                    }),
+                },
                 quote("the cleanup of the with at line 4 raised OSError: x", None),
             ],
         };
@@ -1430,10 +1446,14 @@ mod tests {
              \x20   assert len(got) == 0\n\
              \x20     expected  0\n\
              \x20     reading   a\\x00b\n\
+             \x20   assert rows == [1]\n\
+             \x20     expected  [1]\n\
+             \x20     reading   [True]\n\
+             \x20     why       [0]: a bool is not an int\n\
              \x20   the cleanup of the with at line 4 raised OSError: x\n\
              1 case: 1 failed\n",
-            "two lines under each quote that shows a reading, each on one line, and none \
-             under a quote that shows none"
+            "two lines under each quote that shows a reading, each on one line, a third \
+             under one that shows why, and none under a quote that shows none"
         );
         assert_eq!(code, 1, "a failed test makes the run exit 1");
     }

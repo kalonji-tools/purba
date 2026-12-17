@@ -468,6 +468,7 @@ impl Fields<'_> {
             code::shown::VALUES => Shown::Values {
                 expected: self.text()?,
                 reading: self.text()?,
+                why: self.optional()?.pop(),
             },
             code::shown::ITEMS => Shown::Items {
                 heading: self.text()?,
@@ -622,10 +623,15 @@ impl Puts {
     /// Puts what an expectation that did not hold shows.
     fn shown(&mut self, shown: &Shown) {
         match shown {
-            Shown::Values { expected, reading } => {
+            Shown::Values {
+                expected,
+                reading,
+                why,
+            } => {
                 self.text(code::shown::VALUES);
                 self.text(expected);
                 self.text(reading);
+                self.optional(why.as_deref());
             }
             Shown::Items { heading, items } => {
                 self.text(code::shown::ITEMS);
@@ -753,22 +759,7 @@ pub mod tests {
                 mark: Some((text("assert x == 1"), false)),
                 refused: Some(text("purba cannot fork")),
                 in_order: vec![(1, true), (2, false)],
-                shown: vec![
-                    (
-                        2,
-                        Shown::Values {
-                            expected: text("1"),
-                            reading: text("2"),
-                        },
-                    ),
-                    (
-                        3,
-                        Shown::Items {
-                            heading: text("the first item that breaks"),
-                            items: vec![text("0"), String::new()],
-                        },
-                    ),
-                ],
+                shown: shown_of_each_shape(text),
                 alone: vec![
                     (2, Verdict::Holds),
                     (3, Verdict::Fails),
@@ -815,6 +806,36 @@ pub mod tests {
         ]);
         each.extend(facts_of_each_call(text));
         each
+    }
+
+    /// What an expectation that did not hold shows: two values with no why,
+    /// two values with a why, and the items of an `all()`.
+    fn shown_of_each_shape(text: impl Fn(&str) -> String) -> Vec<(usize, Shown)> {
+        vec![
+            (
+                2,
+                Shown::Values {
+                    expected: text("1"),
+                    reading: text("2"),
+                    why: None,
+                },
+            ),
+            (
+                4,
+                Shown::Values {
+                    expected: text("[1]"),
+                    reading: text("[True]"),
+                    why: Some(text("[0]: a bool is not an int")),
+                },
+            ),
+            (
+                3,
+                Shown::Items {
+                    heading: text("the first item that breaks"),
+                    items: vec![text("0"), String::new()],
+                },
+            ),
+        ]
     }
 
     /// The message of a test with no case and no name of a check, with a case,
