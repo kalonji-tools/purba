@@ -1,0 +1,3 @@
+rater1 python=M bool=K oxitest=T
+rater2 python=K bool=M oxitest=T
+rater3 python=K bool=T oxitest=M
