@@ -1,4 +1,5 @@
 mod common;
+mod ended;
 
 use std::fs;
 use std::ops::ControlFlow;
@@ -671,17 +672,8 @@ fn a_known_failure_takes_each_failed_case_fails_a_case_that_passed_and_keeps_a_r
 
 #[test]
 fn the_end_of_the_modules_process_blocks_each_test_left() {
-    // The module of `interrupt_ended.rs`, with no interrupt.
-    let ended = module(
-        "test_ended.py",
-        "import os\nimport signal\n\n\
-         def test_one():\n    os.kill(os.getppid(), signal.SIGKILL)\n    assert True\n\n\
-         def test_two():\n    assert True\n\n\
-         def test_three():\n    assert True\n",
-        &["test_one", "test_two", "test_three"],
-    );
     assert_eq!(
-        seen(ended),
+        seen(ended::ended()),
         [
             test("test_one", Ok(Kind::Passed)),
             Seen::Ended(
