@@ -1,8 +1,8 @@
 mod common;
+mod ended;
 
 use std::ops::ControlFlow;
 
-use common::module;
 use purba_dispatch::Handed;
 
 /// What dispatch hands on, as data a test can compare.
@@ -19,23 +19,17 @@ enum Seen {
 #[test]
 fn an_interrupt_beats_the_end_of_the_modules_process_for_each_test_left() {
     purba_execution::set_hooks().expect("purba's signal handler takes SIGINT");
-    let source = format!(
-        "import os\nimport signal\n\n\
-         def test_one():\n    os.kill(os.getppid(), signal.SIGKILL)\n\
-         \x20   os.kill({purba}, signal.SIGINT)\n    assert True\n\n\
-         def test_two():\n    assert True\n\n\
-         def test_three():\n    assert True\n",
-        purba = std::process::id()
-    );
-    let ended = module(
-        "test_ended.py",
-        &source,
-        &["test_one", "test_two", "test_three"],
-    );
     let mut seen = Vec::new();
-    let flow: ControlFlow<()> = common::hand(vec![ended], |handed| {
+    let flow: ControlFlow<()> = common::hand(vec![ended::ended()], |handed| {
         seen.push(match handed {
-            Handed::Test(test, ..) => Seen::Test(test.0),
+            Handed::Test(test, ..) => {
+                if test.0 == "test_one" {
+                    // SAFETY: `raise` takes a signal number.
+                    let raised = unsafe { libc::raise(libc::SIGINT) };
+                    assert_eq!(raised, 0, "the test's thread raises SIGINT");
+                }
+                Seen::Test(test.0)
+            }
             Handed::Unreached(test) => Seen::Unreached(test.0),
             Handed::Ended { tests, .. } => Seen::Ended(tests.iter().map(|test| test.0).collect()),
             Handed::Stopped { .. }
@@ -53,7 +47,7 @@ fn an_interrupt_beats_the_end_of_the_modules_process_for_each_test_left() {
             Seen::Unreached("test_two"),
             Seen::Unreached("test_three"),
         ],
-        "test_one ends the module's process, then interrupts purba. Each test left is \
-         unreached, and none is blocked by the end"
+        "test_one ends the module's process, then purba takes an interrupt. Each test left \
+         is unreached, and none is blocked by the end"
     );
 }
