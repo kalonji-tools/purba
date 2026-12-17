@@ -9,7 +9,7 @@ use std::ops::RangeInclusive;
 use purba_assertion::{Swallowed, Try, Verdict};
 use purba_errors::Shown;
 
-use crate::zygote::{gone, lost};
+use crate::fork::{gone, lost};
 use crate::{Error, ErrorKind, Kind, Quote, SUPPRESSIBLE, Suppressed, Warning};
 
 /// How a line of a path failed.
