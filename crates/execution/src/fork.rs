@@ -1,11 +1,16 @@
 //! purba's own fork, which forks a zygote or a test's process. Python's hooks
 //! run around it, as they run around `os.fork`, but purba's signal handlers stay
 //! in the child.
+//!
+//! `zygote.rs`, `forked.rs` and `order.rs` also call here: to flush Python's
+//! buffers before a fork, to hold `SIGCHLD` around it, to wait for the child,
+//! and to name how the child ended.
 
-use std::io;
+use std::io::{self, ErrorKind};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use pyo3::Python;
+use pyo3::types::PyAnyMethods;
 
 /// Whether purba's own fork runs now. The child inherits it until the hooks
 /// that run after the fork return.
@@ -51,4 +56,102 @@ pub fn fork(_py: Python<'_>) -> io::Result<Forked> {
 /// Whether purba's own fork runs now.
 pub fn own() -> bool {
     OWN.load(Ordering::SeqCst)
+}
+
+/// The words of the module's process that ended with the wait status
+/// `status`: `the module's process died by SIGKILL`.
+pub fn gone(status: libc::c_int) -> String {
+    format!("the module's process {}", ended(status))
+}
+
+/// What a process that ended before `what` gives, from its wait status: `its
+/// process died by SIGABRT`, or `its process exited 3 before <what>`.
+pub fn lost(status: libc::c_int, what: &str) -> String {
+    if libc::WIFSIGNALED(status) {
+        format!("its process {}", ended(status))
+    } else {
+        format!("its process {} before {what}", ended(status))
+    }
+}
+
+/// The text of how a process ended, from its wait status: `died by SIGABRT`,
+/// or `exited 3`.
+fn ended(status: libc::c_int) -> String {
+    if libc::WIFSIGNALED(status) {
+        format!("died by {}", signal_name(libc::WTERMSIG(status)))
+    } else {
+        format!("exited {}", libc::WEXITSTATUS(status))
+    }
+}
+
+/// The name of `signum`, as `kill -l` gives it with `SIG` in front.
+fn signal_name(signum: libc::c_int) -> String {
+    let name = match signum {
+        libc::SIGABRT => "SIGABRT",
+        libc::SIGALRM => "SIGALRM",
+        libc::SIGBUS => "SIGBUS",
+        libc::SIGFPE => "SIGFPE",
+        libc::SIGHUP => "SIGHUP",
+        libc::SIGILL => "SIGILL",
+        libc::SIGINT => "SIGINT",
+        libc::SIGKILL => "SIGKILL",
+        libc::SIGPIPE => "SIGPIPE",
+        libc::SIGQUIT => "SIGQUIT",
+        libc::SIGSEGV => "SIGSEGV",
+        libc::SIGSYS => "SIGSYS",
+        libc::SIGTERM => "SIGTERM",
+        libc::SIGTRAP => "SIGTRAP",
+        libc::SIGUSR1 => "SIGUSR1",
+        libc::SIGUSR2 => "SIGUSR2",
+        _ => return format!("signal {signum}"),
+    };
+    name.to_owned()
+}
+
+/// Waits for the child `pid` to end, and gives its wait status, or each error
+/// of `waitpid` but `EINTR`.
+pub fn wait(pid: libc::pid_t) -> io::Result<libc::c_int> {
+    let mut status = 0;
+    loop {
+        // SAFETY: `waitpid` writes the status of `pid` into `status`.
+        let waited = unsafe { libc::waitpid(pid, &raw mut status, 0) };
+        if waited == pid {
+            return Ok(status);
+        }
+        let error = io::Error::last_os_error();
+        if error.kind() != ErrorKind::Interrupted {
+            return Err(error);
+        }
+    }
+}
+
+/// Sets `SIGCHLD` to its default, and gives the action that it replaced. A
+/// process that ignores `SIGCHLD` keeps no status of a child for `waitpid`:
+/// <https://pubs.opengroup.org/onlinepubs/9799919799/functions/wait.html>
+pub fn hold() -> libc::sigaction {
+    // SAFETY: an all-zero `sigaction` is `SIG_DFL`, with no flag and no mask.
+    let default: libc::sigaction = unsafe { std::mem::zeroed() };
+    // SAFETY: as above; `sigaction` writes the old action into it.
+    let mut old: libc::sigaction = unsafe { std::mem::zeroed() };
+    // SAFETY: both pointers name a live `sigaction`.
+    unsafe { libc::sigaction(libc::SIGCHLD, &raw const default, &raw mut old) };
+    old
+}
+
+/// Puts back the action of `SIGCHLD` that [`hold`] replaced.
+pub fn restore(old: &libc::sigaction) {
+    // SAFETY: `old` is a live `sigaction`, and the old action is not asked for.
+    unsafe { libc::sigaction(libc::SIGCHLD, old, std::ptr::null_mut()) };
+}
+
+/// Writes what Python buffered for stdout and stderr, so that no child writes
+/// it again. A stream that is gone or that refuses the write keeps its buffer.
+pub fn flush(py: Python<'_>) {
+    if let Ok(sys) = py.import("sys") {
+        for name in ["stdout", "stderr"] {
+            if let Ok(stream) = sys.getattr(name) {
+                drop(stream.call_method0("flush"));
+            }
+        }
+    }
 }

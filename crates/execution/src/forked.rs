@@ -1,0 +1,1059 @@
+//! The code of each forked process: the zygote, a test's process, and each
+//! process that reads one expectation alone. `Worker` runs the steps of a test
+//! in them. purba's side of the zygote is in `zygote.rs`.
+
+use std::cell::RefCell;
+use std::fs::File;
+use std::io;
+use std::ops::ControlFlow;
+use std::os::fd::OwnedFd;
+use std::panic::AssertUnwindSafe;
+use std::path::PathBuf;
+use std::sync::{Mutex, PoisonError};
+
+use pyo3::exceptions::PyAssertionError;
+use pyo3::types::PyAnyMethods;
+use pyo3::{Bound, Py, PyAny, PyErr, Python};
+
+use purba_assertion::{Loaded, Readers, Readings, Replaced, Verdict, Watched};
+use purba_errors::{catch, panic};
+use purba_fixtures::Changed;
+
+use crate::fork::{Forked, flush, fork, hold, restore, wait};
+use crate::frame::Message;
+use crate::order::{Called, Facts};
+use crate::step::{Gives, Met};
+use crate::{Error, Module, Purba, caught, error, interrupt, paths, step, thread, whence};
+
+/// The zygote's arm of the fork that purba makes for `module`: it lives as the
+/// zygote on `tests_in` and `frames_out`, the ends that it keeps, and ends the
+/// process.
+pub fn zygote(
+    purba: &Purba<'_>,
+    module: &Module,
+    load: bool,
+    inherited: &libc::sigaction,
+    (tests_in, tests_out): (OwnedFd, OwnedFd),
+    (frames_in, frames_out): (OwnedFd, OwnedFd),
+) -> ! {
+    restore(inherited);
+    drop((tests_out, frames_in));
+    // The life of the child unwinds a panic before it reaches this frame, so
+    // the error goes on a copy of the pipe.
+    let spare = frames_out.try_clone().map(File::from);
+    let payload = std::panic::catch_unwind(AssertUnwindSafe(|| {
+        live_as_zygote(
+            Worker::new(purba.py, purba.hook, &purba.folders),
+            module,
+            load,
+            File::from(tests_in),
+            File::from(frames_out),
+        );
+    }))
+    .err();
+    if let (Ok(mut spare), Some(payload)) = (spare, payload) {
+        let error = caught(payload.as_ref());
+        drop(Message::Error(error).write(&mut spare));
+    }
+    exit(125)
+}
+
+/// The zygote's life, in the child of the fork, with `worker`.
+fn live_as_zygote(
+    mut worker: Worker<'_>,
+    module: &Module,
+    load: bool,
+    mut tests: File,
+    mut frames: File,
+) -> ! {
+    let py = worker.py;
+    call_atexit(py, "_clear");
+    if load {
+        let result = catch("execution", || worker.load(module));
+        let failed = result.is_err();
+        send(
+            &mut frames,
+            &result.map_or_else(Message::Error, |()| Message::Loaded),
+        );
+        send_threads(&worker, &mut frames);
+        send_kept(&mut frames);
+        if failed {
+            send(&mut frames, &Message::Ready);
+            end(py);
+        }
+        if threaded(py) {
+            send(&mut frames, &Message::Threaded);
+            end(py);
+        }
+    }
+    send(&mut frames, &Message::Ready);
+    let children = Children {
+        module,
+        loads: !load,
+    };
+    while let Ok(Some(Ok(message))) = Message::read(&mut tests) {
+        let (function, named, way, blocked, suppressed) = match message {
+            Message::Test {
+                function,
+                case,
+                blocked,
+                suppressed,
+            } => (function, case, Way::Test, blocked, suppressed),
+            Message::Replay {
+                function,
+                case,
+                index,
+            } => (function, case, Way::Replay(index), Vec::new(), Vec::new()),
+            _ => break,
+        };
+        flush(py);
+        let held = hold();
+        match fork(py) {
+            Ok(Forked::Child) => {
+                restore(&held);
+                drop(tests);
+                live_as_child(
+                    py,
+                    &mut worker,
+                    &children,
+                    (&function, named.as_deref(), &blocked, &suppressed),
+                    way,
+                    frames,
+                )
+            }
+            Ok(Forked::Parent(pid)) => {
+                let waited = wait(pid);
+                restore(&held);
+                match waited {
+                    Ok(status) => send(&mut frames, &Message::Ended(status)),
+                    Err(error) if reaped(&error) => {
+                        send(&mut frames, &Message::Taken);
+                        send(&mut frames, &Message::Ended(0));
+                    }
+                    Err(error) => panic!("purba cannot wait for its child {pid}: {error}"),
+                }
+            }
+            Err(error) => {
+                restore(&held);
+                let refusal = match way {
+                    Way::Replay(_) => Message::Refused(format!(
+                        "purba cannot fork to read an expectation alone: {error}"
+                    )),
+                    Way::Test => {
+                        Message::Error(Error::project(format!("purba cannot fork: {error}")))
+                    }
+                };
+                send(&mut frames, &refusal);
+                send(&mut frames, &Message::Ended(0));
+            }
+        }
+    }
+    end(py)
+}
+
+/// What the zygote asks of a child: to run a test, or to replay it and read
+/// the expectation at an index alone.
+#[derive(Clone, Copy)]
+enum Way {
+    Test,
+    Replay(usize),
+}
+
+/// What each child of a zygote starts from: the module, and whether the child
+/// loads it. A child loads it when the zygote loaded nothing, since the first
+/// zygote's load left a thread alive.
+struct Children<'m> {
+    module: &'m Module,
+    loads: bool,
+}
+
+/// Whether a Python thread other than the main one is alive, as the hook that
+/// purba took sees.
+fn threaded(py: Python<'_>) -> bool {
+    thread::taken(py)
+        .and_then(|hook| hook.get().others(py).ok())
+        .is_some_and(|others| !others.is_empty())
+}
+
+/// What a message asks of a child: the test's function, the name of its case,
+/// the stocks that block it, and the checks that its suppressions reach.
+type Asked<'a> = (&'a str, Option<&'a str>, &'a [Changed], &'a [String]);
+
+/// The life of a child of the zygote: a test's process, or a replay, as `way`
+/// says. Each child sends its pid, loads the module when `children` says so,
+/// and sends what it found and the first interrupt that it kept. A process
+/// that the test forks and that returns from the test ends with no frame.
+///
+/// A test's process runs the test `function`, as its case `named` gives its
+/// inputs when it has one, and which a stock of `blocked` can block. Fixtures
+/// lets through each fault of a check of `suppressed`. It sends
+/// each thing that its step met: its facts, each error and each changed or
+/// unchecked stock of the undo of its stocks, its own error, a panic that the
+/// hook noted, and whether the first interrupt landed in the step. It decides
+/// nothing from them. It then joins its threads, runs its `atexit` functions,
+/// and sends the error of each thread.
+///
+/// A replay runs the test again, and reads only the expectation at its index.
+/// It ends at that expectation, and `REPLAYS` undoes its stocks and sends its
+/// verdict. It writes nothing to stdout or stderr, since the case wrote what
+/// the test writes once. It sends no error of a thread, since the case sent
+/// them once.
+fn live_as_child(
+    py: Python<'_>,
+    worker: &mut Worker<'_>,
+    children: &Children<'_>,
+    (function, named, blocked, suppressed): Asked<'_>,
+    way: Way,
+    mut frames: File,
+) -> ! {
+    // SAFETY: `getpid` only gives the pid of the process.
+    let own = unsafe { libc::getpid() };
+    send(&mut frames, &Message::Forked(own));
+    if let Way::Replay(_) = way {
+        silence();
+        REPLAYS.hold(own, &frames);
+    }
+    call_atexit(py, "_clear");
+    let mut facts = None;
+    let mut met = Met {
+        panic: None,
+        interrupted: false,
+    };
+    let result = catch("execution", || {
+        if children.loads {
+            worker.load(children.module)?;
+            // The load in the first zygote already handed on the errors of these
+            // threads.
+            drop(worker.threads());
+            if interrupt::kept_now() {
+                met.interrupted = true;
+                return Ok(());
+            }
+        }
+        match way {
+            Way::Test => {
+                let (gathered, own, step) = worker.gather(function, named, blocked, suppressed);
+                facts = gathered;
+                met = step;
+                own
+            }
+            Way::Replay(index) => worker.replay(function, named, index),
+        }
+    });
+    // SAFETY: `getpid` only gives the pid of the process.
+    if unsafe { libc::getpid() } != own {
+        exit(0);
+    }
+    if let Some(facts) = facts {
+        send(&mut frames, &Message::Facts(Box::new(facts)));
+    }
+    let undone = worker.undone();
+    if !undone.errors.is_empty() {
+        send(&mut frames, &Message::UndoRaised);
+    }
+    for (words, frame) in undone.errors {
+        send(&mut frames, &Message::Beside { words, frame });
+    }
+    for changed in undone.changed {
+        send(&mut frames, &Message::Changed(changed));
+    }
+    if let Way::Replay(_) = way
+        && REPLAYS.undo(py)
+    {
+        send(&mut frames, &Message::UndoRaised);
+    }
+    match (way, result) {
+        (Way::Replay(_), Ok(())) if !met.interrupted => REPLAYS.end(Verdict::Raises),
+        (_, Ok(())) => {}
+        (_, Err(error)) => send(&mut frames, &Message::Error(error)),
+    }
+    if let Some(noted) = met.panic {
+        let panicked = crate::internal(noted.caught_by("execution"));
+        send(&mut frames, &Message::Error(panicked));
+    }
+    if matches!(way, Way::Test) && met.interrupted {
+        send(&mut frames, &Message::Interrupted);
+    }
+    if matches!(way, Way::Test) {
+        interrupt::calling(py, || join(py, worker));
+        call_atexit(py, "_run_exitfuncs");
+        send_threads(worker, &mut frames);
+    }
+    send_kept(&mut frames);
+    flush(py);
+    exit(0)
+}
+
+/// Points stdout and stderr at `/dev/null`.
+fn silence() {
+    if let Ok(null) = File::options().write(true).open("/dev/null") {
+        use std::os::fd::AsRawFd;
+        for target in [libc::STDOUT_FILENO, libc::STDERR_FILENO] {
+            // SAFETY: both descriptors are open, and `dup2` only points
+            // `target` at the file of `null`.
+            unsafe { libc::dup2(null.as_raw_fd(), target) };
+        }
+    }
+}
+
+/// Joins each thread other than the main one that is alive and is not a
+/// daemon, until an interrupt raises in a join.
+fn join(py: Python<'_>, worker: &Worker<'_>) {
+    let Ok(others) = worker.hook.get().others(py) else {
+        return;
+    };
+    for thread in others {
+        let thread = thread.bind(py);
+        let daemon = thread
+            .getattr("daemon")
+            .and_then(|daemon| daemon.is_truthy())
+            .unwrap_or(true);
+        if !daemon && thread.call_method0("join").is_err() {
+            return;
+        }
+    }
+}
+
+/// Writes the first interrupt that the process kept, if it kept one.
+fn send_kept(frames: &mut File) {
+    let signum = interrupt::first();
+    if signum != 0 {
+        send(frames, &Message::Kept(signum));
+    }
+}
+
+/// Writes the error of each thread that the worker took.
+fn send_threads(worker: &Worker<'_>, frames: &mut File) {
+    for (step, error) in worker.threads() {
+        let message = match step {
+            Step::Load => Message::LoadThread(error.to_string()),
+            Step::Test => Message::TestThread(error.to_string()),
+        };
+        send(frames, &message);
+    }
+}
+
+/// Writes `message`, and ends the process when the pipe refuses it: purba no
+/// longer reads.
+fn send(frames: &mut File, message: &Message) {
+    if message.write(frames).is_err() {
+        exit(0);
+    }
+}
+
+/// Calls `function` of the module `atexit`. Its error has no test to charge.
+fn call_atexit(py: Python<'_>, function: &str) {
+    drop(
+        py.import("atexit")
+            .and_then(|atexit| atexit.getattr(function)?.call0()),
+    );
+}
+
+/// Ends the zygote: runs each `atexit` function that its load registered, and
+/// writes what Python buffered.
+fn end(py: Python<'_>) -> ! {
+    call_atexit(py, "_run_exitfuncs");
+    flush(py);
+    exit(0)
+}
+
+/// Ends the process now, with no `atexit` function and no wait for threads.
+fn exit(code: libc::c_int) -> ! {
+    // SAFETY: `_exit` takes any code, and ends the process.
+    unsafe { libc::_exit(code) }
+}
+
+/// The action of `SIGCHLD` that the fork of a reader replaced, until purba
+/// waits for the reader.
+static HELD: Mutex<Option<libc::sigaction>> = Mutex::new(None);
+
+/// Whether another wait took the child: a wait of the test, or of its module,
+/// that waits for any child.
+fn reaped(error: &io::Error) -> bool {
+    error.raw_os_error() == Some(libc::ECHILD)
+}
+
+/// Names what a case replaced since the filters were last held: a hook of the
+/// process or the warning filters, as the hook names them, or else the events
+/// of the watch of the paths. Gives `None` when it replaced none.
+fn replaced(py: Python<'_>) -> Option<purba_assertion::Replaced> {
+    thread::replaced(py).or_else(paths::replaced)
+}
+
+/// The readers of a case: a process that the case's process forks for each
+/// expectation after the first, before any reading, to read that expectation
+/// alone. A reader ends with its verdict as its exit code. The steps of a case
+/// also ask here what it replaced, and the first expectation stops the watch
+/// of its paths.
+struct Forks;
+
+static READERS: Forks = Forks;
+
+const HOLDS: libc::c_int = 0;
+const FAILS: libc::c_int = 1;
+const RAISES: libc::c_int = 2;
+const REFUSED: libc::c_int = 3;
+
+impl Readers for Forks {
+    fn threaded(&self, py: Python<'_>) -> bool {
+        threaded(py)
+    }
+
+    fn fork(&self, py: Python<'_>) -> io::Result<Option<i32>> {
+        flush(py);
+        let held = hold();
+        let forked = fork(py);
+        match &forked {
+            Ok(Forked::Parent(_)) => {
+                *HELD.lock().unwrap_or_else(PoisonError::into_inner) = Some(held);
+            }
+            Ok(Forked::Child) | Err(_) => restore(&held),
+        }
+        Ok(match forked? {
+            Forked::Child => None,
+            Forked::Parent(pid) => Some(pid),
+        })
+    }
+
+    fn wait(&self, pid: i32) -> Option<Verdict> {
+        let waited = wait(pid);
+        let held = HELD.lock().unwrap_or_else(PoisonError::into_inner).take();
+        if let Some(held) = held {
+            restore(&held);
+        }
+        match waited {
+            Ok(status) => Some(verdict(status)),
+            Err(error) if reaped(&error) => None,
+            Err(error) => panic!("purba cannot wait for the reader {pid}: {error}"),
+        }
+    }
+
+    fn end(&self, verdict: Verdict) -> ! {
+        exit(match verdict {
+            Verdict::Holds => HOLDS,
+            Verdict::Fails => FAILS,
+            Verdict::Raises => RAISES,
+            Verdict::Refused => REFUSED,
+        })
+    }
+
+    fn replaced(&self, py: Python<'_>) -> Option<Replaced> {
+        replaced(py)
+    }
+
+    fn expecting(&self, _py: Python<'_>) {
+        paths::stop();
+    }
+}
+
+/// The readers of a replay. A replay reads one expectation, and forks no
+/// reader. It ends by undoing its stocks, then sending its verdict and the
+/// first interrupt that it kept to purba, as frames, on the pipe that it
+/// holds. A process that the test forks in the replay ends as a reader does.
+struct Replays {
+    frames: Mutex<Option<(libc::pid_t, File)>>,
+    stocks: Mutex<Option<purba_fixtures::Stocks>>,
+}
+
+static REPLAYS: Replays = Replays {
+    frames: Mutex::new(None),
+    stocks: Mutex::new(None),
+};
+
+impl Replays {
+    /// Holds a copy of the pipe of frames of the replay `pid`. Without one,
+    /// the replay ends as a reader does.
+    fn hold(&self, pid: libc::pid_t, frames: &File) {
+        if let Ok(copy) = frames.try_clone() {
+            *self.frames.lock().unwrap_or_else(PoisonError::into_inner) = Some((pid, copy));
+        }
+    }
+
+    /// Keeps the stocks that the replay built, for its end to undo.
+    fn keep(&self, stocks: purba_fixtures::Stocks) {
+        *self.stocks.lock().unwrap_or_else(PoisonError::into_inner) = Some(stocks);
+    }
+
+    /// Undoes the stocks that the replay built, once, with no fingerprint
+    /// after `restore`, and says whether a method of a stock raised. The lines
+    /// of a replay wait on the design of assertion, so it drops the words.
+    fn undo(&self, py: Python<'_>) -> bool {
+        let stocks = self
+            .stocks
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .take();
+        let undoing = purba_fixtures::Undoing {
+            shown: Box::new(|file: &str| file.to_owned()),
+            frame: Box::new(|_: &PyErr| None),
+            kept: Box::new(interrupt::kept_now),
+        };
+        stocks.is_some_and(|stocks| !stocks.undo(py, false, &undoing).errors.is_empty())
+    }
+}
+
+impl Readers for Replays {
+    fn threaded(&self, py: Python<'_>) -> bool {
+        READERS.threaded(py)
+    }
+
+    fn fork(&self, py: Python<'_>) -> io::Result<Option<i32>> {
+        READERS.fork(py)
+    }
+
+    fn wait(&self, pid: i32) -> Option<Verdict> {
+        READERS.wait(pid)
+    }
+
+    fn end(&self, verdict: Verdict) -> ! {
+        let held = self
+            .frames
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .take();
+        // SAFETY: `getpid` only gives the pid of the process.
+        let own = unsafe { libc::getpid() };
+        if let Some((pid, mut frames)) = held
+            && pid == own
+        {
+            if Python::attach(|py| self.undo(py)) {
+                send(&mut frames, &Message::UndoRaised);
+            }
+            send(&mut frames, &Message::Verdict(verdict));
+            send_kept(&mut frames);
+            exit(0)
+        }
+        READERS.end(verdict)
+    }
+
+    fn replaced(&self, py: Python<'_>) -> Option<Replaced> {
+        READERS.replaced(py)
+    }
+
+    fn expecting(&self, py: Python<'_>) {
+        READERS.expecting(py);
+    }
+}
+
+/// The verdict of a reader that ended with the wait status
+/// `status`. One that a signal ends gives `Raises`, as does any exit code but
+/// the four of a verdict.
+const fn verdict(status: libc::c_int) -> Verdict {
+    if !libc::WIFEXITED(status) {
+        return Verdict::Raises;
+    }
+    match libc::WEXITSTATUS(status) {
+        HOLDS => Verdict::Holds,
+        FAILS => Verdict::Fails,
+        REFUSED => Verdict::Refused,
+        _ => Verdict::Raises,
+    }
+}
+
+/// The step that a thread's exception charges: the load of the module, or the
+/// test that a test's process ran. It is the step that left the thread alive,
+/// or else the step that ran last.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Step {
+    Load,
+    Test,
+}
+
+/// Loads a module in a zygote, and runs a test in each child of the zygote.
+///
+/// It loads at most one module, the one of its process, and keeps it and its
+/// path, or keeps only its path when its load failed. It keeps the step that
+/// left each thread alive, and what the undo of the test's stocks gave.
+struct Worker<'py> {
+    py: Python<'py>,
+    loaded: Option<Loaded<'py>>,
+    path: Option<PathBuf>,
+    hook: &'static Py<thread::Hook>,
+    folders: &'py whence::Folders,
+    owners: Vec<(Py<PyAny>, Step)>,
+    last: Option<Step>,
+    undone: RefCell<purba_fixtures::Undone>,
+}
+
+/// What `call` gives: the facts of the case, or `None` when the first interrupt
+/// landed before the call, or an error; and whether the first interrupt landed
+/// in the step.
+type Given = (Result<Option<Facts>, Error>, bool);
+
+/// What a load or a call meets, from before its first line of Python: the
+/// window of the first interrupt, and the threads other than the main one that
+/// were alive then.
+struct Window {
+    interrupt: interrupt::Window,
+    alive: Vec<Py<PyAny>>,
+}
+
+impl<'py> Worker<'py> {
+    /// A worker that has loaded nothing, and charges each thread through
+    /// `hook`, which purba took. It reads each module under the root of
+    /// `folders`.
+    const fn new(
+        py: Python<'py>,
+        hook: &'static Py<thread::Hook>,
+        folders: &'py whence::Folders,
+    ) -> Self {
+        Self {
+            py,
+            loaded: None,
+            path: None,
+            hook,
+            folders,
+            owners: Vec::new(),
+            last: None,
+            undone: RefCell::new(purba_fixtures::Undone {
+                errors: Vec::new(),
+                changed: Vec::new(),
+            }),
+        }
+    }
+
+    /// Calls `function` of the module that `load` loaded, with the inputs of
+    /// its case `named` when it has one, and gathers the
+    /// facts of its case, when the call ran. Also gives the step's own error,
+    /// and what the step met: a panic that the hook noted, and whether the
+    /// first interrupt landed in the step. When it landed before the test's
+    /// call, the call does not run. It decides nothing from them. Each thread
+    /// that the step leaves alive gets the test as its step, unless it has
+    /// one. A stock of `blocked` blocks the test. `suppressed` names each check
+    /// of fixtures that a suppression of the test reaches.
+    fn gather(
+        &mut self,
+        function: &str,
+        named: Option<&str>,
+        blocked: &[Changed],
+        suppressed: &[String],
+    ) -> (Option<Facts>, Result<(), Error>, Met) {
+        let window = self.open();
+        let (own, interrupted) = self.call(&window, function, named, blocked, suppressed);
+        let met = self.close(&window, Step::Test, interrupted);
+        match own {
+            Ok(facts) => (facts, Ok(()), met),
+            Err(error) => (None, Err(error), met),
+        }
+    }
+
+    /// Loads `module`, the one module of its process, and keeps it, or keeps
+    /// no module when its load fails. The load takes the note of a panic, so
+    /// no later test takes it. Each thread that the load leaves alive gets the
+    /// load as its step. When the first interrupt landed in the load, it gives
+    /// no project error, and keeps no module.
+    ///
+    /// # Errors
+    ///
+    /// The load raised. An internal error when the module caught a panic and the
+    /// panic hook noted it. A later call names the module that did not load.
+    fn load(&mut self, module: &Module) -> Result<(), Error> {
+        let read = module.path.at(&self.folders.root);
+        self.path = Some(read.clone());
+        let window = self.open();
+        let py = self.py;
+        let (own, interrupted) = if window.interrupt.kept() {
+            (Ok(None), true)
+        } else {
+            thread::hold_filters(py);
+            let (own, landed) = interrupt::calling(py, || {
+                paths::load(py, || {
+                    let shown = module.path.as_path();
+                    let loaded = purba_assertion::load_shown(py, &read, shown, &module.rewrite)
+                        .map_err(|err| error(&err))?;
+                    if let Some(replaced) = thread::replaced(py) {
+                        return Err(Error::project(format!(
+                            "[hook-replaced] the module replaced {} as it loaded, and {}",
+                            replaced.what(),
+                            replaced.rule()
+                        )));
+                    }
+                    Ok(loaded)
+                })
+            });
+            (own.map(Some), landed)
+        };
+        let met = self.close(&window, Step::Load, interrupted);
+        let (kept, result) = match step::decide(own, met) {
+            Ok(Gives::Own(loaded)) => (loaded, Ok(())),
+            Ok(Gives::Interrupted) => (None, Ok(())),
+            Err(error) => (None, Err(error)),
+        };
+        self.loaded = kept;
+        result
+    }
+
+    /// The module that `load` loaded.
+    fn module(&self) -> Result<&Loaded<'py>, Error> {
+        self.loaded.as_ref().ok_or_else(|| {
+            let path = self
+                .path
+                .as_deref()
+                .unwrap_or_else(|| "the module".as_ref());
+            Error::project(format!("{} did not load", path.display()))
+        })
+    }
+
+    /// The name `named` beside the object that the loaded module binds to it,
+    /// or `None` for a test with no case.
+    ///
+    /// # Errors
+    ///
+    /// The module did not load, or binds no `named`.
+    fn case<'n>(
+        &self,
+        named: Option<&'n str>,
+    ) -> Result<Option<(&'n str, Bound<'py, PyAny>)>, Error> {
+        let Some(name) = named else {
+            return Ok(None);
+        };
+        let object = self
+            .module()?
+            .module()
+            .getattr(name)
+            .map_err(|err| error(&err))?;
+        Ok(Some((name, object)))
+    }
+
+    /// Opens the window of a step, before its first line of Python.
+    fn open(&self) -> Window {
+        let interrupt = interrupt::Window::open();
+        Window {
+            interrupt,
+            alive: self.hook.get().others(self.py).unwrap_or_default(),
+        }
+    }
+
+    /// Closes the window of `step`. Gives `step` each thread that the step left
+    /// alive, and takes the note of a panic.
+    fn close(&mut self, window: &Window, step: Step, interrupted: bool) -> Met {
+        self.own(&window.alive, step);
+        Met {
+            panic: panic::take(),
+            interrupted,
+        }
+    }
+
+    /// Takes each exception that a thread raised since the last take, in the
+    /// order threads raised them, as a project error with its step. A thread
+    /// with no step charges the load or the test that ran last. Before any
+    /// load or test, it takes nothing.
+    fn threads(&self) -> Vec<(Step, Error)> {
+        let Some(last) = self.last else {
+            return Vec::new();
+        };
+        self.hook
+            .get()
+            .take()
+            .into_iter()
+            .map(|raised| {
+                let step = raised
+                    .thread
+                    .and_then(|thread| {
+                        self.owners
+                            .iter()
+                            .find(|(owned, _)| owned.is(&thread))
+                            .map(|&(_, step)| step)
+                    })
+                    .unwrap_or(last);
+                (step, Error::project(raised.text))
+            })
+            .collect()
+    }
+
+    /// Gives `step` each thread that is alive now and was not in `before`, and
+    /// has no step yet. `step` then ran last.
+    fn own(&mut self, before: &[Py<PyAny>], step: Step) {
+        let new: Vec<Py<PyAny>> = self
+            .hook
+            .get()
+            .others(self.py)
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|thread| {
+                !before
+                    .iter()
+                    .chain(self.owners.iter().map(|(owned, _)| owned))
+                    .any(|known| known.is(thread))
+            })
+            .collect();
+        self.owners
+            .extend(new.into_iter().map(|thread| (thread, step)));
+        self.last = Some(step);
+    }
+
+    /// Looks `function` up in the module that `load` loaded. A function whose
+    /// attribute of the kit holds the reason of `skip_if` is never called, and
+    /// its facts hold that reason. Builds the inputs of any other through
+    /// fixtures, from the object that the module binds to `named` when the
+    /// test has cases, and calls it with them, unless
+    /// the first interrupt landed since `window` opened, and watches the paths
+    /// of the call. An input that fixtures refused, and a fixture that raised,
+    /// give a project error. A stock of `blocked` gives facts that hold the
+    /// words that block the test. Each fault of fixtures that a check of
+    /// `suppressed` names goes into the facts as a fault of the form. After
+    /// the call, or after a build that stopped, it undoes each stock that
+    /// fixtures built. Also says whether the first interrupt landed in the
+    /// step.
+    /// Gives the facts of the case, or `None` when the first interrupt landed
+    /// before the call. When a thread was alive at the first expectation, the
+    /// facts hold each later expectation for a replay.
+    fn call(
+        &self,
+        window: &Window,
+        function: &str,
+        named: Option<&str>,
+        blocked: &[Changed],
+        suppressed: &[String],
+    ) -> Given {
+        let py = self.py;
+        let loaded = match self.module() {
+            Ok(loaded) => loaded,
+            Err(error) => return (Err(error), window.interrupt.kept()),
+        };
+        let test = match loaded.module().getattr(function) {
+            Ok(test) => test,
+            Err(err) => return (Err(error(&err)), window.interrupt.kept()),
+        };
+        if let Some(reason) = purba_kit::skipped(&test) {
+            let facts = Facts {
+                called: Called::Skipped(reason),
+                ..Facts::default()
+            };
+            return (Ok(Some(facts)), window.interrupt.kept());
+        }
+        // A call of an object that is not callable runs no code, and gives
+        // CPython's own `TypeError`.
+        if !test.is_callable()
+            && let Err(err) = test.call0()
+        {
+            return (Err(error(&err)), window.interrupt.kept());
+        }
+        let (inputs, stocks) = match self.build(window, &test, named, blocked, suppressed) {
+            ControlFlow::Continue(built) => built,
+            ControlFlow::Break(given) => return given,
+        };
+        let tested = loaded.test(function);
+        let before = tested.first_expectation().unwrap_or(usize::MAX);
+        thread::hold_filters(py);
+        let watch = paths::Watch::start(py, test.getattr("__code__").ok().as_ref(), before);
+        let mut landed = false;
+        let watched = loaded.watch(&READERS, || {
+            let (called, inside) = interrupt::calling(py, || {
+                std::panic::catch_unwind(AssertUnwindSafe(|| {
+                    test.call(&inputs.args, Some(&inputs.kwargs))
+                }))
+            });
+            landed = inside;
+            Ok(called)
+        });
+        let path = watch.finish(py);
+        landed |= self.undo(stocks);
+        let Watched {
+            result,
+            mark,
+            readings,
+            form,
+            raised,
+            swallowed,
+            missed,
+        } = watched;
+        let result = match result {
+            Ok(Ok(called)) => called.map(drop),
+            Ok(Err(payload)) => {
+                return (Err(caught(payload.as_ref())), landed);
+            }
+            Err(err) => Err(err),
+        };
+        let (called, with) = match result {
+            Ok(()) => (Called::Returned, None),
+            Err(err) => raised_by(py, self.folders, &err, &raised, &test),
+        };
+        let Readings {
+            in_order,
+            shown,
+            alone,
+            refused,
+            replay,
+        } = readings;
+        let texts = tested.texts(
+            in_order
+                .iter()
+                .map(|(index, _)| *index)
+                .chain(alone.iter().map(|(index, _)| *index))
+                .chain(replay.iter().copied()),
+        );
+        let owned = |faults: Vec<(&'static str, String)>| {
+            faults
+                .into_iter()
+                .map(|(check, words)| (check.to_owned(), words))
+                .collect()
+        };
+        let facts = Facts {
+            form: owned(inputs.suppressed.into_iter().chain(form).collect()),
+            called,
+            with,
+            mark: mark.map(|(assert, held)| (assert.to_owned(), held)),
+            path,
+            swallowed,
+            tries: tested.tries().to_vec(),
+            refused,
+            in_order,
+            shown,
+            alone,
+            later: replay,
+            texts,
+            missed,
+            stated: tested.states_expectation(),
+        };
+        (Ok(Some(facts)), landed)
+    }
+
+    /// The inputs of `test` and its stocks, which fixtures builds in an
+    /// interrupt window, as its case `named` gives them when it has one, or
+    /// what `call` gives in their place: `None` when the first interrupt landed
+    /// since `window` opened, the project error of an input that fixtures
+    /// refused or of a fixture that raised, or the facts of a test that a stock
+    /// of `blocked` blocks. In their place, it undoes each stock that fixtures
+    /// built before it stopped.
+    fn build(
+        &self,
+        window: &Window,
+        test: &Bound<'py, PyAny>,
+        named: Option<&str>,
+        blocked: &[Changed],
+        suppressed: &[String],
+    ) -> ControlFlow<Given, (purba_fixtures::Inputs<'py>, purba_fixtures::Stocks)> {
+        let case = match self.case(named) {
+            Ok(case) => case,
+            Err(error) => return ControlFlow::Break((Err(error), window.interrupt.kept())),
+        };
+        let undoing = self.undoing();
+        let suppressed: Vec<&str> = suppressed.iter().map(String::as_str).collect();
+        let ((built, stocks), _) = interrupt::calling(self.py, || {
+            let case = case.as_ref().map(|(name, object)| (*name, object));
+            purba_fixtures::inputs(test, case, blocked, &suppressed, &undoing)
+        });
+        let given = if window.interrupt.kept() {
+            (Ok(None), true)
+        } else {
+            match built {
+                Ok(inputs) => return ControlFlow::Continue((inputs, stocks)),
+                Err(purba_fixtures::Unbuilt::Refused(words)) => (Err(Error::project(words)), false),
+                Err(purba_fixtures::Unbuilt::Raised(words, frame)) => {
+                    (Err(Error::project(words).raised_in(frame)), false)
+                }
+                Err(purba_fixtures::Unbuilt::Blocked(words)) => {
+                    let facts = Facts {
+                        called: Called::Blocked(words),
+                        ..Facts::default()
+                    };
+                    (Ok(Some(facts)), false)
+                }
+            }
+        };
+        self.undo(stocks);
+        ControlFlow::Break(given)
+    }
+
+    /// Undoes `stocks` in an interrupt window, so that the first interrupt
+    /// stops the method that it lands in alone. Keeps what the undo gives for
+    /// [`Worker::undone`], and says whether the first interrupt landed in it.
+    fn undo(&self, stocks: purba_fixtures::Stocks) -> bool {
+        let undoing = self.undoing();
+        let (undone, landed) = interrupt::calling(self.py, || stocks.undo(self.py, true, &undoing));
+        let mut kept = self.undone.borrow_mut();
+        kept.errors.extend(undone.errors);
+        kept.changed.extend(undone.changed);
+        landed
+    }
+
+    /// What fixtures reads from this process: each file from the root, the
+    /// line of the frame that a raise came from, and whether purba's signal
+    /// handler kept the first interrupt.
+    fn undoing(&self) -> purba_fixtures::Undoing<'py> {
+        let (py, folders) = (self.py, self.folders);
+        purba_fixtures::Undoing {
+            shown: Box::new(move |file: &str| whence::from_root(folders, file)),
+            frame: Box::new(move |err: &PyErr| whence::of(py, folders, err, None)),
+            kept: Box::new(interrupt::kept_now),
+        }
+    }
+
+    /// What the undo of the test's stocks gave, once.
+    fn undone(&self) -> purba_fixtures::Undone {
+        std::mem::take(&mut self.undone.borrow_mut())
+    }
+
+    /// Runs `function` of the module that `load` loaded again, with the
+    /// inputs of its case `named` when it has one, as a replay that reads only
+    /// the expectation at `index`. It builds the stocks again, and `REPLAYS`
+    /// keeps them. At that expectation, `REPLAYS` undoes them, sends the
+    /// verdict and ends the process. It returns when the call returned before
+    /// it reached that expectation, or when the first interrupt landed as the
+    /// inputs built.
+    ///
+    /// # Errors
+    ///
+    /// The module did not load, or has no `function`, or binds no `named`. Or
+    /// the build of the inputs stopped, and the error is the one that
+    /// [`Worker::build`] gives.
+    fn replay(&self, function: &str, named: Option<&str>, index: usize) -> Result<(), Error> {
+        let py = self.py;
+        let loaded = self.module()?;
+        let test = loaded
+            .module()
+            .getattr(function)
+            .map_err(|err| error(&err))?;
+        let case = self.case(named)?;
+        let undoing = self.undoing();
+        let (built, landed) = interrupt::calling(py, || {
+            let case = case.as_ref().map(|(name, object)| (*name, object));
+            // The case that a replay repeats ran with each fault that a
+            // suppression let through, so the replay lets each through too.
+            let (built, stocks) =
+                purba_fixtures::inputs(&test, case, &[], &purba_fixtures::SUPPRESSIBLE, &undoing);
+            REPLAYS.keep(stocks);
+            built.map(|inputs| {
+                loaded.replay(&REPLAYS, index, || {
+                    test.call(&inputs.args, Some(&inputs.kwargs))
+                })
+            })
+        });
+        match built {
+            Ok(_) => Ok(()),
+            Err(_) if landed => Ok(()),
+            Err(purba_fixtures::Unbuilt::Raised(words, frame)) => {
+                Err(Error::project(words).raised_in(frame))
+            }
+            // A replay gives fixtures no blocked stock, so no `Blocked` comes back.
+            Err(
+                purba_fixtures::Unbuilt::Refused(words) | purba_fixtures::Unbuilt::Blocked(words),
+            ) => Err(Error::project(words)),
+        }
+    }
+}
+
+/// What the call of `test` gave when it raised `err`, and the text of the
+/// `with` whose entry or cleanup raised `err`, when one of `raised` did.
+fn raised_by(
+    py: Python<'_>,
+    folders: &whence::Folders,
+    err: &PyErr,
+    raised: &[(Py<PyAny>, String)],
+    test: &Bound<'_, PyAny>,
+) -> (Called, Option<String>) {
+    let value = err.value(py);
+    let told = purba_kit::told(err);
+    let with = raised
+        .iter()
+        .find(|(exception, _)| exception.bind(py).is(value))
+        .map(|(_, text)| format!("{text} {}", told.text));
+    let called = Called::Raised {
+        exception: told.text,
+        notes: told.notes,
+        whence: whence::of(py, folders, err, Some(test)),
+        assertion: err.is_instance_of::<PyAssertionError>(py),
+    };
+    (called, with)
+}
