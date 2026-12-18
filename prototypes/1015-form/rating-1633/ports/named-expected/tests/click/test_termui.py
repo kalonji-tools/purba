@@ -1,0 +1,46 @@
+"""Port of test_progressbar_format_progress_line_with_show_func of click's tests/test_termui.py, with
+the helper it calls (BSD-3-Clause, pallets/click@e38188e9) and the fixture `runner` of click's
+tests/conftest.py (pallets/click@656c391b)."""
+
+import click
+from cases import case, use
+from click.testing import CliRunner
+
+
+def runner() -> CliRunner:
+    return CliRunner()
+
+
+def _create_progress(length=10, **kwargs):
+    progress = click.progressbar(tuple(range(length)))
+    for key, value in kwargs.items():
+        setattr(progress, key, value)
+    return progress
+
+
+def test_progressbar_format_progress_line_with_show_func(
+    runner: CliRunner, test_item: str | None, ending: str
+) -> None:
+    def item_show_func(item):
+        return item
+
+    with _create_progress(
+        item_show_func=item_show_func, current_item=test_item
+    ) as progress:
+        # the form refuses the original's `if test_item:` (one way in a case) and its computed
+        # `progress.format_pct()`: each case gives the ending as a literal
+        assert progress.format_progress_line().endswith(ending)
+
+
+item = case(
+    test_progressbar_format_progress_line_with_show_func,
+    runner=use(runner),
+    test_item="test",
+    ending="test",
+)
+no_item = case(
+    test_progressbar_format_progress_line_with_show_func,
+    runner=use(runner),
+    test_item=None,
+    ending="  0%",
+)

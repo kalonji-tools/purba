@@ -1,0 +1,247 @@
+== main: test_affix.py
+── tests/test_affix.py
+ test_a1_literal  (tests/test_affix.py:7)
+   ✓ test_a1_literal › got.startswith('ann')   'ann-lee'
+ test_a2_tuple  (tests/test_affix.py:13)
+   ✓ test_a2_tuple › got.endswith(('-lee', '-bo'))   'ann-lee'
+ test_a3_operator  (tests/test_affix.py:19)
+   ✓ test_a3_operator › got.startswith('a' + 'nn')   'ann-lee'
+ test_a4_computed  (tests/test_affix.py:25)
+   ✓ test_a4_computed › got.startswith('ann'.upper())   'ANN-lee'
+ test_a5_input  (tests/test_affix.py:31)
+   ✓ a5 › got.startswith(prefix)   'ann-lee'
+ test_a6_input_computed  (tests/test_affix.py:40)
+   ✓ a6 › got.startswith(prefix)   'ANN-lee'
+ test_a7_default  (tests/test_affix.py:49)
+   ✓ test_a7_default › got.endswith(suffix)   'ann-lee'
+ test_a8_local  (tests/test_affix.py:55)
+   ✓ test_a8_local › got.startswith(head)   'ann-lee'
+ test_a9_code  (tests/test_affix.py:62)
+   ✓ test_a9_code › got.endswith(handle(''))   'ann-lee'
+ test_c4_computed  (tests/test_affix.py:68)
+   ! refused:
+       line 70: the expected value computes `'ann'.upper()`; an expected value is a literal, or operators on literals, so the test cannot compute what the code computes; write a literal, or take it as an input of the case
+     so none of its 1 case(s) runs
+ test_c8_local  (tests/test_affix.py:73)
+   ! refused:
+       line 76: the expected value computes `head`; an expected value is a literal, or operators on literals, so the test cannot compute what the code computes; write a literal, or take it as an input of the case
+     so none of its 1 case(s) runs
+ test_c6_input_computed  (tests/test_affix.py:79)
+   ! c6 refused   tests/test_affix.py:84
+       gives want=…, an expected value, which computes `'ann'.upper()`; an expected value is a literal, or operators on literals, so the test cannot compute what the code computes
+ test_c7_default  (tests/test_affix.py:87)
+   ! refused:
+       line 89: the expected value compares to the input `want`, which no case gives; write a literal, or give it in each case
+     so none of its 1 case(s) runs
+══ 13 cases: 9 passed · 0 failed · 4 refused · 0 blocked   (9 checks held) · seed 563829 · slowest test_a2_tuple (tests/test_affix.py:13) 0.01 s
+exit 1
+== main: test_kind_fail.py
+── tests/test_kind_fail.py
+ test_f1_name  (tests/test_kind_fail.py:8)
+   ✗ test_f1_name › isinstance(order, str)   tests/test_kind_fail.py:8 · assert at line 10
+       expected  an instance of str
+       reading   <app.Order object at 0x…> (Order)
+       random was seeded for this case; python run.py --seed 105925 tests/test_kind_fail.py repeats it
+ test_f2_dotted  (tests/test_kind_fail.py:14)
+   ✗ test_f2_dotted › isinstance(order.total, app.Order)   tests/test_kind_fail.py:14 · assert at line 16
+       expected  an instance of app.Order
+       reading   3 (int)
+       random was seeded for this case; python run.py --seed 105925 tests/test_kind_fail.py repeats it
+ test_f3_tuple  (tests/test_kind_fail.py:20)
+   ✗ test_f3_tuple › isinstance(order, (int, float))   tests/test_kind_fail.py:20 · assert at line 22
+       expected  an instance of (int, float)
+       reading   <app.Order object at 0x…> (Order)
+       random was seeded for this case; python run.py --seed 105925 tests/test_kind_fail.py repeats it
+ test_f4_union  (tests/test_kind_fail.py:26)
+   ✗ test_f4_union › isinstance(order, int | None)   tests/test_kind_fail.py:26 · assert at line 28
+       expected  an instance of int | None
+       reading   <app.Order object at 0x…> (Order)
+       random was seeded for this case; python run.py --seed 105925 tests/test_kind_fail.py repeats it
+ test_f5_input  (tests/test_kind_fail.py:32)
+   ✗ f5 › isinstance(order.total, kind)   tests/test_kind_fail.py:37 · assert at line 34
+       expected  an instance of kind
+       reading   3 (int)
+       inputs    kind=<class 'app.Order'>
+       random was seeded for this case; python run.py --seed 105925 tests/test_kind_fail.py repeats it
+ test_f6_input_tuple  (tests/test_kind_fail.py:41)
+   ✗ f6 › isinstance(order.total, (kind, str))   tests/test_kind_fail.py:46 · assert at line 43
+       expected  an instance of (kind, str)
+       reading   3 (int)
+       inputs    kind=<class 'app.Order'>
+       random was seeded for this case; python run.py --seed 105925 tests/test_kind_fail.py repeats it
+ test_f7_input_computed  (tests/test_kind_fail.py:50)
+   ✓ f7 › isinstance(order, kind)   <app.Order object at 0x…>
+══ 7 cases: 1 passed · 6 failed · 0 refused · 0 blocked   (1 checks held) · seed 105925 · slowest f6 (tests/test_kind_fail.py:46) 0.01 s
+exit 1
+== main: test_kind_more.py
+── tests/test_kind_more.py
+ test_m1_condition  (tests/test_kind_more.py:7)
+   ✓ m1 › isinstance(order, Order if colors else int)   <app.Order object at 0x…>
+ test_m2_default  (tests/test_kind_more.py:16)
+   ✓ test_m2_default › isinstance(order, kind)   <app.Order object at 0x…>
+ test_m3_input_attr  (tests/test_kind_more.py:22)
+   ✓ m3 › isinstance(order, kind.__base__)   <app.Order object at 0x…>
+ test_m4_input_dotted  (tests/test_kind_more.py:31)
+   ✓ m4 › isinstance(order, kind)   <app.Order object at 0x…>
+══ 4 cases: 4 passed · 0 failed · 0 refused · 0 blocked   (4 checks held) · seed 203074 · slowest m4 (tests/test_kind_more.py:38) 0.01 s
+exit 0
+== main: test_kind.py
+── tests/test_kind.py
+ test_k1_name  (tests/test_kind.py:11)
+   ✓ test_k1_name › isinstance(order, Order)   <app.Order object at 0x…>
+ test_k2_dotted  (tests/test_kind.py:17)
+   ✓ test_k2_dotted › isinstance(order, app.Order)   <app.Order object at 0x…>
+ test_k3_tuple  (tests/test_kind.py:23)
+   ✓ test_k3_tuple › isinstance(order.total, (int, float))   3
+ test_k4_union  (tests/test_kind.py:29)
+   ✓ test_k4_union › isinstance(order.total, int | None)   3
+ test_k5_computed  (tests/test_kind.py:35)
+   ✓ test_k5_computed › isinstance(order, type(other))   <app.Order object at 0x…>
+ test_k6_local  (tests/test_kind.py:42)
+   ✓ test_k6_local › isinstance(order, kind)   <app.Order object at 0x…>
+ test_k7_input  (tests/test_kind.py:49)
+   ✓ k7 › isinstance(order, kind)   <app.Order object at 0x…>
+ test_k8_typing  (tests/test_kind.py:58)
+   ✓ test_k8_typing › isinstance(order.__dict__, typing.Mapping)   {'total': 3}
+ test_k9_abc  (tests/test_kind.py:64)
+   ✓ test_k9_abc › isinstance(order.__dict__, collections.abc.Mapping)   {'total': 3}
+ test_k10_no_type  (tests/test_kind.py:70)
+   ✗ test_k10_no_type › act   tests/test_kind.py:70
+       what      the act raised TypeError: isinstance() arg 2 must be a type, a tuple of types, or a union
+                 at tests/test_kind.py:72  assert isinstance(order, 5)
+       random was seeded for this case; python run.py --seed 412192 tests/test_kind.py repeats it
+══ 10 cases: 9 passed · 1 failed · 0 refused · 0 blocked   (9 checks held) · seed 412192 · slowest test_k3_tuple (tests/test_kind.py:23) 0.01 s
+exit 1
+== named-expected: test_affix.py
+── tests/test_affix.py
+ test_a1_literal  (tests/test_affix.py:7)
+   ✓ test_a1_literal › got.startswith('ann')   'ann-lee'
+ test_a2_tuple  (tests/test_affix.py:13)
+   ✓ test_a2_tuple › got.endswith(('-lee', '-bo'))   'ann-lee'
+ test_a3_operator  (tests/test_affix.py:19)
+   ✓ test_a3_operator › got.startswith('a' + 'nn')   'ann-lee'
+ test_a4_computed  (tests/test_affix.py:25)
+   ! refused:
+       line 27: the expected value computes `'ann'.upper()`; an expected value is a literal, or operators on literals, so the test cannot compute what the code computes; write a literal, or take it as an input of the case
+     so none of its 1 case(s) runs
+ test_a5_input  (tests/test_affix.py:31)
+   ✓ a5 › got.startswith(prefix)   'ann-lee'
+ test_a6_input_computed  (tests/test_affix.py:40)
+   ! a6 refused   tests/test_affix.py:45
+       gives prefix=…, an expected value, which computes `'ann'.upper()`; an expected value is a literal, or operators on literals, so the test cannot compute what the code computes
+ test_a7_default  (tests/test_affix.py:49)
+   ! refused:
+       line 51: the expected value compares to the input `suffix`, which no case gives; write a literal, or give it in each case
+     so none of its 1 case(s) runs
+ test_a8_local  (tests/test_affix.py:55)
+   ! refused:
+       line 58: the expected value computes `head`; an expected value is a literal, or operators on literals, so the test cannot compute what the code computes; write a literal, or take it as an input of the case
+     so none of its 1 case(s) runs
+ test_a9_code  (tests/test_affix.py:62)
+   ! refused:
+       line 64: the expected value computes `handle('')`; an expected value is a literal, or operators on literals, so the test cannot compute what the code computes; write a literal, or take it as an input of the case
+     so none of its 1 case(s) runs
+ test_c4_computed  (tests/test_affix.py:68)
+   ! refused:
+       line 70: the expected value computes `'ann'.upper()`; an expected value is a literal, or operators on literals, so the test cannot compute what the code computes; write a literal, or take it as an input of the case
+     so none of its 1 case(s) runs
+ test_c8_local  (tests/test_affix.py:73)
+   ! refused:
+       line 76: the expected value computes `head`; an expected value is a literal, or operators on literals, so the test cannot compute what the code computes; write a literal, or take it as an input of the case
+     so none of its 1 case(s) runs
+ test_c6_input_computed  (tests/test_affix.py:79)
+   ! c6 refused   tests/test_affix.py:84
+       gives want=…, an expected value, which computes `'ann'.upper()`; an expected value is a literal, or operators on literals, so the test cannot compute what the code computes
+ test_c7_default  (tests/test_affix.py:87)
+   ! refused:
+       line 89: the expected value compares to the input `want`, which no case gives; write a literal, or give it in each case
+     so none of its 1 case(s) runs
+══ 13 cases: 4 passed · 0 failed · 9 refused · 0 blocked   (4 checks held) · seed 556049 · slowest test_a2_tuple (tests/test_affix.py:13) 0.01 s
+exit 1
+== named-expected: test_kind_fail.py
+── tests/test_kind_fail.py
+ test_f1_name  (tests/test_kind_fail.py:8)
+   ✗ test_f1_name › isinstance(order, str)   tests/test_kind_fail.py:8 · assert at line 10
+       expected  an instance of str
+       reading   <app.Order object at 0x…> (Order)
+       random was seeded for this case; python run.py --seed 979835 tests/test_kind_fail.py repeats it
+ test_f2_dotted  (tests/test_kind_fail.py:14)
+   ✗ test_f2_dotted › isinstance(order.total, app.Order)   tests/test_kind_fail.py:14 · assert at line 16
+       expected  an instance of app.Order
+       reading   3 (int)
+       random was seeded for this case; python run.py --seed 979835 tests/test_kind_fail.py repeats it
+ test_f3_tuple  (tests/test_kind_fail.py:20)
+   ✗ test_f3_tuple › isinstance(order, (int, float))   tests/test_kind_fail.py:20 · assert at line 22
+       expected  an instance of (int, float)
+       reading   <app.Order object at 0x…> (Order)
+       random was seeded for this case; python run.py --seed 979835 tests/test_kind_fail.py repeats it
+ test_f4_union  (tests/test_kind_fail.py:26)
+   ✗ test_f4_union › isinstance(order, int | None)   tests/test_kind_fail.py:26 · assert at line 28
+       expected  an instance of int | None
+       reading   <app.Order object at 0x…> (Order)
+       random was seeded for this case; python run.py --seed 979835 tests/test_kind_fail.py repeats it
+ test_f5_input  (tests/test_kind_fail.py:32)
+   ✗ f5 › isinstance(order.total, kind)   tests/test_kind_fail.py:37 · assert at line 34
+       expected  an instance of Order
+       reading   3 (int)
+       inputs    kind=<class 'app.Order'>
+       random was seeded for this case; python run.py --seed 979835 tests/test_kind_fail.py repeats it
+ test_f6_input_tuple  (tests/test_kind_fail.py:41)
+   ✗ f6 › isinstance(order.total, (kind, str))   tests/test_kind_fail.py:46 · assert at line 43
+       expected  an instance of (Order, str)
+       reading   3 (int)
+       inputs    kind=<class 'app.Order'>
+       random was seeded for this case; python run.py --seed 979835 tests/test_kind_fail.py repeats it
+ test_f7_input_computed  (tests/test_kind_fail.py:50)
+   ! f7 refused   tests/test_kind_fail.py:55
+       gives kind=…, the class of an isinstance, which computes `type(checkout('bob'))`, and isinstance takes a class by its name
+══ 7 cases: 0 passed · 6 failed · 1 refused · 0 blocked   (0 checks held) · seed 979835 · slowest f5 (tests/test_kind_fail.py:37) 0.01 s
+exit 1
+== named-expected: test_kind_more.py
+── tests/test_kind_more.py
+ test_m1_condition  (tests/test_kind_more.py:7)
+   ! refused:
+       line 9: the expected value computes `Order if colors else int`, and isinstance takes a class by its name
+     so none of its 1 case(s) runs
+ test_m2_default  (tests/test_kind_more.py:16)
+   ! refused:
+       line 18: isinstance takes the input `kind` as its class, which no case gives; write the class's name, or give it in each case
+     so none of its 1 case(s) runs
+ test_m3_input_attr  (tests/test_kind_more.py:22)
+   ! refused:
+       line 24: the expected value computes `kind.__base__`, and isinstance takes a class by its name
+     so none of its 1 case(s) runs
+ test_m4_input_dotted  (tests/test_kind_more.py:31)
+   ✓ m4 › isinstance(order, kind)   <app.Order object at 0x…>
+══ 4 cases: 1 passed · 0 failed · 3 refused · 0 blocked   (1 checks held) · seed 189885 · slowest m4 (tests/test_kind_more.py:38) 0.01 s
+exit 1
+== named-expected: test_kind.py
+── tests/test_kind.py
+ test_k1_name  (tests/test_kind.py:11)
+   ✓ test_k1_name › isinstance(order, Order)   <app.Order object at 0x…>
+ test_k2_dotted  (tests/test_kind.py:17)
+   ✓ test_k2_dotted › isinstance(order, app.Order)   <app.Order object at 0x…>
+ test_k3_tuple  (tests/test_kind.py:23)
+   ✓ test_k3_tuple › isinstance(order.total, (int, float))   3
+ test_k4_union  (tests/test_kind.py:29)
+   ✓ test_k4_union › isinstance(order.total, int | None)   3
+ test_k5_computed  (tests/test_kind.py:35)
+   ! refused:
+       line 38: the expected value computes `type(other)`, and isinstance takes a class by its name
+     so none of its 1 case(s) runs
+ test_k6_local  (tests/test_kind.py:42)
+   ! refused:
+       line 45: the expected value computes `kind`, and isinstance takes a class by its name
+     so none of its 1 case(s) runs
+ test_k7_input  (tests/test_kind.py:49)
+   ✓ k7 › isinstance(order, kind)   <app.Order object at 0x…>
+ test_k8_typing  (tests/test_kind.py:58)
+   ✓ test_k8_typing › isinstance(order.__dict__, typing.Mapping)   {'total': 3}
+ test_k9_abc  (tests/test_kind.py:64)
+   ✓ test_k9_abc › isinstance(order.__dict__, collections.abc.Mapping)   {'total': 3}
+ test_k10_no_type  (tests/test_kind.py:70)
+   ! refused:
+       line 72: the expected value computes `5`, and isinstance takes a class by its name
+     so none of its 1 case(s) runs
+══ 10 cases: 7 passed · 0 failed · 3 refused · 0 blocked   (7 checks held) · seed 989622 · slowest test_k3_tuple (tests/test_kind.py:23) 0.01 s
+exit 1
