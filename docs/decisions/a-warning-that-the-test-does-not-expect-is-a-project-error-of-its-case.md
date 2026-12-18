@@ -13,19 +13,19 @@ No record decides what a warning that no test expects does to its case.
 
 ## Considered Options
 
-- **The case passes, as on `main`.** CPython prints the warning on stderr, and nothing for a `DeprecationWarning`. On seed 1 it scored 1.00.
-- **The case keeps its outcome, and a `⚠` note names the warning.**
-- **Only the warnings of the act and the readings count, as in the 1015 form.**
-- **Each stage of the case counts, and the load does not.**
-- **Only what the run's filters show counts,** or only the categories that pytest shows.
-- **No way out:** a test expects each warning by `warns`, or the case fails.
-- **`PYTHONWARNINGS=ignore` is the way out.**
-- **The refusal ranks below `failed`, above `passed`.**
-- **The line names the first warning, and a count.**
-- **The line names the place that warned alone, or the line of the test alone.**
-- **A suppression of the check names the warning that it lets pass,** as pytest's mark names a message. It owes a new rating, and changes the suppression record, where a suppression names one check and a reason.
+- **The case passes, as on `main`.** CPython prints the warning on stderr, and prints nothing for a `DeprecationWarning`.
+- **The case keeps its outcome, and a `⚠` note names the warning.** The run would then read clean.
+- **Only the warnings of the act and the readings count, as in the 1015 form.** A warning as a fixture builds would go unseen.
+- **Each stage of the case counts, and the load does not.** A warning of an import would go unseen.
+- **Only what the run's filters show counts,** or only the categories that pytest shows. The run's default filters drop a `DeprecationWarning`, and a filter of `error` changes the path of the code. pytest's categories are a list to keep.
+- **No way out:** a test expects each warning by `warns`, or the case fails. A warning of a fixture or of the load cannot sit inside a `warns`, so its test cannot pass.
+- **`PYTHONWARNINGS=ignore` is the way out.** It turns the check off for the whole run, with no reason.
+- **The refusal ranks below `failed`, above `passed`.** The warning would stay hidden until each expectation holds.
+- **The line names the first warning, and a count.** A tester would fix one warning, run again, and repeat.
+- **The line names only the place that warned, or only the line of the test.** The place alone does not say which line of the test led to it. The line alone loses the place in the library.
+- **A suppression of the check names the warning that it lets pass,** as pytest's mark names a message. It owes a new rating. It also changes the suppression record, where a suppression names one check and a reason.
 - **A warning as the module compiles counts too.** A tuple assert would then block its module, against [a tuple assert keeps CPython's warning and counts as no assert](a-tuple-assert-keeps-cpythons-warning-and-counts-as-no-assert.md#decision-outcome).
-- **A warning that no line of the test leads to does not count, and CPython prints it.** A file that the test leaves open would then pass, and CPython would name purba's own frame as its place.
+- **A warning that no line of the test leads to does not count, and CPython prints it.** A file that the test leaves open would then pass. CPython would also name purba's own frame as its place.
 
 ## Decision Outcome
 
@@ -38,7 +38,7 @@ The person picked it over a run that lets the warning pass, which prints nothing
 
 - **Every category counts, a `DeprecationWarning` too.** Execution puts the filter `always` first, before the module loads. `PYTHONWARNINGS` and `-W` then change no case.
 - **A warning counts as a fixture builds, in the act, in a reading, and in the undo of a stock.** It also counts inside a `warns` that it does not match.
-- **A warning in the call that no line of the test leads to counts too.** A file that the test leaves open gives such a warning, and so does a thread of the act.
+- **A warning in the call counts too when no line of the test leads to it.** A file that the test leaves open gives such a warning, and so does a thread of the act.
 - **A warning counts when CPython would show it.** A warning that a `catch_warnings(record=True)` takes, or that a replaced `warnings.showwarning` takes, does not count.
 - **The line names each distinct warning, joined by "; ".** Each names the line of the test that led to it, the warning, and the place that warned.
 - **A fork or a replay that reads an expectation alone adds no warning.**

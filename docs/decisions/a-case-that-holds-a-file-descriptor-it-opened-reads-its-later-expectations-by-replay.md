@@ -46,6 +46,8 @@ A replay runs the test again in a fork of the zygote, and opens its own file, pi
 - **The rest is as for a thread alive at the first expectation.** [Each test runs in a process of its own](each-test-runs-in-a-process-of-its-own.md#decision-outcome) holds when the zygote forks each replay.
 - **A shared mapping that the case made gives a replay too.** [A case that holds a shared mapping it made reads its later expectations by replay](a-case-that-holds-a-shared-mapping-it-made-reads-its-later-expectations-by-replay.md#decision-outcome) holds why.
 
+Each test of the table closes its file or socket. One that leaves it open gives `[unexpected-warning]` first, as [a warning that the test does not expect is a project error of its case](a-warning-that-the-test-does-not-expect-is-a-project-error-of-its-case.md#decision-outcome) decides.
+
 | the test | read alone by a fork | read alone by a replay |
 |---|---|---|
 | a file, two expectations read one line each | `failed`, each reading `''` | `[readings-differ] … holds after the expectations before it, and not when read alone` |

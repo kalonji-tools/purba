@@ -38,8 +38,10 @@ That record says that purba does not see such a process ([L59 at `923edb01`](htt
 Else a later case fails on the child, and its line names that later case.
 
 ```python
+SERVERS = []
+
 def server() -> int:                                   # no base of a stock
-    subprocess.Popen(["python", "-m", "http.server", "8001"])
+    SERVERS.append(subprocess.Popen(["python", "-m", "http.server", "8001"]))
     return 8001
 
 def test_get(port: int = use(server)) -> None: ...     # keeps its outcome, and gets process-left-alive
