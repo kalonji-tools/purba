@@ -59,7 +59,7 @@ impl Test for TestId {
 
     fn module_suppresses_warnings(&self) -> bool {
         self.suppressions().iter().any(|suppression| {
-            suppression.test.is_none() && suppression.check == purba_execution::UNEXPECTED_WARNING
+            suppression.test.is_none() && suppression.check == "unexpected-warning"
         })
     }
 }

@@ -47,7 +47,7 @@ impl Module {
         }
     }
 
-    /// The module, with a suppression of [`UNEXPECTED_WARNING`] for the whole
+    /// The module, with a suppression of `unexpected-warning` for the whole
     /// module: a warning as it loads lets it load, and each case shows it.
     #[must_use]
     pub const fn suppressing_load_warnings(mut self) -> Self {
@@ -130,14 +130,10 @@ pub const SUPPRESSIBLE: [&str; 8] = [
     "swallowed-raise",
     "iterator-read",
     "act-after-piece",
-    UNEXPECTED_WARNING,
+    "unexpected-warning",
     purba_fixtures::SUPPRESSIBLE[0],
     purba_fixtures::SUPPRESSIBLE[1],
 ];
-
-/// The check of a warning that no test expects. A suppression of it for the
-/// whole module also lets the module warn as it loads.
-pub const UNEXPECTED_WARNING: &str = "unexpected-warning";
 
 /// Sets each hook of the process that a run needs.
 ///

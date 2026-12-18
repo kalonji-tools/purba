@@ -307,7 +307,7 @@ fn path_faults(facts: &Facts) -> Vec<(&'static str, String, bool)> {
                 0,
                 None,
                 facts.loaded.join("; "),
-                crate::UNEXPECTED_WARNING,
+                "unexpected-warning",
                 false,
             )
         }))
@@ -321,7 +321,7 @@ fn path_faults(facts: &Facts) -> Vec<(&'static str, String, bool)> {
                 line,
                 None,
                 format!("{}, and {WARNS}", warnings.join("; ")),
-                crate::UNEXPECTED_WARNING,
+                "unexpected-warning",
                 false,
             )
         }))

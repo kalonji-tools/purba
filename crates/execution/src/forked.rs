@@ -726,8 +726,7 @@ impl<'py> Worker<'py> {
                     .collect();
                 if !warned.is_empty() && !module.suppressing_load_warnings {
                     return Err(Error::project(format!(
-                        "[{}] {}",
-                        crate::UNEXPECTED_WARNING,
+                        "[unexpected-warning] {}",
                         warned.join("; ")
                     )));
                 }
