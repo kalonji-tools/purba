@@ -7,7 +7,7 @@ use std::fmt;
 
 use purba_config::FromRoot;
 use purba_errors::Warning;
-use purba_parsing::{Arms, Enter, Facts, Module, Node, Shape, TestFacts, origins, walk};
+use purba_parsing::{Arms, Enter, Facts, Module, Node, Reads, Shape, TestFacts, origins, walk};
 use ruff_python_ast::name::UnqualifiedName;
 use ruff_python_ast::{
     Decorator, ExceptHandler, Expr, ExprContext, Parameters, Stmt, StmtFunctionDef,
@@ -275,6 +275,12 @@ enum Reason {
     /// what the side is.
     NoLiteral(usize, String),
     Input(usize, String),
+    /// A part of the type of an `isinstance` that is no class by its name:
+    /// its line, and what the part is.
+    NoClass(usize, String),
+    /// An input that an `isinstance` takes as its type: its line, and its
+    /// name.
+    ClassInput(usize, String),
     Patched(usize, String),
     WithoutSpec(usize),
     Imported(usize, String),
@@ -319,6 +325,10 @@ enum CaseFault {
     /// test compares to: the case, the input, the text of the value, and its
     /// line.
     Given(String, String, String, usize),
+    /// A value that is no name and no dotted name, which the case gives an
+    /// input that an `isinstance` takes as its type: the case, the input, the
+    /// text of the value, and its line.
+    GivenClass(String, String, String, usize),
 }
 
 impl CaseFault {
@@ -328,7 +338,7 @@ impl CaseFault {
         match self {
             Self::SameInputs(..) => Some(&purba_comment::SAME_INPUTS),
             Self::ByPosition(..) => Some(&purba_comment::VALUE_BY_POSITION),
-            Self::Given(..) => Some(&purba_comment::COMPUTED_EXPECTED),
+            Self::Given(..) | Self::GivenClass(..) => Some(&purba_comment::COMPUTED_EXPECTED),
             Self::LeftOut(..) | Self::Unpacks(..) | Self::NoKey(..) => None,
         }
     }
@@ -399,6 +409,11 @@ impl fmt::Display for CaseFault {
                 "{case} gives {input} the value {value} (line {line}), \
                  and an expected value is a literal"
             ),
+            Self::GivenClass(case, input, value, line) => write!(
+                formatter,
+                "{case} gives {input} the value {value} (line {line}), \
+                 and isinstance takes a class by its name"
+            ),
         }
     }
 }
@@ -422,7 +437,9 @@ impl Reason {
             Self::NoDef(..) => &purba_comment::NAME_WITHOUT_DEF,
             Self::Under(_) => &purba_comment::DEF_UNDER_BLOCK,
             Self::NotOneComparison(_) | Self::EachShape(..) => &purba_comment::NOT_ONE_COMPARISON,
-            Self::NoLiteral(..) | Self::Input(..) => &purba_comment::COMPUTED_EXPECTED,
+            Self::NoLiteral(..) | Self::Input(..) | Self::NoClass(..) | Self::ClassInput(..) => {
+                &purba_comment::COMPUTED_EXPECTED
+            }
             Self::Patched(..) => &purba_comment::PATCHED_NAME,
             Self::WithoutSpec(_) => &purba_comment::MOCK_WITHOUT_SPEC,
             Self::Imported(..) => &purba_comment::FOREIGN_FRAMEWORK,
@@ -446,13 +463,26 @@ impl Reason {
     /// inputs of such a test, so a parameter needs no default, and each case
     /// gives the value of an input that the test compares to.
     const fn holds_with_cases(&self) -> bool {
-        !matches!(self, Self::NoDefault(_) | Self::Input(..))
+        !matches!(
+            self,
+            Self::NoDefault(_) | Self::Input(..) | Self::ClassInput(..)
+        )
     }
 
-    /// The line and the name of an input that the test compares to.
-    fn compared(&self) -> Option<(usize, String)> {
+    /// The rule that the expected side of this reason breaks.
+    const fn rule(&self) -> &'static str {
         match self {
-            Self::Input(line, name) => Some((*line, name.clone())),
+            Self::NoClass(..) | Self::ClassInput(..) => "isinstance takes a class by its name",
+            _ => "an expected value is a literal",
+        }
+    }
+
+    /// The line and the name of an input that the test compares to, and
+    /// whether an `isinstance` takes it as its type.
+    fn compared(&self) -> Option<(usize, String, bool)> {
+        match self {
+            Self::Input(line, name) => Some((*line, name.clone(), false)),
+            Self::ClassInput(line, name) => Some((*line, name.clone(), true)),
             _ => None,
         }
     }
@@ -541,14 +571,13 @@ impl fmt::Display for Reason {
                 formatter,
                 "line {line} is an {function}() {shape}, and an {function}() takes one for, no if"
             ),
-            Self::NoLiteral(line, side) => write!(
+            Self::NoLiteral(line, side) | Self::NoClass(line, side) => {
+                write!(formatter, "line {line} {side}, and {}", self.rule())
+            }
+            Self::Input(line, name) | Self::ClassInput(line, name) => write!(
                 formatter,
-                "line {line} {side}, and an expected value is a literal"
-            ),
-            Self::Input(line, name) => write!(
-                formatter,
-                "line {line} compares to the input {name}, \
-                 and an expected value is a literal"
+                "line {line} compares to the input {name}, and {}",
+                self.rule()
             ),
             Self::Patched(line, target) => write!(
                 formatter,
@@ -1091,6 +1120,23 @@ fn decorator_name(decorator: &Decorator, source: &str) -> String {
     )
 }
 
+/// Each name that `target`, the target of the `for` of an `all()` or an
+/// `any()`, binds.
+fn bound_by(target: &Expr) -> Vec<&str> {
+    let mut names = Vec::new();
+    let mut pending = vec![target];
+    while let Some(target) = pending.pop() {
+        match target {
+            Expr::Name(name) => names.push(name.id.as_str()),
+            Expr::Tuple(tuple) => pending.extend(&tuple.elts),
+            Expr::List(list) => pending.extend(&list.elts),
+            Expr::Starred(starred) => pending.push(&starred.value),
+            _ => {}
+        }
+    }
+    names
+}
+
 /// What an expected side that is neither a literal nor an input is: a bare
 /// name by its name, and any other side by its text on one line.
 fn no_literal(side: &Expr, source: &str) -> String {
@@ -1204,10 +1250,12 @@ fn of_a_private_path(path: &str) -> bool {
 
 /// Each fault of the rules that selection reads from the body of `function`,
 /// in source order: an expectation that is not one comparison, an `all()` or an
-/// `any()` of another shape, an expected value that is not a literal, a patch,
-/// a mock with no spec, an import of another test framework, in the body or in
-/// `outside`, and an `except` that only passes. The check of each item of an
-/// `all()` or an `any()` keeps the rule of an expected value. Each patch comes
+/// `any()` of another shape, an expected value that is not a literal, a type of
+/// an `isinstance` that is no class by its name, a patch, a mock with no spec,
+/// an import of another test framework, in the body or in `outside`, and an
+/// `except` that only passes. The argument of a `startswith` or an `endswith`
+/// is an expected value. The check of each item of an `all()` or an `any()`
+/// keeps these rules, and its target is a name that the test binds. Each patch comes
 /// once for each target of a line, each mock with no spec once for each line,
 /// and each import once for each module of a line.
 fn faults_of<'a>(
@@ -1224,8 +1272,9 @@ fn faults_of<'a>(
     };
     for (assert, shape) in &own.ending {
         let start = assert.start();
-        let check = match *shape {
-            Shape::Check(check) | Shape::Each { check, .. } => check,
+        let (check, target) = match *shape {
+            Shape::Check(check) => (check, None),
+            Shape::Each { check, target, .. } => (check, Some(target)),
             Shape::OtherEach { function, shape } => {
                 faults.push((start, Reason::EachShape(line(start), function, shape)));
                 continue;
@@ -1235,24 +1284,55 @@ fn faults_of<'a>(
                 continue;
             }
         };
-        if let purba_parsing::Check::Compare {
-            left,
-            right,
-            expected: None,
-            ..
-        } = check
-        {
-            match inputs(right).or_else(|| inputs(left)) {
-                Some(names) => faults.extend(
-                    names
-                        .into_iter()
-                        .map(|name| (start, Reason::Input(line(start), name.to_owned()))),
-                ),
-                None => faults.push((
-                    start,
-                    Reason::NoLiteral(line(start), no_literal(right, module.source())),
-                )),
+        // The expected side, and its inputs when it is an expected value.
+        let expected = match check {
+            purba_parsing::Check::Compare {
+                left,
+                right,
+                expected: None,
+                ..
+            } => Some((right, inputs(right).or_else(|| inputs(left)))),
+            purba_parsing::Check::Read {
+                read: Reads::Start | Reads::End,
+                other: Some(argument),
+                ..
+            } => Some((argument, inputs(argument))),
+            purba_parsing::Check::Read {
+                read: Reads::Instance,
+                other: Some(kind),
+                ..
+            } => {
+                let targets = target.map_or_default(bound_by);
+                match purba_parsing::class_inputs(
+                    kind,
+                    |name| own.parameters.contains(name),
+                    |name| own.locals.contains(name) || targets.contains(&name),
+                ) {
+                    Ok(names) => faults.extend(
+                        names
+                            .into_iter()
+                            .map(|name| (start, Reason::ClassInput(line(start), name.to_owned()))),
+                    ),
+                    Err(part) => faults.push((
+                        start,
+                        Reason::NoClass(line(start), no_literal(part, module.source())),
+                    )),
+                }
+                None
             }
+            purba_parsing::Check::Compare { .. } | purba_parsing::Check::Read { .. } => None,
+        };
+        match expected {
+            Some((_, Some(names))) => faults.extend(
+                names
+                    .into_iter()
+                    .map(|name| (start, Reason::Input(line(start), name.to_owned()))),
+            ),
+            Some((side, None)) => faults.push((
+                start,
+                Reason::NoLiteral(line(start), no_literal(side, module.source())),
+            )),
+            None => {}
         }
     }
     let mut targets = HashSet::new();

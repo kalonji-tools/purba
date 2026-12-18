@@ -197,6 +197,20 @@ fn class_of(value: &Bound<'_, PyAny>) -> String {
         .map_or_default(|name| name.to_string())
 }
 
+/// The type of an `isinstance` that holds an input, as its failed line names
+/// it: a class by its `__qualname__`, a tuple by its items, and any other
+/// value, such as a union, by `str()`.
+fn class_text(kind: &Bound<'_, PyAny>) -> String {
+    if let Ok(tuple) = kind.cast::<PyTuple>() {
+        let items: Vec<String> = tuple.iter().map(|item| class_text(&item)).collect();
+        return format!("({})", items.join(", "));
+    }
+    kind.getattr("__qualname__")
+        .and_then(|name| name.extract::<String>())
+        .or_else(|_| kind.str().map(|text| text.to_string()))
+        .unwrap_or_default()
+}
+
 /// `name` after its article: `an int`, `a bool`.
 fn article(name: &str) -> String {
     let an = name.starts_with(['a', 'e', 'i', 'o', 'u', 'A', 'E', 'I', 'O', 'U']);
@@ -245,7 +259,14 @@ fn shown(
             let (expected, reading) = match read {
                 Reads::Not => ("empty or false".to_owned(), reading),
                 Reads::Instance => (
-                    format!("an instance of {kind}"),
+                    format!(
+                        "an instance of {}",
+                        if kind.is_empty() {
+                            other.map_or_else(String::new, class_text)
+                        } else {
+                            kind.clone()
+                        }
+                    ),
                     format!("{reading} ({})", class_of(value)),
                 ),
                 Reads::Start => (format!("to start with {}", argument()), reading),

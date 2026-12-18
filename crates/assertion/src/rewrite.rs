@@ -77,8 +77,8 @@ pub struct Try {
 
 /// How an expectation checks its reading: by the operator of a comparison of
 /// two values, with whether its expected value is the left side; by one of the
-/// four reads, with the text of the type of `isinstance`; or by the check of
-/// each item of an `all()` or an `any()`.
+/// four reads, with the text of the type of `isinstance`, empty where the type
+/// holds an input; or by the check of each item of an `all()` or an `any()`.
 #[derive(Clone, Debug)]
 pub enum Check {
     Compare { op: CmpOp, expected_left: bool },
@@ -146,7 +146,17 @@ fn checked(check: purba_parsing::Check<'_>, source: &str, parameters: &HashSet<&
         }
         purba_parsing::Check::Read { read, other, .. } => Check::Read {
             read,
-            kind: other.map_or_else(String::new, |other| spaced(other, source)),
+            kind: other
+                .filter(|other| {
+                    read != Reads::Instance
+                        || !purba_parsing::class_inputs(
+                            other,
+                            |name| parameters.contains(name),
+                            |_| false,
+                        )
+                        .is_ok_and(|inputs| !inputs.is_empty())
+                })
+                .map_or_else(String::new, |other| spaced(other, source)),
         },
     }
 }
