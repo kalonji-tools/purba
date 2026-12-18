@@ -76,10 +76,9 @@ pub struct Try {
 }
 
 /// How an expectation checks its reading: by the operator of a comparison of
-/// two values, with whether its expected value is the left side, since the left
-/// is a literal and the right is not; by one of the four reads, with the text
-/// of the type of `isinstance`; or by the check of each item of an `all()` or
-/// an `any()`.
+/// two values, with whether its expected value is the left side; by one of the
+/// four reads, with the text of the type of `isinstance`; or by the check of
+/// each item of an `all()` or an `any()`.
 #[derive(Clone, Debug)]
 pub enum Check {
     Compare { op: CmpOp, expected_left: bool },
@@ -125,13 +124,26 @@ fn spaced(expr: &Expr, source: &str) -> String {
         .join(" ")
 }
 
-/// How `check`, one check that parsing names, checks its reading.
-fn checked(check: purba_parsing::Check<'_>, source: &str) -> Check {
+/// How `check`, one check that parsing names, checks its reading. Where
+/// neither side is a literal, the expected value is the left only when the
+/// left alone holds one of `parameters`.
+fn checked(check: purba_parsing::Check<'_>, source: &str, parameters: &HashSet<&str>) -> Check {
     match check {
-        purba_parsing::Check::Compare { op, expected, .. } => Check::Compare {
+        purba_parsing::Check::Compare {
             op,
-            expected_left: expected == Some(Side::Left),
-        },
+            left,
+            right,
+            expected,
+        } => {
+            let holds = |side| purba_parsing::inputs_of(side, |name| parameters.contains(name));
+            Check::Compare {
+                op,
+                expected_left: expected.map_or_else(
+                    || holds(right).is_none() && holds(left).is_some(),
+                    |side| side == Side::Left,
+                ),
+            }
+        }
         purba_parsing::Check::Read { read, other, .. } => Check::Read {
             read,
             kind: other.map_or_else(String::new, |other| spaced(other, source)),
@@ -139,11 +151,16 @@ fn checked(check: purba_parsing::Check<'_>, source: &str) -> Check {
     }
 }
 
-/// How an assert of `shape` at `line` checks its reading, or `None` when
-/// parsing names no check in it.
-fn check_of(shape: Shape<'_>, source: &str, line: usize) -> Option<Check> {
+/// How an assert of `shape` at `line`, in a test of `parameters`, checks its
+/// reading, or `None` when parsing names no check in it.
+fn check_of(
+    shape: Shape<'_>,
+    source: &str,
+    line: usize,
+    parameters: &HashSet<&str>,
+) -> Option<Check> {
     match shape {
-        Shape::Check(check) => Some(checked(check, source)),
+        Shape::Check(check) => Some(checked(check, source, parameters)),
         Shape::Each {
             any,
             check,
@@ -151,7 +168,7 @@ fn check_of(shape: Shape<'_>, source: &str, line: usize) -> Option<Check> {
             target,
             reading: over,
         } => {
-            let item = checked(check, source);
+            let item = checked(check, source, parameters);
             let over = spaced(over, source);
             let (first, second) = check.values();
             let side = reading_side(&item, first, second);
@@ -409,7 +426,7 @@ pub fn rewrite(facts: &Facts<'_>, tests: &[&str]) -> Rewrite {
             let at = line(assert.start());
             expectations.push(Expectation {
                 text: without_trivia(module, assert.range()),
-                check: check_of(*shape, source, at),
+                check: check_of(*shape, source, at, &written.own.parameters),
                 line: at,
                 names: read_names(&assert.test)
                     .into_iter()

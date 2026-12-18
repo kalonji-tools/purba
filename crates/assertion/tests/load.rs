@@ -1221,6 +1221,98 @@ fn a_dict_is_read_by_its_keys_and_not_by_its_order() {
     );
 }
 
+const INPUT_IN_A_LIST: &str =
+    "def test_list(name='ann'):\n    got = name.upper()\n    assert [name] == [got]\n";
+
+#[test]
+fn a_list_on_the_left_that_holds_an_input_of_the_test_is_the_expected_value() {
+    assert_eq!(
+        watched(INPUT_IN_A_LIST, "test_input_in_a_list.py", &["test_list"]),
+        [(
+            "returned".to_owned(),
+            vec![(0, false)],
+            vec![Shown::Values {
+                expected: "['ann']".to_owned(),
+                reading: "['ANN']".to_owned(),
+                why: None,
+            }],
+        )],
+        "the side that holds an input shows as the expected value, on the left too"
+    );
+}
+
+const INPUT_ALONE: &str = "def test_alone(name='ann'):\n    got = name.upper()\n\
+    \x20   assert name == got\n\n\
+    def test_bool(flag=True):\n    got = int(flag)\n    assert flag == got\n\n\
+    def test_each(name='ann'):\n    got = [name.upper()]\n\
+    \x20   assert all(name == item for item in got)\n";
+
+#[test]
+fn an_input_of_the_test_alone_on_the_left_is_the_expected_value() {
+    let values = |index: usize, expected: &str, reading: &str, why: Option<&str>| {
+        (
+            "returned".to_owned(),
+            vec![(index, false)],
+            vec![Shown::Values {
+                expected: expected.to_owned(),
+                reading: reading.to_owned(),
+                why: why.map(str::to_owned),
+            }],
+        )
+    };
+    assert_eq!(
+        watched(
+            INPUT_ALONE,
+            "test_input_alone.py",
+            &["test_alone", "test_bool", "test_each"]
+        ),
+        [
+            values(0, "'ann'", "'ANN'", None),
+            values(1, "True", "1", Some("an int is not a bool")),
+            (
+                "returned".to_owned(),
+                vec![(2, false)],
+                vec![Shown::Items {
+                    heading: "the first item that breaks  name == item".to_owned(),
+                    items: vec!["[0]  'ANN'".to_owned()],
+                }],
+            ),
+        ],
+        "an input on the left is the expected value: the act's value shows as the reading, \
+         the why of a bool names the class of the reading first, and the line of an item of \
+         an all() shows the item alone"
+    );
+}
+
+const INPUT_BESIDE_AN_EXPECTED_VALUE: &str = "def test_literal(name='ann'):\n\
+    \x20   assert name == 'ANN'\n\n\
+    def test_two(name='ann', other='bob'):\n    assert [name] == [other]\n";
+
+#[test]
+fn an_input_on_the_left_beside_an_expected_value_on_the_right_is_the_reading() {
+    let values = |index: usize, expected: &str, reading: &str| {
+        (
+            "returned".to_owned(),
+            vec![(index, false)],
+            vec![Shown::Values {
+                expected: expected.to_owned(),
+                reading: reading.to_owned(),
+                why: None,
+            }],
+        )
+    };
+    assert_eq!(
+        watched(
+            INPUT_BESIDE_AN_EXPECTED_VALUE,
+            "test_input_beside_an_expected_value.py",
+            &["test_literal", "test_two"]
+        ),
+        [values(0, "'ANN'", "'ann'"), values(1, "['bob']", "['ann']"),],
+        "the right side is the expected value when it is a literal, or when both sides hold \
+         an input"
+    );
+}
+
 /// What a test of `TRIES` gave: the words of each missed `try`, and each verdict in
 /// order.
 type Missed = (Vec<String>, Vec<(usize, bool)>);

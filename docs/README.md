@@ -43,6 +43,7 @@
 - [A test returns nothing, and the first part that sees a breach of a test refuses it](decisions/a-test-returns-nothing-and-the-first-part-that-sees-a-breach-refuses-it.md)
 - [A test that expects a raise names more than its type, so selection refuses an except that only passes](decisions/a-test-that-expects-a-raise-names-more-than-its-type.md)
 - [An id spells a case by the name that binds it](decisions/an-id-spells-a-case-by-the-name-that-binds-it.md)
+- [An input may sit inside the expected list, tuple, set or dict](decisions/an-input-may-sit-inside-the-expected-list-tuple-set-or-dict.md)
 - [purba picks a test by its name, and the tests of a run by one query](decisions/purba-picks-a-test-by-its-name-and-the-tests-of-a-run-by-one-query.md)
 
 ### query
@@ -114,6 +115,7 @@
 - [A test expects a raise by raises and a warning by warns](decisions/a-test-expects-a-raise-by-raises-and-a-warning-by-warns.md)
 - [A test module keeps its asserts under -O, and a run under -O warns that no other assert runs](decisions/a-test-module-keeps-its-asserts-under-o.md)
 - [A tuple assert keeps CPython's warning, and selection refuses a test that ends with one](decisions/a-tuple-assert-keeps-cpythons-warning-and-counts-as-no-assert.md)
+- [An input may sit inside the expected list, tuple, set or dict](decisions/an-input-may-sit-inside-the-expected-list-tuple-set-or-dict.md)
 - [Assertion's rewrite crosses each part whole, and only assertion opens it](decisions/assertions-rewrite-crosses-each-part-whole-and-only-assertion-opens-it.md)
 
 ### reporting

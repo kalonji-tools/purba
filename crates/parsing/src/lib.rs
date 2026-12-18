@@ -651,15 +651,31 @@ fn trivia(source: &str, tokens: &[Token]) -> Vec<TextRange> {
     trivia
 }
 
-/// Whether `expr` is a literal: a string, bytes, a number, `True`, `False`,
-/// `None`, `...`, an f-string with no placeholder, an operator on literals, or
-/// a list, tuple, set or dict of these.
+/// Whether `expr` is a literal.
+///
+/// A literal is a string, bytes, a number, `True`, `False`, `None`, `...`, an
+/// f-string with no placeholder, an operator on literals, or a list, tuple, set
+/// or dict of these, where a dict may spread one with `**`.
 #[must_use]
 pub fn is_literal(expr: &Expr) -> bool {
+    inputs_of(expr, |_| false).is_some()
+}
+
+/// The inputs of `expr`, when it is a literal once each input counts as one.
+///
+/// An input is a name that `is_input` takes. It stands alone, or as an item, a
+/// key or a value of a list, a tuple, a set or a dict at any depth, or after
+/// `**` in a dict. A name that an operator takes, or that follows `*`, makes no
+/// literal. Each input comes once, in source order. `None` when `expr` is no
+/// such literal.
+#[must_use]
+pub fn inputs_of(expr: &Expr, is_input: impl Fn(&str) -> bool) -> Option<Vec<&str>> {
     // A walk that recurses once for each level of nesting overflows the stack
-    // on an expression that nests deeper than the stack.
-    let mut pending = vec![expr];
-    while let Some(expr) = pending.pop() {
+    // on an expression that nests deeper than the stack. Each pending value
+    // carries whether an operator takes it.
+    let mut pending = vec![(expr, false)];
+    let mut inputs: Vec<(TextSize, &str)> = Vec::new();
+    while let Some((expr, operand)) = pending.pop() {
         match expr {
             Expr::StringLiteral(_)
             | Expr::BytesLiteral(_)
@@ -672,27 +688,36 @@ pub fn is_literal(expr: &Expr) -> bool {
                     .value
                     .f_strings()
                     .all(|part| part.elements.interpolations().next().is_none()) => {}
-            Expr::UnaryOp(operation) => pending.push(&operation.operand),
-            Expr::BinOp(operation) => {
-                pending.push(&operation.left);
-                pending.push(&operation.right);
+            Expr::Name(name) if !operand && is_input(name.id.as_str()) => {
+                inputs.push((name.start(), name.id.as_str()));
             }
-            Expr::List(list) => pending.extend(&list.elts),
-            Expr::Tuple(tuple) => pending.extend(&tuple.elts),
-            Expr::Set(set) => pending.extend(&set.elts),
+            Expr::UnaryOp(operation) => pending.push((&operation.operand, true)),
+            Expr::BinOp(operation) => {
+                pending.push((&operation.left, true));
+                pending.push((&operation.right, true));
+            }
+            Expr::List(list) => pending.extend(list.elts.iter().map(|item| (item, operand))),
+            Expr::Tuple(tuple) => pending.extend(tuple.elts.iter().map(|item| (item, operand))),
+            Expr::Set(set) => pending.extend(set.elts.iter().map(|item| (item, operand))),
             Expr::Dict(dict) => {
                 for item in &dict.items {
-                    let Some(key) = &item.key else {
-                        return false;
-                    };
-                    pending.push(key);
-                    pending.push(&item.value);
+                    if let Some(key) = &item.key {
+                        pending.push((key, operand));
+                    }
+                    pending.push((&item.value, operand));
                 }
             }
-            _ => return false,
+            _ => return None,
         }
     }
-    true
+    inputs.sort_by_key(|(start, _)| *start);
+    let mut names: Vec<&str> = Vec::new();
+    for (_, name) in inputs {
+        if !names.contains(&name) {
+            names.push(name);
+        }
+    }
+    Some(names)
 }
 
 /// One of the four reads that an expectation may take besides a comparison.

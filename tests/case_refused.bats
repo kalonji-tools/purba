@@ -3,6 +3,7 @@
 # a-test-with-cases-has-no-default-and-no-duplicate-case.md
 # a-case-picks-a-fixture-sets-a-fixtures-parameter-and-nests-use-to-reach-a-deeper-one.md
 # a-test-returns-nothing-and-the-first-part-that-sees-a-breach-refuses-it.md
+# an-input-may-sit-inside-the-expected-list-tuple-set-or-dict.md
 #
 # What selection refuses of a `case(…)`, in the modules of tests/case_refused.
 # Each case matches the exit code and the whole stdout and stderr.
@@ -365,6 +366,28 @@ ${warning}
       reason: the lengths are what the reader checks
 test_one_warning.py::test_add::second passed
 2 cases: 2 passed; 1 suppressed
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "computed-expected judges each case's value of an input inside the expected list" {
+  cd "${BATS_TEST_DIRNAME}/case_refused"
+
+  run -4 --separate-stderr purba test_inside.py
+
+  local literal='and an expected value is a literal'
+  local left='    ⚠ suppressed [default-with-cases] test_rows has cases, so each case names each'
+  # shellcheck disable=SC2016 # the backticks are words of the line, not a command
+  left+=' input: drop the default of name, `= "ann"`; give `name="ann"` in left (line 18)'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_inside.py::test_join::upper project error: [computed-expected] upper gives name the value \
+"ann".upper() (line 9), ${literal}
+test_inside.py::test_rows::left project error: [computed-expected] line 15 compares to the \
+input name, ${literal}
+${left}
+      reason: the default shows the usual name
+2 cases: 2 blocked; 2 project errors; 1 suppressed
+rerun 2 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }

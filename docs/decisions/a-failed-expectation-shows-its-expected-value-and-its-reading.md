@@ -29,7 +29,7 @@ A failed expectation in no form shows only its quote.
 A failed `all()` or a failed `any()` shows a heading and item lines in place of the expected value and the reading.
 Each takes a line of its own, two spaces in from the quote of its expectation.
 
-- **The expected value of a comparison is the side that is a literal.** When both sides are literals, it is the right side.
+- **The expected value of a comparison is the side that is a literal.** When both sides are literals, it is the right side. Where neither is a literal, it is the side that holds an input of the test, alone or [inside a list, a tuple, a set or a dict](an-input-may-sit-inside-the-expected-list-tuple-set-or-dict.md#decision-outcome). When both sides hold one, it is the right side.
 - **Python's own operator compares the two sides.** Assertion hands the hook each side. The hook compares them by the operator of the expectation, so each verdict is the one that Python gives. The one exception is an `==` where a bool meets a value that is not a bool, which [a bool equals only a bool in an expectation](a-bool-equals-only-a-bool-in-an-expectation.md#decision-outcome) fails.
 - **Each of the four other forms of an expectation names its expected value in words.** Assertion hands the hook the reading, and the type or the argument. Python decides each, by `not`, `isinstance`, `startswith` or `endswith`.
 - **Each value shows as its `repr`, taken at the check, and only when the check fails.** A process that reads the expectation alone ends with its verdict before any `repr`.

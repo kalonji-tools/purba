@@ -1,6 +1,7 @@
 #   the decisions, under docs/decisions/:
 # a-case-picks-a-fixture-sets-a-fixtures-parameter-and-nests-use-to-reach-a-deeper-one.md
 # an-id-spells-a-case-by-the-name-that-binds-it.md
+# an-input-may-sit-inside-the-expected-list-tuple-set-or-dict.md
 #
 # `case(…)` in the modules of tests/case. Each case matches the exit code and
 # the whole stdout and stderr.
@@ -390,4 +391,43 @@ LINES
   refused+=' the nearest is test_forms.py::test_lend::few'
   [[ "${stderr}" == "${refused}" ]] || false
   [[ -z "${output}" ]]
+}
+
+@test "an input that each case gives sits inside the expected list, tuple, set or dict" {
+  cd "${BATS_TEST_DIRNAME}/case"
+
+  run -1 --separate-stderr purba test_inside.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_inside.py::test_list::as_list passed
+test_inside.py::test_tuple::as_tuple passed
+test_inside.py::test_set::as_set passed
+test_inside.py::test_rows::as_key passed
+test_inside.py::test_nested::as_nested passed
+test_inside.py::test_spread::as_spread passed
+test_inside.py::test_left::as_left passed
+test_inside.py::test_twice::twice failed
+    assert library.rows == {name: 1}
+      expected  {'ann': 1}
+      reading   {'ann': 2}
+8 cases: 7 passed, 1 failed
+rerun 1 failed: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "an input on the left of a comparison shows as the expected value" {
+  cd "${BATS_TEST_DIRNAME}/case"
+
+  run -1 --separate-stderr purba test_input_left.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_input_left.py::test_left::left failed
+    assert name == got
+      expected  'ann'
+      reading   'ANN'
+1 case: 1 failed
+rerun 1 failed: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
 }

@@ -1523,3 +1523,91 @@ fn the_expected_side_of_a_comparison_is_its_literal_or_its_right_when_both_are()
          either side"
     );
 }
+
+/// The right side of each assert of `module`, each one comparison.
+fn right_sides(module: &purba_parsing::Module) -> Vec<&ruff_python_ast::Expr> {
+    use purba_parsing::{Check, Shape};
+    module
+        .syntax()
+        .body
+        .iter()
+        .map(|statement| {
+            let Stmt::Assert(assert) = statement else {
+                panic!("each statement is an assert");
+            };
+            let Shape::Check(Check::Compare { right, .. }) = purba_parsing::shape(&assert.test)
+            else {
+                panic!("each assert is one comparison");
+            };
+            right
+        })
+        .collect()
+}
+
+#[test]
+fn an_input_stands_alone_or_as_an_item_a_key_or_a_value_of_an_expected_value() {
+    let text = concat!(
+        "assert x == name\n",
+        "assert x == [name]\n",
+        "assert x == (name,)\n",
+        "assert x == {name}\n",
+        "assert x == {name: 1}\n",
+        "assert x == {'a': [name]}\n",
+        "assert x == {**name}\n",
+        "assert x == [name, other, name]\n",
+        "assert x == [1, (2, 'a')]\n",
+        "assert x == [*name]\n",
+        "assert x == [name + '!']\n",
+        "assert x == -name\n",
+        "assert x == f'{name}'\n",
+        "assert x == [y]\n",
+    );
+    let module =
+        purba_parsing::parse(&write("test_inputs_of.py", text)).expect("the module parses");
+
+    let inputs: Vec<Option<Vec<&str>>> = right_sides(&module)
+        .into_iter()
+        .map(|right| purba_parsing::inputs_of(right, |name| name == "name" || name == "other"))
+        .collect();
+
+    assert_eq!(
+        inputs,
+        [
+            Some(vec!["name"]),
+            Some(vec!["name"]),
+            Some(vec!["name"]),
+            Some(vec!["name"]),
+            Some(vec!["name"]),
+            Some(vec!["name"]),
+            Some(vec!["name"]),
+            Some(vec!["name", "other"]),
+            Some(Vec::new()),
+            None,
+            None,
+            None,
+            None,
+            None,
+        ],
+        "an input alone, as an item, a key or a value at any depth, or after ** gives its name \
+         once, in source order, and a literal gives none; an input after *, under an operator \
+         or in an f-string, and a name that is no input, make no expected value"
+    );
+}
+
+#[test]
+fn a_dict_that_spreads_a_literal_dict_is_a_literal() {
+    let text = "assert x == {**{'a': 1}}\nassert x == {**y}\n";
+    let module = purba_parsing::parse(&write("test_spread.py", text)).expect("the module parses");
+
+    let literals: Vec<bool> = right_sides(&module)
+        .into_iter()
+        .map(purba_parsing::is_literal)
+        .collect();
+
+    assert_eq!(
+        literals,
+        [true, false],
+        "the value after ** is read as any value of a dict: a literal dict is a literal, and \
+         a name is not"
+    );
+}

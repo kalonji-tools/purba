@@ -1374,6 +1374,98 @@ fn an_expected_value_that_is_not_a_literal_is_refused() {
 }
 
 #[test]
+fn an_input_inside_the_expected_list_tuple_set_or_dict_of_a_test_with_no_case_is_refused() {
+    let (tests, refused) = judged(
+        "test_inside.py",
+        concat!(
+            "def test_list(n=3):\n    assert x == [n]\n\n",
+            "def test_two(n=3, m=4):\n    assert x == {\"a\": n, \"b\": m}\n\n",
+            "def test_left(n=3):\n    assert [n] == x\n\n",
+            "def test_star(n=3):\n    assert x == [*n]\n\n",
+            "def test_operator(n=3):\n    assert x == [n + 1]\n\n",
+            "def test_spread():\n    assert x == {**{\"a\": 1}}\n",
+        ),
+    );
+
+    assert_eq!(
+        tests,
+        ["test_m.py::test_spread"],
+        "a dict that spreads a literal dict is a literal"
+    );
+    assert_eq!(
+        refused,
+        [
+            format!("test_m.py::test_list {}", input(2, "n")),
+            format!("test_m.py::test_two {}; {}", input(5, "n"), input(5, "m")),
+            format!("test_m.py::test_left {}", input(8, "n")),
+            format!("test_m.py::test_star {}", computes(11, "[*n]")),
+            format!("test_m.py::test_operator {}", computes(14, "[n + 1]")),
+        ],
+        "with no case, an input inside a list or a dict, on either side, gets the words of an \
+         input alone, once for each input; an input after * or under an operator computes the \
+         expected value"
+    );
+}
+
+#[test]
+fn an_input_inside_the_expected_list_tuple_set_or_dict_of_a_test_with_cases_is_selected() {
+    let (tests, refused) = judged(
+        "test_inside_cases.py",
+        concat!(
+            "from purba import case\n\n\n",
+            "def test_kinds(name, expect, extra):\n",
+            "    got = 1\n",
+            "    assert got == [name]\n",
+            "    assert got == (name,)\n",
+            "    assert got == {name}\n",
+            "    assert got == {\"range\": expect}\n",
+            "    assert got == {name: 1}\n",
+            "    assert got == {**extra}\n",
+            "    assert [name] == got\n\n\n",
+            "kinds = case(test_kinds, name=\"ann\", expect=2, extra={\"a\": 1})\n",
+        ),
+    );
+
+    assert_eq!(
+        (tests, refused),
+        (vec!["test_m.py::test_kinds::kinds".to_owned()], Vec::new()),
+        "an input that a case gives a literal may stand as an item, a key or a value, after \
+         ** and on the left"
+    );
+}
+
+#[test]
+fn an_input_after_a_star_or_under_an_operator_of_a_test_with_cases_computes_its_value() {
+    let (tests, refused) = judged(
+        "test_computes_cases.py",
+        concat!(
+            "from purba import case\n\n\n",
+            "def test_star(names):\n    got = 1\n    assert got == [*names]\n\n\n",
+            "star = case(test_star, names=[\"ann\"])\n\n\n",
+            "def test_operator(name):\n    got = 1\n    assert got == [name + \"!\"]\n\n\n",
+            "operator = case(test_operator, name=\"ann\")\n",
+        ),
+    );
+
+    assert_eq!(
+        tests,
+        Vec::<String>::new(),
+        "selection hands on neither test"
+    );
+    assert_eq!(
+        refused,
+        [
+            format!("test_m.py::test_star {}", computes(6, "[*names]")),
+            format!(
+                "test_m.py::test_operator {}",
+                computes(14, "[name + \"!\"]")
+            ),
+        ],
+        "a case's literal does not make an input after * or under an operator an expected value"
+    );
+}
+
+#[test]
 fn a_test_that_reads_a_private_name_runs_with_a_notice_for_each_line() {
     let text = concat!(
         "import os\n",
