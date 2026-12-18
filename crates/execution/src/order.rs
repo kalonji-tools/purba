@@ -1084,8 +1084,49 @@ mod tests {
                 },
                 "raised: ValueError: v",
             ),
+            // fails when: the check of `warned` moves above the check of `called`
+            (
+                "a raise beats an unexpected warning",
+                Facts {
+                    called: raised("ValueError: v"),
+                    warned: vec![loud(3)],
+                    stated: true,
+                    ..Facts::default()
+                },
+                "raised: ValueError: v",
+            ),
+            // fails when: the check of `warned` moves above the check of `form`
+            (
+                "a fault of the form beats an unexpected warning",
+                Facts {
+                    form: vec![(
+                        "assert-before-expectation".to_owned(),
+                        "assert ready runs before the first expectation".to_owned(),
+                    )],
+                    warned: vec![loud(3)],
+                    in_order: vec![(1, true)],
+                    texts: texts(),
+                    stated: true,
+                    ..Facts::default()
+                },
+                "project error: [assert-before-expectation] assert ready runs \
+                 before the first expectation",
+            ),
         ]
     }
+
+    /// A `UserWarning` that the line `line` of a test led to, as the facts
+    /// hold it.
+    fn loud(line: usize) -> (usize, String) {
+        (
+            line,
+            format!("line {line} gave UserWarning: loud (test_x.py:2)"),
+        )
+    }
+
+    /// The line of a case whose one warning is [`loud`] of line 3.
+    const LOUD: &str = "project error: [unexpected-warning] line 3 gave UserWarning: loud \
+                        (test_x.py:2), and a test expects a warning by warns";
 
     /// The rows of steps 5, 6 and 8, which read the paths and the readings.
     fn rows_of_the_readings() -> Vec<Line<'static>> {
@@ -1119,6 +1160,32 @@ mod tests {
                 },
                 "project error: [readings-differ] assert x == 1 holds after the \
                  expectations before it, and not when read alone",
+            ),
+            // fails when: the check of the readings that differ moves above the
+            // check of `warned`
+            (
+                "an unexpected warning beats two readings that differ",
+                Facts {
+                    warned: vec![loud(3)],
+                    in_order: vec![(1, true)],
+                    alone: vec![(1, Verdict::Fails)],
+                    texts: texts(),
+                    stated: true,
+                    ..Facts::default()
+                },
+                LOUD,
+            ),
+            // fails when: `warned` is read below the readings in order
+            (
+                "an unexpected warning beats an expectation that did not hold",
+                Facts {
+                    warned: vec![loud(3)],
+                    in_order: vec![(1, false)],
+                    texts: texts(),
+                    stated: true,
+                    ..Facts::default()
+                },
+                LOUD,
             ),
             // fails when: `of_the_readings` quotes the expectations before the
             // missed `try`s
@@ -1202,6 +1269,22 @@ mod tests {
                 },
                 "project error: [second-path] line 4 went one way only, and the lines \
                  before the first expectation take one path",
+            ),
+            // fails when: the check of `refused` moves above the check of
+            // `warned`
+            (
+                "an unexpected warning beats a fork that failed",
+                Facts {
+                    warned: vec![loud(3)],
+                    refused: Some(
+                        "purba cannot fork to read an expectation alone: EAGAIN".to_owned(),
+                    ),
+                    in_order: vec![(1, true)],
+                    texts: texts(),
+                    stated: true,
+                    ..Facts::default()
+                },
+                LOUD,
             ),
             // fails when: the check of `refused` moves above the check of the
             // readings that differ
@@ -1374,6 +1457,61 @@ mod tests {
                  [second-path] line 5 reaches line 12 of key, which did not run, and the \
                  lines before the first expectation take one path",
             ),
+            // fails when: the warnings sort after each fault of the paths,
+            // whatever their line
+            (
+                "a warning above a fault of the paths comes first",
+                Facts {
+                    warned: vec![loud(3)],
+                    path: vec![one_way(5)],
+                    in_order: vec![(1, true)],
+                    texts: texts(),
+                    stated: true,
+                    ..Facts::default()
+                },
+                "project error: [unexpected-warning] line 3 gave UserWarning: loud \
+                 (test_x.py:2), and a test expects a warning by warns; [second-path] line \
+                 5 went one way only, and the lines before the first expectation take one \
+                 path",
+            ),
+            // fails when: each warning sorts at its own line, as a clause of
+            // its own
+            (
+                "the warnings join as one clause at the line of the first, around a fault of \
+                 the paths",
+                Facts {
+                    warned: vec![loud(3), loud(9)],
+                    path: vec![one_way(5)],
+                    in_order: vec![(1, true)],
+                    texts: texts(),
+                    stated: true,
+                    ..Facts::default()
+                },
+                "project error: [unexpected-warning] line 3 gave UserWarning: loud \
+                 (test_x.py:2); line 9 gave UserWarning: loud (test_x.py:2), and a test \
+                 expects a warning by warns; [second-path] line 5 went one way only, and the \
+                 lines before the first expectation take one path",
+            ),
+            // fails when: the warnings sort by their words
+            (
+                "two warnings of one line keep their turn",
+                Facts {
+                    warned: vec![
+                        (4, "line 4 gave UserWarning: a (test_x.py:2)".to_owned()),
+                        (
+                            4,
+                            "line 4 gave DeprecationWarning: b (test_x.py:3)".to_owned(),
+                        ),
+                    ],
+                    in_order: vec![(1, true)],
+                    texts: texts(),
+                    stated: true,
+                    ..Facts::default()
+                },
+                "project error: [unexpected-warning] line 4 gave UserWarning: a \
+                 (test_x.py:2); line 4 gave DeprecationWarning: b (test_x.py:3), and a test \
+                 expects a warning by warns",
+            ),
         ]
     }
 
@@ -1410,6 +1548,35 @@ mod tests {
                 },
                 &[("swallowed-raise", "the act once swallowed a raise")],
                 ("raised: ValueError: v".to_owned(), vec![], false),
+            ),
+            // fails when: the warnings of the load take the rule, or come after
+            // the warnings of the case
+            (
+                "a suppression joins the warnings of the load and of the case in one warning",
+                Facts {
+                    loaded: vec![
+                        "importing the file gave UserWarning: early (test_x.py:1)".to_owned(),
+                    ],
+                    warned: vec![loud(3)],
+                    in_order: vec![(1, true)],
+                    texts: texts(),
+                    stated: true,
+                    ..Facts::default()
+                },
+                &[(
+                    "unexpected-warning",
+                    "the module loads a library that warns",
+                )],
+                (
+                    "passed".to_owned(),
+                    vec![
+                        "[unexpected-warning] importing the file gave UserWarning: early \
+                         (test_x.py:1); line 3 gave UserWarning: loud (test_x.py:2), and a \
+                         test expects a warning by warns"
+                            .to_owned(),
+                    ],
+                    true,
+                ),
             ),
         ];
         for (row, facts, suppressions, gives) in rows {

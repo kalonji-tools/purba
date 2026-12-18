@@ -196,8 +196,8 @@ LINES
 @test "a file that two expectations read is read alone by a replay, which refuses the second" {
   cd "${BATS_TEST_TMPDIR:?set by bats}"
   printf 'a\nb\n' >data.txt
-  printf '%s\n' 'def test_one():' '    f = open("data.txt")' \
-    '    assert f.readline() == "a\n"' '    assert f.readline() == "b\n"' >test_file.py
+  printf '%s\n' 'def test_one():' '    with open("data.txt") as f:' \
+    '        assert f.readline() == "a\n"' '        assert f.readline() == "b\n"' >test_file.py
 
   run -4 --separate-stderr purba test_file.py
 
@@ -214,8 +214,8 @@ LINES
 @test "a file that only the second expectation reads passes, since a replay reads it alone" {
   cd "${BATS_TEST_TMPDIR:?set by bats}"
   printf 'a\nb\n' >data.txt
-  printf '%s\n' 'def test_one():' '    f = open("data.txt")' '    n = 2' \
-    '    assert n == 2' '    assert f.read() == "a\nb\n"' >test_file.py
+  printf '%s\n' 'def test_one():' '    with open("data.txt") as f:' '        n = 2' \
+    '        assert n == 2' '        assert f.read() == "a\nb\n"' >test_file.py
 
   run -0 --separate-stderr purba test_file.py
 
@@ -247,9 +247,9 @@ LINES
 
 @test "an act that leaves a file open gives a replay for each later expectation" {
   cd "${BATS_TEST_TMPDIR:?set by bats}"
-  printf '%s\n' 'def test_one():' '    acts = open("acts.txt", "a")' \
-    '    acts.write("act\n")' '    acts.flush()' \
-    '    assert 1 == 1' '    assert 2 == 2' '    assert 3 == 3' >test_open.py
+  printf '%s\n' 'def test_one():' '    with open("acts.txt", "a") as acts:' \
+    '        acts.write("act\n")' '        acts.flush()' \
+    '        assert 1 == 1' '        assert 2 == 2' '        assert 3 == 3' >test_open.py
 
   run -0 --separate-stderr purba test_open.py
 
@@ -288,8 +288,8 @@ LINES
   printf 'a\nb\n' >data.txt
   printf '%s\n' 'from typing import TextIO' '' 'from purba import use' '' '' \
     'def opened() -> TextIO:' '    return open("data.txt")' '' '' \
-    'def test_one(f: TextIO = use(opened)):' \
-    '    assert f.readline() == "a\n"' '    assert f.readline() == "b\n"' >test_input.py
+    'def test_one(f: TextIO = use(opened)):' '    with f:' \
+    '        assert f.readline() == "a\n"' '        assert f.readline() == "b\n"' >test_input.py
 
   run -4 --separate-stderr purba test_input.py
 
@@ -306,8 +306,8 @@ LINES
 @test "a socket that two expectations read is read alone by a replay" {
   cd "${BATS_TEST_TMPDIR:?set by bats}"
   printf '%s\n' 'import socket' '' '' 'def test_one():' '    a, b = socket.socketpair()' \
-    '    a.sendall(b"xy")' '    b.setblocking(False)' \
-    '    assert b.recv(1) == b"x"' '    assert b.recv(1) == b"y"' >test_socket.py
+    '    with a, b:' '        a.sendall(b"xy")' '        b.setblocking(False)' \
+    '        assert b.recv(1) == b"x"' '        assert b.recv(1) == b"y"' >test_socket.py
 
   run -4 --separate-stderr purba test_socket.py
 
