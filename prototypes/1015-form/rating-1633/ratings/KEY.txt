@@ -1,0 +1,3 @@
+rater1 main=K named-expected=T oxitest=M
+rater2 main=K named-expected=T oxitest=M
+rater3 main=K named-expected=M oxitest=T

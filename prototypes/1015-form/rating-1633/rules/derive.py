@@ -96,7 +96,7 @@ CHECK = '''    if form == "isinstance":
 '''
 CHECK_MAIN = '''    if form == "isinstance":
         assert expected is not None
-        kind_text = ast.unparse(expected)  # any expression, as main has it
+        kind_text = ast.unparse(expected)  # any expression
     elif form == "compare":  # the argument of `startswith` and `endswith` is any expression
         assert expected is not None
         if (why := expected_or_why(expected, shape, src)) is not None:
