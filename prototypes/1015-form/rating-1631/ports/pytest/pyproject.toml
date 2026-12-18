@@ -1,0 +1,4 @@
+# click's and loguru's own setting: each fails a test on any warning that the test does not
+# ignore (pallets/click@e38188e9 and Delgan/loguru@28349be3, pyproject.toml).
+[tool.pytest.ini_options]
+filterwarnings = ["error"]
