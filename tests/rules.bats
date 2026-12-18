@@ -193,6 +193,155 @@ act
 LINES
 }
 
+@test "a file that two expectations read is read alone by a replay, which refuses the second" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf 'a\nb\n' >data.txt
+  printf '%s\n' 'def test_one():' '    f = open("data.txt")' \
+    '    assert f.readline() == "a\n"' '    assert f.readline() == "b\n"' >test_file.py
+
+  run -4 --separate-stderr purba test_file.py
+
+  local differs='[readings-differ] assert f.readline() == "b\n" holds after the expectations'
+  differs+=' before it, and not when read alone'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_file.py::test_one project error: ${differs}
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a file that only the second expectation reads passes, since a replay reads it alone" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf 'a\nb\n' >data.txt
+  printf '%s\n' 'def test_one():' '    f = open("data.txt")' '    n = 2' \
+    '    assert n == 2' '    assert f.read() == "a\nb\n"' >test_file.py
+
+  run -0 --separate-stderr purba test_file.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_file.py::test_one passed
+1 case: 1 passed
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a pipe that two expectations read through its ints is read alone by a replay" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  # A read end that does not block raises where a read alone emptied the pipe, and never waits.
+  printf '%s\n' 'import os' '' '' 'def test_one():' '    r, w = os.pipe()' \
+    '    os.write(w, b"xy")' '    os.set_blocking(r, False)' \
+    '    assert os.read(r, 1) == b"x"' '    assert os.read(r, 1) == b"y"' >test_pipe.py
+
+  run -4 --separate-stderr purba test_pipe.py
+
+  local differs='[readings-differ] assert os.read(r, 1) == b"y" holds after the expectations'
+  differs+=' before it, and not when read alone'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_pipe.py::test_one project error: ${differs}
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "an act that leaves a file open gives a replay for each later expectation" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'def test_one():' '    acts = open("acts.txt", "a")' \
+    '    acts.write("act\n")' '    acts.flush()' \
+    '    assert 1 == 1' '    assert 2 == 2' '    assert 3 == 3' >test_open.py
+
+  run -0 --separate-stderr purba test_open.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_open.py::test_one passed
+1 case: 1 passed
+LINES
+  [[ -z "${stderr}" ]] || false
+  diff -u - acts.txt <<'LINES'
+act
+act
+act
+LINES
+}
+
+@test "an act that closes each file it opens forks a reader for each later expectation" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'def test_one():' '    with open("acts.txt", "a") as acts:' \
+    '        acts.write("act\n")' \
+    '    assert 1 == 1' '    assert 2 == 2' '    assert 3 == 3' >test_closed.py
+
+  run -0 --separate-stderr purba test_closed.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_closed.py::test_one passed
+1 case: 1 passed
+LINES
+  [[ -z "${stderr}" ]] || false
+  diff -u - acts.txt <<'LINES'
+act
+LINES
+}
+
+@test "a file that a fixture opens for an input is read alone by a replay, which builds it again" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf 'a\nb\n' >data.txt
+  printf '%s\n' 'from typing import TextIO' '' 'from purba import use' '' '' \
+    'def opened() -> TextIO:' '    return open("data.txt")' '' '' \
+    'def test_one(f: TextIO = use(opened)):' \
+    '    assert f.readline() == "a\n"' '    assert f.readline() == "b\n"' >test_input.py
+
+  run -4 --separate-stderr purba test_input.py
+
+  local differs='[readings-differ] assert f.readline() == "b\n" holds after the expectations'
+  differs+=' before it, and not when read alone'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_input.py::test_one project error: ${differs}
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a socket that two expectations read is read alone by a replay" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import socket' '' '' 'def test_one():' '    a, b = socket.socketpair()' \
+    '    a.sendall(b"xy")' '    b.setblocking(False)' \
+    '    assert b.recv(1) == b"x"' '    assert b.recv(1) == b"y"' >test_socket.py
+
+  run -4 --separate-stderr purba test_socket.py
+
+  local differs='[readings-differ] assert b.recv(1) == b"y" holds after the expectations'
+  differs+=' before it, and not when read alone'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_socket.py::test_one project error: ${differs}
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a file that a module opens as each test's process loads it is read alone by a replay" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf 'a\nb\n' >data.txt
+  # A thread alive after the load makes each test's process load the module.
+  printf '%s\n' 'import threading' '' 'F = open("data.txt")' 'GO = threading.Event()' \
+    'WAITS = threading.Thread(target=GO.wait, daemon=True)' 'WAITS.start()' '' '' \
+    'def test_one():' '    GO.set()' '    WAITS.join()' \
+    '    assert F.readline() == "a\n"' '    assert F.readline() == "b\n"' >test_loads.py
+
+  run -4 --separate-stderr purba test_loads.py
+
+  local differs='[readings-differ] assert F.readline() == "b\n" holds after the expectations'
+  differs+=' before it, and not when read alone'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_loads.py::test_one project error: ${differs}
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
 @test "a replay that reads an expectation alone refuses one that a reading before it changed" {
   cd "${BATS_TEST_TMPDIR:?set by bats}"
   printf '%s\n' 'import threading' '' 'seen = []' '' '' 'def test_one():' \

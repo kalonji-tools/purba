@@ -3,6 +3,7 @@
 ## Context and Problem Statement
 
 In [each test runs in a process of its own](each-test-runs-in-a-process-of-its-own.md#decision-outcome), the zygote forks a [replay](../../CONTEXT.md#replay) for each later expectation when a Python thread is alive at the first expectation.
+It also forks them when the case holds a file descriptor that it opened.
 [purba checks a stock's undo, gives each case a temporary directory of its own, and watches the tree](purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md#decision-outcome) says what purba builds, undoes and checks for a case.
 No record says what a replay builds, undoes and checks, or how it ends.
 
@@ -106,7 +107,7 @@ sequenceDiagram
 - **purba walks the tree three times for a case with replays, and not twice.**
 - **Only the walk after the last replay sees a file that only a replay leaves.** The later replays run on it, and the line cannot say which replay left it.
 - **The line of a breach in a replay is a sketch.** No blind rating scored it. The design in depth of assertion decides its layout.
-- **Until a replay runs to the end of its test, it undoes each stock at its expectation, as its process ends.** The test's `with` is still open then. A `restore` that needs that `with` closed can wait, and raise, as L79 says of a `restore` under such a `with`.
+- **Until a replay runs to the end of its test, it undoes each stock at its expectation, as its process ends.** The test's `with` is still open then. A `restore` that needs that `with` closed can wait, and raise.
 - **Until the line of a breach in a replay exists, a replay takes no fingerprint after its `restore`.** A replay that leaves a stock changed prints nothing and blocks no case, so a later case can read the change.
 
 ## Confirmation

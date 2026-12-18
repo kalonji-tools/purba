@@ -646,6 +646,57 @@ fn a_python_thread_alive_at_the_first_expectation_leaves_the_case_with_no_reader
     });
 }
 
+/// Readers of a case whose process holds a descriptor that it opened, with no
+/// Python thread alive.
+struct Opened;
+
+static OPENED: Opened = Opened;
+
+impl Readers for Opened {
+    fn threaded(&self, _py: Python<'_>) -> bool {
+        false
+    }
+
+    fn opened(&self) -> bool {
+        true
+    }
+
+    fn fork(&self, _py: Python<'_>) -> std::io::Result<Option<i32>> {
+        unreachable!("a case that holds a descriptor it opened forks no reader")
+    }
+
+    fn wait(&self, _pid: i32) -> Option<Verdict> {
+        unreachable!("a case that holds a descriptor it opened forks no reader")
+    }
+
+    fn end(&self, _verdict: Verdict) -> ! {
+        unreachable!("no process is a reader")
+    }
+}
+
+#[test]
+fn a_descriptor_that_the_case_opened_leaves_each_later_expectation_to_a_replay() {
+    Python::initialize();
+    Python::attach(|py| {
+        let rewrite = Rewrite::of_source(EXPECTS, &["test_three"]).expect("the source parses");
+        let loaded = purba_assertion::load(py, Path::new("test_opened.py"), &rewrite)
+            .expect("the module loads");
+        let test = loaded.module().getattr("test_three").unwrap();
+        let readings = loaded.watch(&OPENED, || test.call0()).readings;
+        assert_eq!(readings.alone, [], "no reader, so no verdict alone");
+        assert_eq!(
+            readings.replay,
+            [1, 2],
+            "each expectation after the first waits for a replay"
+        );
+        assert_eq!(
+            readings.in_order,
+            [(0, true), (1, true), (2, false)],
+            "each expectation in order"
+        );
+    });
+}
+
 #[test]
 fn a_module_that_binds_the_expectation_hook_does_not_load() {
     Python::initialize();

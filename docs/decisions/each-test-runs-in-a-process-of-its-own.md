@@ -41,6 +41,7 @@ A crash ends one test, and not the run.
 - **Each process runs only the `atexit` functions that it registered.** So the functions that a load registered run once, at the end of the zygote, unless the load leaves a thread alive.
 - **At its first [expectation](../../CONTEXT.md#expectation), the test's process forks once for each later expectation, one fork at a time, before any reading.** Each fork reads its one expectation alone, and ends by `_exit` with what it read as its exit code. No `finally` block, `atexit` function or join of a thread runs in it. The test's process then reads each expectation in order. An expectation whose two readings differ gives a project error. A fork whose reading reaches an assert ends at that assert, and gives a project error. An operating system that refuses the fork gives a project error too.
 - **When a Python thread is alive at the first expectation, the test's process forks none, since a fork keeps only the thread that called it.** The zygote then forks a [replay](../../CONTEXT.md#replay) for each later expectation. It forks them one at a time, after the test's process ends. It forks none when the case met an error other than a thread's, or when an interrupt landed in the test's step. It also forks none when the module's process ended before the test's process did. A replay starts as a test's process does. It sends purba a frame of what it read, and of each error of its own. It also sends a frame of the first interrupt that it kept. It sends no error of a thread, since the case already sent each one. A replay that ends with no reading counts as one that raised. A replay whose reading reaches an assert gives a project error, and runs on to the end of its test. It writes nothing to stdout or stderr, since the case already wrote the test's output once.
+- **A case that holds, at the first expectation, a file descriptor that it opened gets a replay for each later expectation too.** [A case that holds a file descriptor it opened reads its later expectations by replay](a-case-that-holds-a-file-descriptor-it-opened-reads-its-later-expectations-by-replay.md#decision-outcome) holds why.
 - **purba decides the outcome of each case, after its last replay.** The test's process sends the facts of its case, and reads no suppression.
 - **A module's process that ends before a replay of a case sends its reading counts for the case as a refused fork.** [The kinds record](a-failures-kind-is-what-the-part-that-first-sees-it-observes.md#decision-outcome) places it in the order of the case's line. Each line that names the end says how the process ended: `the module's process died by SIGKILL`. No later test of the module runs. Each one prints as blocked by that end. When tests of the module are left, one line of the module names the end, unless the line of the case names it.
 - **purba adds to a test only what the test names, a temporary directory for each case and for each replay, and a subreaper on Linux.** [purba checks a stock's undo, gives each case a temporary directory of its own, and watches the tree](purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md#decision-outcome) and [a replay runs to the end of its test and undoes each stock, and what it leaves is a breach of its case](a-replay-runs-to-the-end-of-its-test-and-undoes-each-stock-and-what-it-leaves-is-a-breach-of-its-case.md#decision-outcome) hold the temporary directory. [purba ends each child that the process of a case leaves alive](purba-ends-each-child-that-the-process-of-a-case-leaves-alive.md#decision-outcome) holds the subreaper.
@@ -57,7 +58,7 @@ sequenceDiagram
   loop each selected test
     purba->>zygote: the test's name
     zygote->>test: fork
-    alt no Python thread alive at the first expectation
+    alt no Python thread alive, and no file descriptor that the case opened, at the first expectation
       loop each expectation after the first
         test->>alone: fork, at the first expectation
         alone->>test: what it read, as its exit code
@@ -66,7 +67,7 @@ sequenceDiagram
     test->>purba: the facts of the case, then the error of each thread
     test->>zygote: ends
     zygote->>purba: how the test's process ended
-    opt a Python thread alive at the first expectation
+    opt a Python thread alive, or a file descriptor that the case opened, at the first expectation
       loop each expectation after the first
         purba->>zygote: a replay of the test, for that expectation
         zygote->>replay: fork
