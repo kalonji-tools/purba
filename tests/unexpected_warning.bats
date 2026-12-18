@@ -3,8 +3,9 @@
 #
 # A warning that no warns expects, in the modules of tests/unexpected_warning: as a
 # fixture builds, in the undo of a stock, in the act, as the module loads, from
-# another file, and after the undo. A file that a test leaves open warns too. Each
-# case matches the exit code and stdout, and stderr unless a warning shows there.
+# another file, and after the undo. A file that a test leaves open warns too, and
+# a SyntaxWarning never counts. Each case matches the exit code and stdout, and
+# stderr unless a warning shows there.
 #
 # bash 3.2 on macOS fails a test at a `[[ ]]` only on its last line, so `run -N`
 # checks each exit code, and `|| false` ends each other check.
@@ -135,4 +136,43 @@ test_late.py::test_late passed
 1 case: 1 passed
 LINES
   [[ "${stderr}" == *'test_late.py:6: UserWarning: late'* ]]
+}
+
+@test "a SyntaxWarning never counts, as a helper compiles or as the test compiles a source" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '[tool.purba]\n' >pyproject.toml
+  printf '%s\n' 'PATTERN = "\d+"' >helper.py
+  printf '%s\n' 'from helper import PATTERN' '' '' 'def test_one():' \
+    '    got = len(PATTERN)' '    assert got == 3' >test_helper.py
+  cat >test_compiles.py <<'PY'
+def test_one():
+    got = eval(compile('"\\d"', "made.py", "eval"))
+    assert got == "\\d"
+PY
+
+  # The first run compiles the helper and writes its __pycache__, so the
+  # second run compiles nothing, and CPython warns nothing.
+  run -0 --separate-stderr env PYTHONPATH=. purba test_helper.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_helper.py::test_one passed
+1 case: 1 passed
+LINES
+  [[ "${stderr}" == *'helper.py:1: SyntaxWarning: invalid escape sequence'* ]] || false
+
+  run -0 --separate-stderr env PYTHONPATH=. purba test_helper.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_helper.py::test_one passed
+1 case: 1 passed
+LINES
+  [[ -z "${stderr}" ]] || false
+
+  run -0 --separate-stderr purba test_compiles.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_compiles.py::test_one passed
+1 case: 1 passed
+LINES
+  [[ "${stderr}" == *'made.py:1: SyntaxWarning: invalid escape sequence'* ]]
 }
