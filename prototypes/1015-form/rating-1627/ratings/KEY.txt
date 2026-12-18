@@ -1,0 +1,3 @@
+rater1 main=M containers=T oxitest=K
+rater2 main=T containers=M oxitest=K
+rater3 main=K containers=M oxitest=T
