@@ -1,0 +1,154 @@
+== main: test_u1_where.py
+── tests/test_u1_where.py
+ test_act_user  (tests/test_u1_where.py:11)
+tests/test_u1_where.py:12: UserWarning: loud
+  got = shout("loud")
+   ✓ test_act_user › got == 1   1
+ test_act_deprecation  (tests/test_u1_where.py:16)
+   ✓ test_act_deprecation › got == 1   1
+ test_fixture  (tests/test_u1_where.py:21)
+tests/test_u1_where.py:8: UserWarning: from the fixture
+  return shout("from the fixture")
+   ✓ test_fixture › got == 2   2
+ test_reading  (tests/test_u1_where.py:26)
+tests/test_u1_where.py:28: UserWarning: in the reading
+  assert shout("in the reading") + got == 2
+   ✓ test_reading › shout('in the reading') + got == 2   2
+ test_inside_warns_unmatched  (tests/test_u1_where.py:31)
+   ✓ test_inside_warns_unmatched › warns   UserWarning: loud
+   ✓ test_inside_warns_unmatched › got == 2   2
+ test_two_distinct_and_a_repeat  (tests/test_u1_where.py:37)
+tests/test_u1_where.py:38: UserWarning: a
+  got = shout("a") + shout("b", FutureWarning) + shout("a")
+tests/test_u1_where.py:38: FutureWarning: b
+  got = shout("a") + shout("b", FutureWarning) + shout("a")
+   ✓ test_two_distinct_and_a_repeat › got == 3   3
+ test_expected_by_warns  (tests/test_u1_where.py:42)
+   ✓ test_expected_by_warns › warns   UserWarning: loud
+   ✓ test_expected_by_warns › got == 1   1
+══ 7 cases: 7 passed · 0 failed · 0 refused · 0 blocked   (9 checks held) · seed 697103 · slowest test_two_distinct_and_a_repeat (tests/test_u1_where.py:37) 0.01 s
+exit 0
+== main: test_u2_rank_and_suppress.py
+── tests/test_u2_rank_and_suppress.py
+ test_with_a_failed_check  (tests/test_u2_rank_and_suppress.py:6)
+tests/test_u2_rank_and_suppress.py:7: UserWarning: loud
+  got = shout("loud")
+   ✗ test_with_a_failed_check › got == 2   tests/test_u2_rank_and_suppress.py:6 · assert at line 8
+       expected  2 (int)
+       reading   1 (int)
+       random was seeded for this case; python run.py --seed 698224 tests/test_u2_rank_and_suppress.py repeats it
+ test_with_a_raise  (tests/test_u2_rank_and_suppress.py:11)
+tests/test_u2_rank_and_suppress.py:12: UserWarning: loud
+  shout("loud")
+   ✗ test_with_a_raise › act   tests/test_u2_rank_and_suppress.py:11
+       what      the act raised Closed: the library is closed
+                 at tests/test_u2_rank_and_suppress.py:13  raise Closed("the library is closed")
+       random was seeded for this case; python run.py --seed 698224 tests/test_u2_rank_and_suppress.py repeats it
+ test_suppressed  (tests/test_u2_rank_and_suppress.py:17)
+   ! refused:
+       line 16: suppress[unexpected-warning] names no check; it has 'file-left-in-tree', 'parameter-by-position', 'stock-changed-in-reading', 'stock-left-changed', 'stock-parameter-set', 'stock-without-fingerprints', 'temporary-directory-left'
+     so none of its 1 case(s) runs
+ test_suppresses_nothing  (tests/test_u2_rank_and_suppress.py:23)
+   ! refused:
+       line 22: suppress[unexpected-warning] names no check; it has 'file-left-in-tree', 'parameter-by-position', 'stock-changed-in-reading', 'stock-left-changed', 'stock-parameter-set', 'stock-without-fingerprints', 'temporary-directory-left'
+     so none of its 1 case(s) runs
+ test_no_reason  (tests/test_u2_rank_and_suppress.py:29)
+   ! refused:
+       line 28: suppress[unexpected-warning] names no check; it has 'file-left-in-tree', 'parameter-by-position', 'stock-changed-in-reading', 'stock-left-changed', 'stock-parameter-set', 'stock-without-fingerprints', 'temporary-directory-left'
+     so none of its 1 case(s) runs
+══ 5 cases: 0 passed · 2 failed · 3 refused · 0 blocked   (0 checks held) · seed 698224 · slowest test_with_a_failed_check (tests/test_u2_rank_and_suppress.py:6) 0.01 s
+exit 1
+== main: test_u3_load.py
+tests/test_u3_load.py:5: UserWarning: as the file loads
+  LOUD = shout("as the file loads")
+── tests/test_u3_load.py
+ test_after_load  (tests/test_u3_load.py:8)
+   ✓ test_after_load › got == 2   2
+══ 1 case: 1 passed · 0 failed · 0 refused · 0 blocked   (1 checks held) · seed 661950 · slowest test_after_load (tests/test_u3_load.py:8) 0.01 s
+exit 0
+== unexpected-warning: test_u1_where.py
+── tests/test_u1_where.py
+ test_act_user  (tests/test_u1_where.py:11)
+   ! test_act_user › warning   tests/test_u1_where.py:11
+       what      project error: [unexpected-warning] line 12 gave UserWarning: loud (tests/test_u1_where.py:12), and a test expects a warning by `warns`
+                 a test can suppress it above its def:
+                 # purba: suppress[unexpected-warning] <reason>
+   ✓ test_act_user › got == 1   1
+       random was seeded for this case; python run.py --seed 820926 tests/test_u1_where.py repeats it
+ test_act_deprecation  (tests/test_u1_where.py:16)
+   ! test_act_deprecation › warning   tests/test_u1_where.py:16
+       what      project error: [unexpected-warning] line 17 gave DeprecationWarning: old (tests/test_u1_where.py:17), and a test expects a warning by `warns`
+                 a test can suppress it above its def:
+                 # purba: suppress[unexpected-warning] <reason>
+   ✓ test_act_deprecation › got == 1   1
+       random was seeded for this case; python run.py --seed 820926 tests/test_u1_where.py repeats it
+ test_fixture  (tests/test_u1_where.py:21)
+   ! test_fixture › warning   tests/test_u1_where.py:21
+       what      project error: [unexpected-warning] the build of its inputs gave UserWarning: from the fixture (tests/test_u1_where.py:8), and a test expects a warning by `warns`
+                 a test can suppress it above its def:
+                 # purba: suppress[unexpected-warning] <reason>
+   ✓ test_fixture › got == 2   2
+       random was seeded for this case; python run.py --seed 820926 tests/test_u1_where.py repeats it
+ test_reading  (tests/test_u1_where.py:26)
+   ! test_reading › warning   tests/test_u1_where.py:26
+       what      project error: [unexpected-warning] line 28 gave UserWarning: in the reading (tests/test_u1_where.py:28), and a test expects a warning by `warns`
+                 a test can suppress it above its def:
+                 # purba: suppress[unexpected-warning] <reason>
+   ✓ test_reading › shout('in the reading') + got == 2   2
+       random was seeded for this case; python run.py --seed 820926 tests/test_u1_where.py repeats it
+ test_inside_warns_unmatched  (tests/test_u1_where.py:31)
+   ✓ test_inside_warns_unmatched › warns   UserWarning: loud
+   ! test_inside_warns_unmatched › warning   tests/test_u1_where.py:31
+       what      project error: [unexpected-warning] line 32 gave DeprecationWarning: old (tests/test_u1_where.py:33), and a test expects a warning by `warns`
+                 a test can suppress it above its def:
+                 # purba: suppress[unexpected-warning] <reason>
+   ✓ test_inside_warns_unmatched › got == 2   2
+       random was seeded for this case; python run.py --seed 820926 tests/test_u1_where.py repeats it
+ test_two_distinct_and_a_repeat  (tests/test_u1_where.py:37)
+   ! test_two_distinct_and_a_repeat › warning   tests/test_u1_where.py:37
+       what      project error: [unexpected-warning] line 38 gave UserWarning: a (tests/test_u1_where.py:38); line 38 gave FutureWarning: b (tests/test_u1_where.py:38), and a test expects a warning by `warns`
+                 a test can suppress it above its def:
+                 # purba: suppress[unexpected-warning] <reason>
+   ✓ test_two_distinct_and_a_repeat › got == 3   3
+       random was seeded for this case; python run.py --seed 820926 tests/test_u1_where.py repeats it
+ test_expected_by_warns  (tests/test_u1_where.py:42)
+   ✓ test_expected_by_warns › warns   UserWarning: loud
+   ✓ test_expected_by_warns › got == 1   1
+══ 7 cases: 1 passed · 0 failed · 6 refused · 0 blocked · 6 project errors   (9 checks held) · seed 820926 · slowest test_act_deprecation (tests/test_u1_where.py:16) 0.01 s
+exit 1
+== unexpected-warning: test_u2_rank_and_suppress.py
+── tests/test_u2_rank_and_suppress.py
+ test_with_a_failed_check  (tests/test_u2_rank_and_suppress.py:6)
+   ! test_with_a_failed_check › warning   tests/test_u2_rank_and_suppress.py:6
+       what      project error: [unexpected-warning] line 7 gave UserWarning: loud (tests/test_u2_rank_and_suppress.py:7), and a test expects a warning by `warns`
+                 a test can suppress it above its def:
+                 # purba: suppress[unexpected-warning] <reason>
+   ✗ test_with_a_failed_check › got == 2   tests/test_u2_rank_and_suppress.py:6 · assert at line 8
+       expected  2 (int)
+       reading   1 (int)
+       random was seeded for this case; python run.py --seed 378620 tests/test_u2_rank_and_suppress.py repeats it
+ test_with_a_raise  (tests/test_u2_rank_and_suppress.py:11)
+   ✗ test_with_a_raise › act   tests/test_u2_rank_and_suppress.py:11
+       what      the act raised Closed: the library is closed
+                 at tests/test_u2_rank_and_suppress.py:13  raise Closed("the library is closed")
+       random was seeded for this case; python run.py --seed 378620 tests/test_u2_rank_and_suppress.py repeats it
+ test_suppressed  (tests/test_u2_rank_and_suppress.py:17)
+   ✓ test_suppressed › got == 1   1
+     ⚠ suppressed [unexpected-warning] line 18 gave UserWarning: loud (tests/test_u2_rank_and_suppress.py:18), and a test expects a warning by `warns`
+       the library warns on every call, and the test checks its value
+ test_suppresses_nothing  (tests/test_u2_rank_and_suppress.py:23)
+   ✓ test_suppresses_nothing › got == 2   2
+ test_no_reason  (tests/test_u2_rank_and_suppress.py:29)
+   ! refused:
+       line 28: suppress[unexpected-warning] gives no reason
+     so none of its 1 case(s) runs
+   ! line 22 suppresses unexpected-warning, which test_suppresses_nothing does not break
+══ 5 cases: 2 passed · 1 failed · 2 refused · 0 blocked · 2 project errors · 1 suppressed   (2 checks held) · seed 378620 · slowest test_with_a_failed_check (tests/test_u2_rank_and_suppress.py:6) 0.01 s
+exit 1
+== unexpected-warning: test_u3_load.py
+── tests/test_u3_load.py
+   ! project error: [unexpected-warning] importing the file gave UserWarning: as the file loads (tests/test_u3_load.py:5)
+     so none of its tests runs
+══ 0 cases: 0 passed · 0 failed · 0 refused · 0 blocked · 1 file refused · 1 project error   (0 checks held) · seed 460107
+sys:1: ResourceWarning: unclosed file <_io.TextIOWrapper name=3 mode='w' encoding='utf-8'>
+exit 1
