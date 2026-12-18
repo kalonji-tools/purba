@@ -407,13 +407,13 @@ test_type.py::test_kind::computed project error: [computed-expected] computed gi
 value type(3) (line 9), ${by_name}
 test_type.py::test_kind::tupled project error: [computed-expected] tupled gives kind the value \
 (int, str) (line 10), ${by_name}
-test_type.py::test_kind::named passed
 test_type.py::test_prefix::upper project error: [computed-expected] upper gives prefix the \
 value "ann".upper() (line 19), ${literal}
 test_type.py::test_left_out::left project error: [computed-expected] line 25 compares to the \
 input kind, ${by_name}
 ${left}
       reason: the default shows the usual class
+test_type.py::test_kind::named passed
 5 cases: 1 passed, 4 blocked; 4 project errors; 1 suppressed
 rerun 4 blocked: purba @.purba/failed.q
 LINES
