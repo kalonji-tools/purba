@@ -1,0 +1,136 @@
+== pieces: test_h1_click_warns_twice.py
+── tests/test_h1_click_warns_twice.py
+ test_argument_sharing_param_name_warning  (tests/test_h1_click_warns_twice.py:15)
+   ✓ test_argument_sharing_param_name_warning › warns   UserWarning: The name 'target' is used by an argument and another parameter. They will overwrite each other's value during parsing. Give each parameter a unique name.
+   ✓ test_argument_sharing_param_name_warning › result.output == 'from_argument'   'from_argument'
+   ✓ test_argument_sharing_param_name_warning › result.exit_code == 0   0
+══ 1 case: 1 passed · 0 failed · 0 refused · 0 blocked   (3 checks held) · seed 271500 · slowest test_argument_sharing_param_name_warning (tests/test_h1_click_warns_twice.py:15) 0.01 s
+exit 0
+== pieces: test_h2_stray_warning.py
+── tests/test_h2_stray_warning.py
+ test_stray_user_warning  (tests/test_h2_stray_warning.py:6)
+   ✓ test_stray_user_warning › got == 1   1
+     ⚠ tests/test_h2_stray_warning.py:7: UserWarning: loud
+ test_stray_deprecation_warning  (tests/test_h2_stray_warning.py:11)
+   ✓ test_stray_deprecation_warning › got == 1   1
+══ 2 cases: 2 passed · 0 failed · 0 refused · 0 blocked   (2 checks held) · seed 486351 · slowest test_stray_deprecation_warning (tests/test_h2_stray_warning.py:11) 0.01 s
+exit 0
+== pieces: test_r1_warns_ends_the_act.py
+── tests/test_r1_warns_ends_the_act.py
+ test_line_after_warns  (tests/test_r1_warns_ends_the_act.py:7)
+   ! test_line_after_warns › path   tests/test_r1_warns_ends_the_act.py:7
+       what      line 11 ran after the expected warning: `with raises(…):` and `with warns(…):` each end the act
+   ✓ test_line_after_warns › warns   UserWarning: loud
+   ✓ test_line_after_warns › seen == [1]   [1]
+       random was seeded for this case; python run.py --seed 762473 tests/test_r1_warns_ends_the_act.py repeats it
+══ 1 case: 0 passed · 0 failed · 1 refused · 0 blocked   (2 checks held) · seed 762473 · slowest test_line_after_warns (tests/test_r1_warns_ends_the_act.py:7) 0.00 s
+exit 1
+== pieces: test_r2_one_type_match_by_keyword.py
+── tests/test_r2_one_type_match_by_keyword.py
+ test_match_by_position  (tests/test_r2_one_type_match_by_keyword.py:7)
+   ! refused:
+       line 8: `raises(…)` takes one type, and `match=` by keyword alone
+     so none of its 1 case(s) runs
+ test_two_types  (tests/test_r2_one_type_match_by_keyword.py:12)
+   ! refused:
+       line 13: `raises(…)` takes one type, and `match=` by keyword alone
+     so none of its 1 case(s) runs
+══ 2 cases: 0 passed · 0 failed · 2 refused · 0 blocked   (0 checks held) · seed 184332
+exit 1
+== pieces: test_r3_lines.py
+── tests/test_r3_lines.py
+ test_no_raise  (tests/test_r3_lines.py:7)
+   ✗ test_no_raise › raises   tests/test_r3_lines.py:7
+       what      the `raises` at line 8 expects Closed matching 'closed', and the statement did not raise it
+                 at tests/test_r3_lines.py:8  with raises(Closed, match="closed"):
+       random was seeded for this case; python run.py --seed 725359 tests/test_r3_lines.py repeats it
+ test_raise_no_match  (tests/test_r3_lines.py:12)
+   ✗ test_raise_no_match › raises   tests/test_r3_lines.py:12
+       what      the `raises` at line 13 expects Closed matching 'shop', and it raised 'the library is closed'
+                 at tests/test_r3_lines.py:13  with raises(Closed, match="shop"):
+       random was seeded for this case; python run.py --seed 725359 tests/test_r3_lines.py repeats it
+ test_raise_of_another_type  (tests/test_r3_lines.py:17)
+   ✗ test_raise_of_another_type › act   tests/test_r3_lines.py:17
+       what      the act raised Closed: the library is closed
+                 at tests/test_r3_lines.py:19  lend("Dune")
+       random was seeded for this case; python run.py --seed 725359 tests/test_r3_lines.py repeats it
+ test_no_warning  (tests/test_r3_lines.py:22)
+   ✗ test_no_warning › warns   tests/test_r3_lines.py:22
+       what      the `warns` at line 23 expects DeprecationWarning matching '^old$', and the statement did not warn it
+                 at tests/test_r3_lines.py:23  with warns(DeprecationWarning, match="^old$"):
+       random was seeded for this case; python run.py --seed 725359 tests/test_r3_lines.py repeats it
+ test_warning_no_match  (tests/test_r3_lines.py:27)
+   ✗ test_warning_no_match › warns   tests/test_r3_lines.py:27
+       what      the `warns` at line 28 expects DeprecationWarning matching '^old$', and it warned 'older'
+                 at tests/test_r3_lines.py:28  with warns(DeprecationWarning, match="^old$"):
+       random was seeded for this case; python run.py --seed 725359 tests/test_r3_lines.py repeats it
+ test_deprecation_shows_inside_warns  (tests/test_r3_lines.py:32)
+   ✓ test_deprecation_shows_inside_warns › warns   DeprecationWarning: old
+══ 6 cases: 1 passed · 5 failed · 0 refused · 0 blocked   (1 checks held) · seed 725359 · slowest test_raise_of_another_type (tests/test_r3_lines.py:17) 0.01 s
+exit 1
+== pieces: test_r4_nesting.py
+── tests/test_r4_nesting.py
+ test_warns_holds_raises  (tests/test_r4_nesting.py:7)
+   ✓ test_warns_holds_raises › raises   Closed: the library is closed
+   ✓ test_warns_holds_raises › warns   UserWarning: closing soon
+ test_raises_holds_warns  (tests/test_r4_nesting.py:13)
+   ! refused:
+       line 14: a `raises` holds a `warns`; put the `warns` outside, around the `raises`
+     so none of its 1 case(s) runs
+══ 2 cases: 1 passed · 0 failed · 1 refused · 0 blocked   (2 checks held) · seed 345713 · slowest test_warns_holds_raises (tests/test_r4_nesting.py:7) 0.00 s
+exit 1
+== pieces: test_r5_every_message.py
+── tests/test_r5_every_message.py
+ test_empty_pattern  (tests/test_r5_every_message.py:7)
+   ! refused:
+       line 8: `with raises(Closed, match=''):` checks the type alone; add `match=r"…"`, or check `caught.value` after `with raises(Closed, match='') as caught:`
+     so none of its 1 case(s) runs
+ test_dot_star  (tests/test_r5_every_message.py:12)
+   ! refused:
+       line 13: `with raises(Closed, match='.*'):` checks the type alone; add `match=r"…"`, or check `caught.value` after `with raises(Closed, match='.*') as caught:`
+     so none of its 1 case(s) runs
+ test_dot_star_and_a_check_of_the_value  (tests/test_r5_every_message.py:17)
+   ✓ test_dot_star_and_a_check_of_the_value › raises   Closed: the library is closed
+   ✓ test_dot_star_and_a_check_of_the_value › str(caught.value) == 'the library is closed'   'the library is closed'
+══ 3 cases: 1 passed · 0 failed · 2 refused · 0 blocked   (2 checks held) · seed 883568 · slowest test_dot_star_and_a_check_of_the_value (tests/test_r5_every_message.py:17) 0.01 s
+exit 1
+== main: test_h2_stray_warning.py
+── tests/test_h2_stray_warning.py
+ test_stray_user_warning  (tests/test_h2_stray_warning.py:6)
+   ✓ test_stray_user_warning › got == 1   1
+     ⚠ tests/test_h2_stray_warning.py:7: UserWarning: loud
+ test_stray_deprecation_warning  (tests/test_h2_stray_warning.py:11)
+   ✓ test_stray_deprecation_warning › got == 1   1
+══ 2 cases: 2 passed · 0 failed · 0 refused · 0 blocked   (2 checks held) · seed 737829 · slowest test_stray_deprecation_warning (tests/test_h2_stray_warning.py:11) 0.01 s
+exit 0
+== main: test_w_catch_warnings.py
+── tests/test_w_catch_warnings.py
+ test_record_user  (tests/test_w_catch_warnings.py:8)
+   ✓ test_record_user › str(seen[0].message) == 'loud'   'loud'
+ test_record_deprecation  (tests/test_w_catch_warnings.py:14)
+   ✗ test_record_deprecation › len(seen) == 1   tests/test_w_catch_warnings.py:14 · assert at line 17
+       expected  1 (int)
+       reading   0 (int)
+       random was seeded for this case; python run.py --seed 446246 tests/test_w_catch_warnings.py repeats it
+ test_record_always  (tests/test_w_catch_warnings.py:20)
+   ✗ test_record_always › hook   tests/test_w_catch_warnings.py:20
+       what      the act replaced warnings.filters; the runner sees a warning that the test does not expect through it, so while it is replaced the case cannot show one
+                 at tests/test_w_catch_warnings.py:21  with warnings.catch_warnings(record=True) as seen:
+   ✓ test_record_always › len(seen) == 1   1
+       random was seeded for this case; python run.py --seed 446246 tests/test_w_catch_warnings.py repeats it
+ test_try_no_raise  (tests/test_w_catch_warnings.py:27)
+   ✗ test_try_no_raise › try   tests/test_w_catch_warnings.py:27
+       what      the `try` at line 29 expects Closed, and the statement did not raise it
+                 at tests/test_w_catch_warnings.py:30  lend("Emma")
+   ⊘ test_try_no_raise › got == 'the library is closed'   blocked: the act did not end as the test says
+       random was seeded for this case; python run.py --seed 446246 tests/test_w_catch_warnings.py repeats it
+══ 4 cases: 1 passed · 3 failed · 0 refused · 0 blocked   (2 checks held) · seed 446246 · slowest test_record_deprecation (tests/test_w_catch_warnings.py:14) 0.01 s
+exit 1
+== pieces: R6, by hand
+test_deprecation_shows_inside_warns: returned
+test_no_raise: Missed (AssertionError: True): the `raises` at line 8 expects Closed matching 'closed', and the statement did not raise it
+test_no_warning: Missed (AssertionError: True): the `warns` at line 23 expects DeprecationWarning matching '^old$', and the statement did not warn it
+test_raise_no_match: Missed (AssertionError: True): the `raises` at line 13 expects Closed matching 'shop', and it raised 'the library is closed'
+test_raise_of_another_type: Closed (AssertionError: False): the library is closed
+test_warning_no_match: Missed (AssertionError: True): the `warns` at line 28 expects DeprecationWarning matching '^old$', and it warned 'older'
+exit 0
