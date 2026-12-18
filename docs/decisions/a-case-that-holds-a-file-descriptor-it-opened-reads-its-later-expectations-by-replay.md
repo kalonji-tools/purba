@@ -44,6 +44,7 @@ A replay runs the test again in a fork of the zygote, and opens its own file, pi
 - **A list that execution cannot read counts as one that holds a new descriptor.** A replay reads a descriptor right, and a fork that reads an expectation alone may not.
 - **A file that a fixture opens for an input of the case counts as one that the case opened.** A replay builds each input again.
 - **The rest is as for a thread alive at the first expectation.** [Each test runs in a process of its own](each-test-runs-in-a-process-of-its-own.md#decision-outcome) holds when the zygote forks each replay.
+- **A shared mapping that the case made gives a replay too.** [A case that holds a shared mapping it made reads its later expectations by replay](a-case-that-holds-a-shared-mapping-it-made-reads-its-later-expectations-by-replay.md#decision-outcome) holds why.
 
 | the test | read alone by a fork | read alone by a replay |
 |---|---|---|
