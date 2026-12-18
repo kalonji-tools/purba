@@ -23,7 +23,9 @@ use crate::fork::{Forked, flush, fork, hold, restore, wait};
 use crate::frame::Message;
 use crate::order::{Called, Facts};
 use crate::step::{Gives, Met};
-use crate::{Error, Module, Purba, caught, error, interrupt, paths, step, thread, whence};
+use crate::{
+    Error, Module, Purba, caught, descriptors, error, interrupt, paths, step, thread, whence,
+};
 
 /// The zygote's arm of the fork that purba makes for `module`: it lives as the
 /// zygote on `tests_in` and `frames_out`, the ends that it keeps, and ends the
@@ -213,6 +215,7 @@ fn live_as_child(
         silence();
         REPLAYS.hold(own, &frames);
     }
+    *STARTED.lock().unwrap_or_else(PoisonError::into_inner) = descriptors::listed();
     call_atexit(py, "_clear");
     let mut facts = None;
     let mut met = Met {
@@ -367,6 +370,10 @@ fn exit(code: libc::c_int) -> ! {
 /// waits for the reader.
 static HELD: Mutex<Option<libc::sigaction>> = Mutex::new(None);
 
+/// The file descriptors that the case's process held as it started, before it
+/// loaded the module or built the inputs of its test.
+static STARTED: Mutex<Option<Vec<descriptors::Descriptor>>> = Mutex::new(None);
+
 /// Whether another wait took the child: a wait of the test, or of its module,
 /// that waits for any child.
 fn reaped(error: &io::Error) -> bool {
@@ -397,6 +404,14 @@ const REFUSED: libc::c_int = 3;
 impl Readers for Forks {
     fn threaded(&self, py: Python<'_>) -> bool {
         threaded(py)
+    }
+
+    fn opened(&self) -> bool {
+        let started = STARTED.lock().unwrap_or_else(PoisonError::into_inner);
+        match (started.as_deref(), descriptors::listed()) {
+            (Some(before), Some(now)) => descriptors::opened(before, &now),
+            _ => true,
+        }
     }
 
     fn fork(&self, py: Python<'_>) -> io::Result<Option<i32>> {
@@ -495,6 +510,10 @@ impl Replays {
 impl Readers for Replays {
     fn threaded(&self, py: Python<'_>) -> bool {
         READERS.threaded(py)
+    }
+
+    fn opened(&self) -> bool {
+        READERS.opened()
     }
 
     fn fork(&self, py: Python<'_>) -> io::Result<Option<i32>> {
@@ -796,8 +815,9 @@ impl<'py> Worker<'py> {
     /// fixtures built. Also says whether the first interrupt landed in the
     /// step.
     /// Gives the facts of the case, or `None` when the first interrupt landed
-    /// before the call. When a thread was alive at the first expectation, the
-    /// facts hold each later expectation for a replay.
+    /// before the call. When a thread was alive at the first expectation, or
+    /// the case held a file descriptor that it opened, the facts hold each
+    /// later expectation for a replay.
     fn call(
         &self,
         window: &Window,

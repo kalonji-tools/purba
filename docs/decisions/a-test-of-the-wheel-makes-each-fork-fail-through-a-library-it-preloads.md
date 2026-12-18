@@ -43,7 +43,7 @@ No test of the wheel reached any of those places.
   | purba's main process forks the zygote | before the run |
   | the zygote forks a test's process | in the module's body |
   | the zygote forks a [replay](../../CONTEXT.md#replay) | in the test, while a thread is alive |
-  | a test's process forks to read an expectation alone | in the test, with no thread |
+  | a test's process forks to read an expectation alone | in the test, with no thread, and with no file descriptor that the case opened |
 
   In the cases of the replay and of the read alone, the first expectation does not hold, so the refused fork beats a failure.
   A second case of the replay adds a raise, and the raise decides the case.
@@ -65,7 +65,7 @@ Each case checks that stderr is empty.
 A run with no file reaches all four places, and refuses no fork.
 [`load.rs` L649-L654](https://github.com/kalonji-tools/purba/blob/50a85ffe/crates/assertion/src/load.rs#L649-L654) decides that reach.
 A test with a thread alive at its first expectation replays each later one.
-A test with no thread forks to read each later one.
+A test with no thread, and with no file descriptor that its case opened, forks to read each later one.
 
 [Should a test of the installed wheel make the zygote's fork fail?](https://github.com/kalonji-tools/purba/issues/1154) asks the question.
 [A test causes an internal error through a switch that only a test build carries](a-test-causes-an-internal-error-through-a-switch-that-only-a-test-build-carries.md#decision-outcome) causes the error that purba never expects.

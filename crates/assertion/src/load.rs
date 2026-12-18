@@ -537,6 +537,12 @@ pub trait Readers: Sync {
     /// Whether a Python thread other than the main one is alive.
     fn threaded(&self, py: Python<'_>) -> bool;
 
+    /// Whether the case's process holds a file descriptor that it did not hold
+    /// as it started.
+    fn opened(&self) -> bool {
+        false
+    }
+
     /// Forks a reader. Gives `None` in the reader, and the reader's pid in the
     /// process that forked it.
     ///
@@ -600,7 +606,8 @@ impl Replaced {
 /// shows, the verdict of each that a reader read alone, why no later reader was
 /// forked when the fork failed or a wait of the test took a reader, and each
 /// later expectation that a replay must read alone, since a thread was alive at
-/// the first expectation.
+/// the first expectation, or the case's process held a file descriptor that it
+/// opened.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Readings {
     pub in_order: Vec<(usize, bool)>,
@@ -738,9 +745,9 @@ impl Read {
     /// Forks the readers of a case, and gives whether this process reads the
     /// expectation at `index`. The first call of a case forks a reader for each
     /// later expectation of its test, one at a time, and waits for each. When a
-    /// Python thread other than the main one is alive, it forks none, and
-    /// records each later expectation for a replay. A reader reads only its own
-    /// expectation.
+    /// Python thread other than the main one is alive, or the case's process
+    /// holds a file descriptor that it opened, it forks none, and records each
+    /// later expectation for a replay. A reader reads only its own expectation.
     ///
     /// # Errors
     ///
@@ -761,7 +768,7 @@ impl Read {
         // A child of the fork inherits each lock, so none is held across it.
         drop(state);
         readers.expecting(py);
-        if readers.threaded(py) {
+        if readers.threaded(py) || readers.opened() {
             self.state().readings.replay = (index + 1..test.end).collect();
             return Ok(true);
         }
