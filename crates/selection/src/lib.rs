@@ -1219,9 +1219,8 @@ fn faults_of<'a>(
 ) -> Vec<Reason> {
     let line = |offset: TextSize| module.position(offset).line();
     let mut faults: Vec<(TextSize, Reason)> = Vec::new();
-    let input = |side: &Expr| match side {
-        Expr::Name(name) if own.parameters.contains(name.id.as_str()) => Some(name.id.to_string()),
-        _ => None,
+    let inputs = |side: &'a Expr| -> Option<Vec<&'a str>> {
+        purba_parsing::inputs_of(side, |name| own.parameters.contains(name))
     };
     for (assert, shape) in &own.ending {
         let start = assert.start();
@@ -1243,11 +1242,17 @@ fn faults_of<'a>(
             ..
         } = check
         {
-            let reason = input(right).or_else(|| input(left)).map_or_else(
-                || Reason::NoLiteral(line(start), no_literal(right, module.source())),
-                |name| Reason::Input(line(start), name),
-            );
-            faults.push((start, reason));
+            match inputs(right).or_else(|| inputs(left)) {
+                Some(names) => faults.extend(
+                    names
+                        .into_iter()
+                        .map(|name| (start, Reason::Input(line(start), name.to_owned()))),
+                ),
+                None => faults.push((
+                    start,
+                    Reason::NoLiteral(line(start), no_literal(right, module.source())),
+                )),
+            }
         }
     }
     let mut targets = HashSet::new();

@@ -100,7 +100,7 @@ A being that can take the role of an [actor](#actor). A person and an agent are 
 
 ### Expectation
 
-An assert at the end of a [test's](#test) body, or at the end of the body of a `with` that comes just before such asserts, with only other expectations, or tuple asserts, after it, and that is no tuple assert itself. Selection asks that it compare two values by one operator, with a literal on one side, or take one of four forms: `not x`, `isinstance(x, T)`, `x.startswith(y)` or `x.endswith(y)`, or check each item of an `all()` or an `any()` by one of these. Selection refuses one in none of these. purba reads each one in each [case](#case), and gives the case its [outcome](#outcome) from those readings.
+An assert at the end of a [test's](#test) body, or at the end of the body of a `with` that comes just before such asserts, with only other expectations, or tuple asserts, after it, and that is no tuple assert itself. Selection asks that it compare two values by one operator, with an expected value on one side: a literal, or an input that each case gives a literal, alone or inside a list, a tuple, a set or a dict. Or it takes one of four forms: `not x`, `isinstance(x, T)`, `x.startswith(y)` or `x.endswith(y)`, or checks each item of an `all()` or an `any()` by one of these. Selection refuses one in none of these. purba reads each one in each [case](#case), and gives the case its [outcome](#outcome) from those readings.
 
 ### Fit
 
@@ -286,7 +286,7 @@ An [actor](#actor) that a [location](#location) serves. A location inherits its 
 
 ### Reading
 
-One read of an [expectation](#expectation) in a [case](#case), and the value that it reads: the side of a comparison that is not the expected value, the `x` of one of the four forms, what the `for` of an `all()` or an `any()` in one of these forms loops over, or else its whole condition. The expected value is the side that is a literal, or the right side when both are.
+One read of an [expectation](#expectation) in a [case](#case), and the value that it reads: the side of a comparison that is not the expected value, the `x` of one of the four forms, what the `for` of an `all()` or an `any()` in one of these forms loops over, or else its whole condition. The expected value is the side that is a literal, or the right side when both are. Where neither is a literal, it is the side that holds an input of the test, alone or inside a list, a tuple, a set or a dict, or the right side when both do.
 
 ### Record
 
