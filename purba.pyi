@@ -1,8 +1,20 @@
 from abc import abstractmethod
 from collections.abc import Callable
+from contextlib import AbstractContextManager
 from typing import overload
 
 def skip_if[F: Callable[..., object]](condition: bool, reason: str, /) -> Callable[[F], F]: ...
+
+class Caught[T]:
+    @property
+    def value(self) -> T: ...
+
+def raises[E: BaseException](
+    kind: type[E], /, *, match: str | None = None
+) -> AbstractContextManager[Caught[E], bool]: ...
+def warns[W: Warning](
+    kind: type[W], /, *, match: str | None = None
+) -> AbstractContextManager[Caught[W], None]: ...
 
 class Samples[T]:
     @abstractmethod

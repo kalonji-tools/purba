@@ -190,7 +190,7 @@ static FILTERS: Mutex<Option<Py<PyAny>>> = Mutex::new(None);
 /// Holds a copy of `warnings.filters`, which [`replaced`] compares with the
 /// filters it finds.
 pub fn hold_filters(py: Python<'_>) {
-    let held = filters(py)
+    let held = purba_kit::filters(py)
         .and_then(|filters| filters.call_method0("copy"))
         .ok()
         .map(Bound::unbind);
@@ -198,7 +198,8 @@ pub fn hold_filters(py: Python<'_>) {
 }
 
 /// Whether `warnings.filters` differs from the filters held, by a filter or by
-/// their order. No filters held is no difference.
+/// their order. No filters held is no difference, and neither are the filters
+/// that an open `warns` set.
 fn filters_differ(py: Python<'_>) -> bool {
     let held = FILTERS
         .lock()
@@ -208,23 +209,9 @@ fn filters_differ(py: Python<'_>) -> bool {
     let Some(held) = held else {
         return false;
     };
-    filters(py)
-        .and_then(|filters| filters.eq(held.bind(py)))
-        .is_ok_and(|same| !same)
-}
-
-/// The warning filters that apply now. From `CPython` 3.14, `catch_warnings` keeps
-/// them in a context variable when `sys.flags.context_aware_warnings` is set,
-/// which a free-threaded build sets by default, and `warnings.filters` then stays
-/// as it was. `warnings._get_filters` gives the filters of the context:
-/// <https://github.com/python/cpython/blob/v3.14.0/Lib/_py_warnings.py>
-/// <https://docs.python.org/3.14/library/warnings.html#concurrent-safety-of-context-managers>
-/// Before 3.14 no such function exists, and `warnings.filters` is the list.
-fn filters(py: Python<'_>) -> PyResult<Bound<'_, PyAny>> {
-    let warnings = py.import("warnings")?;
-    warnings
-        .getattr("_get_filters")
-        .map_or_else(|_| warnings.getattr("filters"), |get| get.call0())
+    purba_kit::filters(py)
+        .and_then(|filters| Ok(!filters.eq(held.bind(py))? && !purba_kit::set_by_warns(&filters)?))
+        .is_ok_and(|differ| differ)
 }
 
 /// Puts the hook back in each place of `threading.excepthook` and

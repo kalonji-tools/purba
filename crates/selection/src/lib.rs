@@ -16,6 +16,7 @@ use ruff_text_size::{Ranged, TextSize};
 
 mod calls;
 mod case;
+mod expect;
 mod framework;
 mod lookup;
 mod near;
@@ -280,6 +281,8 @@ enum Reason {
     /// An `except` that only passes: its line, its type as written or `None`
     /// for a bare `except:`, and whether it is an `except*`.
     TypeAlone(usize, Option<String>, bool),
+    /// A fault of a `raises` or a `warns` of the kit.
+    Expect(expect::Fault),
     /// The defaults of a test with cases: the test, and each input with a
     /// default.
     DefaultWithCases(String, Vec<Kept>),
@@ -424,6 +427,7 @@ impl Reason {
             Self::WithoutSpec(_) => &purba_comment::MOCK_WITHOUT_SPEC,
             Self::Imported(..) => &purba_comment::FOREIGN_FRAMEWORK,
             Self::TypeAlone(..) => &purba_comment::TYPE_ALONE,
+            Self::Expect(fault) => fault.check(),
             Self::DefaultWithCases(..) => &purba_comment::DEFAULT_WITH_CASES,
             Self::Case(fault) => return fault.check(),
             Self::Fault(_)
@@ -562,6 +566,7 @@ impl fmt::Display for Reason {
             Self::TypeAlone(line, kind, star) => {
                 type_alone(formatter, *line, kind.as_deref(), *star)
             }
+            Self::Expect(fault) => write!(formatter, "{fault}"),
             Self::DefaultWithCases(test, defaults) => kept_defaults(formatter, test, defaults),
             Self::Case(fault) => write!(formatter, "{fault}"),
         }
@@ -1272,6 +1277,7 @@ fn faults_of<'a>(
     for (offset, kind, star) in passing_excepts(own, module.source()) {
         faults.push((offset, Reason::TypeAlone(line(offset), kind, star)));
     }
+    faults.extend(expect::faults(own, lookup, module.source(), line));
     faults.sort_by_key(|(offset, _)| *offset);
     faults.into_iter().map(|(_, fault)| fault).collect()
 }

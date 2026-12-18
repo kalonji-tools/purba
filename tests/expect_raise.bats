@@ -41,3 +41,40 @@ rerun 1 failed, 5 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
+
+@test "a raises swallows the raise it expects, fails with its line, and ends the act" {
+  cd "${BATS_TEST_DIRNAME}/expect_raise"
+
+  run -1 --separate-stderr purba test_raises.py
+
+  local alone='expects Closed by its type alone; add match=r"…", or check caught.value'
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_raises.py::test_type_alone project error: [type-alone] line 52 ${alone} \
+after with raises(Closed) as caught:
+test_raises.py::test_held passed
+test_raises.py::test_alone passed
+test_raises.py::test_no_raise failed
+    the raises at line 28 expects Closed matching 'closed', and the statement did not raise it
+test_raises.py::test_other_message failed
+    the raises at line 34 expects Closed matching 'open', and it raised 'the library is closed'
+test_raises.py::test_other_type raised: Closed: the library is closed
+    raised in lend() at test_raises.py:9
+test_raises.py::test_after project error: [act-after-piece] line 47 ran after the raises \
+at line 45, and a raises or a warns ends the act
+7 cases: 2 passed, 2 failed, 1 raised, 2 blocked; 2 project errors
+rerun 2 failed, 1 raised, 2 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a raises whose statement does not raise under a known failure is that known failure" {
+  cd "${BATS_TEST_DIRNAME}/expect_raise"
+
+  run -0 --separate-stderr purba test_known.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_known.py::test_known known failure: the shelf raises nothing yet
+1 case: 1 known failure
+LINES
+  [[ -z "${stderr}" ]]
+}

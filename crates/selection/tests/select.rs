@@ -3724,3 +3724,419 @@ fn a_builtins_that_the_test_binds_is_no_builtin() {
         "a builtins that the test binds is the test's own, so its setattr patches nothing"
     );
 }
+
+/// The words of a fault of a piece at `line` that expects `kind` by its type
+/// alone, where the test calls the piece as `piece`.
+fn piece_alone(line: usize, kind: &str, piece: &str) -> String {
+    format!(
+        "[type-alone] line {line} expects {kind} by its type alone; \
+         add match=r\"…\", or check caught.value after with {piece}({kind}) as caught:"
+    )
+}
+
+/// The words of a misuse of the arguments of the `piece` at `line`.
+fn arguments(piece: &str, line: usize, what: &str) -> String {
+    format!(
+        "[piece-arguments] the {piece} at line {line} takes {what}, \
+         and a raises or a warns takes one type, and match= by keyword alone"
+    )
+}
+
+/// A module whose tests each use `raises` or `warns` in a way of their own.
+const PIECES: &str = concat!(
+    "import purba\n",
+    "from purba import raises, warns\n",
+    "\n",
+    "\n",
+    "class Closed(Exception):\n",
+    "    pass\n",
+    "\n",
+    "\n",
+    "PATTERN = 'closed'\n",
+    "\n",
+    "\n",
+    "def lend():\n",
+    "    raise Closed('closed')\n",
+    "\n",
+    "\n",
+    "def test_match():\n",
+    "    with raises(Closed, match='closed'):\n",
+    "        lend()\n",
+    "\n",
+    "\n",
+    "def test_value():\n",
+    "    with purba.raises(Closed) as caught:\n",
+    "        lend()\n",
+    "    assert str(caught.value) == 'closed'\n",
+    "\n",
+    "\n",
+    "def test_nested():\n",
+    "    with warns(UserWarning, match='loud'):\n",
+    "        with raises(Closed, match='closed'):\n",
+    "            lend()\n",
+    "\n",
+    "\n",
+    "def test_alone():\n",
+    "    with raises(Closed):\n",
+    "        lend()\n",
+    "    assert 1 == 1\n",
+    "\n",
+    "\n",
+    "def test_every():\n",
+    "    with purba.warns(UserWarning, match='.*'):\n",
+    "        lend()\n",
+    "    with raises(Closed, match=''):\n",
+    "        lend()\n",
+    "\n",
+    "\n",
+    "def test_computed():\n",
+    "    with raises(Closed, match=PATTERN):\n",
+    "        lend()\n",
+    "\n",
+    "\n",
+    "def test_two():\n",
+    "    with raises(Closed, match='closed'):\n",
+    "        lend()\n",
+    "        lend()\n",
+    "\n",
+    "\n",
+    "def test_shared():\n",
+    "    with raises(Closed, match='closed'), open('f') as f:\n",
+    "        lend()\n",
+    "\n",
+    "\n",
+    "def test_arguments():\n",
+    "    with raises((Closed, KeyError), match='closed'):\n",
+    "        lend()\n",
+    "    with raises(Closed, 'closed') as caught:\n",
+    "        lend()\n",
+    "    assert str(caught.value) == 'closed'\n",
+    "\n",
+    "\n",
+    "def test_reverse():\n",
+    "    with raises(Closed, match='closed'):\n",
+    "        with warns(UserWarning, match='loud'):\n",
+    "            lend()\n",
+    "\n",
+    "\n",
+    "def test_through():\n",
+    "    with purba.raises(Closed):\n",
+    "        lend()\n",
+    "    assert 1 == 1\n",
+    "\n",
+    "\n",
+    "def test_warns_two():\n",
+    "    with warns(UserWarning, match='loud'):\n",
+    "        lend()\n",
+    "        lend()\n",
+    "\n",
+    "\n",
+    "def test_warns_shared():\n",
+    "    with warns(UserWarning, match='loud'), open('f') as f:\n",
+    "        lend()\n",
+    "\n",
+    "\n",
+    "def test_warns_arguments():\n",
+    "    with warns(UserWarning, 'loud') as caught:\n",
+    "        lend()\n",
+    "    assert str(caught.value) == 'loud'\n",
+    "\n",
+    "\n",
+    "def test_reverse_in_a_loop():\n",
+    "    with raises(Closed, match='closed'):\n",
+    "        for _ in range(1):\n",
+    "            with warns(UserWarning, match='loud'):\n",
+    "                lend()\n",
+    "\n",
+    "\n",
+    "def test_reverse_in_a_with():\n",
+    "    with raises(Closed, match='closed'):\n",
+    "        with open('f') as f:\n",
+    "            with warns(UserWarning, match='loud'):\n",
+    "                lend()\n",
+    "\n",
+    "\n",
+    "def test_reverse_in_a_def():\n",
+    "    with raises(Closed, match='closed'):\n",
+    "        def later():\n",
+    "            with warns(UserWarning, match='loud'):\n",
+    "                lend()\n",
+    "\n",
+    "\n",
+    "def test_reverse_in_a_class():\n",
+    "    with raises(Closed, match='closed'):\n",
+    "        class Later:\n",
+    "            with warns(UserWarning, match='loud'):\n",
+    "                lend()\n",
+    "\n",
+    "\n",
+    "def test_bound_unread():\n",
+    "    with raises(Closed) as caught:\n",
+    "        lend()\n",
+    "    assert 1 == 1\n",
+    "\n",
+    "\n",
+    "def test_no_type():\n",
+    "    with raises(match='closed'):\n",
+    "        lend()\n",
+    "\n",
+    "\n",
+    "def test_match_none():\n",
+    "    with raises(Closed, match=None):\n",
+    "        lend()\n",
+    "    assert 1 == 1\n",
+);
+
+#[test]
+fn each_misuse_of_raises_or_warns_refuses_its_test() {
+    let (tests, refused) = judged("test_pieces.py", PIECES);
+
+    assert_eq!(
+        tests,
+        [
+            "test_m.py::test_match",
+            "test_m.py::test_value",
+            "test_m.py::test_nested",
+            "test_m.py::test_reverse_in_a_def",
+        ],
+        "a piece with match=, one whose caught.value a check reads, a warns that holds a \
+         raises, and a warns in a def that a raises holds give no reason"
+    );
+    assert_eq!(
+        refused,
+        [
+            format!(
+                "test_m.py::test_alone {}",
+                piece_alone(34, "Closed", "raises")
+            ),
+            format!(
+                "test_m.py::test_every {}; {}",
+                piece_alone(40, "UserWarning", "purba.warns"),
+                piece_alone(42, "Closed", "raises")
+            ),
+            "test_m.py::test_computed [computed-expected] line 47 gives match= the name \
+             PATTERN, and an expected value is a literal"
+                .to_owned(),
+            "test_m.py::test_two [piece-holds-two] the raises at line 52 holds 2 statements, \
+             and a raises or a warns holds one statement, the one that raises or warns"
+                .to_owned(),
+            "test_m.py::test_shared [piece-shares-with] the raises at line 58 shares its with, \
+             and a raises or a warns takes a with of its own"
+                .to_owned(),
+            format!(
+                "test_m.py::test_arguments {}; {}",
+                arguments("raises", 63, "a tuple of types"),
+                arguments("raises", 65, "2 values by position")
+            ),
+            "test_m.py::test_reverse [warns-in-raises] the raises at line 71 holds the warns \
+             at line 72; put the warns outside, around the raises"
+                .to_owned(),
+            format!(
+                "test_m.py::test_through {}",
+                piece_alone(77, "Closed", "purba.raises")
+            ),
+            "test_m.py::test_warns_two [piece-holds-two] the warns at line 83 holds 2 \
+             statements, and a raises or a warns holds one statement, the one that raises or \
+             warns"
+                .to_owned(),
+            "test_m.py::test_warns_shared [piece-shares-with] the warns at line 89 shares its \
+             with, and a raises or a warns takes a with of its own"
+                .to_owned(),
+            format!(
+                "test_m.py::test_warns_arguments {}",
+                arguments("warns", 94, "2 values by position")
+            ),
+            "test_m.py::test_reverse_in_a_loop [warns-in-raises] the raises at line 100 holds \
+             the warns at line 102; put the warns outside, around the raises"
+                .to_owned(),
+            "test_m.py::test_reverse_in_a_with [warns-in-raises] the raises at line 107 holds \
+             the warns at line 109; put the warns outside, around the raises"
+                .to_owned(),
+            "test_m.py::test_reverse_in_a_class [warns-in-raises] the raises at line 121 holds \
+             the warns at line 123; put the warns outside, around the raises"
+                .to_owned(),
+            format!(
+                "test_m.py::test_bound_unread {}",
+                piece_alone(128, "Closed", "raises")
+            ),
+            format!(
+                "test_m.py::test_no_type {}",
+                arguments("raises", 134, "0 values by position")
+            ),
+            format!(
+                "test_m.py::test_match_none {}",
+                piece_alone(139, "Closed", "raises")
+            ),
+        ],
+        "a piece of the type alone, also one that binds a name no check reads, of match=None, \
+         of a match= that every message meets, or of a match= that is no literal, of two \
+         statements, in a with that it shares, of a tuple, of no type or of a value by \
+         position, and a raises that holds a warns, under a for, another with or a class body \
+         too, each give a reason at its own line, through purba.raises too, and in a warns as \
+         in a raises"
+    );
+}
+
+/// A module whose tests each suppress `piece-shares-with` above a piece that
+/// shares its `with`. Most break one more rule of a piece, two by a second piece
+/// in the same `with`, and one suppresses that rule too.
+const SHARED_SUPPRESSED: &str = concat!(
+    "import contextlib\n",
+    "from purba import raises, warns\n",
+    "\n",
+    "\n",
+    "class Closed(Exception):\n",
+    "    pass\n",
+    "\n",
+    "\n",
+    "PATTERN = 'closed'\n",
+    "\n",
+    "\n",
+    "def lend():\n",
+    "    raise Closed('closed')\n",
+    "\n",
+    "\n",
+    "# purba: suppress[piece-shares-with] the case shows the departure\n",
+    "def test_only_shared():\n",
+    "    with raises(Closed, match='closed'), contextlib.nullcontext():\n",
+    "        lend()\n",
+    "\n",
+    "\n",
+    "# purba: suppress[piece-shares-with] the case shows the departure\n",
+    "def test_holds_a_warns():\n",
+    "    with raises(Closed, match='closed'), contextlib.nullcontext():\n",
+    "        with warns(UserWarning, match='loud'):\n",
+    "            lend()\n",
+    "\n",
+    "\n",
+    "# purba: suppress[piece-shares-with] the case shows the departure\n",
+    "def test_alone():\n",
+    "    with raises(Closed), contextlib.nullcontext():\n",
+    "        lend()\n",
+    "\n",
+    "\n",
+    "# purba: suppress[piece-shares-with] the case shows the departure\n",
+    "def test_two():\n",
+    "    with raises(Closed, match='closed'), contextlib.nullcontext():\n",
+    "        lend()\n",
+    "        lend()\n",
+    "\n",
+    "\n",
+    "# purba: suppress[piece-shares-with] the case shows the departure\n",
+    "def test_tuple():\n",
+    "    with raises((Closed, KeyError), match='closed'), contextlib.nullcontext():\n",
+    "        lend()\n",
+    "\n",
+    "\n",
+    "# purba: suppress[piece-shares-with] the case shows the departure\n",
+    "def test_computed():\n",
+    "    with raises(Closed, match=PATTERN), contextlib.nullcontext():\n",
+    "        lend()\n",
+    "\n",
+    "\n",
+    "# purba: suppress[piece-shares-with] the case shows the departure\n",
+    "def test_raises_then_warns():\n",
+    "    with raises(Closed, match='closed'), warns(UserWarning, match='loud'):\n",
+    "        lend()\n",
+    "\n",
+    "\n",
+    "# purba: suppress[piece-shares-with] the case shows the departure\n",
+    "def test_second_alone():\n",
+    "    with warns(UserWarning, match='loud'), raises(Closed):\n",
+    "        lend()\n",
+    "\n",
+    "\n",
+    "# purba: suppress[piece-shares-with] the case shows the departure\n",
+    "# purba: suppress[type-alone] the case shows the departure\n",
+    "def test_stacked():\n",
+    "    with raises(Closed), contextlib.nullcontext():\n",
+    "        lend()\n",
+);
+
+#[test]
+fn a_suppression_of_piece_shares_with_leaves_each_other_fault_of_its_piece() {
+    let (tests, refused) = judged("test_shared_suppressed.py", SHARED_SUPPRESSED);
+
+    assert_eq!(
+        tests,
+        ["test_m.py::test_only_shared", "test_m.py::test_stacked"],
+        "a raises whose each fault is suppressed runs"
+    );
+    assert_eq!(
+        refused,
+        [
+            "test_m.py::test_holds_a_warns [warns-in-raises] the raises at line 24 holds the \
+             warns at line 25; put the warns outside, around the raises"
+                .to_owned(),
+            format!(
+                "test_m.py::test_alone {}",
+                piece_alone(31, "Closed", "raises")
+            ),
+            "test_m.py::test_two [piece-holds-two] the raises at line 37 holds 2 statements, \
+             and a raises or a warns holds one statement, the one that raises or warns"
+                .to_owned(),
+            format!(
+                "test_m.py::test_tuple {}",
+                arguments("raises", 44, "a tuple of types")
+            ),
+            "test_m.py::test_computed [computed-expected] line 50 gives match= the name \
+             PATTERN, and an expected value is a literal"
+                .to_owned(),
+            "test_m.py::test_raises_then_warns [warns-in-raises] the raises at line 56 holds \
+             the warns at line 56; put the warns outside, around the raises"
+                .to_owned(),
+            format!(
+                "test_m.py::test_second_alone {}",
+                piece_alone(62, "Closed", "raises")
+            ),
+        ],
+        "a suppression of piece-shares-with suppresses that check alone: a raises that holds \
+         a warns, in its body or as a later item of its with, of the type alone, also as the \
+         second piece of its with, of two statements, of a tuple, or of a match= that is no \
+         literal each give its reason"
+    );
+    let shared = |test: &str, piece: &str, line: usize| {
+        verdict(
+            test,
+            "piece-shares-with",
+            &format!(
+                "the {piece} at line {line} shares its with, \
+                 and a raises or a warns takes a with of its own"
+            ),
+            "the case shows the departure",
+        )
+    };
+    assert_eq!(
+        suppressed("test_shared_suppressed_verdicts.py", SHARED_SUPPRESSED),
+        [
+            shared("test_only_shared", "raises", 18),
+            shared("test_stacked", "raises", 69),
+            verdict(
+                "test_stacked",
+                "type-alone",
+                "line 69 expects Closed by its type alone; \
+                 add match=r\"…\", or check caught.value after with raises(Closed) as caught:",
+                "the case shows the departure",
+            ),
+            shared("test_holds_a_warns", "raises", 24),
+            shared("test_alone", "raises", 31),
+            shared("test_two", "raises", 37),
+            shared("test_tuple", "raises", 44),
+            shared("test_computed", "raises", 50),
+            shared("test_raises_then_warns", "raises", 56),
+            shared("test_second_alone", "warns", 62),
+        ],
+        "each test keeps its suppressed piece-shares-with, named by the first piece of its with, \
+         whether it runs or is refused, and test_stacked its suppressed type-alone too"
+    );
+    assert_eq!(
+        unused(
+            "test_shared_suppressed_unused.py",
+            SHARED_SUPPRESSED,
+            |_| true,
+            |_| Vec::new()
+        ),
+        Vec::<String>::new(),
+        "each suppression suppresses a fault that its test breaks"
+    );
+}

@@ -4,7 +4,7 @@
 use purba_errors::Shown;
 use purba_parsing::Reads;
 use pyo3::basic::CompareOp;
-use pyo3::exceptions::{PyImportError, PyIndexError, PyNameError};
+use pyo3::exceptions::{PyAssertionError, PyImportError, PyIndexError, PyNameError};
 use pyo3::types::{
     PyAnyMethods, PyBool, PyDict, PyDictMethods, PyList, PyModule, PyModuleMethods, PyTuple,
     PyTupleMethods, PyTypeMethods,
@@ -19,6 +19,10 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use crate::rewrite::{Body, Check, Expectation, Items, Mark, Rewrite, Tested, Try, reading_side};
 use crate::{MISSED, RAN, READ, READS, STEP, WITH};
+
+/// The attribute that the class of each piece of the kit that expects a raise
+/// or a warning holds: the name of the piece.
+const PIECE: &str = "__purba_piece__";
 
 /// The panic of the fault `assert`, in a build with the feature `fault`.
 fn fault() {
@@ -634,6 +638,8 @@ struct State {
     raised: Vec<(Py<PyAny>, String)>,
     swallowed: Vec<Swallowed>,
     missed: Vec<String>,
+    pieces: Vec<(String, usize)>,
+    ended: Option<Py<PyAny>>,
 }
 
 /// A `with` that swallowed a raise, and the lines that the raise skipped.
@@ -645,6 +651,9 @@ pub struct Swallowed {
     pub skipped: usize,
     /// The last line of its body.
     pub last: usize,
+    /// Whether a piece of the kit swallowed it, whose verdict wins over the
+    /// lines that the raise skipped.
+    pub piece: bool,
 }
 
 /// The hook of the expectations of one loaded module. It holds each
@@ -923,6 +932,7 @@ impl Read {
             }
             state.readers
         };
+        self.after_a_piece(line);
         if let Some(replaced) = readers.and_then(|readers| readers.replaced(py)) {
             self.fault(
                 "hook-replaced",
@@ -930,6 +940,27 @@ impl Read {
                     "line {line} replaced {}, and {}",
                     replaced.what(),
                     replaced.rule()
+                ),
+            );
+        }
+    }
+
+    /// Records a fault of the form when the statement at `line` runs after a
+    /// piece held, before the first expectation, since a piece ends the act.
+    fn after_a_piece(&self, line: usize) {
+        let first = {
+            let state = self.state();
+            if state.started {
+                return;
+            }
+            state.pieces.first().cloned()
+        };
+        if let Some((piece, at)) = first {
+            self.fault(
+                "act-after-piece",
+                format!(
+                    "line {line} ran after the {piece} at line {at}, \
+                     and a raises or a warns ends the act"
                 ),
             );
         }
@@ -944,6 +975,10 @@ impl Read {
         let (Ok(enter), Ok(exit)) = (kind.getattr("__enter__"), kind.getattr("__exit__")) else {
             return Ok(manager.unbind());
         };
+        let piece = kind
+            .getattr(PIECE)
+            .and_then(|piece| piece.extract::<String>())
+            .ok();
         Ok(Bound::new(
             py,
             With {
@@ -951,6 +986,7 @@ impl Read {
                 enter: enter.unbind(),
                 exit: exit.unbind(),
                 line,
+                piece,
                 read: slf.clone().unbind(),
             },
         )?
@@ -961,13 +997,15 @@ impl Read {
 
 /// An item of a `with` of a test, which enters and leaves its manager. It keeps
 /// a raise of the entry or of the cleanup, with the line of the `with`, and a
-/// raise that the cleanup swallowed.
+/// raise that the cleanup swallowed. Of a piece of the kit, it keeps the words
+/// of its `AssertionError` as a line that missed, and the piece when it held.
 #[pyclass(frozen)]
 struct With {
     manager: Py<PyAny>,
     enter: Py<PyAny>,
     exit: Py<PyAny>,
     line: usize,
+    piece: Option<String>,
     read: Py<Read>,
 }
 
@@ -985,6 +1023,7 @@ impl With {
 #[pymethods]
 impl With {
     fn __enter__(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
+        self.read.get().after_a_piece(self.line);
         self.enter
             .call1(py, (&self.manager,))
             .map_err(|err| self.keep(py, err, "entry"))
@@ -997,15 +1036,31 @@ impl With {
         value: &Bound<'_, PyAny>,
         traceback: &Bound<'_, PyAny>,
     ) -> PyResult<Py<PyAny>> {
+        let read = self.read.get();
         // A reading that raised ends here, inside the `with` that holds it.
-        self.read.get().state().reading = false;
-        let result = self
-            .exit
-            .call1(py, (&self.manager, kind, value, traceback))
-            .map_err(|err| self.keep(py, err, "cleanup"))?;
-        if !value.is_none() && !traceback.is_none() && result.bind(py).is_truthy()? {
+        read.state().reading = false;
+        let result = match self.exit.call1(py, (&self.manager, kind, value, traceback)) {
+            // A piece that fails ends the case, with its words as a line that missed.
+            Err(err) if self.piece.is_some() && err.is_instance_of::<PyAssertionError>(py) => {
+                let words = err.value(py).str()?.to_string();
+                let ended = err.value(py).clone().into_any().unbind();
+                {
+                    let mut state = read.state();
+                    state.missed.push(words);
+                    state.ended = Some(ended);
+                }
+                return Err(err);
+            }
+            result => result.map_err(|err| self.keep(py, err, "cleanup"))?,
+        };
+        let swallowed = !value.is_none() && !traceback.is_none() && result.bind(py).is_truthy()?;
+        if let Some(piece) = &self.piece
+            && (value.is_none() || swallowed)
+        {
+            read.state().pieces.push((piece.clone(), self.line));
+        }
+        if swallowed {
             let raised: usize = traceback.getattr("tb_lineno")?.extract()?;
-            let read = self.read.get();
             if let Some(body) = read.bodies.get(&self.line)
                 && let Some(&skipped) = body.starts.iter().find(|start| **start > raised)
             {
@@ -1013,6 +1068,7 @@ impl With {
                     with: self.line,
                     skipped,
                     last: body.last,
+                    piece: self.piece.is_some(),
                 });
             }
         }
@@ -1095,9 +1151,13 @@ pub struct Watched<'a, T> {
     pub raised: Vec<(Py<PyAny>, String)>,
     /// Each `with` that swallowed a raise and skipped a line.
     pub swallowed: Vec<Swallowed>,
-    /// The words of each `try` of one path whose statement did not raise, in
-    /// the order they ran.
+    /// The words of each `try` of one path whose statement did not raise, and
+    /// of each piece of the kit that failed, in the order they ran.
     pub missed: Vec<String>,
+    /// How many pieces of the kit held: each is a check that ran.
+    pub pieces: usize,
+    /// The `AssertionError` of a piece that failed, which ended the call.
+    pub ended: Option<Py<PyAny>>,
 }
 
 impl<'py> Loaded<'py> {
@@ -1190,6 +1250,8 @@ impl<'py> Loaded<'py> {
             raised: state.raised,
             swallowed: state.swallowed,
             missed: state.missed,
+            pieces: state.pieces.len(),
+            ended: state.ended,
         }
     }
 }

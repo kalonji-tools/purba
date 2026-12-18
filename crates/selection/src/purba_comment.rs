@@ -64,9 +64,13 @@ pub const CASE_OF_ANOTHER_MODULE: Check = check(
 pub const DEFAULT_WITH_CASES: Check = check("default-with-cases", Tier::Practice, Seen::Selection);
 pub const SAME_INPUTS: Check = check("same-inputs", Tier::Practice, Seen::Selection);
 pub const VALUE_BY_POSITION: Check = check("value-by-position", Tier::Practice, Seen::Both);
+pub const PIECE_HOLDS_TWO: Check = check("piece-holds-two", Tier::Practice, Seen::Selection);
+pub const PIECE_SHARES_WITH: Check = check("piece-shares-with", Tier::Practice, Seen::Selection);
+pub const PIECE_ARGUMENTS: Check = check("piece-arguments", Tier::NoExpectation, Seen::Selection);
+pub const WARNS_IN_RAISES: Check = check("warns-in-raises", Tier::Outcome, Seen::Selection);
 
 /// Each strict check, once.
-const CHECKS: [Check; 27] = [
+const CHECKS: [Check; 32] = [
     FOREIGN_DECORATOR,
     FOREIGN_FRAMEWORK,
     NAME_BOUND_AGAIN,
@@ -87,6 +91,11 @@ const CHECKS: [Check; 27] = [
     check("stock-without-fingerprints", Tier::Outcome, Seen::Run),
     check("stock-left-changed", Tier::Outcome, Seen::Run),
     check("stock-parameter-set", Tier::Practice, Seen::Run),
+    check("act-after-piece", Tier::Practice, Seen::Run),
+    PIECE_HOLDS_TWO,
+    PIECE_SHARES_WITH,
+    PIECE_ARGUMENTS,
+    WARNS_IN_RAISES,
     DEF_UNDER_BLOCK,
     NAME_WITHOUT_DEF,
     RETURNED_VALUE,

@@ -68,7 +68,8 @@ pub enum Called {
 /// It holds the verdict of each expectation read in order and of each read
 /// alone, what each that did not hold shows, and each later expectation that a
 /// replay must read alone. It holds the text of each expectation that it names,
-/// the words of each missed `try`, and whether the test states an expectation.
+/// the words of each missed `try` and of a piece that failed, whether the test
+/// states an expectation, and how many pieces held.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Facts {
     pub form: Vec<(String, String)>,
@@ -86,6 +87,7 @@ pub struct Facts {
     pub texts: Vec<(usize, String)>,
     pub missed: Vec<String>,
     pub stated: bool,
+    pub pieces: usize,
 }
 
 impl Facts {
@@ -272,18 +274,24 @@ fn path_faults(facts: &Facts) -> Vec<(&'static str, String, bool)> {
                 fault.reached.is_none() && in_another_try(fault.line..=fault.line),
             )
         })
-        .chain(facts.swallowed.iter().map(|swallow| {
-            (
-                swallow.with,
-                None,
-                format!(
-                    "the with at line {} swallowed a raise, and line {} did not run",
-                    swallow.with, swallow.skipped
-                ),
-                "swallowed-raise",
-                in_another_try(swallow.skipped..=swallow.last),
-            )
-        }))
+        .chain(
+            facts
+                .swallowed
+                .iter()
+                .filter(|swallow| !swallow.piece)
+                .map(|swallow| {
+                    (
+                        swallow.with,
+                        None,
+                        format!(
+                            "the with at line {} swallowed a raise, and line {} did not run",
+                            swallow.with, swallow.skipped
+                        ),
+                        "swallowed-raise",
+                        in_another_try(swallow.skipped..=swallow.last),
+                    )
+                }),
+        )
         .collect();
     faults.sort();
     faults.dedup();
@@ -344,8 +352,9 @@ pub struct Decided {
 /// 7. a project error when a fork to read a later expectation alone failed,
 ///    when a wait took the process that read one alone before its reading, or
 ///    when the module's process ended before a replay sent its reading;
-/// 8. `failed` when a `try` of one path missed, or an expectation did not
-///    hold, then a project error when no expectation ran, then `passed`;
+/// 8. `failed` when a `try` of one path missed, a piece failed, or an
+///    expectation did not hold, then a project error when no expectation and
+///    no piece ran, then `passed`;
 /// 9. with no facts: a project error when the module's process ended, then
 ///    `interrupted` when an interrupt arrived, then `raised` that names the
 ///    signal or the exit code of the test's process.
@@ -537,8 +546,8 @@ fn above_the_refusal(
 
 /// The outcome of a case from the readings of its expectations in order and
 /// each `try` of one path that missed: `failed`, with each missed `try` and
-/// then each expectation that did not hold, a project error when no
-/// expectation ran, or else `passed`.
+/// failed piece, then each expectation that did not hold, a project error
+/// when no expectation and no piece ran, or else `passed`.
 fn of_the_readings(facts: &Facts) -> Result<Kind, Error> {
     let failed: Vec<Quote> = facts
         .missed
@@ -563,7 +572,7 @@ fn of_the_readings(facts: &Facts) -> Result<Kind, Error> {
         .collect();
     if !failed.is_empty() {
         Ok(Kind::Failed { asserts: failed })
-    } else if !facts.in_order.is_empty() {
+    } else if !facts.in_order.is_empty() || facts.pieces > 0 {
         Ok(Kind::Passed)
     } else if !facts.stated {
         Err(Error::project(
@@ -676,6 +685,7 @@ mod tests {
             with,
             skipped,
             last,
+            piece: false,
         }
     }
 

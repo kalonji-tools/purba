@@ -5,6 +5,8 @@ use std::sync::{Mutex, PoisonError};
 use common::module;
 use purba_errors::{Error, Kind, Quote, Shown, Suppressed};
 use purba_execution::{Gave, Marks, Module, Purba, Started};
+use pyo3::Python;
+use pyo3::types::{PyAnyMethods, PyModule};
 
 /// The turn of a test to run Python:
 /// <https://doc.rust-lang.org/book/ch11-02-running-tests.html>
@@ -40,19 +42,25 @@ fn through(
     functions: &[&str],
     suppressions: &[(&str, &str)],
 ) -> (Result<(), String>, Vec<Ran>) {
+    let marks = Marks {
+        suppressions: suppressions.to_vec(),
+        ..Marks::default()
+    };
+    under(module, functions, &marks)
+}
+
+/// The result of the load, then each of `functions`, run under `marks` in a
+/// process that a zygote forks.
+fn under(module: &Module, functions: &[&str], marks: &Marks<'_>) -> (Result<(), String>, Vec<Ran>) {
     attach(|purba: &Purba<'_>| {
         let mut zygote = match purba.zygote(module) {
             Started::Loaded(zygote, _) => zygote,
             Started::Stopped(stop) => return (Err(stop.error.line()), Vec::new()),
             Started::Unreached => panic!("no interrupt is kept"),
         };
-        let marks = Marks {
-            suppressions: suppressions.to_vec(),
-            ..Marks::default()
-        };
         let out = functions
             .iter()
-            .map(|function| match zygote.run(function, &marks) {
+            .map(|function| match zygote.run(function, marks) {
                 Gave::Ran(ran) => (
                     ran.result.map(|outcome| outcome.kind().clone()),
                     ran.suppressed,
@@ -1114,4 +1122,218 @@ fn a_test_that_carries_the_reason_of_skip_if_is_skipped_and_never_called() {
         "a str in the attribute skips the case with that reason, and any other value runs it"
     );
     assert_eq!(calls, "on\n", "the skipped test is never called");
+}
+
+/// Puts the kit in `sys.modules` as `purba`, where the wheel's package puts it,
+/// so that a module of a test imports `raises` and `warns`. A zygote forks
+/// this process, so each case finds it there.
+fn with_the_kit() {
+    attach(|_| {
+        Python::attach(|py| {
+            let purba = PyModule::new(py, "purba").expect("Python makes a module");
+            purba_kit::add(&purba).expect("the module takes each piece");
+            py.import("sys")
+                .and_then(|sys| sys.getattr("modules"))
+                .and_then(|modules| modules.set_item("purba", purba))
+                .expect("sys.modules takes the kit");
+        });
+    });
+}
+
+/// A module whose tests expect a raise or a warning by a piece of the kit.
+const PIECES: &str = "from purba import raises, warns\nimport warnings\n\n\n\
+    def test_missed():\n    with raises(KeyError, match='k'):\n        int('1')\n\
+    \x20   assert 1 == 2\n\n\n\
+    def test_other_message():\n    with raises(ValueError, match='^nope$'):\n\
+    \x20       int('x')\n    assert 1 == 2\n\n\n\
+    def test_other_type():\n    with raises(KeyError, match='k'):\n        int('x')\n\
+    \x20   assert 1 == 1\n\n\n\
+    def test_held():\n    with raises(ValueError, match='invalid') as caught:\n\
+    \x20       int('x')\n\
+    \x20   assert str(caught.value) == \"invalid literal for int() with base 10: 'x'\"\n\n\n\
+    def test_two():\n    seen = []\n    with raises(ValueError, match='invalid'):\n\
+    \x20       int('x')\n        seen.append(1)\n    assert seen == []\n\n\n\
+    def test_after():\n    seen = []\n    with raises(ValueError, match='invalid'):\n\
+    \x20       int('x')\n    seen.append(1)\n    assert seen == [1]\n\n\n\
+    def test_warned():\n    with warns(DeprecationWarning, match='^old$') as caught:\n\
+    \x20       warnings.warn('old', DeprecationWarning)\n\
+    \x20   assert str(caught.value) == 'old'\n\n\n\
+    def test_not_warned():\n    with warns(DeprecationWarning, match='^old$'):\n\
+    \x20       int('1')\n    assert 1 == 2\n\n\n\
+    def test_only():\n    with raises(ValueError, match='invalid'):\n        int('x')\n\n\n\
+    def test_piece_after_piece():\n    with raises(ValueError, match='invalid'):\n\
+    \x20       int('x')\n    with raises(ValueError, match='invalid'):\n        int('y')\n\
+    \x20   assert 1 == 1\n\n\n\
+    def test_warns_raise():\n    with warns(DeprecationWarning, match='^old$'):\n\
+    \x20       int('x')\n    assert 1 == 1\n\n\n\
+    def test_filter_inside():\n    with warns(UserWarning, match='^loud$'):\n\
+    \x20       warnings.simplefilter('ignore')\n    assert 1 == 1\n\n\n\
+    def test_after_warns():\n    seen = []\n\
+    \x20   with warns(DeprecationWarning, match='^old$'):\n\
+    \x20       warnings.warn('old', DeprecationWarning)\n    seen.append(1)\n\
+    \x20   assert seen == [1]\n\n\n\
+    def test_inner_missed():\n    with warns(DeprecationWarning, match='^old$'):\n\
+    \x20       with raises(KeyError, match='k'):\n\
+    \x20           warnings.warn('old', DeprecationWarning)\n\n\n\
+    def test_outer_missed():\n    with warns(DeprecationWarning, match='^old$'):\n\
+    \x20       with raises(KeyError, match='k'):\n            raise KeyError('k')\n";
+
+/// The quote of a piece that failed, in `words`.
+fn piece_failed(words: &str) -> Result<Kind, String> {
+    Ok(Kind::Failed {
+        asserts: vec![Quote {
+            assert: words.to_owned(),
+            shown: None,
+        }],
+    })
+}
+
+/// The words of the line at `line` that ran after the raises at `piece`.
+fn after_piece(line: usize, piece: usize) -> String {
+    format!(
+        "line {line} ran after the raises at line {piece}, and a raises or a warns ends the act"
+    )
+}
+
+#[test]
+fn a_piece_that_fails_gives_its_line_and_ends_the_case_and_one_that_holds_lets_it_read_on() {
+    with_the_kit();
+    let test_pieces = module("test_pieces.py", PIECES);
+    let int_x = "ValueError: invalid literal for int() with base 10: 'x'";
+
+    let ran = results(
+        &test_pieces,
+        &[
+            "test_missed",
+            "test_other_message",
+            "test_other_type",
+            "test_held",
+            "test_two",
+            "test_after",
+            "test_warned",
+            "test_not_warned",
+            "test_only",
+            "test_piece_after_piece",
+            "test_warns_raise",
+            "test_filter_inside",
+            "test_after_warns",
+            "test_inner_missed",
+            "test_outer_missed",
+        ],
+    );
+
+    assert_eq!(
+        ran,
+        [
+            piece_failed(
+                "the raises at line 6 expects KeyError matching 'k', \
+                 and the statement did not raise it"
+            ),
+            piece_failed(
+                "the raises at line 12 expects ValueError matching '^nope$', \
+                 and it raised \"invalid literal for int() with base 10: 'x'\""
+            ),
+            Ok(Kind::Raised {
+                exception: int_x.to_owned(),
+                whence: None,
+            }),
+            Ok(Kind::Passed),
+            Ok(Kind::Passed),
+            Err(format!("[act-after-piece] {}", after_piece(41, 39))),
+            Ok(Kind::Passed),
+            piece_failed(
+                "the warns at line 52 expects DeprecationWarning matching '^old$', \
+                 and the statement did not warn it"
+            ),
+            Ok(Kind::Passed),
+            Err(format!("[act-after-piece] {}", after_piece(65, 63))),
+            Ok(Kind::Raised {
+                exception: int_x.to_owned(),
+                whence: None,
+            }),
+            Err("[hook-replaced] line 78 replaced the warning filters, \
+                 and a test keeps the filters that the run began with"
+                .to_owned()),
+            Err("[act-after-piece] line 86 ran after the warns at line 84, \
+                 and a raises or a warns ends the act"
+                .to_owned()),
+            piece_failed(
+                "the raises at line 92 expects KeyError matching 'k', \
+                 and the statement did not raise it"
+            ),
+            piece_failed(
+                "the warns at line 97 expects DeprecationWarning matching '^old$', \
+                 and the statement did not warn it"
+            ),
+        ],
+        "a piece that fails ends the case with its line, and the assert after it never reads; \
+         a raise of another type goes on, also through a warns; a piece that holds is a check \
+         that ran, and its verdict wins over the raise it swallowed before a second statement; \
+         a line or a piece after a piece is a fault, which names the warns too; the filters \
+         that a warns sets are its own, and a filter that the test sets inside it is not; a \
+         raises that fails inside a warns gives its own line, and a warns that fails around a \
+         raises that held gives its line"
+    );
+}
+
+#[test]
+fn a_known_failure_takes_a_piece_that_fails_and_keeps_a_raise_of_another_type() {
+    with_the_kit();
+    let test_pieces = module("test_pieces.py", PIECES);
+    let marks = Marks {
+        known_failure: Some("the shelf is closed"),
+        ..Marks::default()
+    };
+
+    let (load, ran) = under(
+        &test_pieces,
+        &["test_missed", "test_held", "test_other_type"],
+        &marks,
+    );
+    load.expect("the module loads");
+    let kinds: Vec<_> = ran
+        .into_iter()
+        .map(|(result, _)| result.map_err(|error| error.to_string()))
+        .collect();
+
+    assert_eq!(
+        kinds,
+        [
+            Ok(Kind::KnownFailure {
+                reason: "the shelf is closed".to_owned(),
+            }),
+            Ok(Kind::KnownFailurePassed),
+            Ok(Kind::Raised {
+                exception: "ValueError: invalid literal for int() with base 10: 'x'".to_owned(),
+                whence: None,
+            }),
+        ],
+        "a known failure takes the failure of a piece; a piece that holds makes it a known \
+         failure that passed; a raise of another type stays raised"
+    );
+}
+
+#[test]
+fn a_suppressed_act_after_a_piece_gives_the_outcome_without_the_check() {
+    with_the_kit();
+    let test_pieces = module("test_pieces.py", PIECES);
+
+    let runs = suppressed_runs(
+        &test_pieces,
+        &["test_after"],
+        &[("act-after-piece", "the act reads the shelf")],
+    );
+
+    assert_eq!(
+        runs,
+        [(
+            Ok(Kind::Passed),
+            warned(
+                "act-after-piece",
+                &after_piece(41, 39),
+                "the act reads the shelf"
+            )
+        )],
+        "a suppression turns the line after the piece into a warning, and the case runs on"
+    );
 }
