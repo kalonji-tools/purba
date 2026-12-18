@@ -543,6 +543,12 @@ pub trait Readers: Sync {
         false
     }
 
+    /// Whether the case's process holds a shared mapping of memory that it did
+    /// not hold as it started.
+    fn mapped(&self) -> bool {
+        false
+    }
+
     /// Forks a reader. Gives `None` in the reader, and the reader's pid in the
     /// process that forked it.
     ///
@@ -607,7 +613,7 @@ impl Replaced {
 /// forked when the fork failed or a wait of the test took a reader, and each
 /// later expectation that a replay must read alone, since a thread was alive at
 /// the first expectation, or the case's process held a file descriptor that it
-/// opened.
+/// opened or a shared mapping that it made.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Readings {
     pub in_order: Vec<(usize, bool)>,
@@ -746,8 +752,9 @@ impl Read {
     /// expectation at `index`. The first call of a case forks a reader for each
     /// later expectation of its test, one at a time, and waits for each. When a
     /// Python thread other than the main one is alive, or the case's process
-    /// holds a file descriptor that it opened, it forks none, and records each
-    /// later expectation for a replay. A reader reads only its own expectation.
+    /// holds a file descriptor that it opened or a shared mapping that it made,
+    /// it forks none, and records each later expectation for a replay. A reader
+    /// reads only its own expectation.
     ///
     /// # Errors
     ///
@@ -768,7 +775,7 @@ impl Read {
         // A child of the fork inherits each lock, so none is held across it.
         drop(state);
         readers.expecting(py);
-        if readers.threaded(py) || readers.opened() {
+        if readers.threaded(py) || readers.opened() || readers.mapped() {
             self.state().readings.replay = (index + 1..test.end).collect();
             return Ok(true);
         }

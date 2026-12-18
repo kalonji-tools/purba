@@ -24,7 +24,8 @@ use crate::frame::Message;
 use crate::order::{Called, Facts};
 use crate::step::{Gives, Met};
 use crate::{
-    Error, Module, Purba, caught, descriptors, error, interrupt, paths, step, thread, whence,
+    Error, Module, Purba, caught, descriptors, error, interrupt, mappings, paths, step, thread,
+    whence,
 };
 
 /// The zygote's arm of the fork that purba makes for `module`: it lives as the
@@ -216,6 +217,7 @@ fn live_as_child(
         REPLAYS.hold(own, &frames);
     }
     *STARTED.lock().unwrap_or_else(PoisonError::into_inner) = descriptors::listed();
+    *MAPPED.lock().unwrap_or_else(PoisonError::into_inner) = mappings::listed();
     call_atexit(py, "_clear");
     let mut facts = None;
     let mut met = Met {
@@ -374,6 +376,10 @@ static HELD: Mutex<Option<libc::sigaction>> = Mutex::new(None);
 /// loaded the module or built the inputs of its test.
 static STARTED: Mutex<Option<Vec<descriptors::Descriptor>>> = Mutex::new(None);
 
+/// The shared mappings that the case's process held as it started, before it
+/// loaded the module or built the inputs of its test.
+static MAPPED: Mutex<Option<Vec<mappings::Mapping>>> = Mutex::new(None);
+
 /// Whether another wait took the child: a wait of the test, or of its module,
 /// that waits for any child.
 fn reaped(error: &io::Error) -> bool {
@@ -410,6 +416,14 @@ impl Readers for Forks {
         let started = STARTED.lock().unwrap_or_else(PoisonError::into_inner);
         match (started.as_deref(), descriptors::listed()) {
             (Some(before), Some(now)) => descriptors::opened(before, &now),
+            _ => true,
+        }
+    }
+
+    fn mapped(&self) -> bool {
+        let started = MAPPED.lock().unwrap_or_else(PoisonError::into_inner);
+        match (started.as_deref(), mappings::listed()) {
+            (Some(before), Some(now)) => mappings::made(before, &now),
             _ => true,
         }
     }
@@ -514,6 +528,10 @@ impl Readers for Replays {
 
     fn opened(&self) -> bool {
         READERS.opened()
+    }
+
+    fn mapped(&self) -> bool {
+        READERS.mapped()
     }
 
     fn fork(&self, py: Python<'_>) -> io::Result<Option<i32>> {
@@ -816,8 +834,8 @@ impl<'py> Worker<'py> {
     /// step.
     /// Gives the facts of the case, or `None` when the first interrupt landed
     /// before the call. When a thread was alive at the first expectation, or
-    /// the case held a file descriptor that it opened, the facts hold each
-    /// later expectation for a replay.
+    /// the case held a file descriptor that it opened or a shared mapping that
+    /// it made, the facts hold each later expectation for a replay.
     fn call(
         &self,
         window: &Window,

@@ -342,6 +342,127 @@ LINES
   [[ -z "${stderr}" ]]
 }
 
+# Each call of `take` gives the byte at 0 of `m`, and adds one to it: a reading that writes.
+TAKER=('import mmap' '' '' 'def taker(m):' '    def take():' '        n = m[0]'
+  '        m[0] = n + 1' '        return n' '' '    return take' '' '')
+
+@test "an anonymous shared mmap that two expectations write is read alone by a replay" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' "${TAKER[@]}" 'def test_one():' '    take = taker(mmap.mmap(-1, 1))' \
+    '    assert take() == 0' '    assert take() == 1' >test_mmap.py
+
+  run -4 --separate-stderr purba test_mmap.py
+
+  local differs='[readings-differ] assert take() == 1 holds after the expectations'
+  differs+=' before it, and not when read alone'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_mmap.py::test_one project error: ${differs}
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "an anonymous shared mmap that only the second expectation writes passes" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' "${TAKER[@]}" 'def test_one():' '    m = mmap.mmap(-1, 1)' \
+    '    take = taker(m)' '    assert m[0] == 0' '    assert take() == 0' >test_mmap.py
+
+  run -0 --separate-stderr purba test_mmap.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_mmap.py::test_one passed
+1 case: 1 passed
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "an act that makes an anonymous shared mmap gives a replay for each later expectation" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import mmap' '' '' 'def test_one():' \
+    '    with open("acts.txt", "a") as acts:' '        acts.write("act\n")' \
+    '    m = mmap.mmap(-1, 1)' \
+    '    assert 1 == 1' '    assert 2 == 2' '    assert 3 == 3' >test_mmap.py
+
+  run -0 --separate-stderr purba test_mmap.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_mmap.py::test_one passed
+1 case: 1 passed
+LINES
+  [[ -z "${stderr}" ]] || false
+  diff -u - acts.txt <<'LINES'
+act
+act
+act
+LINES
+}
+
+@test "a private mmap, or a shared one that the act closes, forks for each later expectation" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import mmap' '' '' 'def test_private():' \
+    '    with open("private.txt", "a") as acts:' '        acts.write("act\n")' \
+    '    m = mmap.mmap(-1, 1, flags=mmap.MAP_PRIVATE)' \
+    '    assert 1 == 1' '    assert 2 == 2' '    assert 3 == 3' '' '' 'def test_closed():' \
+    '    with open("closed.txt", "a") as acts:' '        acts.write("act\n")' \
+    '    m = mmap.mmap(-1, 1)' '    m.close()' \
+    '    assert 1 == 1' '    assert 2 == 2' '    assert 3 == 3' >test_mmap.py
+
+  run -0 --separate-stderr purba test_mmap.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_mmap.py::test_private passed
+test_mmap.py::test_closed passed
+2 cases: 2 passed
+LINES
+  [[ -z "${stderr}" ]] || false
+  diff -u - private.txt <<'LINES' || false
+act
+LINES
+  diff -u - closed.txt <<'LINES'
+act
+LINES
+}
+
+@test "an anonymous shared mmap that a fixture makes for an input is read alone by a replay" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'from purba import use' "${TAKER[@]}" \
+    'def mapped() -> mmap.mmap:' '    return mmap.mmap(-1, 1)' '' '' \
+    'def test_one(m: mmap.mmap = use(mapped)):' '    take = taker(m)' \
+    '    assert take() == 0' '    assert take() == 1' >test_input.py
+
+  run -4 --separate-stderr purba test_input.py
+
+  local differs='[readings-differ] assert take() == 1 holds after the expectations'
+  differs+=' before it, and not when read alone'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_input.py::test_one project error: ${differs}
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a shared mmap that a module makes as each process loads it is read alone by a replay" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  # A thread alive after the load makes each test's process load the module.
+  printf '%s\n' 'import threading' "${TAKER[@]}" 'M = mmap.mmap(-1, 1)' \
+    'GO = threading.Event()' 'WAITS = threading.Thread(target=GO.wait, daemon=True)' \
+    'WAITS.start()' '' '' 'def test_one():' '    GO.set()' '    WAITS.join()' \
+    '    take = taker(M)' '    assert take() == 0' '    assert take() == 1' >test_loads.py
+
+  run -4 --separate-stderr purba test_loads.py
+
+  local differs='[readings-differ] assert take() == 1 holds after the expectations'
+  differs+=' before it, and not when read alone'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_loads.py::test_one project error: ${differs}
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
 @test "a replay that reads an expectation alone refuses one that a reading before it changed" {
   cd "${BATS_TEST_TMPDIR:?set by bats}"
   printf '%s\n' 'import threading' '' 'seen = []' '' '' 'def test_one():' \
