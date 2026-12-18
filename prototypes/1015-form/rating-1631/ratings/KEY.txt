@@ -1,0 +1,3 @@
+rater1 main=K unexpected-warning=T oxitest=M
+rater2 main=K unexpected-warning=T oxitest=M
+rater3 main=K unexpected-warning=M oxitest=T
