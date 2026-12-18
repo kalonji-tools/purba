@@ -1,0 +1,74 @@
+== main
+── tests/test_inside.py
+ test_list  (tests/test_inside.py:5)
+   ! refused:
+       line 7: the expected value computes `[name]`; an expected value is a literal, or operators on literals, so the test cannot compute what the code computes; write a literal, or take it as an input of the case
+     so none of its 1 case(s) runs
+ test_tuple  (tests/test_inside.py:13)
+   ! refused:
+       line 15: the expected value computes `(name,)`; an expected value is a literal, or operators on literals, so the test cannot compute what the code computes; write a literal, or take it as an input of the case
+     so none of its 1 case(s) runs
+ test_set  (tests/test_inside.py:21)
+   ! refused:
+       line 23: the expected value computes `{name}`; an expected value is a literal, or operators on literals, so the test cannot compute what the code computes; write a literal, or take it as an input of the case
+     so none of its 1 case(s) runs
+ test_nested  (tests/test_inside.py:29)
+   ! refused:
+       line 31: the expected value computes `{'name': name, 'books': {'held': [name]}}`; an expected value is a literal, or operators on literals, so the test cannot compute what the code computes; write a literal, or take it as an input of the case
+     so none of its 1 case(s) runs
+ test_key  (tests/test_inside.py:37)
+   ! refused:
+       line 39: the expected value computes `{'held': [name]}`; an expected value is a literal, or operators on literals, so the test cannot compute what the code computes; write a literal, or take it as an input of the case
+     so none of its 1 case(s) runs
+ test_bare  (tests/test_inside.py:45)
+   ✓ bare › members[0] == name   'ann'
+ test_operator  (tests/test_inside.py:53)
+   ! refused:
+       line 55: the expected value computes `name`; an expected value is a literal, or operators on literals, so the test cannot compute what the code computes; write a literal, or take it as an input of the case
+     so none of its 1 case(s) runs
+ test_case_computes  (tests/test_inside.py:61)
+   ! refused:
+       line 63: the expected value computes `[name]`; an expected value is a literal, or operators on literals, so the test cannot compute what the code computes; write a literal, or take it as an input of the case
+     so none of its 1 case(s) runs
+ test_no_case  (tests/test_inside.py:73)
+   ! refused:
+       line 75: the expected value compares to the input `name`, which no case gives; write a literal, or give it in each case
+     so none of its 1 case(s) runs
+ test_no_case_list  (tests/test_inside.py:78)
+   ! refused:
+       line 80: the expected value computes `[name]`; an expected value is a literal, or operators on literals, so the test cannot compute what the code computes; write a literal, or take it as an input of the case
+       line 80: the expected value compares to the input `name`, which no case gives; write a literal, or give it in each case
+     so none of its 1 case(s) runs
+══ 10 cases: 1 passed · 0 failed · 9 refused · 0 blocked   (1 checks held) · seed 286557 · slowest bare (tests/test_inside.py:50) 0.01 s
+exit 1
+== containers
+── tests/test_inside.py
+ test_list  (tests/test_inside.py:5)
+   ✓ as_list › members == [name]   ['ann']
+ test_tuple  (tests/test_inside.py:13)
+   ✓ as_tuple › members == (name,)   ('ann',)
+ test_set  (tests/test_inside.py:21)
+   ✓ as_set › members == {name}   {'ann'}
+ test_nested  (tests/test_inside.py:29)
+   ✓ nested › got == {'name': name, 'books': {'held': [name]}}   {'name': 'ann', 'books': {'held': ['ann']}}
+ test_key  (tests/test_inside.py:37)
+   ✓ key › got['books'] == {'held': [name]}   {'held': ['ann']}
+ test_bare  (tests/test_inside.py:45)
+   ✓ bare › members[0] == name   'ann'
+ test_operator  (tests/test_inside.py:53)
+   ! refused:
+       line 55: the expected value computes `name`; an expected value is a literal, or operators on literals, so the test cannot compute what the code computes; write a literal, or take it as an input of the case
+     so none of its 1 case(s) runs
+ test_case_computes  (tests/test_inside.py:61)
+   ! computes refused   tests/test_inside.py:66
+       gives name=…, an expected value, which computes `'ann'.upper()`; an expected value is a literal, or operators on literals, so the test cannot compute what the code computes
+ test_no_case  (tests/test_inside.py:73)
+   ! refused:
+       line 75: the expected value compares to the input `name`, which no case gives; write a literal, or give it in each case
+     so none of its 1 case(s) runs
+ test_no_case_list  (tests/test_inside.py:78)
+   ! refused:
+       line 80: the expected value compares to the input `name`, which no case gives; write a literal, or give it in each case
+     so none of its 1 case(s) runs
+══ 10 cases: 6 passed · 0 failed · 4 refused · 0 blocked   (6 checks held) · seed 955116 · slowest as_list (tests/test_inside.py:10) 0.01 s
+exit 1
