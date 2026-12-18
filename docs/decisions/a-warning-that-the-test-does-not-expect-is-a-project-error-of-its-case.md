@@ -1,0 +1,73 @@
+# A warning that the test does not expect is a project error of its case
+
+## Context and Problem Statement
+
+[A test expects a raise by raises and a warning by warns](a-test-expects-a-raise-by-raises-and-a-warning-by-warns.md#decision-outcome) decides how a test expects a warning.
+No record decides what a warning that no test expects does to its case.
+
+| fact | source |
+|---|---|
+| on `main`, a warning that the test does not expect passes; CPython prints it on stderr above the case's line, and prints nothing for a `DeprecationWarning` | [the probe of `main` at `d64e92bd`](https://github.com/kalonji-tools/purba/issues/1603#issuecomment-7850699410) |
+| 4 of 9 real suites fail a test on any warning, by `filterwarnings = ["error"]` | the same comment |
+| neither version fails a seed; "main" prints nothing on seed 1 (1.00), and "unexpected-warning" names each new warning inside a suppression (2.33) | [the rating](https://github.com/kalonji-tools/purba/issues/1631#issuecomment-7851492428) |
+
+## Considered Options
+
+- **The case passes, as on `main`.** CPython prints the warning on stderr, and nothing for a `DeprecationWarning`. On seed 1 it scored 1.00.
+- **The case keeps its outcome, and a `⚠` note names the warning.**
+- **Only the warnings of the act and the readings count, as in the 1015 form.**
+- **Each stage of the case counts, and the load does not.**
+- **Only what the run's filters show counts,** or only the categories that pytest shows.
+- **No way out:** a test expects each warning by `warns`, or the case fails.
+- **`PYTHONWARNINGS=ignore` is the way out.**
+- **The refusal ranks below `failed`, above `passed`.**
+- **The line names the first warning, and a count.**
+- **The line names the place that warned alone, or the line of the test alone.**
+- **A suppression of the check names the warning that it lets pass,** as pytest's mark names a message. It owes a new rating, and changes the suppression record, where a suppression names one check and a reason.
+- **A warning as the module compiles counts too.** A tuple assert would then block its module, against [a tuple assert keeps CPython's warning and counts as no assert](a-tuple-assert-keeps-cpythons-warning-and-counts-as-no-assert.md#decision-outcome).
+- **A warning that no line of the test leads to does not count, and CPython prints it.** A file that the test leaves open would then pass, and CPython would name purba's own frame as its place.
+
+## Decision Outcome
+
+**Reach:** `crates/execution/**` `crates/dispatch/src/lib.rs` `crates/kit/src/expect.rs` `crates/selection/src/purba_comment.rs` `tests/unexpected_warning.bats` `tests/unexpected_warning/**` `tests/warns.bats` `tests/warns/**` `tests/strictness.bats` `tests/strictness/test_unexpected_warning*.py`
+
+**Area:** execution, strictness
+
+**A warning that the test does not expect is a project error of its case, `[unexpected-warning]`.**
+The person picked it over a run that lets the warning pass, which prints nothing for a `DeprecationWarning`.
+
+- **Every category counts, a `DeprecationWarning` too.** Execution puts the filter `always` first, before the module loads. `PYTHONWARNINGS` and `-W` then change no case.
+- **A warning counts as a fixture builds, in the act, in a reading, and in the undo of a stock.** It also counts inside a `warns` that it does not match.
+- **A warning in the call that no line of the test leads to counts too.** A file that the test leaves open gives such a warning, and so does a thread of the act.
+- **A warning counts when CPython would show it.** A warning that a `catch_warnings(record=True)` takes, or that a replaced `warnings.showwarning` takes, does not count.
+- **The line names each distinct warning, joined by "; ".** Each names the line of the test that led to it, the warning, and the place that warned.
+- **A fork or a replay that reads an expectation alone adds no warning.**
+- **The check sits in the practice tier.** A suppression with a reason lets the case run. Each warning then shows under the case as a suppressed verdict.
+- **The refusal joins row 5 of the order of a case's line, beside `swallowed-raise`.** A raise that ends the call ranks above it.
+- **A warning as the module loads is a project error of the module, and blocks each test of the module.** It counts only when a line of the module leads to it. A warning as the module compiles does not count, and CPython shows it. A module's suppression of `unexpected-warning` lets the tests run. Each case then shows the warnings of the load as a suppressed verdict.
+
+| where it warned | its line |
+|---|---|
+| the act | [unexpected-warning] line 12 gave UserWarning: loud (test_act.py:12), and a test expects a warning by warns |
+| a fixture | [unexpected-warning] the build of its inputs gave UserWarning: made (test_act.py:8), and a test expects a warning by warns |
+| the undo of a stock | [unexpected-warning] the undo of its stocks gave UserWarning: put back (test_act.py:20), and a test expects a warning by warns |
+| a thread of the act | [unexpected-warning] the call of the test gave UserWarning: loud (test_act.py:30), and a test expects a warning by warns |
+| two warnings | [unexpected-warning] line 38 gave UserWarning: a (app.py:5); line 38 gave FutureWarning: b (app.py:9), and a test expects a warning by warns |
+| the load | [unexpected-warning] importing the file gave UserWarning: loud (test_load.py:5) |
+
+**Downside:**
+
+- **One suppression covers each warning of its test.** A new warning in a suppressed test passes under the old reason.
+- **A test whose setup gives a library's warning needs a suppression.** When the library stops warning, the suppression suppresses nothing, and the run fails.
+- **A replaced `warnings.showwarning` hides a warning from the check, and purba does not guard it.**
+- **A warning after the undo of the last stock does not count,** such as a `ResourceWarning` as the process exits.
+- **A warning that a `warns` sends on names the line of the `with`, and not the statement inside it.**
+- **A warning as the module compiles shows only on stderr, and fails no case,** such as the `SyntaxWarning` of an invalid escape like `"\d"`.
+
+## Confirmation
+
+`mise run test:rust` checks each stage that counts, the line, the join of row 5, and the rank of a raise.
+It checks a suppression, the load, and a fork that adds no warning.
+`mise run test:wheel` checks the figure and a case of the check on the installed purba.
+
+[Does a warning that the test does not expect fail its case?](https://github.com/kalonji-tools/purba/issues/1603) decided the rule.
