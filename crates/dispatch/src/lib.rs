@@ -30,6 +30,13 @@ pub trait Test {
             ..Marks::default()
         }
     }
+
+    /// Whether a suppression of the whole module reaches the check of a
+    /// warning that no test expects, which lets the module warn as it loads.
+    /// None does unless an impl says so.
+    fn module_suppresses_warnings(&self) -> bool {
+        false
+    }
 }
 
 impl Test for TestId {
@@ -48,6 +55,12 @@ impl Test for TestId {
             case: self.case(),
             blocked,
         }
+    }
+
+    fn module_suppresses_warnings(&self) -> bool {
+        self.suppressions().iter().any(|suppression| {
+            suppression.test.is_none() && suppression.check == purba_execution::UNEXPECTED_WARNING
+        })
     }
 }
 
@@ -156,7 +169,10 @@ pub fn hand<T: Test + Clone + Display, B>(
                 continue;
             }
             let path = module.path.clone();
-            let executable = purba_execution::Module::new(module.path, module.rewrite);
+            let mut executable = purba_execution::Module::new(module.path, module.rewrite);
+            if module.tests.iter().any(Test::module_suppresses_warnings) {
+                executable = executable.suppressing_load_warnings();
+            }
             match purba.zygote(&executable) {
                 Started::Loaded(mut zygote, threads) => {
                     run(

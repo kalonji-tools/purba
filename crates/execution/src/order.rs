@@ -69,7 +69,10 @@ pub enum Called {
 /// alone, what each that did not hold shows, and each later expectation that a
 /// replay must read alone. It holds the text of each expectation that it names,
 /// the words of each missed `try` and of a piece that failed, whether the test
-/// states an expectation, and how many pieces held.
+/// states an expectation, and how many pieces held. It holds the words of each
+/// warning of the load that a suppression of the module let through, and the
+/// words of each distinct warning of the case in turn, each beside the line
+/// that it sorts at.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Facts {
     pub form: Vec<(String, String)>,
@@ -88,6 +91,8 @@ pub struct Facts {
     pub missed: Vec<String>,
     pub stated: bool,
     pub pieces: usize,
+    pub loaded: Vec<String>,
+    pub warned: Vec<(usize, String)>,
 }
 
 impl Facts {
@@ -223,13 +228,18 @@ const ONE_PATH: &str =
 /// The rule that a fault of a path breaks.
 const RULE: &str = "the lines before the first expectation take one path";
 
-/// The faults of the paths of a case, each beside the name of its check and
-/// whether it lies in a `try` of another shape than one path. A `with` that
-/// swallowed a raise lies there when a line that it skipped does. A fault that
-/// reached other code lies in no such `try`. The faults
-/// sort by their lines, and a `with` sorts by its own line. A fault of a line
-/// that a `with` skipped, or of a line in the `except` of a `try` of one path,
-/// is no fault, unless the test reached other code from that line.
+/// The rule that a warning of the case breaks.
+const WARNS: &str = "a test expects a warning by warns";
+
+/// The faults of the paths of a case and its warnings, each beside the name of
+/// its check and whether it lies in a `try` of another shape than one path. A
+/// `with` that swallowed a raise lies there when a line that it skipped does.
+/// A fault that reached other code lies in no such `try`, and neither does a
+/// warning. The faults sort by their lines, and a `with` sorts by its own line.
+/// A fault of a line that a `with` skipped, or of a line in the `except` of a
+/// `try` of one path, is no fault, unless the test reached other code from that
+/// line. The warnings of the load are one fault, first. The warnings of the
+/// case are one fault, which ends with its rule, at the line of the first.
 fn path_faults(facts: &Facts) -> Vec<(&'static str, String, bool)> {
     let in_another_try = |lines: RangeInclusive<usize>| {
         facts.tries.iter().any(|attempt| {
@@ -292,6 +302,29 @@ fn path_faults(facts: &Facts) -> Vec<(&'static str, String, bool)> {
                     )
                 }),
         )
+        .chain((!facts.loaded.is_empty()).then(|| {
+            (
+                0,
+                None,
+                facts.loaded.join("; "),
+                crate::UNEXPECTED_WARNING,
+                false,
+            )
+        }))
+        .chain(facts.warned.first().map(|&(line, _)| {
+            let warnings: Vec<&str> = facts
+                .warned
+                .iter()
+                .map(|(_, words)| words.as_str())
+                .collect();
+            (
+                line,
+                None,
+                format!("{}, and {WARNS}", warnings.join("; ")),
+                crate::UNEXPECTED_WARNING,
+                false,
+            )
+        }))
         .collect();
     faults.sort();
     faults.dedup();
@@ -345,9 +378,9 @@ pub struct Decided {
 /// 4. `raised` when the call raised, unless a `with`'s entry or cleanup raised
 ///    it, or a marked assert that did not hold raised `AssertionError`, which
 ///    are `failed`;
-/// 5. a project error for the faults of the paths, joined by `; `. The error
-///    ends with the shape of a `try` of one path when a fault that it names
-///    lies in a `try` of another shape;
+/// 5. a project error for the faults of the paths and the warnings that no
+///    test expects, joined by `; `. The error ends with the shape of a `try`
+///    of one path when a fault that it names lies in a `try` of another shape;
 /// 6. a project error when the two readings of one expectation differ;
 /// 7. a project error when a fork to read a later expectation alone failed,
 ///    when a wait took the process that read one alone before its reading, or
@@ -1309,7 +1342,11 @@ mod tests {
 
     #[test]
     fn a_fault_that_another_fact_explains_gives_no_clause() {
-        for (row, facts, gives) in rows_of_the_filter().into_iter().chain(rows_of_the_sort()) {
+        for (row, facts, gives) in rows_of_the_filter()
+            .into_iter()
+            .chain(rows_of_the_sort())
+            .chain(rows_of_the_warnings())
+        {
             assert_eq!(line(&facts), gives, "{row}");
         }
     }
@@ -1457,6 +1494,12 @@ mod tests {
                  [second-path] line 5 reaches line 12 of key, which did not run, and the \
                  lines before the first expectation take one path",
             ),
+        ]
+    }
+
+    /// The rows of the order of the warnings, among the faults of the paths.
+    fn rows_of_the_warnings() -> Vec<Line<'static>> {
+        vec![
             // fails when: the warnings sort after each fault of the paths,
             // whatever their line
             (

@@ -599,12 +599,14 @@ enum Step {
 /// Loads a module in a zygote, and runs a test in each child of the zygote.
 ///
 /// It loads at most one module, the one of its process, and keeps it and its
-/// path, or keeps only its path when its load failed. It keeps the step that
+/// path, or keeps only its path when its load failed. It keeps the words of
+/// each warning of the load that a suppression let through, the step that
 /// left each thread alive, and what the undo of the test's stocks gave.
 struct Worker<'py> {
     py: Python<'py>,
     loaded: Option<Loaded<'py>>,
     path: Option<PathBuf>,
+    warned_as_it_loaded: Vec<String>,
     hook: &'static Py<thread::Hook>,
     folders: &'py whence::Folders,
     owners: Vec<(Py<PyAny>, Step)>,
@@ -638,6 +640,7 @@ impl<'py> Worker<'py> {
             py,
             loaded: None,
             path: None,
+            warned_as_it_loaded: Vec::new(),
             hook,
             folders,
             owners: Vec::new(),
@@ -667,6 +670,8 @@ impl<'py> Worker<'py> {
     ) -> (Option<Facts>, Result<(), Error>, Met) {
         let window = self.open();
         let (own, interrupted) = self.call(&window, function, named, blocked, suppressed);
+        // A call that stopped before its undo leaves a stage set.
+        drop(thread::recorder(self.py).take());
         let met = self.close(&window, Step::Test, interrupted);
         match own {
             Ok(facts) => (facts, Ok(()), met),
@@ -678,23 +683,31 @@ impl<'py> Worker<'py> {
     /// no module when its load fails. The load takes the note of a panic, so
     /// no later test takes it. Each thread that the load leaves alive gets the
     /// load as its step. When the first interrupt landed in the load, it gives
-    /// no project error, and keeps no module.
+    /// no project error, and keeps no module. It keeps each warning of the
+    /// load, when the module suppresses the check of a warning that no test
+    /// expects.
     ///
     /// # Errors
     ///
-    /// The load raised. An internal error when the module caught a panic and the
-    /// panic hook noted it. A later call names the module that did not load.
+    /// The load raised, or a line of the module led to a warning that the
+    /// module does not suppress. An internal error when the module caught a
+    /// panic and the panic hook noted it. A later call names the module that
+    /// did not load.
     fn load(&mut self, module: &Module) -> Result<(), Error> {
         let read = module.path.at(&self.folders.root);
         self.path = Some(read.clone());
         let window = self.open();
         let py = self.py;
+        let folders = self.folders;
         let (own, interrupted) = if window.interrupt.kept() {
             (Ok(None), true)
         } else {
+            let recorder = thread::recorder(py);
+            thread::show_every_warning(py);
             thread::hold_filters(py);
+            recorder.set(thread::Stage::Load(read.to_string_lossy().into_owned()));
             let (own, landed) = interrupt::calling(py, || {
-                paths::load(py, || {
+                let loaded = paths::load(py, || {
                     let shown = module.path.as_path();
                     let loaded = purba_assertion::load_shown(py, &read, shown, &module.rewrite)
                         .map_err(|err| error(&err))?;
@@ -706,14 +719,31 @@ impl<'py> Worker<'py> {
                         )));
                     }
                     Ok(loaded)
-                })
+                })?;
+                let warned: Vec<String> = said(folders, &recorder.take())
+                    .into_iter()
+                    .map(|(_, words)| words)
+                    .collect();
+                if !warned.is_empty() && !module.suppressing_load_warnings {
+                    return Err(Error::project(format!(
+                        "[{}] {}",
+                        crate::UNEXPECTED_WARNING,
+                        warned.join("; ")
+                    )));
+                }
+                Ok((loaded, warned))
             });
+            // A load that raised leaves its warnings kept.
+            drop(recorder.take());
             (own.map(Some), landed)
         };
         let met = self.close(&window, Step::Load, interrupted);
         let (kept, result) = match step::decide(own, met) {
-            Ok(Gives::Own(loaded)) => (loaded, Ok(())),
-            Ok(Gives::Interrupted) => (None, Ok(())),
+            Ok(Gives::Own(Some((loaded, warned)))) => {
+                self.warned_as_it_loaded = warned;
+                (Some(loaded), Ok(()))
+            }
+            Ok(Gives::Own(None) | Gives::Interrupted) => (None, Ok(())),
             Err(error) => (None, Err(error)),
         };
         self.loaded = kept;
@@ -819,6 +849,40 @@ impl<'py> Worker<'py> {
         self.last = Some(step);
     }
 
+    /// The module that `load` loaded and its test `function`, or what the call
+    /// gives without a call: the error of a test that it cannot find or call,
+    /// or the facts of a skipped test. Also says whether the first interrupt
+    /// landed since `window` opened.
+    fn find(
+        &self,
+        window: &Window,
+        function: &str,
+    ) -> ControlFlow<Given, (&Loaded<'py>, Bound<'py, PyAny>)> {
+        let loaded = match self.module() {
+            Ok(loaded) => loaded,
+            Err(error) => return ControlFlow::Break((Err(error), window.interrupt.kept())),
+        };
+        let test = match loaded.module().getattr(function) {
+            Ok(test) => test,
+            Err(err) => return ControlFlow::Break((Err(error(&err)), window.interrupt.kept())),
+        };
+        if let Some(reason) = purba_kit::skipped(&test) {
+            let facts = Facts {
+                called: Called::Skipped(reason),
+                ..Facts::default()
+            };
+            return ControlFlow::Break((Ok(Some(facts)), window.interrupt.kept()));
+        }
+        // A call of an object that is not callable runs no code, and gives
+        // CPython's own `TypeError`.
+        if !test.is_callable()
+            && let Err(err) = test.call0()
+        {
+            return ControlFlow::Break((Err(error(&err)), window.interrupt.kept()));
+        }
+        ControlFlow::Continue((loaded, test))
+    }
+
     /// Looks `function` up in the module that `load` loaded. A function whose
     /// attribute of the kit holds the reason of `skip_if` is never called, and
     /// its facts hold that reason. Builds the inputs of any other through
@@ -831,7 +895,9 @@ impl<'py> Worker<'py> {
     /// `suppressed` names goes into the facts as a fault of the form. After
     /// the call, or after a build that stopped, it undoes each stock that
     /// fixtures built. Also says whether the first interrupt landed in the
-    /// step.
+    /// step. Each warning of the build, the call or the undo counts, and the
+    /// facts hold its words, with those of the load that a suppression let
+    /// through.
     /// Gives the facts of the case, or `None` when the first interrupt landed
     /// before the call. When a thread was alive at the first expectation, or
     /// the case held a file descriptor that it opened or a shared mapping that
@@ -845,28 +911,12 @@ impl<'py> Worker<'py> {
         suppressed: &[String],
     ) -> Given {
         let py = self.py;
-        let loaded = match self.module() {
-            Ok(loaded) => loaded,
-            Err(error) => return (Err(error), window.interrupt.kept()),
+        let (loaded, test) = match self.find(window, function) {
+            ControlFlow::Continue(found) => found,
+            ControlFlow::Break(given) => return given,
         };
-        let test = match loaded.module().getattr(function) {
-            Ok(test) => test,
-            Err(err) => return (Err(error(&err)), window.interrupt.kept()),
-        };
-        if let Some(reason) = purba_kit::skipped(&test) {
-            let facts = Facts {
-                called: Called::Skipped(reason),
-                ..Facts::default()
-            };
-            return (Ok(Some(facts)), window.interrupt.kept());
-        }
-        // A call of an object that is not callable runs no code, and gives
-        // CPython's own `TypeError`.
-        if !test.is_callable()
-            && let Err(err) = test.call0()
-        {
-            return (Err(error(&err)), window.interrupt.kept());
-        }
+        let recorder = thread::recorder(py);
+        recorder.set(thread::Stage::Build);
         let (inputs, stocks) = match self.build(window, &test, named, blocked, suppressed) {
             ControlFlow::Continue(built) => built,
             ControlFlow::Break(given) => return given,
@@ -874,7 +924,11 @@ impl<'py> Worker<'py> {
         let tested = loaded.test(function);
         let before = tested.first_expectation().unwrap_or(usize::MAX);
         thread::hold_filters(py);
-        let watch = paths::Watch::start(py, test.getattr("__code__").ok().as_ref(), before);
+        let code = test.getattr("__code__").ok();
+        recorder.set(thread::Stage::Call(
+            code.as_ref().map(|code| code.clone().unbind()),
+        ));
+        let watch = paths::Watch::start(py, code.as_ref(), before);
         let mut landed = false;
         let watched = loaded.watch(&READERS, || {
             let (called, inside) = interrupt::calling(py, || {
@@ -886,7 +940,9 @@ impl<'py> Worker<'py> {
             Ok(called)
         });
         let path = watch.finish(py);
+        recorder.set(thread::Stage::Undo);
         landed |= self.undo(stocks);
+        let warned = said(self.folders, &recorder.take());
         let Watched {
             result,
             mark,
@@ -943,6 +999,8 @@ impl<'py> Worker<'py> {
             missed,
             stated: tested.states_expectation(),
             pieces,
+            loaded: self.warned_as_it_loaded.clone(),
+            warned,
         };
         (Ok(Some(facts)), landed)
     }
@@ -1070,6 +1128,34 @@ impl<'py> Worker<'py> {
             ) => Err(Error::project(words)),
         }
     }
+}
+
+/// The words of each distinct warning of `warned` in turn, beside the line it
+/// sorts at: what led to it, then what `CPython` shows of it, its file named
+/// from the root of `folders`. The build sorts first, the call with no line of
+/// the test after each line, and the undo last.
+fn said(folders: &whence::Folders, warned: &[thread::Warned]) -> Vec<(usize, String)> {
+    let mut said: Vec<(usize, String)> = Vec::new();
+    for warning in warned {
+        let (line, led) = match warning.at {
+            thread::At::Load => (0, "importing the file gave".to_owned()),
+            thread::At::Build => (0, "the build of its inputs gave".to_owned()),
+            thread::At::Line(line) => (line, format!("line {line} gave")),
+            thread::At::Call => (usize::MAX - 1, "the call of the test gave".to_owned()),
+            thread::At::Undo => (usize::MAX, "the undo of its stocks gave".to_owned()),
+        };
+        let words = format!(
+            "{led} {}: {} ({}:{})",
+            warning.category,
+            warning.message,
+            whence::from_root(folders, &warning.file),
+            warning.line
+        );
+        if !said.iter().any(|(_, held)| *held == words) {
+            said.push((line, words));
+        }
+    }
+    said
 }
 
 /// What the call of `test` gave as its `result`, and the text of the `with`

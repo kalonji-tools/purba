@@ -1100,9 +1100,11 @@ fn a_test_that_carries_the_reason_of_skip_if_is_skipped_and_never_called() {
     let test_skip = module(
         "test_skip.py",
         &format!(
-            "def test_off():\n    open({called:?}, 'a').write('off\\n')\n    assert 1 == 1\n\n\
+            "def test_off():\n    with open({called:?}, 'a') as calls:\n        \
+             calls.write('off\\n')\n    assert 1 == 1\n\n\
              test_off.__purba_skip__ = 'needs a POSIX pipe'\n\n\
-             def test_on():\n    open({called:?}, 'a').write('on\\n')\n    assert 1 == 1\n\n\
+             def test_on():\n    with open({called:?}, 'a') as calls:\n        \
+             calls.write('on\\n')\n    assert 1 == 1\n\n\
              test_on.__purba_skip__ = True\n"
         ),
     );

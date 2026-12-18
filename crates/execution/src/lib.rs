@@ -32,14 +32,27 @@ pub use zygote::{End, Gave, Marks, Ran, Started, Stop, Thread, Zygote};
 pub struct Module {
     path: FromRoot,
     rewrite: Rewrite,
+    suppressing_load_warnings: bool,
 }
 
 impl Module {
     /// Makes a module from the `path` of its file from the root, and its
-    /// rewrite.
+    /// rewrite. A warning as it loads stops it.
     #[must_use]
     pub const fn new(path: FromRoot, rewrite: Rewrite) -> Self {
-        Self { path, rewrite }
+        Self {
+            path,
+            rewrite,
+            suppressing_load_warnings: false,
+        }
+    }
+
+    /// The module, with a suppression of [`UNEXPECTED_WARNING`] for the whole
+    /// module: a warning as it loads lets it load, and each case shows it.
+    #[must_use]
+    pub const fn suppressing_load_warnings(mut self) -> Self {
+        self.suppressing_load_warnings = true;
+        self
     }
 }
 
@@ -111,15 +124,20 @@ pub fn attach<R>(root: &Path, folder: &Path, work: impl for<'py> FnOnce(&Purba<'
 /// The checks that execution sees, of those that a suppression turns into a
 /// warning. Selection's table names the same checks, and a test of dispatch
 /// compares the two.
-pub const SUPPRESSIBLE: [&str; 7] = [
+pub const SUPPRESSIBLE: [&str; 8] = [
     "second-path",
     "assert-before-expectation",
     "swallowed-raise",
     "iterator-read",
     "act-after-piece",
+    UNEXPECTED_WARNING,
     purba_fixtures::SUPPRESSIBLE[0],
     purba_fixtures::SUPPRESSIBLE[1],
 ];
+
+/// The check of a warning that no test expects. A suppression of it for the
+/// whole module also lets the module warn as it loads.
+pub const UNEXPECTED_WARNING: &str = "unexpected-warning";
 
 /// Sets each hook of the process that a run needs.
 ///
