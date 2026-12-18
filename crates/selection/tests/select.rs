@@ -1129,6 +1129,12 @@ fn input(line: usize, name: &str) -> String {
     )
 }
 
+/// The words of a fault of the type of `isinstance` that is no class by its
+/// name: `side` says what the type is.
+fn no_class(line: usize, side: &str) -> String {
+    format!("[computed-expected] line {line} {side}, and isinstance takes a class by its name")
+}
+
 /// The words of a notice of a private name that a test reads.
 fn private(line: usize, name: &str) -> String {
     format!("line {line} reads the private name {name}")
@@ -1462,6 +1468,227 @@ fn an_input_after_a_star_or_under_an_operator_of_a_test_with_cases_computes_its_
             ),
         ],
         "a case's literal does not make an input after * or under an operator an expected value"
+    );
+}
+
+#[test]
+fn the_argument_of_startswith_and_endswith_is_an_expected_value() {
+    let (tests, refused) = judged(
+        "test_affix.py",
+        concat!(
+            "def test_literal():\n    got = 'ann'\n    assert got.startswith('ann')\n\n",
+            "def test_tuple():\n    got = 'ann'\n    assert got.endswith(('nn', 'bo'))\n\n",
+            "def test_operator():\n    got = 'ann'\n    assert got.startswith('a' + 'nn')\n\n",
+            "def test_computed():\n    got = 'ann'\n    assert got.startswith('ann'.upper())\n\n",
+            "def test_bound():\n    head = 'a'\n    got = 'ann'\n    assert got.endswith(head)\n\n",
+            "def test_input(prefix='a'):\n    got = 'ann'\n    assert got.startswith(prefix)\n\n",
+            "def test_each():\n    names = ['ann']\n",
+            "    assert all(s.startswith(s.upper()) for s in names)\n",
+        ),
+    );
+
+    assert_eq!(
+        tests,
+        [
+            "test_m.py::test_literal",
+            "test_m.py::test_tuple",
+            "test_m.py::test_operator"
+        ],
+        "a literal, a tuple of literals and an operator on literals are expected values"
+    );
+    assert_eq!(
+        refused,
+        [
+            format!("test_m.py::test_computed {}", computes(15, "'ann'.upper()")),
+            format!("test_m.py::test_bound {}", named(20, "head")),
+            format!("test_m.py::test_input {}", input(24, "prefix")),
+            format!("test_m.py::test_each {}", computes(28, "s.upper()")),
+        ],
+        "the argument of startswith and endswith gets the words of the expected side of a \
+         comparison: a call computes it, a name of the test is a name, and an input with no \
+         case is an input, in an all() too"
+    );
+}
+
+#[test]
+fn the_type_of_isinstance_that_is_no_class_by_its_name_is_refused() {
+    let (tests, refused) = judged(
+        "test_type.py",
+        concat!(
+            "class Order:\n    pass\n\n\n",
+            "def test_name():\n    got = Order()\n    assert isinstance(got, Order)\n\n",
+            "def test_dotted():\n    got = 1\n    assert isinstance(got, app.Order)\n\n",
+            "def test_tuple():\n    got = 1\n    assert isinstance(got, (int, float))\n\n",
+            "def test_union():\n    got = 1\n    assert isinstance(got, int | None)\n\n",
+            "def test_computed():\n    got = 1\n    other = 2\n",
+            "    assert isinstance(got, type(other))\n\n",
+            "def test_literal():\n    got = 1\n    assert isinstance(got, 5)\n\n",
+            "def test_bound():\n    kind = int\n    got = 1\n    assert isinstance(got, kind)\n\n",
+            "def test_input_attr(kind=int):\n    got = 1\n",
+            "    assert isinstance(got, kind.__base__)\n\n",
+            "def test_each():\n    got = [1]\n",
+            "    assert all(isinstance(x, x.kind) for x in got)\n\n",
+            "def test_input(kind=int):\n    got = 1\n    assert isinstance(got, kind)\n\n",
+            "def test_tuple_input(kind=int):\n    got = 1\n",
+            "    assert isinstance(got, (kind, str))\n\n",
+            "def test_union_input(kind=int):\n    got = 1\n",
+            "    assert isinstance(got, int | kind)\n\n",
+            "def test_choice():\n    got = 1\n",
+            "    assert isinstance(got, Order if got else int)\n\n",
+            "def test_any():\n    pairs = [(1, int)]\n",
+            "    assert any(isinstance(x, t) for x, t in pairs)\n",
+        ),
+    );
+
+    assert_eq!(
+        tests,
+        [
+            "test_m.py::test_name",
+            "test_m.py::test_dotted",
+            "test_m.py::test_tuple",
+            "test_m.py::test_union"
+        ],
+        "a name, a dotted name, a tuple of names and a | with None are each a class by its name"
+    );
+    assert_eq!(
+        refused,
+        [
+            format!(
+                "test_m.py::test_computed {}",
+                no_class(24, "computes type(other)")
+            ),
+            format!("test_m.py::test_literal {}", no_class(28, "computes 5")),
+            format!(
+                "test_m.py::test_bound {}",
+                no_class(33, "compares to the name kind")
+            ),
+            format!(
+                "test_m.py::test_input_attr {}",
+                no_class(37, "computes kind.__base__")
+            ),
+            format!("test_m.py::test_each {}", no_class(41, "computes x.kind")),
+            format!(
+                "test_m.py::test_input {}",
+                no_class(45, "compares to the input kind")
+            ),
+            format!(
+                "test_m.py::test_tuple_input {}",
+                no_class(49, "compares to the input kind")
+            ),
+            format!(
+                "test_m.py::test_union_input {}",
+                no_class(53, "compares to the input kind")
+            ),
+            format!(
+                "test_m.py::test_choice {}",
+                no_class(57, "computes Order if got else int")
+            ),
+            format!(
+                "test_m.py::test_any {}",
+                no_class(61, "compares to the name t")
+            ),
+        ],
+        "a type that the test computes or binds, a literal, an attribute of an input or of the \
+         target of an all(), a name that an any() binds, and an input with no case, alone or in \
+         a tuple or a |, each get the words of an expected side with the ending of isinstance"
+    );
+}
+
+#[test]
+fn an_input_that_each_case_gives_may_be_the_type_of_isinstance() {
+    let (tests, refused) = judged(
+        "test_type_cases.py",
+        concat!(
+            "import app\n",
+            "from purba import case\n\n\n",
+            "def test_kinds(kind):\n",
+            "    got = 1\n",
+            "    assert isinstance(got, kind)\n",
+            "    assert isinstance(got, (kind, str))\n",
+            "    assert isinstance(got, int | kind)\n\n\n",
+            "kinds = case(test_kinds, kind=int)\n",
+            "dotted = case(test_kinds, kind=app.Order)\n",
+        ),
+    );
+
+    assert_eq!(
+        (tests, refused),
+        (
+            vec![
+                "test_m.py::test_kinds::kinds".to_owned(),
+                "test_m.py::test_kinds::dotted".to_owned()
+            ],
+            Vec::new()
+        ),
+        "an input that a case gives a name or a dotted name may stand alone, in a tuple or in \
+         a |"
+    );
+}
+
+#[test]
+fn an_input_that_each_case_gives_a_literal_may_be_the_argument_of_startswith_or_endswith() {
+    let (tests, refused) = judged(
+        "test_affix_cases.py",
+        concat!(
+            "from purba import case\n\n\n",
+            "def test_affix(prefix, suffixes):\n",
+            "    got = 'ann'\n",
+            "    assert got.startswith(prefix)\n",
+            "    assert got.endswith(suffixes)\n\n\n",
+            "both = case(test_affix, prefix='a', suffixes=('nn', 'bo'))\n",
+        ),
+    );
+
+    assert_eq!(
+        (tests, refused),
+        (vec!["test_m.py::test_affix::both".to_owned()], Vec::new()),
+        "an input that a case gives a literal or a tuple of literals is the expected value of \
+         startswith and endswith"
+    );
+}
+
+#[test]
+fn a_type_of_isinstance_in_a_test_with_cases_keeps_the_rule_of_a_class_by_its_name() {
+    let (tests, refused) = judged(
+        "test_type_cases_refused.py",
+        concat!(
+            "from purba import case\n\n\n",
+            "def test_computed(kind):\n",
+            "    got = 1\n",
+            "    other = 2\n",
+            "    assert isinstance(got, kind)\n",
+            "    assert isinstance(got, type(other))\n\n\n",
+            "computed = case(test_computed, kind=int)\n\n\n",
+            "def test_bound(kind):\n",
+            "    local = int\n",
+            "    got = 1\n",
+            "    assert isinstance(got, (kind, local))\n\n\n",
+            "bound = case(test_bound, kind=int)\n\n\n",
+            "def test_unioned(kind):\n",
+            "    got = 1\n",
+            "    assert isinstance(got, kind)\n\n\n",
+            "unioned = case(test_unioned, kind=int | str)\n",
+        ),
+    );
+
+    assert!(tests.is_empty(), "no test: {tests:?}");
+    assert_eq!(
+        refused,
+        [
+            format!(
+                "test_m.py::test_computed {}",
+                no_class(8, "computes type(other)")
+            ),
+            format!(
+                "test_m.py::test_bound {}",
+                no_class(17, "compares to the name local")
+            ),
+            "test_m.py::test_unioned::unioned [computed-expected] unioned gives kind the value \
+             int | str (line 28), and isinstance takes a class by its name"
+                .to_owned(),
+        ],
+        "a case does not make a computed or a bound type a class by its name, and a case that \
+         gives a | gives no class by its name"
     );
 }
 

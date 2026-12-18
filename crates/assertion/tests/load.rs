@@ -1313,6 +1313,58 @@ fn an_input_on_the_left_beside_an_expected_value_on_the_right_is_the_reading() {
     );
 }
 
+const INPUT_AS_THE_TYPE: &str = "class Outer:\n    class Inner:\n        pass\n\n\n\
+    Alias = str\n\n\n\
+    def test_alone(kind=Outer.Inner):\n    got = 3\n    assert isinstance(got, kind)\n\n\
+    def test_tuple(kind=Outer.Inner):\n    got = 3\n    assert isinstance(got, (kind, str))\n\n\
+    def test_union(kind=Outer.Inner):\n    got = 3\n    assert isinstance(got, str | kind)\n\n\
+    def test_alias():\n    got = 3\n    assert isinstance(got, Alias)\n";
+
+/// What a test of `INPUT_AS_THE_TYPE` at `index` gave, when its line expects
+/// `expected` and reads `3`.
+fn reads_three(index: usize, expected: &str) -> (String, Vec<(usize, bool)>, Vec<Shown>) {
+    (
+        "returned".to_owned(),
+        vec![(index, false)],
+        vec![Shown::Values {
+            expected: expected.to_owned(),
+            reading: "3 (int)".to_owned(),
+            why: None,
+        }],
+    )
+}
+
+#[test]
+fn a_type_of_isinstance_that_holds_an_input_shows_the_class_that_the_input_holds() {
+    assert_eq!(
+        watched(
+            INPUT_AS_THE_TYPE,
+            "test_input_as_the_type.py",
+            &["test_alone", "test_tuple", "test_union"]
+        ),
+        [
+            reads_three(0, "an instance of Outer.Inner"),
+            reads_three(1, "an instance of (Outer.Inner, str)"),
+            reads_three(2, "an instance of str | test_input_as_the_type.Outer.Inner"),
+        ],
+        "the expected line names the class by its __qualname__, a tuple as its classes, and a \
+         union by Python's text of it, which names the module"
+    );
+}
+
+#[test]
+fn a_type_of_isinstance_with_no_input_shows_as_the_test_writes_it() {
+    assert_eq!(
+        watched(
+            INPUT_AS_THE_TYPE,
+            "test_alias_as_the_type.py",
+            &["test_alias"]
+        ),
+        [reads_three(0, "an instance of Alias")],
+        "a type with no input shows its text, and not the __qualname__ of the class it names"
+    );
+}
+
 /// What a test of `TRIES` gave: the words of each missed `try`, and each verdict in
 /// order.
 type Missed = (Vec<String>, Vec<(usize, bool)>);

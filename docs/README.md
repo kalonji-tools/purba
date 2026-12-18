@@ -44,6 +44,7 @@
 - [A test that expects a raise names more than its type, so selection refuses an except that only passes](decisions/a-test-that-expects-a-raise-names-more-than-its-type.md)
 - [An id spells a case by the name that binds it](decisions/an-id-spells-a-case-by-the-name-that-binds-it.md)
 - [An input may sit inside the expected list, tuple, set or dict](decisions/an-input-may-sit-inside-the-expected-list-tuple-set-or-dict.md)
+- [`isinstance` takes a class by its name, and `startswith` and `endswith` take an expected value](decisions/isinstance-takes-a-class-by-its-name-and-startswith-and-endswith-take-an-expected-value.md)
 - [purba picks a test by its name, and the tests of a run by one query](decisions/purba-picks-a-test-by-its-name-and-the-tests-of-a-run-by-one-query.md)
 
 ### query
@@ -117,6 +118,7 @@
 - [A tuple assert keeps CPython's warning, and selection refuses a test that ends with one](decisions/a-tuple-assert-keeps-cpythons-warning-and-counts-as-no-assert.md)
 - [An input may sit inside the expected list, tuple, set or dict](decisions/an-input-may-sit-inside-the-expected-list-tuple-set-or-dict.md)
 - [Assertion's rewrite crosses each part whole, and only assertion opens it](decisions/assertions-rewrite-crosses-each-part-whole-and-only-assertion-opens-it.md)
+- [`isinstance` takes a class by its name, and `startswith` and `endswith` take an expected value](decisions/isinstance-takes-a-class-by-its-name-and-startswith-and-endswith-take-an-expected-value.md)
 
 ### reporting
 
