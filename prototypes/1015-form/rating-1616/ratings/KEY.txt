@@ -1,0 +1,3 @@
+rater1 pieces=M main=K oxitest=T
+rater2 pieces=K main=T oxitest=M
+rater3 pieces=M main=K oxitest=T

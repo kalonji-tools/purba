@@ -26,6 +26,7 @@ def test_argument_sharing_param_name_warning(runner: CliRunner = use(runner)) ->
     with warnings.catch_warnings(record=True) as seen:
         result = runner.invoke(cli, ["--foo", "from_option", "from_argument"])
 
+    assert len(seen) >= 1
     assert "'target' is used by an argument" in str(seen[0].message)
     # The value parsed by the option is lost to the argument's.
     assert result.output == "from_argument"
