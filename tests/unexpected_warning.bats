@@ -90,6 +90,7 @@ LINES
 
 @test "a warning that no line of the test leads to is the call's, such as a file it leaves open" {
   cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '[tool.purba]\n' >pyproject.toml
   printf 'a\n' >data.txt
   printf '%s\n' 'def test_one():' '    f = open("data.txt")' '    got = f.read()' \
     '    assert got == "a\n"' >test_leak.py
@@ -111,7 +112,7 @@ LINES
 @test "a warning names the place that CPython names: a file from the root, or a caller" {
   cd "${BATS_TEST_DIRNAME}/unexpected_warning"
 
-  run -4 --separate-stderr purba test_places.py
+  run -4 --separate-stderr env PYTHONPATH=. purba test_places.py
 
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_places.py::test_library project error: [unexpected-warning] line 5 gave UserWarning: \
