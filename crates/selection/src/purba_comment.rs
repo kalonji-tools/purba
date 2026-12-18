@@ -70,7 +70,7 @@ pub const PIECE_ARGUMENTS: Check = check("piece-arguments", Tier::NoExpectation,
 pub const WARNS_IN_RAISES: Check = check("warns-in-raises", Tier::Outcome, Seen::Selection);
 
 /// Each strict check, once.
-const CHECKS: [Check; 32] = [
+const CHECKS: [Check; 33] = [
     FOREIGN_DECORATOR,
     FOREIGN_FRAMEWORK,
     NAME_BOUND_AGAIN,
@@ -92,6 +92,7 @@ const CHECKS: [Check; 32] = [
     check("stock-left-changed", Tier::Outcome, Seen::Run),
     check("stock-parameter-set", Tier::Practice, Seen::Run),
     check("act-after-piece", Tier::Practice, Seen::Run),
+    check("unexpected-warning", Tier::Practice, Seen::Run),
     PIECE_HOLDS_TWO,
     PIECE_SHARES_WITH,
     PIECE_ARGUMENTS,

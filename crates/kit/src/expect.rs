@@ -259,9 +259,9 @@ impl Warns {
     }
 
     /// Puts the filters back, keeps the first warning of its category that
-    /// `match=` finds, and warns again each other warning with its module, its
-    /// registry and its `source`. A statement that raised keeps nothing, and
-    /// its raise goes on.
+    /// `match=` finds, and warns again each warning that it does not find with
+    /// its module, its registry and its `source`. A statement that raised keeps
+    /// nothing, and its raise goes on.
     ///
     /// # Errors
     ///
@@ -292,15 +292,18 @@ impl Warns {
             let warned = warned?;
             let category = warned.getattr("category")?;
             let message = warned.getattr("message")?;
-            if value.is_none()
-                && category
-                    .cast::<PyType>()?
-                    .is_subclass(expects.kind.bind(py))?
+            if category
+                .cast::<PyType>()?
+                .is_subclass(expects.kind.bind(py))?
             {
                 let text = message.str()?;
-                said.push(text.repr()?.to_string());
+                if value.is_none() {
+                    said.push(text.repr()?.to_string());
+                }
                 if expects.meets(&text)? {
-                    first.get_or_insert(message);
+                    if value.is_none() {
+                        first.get_or_insert(message);
+                    }
                     continue;
                 }
             }

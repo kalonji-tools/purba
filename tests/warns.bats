@@ -27,35 +27,41 @@ test_warns.py::test_alone passed
 test_warns.py::test_none failed
     the warns at line 33 expects DeprecationWarning matching '^old\$', \
 and the statement did not warn it
-test_warns.py::test_other_message failed
-    the warns at line 38 expects UserWarning matching '^quiet\$', and it warned 'loud'
+test_warns.py::test_other_message project error: [unexpected-warning] line 38 gave \
+UserWarning: loud (test_warns.py:12), and a test expects a warning by warns
 test_warns.py::test_warns_then_raises passed
-7 cases: 3 passed, 2 failed, 2 blocked; 2 project errors
-rerun 2 failed, 2 blocked: purba @.purba/failed.q
+7 cases: 3 passed, 1 failed, 3 blocked; 3 project errors
+rerun 1 failed, 3 blocked: purba @.purba/failed.q
 LINES
-  # A UserWarning inside a warns that does not match goes on, and the default filters print it.
-  [[ "${stderr}" == *'test_warns.py:12: UserWarning: loud'* ]]
+  # The warning that the warns at line 38 does not match goes to the check, not to stderr.
+  [[ -z "${stderr}" ]]
 }
 
-@test "a warning that a warns sends on keeps its module and its registry" {
+@test "a warning that a warns sends on is a project error of its case, under any filters" {
   cd "${BATS_TEST_DIRNAME}/warns"
 
-  run -0 --separate-stderr env -u PYTHONWARNINGS purba test_sent_on.py
-
-  diff -u - <(printf '%s\n' "${output}") <<'LINES'
-test_sent_on.py::test_sent_on passed
-1 case: 1 passed
+  local loud='[unexpected-warning] line 17 gave UserWarning: loud (test_sent_on.py:7), and a'
+  loud+=' test expects a warning by warns'
+  local figure
+  figure=$(
+    cat <<LINES
+test_sent_on.py::test_sent_on project error: ${loud}
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
-  # The default filters print a warning that one line gives twice once.
-  local loud='test_sent_on.py:7: UserWarning: loud'
-  [[ "${stderr}" == *"${loud}"* ]] || false
-  [[ "${stderr#*"${loud}"}" != *"${loud}"* ]] || false
+  )
 
-  run -0 --separate-stderr env PYTHONWARNINGS=ignore::UserWarning:test_sent_on \
+  run -4 --separate-stderr env -u PYTHONWARNINGS purba test_sent_on.py
+
+  diff -u - <(printf '%s\n' "${output}") <<<"${figure}" || false
+  [[ -z "${stderr}" ]] || false
+
+  run -4 --separate-stderr env PYTHONWARNINGS=ignore::UserWarning:test_sent_on \
     purba test_sent_on.py
 
-  # A filter that names the module hides the warning.
-  [[ "${stderr}" != *'UserWarning'* ]]
+  # A filter that names the module hides nothing from the check.
+  diff -u - <(printf '%s\n' "${output}") <<<"${figure}" || false
+  [[ -z "${stderr}" ]]
 }
 
 @test "a type checker reads the stubs of raises and warns from the installed wheel" {

@@ -1,0 +1,178 @@
+#   the decision:
+# docs/decisions/a-warning-that-the-test-does-not-expect-is-a-project-error-of-its-case.md
+#
+# A warning that no warns expects, in the modules of tests/unexpected_warning: as a
+# fixture builds, in the undo of a stock, in the act, as the module loads, from
+# another file, and after the undo. A file that a test leaves open warns too, and
+# a SyntaxWarning never counts. Each case matches the exit code and stdout, and
+# stderr unless a warning shows there.
+#
+# bash 3.2 on macOS fails a test at a `[[ ]]` only on its last line, so `run -N`
+# checks each exit code, and `|| false` ends each other check.
+# https://bats-core.readthedocs.io/en/stable/gotchas.html#or-did-not-fail-my-test
+
+: "${BATS_TEST_DIRNAME:?set by bats}"
+bats_require_minimum_version 1.5.0
+
+@test "a warning that the test does not expect is a project error of its case, under any filters" {
+  cd "${BATS_TEST_DIRNAME}/unexpected_warning"
+
+  local rule=', and a test expects a warning by warns'
+  local figure
+  figure=$(
+    cat <<LINES
+test_stages.py::test_fixture project error: [unexpected-warning] the build of its inputs gave \
+UserWarning: made (test_stages.py:7)${rule}
+test_stages.py::test_undo project error: [unexpected-warning] the undo of its stocks gave \
+UserWarning: put back (test_stages.py:19)${rule}
+test_stages.py::test_act project error: [unexpected-warning] line 41 gave \
+DeprecationWarning: old (test_stages.py:26)${rule}
+test_stages.py::test_quiet passed
+4 cases: 1 passed, 3 blocked; 3 project errors
+rerun 3 blocked: purba @.purba/failed.q
+LINES
+  )
+
+  run -4 --separate-stderr env -u PYTHONWARNINGS purba test_stages.py
+
+  diff -u - <(printf '%s\n' "${output}") <<<"${figure}" || false
+  [[ -z "${stderr}" ]] || false
+
+  run -4 --separate-stderr env PYTHONWARNINGS=error purba test_stages.py
+
+  diff -u - <(printf '%s\n' "${output}") <<<"${figure}" || false
+  [[ -z "${stderr}" ]] || false
+
+  run -4 --separate-stderr env PYTHONWARNINGS=ignore purba test_stages.py
+
+  diff -u - <(printf '%s\n' "${output}") <<<"${figure}" || false
+  [[ -z "${stderr}" ]]
+}
+
+@test "a warning as the module loads blocks each test, and a module's suppression lets them run" {
+  cd "${BATS_TEST_DIRNAME}/unexpected_warning"
+
+  local figure
+  figure=$(
+    cat <<LINES
+test_load.py project error: [unexpected-warning] importing the file gave UserWarning: loud \
+(test_load.py:3)
+test_load.py::test_one blocked: test_load.py did not load
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  )
+
+  run -4 --separate-stderr purba test_load.py
+
+  diff -u - <(printf '%s\n' "${output}") <<<"${figure}" || false
+  [[ -z "${stderr}" ]] || false
+
+  run -4 --separate-stderr env PYTHONWARNINGS=ignore purba test_load.py
+
+  diff -u - <(printf '%s\n' "${output}") <<<"${figure}" || false
+  [[ -z "${stderr}" ]] || false
+
+  run -0 --separate-stderr purba test_load_suppressed.py
+
+  local suppressed='    ⚠ suppressed [unexpected-warning] importing the file gave'
+  suppressed+=' UserWarning: loud (test_load_suppressed.py:4)'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_load_suppressed.py::test_one passed
+${suppressed}
+      reason: the module loads a library that warns
+test_load_suppressed.py::test_two passed
+${suppressed}
+      reason: the module loads a library that warns
+2 cases: 2 passed; 2 suppressed
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a warning that no line of the test leads to is the call's, such as a file it leaves open" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '[tool.purba]\n' >pyproject.toml
+  printf 'a\n' >data.txt
+  printf '%s\n' 'def test_one():' '    f = open("data.txt")' '    got = f.read()' \
+    '    assert got == "a\n"' >test_leak.py
+
+  run -4 --separate-stderr purba test_leak.py
+
+  # The place is the frame that runs as the file closes, which is purba's own,
+  # and its path depends on how purba was installed.
+  local call='test_leak.py::test_one project error: [unexpected-warning] the call of the test'
+  call+=" gave ResourceWarning: unclosed file <_io.TextIOWrapper name='data.txt'"
+  [[ "${lines[0]}" == "${call}"*'> ('*'), and a test expects a warning by warns' ]] || false
+  diff -u - <(printf '%s\n' "${lines[@]:1}") <<'LINES' || false
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a warning names the place that CPython names: a file from the root, or a caller" {
+  cd "${BATS_TEST_DIRNAME}/unexpected_warning"
+
+  run -4 --separate-stderr env PYTHONPATH=. purba test_places.py
+
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_places.py::test_library project error: [unexpected-warning] line 5 gave UserWarning: \
+loud (store/shop.py:5), and a test expects a warning by warns
+test_places.py::test_caller project error: [unexpected-warning] line 10 gave \
+DeprecationWarning: old (test_places.py:10), and a test expects a warning by warns
+2 cases: 2 blocked; 2 project errors
+rerun 2 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a warning after the undo does not count, and CPython shows it" {
+  cd "${BATS_TEST_DIRNAME}/unexpected_warning"
+
+  run -0 --separate-stderr purba test_late.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_late.py::test_late passed
+1 case: 1 passed
+LINES
+  [[ "${stderr}" == *'test_late.py:6: UserWarning: late'* ]]
+}
+
+@test "a SyntaxWarning never counts, as a helper compiles or as the test compiles a source" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '[tool.purba]\n' >pyproject.toml
+  printf '%s\n' 'PATTERN = "\d+"' >helper.py
+  printf '%s\n' 'from helper import PATTERN' '' '' 'def test_one():' \
+    '    got = len(PATTERN)' '    assert got == 3' >test_helper.py
+  cat >test_compiles.py <<'PY'
+def test_one():
+    got = eval(compile('"\\d"', "made.py", "eval"))
+    assert got == "\\d"
+PY
+
+  # The first run compiles the helper and writes its __pycache__, so the
+  # second run compiles nothing, and CPython warns nothing.
+  run -0 --separate-stderr env PYTHONPATH=. purba test_helper.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_helper.py::test_one passed
+1 case: 1 passed
+LINES
+  [[ "${stderr}" == *'helper.py:1: SyntaxWarning: invalid escape sequence'* ]] || false
+
+  run -0 --separate-stderr env PYTHONPATH=. purba test_helper.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_helper.py::test_one passed
+1 case: 1 passed
+LINES
+  [[ -z "${stderr}" ]] || false
+
+  run -0 --separate-stderr purba test_compiles.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_compiles.py::test_one passed
+1 case: 1 passed
+LINES
+  [[ "${stderr}" == *'made.py:1: SyntaxWarning: invalid escape sequence'* ]]
+}
