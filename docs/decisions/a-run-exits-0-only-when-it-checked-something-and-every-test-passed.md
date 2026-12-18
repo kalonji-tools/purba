@@ -62,14 +62,14 @@ flowchart TD
   invocation -- yes --> c3["3"]
   invocation -- no --> failed{"a case failed?"}
   failed -- yes --> c1["1"]
-  failed -- no --> raised{"a case raised or gave no outcome, or a part saw a project error, such as a case with no expectation?"}
+  failed -- no --> raised{"a case raised or gave no outcome, or a part saw a project error, such as a case that checked nothing?"}
   raised -- yes --> c4["4"]
   raised -- no --> none{"no case ran?"}
   none -- yes --> c2["2"]
   none -- no --> c0["0: at least one case ran, and every case that ran passed or is a known failure"]
 ```
 
-- **A case in which no expectation ran gives a project error, and the run exits 4.** The case checked nothing, so the run never reads as clean. Exit 4 also tells it from a failed case.
+- **A case in which no expectation and no piece in the test's body ran gives a project error, and the run exits 4.** The case checked nothing, so the run never reads as clean. Exit 4 also tells it from a failed case. A piece in the test's body that held is a check, as [a test expects a raise by raises and a warning by warns](a-test-expects-a-raise-by-raises-and-a-warning-by-warns.md#decision-outcome) decides.
 - **A known failure counts as a case that ran, and a known failure that passed counts as a failed case.** [A known failure is an outcome, and fails its case once each expectation holds](a-known-failure-is-an-outcome-and-fails-its-case-once-each-expectation-holds.md#decision-outcome) holds both.
 - **A skipped case did not run, and never fails a run.** A run in which `skip_if` switched off every case exits 2, as a run in which no case ran.
 - **An internal error has a code of its own, 125.** `git bisect run` and a system that retries each ask whether the tool itself failed. On 125, `git bisect run` skips the commit, and does not blame it. The line that purba prints names each kind.

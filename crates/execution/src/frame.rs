@@ -422,6 +422,7 @@ impl Fields<'_> {
                     with: fields.number()?,
                     skipped: fields.number()?,
                     last: fields.number()?,
+                    piece: fields.flag()?,
                 })
             })?,
             tries: self.list(|fields| {
@@ -442,6 +443,7 @@ impl Fields<'_> {
             texts: self.list(|fields| Some((fields.number()?, fields.text()?)))?,
             missed: self.list(Self::text)?,
             stated: self.flag()?,
+            pieces: self.number()?,
         })
     }
 
@@ -574,6 +576,7 @@ impl Puts {
             puts.number(swallow.with);
             puts.number(swallow.skipped);
             puts.number(swallow.last);
+            puts.flag(swallow.piece);
         });
         self.list(&facts.tries, |puts, attempt| {
             puts.number(attempt.lines.start());
@@ -604,6 +607,7 @@ impl Puts {
         });
         self.list(&facts.missed, |puts, words| puts.text(words));
         self.flag(facts.stated);
+        self.number(facts.pieces);
     }
 
     /// Puts a fault of a path.
@@ -708,6 +712,7 @@ pub mod tests {
                 with: 6,
                 skipped: 8,
                 last: 11,
+                piece: true,
             }],
             tries: vec![
                 Try {
@@ -770,6 +775,7 @@ pub mod tests {
                 texts: vec![(1, text("assert x == 1")), (2, String::new())],
                 missed: vec![text("try: x()")],
                 stated: true,
+                pieces: 2,
                 ..facts_of_the_paths(text)
             })),
             Message::Interrupted,

@@ -13,7 +13,7 @@ use std::sync::{Mutex, PoisonError};
 
 use pyo3::exceptions::PyAssertionError;
 use pyo3::types::PyAnyMethods;
-use pyo3::{Bound, Py, PyAny, PyErr, Python};
+use pyo3::{Bound, Py, PyAny, PyErr, PyResult, Python};
 
 use purba_assertion::{Loaded, Readers, Readings, Replaced, Verdict, Watched};
 use purba_errors::{catch, panic};
@@ -857,6 +857,8 @@ impl<'py> Worker<'py> {
             raised,
             swallowed,
             missed,
+            pieces,
+            ended,
         } = watched;
         let result = match result {
             Ok(Ok(called)) => called.map(drop),
@@ -865,10 +867,7 @@ impl<'py> Worker<'py> {
             }
             Err(err) => Err(err),
         };
-        let (called, with) = match result {
-            Ok(()) => (Called::Returned, None),
-            Err(err) => raised_by(py, self.folders, &err, &raised, &test),
-        };
+        let (called, with) = gave(py, self.folders, result, &raised, ended.as_ref(), &test);
         let Readings {
             in_order,
             shown,
@@ -905,6 +904,7 @@ impl<'py> Worker<'py> {
             texts,
             missed,
             stated: tested.states_expectation(),
+            pieces,
         };
         (Ok(Some(facts)), landed)
     }
@@ -1034,15 +1034,23 @@ impl<'py> Worker<'py> {
     }
 }
 
-/// What the call of `test` gave when it raised `err`, and the text of the
-/// `with` whose entry or cleanup raised `err`, when one of `raised` did.
-fn raised_by(
+/// What the call of `test` gave as its `result`, and the text of the `with`
+/// whose entry or cleanup raised what it raised, when one of `raised` did. The
+/// raise of a piece that failed, `ended`, ends the call as a return would, since
+/// the words of the piece are among the lines that missed.
+fn gave(
     py: Python<'_>,
     folders: &whence::Folders,
-    err: &PyErr,
+    result: PyResult<()>,
     raised: &[(Py<PyAny>, String)],
+    ended: Option<&Py<PyAny>>,
     test: &Bound<'_, PyAny>,
 ) -> (Called, Option<String>) {
+    let err = match result {
+        Err(err) if !ended.is_some_and(|ended| ended.bind(py).is(err.value(py))) => err,
+        _ => return (Called::Returned, None),
+    };
+    let err = &err;
     let value = err.value(py);
     let told = purba_kit::told(err);
     let with = raised

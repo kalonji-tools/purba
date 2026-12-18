@@ -26,7 +26,7 @@ Each quality wins over every quality below it.
 Each quality has one scenario, and a test can check it on any machine.
 
 - **Honest outcome.** Given a pinned third-party suite and its desired-state suite, when pytest runs the first and purba the second, then each test name has the same outcome in both.
-- **Explicit.** Given a test that states no expectation, when purba runs it, then purba does not report it as passed.
+- **Explicit.** Given a test that checks nothing, when purba runs it, then purba does not report it as passed.
 - **Legible result.** Given the deliberately broken pinned suite, when purba runs it, then each failure's report matches its agreed expected output, as text for a person and as data for an agent.
 - **Reviewable core.** Given a change inside one part that leaves its interface unchanged, when the change is made, then no file of another part changes.
 - **Fast feedback.** Given a 10,000-test suite, when the tester selects 10 tests, then no other test module is imported.

@@ -51,9 +51,9 @@ A way past one verdict must therefore show in the report.
 
   | tier | checks |
   |---|---|
-  | the [practice tier](../../CONTEXT.md#practice-tier): a suppression turns its violation into a warning, and the test runs | `foreign-decorator` `foreign-framework` `name-bound-again` `not-one-comparison` `computed-expected` `second-path` `assert-before-expectation` `swallowed-raise` `patched-name` `mock-without-spec` `iterator-read` `type-alone` `stock-parameter-set` `temporary-directory-left` `file-left-in-tree` `default-with-cases` `same-inputs` `process-left-alive` `value-by-position` |
-  | never suppressed: a suppressed one would let an outcome stand on what purba did not check | `no-expectation` `readings-differ` `assert-in-reading` `hook-replaced` `no-item` `stock-without-fingerprints` `stock-changed-in-reading` `stock-left-changed` |
-  | never suppressed: purba reads no expectation of such a test, so a suppression cannot help | `def-under-block` `name-without-def` `returned-value` `case-of-another-module` |
+  | the [practice tier](../../CONTEXT.md#practice-tier): a suppression turns its violation into a warning, and the test runs | `foreign-decorator` `foreign-framework` `name-bound-again` `not-one-comparison` `computed-expected` `second-path` `assert-before-expectation` `swallowed-raise` `patched-name` `mock-without-spec` `iterator-read` `type-alone` `stock-parameter-set` `temporary-directory-left` `file-left-in-tree` `default-with-cases` `same-inputs` `process-left-alive` `value-by-position` `act-after-piece` `piece-holds-two` `piece-shares-with` |
+  | never suppressed: a suppressed one would let an outcome stand on what purba did not check | `no-expectation` `readings-differ` `assert-in-reading` `hook-replaced` `no-item` `stock-without-fingerprints` `stock-changed-in-reading` `stock-left-changed` `warns-in-raises` |
+  | never suppressed: purba reads no expectation of such a test, so a suppression cannot help | `def-under-block` `name-without-def` `returned-value` `case-of-another-module` `piece-arguments` |
   | no name: purba cannot call the test, or build a case of it, so a suppression cannot help | an `async` test, a generator, a parameter with no default of a test with no `case(…)`, a case that leaves out an input with no default, a test in a class, a case that names a fixture, a `case(…)` with no name of its own, two `use(…)` that set the parameters of one fixture, the fixture of a stock that subclasses both or neither of `Samples` and `Checkpoints`, an input that fixtures cannot build, a parameter of a fixture with no default, a cycle of fixtures, an async fixture, a fixture's value that is a coroutine or an async generator, a fixture whose function yields, a `case(…)` that unpacks an input by `*` or `**`, a key that the test does not take, a stock that lacks a method of its base, a stock whose method is `async` or yields, a value of a stock's method that is a coroutine or an async generator |
 
 - **A tester suppresses a check that execution sees as one that selection sees.** The case then gets the outcome that it would get without that check.
@@ -84,6 +84,7 @@ A way past one verdict must therefore show in the report.
 - **The rule for configuration admits a value that states no fact about the project.** [A concern is what no part can own](a-concern-is-what-no-part-can-own.md#decision-outcome) calls the line between a fact and a switch thin. The cap moves that line.
 - **Execution keeps a copy of the names of the checks of the practice tier that it sees.** Selection's table holds each name. Execution cannot reach selection. A test of dispatch, which reaches both, fails when the copy and the table differ. Execution still names each fault that it sees as a literal. The tests quote each name.
 - **A tester cannot suppress a `def` under a block, a test name with no `def`, or a `return` of a value.** The tester rewrites such a test instead.
+- **A tester cannot suppress a piece with a tuple of types, no type, or a value by position.** The tester gives one type, and `match=` by keyword.
 - **A tester cannot suppress a case of a test of another module.** The tester moves the case beside its test.
 - **A tester cannot suppress a check of a test in a class.** purba cannot call such a test, so a suppression cannot help.
 
@@ -91,7 +92,7 @@ A way past one verdict must therefore show in the report.
 
 `mise run test:rust` checks in `crates/selection/tests/select.rs` each site, each tier and each fault of a suppression, and which suppressions selection judges and counts as used.
 It checks in `crates/selection/tests/tag.rs` each fault of a tag's comment, and the fault of a prefix near `purba:`.
-It checks in `crates/execution/tests/run.rs` each of the four checks that execution sees as the test's call runs.
+It checks in `crates/execution/tests/run.rs` each check that execution sees as the test's call runs.
 It checks that a suppression turns the breach of each into a warning.
 It checks there in which cases execution judges such a suppression.
 

@@ -443,6 +443,115 @@ LINES
   [[ -z "${stderr}" ]]
 }
 
+@test "[act-after-piece] is refused, and a suppression with a reason lets the test pass" {
+  cd "${BATS_TEST_DIRNAME}/strictness"
+
+  run -4 --separate-stderr purba test_act_after_piece.py
+
+  local refused='[act-after-piece] line 16 ran after the raises at line 14, and a raises or a'
+  refused+=' warns ends the act'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_act_after_piece.py::test_refused project error: ${refused}
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]] || false
+
+  run -0 --separate-stderr purba test_act_after_piece_suppressed.py
+
+  local twin='    ⚠ suppressed [act-after-piece] line 17 ran after the raises at line 15, and'
+  twin+=' a raises or a warns ends the act'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_act_after_piece_suppressed.py::test_suppressed passed
+${twin}
+      reason: this case shows the departure
+1 case: 1 passed; 1 suppressed
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "[piece-holds-two] is refused, and a suppression with a reason lets the test pass" {
+  cd "${BATS_TEST_DIRNAME}/strictness"
+
+  run -4 --separate-stderr purba test_piece_holds_two.py
+
+  local refused='[piece-holds-two] the raises at line 14 holds 2 statements, and a raises or'
+  refused+=' a warns holds one statement, the one that raises or warns'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_piece_holds_two.py::test_refused project error: ${refused}
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]] || false
+
+  run -0 --separate-stderr purba test_piece_holds_two_suppressed.py
+
+  local twin='    ⚠ suppressed [piece-holds-two] the raises at line 15 holds 2 statements, and'
+  twin+=' a raises or a warns holds one statement, the one that raises or warns'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_piece_holds_two_suppressed.py::test_suppressed passed
+${twin}
+      reason: this case shows the departure
+1 case: 1 passed; 1 suppressed
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "[piece-shares-with] is refused, and a suppression with a reason lets the test pass" {
+  cd "${BATS_TEST_DIRNAME}/strictness"
+
+  run -4 --separate-stderr purba test_piece_shares_with.py
+
+  local refused='[piece-shares-with] the raises at line 16 shares its with, and a raises or a'
+  refused+=' warns takes a with of its own'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_piece_shares_with.py::test_refused project error: ${refused}
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]] || false
+
+  run -0 --separate-stderr purba test_piece_shares_with_suppressed.py
+
+  local twin='    ⚠ suppressed [piece-shares-with] the raises at line 17 shares its with, and'
+  twin+=' a raises or a warns takes a with of its own'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_piece_shares_with_suppressed.py::test_suppressed passed
+${twin}
+      reason: this case shows the departure
+1 case: 1 passed; 1 suppressed
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "[piece-arguments] is refused, and a suppression of it cannot help" {
+  cd "${BATS_TEST_DIRNAME}/strictness"
+
+  run -4 --separate-stderr purba test_piece_arguments.py
+
+  local refused='[piece-arguments] the raises at line 14 takes a tuple of types, and a raises'
+  refused+=' or a warns takes one type, and match= by keyword alone'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_piece_arguments.py::test_refused project error: ${refused}
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]] || false
+
+  run -4 --separate-stderr purba test_piece_arguments_suppressed.py
+
+  local fault='line 12 suppresses piece-arguments, and a suppression cannot help: purba'
+  fault+=' reads no expectation of such a test; [piece-arguments] the raises at line 15'
+  fault+=' takes a tuple of types, and a raises or a warns takes one type, and match= by'
+  fault+=' keyword alone'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_piece_arguments_suppressed.py::test_suppressed project error: ${fault}
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
 @test "[no-expectation] is refused, and an outcome cannot stand without it" {
   cd "${BATS_TEST_DIRNAME}/strictness"
 
@@ -617,6 +726,33 @@ LINES
   twin+=' check'
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_stock_left_changed_suppressed.py::test_suppressed project error: ${twin}
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "[warns-in-raises] is refused, and an outcome cannot stand without it" {
+  cd "${BATS_TEST_DIRNAME}/strictness"
+
+  run -4 --separate-stderr purba test_warns_in_raises.py
+
+  local refused='[warns-in-raises] the raises at line 17 holds the warns at line 18; put the'
+  refused+=' warns outside, around the raises'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_warns_in_raises.py::test_refused project error: ${refused}
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]] || false
+
+  run -4 --separate-stderr purba test_warns_in_raises_suppressed.py
+
+  local twin='line 15 suppresses warns-in-raises, and an outcome cannot stand without that'
+  twin+=' check; [warns-in-raises] the raises at line 18 holds the warns at line 19; put'
+  twin+=' the warns outside, around the raises'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_warns_in_raises_suppressed.py::test_suppressed project error: ${twin}
 1 case: 1 blocked; 1 project error
 rerun 1 blocked: purba @.purba/failed.q
 LINES

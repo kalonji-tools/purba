@@ -11,6 +11,10 @@ use pyo3::{
     wrap_pyfunction,
 };
 
+mod expect;
+
+pub use expect::{RAISES, WARNS, filters, set_by_warns};
+
 /// The name of the module that a test imports the kit from.
 pub const MODULE: &str = "purba";
 
@@ -23,6 +27,9 @@ pub fn add(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(skip_if, module)?)?;
     module.add_function(wrap_pyfunction!(use_, module)?)?;
     module.add_function(wrap_pyfunction!(case, module)?)?;
+    module.add_function(wrap_pyfunction!(expect::raises, module)?)?;
+    module.add_function(wrap_pyfunction!(expect::warns, module)?)?;
+    module.add_class::<expect::Caught>()?;
     module.add_class::<Samples>()?;
     module.add_class::<Checkpoints>()?;
     module.add_class::<Fingerprints>()
@@ -55,11 +62,11 @@ pub fn skipped(test: &Bound<'_, PyAny>) -> Option<String> {
 pub fn skip_if(condition: &Bound<'_, PyAny>, reason: &Bound<'_, PyAny>) -> PyResult<Skip> {
     let holds = condition
         .cast::<PyBool>()
-        .map_err(|_| refused("condition", condition, "bool"))?
+        .map_err(|_| refused(SKIP_IF, "condition", condition, "bool"))?
         .is_true();
     let reason = reason
         .cast::<PyString>()
-        .map_err(|_| refused("reason", reason, "str"))?;
+        .map_err(|_| refused(SKIP_IF, "reason", reason, "str"))?;
     // Python's own white space, which holds more than Rust's `trim`.
     if reason.is_empty()? || reason.call_method0("isspace")?.is_truthy()? {
         return Err(PyValueError::new_err("the reason of skip_if is empty"));
@@ -69,8 +76,8 @@ pub fn skip_if(condition: &Bound<'_, PyAny>, reason: &Bound<'_, PyAny>) -> PyRes
     })
 }
 
-/// The `TypeError` of a `value` of `skip_if` as its `what`, which is no `wanted`.
-fn refused(what: &str, value: &Bound<'_, PyAny>, wanted: &str) -> PyErr {
+/// The `TypeError` of a `value` of `piece` as its `what`, which is no `wanted`.
+fn refused(piece: &str, what: &str, value: &Bound<'_, PyAny>, wanted: &str) -> PyErr {
     let name = value
         .get_type()
         .name()
@@ -81,7 +88,7 @@ fn refused(what: &str, value: &Bound<'_, PyAny>, wanted: &str) -> PyErr {
         "a"
     };
     PyTypeError::new_err(format!(
-        "the {what} of skip_if is {article} {name}, not a {wanted}"
+        "the {what} of {piece} is {article} {name}, not a {wanted}"
     ))
 }
 

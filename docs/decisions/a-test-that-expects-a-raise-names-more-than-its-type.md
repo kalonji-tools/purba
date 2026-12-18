@@ -19,7 +19,7 @@ On `main` at `ee8ac272`, such a test passes whenever its statement raises that t
 - **A test that expects a raise always gives a `match=`.** The person said on the same issue that "raises should always match". It failed no test that a check of the caught value let pass. It also refuses an exact check of the message.
 - **A test gives a `match=` for a broad type only.** The same issue weighed it. It leaves unchecked a raise of a type that the project raises at two or more places, as the table counts.
 - **A test expects a raise by `with raises(…)`.** [The prototype of the form](https://github.com/kalonji-tools/purba/blob/107b09a66bcdc7a4a8cba9cdd421beb96608e287/prototypes/1015-form/FORM.md?plain=1#L84) holds it. [A piece joins the kit through its own issue](the-rust-python-seam-is-a-kit-of-pieces-that-a-test-imports-and-that-fit-together.md#decision-outcome).
-  [Wayfinder: purba's Rust/Python seam, a kit of pieces that a test imports and that fit together](https://github.com/kalonji-tools/purba/issues/1331) says that the fit of `raises` with assertion's wrap of a `with` waits on the design in depth of assertion.
+  [A test expects a raise by raises and a warning by warns](a-test-expects-a-raise-by-raises-and-a-warning-by-warns.md#decision-outcome) keeps a `try` of one path beside the pieces.
 - **The fix names `except SomeError as e:`, and a `try` of one path still refuses `as`.** [Must a test that expects a raise name its message as well as its type?](https://github.com/kalonji-tools/purba/issues/1021#issuecomment-6919967513) chose the words. On `main` at `ee8ac272`, a tester who writes that fix gets `[second-path]` when the statement does not raise, and the line names the shape `one except SomeError:`.
 - **Selection refuses an `except` that only passes in a `try` of one path alone.** [Refuse a try whose except only passes, since it expects a raise by its type alone](https://github.com/kalonji-tools/purba/issues/1034) asked for it as filed. A test would still pass with an `except` that names a tuple, a bare `except:`, or a `try` of two statements.
 - **Only `pass` counts as an `except` that only passes.** The same issue named `pass` alone. `...` and a string literal do no more than `pass`.
@@ -47,7 +47,7 @@ For that reason, a `try` of one path admits `as`, as [a test returns nothing, an
 | `except:` | `[type-alone] line 44 expects any raise; bind except SomeError as e: and check str(e)` |
 | `except* Closed:` | `[type-alone] line 36 expects Closed by its type alone; bind except* Closed as e: and check str(e)` |
 
-- **`with raises(…)` and `with warns(…)` keep this rule when they join the public surface.** A `match=` or a check of the caught value then names more than the type, as [Must a test that expects a raise name its message as well as its type?](https://github.com/kalonji-tools/purba/issues/1021#issuecomment-6919967513) decides.
+- **`with raises(…)` and `with warns(…)` keep this rule.** A `match=` or a check of the caught value names more than the type, as [Must a test that expects a raise name its message as well as its type?](https://github.com/kalonji-tools/purba/issues/1021#issuecomment-6919967513) decides. [A test expects a raise by raises and a warning by warns](a-test-expects-a-raise-by-raises-and-a-warning-by-warns.md#decision-outcome) decides their form.
 
 **Downside:**
 

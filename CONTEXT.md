@@ -44,7 +44,7 @@ A score of each [form](#form) of a choice, by raters who do not know which form 
 
 ### Blocked test
 
-A selected test that an error kept from running, or that gave a [project error](#project-error) as it ran, such as a case with no [expectation](#expectation), so it has no [outcome](#outcome).
+A selected test that an error kept from running, or that gave a [project error](#project-error) as it ran, such as a case that checked nothing, so it has no [outcome](#outcome).
 
 ### Candidate
 
@@ -206,7 +206,7 @@ The statement that a contributor has the right to submit a contribution. Only a 
 
 ### Outcome
 
-What a [run](#run) says about one [case](#case) that it reached and that no error blocked: passed, failed, raised, [known failure](#known-failure), skipped or interrupted. A case in which no [expectation](#expectation) ran has no outcome, and gives a [project error](#project-error). A skipped case runs no expectation, and that gives no project error.
+What a [run](#run) says about one [case](#case) that it reached and that no error blocked: passed, failed, raised, [known failure](#known-failure), skipped or interrupted. A case in which no [expectation](#expectation) and no [piece](#piece) in the test's body ran has no outcome, and gives a [project error](#project-error). A skipped case runs no expectation, and that gives no project error.
 
 ### Outside contribution
 
