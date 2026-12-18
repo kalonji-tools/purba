@@ -186,3 +186,19 @@ rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
+
+@test "a suppression of computed-expected lets a test of a computed class of isinstance run" {
+  cd "${BATS_TEST_DIRNAME}/suppress"
+
+  run -0 --separate-stderr purba test_type.py
+
+  local computed='    ⚠ suppressed [computed-expected] line 5 computes type(other), and'
+  computed+=' isinstance takes a class by its name'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_type.py::test_same_kind passed
+${computed}
+      reason: the class comes from the other order
+1 case: 1 passed; 1 suppressed
+LINES
+  [[ -z "${stderr}" ]]
+}

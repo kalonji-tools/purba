@@ -1313,6 +1313,40 @@ fn an_input_on_the_left_beside_an_expected_value_on_the_right_is_the_reading() {
     );
 }
 
+const INPUT_AS_THE_TYPE: &str = "class Outer:\n    class Inner:\n        pass\n\n\n\
+    def test_alone(kind=Outer.Inner):\n    got = 3\n    assert isinstance(got, kind)\n\n\
+    def test_tuple(kind=Outer.Inner):\n    got = 3\n    assert isinstance(got, (kind, str))\n\n\
+    def test_union(kind=bytes):\n    got = 3\n    assert isinstance(got, str | kind)\n";
+
+#[test]
+fn a_type_of_isinstance_that_holds_an_input_shows_the_class_that_the_input_holds() {
+    let values = |index: usize, expected: &str| {
+        (
+            "returned".to_owned(),
+            vec![(index, false)],
+            vec![Shown::Values {
+                expected: expected.to_owned(),
+                reading: "3 (int)".to_owned(),
+                why: None,
+            }],
+        )
+    };
+    assert_eq!(
+        watched(
+            INPUT_AS_THE_TYPE,
+            "test_input_as_the_type.py",
+            &["test_alone", "test_tuple", "test_union"]
+        ),
+        [
+            values(0, "an instance of Outer.Inner"),
+            values(1, "an instance of (Outer.Inner, str)"),
+            values(2, "an instance of str | bytes"),
+        ],
+        "the expected line names the class by its __qualname__, a tuple as its classes, and a \
+         union by Python's text of it"
+    );
+}
+
 /// What a test of `TRIES` gave: the words of each missed `try`, and each verdict in
 /// order.
 type Missed = (Vec<String>, Vec<(usize, bool)>);

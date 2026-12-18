@@ -431,3 +431,20 @@ rerun 1 failed: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
+
+@test "a failed isinstance whose type is an input shows the class that the case gives" {
+  cd "${BATS_TEST_DIRNAME}/case"
+
+  run -1 --separate-stderr purba test_type.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_type.py::test_kind::count passed
+test_type.py::test_kind::total failed
+    assert isinstance(order.total, kind)
+      expected  an instance of Order
+      reading   3 (int)
+2 cases: 1 passed, 1 failed
+rerun 1 failed: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
