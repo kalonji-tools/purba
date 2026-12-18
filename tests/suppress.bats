@@ -1,5 +1,6 @@
-#   the decision:
-# docs/decisions/a-suppression-is-an-outcome-and-not-a-switch.md
+#   the decisions, under docs/decisions/:
+# a-suppression-is-an-outcome-and-not-a-switch.md
+# isinstance-takes-a-class-by-its-name-and-startswith-and-endswith-take-an-expected-value.md
 #
 # Each suppression that purba honours, and each that it refuses, in the modules of
 # tests/suppress. Each case matches the exit code and the whole stdout and stderr.

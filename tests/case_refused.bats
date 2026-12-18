@@ -4,6 +4,7 @@
 # a-case-picks-a-fixture-sets-a-fixtures-parameter-and-nests-use-to-reach-a-deeper-one.md
 # a-test-returns-nothing-and-the-first-part-that-sees-a-breach-refuses-it.md
 # an-input-may-sit-inside-the-expected-list-tuple-set-or-dict.md
+# isinstance-takes-a-class-by-its-name-and-startswith-and-endswith-take-an-expected-value.md
 #
 # What selection refuses of a `case(…)`, in the modules of tests/case_refused.
 # Each case matches the exit code and the whole stdout and stderr.

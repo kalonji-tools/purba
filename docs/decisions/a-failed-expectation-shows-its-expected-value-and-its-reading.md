@@ -31,7 +31,7 @@ Each takes a line of its own, two spaces in from the quote of its expectation.
 
 - **The expected value of a comparison is the side that is a literal.** When both sides are literals, it is the right side. Where neither is a literal, it is the side that holds an input of the test, alone or [inside a list, a tuple, a set or a dict](an-input-may-sit-inside-the-expected-list-tuple-set-or-dict.md#decision-outcome). When both sides hold one, it is the right side.
 - **Python's own operator compares the two sides.** Assertion hands the hook each side. The hook compares them by the operator of the expectation, so each verdict is the one that Python gives. The one exception is an `==` where a bool meets a value that is not a bool, which [a bool equals only a bool in an expectation](a-bool-equals-only-a-bool-in-an-expectation.md#decision-outcome) fails.
-- **Each of the four other forms of an expectation names its expected value in words.** Assertion hands the hook the reading, and the type or the argument. Python decides each, by `not`, `isinstance`, `startswith` or `endswith`.
+- **Each of the four other forms of an expectation names its expected value in words.** Assertion hands the hook the reading, and the type or the argument. Python decides each, by `not`, `isinstance`, `startswith` or `endswith`. A type that holds an input names the class that the case gives, as [`isinstance` takes a class by its name, and `startswith` and `endswith` take an expected value](isinstance-takes-a-class-by-its-name-and-startswith-and-endswith-take-an-expected-value.md#decision-outcome) says.
 - **Each value shows as its `repr`, taken at the check, and only when the check fails.** A process that reads the expectation alone ends with its verdict before any `repr`.
 - **When the two texts of a comparison are the same, each also shows the name of its class.** The reading of `isinstance` always shows its class, as `1 (int)`. Otherwise no type shows.
 - **The `expected` line names the rule of the operator, from the side of the reading.**
@@ -44,6 +44,7 @@ Each takes a line of its own, two spaces in from the quote of its expectation.
   | `"z" in got`, `"z" not in got` | `to contain 'z'`, `not to contain 'z'` |
   | `not got` | `empty or false` |
   | `isinstance(got, str)` | `an instance of str` |
+  | `isinstance(got, kind)`, where the case gives `kind=Order` | `an instance of Order` |
   | `got.startswith("ann")`, `got.endswith("lee")` | `to start with 'ann'`, `to end with 'lee'` |
 
 - **A value shows whole, at any length.** No cut drops the item that broke the check.

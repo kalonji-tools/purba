@@ -2,6 +2,7 @@
 # a-case-picks-a-fixture-sets-a-fixtures-parameter-and-nests-use-to-reach-a-deeper-one.md
 # an-id-spells-a-case-by-the-name-that-binds-it.md
 # an-input-may-sit-inside-the-expected-list-tuple-set-or-dict.md
+# isinstance-takes-a-class-by-its-name-and-startswith-and-endswith-take-an-expected-value.md
 #
 # `case(…)` in the modules of tests/case. Each case matches the exit code and
 # the whole stdout and stderr.
