@@ -64,6 +64,8 @@ impl<'m> Test<'m> {
 pub struct TestFacts<'m> {
     /// The name of each parameter.
     pub parameters: HashSet<&'m str>,
+    /// Each name that the body binds, a parameter that it binds again too.
+    pub bound: HashSet<&'m str>,
     /// Each name that the test binds: its parameters, and each name that its
     /// body binds.
     pub locals: HashSet<&'m str>,
@@ -79,6 +81,7 @@ impl<'m> TestFacts<'m> {
     fn of(function: &'m StmtFunctionDef) -> Self {
         Self {
             parameters: parameters(&function.parameters),
+            bound: names_bound(&function.body),
             locals: locals(function),
             ending: ending(&function.body)
                 .into_iter()
@@ -117,13 +120,18 @@ pub fn parameters(parameters: &Parameters) -> HashSet<&str> {
 /// body binds.
 #[must_use]
 pub fn locals(function: &StmtFunctionDef) -> HashSet<&str> {
-    let mut locals: HashSet<&str> = Scope::of(&function.body)
+    let mut locals = names_bound(&function.body);
+    locals.extend(parameters(&function.parameters));
+    locals
+}
+
+/// Each name that `body` binds.
+fn names_bound(body: &[Stmt]) -> HashSet<&str> {
+    Scope::of(body)
         .names
         .into_iter()
         .map(|(name, _)| name)
-        .collect();
-    locals.extend(parameters(&function.parameters));
-    locals
+        .collect()
 }
 
 /// Each statement of `body` at any depth, in source order. The body of a `def`

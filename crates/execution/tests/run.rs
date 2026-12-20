@@ -871,6 +871,341 @@ fn a_check_that_reads_an_iterator_is_refused_unless_a_suppression_reaches_it() {
     );
 }
 
+/// A module whose tests read only inputs that no act can change, or read more.
+const IMMUTABLE: &str = r"import os
+from collections import namedtuple
+
+from purba import use
+
+TABLE = {'Foo_Bar': 'foo_bar'}
+Point = namedtuple('Point', 'x y')
+
+
+class Name(str):
+    pass
+
+
+def made():
+    return 'Foo_Bar'
+
+
+def max(*args):
+    return 0
+
+
+def test_lower(decl='Foo_Bar'):
+    assert decl.lower() == 'foo_bar'
+
+
+def test_len(decl='Foo_Bar'):
+    assert len(decl) == 7
+
+
+def test_isinstance(decl='Foo_Bar'):
+    assert isinstance(decl, str)
+
+
+def test_pair(pair=('a', ('b', 1))):
+    assert pair == ('a', ('b', 1))
+
+
+def test_empty(empty=()):
+    assert empty == ()
+
+
+def test_bytes(data=b'x'):
+    assert data == b'x'
+
+
+def test_int(count=7):
+    assert count == 7
+
+
+def test_float(share=0.5):
+    assert share == 0.5
+
+
+def test_bool(flag=True):
+    assert flag is True
+
+
+def test_none(value=None):
+    assert value is None
+
+
+def test_classes(word='ab', count=2):
+    assert word * count == 'abab'
+
+
+def test_eval(code='1 + 2'):
+    assert eval(code) == 3
+
+
+def test_second(decl='Foo_Bar'):
+    got = decl.lower()
+    assert got == 'foo_bar'
+    assert decl == 'Foo_Bar'
+
+
+def test_rows(rows=['a']):
+    assert rows == ['a']
+
+
+def test_held(pair=('a', ['b'])):
+    assert pair == ('a', ['b'])
+
+
+def test_deep(pair=('a', ('b', ['c']))):
+    assert pair == ('a', ('b', ['c']))
+
+
+def test_frozenset(items=frozenset({'a'})):
+    assert items == {'a'}
+
+
+def test_complex(z=1j):
+    assert z == 1j
+
+
+def test_mixed(decl='Foo_Bar', rows=['a']):
+    assert rows + [decl] == ['a', 'Foo_Bar']
+
+
+def test_act(decl='Foo_Bar'):
+    got = decl.lower()
+    assert got + decl == 'foo_barFoo_Bar'
+
+
+def test_table(decl='Foo_Bar'):
+    assert TABLE[decl] == 'foo_bar'
+
+
+def test_shadow(decl='Foo_Bar'):
+    assert max(decl) == 0
+
+
+def test_local(decl='Foo_Bar'):
+    len = str.lower
+    assert len(decl) == 'foo_bar'
+
+
+def test_again(decl=' Foo_Bar '):
+    decl = decl.strip()
+    assert decl == 'Foo_Bar'
+
+
+def test_both(decl=' Foo_Bar ', tail='!'):
+    decl = decl.strip()
+    assert decl + tail == 'Foo_Bar!'
+
+
+def test_open(path=os.devnull):
+    assert open(path).read() == ''
+
+
+def test_subclass(decl=Name('Foo_Bar')):
+    assert decl == 'Foo_Bar'
+
+
+def test_point(point=Point(1, 2)):
+    assert point == (1, 2)
+
+
+def test_fixture(decl=use(made)):
+    assert decl == 'Foo_Bar'
+
+
+def test_wrong(decl='Foo_Bar'):
+    assert decl.lower() == 'foo_baz'
+
+
+def test_first(decl='Foo_Bar'):
+    it = iter([1])
+    assert decl == 'Foo_Bar'
+    assert list(it) == [1]
+
+
+def test_later(decl='Foo_Bar'):
+    it = iter([1])
+    assert list(it) == [1]
+    assert decl == 'Foo_Bar'
+";
+
+/// The words of the fault of an expectation at `line` that reads only the
+/// input `name`, whose value is `a`, its class after its article.
+fn immutable(line: usize, name: &str, a: &str) -> String {
+    format!("line {line} reads {name}, {a} that no act can change; read what the act made")
+}
+
+#[test]
+fn each_row_of_the_table_of_immutable_input_gives_its_case() {
+    with_the_kit();
+    let test_immutable = module("test_immutable.py", IMMUTABLE);
+    let refused = |line, name, a| Err(format!("[immutable-input] {}", immutable(line, name, a)));
+
+    assert_eq!(
+        results(
+            &test_immutable,
+            &[
+                "test_lower",
+                "test_len",
+                "test_isinstance",
+                "test_pair",
+                "test_empty",
+                "test_bytes",
+                "test_int",
+                "test_float",
+                "test_bool",
+                "test_none",
+                "test_classes",
+                "test_eval",
+                "test_second",
+                "test_rows",
+                "test_held",
+                "test_deep",
+                "test_frozenset",
+                "test_complex",
+                "test_mixed",
+                "test_act",
+                "test_table",
+                "test_shadow",
+                "test_local",
+                "test_again",
+                "test_both",
+            ]
+        ),
+        [
+            refused(23, "decl", "a str"),
+            refused(27, "decl", "a str"),
+            refused(31, "decl", "a str"),
+            refused(35, "pair", "a tuple"),
+            refused(39, "empty", "a tuple"),
+            refused(43, "data", "a bytes"),
+            refused(47, "count", "an int"),
+            refused(51, "share", "a float"),
+            refused(55, "flag", "a bool"),
+            refused(59, "value", "a NoneType"),
+            refused(63, "word", "a str"),
+            refused(67, "code", "a str"),
+            refused(73, "decl", "a str"),
+            Ok(Kind::Passed),
+            Ok(Kind::Passed),
+            Ok(Kind::Passed),
+            Ok(Kind::Passed),
+            Ok(Kind::Passed),
+            Ok(Kind::Passed),
+            Ok(Kind::Passed),
+            Ok(Kind::Passed),
+            Ok(Kind::Passed),
+            Ok(Kind::Passed),
+            Ok(Kind::Passed),
+            Ok(Kind::Passed),
+        ],
+        "an expectation, the first of its test or a later one, whose each input holds a str, \
+         bytes, an int, a float, a bool, None, or a tuple of such values, is refused, and the \
+         line names its first input in source order; len, isinstance and eval are no read. A \
+         list at any depth, a frozenset, a complex, a name of the act, a name of the module, a \
+         builtin that the test or its module binds, and a parameter that the body binds again \
+         each free the expectation, beside an input too"
+    );
+    let opened = results(&test_immutable, &["test_open"]);
+    assert!(
+        matches!(
+            opened.as_slice(),
+            [Err(words)] if words.starts_with(
+                "[unexpected-warning] line 129 gave ResourceWarning: unclosed file"
+            ) && !words.contains("immutable-input")
+        ),
+        "open reads a file that the act can change, so it frees the expectation, and the file \
+         that it leaves open warns: {opened:?}"
+    );
+}
+
+#[test]
+fn a_subclass_and_an_input_that_a_fixture_builds_are_refused_too() {
+    with_the_kit();
+    let test_immutable = module("test_immutable.py", IMMUTABLE);
+
+    assert_eq!(
+        results(
+            &test_immutable,
+            &["test_subclass", "test_point", "test_fixture"]
+        ),
+        [
+            Err(format!(
+                "[immutable-input] {}",
+                immutable(133, "decl", "a Name")
+            )),
+            Err(format!(
+                "[immutable-input] {}",
+                immutable(137, "point", "a Point")
+            )),
+            Err(format!(
+                "[immutable-input] {}",
+                immutable(141, "decl", "a str")
+            )),
+        ],
+        "a subclass of str or of tuple counts, under its own name, and so does a value that a \
+         fixture built, as purba judges the value at the reading"
+    );
+}
+
+#[test]
+fn a_suppression_of_immutable_input_turns_its_fault_into_a_warning_and_keeps_the_verdict() {
+    with_the_kit();
+    let test_immutable = module("test_immutable.py", IMMUTABLE);
+    let reason = "the table pins str.lower";
+
+    assert_eq!(
+        suppressed_runs(
+            &test_immutable,
+            &["test_lower", "test_wrong"],
+            &[("immutable-input", reason)]
+        ),
+        [
+            (
+                Ok(Kind::Passed),
+                warned("immutable-input", &immutable(23, "decl", "a str"), reason)
+            ),
+            (
+                Ok(Kind::Failed {
+                    asserts: vec![shown(
+                        "assert decl.lower() == 'foo_baz'",
+                        "'foo_baz'",
+                        "'foo_bar'"
+                    )]
+                }),
+                warned("immutable-input", &immutable(145, "decl", "a str"), reason)
+            ),
+        ],
+        "a suppression turns the fault into a warning, and purba still reads the expectation, \
+         so a wrong expected value fails its case"
+    );
+}
+
+#[test]
+fn the_fault_that_a_reading_meets_first_gives_the_line_of_the_case() {
+    with_the_kit();
+    let test_immutable = module("test_immutable.py", IMMUTABLE);
+
+    assert_eq!(
+        results(&test_immutable, &["test_first", "test_later"]),
+        [
+            Err(format!(
+                "[immutable-input] {}",
+                immutable(150, "decl", "a str")
+            )),
+            Err(
+                "[iterator-read] line 156 reads it, an iterator that one reading empties; \
+                 make it a list in the act"
+                    .to_owned()
+            ),
+        ],
+        "immutable-input sits in row 3 beside iterator-read, and the fault of the first \
+         expectation that a reading met gives the line"
+    );
+}
+
 #[test]
 fn a_check_of_the_run_names_itself_in_brackets_and_a_suppression_does_not_reach_another() {
     let test_hook = module(
