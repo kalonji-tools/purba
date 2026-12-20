@@ -166,11 +166,11 @@ record, a dead link, a broken link in the Rust documentation,
 an action a workflow names by a tag and a dependency whose licence is not on
 the allowlist. `Quality` reads each link in a file your branch changes on the
 network. A link that does not reach its target as written refuses your
-branch. A link whose server does not answer in time, or answers 503, passes,
-and a warning names it. `Quality` runs a lint only when your branch changes a
-path that the lint reads. A lint in the lane `always` of `.config/lanes`, or one
-that file does not name, runs on every branch. A notice names each lane that
-started.
+branch. A link whose server does not answer in time, or answers 503 or 429,
+passes, and a warning names it. `Quality` runs a lint only when your branch
+changes a path that the lint reads. A lint in the lane `always` of
+`.config/lanes`, or one that file does not name, runs on every branch. A notice
+names each lane that started.
 The jobs `rust` and `wheel` refuse a failing Rust test, a failing example in
 the Rust documentation, and a wheel that does not build or does not load, on
 Linux and macOS, on every Python purba supports. They also refuse a
