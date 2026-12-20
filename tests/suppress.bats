@@ -1,5 +1,6 @@
-#   the decision:
-# docs/decisions/a-suppression-is-an-outcome-and-not-a-switch.md
+#   the decisions, under docs/decisions/:
+# a-suppression-is-an-outcome-and-not-a-switch.md
+# isinstance-takes-a-class-by-its-name-and-startswith-and-endswith-take-an-expected-value.md
 #
 # Each suppression that purba honours, and each that it refuses, in the modules of
 # tests/suppress. Each case matches the exit code and the whole stdout and stderr.
@@ -183,6 +184,22 @@ test_judged.py::test_reads passed
 test_judged.py::test_plain passed
 3 cases: 2 passed, 1 blocked; 1 project error; 1 suppressed
 rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a suppression of computed-expected lets a test of a computed class of isinstance run" {
+  cd "${BATS_TEST_DIRNAME}/suppress"
+
+  run -0 --separate-stderr purba test_type.py
+
+  local computed='    ⚠ suppressed [computed-expected] line 5 computes type(other), and'
+  computed+=' isinstance takes a class by its name'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_type.py::test_same_kind passed
+${computed}
+      reason: the class comes from the other order
+1 case: 1 passed; 1 suppressed
 LINES
   [[ -z "${stderr}" ]]
 }
