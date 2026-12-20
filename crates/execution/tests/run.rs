@@ -1613,6 +1613,159 @@ fn a_piece_that_fails_gives_its_line_and_ends_the_case_and_one_that_holds_lets_i
     );
 }
 
+/// A module whose helpers enter a piece of the kit.
+const HELPER_PIECES: &str = "from purba import raises, use, warns\nimport contextlib\n\
+    import warnings\n\n\n\
+    class Closed(Exception):\n    pass\n\n\n\
+    def expect_closed():\n    with raises(Closed):\n\
+    \x20       raise Closed('the shop is closed')\n\n\n\
+    def expect_old():\n    with warns(DeprecationWarning, match='^old$'):\n\
+    \x20       warnings.warn('old', DeprecationWarning)\n\n\n\
+    def expect_missed():\n    with raises(KeyError, match='k'):\n        int('1')\n\n\n\
+    def refuses():\n    with raises(Closed, match='closed'):\n\
+    \x20       raise Closed('the shop is closed')\n    return True\n\n\n\
+    def calm():\n    with contextlib.nullcontext(1) as one:\n        return one\n\n\n\
+    def pieced():\n    with raises(Closed, match='closed'):\n\
+    \x20       raise Closed('the shop is closed')\n    return 'shop'\n\n\n\
+    class Shop:\n    def __enter__(self):\n        return self\n\n\
+    \x20   def __exit__(self, *exc):\n        expect_closed()\n        return False\n\n\n\
+    def test_raises():\n    expect_closed()\n    assert 1 == 1\n\n\n\
+    def test_warns():\n    expect_old()\n    assert 1 == 1\n\n\n\
+    def test_missed():\n    expect_missed()\n    assert 1 == 1\n\n\n\
+    def test_reading():\n    assert refuses() is True\n\n\n\
+    def test_calm():\n    got = calm()\n    expect_old()\n    assert got == 1\n\n\n\
+    def test_fixture(shop=use(pieced)):\n    got = shop.upper()\n    expect_old()\n\
+    \x20   assert got == 'SHOP'\n\n\n\
+    def test_cleanup():\n    with Shop():\n        got = 1\n    expect_old()\n\
+    \x20   assert got == 1\n\n\n\
+    import threading\n\n\n\
+    def test_thread():\n    thread = threading.Thread(target=expect_closed)\n\
+    \x20   thread.start()\n    thread.join()\n    expect_old()\n    got = 1\n\
+    \x20   assert got == 1\n\n\n\
+    seen = []\n\n\n\
+    def refused_alone():\n    if not seen:\n        with raises(Closed, match='closed'):\n\
+    \x20           raise Closed('the shop is closed')\n    return True\n\n\n\
+    def test_alone():\n    expect_old()\n    assert seen.append(1) is None\n\
+    \x20   assert refused_alone() is True\n";
+
+/// The words of the `piece` at `line` of `helper`, which line `reaches` of the
+/// test reaches before the first expectation.
+fn in_a_helper(reaches: usize, piece: &str, line: usize, helper: &str) -> String {
+    format!(
+        "line {reaches} reaches the {piece} at line {line} of {helper}, \
+         and a raises or a warns sits in the test's body"
+    )
+}
+
+#[test]
+fn a_piece_that_a_helper_enters_is_refused_in_the_act_and_in_a_reading() {
+    with_the_kit();
+    let test_helper = module("test_helper_pieces.py", HELPER_PIECES);
+
+    assert_eq!(
+        results(
+            &test_helper,
+            &["test_raises", "test_warns", "test_missed", "test_reading"],
+        ),
+        [
+            Err(format!(
+                "[piece-in-helper] {}",
+                in_a_helper(52, "raises", 11, "expect_closed")
+            )),
+            Err(format!(
+                "[piece-in-helper] {}",
+                in_a_helper(57, "warns", 16, "expect_old")
+            )),
+            Err(format!(
+                "[piece-in-helper] {}",
+                in_a_helper(62, "raises", 21, "expect_missed")
+            )),
+            Err(
+                "[piece-in-reading] line 67 reaches the raises at line 26 of refuses \
+                 inside a reading, and a raises or a warns sits in the test's body"
+                    .to_owned()
+            ),
+        ],
+        "a raises by its type alone, a warns with match= and a raises that fails each give \
+         the line of the test and of the helper; inside a reading the check is another"
+    );
+}
+
+#[test]
+fn a_helper_refuses_no_other_manager_and_no_piece_of_a_fixture_of_a_cleanup_or_of_a_thread() {
+    with_the_kit();
+    let test_helper = module("test_helper_pieces.py", HELPER_PIECES);
+    let old = |reaches| {
+        Err(format!(
+            "[piece-in-helper] {}",
+            in_a_helper(reaches, "warns", 16, "expect_old")
+        ))
+    };
+
+    assert_eq!(
+        results(
+            &test_helper,
+            &["test_calm", "test_fixture", "test_cleanup", "test_thread"],
+        ),
+        [old(72), old(78), old(85), old(96)],
+        "a helper's manager that is no piece, a piece that a fixture's build enters, one that \
+         the cleanup of a with enters and one that a thread enters are each let through, so \
+         the line names the piece that the act enters after it"
+    );
+}
+
+#[test]
+fn a_suppressed_piece_in_a_helper_gives_the_outcome_without_the_check() {
+    with_the_kit();
+    let test_helper = module("test_helper_pieces.py", HELPER_PIECES);
+    let reason = "the helper checks the raise";
+
+    let runs = suppressed_runs(
+        &test_helper,
+        &["test_raises", "test_missed", "test_alone"],
+        &[("piece-in-helper", reason)],
+    );
+
+    assert_eq!(
+        runs,
+        [
+            (
+                Ok(Kind::Passed),
+                warned(
+                    "piece-in-helper",
+                    &in_a_helper(52, "raises", 11, "expect_closed"),
+                    reason
+                )
+            ),
+            (
+                Ok(Kind::Raised {
+                    exception: "AssertionError: the raises at line 21 expects KeyError \
+                                matching 'k', and the statement did not raise it"
+                        .to_owned(),
+                    whence: Some(
+                        "raised in expect_missed() at test_helper_pieces.py:21".to_owned()
+                    ),
+                }),
+                warned(
+                    "piece-in-helper",
+                    &in_a_helper(62, "raises", 21, "expect_missed"),
+                    reason
+                )
+            ),
+            (
+                Ok(Kind::Passed),
+                warned(
+                    "piece-in-helper",
+                    &in_a_helper(112, "warns", 16, "expect_old"),
+                    reason
+                )
+            ),
+        ],
+        "the case passes with a warning, a piece in the helper that fails still gives raised, \
+         and a piece that only a reading alone enters ends no reading"
+    );
+}
+
 #[test]
 fn a_known_failure_takes_a_piece_that_fails_and_keeps_a_raise_of_another_type() {
     with_the_kit();
