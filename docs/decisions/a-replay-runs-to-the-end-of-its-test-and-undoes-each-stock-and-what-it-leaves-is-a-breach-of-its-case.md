@@ -86,7 +86,7 @@ sequenceDiagram
 - **A child that the replay's process leaves alive is a `process-left-alive` breach of the case.** purba ends it, as it ends each child that the case's process leaves.
 - **purba walks the tree before the case, after the case's process, and after the last replay.** A file that the case's process made or changed is a `file-left-in-tree` breach of the case, and purba asks for no replay. A file that the walk after the last replay finds is a `file-left-in-tree` breach of the case too.
 - **A suppressed breach asks for each replay.** A case with a suppressed check gets the outcome that it would get without that check. purba never shows `unknown` as clean.
-- **The line of a breach in a replay names the case and the expectation that the replay read.** Only the walk after the last replay sees a file that a replay left, so its line names the case alone.
+- **The line of a breach in a replay names the case and the expectation that the replay read.** Only the walk after the last replay sees a file that a replay left, so its line names the case alone. [A line of a breach starts with its test, and a replay names its expectation on the row under it](a-line-of-a-breach-starts-with-its-test-and-a-replay-names-its-expectation-on-the-row-under-it.md#decision-outcome) gives its layout.
 - **purba asks for no replay of a case whose own undo left a stock changed.** Its breach is an error of the case. A replay would open the changed stock, and its reading could differ from the reading in order for that reason alone.
 - **A changed stock, a temporary directory or a process that a replay leaves asks for no later replay, as an error of a replay does.** Each stays a breach of the case, which keeps its outcome, as after the case.
 
@@ -106,7 +106,6 @@ sequenceDiagram
 - **Each replay makes and removes a temporary directory.**
 - **purba walks the tree three times for a case with replays, and not twice.**
 - **Only the walk after the last replay sees a file that only a replay leaves.** The later replays run on it, and the line cannot say which replay left it.
-- **The line of a breach in a replay is a sketch.** No blind rating scored it. The design in depth of assertion decides its layout.
 - **Until a replay runs to the end of its test, it undoes each stock at its expectation, as its process ends.** The test's `with` is still open then. A `restore` that needs that `with` closed can wait, and raise.
 - **Until the line of a breach in a replay exists, a replay takes no fingerprint after its `restore`.** A replay that leaves a stock changed prints nothing and blocks no case, so a later case can read the change.
 
@@ -118,4 +117,3 @@ It checks that a case whose undo left a stock changed gets no replay.
 The design in depth of execution builds the rest of the replay.
 It runs the replay to the end of its test, and builds the temporary directory of each replay and the walk of the tree.
 It also ends each child that a replay leaves alive.
-The design in depth of assertion decides the line of a breach in a replay.
