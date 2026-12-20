@@ -72,6 +72,7 @@ fn live_as_zygote(
     let py = worker.py;
     call_atexit(py, "_clear");
     if load {
+        let (descriptors_before, mappings_before) = (descriptors::listed(), mappings::listed());
         let result = catch("execution", || worker.load(module));
         let failed = result.is_err();
         send(
@@ -84,8 +85,14 @@ fn live_as_zygote(
             send(&mut frames, &Message::Ready);
             end(py);
         }
-        if threaded(py) {
-            send(&mut frames, &Message::Threaded);
+        if threaded(py)
+            || opened_between(
+                descriptors_before.as_deref(),
+                descriptors::listed().as_deref(),
+            )
+            || mapped_between(mappings_before.as_deref(), mappings::listed().as_deref())
+        {
+            send(&mut frames, &Message::Reloads);
             end(py);
         }
     }
@@ -176,6 +183,27 @@ fn threaded(py: Python<'_>) -> bool {
     thread::taken(py)
         .and_then(|hook| hook.get().others(py).ok())
         .is_some_and(|others| !others.is_empty())
+}
+
+/// Whether `now` holds a file descriptor that `before` lacks. A list that did
+/// not read counts as one that holds a new descriptor.
+fn opened_between(
+    before: Option<&[descriptors::Descriptor]>,
+    now: Option<&[descriptors::Descriptor]>,
+) -> bool {
+    match (before, now) {
+        (Some(before), Some(now)) => descriptors::opened(before, now),
+        _ => true,
+    }
+}
+
+/// Whether `now` holds a shared mapping that `before` lacks. A list that did
+/// not read counts as one that holds a new mapping.
+fn mapped_between(before: Option<&[mappings::Mapping]>, now: Option<&[mappings::Mapping]>) -> bool {
+    match (before, now) {
+        (Some(before), Some(now)) => mappings::made(before, now),
+        _ => true,
+    }
 }
 
 /// What a message asks of a child: the test's function, the name of its case,
@@ -417,18 +445,12 @@ impl Readers for Forks {
 
     fn opened(&self) -> bool {
         let started = STARTED.lock().unwrap_or_else(PoisonError::into_inner);
-        match (started.as_deref(), descriptors::listed()) {
-            (Some(before), Some(now)) => descriptors::opened(before, &now),
-            _ => true,
-        }
+        opened_between(started.as_deref(), descriptors::listed().as_deref())
     }
 
     fn mapped(&self) -> bool {
         let started = MAPPED.lock().unwrap_or_else(PoisonError::into_inner);
-        match (started.as_deref(), mappings::listed()) {
-            (Some(before), Some(now)) => mappings::made(before, &now),
-            _ => true,
-        }
+        mapped_between(started.as_deref(), mappings::listed().as_deref())
     }
 
     fn fork(&self, py: Python<'_>) -> io::Result<Option<i32>> {
@@ -1194,4 +1216,37 @@ fn gave(
         assertion: err.is_instance_of::<PyAssertionError>(py),
     };
     (called, with)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{mapped_between, opened_between};
+
+    #[test]
+    fn a_list_that_did_not_read_counts_as_one_that_holds_a_new_item() {
+        assert!(
+            opened_between(None, Some(&[])),
+            "a first list of descriptors that did not read counts as one that holds a new one"
+        );
+        assert!(
+            opened_between(Some(&[]), None),
+            "a later list of descriptors that did not read counts as one that holds a new one"
+        );
+        assert!(
+            !opened_between(Some(&[]), Some(&[])),
+            "two lists of descriptors that read and hold the same ones hold no new one"
+        );
+        assert!(
+            mapped_between(None, Some(&[])),
+            "a first list of mappings that did not read counts as one that holds a new one"
+        );
+        assert!(
+            mapped_between(Some(&[]), None),
+            "a later list of mappings that did not read counts as one that holds a new one"
+        );
+        assert!(
+            !mapped_between(Some(&[]), Some(&[])),
+            "two lists of mappings that read and hold the same ones hold no new one"
+        );
+    }
 }

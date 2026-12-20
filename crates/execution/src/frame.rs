@@ -78,8 +78,10 @@ pub enum Message {
     },
     /// The load ended, and the zygote forks each test from now on.
     Ready,
-    /// A thread is alive after the load, and the zygote ends.
-    Threaded,
+    /// A thread is alive after the load, or the load left a file descriptor or
+    /// a shared mapping, so each test's process loads the module again, and the
+    /// zygote ends.
+    Reloads,
     /// The load returned, and kept its module or met an interrupt.
     Loaded,
     /// The test's process started: its pid.
@@ -128,7 +130,7 @@ mod tag {
     pub const TEST: u8 = b'n';
     pub const REPLAY: u8 = b'y';
     pub const READY: u8 = b'g';
-    pub const THREADED: u8 = b't';
+    pub const RELOADS: u8 = b't';
     pub const LOADED: u8 = b'l';
     pub const FORKED: u8 = b'c';
     pub const FACTS: u8 = b'a';
@@ -204,7 +206,7 @@ impl Message {
                 tag::REPLAY
             }
             Self::Ready => tag::READY,
-            Self::Threaded => tag::THREADED,
+            Self::Reloads => tag::RELOADS,
             Self::Loaded => tag::LOADED,
             Self::Forked(pid) => {
                 puts.number(pid);
@@ -299,7 +301,7 @@ impl Message {
                 index: fields.number()?,
             },
             tag::READY => Self::Ready,
-            tag::THREADED => Self::Threaded,
+            tag::RELOADS => Self::Reloads,
             tag::LOADED => Self::Loaded,
             tag::FORKED => Self::Forked(fields.number()?),
             tag::FACTS => Self::Facts(Box::new(fields.facts()?)),
@@ -753,7 +755,7 @@ pub mod tests {
                 index: 2,
             },
             Message::Ready,
-            Message::Threaded,
+            Message::Reloads,
             Message::Loaded,
             Message::Forked(4321),
             Message::Facts(Box::new(Facts {
@@ -921,7 +923,7 @@ pub mod tests {
             Message::Test { .. } => "Test",
             Message::Replay { .. } => "Replay",
             Message::Ready => "Ready",
-            Message::Threaded => "Threaded",
+            Message::Reloads => "Reloads",
             Message::Loaded => "Loaded",
             Message::Forked(_) => "Forked",
             Message::Facts(_) => "Facts",
