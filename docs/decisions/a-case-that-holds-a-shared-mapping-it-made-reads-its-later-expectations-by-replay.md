@@ -43,6 +43,7 @@ A replay runs the test again in a fork of the zygote, and makes its own mapping.
 - **On macOS, execution lists each region whose inheritance is `VM_INHERIT_SHARE`, and compares each by its address and its size.** macOS gives that inheritance to each mapping with `MAP_SHARED`.
 - **A list that execution cannot read counts as one that holds a new mapping.**
 - **The rest is as for a file descriptor that the case opened.** [A case that holds a file descriptor it opened reads its later expectations by replay](a-case-that-holds-a-file-descriptor-it-opened-reads-its-later-expectations-by-replay.md#decision-outcome) holds it.
+- **A mapping that the module's load leaves makes each test load the module.** [A load that leaves a file descriptor or a shared mapping makes each test load its module](a-load-that-leaves-a-file-descriptor-or-a-shared-mapping-makes-each-test-load-its-module.md#decision-outcome) holds why.
 
 | the test | read alone by a fork | read alone by a replay |
 |---|---|---|
@@ -54,7 +55,6 @@ A replay runs the test again in a fork of the zygote, and makes its own mapping.
 - **Each later expectation of such a case costs a replay.** A replay costs more than a fork that reads an expectation alone, and runs the act again.
 - **Execution reads the list as each process of a case starts, and may read it again at the first expectation.**
 - **A case replays when it holds a shared mapping that no expectation writes, such as the semaphore of a `multiprocessing` lock.** No probe counted such cases in a real suite.
-- **A mapping that the module makes as it loads is in the zygote, when the zygote loads the module.** Execution then does not see it, and a replay shares it too. It also reaches each test of the module.
 - **A file that a reading writes by its name gives the case no mapping, so this rule does not replay the case.** [purba puts a case's temporary directory back after each fork that reads an expectation alone](purba-puts-a-cases-temporary-directory-back-after-each-fork-that-reads-an-expectation-alone.md#decision-outcome) holds what execution does with that file.
 - **The probe ran on Linux only.**
 
@@ -68,4 +68,3 @@ It also checks a shared `mmap` that a fixture makes, and one that the module mak
 It also checks a private `mmap`, and a shared one that the act closes.
 
 [A reading that writes an anonymous shared mmap fails a right test](https://github.com/kalonji-tools/purba/issues/1621) decided the rule.
-[A shared mmap that a test module makes as it loads reaches each test of the module](https://github.com/kalonji-tools/purba/issues/1624) asks what purba does with a mapping that the load makes.
