@@ -62,7 +62,7 @@ flowchart LR
 - **execution.** Imports a selected test's module, builds through fixtures each input that `use(…)` names, calls the test, and makes its outcome. It forks a zygote that loads each module once, and that forks a process for each test.
 - **fixtures.** Builds each input that `use(…)` names, in a test or in each of its cases. After each case, it undoes each stock and checks each `restore`. [Wayfinder: fixtures, the part that builds each input a test names](https://github.com/kalonji-tools/purba/issues/1435) holds its design in depth.
 - **kit.** Holds each piece that a test imports from purba: its name, and the object that a test calls. [The Rust/Python seam is a kit of pieces that a test imports and that fit together](docs/decisions/the-rust-python-seam-is-a-kit-of-pieces-that-a-test-imports-and-that-fit-together.md#decision-outcome) holds its design in depth.
-- **assertion.** Rewrites each assert in a selected module before the run, except a tuple assert, so that a failure shows its values, and loads the module when execution imports it.
+- **assertion.** Rewrites each assert in a selected module before the run, except a tuple assert, so that a failure shows its values, and loads the module when execution imports it. [Wayfinder: assertion, the part that rewrites each assert so that a failure shows its values](https://github.com/kalonji-tools/purba/issues/1608) holds its design in depth.
 - **reporting.** Renders each outcome as text for a person, and as data for an agent or an integrator.
 
 In the parts diagram, an arrow points from a part to the part whose interface it uses.
@@ -179,11 +179,10 @@ Each [risk](CONTEXT.md#risk) lands on the one part or concern whose design in de
 
 Each part or concern waits for the parts it uses and the concerns that cross it, and risk orders what nothing blocks.
 
-1. **assertion.**
-2. **execution.**
-3. **dispatch.**
-4. **reporting.**
-5. **command.**
+1. **execution.**
+2. **dispatch.**
+3. **reporting.**
+4. **command.**
 
 [A design in depth waits for what it assumes](docs/decisions/a-design-in-depth-waits-for-what-it-assumes.md) holds why for these two sections.
 
