@@ -45,6 +45,7 @@ A replay runs the test again in a fork of the zygote, and opens its own file, pi
 - **A file that a fixture opens for an input of the case counts as one that the case opened.** A replay builds each input again.
 - **The rest is as for a thread alive at the first expectation.** [Each test runs in a process of its own](each-test-runs-in-a-process-of-its-own.md#decision-outcome) holds when the zygote forks each replay.
 - **A shared mapping that the case made gives a replay too.** [A case that holds a shared mapping it made reads its later expectations by replay](a-case-that-holds-a-shared-mapping-it-made-reads-its-later-expectations-by-replay.md#decision-outcome) holds why.
+- **A file that the module's load leaves open makes each test load the module.** [A load that leaves a file descriptor or a shared mapping makes each test load its module](a-load-that-leaves-a-file-descriptor-or-a-shared-mapping-makes-each-test-load-its-module.md#decision-outcome) holds why.
 
 Each test of the table closes its file or socket. One that leaves it open gives `[unexpected-warning]` first, as [a warning that the test does not expect is a project error of its case](a-warning-that-the-test-does-not-expect-is-a-project-error-of-its-case.md#decision-outcome) decides.
 
@@ -59,7 +60,6 @@ Each test of the table closes its file or socket. One that leaves it open gives 
 
 - **Each later expectation of such a case costs a replay.** A replay costs more than a fork that reads an expectation alone, and runs the act again.
 - **A case replays when it holds a descriptor that no expectation reads, such as a log file that a logger keeps open.** Such cases are in loguru and click, and a few of them are slow.
-- **A file that the module opens as it loads is open in the zygote, when the zygote loads the module.** Execution then does not see it, and a replay shares it too. It also reaches each test of the module.
 - **The probe ran on Linux only.**
 
 ## Confirmation
@@ -71,4 +71,3 @@ It also checks a file that the act closes, and a file that a fixture opens.
 It checks a file that a module opens as each test's process loads it.
 
 [Does purba refuse an open file, socket, pipe or mmap that two checks read?](https://github.com/kalonji-tools/purba/issues/1601) decided the rule.
-[A file that a test module opens as it loads reaches each test of the module](https://github.com/kalonji-tools/purba/issues/1617) asks what purba does with a file that the zygote holds.

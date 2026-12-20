@@ -410,4 +410,4 @@ purba's first working code: a small version of every [part](#part), joined so th
 
 ### Zygote
 
-The process that purba forks for one module of a [run](#run). It loads the module once, and forks a process for each [test](#test) of that module. When that load leaves a Python thread alive, purba forks a second zygote that loads nothing.
+The process that purba forks for one module of a [run](#run). It loads the module once, and forks a process for each [test](#test) of that module. When that load leaves a Python thread alive, a file descriptor or a shared mapping, purba forks a second zygote that loads nothing.

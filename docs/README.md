@@ -77,6 +77,7 @@
 - [A failed expectation shows its expected value and its reading](decisions/a-failed-expectation-shows-its-expected-value-and-its-reading.md)
 - [A failed line quotes each expectation that did not hold, or else the last assert that did not hold, without its comments](decisions/a-failed-line-quotes-the-last-assert-that-did-not-hold-without-its-comments.md)
 - [A known failure is an outcome, and fails its case once each expectation holds](decisions/a-known-failure-is-an-outcome-and-fails-its-case-once-each-expectation-holds.md)
+- [A load that leaves a file descriptor or a shared mapping makes each test load its module](decisions/a-load-that-leaves-a-file-descriptor-or-a-shared-mapping-makes-each-test-load-its-module.md)
 - [A module resets at its top, and purba has no `@before` and neither calls nor refuses `setup_module` or `setup_function`](decisions/a-module-resets-at-its-top-and-purba-has-no-before-and-neither-calls-nor-refuses-setup-module-or-setup-function.md)
 - [A replay runs to the end of its test and undoes each stock, and what it leaves is a breach of its case](decisions/a-replay-runs-to-the-end-of-its-test-and-undoes-each-stock-and-what-it-leaves-is-a-breach-of-its-case.md)
 - [A test expects a raise by raises and a warning by warns](decisions/a-test-expects-a-raise-by-raises-and-a-warning-by-warns.md)
