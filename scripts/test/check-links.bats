@@ -22,14 +22,14 @@ setup() {
   offline="A link to a file or a heading in this tree is refused when its target does not exist. \
 A renamed file leaves every link to it dead."
   online="A link in a file this branch changes is refused unless it reaches its target as \
-written, or its server does not answer in time or answers 503, because its reader must reach the \
-address it names. A link in any other file is read only for a target in this tree."
+written, or its server does not answer in time or answers 503 or 429, because its reader must \
+reach the address it names. A link in any other file is read only for a target in this tree."
   cited="A path that a comment cites is refused when git does not track it. A renamed file \
 leaves every comment that cites it pointing nowhere."
   pypi="A link in the README is refused unless it names a full address or a heading of the \
 README, because PyPI shows the README as purba's page, and any other link resolves to nothing \
 there."
-  slow="A link whose server does not answer in time, or answers 503, passes unchecked"
+  slow="A link whose server does not answer in time, or answers 503 or 429, passes unchecked"
 }
 
 # The block of output that starts at a summary, up to the blank line after it.
@@ -303,6 +303,26 @@ FAKE
   [[ "${status}" -eq 0 ]]
   warning=$(block "${slow}")
   [[ "${warning}" == *"[503] https://example.invalid/busy"* ]]
+  [[ "${output}" != *"${online}"* ]]
+}
+
+@test "a link that answers 429 alone passes, with a warning" {
+  fake lychee <<'FAKE'
+cat >/dev/null
+[[ "$*" != *--offline* ]] || exit 0
+printf '[c.md]:\n[429] https://example.invalid/limited (at 1:1) | '
+printf 'Rejected status code: 429 Too Many Requests\n'
+exit 2
+FAKE
+  write c.md 'new'
+  git add --all
+
+  run "${script}"
+
+  [[ "${status}" -eq 0 ]]
+  warning=$(block "${slow}")
+  [[ "${warning}" == *"[429] https://example.invalid/limited"* ]]
+  [[ "${warning}" == *$'\n  [c.md]:'* ]]
   [[ "${output}" != *"${online}"* ]]
 }
 
