@@ -6,8 +6,8 @@ use purba_parsing::Reads;
 use pyo3::basic::CompareOp;
 use pyo3::exceptions::{PyAssertionError, PyImportError, PyIndexError, PyNameError};
 use pyo3::types::{
-    PyAnyMethods, PyBool, PyDict, PyDictMethods, PyList, PyModule, PyModuleMethods, PyTuple,
-    PyTupleMethods, PyTypeMethods,
+    PyAnyMethods, PyBool, PyBytes, PyDict, PyDictMethods, PyFloat, PyInt, PyList, PyModule,
+    PyModuleMethods, PyString, PyTuple, PyTupleMethods, PyTypeMethods,
 };
 use pyo3::{Bound, IntoPyObject, Py, PyAny, PyErr, PyResult, Python, pyclass, pymethods};
 use ruff_python_ast::CmpOp;
@@ -209,6 +209,20 @@ fn class_text(kind: &Bound<'_, PyAny>) -> String {
         .and_then(|name| name.extract::<String>())
         .or_else(|_| kind.str().map(|text| text.to_string()))
         .unwrap_or_default()
+}
+
+/// Whether no act can change `value`: a str, bytes, an int, a float, a bool or
+/// `None`, or a tuple whose items are such values, at any depth. A subclass of
+/// these counts too.
+fn fixed(value: &Bound<'_, PyAny>) -> bool {
+    value.is_none()
+        || value.is_instance_of::<PyString>()
+        || value.is_instance_of::<PyBytes>()
+        || value.is_instance_of::<PyInt>()
+        || value.is_instance_of::<PyFloat>()
+        || value
+            .cast::<PyTuple>()
+            .is_ok_and(|tuple| tuple.iter().all(|item| fixed(&item)))
 }
 
 /// `name` after its article: `an int`, `a bool`.
@@ -778,6 +792,59 @@ impl Read {
         Ok(())
     }
 
+    /// Records a fault of the form when the expectation at `index` reads only
+    /// inputs that no act can change, while a case runs: each input holds such
+    /// a value in the frame of the test, and each other name that it reads is
+    /// a builtin other than `open`, which neither the test nor its module
+    /// binds. The fault names the first input, and the class of its value.
+    ///
+    /// # Errors
+    ///
+    /// The error of reading the frame of the test.
+    fn immutables(&self, py: Python<'_>, index: usize) -> PyResult<()> {
+        let Some(expectation) = self
+            .expectations
+            .get(index)
+            .filter(|expectation| !expectation.inputs.is_empty() && self.state().readers.is_some())
+        else {
+            return Ok(());
+        };
+        let frame = py.import("sys")?.getattr("_getframe")?.call0()?;
+        let locals = frame.getattr("f_locals")?;
+        let globals = frame.getattr("f_globals")?;
+        let builtins = py.import("builtins")?;
+        for name in &expectation.names {
+            let name = name.as_str();
+            if name == "open"
+                || !builtins.hasattr(name)?
+                || locals.contains(name)?
+                || globals.contains(name)?
+            {
+                return Ok(());
+            }
+        }
+        let mut first = None;
+        for input in &expectation.inputs {
+            match locals.get_item(input.as_str()) {
+                Ok(value) if fixed(&value) => {
+                    first.get_or_insert_with(|| (input, class_of(&value)));
+                }
+                _ => return Ok(()),
+            }
+        }
+        if let Some((input, class)) = first {
+            self.fault(
+                "immutable-input",
+                format!(
+                    "line {} reads {input}, {} that no act can change; read what the act made",
+                    expectation.line,
+                    article(&class)
+                ),
+            );
+        }
+        Ok(())
+    }
+
     /// Forks the readers of a case, and gives whether this process reads the
     /// expectation at `index`. The first call of a case forks a reader for each
     /// later expectation of its test, one at a time, and waits for each. When a
@@ -851,6 +918,7 @@ impl Read {
         let reads = self.forks(py, index)?;
         if reads {
             self.iterators(py, index)?;
+            self.immutables(py, index)?;
         }
         self.state().reading = reads;
         Ok(reads)

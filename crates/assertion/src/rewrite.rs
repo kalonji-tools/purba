@@ -46,14 +46,16 @@ pub struct Mark {
 
 /// An expectation: its text, without its comments and line continuations, how
 /// it checks its reading, and its line. It also holds each name that it reads
-/// and that is no parameter of its test, and the indexes of the expectations of
-/// its test.
+/// and that is no parameter of its test; its inputs, each parameter that it
+/// reads, in source order, and none when the body binds one of them again; and
+/// the indexes of the expectations of its test.
 #[derive(Clone, Debug)]
 pub struct Expectation {
     pub(crate) text: String,
     pub(crate) check: Option<Check>,
     pub(crate) line: usize,
     pub(crate) names: Vec<String>,
+    pub(crate) inputs: Vec<String>,
     pub(crate) test: Range<usize>,
 }
 
@@ -434,14 +436,21 @@ pub fn rewrite(facts: &Facts<'_>, tests: &[&str]) -> Rewrite {
         let range = start..start + written.expectations.len();
         for (assert, shape) in &written.expectations {
             let at = line(assert.start());
+            let (mut inputs, names): (Vec<String>, Vec<String>) = read_names(&assert.test)
+                .into_iter()
+                .partition(|name| written.own.parameters.contains(name.as_str()));
+            if inputs
+                .iter()
+                .any(|name| written.own.bound.contains(name.as_str()))
+            {
+                inputs.clear();
+            }
             expectations.push(Expectation {
                 text: without_trivia(module, assert.range()),
                 check: check_of(*shape, source, at, &written.own.parameters),
                 line: at,
-                names: read_names(&assert.test)
-                    .into_iter()
-                    .filter(|name| !written.own.parameters.contains(name.as_str()))
-                    .collect(),
+                names,
+                inputs,
                 test: range.clone(),
             });
         }

@@ -437,6 +437,28 @@ fn the_facts_of_a_test_are_those_of_the_def_that_binds_its_name() {
 }
 
 #[test]
+fn the_facts_of_a_test_hold_each_name_that_its_body_binds_a_parameter_bound_again_too() {
+    let module = parsed(concat!(
+        "def test_one(a, b):\n",
+        "    a = a.strip()\n",
+        "    c = 1\n",
+        "    assert a == b\n",
+    ));
+    let facts = Facts::of(&module);
+    let [test] = facts.tests() else {
+        panic!("the module has one test");
+    };
+
+    let mut bound: Vec<&str> = test.facts().bound.iter().copied().collect();
+    bound.sort_unstable();
+    assert_eq!(
+        bound,
+        ["a", "c"],
+        "the body binds the parameter a again and the name c, and never binds the parameter b"
+    );
+}
+
+#[test]
 fn a_class_in_a_test_binds_its_name_and_its_body_is_no_part_of_the_test() {
     let module = parsed(concat!(
         "def test_one():\n",

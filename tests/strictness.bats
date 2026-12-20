@@ -373,7 +373,7 @@ LINES
 
   run -4 --separate-stderr purba test_same_inputs.py
 
-  local same='again gives the inputs of one (line 8): give it inputs of its own, or remove it'
+  local same='again gives the inputs of one (line 9): give it inputs of its own, or remove it'
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_same_inputs.py::test_refused::again project error: [same-inputs] ${same}
 test_same_inputs.py::test_refused::one passed
@@ -387,7 +387,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_same_inputs_suppressed.py::test_suppressed::one passed
 test_same_inputs_suppressed.py::test_suppressed::again passed
-    ⚠ suppressed [same-inputs] ${same/line 8/line 9}
+    ⚠ suppressed [same-inputs] ${same/line 9/line 10}
       reason: this case shows the departure
 2 cases: 2 passed; 1 suppressed
 LINES
@@ -490,6 +490,33 @@ LINES
   twin+=' (test_unexpected_warning_suppressed.py:5), and a test expects a warning by warns'
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_unexpected_warning_suppressed.py::test_suppressed passed
+${twin}
+      reason: this case shows the departure
+1 case: 1 passed; 1 suppressed
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "[immutable-input] is refused, and a suppression with a reason lets the test pass" {
+  cd "${BATS_TEST_DIRNAME}/strictness"
+
+  run -4 --separate-stderr purba test_immutable_input.py
+
+  local refused='[immutable-input] line 5 reads name, a str that no act can change; read what'
+  refused+=' the act made'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_immutable_input.py::test_refused::ann project error: ${refused}
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]] || false
+
+  run -0 --separate-stderr purba test_immutable_input_suppressed.py
+
+  local twin='    ⚠ suppressed [immutable-input] line 6 reads name, a str that no act can'
+  twin+=' change; read what the act made'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_immutable_input_suppressed.py::test_suppressed::ann passed
 ${twin}
       reason: this case shows the departure
 1 case: 1 passed; 1 suppressed
@@ -1021,7 +1048,7 @@ LINES
 
   run -4 --separate-stderr purba test_nameless.py
 
-  local line='a case of test_nameless at line 8 has no name, so the run cannot show it: bind'
+  local line='a case of test_nameless at line 9 has no name, so the run cannot show it: bind'
   # shellcheck disable=SC2016 # the backticks are words of the line, not a command
   line+=' each case to a name of its own, `name = case(test, …)`, once'
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
