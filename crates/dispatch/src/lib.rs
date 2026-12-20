@@ -127,9 +127,9 @@ pub enum Handed<T> {
 /// The path of each module starts at `root`. `folder` is the folder that the
 /// run started in. Execution takes both: see [`purba_execution::attach`].
 ///
-/// The zygote loads the module once. When a Python thread is alive after the
-/// load, each test's process loads the module again. `each` takes what each
-/// test's process gives.
+/// The zygote loads the module once. When the load leaves a Python thread
+/// alive, a file descriptor or a shared mapping, each test's process loads the
+/// module again. `each` takes what each test's process gives.
 ///
 /// When a module stops before its tests, `each` takes it once, with its error,
 /// the error of each thread that its load took, and its tests, and no test of

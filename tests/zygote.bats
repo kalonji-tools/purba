@@ -78,6 +78,57 @@ LINES
   [[ "${lines}" -eq 3 ]]
 }
 
+@test "a file that a module opens as it loads reaches no other test" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf 'a\nb\n' >data.txt
+  printf '%s\n' 'F = open("data.txt")' \
+    'def test_first_reads_a():' '    assert F.readline() == "a\n"' \
+    'def test_second_reads_a():' '    assert F.readline() == "a\n"' >test_module_file.py
+
+  run -0 --separate-stderr purba test_module_file.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_module_file.py::test_first_reads_a passed
+test_module_file.py::test_second_reads_a passed
+2 cases: 2 passed
+LINES
+}
+
+@test "an anonymous shared mmap that a module makes as it loads reaches no other test" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import mmap' 'from pathlib import Path' \
+    'with Path("body.log").open("a") as log:' '    log.write("body\n")' \
+    'M = mmap.mmap(-1, 1)' \
+    'def test_a_writes():' '    M[0] = 1' '    assert M[0] == 1' \
+    'def test_b_reads():' '    assert M[0] == 0' >test_module_mmap.py
+
+  run -0 --separate-stderr purba test_module_mmap.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_module_mmap.py::test_a_writes passed
+test_module_mmap.py::test_b_reads passed
+2 cases: 2 passed
+LINES
+  local lines
+  lines=$(wc -l <body.log)
+  [[ "${lines}" -eq 3 ]]
+}
+
+@test "a module body that keeps a file open to append runs again for each test" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'from pathlib import Path' \
+    'log = Path("body.log").open("a")' 'log.write("body\n")' 'log.flush()' \
+    'def test_one():' '    assert 1 == 1' \
+    'def test_two():' '    assert 1 == 1' >test_body.py
+
+  run -0 --separate-stderr purba test_body.py
+
+  [[ "${output}" == *$'\n2 cases: 2 passed' ]] || false
+  local lines
+  lines=$(wc -l <body.log)
+  [[ "${lines}" -eq 3 ]]
+}
+
 @test "a module body that replaced threading.main_thread runs once" {
   cd "${BATS_TEST_TMPDIR:?set by bats}"
   printf '%s\n' 'import threading' 'from pathlib import Path' \

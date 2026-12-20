@@ -3,9 +3,10 @@
 //! purba names to it. Each process writes what it found to purba as frames, on
 //! one pipe. The code that runs in those processes is in `forked.rs`.
 //!
-//! When a Python thread other than the main one is alive after the load, the
-//! zygote forks no test. purba then forks a zygote that loads nothing, and each
-//! test's process loads the module before its test.
+//! When a Python thread other than the main one is alive after the load, or the
+//! load left a file descriptor or a shared mapping that the zygote did not hold
+//! before it, the zygote forks no test. purba then forks a zygote that loads
+//! nothing, and each test's process loads the module before its test.
 
 use std::fs::File;
 use std::io::{self, ErrorKind};
@@ -136,11 +137,13 @@ enum Cased {
 }
 
 /// What the load of a zygote gave: its result, the error of each thread that
-/// the load left, and whether a thread is alive after it.
+/// the load left, and whether each test's process loads the module again: a
+/// thread alive after the load, or a file descriptor or a shared mapping that
+/// the load left.
 pub struct Load {
     pub result: Result<(), Error>,
     pub threads: Vec<Error>,
-    pub threaded: bool,
+    pub reloads: bool,
 }
 
 /// What stopped a module before its tests: the error, and the error of each
@@ -158,8 +161,9 @@ impl Purba<'_> {
     /// interrupt before the fork.
     ///
     /// The zygote loads the module. When a Python thread is alive after the
-    /// load, that zygote ends. A zygote that loads nothing then forks the
-    /// processes. Each of them loads the module again before its test.
+    /// load, or the load left a file descriptor or a shared mapping, that
+    /// zygote ends. A zygote that loads nothing then forks the processes. Each
+    /// of them loads the module again before its test.
     ///
     /// The module stops when a zygote cannot fork, when the load fails, or
     /// when a zygote ends before it is ready.
@@ -180,12 +184,12 @@ impl Purba<'_> {
         let Load {
             result,
             threads,
-            threaded,
+            reloads,
         } = zygote.loaded();
         if let Err(error) = result {
             return Started::Stopped(Stop { error, threads });
         }
-        if !threaded {
+        if !reloads {
             return Started::Loaded(zygote, threads);
         }
         drop(zygote);
@@ -246,15 +250,15 @@ impl Zygote {
         let mut load = Load {
             result: Ok(()),
             threads: Vec::new(),
-            threaded: false,
+            reloads: false,
         };
         let window = Window::open();
         let mut threads = Vec::new();
         let end = loop {
             match self.own(Thread::Load, &mut threads) {
                 Ok(Message::Ready) => break None,
-                Ok(Message::Threaded) => {
-                    load.threaded = true;
+                Ok(Message::Reloads) => {
+                    load.reloads = true;
                     break None;
                 }
                 Ok(Message::Loaded) => load.result = Ok(()),
