@@ -74,7 +74,7 @@ A case gets the line of the first of these that it meets. A case that `skip_if` 
 | 0 | a panic, an error purba never expects, or a frame that holds no message, whichever purba read last | an internal error |
 | 1 | an interrupt that lands in the test's step or in its replays | `interrupted` |
 | 2 | a project error that the test's step or a replay gave, as for a module that did not load, other than what a replay leaves: a changed stock, a temporary directory, a process, or a raise in its undo or in a fingerprint after its `restore` | that project error |
-| 3 | an assert before the first expectation or inside a reading, a hook or the filters replaced, an `all()` of no item, an expectation that read an iterator or only inputs that no act can change, or a line of the act after a piece, whichever came first | a project error |
+| 3 | an assert, or a raises or a warns that a helper enters, before the first expectation or inside a reading, a hook or the filters replaced, an `all()` of no item, an expectation that read an iterator or only inputs that no act can change, or a line of the act after a piece, whichever came first | a project error |
 | 4 | a raise that ends the call, other than the raise of a piece in the test's body that failed | `raised`, or `failed` when a `with`'s entry or cleanup raised it |
 | 5 | a line that did not run, a branch that went one way, a `with` that swallowed a raise, a warning that the test does not expect | a project error, each breach joined by `; ` |
 | 6 | two readings that differ | a project error |

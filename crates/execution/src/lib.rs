@@ -124,7 +124,7 @@ pub fn attach<R>(root: &Path, folder: &Path, work: impl for<'py> FnOnce(&Purba<'
 /// The checks that execution sees, of those that a suppression turns into a
 /// warning. Selection's table names the same checks, and a test of dispatch
 /// compares the two.
-pub const SUPPRESSIBLE: [&str; 9] = [
+pub const SUPPRESSIBLE: [&str; 10] = [
     "second-path",
     "assert-before-expectation",
     "swallowed-raise",
@@ -132,6 +132,7 @@ pub const SUPPRESSIBLE: [&str; 9] = [
     "act-after-piece",
     "unexpected-warning",
     "immutable-input",
+    "piece-in-helper",
     purba_fixtures::SUPPRESSIBLE[0],
     purba_fixtures::SUPPRESSIBLE[1],
 ];

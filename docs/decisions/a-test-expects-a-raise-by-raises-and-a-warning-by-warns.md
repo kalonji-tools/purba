@@ -70,7 +70,7 @@ It won because its line says what came. It also lets a test expect a `Deprecatio
 - **The line of a piece names the `with`, and not the statement inside it.**
 - **A test whose original expects a raise by its type alone gains a `match=`, or a suppression of `type-alone`.**
 - **A tuple of types takes a test for each type.**
-- **A piece in a helper is no check.** In a helper of the test module, a piece that holds leaves the case with `no expectation stated`. A piece in a helper that fails gives `raised`. An `assert` in a helper is no check either, as [a case of each strict check shows its refusal and its departure](a-case-of-each-strict-check-shows-its-refusal-and-its-departure.md#decision-outcome) says.
+- **A piece in a helper is no check.** The run refuses one in a helper of the test module, as [a raises or a warns in a helper of the test module is a project error](a-raises-or-a-warns-in-a-helper-of-the-test-module-is-a-project-error.md#decision-outcome) decides. An `assert` in a helper is no check either, as [a case of each strict check shows its refusal and its departure](a-case-of-each-strict-check-shows-its-refusal-and-its-departure.md#decision-outcome) says.
 - **Another pattern that matches every message, such as `"^"`, passes `type-alone`.** Selection reads the two patterns as text, and not as `re` reads them.
 - **`match=` is a pattern, so a message with `(` or `.` needs `re.escape`.**
 - **After a piece that fails, purba reads no later expectation.** After a `try` of one path that missed, purba still reads each one.

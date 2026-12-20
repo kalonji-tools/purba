@@ -5,7 +5,8 @@
 //! Every other assert, except a tuple assert, keeps a mark that records that it
 //! ran, and whether it held. A step follows each statement of a test before its first expectation,
 //! and each item of each `with` of a test is wrapped, so that the case sees its
-//! hooks and its `with`s.
+//! hooks and its `with`s. Each item of every other `with` goes through a hook,
+//! so that the case sees a raises or a warns that a helper enters.
 
 mod load;
 mod rewrite;
@@ -27,6 +28,9 @@ const STEP: &str = "_purba_step";
 /// The name that wraps each item of each `with` of a test, with the line of
 /// the `with`.
 const WITH: &str = "_purba_with";
+/// The name that wraps each item of each `with` outside the statements of a
+/// test, with the line of the `with`.
+const ENTERS: &str = "_purba_enters";
 /// The name that the one statement of a `try` of one path calls when it did
 /// not raise, with the index of the `try`.
 const MISSED: &str = "_purba_missed";

@@ -3,14 +3,14 @@
 
 use purba_parsing::{Arms, Enter, Facts, Module, Node, Reads, Shape, Side, TestFacts, walk};
 use ruff_python_ast::{
-    CmpOp, ExceptHandler, Expr, ExprContext, Stmt, StmtAssert, StmtFunctionDef, StmtTry,
+    CmpOp, ExceptHandler, Expr, ExprContext, Stmt, StmtAssert, StmtFunctionDef, StmtTry, StmtWith,
 };
 use ruff_text_size::{Ranged, TextRange, TextSize};
 use std::collections::{HashMap, HashSet};
 use std::iter;
 use std::ops::{Range, RangeInclusive};
 
-use crate::{MISSED, RAN, READ, READS, STEP, WITH};
+use crate::{ENTERS, MISSED, RAN, READ, READS, STEP, WITH};
 
 /// The name of the parameter of the function that gives each item of an
 /// `all()` or an `any()` with the parts of its check.
@@ -282,6 +282,28 @@ impl<'a> Arms<'a> for Asserts<'a> {
     }
 }
 
+/// Each `with` of a module at any depth, in source order, that is not one of
+/// the statements of a test that the rewrite writes.
+struct Entered<'a> {
+    own: HashSet<*const Stmt>,
+    found: Vec<&'a StmtWith>,
+}
+
+impl<'a> Arms<'a> for Entered<'a> {
+    fn stmt(&mut self, statement: &'a Stmt) -> Enter {
+        if let Stmt::With(with) = statement
+            && !self.own.contains(&std::ptr::from_ref(statement))
+        {
+            self.found.push(with);
+        }
+        Enter::All
+    }
+
+    fn expr(&mut self, _expr: &'a Expr) -> Enter {
+        Enter::Nothing
+    }
+}
+
 /// A test that the rewrite writes: the `def` that binds its name, its facts,
 /// and its expectations, each with its shape.
 struct Written<'m, 'f> {
@@ -371,7 +393,10 @@ impl Edit {
 /// `_purba_with(n, m)`, where `n` is the line of the statement. The one
 /// statement of each `try` of one path then gains `; _purba_missed(i)`, where
 /// `i` counts the tries of one path of the module in source order, from 0. The
-/// body of a `def` or a `class` in a test gains none of these. Each line keeps
+/// body of a `def` or a `class` in a test gains none of these.
+///
+/// Each item `m` of every other `with` of the module, at any depth, becomes
+/// `_purba_enters(n, m)`, where `n` is the line of the `with`. Each line keeps
 /// its number.
 ///
 /// # Panics
@@ -417,6 +442,7 @@ pub fn rewrite(facts: &Facts<'_>, tests: &[&str]) -> Rewrite {
         edits.push(read_edit(index, assert, shape, source));
     }
     let bodies = watch_each_test(module, &by_test, &expected, &mut edits);
+    wrap_each_other_with(module, &by_test, &mut edits);
     let (missed, tries) = mark_each_try(module, &by_test, &mut edits);
     edits.sort_by_key(|edit| (edit.start, edit.end));
 
@@ -694,6 +720,37 @@ fn watch_each_test(
         }
     }
     bodies
+}
+
+/// Adds to `edits` a wrap around each item of each `with` of `module` that is
+/// not one of the statements of a test of `by_test`.
+fn wrap_each_other_with(module: &Module, by_test: &[Written<'_, '_>], edits: &mut Vec<Edit>) {
+    let mut entered = Entered {
+        own: by_test
+            .iter()
+            .flat_map(|written| {
+                written
+                    .own
+                    .statements
+                    .iter()
+                    .copied()
+                    .map(std::ptr::from_ref)
+            })
+            .collect(),
+        found: Vec::new(),
+    };
+    walk(module.syntax().body.iter().map(Node::Stmt), &mut entered);
+    for with in entered.found {
+        let at = module.position(with.start()).line();
+        for item in &with.items {
+            let context = item.context_expr.range();
+            edits.push(Edit::insert(
+                context.start().to_usize(),
+                format!("{ENTERS}({at}, "),
+            ));
+            edits.push(Edit::insert(context.end().to_usize(), ")".to_owned()));
+        }
+    }
 }
 
 /// The text of the type that `attempt` expects when it is a `try` of one path:

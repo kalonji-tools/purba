@@ -446,6 +446,27 @@ fn a_function_that_binds_the_hook_as_a_local_name_fails_to_load() {
 }
 
 #[test]
+fn a_helper_that_binds_the_hook_of_a_with_outside_a_test_fails_to_load() {
+    Python::initialize();
+    Python::attach(|py| {
+        let file = "test_local_enters.py";
+        let loaded = purba_assertion::load(
+            py,
+            Path::new(file),
+            &source("def helper(_purba_enters):\n    pass\n"),
+        );
+        let err = loaded
+            .err()
+            .unwrap_or_else(|| panic!("{file}: the load fails"));
+        assert_eq!(
+            err.value(py).to_string(),
+            format!("{file} binds _purba_enters, the name of purba's with hook"),
+            "the error names the file and the hook that wraps a with outside a test"
+        );
+    });
+}
+
+#[test]
 fn a_call_that_rebinds_the_hook_and_fails_its_assert_gives_a_name_error() {
     Python::initialize();
     Python::attach(|py| {

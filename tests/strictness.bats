@@ -524,6 +524,33 @@ LINES
   [[ -z "${stderr}" ]]
 }
 
+@test "[piece-in-helper] is refused, and a suppression with a reason lets the test pass" {
+  cd "${BATS_TEST_DIRNAME}/strictness"
+
+  run -4 --separate-stderr purba test_piece_in_helper.py
+
+  local refused='[piece-in-helper] line 10 reaches the raises at line 5 of expect_invalid,'
+  refused+=" and a raises or a warns sits in the test's body"
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_piece_in_helper.py::test_refused project error: ${refused}
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]] || false
+
+  run -0 --separate-stderr purba test_piece_in_helper_suppressed.py
+
+  local twin='    ⚠ suppressed [piece-in-helper] line 11 reaches the raises at line 5 of'
+  twin+=" expect_invalid, and a raises or a warns sits in the test's body"
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_piece_in_helper_suppressed.py::test_suppressed passed
+${twin}
+      reason: this case shows the departure
+1 case: 1 passed; 1 suppressed
+LINES
+  [[ -z "${stderr}" ]]
+}
+
 @test "[piece-holds-two] is refused, and a suppression with a reason lets the test pass" {
   cd "${BATS_TEST_DIRNAME}/strictness"
 
@@ -676,6 +703,32 @@ LINES
   twin+=' that check'
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_assert_in_reading_suppressed.py::test_suppressed project error: ${twin}
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "[piece-in-reading] is refused, and an outcome cannot stand without it" {
+  cd "${BATS_TEST_DIRNAME}/strictness"
+
+  run -4 --separate-stderr purba test_piece_in_reading.py
+
+  local refused='[piece-in-reading] line 11 reaches the raises at line 5 of refuses inside a'
+  refused+=" reading, and a raises or a warns sits in the test's body"
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_piece_in_reading.py::test_refused project error: ${refused}
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]] || false
+
+  run -4 --separate-stderr purba test_piece_in_reading_suppressed.py
+
+  local twin='line 10 suppresses piece-in-reading, and an outcome cannot stand without'
+  twin+=' that check'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_piece_in_reading_suppressed.py::test_suppressed project error: ${twin}
 1 case: 1 blocked; 1 project error
 rerun 1 blocked: purba @.purba/failed.q
 LINES

@@ -18,7 +18,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use crate::rewrite::{Body, Check, Expectation, Items, Mark, Rewrite, Tested, Try, reading_side};
-use crate::{MISSED, RAN, READ, READS, STEP, WITH};
+use crate::{ENTERS, MISSED, RAN, READ, READS, STEP, WITH};
 
 /// The attribute that the class of each piece of the kit that expects a raise
 /// or a warning holds: the name of the piece.
@@ -548,6 +548,44 @@ impl Ran {
         }
         drop(kept);
         Ok(held)
+    }
+
+    /// Gives back `manager`, an item of the `with` at `line` outside the
+    /// statements of a test. When its type is a raises or a warns, and a frame
+    /// of the test calls the `with`, it records the piece as a fault of the
+    /// form inside a reading, and before the first expectation outside the
+    /// cleanup of a `with`. It ends no reading.
+    ///
+    /// # Errors
+    ///
+    /// The error that reading the frames raised.
+    fn enters<'py>(&self, line: usize, manager: Bound<'py, PyAny>) -> PyResult<Bound<'py, PyAny>> {
+        let py = manager.py();
+        let Ok(piece) = manager
+            .get_type()
+            .getattr(PIECE)
+            .and_then(|piece| piece.extract::<String>())
+        else {
+            return Ok(manager);
+        };
+        let read = self.read.get();
+        let (check, inside) = if read.inside_a_reading() {
+            ("piece-in-reading", " inside a reading")
+        } else if read.before_the_first_expectation() && !in_cleanup(py)? {
+            ("piece-in-helper", "")
+        } else {
+            return Ok(manager);
+        };
+        if let Some((reaches, name)) = reach(py, self.file.bind(py))? {
+            read.fault(
+                check,
+                format!(
+                    "line {reaches} reaches the {piece} at line {line} of {name}{inside}, \
+                     and a raises or a warns sits in the test's body"
+                ),
+            );
+        }
+        Ok(manager)
     }
 }
 
@@ -1230,10 +1268,7 @@ pub struct Watched<'a, T> {
     /// What the expectations gave.
     pub readings: Readings,
     /// The first fault of each check of the form, each beside the name of its
-    /// check, in the order they came: an assert before the first expectation,
-    /// an assert inside a reading, a hook that the case replaced, an `all()`
-    /// whose reading holds no item, or a name of an expectation that holds an
-    /// iterator.
+    /// check, in the order they came.
     pub form: Vec<(&'static str, String)>,
     /// Each exception that the entry or the cleanup of a `with` raised, in the
     /// order they raised, beside the text that names that `with`.
@@ -1349,13 +1384,14 @@ impl<'py> Loaded<'py> {
 fn hooks<'py>(
     ran: &Bound<'py, Ran>,
     read: &Bound<'py, Read>,
-) -> PyResult<[(&'static str, Bound<'py, PyAny>); 6]> {
+) -> PyResult<[(&'static str, Bound<'py, PyAny>); 7]> {
     Ok([
         (RAN, ran.as_any().clone()),
         (READ, read.as_any().clone()),
         (READS, read.getattr("reads")?),
         (STEP, read.getattr("step")?),
         (WITH, read.getattr("wrap")?),
+        (ENTERS, ran.getattr("enters")?),
         (MISSED, read.getattr("missed")?),
     ])
 }
@@ -1380,7 +1416,8 @@ fn bind(
 /// 2. gives it `_purba_ran`, which holds the text and the line of each assert
 ///    of `rewrite` at the index that its mark records, and `_purba_read`,
 ///    `_purba_reads`, `_purba_step`, `_purba_with` and `_purba_missed`, the
-///    hooks of its expectations and of its tests;
+///    hooks of its expectations and of its tests, and `_purba_enters`, the
+///    hook of each other `with`;
 /// 3. puts it in `sys.modules` under that name;
 /// 4. compiles the text, checks that no function holds a name of a hook as a
 ///    local name, and runs it in the module's namespace;
@@ -1531,7 +1568,7 @@ fn check_locals(code: &Bound<'_, PyAny>, path: &Path) -> PyResult<()> {
     while let Some(current) = waiting.pop() {
         for names in ["co_varnames", "co_cellvars", "co_freevars"] {
             let names = current.getattr(names)?;
-            for hook in [RAN, READ, READS, STEP, WITH, MISSED] {
+            for hook in [RAN, READ, READS, STEP, WITH, ENTERS, MISSED] {
                 if names.contains(hook)? {
                     return Err(bound(path, hook));
                 }
@@ -1552,7 +1589,7 @@ fn bound(path: &Path, name: &str) -> PyErr {
     let hook = match name {
         RAN => "assert hook",
         STEP => "step hook",
-        WITH => "with hook",
+        WITH | ENTERS => "with hook",
         MISSED => "try hook",
         _ => "expectation hook",
     };

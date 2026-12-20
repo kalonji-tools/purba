@@ -494,6 +494,67 @@ fn an_assert_at_the_end_of_the_body_of_a_with_is_an_expectation_and_each_with_is
 }
 
 #[test]
+fn each_item_of_a_with_outside_the_body_of_a_test_goes_through_a_hook() {
+    let rewritten = purba_assertion::Rewrite::of_source(
+        concat!(
+            "def helper():\n",
+            "    with open(\"f\") as handle, lock:\n",
+            "        if handle:\n",
+            "            with lock:\n",
+            "                pass\n",
+            "\n",
+            "class Shop:\n",
+            "    def close(self):\n",
+            "        with lock:\n",
+            "            pass\n",
+            "\n",
+            "def test_one():\n",
+            "    def inner():\n",
+            "        with lock:\n",
+            "            pass\n",
+            "    with open(\"g\"):\n",
+            "        got = 1\n",
+            "    assert got == 1\n",
+            "\n",
+            "with lock:\n",
+            "    pass\n",
+        ),
+        &["test_one"],
+    )
+    .expect("the text parses");
+
+    assert_eq!(
+        rewritten.text(),
+        concat!(
+            "def helper():\n",
+            "    with _purba_enters(2, open(\"f\")) as handle, _purba_enters(2, lock):\n",
+            "        if handle:\n",
+            "            with _purba_enters(4, lock):\n",
+            "                pass\n",
+            "\n",
+            "class Shop:\n",
+            "    def close(self):\n",
+            "        with _purba_enters(9, lock):\n",
+            "            pass\n",
+            "\n",
+            "def test_one():\n",
+            "    def inner():\n",
+            "        with _purba_enters(14, lock):\n",
+            "            pass\n",
+            "    with _purba_with(16, open(\"g\")):\n",
+            "        got = 1; _purba_step(17)\n",
+            "    _purba_reads(0) and _purba_read(0, (got), (1))\n",
+            "\n",
+            "with _purba_enters(20, lock):\n",
+            "    pass\n",
+        ),
+        "each item of a with in a helper, in a block and a with inside it, in a method, in a \
+         def inside a test and at the module's level names its line to the hook, and a with \
+         of the test's body keeps its wrap"
+    );
+}
+
+#[test]
 fn a_comparison_hands_each_side_in_parentheses_and_keeps_each_line() {
     let rewritten = purba_assertion::Rewrite::of_source(
         concat!(

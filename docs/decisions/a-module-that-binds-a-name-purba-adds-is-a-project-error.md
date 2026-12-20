@@ -30,10 +30,10 @@ The hook shares the module's namespace with the tester's own names, so a name of
 **A module that binds a name purba adds is a project error.**
 The checks below stay inside assertion, and they see what the module binds when it runs.
 
-- **The rule holds for each name of a hook that a rewrite adds:** `_purba_ran`, `_purba_read`, `_purba_reads`, `_purba_step`, `_purba_with`, `_purba_missed` and each later hook.
+- **The rule holds for each name of a hook that a rewrite adds:** `_purba_ran`, `_purba_read`, `_purba_reads`, `_purba_step`, `_purba_with`, `_purba_enters`, `_purba_missed` and each later hook.
 - **Before the body of the module runs, the load checks that no function holds such a name as a local name.**
 - **After the body runs, the load checks that each such name still holds what purba put there.**
-- **When either check fails, the load fails.** The error is `NameError: <file> binds _purba_ran, the name of purba's assert hook`. For `_purba_read` or `_purba_reads`, it names purba's expectation hook instead. For `_purba_step` it names purba's step hook, for `_purba_with` it names purba's with hook, and for `_purba_missed` it names purba's try hook.
+- **When either check fails, the load fails.** The error is `NameError: <file> binds _purba_ran, the name of purba's assert hook`. For `_purba_read` or `_purba_reads`, it names purba's expectation hook instead. For `_purba_step` it names purba's step hook, for `_purba_with` or `_purba_enters` it names purba's with hook, and for `_purba_missed` it names purba's try hook.
 - **After each test, assertion checks the hook again.** When the hook changes, that test has the outcome `raised`, with that `NameError`. Assertion then puts the hook back for the next test.
 
 **Downside:**
