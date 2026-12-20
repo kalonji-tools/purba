@@ -1611,3 +1611,92 @@ fn a_dict_that_spreads_a_literal_dict_is_a_literal() {
          a name is not"
     );
 }
+
+#[test]
+fn the_type_of_isinstance_is_a_class_by_its_name_or_an_input() {
+    let text = concat!(
+        "assert isinstance(x, Order)\n",
+        "assert isinstance(x, app.Order)\n",
+        "assert isinstance(x, (int, float))\n",
+        "assert isinstance(x, int | None)\n",
+        "assert isinstance(x, kind)\n",
+        "assert isinstance(x, (kind, str))\n",
+        "assert isinstance(x, int | kind)\n",
+        "assert isinstance(x, type(other))\n",
+        "assert isinstance(x, kind.__base__)\n",
+        "assert isinstance(x, 5)\n",
+        "assert isinstance(x, None)\n",
+        "assert isinstance(x, Order if colors else int)\n",
+        "assert isinstance(x, local)\n",
+        "assert isinstance(x, local.Order)\n",
+        "assert isinstance(x, (int, type(other)))\n",
+        "assert isinstance(x, ())\n",
+        "assert isinstance(x, (kind, other_kind, kind))\n",
+        "assert isinstance(x, (type(a), type(b)))\n",
+        "assert isinstance(x, (int, None))\n",
+        "assert isinstance(x, int | str | None)\n",
+        "assert isinstance(x, ((int, str), float))\n",
+        "assert isinstance(x, int | (str, bytes))\n",
+        "assert isinstance(x, (int | None, str))\n",
+        "assert isinstance(x, int + str)\n",
+    );
+    let module =
+        purba_parsing::parse(&write("test_class_inputs.py", text)).expect("the module parses");
+
+    let judged: Vec<Result<Vec<&str>, &str>> = module
+        .syntax()
+        .body
+        .iter()
+        .map(|statement| {
+            let Stmt::Assert(assert) = statement else {
+                panic!("each statement is an assert");
+            };
+            let purba_parsing::Shape::Check(purba_parsing::Check::Read {
+                other: Some(kind), ..
+            }) = purba_parsing::shape(&assert.test)
+            else {
+                panic!("each assert is one isinstance");
+            };
+            purba_parsing::class_inputs(
+                kind,
+                |name| name == "kind" || name == "other_kind",
+                |name| name == "kind" || name == "other_kind" || name == "local",
+            )
+            .map_err(|part| &module.source()[part.range()])
+        })
+        .collect();
+
+    assert_eq!(
+        judged,
+        [
+            Ok(Vec::new()),
+            Ok(Vec::new()),
+            Ok(Vec::new()),
+            Ok(Vec::new()),
+            Ok(vec!["kind"]),
+            Ok(vec!["kind"]),
+            Ok(vec!["kind"]),
+            Err("type(other)"),
+            Err("kind.__base__"),
+            Err("5"),
+            Err("None"),
+            Err("Order if colors else int"),
+            Err("local"),
+            Err("local.Order"),
+            Err("type(other)"),
+            Err("()"),
+            Ok(vec!["kind", "other_kind"]),
+            Err("type(a)"),
+            Err("None"),
+            Ok(Vec::new()),
+            Err("(int, str)"),
+            Err("(str, bytes)"),
+            Err("int | None"),
+            Err("int + str"),
+        ],
+        "a name or a dotted name whose head the test does not bind, an input alone, and a \
+         tuple or a | of these, with None in a |, are a class by its name, and give each \
+         input once; any other part, a tuple inside a tuple or a | among them, is the first \
+         that is no class by its name"
+    );
+}

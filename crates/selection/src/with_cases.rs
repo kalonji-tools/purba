@@ -1,7 +1,7 @@
 //! What selection refuses of a test with cases, and of each of its cases.
 
 use purba_errors::Warning;
-use purba_parsing::{Module, is_literal};
+use purba_parsing::{Module, is_dotted_name, is_literal};
 use ruff_python_ast::comparable::ComparableExpr;
 use ruff_python_ast::{Expr, Parameters, StmtFunctionDef};
 use ruff_text_size::{Ranged, TextSize};
@@ -202,12 +202,13 @@ pub fn kept_defaults(
 /// Each case of `test`, whose `function` has `cases` in `module`: the cases
 /// that run, and each case that selection refuses, where it sits. `compared`
 /// holds each input that the test compares to, beside the line of that
-/// comparison. `suppressions` reach the test, and so each of its cases.
+/// comparison and whether an `isinstance` takes it as its type. `suppressions`
+/// reach the test, and so each of its cases.
 pub fn each(
     test: &TestId,
     function: &StmtFunctionDef,
     cases: &[Case<'_>],
-    compared: &[(usize, String)],
+    compared: &[(usize, String, bool)],
     module: &Module,
     suppressions: &[Suppression],
 ) -> (Vec<TestId>, Vec<(TextSize, Refused)>) {
@@ -320,7 +321,7 @@ fn faults(
     inputs: &[Input<'_>],
     function: &StmtFunctionDef,
     earlier: Option<(&str, usize)>,
-    compared: &[(usize, String)],
+    compared: &[(usize, String, bool)],
     module: &Module,
 ) -> Vec<Reason> {
     let name = || case.name.to_owned();
@@ -399,20 +400,25 @@ fn faults(
         );
     }
     let mut judged: Vec<&str> = Vec::new();
-    for (line, input) in compared {
+    for (line, input, class) in compared {
+        let taken: fn(&Expr) -> bool = if *class { is_dotted_name } else { is_literal };
         match given.value(inputs, input) {
-            Some(value) if !is_literal(value) && !judged.contains(&input.as_str()) => {
+            Some(value) if !taken(value) && !judged.contains(&input.as_str()) => {
                 judged.push(input);
                 let written = on_one_line(&module.source()[value.range()]);
                 let at = module.position(value.start()).line();
-                reasons.push(Reason::Case(CaseFault::Given(
-                    name(),
-                    input.clone(),
-                    written,
-                    at,
-                )));
+                let fault: fn(String, String, String, usize) -> CaseFault = if *class {
+                    CaseFault::GivenClass
+                } else {
+                    CaseFault::Given
+                };
+                reasons.push(Reason::Case(fault(name(), input.clone(), written, at)));
             }
-            None if !given.unpacks() => reasons.push(Reason::Input(*line, input.clone())),
+            None if !given.unpacks() => reasons.push(if *class {
+                Reason::ClassInput(*line, input.clone())
+            } else {
+                Reason::Input(*line, input.clone())
+            }),
             _ => {}
         }
     }

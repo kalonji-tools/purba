@@ -18,8 +18,8 @@ use ruff_python_ast::visitor::transformer::{
 };
 use ruff_python_ast::{
     AtomicNodeIndex, CmpOp, ExceptHandler, Expr, ExprNoneLiteral, InterpolatedStringElement,
-    InterpolatedStringLiteralElement, ModModule, Pattern, PatternMatchAs, PySourceType, Stmt,
-    StmtAssert, StmtPass, UnaryOp,
+    InterpolatedStringLiteralElement, ModModule, Operator, Pattern, PatternMatchAs, PySourceType,
+    Stmt, StmtAssert, StmtPass, UnaryOp,
 };
 use ruff_source_file::LineIndex;
 use ruff_text_size::{Ranged, TextLen, TextRange, TextSize};
@@ -718,6 +718,74 @@ pub fn inputs_of(expr: &Expr, is_input: impl Fn(&str) -> bool) -> Option<Vec<&st
         }
     }
     Some(names)
+}
+
+/// The inputs of `kind`, the type of an `isinstance`, when it is a class by
+/// its name.
+///
+/// A class by its name is a name or a dotted name whose head is neither an
+/// input nor a name that `is_bound` takes, or an input that `is_input` takes,
+/// standing alone, or a tuple or a `|` of these, where `None` may stand in a
+/// `|`. A tuple or a `|` inside a tuple, and a tuple inside a `|`, is none.
+/// Each input comes once, in source order.
+///
+/// # Errors
+///
+/// The first part of `kind`, in source order, that is no class by its name.
+pub fn class_inputs(
+    kind: &Expr,
+    is_input: impl Fn(&str) -> bool,
+    is_bound: impl Fn(&str) -> bool,
+) -> Result<Vec<&str>, &Expr> {
+    /// Where a part of the type stands.
+    #[derive(Clone, Copy, PartialEq, Eq)]
+    enum Place {
+        Whole,
+        Tuple,
+        Union,
+    }
+    let mut names: Vec<&str> = Vec::new();
+    // Each part still to judge, last first, and where it stands.
+    let mut pending = vec![(kind, Place::Whole)];
+    while let Some((part, place)) = pending.pop() {
+        match part {
+            Expr::Tuple(tuple) if place == Place::Whole && !tuple.elts.is_empty() => {
+                pending.extend(tuple.elts.iter().rev().map(|item| (item, Place::Tuple)));
+            }
+            Expr::BinOp(operation) if place != Place::Tuple && operation.op == Operator::BitOr => {
+                pending.push((&operation.right, Place::Union));
+                pending.push((&operation.left, Place::Union));
+            }
+            Expr::NoneLiteral(_) if place == Place::Union => {}
+            Expr::Name(name) if is_input(name.id.as_str()) => {
+                if !names.contains(&name.id.as_str()) {
+                    names.push(name.id.as_str());
+                }
+            }
+            _ => match head(part) {
+                Some(head) if !is_input(head) && !is_bound(head) => {}
+                _ => return Err(part),
+            },
+        }
+    }
+    Ok(names)
+}
+
+/// Whether `expr` is a name or a dotted name.
+#[must_use]
+pub fn is_dotted_name(expr: &Expr) -> bool {
+    head(expr).is_some()
+}
+
+/// The first name of `expr`, when it is a name or a dotted name.
+fn head(mut expr: &Expr) -> Option<&str> {
+    loop {
+        match expr {
+            Expr::Name(name) => return Some(name.id.as_str()),
+            Expr::Attribute(attribute) => expr = &attribute.value,
+            _ => return None,
+        }
+    }
 }
 
 /// One of the four reads that an expectation may take besides a comparison.

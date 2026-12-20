@@ -4,6 +4,7 @@
 # a-case-picks-a-fixture-sets-a-fixtures-parameter-and-nests-use-to-reach-a-deeper-one.md
 # a-test-returns-nothing-and-the-first-part-that-sees-a-breach-refuses-it.md
 # an-input-may-sit-inside-the-expected-list-tuple-set-or-dict.md
+# isinstance-takes-a-class-by-its-name-and-startswith-and-endswith-take-an-expected-value.md
 #
 # What selection refuses of a `case(…)`, in the modules of tests/case_refused.
 # Each case matches the exit code and the whole stdout and stderr.
@@ -388,6 +389,34 @@ ${left}
       reason: the default shows the usual name
 2 cases: 2 blocked; 2 project errors; 1 suppressed
 rerun 2 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "computed-expected judges each case's class of an isinstance and argument of a startswith" {
+  cd "${BATS_TEST_DIRNAME}/case_refused"
+
+  run -4 --separate-stderr purba test_type.py
+
+  local literal='and an expected value is a literal'
+  local by_name='and isinstance takes a class by its name'
+  local left='    ⚠ suppressed [default-with-cases] test_left_out has cases, so each case names'
+  # shellcheck disable=SC2016 # the backticks are words of the line, not a command
+  left+=' each input: drop the default of kind, `= int`; give `kind=int` in left (line 28)'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_type.py::test_kind::computed project error: [computed-expected] computed gives kind the \
+value type(3) (line 9), ${by_name}
+test_type.py::test_kind::tupled project error: [computed-expected] tupled gives kind the value \
+(int, str) (line 10), ${by_name}
+test_type.py::test_prefix::upper project error: [computed-expected] upper gives prefix the \
+value "ann".upper() (line 19), ${literal}
+test_type.py::test_left_out::left project error: [computed-expected] line 25 compares to the \
+input kind, ${by_name}
+${left}
+      reason: the default shows the usual class
+test_type.py::test_kind::named passed
+5 cases: 1 passed, 4 blocked; 4 project errors; 1 suppressed
+rerun 4 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
