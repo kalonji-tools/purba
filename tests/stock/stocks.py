@@ -175,3 +175,29 @@ class Unwatched(Samples[int]):
 
     def discard(self, value: int, /) -> None:
         pass
+
+
+# Its restore puts the rows back in the case, and from the replay on puts
+# nothing back.
+class Sloppy(Checkpoints[Path, int], Fingerprints[Path]):
+    def open(self) -> Path:
+        log("Sloppy.open")
+        rows = Path("sloppy.txt")
+        rows.touch()
+        return rows
+
+    def checkpoint(self, value: Path, /) -> int:
+        return len(value.read_text().splitlines())
+
+    def restore(self, value: Path, mark: int, /) -> None:
+        log("Sloppy.restore")
+        done = Path("restored")
+        if done.exists():
+            return
+        done.touch()
+        kept = value.read_text().splitlines()[:mark]
+        value.write_text("".join(f"{row}\n" for row in kept))
+
+    def fingerprint(self, value: Path, /) -> object:
+        log("Sloppy.fingerprint")
+        return value.read_text().splitlines()

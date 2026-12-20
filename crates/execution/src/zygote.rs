@@ -107,8 +107,8 @@ pub enum Thread {
 /// What a child of the zygote sent, up to its end: the facts of a test, the
 /// verdict of a replay, the zygote's refusal to fork it or its word that a wait
 /// of the module took it, each error that it sent or that a frame held, and
-/// whether the first interrupt landed in its step, whether a method of a stock
-/// raised in its undo, and each stock that its undo left changed or unchecked.
+/// whether the first interrupt landed in its step, whether its undo gave a
+/// project error, and each stock that its undo left changed or unchecked.
 /// Its end is the wait status of the child, or the wait status of the module's
 /// process, which ended first.
 struct Sent {
@@ -298,9 +298,6 @@ impl Zygote {
                 Ok(Message::Kept(signum)) => interrupt::adopt(signum),
                 Ok(Message::Forked(pid)) => interrupt::follow_test(pid),
                 Ok(Message::TestThread(text)) => threads.push(running(Error::project(text))),
-                Ok(Message::Beside { words, frame }) => {
-                    threads.push(Thread::Test(Error::project(words).raised_in(frame)));
-                }
                 Ok(Message::LoadThread(text)) => {
                     threads.push(Thread::Load(Error::project(text)));
                 }
@@ -414,10 +411,10 @@ impl Zygote {
     /// asks for its replays. Gives what `order` decides from all that the case
     /// met: the outcome or what takes its place, what the suppressions of the
     /// case gave, whether the end of the module's process took the place of
-    /// the outcome, and each stock that its undo left changed or unchecked. A
-    /// case whose undo raised or left a stock changed gets no replay, since a
-    /// replay would open a stock that the undo did not put back. Gives the
-    /// words that blocked a test, which never ran.
+    /// the outcome, and each stock that its undo or the undo of a replay left
+    /// changed or unchecked. A case whose undo raised or left a stock changed
+    /// gets no replay, since a replay would open a stock that the undo did not
+    /// put back. Gives the words that blocked a test, which never ran.
     fn case(&mut self, function: &str, marks: &Marks<'_>, threads: &mut Vec<Thread>) -> Cased {
         let window = Window::open();
         let Sent {
@@ -426,10 +423,10 @@ impl Zygote {
             mut errors,
             landed,
             undo_raised,
-            changed,
+            mut changed,
             end,
             ..
-        } = self.sent(threads);
+        } = self.sent(threads, None);
         if let Some(Facts {
             called: Called::Blocked(words),
             ..
@@ -449,7 +446,7 @@ impl Zygote {
             refusal: None,
         };
         if !undo_raised && changed.is_empty() {
-            self.replays(function, marks.case, &mut case, threads);
+            changed = self.replays(function, marks.case, &mut case, threads);
         }
         case.arrived = window.arrived();
         let Decided {
@@ -476,8 +473,10 @@ impl Zygote {
     }
 
     /// Reads what a child of the zygote sends, until it ends. The test owns
-    /// each thread that the child's test left.
-    fn sent(&mut self, threads: &mut Vec<Thread>) -> Sent {
+    /// each thread that the child's test left, and each line of the undo of
+    /// the child's stocks. `row` goes directly under each line that a replay
+    /// sends.
+    fn sent(&mut self, threads: &mut Vec<Thread>, row: Option<&str>) -> Sent {
         let mut sent = Sent {
             facts: None,
             verdict: None,
@@ -502,6 +501,10 @@ impl Zygote {
                 Ok(Message::Interrupted) => sent.landed = true,
                 Ok(Message::Error(error)) => sent.errors.push(error),
                 Ok(Message::UndoRaised) => sent.undo_raised = true,
+                Ok(Message::Beside { words, frame }) => {
+                    let error = Error::project(words).raised_in(frame);
+                    threads.push(Thread::Test(with_row(error, row)));
+                }
                 Ok(Message::Changed(changed)) => sent.changed.push(changed),
                 Ok(_) => {}
                 Err((unreadable, status)) => {
@@ -522,30 +525,42 @@ impl Zygote {
     /// When a replay sends an error or a frame holds no message, it adds the
     /// error to the case. When an interrupt lands during the replays, the case
     /// has `landed`. Either of these two keeps no verdict, and asks for no
-    /// later replay. A replay whose undo raised keeps its verdict, and asks for
-    /// no later replay.
+    /// later replay. A replay whose undo gave a project error keeps its
+    /// verdict, and asks for no later replay. Each error and each line of an
+    /// undo that a replay gives names the expectation that it read, on the row
+    /// under it.
+    /// Gives each stock that the undo of a replay left changed or unchecked.
     fn replays(
         &mut self,
         function: &str,
         named: Option<&str>,
         case: &mut Case,
         threads: &mut Vec<Thread>,
-    ) {
+    ) -> Vec<Changed> {
         let later = case.later().to_vec();
         let window = Window::open();
         let mut alone = Vec::new();
         let mut refusal = None;
+        let mut changed = Vec::new();
         for index in later {
-            let (replayed, undo_raised) = match self.replay(function, named, index, threads) {
+            let row = case
+                .facts
+                .as_ref()
+                .and_then(|facts| facts.text(index))
+                .map(|text| format!("as purba read {text} alone"));
+            let (replayed, undo_raised, left) =
+                self.replay(function, named, index, row.as_deref(), threads);
+            changed.extend(left);
+            let replayed = match replayed {
                 Ok(replayed) => replayed,
                 Err(error) => {
-                    case.errors.push(error);
-                    return;
+                    case.errors.push(with_row(error, row.as_deref()));
+                    return changed;
                 }
             };
             if window.arrived() {
                 case.landed = true;
-                return;
+                return changed;
             }
             match replayed {
                 Ok(verdict) => alone.push((index, verdict)),
@@ -562,32 +577,33 @@ impl Zygote {
             facts.alone.extend(alone);
         }
         case.refusal = refusal;
+        changed
     }
 
     /// Asks the zygote for one replay of `function` that reads the expectation
     /// at `index` alone, and gives its verdict, or a refusal: the zygote could
     /// not fork it, the module's process ended before its verdict came, or a
     /// wait of the module took it before its verdict came. A replay that ends
-    /// with no verdict gives `Raises`. Also says whether its undo raised.
-    ///
-    /// # Errors
-    ///
-    /// The error that the replay sent, or the error of a frame that holds no
-    /// message.
+    /// with no verdict gives `Raises`. In place of these, it gives the error
+    /// that the replay sent, or the error of a frame that holds no message.
+    /// Also says whether its undo gave a project error, and gives each stock
+    /// that the undo left changed or unchecked. Each line of the undo gets
+    /// `row`.
     fn replay(
         &mut self,
         function: &str,
         named: Option<&str>,
         index: usize,
+        row: Option<&str>,
         threads: &mut Vec<Thread>,
-    ) -> Result<(Result<Verdict, Refusal>, bool), Error> {
+    ) -> (Result<Result<Verdict, Refusal>, Error>, bool, Vec<Changed>) {
         let replay = Message::Replay {
             function: function.to_owned(),
             case: named.map(ToOwned::to_owned),
             index,
         };
         if let Err(status) = self.ask(&replay) {
-            return Ok((Err(Refusal::End(status)), false));
+            return (Ok(Err(Refusal::End(status))), false, Vec::new());
         }
         let Sent {
             verdict,
@@ -595,11 +611,12 @@ impl Zygote {
             taken,
             mut errors,
             undo_raised,
+            changed,
             end,
             ..
-        } = self.sent(threads);
+        } = self.sent(threads, row);
         if let Some(error) = errors.pop() {
-            return Err(error);
+            return (Err(error), undo_raised, changed);
         }
         let replayed = match (taken, refused, verdict, end) {
             (true, _, Some(verdict), _) | (false, None, Some(verdict), _) => Ok(verdict),
@@ -608,7 +625,7 @@ impl Zygote {
             (false, None, None, Ok(_)) => Ok(Verdict::Raises),
             (false, None, None, Err(status)) => Err(Refusal::End(status)),
         };
-        Ok((replayed, undo_raised))
+        (Ok(replayed), undo_raised, changed)
     }
 
     /// Closes the pipe of test names, and waits for the zygote to end. Gives
@@ -631,6 +648,17 @@ impl Drop for Zygote {
     fn drop(&mut self) {
         self.wait();
     }
+}
+
+/// `error`, with `row` above the lines under it, when `row` holds one.
+fn with_row(error: Error, row: Option<&str>) -> Error {
+    let Some(row) = row else {
+        return error;
+    };
+    let lines = error
+        .frame()
+        .map_or_else(|| row.to_owned(), |lines| format!("{row}\n{lines}"));
+    error.raised_in(Some(lines))
 }
 
 /// A pipe whose ends a process closes as it runs another program.
@@ -818,9 +846,9 @@ mod tests {
         let (done, replayed) = mpsc::channel();
         std::thread::spawn(move || {
             let mut threads = Vec::new();
-            let verdict = zygote
-                .replay("test_one", None, 1, &mut threads)
-                .map(|(verdict, _)| {
+            let (replayed, _, _) = zygote.replay("test_one", None, 1, None, &mut threads);
+            let verdict = replayed
+                .map(|verdict| {
                     format!(
                         "{:?}",
                         verdict.map_err(|refused| refused.words(&Facts::default()))

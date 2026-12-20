@@ -5,6 +5,7 @@ use pyo3::{Bound, IntoPyObject, PyAny, PyErr, PyResult, Python};
 use std::path::PathBuf;
 
 /// The two folders of a run that the line of a raise reads.
+#[derive(Clone)]
 pub struct Folders {
     /// The root, which the path of each raise starts from.
     pub root: PathBuf,

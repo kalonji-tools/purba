@@ -104,11 +104,11 @@ pub enum Message {
         words: String,
         frame: Option<String>,
     },
-    /// The undo of the test's process gave a project error, or a method of a
-    /// stock raised in the undo of a replay. purba asks for no replay of the
-    /// case, or no later replay.
+    /// The undo of the test's process or of a replay gave a project error.
+    /// purba asks for no replay of the case, or no later replay.
     UndoRaised,
-    /// A stock that the test's undo left changed or unchecked.
+    /// A stock that the undo of the test's process or of a replay left changed
+    /// or unchecked.
     Changed(Changed),
     /// The first interrupt that the process kept: the number of its signal.
     Kept(i32),
