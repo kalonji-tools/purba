@@ -470,6 +470,33 @@ LINES
   [[ -z "${stderr}" ]]
 }
 
+@test "[unexpected-warning] is refused, and a suppression with a reason lets the test pass" {
+  cd "${BATS_TEST_DIRNAME}/strictness"
+
+  run -4 --separate-stderr purba test_unexpected_warning.py
+
+  local refused='[unexpected-warning] line 11 gave UserWarning: the shelf is full'
+  refused+=' (test_unexpected_warning.py:5), and a test expects a warning by warns'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_unexpected_warning.py::test_refused project error: ${refused}
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]] || false
+
+  run -0 --separate-stderr purba test_unexpected_warning_suppressed.py
+
+  local twin='    ⚠ suppressed [unexpected-warning] line 12 gave UserWarning: the shelf is full'
+  twin+=' (test_unexpected_warning_suppressed.py:5), and a test expects a warning by warns'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_unexpected_warning_suppressed.py::test_suppressed passed
+${twin}
+      reason: this case shows the departure
+1 case: 1 passed; 1 suppressed
+LINES
+  [[ -z "${stderr}" ]]
+}
+
 @test "[piece-holds-two] is refused, and a suppression with a reason lets the test pass" {
   cd "${BATS_TEST_DIRNAME}/strictness"
 
