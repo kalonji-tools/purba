@@ -120,7 +120,9 @@ run = "scripts/order-of-design.sh --check"
 # `--min-age` is the one optional check left off. It refuses a release younger
 # than a number of days, and no record chooses that number.
 ["lint:pins"]
-description = "Refuse an action not named by its commit, or a comment naming another version"
+description = """\
+Refuse an action not named by its commit, or a comment naming another version. \
+Without GITHUB_TOKEN, a rate limit fails it"""
 run = "pinact run --check --verify-comment"
 
 ["lint:placement"]
