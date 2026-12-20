@@ -70,7 +70,8 @@ links() {
   if [[ ${status} -eq 2 ]] && grep -q '^\[' <<<"${found}"; then
     sort_found "${found}"
     [[ -z "${unanswered}" ]] || warn "A link whose server does not answer in time, or \
-answers 503, passes unchecked, because the state of that server is no fault of this change." \
+answers 503 or 429, passes unchecked, because the state of that server is no fault of this \
+change." \
       "${unanswered}"
     [[ -z "${dead}" ]] || refuse "${summary}" "${dead}"
     return 0
@@ -80,7 +81,7 @@ answers 503, passes unchecked, because the state of that server is no fault of t
 
 # sort_found <lychee's lines>
 #
-# Sets `unanswered` to each link that timed out or answered 503, for the warning,
+# Sets `unanswered` to each link that timed out or answered 503 or 429, for the warning,
 # and `dead` to each other line that lychee starts with `[`, for the refusal.
 # Each link sits under the line that names its file, and a file is named in each
 # list that holds a link of it.
@@ -92,7 +93,7 @@ sort_found() {
   while IFS= read -r line; do
     case "${line}" in
       \[*\]:) file=${line} named=() ;;
-      \[TIMEOUT\]\ * | \[503\]\ *) to=unanswered ;;
+      \[TIMEOUT\]\ * | \[503\]\ * | \[429\]\ *) to=unanswered ;;
       \[*) to=dead ;;
       *) continue ;;
     esac
@@ -112,8 +113,8 @@ exist. A renamed file leaves every link to it dead." "${inputs}" --offline
 # address on the network, and never reports a dead file link a second time.
 if [[ -n "${changed}" ]]; then
   links "A link in a file this branch changes is refused unless it reaches its target as written, \
-or its server does not answer in time or answers 503, because its reader must reach the address \
-it names. A link in any other file is read only for a target in this tree." "${changed}" \
+or its server does not answer in time or answers 503 or 429, because its reader must reach the \
+address it names. A link in any other file is read only for a target in this tree." "${changed}" \
     --scheme https \
     --scheme http
 fi
