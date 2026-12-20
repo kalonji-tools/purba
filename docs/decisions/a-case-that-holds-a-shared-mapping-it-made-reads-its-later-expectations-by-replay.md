@@ -55,7 +55,7 @@ A replay runs the test again in a fork of the zygote, and makes its own mapping.
 - **Execution reads the list as each process of a case starts, and may read it again at the first expectation.**
 - **A case replays when it holds a shared mapping that no expectation writes, such as the semaphore of a `multiprocessing` lock.** No probe counted such cases in a real suite.
 - **A mapping that the module makes as it loads is in the zygote, when the zygote loads the module.** Execution then does not see it, and a replay shares it too. It also reaches each test of the module.
-- **A reading that writes a file by its name holds no mapping, and still reaches the reading in order.**
+- **A file that a reading writes by its name gives the case no mapping, so this rule does not replay the case.** [purba puts a case's temporary directory back after each fork that reads an expectation alone](purba-puts-a-cases-temporary-directory-back-after-each-fork-that-reads-an-expectation-alone.md#decision-outcome) holds what execution does with that file.
 - **The probe ran on Linux only.**
 
 ## Confirmation
@@ -68,5 +68,4 @@ It also checks a shared `mmap` that a fixture makes, and one that the module mak
 It also checks a private `mmap`, and a shared one that the act closes.
 
 [A reading that writes an anonymous shared mmap fails a right test](https://github.com/kalonji-tools/purba/issues/1621) decided the rule.
-[A reading that writes a file by its name fails a right test](https://github.com/kalonji-tools/purba/issues/1622) asks what purba does with a file that a reading writes by its name.
 [A shared mmap that a test module makes as it loads reaches each test of the module](https://github.com/kalonji-tools/purba/issues/1624) asks what purba does with a mapping that the load makes.

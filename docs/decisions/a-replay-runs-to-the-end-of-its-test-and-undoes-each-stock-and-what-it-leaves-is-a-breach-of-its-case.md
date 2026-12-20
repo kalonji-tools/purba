@@ -4,6 +4,7 @@
 
 In [each test runs in a process of its own](each-test-runs-in-a-process-of-its-own.md#decision-outcome), the zygote forks a [replay](../../CONTEXT.md#replay) for each later expectation when a Python thread is alive at the first expectation.
 It also forks them when the case holds a file descriptor that it opened, or a shared mapping that it made.
+It forks them too when execution cannot copy the case's temporary directory.
 [purba checks a stock's undo, gives each case a temporary directory of its own, and watches the tree](purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md#decision-outcome) says what purba builds, undoes and checks for a case.
 No record says what a replay builds, undoes and checks, or how it ends.
 
