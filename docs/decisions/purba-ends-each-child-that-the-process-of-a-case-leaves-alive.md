@@ -34,7 +34,7 @@ That record says that purba does not see such a process ([L59 at `923edb01`](htt
 
 **Area:** execution, strictness, interrupt handling
 
-**purba ends each child that the process of a [case](../../CONTEXT.md#case) leaves alive, and the child is a breach of the case.**
+**purba ends each child that the process of a [case](../../CONTEXT.md#case) leaves alive, and those children are one breach of the case.**
 Else a later case fails on the child, and its line names that later case.
 
 ```python
@@ -54,7 +54,7 @@ def test_get(port: int = use(server)) -> None: ...     # keeps its outcome, and 
   3. Execution checks each child of the case's process.
   4. Execution writes the outcome.
   5. The case's process joins each thread that is not a daemon, runs its `atexit` functions, and ends.
-- **The check waits for each child to end.** A child still alive then is a breach of the case, under `process-left-alive`. The breach is a [project error](../../CONTEXT.md#project-error) in the [practice tier](../../CONTEXT.md#practice-tier). The case keeps its outcome.
+- **The check waits for each child to end.** The children still alive then are one breach of the case, under `process-left-alive`. The breach is a [project error](../../CONTEXT.md#project-error) in the [practice tier](../../CONTEXT.md#practice-tier). The case keeps its outcome.
 - **Execution then ends the child: SIGTERM, then SIGKILL after a second wait.** On Linux, each child of a process that execution ends becomes a child of the case's process. After the second wait, execution lists the children again, and sends SIGKILL to each one still alive, a new one too, as [the probe, part 4](https://github.com/kalonji-tools/purba/issues/1487#issuecomment-7670493460) did. Execution ends the child under a suppression of `process-left-alive` too, because [a suppression is an outcome and not a switch](a-suppression-is-an-outcome-and-not-a-switch.md#decision-outcome).
 
   | wait | at most |
@@ -68,7 +68,7 @@ def test_get(port: int = use(server)) -> None: ...     # keeps its outcome, and 
   [process-left-alive] the case left a process alive (pid 4242: a fork of the case's process), which is ended
   ```
 
-  The design in depth of assertion decides the layout, and where the line names its [kind](../../CONTEXT.md#kind).
+  [A line of a breach starts with its test, and a replay names its expectation on the row under it](a-line-of-a-breach-starts-with-its-test-and-a-replay-names-its-expectation-on-the-row-under-it.md#decision-outcome) gives the layout of the line, and its words for several children.
 - **What the check misses sits in the Downside,** as a write outside the tree does for the walk of [the record of a stock's undo](purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md#decision-outcome). So [purba is always strict](purba-is-always-strict.md#decision-outcome) needs no exception for the check.
 
 - **A first [interrupt](../../CONTEXT.md#interrupt) in a case still runs the check, and a second one skips it.** [Fixtures undoes only a stock, even after a first interrupt](fixtures-undoes-only-a-stock-even-after-a-first-interrupt.md#decision-outcome) has the same rule for the undo of each stock.

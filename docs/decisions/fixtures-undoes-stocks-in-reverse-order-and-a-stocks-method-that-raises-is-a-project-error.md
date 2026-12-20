@@ -71,14 +71,14 @@ def test_join(url: Url = use(Server), users: Url = use(Users)) -> None: ...
 
   ```text
   tests/test_db.py::test_join passed
-      project error: Users.restore raised OperationalError: database is locked
-          raised in restore() at tests/test_db.py:31
-      project error: Users.fingerprint raised KeyError: 'rows' after restore
-          raised in fingerprint() at tests/test_db.py:27
+  tests/test_db.py::test_join project error: Users.restore raised OperationalError: database is locked
+      raised in restore() at tests/test_db.py:31
+  tests/test_db.py::test_join project error: Users.fingerprint raised KeyError: 'rows' after restore
+      raised in fingerprint() at tests/test_db.py:27
   tests/test_db.py::test_two blocked: tests/test_db.py::test_join left Users unchecked
   ```
 
-  The design in depth of assertion decides the layout.
+  [A line of a breach starts with its test, and a replay names its expectation on the row under it](a-line-of-a-breach-starts-with-its-test-and-a-replay-names-its-expectation-on-the-row-under-it.md#decision-outcome) gives the layout.
 - **A fingerprint that raises before or after a [reading](../../CONTEXT.md#reading) is a project error of the case in place of its outcome.** A reading that changed a stock gives the same.
 - **Fixtures still undoes each other stock after a raise.**
 - **When the build of a stock raises, fixtures still undoes each stock that the case built before it, and checks each `restore`.** The case is a project error, as for an input that fixtures cannot build. Its line names the stock and the method that raised, as `Late.open raised OSError: down`, and the last line under it names the frame that raised. The person picked these words after [a blind rating](https://github.com/kalonji-tools/purba/issues/1548#issuecomment-7733207754). A stock whose own `open`, `checkpoint`, `sample` or first fingerprint raised gets no undo, since purba holds no value or no mark of it.
@@ -133,7 +133,8 @@ It checks that a first interrupt in a `restore` or a `discard` stops that method
 It checks that after a first interrupt in the test's call, a `KeyboardInterrupt` that a `restore` raises itself is a raise of the undo.
 
 The design in depth of execution builds the project error of a fingerprint that raises at a reading.
-The design in depth of assertion decides the lines of a replay.
+[A line of a breach starts with its test, and a replay names its expectation on the row under it](a-line-of-a-breach-starts-with-its-test-and-a-replay-names-its-expectation-on-the-row-under-it.md#decision-outcome) gives the lines of a replay.
+[A line of a replay names no expectation, and an undo of a replay that raises or leaves a stock changed prints nothing](https://github.com/kalonji-tools/purba/issues/1640) builds them.
 Until then, a raise in the undo of a replay prints nothing.
 Until then too, a replay whose build stops prints the line of the build of the case.
 That line names no expectation.
