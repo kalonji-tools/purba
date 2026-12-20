@@ -197,10 +197,10 @@ type Asked<'a> = (&'a str, Option<&'a str>, &'a [Changed], &'a [String]);
 /// and sends the error of each thread.
 ///
 /// A replay runs the test again, and reads only the expectation at its index.
-/// It ends at that expectation, and `REPLAYS` undoes its stocks and sends its
-/// verdict. It writes nothing to stdout or stderr, since the case wrote what
-/// the test writes once. It sends no error of a thread, since the case sent
-/// them once.
+/// It ends at that expectation, and `REPLAYS` undoes its stocks. It sends what
+/// that undo gave, then its verdict. It writes nothing to stdout or stderr,
+/// since the case wrote what the test writes once. It sends no error of a
+/// thread, since the case sent them once.
 fn live_as_child(
     py: Python<'_>,
     worker: &mut Worker<'_>,
@@ -252,20 +252,9 @@ fn live_as_child(
     if let Some(facts) = facts {
         send(&mut frames, &Message::Facts(Box::new(facts)));
     }
-    let undone = worker.undone();
-    if !undone.errors.is_empty() {
-        send(&mut frames, &Message::UndoRaised);
-    }
-    for (words, frame) in undone.errors {
-        send(&mut frames, &Message::Beside { words, frame });
-    }
-    for changed in undone.changed {
-        send(&mut frames, &Message::Changed(changed));
-    }
-    if let Way::Replay(_) = way
-        && REPLAYS.undo(py)
-    {
-        send(&mut frames, &Message::UndoRaised);
+    send_undone(&mut frames, worker.undone());
+    if let Way::Replay(_) = way {
+        send_undone(&mut frames, REPLAYS.undo(py));
     }
     match (way, result) {
         (Way::Replay(_), Ok(())) if !met.interrupted => REPLAYS.end(Verdict::Raises),
@@ -324,6 +313,20 @@ fn send_kept(frames: &mut File) {
     let signum = interrupt::first();
     if signum != 0 {
         send(frames, &Message::Kept(signum));
+    }
+}
+
+/// Writes what an undo gave: whether it gave a project error, then the line of
+/// each, and each stock that it left changed or unchecked.
+fn send_undone(frames: &mut File, undone: purba_fixtures::Undone) {
+    if !undone.errors.is_empty() {
+        send(frames, &Message::UndoRaised);
+    }
+    for (words, frame) in undone.errors {
+        send(frames, &Message::Beside { words, frame });
+    }
+    for changed in undone.changed {
+        send(frames, &Message::Changed(changed));
     }
 }
 
@@ -476,12 +479,13 @@ impl Readers for Forks {
 }
 
 /// The readers of a replay. A replay reads one expectation, and forks no
-/// reader. It ends by undoing its stocks, then sending its verdict and the
-/// first interrupt that it kept to purba, as frames, on the pipe that it
-/// holds. A process that the test forks in the replay ends as a reader does.
+/// reader. It ends by undoing its stocks, then sending what the undo gave, its
+/// verdict and the first interrupt that it kept to purba, as frames, on the
+/// pipe that it holds. A process that the test forks in the replay ends as a
+/// reader does.
 struct Replays {
     frames: Mutex<Option<(libc::pid_t, File)>>,
-    stocks: Mutex<Option<purba_fixtures::Stocks>>,
+    stocks: Mutex<Option<(purba_fixtures::Stocks, whence::Folders)>>,
 }
 
 static REPLAYS: Replays = Replays {
@@ -498,26 +502,31 @@ impl Replays {
         }
     }
 
-    /// Keeps the stocks that the replay built, for its end to undo.
-    fn keep(&self, stocks: purba_fixtures::Stocks) {
-        *self.stocks.lock().unwrap_or_else(PoisonError::into_inner) = Some(stocks);
+    /// Keeps the stocks that the replay built, for its end to undo, beside the
+    /// folders that the line of a raise in that undo reads.
+    fn keep(&self, stocks: purba_fixtures::Stocks, folders: &whence::Folders) {
+        *self.stocks.lock().unwrap_or_else(PoisonError::into_inner) =
+            Some((stocks, folders.clone()));
     }
 
-    /// Undoes the stocks that the replay built, once, with no fingerprint
-    /// after `restore`, and says whether a method of a stock raised. The lines
-    /// of a replay wait on the design of assertion, so it drops the words.
-    fn undo(&self, py: Python<'_>) -> bool {
-        let stocks = self
+    /// Undoes the stocks that the replay built, once, as the undo of a case
+    /// does, with the fingerprint after each `restore`, and gives what the
+    /// undo gave.
+    fn undo(&self, py: Python<'_>) -> purba_fixtures::Undone {
+        let kept = self
             .stocks
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .take();
+        let Some((stocks, folders)) = kept else {
+            return purba_fixtures::Undone::default();
+        };
         let undoing = purba_fixtures::Undoing {
-            shown: Box::new(|file: &str| file.to_owned()),
-            frame: Box::new(|_: &PyErr| None),
+            shown: Box::new(|file: &str| whence::from_root(&folders, file)),
+            frame: Box::new(|err: &PyErr| whence::of(py, &folders, err, None)),
             kept: Box::new(interrupt::kept_now),
         };
-        stocks.is_some_and(|stocks| !stocks.undo(py, false, &undoing).errors.is_empty())
+        stocks.undo(py, true, &undoing)
     }
 }
 
@@ -553,9 +562,7 @@ impl Readers for Replays {
         if let Some((pid, mut frames)) = held
             && pid == own
         {
-            if Python::attach(|py| self.undo(py)) {
-                send(&mut frames, &Message::UndoRaised);
-            }
+            send_undone(&mut frames, Python::attach(|py| self.undo(py)));
             send(&mut frames, &Message::Verdict(verdict));
             send_kept(&mut frames);
             exit(0)
@@ -1108,7 +1115,7 @@ impl<'py> Worker<'py> {
             // suppression let through, so the replay lets each through too.
             let (built, stocks) =
                 purba_fixtures::inputs(&test, case, &[], &purba_fixtures::SUPPRESSIBLE, &undoing);
-            REPLAYS.keep(stocks);
+            REPLAYS.keep(stocks, self.folders);
             built.map(|inputs| {
                 loaded.replay(&REPLAYS, index, || {
                     test.call(&inputs.args, Some(&inputs.kwargs))

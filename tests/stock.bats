@@ -480,19 +480,22 @@ LINES
   [[ -z "${stderr}" ]]
 }
 
-@test "a replay whose undo raises keeps its verdict, asks for no later replay, and prints nothing" {
+@test "a replay whose undo raises keeps its verdict, names its expectation, and stops the replays" {
   run -4 --separate-stderr purba test_replay_undo.py
 
   local differs='[readings-differ] assert seen == 1 holds when read alone, and not after the'
   differs+=' expectations before it'
   diff -u - <(printf '%s\n' "${output}") <<LINES
 test_replay_undo.py::test_picky project error: ${differs}
-1 case: 1 blocked; 1 project error
+test_replay_undo.py::test_picky project error: Picky.restore raised OSError: database is locked
+    as purba read assert seen == 1 alone
+    raised in restore() at test_replay_undo.py:24
+1 case: 1 blocked; 2 project errors
 rerun 1 blocked: purba @.purba/failed.q
 LINES
   # The case, then the replay of `seen == 1`, whose restore raises. Its undo
-  # still discards Server, and takes no fingerprint after the restore. No replay
-  # reads `got == 2`.
+  # still takes the fingerprint after the restore, and discards Server. No
+  # replay reads `got == 2`.
   diff -u - log.txt <<'LINES'
 Server.sample
 Picky.open
@@ -504,6 +507,7 @@ Server.sample
 Picky.open
 Picky.fingerprint
 Picky.restore
+Picky.fingerprint
 Server.discard url
 LINES
   [[ -z "${stderr}" ]]
@@ -547,7 +551,7 @@ LINES
   [[ -z "${stderr}" ]]
 }
 
-@test "a replay builds each stock again, and undoes it with no fingerprint after restore" {
+@test "a replay builds each stock again, and takes the fingerprint after restore" {
   run -1 --separate-stderr purba test_replay.py
 
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
@@ -573,17 +577,19 @@ Users.open
 Users.fingerprint
 Users.checkpoint
 Users.restore
+Users.fingerprint
 Server.discard url
 LINES
   [[ ! -s users.txt ]] || false
   [[ -z "${stderr}" ]]
 }
 
-@test "a stock whose sample raises only in a replay gives its line, and no later replay runs" {
+@test "a stock whose sample raises only in a replay names its expectation, and no replay follows" {
   run -4 --separate-stderr purba test_replay_build.py
 
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_replay_build.py::test_replayed project error: Late.sample raised OSError: down in the replay
+    as purba read assert got == 2 alone
     raised in sample() at test_replay_build.py:13
 1 case: 1 blocked; 1 project error
 rerun 1 blocked: purba @.purba/failed.q
@@ -596,6 +602,127 @@ Server.discard url
 Server.sample
 Late.sample
 Server.discard url
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a stock that a replay leaves changed blocks each later case of it, and no replay follows" {
+  run -4 --separate-stderr purba test_replay_changed.py
+
+  local changed='[stock-left-changed] Sloppy after restore at stocks.py:192'
+  local by='test_replay_changed.py::test_writes left Sloppy changed'
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_replay_changed.py::test_writes passed
+test_replay_changed.py::test_writes project error: ${changed}
+    as purba read assert got > 0 alone
+    expected  []
+    reading   ['a']
+test_replay_changed.py::test_reads blocked: ${by}
+2 cases: 1 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  # The case, then the replay of `got > 0`, whose restore puts nothing back. No
+  # replay reads `got < 2`, and `test_reads` builds no stock.
+  diff -u - log.txt <<'LINES'
+Sloppy.open
+Sloppy.fingerprint
+Sloppy.restore
+Sloppy.fingerprint
+Sloppy.open
+Sloppy.fingerprint
+Sloppy.restore
+Sloppy.fingerprint
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "the undo of a replay whose act raises names its expectation, and blocks a later case" {
+  run -4 --separate-stderr purba test_replay_act.py
+
+  local differs='[readings-differ] assert got > 0 holds after the expectations before it, and'
+  differs+=' raises when read alone'
+  local changed='[stock-left-changed] Sloppy after restore at stocks.py:192'
+  local by='test_replay_act.py::test_writes left Sloppy changed'
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_replay_act.py::test_writes project error: ${differs}
+test_replay_act.py::test_writes project error: ${changed}
+    as purba read assert got > 0 alone
+    expected  []
+    reading   ['a']
+test_replay_act.py::test_reads blocked: ${by}
+2 cases: 2 blocked; 2 project errors
+rerun 2 blocked: purba @.purba/failed.q
+LINES
+  # The case, then the replay of `got > 0`, whose act raises before it reads.
+  # Its undo runs after the test, and takes the fingerprint after the restore.
+  diff -u - log.txt <<'LINES'
+Sloppy.open
+Sloppy.fingerprint
+Sloppy.restore
+Sloppy.fingerprint
+Sloppy.open
+Sloppy.fingerprint
+Sloppy.restore
+Sloppy.fingerprint
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a line of the second replay names the expectation that the second replay read" {
+  run -4 --separate-stderr purba test_replay_second.py
+
+  local raised='Third.sample raised OSError: down in the second replay'
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_replay_second.py::test_second project error: ${raised}
+    as purba read assert got > 0 alone
+    raised in sample() at test_replay_second.py:16
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  # The case, the replay of `got >= 1`, then the replay of `got > 0`, whose
+  # build stops.
+  diff -u - log.txt <<'LINES'
+Third.sample
+Third.discard
+Third.sample
+Third.discard
+Third.sample
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "the undo of a replay whose build stops names its expectation, and blocks a later case" {
+  run -4 --separate-stderr purba test_replay_build_changed.py
+
+  local module='test_replay_build_changed.py'
+  local changed="[stock-left-changed] Scribble after restore at ${module}:20"
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+${module}::test_writes project error: Late.sample raised OSError: down in the replay
+    as purba read assert got > 0 alone
+    raised in sample() at ${module}:39
+${module}::test_writes project error: ${changed}
+    as purba read assert got > 0 alone
+    expected  []
+    reading   ['b']
+${module}::test_reads blocked: ${module}::test_writes left Scribble changed
+2 cases: 2 blocked; 2 project errors
+rerun 2 blocked: purba @.purba/failed.q
+LINES
+  # The case, then the replay of `got > 0`, whose build of Late stops. Its undo
+  # takes the fingerprint after the restore of Scribble. No replay reads
+  # `got < 2`, and `test_reads` builds no stock.
+  diff -u - log.txt <<'LINES'
+Scribble.open
+Scribble.fingerprint
+Late.sample
+Late.discard
+Scribble.restore
+Scribble.fingerprint
+Scribble.open
+Scribble.fingerprint
+Late.sample
+Scribble.restore
+Scribble.fingerprint
 LINES
   [[ -z "${stderr}" ]]
 }

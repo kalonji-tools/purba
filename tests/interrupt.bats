@@ -444,6 +444,7 @@ Users.open
 Users.fingerprint
 Users.checkpoint
 Users.restore
+Users.fingerprint
 Server.discard url
 LINES
 }

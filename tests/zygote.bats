@@ -202,6 +202,7 @@ LINES
 
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_reload.py::test_one project error: ValueError: the second load
+    as purba read assert 2 == 2 alone
 1 case: 1 blocked; 1 project error
 rerun 1 blocked: purba @.purba/failed.q
 LINES

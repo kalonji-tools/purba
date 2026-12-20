@@ -83,9 +83,9 @@ tests/test_blog.py::test_index project error: [process-left-alive] the case left
 `mise run test:wheel` checks in `tests/stock.bats` that each line of a stock's undo in the case starts with its test.
 It checks a `restore` that raised, a fingerprint that raised and a stock left changed.
 It checks that the line of a blocked case names the case that left the stock.
-It also checks that a replay whose build stops gives the line of the case's build, which names no expectation yet.
+It checks that each line of a replay names its expectation on the row under it.
+It checks a build that stops, a `restore` that raised and a stock left changed.
 
-[A line of a replay names no expectation, and an undo of a replay that raises or leaves a stock changed prints nothing](https://github.com/kalonji-tools/purba/issues/1640) builds the lines of a replay.
 The design in depth of execution builds the line of a process left alive, with the check of a child.
 Reporting's design in depth builds the line that says where a test suppresses a check.
 

@@ -123,8 +123,11 @@ It checks that a `discard` that raises blocks no case.
 
 It checks that a case whose `restore`, `discard` or fingerprint after `restore` raised gets no replay.
 It checks that a replay whose undo raised keeps its verdict, and asks for no later replay.
-It checks that a stock whose `sample` raises only in a replay gives the line of its build, with the frame under it.
+The row under the line of the raise names the expectation that the replay read, and the frame follows it.
+It checks that a stock whose `sample` raises only in a replay gives the line of its build.
+The row of the expectation and the frame sit under it.
 That replay still undoes each stock that it built before, and purba asks for no later replay.
+
 It checks that a `KeyboardInterrupt` that a `restore`, a `discard` or a fingerprint after `restore` raises with no signal is a raise of the undo.
 That check applies to an undo the rule of [a `KeyboardInterrupt` that no signal caused is the test's own raise](a-keyboardinterrupt-that-no-signal-caused-is-the-tests-own-raise.md#decision-outcome).
 
@@ -134,7 +137,3 @@ It checks that after a first interrupt in the test's call, a `KeyboardInterrupt`
 
 The design in depth of execution builds the project error of a fingerprint that raises at a reading.
 [A line of a breach starts with its test, and a replay names its expectation on the row under it](a-line-of-a-breach-starts-with-its-test-and-a-replay-names-its-expectation-on-the-row-under-it.md#decision-outcome) gives the lines of a replay.
-[A line of a replay names no expectation, and an undo of a replay that raises or leaves a stock changed prints nothing](https://github.com/kalonji-tools/purba/issues/1640) builds them.
-Until then, a raise in the undo of a replay prints nothing.
-Until then too, a replay whose build stops prints the line of the build of the case.
-That line names no expectation.
