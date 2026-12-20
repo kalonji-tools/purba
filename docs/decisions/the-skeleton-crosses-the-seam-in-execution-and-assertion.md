@@ -87,6 +87,9 @@ It checks that the rewrite wraps each item of each `with` of a test.
 It checks that a thread alive at the first expectation gives a replay for each later expectation.
 
 [Parsing decodes a module by its declaration, with CPython's codecs](parsing-decodes-a-module-by-its-declaration-with-cpythons-codecs.md#confirmation) and [Parsing refuses a byte that is not UTF-8 in a comment, as CPython 3.14.1 does](parsing-refuses-a-byte-that-is-not-utf-8-in-a-comment.md#confirmation) name what checks parsing's row.
+[A test with no `case(…)` names the fixture of each input](a-test-names-the-fixture-of-each-input.md#confirmation) and [A failure's kind is what the part that first sees it observes](a-failures-kind-is-what-the-part-that-first-sees-it-observes.md#confirmation) name what checks fixtures' row.
+[The Rust/Python seam is a kit of pieces that a test imports and that fit together](the-rust-python-seam-is-a-kit-of-pieces-that-a-test-imports-and-that-fit-together.md#confirmation), [A test expects a raise by raises and a warning by warns](a-test-expects-a-raise-by-raises-and-a-warning-by-warns.md#confirmation), [purba checks a stock's undo, gives each case a temporary directory of its own, and watches the tree](purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md#confirmation) and [A test returns nothing, and the first part that sees a breach of a test refuses it](a-test-returns-nothing-and-the-first-part-that-sees-a-breach-refuses-it.md#confirmation) name what checks kit's row.
+[A concern is what no part can own](a-concern-is-what-no-part-can-own.md#confirmation) names what checks the row of command, selection, query, dispatch and reporting.
 
 `mise run test:rust` also checks that kit reads the reason that `skip_if` set on a test whose condition held.
 It checks that kit reads the text and the notes of an exception.
