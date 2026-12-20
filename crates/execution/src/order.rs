@@ -69,7 +69,10 @@ pub enum Called {
 /// alone, what each that did not hold shows, and each later expectation that a
 /// replay must read alone. It holds the text of each expectation that it names,
 /// the words of each missed `try` and of a piece that failed, whether the test
-/// states an expectation, and how many pieces held.
+/// states an expectation, and how many pieces held. It holds the words of each
+/// warning of the load that a suppression of the module let through, and the
+/// words of each distinct warning of the case in turn, each beside the line
+/// that it sorts at.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Facts {
     pub form: Vec<(String, String)>,
@@ -88,6 +91,8 @@ pub struct Facts {
     pub missed: Vec<String>,
     pub stated: bool,
     pub pieces: usize,
+    pub loaded: Vec<String>,
+    pub warned: Vec<(usize, String)>,
 }
 
 impl Facts {
@@ -223,13 +228,18 @@ const ONE_PATH: &str =
 /// The rule that a fault of a path breaks.
 const RULE: &str = "the lines before the first expectation take one path";
 
-/// The faults of the paths of a case, each beside the name of its check and
-/// whether it lies in a `try` of another shape than one path. A `with` that
-/// swallowed a raise lies there when a line that it skipped does. A fault that
-/// reached other code lies in no such `try`. The faults
-/// sort by their lines, and a `with` sorts by its own line. A fault of a line
-/// that a `with` skipped, or of a line in the `except` of a `try` of one path,
-/// is no fault, unless the test reached other code from that line.
+/// The rule that a warning of the case breaks.
+const WARNS: &str = "a test expects a warning by warns";
+
+/// The faults of the paths of a case and its warnings, each beside the name of
+/// its check and whether it lies in a `try` of another shape than one path. A
+/// `with` that swallowed a raise lies there when a line that it skipped does.
+/// A fault that reached other code lies in no such `try`, and neither does a
+/// warning. The faults sort by their lines, and a `with` sorts by its own line.
+/// A fault of a line that a `with` skipped, or of a line in the `except` of a
+/// `try` of one path, is no fault, unless the test reached other code from that
+/// line. The warnings of the load are one fault, first. The warnings of the
+/// case are one fault, which ends with its rule, at the line of the first.
 fn path_faults(facts: &Facts) -> Vec<(&'static str, String, bool)> {
     let in_another_try = |lines: RangeInclusive<usize>| {
         facts.tries.iter().any(|attempt| {
@@ -292,6 +302,29 @@ fn path_faults(facts: &Facts) -> Vec<(&'static str, String, bool)> {
                     )
                 }),
         )
+        .chain((!facts.loaded.is_empty()).then(|| {
+            (
+                0,
+                None,
+                facts.loaded.join("; "),
+                "unexpected-warning",
+                false,
+            )
+        }))
+        .chain(facts.warned.first().map(|&(line, _)| {
+            let warnings: Vec<&str> = facts
+                .warned
+                .iter()
+                .map(|(_, words)| words.as_str())
+                .collect();
+            (
+                line,
+                None,
+                format!("{}, and {WARNS}", warnings.join("; ")),
+                "unexpected-warning",
+                false,
+            )
+        }))
         .collect();
     faults.sort();
     faults.dedup();
@@ -345,9 +378,9 @@ pub struct Decided {
 /// 4. `raised` when the call raised, unless a `with`'s entry or cleanup raised
 ///    it, or a marked assert that did not hold raised `AssertionError`, which
 ///    are `failed`;
-/// 5. a project error for the faults of the paths, joined by `; `. The error
-///    ends with the shape of a `try` of one path when a fault that it names
-///    lies in a `try` of another shape;
+/// 5. a project error for the faults of the paths and the warnings that no
+///    test expects, joined by `; `. The error ends with the shape of a `try`
+///    of one path when a fault that it names lies in a `try` of another shape;
 /// 6. a project error when the two readings of one expectation differ;
 /// 7. a project error when a fork to read a later expectation alone failed,
 ///    when a wait took the process that read one alone before its reading, or
@@ -1084,8 +1117,49 @@ mod tests {
                 },
                 "raised: ValueError: v",
             ),
+            // fails when: the check of `warned` moves above the check of `called`
+            (
+                "a raise beats an unexpected warning",
+                Facts {
+                    called: raised("ValueError: v"),
+                    warned: vec![loud(3)],
+                    stated: true,
+                    ..Facts::default()
+                },
+                "raised: ValueError: v",
+            ),
+            // fails when: the check of `warned` moves above the check of `form`
+            (
+                "a fault of the form beats an unexpected warning",
+                Facts {
+                    form: vec![(
+                        "assert-before-expectation".to_owned(),
+                        "assert ready runs before the first expectation".to_owned(),
+                    )],
+                    warned: vec![loud(3)],
+                    in_order: vec![(1, true)],
+                    texts: texts(),
+                    stated: true,
+                    ..Facts::default()
+                },
+                "project error: [assert-before-expectation] assert ready runs \
+                 before the first expectation",
+            ),
         ]
     }
+
+    /// A `UserWarning` that the line `line` of a test led to, as the facts
+    /// hold it.
+    fn loud(line: usize) -> (usize, String) {
+        (
+            line,
+            format!("line {line} gave UserWarning: loud (test_x.py:2)"),
+        )
+    }
+
+    /// The line of a case whose one warning is [`loud`] of line 3.
+    const LOUD: &str = "project error: [unexpected-warning] line 3 gave UserWarning: loud \
+                        (test_x.py:2), and a test expects a warning by warns";
 
     /// The rows of steps 5, 6 and 8, which read the paths and the readings.
     fn rows_of_the_readings() -> Vec<Line<'static>> {
@@ -1119,6 +1193,32 @@ mod tests {
                 },
                 "project error: [readings-differ] assert x == 1 holds after the \
                  expectations before it, and not when read alone",
+            ),
+            // fails when: the check of the readings that differ moves above the
+            // check of `warned`
+            (
+                "an unexpected warning beats two readings that differ",
+                Facts {
+                    warned: vec![loud(3)],
+                    in_order: vec![(1, true)],
+                    alone: vec![(1, Verdict::Fails)],
+                    texts: texts(),
+                    stated: true,
+                    ..Facts::default()
+                },
+                LOUD,
+            ),
+            // fails when: `warned` is read below the readings in order
+            (
+                "an unexpected warning beats an expectation that did not hold",
+                Facts {
+                    warned: vec![loud(3)],
+                    in_order: vec![(1, false)],
+                    texts: texts(),
+                    stated: true,
+                    ..Facts::default()
+                },
+                LOUD,
             ),
             // fails when: `of_the_readings` quotes the expectations before the
             // missed `try`s
@@ -1203,6 +1303,22 @@ mod tests {
                 "project error: [second-path] line 4 went one way only, and the lines \
                  before the first expectation take one path",
             ),
+            // fails when: the check of `refused` moves above the check of
+            // `warned`
+            (
+                "an unexpected warning beats a fork that failed",
+                Facts {
+                    warned: vec![loud(3)],
+                    refused: Some(
+                        "purba cannot fork to read an expectation alone: EAGAIN".to_owned(),
+                    ),
+                    in_order: vec![(1, true)],
+                    texts: texts(),
+                    stated: true,
+                    ..Facts::default()
+                },
+                LOUD,
+            ),
             // fails when: the check of `refused` moves above the check of the
             // readings that differ
             (
@@ -1226,7 +1342,11 @@ mod tests {
 
     #[test]
     fn a_fault_that_another_fact_explains_gives_no_clause() {
-        for (row, facts, gives) in rows_of_the_filter().into_iter().chain(rows_of_the_sort()) {
+        for (row, facts, gives) in rows_of_the_filter()
+            .into_iter()
+            .chain(rows_of_the_sort())
+            .chain(rows_of_the_warnings())
+        {
             assert_eq!(line(&facts), gives, "{row}");
         }
     }
@@ -1377,6 +1497,67 @@ mod tests {
         ]
     }
 
+    /// The rows of the order of the warnings, among the faults of the paths.
+    fn rows_of_the_warnings() -> Vec<Line<'static>> {
+        vec![
+            // fails when: the warnings sort after each fault of the paths,
+            // whatever their line
+            (
+                "a warning above a fault of the paths comes first",
+                Facts {
+                    warned: vec![loud(3)],
+                    path: vec![one_way(5)],
+                    in_order: vec![(1, true)],
+                    texts: texts(),
+                    stated: true,
+                    ..Facts::default()
+                },
+                "project error: [unexpected-warning] line 3 gave UserWarning: loud \
+                 (test_x.py:2), and a test expects a warning by warns; [second-path] line \
+                 5 went one way only, and the lines before the first expectation take one \
+                 path",
+            ),
+            // fails when: each warning sorts at its own line, as a clause of
+            // its own
+            (
+                "the warnings join as one clause at the line of the first, around a fault of \
+                 the paths",
+                Facts {
+                    warned: vec![loud(3), loud(9)],
+                    path: vec![one_way(5)],
+                    in_order: vec![(1, true)],
+                    texts: texts(),
+                    stated: true,
+                    ..Facts::default()
+                },
+                "project error: [unexpected-warning] line 3 gave UserWarning: loud \
+                 (test_x.py:2); line 9 gave UserWarning: loud (test_x.py:2), and a test \
+                 expects a warning by warns; [second-path] line 5 went one way only, and the \
+                 lines before the first expectation take one path",
+            ),
+            // fails when: the warnings sort by their words
+            (
+                "two warnings of one line keep their turn",
+                Facts {
+                    warned: vec![
+                        (4, "line 4 gave UserWarning: a (test_x.py:2)".to_owned()),
+                        (
+                            4,
+                            "line 4 gave DeprecationWarning: b (test_x.py:3)".to_owned(),
+                        ),
+                    ],
+                    in_order: vec![(1, true)],
+                    texts: texts(),
+                    stated: true,
+                    ..Facts::default()
+                },
+                "project error: [unexpected-warning] line 4 gave UserWarning: a \
+                 (test_x.py:2); line 4 gave DeprecationWarning: b (test_x.py:3), and a test \
+                 expects a warning by warns",
+            ),
+        ]
+    }
+
     #[test]
     fn a_suppressed_fault_gives_a_warning_and_the_case_goes_on() {
         let words = "the with at line 3 swallowed a raise, and line 4 did not run";
@@ -1410,6 +1591,35 @@ mod tests {
                 },
                 &[("swallowed-raise", "the act once swallowed a raise")],
                 ("raised: ValueError: v".to_owned(), vec![], false),
+            ),
+            // fails when: the warnings of the load take the rule, or come after
+            // the warnings of the case
+            (
+                "a suppression joins the warnings of the load and of the case in one warning",
+                Facts {
+                    loaded: vec![
+                        "importing the file gave UserWarning: early (test_x.py:1)".to_owned(),
+                    ],
+                    warned: vec![loud(3)],
+                    in_order: vec![(1, true)],
+                    texts: texts(),
+                    stated: true,
+                    ..Facts::default()
+                },
+                &[(
+                    "unexpected-warning",
+                    "the module loads a library that warns",
+                )],
+                (
+                    "passed".to_owned(),
+                    vec![
+                        "[unexpected-warning] importing the file gave UserWarning: early \
+                         (test_x.py:1); line 3 gave UserWarning: loud (test_x.py:2), and a \
+                         test expects a warning by warns"
+                            .to_owned(),
+                    ],
+                    true,
+                ),
             ),
         ];
         for (row, facts, suppressions, gives) in rows {

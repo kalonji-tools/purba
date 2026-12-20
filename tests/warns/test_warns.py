@@ -31,7 +31,7 @@ def test_alone():
 
 def test_none():
     with warns(DeprecationWarning, match="^old$"):
-        shout()
+        int("1")
 
 
 def test_other_message():

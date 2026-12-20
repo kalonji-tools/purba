@@ -444,6 +444,8 @@ impl Fields<'_> {
             missed: self.list(Self::text)?,
             stated: self.flag()?,
             pieces: self.number()?,
+            loaded: self.list(Self::text)?,
+            warned: self.list(|fields| Some((fields.number()?, fields.text()?)))?,
         })
     }
 
@@ -608,6 +610,11 @@ impl Puts {
         self.list(&facts.missed, |puts, words| puts.text(words));
         self.flag(facts.stated);
         self.number(facts.pieces);
+        self.list(&facts.loaded, |puts, words| puts.text(words));
+        self.list(&facts.warned, |puts, (line, words)| {
+            puts.number(line);
+            puts.text(words);
+        });
     }
 
     /// Puts a fault of a path.

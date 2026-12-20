@@ -1100,9 +1100,11 @@ fn a_test_that_carries_the_reason_of_skip_if_is_skipped_and_never_called() {
     let test_skip = module(
         "test_skip.py",
         &format!(
-            "def test_off():\n    open({called:?}, 'a').write('off\\n')\n    assert 1 == 1\n\n\
+            "def test_off():\n    with open({called:?}, 'a') as calls:\n        \
+             calls.write('off\\n')\n    assert 1 == 1\n\n\
              test_off.__purba_skip__ = 'needs a POSIX pipe'\n\n\
-             def test_on():\n    open({called:?}, 'a').write('on\\n')\n    assert 1 == 1\n\n\
+             def test_on():\n    with open({called:?}, 'a') as calls:\n        \
+             calls.write('on\\n')\n    assert 1 == 1\n\n\
              test_on.__purba_skip__ = True\n"
         ),
     );
@@ -1335,5 +1337,582 @@ fn a_suppressed_act_after_a_piece_gives_the_outcome_without_the_check() {
             )
         )],
         "a suppression turns the line after the piece into a warning, and the case runs on"
+    );
+}
+
+/// A module whose tests give warnings that no `warns` expects, in the act, in
+/// a reading, and inside a `warns` that does not match them.
+const WARNED: &str = r"import warnings
+
+from purba import warns
+
+
+def shout():
+    warnings.warn('loud', UserWarning)
+    return 1
+
+
+def retire():
+    warnings.warn('old', DeprecationWarning)
+    return 1
+
+
+def both():
+    warnings.warn('old', DeprecationWarning)
+    warnings.warn('loud', UserWarning)
+
+
+def test_act():
+    got = shout()
+    assert got == 1
+
+
+def test_deprecation():
+    got = retire()
+    assert got == 1
+
+
+def test_reading():
+    got = 1
+    assert shout() == got
+
+
+def test_later_reading():
+    got = 1
+    assert got == 1
+    assert shout() == got
+
+
+def test_two():
+    shout()
+    got = retire() + shout() + shout()
+    assert got == 3
+
+
+def test_sent_on():
+    with warns(DeprecationWarning, match='^old$'):
+        both()
+
+
+def test_raised():
+    shout()
+    raise ValueError('no')
+
+
+FLAG = True
+
+
+def test_one_way():
+    got = 1 if FLAG else 2
+    shout()
+    assert got == 1
+
+
+def test_quiet():
+    got = 1
+    assert got == 1
+
+
+def test_warned_above():
+    shout()
+    got = 1 if FLAG else 2
+    assert got == 1
+
+
+def test_between():
+    shout()
+    got = 1 if FLAG else 2
+    retire()
+    assert got == 1
+
+
+def test_one_line():
+    got = shout() + retire()
+    assert got == 2
+
+
+def test_shown_elsewhere():
+    warnings.showwarning = lambda *shown: None
+    got = shout()
+    assert got == 1
+";
+
+/// The `UserWarning` of `shout`, which the line `line` of a test led to.
+fn loud(line: usize) -> String {
+    format!("line {line} gave UserWarning: loud (test_warned.py:7)")
+}
+
+/// The words of an unexpected warning: each of `warnings` in turn, then the
+/// rule.
+fn unexpected(warnings: &[String]) -> String {
+    format!(
+        "{}, and a test expects a warning by warns",
+        warnings.join("; ")
+    )
+}
+
+#[test]
+fn a_warning_that_the_test_does_not_expect_is_a_project_error_of_its_case() {
+    with_the_kit();
+    let test_warned = module("test_warned.py", WARNED);
+    let refused =
+        |warnings: &[String]| Err(format!("[unexpected-warning] {}", unexpected(warnings)));
+    let old = "line 44 gave DeprecationWarning: old (test_warned.py:12)".to_owned();
+
+    assert_eq!(
+        results(
+            &test_warned,
+            &[
+                "test_act",
+                "test_deprecation",
+                "test_reading",
+                "test_later_reading",
+                "test_two",
+                "test_sent_on",
+                "test_quiet",
+            ]
+        ),
+        [
+            refused(&[loud(22)]),
+            refused(&["line 27 gave DeprecationWarning: old (test_warned.py:12)".to_owned()]),
+            refused(&[loud(33)]),
+            refused(&[loud(39)]),
+            refused(&[loud(43), old, loud(44)]),
+            refused(&["line 49 gave UserWarning: loud (test_warned.py:18)".to_owned()]),
+            Ok(Kind::Passed),
+        ],
+        "a warning in the act or in a reading names the test's line and the place that warned; \
+         a DeprecationWarning counts; a reading that a fork reads alone gives it once; each \
+         distinct warning shows once, in turn; a warns sends on what it does not match, from \
+         the line of its with; a case that warns nothing passes"
+    );
+}
+
+#[test]
+fn a_raise_that_ends_the_call_ranks_above_an_unexpected_warning_and_a_path_fault_joins_it() {
+    with_the_kit();
+    let test_warned = module("test_warned.py", WARNED);
+
+    assert_eq!(
+        results(&test_warned, &["test_raised", "test_one_way"]),
+        [
+            Ok(Kind::Raised {
+                exception: "ValueError: no".to_owned(),
+                whence: None,
+            }),
+            Err(format!(
+                "[second-path] line 62 went one way only, and the lines before the first \
+                 expectation take one path; [unexpected-warning] {}",
+                unexpected(&[loud(63)])
+            )),
+        ],
+        "a raise outranks the warning before it; a fault of the paths and the warning join \
+         in the order of their lines"
+    );
+}
+
+#[test]
+fn the_warnings_of_a_case_join_in_turn_as_one_clause_at_the_line_of_the_first() {
+    with_the_kit();
+    let test_warned = module("test_warned.py", WARNED);
+    let one_way = |line: usize| {
+        format!(
+            "[second-path] line {line} went one way only, and the lines before the first \
+             expectation take one path"
+        )
+    };
+    let old = |line: usize| format!("line {line} gave DeprecationWarning: old (test_warned.py:12)");
+
+    assert_eq!(
+        results(
+            &test_warned,
+            &["test_warned_above", "test_between", "test_one_line"]
+        ),
+        [
+            Err(format!(
+                "[unexpected-warning] {}; {}",
+                unexpected(&[loud(73)]),
+                one_way(74)
+            )),
+            Err(format!(
+                "[unexpected-warning] {}; {}",
+                unexpected(&[loud(79), old(81)]),
+                one_way(80)
+            )),
+            Err(format!(
+                "[unexpected-warning] {}",
+                unexpected(&[loud(86), old(86)])
+            )),
+        ],
+        "a warning above a fault of the paths comes first; the warnings around a fault of the \
+         paths join as one clause at the line of the first; two warnings of one line keep their \
+         turn"
+    );
+}
+
+#[test]
+fn a_warning_that_a_replaced_showwarning_takes_does_not_count() {
+    with_the_kit();
+    let test_warned = module("test_warned.py", WARNED);
+
+    assert_eq!(
+        results(&test_warned, &["test_shown_elsewhere"]),
+        [Ok(Kind::Passed)],
+        "CPython hands the warning to the test's showwarning, and shows nothing"
+    );
+}
+
+/// What each of `out` gave: its outcome or its error, whether the order judged
+/// its suppressions, and each warning that they gave.
+fn verdicts(out: Vec<Ran>) -> Vec<(Result<Kind, String>, bool, Warned)> {
+    out.into_iter()
+        .map(|(result, suppressed)| {
+            let warned: Warned = suppressed
+                .warnings
+                .iter()
+                .map(|warning| {
+                    (
+                        warning.check.clone(),
+                        warning.words.clone(),
+                        warning.reason.clone(),
+                    )
+                })
+                .collect();
+            (
+                result.map_err(|error| error.to_string()),
+                suppressed.judged,
+                warned,
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn a_suppressed_unexpected_warning_gives_the_outcome_and_a_case_that_raised_leaves_it_unjudged() {
+    with_the_kit();
+    let test_warned = module("test_warned.py", WARNED);
+
+    let (load, out) = through(
+        &test_warned,
+        &["test_act", "test_raised", "test_quiet"],
+        &[("unexpected-warning", "the shop shouts")],
+    );
+    load.expect("the module loads");
+
+    assert_eq!(
+        verdicts(out),
+        [
+            (
+                Ok(Kind::Passed),
+                true,
+                warned(
+                    "unexpected-warning",
+                    &unexpected(&[loud(22)]),
+                    "the shop shouts"
+                )
+            ),
+            (
+                Ok(Kind::Raised {
+                    exception: "ValueError: no".to_owned(),
+                    whence: None,
+                }),
+                false,
+                Vec::new()
+            ),
+            (Ok(Kind::Passed), true, Vec::new()),
+        ],
+        "a suppression turns the warning into a suppressed verdict, and the case passes; a \
+         case that raised leaves the suppression unjudged; a quiet case judges it, and it \
+         gives nothing"
+    );
+}
+
+#[test]
+fn a_module_that_warns_as_it_loads_is_a_project_error_of_the_module() {
+    let loads = module(
+        "test_load_warned.py",
+        "import warnings\n\nwarnings.warn('old', DeprecationWarning)\n\n\n\
+         def test_one():\n    got = 1\n    assert got == 1\n",
+    );
+
+    let (load, ran) = through(&loads, &["test_one"], &[]);
+
+    assert_eq!(
+        (load, ran.len()),
+        (
+            Err(
+                "project error: [unexpected-warning] importing the file gave \
+                 DeprecationWarning: old (test_load_warned.py:3)"
+                    .to_owned()
+            ),
+            0
+        ),
+        "the warning stops the module, and no test runs; CPython's own filters hide a \
+         DeprecationWarning, so the load runs under the filter always"
+    );
+}
+
+/// A module that warns as it loads, and whose second test warns in its act.
+const LOADS_WARNED: &str = "import warnings
+
+warnings.warn('old', DeprecationWarning)
+
+
+def shout():
+    warnings.warn('loud', UserWarning)
+    return 1
+
+
+def test_quiet():
+    got = 1
+    assert got == 1
+
+
+def test_loud():
+    got = shout()
+    assert got == 1
+";
+
+#[test]
+fn a_suppression_of_the_module_lets_the_load_warn_and_each_case_shows_its_warnings() {
+    let loads = module("test_loads_warned.py", LOADS_WARNED).suppressing_load_warnings();
+    let reason = "the module loads a library that warns";
+    let loaded = "importing the file gave DeprecationWarning: old (test_loads_warned.py:3)";
+
+    let (load, out) = through(
+        &loads,
+        &["test_quiet", "test_loud"],
+        &[("unexpected-warning", reason)],
+    );
+    load.expect("the module loads");
+
+    assert_eq!(
+        verdicts(out),
+        [
+            (
+                Ok(Kind::Passed),
+                true,
+                warned("unexpected-warning", loaded, reason)
+            ),
+            (
+                Ok(Kind::Passed),
+                true,
+                warned(
+                    "unexpected-warning",
+                    &format!(
+                        "{loaded}; {}",
+                        unexpected(&[
+                            "line 17 gave UserWarning: loud (test_loads_warned.py:7)".to_owned()
+                        ])
+                    ),
+                    reason
+                )
+            ),
+        ],
+        "each case shows the warnings of the load, which name no rule, and a case that warns \
+         joins its own after them"
+    );
+}
+
+/// A module whose tests warn as a fixture builds, in the undo of a stock, in a
+/// thread of the act, and in a reading alone.
+const STAGED: &str = r"import os
+import threading
+import warnings
+
+from purba import Checkpoints, Fingerprints, use
+
+
+def made():
+    warnings.warn('made', UserWarning)
+    return 1
+
+
+def shout():
+    warnings.warn('loud', UserWarning)
+    return 1
+
+
+class Drawer(Checkpoints[int, int], Fingerprints[int]):
+    def open(self):
+        return 0
+
+    def checkpoint(self, value, /):
+        return 0
+
+    def restore(self, value, mark, /):
+        warnings.warn('put back', UserWarning)
+
+    def fingerprint(self, value, /):
+        return value
+
+
+SEEN = []
+
+
+def note():
+    SEEN.append(1)
+    return 1
+
+
+def check():
+    if not SEEN:
+        warnings.warn('alone', UserWarning)
+    return 1
+
+
+def test_built(n=use(made)):
+    got = n
+    assert got == 1
+
+
+def test_undone(n=use(Drawer)):
+    got = n
+    assert got == 0
+
+
+def test_built_and_act(n=use(made)):
+    got = n + shout()
+    assert got == 2
+
+
+def test_act_and_undone(n=use(Drawer)):
+    got = n + shout()
+    assert got == 1
+
+
+def test_thread():
+    thread = threading.Thread(target=shout)
+    thread.start()
+    thread.join()
+    got = 1
+    assert got == 1
+
+
+def test_read_alone():
+    assert note() == 1
+    assert check() == 1
+
+
+def test_replayed():
+    r, w = os.pipe()
+    assert note() == 1
+    assert check() == 1
+";
+
+#[test]
+fn a_warning_counts_in_each_stage_of_the_case_and_a_reading_alone_adds_none() {
+    with_the_kit();
+    let staged = module("test_staged.py", STAGED);
+    let refused = |warnings: &[&str]| {
+        let warnings: Vec<String> = warnings.iter().map(|&words| words.to_owned()).collect();
+        Err(format!("[unexpected-warning] {}", unexpected(&warnings)))
+    };
+    let made = "the build of its inputs gave UserWarning: made (test_staged.py:9)";
+    let put_back = "the undo of its stocks gave UserWarning: put back (test_staged.py:26)";
+
+    assert_eq!(
+        results(
+            &staged,
+            &[
+                "test_built",
+                "test_undone",
+                "test_built_and_act",
+                "test_act_and_undone",
+                "test_thread",
+                "test_read_alone",
+                "test_replayed",
+            ]
+        ),
+        [
+            refused(&[made]),
+            refused(&[put_back]),
+            refused(&[made, "line 57 gave UserWarning: loud (test_staged.py:14)"]),
+            refused(&[
+                "line 62 gave UserWarning: loud (test_staged.py:14)",
+                put_back
+            ]),
+            refused(&["the call of the test gave UserWarning: loud (test_staged.py:14)"]),
+            Ok(Kind::Passed),
+            Ok(Kind::Passed),
+        ],
+        "the build comes before the act, and the undo after it; a warning that no line of the \
+         test leads to is the call's; a fork or a replay that reads an expectation alone warns, \
+         and adds nothing"
+    );
+}
+
+/// A module whose tests warn a `SyntaxWarning` as a fixture builds, in the undo
+/// of a stock, in a thread of the act, and by hand in a line of the test.
+const COMPILED: &str = r#"import threading
+import warnings
+
+from purba import Checkpoints, Fingerprints, use
+
+
+def made():
+    return len(eval(compile('"\\d"', 'made.py', 'eval')))
+
+
+def compiles():
+    compile('"\\d"', 'threaded.py', 'eval')
+
+
+class Drawer(Checkpoints[int, int], Fingerprints[int]):
+    def open(self):
+        return 0
+
+    def checkpoint(self, value, /):
+        return 0
+
+    def restore(self, value, mark, /):
+        compile('"\\d"', 'undone.py', 'eval')
+
+    def fingerprint(self, value, /):
+        return value
+
+
+def test_built(n=use(made)):
+    got = n
+    assert got == 2
+
+
+def test_undone(n=use(Drawer)):
+    got = n
+    assert got == 0
+
+
+def test_thread():
+    thread = threading.Thread(target=compiles)
+    thread.start()
+    thread.join()
+    got = 1
+    assert got == 1
+
+
+def test_by_hand():
+    warnings.warn('by hand', SyntaxWarning)
+    got = 1
+    assert got == 1
+"#;
+
+#[test]
+fn a_syntax_warning_counts_in_no_stage_of_the_case() {
+    with_the_kit();
+    let compiled = module("test_compiled.py", COMPILED);
+
+    assert_eq!(
+        results(
+            &compiled,
+            &["test_built", "test_undone", "test_thread", "test_by_hand"]
+        ),
+        [
+            Ok(Kind::Passed),
+            Ok(Kind::Passed),
+            Ok(Kind::Passed),
+            Ok(Kind::Passed),
+        ],
+        "a SyntaxWarning counts in no stage: not as a fixture builds, in the undo, or in a \
+         thread of the act, and not when a line of the test warns one by hand"
     );
 }
