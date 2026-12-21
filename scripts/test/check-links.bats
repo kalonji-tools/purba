@@ -155,6 +155,43 @@ FAKE
   [[ "${output}" != *"made.txt"* ]]
 }
 
+@test "a copy of a record's evidence is not read for a link or a cited path" {
+  # Joined at run time, because the gate reads this file too.
+  local dead
+  dead="file:"///gone/nowhere.md
+  write docs/evidence/record/run.txt "source = \"${dead}\"" '# docs/gone.md'
+  write docs/evidence/record/README.md '[the form](forms/FORM.md)'
+  settle
+
+  run "${script}"
+
+  [[ "${status}" -eq 0 ]]
+  [[ -z "${output}" ]]
+
+  # A name that starts as the folder does, so a pathspec that leaves out more fails.
+  cp docs/evidence/record/run.txt docs/evidence.txt
+  git add docs/evidence.txt
+
+  run "${script}"
+
+  [[ "${status}" -eq 1 ]]
+  [[ "${output}" == *"${dead}"* ]]
+  [[ "${output}" == *"docs/evidence.txt:2: docs/gone.md"* ]]
+  [[ "${output}" != *"docs/evidence/"* ]]
+}
+
+@test "the online leg does not read a changed copy of a record's evidence" {
+  fake_lychee
+  write docs/evidence/record/run.txt 'changed'
+  write c.md 'new'
+  git add --all
+
+  run "${script}"
+
+  [[ "${status}" -eq 0 ]]
+  [[ "$(<"${BATS_TEST_TMPDIR}/inputs.online")" == "c.md" ]]
+}
+
 @test "the online leg reads only the files changed since PURBA_BASE, and no deleted file" {
   fake_lychee
   write .gitattributes 'made.txt linguist-generated'

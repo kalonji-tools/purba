@@ -128,7 +128,8 @@ PYO3_PYTHON = "python3"
 # https://mise.jdx.dev/configuration/vars.html
 [vars]
 cargo_scripts = "'scripts/*.rs' '.github/*.rs'"
-shell_files = "'*.sh' '*.bats'"
+# A copy of a record's evidence keeps each byte of the commit it came from.
+shell_files = "'*.sh' '*.bats' ':(exclude)docs/evidence/'"
 
 [task_config]
 includes = [".config/tasks.toml"]
