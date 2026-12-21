@@ -96,6 +96,15 @@ any other form by hand."
   off_main_refused="A record links a commit only when \`main\` holds it, because a branch beside \
 \`main\` can be deleted, and each link into it then dies. Copy what the record cites into \
 \`docs/evidence/<record>/<item>/\`, caption the item under Evidence, and link the copy."
+  github_refused="A record links a copy of a comment or of a CI log, never its page on GitHub. \
+The page does not move with git to another host, and GitHub deletes a CI log. Copy the source \
+into \`docs/evidence/<record>/<item>/\`, caption the item under Evidence, and link the copy. A \
+record that \`.config/records-that-link-a-comment\` names may still link a comment."
+  stale_refused="Each line of \`.config/records-that-link-a-comment\` names a record that still \
+links a comment on GitHub. A line whose record links none would let that record link a comment \
+again. Delete each line that is blank, names no record, or names a record with no link to a \
+comment."
+  waiting=.config/records-that-link-a-comment
   purba=https://github.com/kalonji-tools/purba
   landscape >LANDSCAPE.md
   template=docs/decisions/.template.md
@@ -1505,4 +1514,196 @@ FAKE
   run env PURBA_BASE=main "${script}"
 
   [[ "${status}" -eq 0 ]]
+}
+
+@test "a link to a comment on an issue or on a pull request is refused, in a code span too" {
+  issue="${purba}/issues/12#issuecomment-34"
+  pull="${purba}/pull/56#issuecomment-78"
+  prose "The result shows it in [a comment](${issue}) and \`${pull}\`."
+
+  run "${script}"
+
+  [[ "${status}" -eq 1 ]]
+  output_has_line "${github_refused}"
+  output_has_line "  ${record}:5: ${issue}"
+  output_has_line "  ${record}:5: ${pull}"
+}
+
+@test "a link in a record to a CI run, or to a job of one, is refused" {
+  page="${purba}/actions/runs/123"
+  job="${purba}/actions/runs/123/job/456"
+  prose "The run shows it in [a run](${page}) and [a job](${job})."
+
+  run "${script}"
+
+  [[ "${status}" -eq 1 ]]
+  output_has_line "${github_refused}"
+  output_has_line "  ${record}:5: ${page}"
+  output_has_line "  ${record}:5: ${job}"
+}
+
+@test "each other form of a comment or a CI run on GitHub is refused, in any repository" {
+  other=https://github.com/owner/repo
+  # Built from `host`, so lint:links visits none of these addresses as written.
+  host=github.com
+  www=www.${host}
+  gist=gist.${host}
+  api_host=api.${host}
+  api="https://${api_host}/repos/owner/repo"
+  sources=(
+    "${purba}/pull/56#discussion_r90"
+    "${purba}/pull/56#pullrequestreview-91"
+    "${purba}/pull/56/files#r96"
+    "${purba}/pull/56/files#discussion_r97"
+    "${other}/pull/56/commits/abc1234#r98"
+    "${other}/commit/abc1234#commitcomment-99"
+    "${other}/discussions/7#discussioncomment-92"
+    "${other}/issues/8#issuecomment-94"
+    "http://${host}/kalonji-tools/purba/issues/9#issuecomment-100"
+    "https://${www}/kalonji-tools/purba/issues/9#issuecomment-101"
+    "https://${gist}/someone/abc123#gistcomment-102"
+    "${api}/issues/comments/103"
+    "${purba}/runs/93"
+    "${other}/actions/runs/95"
+    "${purba}/pull/56/checks?check_run_id=104"
+    "${other}/commit/abc1234/checks/105"
+    "${api}/actions/runs/106"
+    "${api}/actions/jobs/107"
+  )
+  text=''
+  for link in "${sources[@]}"; do
+    text+="[a source](${link}), "
+  done
+  prose "The result shows it in ${text}and more."
+
+  run "${script}"
+
+  [[ "${status}" -eq 1 ]]
+  output_has_line "${github_refused}"
+  for link in "${sources[@]}"; do
+    output_has_line "  ${record}:5: ${link}"
+  done
+}
+
+@test "the five links to a CI run that the check keeps pass, and no other does" {
+  ids=(43061327780 43074911472 50033805608 50180924810 50340539688)
+  links=''
+  for id in "${ids[@]}"; do
+    links+="[a rerun](${purba}/actions/runs/${id}), "
+  done
+  sixth="${purba}/actions/runs/43074911473"
+  inside="${purba}/actions/runs/43061327780/job/456"
+  prose "The reruns are ${links}[a job](${inside}) and [another](${sixth})."
+
+  run "${script}"
+
+  [[ "${status}" -eq 1 ]]
+  output_has_line "  ${record}:5: ${sixth}"
+  output_has_line "  ${record}:5: ${inside}"
+  for id in "${ids[@]}"; do
+    # errexit ignores a command that `!` negates, so `|| false` makes it fail the test.
+    ! output_has_line "  ${record}:5: ${purba}/actions/runs/${id}" || false
+  done
+}
+
+@test "a link in a record to a whole issue or a whole pull request passes" {
+  issue="${purba}/issues/12"
+  pull="${purba}/pull/56"
+  prose "The question is [an issue](${issue}), and [a change](${pull}) answers it."
+
+  run "${script}"
+
+  [[ "${status}" -eq 0 ]]
+}
+
+@test "a record on the list may link a comment but no CI run, and one off it may link neither" {
+  comment="${purba}/issues/12#issuecomment-34"
+  review="${purba}/pull/56/files#r78"
+  page="${purba}/actions/runs/123"
+  prose "It shows in [a comment](${comment}), [a review](${review}) and [a run](${page})."
+  other=docs/decisions/another-record-holds.md
+  compliant >"${other}"
+  swap_in "${other}" "Something needs a decision." "It shows in [a comment](${comment})."
+  mkdir -p .config
+  printf '%s\n' a-record-holds.md >"${waiting}"
+
+  run "${script}"
+
+  [[ "${status}" -eq 1 ]]
+  output_has_line "  ${record}:5: ${page}"
+  output_has_line "  ${other}:5: ${comment}"
+  ! output_has_line "  ${record}:5: ${comment}" || false
+  ! output_has_line "  ${record}:5: ${review}" || false
+  ! output_has_line "  ${waiting}:1: a-record-holds.md" || false
+}
+
+@test "a line of the list is refused when its record links no comment, or names no record" {
+  mkdir -p .config
+  printf '%s\n' a-record-holds.md no-such-record.md >"${waiting}"
+
+  run "${script}"
+
+  [[ "${status}" -eq 1 ]]
+  output_has_line "${stale_refused}"
+  output_has_line "  ${waiting}:1: a-record-holds.md"
+  output_has_line "  ${waiting}:2: no-such-record.md"
+}
+
+@test "a line of the list is refused when its record links only a CI run and a whole issue" {
+  prose "It shows in [a run](${purba}/actions/runs/123) and [an issue](${purba}/issues/12)."
+  mkdir -p .config
+  printf '%s\n' a-record-holds.md >"${waiting}"
+
+  run "${script}"
+
+  [[ "${status}" -eq 1 ]]
+  output_has_line "  ${waiting}:1: a-record-holds.md"
+}
+
+@test "a blank line of the list is refused" {
+  prose "It shows in [a comment](${purba}/issues/12#issuecomment-34)."
+  mkdir -p .config
+  printf '%s\n' a-record-holds.md '' >"${waiting}"
+
+  run "${script}"
+
+  [[ "${status}" -eq 1 ]]
+  output_has_line "${stale_refused}"
+  output_has_line "  ${waiting}:2: "
+}
+
+@test "a list that exists and cannot be read exits 2" {
+  prose "It shows in [a comment](${purba}/issues/12#issuecomment-34)."
+  mkdir -p .config
+  printf '%s\n' a-record-holds.md >"${waiting}"
+  chmod 000 "${waiting}"
+
+  run "${script}"
+
+  chmod 644 "${waiting}"
+  [[ "${status}" -eq 2 ]]
+  [[ "${output}" == *"${waiting} cannot be read."* ]]
+}
+
+@test "a line of the list passes when its record links only a review comment" {
+  prose "It shows in [a review](${purba}/pull/56/files#r78)."
+  mkdir -p .config
+  printf '%s\n' a-record-holds.md >"${waiting}"
+
+  run "${script}"
+
+  [[ "${status}" -eq 0 ]]
+}
+
+@test "a review comment and a commit comment through the API are refused" {
+  # Built from `host`, so lint:links visits neither address as written.
+  host=api.github.com
+  api="https://${host}/repos/owner/repo"
+  prose "It shows in [one](${api}/pulls/comments/108) and [two](${api}/comments/109)."
+
+  run "${script}"
+
+  [[ "${status}" -eq 1 ]]
+  output_has_line "  ${record}:5: ${api}/pulls/comments/108"
+  output_has_line "  ${record}:5: ${api}/comments/109"
 }
