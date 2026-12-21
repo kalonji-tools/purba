@@ -67,3 +67,4 @@ No command checks this rule.
 The person judges each answer that picks or changes a form, and then agrees to its spec or not.
 
 [When does a choice between the forms of a design go to blind raters before it is decided?](https://github.com/kalonji-tools/purba/issues/1055) decided the rule.
+[Which criteria, scale and weighting does a blind rating score with, and which file on main holds them?](https://github.com/kalonji-tools/purba/issues/1455) decided step 6 and what the answer reports.
