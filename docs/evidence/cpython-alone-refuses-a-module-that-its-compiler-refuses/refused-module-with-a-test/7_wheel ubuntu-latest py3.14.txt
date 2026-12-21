@@ -1,0 +1,775 @@
+﻿2026-11-21T13:13:09.5708064Z Current runner version: '2.338.2'
+2026-11-21T13:13:09.5725113Z ##[group]Runner Image Provisioner
+2026-11-21T13:13:09.5725723Z Hosted Compute Agent
+2026-11-21T13:13:09.5726076Z Version: 20261111.635
+2026-11-21T13:13:09.5726514Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-11-21T13:13:09.5726959Z Build Date: 2026-11-11T01:49:01Z
+2026-11-21T13:13:09.5727384Z Worker ID: {80d3043e-ef49-4384-bffd-2663f3723faf}
+2026-11-21T13:13:09.5727842Z Region: westus3
+2026-11-21T13:13:09.5728176Z Cloud: Azure
+2026-11-21T13:13:09.5728558Z ##[endgroup]
+2026-11-21T13:13:09.5729316Z ##[group]Operating System
+2026-11-21T13:13:09.5729677Z Ubuntu
+2026-11-21T13:13:09.5730035Z 26.04.1
+2026-11-21T13:13:09.5730350Z LTS
+2026-11-21T13:13:09.5730688Z ##[endgroup]
+2026-11-21T13:13:09.5731063Z ##[group]Runner Image
+2026-11-21T13:13:09.5731466Z Image: ubuntu-26.04
+2026-11-21T13:13:09.5731849Z Version: 20261116.202.1
+2026-11-21T13:13:09.5732753Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261116.202/images/ubuntu/Ubuntu2604-Readme.md
+2026-11-21T13:13:09.5733692Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261116.202
+2026-11-21T13:13:09.5734253Z ##[endgroup]
+2026-11-21T13:13:09.5734936Z ##[group]GITHUB_TOKEN Permissions
+2026-11-21T13:13:09.5736320Z Contents: read
+2026-11-21T13:13:09.5736720Z Metadata: read
+2026-11-21T13:13:09.5737064Z ##[endgroup]
+2026-11-21T13:13:09.5738312Z Secret source: Actions
+2026-11-21T13:13:09.5738925Z Cache mode: write
+2026-11-21T13:13:09.5739576Z Prepare workflow directory
+2026-11-21T13:13:09.5974809Z Prepare all required actions
+2026-11-21T13:13:09.6006006Z Getting action download info
+2026-11-21T13:13:09.8989070Z Download action repository 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+2026-11-21T13:13:09.9586768Z Download action repository 'jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d' (SHA:236a21c3b91f5db6d4e174b348674a0f0caac06d)
+2026-11-21T13:13:10.7989343Z Download action repository 'actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0' (SHA:6d4fd22b20465ccc0f7354476588e8df7c9ca0e0)
+2026-11-21T13:13:10.9355351Z Complete job name: wheel ubuntu-latest py3.14
+2026-11-21T13:13:10.9817115Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+2026-11-21T13:13:10.9817613Z with:
+2026-11-21T13:13:10.9817868Z   repository: kalonji-tools/purba
+2026-11-21T13:13:10.9819749Z   token: ***
+2026-11-21T13:13:10.9819986Z   ssh-strict: true
+2026-11-21T13:13:10.9820228Z   ssh-user: git
+2026-11-21T13:13:10.9820485Z   persist-credentials: true
+2026-11-21T13:13:10.9820760Z   clean: true
+2026-11-21T13:13:10.9821009Z   sparse-checkout-cone-mode: true
+2026-11-21T13:13:10.9821299Z   fetch-depth: 1
+2026-11-21T13:13:10.9821545Z   fetch-tags: false
+2026-11-21T13:13:10.9821790Z   show-progress: true
+2026-11-21T13:13:10.9822045Z   lfs: false
+2026-11-21T13:13:10.9822283Z   submodules: false
+2026-11-21T13:13:10.9822659Z   set-safe-directory: true
+2026-11-21T13:13:10.9822936Z   allow-unsafe-pr-checkout: false
+2026-11-21T13:13:10.9823308Z env:
+2026-11-21T13:13:10.9823536Z   MISE_VERSION: 2026.9.14
+2026-11-21T13:13:10.9823791Z ##[endgroup]
+2026-11-21T13:13:11.1659883Z Syncing repository: kalonji-tools/purba
+2026-11-21T13:13:11.1661308Z ##[group]Getting Git version info
+2026-11-21T13:13:11.1661756Z Working directory is '/home/runner/work/purba/purba'
+2026-11-21T13:13:11.1662285Z [command]/usr/bin/git version
+2026-11-21T13:13:11.1662771Z git version 2.56.1
+2026-11-21T13:13:11.1664051Z ##[endgroup]
+2026-11-21T13:13:11.1666876Z Temporarily overriding HOME='/home/runner/work/_temp/9a3c83a8-ba96-4d1d-9cbd-1381f9673c41' before making global git config changes
+2026-11-21T13:13:11.1667598Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-21T13:13:11.1677460Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/purba/purba
+2026-11-21T13:13:11.1727517Z Deleting the contents of '/home/runner/work/purba/purba'
+2026-11-21T13:13:11.1729092Z ##[group]Determining repository object format
+2026-11-21T13:13:11.1730160Z ##[endgroup]
+2026-11-21T13:13:11.1730565Z ##[group]Initializing the repository
+2026-11-21T13:13:11.1733496Z [command]/usr/bin/git init /home/runner/work/purba/purba
+2026-11-21T13:13:11.1812354Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-11-21T13:13:11.1813134Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-11-21T13:13:11.1813637Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-11-21T13:13:11.1814036Z hint: call:
+2026-11-21T13:13:11.1814266Z hint:
+2026-11-21T13:13:11.1814583Z hint: 	git config --global init.defaultBranch <name>
+2026-11-21T13:13:11.1814924Z hint:
+2026-11-21T13:13:11.1883674Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-11-21T13:13:11.1884490Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-11-21T13:13:11.1884902Z hint:
+2026-11-21T13:13:11.1885198Z hint: 	git branch -m <name>
+2026-11-21T13:13:11.1885468Z hint:
+2026-11-21T13:13:11.1885828Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-11-21T13:13:11.1886897Z Initialized empty Git repository in /home/runner/work/purba/purba/.git/
+2026-11-21T13:13:11.1888435Z [command]/usr/bin/git remote add origin https://github.com/kalonji-tools/purba
+2026-11-21T13:13:11.1894984Z ##[endgroup]
+2026-11-21T13:13:11.1895706Z ##[group]Disabling automatic garbage collection
+2026-11-21T13:13:11.1896333Z [command]/usr/bin/git config --local gc.auto 0
+2026-11-21T13:13:11.1913661Z ##[endgroup]
+2026-11-21T13:13:11.1914510Z ##[group]Setting up auth
+2026-11-21T13:13:11.1915011Z Removing SSH command configuration
+2026-11-21T13:13:11.1917740Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-21T13:13:11.1945550Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-21T13:13:11.2277090Z Removing HTTP extra header
+2026-11-21T13:13:11.2281734Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-21T13:13:11.2316625Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-21T13:13:11.2517289Z Removing includeIf entries pointing to credentials config files
+2026-11-21T13:13:11.2521207Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-21T13:13:11.2546276Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-21T13:13:11.2749536Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-84c110fc-388f-4f14-9d1e-c0988c75156f.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-11-21T13:13:11.2778714Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/purba/purba/.git.path /home/runner/work/_temp/git-credentials-84c110fc-388f-4f14-9d1e-c0988c75156f.config
+2026-11-21T13:13:11.2804363Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/purba/purba/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-84c110fc-388f-4f14-9d1e-c0988c75156f.config
+2026-11-21T13:13:11.2833750Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-84c110fc-388f-4f14-9d1e-c0988c75156f.config
+2026-11-21T13:13:11.2859388Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-84c110fc-388f-4f14-9d1e-c0988c75156f.config
+2026-11-21T13:13:11.2883434Z ##[endgroup]
+2026-11-21T13:13:11.2883873Z ##[group]Fetching the repository
+2026-11-21T13:13:11.2888443Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +9558cae6398525f41f01ab7706b9e8553c357f11:refs/remotes/pull/1142/merge
+2026-11-21T13:13:12.0247193Z From https://github.com/kalonji-tools/purba
+2026-11-21T13:13:12.0248329Z  * [new ref]         9558cae6398525f41f01ab7706b9e8553c357f11 -> pull/1142/merge
+2026-11-21T13:13:12.0251086Z ##[endgroup]
+2026-11-21T13:13:12.0252137Z ##[group]Determining the checkout info
+2026-11-21T13:13:12.0253322Z ##[endgroup]
+2026-11-21T13:13:12.0255402Z [command]/usr/bin/git sparse-checkout disable
+2026-11-21T13:13:12.0297471Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-11-21T13:13:12.0323209Z ##[group]Checking out the ref
+2026-11-21T13:13:12.0325276Z [command]/usr/bin/git checkout --progress --force refs/remotes/pull/1142/merge
+2026-11-21T13:13:12.0535537Z Note: switching to 'refs/remotes/pull/1142/merge'.
+2026-11-21T13:13:12.0536399Z 
+2026-11-21T13:13:12.0537057Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-11-21T13:13:12.0538800Z changes and commit them, and you can discard any commits you make in this
+2026-11-21T13:13:12.0540637Z state without impacting any branches by switching back to a branch.
+2026-11-21T13:13:12.0541896Z 
+2026-11-21T13:13:12.0542679Z If you want to create a new branch to retain commits you create, you may
+2026-11-21T13:13:12.0544225Z do so (now or later) by using -c with the switch command. Example:
+2026-11-21T13:13:12.0545230Z 
+2026-11-21T13:13:12.0545679Z   git switch -c <new-branch-name>
+2026-11-21T13:13:12.0546448Z 
+2026-11-21T13:13:12.0546818Z Or undo this operation with:
+2026-11-21T13:13:12.0547442Z 
+2026-11-21T13:13:12.0547768Z   git switch -
+2026-11-21T13:13:12.0548260Z 
+2026-11-21T13:13:12.0548940Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-11-21T13:13:12.0549872Z 
+2026-11-21T13:13:12.0550945Z HEAD is now at 9558cae Merge e61ce6c424a44d66171df4aa549ce063218eca21 into 54c3457e8f9689c953ee32b617c25a4e4f498b3b
+2026-11-21T13:13:12.0554321Z ##[endgroup]
+2026-11-21T13:13:12.0581566Z [command]/usr/bin/git log -1 --format=%H
+2026-11-21T13:13:12.0603086Z 9558cae6398525f41f01ab7706b9e8553c357f11
+2026-11-21T13:13:12.0923593Z ##[group]Run jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d
+2026-11-21T13:13:12.0924519Z with:
+2026-11-21T13:13:12.0925017Z   version: 2026.9.14
+2026-11-21T13:13:12.0925572Z   cache_max_age_days: 0
+2026-11-21T13:13:12.0926144Z   auto_update: false
+2026-11-21T13:13:12.0926721Z   minimum_release_age: 24h
+2026-11-21T13:13:12.0927320Z   install: true
+2026-11-21T13:13:12.0927844Z   monorepo: true
+2026-11-21T13:13:12.0928386Z   bootstrap: false
+2026-11-21T13:13:12.0928920Z   cache: true
+2026-11-21T13:13:12.0929430Z   cache_save: true
+2026-11-21T13:13:12.0929984Z   cache_save_post: false
+2026-11-21T13:13:12.0930607Z   cache_restore_retry_budget: 0s
+2026-11-21T13:13:12.0931280Z   cache_save_retry_budget: 0s
+2026-11-21T13:13:12.0931929Z   cache_key_prefix: mise-v1
+2026-11-21T13:13:12.0932719Z   experimental: false
+2026-11-21T13:13:12.0933293Z   log_level: info
+2026-11-21T13:13:12.0933818Z   reshim: false
+2026-11-21T13:13:12.0934354Z   add_shims_to_path: true
+2026-11-21T13:13:12.0939464Z   github_token: ***
+2026-11-21T13:13:12.0940036Z   persist_github_token: false
+2026-11-21T13:13:12.0940675Z   fetch_from_github: true
+2026-11-21T13:13:12.0941254Z   env: true
+2026-11-21T13:13:12.0941760Z   export_path: true
+2026-11-21T13:13:12.0942301Z   wings_enabled: false
+2026-11-21T13:13:12.0942970Z env:
+2026-11-21T13:13:12.0943462Z   MISE_VERSION: 2026.9.14
+2026-11-21T13:13:12.0944043Z ##[endgroup]
+2026-11-21T13:13:12.2137131Z ##[group]Restoring mise cache
+2026-11-21T13:13:12.2228690Z [command]/usr/bin/ldd --version
+2026-11-21T13:13:12.2328888Z ldd (Ubuntu GLIBC 2.43-2ubuntu2.7) 2.43
+2026-11-21T13:13:12.2331198Z Copyright (C) 2024 Free Software Foundation, Inc.
+2026-11-21T13:13:12.2333095Z This is free software; see the source for copying conditions.  There is NO
+2026-11-21T13:13:12.2335359Z warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+2026-11-21T13:13:12.2338524Z Written by Roland McGrath and Ulrich Drepper.
+2026-11-21T13:13:12.2981172Z Hashed mise config files in 0.1s
+2026-11-21T13:13:12.5124967Z Cache hit for: mise-v1-linux-x64-ubuntu26-2026.9.14-f9ea431f609f37ad3754d539bd354d3a7ca8dec5cb719bd140aa331658669c88
+2026-11-21T13:13:13.7314030Z Received 75497472 of 196694288 (38.4%), 71.9 MBs/sec
+2026-11-21T13:13:14.4275419Z Received 196694288 of 196694288 (100.0%), 110.4 MBs/sec
+2026-11-21T13:13:14.4276107Z Cache Size: ~188 MB (196694288 B)
+2026-11-21T13:13:14.4361403Z [command]/usr/bin/tar -xf /home/runner/work/_temp/d5cf71ee-0a86-4801-a75f-c609faed90f8/cache.tzst -P -C /home/runner/work/purba/purba --use-compress-program unzstd
+2026-11-21T13:13:15.2086429Z Cache restored successfully
+2026-11-21T13:13:15.2175237Z mise cache restored from key: mise-v1-linux-x64-ubuntu26-2026.9.14-f9ea431f609f37ad3754d539bd354d3a7ca8dec5cb719bd140aa331658669c88
+2026-11-21T13:13:15.2179385Z `minimum_release_age` is ignored because an explicit mise version was provided
+2026-11-21T13:13:15.2191178Z [command]/usr/bin/ldd --version
+2026-11-21T13:13:15.2248877Z ldd (Ubuntu GLIBC 2.43-2ubuntu2.7) 2.43
+2026-11-21T13:13:15.2249238Z Copyright (C) 2024 Free Software Foundation, Inc.
+2026-11-21T13:13:15.2249881Z This is free software; see the source for copying conditions.  There is NO
+2026-11-21T13:13:15.2250301Z warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+2026-11-21T13:13:15.2250629Z Written by Roland McGrath and Ulrich Drepper.
+2026-11-21T13:13:15.3653259Z Verified existing mise-v2026.9.14-linux-x64 against signed checksums
+2026-11-21T13:13:15.3653755Z Verified existing mise@2026.9.14
+2026-11-21T13:13:15.3655346Z ##[group]Setting env vars
+2026-11-21T13:13:15.3655600Z Setting MISE_LOG_LEVEL=info
+2026-11-21T13:13:15.3657706Z Setting MISE_TRUSTED_CONFIG_PATHS=/home/runner/work/purba/purba
+2026-11-21T13:13:15.3658086Z Setting MISE_YES=1
+2026-11-21T13:13:15.3658323Z Adding /home/runner/.local/share/mise/shims to PATH
+2026-11-21T13:13:15.3658952Z ##[group]Running mise --version
+2026-11-21T13:13:15.3669892Z [command]/home/runner/.local/share/mise/bin/mise --version
+2026-11-21T13:13:15.3833457Z 2026.9.14 linux-x64 (2026-09-25)
+2026-11-21T13:13:15.3849685Z ##[endgroup]
+2026-11-21T13:13:15.4204542Z Detected a mise lock file, running `mise install --locked`
+2026-11-21T13:13:15.4205363Z ##[group]Running mise install --locked
+2026-11-21T13:13:15.4215392Z [command]/home/runner/.local/share/mise/bin/mise install --locked
+2026-11-21T13:13:15.4419904Z [2mmise[0m [2mby @jdx[0m – installing 19 tools
+2026-11-21T13:13:18.4423726Z [2mmise[0m [36m[0m[31m[0m[2m░░░░░░░░░░░░░░░░[0m 0/19 · 3.0s
+2026-11-21T13:13:18.4424201Z   rust@nightly-2026-11-16          resolving  3.0s
+2026-11-21T13:13:18.4424541Z   18 queued
+2026-11-21T13:13:21.4445683Z [2mmise[0m [36m[0m[31m[0m[2m░░░░░░░░░░░░░░░░[0m 0/19 · 6.0s
+2026-11-21T13:13:21.4446123Z   rust@nightly-2026-11-16          resolving  6.0s
+2026-11-21T13:13:21.4446432Z   18 queued
+2026-11-21T13:13:21.9835716Z [2mmise[0m [38;5;11m⇢[0m python@3.12                      0ms · already installed
+2026-11-21T13:13:21.9843602Z [2mmise[0m [38;5;11m⇢[0m maturin@1.15                     0ms · already installed
+2026-11-21T13:13:21.9844045Z [2mmise[0m [38;5;11m⇢[0m prek@0.5                         0ms · already installed
+2026-11-21T13:13:21.9844476Z [2mmise[0m [38;5;11m⇢[0m typos@1                          0ms · already installed
+2026-11-21T13:13:21.9844906Z [2mmise[0m [38;5;11m⇢[0m shellcheck@0                     0ms · already installed
+2026-11-21T13:13:21.9845329Z [2mmise[0m [38;5;11m⇢[0m shfmt@3                          0ms · already installed
+2026-11-21T13:13:21.9845752Z [2mmise[0m [38;5;11m⇢[0m pinact@5                         0ms · already installed
+2026-11-21T13:13:21.9846211Z [2mmise[0m [38;5;11m⇢[0m editorconfig-checker@3           0ms · already installed
+2026-11-21T13:13:21.9846690Z [2mmise[0m [38;5;11m⇢[0m bats@1                           0ms · already installed
+2026-11-21T13:13:21.9848290Z [2mmise[0m [38;5;11m⇢[0m jq@1                             0ms · already installed
+2026-11-21T13:13:21.9849644Z [2mmise[0m [38;5;11m⇢[0m yq@4                             0ms · already installed
+2026-11-21T13:13:21.9851240Z [2mmise[0m [38;5;11m⇢[0m conda:bash@5                     0ms · already installed
+2026-11-21T13:13:21.9852788Z [2mmise[0m [38;5;11m⇢[0m conda:sed@4                      0ms · already installed
+2026-11-21T13:13:21.9853875Z [2mmise[0m [38;5;11m⇢[0m conda:parallel@20260922          0ms · already installed
+2026-11-21T13:13:21.9855313Z [2mmise[0m [38;5;11m⇢[0m conda:openssl@3                  0ms · already installed
+2026-11-21T13:13:21.9856822Z [2mmise[0m [38;5;11m⇢[0m aqua:EmbarkStudios/cargo-deny@0  0ms · already installed
+2026-11-21T13:13:21.9858473Z [2mmise[0m [38;5;11m⇢[0m lychee@0.24                      0ms · already installed
+2026-11-21T13:13:21.9860058Z [2mmise[0m [38;5;11m⇢[0m git-cliff@2                      0ms · already installed
+2026-11-21T13:13:22.2241126Z [2mmise[0m [34mrust[0m@nightly-2026-11-16 info: syncing channel updates for nightly-2026-11-16-x86_64-unknown-linux-gnu
+2026-11-21T13:13:22.2797112Z [2mmise[0m [34mrust[0m@nightly-2026-11-16 info: latest update on 2026-11-16 for version 1.102.0-nightly (5f4effd57 2026-11-13)
+2026-11-21T13:13:22.2881752Z [2mmise[0m [34mrust[0m@nightly-2026-11-16 info: downloading 4 components
+2026-11-21T13:13:24.0265450Z [2mmise[0m [34mrust[0m@nightly-2026-11-16   nightly-2026-11-16-x86_64-unknown-linux-gnu updated - rustc 1.102.0-nightly (5f4effd57 2026-11-13) (from rustc 1.102.0-nightly (5f4effd57 2026-11-13))
+2026-11-21T13:13:24.0440783Z [2mmise[0m [34mrust[0m@nightly-2026-11-16 rustc 1.102.0-nightly (5f4effd57 2026-11-13)
+2026-11-21T13:13:24.0464931Z [2mmise[0m [38;5;10m✓[0m [34mrust[0m@nightly-2026-11-16          2.1s
+2026-11-21T13:13:24.0466876Z [2mmise[0m [36m████████████████[0m[31m[0m[2m[0m 19/19 · installed 1 tool · 18 already installed in 8.6s
+2026-11-21T13:13:24.0715315Z ##[endgroup]
+2026-11-21T13:13:24.0715900Z ##[group]Running mise ls
+2026-11-21T13:13:24.0728242Z [command]/home/runner/.local/share/mise/bin/mise ls
+2026-11-21T13:13:24.0958614Z aqua:EmbarkStudios/cargo-deny  0.20.2                        ~/work/purba/purba/.config/mise.toml  0
+2026-11-21T13:13:24.0959254Z bats                           1.14.0                        ~/work/purba/purba/.config/mise.toml  1
+2026-11-21T13:13:24.0959778Z conda:bash                     5.3                           ~/work/purba/purba/.config/mise.toml  5
+2026-11-21T13:13:24.0960187Z conda:openssl                  3.6.5                         ~/work/purba/purba/.config/mise.toml  3
+2026-11-21T13:13:24.0960546Z conda:parallel                 20260922                      ~/work/purba/purba/.config/mise.toml  20260922
+2026-11-21T13:13:24.0961002Z conda:sed                      4.10                          ~/work/purba/purba/.config/mise.toml  4
+2026-11-21T13:13:24.0961465Z editorconfig-checker           3.11.3                        ~/work/purba/purba/.config/mise.toml  3
+2026-11-21T13:13:24.0961962Z git-cliff                      2.14.2                        ~/work/purba/purba/.config/mise.toml  2
+2026-11-21T13:13:24.0962355Z jq                             1.8.2                         ~/work/purba/purba/.config/mise.toml  1
+2026-11-21T13:13:24.0962888Z lychee                         0.24.2                        ~/work/purba/purba/.config/mise.toml  0.24
+2026-11-21T13:13:24.0963302Z maturin                        1.15.0                        ~/work/purba/purba/.config/mise.toml  1.15
+2026-11-21T13:13:24.0963705Z pinact                         5.0.0                         ~/work/purba/purba/.config/mise.toml  5
+2026-11-21T13:13:24.0964113Z prek                           0.5.3                         ~/work/purba/purba/.config/mise.toml  0.5
+2026-11-21T13:13:24.0964515Z python                         3.12.14                       ~/work/purba/purba/.config/mise.toml  3.12
+2026-11-21T13:13:24.0965364Z rust                           nightly-2026-11-16 (symlink)  ~/work/purba/purba/.config/mise.toml  nightly-2026-11-16
+2026-11-21T13:13:24.0965696Z shellcheck                     0.11.0                        ~/work/purba/purba/.config/mise.toml  0
+2026-11-21T13:13:24.0965978Z shfmt                          3.14.1                        ~/work/purba/purba/.config/mise.toml  3
+2026-11-21T13:13:24.0966228Z typos                          1.50.2                        ~/work/purba/purba/.config/mise.toml  1
+2026-11-21T13:13:24.0966472Z yq                             4.54.3                        ~/work/purba/purba/.config/mise.toml  4
+2026-11-21T13:13:24.0977449Z ##[endgroup]
+2026-11-21T13:13:24.1234371Z ##[group]Exporting mise environment variables
+2026-11-21T13:13:24.1742295Z [command]/home/runner/.local/share/mise/bin/mise env --json
+2026-11-21T13:13:24.2202368Z {
+2026-11-21T13:13:24.2203097Z   "CARGO_HOME": "/home/runner/.cargo",
+2026-11-21T13:13:24.2206811Z   "PATH": "/home/runner/.cargo/bin:/home/runner/.local/share/mise/installs/python/3.12.14/bin:/home/runner/.local/share/mise/installs/maturin/1.15.0:/home/runner/.local/share/mise/installs/prek/0.5.3/prek-x86_64-unknown-linux-musl:/home/runner/.local/share/mise/installs/typos/1.50.2:/home/runner/.local/share/mise/installs/shellcheck/0.11.0/shellcheck-v0.11.0:/home/runner/.local/share/mise/installs/shfmt/3.14.1:/home/runner/.local/share/mise/installs/pinact/5.0.0:/home/runner/.local/share/mise/installs/editorconfig-checker/3.11.3/bin:/home/runner/.local/share/mise/installs/bats/1.14.0/bats-core-1.14.0/bin:/home/runner/.local/share/mise/installs/jq/1.8.2:/home/runner/.local/share/mise/installs/yq/4.54.3:/home/runner/.local/share/mise/installs/conda-bash/5.3/.mise-bins:/home/runner/.local/share/mise/installs/conda-sed/4.10/.mise-bins:/home/runner/.local/share/mise/installs/conda-parallel/20260922/.mise-bins:/home/runner/.local/share/mise/installs/conda-openssl/3.6.5/.mise-bins:/home/runner/.local/share/mise/installs/aqua-embark-studios-cargo-deny/0.20.2/cargo-deny-0.20.2-x86_64-unknown-linux-musl:/home/runner/.local/share/mise/installs/lychee/0.24.2/lychee-x86_64-unknown-linux-musl:/home/runner/.local/share/mise/installs/git-cliff/2.14.2/git-cliff-2.14.2:/home/runner/.local/share/mise/shims:/home/runner/.local/share/mise/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games",
+2026-11-21T13:13:24.2210243Z   "PYO3_PYTHON": "python3",
+2026-11-21T13:13:24.2210402Z   "RUSTUP_HOME": "/home/runner/.rustup",
+2026-11-21T13:13:24.2210584Z   "RUSTUP_TOOLCHAIN": "nightly-2026-11-16"
+2026-11-21T13:13:24.2210739Z }
+2026-11-21T13:13:24.2403515Z Adding /home/runner/.local/share/mise/installs/git-cliff/2.14.2/git-cliff-2.14.2 to PATH
+2026-11-21T13:13:24.2404128Z Adding /home/runner/.local/share/mise/installs/lychee/0.24.2/lychee-x86_64-unknown-linux-musl to PATH
+2026-11-21T13:13:24.2404812Z Adding /home/runner/.local/share/mise/installs/aqua-embark-studios-cargo-deny/0.20.2/cargo-deny-0.20.2-x86_64-unknown-linux-musl to PATH
+2026-11-21T13:13:24.2405537Z Adding /home/runner/.local/share/mise/installs/conda-openssl/3.6.5/.mise-bins to PATH
+2026-11-21T13:13:24.2406046Z Adding /home/runner/.local/share/mise/installs/conda-parallel/20260922/.mise-bins to PATH
+2026-11-21T13:13:24.2406427Z Adding /home/runner/.local/share/mise/installs/conda-sed/4.10/.mise-bins to PATH
+2026-11-21T13:13:24.2406717Z Adding /home/runner/.local/share/mise/installs/conda-bash/5.3/.mise-bins to PATH
+2026-11-21T13:13:24.2407081Z Adding /home/runner/.local/share/mise/installs/yq/4.54.3 to PATH
+2026-11-21T13:13:24.2407339Z Adding /home/runner/.local/share/mise/installs/jq/1.8.2 to PATH
+2026-11-21T13:13:24.2407608Z Adding /home/runner/.local/share/mise/installs/bats/1.14.0/bats-core-1.14.0/bin to PATH
+2026-11-21T13:13:24.2407923Z Adding /home/runner/.local/share/mise/installs/editorconfig-checker/3.11.3/bin to PATH
+2026-11-21T13:13:24.2408434Z Adding /home/runner/.local/share/mise/installs/pinact/5.0.0 to PATH
+2026-11-21T13:13:24.2408683Z Adding /home/runner/.local/share/mise/installs/shfmt/3.14.1 to PATH
+2026-11-21T13:13:24.2408975Z Adding /home/runner/.local/share/mise/installs/shellcheck/0.11.0/shellcheck-v0.11.0 to PATH
+2026-11-21T13:13:24.2409364Z Adding /home/runner/.local/share/mise/installs/typos/1.50.2 to PATH
+2026-11-21T13:13:24.2409830Z Adding /home/runner/.local/share/mise/installs/prek/0.5.3/prek-x86_64-unknown-linux-musl to PATH
+2026-11-21T13:13:24.2410357Z Adding /home/runner/.local/share/mise/installs/maturin/1.15.0 to PATH
+2026-11-21T13:13:24.2410737Z Adding /home/runner/.local/share/mise/installs/python/3.12.14/bin to PATH
+2026-11-21T13:13:24.2411429Z ##[endgroup]
+2026-11-21T13:13:24.2691165Z ##[group]Run actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+2026-11-21T13:13:24.2691394Z with:
+2026-11-21T13:13:24.2691524Z   python-version: 3.14
+2026-11-21T13:13:24.2691657Z   check-latest: false
+2026-11-21T13:13:24.2692974Z   token: ***
+2026-11-21T13:13:24.2693172Z   mirror: https://raw.githubusercontent.com/actions/python-versions/main
+2026-11-21T13:13:24.2693405Z   update-environment: true
+2026-11-21T13:13:24.2693552Z   allow-prereleases: false
+2026-11-21T13:13:24.2693689Z   freethreaded: false
+2026-11-21T13:13:24.2693825Z env:
+2026-11-21T13:13:24.2693938Z   MISE_VERSION: 2026.9.14
+2026-11-21T13:13:24.2694071Z   MISE_LOG_LEVEL: info
+2026-11-21T13:13:24.2694230Z   MISE_TRUSTED_CONFIG_PATHS: /home/runner/work/purba/purba
+2026-11-21T13:13:24.2694420Z   MISE_YES: 1
+2026-11-21T13:13:24.2694544Z   CARGO_HOME: /home/runner/.cargo
+2026-11-21T13:13:24.2694692Z   PYO3_PYTHON: python3
+2026-11-21T13:13:24.2694832Z   RUSTUP_HOME: /home/runner/.rustup
+2026-11-21T13:13:24.2695029Z   RUSTUP_TOOLCHAIN: nightly-2026-11-16
+2026-11-21T13:13:24.2695204Z ##[endgroup]
+2026-11-21T13:13:24.3484449Z ##[group]Installed versions
+2026-11-21T13:13:24.3548886Z Successfully set up CPython (3.14.10)
+2026-11-21T13:13:24.3549279Z ##[endgroup]
+2026-11-21T13:13:24.3707964Z ##[group]Run set -euo pipefail
+2026-11-21T13:13:24.3708392Z [36;1mset -euo pipefail[0m
+2026-11-21T13:13:24.3708686Z [36;1m"${PYTHON}" -VV[0m
+2026-11-21T13:13:24.3709127Z [36;1mmise run build --interpreter "${PYTHON}" --out "target/wheels-${TAG}"[0m
+2026-11-21T13:13:24.3709627Z [36;1m"${PYTHON}" -m pip install --quiet --no-index --find-links "target/wheels-${TAG}" purba[0m
+2026-11-21T13:13:24.3709957Z [36;1m"${PYTHON}" - <<'PY'[0m
+2026-11-21T13:13:24.3710114Z [36;1mimport importlib, pathlib, sys[0m
+2026-11-21T13:13:24.3710494Z [36;1mpath = pathlib.Path(importlib.import_module("purba.purba").__file__)[0m
+2026-11-21T13:13:24.3711015Z [36;1mprint(f"extension: {path}")[0m
+2026-11-21T13:13:24.3711344Z [36;1mif path.suffix != ".so":[0m
+2026-11-21T13:13:24.3711763Z [36;1m    sys.exit(f"the submodule is not the extension: {path}")[0m
+2026-11-21T13:13:24.3712201Z [36;1mPY[0m
+2026-11-21T13:13:24.3712533Z [36;1mmise run build --interpreter "${PYTHON}" \[0m
+2026-11-21T13:13:24.3713063Z [36;1m  --features extension-module,fault --out "target/wheels-fault-${TAG}"[0m
+2026-11-21T13:13:24.3713530Z [36;1m"${PYTHON}" -m venv "target/fault-venv-${TAG}"[0m
+2026-11-21T13:13:24.3713923Z [36;1m"target/fault-venv-${TAG}/bin/python" -m pip install --quiet --no-index \[0m
+2026-11-21T13:13:24.3714411Z [36;1m  --find-links "target/wheels-fault-${TAG}" purba[0m
+2026-11-21T13:13:24.3714823Z [36;1mPATH="$(dirname "${PYTHON}"):${PATH}" \[0m
+2026-11-21T13:13:24.3715269Z [36;1m  FAULT_PURBA="${GITHUB_WORKSPACE}/target/fault-venv-${TAG}/bin/purba" \[0m
+2026-11-21T13:13:24.3715651Z [36;1m  bats --print-output-on-failure tests[0m
+2026-11-21T13:13:24.3735187Z shell: /home/runner/.local/share/mise/installs/conda-bash/5.3/.mise-bins/bash --noprofile --norc -e -o pipefail {0}
+2026-11-21T13:13:24.3735502Z env:
+2026-11-21T13:13:24.3735628Z   MISE_VERSION: 2026.9.14
+2026-11-21T13:13:24.3736572Z   MISE_LOG_LEVEL: info
+2026-11-21T13:13:24.3736751Z   MISE_TRUSTED_CONFIG_PATHS: /home/runner/work/purba/purba
+2026-11-21T13:13:24.3737109Z   MISE_YES: 1
+2026-11-21T13:13:24.3737236Z   CARGO_HOME: /home/runner/.cargo
+2026-11-21T13:13:24.3737395Z   PYO3_PYTHON: python3
+2026-11-21T13:13:24.3737532Z   RUSTUP_HOME: /home/runner/.rustup
+2026-11-21T13:13:24.3737694Z   RUSTUP_TOOLCHAIN: nightly-2026-11-16
+2026-11-21T13:13:24.3737892Z   pythonLocation: /opt/hostedtoolcache/Python/3.14.10/x64
+2026-11-21T13:13:24.3738204Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.14.10/x64/lib/pkgconfig
+2026-11-21T13:13:24.3738440Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.14.10/x64
+2026-11-21T13:13:24.3738659Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.14.10/x64
+2026-11-21T13:13:24.3738879Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.14.10/x64
+2026-11-21T13:13:24.3739097Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.14.10/x64/lib
+2026-11-21T13:13:24.3739322Z   PYTHON: /opt/hostedtoolcache/Python/3.14.10/x64/bin/python
+2026-11-21T13:13:24.3739500Z   TAG: first
+2026-11-21T13:13:24.3739621Z ##[endgroup]
+2026-11-21T13:13:24.5527496Z Python 3.14.10 (main, Oct 26 2026, 14:17:03) [GCC 15.2.0]
+2026-11-21T13:13:24.6313862Z [34m[build][0m [1m$ maturin build --interpreter /opt/hostedtoolcache/Python/3.14.10/x64/bin/python --out target/wheels-first[0m
+2026-11-21T13:13:24.6660705Z     Updating crates.io index
+2026-11-21T13:13:24.9677145Z  Downloading crates ...
+2026-11-21T13:13:25.1431607Z   Downloaded ar_archive_writer v0.5.3
+2026-11-21T13:13:25.1459760Z   Downloaded attribute-derive v0.11.0
+2026-11-21T13:13:25.1478286Z   Downloaded attribute-derive-macro v0.11.0
+2026-11-21T13:13:25.1511863Z   Downloaded arrayvec v0.7.8
+2026-11-21T13:13:25.1545060Z   Downloaded is-macro v0.3.8
+2026-11-21T13:13:25.1552377Z   Downloaded cpufeatures v0.3.1
+2026-11-21T13:13:25.1562976Z   Downloaded autocfg v1.5.1
+2026-11-21T13:13:25.1595329Z   Downloaded phf_generator v0.11.3
+2026-11-21T13:13:25.1602315Z   Downloaded interpolator v0.5.0
+2026-11-21T13:13:25.1616698Z   Downloaded get-size-derive2 v0.11.1
+2026-11-21T13:13:25.1625022Z   Downloaded itoa v1.0.18
+2026-11-21T13:13:25.1646404Z   Downloaded quote-use v0.9.0
+2026-11-21T13:13:25.1668618Z   Downloaded ruff_source_file v0.0.17
+2026-11-21T13:13:25.1675800Z   Downloaded pyo3-macros v0.29.2
+2026-11-21T13:13:25.1693069Z   Downloaded rand_xorshift v0.5.0
+2026-11-21T13:13:25.1693322Z   Downloaded phf_shared v0.11.3
+2026-11-21T13:13:25.1698227Z   Downloaded phf_codegen v0.11.3
+2026-11-21T13:13:25.1704844Z   Downloaded rand_chacha v0.3.1
+2026-11-21T13:13:25.1712007Z   Downloaded windows-link v0.2.1
+2026-11-21T13:13:25.1716661Z   Downloaded manyhow-macros v0.14.1
+2026-11-21T13:13:25.1721823Z   Downloaded quote-use-macros v0.9.0
+2026-11-21T13:13:25.1730210Z   Downloaded unarray v0.1.4
+2026-11-21T13:13:25.1739843Z   Downloaded drop_bomb v0.1.5
+2026-11-21T13:13:25.1745819Z   Downloaded ruff_text_size v0.0.17
+2026-11-21T13:13:25.1756453Z   Downloaded castaway v0.2.4
+2026-11-21T13:13:25.1767245Z   Downloaded cfg-if v1.0.5
+2026-11-21T13:13:25.1776043Z   Downloaded collection_literals v1.0.3
+2026-11-21T13:13:25.1783376Z   Downloaded equivalent v1.0.3
+2026-11-21T13:13:25.1790155Z   Downloaded ruff_unicode_names2_generator v0.0.17
+2026-11-21T13:13:25.1799021Z   Downloaded siphasher v1.0.4
+2026-11-21T13:13:25.1810313Z   Downloaded heck v0.5.0
+2026-11-21T13:13:25.1819699Z   Downloaded rand_core v0.6.4
+2026-11-21T13:13:25.1833185Z   Downloaded shlex v2.0.1
+2026-11-21T13:13:25.1838902Z   Downloaded stacker v0.1.25
+2026-11-21T13:13:25.1854540Z   Downloaded static_assertions v1.1.0
+2026-11-21T13:13:25.1864306Z   Downloaded target-lexicon v0.13.5
+2026-11-21T13:13:25.1874617Z   Downloaded manyhow v0.14.1
+2026-11-21T13:13:25.1885340Z   Downloaded phf v0.11.3
+2026-11-21T13:13:25.1894643Z   Downloaded quote v1.0.47
+2026-11-21T13:13:25.1912364Z   Downloaded psm v0.1.32
+2026-11-21T13:13:25.1932796Z   Downloaded zmij v1.0.23
+2026-11-21T13:13:25.1946293Z   Downloaded ruff_python_trivia v0.0.17
+2026-11-21T13:13:25.1959068Z   Downloaded rustc-hash v2.1.3
+2026-11-21T13:13:25.1969154Z   Downloaded rustversion v1.0.23
+2026-11-21T13:13:25.1989680Z   Downloaded find-msvc-tools v0.1.15
+2026-11-21T13:13:25.2001886Z   Downloaded proc-macro-utils v0.10.0
+2026-11-21T13:13:25.2009710Z   Downloaded pyo3-build-config v0.29.2
+2026-11-21T13:13:25.2018053Z   Downloaded ppv-lite86 v0.2.21
+2026-11-21T13:13:25.2026374Z   Downloaded core_detect v1.0.0
+2026-11-21T13:13:25.2036941Z   Downloaded rand_core v0.10.1
+2026-11-21T13:13:25.2047085Z   Downloaded either v1.19.0
+2026-11-21T13:13:25.2056476Z   Downloaded thiserror-impl v2.0.21
+2026-11-21T13:13:25.2065603Z   Downloaded smallvec v1.16.3
+2026-11-21T13:13:25.2074126Z   Downloaded thiserror v2.0.21
+2026-11-21T13:13:25.2116420Z   Downloaded wasi v0.11.1+wasi-snapshot-preview1
+2026-11-21T13:13:25.2128335Z   Downloaded chacha20 v0.10.2
+2026-11-21T13:13:25.2143504Z   Downloaded once_cell v1.21.4
+2026-11-21T13:13:25.2159901Z   Downloaded get-size2 v0.11.1
+2026-11-21T13:13:25.2182770Z   Downloaded num-traits v0.2.19
+2026-11-21T13:13:25.2199989Z   Downloaded proc-macro2 v1.0.107
+2026-11-21T13:13:25.2218828Z   Downloaded unicode-ident v1.0.24
+2026-11-21T13:13:25.2236747Z   Downloaded bitflags v2.13.2
+2026-11-21T13:13:25.2265698Z   Downloaded getrandom v0.2.17
+2026-11-21T13:13:25.2284615Z   Downloaded serde_derive v1.0.229
+2026-11-21T13:13:25.2304511Z   Downloaded thin-vec v0.2.21
+2026-11-21T13:13:25.2314108Z   Downloaded getrandom v0.4.3
+2026-11-21T13:13:25.2338414Z   Downloaded ordermap v1.2.2
+2026-11-21T13:13:25.2361384Z   Downloaded r-efi v6.0.0
+2026-11-21T13:13:25.2394126Z   Downloaded ryu v1.0.23
+2026-11-21T13:13:25.2414822Z   Downloaded serde_core v1.0.229
+2026-11-21T13:13:25.2432734Z   Downloaded tinyvec v1.13.3
+2026-11-21T13:13:25.2455121Z   Downloaded aho-corasick v1.1.5
+2026-11-21T13:13:25.2490132Z   Downloaded itertools v0.15.0
+2026-11-21T13:13:25.2538593Z   Downloaded pyo3-ffi v0.29.2
+2026-11-21T13:13:25.2591418Z   Downloaded serde v1.0.229
+2026-11-21T13:13:25.2615220Z   Downloaded char_str v0.0.4
+2026-11-21T13:13:25.2645083Z   Downloaded pyo3-macros-backend v0.29.2
+2026-11-21T13:13:25.2664915Z   Downloaded rand v0.8.8
+2026-11-21T13:13:25.2687211Z   Downloaded compact_str v0.10.0
+2026-11-21T13:13:25.2714997Z   Downloaded memchr v2.8.3
+2026-11-21T13:13:25.2753664Z   Downloaded rand v0.10.3
+2026-11-21T13:13:25.2783639Z   Downloaded unicode-normalization v0.1.26
+2026-11-21T13:13:25.2808729Z   Downloaded cc v1.9.0
+2026-11-21T13:13:25.2837331Z   Downloaded indexmap v2.14.2
+2026-11-21T13:13:25.2866477Z   Downloaded ruff_python_ast v0.0.17
+2026-11-21T13:13:25.2897956Z   Downloaded zerocopy-derive v0.8.63
+2026-11-21T13:13:25.2986442Z   Downloaded hashbrown v0.17.1
+2026-11-21T13:13:25.3022947Z   Downloaded portable-atomic v1.15.0
+2026-11-21T13:13:25.3075924Z   Downloaded proptest v1.12.0
+2026-11-21T13:13:25.3143583Z   Downloaded syn v2.0.119
+2026-11-21T13:13:25.3218650Z   Downloaded syn v3.0.9
+2026-11-21T13:13:25.3293999Z   Downloaded ruff_unicode_names2 v0.0.17
+2026-11-21T13:13:25.3335968Z   Downloaded regex-syntax v0.8.11
+2026-11-21T13:13:25.3383541Z   Downloaded zerocopy v0.8.63
+2026-11-21T13:13:25.3574676Z   Downloaded bstr v1.13.1
+2026-11-21T13:13:25.3634005Z   Downloaded object v0.39.1
+2026-11-21T13:13:25.3716678Z   Downloaded ruff_python_parser v0.0.17
+2026-11-21T13:13:25.4347816Z   Downloaded libc v0.2.189
+2026-11-21T13:13:25.4649880Z   Downloaded pyo3 v0.29.2
+2026-11-21T13:13:25.4863935Z   Downloaded windows-sys v0.61.2
+2026-11-21T13:13:25.8857837Z 🐍 Found CPython 3.14 at /opt/hostedtoolcache/Python/3.14.10/x64/bin/python
+2026-11-21T13:13:25.8858188Z 🔗 Found pyo3 bindings with abi3-py3.12 support
+2026-11-21T13:13:25.8858430Z 📡 Using build options features from pyproject.toml
+2026-11-21T13:13:25.9804602Z    Compiling proc-macro2 v1.0.107
+2026-11-21T13:13:25.9804945Z    Compiling quote v1.0.47
+2026-11-21T13:13:25.9805204Z    Compiling unicode-ident v1.0.24
+2026-11-21T13:13:25.9806973Z    Compiling cfg-if v1.0.5
+2026-11-21T13:13:26.0148649Z    Compiling smallvec v1.16.3
+2026-11-21T13:13:26.0418890Z    Compiling libc v0.2.189
+2026-11-21T13:13:26.0920165Z    Compiling memchr v2.8.3
+2026-11-21T13:13:26.1343396Z    Compiling zerocopy v0.8.63
+2026-11-21T13:13:26.3084254Z    Compiling rustversion v1.0.23
+2026-11-21T13:13:26.5723515Z    Compiling syn v3.0.9
+2026-11-21T13:13:26.5948669Z    Compiling proc-macro-utils v0.10.0
+2026-11-21T13:13:26.8468812Z    Compiling getrandom v0.2.17
+2026-11-21T13:13:26.9281391Z    Compiling manyhow-macros v0.14.1
+2026-11-21T13:13:26.9411864Z    Compiling siphasher v1.0.4
+2026-11-21T13:13:27.0424516Z    Compiling collection_literals v1.0.3
+2026-11-21T13:13:27.0781630Z    Compiling zmij v1.0.23
+2026-11-21T13:13:27.1763463Z    Compiling interpolator v0.5.0
+2026-11-21T13:13:27.2109110Z    Compiling rand_core v0.6.4
+2026-11-21T13:13:27.3823877Z    Compiling equivalent v1.0.3
+2026-11-21T13:13:27.4163734Z    Compiling target-lexicon v0.13.5
+2026-11-21T13:13:27.5955975Z    Compiling hashbrown v0.17.1
+2026-11-21T13:13:27.6953669Z    Compiling castaway v0.2.4
+2026-11-21T13:13:27.9277944Z    Compiling find-msvc-tools v0.1.15
+2026-11-21T13:13:28.0536786Z    Compiling manyhow v0.14.1
+2026-11-21T13:13:28.0634499Z    Compiling indexmap v2.14.2
+2026-11-21T13:13:28.2083947Z    Compiling itoa v1.0.18
+2026-11-21T13:13:28.3143792Z    Compiling shlex v2.0.1
+2026-11-21T13:13:28.4343775Z    Compiling static_assertions v1.1.0
+2026-11-21T13:13:28.4636078Z    Compiling object v0.39.1
+2026-11-21T13:13:28.5833921Z    Compiling compact_str v0.10.0
+2026-11-21T13:13:28.6504237Z    Compiling ordermap v1.2.2
+2026-11-21T13:13:28.6636029Z    Compiling quote-use-macros v0.9.0
+2026-11-21T13:13:28.8285292Z    Compiling cc v1.9.0
+2026-11-21T13:13:28.9514689Z    Compiling quote-use v0.9.0
+2026-11-21T13:13:29.0043851Z    Compiling attribute-derive-macro v0.11.0
+2026-11-21T13:13:29.3744059Z    Compiling phf_shared v0.11.3
+2026-11-21T13:13:29.6516618Z    Compiling ppv-lite86 v0.2.21
+2026-11-21T13:13:29.7033788Z    Compiling thin-vec v0.2.21
+2026-11-21T13:13:29.8358991Z    Compiling attribute-derive v0.11.0
+2026-11-21T13:13:29.9423769Z    Compiling pyo3-build-config v0.29.2
+2026-11-21T13:13:29.9764129Z    Compiling rand_chacha v0.3.1
+2026-11-21T13:13:30.2100757Z    Compiling rand v0.8.8
+2026-11-21T13:13:30.2873701Z    Compiling get-size-derive2 v0.11.1
+2026-11-21T13:13:30.6524830Z    Compiling get-size2 v0.11.1
+2026-11-21T13:13:30.7023778Z    Compiling syn v2.0.119
+2026-11-21T13:13:30.8053802Z    Compiling phf_generator v0.11.3
+2026-11-21T13:13:30.8383827Z    Compiling heck v0.5.0
+2026-11-21T13:13:30.9464537Z    Compiling phf_codegen v0.11.3
+2026-11-21T13:13:31.0049185Z    Compiling ruff_unicode_names2_generator v0.0.17
+2026-11-21T13:13:31.4918583Z    Compiling ruff_text_size v0.0.17
+2026-11-21T13:13:31.5934134Z    Compiling pyo3-ffi v0.29.2
+2026-11-21T13:13:31.7223594Z    Compiling thiserror v2.0.21
+2026-11-21T13:13:31.8679602Z    Compiling tinyvec v1.13.3
+2026-11-21T13:13:31.8715077Z    Compiling either v1.19.0
+2026-11-21T13:13:32.0162637Z    Compiling itertools v0.15.0
+2026-11-21T13:13:32.1453595Z    Compiling unicode-normalization v0.1.26
+2026-11-21T13:13:32.4863817Z    Compiling ruff_source_file v0.0.17
+2026-11-21T13:13:32.7313825Z    Compiling ruff_unicode_names2 v0.0.17
+2026-11-21T13:13:32.8503775Z    Compiling stacker v0.1.25
+2026-11-21T13:13:32.9500402Z    Compiling thiserror-impl v2.0.21
+2026-11-21T13:13:33.3693689Z    Compiling ar_archive_writer v0.5.3
+2026-11-21T13:13:33.6236542Z    Compiling ryu v1.0.23
+2026-11-21T13:13:33.7279693Z    Compiling rustc-hash v2.1.3
+2026-11-21T13:13:33.7803798Z    Compiling ruff_python_trivia v0.0.17
+2026-11-21T13:13:33.8833781Z    Compiling char_str v0.0.4
+2026-11-21T13:13:34.0133805Z    Compiling psm v0.1.32
+2026-11-21T13:13:34.3039332Z    Compiling phf v0.11.3
+2026-11-21T13:13:34.3243885Z    Compiling pyo3-macros-backend v0.29.2
+2026-11-21T13:13:34.5430542Z    Compiling is-macro v0.3.8
+2026-11-21T13:13:34.8043088Z    Compiling pyo3 v0.29.2
+2026-11-21T13:13:34.8779291Z    Compiling aho-corasick v1.1.5
+2026-11-21T13:13:35.0993807Z    Compiling arrayvec v0.7.8
+2026-11-21T13:13:35.2243660Z    Compiling bitflags v2.13.2
+2026-11-21T13:13:35.6723950Z    Compiling ruff_python_ast v0.0.17
+2026-11-21T13:13:36.5700468Z    Compiling bstr v1.13.1
+2026-11-21T13:13:36.5815996Z    Compiling once_cell v1.21.4
+2026-11-21T13:13:36.6983970Z    Compiling drop_bomb v0.1.5
+2026-11-21T13:13:36.7413635Z    Compiling serde_core v1.0.229
+2026-11-21T13:13:36.8733500Z    Compiling serde v1.0.229
+2026-11-21T13:13:36.9933702Z    Compiling serde_derive v1.0.229
+2026-11-21T13:13:37.4923688Z    Compiling pyo3-macros v0.29.2
+2026-11-21T13:13:38.7223958Z    Compiling purba-fixtures v0.0.0 (/home/runner/work/purba/purba/crates/fixtures)
+2026-11-21T13:13:39.0693782Z    Compiling ruff_python_parser v0.0.17
+2026-11-21T13:13:40.4653984Z    Compiling purba-parsing v0.0.0 (/home/runner/work/purba/purba/crates/parsing)
+2026-11-21T13:13:40.8764139Z    Compiling purba-assertion v0.0.0 (/home/runner/work/purba/purba/crates/assertion)
+2026-11-21T13:13:40.8823556Z    Compiling purba-selection v0.0.0 (/home/runner/work/purba/purba/crates/selection)
+2026-11-21T13:13:41.2406749Z    Compiling purba-execution v0.0.0 (/home/runner/work/purba/purba/crates/execution)
+2026-11-21T13:13:41.9046413Z    Compiling purba-reporting v0.0.0 (/home/runner/work/purba/purba/crates/reporting)
+2026-11-21T13:13:41.9261884Z    Compiling purba-dispatch v0.0.0 (/home/runner/work/purba/purba/crates/dispatch)
+2026-11-21T13:13:42.0633818Z    Compiling purba-command v0.0.0 (/home/runner/work/purba/purba/crates/command)
+2026-11-21T13:13:42.3730794Z    Compiling purba v0.0.0 (/home/runner/work/purba/purba/crates/purba)
+2026-11-21T13:13:42.6225438Z     Finished `dev` profile [unoptimized + debuginfo] target(s) in 16.69s
+2026-11-21T13:13:44.7311517Z 📦 Built wheel for abi3 Python ≥ 3.12 to target/wheels-first/purba-0.0.0-cp312-abi3-manylinux_2_34_x86_64.whl
+2026-11-21T13:13:45.5483284Z extension: /opt/hostedtoolcache/Python/3.14.10/x64/lib/python3.14/site-packages/purba/purba.abi3.so
+2026-11-21T13:13:45.6245599Z [34m[build][0m [1m$ maturin build --interpreter /opt/hostedtoolcache/Python/3.14.10/x64/bin/python --features extension-module,fault --out target/wheels-fault-first[0m
+2026-11-21T13:13:45.7521053Z 🐍 Found CPython 3.14 at /opt/hostedtoolcache/Python/3.14.10/x64/bin/python
+2026-11-21T13:13:45.7521581Z 🔗 Found pyo3 bindings with abi3-py3.12 support
+2026-11-21T13:13:45.8258979Z    Compiling purba-parsing v0.0.0 (/home/runner/work/purba/purba/crates/parsing)
+2026-11-21T13:13:45.9194916Z    Compiling purba-assertion v0.0.0 (/home/runner/work/purba/purba/crates/assertion)
+2026-11-21T13:13:45.9203393Z    Compiling purba-selection v0.0.0 (/home/runner/work/purba/purba/crates/selection)
+2026-11-21T13:13:46.3194394Z    Compiling purba-execution v0.0.0 (/home/runner/work/purba/purba/crates/execution)
+2026-11-21T13:13:47.0424725Z    Compiling purba-reporting v0.0.0 (/home/runner/work/purba/purba/crates/reporting)
+2026-11-21T13:13:47.0425299Z    Compiling purba-dispatch v0.0.0 (/home/runner/work/purba/purba/crates/dispatch)
+2026-11-21T13:13:47.1848710Z    Compiling purba-command v0.0.0 (/home/runner/work/purba/purba/crates/command)
+2026-11-21T13:13:47.4830261Z    Compiling purba v0.0.0 (/home/runner/work/purba/purba/crates/purba)
+2026-11-21T13:13:47.7278994Z     Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.93s
+2026-11-21T13:13:48.5599688Z 📦 Built wheel for abi3 Python ≥ 3.12 to target/wheels-fault-first/purba-0.0.0-cp312-abi3-manylinux_2_34_x86_64.whl
+2026-11-21T13:13:52.0725818Z 1..183
+2026-11-21T13:13:52.1647173Z ok 1 an except that only passes is refused, and an except that binds the raise is one path
+2026-11-21T13:13:52.3469712Z ok 2 the fault wheel panics in the assert hook when PURBA_FAULT is assert
+2026-11-21T13:13:52.4612391Z ok 3 the fault wheel panics in command when PURBA_FAULT is command
+2026-11-21T13:13:52.5083731Z ok 4 the fault wheel passes the test when PURBA_FAULT is unset
+2026-11-21T13:13:52.5546117Z ok 5 the wheel without fault passes the test when PURBA_FAULT is assert
+2026-11-21T13:13:52.6018324Z ok 6 the wheel without fault passes the test when PURBA_FAULT is command
+2026-11-21T13:13:52.7387773Z ok 7 the fault wheel names execution for purba's own PanicException that a test raises
+2026-11-21T13:13:52.8901880Z ok 8 a test that catches the panic still gets its internal error, and the next test its own
+2026-11-21T13:13:53.0072225Z ok 9 a module that catches the panic while it loads gets its internal error, and no test runs
+2026-11-21T13:13:53.1216959Z ok 10 the fault wheel gives the module an internal error when PURBA_FAULT is selection
+2026-11-21T13:13:53.1673392Z ok 11 the wheel without fault passes the test when PURBA_FAULT is selection
+2026-11-21T13:13:53.2811953Z ok 12 the fault wheel blocks the selected tests when PURBA_FAULT is rewrite
+2026-11-21T13:13:53.3977434Z ok 13 the fault wheel gives the module an internal error when PURBA_FAULT is parse
+2026-11-21T13:13:53.4735113Z ok 14 the wheel without fault runs the module when PURBA_FAULT is rewrite or parse
+2026-11-21T13:13:54.6435534Z ok 15 a run that met an internal error exits 125 when stdout then refuses a write
+2026-11-21T13:13:54.7714215Z ok 16 the report of an internal error names the flag when sys.abiflags is missing
+2026-11-21T13:13:54.8978945Z ok 17 the report of an internal error ignores a test that changed sys.abiflags
+2026-11-21T13:13:54.9661554Z ok 18 an import of pytest outside a test reaches every test, and one in a test reaches that test
+2026-11-21T13:13:55.0106524Z ok 19 a module that suppresses foreign-framework runs its tests
+2026-11-21T13:13:57.6702007Z ok 20 a Ctrl-C while purba writes a line starts no later test, and purba dies by SIGINT
+2026-11-21T13:14:00.2610655Z ok 21 a Ctrl-C while purba writes the last line prints the count, and purba dies by SIGINT
+2026-11-21T13:14:02.3415026Z ok 22 a Ctrl-C while purba calls __str__ keeps the exception's text, and purba dies by SIGINT
+2026-11-21T13:14:02.9315566Z ok 23 a Ctrl-C in a test's call makes the test interrupted, and its finally block runs
+2026-11-21T13:14:03.5234065Z ok 24 an interrupt sent to purba alone makes the test interrupted, and its finally block runs
+2026-11-21T13:14:05.6017406Z ok 25 a Ctrl-C while purba looks a test up makes the test interrupted, and its call never starts
+2026-11-21T13:14:09.3107466Z ok 26 a Ctrl-C that reaches a process of the run after purba forwarded it counts once
+2026-11-21T13:14:09.8844205Z ok 27 a Ctrl-C while a module loads leaves each test unreached, and purba dies by SIGINT
+2026-11-21T13:14:10.4598226Z ok 28 a Ctrl-C in a load whose process then exits leaves each test unreached, and no error
+2026-11-21T13:14:10.5214561Z ok 29 a KeyboardInterrupt with no signal makes the test raised, and the next test runs
+2026-11-21T13:14:10.6341166Z ok 30 a test that ends its own process by an interrupt signal is raised, and the next test runs
+2026-11-21T13:14:10.7316461Z ok 31 a module whose load its own interrupt signal ends is a project error
+2026-11-21T13:14:11.3185776Z ok 32 a Ctrl-C that ends a test by SIGINT makes it interrupted, and purba dies after the count
+2026-11-21T13:14:11.8926814Z ok 33 a Ctrl-C that ends a load by SIGINT prints the count, and purba dies by SIGINT
+2026-11-21T13:14:12.4799466Z ok 34 a Ctrl-C during a replay makes the test interrupted, and purba dies by SIGINT
+2026-11-21T13:14:12.6981741Z ok 35 a zygote that a signal ends after its tests ends the run as the zygote's own exit does
+2026-11-21T13:14:13.3068056Z ok 36 a signal handler that a test installs lives only for its call
+2026-11-21T13:14:13.8874027Z ok 37 a signal handler that a module installs lives only for its load
+2026-11-21T13:14:14.4757423Z ok 38 a signal handler that a test installs below Python lives only for its call
+2026-11-21T13:14:15.0717177Z ok 39 an ignore that a test gives SIGINT below Python lives only for its call
+2026-11-21T13:14:15.6603028Z ok 40 the flag that signal.siginterrupt gives SIGINT lives only for its call
+2026-11-21T13:14:16.2510483Z ok 41 a mask that a test puts on SIGINT lives only for its call
+2026-11-21T13:14:16.8333893Z ok 42 a mask that a module puts on SIGINT lives only for its load
+2026-11-21T13:14:16.9111556Z ok 43 a signal that the parent masks stays masked after a test unmasks it
+2026-11-21T13:14:17.5050654Z ok 44 a Ctrl-C in a test that unmasks a signal the parent masks ends purba by SIGINT
+2026-11-21T13:14:19.2000326Z ok 45 a test that unmasks a signal the parent masks and sets SIG_DFL is raised by it
+2026-11-21T13:14:20.9774958Z ok 46 a module whose load unmasks a signal the parent masks and sets SIG_DFL is a project error
+2026-11-21T13:14:23.0557660Z ok 47 a Ctrl-C that a test's mask holds stops the run, though the test has its own handler
+2026-11-21T13:14:24.0709617Z ok 48 a test's signal handler lives only for its call, though the test patches signal.signal
+2026-11-21T13:14:25.7608916Z ok 49 a test that a Ctrl-C lands in is interrupted, whether it then passes, fails or raises
+2026-11-21T13:14:26.8386547Z ok 50 a Ctrl-C that the parent ignores stays ignored, and the run ends normally
+2026-11-21T13:14:27.9697786Z ok 51 a signal handler that a test gives a signal the parent ignores lives only for its call
+2026-11-21T13:14:29.0570276Z ok 52 an ignore of the parent comes back after a test changes it below Python
+2026-11-21T13:14:29.6365641Z ok 53 a test that sets SIG_DFL for a SIGINT the parent ignores is raised by it
+2026-11-21T13:14:30.2118046Z ok 54 a module whose load sets SIG_DFL for a SIGINT the parent ignores is a project error
+2026-11-21T13:14:32.2900030Z ok 55 a Ctrl-C that a test's mask holds stops the run when the call returns
+2026-11-21T13:14:33.4519556Z ok 56 SIGTERM and SIGHUP make the test they land in interrupted, and purba dies by that signal
+2026-11-21T13:14:35.0347021Z ok 57 a second Ctrl-C ends purba at once by SIGINT, even while a finally block runs C code
+2026-11-21T13:14:36.6235278Z ok 58 a second Ctrl-C in a test that catches the first leaves no process of the run alive
+2026-11-21T13:14:38.1941078Z ok 59 SIGINT and then SIGTERM make a second interrupt, and purba dies by SIGTERM
+2026-11-21T13:14:39.7660082Z ok 60 a second Ctrl-C ends purba at once by SIGINT, when the first lands in a test's C code
+2026-11-21T13:14:41.3373289Z ok 61 SIGINT then SIGTERM end purba at once by SIGTERM, when the first lands in a test's C code
+2026-11-21T13:14:41.4131600Z ok 62 two signals that wait at once in a test's process count as one interrupt
+2026-11-21T13:14:41.9905093Z ok 63 a Ctrl-C ends the wait for a thread that a test left alive, and purba dies by SIGINT
+2026-11-21T13:14:42.6075015Z ok 64 the error of a thread in the test that a Ctrl-C lands in prints after that test's line
+2026-11-21T13:14:44.6836393Z ok 65 a Ctrl-C in a test's atexit function lets the function finish, and purba dies by SIGINT
+2026-11-21T13:14:45.2426857Z ok 66 a child that a test forks dies by SIGTERM, and prints no report of its own
+2026-11-21T13:14:45.9250749Z ok 67 a child that multiprocessing forks dies by SIGTERM on terminate
+2026-11-21T13:14:45.9814884Z ok 68 a child that a test forks has the signal handlers that Python has without purba
+2026-11-21T13:14:46.5366945Z ok 69 a signal handler that a test gives SIGTERM before it forks runs in the child
+2026-11-21T13:14:46.6358887Z ok 70 all() names its first broken item, any() each item, and a raise names its frame
+2026-11-21T13:14:46.6817810Z ok 71 a case that changes its folder names the frame of its raise from the folder of the run
+2026-11-21T13:14:46.7539577Z ok 72 a test whose assert fails prints failed, and the run exits 1
+2026-11-21T13:14:46.8070518Z ok 73 an expectation inside a checking context fails, and an assert in a try is refused
+2026-11-21T13:14:46.8525179Z ok 74 a test that raises prints raised, and the run exits 4
+2026-11-21T13:14:46.8917547Z ok 75 a test that states no expectation prints a project error, and the run exits 4
+2026-11-21T13:14:46.9307623Z ok 76 a test whose expectation never runs prints a project error, and the run exits 4
+2026-11-21T13:14:46.9725000Z ok 77 a test whose two expectations fail prints both under its line, and the run exits 1
+2026-11-21T13:14:47.0509357Z ok 78 a failed expectation shows its expected value and its reading, and the run exits 1
+2026-11-21T13:14:47.0981773Z ok 79 an expectation that a reading before it changed is refused, and the run exits 4
+2026-11-21T13:14:47.1442339Z ok 80 an expectation that raises gives raised, and no later expectation prints
+2026-11-21T13:14:47.1750160Z ok 81 a module that does not parse prints a project error, and the run exits 4
+2026-11-21T13:14:47.2033896Z ok 82 an argument that purba cannot take prints an invocation error, and the run exits 3
+2026-11-21T13:14:47.3427604Z ok 83 a panic stops only its test, each other test keeps its line, and the run exits 125
+2026-11-21T13:14:47.9558685Z ok 84 under -O, a test whose helper in the test module asserts is refused, and the run warns
+2026-11-21T13:14:48.0886102Z ok 85 under -O at level 256, a test whose helper asserts is refused, and the run warns
+2026-11-21T13:14:48.1194642Z ok 86 under -O, the warning comes before the error of a module that purba cannot read
+2026-11-21T13:14:48.1488697Z ok 87 under -O, the warning comes before the error of an argument that is not UTF-8
+2026-11-21T13:14:48.1869347Z ok 88 under -O, the test module reads __debug__ as True
+2026-11-21T13:14:48.3410805Z ok 89 under -OO, the test module keeps its docstrings
+2026-11-21T13:14:48.3820495Z ok 90 under -O, a helper of another module loses its asserts, as the warning says
+2026-11-21T13:14:48.4208478Z ok 91 a plain run prints no warning
+2026-11-21T13:14:48.5202334Z ok 92 a patch and a mock with no spec are refused, and a suppressed patch runs
+2026-11-21T13:14:48.6265844Z ok 93 a case that breaks a rule prints the line and the rule, and a cleanup that raises fails
+2026-11-21T13:14:48.6748262Z ok 94 a with whose entry raises fails the case, ahead of a line that did not run
+2026-11-21T13:14:48.7238067Z ok 95 an expectation inside a with reads before its cleanup, and one after it reads after
+2026-11-21T13:14:48.7823676Z ok 96 an assert before the first expectation beats a raise, and a raise keeps raised
+2026-11-21T13:14:48.8309350Z ok 97 a helper of the test module takes one path, unless the test calls it both ways
+2026-11-21T13:14:48.8810986Z ok 98 a library's callback, an imported module, and a raise at the end of a with are free
+2026-11-21T13:14:48.9225492Z ok 99 a hook that a helper replaces and puts back inside one call is free
+2026-11-21T13:14:48.9590727Z ok 100 a module that replaces a hook as it loads is refused, and blocks each of its tests
+2026-11-21T13:14:49.0045349Z ok 101 a thread alive at the first expectation gives a replay for each later expectation
+2026-11-21T13:14:49.0477055Z ok 102 a replay that reads an expectation alone refuses one that a reading before it changed
+2026-11-21T13:14:49.1123699Z ok 103 a helper that breaks a rule names the line of the test that reaches it first
+2026-11-21T13:14:49.1609021Z ok 104 execution refuses an assert that only a fork or a replay reaches
+2026-11-21T13:14:49.2255745Z ok 105 a try of one statement and one except takes one path, and another try names that shape
+2026-11-21T13:14:49.2883955Z ok 106 a function that C code calls back is free, and one that the test calls by name is not
+2026-11-21T13:14:49.3546643Z ok 107 a test that changes the warning filters is refused, and so is a module that does
+2026-11-21T13:14:49.3915282Z ok 108 a module that takes the tool ids 3 and 4 as it loads is refused
+2026-11-21T13:14:49.4325098Z ok 109 a module that takes the tool id 4 where a tool holds 3 is refused for the id 4
+2026-11-21T13:14:49.4738858Z ok 110 a module under a tool that holds the tool ids 3 and 4 is refused, and does not run
+2026-11-21T13:14:49.5463335Z ok 111 a module or a tool that takes the tool id 3 alone leaves execution the id 4
+2026-11-21T13:14:49.5874329Z ok 112 a test that changes the events that execution watches with is refused
+2026-11-21T13:14:49.6290237Z ok 113 a test that changes the events and puts them back inside one statement is refused
+2026-11-21T13:14:49.6710912Z ok 114 a test that sets the events to their own value is free
+2026-11-21T13:14:49.7662874Z ok 115 purba runs test_a.py through every part, and never imports test_b.py
+2026-11-21T13:14:49.7959149Z ok 116 purba with no path exits 3, and says why on stderr
+2026-11-21T13:14:49.8267135Z ok 117 purba with stdout closed exits 3, and says why on stderr
+2026-11-21T13:14:49.8578887Z ok 118 purba with stdout open for reading exits 3, and says why on stderr
+2026-11-21T13:14:49.9002669Z ok 119 purba decodes a module that declares latin-1, and runs its test
+2026-11-21T13:14:49.9324582Z ok 120 purba with a byte order mark before a latin-1 declaration gives a project error
+2026-11-21T13:14:49.9640581Z ok 121 purba with a module that declares an unknown encoding gives the codec's project error
+2026-11-21T13:14:50.0169178Z ok 122 purba with no sys.abiflags runs its tests
+2026-11-21T13:14:51.0674598Z ok 123 a test whose process dies by a signal prints raised, and each other test keeps its line
+2026-11-21T13:14:51.1035959Z ok 124 a tuple assert at a test's end is refused as not one comparison
+2026-11-21T13:14:51.1516959Z ok 125 with a suppressed tuple assert at a test's end, the asserts above it are the expectations
+2026-11-21T13:14:51.1993241Z ok 126 a tuple assert in a helper keeps CPython's warning
+2026-11-21T13:14:51.2420999Z ok 127 a test that breaks a rule of its code prints each fault by its line, and is never called
+2026-11-21T13:14:51.2907406Z ok 128 an empty tuple asserted before the first expectation is refused, and CPython does not warn
+2026-11-21T13:14:51.3315298Z ok 129 a test that selection refuses prints above the tests that run, and is never called
+2026-11-21T13:14:51.3733628Z ok 130 a test under a statement at the module's level prints as refused
+2026-11-21T13:14:51.4156777Z ok 131 a test in a class prints as refused, named by its class and its method
+2026-11-21T13:14:51.4590012Z ok 132 a test name that the module binds with no def prints as refused
+2026-11-21T13:14:51.5011574Z ok 133 a test name that never holds a function prints no line
+2026-11-21T13:14:51.5399348Z ok 134 a module that did not load prints its error once, and each of its tests as blocked
+2026-11-21T13:14:51.5967287Z ok 135 a thread's exception in a test prints a project error, and the test keeps its outcome
+2026-11-21T13:14:51.8650217Z ok 136 a thread that is not a daemon and raises after its test returns charges that test
+2026-11-21T13:14:51.9141497Z ok 137 a daemon thread that a test leaves ends with the test's process, and charges nothing
+2026-11-21T13:14:51.9755069Z ok 138 an exception of a thread that _thread starts prints a project error, and CPython's text
+2026-11-21T13:14:52.0226570Z ok 139 a call to os._exit from a thread that _thread starts prints the test as raised alone
+2026-11-21T13:14:52.0700429Z ok 140 an exception that a __del__ raises in a test gives no error, and CPython prints it
+2026-11-21T13:14:52.1041635Z ok 141 a module that does not parse prints its error once, and no test of it
+2026-11-21T13:14:52.1428684Z ok 142 a module in a newer Python's syntax prints CPython's error once, and its test as blocked
+2026-11-21T13:14:52.1823882Z ok 143 a module in a syntax Python removed prints CPython's error once, and its test as blocked
+2026-11-21T13:14:52.2221441Z ok 144 a module CPython's compiler refuses prints CPython's error once, and its test as blocked
+2026-11-21T13:14:52.3187448Z ok 145 a private name is reported, four reads check, a try takes one path, a callback is free
+2026-11-21T13:14:52.4267390Z ok 146 [foreign-decorator] is refused, and a suppression with a reason lets the test pass
+2026-11-21T13:14:52.4926671Z ok 147 [foreign-framework] is refused, and a suppression with a reason lets the test pass
+2026-11-21T13:14:52.5531916Z ok 148 [name-bound-again] is refused, and a suppression with a reason lets the test pass
+2026-11-21T13:14:52.6125872Z ok 149 [not-one-comparison] is refused, and a suppression with a reason lets the test pass
+2026-11-21T13:14:52.6710378Z ok 150 [computed-expected] is refused, and a suppression with a reason lets the test pass
+2026-11-21T13:14:52.7369805Z ok 151 [second-path] is refused, and a suppression with a reason lets the test pass
+2026-11-21T13:14:52.8032551Z ok 152 [assert-before-expectation] is refused, and a suppression with a reason lets the test pass
+2026-11-21T13:14:52.8732141Z ok 153 [swallowed-raise] is refused, and a suppression with a reason lets the test pass
+2026-11-21T13:14:52.9344096Z ok 154 [patched-name] is refused, and a suppression with a reason lets the test pass
+2026-11-21T13:14:53.0331113Z ok 155 [mock-without-spec] is refused, and a suppression with a reason lets the test pass
+2026-11-21T13:14:53.1028470Z ok 156 [iterator-read] is refused, and a suppression with a reason lets the test pass
+2026-11-21T13:14:53.1667813Z ok 157 [type-alone] is refused, and a suppression with a reason lets the test pass
+2026-11-21T13:14:53.2281114Z ok 158 [no-expectation] is refused, and an outcome cannot stand without it
+2026-11-21T13:14:53.2905676Z ok 159 [readings-differ] is refused, and an outcome cannot stand without it
+2026-11-21T13:14:53.3530495Z ok 160 [assert-in-reading] is refused, and an outcome cannot stand without it
+2026-11-21T13:14:53.4166876Z ok 161 [hook-replaced] is refused, and an outcome cannot stand without it
+2026-11-21T13:14:53.4790906Z ok 162 [no-item] is refused, and an outcome cannot stand without it
+2026-11-21T13:14:53.5320910Z ok 163 [def-under-block] is refused, and a suppression of it cannot help
+2026-11-21T13:14:53.5834587Z ok 164 [name-without-def] is refused, and a suppression of it cannot help
+2026-11-21T13:14:53.6359514Z ok 165 [returned-value] is refused, and a suppression of it cannot help
+2026-11-21T13:14:53.6705214Z ok 166 an async test is refused with no name
+2026-11-21T13:14:53.7052079Z ok 167 a test that is a generator is refused with no name
+2026-11-21T13:14:53.7400289Z ok 168 a parameter with no default is refused with no name
+2026-11-21T13:14:53.7764066Z ok 169 a test in a class is refused with no name
+2026-11-21T13:14:53.8245358Z ok 170 a read of a private name passes, with a line under the test
+2026-11-21T13:14:53.8842898Z ok 171 a test that checks through a helper is refused
+2026-11-21T13:14:53.9670604Z ok 172 a suppressed check prints a warning under its case, and the count names it
+2026-11-21T13:14:53.9990407Z ok 173 a test that selection refuses prints its suppressed warning under its line
+2026-11-21T13:14:54.0313290Z ok 174 a suppression that does not read, has no reason or names no check refuses its test
+2026-11-21T13:14:54.0621005Z ok 175 a suppression above a helper is the module's fault, and blocks each test
+2026-11-21T13:14:54.1166848Z ok 176 a suppression that purba judged and that suppresses nothing fails the run
+2026-11-21T13:14:54.1601634Z ok 177 a module suppression that one test uses, and one above an async test, print no line
+2026-11-21T13:14:54.2244040Z ok 178 a test defined twice is refused, and a suppression above its first def lifts it
+2026-11-21T13:14:54.2926713Z ok 179 a global that a test changes keeps the value of the import in the next test
+2026-11-21T13:14:54.3345812Z ok 180 a test whose process exits 0 before its outcome prints raised, and the run exits 4
+2026-11-21T13:14:54.3836891Z ok 181 a module body runs once for all its tests
+2026-11-21T13:14:54.4493853Z ok 182 a module body that leaves a thread alive runs again for each test
+2026-11-21T13:14:54.5097200Z ok 183 a module whose body reads the proxies passes a test that reads them again
+2026-11-21T13:14:54.5526959Z Post job cleanup.
+2026-11-21T13:14:54.6357898Z Post job cleanup.
+2026-11-21T13:14:54.7609209Z Post job cleanup.
+2026-11-21T13:14:54.8153757Z [command]/usr/bin/git version
+2026-11-21T13:14:54.8187630Z git version 2.56.1
+2026-11-21T13:14:54.8208830Z Temporarily overriding HOME='/home/runner/work/_temp/06c89685-7685-4da5-a264-26c1c8ce25b8' before making global git config changes
+2026-11-21T13:14:54.8209499Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-21T13:14:54.8211646Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/purba/purba
+2026-11-21T13:14:54.8240000Z Removing SSH command configuration
+2026-11-21T13:14:54.8244245Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-21T13:14:54.8273805Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-21T13:14:54.8520222Z Removing HTTP extra header
+2026-11-21T13:14:54.8524907Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-21T13:14:54.8555974Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-21T13:14:54.8784420Z Removing includeIf entries pointing to credentials config files
+2026-11-21T13:14:54.8790241Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-21T13:14:54.8811665Z includeif.gitdir:/home/runner/work/purba/purba/.git.path
+2026-11-21T13:14:54.8812060Z includeif.gitdir:/home/runner/work/purba/purba/.git/worktrees/*.path
+2026-11-21T13:14:54.8812412Z includeif.gitdir:/github/workspace/.git.path
+2026-11-21T13:14:54.8812848Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-11-21T13:14:54.8825371Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/purba/purba/.git.path
+2026-11-21T13:14:54.8845090Z /home/runner/work/_temp/git-credentials-84c110fc-388f-4f14-9d1e-c0988c75156f.config
+2026-11-21T13:14:54.8851705Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/purba/purba/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-84c110fc\-388f\-4f14\-9d1e\-c0988c75156f\.config
+2026-11-21T13:14:54.8880427Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/purba/purba/.git/worktrees/*.path
+2026-11-21T13:14:54.8899943Z /home/runner/work/_temp/git-credentials-84c110fc-388f-4f14-9d1e-c0988c75156f.config
+2026-11-21T13:14:54.8907737Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/purba/purba/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-84c110fc\-388f\-4f14\-9d1e\-c0988c75156f\.config
+2026-11-21T13:14:54.8933667Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-11-21T13:14:54.8951463Z /github/runner_temp/git-credentials-84c110fc-388f-4f14-9d1e-c0988c75156f.config
+2026-11-21T13:14:54.8956178Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-84c110fc\-388f\-4f14\-9d1e\-c0988c75156f\.config
+2026-11-21T13:14:54.8982639Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-11-21T13:14:54.9000790Z /github/runner_temp/git-credentials-84c110fc-388f-4f14-9d1e-c0988c75156f.config
+2026-11-21T13:14:54.9005892Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-84c110fc\-388f\-4f14\-9d1e\-c0988c75156f\.config
+2026-11-21T13:14:54.9031780Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-21T13:14:54.9232752Z Removing credentials config '/home/runner/work/_temp/git-credentials-84c110fc-388f-4f14-9d1e-c0988c75156f.config'
+2026-11-21T13:14:54.9363837Z Cleaning up orphan processes

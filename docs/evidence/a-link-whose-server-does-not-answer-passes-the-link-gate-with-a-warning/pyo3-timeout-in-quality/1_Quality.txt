@@ -1,0 +1,1080 @@
+﻿2026-11-11T18:08:39.7136443Z Current runner version: '2.338.2'
+2026-11-11T18:08:39.7161290Z ##[group]Runner Image Provisioner
+2026-11-11T18:08:39.7162320Z Hosted Compute Agent
+2026-11-11T18:08:39.7162928Z Version: 20261028.624
+2026-11-11T18:08:39.7163502Z Commit: 54898b74c23fde5556c9b3c3a2290865feef0dfe
+2026-11-11T18:08:39.7164166Z Build Date: 2026-10-28T21:51:42Z
+2026-11-11T18:08:39.7164822Z Worker ID: {4fadc789-aa93-4f90-9eca-7acf3176c83f}
+2026-11-11T18:08:39.7165460Z Region: westus3
+2026-11-11T18:08:39.7165993Z Cloud: Azure
+2026-11-11T18:08:39.7166471Z ##[endgroup]
+2026-11-11T18:08:39.7167848Z ##[group]Operating System
+2026-11-11T18:08:39.7168486Z Ubuntu
+2026-11-11T18:08:39.7168981Z 26.04.1
+2026-11-11T18:08:39.7169461Z LTS
+2026-11-11T18:08:39.7169925Z ##[endgroup]
+2026-11-11T18:08:39.7170402Z ##[group]Runner Image
+2026-11-11T18:08:39.7170995Z Image: ubuntu-26.04
+2026-11-11T18:08:39.7171694Z Version: 20261101.186.1
+2026-11-11T18:08:39.7172868Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261101.186/images/ubuntu/Ubuntu2604-Readme.md
+2026-11-11T18:08:39.7174226Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261101.186
+2026-11-11T18:08:39.7175133Z ##[endgroup]
+2026-11-11T18:08:39.7176132Z ##[group]GITHUB_TOKEN Permissions
+2026-11-11T18:08:39.7178037Z Contents: read
+2026-11-11T18:08:39.7178567Z Metadata: read
+2026-11-11T18:08:39.7179124Z ##[endgroup]
+2026-11-11T18:08:39.7181093Z Secret source: Actions
+2026-11-11T18:08:39.7182189Z Cache mode: write
+2026-11-11T18:08:39.7182829Z Prepare workflow directory
+2026-11-11T18:08:39.7559605Z Prepare all required actions
+2026-11-11T18:08:39.7608127Z Getting action download info
+2026-11-11T18:08:40.0731867Z Download action repository 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+2026-11-11T18:08:40.1968689Z Download action repository 'jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c' (SHA:f5be966e4a917d54244728e6a5fdcd1d93a35e6c)
+2026-11-11T18:08:40.9993308Z Download action repository 'actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9' (SHA:55cc8345863c7cc4c66a329aec7e433d2d1c52a9)
+2026-11-11T18:08:41.1707618Z Complete job name: Quality
+2026-11-11T18:08:41.2649707Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+2026-11-11T18:08:41.2650825Z with:
+2026-11-11T18:08:41.2651532Z   fetch-depth: 2
+2026-11-11T18:08:41.2652124Z   repository: kalonji-tools/purba
+2026-11-11T18:08:41.2656695Z   token: ***
+2026-11-11T18:08:41.2657273Z   ssh-strict: true
+2026-11-11T18:08:41.2657805Z   ssh-user: git
+2026-11-11T18:08:41.2658357Z   persist-credentials: true
+2026-11-11T18:08:41.2658943Z   clean: true
+2026-11-11T18:08:41.2659486Z   sparse-checkout-cone-mode: true
+2026-11-11T18:08:41.2660116Z   fetch-tags: false
+2026-11-11T18:08:41.2660651Z   show-progress: true
+2026-11-11T18:08:41.2661216Z   lfs: false
+2026-11-11T18:08:41.2661989Z   submodules: false
+2026-11-11T18:08:41.2662544Z   set-safe-directory: true
+2026-11-11T18:08:41.2663180Z   allow-unsafe-pr-checkout: false
+2026-11-11T18:08:41.2664200Z env:
+2026-11-11T18:08:41.2664716Z   MISE_VERSION: 2026.9.14
+2026-11-11T18:08:41.2665285Z ##[endgroup]
+2026-11-11T18:08:41.5067672Z Syncing repository: kalonji-tools/purba
+2026-11-11T18:08:41.5071305Z ##[group]Getting Git version info
+2026-11-11T18:08:41.5073110Z Working directory is '/home/runner/work/purba/purba'
+2026-11-11T18:08:41.5075352Z [command]/usr/bin/git version
+2026-11-11T18:08:41.5076580Z git version 2.56.0
+2026-11-11T18:08:41.5094364Z ##[endgroup]
+2026-11-11T18:08:41.5101510Z Temporarily overriding HOME='/home/runner/work/_temp/f2144da8-5b47-4609-b8b1-aae18367a27d' before making global git config changes
+2026-11-11T18:08:41.5103608Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-11T18:08:41.5112915Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/purba/purba
+2026-11-11T18:08:41.5175221Z Deleting the contents of '/home/runner/work/purba/purba'
+2026-11-11T18:08:41.5178495Z ##[group]Determining repository object format
+2026-11-11T18:08:41.5180107Z ##[endgroup]
+2026-11-11T18:08:41.5181046Z ##[group]Initializing the repository
+2026-11-11T18:08:41.5186032Z [command]/usr/bin/git init /home/runner/work/purba/purba
+2026-11-11T18:08:41.5290407Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-11-11T18:08:41.5291709Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-11-11T18:08:41.5292796Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-11-11T18:08:41.5293610Z hint: call:
+2026-11-11T18:08:41.5294096Z hint:
+2026-11-11T18:08:41.5294729Z hint: 	git config --global init.defaultBranch <name>
+2026-11-11T18:08:41.5295395Z hint:
+2026-11-11T18:08:41.5296107Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-11-11T18:08:41.5297178Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-11-11T18:08:41.5297981Z hint:
+2026-11-11T18:08:41.5298476Z hint: 	git branch -m <name>
+2026-11-11T18:08:41.5299102Z hint:
+2026-11-11T18:08:41.5299864Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-11-11T18:08:41.5303567Z Initialized empty Git repository in /home/runner/work/purba/purba/.git/
+2026-11-11T18:08:41.5315877Z [command]/usr/bin/git remote add origin https://github.com/kalonji-tools/purba
+2026-11-11T18:08:41.5362401Z ##[endgroup]
+2026-11-11T18:08:41.5364516Z ##[group]Disabling automatic garbage collection
+2026-11-11T18:08:41.5366252Z [command]/usr/bin/git config --local gc.auto 0
+2026-11-11T18:08:41.5396578Z ##[endgroup]
+2026-11-11T18:08:41.5398541Z ##[group]Setting up auth
+2026-11-11T18:08:41.5400484Z Removing SSH command configuration
+2026-11-11T18:08:41.5402703Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-11T18:08:41.5431642Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-11T18:08:41.5809951Z Removing HTTP extra header
+2026-11-11T18:08:41.5817387Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-11T18:08:41.5864561Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-11T18:08:41.6093161Z Removing includeIf entries pointing to credentials config files
+2026-11-11T18:08:41.6097628Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-11T18:08:41.6127103Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-11T18:08:41.6342979Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-ed591aaf-a674-4b8a-b5e1-bc4fbc3ad92f.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-11-11T18:08:41.6378820Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/purba/purba/.git.path /home/runner/work/_temp/git-credentials-ed591aaf-a674-4b8a-b5e1-bc4fbc3ad92f.config
+2026-11-11T18:08:41.6403874Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/purba/purba/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-ed591aaf-a674-4b8a-b5e1-bc4fbc3ad92f.config
+2026-11-11T18:08:41.6432364Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-ed591aaf-a674-4b8a-b5e1-bc4fbc3ad92f.config
+2026-11-11T18:08:41.6456222Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-ed591aaf-a674-4b8a-b5e1-bc4fbc3ad92f.config
+2026-11-11T18:08:41.6479452Z ##[endgroup]
+2026-11-11T18:08:41.6481179Z ##[group]Fetching the repository
+2026-11-11T18:08:41.6487299Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=2 origin +75e04c1ca6c8641624dbb3f994e67b8fc4c0bdc9:refs/remotes/pull/933/merge
+2026-11-11T18:08:42.3766605Z From https://github.com/kalonji-tools/purba
+2026-11-11T18:08:42.3768369Z  * [new ref]         75e04c1ca6c8641624dbb3f994e67b8fc4c0bdc9 -> pull/933/merge
+2026-11-11T18:08:42.3771703Z ##[endgroup]
+2026-11-11T18:08:42.3772926Z ##[group]Determining the checkout info
+2026-11-11T18:08:42.3774196Z ##[endgroup]
+2026-11-11T18:08:42.3776417Z [command]/usr/bin/git sparse-checkout disable
+2026-11-11T18:08:42.3817714Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-11-11T18:08:42.3840980Z ##[group]Checking out the ref
+2026-11-11T18:08:42.3844291Z [command]/usr/bin/git checkout --progress --force refs/remotes/pull/933/merge
+2026-11-11T18:08:42.4009025Z Note: switching to 'refs/remotes/pull/933/merge'.
+2026-11-11T18:08:42.4009922Z 
+2026-11-11T18:08:42.4010576Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-11-11T18:08:42.4011750Z changes and commit them, and you can discard any commits you make in this
+2026-11-11T18:08:42.4012618Z state without impacting any branches by switching back to a branch.
+2026-11-11T18:08:42.4013106Z 
+2026-11-11T18:08:42.4013437Z If you want to create a new branch to retain commits you create, you may
+2026-11-11T18:08:42.4014216Z do so (now or later) by using -c with the switch command. Example:
+2026-11-11T18:08:42.4014670Z 
+2026-11-11T18:08:42.4014884Z   git switch -c <new-branch-name>
+2026-11-11T18:08:42.4015196Z 
+2026-11-11T18:08:42.4015395Z Or undo this operation with:
+2026-11-11T18:08:42.4015682Z 
+2026-11-11T18:08:42.4015875Z   git switch -
+2026-11-11T18:08:42.4016121Z 
+2026-11-11T18:08:42.4016511Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-11-11T18:08:42.4017039Z 
+2026-11-11T18:08:42.4017634Z HEAD is now at 75e04c1 Merge 3c887799f84944ac6d9af07d3e7ef22302b58828 into e8f3608589a0bfbf097a798965f19f9ff1217a03
+2026-11-11T18:08:42.4020617Z ##[endgroup]
+2026-11-11T18:08:42.4056022Z [command]/usr/bin/git log -1 --format=%H
+2026-11-11T18:08:42.4076197Z 75e04c1ca6c8641624dbb3f994e67b8fc4c0bdc9
+2026-11-11T18:08:42.4403103Z ##[group]Run jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c
+2026-11-11T18:08:42.4403780Z with:
+2026-11-11T18:08:42.4404154Z   version: 2026.9.14
+2026-11-11T18:08:42.4404569Z   auto_update: false
+2026-11-11T18:08:42.4404995Z   minimum_release_age: 24h
+2026-11-11T18:08:42.4405420Z   install: true
+2026-11-11T18:08:42.4405803Z   monorepo: true
+2026-11-11T18:08:42.4406190Z   bootstrap: false
+2026-11-11T18:08:42.4406584Z   cache: true
+2026-11-11T18:08:42.4406963Z   cache_save: true
+2026-11-11T18:08:42.4407360Z   cache_save_post: false
+2026-11-11T18:08:42.4407795Z   cache_restore_retry_budget: 0s
+2026-11-11T18:08:42.4408268Z   cache_save_retry_budget: 0s
+2026-11-11T18:08:42.4408729Z   cache_key_prefix: mise-v1
+2026-11-11T18:08:42.4409181Z   cache_max_age_days: 30
+2026-11-11T18:08:42.4409609Z   experimental: false
+2026-11-11T18:08:42.4410012Z   log_level: info
+2026-11-11T18:08:42.4410420Z   reshim: false
+2026-11-11T18:08:42.4410816Z   add_shims_to_path: true
+2026-11-11T18:08:42.4414791Z   github_token: ***
+2026-11-11T18:08:42.4415213Z   persist_github_token: false
+2026-11-11T18:08:42.4415671Z   fetch_from_github: true
+2026-11-11T18:08:42.4416095Z   env: true
+2026-11-11T18:08:42.4416464Z   export_path: true
+2026-11-11T18:08:42.4416865Z   wings_enabled: false
+2026-11-11T18:08:42.4417265Z env:
+2026-11-11T18:08:42.4417630Z   MISE_VERSION: 2026.9.14
+2026-11-11T18:08:42.4418065Z ##[endgroup]
+2026-11-11T18:08:42.6167508Z ##[group]Restoring mise cache
+2026-11-11T18:08:42.6206095Z [command]/usr/bin/ldd --version
+2026-11-11T18:08:42.6273060Z ldd (Ubuntu GLIBC 2.43-2ubuntu2.4) 2.43
+2026-11-11T18:08:42.6292915Z Copyright (C) 2024 Free Software Foundation, Inc.
+2026-11-11T18:08:42.6313146Z This is free software; see the source for copying conditions.  There is NO
+2026-11-11T18:08:42.6323339Z warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+2026-11-11T18:08:42.6353098Z Written by Roland McGrath and Ulrich Drepper.
+2026-11-11T18:08:42.7017387Z Hashed mise config files in 0.1s
+2026-11-11T18:08:42.9526385Z Cache hit for: mise-v1-linux-x64-ubuntu26-2026.9.14-p692-2b4b257e1ec742c920e7ee92588455ac04112070168c588c608319b74527337e
+2026-11-11T18:08:44.1973835Z Received 41943040 of 187341310 (22.4%), 40.0 MBs/sec
+2026-11-11T18:08:45.1987960Z Received 163577856 of 187341310 (87.3%), 77.9 MBs/sec
+2026-11-11T18:08:45.5766267Z Received 187341310 of 187341310 (100.0%), 75.1 MBs/sec
+2026-11-11T18:08:45.5767281Z Cache Size: ~179 MB (187341310 B)
+2026-11-11T18:08:45.5905060Z [command]/usr/bin/tar -xf /home/runner/work/_temp/9f425012-1a83-4b66-95a3-7fee2895217d/cache.tzst -P -C /home/runner/work/purba/purba --use-compress-program unzstd
+2026-11-11T18:08:46.4396430Z Cache restored successfully
+2026-11-11T18:08:46.4469928Z mise cache restored from key: mise-v1-linux-x64-ubuntu26-2026.9.14-p692-2b4b257e1ec742c920e7ee92588455ac04112070168c588c608319b74527337e
+2026-11-11T18:08:46.4476313Z `minimum_release_age` is ignored because an explicit mise version was provided
+2026-11-11T18:08:46.4497529Z [command]/usr/bin/ldd --version
+2026-11-11T18:08:46.4538420Z ldd (Ubuntu GLIBC 2.43-2ubuntu2.4) 2.43
+2026-11-11T18:08:46.4539125Z Copyright (C) 2024 Free Software Foundation, Inc.
+2026-11-11T18:08:46.4539954Z This is free software; see the source for copying conditions.  There is NO
+2026-11-11T18:08:46.4540963Z warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+2026-11-11T18:08:46.4541951Z Written by Roland McGrath and Ulrich Drepper.
+2026-11-11T18:08:46.6527433Z Verified existing mise-v2026.9.14-linux-x64 against signed checksums
+2026-11-11T18:08:46.6528263Z Verified existing mise@2026.9.14
+2026-11-11T18:08:46.6529934Z ##[group]Setting env vars
+2026-11-11T18:08:46.6530375Z Setting MISE_LOG_LEVEL=info
+2026-11-11T18:08:46.6535315Z Setting MISE_TRUSTED_CONFIG_PATHS=/home/runner/work/purba/purba
+2026-11-11T18:08:46.6535937Z Setting MISE_YES=1
+2026-11-11T18:08:46.6536446Z Adding /home/runner/.local/share/mise/shims to PATH
+2026-11-11T18:08:46.6537355Z ##[group]Running mise --version
+2026-11-11T18:08:46.6557023Z [command]/home/runner/.local/share/mise/bin/mise --version
+2026-11-11T18:08:46.6672235Z 2026.9.14 linux-x64 (2026-09-25)
+2026-11-11T18:08:46.6690140Z ##[endgroup]
+2026-11-11T18:08:46.6966682Z Detected a mise lock file, running `mise install --locked`
+2026-11-11T18:08:46.6967995Z ##[group]Running mise install --locked
+2026-11-11T18:08:46.6982980Z [command]/home/runner/.local/share/mise/bin/mise install --locked
+2026-11-11T18:08:46.7128625Z [2mmise[0m [2mby @jdx[0m – installing 18 tools
+2026-11-11T18:08:49.7133806Z [2mmise[0m [36m[0m[31m[0m[2m░░░░░░░░░░░░░░░░[0m 0/18 · 3.0s
+2026-11-11T18:08:49.7134694Z   rust@nightly-2026-11-09          resolving  3.0s
+2026-11-11T18:08:49.7135221Z   17 queued
+2026-11-11T18:08:52.7133104Z [2mmise[0m [36m[0m[31m[0m[2m░░░░░░░░░░░░░░░░[0m 0/18 · 6.0s
+2026-11-11T18:08:52.7133855Z   rust@nightly-2026-11-09          resolving  6.0s
+2026-11-11T18:08:52.7134419Z   17 queued
+2026-11-11T18:08:55.7134703Z [2mmise[0m [36m[0m[31m[0m[2m░░░░░░░░░░░░░░░░[0m 0/18 · 9.0s
+2026-11-11T18:08:55.7135437Z   rust@nightly-2026-11-09          resolving  9.0s
+2026-11-11T18:08:55.7135942Z   17 queued
+2026-11-11T18:08:56.1989908Z [2mmise[0m [38;5;11m⇢[0m python@3.12                      1ms · already installed
+2026-11-11T18:08:56.1991008Z [2mmise[0m [38;5;11m⇢[0m maturin@1.15                     0ms · already installed
+2026-11-11T18:08:56.1993440Z [2mmise[0m [38;5;11m⇢[0m prek@0.5                         0ms · already installed
+2026-11-11T18:08:56.1995219Z [2mmise[0m [38;5;11m⇢[0m typos@1                          0ms · already installed
+2026-11-11T18:08:56.1997391Z [2mmise[0m [38;5;11m⇢[0m shellcheck@0                     0ms · already installed
+2026-11-11T18:08:56.1999025Z [2mmise[0m [38;5;11m⇢[0m shfmt@3                          0ms · already installed
+2026-11-11T18:08:56.2001045Z [2mmise[0m [38;5;11m⇢[0m pinact@5                         0ms · already installed
+2026-11-11T18:08:56.2003494Z [2mmise[0m [38;5;11m⇢[0m editorconfig-checker@3           0ms · already installed
+2026-11-11T18:08:56.2005219Z [2mmise[0m [38;5;11m⇢[0m bats@1                           0ms · already installed
+2026-11-11T18:08:56.2006966Z [2mmise[0m [38;5;11m⇢[0m jq@1                             0ms · already installed
+2026-11-11T18:08:56.2009208Z [2mmise[0m [38;5;11m⇢[0m yq@4                             0ms · already installed
+2026-11-11T18:08:56.2010589Z [2mmise[0m [38;5;11m⇢[0m conda:bash@5                     0ms · already installed
+2026-11-11T18:08:56.2012445Z [2mmise[0m [38;5;11m⇢[0m conda:sed@4                      0ms · already installed
+2026-11-11T18:08:56.2013710Z [2mmise[0m [38;5;11m⇢[0m conda:parallel@20260922          0ms · already installed
+2026-11-11T18:08:56.2015780Z [2mmise[0m [38;5;11m⇢[0m aqua:EmbarkStudios/cargo-deny@0  0ms · already installed
+2026-11-11T18:08:56.2019151Z [2mmise[0m [38;5;11m⇢[0m lychee@0.24                      0ms · already installed
+2026-11-11T18:08:56.2020453Z [2mmise[0m [38;5;11m⇢[0m git-cliff@2                      0ms · already installed
+2026-11-11T18:08:56.4040539Z [2mmise[0m [34mrust[0m@nightly-2026-11-09 info: syncing channel updates for nightly-2026-11-09-x86_64-unknown-linux-gnu
+2026-11-11T18:08:56.5615705Z [2mmise[0m [34mrust[0m@nightly-2026-11-09 info: latest update on 2026-11-09 for version 1.102.0-nightly (5b7b37aef 2026-11-08)
+2026-11-11T18:08:56.5743752Z [2mmise[0m [34mrust[0m@nightly-2026-11-09 info: downloading 4 components
+2026-11-11T18:08:58.7135086Z [2mmise[0m [36m███████████████[0m[31m[0m[2m░[0m 17/18 · 12.0s
+2026-11-11T18:08:58.7135597Z   [34mrust[0m@nightly-2026-11-09          installing  2.5s
+2026-11-11T18:08:58.7303638Z [2mmise[0m [34mrust[0m@nightly-2026-11-09   nightly-2026-11-09-x86_64-unknown-linux-gnu updated - rustc 1.102.0-nightly (5b7b37aef 2026-11-08) (from rustc 1.102.0-nightly (5b7b37aef 2026-11-08))
+2026-11-11T18:08:58.7445945Z [2mmise[0m [34mrust[0m@nightly-2026-11-09 rustc 1.102.0-nightly (5b7b37aef 2026-11-08)
+2026-11-11T18:08:58.7469802Z [2mmise[0m [38;5;10m✓[0m [34mrust[0m@nightly-2026-11-09          2.5s
+2026-11-11T18:08:58.7471533Z [2mmise[0m [36m████████████████[0m[31m[0m[2m[0m 18/18 · installed 1 tool · 17 already installed in 12.0s
+2026-11-11T18:08:58.7700872Z ##[endgroup]
+2026-11-11T18:08:58.7701663Z ##[group]Running mise ls
+2026-11-11T18:08:58.7718313Z [command]/home/runner/.local/share/mise/bin/mise ls
+2026-11-11T18:08:58.7918100Z aqua:EmbarkStudios/cargo-deny  0.20.2                        ~/work/purba/purba/.config/mise.toml  0
+2026-11-11T18:08:58.7919081Z bats                           1.14.0                        ~/work/purba/purba/.config/mise.toml  1
+2026-11-11T18:08:58.7919894Z conda:bash                     5.3                           ~/work/purba/purba/.config/mise.toml  5
+2026-11-11T18:08:58.7920440Z conda:parallel                 20260922                      ~/work/purba/purba/.config/mise.toml  20260922
+2026-11-11T18:08:58.7920986Z conda:sed                      4.10                          ~/work/purba/purba/.config/mise.toml  4
+2026-11-11T18:08:58.7921695Z editorconfig-checker           3.11.3                        ~/work/purba/purba/.config/mise.toml  3
+2026-11-11T18:08:58.7922179Z git-cliff                      2.14.2                        ~/work/purba/purba/.config/mise.toml  2
+2026-11-11T18:08:58.7922615Z jq                             1.8.2                         ~/work/purba/purba/.config/mise.toml  1
+2026-11-11T18:08:58.7923063Z lychee                         0.24.2                        ~/work/purba/purba/.config/mise.toml  0.24
+2026-11-11T18:08:58.7923524Z maturin                        1.15.0                        ~/work/purba/purba/.config/mise.toml  1.15
+2026-11-11T18:08:58.7923965Z pinact                         5.0.0                         ~/work/purba/purba/.config/mise.toml  5
+2026-11-11T18:08:58.7924401Z prek                           0.5.3                         ~/work/purba/purba/.config/mise.toml  0.5
+2026-11-11T18:08:58.7925097Z python                         3.12.14                       ~/work/purba/purba/.config/mise.toml  3.12
+2026-11-11T18:08:58.7925735Z rust                           nightly-2026-11-09 (symlink)  ~/work/purba/purba/.config/mise.toml  nightly-2026-11-09
+2026-11-11T18:08:58.7926558Z shellcheck                     0.11.0                        ~/work/purba/purba/.config/mise.toml  0
+2026-11-11T18:08:58.7927284Z shfmt                          3.14.1                        ~/work/purba/purba/.config/mise.toml  3
+2026-11-11T18:08:58.7927937Z typos                          1.50.2                        ~/work/purba/purba/.config/mise.toml  1
+2026-11-11T18:08:58.7928579Z yq                             4.54.3                        ~/work/purba/purba/.config/mise.toml  4
+2026-11-11T18:08:58.7929889Z ##[endgroup]
+2026-11-11T18:08:58.8206850Z ##[group]Exporting mise environment variables
+2026-11-11T18:08:58.8726789Z [command]/home/runner/.local/share/mise/bin/mise env --json
+2026-11-11T18:08:58.9189502Z {
+2026-11-11T18:08:58.9189965Z   "CARGO_HOME": "/home/runner/.cargo",
+2026-11-11T18:08:58.9196770Z   "PATH": "/home/runner/.cargo/bin:/home/runner/.local/share/mise/installs/python/3.12.14/bin:/home/runner/.local/share/mise/installs/maturin/1.15.0:/home/runner/.local/share/mise/installs/prek/0.5.3/prek-x86_64-unknown-linux-musl:/home/runner/.local/share/mise/installs/typos/1.50.2:/home/runner/.local/share/mise/installs/shellcheck/0.11.0/shellcheck-v0.11.0:/home/runner/.local/share/mise/installs/shfmt/3.14.1:/home/runner/.local/share/mise/installs/pinact/5.0.0:/home/runner/.local/share/mise/installs/editorconfig-checker/3.11.3/bin:/home/runner/.local/share/mise/installs/bats/1.14.0/bats-core-1.14.0/bin:/home/runner/.local/share/mise/installs/jq/1.8.2:/home/runner/.local/share/mise/installs/yq/4.54.3:/home/runner/.local/share/mise/installs/conda-bash/5.3/.mise-bins:/home/runner/.local/share/mise/installs/conda-sed/4.10/.mise-bins:/home/runner/.local/share/mise/installs/conda-parallel/20260922/.mise-bins:/home/runner/.local/share/mise/installs/aqua-embark-studios-cargo-deny/0.20.2/cargo-deny-0.20.2-x86_64-unknown-linux-musl:/home/runner/.local/share/mise/installs/lychee/0.24.2/lychee-x86_64-unknown-linux-musl:/home/runner/.local/share/mise/installs/git-cliff/2.14.2/git-cliff-2.14.2:/home/runner/.local/share/mise/shims:/home/runner/.local/share/mise/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games",
+2026-11-11T18:08:58.9202795Z   "PYO3_PYTHON": "python3",
+2026-11-11T18:08:58.9203192Z   "RUSTUP_HOME": "/home/runner/.rustup",
+2026-11-11T18:08:58.9203620Z   "RUSTUP_TOOLCHAIN": "nightly-2026-11-09"
+2026-11-11T18:08:58.9204053Z }
+2026-11-11T18:08:58.9336366Z Adding /home/runner/.local/share/mise/installs/git-cliff/2.14.2/git-cliff-2.14.2 to PATH
+2026-11-11T18:08:58.9337463Z Adding /home/runner/.local/share/mise/installs/lychee/0.24.2/lychee-x86_64-unknown-linux-musl to PATH
+2026-11-11T18:08:58.9338671Z Adding /home/runner/.local/share/mise/installs/aqua-embark-studios-cargo-deny/0.20.2/cargo-deny-0.20.2-x86_64-unknown-linux-musl to PATH
+2026-11-11T18:08:58.9339960Z Adding /home/runner/.local/share/mise/installs/conda-parallel/20260922/.mise-bins to PATH
+2026-11-11T18:08:58.9340649Z Adding /home/runner/.local/share/mise/installs/conda-sed/4.10/.mise-bins to PATH
+2026-11-11T18:08:58.9341138Z Adding /home/runner/.local/share/mise/installs/conda-bash/5.3/.mise-bins to PATH
+2026-11-11T18:08:58.9341882Z Adding /home/runner/.local/share/mise/installs/yq/4.54.3 to PATH
+2026-11-11T18:08:58.9342277Z Adding /home/runner/.local/share/mise/installs/jq/1.8.2 to PATH
+2026-11-11T18:08:58.9342739Z Adding /home/runner/.local/share/mise/installs/bats/1.14.0/bats-core-1.14.0/bin to PATH
+2026-11-11T18:08:58.9343284Z Adding /home/runner/.local/share/mise/installs/editorconfig-checker/3.11.3/bin to PATH
+2026-11-11T18:08:58.9344387Z Adding /home/runner/.local/share/mise/installs/pinact/5.0.0 to PATH
+2026-11-11T18:08:58.9345173Z Adding /home/runner/.local/share/mise/installs/shfmt/3.14.1 to PATH
+2026-11-11T18:08:58.9346089Z Adding /home/runner/.local/share/mise/installs/shellcheck/0.11.0/shellcheck-v0.11.0 to PATH
+2026-11-11T18:08:58.9347084Z Adding /home/runner/.local/share/mise/installs/typos/1.50.2 to PATH
+2026-11-11T18:08:58.9348070Z Adding /home/runner/.local/share/mise/installs/prek/0.5.3/prek-x86_64-unknown-linux-musl to PATH
+2026-11-11T18:08:58.9349076Z Adding /home/runner/.local/share/mise/installs/maturin/1.15.0 to PATH
+2026-11-11T18:08:58.9349940Z Adding /home/runner/.local/share/mise/installs/python/3.12.14/bin to PATH
+2026-11-11T18:08:58.9351194Z ##[endgroup]
+2026-11-11T18:08:59.0199576Z ##[group]Run actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+2026-11-11T18:08:59.0200001Z with:
+2026-11-11T18:08:59.0200204Z   path: target/scripts
+2026-11-11T18:08:59.0200605Z   key: cargo-scripts-b073d1f8d93203605641eed421ad5ae213ea5856b1756e0b5ffd3fc9cbe6aef9
+2026-11-11T18:08:59.0201071Z   enableCrossOsArchive: false
+2026-11-11T18:08:59.0201324Z   fail-on-cache-miss: false
+2026-11-11T18:08:59.0201804Z   lookup-only: false
+2026-11-11T18:08:59.0202028Z   save-always: false
+2026-11-11T18:08:59.0202228Z env:
+2026-11-11T18:08:59.0202418Z   MISE_VERSION: 2026.9.14
+2026-11-11T18:08:59.0202647Z   MISE_LOG_LEVEL: info
+2026-11-11T18:08:59.0202923Z   MISE_TRUSTED_CONFIG_PATHS: /home/runner/work/purba/purba
+2026-11-11T18:08:59.0203238Z   MISE_YES: 1
+2026-11-11T18:08:59.0203449Z   CARGO_HOME: /home/runner/.cargo
+2026-11-11T18:08:59.0203693Z   PYO3_PYTHON: python3
+2026-11-11T18:08:59.0203916Z   RUSTUP_HOME: /home/runner/.rustup
+2026-11-11T18:08:59.0204235Z   RUSTUP_TOOLCHAIN: nightly-2026-11-09
+2026-11-11T18:08:59.0204497Z ##[endgroup]
+2026-11-11T18:08:59.3847258Z Cache hit for: cargo-scripts-b073d1f8d93203605641eed421ad5ae213ea5856b1756e0b5ffd3fc9cbe6aef9
+2026-11-11T18:09:00.6756852Z Received 33554432 of 154298295 (21.7%), 31.9 MBs/sec
+2026-11-11T18:09:01.6783373Z Received 130023424 of 154298295 (84.3%), 61.9 MBs/sec
+2026-11-11T18:09:02.6768014Z Received 150103991 of 154298295 (97.3%), 47.7 MBs/sec
+2026-11-11T18:09:03.6783879Z Received 150103991 of 154298295 (97.3%), 35.7 MBs/sec
+2026-11-11T18:09:04.2882662Z Received 154298295 of 154298295 (100.0%), 31.9 MBs/sec
+2026-11-11T18:09:04.2883793Z Cache Size: ~147 MB (154298295 B)
+2026-11-11T18:09:04.3057031Z [command]/usr/bin/tar -xf /home/runner/work/_temp/a3369102-9d24-4a9d-b869-879c0ec8b986/cache.tzst -P -C /home/runner/work/purba/purba --use-compress-program unzstd
+2026-11-11T18:09:04.9986158Z Cache restored successfully
+2026-11-11T18:09:05.2218417Z Cache restored from key: cargo-scripts-b073d1f8d93203605641eed421ad5ae213ea5856b1756e0b5ffd3fc9cbe6aef9
+2026-11-11T18:09:05.2330000Z ##[group]Run mise run lint
+2026-11-11T18:09:05.2330343Z [36;1mmise run lint[0m
+2026-11-11T18:09:05.2336656Z shell: /home/runner/.local/share/mise/installs/conda-bash/5.3/.mise-bins/bash -e {0}
+2026-11-11T18:09:05.2337097Z env:
+2026-11-11T18:09:05.2337307Z   MISE_VERSION: 2026.9.14
+2026-11-11T18:09:05.2337542Z   MISE_LOG_LEVEL: info
+2026-11-11T18:09:05.2337836Z   MISE_TRUSTED_CONFIG_PATHS: /home/runner/work/purba/purba
+2026-11-11T18:09:05.2338151Z   MISE_YES: 1
+2026-11-11T18:09:05.2338363Z   CARGO_HOME: /home/runner/.cargo
+2026-11-11T18:09:05.2338622Z   PYO3_PYTHON: python3
+2026-11-11T18:09:05.2338857Z   RUSTUP_HOME: /home/runner/.rustup
+2026-11-11T18:09:05.2339131Z   RUSTUP_TOOLCHAIN: nightly-2026-11-09
+2026-11-11T18:09:05.2339403Z   PURBA_BASE: HEAD^1
+2026-11-11T18:09:05.2342696Z   GITHUB_TOKEN: ***
+2026-11-11T18:09:05.2342920Z ##[endgroup]
+2026-11-11T18:09:05.3259613Z [36m[lint:links][0m [1m$ scripts/check-links.sh[0m
+2026-11-11T18:09:05.3299759Z [36m[lint:cargo-scripts][0m [1m$ git ls-files -z 'scripts/*.rs' '.github/*.rs' | xargs -0 -r rustfmt --edition 2024 --check[0m
+2026-11-11T18:09:05.3367659Z [32m[1m[lint:licences][0m [1m$ cargo-deny check licenses[0m
+2026-11-11T18:09:05.3405916Z [35m[2m[lint:index][0m [1m$ scripts/index-of-records.sh --check[0m
+2026-11-11T18:09:05.3476527Z [35m[1m[lint:gates][0m [1m$ scripts/check-gates.sh[0m
+2026-11-11T18:09:05.3502450Z [32m[2m[lint:manifests][0m [1m$ scripts/check-manifests.sh[0m
+2026-11-11T18:09:05.3535055Z [38;5;10m[lint:macos-jobs][0m [1m$ scripts/check-macos-jobs.sh[0m
+2026-11-11T18:09:05.3660488Z [38;5;13m[lint:order][0m [1m$ scripts/order-of-design.sh --check[0m
+2026-11-11T18:09:05.4139761Z [36m[lint:cargo-scripts][0m [1m$ git ls-files 'scripts/*.rs' '.github/*.rs' | while read -r s; do[0m
+2026-11-11T18:09:05.4372683Z [38;5;10m[lint:macos-jobs][0m Finished in 89.4ms
+2026-11-11T18:09:05.4373900Z [38;5;10m[lint:macos-jobs][0m /home/runner/work/purba/purba/.github/workflows/ci.yml: 5 macOS jobs, of 5
+2026-11-11T18:09:05.4512982Z [32m[2m[lint:pins][0m [1m$ pinact run --check --verify-comment[0m
+2026-11-11T18:09:05.4827908Z [38;5;13m[lint:order][0m Finished in 112.9ms
+2026-11-11T18:09:05.5062818Z [36m[2m[lint:placement][0m [1m$ scripts/check-placement.sh[0m
+2026-11-11T18:09:05.5112514Z [35m[1m[lint:gates][0m Finished in 170.3ms
+2026-11-11T18:09:05.5392649Z [32m[1m[lint:readers][0m [1m$ scripts/check-readers.sh[0m
+2026-11-11T18:09:05.6111880Z [36m[lint:cargo-scripts][0m     Blocking waiting for file lock on package cache
+2026-11-11T18:09:05.7071177Z [32m[2m[lint:manifests][0m Finished in 363.0ms
+2026-11-11T18:09:05.7113012Z [32m[1m[lint:readers][0m Finished in 177.1ms
+2026-11-11T18:09:05.7299098Z [38;5;10m[lint:rust][0m [1m$ cargo fmt --check[0m
+2026-11-11T18:09:05.7392735Z [32m[lint:records][0m [1m$ scripts/check-records.sh[0m
+2026-11-11T18:09:05.9410533Z [36m[2m[lint:placement][0m Finished in 435.8ms
+2026-11-11T18:09:05.9476399Z [38;5;10m[lint:rust][0m [1m$ cargo clippy --all-targets[0m
+2026-11-11T18:09:05.9562758Z [35m[2m[lint:shell][0m [1m$ shellcheck $(git ls-files '*.sh' '*.bats')[0m
+2026-11-11T18:09:06.0103140Z [36m[lint:cargo-scripts][0m     Updating git repository `https://github.com/Automattic/harper`
+2026-11-11T18:09:06.0504309Z [38;5;10m[lint:rust][0m     Blocking waiting for file lock on package cache
+2026-11-11T18:09:06.3306673Z [35m[2m[lint:index][0m Finished in 991.9ms
+2026-11-11T18:09:06.3399314Z [36m[lint:style][0m [1m$ ec[0m
+2026-11-11T18:09:06.5540127Z [36m[lint:style][0m Finished in 214.1ms
+2026-11-11T18:09:06.5625293Z [35m[lint:wiring][0m [1m$ scripts/check-wiring.sh[0m
+2026-11-11T18:09:06.6232780Z [35m[lint:wiring][0m Finished in 60.8ms
+2026-11-11T18:09:07.8602604Z [32m[2m[lint:pins][0m Finished in 2.41s
+2026-11-11T18:09:09.7256861Z [36m[lint:cargo-scripts][0m     Updating crates.io index
+2026-11-11T18:09:10.8191812Z [36m[lint:cargo-scripts][0m     Blocking waiting for file lock on package cache
+2026-11-11T18:09:11.3543303Z [38;5;10m[lint:rust][0m     Blocking waiting for file lock on package cache
+2026-11-11T18:09:11.3842301Z [36m[lint:cargo-scripts][0m     Blocking waiting for file lock on package cache
+2026-11-11T18:09:11.4114422Z [36m[lint:cargo-scripts][0m  Downloading crates ...
+2026-11-11T18:09:11.4115581Z [38;5;10m[lint:rust][0m     Blocking waiting for file lock on package cache
+2026-11-11T18:09:11.4748977Z [36m[lint:cargo-scripts][0m   Downloaded gemm-c64 v0.19.0
+2026-11-11T18:09:11.4793028Z [36m[lint:cargo-scripts][0m   Downloaded dtoa v1.0.11
+2026-11-11T18:09:11.4810718Z [36m[lint:cargo-scripts][0m   Downloaded float-ord v0.3.2
+2026-11-11T18:09:11.4826960Z [36m[lint:cargo-scripts][0m   Downloaded errno v0.3.14
+2026-11-11T18:09:11.4939676Z [36m[lint:cargo-scripts][0m   Downloaded find-msvc-tools v0.1.14
+2026-11-11T18:09:11.4951593Z [36m[lint:cargo-scripts][0m   Downloaded hashbrown v0.13.2
+2026-11-11T18:09:11.5118652Z [36m[lint:cargo-scripts][0m   Downloaded cubecl-cuda v0.8.1
+2026-11-11T18:09:11.5136529Z [36m[lint:cargo-scripts][0m   Downloaded serde_urlencoded v0.7.1
+2026-11-11T18:09:11.5203642Z [36m[lint:cargo-scripts][0m   Downloaded serde_bytes v0.11.19
+2026-11-11T18:09:11.5215500Z [36m[lint:cargo-scripts][0m   Downloaded http-body v1.1.0
+2026-11-11T18:09:11.5223349Z [36m[lint:cargo-scripts][0m   Downloaded serde_spanned v1.1.1
+2026-11-11T18:09:11.5232960Z [36m[lint:cargo-scripts][0m   Downloaded cubecl-convolution v0.8.1
+2026-11-11T18:09:11.5264211Z [36m[lint:cargo-scripts][0m   Downloaded stable_deref_trait v1.2.1
+2026-11-11T18:09:11.5346025Z [36m[lint:cargo-scripts][0m   Downloaded synstructure v0.14.0
+2026-11-11T18:09:11.5375755Z [36m[lint:cargo-scripts][0m   Downloaded cubecl-cpp v0.8.1
+2026-11-11T18:09:11.5414334Z [36m[lint:cargo-scripts][0m   Downloaded untrusted v0.9.0
+2026-11-11T18:09:11.5426947Z [36m[lint:cargo-scripts][0m   Downloaded tiny-keccak v2.0.2
+2026-11-11T18:09:11.5443514Z [36m[lint:cargo-scripts][0m   Downloaded tracing-core v0.1.36
+2026-11-11T18:09:11.5462045Z [36m[lint:cargo-scripts][0m   Downloaded web_atoms v0.3.0
+2026-11-11T18:09:11.5471528Z [36m[lint:cargo-scripts][0m   Downloaded tendril v0.5.1
+2026-11-11T18:09:11.5490773Z [36m[lint:cargo-scripts][0m   Downloaded simd-adler32 v0.3.10
+2026-11-11T18:09:11.5522879Z [36m[lint:cargo-scripts][0m   Downloaded strum v0.28.0
+2026-11-11T18:09:11.5533462Z [36m[lint:cargo-scripts][0m   Downloaded unicode-script v0.5.8
+2026-11-11T18:09:11.5602757Z [36m[lint:cargo-scripts][0m   Downloaded unindent v0.2.4
+2026-11-11T18:09:11.5642971Z [36m[lint:cargo-scripts][0m   Downloaded lock_api v0.4.14
+2026-11-11T18:09:11.5662431Z [36m[lint:cargo-scripts][0m   Downloaded subtle v2.6.1
+2026-11-11T18:09:11.5682241Z [36m[lint:cargo-scripts][0m   Downloaded utf8_iter v1.0.4
+2026-11-11T18:09:11.5683124Z [36m[lint:cargo-scripts][0m   Downloaded version_check v0.9.5
+2026-11-11T18:09:11.5683989Z [36m[lint:cargo-scripts][0m   Downloaded serde_json v1.0.151
+2026-11-11T18:09:11.5718092Z [36m[lint:cargo-scripts][0m   Downloaded sha2 v0.10.9
+2026-11-11T18:09:11.5736185Z [36m[lint:cargo-scripts][0m   Downloaded unicode-xid v0.2.6
+2026-11-11T18:09:11.5747471Z [36m[lint:cargo-scripts][0m   Downloaded uuid v1.27.0
+2026-11-11T18:09:11.5770341Z [36m[lint:cargo-scripts][0m   Downloaded unty v0.0.4
+2026-11-11T18:09:11.5778657Z [36m[lint:cargo-scripts][0m   Downloaded variadics_please v1.1.0
+2026-11-11T18:09:11.5788372Z [36m[lint:cargo-scripts][0m   Downloaded unicode_categories v0.1.1
+2026-11-11T18:09:11.5804788Z [36m[lint:cargo-scripts][0m   Downloaded walkdir v2.5.0
+2026-11-11T18:09:11.5821169Z [36m[lint:cargo-scripts][0m   Downloaded strum_macros v0.28.0
+2026-11-11T18:09:11.5841848Z [36m[lint:cargo-scripts][0m   Downloaded utf8parse v0.2.2
+2026-11-11T18:09:11.5850703Z [36m[lint:cargo-scripts][0m   Downloaded tokio-util v0.7.19
+2026-11-11T18:09:11.5924172Z [36m[lint:cargo-scripts][0m   Downloaded try-lock v0.2.5
+2026-11-11T18:09:11.5931170Z [36m[lint:cargo-scripts][0m   Downloaded type-map v0.5.1
+2026-11-11T18:09:11.5937708Z [36m[lint:cargo-scripts][0m   Downloaded unicode-normalization v0.1.25
+2026-11-11T18:09:11.5965383Z [36m[lint:cargo-scripts][0m   Downloaded unicode-segmentation v1.13.3
+2026-11-11T18:09:11.5992428Z [36m[lint:cargo-scripts][0m   Downloaded url v2.5.8
+2026-11-11T18:09:11.6018070Z [36m[lint:cargo-scripts][0m   Downloaded wgpu v26.0.1
+2026-11-11T18:09:11.6127437Z [36m[lint:cargo-scripts][0m   Downloaded xattr v1.6.1
+2026-11-11T18:09:11.6142968Z [36m[lint:cargo-scripts][0m   Downloaded yoke-derive v0.8.4
+2026-11-11T18:09:11.6152868Z [36m[lint:cargo-scripts][0m   Downloaded cubecl-common v0.8.1
+2026-11-11T18:09:11.6186808Z [36m[lint:cargo-scripts][0m   Downloaded cubecl-cpu v0.8.1
+2026-11-11T18:09:11.6219075Z [36m[lint:cargo-scripts][0m   Downloaded slab v0.4.12
+2026-11-11T18:09:11.6230527Z [36m[lint:cargo-scripts][0m   Downloaded slug v0.1.6
+2026-11-11T18:09:11.6238906Z [36m[lint:cargo-scripts][0m   Downloaded smallvec v1.16.2
+2026-11-11T18:09:11.6252278Z [36m[lint:cargo-scripts][0m   Downloaded socket2 v0.6.5
+2026-11-11T18:09:11.6271298Z [36m[lint:cargo-scripts][0m   Downloaded string_cache v0.11.0
+2026-11-11T18:09:11.6294967Z [36m[lint:cargo-scripts][0m   Downloaded string_cache_codegen v0.11.2
+2026-11-11T18:09:11.6300619Z [36m[lint:cargo-scripts][0m   Downloaded sync_wrapper v1.0.2
+2026-11-11T18:09:11.6301720Z [36m[lint:cargo-scripts][0m   Downloaded termcolor v1.4.1
+2026-11-11T18:09:11.6313580Z [36m[lint:cargo-scripts][0m   Downloaded text_placeholder v0.5.1
+2026-11-11T18:09:11.6332584Z [36m[lint:cargo-scripts][0m   Downloaded thiserror-impl v1.0.69
+2026-11-11T18:09:11.6338509Z [36m[lint:cargo-scripts][0m   Downloaded tinystr v0.8.4
+2026-11-11T18:09:11.6358786Z [36m[lint:cargo-scripts][0m   Downloaded toml_datetime v0.7.5+spec-1.1.0
+2026-11-11T18:09:11.6372476Z [36m[lint:cargo-scripts][0m   Downloaded toml_writer v1.1.2+spec-1.1.0
+2026-11-11T18:09:11.6386821Z [36m[lint:cargo-scripts][0m   Downloaded tower-layer v0.3.3
+2026-11-11T18:09:11.6395544Z [36m[lint:cargo-scripts][0m   Downloaded tower-service v0.3.3
+2026-11-11T18:09:11.6403663Z [36m[lint:cargo-scripts][0m   Downloaded tracel-llvm-bundler v20.1.4-7
+2026-11-11T18:09:11.6423303Z [36m[lint:cargo-scripts][0m   Downloaded typed-arena v2.0.2
+2026-11-11T18:09:11.6433039Z [36m[lint:cargo-scripts][0m   Downloaded wgpu-core v26.0.1
+2026-11-11T18:09:11.6524935Z [36m[lint:cargo-scripts][0m   Downloaded tracel-llvm v20.1.4-7
+2026-11-11T18:09:11.6533983Z [36m[lint:cargo-scripts][0m   Downloaded adler2 v2.0.1
+2026-11-11T18:09:11.6544817Z [36m[lint:cargo-scripts][0m   Downloaded strsim v0.11.1
+2026-11-11T18:09:11.6556525Z [36m[lint:cargo-scripts][0m   Downloaded unicode-blocks v0.1.10
+2026-11-11T18:09:11.6567157Z [36m[lint:cargo-scripts][0m   Downloaded want v0.3.2
+2026-11-11T18:09:11.6575790Z [36m[lint:cargo-scripts][0m   Downloaded lru-slab v0.1.3
+2026-11-11T18:09:11.6583271Z [36m[lint:cargo-scripts][0m   Downloaded cubecl v0.8.1
+2026-11-11T18:09:11.6600933Z [36m[lint:cargo-scripts][0m   Downloaded unicode-ident v1.0.26
+2026-11-11T18:09:11.6628995Z [36m[lint:cargo-scripts][0m   Downloaded spirv v0.3.0+sdk-1.3.268.0
+2026-11-11T18:09:11.6641287Z [36m[lint:cargo-scripts][0m   Downloaded zerofrom v0.1.8
+2026-11-11T18:09:11.6650627Z [36m[lint:cargo-scripts][0m   Downloaded num v0.4.3
+2026-11-11T18:09:11.6659569Z [36m[lint:cargo-scripts][0m   Downloaded yoke v0.8.3
+2026-11-11T18:09:11.6677536Z [36m[lint:cargo-scripts][0m   Downloaded zerofrom-derive v0.1.8
+2026-11-11T18:09:11.6690141Z [36m[lint:cargo-scripts][0m   Downloaded cubecl-opt v0.8.1
+2026-11-11T18:09:11.6716593Z [36m[lint:cargo-scripts][0m   Downloaded digest v0.10.7
+2026-11-11T18:09:11.6734348Z [36m[lint:cargo-scripts][0m   Downloaded pulldown-cmark-escape v0.11.0
+2026-11-11T18:09:11.6742808Z [36m[lint:cargo-scripts][0m   Downloaded shlex v1.3.0
+2026-11-11T18:09:11.6757640Z [36m[lint:cargo-scripts][0m   Downloaded thiserror v1.0.69
+2026-11-11T18:09:11.6801523Z [36m[lint:cargo-scripts][0m   Downloaded toml v0.9.12+spec-1.1.0
+2026-11-11T18:09:11.6837100Z [36m[lint:cargo-scripts][0m   Downloaded tracel-tblgen-rs v20.1.4-7
+2026-11-11T18:09:11.6859869Z [36m[lint:cargo-scripts][0m   Downloaded unicode-width v0.2.2
+2026-11-11T18:09:11.6926389Z [36m[lint:cargo-scripts][0m   Downloaded web-time v1.1.0
+2026-11-11T18:09:11.6942719Z [36m[lint:cargo-scripts][0m   Downloaded wgpu-core-deps-windows-linux-android v26.0.0
+2026-11-11T18:09:11.6949207Z [36m[lint:cargo-scripts][0m   Downloaded writeable v0.6.4
+2026-11-11T18:09:11.6967738Z [36m[lint:cargo-scripts][0m   Downloaded zeroize v1.9.0
+2026-11-11T18:09:11.6978549Z [36m[lint:cargo-scripts][0m   Downloaded cubecl-macros v0.8.1
+2026-11-11T18:09:11.6998119Z [36m[lint:cargo-scripts][0m   Downloaded derive_more-impl v1.0.0
+2026-11-11T18:09:11.7036604Z [36m[lint:cargo-scripts][0m   Downloaded num-iter v0.1.46
+2026-11-11T18:09:11.7044611Z [36m[lint:cargo-scripts][0m   Downloaded tokio-rustls v0.26.6
+2026-11-11T18:09:11.7055406Z [36m[lint:cargo-scripts][0m   Downloaded toml_parser v1.1.3+spec-1.1.0
+2026-11-11T18:09:11.7070910Z [36m[lint:cargo-scripts][0m   Downloaded tracel-mlir-rs v20.1.4-7
+2026-11-11T18:09:11.7137738Z [36m[lint:cargo-scripts][0m   Downloaded tracel-mlir-rs-macros v20.1.4-7
+2026-11-11T18:09:11.7162826Z [36m[lint:cargo-scripts][0m   Downloaded twox-hash v2.1.5
+2026-11-11T18:09:11.7181238Z [36m[lint:cargo-scripts][0m   Downloaded unicase v2.10.0
+2026-11-11T18:09:11.7191649Z [36m[lint:cargo-scripts][0m   Downloaded anstyle-query v1.1.5
+2026-11-11T18:09:11.7199216Z [36m[lint:cargo-scripts][0m   Downloaded darling v0.21.3
+2026-11-11T18:09:11.7226500Z [36m[lint:cargo-scripts][0m   Downloaded darling_macro v0.20.11
+2026-11-11T18:09:11.7230971Z [36m[lint:cargo-scripts][0m   Downloaded fastrand v2.5.0
+2026-11-11T18:09:11.7241804Z [36m[lint:cargo-scripts][0m   Downloaded futures-io v0.3.34
+2026-11-11T18:09:11.7248466Z [36m[lint:cargo-scripts][0m   Downloaded macerator v0.2.10
+2026-11-11T18:09:11.7269024Z [36m[lint:cargo-scripts][0m   Downloaded parking_lot_core v0.9.12
+2026-11-11T18:09:11.7281716Z [36m[lint:cargo-scripts][0m   Downloaded phf v0.14.0
+2026-11-11T18:09:11.7290137Z [36m[lint:cargo-scripts][0m   Downloaded phf_codegen v0.14.0
+2026-11-11T18:09:11.7295723Z [36m[lint:cargo-scripts][0m   Downloaded phf_generator v0.14.0
+2026-11-11T18:09:11.7304088Z [36m[lint:cargo-scripts][0m   Downloaded rand_pcg v0.10.2
+2026-11-11T18:09:11.7312403Z [36m[lint:cargo-scripts][0m   Downloaded rustc_version v0.4.1
+2026-11-11T18:09:11.7320598Z [36m[lint:cargo-scripts][0m   Downloaded spin v0.10.1
+2026-11-11T18:09:11.7337155Z [36m[lint:cargo-scripts][0m   Downloaded ahash v0.8.12
+2026-11-11T18:09:11.7355247Z [36m[lint:cargo-scripts][0m   Downloaded darling_core v0.21.3
+2026-11-11T18:09:11.7394941Z [36m[lint:cargo-scripts][0m   Downloaded derive-new v0.7.0
+2026-11-11T18:09:11.7407952Z [36m[lint:cargo-scripts][0m   Downloaded dirs-sys v0.5.0
+2026-11-11T18:09:11.7416111Z [36m[lint:cargo-scripts][0m   Downloaded form_urlencoded v1.2.2
+2026-11-11T18:09:11.7420977Z [36m[lint:cargo-scripts][0m   Downloaded rand_core v0.9.5
+2026-11-11T18:09:11.7430552Z [36m[lint:cargo-scripts][0m   Downloaded tar v0.4.46
+2026-11-11T18:09:11.7451173Z [36m[lint:cargo-scripts][0m   Downloaded yansi v1.0.1
+2026-11-11T18:09:11.7468983Z [36m[lint:cargo-scripts][0m   Downloaded futures-task v0.3.34
+2026-11-11T18:09:11.7476248Z [36m[lint:cargo-scripts][0m   Downloaded foldhash v0.1.5
+2026-11-11T18:09:11.7484790Z [36m[lint:cargo-scripts][0m   Downloaded stable-vec v0.4.3
+2026-11-11T18:09:11.7497992Z [36m[lint:cargo-scripts][0m   Downloaded event-listener-strategy v0.5.4
+2026-11-11T18:09:11.7505298Z [36m[lint:cargo-scripts][0m   Downloaded cubecl-quant v0.8.1
+2026-11-11T18:09:11.7513695Z [36m[lint:cargo-scripts][0m   Downloaded getopts v0.2.24
+2026-11-11T18:09:11.7522258Z [36m[lint:cargo-scripts][0m   Downloaded rmp-serde v1.3.1
+2026-11-11T18:09:11.7532573Z [36m[lint:cargo-scripts][0m   Downloaded cubecl-macros-internal v0.8.1
+2026-11-11T18:09:11.7538903Z [36m[lint:cargo-scripts][0m   Downloaded dirs v6.0.0
+2026-11-11T18:09:11.7545295Z [36m[lint:cargo-scripts][0m   Downloaded either v1.18.0
+2026-11-11T18:09:11.7553244Z [36m[lint:cargo-scripts][0m   Downloaded entities v1.0.1
+2026-11-11T18:09:11.7559991Z [36m[lint:cargo-scripts][0m   Downloaded crunchy v0.2.4
+2026-11-11T18:09:11.7564306Z [36m[lint:cargo-scripts][0m   Downloaded dyn-stack-macros v0.1.3
+2026-11-11T18:09:11.7567875Z [36m[lint:cargo-scripts][0m   Downloaded gemm-f64 v0.19.0
+2026-11-11T18:09:11.7573192Z [36m[lint:cargo-scripts][0m   Downloaded generic-array v0.14.7
+2026-11-11T18:09:11.7580394Z [36m[lint:cargo-scripts][0m   Downloaded rustc-hash v1.1.0
+2026-11-11T18:09:11.7585384Z [36m[lint:cargo-scripts][0m   Downloaded convert_case v0.8.0
+2026-11-11T18:09:11.7593417Z [36m[lint:cargo-scripts][0m   Downloaded burn v0.19.1
+2026-11-11T18:09:11.7606531Z [36m[lint:cargo-scripts][0m   Downloaded const-random v0.1.18
+2026-11-11T18:09:11.7612400Z [36m[lint:cargo-scripts][0m   Downloaded const-random-macro v0.1.16
+2026-11-11T18:09:11.7616215Z [36m[lint:cargo-scripts][0m   Downloaded cubecl-ir v0.8.1
+2026-11-11T18:09:11.7628861Z [36m[lint:cargo-scripts][0m   Downloaded diff v0.1.13
+2026-11-11T18:09:11.7644512Z [36m[lint:cargo-scripts][0m   Downloaded dyn-stack v0.13.2
+2026-11-11T18:09:11.7652310Z [36m[lint:cargo-scripts][0m   Downloaded enumset v1.1.14
+2026-11-11T18:09:11.7660903Z [36m[lint:cargo-scripts][0m   Downloaded equivalent v1.0.2
+2026-11-11T18:09:11.7666068Z [36m[lint:cargo-scripts][0m   Downloaded gpu-alloc v0.6.2
+2026-11-11T18:09:11.7673803Z [36m[lint:cargo-scripts][0m   Downloaded gpu-descriptor-types v0.2.0
+2026-11-11T18:09:11.7676546Z [36m[lint:cargo-scripts][0m   Downloaded reborrow v0.5.5
+2026-11-11T18:09:11.7680465Z [36m[lint:cargo-scripts][0m   Downloaded constcat v0.6.1
+2026-11-11T18:09:11.7684895Z [36m[lint:cargo-scripts][0m   Downloaded embassy-futures v0.1.2
+2026-11-11T18:09:11.7690171Z [36m[lint:cargo-scripts][0m   Downloaded fid-rs v0.2.0
+2026-11-11T18:09:11.7701637Z [36m[lint:cargo-scripts][0m   Downloaded fnv v1.0.7
+2026-11-11T18:09:11.7706758Z [36m[lint:cargo-scripts][0m   Downloaded futures-sink v0.3.34
+2026-11-11T18:09:11.7711637Z [36m[lint:cargo-scripts][0m   Downloaded gemm-c32 v0.19.0
+2026-11-11T18:09:11.7716827Z [36m[lint:cargo-scripts][0m   Downloaded gemm-f16 v0.19.0
+2026-11-11T18:09:11.7722519Z [36m[lint:cargo-scripts][0m   Downloaded gemm-f32 v0.19.0
+2026-11-11T18:09:11.7727683Z [36m[lint:cargo-scripts][0m   Downloaded bincode v2.0.1
+2026-11-11T18:09:11.7755370Z [36m[lint:cargo-scripts][0m   Downloaded bytemuck_derive v1.12.1
+2026-11-11T18:09:11.7763315Z [36m[lint:cargo-scripts][0m   Downloaded cached_proc_macro v0.27.0
+2026-11-11T18:09:11.7769196Z [36m[lint:cargo-scripts][0m   Downloaded darling_core v0.20.11
+2026-11-11T18:09:11.7795102Z [36m[lint:cargo-scripts][0m   Downloaded float4 v0.1.0
+2026-11-11T18:09:11.7801582Z [36m[lint:cargo-scripts][0m   Downloaded scopeguard v1.2.0
+2026-11-11T18:09:11.7807723Z [36m[lint:cargo-scripts][0m   Downloaded cubecl-random v0.8.1
+2026-11-11T18:09:11.7816650Z [36m[lint:cargo-scripts][0m   Downloaded dtoa-short v0.3.5
+2026-11-11T18:09:11.7821289Z [36m[lint:cargo-scripts][0m   Downloaded fixedbitset v0.4.2
+2026-11-11T18:09:11.7828416Z [36m[lint:cargo-scripts][0m   Downloaded block-buffer v0.10.4
+2026-11-11T18:09:11.7834335Z [36m[lint:cargo-scripts][0m   Downloaded cfg_aliases v0.2.2
+2026-11-11T18:09:11.7839442Z [36m[lint:cargo-scripts][0m   Downloaded cpufeatures v0.2.17
+2026-11-11T18:09:11.7847005Z [36m[lint:cargo-scripts][0m   Downloaded displaydoc v0.2.7
+2026-11-11T18:09:11.7858206Z [36m[lint:cargo-scripts][0m   Downloaded document-features v0.2.12
+2026-11-11T18:09:11.7865419Z [36m[lint:cargo-scripts][0m   Downloaded gpu-descriptor v0.3.2
+2026-11-11T18:09:11.7870270Z [36m[lint:cargo-scripts][0m   Downloaded darling_macro v0.21.3
+2026-11-11T18:09:11.7874044Z [36m[lint:cargo-scripts][0m   Downloaded enumset_derive v0.15.0
+2026-11-11T18:09:11.7880535Z [36m[lint:cargo-scripts][0m   Downloaded glob v0.3.4
+2026-11-11T18:09:11.7888484Z [36m[lint:cargo-scripts][0m   Downloaded tower v0.5.3
+2026-11-11T18:09:11.7939101Z [36m[lint:cargo-scripts][0m   Downloaded burn-ir v0.19.1
+2026-11-11T18:09:11.7946889Z [36m[lint:cargo-scripts][0m   Downloaded concurrent-queue v2.5.0
+2026-11-11T18:09:11.7956359Z [36m[lint:cargo-scripts][0m   Downloaded convert_case v0.10.0
+2026-11-11T18:09:11.7965700Z [36m[lint:cargo-scripts][0m   Downloaded cubecl-reduce v0.8.1
+2026-11-11T18:09:11.7978863Z [36m[lint:cargo-scripts][0m   Downloaded data-encoding v2.11.1
+2026-11-11T18:09:11.7985676Z [36m[lint:cargo-scripts][0m   Downloaded filetime v0.2.29
+2026-11-11T18:09:11.7994702Z [36m[lint:cargo-scripts][0m   Downloaded foldhash v0.2.0
+2026-11-11T18:09:11.8002370Z [36m[lint:cargo-scripts][0m   Downloaded futures-core v0.3.34
+2026-11-11T18:09:11.8009796Z [36m[lint:cargo-scripts][0m   Downloaded gemm-common v0.19.0
+2026-11-11T18:09:11.8020939Z [36m[lint:cargo-scripts][0m   Downloaded gpu-alloc-types v0.3.1
+2026-11-11T18:09:11.8025757Z [36m[lint:cargo-scripts][0m   Downloaded safetensors v0.6.2
+2026-11-11T18:09:11.8034637Z [36m[lint:cargo-scripts][0m   Downloaded typenum v1.20.1
+2026-11-11T18:09:11.8056987Z [36m[lint:cargo-scripts][0m   Downloaded anstyle-parse v1.0.0
+2026-11-11T18:09:11.8067200Z [36m[lint:cargo-scripts][0m   Downloaded darling v0.20.11
+2026-11-11T18:09:11.8091756Z [36m[lint:cargo-scripts][0m   Downloaded derive_more v2.1.1
+2026-11-11T18:09:11.8153620Z [36m[lint:cargo-scripts][0m   Downloaded deunicode v1.6.2
+2026-11-11T18:09:11.8173464Z [36m[lint:cargo-scripts][0m   Downloaded event-listener v5.4.2
+2026-11-11T18:09:11.8184322Z [36m[lint:cargo-scripts][0m   Downloaded float8 v0.6.1
+2026-11-11T18:09:11.8194316Z [36m[lint:cargo-scripts][0m   Downloaded futures-lite v2.6.1
+2026-11-11T18:09:11.8205177Z [36m[lint:cargo-scripts][0m   Downloaded half v2.7.1
+2026-11-11T18:09:11.8221262Z [36m[lint:cargo-scripts][0m   Downloaded http-body-util v0.1.5
+2026-11-11T18:09:11.8231779Z [36m[lint:cargo-scripts][0m   Downloaded anyhow v1.0.104
+2026-11-11T18:09:11.8252086Z [36m[lint:cargo-scripts][0m   Downloaded burn-rocm v0.19.1
+2026-11-11T18:09:11.8272659Z [36m[lint:cargo-scripts][0m   Downloaded crossbeam-deque v0.8.8
+2026-11-11T18:09:11.8273573Z [36m[lint:cargo-scripts][0m   Downloaded futures-channel v0.3.34
+2026-11-11T18:09:11.8282638Z [36m[lint:cargo-scripts][0m   Downloaded jobserver v0.1.35
+2026-11-11T18:09:11.8296482Z [36m[lint:cargo-scripts][0m   Downloaded percent-encoding v2.3.2
+2026-11-11T18:09:11.8302913Z [36m[lint:cargo-scripts][0m   Downloaded precomputed-hash v0.1.1
+2026-11-11T18:09:11.8313081Z [36m[lint:cargo-scripts][0m   Downloaded crypto-common v0.1.7
+2026-11-11T18:09:11.8314230Z [36m[lint:cargo-scripts][0m   Downloaded derive_more v1.0.0
+2026-11-11T18:09:11.8359319Z [36m[lint:cargo-scripts][0m   Downloaded getrandom v0.3.4
+2026-11-11T18:09:11.8380654Z [36m[lint:cargo-scripts][0m   Downloaded cubecl-hip v0.8.1
+2026-11-11T18:09:11.8395101Z [36m[lint:cargo-scripts][0m   Downloaded cubecl-std v0.8.1
+2026-11-11T18:09:11.8419810Z [36m[lint:cargo-scripts][0m   Downloaded derive_more-impl v2.1.1
+2026-11-11T18:09:11.8450884Z [36m[lint:cargo-scripts][0m   Downloaded httparse v1.10.1
+2026-11-11T18:09:11.8469619Z [36m[lint:cargo-scripts][0m   Downloaded icu_locale_core v2.3.0
+2026-11-11T18:09:11.8507221Z [36m[lint:cargo-scripts][0m   Downloaded ordered-float v4.6.0
+2026-11-11T18:09:11.8519263Z [36m[lint:cargo-scripts][0m   Downloaded tower-http v0.6.11
+2026-11-11T18:09:11.8572688Z [36m[lint:cargo-scripts][0m   Downloaded tracel-mlir-sys v20.1.4-7
+2026-11-11T18:09:11.8596201Z [36m[lint:cargo-scripts][0m   Downloaded zerocopy-derive v0.8.60
+2026-11-11T18:09:11.8665234Z [36m[lint:cargo-scripts][0m   Downloaded zerotrie v0.2.5
+2026-11-11T18:09:11.8691618Z [36m[lint:cargo-scripts][0m   Downloaded atomic_float v1.1.0
+2026-11-11T18:09:11.8700439Z [36m[lint:cargo-scripts][0m   Downloaded burn-candle v0.19.1
+2026-11-11T18:09:11.8717583Z [36m[lint:cargo-scripts][0m   Downloaded burn-router v0.19.1
+2026-11-11T18:09:11.8735150Z [36m[lint:cargo-scripts][0m   Downloaded cached_proc_macro_types v0.1.1
+2026-11-11T18:09:11.8739434Z [36m[lint:cargo-scripts][0m   Downloaded caseless v0.2.2
+2026-11-11T18:09:11.8748888Z [36m[lint:cargo-scripts][0m   Downloaded cexpr v0.6.0
+2026-11-11T18:09:11.8759893Z [36m[lint:cargo-scripts][0m   Downloaded clang-sys v1.9.1
+2026-11-11T18:09:11.8775413Z [36m[lint:cargo-scripts][0m   Downloaded crc32fast v1.5.2
+2026-11-11T18:09:11.8791017Z [36m[lint:cargo-scripts][0m   Downloaded crossbeam-epoch v0.9.21
+2026-11-11T18:09:11.8806907Z [36m[lint:cargo-scripts][0m   Downloaded crossbeam-utils v0.8.23
+2026-11-11T18:09:11.8825039Z [36m[lint:cargo-scripts][0m   Downloaded cubecl-core v0.8.1
+2026-11-11T18:09:11.8876445Z [36m[lint:cargo-scripts][0m   Downloaded cubecl-runtime v0.8.1
+2026-11-11T18:09:11.8908164Z [36m[lint:cargo-scripts][0m   Downloaded cubecl-wgpu v0.8.1
+2026-11-11T18:09:11.8930995Z [36m[lint:cargo-scripts][0m   Downloaded flate2 v1.1.10
+2026-11-11T18:09:11.8959367Z [36m[lint:cargo-scripts][0m   Downloaded gemm v0.19.0
+2026-11-11T18:09:11.8969756Z [36m[lint:cargo-scripts][0m   Downloaded hashbrown v0.15.5
+2026-11-11T18:09:11.9002131Z [36m[lint:cargo-scripts][0m   Downloaded hashbrown v0.16.1
+2026-11-11T18:09:11.9035378Z [36m[lint:cargo-scripts][0m   Downloaded hexf-parse v0.2.1
+2026-11-11T18:09:11.9040413Z [36m[lint:cargo-scripts][0m   Downloaded html5ever v0.40.1
+2026-11-11T18:09:11.9064021Z [36m[lint:cargo-scripts][0m   Downloaded http v1.5.0
+2026-11-11T18:09:11.9088970Z [36m[lint:cargo-scripts][0m   Downloaded itertools v0.14.0
+2026-11-11T18:09:11.9129875Z [36m[lint:cargo-scripts][0m   Downloaded miniz_oxide v0.9.1
+2026-11-11T18:09:11.9145863Z [36m[lint:cargo-scripts][0m   Downloaded option-ext v0.2.0
+2026-11-11T18:09:11.9150945Z [36m[lint:cargo-scripts][0m   Downloaded parking v2.2.1
+2026-11-11T18:09:11.9157803Z [36m[lint:cargo-scripts][0m   Downloaded paste v1.0.15
+2026-11-11T18:09:11.9174383Z [36m[lint:cargo-scripts][0m   Downloaded phf_shared v0.14.0
+2026-11-11T18:09:11.9181095Z [36m[lint:cargo-scripts][0m   Downloaded pin-project-lite v0.2.17
+2026-11-11T18:09:11.9212666Z [36m[lint:cargo-scripts][0m   Downloaded potential_utf v0.1.6
+2026-11-11T18:09:11.9219616Z [36m[lint:cargo-scripts][0m   Downloaded raw-cpuid v11.6.0
+2026-11-11T18:09:11.9242215Z [36m[lint:cargo-scripts][0m   Downloaded raw-window-handle v0.6.2
+2026-11-11T18:09:11.9253543Z [36m[lint:cargo-scripts][0m   Downloaded renderdoc-sys v1.1.0
+2026-11-11T18:09:11.9259955Z [36m[lint:cargo-scripts][0m   Downloaded rustls-pki-types v1.15.1
+2026-11-11T18:09:11.9275390Z [36m[lint:cargo-scripts][0m   Downloaded safetensors v0.7.0
+2026-11-11T18:09:11.9283972Z [36m[lint:cargo-scripts][0m   Downloaded sysinfo v0.36.1
+2026-11-11T18:09:11.9343935Z [36m[lint:cargo-scripts][0m   Downloaded typed-path v0.12.3
+2026-11-11T18:09:11.9380592Z [36m[lint:cargo-scripts][0m   Downloaded base64 v0.23.1
+2026-11-11T18:09:11.9404716Z [36m[lint:cargo-scripts][0m   Downloaded burn-autodiff v0.19.1
+2026-11-11T18:09:11.9445468Z [36m[lint:cargo-scripts][0m   Downloaded burn-optim v0.19.1
+2026-11-11T18:09:11.9465564Z [36m[lint:cargo-scripts][0m   Downloaded cssparser v0.38.0
+2026-11-11T18:09:11.9480833Z [36m[lint:cargo-scripts][0m   Downloaded futures-util v0.3.34
+2026-11-11T18:09:11.9548964Z [36m[lint:cargo-scripts][0m   Downloaded glow v0.16.0
+2026-11-11T18:09:11.9582577Z [36m[lint:cargo-scripts][0m   Downloaded h2 v0.4.19
+2026-11-11T18:09:11.9622438Z [36m[lint:cargo-scripts][0m   Downloaded libm v0.2.16
+2026-11-11T18:09:11.9679597Z [36m[lint:cargo-scripts][0m   Downloaded ordered-float v5.5.0
+2026-11-11T18:09:11.9692194Z [36m[lint:cargo-scripts][0m   Downloaded parking_lot v0.12.5
+2026-11-11T18:09:11.9706867Z [36m[lint:cargo-scripts][0m   Downloaded pkg-config v0.3.34
+2026-11-11T18:09:11.9716147Z [36m[lint:cargo-scripts][0m   Downloaded profiling v1.0.18
+2026-11-11T18:09:11.9724348Z [36m[lint:cargo-scripts][0m   Downloaded rand_distr v0.5.1
+2026-11-11T18:09:11.9748293Z [36m[lint:cargo-scripts][0m   Downloaded rustls-webpki v0.103.15
+2026-11-11T18:09:11.9773567Z [36m[lint:cargo-scripts][0m   Downloaded allocator-api2 v0.2.21
+2026-11-11T18:09:11.9790434Z [36m[lint:cargo-scripts][0m   Downloaded async-channel v2.5.0
+2026-11-11T18:09:11.9798295Z [36m[lint:cargo-scripts][0m   Downloaded base64 v0.22.1
+2026-11-11T18:09:11.9826826Z [36m[lint:cargo-scripts][0m   Downloaded burn-ndarray v0.19.1
+2026-11-11T18:09:11.9850292Z [36m[lint:cargo-scripts][0m   Downloaded cached v0.59.0
+2026-11-11T18:09:11.9873035Z [36m[lint:cargo-scripts][0m   Downloaded itertools v0.13.0
+2026-11-11T18:09:11.9912974Z [36m[lint:cargo-scripts][0m   Downloaded markup5ever v0.40.0
+2026-11-11T18:09:11.9920346Z [36m[lint:cargo-scripts][0m   Downloaded matrixmultiply v0.3.11
+2026-11-11T18:09:11.9938382Z [36m[lint:cargo-scripts][0m   Downloaded pretty_assertions v1.4.1
+2026-11-11T18:09:11.9951130Z [36m[lint:cargo-scripts][0m   Downloaded rs-conllu v0.3.0
+2026-11-11T18:09:11.9962102Z [36m[lint:cargo-scripts][0m   Downloaded rustls v0.23.46
+2026-11-11T18:09:12.0035410Z [36m[lint:cargo-scripts][0m   Downloaded ruzstd v0.8.3
+2026-11-11T18:09:12.0065254Z [36m[lint:cargo-scripts][0m   Downloaded zip v8.6.0
+2026-11-11T18:09:12.0099303Z [36m[lint:cargo-scripts][0m   Downloaded bumpalo v3.20.3
+2026-11-11T18:09:12.0117451Z [36m[lint:cargo-scripts][0m   Downloaded burn-derive v0.19.1
+2026-11-11T18:09:12.0131651Z [36m[lint:cargo-scripts][0m   Downloaded burn-nn v0.19.1
+2026-11-11T18:09:12.0164540Z [36m[lint:cargo-scripts][0m   Downloaded burn-wgpu v0.19.1
+2026-11-11T18:09:12.0173756Z [36m[lint:cargo-scripts][0m   Downloaded byteorder v1.5.0
+2026-11-11T18:09:12.0183251Z [36m[lint:cargo-scripts][0m   Downloaded bytes v1.12.1
+2026-11-11T18:09:12.0203883Z [36m[lint:cargo-scripts][0m   Downloaded naga v26.0.0
+2026-11-11T18:09:12.0327187Z [36m[lint:cargo-scripts][0m   Downloaded wgpu-types v26.0.0
+2026-11-11T18:09:12.0344011Z [36m[lint:cargo-scripts][0m   Downloaded winnow v0.7.15
+2026-11-11T18:09:12.0400476Z [36m[lint:cargo-scripts][0m   Downloaded winnow v1.0.4
+2026-11-11T18:09:12.0456816Z [36m[lint:cargo-scripts][0m   Downloaded cc v1.6.0
+2026-11-11T18:09:12.0479313Z [36m[lint:cargo-scripts][0m   Downloaded cubecl-hip-sys v7.14.6085001
+2026-11-11T18:09:12.0589551Z [36m[lint:cargo-scripts][0m   Downloaded cudarc v0.17.8
+2026-11-11T18:09:12.0722649Z [36m[lint:cargo-scripts][0m   Downloaded nom v7.1.3
+2026-11-11T18:09:12.0760567Z [36m[lint:cargo-scripts][0m   Downloaded num-bigint v0.4.8
+2026-11-11T18:09:12.0792416Z [36m[lint:cargo-scripts][0m   Downloaded num-integer v0.1.47
+2026-11-11T18:09:12.0802524Z [36m[lint:cargo-scripts][0m   Downloaded num-rational v0.4.2
+2026-11-11T18:09:12.0810516Z [36m[lint:cargo-scripts][0m   Downloaded quinn-udp v0.5.16
+2026-11-11T18:09:12.0821826Z [36m[lint:cargo-scripts][0m   Downloaded rawpointer v0.2.1
+2026-11-11T18:09:12.0826848Z [36m[lint:cargo-scripts][0m   Downloaded rayon-core v1.13.0
+2026-11-11T18:09:12.0852862Z [36m[lint:cargo-scripts][0m   Downloaded seq-macro v0.3.6
+2026-11-11T18:09:12.0862893Z [36m[lint:cargo-scripts][0m   Downloaded webpki-roots v1.0.9
+2026-11-11T18:09:12.0886174Z [36m[lint:cargo-scripts][0m   Downloaded zerovec v0.11.8
+2026-11-11T18:09:12.0923123Z [36m[lint:cargo-scripts][0m   Downloaded zopfli v0.8.3
+2026-11-11T18:09:12.0938676Z [36m[lint:cargo-scripts][0m   Downloaded burn-store v0.19.1
+2026-11-11T18:09:12.0981329Z [36m[lint:cargo-scripts][0m   Downloaded comrak v0.39.1
+2026-11-11T18:09:12.1033669Z [36m[lint:cargo-scripts][0m   Downloaded float8 v0.4.2
+2026-11-11T18:09:12.1044664Z [36m[lint:cargo-scripts][0m   Downloaded fst v0.4.7
+2026-11-11T18:09:12.1237501Z [36m[lint:cargo-scripts][0m   Downloaded hyper v1.11.1
+2026-11-11T18:09:12.1280455Z [36m[lint:cargo-scripts][0m   Downloaded icu_collections v2.3.0
+2026-11-11T18:09:12.1316356Z [36m[lint:cargo-scripts][0m   Downloaded num_cpus v1.17.0
+2026-11-11T18:09:12.1332948Z [36m[lint:cargo-scripts][0m   Downloaded zerovec-derive v0.11.6
+2026-11-11T18:09:12.1343114Z [36m[lint:cargo-scripts][0m   Downloaded zstd v0.13.3
+2026-11-11T18:09:12.1359162Z [36m[lint:cargo-scripts][0m   Downloaded ammonia v4.2.1
+2026-11-11T18:09:12.1377030Z [36m[lint:cargo-scripts][0m   Downloaded quinn-proto v0.11.19
+2026-11-11T18:09:12.1422070Z [36m[lint:cargo-scripts][0m   Downloaded syn v3.0.6
+2026-11-11T18:09:12.1488458Z [36m[lint:cargo-scripts][0m   Downloaded zlib-rs v0.6.8
+2026-11-11T18:09:12.1524650Z [36m[lint:cargo-scripts][0m   Downloaded icu_properties_data v2.3.0
+2026-11-11T18:09:12.1584514Z [36m[lint:cargo-scripts][0m   Downloaded regex v1.13.1
+2026-11-11T18:09:12.1618947Z [36m[lint:cargo-scripts][0m   Downloaded zerocopy v0.8.60
+2026-11-11T18:09:12.1733908Z [36m[lint:cargo-scripts][0m   Downloaded pulldown-cmark v0.13.4
+2026-11-11T18:09:12.1765055Z [36m[lint:cargo-scripts][0m   Downloaded pulp v0.22.3
+2026-11-11T18:09:12.1798179Z [36m[lint:cargo-scripts][0m   Downloaded burn-tensor v0.19.1
+2026-11-11T18:09:12.1902435Z [36m[lint:cargo-scripts][0m   Downloaded clap_builder v4.6.7
+2026-11-11T18:09:12.1943522Z [36m[lint:cargo-scripts][0m   Downloaded zstd-safe v7.3.0
+2026-11-11T18:09:12.1952132Z [36m[lint:cargo-scripts][0m   Downloaded candle-core v0.9.2
+2026-11-11T18:09:12.2010454Z [36m[lint:cargo-scripts][0m   Downloaded rand_chacha v0.9.0
+2026-11-11T18:09:12.2017846Z [36m[lint:cargo-scripts][0m   Downloaded anstream v1.0.0
+2026-11-11T18:09:12.2030427Z [36m[lint:cargo-scripts][0m   Downloaded minimal-lexical v0.2.1
+2026-11-11T18:09:12.2057587Z [36m[lint:cargo-scripts][0m   Downloaded wgpu-hal v26.0.6
+2026-11-11T18:09:12.2124011Z [36m[lint:cargo-scripts][0m   Downloaded bytemuck v1.25.2
+2026-11-11T18:09:12.2144481Z [36m[lint:cargo-scripts][0m   Downloaded burn-fusion v0.19.1
+2026-11-11T18:09:12.2168415Z [36m[lint:cargo-scripts][0m   Downloaded colored v3.1.1
+2026-11-11T18:09:12.2183919Z [36m[lint:cargo-scripts][0m   Downloaded num-complex v0.4.6
+2026-11-11T18:09:12.2193170Z [36m[lint:cargo-scripts][0m   Downloaded clap_derive v4.6.7
+2026-11-11T18:09:12.2206549Z [36m[lint:cargo-scripts][0m   Downloaded hyper-rustls v0.27.10
+2026-11-11T18:09:12.2216083Z [36m[lint:cargo-scripts][0m   Downloaded rustix v1.1.5
+2026-11-11T18:09:12.2356149Z [36m[lint:cargo-scripts][0m   Downloaded tracing v0.1.44
+2026-11-11T18:09:12.2458497Z [36m[lint:cargo-scripts][0m   Downloaded cubecl-matmul v0.8.1
+2026-11-11T18:09:12.2539029Z [36m[lint:cargo-scripts][0m   Downloaded rand v0.9.5
+2026-11-11T18:09:12.2563649Z [36m[lint:cargo-scripts][0m   Downloaded rayon v1.12.0
+2026-11-11T18:09:12.2615137Z [36m[lint:cargo-scripts][0m   Downloaded hyper-util v0.1.21
+2026-11-11T18:09:12.2658284Z [36m[lint:cargo-scripts][0m   Downloaded icu_properties v2.3.0
+2026-11-11T18:09:12.2687563Z [36m[lint:cargo-scripts][0m   Downloaded idna_adapter v1.2.2
+2026-11-11T18:09:12.2693949Z [36m[lint:cargo-scripts][0m   Downloaded petgraph v0.6.5
+2026-11-11T18:09:12.2818273Z [36m[lint:cargo-scripts][0m   Downloaded ash v0.38.0+1.3.281
+2026-11-11T18:09:12.2917763Z [36m[lint:cargo-scripts][0m   Downloaded sanitize-filename v0.6.0
+2026-11-11T18:09:12.2922674Z [36m[lint:cargo-scripts][0m   Downloaded tokio v1.53.2
+2026-11-11T18:09:12.3169360Z [36m[lint:cargo-scripts][0m   Downloaded trie-rs v0.4.2
+2026-11-11T18:09:12.3276983Z [36m[lint:cargo-scripts][0m   Downloaded libc v0.2.190
+2026-11-11T18:09:12.3522582Z [36m[lint:cargo-scripts][0m   Downloaded litrs v1.0.0
+2026-11-11T18:09:12.3544004Z [36m[lint:cargo-scripts][0m   Downloaded liblzma-sys v0.4.9
+2026-11-11T18:09:12.3812522Z [36m[lint:cargo-scripts][0m   Downloaded colorchoice v1.0.5
+2026-11-11T18:09:12.3819724Z [36m[lint:cargo-scripts][0m   Downloaded linux-raw-sys v0.12.1
+2026-11-11T18:09:12.4243663Z [36m[lint:cargo-scripts][0m   Downloaded ident_case v1.0.1
+2026-11-11T18:09:12.4249356Z [36m[lint:cargo-scripts][0m   Downloaded levenshtein_automata v0.2.1
+2026-11-11T18:09:12.4258131Z [36m[lint:cargo-scripts][0m   Downloaded moddef v0.3.0
+2026-11-11T18:09:12.4268140Z [36m[lint:cargo-scripts][0m   Downloaded bit-vec v0.8.0
+2026-11-11T18:09:12.4278909Z [36m[lint:cargo-scripts][0m   Downloaded blanket v0.4.0
+2026-11-11T18:09:12.4318845Z [36m[lint:cargo-scripts][0m   Downloaded icu_normalizer_data v2.3.0
+2026-11-11T18:09:12.4334982Z [36m[lint:cargo-scripts][0m   Downloaded ipnet v2.12.2
+2026-11-11T18:09:12.4345799Z [36m[lint:cargo-scripts][0m   Downloaded burn-common v0.19.1
+2026-11-11T18:09:12.4354068Z [36m[lint:cargo-scripts][0m   Downloaded mio v1.2.4
+2026-11-11T18:09:12.4388073Z [36m[lint:cargo-scripts][0m   Downloaded regex-automata v0.4.18
+2026-11-11T18:09:12.4484926Z [36m[lint:cargo-scripts][0m   Downloaded icu_normalizer v2.3.0
+2026-11-11T18:09:12.4567306Z [36m[lint:cargo-scripts][0m   Downloaded same-file v1.0.6
+2026-11-11T18:09:12.4575535Z [36m[lint:cargo-scripts][0m   Downloaded new_debug_unreachable v1.0.6
+2026-11-11T18:09:12.4581876Z [36m[lint:cargo-scripts][0m   Downloaded zip v7.2.0
+2026-11-11T18:09:12.4614624Z [36m[lint:cargo-scripts][0m   Downloaded liblzma v0.4.8
+2026-11-11T18:09:12.4627547Z [36m[lint:cargo-scripts][0m   Downloaded reqwest v0.12.28
+2026-11-11T18:09:12.4664082Z [36m[lint:cargo-scripts][0m   Downloaded log v0.4.34
+2026-11-11T18:09:12.4679807Z [36m[lint:cargo-scripts][0m   Downloaded libloading v0.8.9
+2026-11-11T18:09:12.4694615Z [36m[lint:cargo-scripts][0m   Downloaded icu_provider v2.3.1
+2026-11-11T18:09:12.4713011Z [36m[lint:cargo-scripts][0m   Downloaded burn-core v0.19.1
+2026-11-11T18:09:12.4747104Z [36m[lint:cargo-scripts][0m   Downloaded ndarray v0.16.1
+2026-11-11T18:09:12.4824389Z [36m[lint:cargo-scripts][0m   Downloaded codespan-reporting v0.12.0
+2026-11-11T18:09:12.4862092Z [36m[lint:cargo-scripts][0m   Downloaded khronos-egl v6.0.0
+2026-11-11T18:09:12.4873789Z [36m[lint:cargo-scripts][0m   Downloaded louds-rs v0.7.0
+2026-11-11T18:09:12.4884117Z [36m[lint:cargo-scripts][0m   Downloaded prettyplease v0.2.37
+2026-11-11T18:09:12.4905026Z [36m[lint:cargo-scripts][0m   Downloaded lru v0.16.4
+2026-11-11T18:09:12.4912694Z [36m[lint:cargo-scripts][0m   Downloaded memmap2 v0.9.11
+2026-11-11T18:09:12.4923485Z [36m[lint:cargo-scripts][0m   Downloaded rmp v0.8.15
+2026-11-11T18:09:12.4944148Z [36m[lint:cargo-scripts][0m   Downloaded semver v1.0.28
+2026-11-11T18:09:12.4957580Z [36m[lint:cargo-scripts][0m   Downloaded quinn v0.11.12
+2026-11-11T18:09:12.4979670Z [36m[lint:cargo-scripts][0m   Downloaded md5 v0.8.1
+2026-11-11T18:09:12.4986613Z [36m[lint:cargo-scripts][0m   Downloaded bindgen v0.71.1
+2026-11-11T18:09:12.5032066Z [36m[lint:cargo-scripts][0m   Downloaded burn-cubecl-fusion v0.19.1
+2026-11-11T18:09:12.5056070Z [36m[lint:cargo-scripts][0m   Downloaded clap_lex v1.1.1
+2026-11-11T18:09:12.5064340Z [36m[lint:cargo-scripts][0m   Downloaded anstyle v1.0.14
+2026-11-11T18:09:12.5074769Z [36m[lint:cargo-scripts][0m   Downloaded zstd-sys v2.1.0+zstd.1.5.7
+2026-11-11T18:09:12.5188677Z [36m[lint:cargo-scripts][0m   Downloaded macerator-macros v0.1.5
+2026-11-11T18:09:12.5193825Z [36m[lint:cargo-scripts][0m   Downloaded ring v0.17.14
+2026-11-11T18:09:12.5450920Z [36m[lint:cargo-scripts][0m   Downloaded litemap v0.8.3
+2026-11-11T18:09:12.5466019Z [36m[lint:cargo-scripts][0m   Downloaded clap v4.6.7
+2026-11-11T18:09:12.5516550Z [36m[lint:cargo-scripts][0m   Downloaded idna v1.1.0
+2026-11-11T18:09:12.5542837Z [36m[lint:cargo-scripts][0m   Downloaded maplit v1.0.2
+2026-11-11T18:09:12.5548937Z [36m[lint:cargo-scripts][0m   Downloaded burn-cuda v0.19.1
+2026-11-11T18:09:12.5557094Z [36m[lint:cargo-scripts][0m   Downloaded is_terminal_polyfill v1.70.2
+2026-11-11T18:09:12.5564508Z [36m[lint:cargo-scripts][0m   Downloaded pulp-wasm-simd-flag v0.1.1
+2026-11-11T18:09:12.5568892Z [36m[lint:cargo-scripts][0m   Downloaded burn-cubecl v0.19.1
+2026-11-11T18:09:12.5628022Z [36m[lint:cargo-scripts][0m   Downloaded bit-set v0.8.0
+2026-11-11T18:09:12.5636572Z [36m[lint:cargo-scripts][0m   Downloaded atomic-waker v1.1.2
+2026-11-11T18:09:12.5809742Z [36m[lint:cargo-scripts][0m     Blocking waiting for file lock on package cache
+2026-11-11T18:09:12.7453151Z [36m[lint:cargo-scripts][0m     Checking check-prose v0.0.0 (/home/runner/work/purba/purba/scripts/check-prose/check-prose.rs)
+2026-11-11T18:09:12.7482792Z [38;5;10m[lint:rust][0m    Compiling proc-macro2 v1.0.107
+2026-11-11T18:09:12.7502631Z [38;5;10m[lint:rust][0m    Compiling quote v1.0.47
+2026-11-11T18:09:12.7522743Z [38;5;10m[lint:rust][0m    Compiling unicode-ident v1.0.24
+2026-11-11T18:09:12.7554401Z [38;5;10m[lint:rust][0m    Compiling smallvec v1.16.3
+2026-11-11T18:09:12.8916600Z [38;5;10m[lint:rust][0m     Checking cfg-if v1.0.5
+2026-11-11T18:09:12.9033484Z [38;5;10m[lint:rust][0m    Compiling libc v0.2.189
+2026-11-11T18:09:12.9292979Z [38;5;10m[lint:rust][0m    Compiling zerocopy v0.8.63
+2026-11-11T18:09:13.0610974Z [32m[1m[lint:licences][0m licenses ok
+2026-11-11T18:09:13.0667647Z [32m[1m[lint:licences][0m Finished in 7.73s
+2026-11-11T18:09:13.1362917Z [36m[lint:cargo-scripts][0m     Finished `release` profile [optimized] target(s) in 7.60s
+2026-11-11T18:09:13.1412634Z [38;5;10m[lint:rust][0m    Compiling rustversion v1.0.23
+2026-11-11T18:09:13.4001832Z [36m[lint:cargo-scripts][0m Finished in 8.07s
+2026-11-11T18:09:13.4882749Z [38;5;10m[lint:rust][0m    Compiling zmij v1.0.23
+2026-11-11T18:09:13.9243178Z [38;5;10m[lint:rust][0m    Compiling collection_literals v1.0.3
+2026-11-11T18:09:13.9512906Z [38;5;10m[lint:rust][0m    Compiling syn v3.0.9
+2026-11-11T18:09:14.0734053Z [38;5;10m[lint:rust][0m    Compiling proc-macro-utils v0.10.0
+2026-11-11T18:09:14.5832970Z [38;5;10m[lint:rust][0m    Compiling getrandom v0.2.17
+2026-11-11T18:09:14.6503242Z [38;5;10m[lint:rust][0m    Compiling manyhow-macros v0.14.1
+2026-11-11T18:09:14.8312792Z [38;5;10m[lint:rust][0m    Compiling interpolator v0.5.0
+2026-11-11T18:09:15.2532913Z [38;5;10m[lint:rust][0m    Compiling rand_core v0.6.4
+2026-11-11T18:09:15.7511916Z [38;5;10m[lint:rust][0m     Checking equivalent v1.0.3
+2026-11-11T18:09:16.2563211Z [38;5;10m[lint:rust][0m     Checking hashbrown v0.17.1
+2026-11-11T18:09:16.6242977Z [38;5;10m[lint:rust][0m     Checking castaway v0.2.4
+2026-11-11T18:09:17.2522724Z [38;5;10m[lint:rust][0m    Compiling shlex v2.0.1
+2026-11-11T18:09:17.5634824Z [38;5;10m[lint:rust][0m    Compiling manyhow v0.14.1
+2026-11-11T18:09:17.8212834Z [38;5;10m[lint:rust][0m     Checking indexmap v2.14.2
+2026-11-11T18:09:18.0344907Z [38;5;10m[lint:rust][0m    Compiling object v0.39.1
+2026-11-11T18:09:18.3782778Z [38;5;10m[lint:rust][0m     Checking static_assertions v1.1.0
+2026-11-11T18:09:18.4606645Z [38;5;10m[lint:rust][0m    Compiling siphasher v1.0.4
+2026-11-11T18:09:18.7348387Z [38;5;10m[lint:rust][0m    Compiling find-msvc-tools v0.1.15
+2026-11-11T18:09:19.0422673Z [38;5;10m[lint:rust][0m     Checking itoa v1.0.18
+2026-11-11T18:09:19.3312203Z [38;5;10m[lint:rust][0m     Checking compact_str v0.10.0
+2026-11-11T18:09:19.7412793Z [38;5;10m[lint:rust][0m    Compiling quote-use-macros v0.9.0
+2026-11-11T18:09:19.8122727Z [38;5;10m[lint:rust][0m     Checking ordermap v1.2.2
+2026-11-11T18:09:20.3092672Z [38;5;10m[lint:rust][0m    Compiling cc v1.9.0
+2026-11-11T18:09:20.3973785Z [38;5;10m[lint:rust][0m    Compiling phf_shared v0.11.3
+2026-11-11T18:09:20.4659662Z [38;5;10m[lint:rust][0m    Compiling quote-use v0.9.0
+2026-11-11T18:09:20.5092822Z [38;5;10m[lint:rust][0m    Compiling attribute-derive-macro v0.11.0
+2026-11-11T18:09:21.1618919Z [38;5;10m[lint:rust][0m    Compiling ppv-lite86 v0.2.21
+2026-11-11T18:09:21.6705034Z [38;5;10m[lint:rust][0m    Compiling rand_chacha v0.3.1
+2026-11-11T18:09:22.1611697Z [38;5;10m[lint:rust][0m    Compiling attribute-derive v0.11.0
+2026-11-11T18:09:22.1912988Z [38;5;10m[lint:rust][0m    Compiling rand v0.8.8
+2026-11-11T18:09:22.7066593Z [38;5;10m[lint:rust][0m     Checking thin-vec v0.2.21
+2026-11-11T18:09:23.3732687Z [38;5;10m[lint:rust][0m    Compiling memchr v2.8.3
+2026-11-11T18:09:23.8745959Z [38;5;10m[lint:rust][0m    Compiling get-size-derive2 v0.11.1
+2026-11-11T18:09:24.1552783Z [38;5;10m[lint:rust][0m    Compiling syn v2.0.119
+2026-11-11T18:09:24.3632877Z [38;5;10m[lint:rust][0m    Compiling phf_generator v0.11.3
+2026-11-11T18:09:24.9532750Z [38;5;10m[lint:rust][0m     Checking get-size2 v0.11.1
+2026-11-11T18:09:25.2471878Z [38;5;10m[lint:rust][0m    Compiling heck v0.5.0
+2026-11-11T18:09:25.5133030Z [38;5;10m[lint:rust][0m    Compiling phf_codegen v0.11.3
+2026-11-11T18:09:25.6382956Z [38;5;10m[lint:rust][0m    Compiling ruff_unicode_names2_generator v0.0.17
+2026-11-11T18:09:25.9303000Z [38;5;10m[lint:rust][0m     Checking ruff_text_size v0.0.17
+2026-11-11T18:09:26.0682980Z [38;5;10m[lint:rust][0m     Checking tinyvec v1.13.3
+2026-11-11T18:09:26.5932933Z [38;5;10m[lint:rust][0m     Checking either v1.19.0
+2026-11-11T18:09:26.6962745Z [38;5;10m[lint:rust][0m    Compiling thiserror v2.0.21
+2026-11-11T18:09:27.0458879Z [38;5;10m[lint:rust][0m     Checking itertools v0.15.0
+2026-11-11T18:09:27.0832870Z [38;5;10m[lint:rust][0m     Checking unicode-normalization v0.1.26
+2026-11-11T18:09:27.7084711Z [38;5;10m[lint:rust][0m    Compiling ruff_unicode_names2 v0.0.17
+2026-11-11T18:09:28.0498711Z [38;5;10m[lint:rust][0m     Checking ruff_source_file v0.0.17
+2026-11-11T18:09:28.3212621Z [38;5;10m[lint:rust][0m    Compiling stacker v0.1.25
+2026-11-11T18:09:28.5562720Z [38;5;10m[lint:rust][0m    Compiling thiserror-impl v2.0.21
+2026-11-11T18:09:29.7069415Z [38;5;10m[lint:rust][0m    Compiling target-lexicon v0.13.5
+2026-11-11T18:09:30.6282786Z [38;5;10m[lint:rust][0m     Checking bitflags v2.13.2
+2026-11-11T18:09:30.9592674Z [38;5;10m[lint:rust][0m     Checking ryu v1.0.23
+2026-11-11T18:09:31.1212671Z [38;5;10m[lint:rust][0m     Checking rustc-hash v2.1.3
+2026-11-11T18:09:31.1982786Z [38;5;10m[lint:rust][0m     Checking ruff_python_trivia v0.0.17
+2026-11-11T18:09:31.5317691Z [38;5;10m[lint:rust][0m    Compiling ar_archive_writer v0.5.3
+2026-11-11T18:09:31.6832858Z [38;5;10m[lint:rust][0m     Checking char_str v0.0.4
+2026-11-11T18:09:32.3582567Z [38;5;10m[lint:rust][0m     Checking phf v0.11.3
+2026-11-11T18:09:32.4421814Z [38;5;10m[lint:rust][0m     Checking aho-corasick v1.1.5
+2026-11-11T18:09:32.6702864Z [35m[2m[lint:shell][0m [1m$ shfmt --diff $(git ls-files '*.sh' '*.bats')[0m
+2026-11-11T18:09:32.7552689Z [35m[2m[lint:shell][0m Finished in 26.80s
+2026-11-11T18:09:32.8772853Z [38;5;10m[lint:rust][0m    Compiling psm v0.1.32
+2026-11-11T18:09:33.3282824Z [38;5;10m[lint:rust][0m     Checking arrayvec v0.7.8
+2026-11-11T18:09:33.6979803Z [38;5;10m[lint:rust][0m     Checking bstr v1.13.1
+2026-11-11T18:09:33.9993495Z [38;5;10m[lint:rust][0m     Checking drop_bomb v0.1.5
+2026-11-11T18:09:34.0242948Z [38;5;10m[lint:rust][0m    Compiling pyo3-build-config v0.29.2
+2026-11-11T18:09:34.7838403Z [38;5;10m[lint:rust][0m    Compiling is-macro v0.3.8
+2026-11-11T18:09:34.8270227Z [38;5;10m[lint:rust][0m    Compiling pyo3-ffi v0.29.2
+2026-11-11T18:09:35.1234244Z [38;5;10m[lint:rust][0m    Compiling pyo3 v0.29.2
+2026-11-11T18:09:35.1292941Z [38;5;10m[lint:rust][0m     Checking ruff_python_ast v0.0.17
+2026-11-11T18:09:35.2057804Z [38;5;10m[lint:rust][0m    Compiling pyo3-macros-backend v0.29.2
+2026-11-11T18:09:36.4842914Z [38;5;10m[lint:rust][0m     Checking once_cell v1.21.4
+2026-11-11T18:09:36.5862804Z [38;5;10m[lint:rust][0m    Compiling serde_core v1.0.229
+2026-11-11T18:09:36.7348716Z [38;5;10m[lint:rust][0m    Compiling serde v1.0.229
+2026-11-11T18:09:38.4572925Z [38;5;10m[lint:rust][0m    Compiling serde_derive v1.0.229
+2026-11-11T18:09:38.6343265Z [38;5;10m[lint:rust][0m     Checking purba-fixtures v0.0.0 (/home/runner/work/purba/purba/crates/fixtures)
+2026-11-11T18:09:38.6762926Z [38;5;10m[lint:rust][0m     Checking rand_core v0.10.1
+2026-11-11T18:09:38.7473249Z [38;5;10m[lint:rust][0m    Compiling autocfg v1.5.1
+2026-11-11T18:09:39.0322874Z [38;5;10m[lint:rust][0m    Compiling getrandom v0.4.3
+2026-11-11T18:09:39.1453145Z [38;5;10m[lint:rust][0m    Compiling num-traits v0.2.19
+2026-11-11T18:09:39.3491073Z [38;5;10m[lint:rust][0m     Checking cpufeatures v0.3.1
+2026-11-11T18:09:39.3692749Z [38;5;10m[lint:rust][0m     Checking chacha20 v0.10.2
+2026-11-11T18:09:39.4451158Z [38;5;10m[lint:rust][0m    Compiling pyo3-macros v0.29.2
+2026-11-11T18:09:39.4972912Z [38;5;10m[lint:rust][0m     Checking rand v0.10.3
+2026-11-11T18:09:40.5388490Z [38;5;10m[lint:rust][0m     Checking rand_xorshift v0.5.0
+2026-11-11T18:09:40.5954230Z [38;5;10m[lint:rust][0m     Checking unarray v0.1.4
+2026-11-11T18:09:40.5972484Z [38;5;10m[lint:rust][0m     Checking ruff_python_parser v0.0.17
+2026-11-11T18:09:40.6343979Z [38;5;10m[lint:rust][0m     Checking core_detect v1.0.0
+2026-11-11T18:09:40.7384829Z [38;5;10m[lint:rust][0m     Checking regex-syntax v0.8.11
+2026-11-11T18:09:41.6535765Z [38;5;10m[lint:rust][0m     Checking purba-parsing v0.0.0 (/home/runner/work/purba/purba/crates/parsing)
+2026-11-11T18:09:41.7753070Z [38;5;10m[lint:rust][0m     Checking purba-selection v0.0.0 (/home/runner/work/purba/purba/crates/selection)
+2026-11-11T18:09:42.1302858Z [38;5;10m[lint:rust][0m     Checking proptest v1.12.0
+2026-11-11T18:09:42.9566110Z [38;5;10m[lint:rust][0m     Checking purba-assertion v0.0.0 (/home/runner/work/purba/purba/crates/assertion)
+2026-11-11T18:09:43.0995782Z [38;5;10m[lint:rust][0m     Checking purba-execution v0.0.0 (/home/runner/work/purba/purba/crates/execution)
+2026-11-11T18:09:43.5055255Z [38;5;10m[lint:rust][0m     Checking purba-dispatch v0.0.0 (/home/runner/work/purba/purba/crates/dispatch)
+2026-11-11T18:09:43.5057364Z [38;5;10m[lint:rust][0m     Checking purba-reporting v0.0.0 (/home/runner/work/purba/purba/crates/reporting)
+2026-11-11T18:09:43.6313369Z [38;5;10m[lint:rust][0m     Checking purba-command v0.0.0 (/home/runner/work/purba/purba/crates/command)
+2026-11-11T18:09:43.7678884Z [38;5;10m[lint:rust][0m     Checking purba v0.0.0 (/home/runner/work/purba/purba/crates/purba)
+2026-11-11T18:09:44.5715773Z [38;5;10m[lint:rust][0m     Finished `dev` profile [unoptimized + debuginfo] target(s) in 38.56s
+2026-11-11T18:09:44.5815787Z [38;5;10m[lint:rust][0m [1m$ cargo doc --no-deps[0m
+2026-11-11T18:09:44.6597668Z [38;5;10m[lint:rust][0m     Checking purba-parsing v0.0.0 (/home/runner/work/purba/purba/crates/parsing)
+2026-11-11T18:09:44.6602905Z [38;5;10m[lint:rust][0m     Checking purba-fixtures v0.0.0 (/home/runner/work/purba/purba/crates/fixtures)
+2026-11-11T18:09:44.6604412Z [38;5;10m[lint:rust][0m  Documenting purba-parsing v0.0.0 (/home/runner/work/purba/purba/crates/parsing)
+2026-11-11T18:09:44.6605605Z [38;5;10m[lint:rust][0m  Documenting purba-fixtures v0.0.0 (/home/runner/work/purba/purba/crates/fixtures)
+2026-11-11T18:09:44.7483355Z [38;5;10m[lint:rust][0m     Checking purba-assertion v0.0.0 (/home/runner/work/purba/purba/crates/assertion)
+2026-11-11T18:09:44.7484903Z [38;5;10m[lint:rust][0m     Checking purba-selection v0.0.0 (/home/runner/work/purba/purba/crates/selection)
+2026-11-11T18:09:44.7923140Z [38;5;10m[lint:rust][0m  Documenting purba-selection v0.0.0 (/home/runner/work/purba/purba/crates/selection)
+2026-11-11T18:09:44.8642995Z [38;5;10m[lint:rust][0m  Documenting purba-assertion v0.0.0 (/home/runner/work/purba/purba/crates/assertion)
+2026-11-11T18:09:44.9592599Z [38;5;10m[lint:rust][0m     Checking purba-execution v0.0.0 (/home/runner/work/purba/purba/crates/execution)
+2026-11-11T18:09:45.0048404Z [38;5;10m[lint:rust][0m  Documenting purba-execution v0.0.0 (/home/runner/work/purba/purba/crates/execution)
+2026-11-11T18:09:45.2681980Z [38;5;10m[lint:rust][0m     Checking purba-reporting v0.0.0 (/home/runner/work/purba/purba/crates/reporting)
+2026-11-11T18:09:45.2684033Z [38;5;10m[lint:rust][0m     Checking purba-dispatch v0.0.0 (/home/runner/work/purba/purba/crates/dispatch)
+2026-11-11T18:09:45.2684922Z [38;5;10m[lint:rust][0m  Documenting purba-dispatch v0.0.0 (/home/runner/work/purba/purba/crates/dispatch)
+2026-11-11T18:09:45.2685913Z [38;5;10m[lint:rust][0m  Documenting purba-reporting v0.0.0 (/home/runner/work/purba/purba/crates/reporting)
+2026-11-11T18:09:45.3293158Z [38;5;10m[lint:rust][0m     Checking purba-command v0.0.0 (/home/runner/work/purba/purba/crates/command)
+2026-11-11T18:09:45.3322711Z [38;5;10m[lint:rust][0m  Documenting purba-command v0.0.0 (/home/runner/work/purba/purba/crates/command)
+2026-11-11T18:09:45.3883140Z [38;5;10m[lint:rust][0m  Documenting purba v0.0.0 (/home/runner/work/purba/purba/crates/purba)
+2026-11-11T18:09:45.6345426Z [38;5;10m[lint:rust][0m     Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.04s
+2026-11-11T18:09:45.6391750Z [38;5;10m[lint:rust][0m    Generated /home/runner/work/purba/purba/target/doc/purba/index.html and 8 other files
+2026-11-11T18:09:45.6412257Z [38;5;10m[lint:rust][0m Finished in 39.91s
+2026-11-11T18:09:46.1337880Z [32m[lint:records][0m 
+2026-11-11T18:09:46.1338664Z [32m[lint:records][0m a pattern in a reach that matches no tracked file
+2026-11-11T18:09:46.1339468Z [32m[lint:records][0m 
+2026-11-11T18:09:46.1340214Z [32m[lint:records][0m   docs/decisions/a-gate-owns-the-mechanical.md: rustfmt.toml
+2026-11-11T18:09:46.1341197Z [32m[lint:records][0m   docs/decisions/a-gate-owns-the-mechanical.md: .rustfmt.toml
+2026-11-11T18:09:46.1342695Z [32m[lint:records][0m   docs/decisions/a-gate-owns-the-mechanical.md: .clippy.toml
+2026-11-11T18:09:46.1343616Z [32m[lint:records][0m   docs/decisions/a-gate-owns-the-mechanical.md: typos.toml
+2026-11-11T18:09:46.1344581Z [32m[lint:records][0m   docs/decisions/a-gate-owns-the-mechanical.md: _typos.toml
+2026-11-11T18:09:46.1345526Z [32m[lint:records][0m   docs/decisions/a-gate-owns-the-mechanical.md: .typos.toml
+2026-11-11T18:09:46.1346277Z [32m[lint:records][0m   docs/decisions/a-workflow-names-each-action-by-its-commit.md: /.pinact.yaml
+2026-11-11T18:09:46.1347013Z [32m[lint:records][0m   docs/decisions/a-workflow-names-each-action-by-its-commit.md: /.pinact.yml
+2026-11-11T18:09:46.1347763Z [32m[lint:records][0m   docs/decisions/a-workflow-names-each-action-by-its-commit.md: .github/pinact.yaml
+2026-11-11T18:09:46.1348517Z [32m[lint:records][0m   docs/decisions/a-workflow-names-each-action-by-its-commit.md: .github/pinact.yml
+2026-11-11T18:09:46.1349296Z [32m[lint:records][0m   docs/decisions/configuration-takes-the-first-location-its-tool-reads.md: typos.toml
+2026-11-11T18:09:46.1350107Z [32m[lint:records][0m   docs/decisions/configuration-takes-the-first-location-its-tool-reads.md: _typos.toml
+2026-11-11T18:09:46.1350911Z [32m[lint:records][0m   docs/decisions/configuration-takes-the-first-location-its-tool-reads.md: .typos.toml
+2026-11-11T18:09:46.1351927Z [32m[lint:records][0m   docs/decisions/configuration-takes-the-first-location-its-tool-reads.md: lychee.toml
+2026-11-11T18:09:46.1352678Z [32m[lint:records][0m   docs/decisions/one-manifest-declares-each-package.md: .github/**/*.rs
+2026-11-11T18:09:46.1353362Z [32m[lint:records][0m   docs/decisions/one-manifest-declares-each-package.md: rust-toolchain.toml
+2026-11-11T18:09:46.1354211Z [32m[lint:records][0m   docs/decisions/purba-carries-no-tool-manager-beside-mise-and-no-compiler-of-its-own.md: devenv.*
+2026-11-11T18:09:46.1355169Z [32m[lint:records][0m   docs/decisions/purba-carries-no-tool-manager-beside-mise-and-no-compiler-of-its-own.md: flake.nix
+2026-11-11T18:09:46.1356125Z [32m[lint:records][0m   docs/decisions/purba-carries-no-tool-manager-beside-mise-and-no-compiler-of-its-own.md: .tool-versions
+2026-11-11T18:09:46.1356938Z [32m[lint:records][0m   docs/decisions/the-nightly-is-named-by-a-date.md: rust-toolchain.toml
+2026-11-11T18:09:46.1363357Z [32m[lint:records][0m 
+2026-11-11T18:09:46.1363852Z [32m[lint:records][0m the borrowed rules a command reports and never refuses
+2026-11-11T18:09:46.1364489Z [32m[lint:records][0m 
+2026-11-11T18:09:46.1365293Z [32m[lint:records][0m   in the passive voice           311 of  5023 sentences  6%
+2026-11-11T18:09:46.1366103Z [32m[lint:records][0m   articles                      8516 in 57464 words
+2026-11-11T18:09:46.1366992Z [32m[lint:records][0m   formal words                     0 in 57464 words
+2026-11-11T18:09:46.1367859Z [32m[lint:records][0m 
+2026-11-11T18:09:46.1369052Z [32m[lint:records][0m evidence density: prose lines carrying no number, no code span and no link
+2026-11-11T18:09:46.1370012Z [32m[lint:records][0m 
+2026-11-11T18:09:46.1403206Z [32m[lint:records][0m  88.6%   31 of  35  docs/decisions/an-artifact-holds-the-minimum-that-conveys-its-point.md
+2026-11-11T18:09:46.1406414Z [32m[lint:records][0m  85.4%   35 of  41  docs/decisions/an-unpublished-comment-carries-what-no-other-location-carries.md
+2026-11-11T18:09:46.1407854Z [32m[lint:records][0m  84.2%   32 of  38  docs/decisions/purba-meets-the-next-trait-solver-before-it-stabilizes.md
+2026-11-11T18:09:46.1409116Z [32m[lint:records][0m  80.0%    8 of  10  docs/decisions/a-command-test-checks-only-commands-rules.md
+2026-11-11T18:09:46.1410699Z [32m[lint:records][0m  79.2%   19 of  24  docs/decisions/purba-borrows-from-simplified-technical-english-rather-than-adopting-it.md
+2026-11-11T18:09:46.1412190Z [32m[lint:records][0m  78.9%   15 of  19  docs/decisions/a-design-in-depth-waits-for-what-it-assumes.md
+2026-11-11T18:09:46.1413050Z [32m[lint:records][0m  78.3%   36 of  46  docs/decisions/an-actor-is-what-it-does-not-what-it-is.md
+2026-11-11T18:09:46.1414053Z [32m[lint:records][0m  77.8%   14 of  18  docs/decisions/a-standard-a-gate-cannot-decide-does-not-become-a-gate.md
+2026-11-11T18:09:46.1414744Z [32m[lint:records][0m  77.6%   38 of  49  docs/decisions/a-record-is-rewritten-not-amended.md
+2026-11-11T18:09:46.1415337Z [32m[lint:records][0m  77.1%   27 of  35  docs/decisions/a-term-belongs-to-the-glossary.md
+2026-11-11T18:09:46.1416000Z [32m[lint:records][0m  76.2%   16 of  21  docs/decisions/purba-records-delegation-and-does-not-prevent-it.md
+2026-11-11T18:09:46.1416672Z [32m[lint:records][0m  76.2%   16 of  21  docs/decisions/dependabot-proposes-each-newer-action.md
+2026-11-11T18:09:46.1417283Z [32m[lint:records][0m  75.9%   44 of  58  docs/decisions/a-commit-outlives-its-review.md
+2026-11-11T18:09:46.1417868Z [32m[lint:records][0m  75.4%   43 of  57  docs/decisions/a-register-belongs-to-one-location.md
+2026-11-11T18:09:46.1418556Z [32m[lint:records][0m  75.3%   55 of  73  docs/decisions/an-artifact-is-rewritten-until-its-direction-is-agreed.md
+2026-11-11T18:09:46.1419257Z [32m[lint:records][0m  75.0%   18 of  24  docs/decisions/significance-is-declared-not-detected.md
+2026-11-11T18:09:46.1419869Z [32m[lint:records][0m  75.0%   15 of  20  docs/decisions/one-manifest-declares-each-package.md
+2026-11-11T18:09:46.1420550Z [32m[lint:records][0m  75.0%   12 of  16  docs/decisions/a-pinned-candidate-decides-when-a-milestone-is-done.md
+2026-11-11T18:09:46.1421245Z [32m[lint:records][0m  73.3%   11 of  15  docs/decisions/purba-runs-inside-the-testers-interpreter.md
+2026-11-11T18:09:46.1422093Z [32m[lint:records][0m  72.7%    8 of  11  docs/decisions/one-pull-request-answers-one-issue.md
+2026-11-11T18:09:46.1422839Z [32m[lint:records][0m  72.7%    8 of  11  docs/decisions/a-normalisers-style-is-chosen-for-the-human-who-reads-the-code.md
+2026-11-11T18:09:46.1423595Z [32m[lint:records][0m  70.6%   12 of  17  docs/decisions/an-invariant-needs-no-design-of-its-own.md
+2026-11-11T18:09:46.1424472Z [32m[lint:records][0m  70.4%   19 of  27  docs/decisions/a-record-names-every-location-where-it-applies.md
+2026-11-11T18:09:46.1425317Z [32m[lint:records][0m  70.0%    7 of  10  docs/decisions/command-hands-reporting-each-line-from-before-dispatch-takes-the-module.md
+2026-11-11T18:09:46.1426202Z [32m[lint:records][0m  69.2%    9 of  13  docs/decisions/a-module-that-binds-a-name-purba-adds-is-a-project-error.md
+2026-11-11T18:09:46.1427023Z [32m[lint:records][0m  68.8%   22 of  32  docs/decisions/an-implementation-follows-test-driven-development.md
+2026-11-11T18:09:46.1427957Z [32m[lint:records][0m  68.8%   11 of  16  docs/decisions/a-figure-in-a-record-is-a-fence-github-renders.md
+2026-11-11T18:09:46.1428966Z [32m[lint:records][0m  68.6%   24 of  35  docs/decisions/the-crate-carries-an-rlib.md
+2026-11-11T18:09:46.1429952Z [32m[lint:records][0m  68.5%   37 of  54  docs/decisions/a-change-is-specified-before-it-is-built.md
+2026-11-11T18:09:46.1431043Z [32m[lint:records][0m  66.7%   12 of  18  docs/decisions/execution-calls-a-test-by-its-functions-name.md
+2026-11-11T18:09:46.1432229Z [32m[lint:records][0m  66.7%   12 of  18  docs/decisions/a-worker-loads-each-module-once.md
+2026-11-11T18:09:46.1433273Z [32m[lint:records][0m  66.7%   10 of  15  docs/decisions/a-gate-refuses-each-invariant-a-tool-can-see.md
+2026-11-11T18:09:46.1434250Z [32m[lint:records][0m  66.7%    8 of  12  docs/decisions/reporting-writes-each-line-as-dispatch-hands-it-the-test.md
+2026-11-11T18:09:46.1435034Z [32m[lint:records][0m  66.7%    8 of  12  docs/decisions/command-lends-one-parse-to-selection-and-assertion.md
+2026-11-11T18:09:46.1435748Z [32m[lint:records][0m  66.7%    6 of   9  docs/decisions/parsing-hands-on-no-tree-that-ruff-recovered.md
+2026-11-11T18:09:46.1436378Z [32m[lint:records][0m  65.9%   27 of  41  docs/decisions/a-location-inherits-its-readers.md
+2026-11-11T18:09:46.1436960Z [32m[lint:records][0m  63.6%   14 of  22  docs/decisions/a-new-question-gets-a-new-record.md
+2026-11-11T18:09:46.1437686Z [32m[lint:records][0m  63.2%   12 of  19  docs/decisions/a-concern-is-what-no-part-can-own.md
+2026-11-11T18:09:46.1438459Z [32m[lint:records][0m  63.0%   34 of  54  docs/decisions/purba-carries-no-tool-manager-beside-mise-and-no-compiler-of-its-own.md
+2026-11-11T18:09:46.1439198Z [32m[lint:records][0m  63.0%   29 of  46  docs/decisions/purba-parses-python-with-ruff.md
+2026-11-11T18:09:46.1439854Z [32m[lint:records][0m  62.5%   10 of  16  docs/decisions/only-a-changed-input-moves-the-order-of-design.md
+2026-11-11T18:09:46.1440518Z [32m[lint:records][0m  61.5%    8 of  13  docs/decisions/the-person-owns-the-decision-outcome.md
+2026-11-11T18:09:46.1441310Z [32m[lint:records][0m  61.5%    8 of  13  docs/decisions/assertions-rewrite-crosses-each-part-whole-and-only-assertion-opens-it.md
+2026-11-11T18:09:46.1442609Z [32m[lint:records][0m  60.7%   17 of  28  docs/decisions/purba-supports-a-python-with-two-years-left.md
+2026-11-11T18:09:46.1443360Z [32m[lint:records][0m  60.4%   29 of  48  docs/decisions/purba-writes-its-scripts-in-bash-until-purba-can-test-them.md
+2026-11-11T18:09:46.1444170Z [32m[lint:records][0m  60.0%   72 of 120  docs/decisions/liability-is-recorded-from-the-act-that-makes-it-true.md
+2026-11-11T18:09:46.1444939Z [32m[lint:records][0m  60.0%    6 of  10  docs/decisions/the-agent-that-marks-a-pull-request-ready-watches-it.md
+2026-11-11T18:09:46.1445668Z [32m[lint:records][0m  60.0%    6 of  10  docs/decisions/a-suppression-is-an-outcome-and-not-a-switch.md
+2026-11-11T18:09:46.1446294Z [32m[lint:records][0m  60.0%    6 of  10  docs/decisions/a-blocked-test-has-no-outcome.md
+2026-11-11T18:09:46.1447016Z [32m[lint:records][0m  58.8%   10 of  17  docs/decisions/one-file-marks-every-tracked-path-for-each-gate-that-can-skip.md
+2026-11-11T18:09:46.1447857Z [32m[lint:records][0m  58.3%    7 of  12  docs/decisions/an-interrupted-run-prints-its-count-and-dies-by-the-signal.md
+2026-11-11T18:09:46.1448613Z [32m[lint:records][0m  58.1%   18 of  31  docs/decisions/an-outside-contribution-is-applied-not-merged.md
+2026-11-11T18:09:46.1449382Z [32m[lint:records][0m  57.1%    8 of  14  docs/decisions/purbas-public-surface-starts-empty-and-has-no-plugin-api.md
+2026-11-11T18:09:46.1450167Z [32m[lint:records][0m  57.1%    8 of  14  docs/decisions/an-interrupt-puts-back-no-more-than-a-normal-end-does.md
+2026-11-11T18:09:46.1450977Z [32m[lint:records][0m  57.1%    8 of  14  docs/decisions/a-refusal-states-the-rule-why-it-holds-and-where-it-was-found.md
+2026-11-11T18:09:46.1451958Z [32m[lint:records][0m  57.1%    8 of  14  docs/decisions/a-record-names-the-role-not-the-kind-of-entity.md
+2026-11-11T18:09:46.1452666Z [32m[lint:records][0m  55.6%   20 of  36  docs/decisions/a-workflow-is-granted-an-identity-not-a-power.md
+2026-11-11T18:09:46.1453473Z [32m[lint:records][0m  55.6%   10 of  18  docs/decisions/purba-ranks-an-honest-outcome-first.md
+2026-11-11T18:09:46.1454167Z [32m[lint:records][0m  55.6%   10 of  18  docs/decisions/purba-divides-by-responsibility-and-not-by-language.md
+2026-11-11T18:09:46.1454932Z [32m[lint:records][0m  55.6%   10 of  18  docs/decisions/an-error-stops-only-the-work-that-depends-on-it.md
+2026-11-11T18:09:46.1455578Z [32m[lint:records][0m  55.0%   11 of  20  docs/decisions/the-nightly-is-named-by-a-date.md
+2026-11-11T18:09:46.1456318Z [32m[lint:records][0m  54.5%    6 of  11  docs/decisions/a-tuple-assert-keeps-cpythons-warning-and-counts-as-no-assert.md
+2026-11-11T18:09:46.1457146Z [32m[lint:records][0m  54.5%    6 of  11  docs/decisions/a-test-that-selection-refuses-prints-before-any-test-runs.md
+2026-11-11T18:09:46.1457808Z [32m[lint:records][0m  53.8%    7 of  13  docs/decisions/purba-is-always-strict.md
+2026-11-11T18:09:46.1458468Z [32m[lint:records][0m  53.3%   16 of  30  docs/decisions/configuration-takes-the-first-location-its-tool-reads.md
+2026-11-11T18:09:46.1459222Z [32m[lint:records][0m  52.9%    9 of  17  docs/decisions/a-script-that-needs-a-rust-library-is-a-cargo-script.md
+2026-11-11T18:09:46.1460122Z [32m[lint:records][0m  52.4%   11 of  21  docs/decisions/reporting-renders-the-exit-code-and-command-returns-it.md
+2026-11-11T18:09:46.1461020Z [32m[lint:records][0m  50.0%    8 of  16  docs/decisions/a-failed-line-quotes-the-last-assert-that-did-not-hold-without-its-comments.md
+2026-11-11T18:09:46.1462216Z [32m[lint:records][0m  50.0%    6 of  12  docs/decisions/the-zip-alerts-of-check-prose-are-dismissed-as-unused.md
+2026-11-11T18:09:46.1463119Z [32m[lint:records][0m  50.0%    6 of  12  docs/decisions/the-decision-sentence-is-the-winner-and-considered-options-holds-only-what-lost.md
+2026-11-11T18:09:46.1464040Z [32m[lint:records][0m  50.0%    6 of  12  docs/decisions/an-error-says-its-kind-and-reporting-takes-four-ways-in.md
+2026-11-11T18:09:46.1464915Z [32m[lint:records][0m  50.0%    5 of  10  docs/decisions/a-process-that-a-test-forks-has-the-signal-handlers-it-has-without-purba.md
+2026-11-11T18:09:46.1465712Z [32m[lint:records][0m  48.6%   18 of  37  docs/decisions/only-github-runs-what-lives-under-github.md
+2026-11-11T18:09:46.1466404Z [32m[lint:records][0m  48.5%   16 of  33  docs/decisions/a-part-of-speech-tagger-decides-the-tense-rule.md
+2026-11-11T18:09:46.1467020Z [32m[lint:records][0m  46.7%   28 of  60  docs/decisions/a-gate-owns-the-mechanical.md
+2026-11-11T18:09:46.1467608Z [32m[lint:records][0m  46.2%    6 of  13  docs/decisions/each-test-runs-in-a-process-of-its-own.md
+2026-11-11T18:09:46.1468388Z [32m[lint:records][0m  46.2%    6 of  13  docs/decisions/a-failure-report-comments-only-on-an-issue-that-github-token-opened.md
+2026-11-11T18:09:46.1469247Z [32m[lint:records][0m  45.8%   11 of  24  docs/decisions/an-interrupt-stops-the-run-and-a-second-one-exits-at-once.md
+2026-11-11T18:09:46.1470090Z [32m[lint:records][0m  45.5%    5 of  11  docs/decisions/every-part-of-the-skeleton-is-rust-inside-the-extension-module.md
+2026-11-11T18:09:46.1470922Z [32m[lint:records][0m  45.0%    9 of  20  docs/decisions/the-skeleton-crosses-the-seam-in-execution-and-assertion.md
+2026-11-11T18:09:46.1471822Z [32m[lint:records][0m  44.4%    4 of   9  docs/decisions/bats-tests-the-installed-wheel-from-outside-purba.md
+2026-11-11T18:09:46.1472555Z [32m[lint:records][0m  43.8%    7 of  16  docs/decisions/a-test-names-two-values-of-one-type-by-two-fixtures.md
+2026-11-11T18:09:46.1473281Z [32m[lint:records][0m  43.3%   13 of  30  docs/decisions/one-workflow-runs-every-gate-of-a-pull-request.md
+2026-11-11T18:09:46.1473972Z [32m[lint:records][0m  41.7%    5 of  12  docs/decisions/a-gate-reads-its-marks-on-the-base-branch.md
+2026-11-11T18:09:46.1474723Z [32m[lint:records][0m  41.2%    7 of  17  docs/decisions/a-module-whose-load-fails-leaves-sys-modules-as-it-found-it.md
+2026-11-11T18:09:46.1475564Z [32m[lint:records][0m  40.0%    8 of  20  docs/decisions/a-workflow-names-each-action-by-its-commit.md
+2026-11-11T18:09:46.1476211Z [32m[lint:records][0m  40.0%    6 of  15  docs/decisions/a-test-names-the-fixture-of-each-input.md
+2026-11-11T18:09:46.1476980Z [32m[lint:records][0m  38.9%    7 of  18  docs/decisions/a-tester-runs-purba-on-one-module-and-reads-one-line-for-each-test.md
+2026-11-11T18:09:46.1477680Z [32m[lint:records][0m  38.5%    5 of  13  docs/decisions/each-part-is-a-crate.md
+2026-11-11T18:09:46.1478397Z [32m[lint:records][0m  38.5%    5 of  13  docs/decisions/a-case-of-each-kind-checks-that-no-failure-prints-as-another-kind.md
+2026-11-11T18:09:46.1479257Z [32m[lint:records][0m  37.5%    9 of  24  docs/decisions/a-failures-kind-is-what-the-part-that-first-sees-it-observes.md
+2026-11-11T18:09:46.1480120Z [32m[lint:records][0m  37.5%    3 of   8  docs/decisions/a-keyboardinterrupt-that-no-signal-caused-is-the-tests-own-raise.md
+2026-11-11T18:09:46.1480967Z [32m[lint:records][0m  36.8%    7 of  19  docs/decisions/a-required-check-of-main-counts-only-from-github-actions.md
+2026-11-11T18:09:46.1482060Z [32m[lint:records][0m  36.4%    4 of  11  docs/decisions/a-test-causes-an-internal-error-through-a-switch-that-only-a-test-build-carries.md
+2026-11-11T18:09:46.1483007Z [32m[lint:records][0m  34.8%    8 of  23  docs/decisions/a-task-is-named-for-what-it-does-to-the-tree.md
+2026-11-11T18:09:46.1483674Z [32m[lint:records][0m  33.3%    6 of  18  docs/decisions/a-path-not-marked-to-skip-starts-the-gate.md
+2026-11-11T18:09:46.1484333Z [32m[lint:records][0m  33.3%    5 of  15  docs/decisions/a-test-carries-only-purbas-own-decorators.md
+2026-11-11T18:09:46.1506401Z [32m[lint:records][0m  32.1%    9 of  28  docs/decisions/purba-runs-on-linux-and-macos.md
+2026-11-11T18:09:46.1507240Z [32m[lint:records][0m  30.4%    7 of  23  docs/decisions/the-glossary-stays-open-and-a-gate-rewrites-each-word-it-avoids.md
+2026-11-11T18:09:46.1508106Z [32m[lint:records][0m  27.3%    6 of  22  docs/decisions/a-panic-inside-a-test-gives-that-test-an-internal-error.md
+2026-11-11T18:09:46.1508971Z [32m[lint:records][0m  27.3%    3 of  11  docs/decisions/a-record-names-its-area-and-docs-readme-lists-the-records-by-area.md
+2026-11-11T18:09:46.1509805Z [32m[lint:records][0m  26.7%    4 of  15  docs/decisions/a-loaded-module-joins-sys-modules-under-its-files-name.md
+2026-11-11T18:09:46.1510668Z [32m[lint:records][0m  21.4%    3 of  14  docs/decisions/of-the-exceptions-cpython-ignores-only-a-threads-is-a-project-error.md
+2026-11-11T18:09:46.1511671Z [32m[lint:records][0m  21.1%    4 of  19  docs/decisions/a-line-names-its-kind-in-the-glossarys-words.md
+2026-11-11T18:09:46.1512315Z [32m[lint:records][0m  17.6%    3 of  17  docs/decisions/every-crate-lives-under-crates.md
+2026-11-11T18:09:46.1512954Z [32m[lint:records][0m  16.7%    3 of  18  docs/decisions/the-report-names-only-the-free-threaded-flag.md
+2026-11-11T18:09:46.1513762Z [32m[lint:records][0m  16.7%    3 of  18  docs/decisions/a-run-exits-0-only-when-it-checked-something-and-every-test-passed.md
+2026-11-11T18:09:46.1514693Z [32m[lint:records][0m  15.4%    2 of  13  docs/decisions/a-test-returns-nothing-and-the-first-part-that-sees-a-breach-refuses-it.md
+2026-11-11T18:09:46.1515353Z [32m[lint:records][0m all records  58.7%  1445 of 2461
+2026-11-11T18:09:46.1515740Z [32m[lint:records][0m Finished in 40.40s
+2026-11-11T18:10:32.9787015Z [36m[lint:links][0m ::error::A link in a file this branch changes is refused unless it reaches its target as written, because its reader must reach the address it names. A link in any other file is read only for a target in this tree.%0A  [.config/mise.toml]:%0A  [TIMEOUT] https://pyo3.rs/v0.29.2/building-and-distribution.html#configuring-the-python-version (at 116:3) | Request timed out%0A  [.config/tasks.toml]:%0A  [TIMEOUT] https://pyo3.rs/v0.29.2/building-and-distribution#dynamically-embedding-the-python-interpreter (at 173:3) | Request timed out
+2026-11-11T18:10:39.1705530Z [2mFinished in 93.86s[0m
+2026-11-11T18:10:39.1706446Z [36m[lint:links][0m [31mERROR[0m task failed
+2026-11-11T18:10:39.1751096Z ##[error]Process completed with exit code 1.
+2026-11-11T18:10:39.1893953Z Post job cleanup.
+2026-11-11T18:10:39.3738469Z Post job cleanup.
+2026-11-11T18:10:39.4724520Z [command]/usr/bin/git version
+2026-11-11T18:10:39.4778587Z git version 2.56.0
+2026-11-11T18:10:39.4864514Z Temporarily overriding HOME='/home/runner/work/_temp/7430f360-ba8e-4567-9705-919e660a0b45' before making global git config changes
+2026-11-11T18:10:39.4866566Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-11T18:10:39.4867763Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/purba/purba
+2026-11-11T18:10:39.4869181Z Removing SSH command configuration
+2026-11-11T18:10:39.4869896Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-11T18:10:39.4913100Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-11T18:10:39.5219589Z Removing HTTP extra header
+2026-11-11T18:10:39.5220692Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-11T18:10:39.5253512Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-11T18:10:39.5643826Z Removing includeIf entries pointing to credentials config files
+2026-11-11T18:10:39.5644995Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-11T18:10:39.5670802Z includeif.gitdir:/home/runner/work/purba/purba/.git.path
+2026-11-11T18:10:39.5692771Z includeif.gitdir:/home/runner/work/purba/purba/.git/worktrees/*.path
+2026-11-11T18:10:39.5693780Z includeif.gitdir:/github/workspace/.git.path
+2026-11-11T18:10:39.5694581Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-11-11T18:10:39.5715568Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/purba/purba/.git.path
+2026-11-11T18:10:39.5764783Z /home/runner/work/_temp/git-credentials-ed591aaf-a674-4b8a-b5e1-bc4fbc3ad92f.config
+2026-11-11T18:10:39.5783434Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/purba/purba/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-ed591aaf\-a674\-4b8a\-b5e1\-bc4fbc3ad92f\.config
+2026-11-11T18:10:39.5812897Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/purba/purba/.git/worktrees/*.path
+2026-11-11T18:10:39.5835500Z /home/runner/work/_temp/git-credentials-ed591aaf-a674-4b8a-b5e1-bc4fbc3ad92f.config
+2026-11-11T18:10:39.5846100Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/purba/purba/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-ed591aaf\-a674\-4b8a\-b5e1\-bc4fbc3ad92f\.config
+2026-11-11T18:10:39.5880982Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-11-11T18:10:39.5905564Z /github/runner_temp/git-credentials-ed591aaf-a674-4b8a-b5e1-bc4fbc3ad92f.config
+2026-11-11T18:10:39.5912742Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-ed591aaf\-a674\-4b8a\-b5e1\-bc4fbc3ad92f\.config
+2026-11-11T18:10:39.5943565Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-11-11T18:10:39.5964948Z /github/runner_temp/git-credentials-ed591aaf-a674-4b8a-b5e1-bc4fbc3ad92f.config
+2026-11-11T18:10:39.5974300Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-ed591aaf\-a674\-4b8a\-b5e1\-bc4fbc3ad92f\.config
+2026-11-11T18:10:39.6008324Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-11T18:10:39.6233490Z Removing credentials config '/home/runner/work/_temp/git-credentials-ed591aaf-a674-4b8a-b5e1-bc4fbc3ad92f.config'
+2026-11-11T18:10:39.6372293Z Cleaning up orphan processes
