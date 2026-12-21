@@ -2,7 +2,7 @@
 //! that its `use(…)` names, or from the value that its case gives, and undoes
 //! each stock after the case.
 
-use purba_kit::{Base, Broken};
+use purba_kit::{Base, Broken, CHECKPOINT, DISCARD, FINGERPRINT, OPEN, RESTORE, SAMPLE};
 use pyo3::call::PyCallArgs;
 use pyo3::exceptions::PyKeyboardInterrupt;
 use pyo3::types::{PyAnyMethods, PyDict, PyDictMethods, PyTuple, PyTupleMethods};
@@ -772,7 +772,7 @@ fn kind(fixture: &Bound<'_, PyAny>, of: &str, shown: &dyn Fn(&str) -> String) ->
     let at = located(first_yield(fixture), shown);
     Some(format!(
         "{name}, {of}, yields{at}, and purba runs nothing after a yield: return the value, or \
-         make {name} a class of Samples and Fingerprints, with the rest in discard"
+         make {name} a class of Samples and Fingerprints, with the rest in {DISCARD}"
     ))
 }
 
@@ -978,10 +978,10 @@ fn fault_words(
              Samples or Checkpoints"
         ),
         Broken::Unprinted(base) => {
-            let def = if fixture.hasattr("fingerprint").unwrap_or(false) {
-                ""
+            let def = if fixture.hasattr(FINGERPRINT).unwrap_or(false) {
+                String::new()
             } else {
-                " and def fingerprint(self, value, /)"
+                format!(" and def {FINGERPRINT}(self, value, /)")
             };
             format!(
                 "[stock-without-fingerprints] {name}{class} subclasses {base:?} and no \
@@ -1004,7 +1004,7 @@ fn fault_words(
             let def = shown_at(method_of(method).as_ref().and_then(def_place));
             let (and, returns) = match (*yields, *method) {
                 (false, _) => ("", ""),
-                (true, "sample" | "open") => (" and yields", " that returns the value"),
+                (true, SAMPLE | OPEN) => (" and yields", " that returns the value"),
                 (true, _) => (" and yields", ""),
             };
             format!("{name}.{method}{def} is async{and}: make {method} a plain def{returns}")
@@ -1012,8 +1012,8 @@ fn fault_words(
         Broken::Yields(method) => {
             let yielded = shown_at(method_of(method).as_ref().and_then(first_yield));
             let fix = match *method {
-                "sample" => "return the value, and undo it in discard".to_owned(),
-                "open" => "return the value, and undo it in restore".to_owned(),
+                SAMPLE => format!("return the value, and undo it in {DISCARD}"),
+                OPEN => format!("return the value, and undo it in {RESTORE}"),
                 other => format!("make {other} a plain def"),
             };
             format!("{name}.{method} yields{yielded}: {fix}")
@@ -1025,8 +1025,8 @@ fn fault_words(
 /// The parameters of `method` of a base, as its `def` writes them.
 fn signature(method: &str) -> &'static str {
     match method {
-        "sample" | "open" => "(self)",
-        "restore" => "(self, value, mark, /)",
+        SAMPLE | OPEN => "(self)",
+        RESTORE => "(self, value, mark, /)",
         _ => "(self, value, /)",
     }
 }
@@ -1267,11 +1267,11 @@ impl Stocks {
         };
         let py = stock.py();
         let (value, mark) = match base {
-            Base::Samples => (call("sample", PyTuple::empty(py))?, None),
+            Base::Samples => (call(SAMPLE, PyTuple::empty(py))?, None),
             Base::Checkpoints => {
-                let value = call("open", PyTuple::empty(py))?;
-                let first = call("fingerprint", PyTuple::new(py, [&value])?)?;
-                let mark = call("checkpoint", PyTuple::new(py, [&value])?)?;
+                let value = call(OPEN, PyTuple::empty(py))?;
+                let first = call(FINGERPRINT, PyTuple::new(py, [&value])?)?;
+                let mark = call(CHECKPOINT, PyTuple::new(py, [&value])?)?;
                 (value, Some((mark.unbind(), first.unbind())))
             }
         };
@@ -1315,16 +1315,16 @@ impl Stocks {
             let class = stock.get_type();
             let name = purba_kit::qualname(class.as_any());
             let Some((mark, first)) = mark else {
-                let _ = undone.call(stock, "discard", (value,), "", undoing);
+                let _ = undone.call(stock, DISCARD, (value,), "", undoing);
                 continue;
             };
             let restore = (value, mark.bind(py));
-            let _ = undone.call(stock, "restore", restore, "", undoing);
+            let _ = undone.call(stock, RESTORE, restore, "", undoing);
             if !check {
                 continue;
             }
-            let after = " after restore";
-            let taken = undone.call(stock, "fingerprint", (value,), after, undoing);
+            let after = format!(" after {RESTORE}");
+            let taken = undone.call(stock, FINGERPRINT, (value,), &after, undoing);
             let second = match taken {
                 Ok(second) => second,
                 Err(kept) => {
@@ -1345,8 +1345,8 @@ impl Stocks {
             if second.ne(first).unwrap_or(true) {
                 undone.errors.push((
                     format!(
-                        "[stock-left-changed] {name} after restore{}",
-                        method_at(class.as_any(), "restore", &*undoing.shown)
+                        "[stock-left-changed] {name} after {RESTORE}{}",
+                        method_at(class.as_any(), RESTORE, &*undoing.shown)
                     ),
                     Some(format!(
                         "expected  {}\nreading   {}",
@@ -1412,7 +1412,7 @@ impl Undone {
 /// a coroutine or an async generator, then `after`, and what to change.
 fn gave_words(name: &str, method: &str, at: &str, gave: &str, after: &str) -> String {
     let fix = match method {
-        "discard" | "restore" => "do its work with no coroutine",
+        DISCARD | RESTORE => "do its work with no coroutine",
         _ => "return the value",
     };
     format!(

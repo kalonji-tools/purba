@@ -6,7 +6,7 @@ use std::sync::{Mutex, OnceLock, PoisonError};
 
 use pyo3::exceptions::{PyAssertionError, PyLookupError};
 use pyo3::types::{PyAnyMethods, PyDict, PyDictMethods, PyString, PyType, PyTypeMethods};
-use pyo3::{Bound, Py, PyAny, PyResult, Python, pyclass, pyfunction, pymethods};
+use pyo3::{Bound, Py, PyAny, PyResult, PyTypeInfo, Python, pyclass, pyfunction, pymethods};
 
 use crate::refused;
 
@@ -15,6 +15,19 @@ pub const RAISES: &str = "raises";
 
 /// The name of the piece that expects a warning.
 pub const WARNS: &str = "warns";
+
+/// The name of the piece whose class is `class`, or none.
+#[must_use]
+pub fn piece(class: &Bound<'_, PyType>) -> Option<&'static str> {
+    let py = class.py();
+    if class.is(Raises::type_object(py)) {
+        Some(RAISES)
+    } else if class.is(Warns::type_object(py)) {
+        Some(WARNS)
+    } else {
+        None
+    }
+}
 
 /// The warning filters that each open `warns` set, the innermost last.
 static OWNED: Mutex<Vec<Py<PyAny>>> = Mutex::new(Vec::new());
@@ -169,12 +182,6 @@ pub struct Raises(Expects);
 
 #[pymethods]
 impl Raises {
-    #[classattr]
-    #[pyo3(name = "__purba_piece__")]
-    const fn piece() -> &'static str {
-        RAISES
-    }
-
     fn __enter__(&self, py: Python<'_>) -> Py<Caught> {
         self.0.caught.clone_ref(py)
     }
@@ -234,12 +241,6 @@ pub struct Warns {
 
 #[pymethods]
 impl Warns {
-    #[classattr]
-    #[pyo3(name = "__purba_piece__")]
-    const fn piece() -> &'static str {
-        WARNS
-    }
-
     /// Records each warning of the block, of every category.
     fn __enter__(&self, py: Python<'_>) -> PyResult<Py<Caught>> {
         let warnings = py.import("warnings")?;

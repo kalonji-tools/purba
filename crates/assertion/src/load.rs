@@ -20,10 +20,6 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use crate::rewrite::{Body, Check, Expectation, Items, Mark, Rewrite, Tested, Try, reading_side};
 use crate::{ENTERS, MISSED, RAN, READ, READS, STEP, WITH};
 
-/// The attribute that the class of each piece of the kit that expects a raise
-/// or a warning holds: the name of the piece.
-const PIECE: &str = "__purba_piece__";
-
 /// The panic of the fault `assert`, in a build with the feature `fault`.
 fn fault() {
     crate::fault("assert");
@@ -561,11 +557,7 @@ impl Ran {
     /// The error that reading the frames raised.
     fn enters<'py>(&self, line: usize, manager: Bound<'py, PyAny>) -> PyResult<Bound<'py, PyAny>> {
         let py = manager.py();
-        let Ok(piece) = manager
-            .get_type()
-            .getattr(PIECE)
-            .and_then(|piece| piece.extract::<String>())
-        else {
+        let Some(piece) = purba_kit::piece(&manager.get_type()) else {
             return Ok(manager);
         };
         let read = self.read.get();
@@ -728,7 +720,7 @@ struct State {
     raised: Vec<(Py<PyAny>, String)>,
     swallowed: Vec<Swallowed>,
     missed: Vec<String>,
-    pieces: Vec<(String, usize)>,
+    pieces: Vec<(&'static str, usize)>,
     ended: Option<Py<PyAny>>,
 }
 
@@ -1086,7 +1078,7 @@ impl Read {
             if state.started {
                 return;
             }
-            state.pieces.first().cloned()
+            state.pieces.first().copied()
         };
         if let Some((piece, at)) = first {
             self.fault(
@@ -1108,10 +1100,7 @@ impl Read {
         let (Ok(enter), Ok(exit)) = (kind.getattr("__enter__"), kind.getattr("__exit__")) else {
             return Ok(manager.unbind());
         };
-        let piece = kind
-            .getattr(PIECE)
-            .and_then(|piece| piece.extract::<String>())
-            .ok();
+        let piece = purba_kit::piece(&kind);
         Ok(Bound::new(
             py,
             With {
@@ -1138,7 +1127,7 @@ struct With {
     enter: Py<PyAny>,
     exit: Py<PyAny>,
     line: usize,
-    piece: Option<String>,
+    piece: Option<&'static str>,
     read: Py<Read>,
 }
 
@@ -1187,10 +1176,10 @@ impl With {
             result => result.map_err(|err| self.keep(py, err, "cleanup"))?,
         };
         let swallowed = !value.is_none() && !traceback.is_none() && result.bind(py).is_truthy()?;
-        if let Some(piece) = &self.piece
+        if let Some(piece) = self.piece
             && (value.is_none() || swallowed)
         {
-            read.state().pieces.push((piece.clone(), self.line));
+            read.state().pieces.push((piece, self.line));
         }
         if swallowed {
             let raised: usize = traceback.getattr("tb_lineno")?.extract()?;

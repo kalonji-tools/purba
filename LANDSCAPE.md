@@ -79,12 +79,13 @@ flowchart TD
   selection -- "the text of a query, and the aliases" --> query
   selection -- "the name of each piece, and of its module" --> kit
   assertion -- "an AST" --> parsing
+  assertion -- "the piece that a class is" --> kit
   dispatch -- "a selected test" --> selection
   dispatch -- "a module to load, then each test, its outcome, and whether an interrupt was kept" --> execution
   execution -- "the inputs a test names" --> fixtures
   execution -- "a rewritten module" --> assertion
-  execution -- "a test, for the reason that skip_if set on it" --> kit
-  fixtures -- "a default, for the fixture that use() names" --> kit
+  execution -- "a test, for the reason that skip_if set on it, an exception, for what purba prints of it, and the warning filters, for whether a warns set them" --> kit
+  fixtures -- "a default, for the fixture that use() names, a case(), for its values, a stock, for its base, its faults and the name of each method, an exception, for what purba prints of it, and a class, for its name" --> kit
 ```
 
 ```mermaid

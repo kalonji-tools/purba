@@ -8,6 +8,7 @@ use pyo3::types::{PyAnyMethods, PyModule, PyModuleMethods};
 use std::fs;
 use std::ops::Range;
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, PoisonError};
 
 fn source(text: &str) -> Rewrite {
     Rewrite::of_source(text, &[]).expect("the source parses")
@@ -1627,29 +1628,20 @@ fn a_replay_that_meets_an_assert_inside_its_reading_ends_with_refused() {
     });
 }
 
-/// A module whose tests and helpers enter a stand-in of each piece of the kit:
-/// a class that carries the kit's attribute.
+/// A module whose tests and helpers enter each piece of the kit, and a class
+/// that only copies the attribute that the kit's pieces once carried.
 const PIECES: &str = r"import contextlib
 import threading
+import warnings
+
+from purba import raises, warns
 
 
-class raises:
+class Forged:
     __purba_piece__ = 'raises'
-
-    def __init__(self, kind):
-        self.kind = kind
 
     def __enter__(self):
         return self
-
-    def __exit__(self, kind, value, traceback):
-        if kind is None:
-            raise AssertionError('the statement did not raise')
-        return issubclass(kind, self.kind)
-
-
-class warns(raises):
-    __purba_piece__ = 'warns'
 
     def __exit__(self, kind, value, traceback):
         return False
@@ -1666,7 +1658,7 @@ def expect_closed():
 
 def expect_old():
     with warns(DeprecationWarning):
-        pass
+        warnings.warn('old', DeprecationWarning)
 
 
 def expect_missed():
@@ -1683,6 +1675,11 @@ def refuses():
 def calm():
     with contextlib.nullcontext(1) as one:
         return one
+
+
+def expect_forged():
+    with Forged():
+        pass
 
 
 class Shop:
@@ -1716,6 +1713,13 @@ def test_reading():
 def test_calm():
     got = calm()
     expect_old()
+    assert got == 1
+
+
+def test_forged():
+    expect_forged()
+    expect_old()
+    got = 1
     assert got == 1
 
 
@@ -1754,10 +1758,38 @@ def test_piece_after_piece():
 def test_after_warns():
     seen = []
     with warns(DeprecationWarning):
+        warnings.warn('old', DeprecationWarning)
+    seen.append(1)
+    assert seen == [1]
+
+
+def test_after_forged():
+    seen = []
+    with Forged():
         pass
     seen.append(1)
     assert seen == [1]
 ";
+
+/// The warning filters belong to the one interpreter of this binary, and each
+/// test that enters a `warns` sets them, so those tests take this lock first.
+static FILTERS: Mutex<()> = Mutex::new(());
+
+/// What each of `tests` of `PIECES`, loaded as `file`, gave, with the kit's
+/// pieces in reach of `import purba`.
+fn pieces(file: &str, tests: &[&str]) -> Vec<Faulted> {
+    let _filters = FILTERS.lock().unwrap_or_else(PoisonError::into_inner);
+    Python::initialize();
+    Python::attach(|py| {
+        let purba = PyModule::new(py, "purba").expect("Python makes a module");
+        purba_kit::add(&purba).expect("the module takes each piece");
+        py.import("sys")
+            .and_then(|sys| sys.getattr("modules"))
+            .and_then(|modules| modules.set_item("purba", purba))
+            .expect("sys.modules takes the kit");
+    });
+    faults(&NO_READER, PIECES, file, tests)
+}
 
 #[test]
 fn a_piece_that_a_helper_enters_is_a_fault_unless_a_cleanup_or_a_thread_enters_it() {
@@ -1770,9 +1802,7 @@ fn a_piece_that_a_helper_enters_is_a_fault_unless_a_cleanup_or_a_thread_enters_i
             ),
         )
     };
-    let (forms, reads): (Vec<_>, Vec<_>) = faults(
-        &NO_READER,
-        PIECES,
+    let (forms, reads): (Vec<_>, Vec<_>) = pieces(
         "test_pieces_in_helpers.py",
         &[
             "test_raises",
@@ -1780,6 +1810,7 @@ fn a_piece_that_a_helper_enters_is_a_fault_unless_a_cleanup_or_a_thread_enters_i
             "test_missed",
             "test_reading",
             "test_calm",
+            "test_forged",
             "test_cleanup",
             "test_thread",
         ],
@@ -1789,22 +1820,24 @@ fn a_piece_that_a_helper_enters_is_a_fault_unless_a_cleanup_or_a_thread_enters_i
     assert_eq!(
         forms,
         [
-            helper(67, "raises", 32, "expect_closed"),
-            helper(72, "warns", 37, "expect_old"),
-            helper(77, "raises", 42, "expect_missed"),
+            helper(63, "raises", 23, "expect_closed"),
+            helper(68, "warns", 28, "expect_old"),
+            helper(73, "raises", 33, "expect_missed"),
             fault(
                 "piece-in-reading",
-                "line 82 reaches the raises at line 47 of refuses inside a reading, \
+                "line 78 reaches the raises at line 38 of refuses inside a reading, \
                  and a raises or a warns sits in the test's body"
             ),
-            helper(87, "warns", 37, "expect_old"),
-            helper(94, "warns", 37, "expect_old"),
-            helper(102, "warns", 37, "expect_old"),
+            helper(83, "warns", 28, "expect_old"),
+            helper(89, "warns", 28, "expect_old"),
+            helper(97, "warns", 28, "expect_old"),
+            helper(105, "warns", 28, "expect_old"),
         ],
         "a raises, a warns and a raises that fails each give the line of the test and of the \
          helper, and inside a reading the check is another; a manager that is no piece, a \
-         piece that the cleanup of a with enters and one that a thread enters are let \
-         through, so the fault names the piece that the act enters after them"
+         class that only copies the attribute that the pieces once carried, a piece that the \
+         cleanup of a with enters and one that a thread enters are let through, so the fault \
+         names the piece that the act enters after them"
     );
     assert_eq!(
         reads,
@@ -1812,6 +1845,7 @@ fn a_piece_that_a_helper_enters_is_a_fault_unless_a_cleanup_or_a_thread_enters_i
             vec![true],
             vec![true],
             Vec::new(),
+            vec![true],
             vec![true],
             vec![true],
             vec![true],
@@ -1834,19 +1868,24 @@ fn a_line_or_a_piece_after_a_piece_that_held_is_a_fault() {
         )
     };
     assert_eq!(
-        faults(
-            &NO_READER,
-            PIECES,
+        pieces(
             "test_act_after_pieces.py",
-            &["test_after", "test_piece_after_piece", "test_after_warns"]
+            &[
+                "test_after",
+                "test_piece_after_piece",
+                "test_after_warns",
+                "test_after_forged"
+            ]
         ),
         [
-            (after(111, "raises", 109), vec![true]),
-            (after(118, "raises", 116), vec![true]),
-            (after(127, "warns", 125), vec![true]),
+            (after(114, "raises", 112), vec![true]),
+            (after(121, "raises", 119), vec![true]),
+            (after(130, "warns", 128), vec![true]),
+            (Vec::new(), vec![true]),
         ],
         "a line after a raises that swallowed its raise, a second piece, and a line after a \
-         warns that held are each a fault that names the piece"
+         warns that held are each a fault that names the piece; a line after a class that only \
+         copies the attribute that the pieces once carried is none"
     );
 }
 

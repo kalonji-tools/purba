@@ -62,11 +62,13 @@ flowchart TD
   purba-selection --> purba-query
   purba-selection --> purba-kit
   purba-assertion --> purba-parsing
+  purba-assertion --> purba-kit
   purba-dispatch --> purba-selection
   purba-dispatch --> purba-execution
   purba-execution --> purba-fixtures
   purba-execution --> purba-assertion
   purba-execution --> purba-kit
+  purba-fixtures --> purba-kit
 ```
 
 The diagram leaves out `purba-errors` and `purba-config`, the crates of the errors and configuration concerns.
