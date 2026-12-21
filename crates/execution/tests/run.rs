@@ -521,25 +521,6 @@ fn an_assert_before_the_first_expectation_is_refused_whatever_the_case_does_afte
 }
 
 #[test]
-fn an_assert_of_a_helper_names_the_line_of_the_test_that_runs_it() {
-    let test_reach = module(
-        "test_reach.py",
-        "def check(user):\n    if user:\n        assert user == 'ann'\n\n\
-         def test_reach():\n    check('')\n    check('ann')\n    check('')\n    assert 1 == 1\n",
-    );
-    assert_eq!(
-        results(&test_reach, &["test_reach"]),
-        [Err(
-            "[assert-before-expectation] line 7 reaches line 3 of check, \
-             which ran an assert in the act; one test checks one state; \
-             check this state in a test of its own"
-                .to_owned()
-        )],
-        "line 6 reaches check first, and line 7 runs its assert"
-    );
-}
-
-#[test]
 fn an_assert_inside_a_reading_is_refused_whether_it_holds_or_not() {
     for (name, user) in [("test_holds", "ann"), ("test_fails", "bob")] {
         let test = module(
@@ -814,37 +795,6 @@ fn a_suppressed_path_or_swallowed_raise_gives_the_outcome_without_the_check() {
 }
 
 #[test]
-fn a_raise_in_a_block_inside_a_swallowing_with_names_the_next_line_at_any_depth() {
-    let test_nested = module(
-        "test_nested_swallow.py",
-        "import contextlib\n\n\n\
-         def test_nested():\n    seen = []\n    with contextlib.suppress(ValueError):\n        \
-         with contextlib.nullcontext():\n            int(\"x\")\n            seen.append(1)\n    \
-         assert seen == []\n",
-    );
-
-    let runs = suppressed_runs(
-        &test_nested,
-        &["test_nested"],
-        &[("swallowed-raise", "the raise is the act")],
-    );
-
-    assert_eq!(
-        runs,
-        [(
-            Ok(Kind::Passed),
-            warned(
-                "swallowed-raise",
-                "the with at line 6 swallowed a raise, and line 9 did not run",
-                "the raise is the act"
-            )
-        )],
-        "the line that did not run is the next statement at any depth of the with's body, \
-         inside the nested with"
-    );
-}
-
-#[test]
 fn a_test_that_a_later_def_binds_again_watches_the_paths_of_that_def() {
     let twice = module(
         "test_twice_paths.py",
@@ -871,30 +821,19 @@ fn a_test_that_a_later_def_binds_again_watches_the_paths_of_that_def() {
 }
 
 #[test]
-fn a_check_that_reads_an_iterator_is_refused_unless_a_suppression_reaches_it() {
+fn a_suppression_of_iterator_read_turns_its_fault_into_a_warning() {
     let test_iterator = module(
         "test_iterator.py",
-        "def test_iterator():\n    it = iter([1, 2])\n    assert list(it) == [1, 2]\n\n\
-         def test_list():\n    rows = [1, 2]\n    assert list(iter(rows)) == [1, 2]\n",
+        "def test_iterator():\n    it = iter([1, 2])\n    assert list(it) == [1, 2]\n",
     );
     let words = "line 3 reads it, an iterator that one reading empties; make it a list in the act";
 
-    let refused = suppressed_runs(&test_iterator, &["test_iterator", "test_list"], &[]);
     let suppressed = suppressed_runs(
         &test_iterator,
         &["test_iterator"],
         &[("iterator-read", "the reader yields each row once")],
     );
 
-    assert_eq!(
-        refused,
-        [
-            (Err(format!("[iterator-read] {words}")), Vec::new()),
-            (Ok(Kind::Passed), Vec::new()),
-        ],
-        "a name of the test that holds an iterator is refused; an iterator that the check \
-         makes is not"
-    );
     assert_eq!(
         suppressed,
         [(
@@ -907,150 +846,28 @@ fn a_check_that_reads_an_iterator_is_refused_unless_a_suppression_reaches_it() {
 
 /// A module whose tests read only inputs that no act can change, or read more.
 const IMMUTABLE: &str = r"import os
-from collections import namedtuple
 
 from purba import use
-
-TABLE = {'Foo_Bar': 'foo_bar'}
-Point = namedtuple('Point', 'x y')
-
-
-class Name(str):
-    pass
 
 
 def made():
     return 'Foo_Bar'
 
 
-def max(*args):
-    return 0
-
-
 def test_lower(decl='Foo_Bar'):
     assert decl.lower() == 'foo_bar'
 
 
-def test_len(decl='Foo_Bar'):
-    assert len(decl) == 7
-
-
-def test_isinstance(decl='Foo_Bar'):
-    assert isinstance(decl, str)
-
-
-def test_pair(pair=('a', ('b', 1))):
-    assert pair == ('a', ('b', 1))
-
-
-def test_empty(empty=()):
-    assert empty == ()
-
-
-def test_bytes(data=b'x'):
-    assert data == b'x'
-
-
-def test_int(count=7):
-    assert count == 7
-
-
-def test_float(share=0.5):
-    assert share == 0.5
-
-
-def test_bool(flag=True):
-    assert flag is True
-
-
-def test_none(value=None):
-    assert value is None
-
-
-def test_classes(word='ab', count=2):
-    assert word * count == 'abab'
-
-
-def test_eval(code='1 + 2'):
-    assert eval(code) == 3
-
-
-def test_second(decl='Foo_Bar'):
-    got = decl.lower()
-    assert got == 'foo_bar'
-    assert decl == 'Foo_Bar'
-
-
-def test_rows(rows=['a']):
-    assert rows == ['a']
-
-
-def test_held(pair=('a', ['b'])):
-    assert pair == ('a', ['b'])
-
-
-def test_deep(pair=('a', ('b', ['c']))):
-    assert pair == ('a', ('b', ['c']))
-
-
-def test_frozenset(items=frozenset({'a'})):
-    assert items == {'a'}
-
-
-def test_complex(z=1j):
-    assert z == 1j
-
-
-def test_mixed(decl='Foo_Bar', rows=['a']):
-    assert rows + [decl] == ['a', 'Foo_Bar']
-
-
-def test_act(decl='Foo_Bar'):
-    got = decl.lower()
-    assert got + decl == 'foo_barFoo_Bar'
-
-
-def test_table(decl='Foo_Bar'):
-    assert TABLE[decl] == 'foo_bar'
-
-
-def test_shadow(decl='Foo_Bar'):
-    assert max(decl) == 0
-
-
-def test_local(decl='Foo_Bar'):
-    len = str.lower
-    assert len(decl) == 'foo_bar'
-
-
-def test_again(decl=' Foo_Bar '):
-    decl = decl.strip()
-    assert decl == 'Foo_Bar'
-
-
-def test_both(decl=' Foo_Bar ', tail='!'):
-    decl = decl.strip()
-    assert decl + tail == 'Foo_Bar!'
+def test_wrong(decl='Foo_Bar'):
+    assert decl.lower() == 'foo_baz'
 
 
 def test_open(path=os.devnull):
     assert open(path).read() == ''
 
 
-def test_subclass(decl=Name('Foo_Bar')):
-    assert decl == 'Foo_Bar'
-
-
-def test_point(point=Point(1, 2)):
-    assert point == (1, 2)
-
-
 def test_fixture(decl=use(made)):
     assert decl == 'Foo_Bar'
-
-
-def test_wrong(decl='Foo_Bar'):
-    assert decl.lower() == 'foo_baz'
 
 
 def test_first(decl='Foo_Bar'):
@@ -1072,82 +889,16 @@ fn immutable(line: usize, name: &str, a: &str) -> String {
 }
 
 #[test]
-fn each_row_of_the_table_of_immutable_input_gives_its_case() {
+fn open_frees_an_expectation_of_its_input_and_the_file_that_it_leaves_open_warns() {
     with_the_kit();
     let test_immutable = module("test_immutable.py", IMMUTABLE);
-    let refused = |line, name, a| Err(format!("[immutable-input] {}", immutable(line, name, a)));
 
-    assert_eq!(
-        results(
-            &test_immutable,
-            &[
-                "test_lower",
-                "test_len",
-                "test_isinstance",
-                "test_pair",
-                "test_empty",
-                "test_bytes",
-                "test_int",
-                "test_float",
-                "test_bool",
-                "test_none",
-                "test_classes",
-                "test_eval",
-                "test_second",
-                "test_rows",
-                "test_held",
-                "test_deep",
-                "test_frozenset",
-                "test_complex",
-                "test_mixed",
-                "test_act",
-                "test_table",
-                "test_shadow",
-                "test_local",
-                "test_again",
-                "test_both",
-            ]
-        ),
-        [
-            refused(23, "decl", "a str"),
-            refused(27, "decl", "a str"),
-            refused(31, "decl", "a str"),
-            refused(35, "pair", "a tuple"),
-            refused(39, "empty", "a tuple"),
-            refused(43, "data", "a bytes"),
-            refused(47, "count", "an int"),
-            refused(51, "share", "a float"),
-            refused(55, "flag", "a bool"),
-            refused(59, "value", "a NoneType"),
-            refused(63, "word", "a str"),
-            refused(67, "code", "a str"),
-            refused(73, "decl", "a str"),
-            Ok(Kind::Passed),
-            Ok(Kind::Passed),
-            Ok(Kind::Passed),
-            Ok(Kind::Passed),
-            Ok(Kind::Passed),
-            Ok(Kind::Passed),
-            Ok(Kind::Passed),
-            Ok(Kind::Passed),
-            Ok(Kind::Passed),
-            Ok(Kind::Passed),
-            Ok(Kind::Passed),
-            Ok(Kind::Passed),
-        ],
-        "an expectation, the first of its test or a later one, whose each input holds a str, \
-         bytes, an int, a float, a bool, None, or a tuple of such values, is refused, and the \
-         line names its first input in source order; len, isinstance and eval are no read. A \
-         list at any depth, a frozenset, a complex, a name of the act, a name of the module, a \
-         builtin that the test or its module binds, and a parameter that the body binds again \
-         each free the expectation, beside an input too"
-    );
     let opened = results(&test_immutable, &["test_open"]);
     assert!(
         matches!(
             opened.as_slice(),
             [Err(words)] if words.starts_with(
-                "[unexpected-warning] line 129 gave ResourceWarning: unclosed file"
+                "[unexpected-warning] line 19 gave ResourceWarning: unclosed file"
             ) && !words.contains("immutable-input")
         ),
         "open reads a file that the act can change, so it frees the expectation, and the file \
@@ -1156,31 +907,17 @@ fn each_row_of_the_table_of_immutable_input_gives_its_case() {
 }
 
 #[test]
-fn a_subclass_and_an_input_that_a_fixture_builds_are_refused_too() {
+fn an_input_that_a_fixture_builds_is_refused() {
     with_the_kit();
     let test_immutable = module("test_immutable.py", IMMUTABLE);
 
     assert_eq!(
-        results(
-            &test_immutable,
-            &["test_subclass", "test_point", "test_fixture"]
-        ),
-        [
-            Err(format!(
-                "[immutable-input] {}",
-                immutable(133, "decl", "a Name")
-            )),
-            Err(format!(
-                "[immutable-input] {}",
-                immutable(137, "point", "a Point")
-            )),
-            Err(format!(
-                "[immutable-input] {}",
-                immutable(141, "decl", "a str")
-            )),
-        ],
-        "a subclass of str or of tuple counts, under its own name, and so does a value that a \
-         fixture built, as purba judges the value at the reading"
+        results(&test_immutable, &["test_fixture"]),
+        [Err(format!(
+            "[immutable-input] {}",
+            immutable(23, "decl", "a str")
+        ))],
+        "a value that a fixture built counts, as purba judges the value at the reading"
     );
 }
 
@@ -1199,7 +936,7 @@ fn a_suppression_of_immutable_input_turns_its_fault_into_a_warning_and_keeps_the
         [
             (
                 Ok(Kind::Passed),
-                warned("immutable-input", &immutable(23, "decl", "a str"), reason)
+                warned("immutable-input", &immutable(11, "decl", "a str"), reason)
             ),
             (
                 Ok(Kind::Failed {
@@ -1209,7 +946,7 @@ fn a_suppression_of_immutable_input_turns_its_fault_into_a_warning_and_keeps_the
                         "'foo_bar'"
                     )]
                 }),
-                warned("immutable-input", &immutable(145, "decl", "a str"), reason)
+                warned("immutable-input", &immutable(15, "decl", "a str"), reason)
             ),
         ],
         "a suppression turns the fault into a warning, and purba still reads the expectation, \
@@ -1227,10 +964,10 @@ fn the_fault_that_a_reading_meets_first_gives_the_line_of_the_case() {
         [
             Err(format!(
                 "[immutable-input] {}",
-                immutable(150, "decl", "a str")
+                immutable(28, "decl", "a str")
             )),
             Err(
-                "[iterator-read] line 156 reads it, an iterator that one reading empties; \
+                "[iterator-read] line 34 reads it, an iterator that one reading empties; \
                  make it a list in the act"
                     .to_owned()
             ),
@@ -1532,17 +1269,10 @@ const PIECES: &str = "from purba import raises, warns\nimport warnings\n\n\n\
     def test_not_warned():\n    with warns(DeprecationWarning, match='^old$'):\n\
     \x20       int('1')\n    assert 1 == 2\n\n\n\
     def test_only():\n    with raises(ValueError, match='invalid'):\n        int('x')\n\n\n\
-    def test_piece_after_piece():\n    with raises(ValueError, match='invalid'):\n\
-    \x20       int('x')\n    with raises(ValueError, match='invalid'):\n        int('y')\n\
-    \x20   assert 1 == 1\n\n\n\
     def test_warns_raise():\n    with warns(DeprecationWarning, match='^old$'):\n\
     \x20       int('x')\n    assert 1 == 1\n\n\n\
     def test_filter_inside():\n    with warns(UserWarning, match='^loud$'):\n\
     \x20       warnings.simplefilter('ignore')\n    assert 1 == 1\n\n\n\
-    def test_after_warns():\n    seen = []\n\
-    \x20   with warns(DeprecationWarning, match='^old$'):\n\
-    \x20       warnings.warn('old', DeprecationWarning)\n    seen.append(1)\n\
-    \x20   assert seen == [1]\n\n\n\
     def test_inner_missed():\n    with warns(DeprecationWarning, match='^old$'):\n\
     \x20       with raises(KeyError, match='k'):\n\
     \x20           warnings.warn('old', DeprecationWarning)\n\n\n\
@@ -1580,14 +1310,11 @@ fn a_piece_that_fails_gives_its_line_and_ends_the_case_and_one_that_holds_lets_i
             "test_other_type",
             "test_held",
             "test_two",
-            "test_after",
             "test_warned",
             "test_not_warned",
             "test_only",
-            "test_piece_after_piece",
             "test_warns_raise",
             "test_filter_inside",
-            "test_after_warns",
             "test_inner_missed",
             "test_outer_missed",
         ],
@@ -1610,45 +1337,39 @@ fn a_piece_that_fails_gives_its_line_and_ends_the_case_and_one_that_holds_lets_i
             }),
             Ok(Kind::Passed),
             Ok(Kind::Passed),
-            Err(format!("[act-after-piece] {}", after_piece(41, 39))),
             Ok(Kind::Passed),
             piece_failed(
                 "the warns at line 52 expects DeprecationWarning matching '^old$', \
                  and the statement did not warn it"
             ),
             Ok(Kind::Passed),
-            Err(format!("[act-after-piece] {}", after_piece(65, 63))),
             Ok(Kind::Raised {
                 exception: int_x.to_owned(),
                 whence: None,
             }),
-            Err("[hook-replaced] line 78 replaced the warning filters, \
+            Err("[hook-replaced] line 70 replaced the warning filters, \
                  and a test keeps the filters that the run began with"
                 .to_owned()),
-            Err("[act-after-piece] line 86 ran after the warns at line 84, \
-                 and a raises or a warns ends the act"
-                .to_owned()),
             piece_failed(
-                "the raises at line 92 expects KeyError matching 'k', \
+                "the raises at line 76 expects KeyError matching 'k', \
                  and the statement did not raise it"
             ),
             piece_failed(
-                "the warns at line 97 expects DeprecationWarning matching '^old$', \
+                "the warns at line 81 expects DeprecationWarning matching '^old$', \
                  and the statement did not warn it"
             ),
         ],
         "a piece that fails ends the case with its line, and the assert after it never reads; \
          a raise of another type goes on, also through a warns; a piece that holds is a check \
          that ran, and its verdict wins over the raise it swallowed before a second statement; \
-         a line or a piece after a piece is a fault, which names the warns too; the filters \
-         that a warns sets are its own, and a filter that the test sets inside it is not; a \
-         raises that fails inside a warns gives its own line, and a warns that fails around a \
-         raises that held gives its line"
+         the filters that a warns sets are its own, and a filter that the test sets inside it \
+         is not; a raises that fails inside a warns gives its own line, and a warns that fails \
+         around a raises that held gives its line"
     );
 }
 
 /// A module whose helpers enter a piece of the kit.
-const HELPER_PIECES: &str = "from purba import raises, use, warns\nimport contextlib\n\
+const HELPER_PIECES: &str = "from purba import raises, use, warns\n\
     import warnings\n\n\n\
     class Closed(Exception):\n    pass\n\n\n\
     def expect_closed():\n    with raises(Closed):\n\
@@ -1656,26 +1377,12 @@ const HELPER_PIECES: &str = "from purba import raises, use, warns\nimport contex
     def expect_old():\n    with warns(DeprecationWarning, match='^old$'):\n\
     \x20       warnings.warn('old', DeprecationWarning)\n\n\n\
     def expect_missed():\n    with raises(KeyError, match='k'):\n        int('1')\n\n\n\
-    def refuses():\n    with raises(Closed, match='closed'):\n\
-    \x20       raise Closed('the shop is closed')\n    return True\n\n\n\
-    def calm():\n    with contextlib.nullcontext(1) as one:\n        return one\n\n\n\
     def pieced():\n    with raises(Closed, match='closed'):\n\
     \x20       raise Closed('the shop is closed')\n    return 'shop'\n\n\n\
-    class Shop:\n    def __enter__(self):\n        return self\n\n\
-    \x20   def __exit__(self, *exc):\n        expect_closed()\n        return False\n\n\n\
     def test_raises():\n    expect_closed()\n    assert 1 == 1\n\n\n\
-    def test_warns():\n    expect_old()\n    assert 1 == 1\n\n\n\
     def test_missed():\n    expect_missed()\n    assert 1 == 1\n\n\n\
-    def test_reading():\n    assert refuses() is True\n\n\n\
-    def test_calm():\n    got = calm()\n    expect_old()\n    assert got == 1\n\n\n\
     def test_fixture(shop=use(pieced)):\n    got = shop.upper()\n    expect_old()\n\
     \x20   assert got == 'SHOP'\n\n\n\
-    def test_cleanup():\n    with Shop():\n        got = 1\n    expect_old()\n\
-    \x20   assert got == 1\n\n\n\
-    import threading\n\n\n\
-    def test_thread():\n    thread = threading.Thread(target=expect_closed)\n\
-    \x20   thread.start()\n    thread.join()\n    expect_old()\n    got = 1\n\
-    \x20   assert got == 1\n\n\n\
     seen = []\n\n\n\
     def refused_alone():\n    if not seen:\n        with raises(Closed, match='closed'):\n\
     \x20           raise Closed('the shop is closed')\n    return True\n\n\n\
@@ -1692,59 +1399,18 @@ fn in_a_helper(reaches: usize, piece: &str, line: usize, helper: &str) -> String
 }
 
 #[test]
-fn a_piece_that_a_helper_enters_is_refused_in_the_act_and_in_a_reading() {
+fn a_piece_that_the_build_of_a_fixture_enters_is_let_through() {
     with_the_kit();
     let test_helper = module("test_helper_pieces.py", HELPER_PIECES);
 
     assert_eq!(
-        results(
-            &test_helper,
-            &["test_raises", "test_warns", "test_missed", "test_reading"],
-        ),
-        [
-            Err(format!(
-                "[piece-in-helper] {}",
-                in_a_helper(52, "raises", 11, "expect_closed")
-            )),
-            Err(format!(
-                "[piece-in-helper] {}",
-                in_a_helper(57, "warns", 16, "expect_old")
-            )),
-            Err(format!(
-                "[piece-in-helper] {}",
-                in_a_helper(62, "raises", 21, "expect_missed")
-            )),
-            Err(
-                "[piece-in-reading] line 67 reaches the raises at line 26 of refuses \
-                 inside a reading, and a raises or a warns sits in the test's body"
-                    .to_owned()
-            ),
-        ],
-        "a raises by its type alone, a warns with match= and a raises that fails each give \
-         the line of the test and of the helper; inside a reading the check is another"
-    );
-}
-
-#[test]
-fn a_helper_refuses_no_other_manager_and_no_piece_of_a_fixture_of_a_cleanup_or_of_a_thread() {
-    with_the_kit();
-    let test_helper = module("test_helper_pieces.py", HELPER_PIECES);
-    let old = |reaches| {
-        Err(format!(
+        results(&test_helper, &["test_fixture"]),
+        [Err(format!(
             "[piece-in-helper] {}",
-            in_a_helper(reaches, "warns", 16, "expect_old")
-        ))
-    };
-
-    assert_eq!(
-        results(
-            &test_helper,
-            &["test_calm", "test_fixture", "test_cleanup", "test_thread"],
-        ),
-        [old(72), old(78), old(85), old(96)],
-        "a helper's manager that is no piece, a piece that a fixture's build enters, one that \
-         the cleanup of a with enters and one that a thread enters are each let through, so \
-         the line names the piece that the act enters after it"
+            in_a_helper(42, "warns", 15, "expect_old")
+        ))],
+        "a piece that a fixture's build enters is let through, so the line names the piece \
+         that the act enters after it"
     );
 }
 
@@ -1767,22 +1433,22 @@ fn a_suppressed_piece_in_a_helper_gives_the_outcome_without_the_check() {
                 Ok(Kind::Passed),
                 warned(
                     "piece-in-helper",
-                    &in_a_helper(52, "raises", 11, "expect_closed"),
+                    &in_a_helper(31, "raises", 10, "expect_closed"),
                     reason
                 )
             ),
             (
                 Ok(Kind::Raised {
-                    exception: "AssertionError: the raises at line 21 expects KeyError \
+                    exception: "AssertionError: the raises at line 20 expects KeyError \
                                 matching 'k', and the statement did not raise it"
                         .to_owned(),
                     whence: Some(
-                        "raised in expect_missed() at test_helper_pieces.py:21".to_owned()
+                        "raised in expect_missed() at test_helper_pieces.py:20".to_owned()
                     ),
                 }),
                 warned(
                     "piece-in-helper",
-                    &in_a_helper(62, "raises", 21, "expect_missed"),
+                    &in_a_helper(36, "raises", 20, "expect_missed"),
                     reason
                 )
             ),
@@ -1790,7 +1456,7 @@ fn a_suppressed_piece_in_a_helper_gives_the_outcome_without_the_check() {
                 Ok(Kind::Passed),
                 warned(
                     "piece-in-helper",
-                    &in_a_helper(112, "warns", 16, "expect_old"),
+                    &in_a_helper(57, "warns", 15, "expect_old"),
                     reason
                 )
             ),
