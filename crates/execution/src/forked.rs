@@ -16,12 +16,12 @@ use pyo3::types::PyAnyMethods;
 use pyo3::{Bound, Py, PyAny, PyErr, PyResult, Python};
 
 use purba_assertion::{Alone, Ends, Loaded, Readers, Readings, Replaced, Stop, Verdict, Watched};
-use purba_errors::{catch, panic};
+use purba_errors::{Shown, catch, panic};
 use purba_fixtures::Changed;
 
 use crate::fork::{Forked, flush, fork, hold, pid, restore, wait};
 use crate::frame::Message;
-use crate::order::{Called, Facts};
+use crate::order::{Called, Expectation, Facts};
 use crate::step::{Gives, Met};
 use crate::{
     Error, Module, Purba, caught, descriptors, error, interrupt, mappings, paths, step, thread,
@@ -972,13 +972,9 @@ impl<'py> Worker<'py> {
             refused,
             replay,
         } = readings;
-        let texts = tested.texts(
-            in_order
-                .iter()
-                .map(|(index, _)| *index)
-                .chain(alone.iter().map(|(index, _)| *index))
-                .chain(replay.iter().copied()),
-        );
+        let expectations = expectations(in_order, shown, alone, replay, |index| {
+            tested.text(index).to_owned()
+        });
         let owned = |faults: Vec<(&'static str, String)>| {
             faults
                 .into_iter()
@@ -994,11 +990,7 @@ impl<'py> Worker<'py> {
             swallowed,
             tries: tested.tries().to_vec(),
             refused,
-            in_order,
-            shown,
-            alone,
-            later: replay,
-            texts,
+            expectations,
             missed,
             stated: tested.states_expectation(),
             pieces,
@@ -1191,6 +1183,56 @@ fn gave(
         assertion: err.is_instance_of::<PyAssertionError>(py),
     };
     (called, with)
+}
+
+/// One record of each expectation that the readings name, with the text that
+/// `text` gives for its index: first each read in order, in the order read,
+/// then each other that a reader read alone or that a replay must read alone.
+fn expectations(
+    in_order: Vec<(usize, bool)>,
+    shown: Vec<(usize, Shown)>,
+    alone: Vec<(usize, Verdict)>,
+    replay: Vec<usize>,
+    text: impl Fn(usize) -> String,
+) -> Vec<Expectation> {
+    let mut records = Vec::new();
+    for (index, held) in in_order {
+        record(&mut records, index, &text).in_order = Some(held);
+    }
+    for (index, shown) in shown {
+        record(&mut records, index, &text).shown = Some(shown);
+    }
+    for (index, verdict) in alone {
+        record(&mut records, index, &text).alone = Some(verdict);
+    }
+    for index in replay {
+        record(&mut records, index, &text).replay = true;
+    }
+    records
+}
+
+/// The record of the expectation at `index`, which joins `records` with the
+/// text that `text` gives when no record has `index`.
+fn record<'r>(
+    records: &'r mut Vec<Expectation>,
+    index: usize,
+    text: &impl Fn(usize) -> String,
+) -> &'r mut Expectation {
+    let at = records
+        .iter()
+        .position(|record| record.index == index)
+        .unwrap_or_else(|| {
+            records.push(Expectation {
+                index,
+                text: text(index),
+                in_order: None,
+                shown: None,
+                alone: None,
+                replay: false,
+            });
+            records.len() - 1
+        });
+    &mut records[at]
 }
 
 #[cfg(test)]
