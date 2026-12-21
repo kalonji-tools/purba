@@ -10,7 +10,7 @@ use purba_assertion::{Swallowed, Try, Verdict};
 use purba_errors::Shown;
 use purba_fixtures::Changed;
 
-use crate::order::{Called, Facts, How, PathFault};
+use crate::order::{Called, Expectation, Facts, How, PathFault};
 use crate::{Error, internal, panic};
 
 /// Writes one frame of `tag` and `text`.
@@ -438,11 +438,16 @@ impl Fields<'_> {
                 })
             })?,
             refused: self.optional()?.pop(),
-            in_order: self.list(|fields| Some((fields.number()?, fields.flag()?)))?,
-            shown: self.list(|fields| Some((fields.number()?, fields.shown()?)))?,
-            alone: self.list(|fields| Some((fields.number()?, fields.verdict()?)))?,
-            later: self.list(Self::number)?,
-            texts: self.list(|fields| Some((fields.number()?, fields.text()?)))?,
+            expectations: self.list(|fields| {
+                Some(Expectation {
+                    index: fields.number()?,
+                    text: fields.text()?,
+                    in_order: fields.list(Self::flag)?.pop(),
+                    shown: fields.list(Self::shown)?.pop(),
+                    alone: fields.list(Self::verdict)?.pop(),
+                    replay: fields.flag()?,
+                })
+            })?,
             missed: self.list(Self::text)?,
             stated: self.flag()?,
             pieces: self.number()?,
@@ -592,22 +597,17 @@ impl Puts {
             }
         });
         self.optional(facts.refused.as_deref());
-        self.list(&facts.in_order, |puts, (index, held)| {
-            puts.number(index);
-            puts.flag(*held);
-        });
-        self.list(&facts.shown, |puts, (index, shown)| {
-            puts.number(index);
-            puts.shown(shown);
-        });
-        self.list(&facts.alone, |puts, (index, verdict)| {
-            puts.number(index);
-            puts.verdict(*verdict);
-        });
-        self.list(&facts.later, |puts, index| puts.number(index));
-        self.list(&facts.texts, |puts, (index, text)| {
-            puts.number(index);
-            puts.text(text);
+        self.list(&facts.expectations, |puts, expectation| {
+            puts.number(expectation.index);
+            puts.text(&expectation.text);
+            puts.list(expectation.in_order.as_slice(), |puts, held| {
+                puts.flag(*held);
+            });
+            puts.list(expectation.shown.as_slice(), Self::shown);
+            puts.list(expectation.alone.as_slice(), |puts, verdict| {
+                puts.verdict(*verdict);
+            });
+            puts.flag(expectation.replay);
         });
         self.list(&facts.missed, |puts, words| puts.text(words));
         self.flag(facts.stated);
@@ -772,16 +772,7 @@ pub mod tests {
                 with: Some(text("with raises(ValueError):")),
                 mark: Some((text("assert x == 1"), false)),
                 refused: Some(text("purba cannot fork")),
-                in_order: vec![(1, true), (2, false)],
-                shown: shown_of_each_shape(text),
-                alone: vec![
-                    (2, Verdict::Holds),
-                    (3, Verdict::Fails),
-                    (4, Verdict::Raises),
-                    (5, Verdict::Refused),
-                ],
-                later: vec![2, 3],
-                texts: vec![(1, text("assert x == 1")), (2, String::new())],
+                expectations: expectations_of_each_shape(text),
                 missed: vec![text("try: x()")],
                 stated: true,
                 pieces: 2,
@@ -823,33 +814,69 @@ pub mod tests {
         each
     }
 
-    /// What an expectation that did not hold shows: two values with no why,
-    /// two values with a why, and the items of an `all()`.
-    fn shown_of_each_shape(text: impl Fn(&str) -> String) -> Vec<(usize, Shown)> {
+    /// A record of an expectation with each shape of each field: an empty
+    /// text, no reading in order, one that held, and one that did not with
+    /// nothing shown, two values with no why, two values with a why, or the
+    /// items of an `all()`; no verdict alone, or each verdict; and a replay or
+    /// none.
+    fn expectations_of_each_shape(text: impl Fn(&str) -> String) -> Vec<Expectation> {
+        let record = |index: usize, in_order: Option<bool>, shown: Option<Shown>| Expectation {
+            index,
+            text: text(&format!("assert x == {index}")),
+            in_order,
+            shown,
+            alone: None,
+            replay: false,
+        };
         vec![
-            (
-                2,
-                Shown::Values {
-                    expected: text("1"),
-                    reading: text("2"),
-                    why: None,
-                },
-            ),
-            (
-                4,
-                Shown::Values {
-                    expected: text("[1]"),
-                    reading: text("[True]"),
-                    why: Some(text("[0]: a bool is not an int")),
-                },
-            ),
-            (
-                3,
-                Shown::Items {
-                    heading: text("the first item that breaks"),
-                    items: vec![text("0"), String::new()],
-                },
-            ),
+            Expectation {
+                alone: Some(Verdict::Holds),
+                ..record(1, Some(true), None)
+            },
+            Expectation {
+                alone: Some(Verdict::Fails),
+                ..record(
+                    2,
+                    Some(false),
+                    Some(Shown::Values {
+                        expected: text("1"),
+                        reading: text("2"),
+                        why: None,
+                    }),
+                )
+            },
+            Expectation {
+                alone: Some(Verdict::Raises),
+                ..record(
+                    3,
+                    Some(false),
+                    Some(Shown::Items {
+                        heading: text("the first item that breaks"),
+                        items: vec![text("0"), String::new()],
+                    }),
+                )
+            },
+            Expectation {
+                replay: true,
+                ..record(
+                    4,
+                    Some(false),
+                    Some(Shown::Values {
+                        expected: text("[1]"),
+                        reading: text("[True]"),
+                        why: Some(text("[0]: a bool is not an int")),
+                    }),
+                )
+            },
+            Expectation {
+                alone: Some(Verdict::Refused),
+                replay: true,
+                ..record(5, Some(false), None)
+            },
+            Expectation {
+                text: String::new(),
+                ..record(6, None, None)
+            },
         ]
     }
 
@@ -973,19 +1000,16 @@ pub mod tests {
     }
 
     /// The internal error of a frame of `tag` that holds no message.
-    fn no_message(tag: char) -> String {
-        format!(
-            "{:?}",
-            internal(panic::Caught {
-                part: "execution".to_owned(),
-                message: format!("the frame {tag:?} holds no message"),
-            })
-        )
+    fn no_message(tag: char) -> Error {
+        internal(panic::Caught {
+            part: "execution".to_owned(),
+            message: format!("the frame {tag:?} holds no message"),
+        })
     }
 
-    /// The bytes of a frame that holds no message, and the `Debug` text of the
-    /// internal error that it reads as.
-    pub fn holding_no_message() -> (Vec<u8>, String) {
+    /// The bytes of a frame that holds no message, and the internal error that
+    /// it reads as.
+    pub fn holding_no_message() -> (Vec<u8>, Error) {
         let mut pipe = Vec::new();
         write(&mut pipe, tag::ENDED, "1\0x").expect("a Vec takes the write");
         (pipe, no_message(char::from(tag::ENDED)))
@@ -1019,7 +1043,7 @@ pub mod tests {
             assert_eq!(
                 read.map_err(|error| format!("{error:?}"))
                     .map(|message| format!("{message:?}")),
-                Err(no_message(char::from(tag))),
+                Err(format!("{:?}", no_message(char::from(tag)))),
                 "{what}"
             );
         }

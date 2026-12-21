@@ -520,7 +520,7 @@ impl Zygote {
     }
 
     /// Asks the zygote for a replay of `function` for each of `case.later()`,
-    /// in order, and adds each verdict to the readings alone of the facts. When
+    /// in order, and puts each verdict in the record of its expectation. When
     /// the zygote cannot fork a replay, the module's process ends before a
     /// replay sent its reading, or a wait of the module took a replay that sent
     /// no verdict, it puts the refusal in the case and asks for no later
@@ -540,24 +540,18 @@ impl Zygote {
         case: &mut Case,
         threads: &mut Vec<Thread>,
     ) -> Vec<Changed> {
-        let later = case.later().to_vec();
+        let later = case.later();
         let window = Window::open();
         let mut alone = Vec::new();
         let mut refusal = None;
         let mut changed = Vec::new();
-        for index in later {
-            let row = case
-                .facts
-                .as_ref()
-                .and_then(|facts| facts.text(index))
-                .map(|text| format!("as purba read {text} alone"));
-            let (replayed, undo_raised, left) =
-                self.replay(function, named, index, row.as_deref(), threads);
+        for (index, text) in later {
+            let (replayed, undo_raised, left) = self.replay(function, named, index, &text, threads);
             changed.extend(left);
             let replayed = match replayed {
                 Ok(replayed) => replayed,
                 Err(error) => {
-                    case.errors.push(with_row(error, row.as_deref()));
+                    case.errors.push(error);
                     return changed;
                 }
             };
@@ -577,7 +571,15 @@ impl Zygote {
             }
         }
         if let Some(facts) = case.facts.as_mut() {
-            facts.alone.extend(alone);
+            for (index, verdict) in alone {
+                if let Some(owed) = facts
+                    .expectations
+                    .iter_mut()
+                    .find(|owed| owed.index == index)
+                {
+                    owed.alone = Some(verdict);
+                }
+            }
         }
         case.refusal = refusal;
         changed
@@ -590,16 +592,17 @@ impl Zygote {
     /// with no verdict gives `Raises`. In place of these, it gives the error
     /// that the replay sent, or the error of a frame that holds no message.
     /// Also says whether its undo gave a project error, and gives each stock
-    /// that the undo left changed or unchecked. Each line of the undo gets
-    /// `row`.
+    /// that the undo left changed or unchecked. The error and each line of the
+    /// undo get a row that names the expectation by its `text`.
     fn replay(
         &mut self,
         function: &str,
         named: Option<&str>,
         index: usize,
-        row: Option<&str>,
+        text: &str,
         threads: &mut Vec<Thread>,
     ) -> (Result<Result<Verdict, Refusal>, Error>, bool, Vec<Changed>) {
+        let row = format!("as purba read {text} alone");
         let replay = Message::Replay {
             function: function.to_owned(),
             case: named.map(ToOwned::to_owned),
@@ -617,13 +620,13 @@ impl Zygote {
             changed,
             end,
             ..
-        } = self.sent(threads, row);
+        } = self.sent(threads, Some(&row));
         if let Some(error) = errors.pop() {
-            return (Err(error), undo_raised, changed);
+            return (Err(with_row(error, Some(&row))), undo_raised, changed);
         }
         let replayed = match (taken, refused, verdict, end) {
             (true, _, Some(verdict), _) | (false, None, Some(verdict), _) => Ok(verdict),
-            (true, _, None, _) => Err(Refusal::Taken(index)),
+            (true, _, None, _) => Err(Refusal::Taken(text.to_owned())),
             (false, Some(refused), _, _) => Err(Refusal::Fork(refused)),
             (false, None, None, Ok(_)) => Ok(Verdict::Raises),
             (false, None, None, Err(status)) => Err(Refusal::End(status)),
@@ -692,6 +695,7 @@ mod tests {
 
     use crate::Kind;
     use crate::frame::tests::holding_no_message;
+    use crate::order::Expectation;
 
     #[test]
     fn each_end_of_the_zygotes_pipe_closes_as_a_process_runs_another_program() {
@@ -852,14 +856,10 @@ mod tests {
         let (done, replayed) = mpsc::channel();
         std::thread::spawn(move || {
             let mut threads = Vec::new();
-            let (replayed, _, _) = zygote.replay("test_one", None, 1, None, &mut threads);
+            let (replayed, _, _) =
+                zygote.replay("test_one", None, 1, "assert x == 1", &mut threads);
             let verdict = replayed
-                .map(|verdict| {
-                    format!(
-                        "{:?}",
-                        verdict.map_err(|refused| refused.words(&Facts::default()))
-                    )
-                })
+                .map(|verdict| format!("{:?}", verdict.map_err(|refused| refused.words())))
                 .map_err(|error| format!("{error:?}"));
             let threads = threads
                 .iter()
@@ -910,8 +910,9 @@ mod tests {
         let (verdict, threads) = replay_on(vec![no_message]);
         assert_eq!(
             verdict,
-            Err(error),
-            "the internal error takes the place of the verdict, as it does for a case"
+            Err(rowed(error)),
+            "the internal error, under the row of its expectation, takes the place of the \
+             verdict, as it does for a case"
         );
         assert!(threads.is_empty(), "no thread is charged: {threads:?}");
     }
@@ -923,10 +924,41 @@ mod tests {
         pipe
     }
 
+    /// The record of the expectation at `index`, whose text is
+    /// `assert x == <index>`, which no process read.
+    fn unread(index: usize) -> Expectation {
+        Expectation::unread(index, &format!("assert x == {index}"))
+    }
+
+    /// The record of the expectation at `index`, which held in order.
+    fn held_at(index: usize) -> Expectation {
+        Expectation {
+            in_order: Some(true),
+            ..unread(index)
+        }
+    }
+
+    /// `expectation`, which a replay must read alone.
+    fn owed(expectation: Expectation) -> Expectation {
+        Expectation {
+            replay: true,
+            ..expectation
+        }
+    }
+
+    /// The `Debug` text of `error` of the replay of the expectation at index 1,
+    /// with the row that names it.
+    fn rowed(error: Error) -> String {
+        format!(
+            "{:?}",
+            with_row(error, Some("as purba read assert x == 1 alone"))
+        )
+    }
+
     /// The facts of a case whose one expectation held, so that it passed.
     fn passed() -> Message {
         Message::Facts(Box::new(Facts {
-            in_order: vec![(1, true)],
+            expectations: vec![held_at(1)],
             stated: true,
             ..Facts::default()
         }))
@@ -953,7 +985,7 @@ mod tests {
         let frames = vec![frame_of(&passed()), no_message];
         assert_eq!(
             run_on(frames).outcome,
-            Err(error),
+            Err(format!("{error:?}")),
             "the internal error takes the place of the outcome, and the run waits for no \
              frame that its process does not send"
         );
@@ -970,7 +1002,7 @@ mod tests {
         let ran = run_on(frames);
         assert_eq!(
             ran.outcome,
-            Err(error),
+            Err(format!("{error:?}")),
             "the internal error takes the place of the outcome"
         );
         assert!(
@@ -1025,7 +1057,7 @@ mod tests {
                 whence: None,
                 assertion: false,
             },
-            in_order: vec![(0, true)],
+            expectations: vec![held_at(0)],
             stated: true,
             ..Facts::default()
         }
@@ -1034,7 +1066,7 @@ mod tests {
     #[test]
     fn a_replay_that_the_zygote_cannot_fork_leaves_the_case_to_the_order() {
         let sent = Facts {
-            later: vec![1, 2],
+            expectations: vec![held_at(0), owed(unread(1)), owed(unread(2))],
             ..raised()
         };
         let frames = case(sent).into_iter().chain(refused_replay()).collect();
@@ -1054,12 +1086,12 @@ mod tests {
     #[test]
     fn a_replay_that_the_zygote_cannot_fork_gives_its_refusal_at_the_step_of_a_fork() {
         let held = Facts {
-            in_order: vec![(0, true)],
+            expectations: vec![held_at(0)],
             stated: true,
             ..Facts::default()
         };
         let sent = Facts {
-            later: vec![1],
+            expectations: vec![held_at(0), owed(unread(1))],
             ..held.clone()
         };
         let frames = case(sent).into_iter().chain(refused_replay()).collect();
@@ -1080,13 +1112,12 @@ mod tests {
     #[test]
     fn a_replay_that_the_zygote_cannot_fork_keeps_each_verdict_before_it() {
         let held = Facts {
-            in_order: vec![(0, true), (1, true), (2, true)],
-            texts: vec![(1, "assert x == 1".to_owned())],
+            expectations: vec![held_at(0), held_at(1), held_at(2)],
             stated: true,
             ..Facts::default()
         };
         let sent = Facts {
-            later: vec![1, 2],
+            expectations: vec![held_at(0), owed(held_at(1)), owed(held_at(2))],
             ..held.clone()
         };
         let frames = case(sent)
@@ -1096,7 +1127,14 @@ mod tests {
             .collect();
         let ran = run_on(frames);
         let without_a_thread = Facts {
-            alone: vec![(1, Verdict::Refused)],
+            expectations: vec![
+                held_at(0),
+                Expectation {
+                    alone: Some(Verdict::Refused),
+                    ..held_at(1)
+                },
+                held_at(2),
+            ],
             refused: Some(REFUSAL.to_owned()),
             ..held
         };
@@ -1112,7 +1150,7 @@ mod tests {
     #[test]
     fn a_replay_that_the_zygote_cannot_fork_leaves_no_frame_for_the_next_case() {
         let sent = Facts {
-            later: vec![1],
+            expectations: vec![held_at(0), owed(unread(1))],
             ..raised()
         };
         let frames = case(sent)
@@ -1143,7 +1181,7 @@ mod tests {
     #[test]
     fn a_replay_whose_frame_holds_no_message_takes_the_place_of_the_outcome() {
         let sent = Facts {
-            later: vec![1],
+            expectations: vec![held_at(0), owed(unread(1))],
             ..raised()
         };
         let (no_message, error) = holding_no_message();
@@ -1154,8 +1192,9 @@ mod tests {
         let ran = run_on(frames);
         assert_eq!(
             ran.outcome,
-            Err(error),
-            "the internal error of the replay takes the place of the line that the order gives"
+            Err(rowed(error)),
+            "the internal error of the replay, under the row of its expectation, takes the place \
+             of the line that the order gives"
         );
         drop(ran.release);
     }
@@ -1167,7 +1206,7 @@ mod tests {
     /// The facts of a case whose two expectations held in order.
     fn held() -> Facts {
         Facts {
-            in_order: vec![(0, true), (1, true)],
+            expectations: vec![held_at(0), held_at(1)],
             stated: true,
             ..Facts::default()
         }
@@ -1176,7 +1215,7 @@ mod tests {
     #[test]
     fn a_replay_whose_module_process_ends_before_its_ask_leaves_a_case_that_raised_to_the_order() {
         let sent = Facts {
-            later: vec![1],
+            expectations: vec![held_at(0), owed(unread(1))],
             ..raised()
         };
         let ran = run_ending(case(sent).into(), Ends::BeforeTheReplay);
@@ -1196,7 +1235,7 @@ mod tests {
     #[test]
     fn a_replay_whose_module_process_ends_before_its_ask_gives_the_refusal_of_its_end() {
         let sent = Facts {
-            later: vec![1],
+            expectations: vec![held_at(0), owed(held_at(1))],
             ..held()
         };
         let ran = run_ending(case(sent).into(), Ends::BeforeTheReplay);
@@ -1213,12 +1252,10 @@ mod tests {
         drop(ran.release);
     }
 
-    /// The facts of a case whose three expectations held in order, and the
-    /// text of the second.
+    /// The facts of a case whose three expectations held in order.
     fn held_three() -> Facts {
         Facts {
-            in_order: vec![(0, true), (1, true), (2, true)],
-            texts: vec![(1, "assert x == 1".to_owned())],
+            expectations: vec![held_at(0), held_at(1), held_at(2)],
             stated: true,
             ..Facts::default()
         }
@@ -1228,7 +1265,7 @@ mod tests {
     /// and whose module's process then ends before the replay of the third.
     fn ended_after_a_replay_of(verdict: Verdict) -> Ran {
         let sent = Facts {
-            later: vec![1, 2],
+            expectations: vec![held_at(0), owed(held_at(1)), owed(held_at(2))],
             ..held_three()
         };
         let frames = case(sent).into_iter().chain(replayed(verdict)).collect();
@@ -1239,7 +1276,14 @@ mod tests {
     fn a_replay_whose_module_process_ends_before_its_frames_gives_the_refusal_of_its_end() {
         let ran = ended_after_a_replay_of(Verdict::Holds);
         let refused = Facts {
-            alone: vec![(1, Verdict::Holds)],
+            expectations: vec![
+                held_at(0),
+                Expectation {
+                    alone: Some(Verdict::Holds),
+                    ..held_at(1)
+                },
+                held_at(2),
+            ],
             refused: Some(ENDED.to_owned()),
             ..held_three()
         };
@@ -1256,7 +1300,14 @@ mod tests {
     fn a_replay_whose_module_process_ends_before_its_frames_keeps_each_verdict_before_it() {
         let ran = ended_after_a_replay_of(Verdict::Refused);
         let refused = Facts {
-            alone: vec![(1, Verdict::Refused)],
+            expectations: vec![
+                held_at(0),
+                Expectation {
+                    alone: Some(Verdict::Refused),
+                    ..held_at(1)
+                },
+                held_at(2),
+            ],
             refused: Some(ENDED.to_owned()),
             ..held_three()
         };
@@ -1326,7 +1377,7 @@ mod tests {
     #[test]
     fn a_module_process_that_ends_before_a_replay_gives_an_end_that_the_case_named() {
         let sent = Facts {
-            later: vec![1],
+            expectations: vec![held_at(0), owed(held_at(1))],
             ..held()
         };
         let (_, end) = run_to_the_end(vec![frame_of(&Message::Facts(Box::new(sent)))]);
@@ -1355,7 +1406,7 @@ mod tests {
     #[test]
     fn a_module_process_that_ends_before_the_ask_of_a_replay_gives_an_end_that_the_case_named() {
         let sent = Facts {
-            later: vec![1],
+            expectations: vec![held_at(0), owed(held_at(1))],
             ..held()
         };
         assert_eq!(
@@ -1382,7 +1433,7 @@ mod tests {
     /// of the replay's end.
     fn ended_after_a_refusal(refusal: &Message) -> (Result<Kind, String>, Option<(String, bool)>) {
         let sent = Facts {
-            later: vec![1, 2],
+            expectations: vec![held_at(0), owed(held_at(1)), owed(held_at(2))],
             ..held_three()
         };
         let frames = case(sent).into_iter().chain([frame_of(refusal)]).collect();
@@ -1418,7 +1469,7 @@ mod tests {
     #[test]
     fn a_module_process_that_ends_before_the_replay_of_a_case_that_raised_is_not_named() {
         let sent = Facts {
-            later: vec![1],
+            expectations: vec![held_at(0), owed(unread(1))],
             ..raised()
         };
         let (_, end) = to_the_end(zygote_on(case(sent).into(), Ends::BeforeTheReplay));
@@ -1432,7 +1483,7 @@ mod tests {
     #[test]
     fn a_module_process_that_ends_after_the_facts_gives_the_refusal_of_its_end() {
         let sent = Facts {
-            later: vec![1],
+            expectations: vec![held_at(0), owed(held_at(1))],
             ..held()
         };
         let ran = run_ending(
@@ -1466,9 +1517,9 @@ mod tests {
     fn a_replay_that_sends_an_internal_error_gives_the_case_that_error() {
         let payload: Box<dyn std::any::Any + Send> = Box::new("a panic in the replay");
         let internal = crate::caught(payload.as_ref());
-        let expected = format!("{internal:?}");
+        let expected = rowed(crate::caught(payload.as_ref()));
         let sent = Facts {
-            later: vec![1],
+            expectations: vec![held_at(0), owed(held_at(1))],
             ..held()
         };
         let frames = case(sent)
@@ -1488,9 +1539,9 @@ mod tests {
     #[test]
     fn a_replay_that_sends_a_project_error_gives_the_case_that_error() {
         let error = Error::project("test_one.py did not load".to_owned());
-        let expected = format!("{error:?}");
+        let expected = rowed(Error::project("test_one.py did not load".to_owned()));
         let sent = Facts {
-            later: vec![1],
+            expectations: vec![held_at(0), owed(unread(1))],
             ..raised()
         };
         let frames = case(sent).into_iter().chain(replay_with(error)).collect();

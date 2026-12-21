@@ -1249,18 +1249,15 @@ impl LoadedTest<'_> {
             .is_some_and(|tested| !tested.expectations.is_empty())
     }
 
-    /// The text of each expectation of the module at one of `indexes`, once
-    /// each, in the order of the indexes. An index of no expectation gives
-    /// nothing.
+    /// The text of the expectation of the module at `index`.
+    ///
+    /// # Panics
+    ///
+    /// It panics when no expectation of the module has `index`. Each index of
+    /// a reading passed the same list as the reading began.
     #[must_use]
-    pub fn texts(&self, indexes: impl IntoIterator<Item = usize>) -> Vec<(usize, String)> {
-        let mut indexes: Vec<usize> = indexes.into_iter().collect();
-        indexes.sort_unstable();
-        indexes.dedup();
-        indexes
-            .into_iter()
-            .filter_map(|index| Some((index, self.expectations.get(index)?.text.clone())))
-            .collect()
+    pub fn text(&self, index: usize) -> &str {
+        &self.expectations[index].text
     }
 }
 

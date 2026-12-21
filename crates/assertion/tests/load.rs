@@ -1425,7 +1425,7 @@ const HANDLE: &str = "def test_zero():\n    pass\n\n\
     def helper():\n    pass\n";
 
 #[test]
-fn the_handle_of_a_test_gives_its_first_expectation_its_tries_and_the_texts_it_read() {
+fn the_handle_of_a_test_gives_its_first_expectation_its_tries_and_the_text_of_an_expectation() {
     Python::initialize();
     let rewrite = Rewrite::of_source(HANDLE, &["test_zero", "test_one", "test_two"])
         .expect("the source parses");
@@ -1458,15 +1458,19 @@ fn the_handle_of_a_test_gives_its_first_expectation_its_tries_and_the_texts_it_r
              the next test states one"
         );
         assert_eq!(
-            two.texts([2, 1, 2, 0, 9]),
-            [
-                (0, "assert 1 == 1".to_owned()),
-                (1, "assert 2 == 2".to_owned()),
-                (2, "assert 3 == 3".to_owned()),
-            ],
-            "the text of each expectation of the module at an index, once each, in the order of \
-             the indexes, as execution reads them today; an index of no expectation gives nothing"
+            [two.text(2), two.text(1), two.text(0)],
+            ["assert 3 == 3", "assert 2 == 2", "assert 1 == 1"],
+            "the text of the expectation of the module at each index, though index 0 is of \
+             another test"
         );
+        for missing in [3, 9] {
+            let read = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| two.text(missing)));
+            assert!(
+                read.is_err(),
+                "index {missing} names no expectation, and panics, so execution cannot keep a \
+                 reading with no text"
+            );
+        }
         let helper = loaded.test("helper");
         assert_eq!(
             (

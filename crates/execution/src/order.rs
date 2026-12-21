@@ -65,14 +65,13 @@ pub enum Called {
 /// swallowed a raise, and each `try` of the test. It holds why no reader read
 /// an expectation alone, when the test's process could not fork one or a wait
 /// took one.
-/// It holds the verdict of each expectation read in order and of each read
-/// alone, what each that did not hold shows, and each later expectation that a
-/// replay must read alone. It holds the text of each expectation that it names,
-/// the words of each missed `try` and of a piece that failed, whether the test
-/// states an expectation, and how many pieces held. It holds the words of each
-/// warning of the load that a suppression of the module let through, and the
-/// words of each distinct warning of the case in turn, each beside the line
-/// that it sorts at.
+/// It holds one record of each expectation that the case read, in order or
+/// alone, or that a replay must read alone. It holds the words of each missed
+/// `try` and of a piece that failed, whether the test states an expectation,
+/// and how many pieces held. It holds the words of each warning of the load
+/// that a suppression of the module let through, and the words of each
+/// distinct warning of the case in turn, each beside the line that it sorts
+/// at.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Facts {
     pub form: Vec<(String, String)>,
@@ -83,11 +82,7 @@ pub struct Facts {
     pub swallowed: Vec<Swallowed>,
     pub tries: Vec<Try>,
     pub refused: Option<String>,
-    pub in_order: Vec<(usize, bool)>,
-    pub shown: Vec<(usize, Shown)>,
-    pub alone: Vec<(usize, Verdict)>,
-    pub later: Vec<usize>,
-    pub texts: Vec<(usize, String)>,
+    pub expectations: Vec<Expectation>,
     pub missed: Vec<String>,
     pub stated: bool,
     pub pieces: usize,
@@ -95,13 +90,32 @@ pub struct Facts {
     pub warned: Vec<(usize, String)>,
 }
 
-impl Facts {
-    /// The text of the expectation at `index`, when the facts hold it.
-    pub(crate) fn text(&self, index: usize) -> Option<&str> {
-        self.texts
-            .iter()
-            .find(|(held, _)| *held == index)
-            .map(|(_, text)| text.as_str())
+/// One expectation of a case: its index in the module and its text, whether
+/// it held when the case read it in order, what it shows when it did not hold,
+/// its verdict when read alone, and whether a replay must read it alone.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Expectation {
+    pub index: usize,
+    pub text: String,
+    pub in_order: Option<bool>,
+    pub shown: Option<Shown>,
+    pub alone: Option<Verdict>,
+    pub replay: bool,
+}
+
+#[cfg(test)]
+impl Expectation {
+    /// The record of the expectation at `index` with `text`, which no process
+    /// read.
+    pub(crate) fn unread(index: usize, text: &str) -> Self {
+        Self {
+            index,
+            text: text.to_owned(),
+            in_order: None,
+            shown: None,
+            alone: None,
+            replay: false,
+        }
     }
 }
 
@@ -137,36 +151,38 @@ pub enum Refusal {
     Fork(String),
     /// The wait status of the module's process.
     End(libc::c_int),
-    /// The index of the expectation of the replay that the wait took.
-    Taken(usize),
+    /// The text of the expectation of the replay that the wait took.
+    Taken(String),
 }
 
 impl Refusal {
-    /// The words of the refusal, with the text of an expectation from `facts`.
-    pub fn words(&self, facts: &Facts) -> String {
+    /// The words of the refusal.
+    pub fn words(&self) -> String {
         match self {
             Self::Fork(words) => words.clone(),
             Self::End(status) => gone(*status),
-            Self::Taken(index) => format!(
-                "[reaped] a wait in the module took the process that purba forked to read {} \
-                 alone; leave purba's children unwaited",
-                facts.text(*index).unwrap_or("an expectation")
+            Self::Taken(text) => format!(
+                "[reaped] a wait in the module took the process that purba forked to read {text} \
+                 alone; leave purba's children unwaited"
             ),
         }
     }
 }
 
 impl Case {
-    /// Each later expectation that a replay must read alone. None when an
-    /// error or an interrupt decides the case above its facts, or when the
-    /// module's process ended.
+    /// The index and the text of each later expectation that a replay must
+    /// read alone. None when an error or an interrupt decides the case above
+    /// its facts, or when the module's process ended.
     #[must_use]
-    pub fn later(&self) -> &[usize] {
+    pub fn later(&self) -> Vec<(usize, String)> {
         match &self.facts {
-            Some(facts) if self.errors.is_empty() && !self.landed && self.end.is_ok() => {
-                &facts.later
-            }
-            _ => &[],
+            Some(facts) if self.errors.is_empty() && !self.landed && self.end.is_ok() => facts
+                .expectations
+                .iter()
+                .filter(|expectation| expectation.replay)
+                .map(|expectation| (expectation.index, expectation.text.clone()))
+                .collect(),
+            _ => Vec::new(),
         }
     }
 
@@ -403,7 +419,10 @@ pub struct Decided {
 /// facts for their warnings.
 pub fn order(mut case: Case, suppressions: &[(&str, &str)]) -> Decided {
     if let (Some(facts), Err(status)) = (case.facts.as_ref(), case.end)
-        && !facts.later.is_empty()
+        && facts
+            .expectations
+            .iter()
+            .any(|expectation| expectation.replay)
         && facts.refused.is_none()
         && case.refusal.is_none()
     {
@@ -489,7 +508,7 @@ fn steps(
         return (own, false);
     }
     if let Some(refusal) = refusal {
-        return (Err(Error::project(refusal.words(facts))), true);
+        return (Err(Error::project(refusal.words())), true);
     }
     if let Some(refused) = &facts.refused {
         return (Err(Error::project(refused.clone())), true);
@@ -508,14 +527,14 @@ fn above_the_refusal(
             return Some(Err(Error::project(clause)));
         }
     }
-    if let Some((index, _)) = facts
-        .alone
+    if let Some(refused) = facts
+        .expectations
         .iter()
-        .find(|(_, verdict)| *verdict == Verdict::Refused)
+        .find(|expectation| expectation.alone == Some(Verdict::Refused))
     {
-        let text = facts.text(*index).unwrap_or_default();
         return Some(Err(Error::project(format!(
-            "[assert-in-reading] {text} {REFUSED_ALONE}"
+            "[assert-in-reading] {} {REFUSED_ALONE}",
+            refused.text
         ))));
     }
     if let Called::Raised {
@@ -563,14 +582,13 @@ fn above_the_refusal(
         }
         return Some(Err(Error::project(line)));
     }
-    for &(index, alone) in &facts.alone {
-        let Some(&(_, in_order)) = facts.in_order.iter().find(|(read, _)| *read == index) else {
-            continue;
-        };
-        if let Some(differ) = differs(alone, in_order) {
-            let text = facts.text(index).unwrap_or_default();
+    for expectation in &facts.expectations {
+        if let (Some(alone), Some(in_order)) = (expectation.alone, expectation.in_order)
+            && let Some(differ) = differs(alone, in_order)
+        {
             return Some(Err(Error::project(format!(
-                "[readings-differ] {text} {differ}"
+                "[readings-differ] {} {differ}",
+                expectation.text
             ))));
         }
     }
@@ -588,24 +606,23 @@ fn of_the_readings(facts: &Facts) -> Result<Kind, Error> {
         .map(|words| Quote::alone(words.clone()))
         .chain(
             facts
-                .in_order
+                .expectations
                 .iter()
-                .filter(|(_, held)| !held)
-                .filter_map(|(index, _)| {
-                    Some(Quote {
-                        assert: facts.text(*index)?.to_owned(),
-                        shown: facts
-                            .shown
-                            .iter()
-                            .find(|(shown, _)| shown == index)
-                            .map(|(_, shown)| shown.clone()),
-                    })
+                .filter(|expectation| expectation.in_order == Some(false))
+                .map(|failed| Quote {
+                    assert: failed.text.clone(),
+                    shown: failed.shown.clone(),
                 }),
         )
         .collect();
     if !failed.is_empty() {
         Ok(Kind::Failed { asserts: failed })
-    } else if !facts.in_order.is_empty() || facts.pieces > 0 {
+    } else if facts
+        .expectations
+        .iter()
+        .any(|expectation| expectation.in_order.is_some())
+        || facts.pieces > 0
+    {
         Ok(Kind::Passed)
     } else if !facts.stated {
         Err(Error::project(
@@ -738,12 +755,32 @@ mod tests {
         }
     }
 
-    /// The text of the expectations at index 1 and 2.
-    fn texts() -> Vec<(usize, String)> {
-        vec![
-            (1, "assert x == 1".to_owned()),
-            (2, "assert check() is True".to_owned()),
-        ]
+    /// The record of the expectation at index 1 or 2, which no process read.
+    fn unread(index: usize) -> Expectation {
+        let text = if index == 1 {
+            "assert x == 1"
+        } else {
+            "assert check() is True"
+        };
+        Expectation::unread(index, text)
+    }
+
+    /// The record of the expectation at index 1 or 2, which held when the case
+    /// read it in order, or did not.
+    fn read(index: usize, held: bool) -> Expectation {
+        Expectation {
+            in_order: Some(held),
+            ..unread(index)
+        }
+    }
+
+    /// The record of the expectation at index 1 or 2, which a replay must read
+    /// alone.
+    fn owed(index: usize) -> Expectation {
+        Expectation {
+            replay: true,
+            ..unread(index)
+        }
     }
 
     /// A row of a test of the order: what it checks, the facts of a case, and
@@ -755,6 +792,7 @@ mod tests {
         let of_the_facts = rows_of_the_call()
             .into_iter()
             .chain(rows_of_the_readings())
+            .chain(rows_read_alone_only())
             .chain(rows_of_a_fork())
             .map(|(row, facts, gives)| (row, Case::of(facts), gives));
         for (row, case, gives) in rows_of_the_case()
@@ -777,8 +815,7 @@ mod tests {
     /// The facts of a case whose one expectation held.
     fn held() -> Facts {
         Facts {
-            in_order: vec![(1, true)],
-            texts: texts(),
+            expectations: vec![read(1, true)],
             stated: true,
             ..Facts::default()
         }
@@ -834,8 +871,7 @@ mod tests {
                 Case {
                     errors: vec![internal("frame")],
                     ..Case::of(Facts {
-                        in_order: vec![(1, false)],
-                        later: vec![2],
+                        expectations: vec![read(1, false), owed(2)],
                         ..held()
                     })
                 },
@@ -926,8 +962,7 @@ mod tests {
                 Case {
                     end: Err(libc::SIGKILL),
                     ..Case::of(Facts {
-                        in_order: vec![(1, false)],
-                        later: vec![2],
+                        expectations: vec![read(1, false), owed(2)],
                         ..held()
                     })
                 },
@@ -943,7 +978,7 @@ mod tests {
                         "purba cannot fork to read an expectation alone: EAGAIN".to_owned(),
                     )),
                     ..Case::of(Facts {
-                        later: vec![2],
+                        expectations: vec![read(1, true), owed(2)],
                         ..held()
                     })
                 },
@@ -1003,13 +1038,20 @@ mod tests {
 
     #[test]
     fn a_replay_is_asked_only_when_no_step_above_the_facts_decides() {
+        /// What a row checks, its case, and the index and the text of each
+        /// expectation that `later` gives.
+        type Row = (&'static str, Case, Vec<(usize, String)>);
         let later = || Facts {
-            later: vec![2],
+            expectations: vec![read(1, true), owed(2)],
             ..held()
         };
-        let rows: Vec<(&str, Case, &[usize])> = vec![
+        let rows: Vec<Row> = vec![
             // fails when: `later` gives nothing
-            ("a case that met nothing", Case::of(later()), &[2]),
+            (
+                "a case that met nothing",
+                Case::of(later()),
+                vec![(2, "assert check() is True".to_owned())],
+            ),
             // fails when: `later` does not read `errors`
             (
                 "a case that met an error",
@@ -1017,7 +1059,7 @@ mod tests {
                     errors: vec![internal("boom")],
                     ..Case::of(later())
                 },
-                &[],
+                Vec::new(),
             ),
             // fails when: `later` does not read `landed`
             (
@@ -1026,7 +1068,7 @@ mod tests {
                     landed: true,
                     ..Case::of(later())
                 },
-                &[],
+                Vec::new(),
             ),
             // fails when: `later` does not read `end`
             (
@@ -1035,7 +1077,7 @@ mod tests {
                     end: Err(libc::SIGKILL),
                     ..Case::of(later())
                 },
-                &[],
+                Vec::new(),
             ),
         ];
         for (row, case, later) in rows {
@@ -1051,9 +1093,13 @@ mod tests {
                 "a reading alone that reached an assert beats a raise",
                 Facts {
                     called: raised("ValueError: v"),
-                    in_order: vec![(1, true)],
-                    alone: vec![(2, Verdict::Refused)],
-                    texts: texts(),
+                    expectations: vec![
+                        read(1, true),
+                        Expectation {
+                            alone: Some(Verdict::Refused),
+                            ..unread(2)
+                        },
+                    ],
                     stated: true,
                     ..Facts::default()
                 },
@@ -1068,9 +1114,13 @@ mod tests {
                         "assert-before-expectation".to_owned(),
                         "assert ready runs before the first expectation".to_owned(),
                     )],
-                    in_order: vec![(1, true)],
-                    alone: vec![(2, Verdict::Refused)],
-                    texts: texts(),
+                    expectations: vec![
+                        read(1, true),
+                        Expectation {
+                            alone: Some(Verdict::Refused),
+                            ..unread(2)
+                        },
+                    ],
                     stated: true,
                     ..Facts::default()
                 },
@@ -1083,8 +1133,7 @@ mod tests {
                 Facts {
                     called: raised("OSError: no such file"),
                     with: Some("with opened(path) as handle:".to_owned()),
-                    in_order: vec![(1, true)],
-                    texts: texts(),
+                    expectations: vec![read(1, true)],
                     stated: true,
                     ..Facts::default()
                 },
@@ -1137,8 +1186,7 @@ mod tests {
                         "assert ready runs before the first expectation".to_owned(),
                     )],
                     warned: vec![loud(3)],
-                    in_order: vec![(1, true)],
-                    texts: texts(),
+                    expectations: vec![read(1, true)],
                     stated: true,
                     ..Facts::default()
                 },
@@ -1171,9 +1219,10 @@ mod tests {
                 Facts {
                     path: vec![one_way(4)],
                     swallowed: vec![swallowed(6, 7, 7)],
-                    in_order: vec![(1, true)],
-                    alone: vec![(1, Verdict::Fails)],
-                    texts: texts(),
+                    expectations: vec![Expectation {
+                        alone: Some(Verdict::Fails),
+                        ..read(1, true)
+                    }],
                     stated: true,
                     ..Facts::default()
                 },
@@ -1185,9 +1234,13 @@ mod tests {
             (
                 "two readings that differ beat an expectation that did not hold",
                 Facts {
-                    in_order: vec![(1, true), (2, false)],
-                    alone: vec![(1, Verdict::Fails)],
-                    texts: texts(),
+                    expectations: vec![
+                        Expectation {
+                            alone: Some(Verdict::Fails),
+                            ..read(1, true)
+                        },
+                        read(2, false),
+                    ],
                     stated: true,
                     ..Facts::default()
                 },
@@ -1200,9 +1253,10 @@ mod tests {
                 "an unexpected warning beats two readings that differ",
                 Facts {
                     warned: vec![loud(3)],
-                    in_order: vec![(1, true)],
-                    alone: vec![(1, Verdict::Fails)],
-                    texts: texts(),
+                    expectations: vec![Expectation {
+                        alone: Some(Verdict::Fails),
+                        ..read(1, true)
+                    }],
                     stated: true,
                     ..Facts::default()
                 },
@@ -1213,8 +1267,7 @@ mod tests {
                 "an unexpected warning beats an expectation that did not hold",
                 Facts {
                     warned: vec![loud(3)],
-                    in_order: vec![(1, false)],
-                    texts: texts(),
+                    expectations: vec![read(1, false)],
                     stated: true,
                     ..Facts::default()
                 },
@@ -1225,8 +1278,7 @@ mod tests {
             (
                 "a missed try and an expectation that did not hold are quoted, the try first",
                 Facts {
-                    in_order: vec![(1, false)],
-                    texts: texts(),
+                    expectations: vec![read(1, false)],
                     missed: vec![
                         "the try at line 3 expects KeyError, and the statement did not raise it"
                             .to_owned(),
@@ -1258,12 +1310,53 @@ mod tests {
             (
                 "a case whose expectations each held passed",
                 Facts {
-                    in_order: vec![(1, true), (2, true)],
-                    texts: texts(),
+                    expectations: vec![read(1, true), read(2, true)],
                     stated: true,
                     ..Facts::default()
                 },
                 "passed",
+            ),
+        ]
+    }
+
+    /// The rows of an expectation that a reader or a replay read alone, and
+    /// that the case did not read in order: steps 6 and 8.
+    fn rows_read_alone_only() -> Vec<Line<'static>> {
+        vec![
+            // fails when: a reading alone of an expectation with no reading in
+            // order counts as a reading that differs
+            (
+                "a reading alone of an expectation that the case did not read in order \
+                 differs from none",
+                Facts {
+                    expectations: vec![
+                        read(1, true),
+                        Expectation {
+                            alone: Some(Verdict::Holds),
+                            ..unread(2)
+                        },
+                    ],
+                    stated: true,
+                    ..Facts::default()
+                },
+                "passed",
+            ),
+            // fails when: `of_the_readings` counts a reading alone or a replay
+            // as an expectation that ran
+            (
+                "a test whose expectations were read only alone, or wait for a replay, ran none",
+                Facts {
+                    expectations: vec![
+                        Expectation {
+                            alone: Some(Verdict::Holds),
+                            ..unread(1)
+                        },
+                        owed(2),
+                    ],
+                    stated: true,
+                    ..Facts::default()
+                },
+                "project error: [no-expectation] no expectation ran",
             ),
         ]
     }
@@ -1279,9 +1372,7 @@ mod tests {
                     refused: Some(
                         "purba cannot fork to read an expectation alone: EAGAIN".to_owned(),
                     ),
-                    in_order: vec![(1, false)],
-                    later: vec![2],
-                    texts: texts(),
+                    expectations: vec![read(1, false), owed(2)],
                     stated: true,
                     ..Facts::default()
                 },
@@ -1295,8 +1386,7 @@ mod tests {
                     refused: Some(
                         "purba cannot fork to read an expectation alone: EAGAIN".to_owned(),
                     ),
-                    in_order: vec![(1, true)],
-                    texts: texts(),
+                    expectations: vec![read(1, true)],
                     stated: true,
                     ..Facts::default()
                 },
@@ -1312,8 +1402,7 @@ mod tests {
                     refused: Some(
                         "purba cannot fork to read an expectation alone: EAGAIN".to_owned(),
                     ),
-                    in_order: vec![(1, true)],
-                    texts: texts(),
+                    expectations: vec![read(1, true)],
                     stated: true,
                     ..Facts::default()
                 },
@@ -1327,10 +1416,13 @@ mod tests {
                     refused: Some(
                         "purba cannot fork to read an expectation alone: EAGAIN".to_owned(),
                     ),
-                    in_order: vec![(1, true)],
-                    alone: vec![(1, Verdict::Fails)],
-                    later: vec![2],
-                    texts: texts(),
+                    expectations: vec![
+                        Expectation {
+                            alone: Some(Verdict::Fails),
+                            ..read(1, true)
+                        },
+                        owed(2),
+                    ],
                     stated: true,
                     ..Facts::default()
                 },
@@ -1360,8 +1452,7 @@ mod tests {
                 Facts {
                     path: vec![not_run(7), not_run(8)],
                     swallowed: vec![swallowed(6, 7, 8)],
-                    in_order: vec![(1, true)],
-                    texts: texts(),
+                    expectations: vec![read(1, true)],
                     stated: true,
                     ..Facts::default()
                 },
@@ -1374,8 +1465,7 @@ mod tests {
                 Facts {
                     path: vec![not_run(6)],
                     tries: vec![one_path(4..=6, 6..=6)],
-                    in_order: vec![(1, true)],
-                    texts: texts(),
+                    expectations: vec![read(1, true)],
                     stated: true,
                     ..Facts::default()
                 },
@@ -1387,8 +1477,7 @@ mod tests {
                 Facts {
                     path: vec![reached(7, 2, "key")],
                     swallowed: vec![swallowed(6, 7, 7)],
-                    in_order: vec![(1, true)],
-                    texts: texts(),
+                    expectations: vec![read(1, true)],
                     stated: true,
                     ..Facts::default()
                 },
@@ -1404,8 +1493,7 @@ mod tests {
                 Facts {
                     path: vec![reached(6, 2, "key")],
                     tries: vec![one_path(4..=6, 6..=6)],
-                    in_order: vec![(1, true)],
-                    texts: texts(),
+                    expectations: vec![read(1, true)],
                     stated: true,
                     ..Facts::default()
                 },
@@ -1419,8 +1507,7 @@ mod tests {
                 Facts {
                     path: vec![one_way(9)],
                     swallowed: vec![swallowed(6, 8, 8)],
-                    in_order: vec![(1, true)],
-                    texts: texts(),
+                    expectations: vec![read(1, true)],
                     stated: true,
                     ..Facts::default()
                 },
@@ -1440,8 +1527,7 @@ mod tests {
                 Facts {
                     path: vec![not_run(9), one_way(3)],
                     swallowed: vec![swallowed(6, 7, 7)],
-                    in_order: vec![(1, true)],
-                    texts: texts(),
+                    expectations: vec![read(1, true)],
                     stated: true,
                     ..Facts::default()
                 },
@@ -1455,8 +1541,7 @@ mod tests {
                 "a fault that the facts hold twice gives one clause",
                 Facts {
                     path: vec![not_run(3), not_run(3)],
-                    in_order: vec![(1, true)],
-                    texts: texts(),
+                    expectations: vec![read(1, true)],
                     stated: true,
                     ..Facts::default()
                 },
@@ -1470,8 +1555,7 @@ mod tests {
                 Facts {
                     path: vec![one_way(7)],
                     swallowed: vec![swallowed(6, 8, 8)],
-                    in_order: vec![(1, true)],
-                    texts: texts(),
+                    expectations: vec![read(1, true)],
                     stated: true,
                     ..Facts::default()
                 },
@@ -1484,8 +1568,7 @@ mod tests {
                 "two faults of one line sort by the lines that they reached, as numbers",
                 Facts {
                     path: vec![reached(5, 12, "key"), reached(5, 9, "key")],
-                    in_order: vec![(1, true)],
-                    texts: texts(),
+                    expectations: vec![read(1, true)],
                     stated: true,
                     ..Facts::default()
                 },
@@ -1507,8 +1590,7 @@ mod tests {
                 Facts {
                     warned: vec![loud(3)],
                     path: vec![one_way(5)],
-                    in_order: vec![(1, true)],
-                    texts: texts(),
+                    expectations: vec![read(1, true)],
                     stated: true,
                     ..Facts::default()
                 },
@@ -1525,8 +1607,7 @@ mod tests {
                 Facts {
                     warned: vec![loud(3), loud(9)],
                     path: vec![one_way(5)],
-                    in_order: vec![(1, true)],
-                    texts: texts(),
+                    expectations: vec![read(1, true)],
                     stated: true,
                     ..Facts::default()
                 },
@@ -1546,8 +1627,7 @@ mod tests {
                             "line 4 gave DeprecationWarning: b (test_x.py:3)".to_owned(),
                         ),
                     ],
-                    in_order: vec![(1, true)],
-                    texts: texts(),
+                    expectations: vec![read(1, true)],
                     stated: true,
                     ..Facts::default()
                 },
@@ -1568,8 +1648,7 @@ mod tests {
                 "a suppressed fault of the paths gives a warning, and the case passes",
                 Facts {
                     swallowed: vec![swallowed(3, 4, 4)],
-                    in_order: vec![(1, true)],
-                    texts: texts(),
+                    expectations: vec![read(1, true)],
                     stated: true,
                     ..Facts::default()
                 },
@@ -1601,8 +1680,7 @@ mod tests {
                         "importing the file gave UserWarning: early (test_x.py:1)".to_owned(),
                     ],
                     warned: vec![loud(3)],
-                    in_order: vec![(1, true)],
-                    texts: texts(),
+                    expectations: vec![read(1, true)],
                     stated: true,
                     ..Facts::default()
                 },
