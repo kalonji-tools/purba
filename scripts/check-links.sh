@@ -25,10 +25,12 @@ top=$(git rev-parse --show-toplevel 2>/dev/null) ||
 cd "${top}"
 
 # A file that .gitattributes marks generated holds what a tool wrote, so no
-# author chose an address in it. Every read below leaves it out.
-authored=':(exclude,attr:linguist-generated)'
+# author chose an address in it. A copy of a record's evidence keeps the bytes of
+# the commit it came from, so nobody may repair an address in it. Every read
+# below leaves both out.
+authored=(':(exclude,attr:linguist-generated)' ':(exclude)docs/evidence/')
 
-written=$(git -c core.quotePath=false ls-files -- . "${authored}") ||
+written=$(git -c core.quotePath=false ls-files -- . "${authored[@]}") ||
   cannot 'the tracked files cannot be listed.'
 
 base=${PURBA_BASE:-}
@@ -40,7 +42,7 @@ fi
 # The comparison is with the working tree, so an edit is read before it is
 # committed. A base that starts with a dash is still a revision, never an option.
 changed=$(git -c core.quotePath=false diff --name-only --no-renames --diff-filter=d \
-  --end-of-options "${base}" -- . "${authored}") ||
+  --end-of-options "${base}" -- . "${authored[@]}") ||
   cannot "what this branch changes against ${base} cannot be read."
 
 inputs=""
@@ -141,7 +143,7 @@ there." \
 # A comment line opens with `#` or `//`. Markdown is left out, because `#` opens
 # a heading there.
 comments=$(git -c core.quotePath=false grep -n -I -E '^[[:space:]]*(#|//)' -- \
-  ':!*.md' "${authored}") || {
+  ':!*.md' "${authored[@]}") || {
   status=$?
   [[ ${status} -eq 1 ]] ||
     cannot 'the comments cannot be read.'

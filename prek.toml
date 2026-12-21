@@ -12,11 +12,14 @@ default_install_hook_types = ["pre-commit", "commit-msg", "pre-merge-commit"]
 #
 # no-commit-to-branch names a second stage because a merge runs no pre-commit
 # hook. No hook of any kind runs on a cherry-pick.
+#
+# The two hooks that rewrite whitespace leave out each copy of a record's
+# evidence, because a copy keeps each byte of the commit it came from.
 [[repos]]
 repo = "builtin"
 hooks = [
-  { id = "trailing-whitespace", stages = ["pre-commit"] },
-  { id = "end-of-file-fixer", stages = ["pre-commit"] },
+  { id = "trailing-whitespace", exclude = '^docs/evidence/', stages = ["pre-commit"] },
+  { id = "end-of-file-fixer", exclude = '^docs/evidence/', stages = ["pre-commit"] },
   { id = "check-toml", stages = ["pre-commit"] },
   { id = "check-yaml", stages = ["pre-commit"] },
   { id = "check-merge-conflict", args = ["--assume-in-merge"], stages = ["pre-commit"] },
@@ -83,7 +86,8 @@ args = ["-m", "\\A[^\\n]*[.!?]\\s*\\(#\\d+\\)\\s*$"]
 [[repos]]
 repo = "local"
 
-# `CHANGELOG.md` is generated, and only its generator writes to it.
+# `CHANGELOG.md` is generated, and only its generator writes to it. A copy of a
+# record's evidence keeps each byte of the commit it came from.
 # typos reads a binary file as text when prek names it, so prek names only text files.
 # https://github.com/crate-ci/typos/blob/v1.50.2/crates/typos-cli/src/file.rs#L953
 #
@@ -93,7 +97,7 @@ id = "typos"
 name = "typos --write-changes"
 language = "system"
 entry = "mise x -- typos --write-changes"
-exclude = '^CHANGELOG\.md$'
+exclude = '^(CHANGELOG\.md$|docs/evidence/)'
 types = ["text"]
 stages = ["pre-commit"]
 

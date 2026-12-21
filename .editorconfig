@@ -20,3 +20,10 @@ max_line_length = off
 # A need is one inline table, and TOML 1.0 lets an inline table hold no newline.
 [.config/needs.toml]
 max_line_length = off
+
+# A copy of a record's evidence keeps each byte of the commit it came from.
+[docs/evidence/**]
+indent_style = unset
+indent_size = unset
+switch_case_indent = unset
+max_line_length = off
