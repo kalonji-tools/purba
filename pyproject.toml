@@ -51,8 +51,9 @@ features = ["extension-module"]
 [tool.typos.default]
 # A word the glossary avoids is still named where it is avoided: in its
 # `_Avoid_` line, and in a code span that quotes it. Each word below joins the
-# first pattern.
-extend-ignore-re = ["`tickets?`", "_Avoid_: [^\\n]*"]
+# first pattern. The third skips the commit that the text of a link to a copy of
+# a record's evidence names, such as `819176ba`, which holds `ba`.
+extend-ignore-re = ["`tickets?`", "_Avoid_: [^\\n]*", " at [0-9a-f]{7,40}\\]"]
 
 [tool.typos.default.extend-words]
 ticket = "issue"

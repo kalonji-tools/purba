@@ -1,0 +1,28 @@
+== the text of an AttributeError, alone and as the traceback prints it
+str      : AttributeError: 'Flask' object has no attribute 'test_clint'
+traceback: AttributeError: 'Flask' object has no attribute 'test_clint'. Did you mean: 'test_client'?
+== in each run: the lines 'random was seeded', and the count line
+== seed 1 no default, form sketch: exit 1 | random lines: 0 | ══ 32 cases: 20 passed · 0 failed · 12 refused · 0 blocked   (21 checks held)
+== seed 1 no default, form where: exit 1 | random lines: 0 | ══ 32 cases: 20 passed · 0 failed · 12 refused · 0 blocked   (21 checks held)
+== seed 1 no default, form way-out: exit 1 | random lines: 0 | ══ 32 cases: 20 passed · 0 failed · 12 refused · 0 blocked   (21 checks held)
+== seed 1 no default, form both: exit 1 | random lines: 0 | ══ 32 cases: 20 passed · 0 failed · 12 refused · 0 blocked   (21 checks held)
+== seed 2 cycle, form sketch: exit 1 | random lines: 0 | ══ 32 cases: 31 passed · 0 failed · 1 refused · 0 blocked   (42 checks held)
+== seed 2 cycle, form where: exit 1 | random lines: 0 | ══ 32 cases: 31 passed · 0 failed · 1 refused · 0 blocked   (42 checks held)
+== seed 2 cycle, form way-out: exit 1 | random lines: 0 | ══ 32 cases: 31 passed · 0 failed · 1 refused · 0 blocked   (42 checks held)
+== seed 2 cycle, form both: exit 1 | random lines: 0 | ══ 32 cases: 31 passed · 0 failed · 1 refused · 0 blocked   (42 checks held)
+== seed 3 raise, form sketch: exit 1 | random lines: 12 | ══ 32 cases: 20 passed · 0 failed · 12 refused · 0 blocked · 12 project errors   (21 checks held)
+== seed 3 raise, form where: exit 1 | random lines: 12 | ══ 32 cases: 20 passed · 0 failed · 12 refused · 0 blocked · 12 project errors   (21 checks held)
+== seed 3 raise, form way-out: exit 1 | random lines: 12 | ══ 32 cases: 20 passed · 0 failed · 12 refused · 0 blocked · 12 project errors   (21 checks held)
+== seed 3 raise, form both: exit 1 | random lines: 12 | ══ 32 cases: 20 passed · 0 failed · 12 refused · 0 blocked · 12 project errors   (21 checks held)
+== seed 4 stock, form sketch: exit 1 | random lines: 12 | ══ 32 cases: 20 passed · 0 failed · 12 refused · 0 blocked · 12 project errors   (21 checks held)
+== seed 4 stock, form where: exit 1 | random lines: 12 | ══ 32 cases: 20 passed · 0 failed · 12 refused · 0 blocked · 12 project errors   (21 checks held)
+== seed 4 stock, form way-out: exit 1 | random lines: 12 | ══ 32 cases: 20 passed · 0 failed · 12 refused · 0 blocked · 12 project errors   (21 checks held)
+== seed 4 stock, form both: exit 1 | random lines: 12 | ══ 32 cases: 20 passed · 0 failed · 12 refused · 0 blocked · 12 project errors   (21 checks held)
+== seed 5 no name, form sketch: exit 1 | random lines: 0 | ══ 32 cases: 28 passed · 0 failed · 4 refused · 0 blocked   (39 checks held)
+== seed 5 no name, form where: exit 1 | random lines: 0 | ══ 32 cases: 28 passed · 0 failed · 4 refused · 0 blocked   (39 checks held)
+== seed 5 no name, form way-out: exit 1 | random lines: 0 | ══ 32 cases: 28 passed · 0 failed · 4 refused · 0 blocked   (39 checks held)
+== seed 5 no name, form both: exit 1 | random lines: 0 | ══ 32 cases: 28 passed · 0 failed · 4 refused · 0 blocked   (39 checks held)
+== seed 6 twice, form sketch: exit 1 | random lines: 0 | ══ 32 cases: 31 passed · 0 failed · 1 refused · 0 blocked   (42 checks held)
+== seed 6 twice, form where: exit 1 | random lines: 0 | ══ 32 cases: 31 passed · 0 failed · 1 refused · 0 blocked   (42 checks held)
+== seed 6 twice, form way-out: exit 1 | random lines: 0 | ══ 32 cases: 31 passed · 0 failed · 1 refused · 0 blocked   (42 checks held)
+== seed 6 twice, form both: exit 1 | random lines: 0 | ══ 32 cases: 31 passed · 0 failed · 1 refused · 0 blocked   (42 checks held)

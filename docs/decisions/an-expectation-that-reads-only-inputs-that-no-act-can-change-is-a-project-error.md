@@ -9,12 +9,12 @@ No record decides an expectation that checks no code of the test, such as one th
 |---|---|
 | on `main`, an expectation that reads only inputs holds or fails on its values; no check reads a parameter at the reading | [`rewrite.rs` L441-L444 at `59d7169b`](https://github.com/kalonji-tools/purba/blob/59d7169b/crates/assertion/src/rewrite.rs#L441-L444), [the record of a test's breaches, L162](https://github.com/kalonji-tools/purba/blob/59d7169b/docs/decisions/a-test-returns-nothing-and-the-first-part-that-sees-a-breach-refuses-it.md?plain=1#L162) |
 | 5 of 3,717 asserts of five suites read only parameters that hold such values; one of them, click's `test_unnormalized_explicit_name_deprecated`, runs in purba as it is written | [the scan](https://github.com/kalonji-tools/purba/issues/1605#issuecomment-7880706070) |
-| criterion 9, the verdict meant, 5 best: on seed 1 every version scores 1.00, and on seed 2 every version scores 5.00 | [the rating, README L41-L42 at `7aa2a8c8`](https://github.com/kalonji-tools/purba/blob/7aa2a8c8/prototypes/1015-form/rating-1636/README.md?plain=1#L41-L42) |
-| criterion 8, seed 3: "immutable-input" 4.00; pytest, oxitest and "main" pass the seed | [README L43](https://github.com/kalonji-tools/purba/blob/7aa2a8c8/prototypes/1015-form/rating-1636/README.md?plain=1#L43) |
-| criterion 4, complexity for the tester, 5 simplest: "immutable-input" 2.00, "main" 2.67 | [README L47](https://github.com/kalonji-tools/purba/blob/7aa2a8c8/prototypes/1015-form/rating-1636/README.md?plain=1#L47) |
-| criterion 7, fidelity: "immutable-input" 4.33, "main" 4.67 | [README L50](https://github.com/kalonji-tools/purba/blob/7aa2a8c8/prototypes/1015-form/rating-1636/README.md?plain=1#L50) |
-| every port kept the original's last line, and the port of "immutable-input" suppressed its check | [README L26](https://github.com/kalonji-tools/purba/blob/7aa2a8c8/prototypes/1015-form/rating-1636/README.md?plain=1#L26) |
-| "read what the act made" names no value to read; the original's own last line needs a suppression (3 of 3 raters) | [README L54](https://github.com/kalonji-tools/purba/blob/7aa2a8c8/prototypes/1015-form/rating-1636/README.md?plain=1#L54) |
+| criterion 9, the verdict meant, 5 best: on seed 1 every version scores 1.00, and on seed 2 every version scores 5.00 | [README.md L41-L42 at 7aa2a8c8](../evidence/an-expectation-that-reads-only-inputs-that-no-act-can-change-is-a-project-error/immutable-input-blind-rating/README.md#the-scores) |
+| criterion 8, seed 3: "immutable-input" 4.00; pytest, oxitest and "main" pass the seed | [README.md L43 at 7aa2a8c8](../evidence/an-expectation-that-reads-only-inputs-that-no-act-can-change-is-a-project-error/immutable-input-blind-rating/README.md#the-scores) |
+| criterion 4, complexity for the tester, 5 simplest: "immutable-input" 2.00, "main" 2.67 | [README.md L47 at 7aa2a8c8](../evidence/an-expectation-that-reads-only-inputs-that-no-act-can-change-is-a-project-error/immutable-input-blind-rating/README.md#the-scores) |
+| criterion 7, fidelity: "immutable-input" 4.33, "main" 4.67 | [README.md L50 at 7aa2a8c8](../evidence/an-expectation-that-reads-only-inputs-that-no-act-can-change-is-a-project-error/immutable-input-blind-rating/README.md#the-scores) |
+| every port kept the original's last line, and the port of "immutable-input" suppressed its check | [README.md L26 at 7aa2a8c8](../evidence/an-expectation-that-reads-only-inputs-that-no-act-can-change-is-a-project-error/immutable-input-blind-rating/README.md#the-seeds) |
+| "read what the act made" names no value to read; the original's own last line needs a suppression (3 of 3 raters) | [README.md L54 at 7aa2a8c8](../evidence/an-expectation-that-reads-only-inputs-that-no-act-can-change-is-a-project-error/immutable-input-blind-rating/README.md#strong-and-weak-points) |
 
 ## Considered Options
 
@@ -89,3 +89,7 @@ test_account.py::test_account::ann project error: [immutable-input] line 8 reads
 `mise run test:wheel` checks the figure and the case of the check on the installed purba.
 
 [Does purba refuse a check whose reading the act did not move?](https://github.com/kalonji-tools/purba/issues/1605) decided the rule.
+
+## Evidence
+
+- **[immutable-input-blind-rating](../evidence/an-expectation-that-reads-only-inputs-that-no-act-can-change-is-a-project-error/immutable-input-blind-rating/).** The report of a blind rating of a rule that refuses a check reading only inputs no act can change. Three raters, each in a fresh context, made three seeds one at a time, and scored two versions.

@@ -10,15 +10,15 @@ No record says what an interrupted run prints, or which code it exits.
 | the exit-code record takes 0, 1, 2, 3, 4 and 125, and gives 2 to `unknown`; pytest exits 2 for an interrupted run | [A run exits 0 only when it checked something and every case passed or is a known failure](a-run-exits-0-only-when-it-checked-something-and-every-test-passed.md#decision-outcome) |
 | a line for a test goes to stdout, and a line for the run goes to stderr | [A line names its kind in the glossary's words](a-line-names-its-kind-in-the-glossarys-words.md#decision-outcome) |
 | a Ctrl-C in a test gives it `raised: KeyboardInterrupt:`, and the run exits 4; SIGTERM ends purba with no line and no count | [What purba does on an interrupt today](https://github.com/kalonji-tools/purba/issues/765#issuecomment-6626393301) |
-| after the last test, a Ctrl-C ends purba with a traceback and exit 130, after a count that promised exit 4 | [the research of signal delivery](https://github.com/kalonji-tools/purba/blob/20b90a1a220c4f3b78f1a3ccf5f364c91dede7a8/research/signal-delivery.md?plain=1#L12) |
-| a test that catches the `KeyboardInterrupt` passes | [the research of signal delivery](https://github.com/kalonji-tools/purba/blob/20b90a1a220c4f3b78f1a3ccf5f364c91dede7a8/research/signal-delivery.md?plain=1#L120) |
+| after the last test, a Ctrl-C ends purba with a traceback and exit 130, after a count that promised exit 4 | [signal-delivery.md L12 at 20b90a1a](../evidence/an-interrupted-run-prints-its-count-and-dies-by-the-signal/signal-delivery-study/signal-delivery.md#answer) |
+| a test that catches the `KeyboardInterrupt` passes | [signal-delivery.md L120 at 20b90a1a](../evidence/an-interrupted-run-prints-its-count-and-dies-by-the-signal/signal-delivery-study/signal-delivery.md) |
 | CPython ends itself by SIGINT when a `KeyboardInterrupt` goes unhandled, because otherwise "a calling process such as a shell may not know about the user's ^C" | [CPython's `main.c`](https://github.com/python/cpython/blob/v3.15.2/Modules/main.c#L793-L799) |
 | `subprocess` reports a child that signal N ended as `-N` | [CPython's `subprocess.rst`](https://github.com/python/cpython/blob/v3.15.2/Doc/library/subprocess.rst?plain=1#L970-L971) |
 | `git bisect run` aborts on any code above 127, and git counts a child that signal N ended as 128 plus N | [git's `git-bisect.adoc`](https://github.com/git/git/blob/v2.56.0/Documentation/git-bisect.adoc?plain=1#L333-L338), [git's `run-command.c`](https://github.com/git/git/blob/v2.56.0/run-command.c#L574-L583) |
-| three of thirteen runners can exit 0 after an interrupt that left tests unrun | [the research of interrupts in test runners](https://github.com/kalonji-tools/purba/blob/f5a9774123f965e9730d5f35f83d2b44040e3ea4/research/interrupt-runners.md?plain=1#L18) |
-| cargo-nextest counts the tests that an interrupt kept from running: `2/3 tests were not run due to interrupt` | [the research of interrupts in test runners](https://github.com/kalonji-tools/purba/blob/f5a9774123f965e9730d5f35f83d2b44040e3ea4/research/interrupt-runners.md?plain=1#L89) |
-| pytest prints no count after a second Ctrl-C | [the research of interrupts in test runners](https://github.com/kalonji-tools/purba/blob/f5a9774123f965e9730d5f35f83d2b44040e3ea4/research/interrupt-runners.md?plain=1#L109) |
-| GitHub Actions sends the step's entry process SIGINT, then SIGTERM 7.5 s later | [the research of interrupts in test runners](https://github.com/kalonji-tools/purba/blob/f5a9774123f965e9730d5f35f83d2b44040e3ea4/research/interrupt-runners.md?plain=1#L168) |
+| three of thirteen runners can exit 0 after an interrupt that left tests unrun | [interrupt-runners.md L18 at f5a97741](../evidence/an-interrupted-run-prints-its-count-and-dies-by-the-signal/runner-interrupt-survey/interrupt-runners.md#answer) |
+| cargo-nextest counts the tests that an interrupt kept from running: `2/3 tests were not run due to interrupt` | [interrupt-runners.md L89 at f5a97741](../evidence/an-interrupted-run-prints-its-count-and-dies-by-the-signal/runner-interrupt-survey/interrupt-runners.md) |
+| pytest prints no count after a second Ctrl-C | [interrupt-runners.md L109 at f5a97741](../evidence/an-interrupted-run-prints-its-count-and-dies-by-the-signal/runner-interrupt-survey/interrupt-runners.md) |
+| GitHub Actions sends the step's entry process SIGINT, then SIGTERM 7.5 s later | [interrupt-runners.md L168 at f5a97741](../evidence/an-interrupted-run-prints-its-count-and-dies-by-the-signal/runner-interrupt-survey/interrupt-runners.md) |
 
 ## Considered Options
 
@@ -69,3 +69,8 @@ It checks that a signal handler of a test or a module lives only for its call or
 It checks that a second interrupt ends purba at once by that interrupt's signal, even while a cleanup runs C code.
 It checks that SIGTERM and SIGHUP do what SIGINT does.
 It checks that a Ctrl-C ends the wait for a thread that a test left alive, and lets a test's `atexit` function finish.
+
+## Evidence
+
+- **[signal-delivery-study](../evidence/an-interrupted-run-prints-its-count-and-dies-by-the-signal/signal-delivery-study/).** A study of how a Ctrl-C or other signal reaches a test that purba runs from Rust. It read the CPython and PyO3 sources, and sent signals to a purba wheel on CPython 3.12 and 3.14. Its Windows part rests on documents and source alone.
+- **[runner-interrupt-survey](../evidence/an-interrupted-run-prints-its-count-and-dies-by-the-signal/runner-interrupt-survey/).** A survey of what thirteen test runners do on a first and a second Ctrl-C, on SIGTERM and on SIGHUP. It read each runner's source at its newest release tag, and signalled a probe suite under each runner.

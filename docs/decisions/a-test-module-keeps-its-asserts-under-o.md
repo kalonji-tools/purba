@@ -12,8 +12,8 @@ So `-O` turns strictness off where [the landscape](../../LANDSCAPE.md#the-cross-
 | on `main` at `680e274`, under `PYTHONOPTIMIZE=1`, purba prints `passed` for a test whose helper in the test module asserts, and the run exits 0 | [Keep the asserts of a test module under -O, and warn that the others do not run](https://github.com/kalonji-tools/purba/issues/1027) |
 | a plain run refuses that test | [What does purba print when Python strips every assert?](https://github.com/kalonji-tools/purba/issues/683#issuecomment-6915316724) |
 | at optimize level 0, under `-O`, each probe compiles to the same bytecode as in a plain run | the same |
-| pytest 9.2.0 keeps the asserts of a test module under `-O`, and warns on each run, also for a path that does not exist | the same, and [the prototype of the warning](https://github.com/kalonji-tools/purba/tree/0064f4fb8cf61b97d5814ea96b7d74ed777c7642/prototypes/1027-optimize) |
-| no test file named `test_*.py` or `*_test.py` in the 9 pinned suites of [the cost of the rules](https://github.com/kalonji-tools/purba/tree/8e712dbffa95985777551b4d9d5c743083c8ba29/prototypes/1015-rules-cost) reads `__debug__`: 0 of 189 | [What does purba print when Python strips every assert?](https://github.com/kalonji-tools/purba/issues/683#issuecomment-6915316724) |
+| pytest 9.2.0 keeps the asserts of a test module under `-O`, and warns on each run, also for a path that does not exist | the same, and [1027-optimize at 0064f4fb](../evidence/a-test-module-keeps-its-asserts-under-o/optimize-warning-probe/) |
+| no test file named `test_*.py` or `*_test.py` in the 9 pinned suites of [1015-rules-cost at 8e712dbf](../evidence/a-test-module-keeps-its-asserts-under-o/cost-of-the-rules/) reads `__debug__`: 0 of 189 | [What does purba print when Python strips every assert?](https://github.com/kalonji-tools/purba/issues/683#issuecomment-6915316724) |
 
 ## Considered Options
 
@@ -54,3 +54,8 @@ It checks that stderr holds the warning alone in each of these runs.
 It checks that under `PYTHONOPTIMIZE=1` the warning comes before the line of a path that names no test file.
 It checks that the warning comes before the line of an argument that is not UTF-8.
 It checks that a plain run leaves stderr empty.
+
+## Evidence
+
+- **[optimize-warning-probe](../evidence/a-test-module-keeps-its-asserts-under-o/optimize-warning-probe/).** Runs of purba with its warning under -O in three places, beside pytest, and runs of mutations of the change. A script ran seven modules under each place with PYTHONOPTIMIZE set, and pytest 9.2.0 as the control. Another reverted optimize=0 or dropped the warning, then ran the change's bats file alone and every bats file under -O.
+- **[cost-of-the-rules](../evidence/a-test-module-keeps-its-asserts-under-o/cost-of-the-rules/).** Counts of what purba's rules refuse in nine pinned test suites, and of how often their tests touch nine practices. A script cloned each suite at its pinned commit, and imported or ran nothing in the clones. A Rust example called purba's selection on each test file, and other scripts counted reasons, shapes and practices.

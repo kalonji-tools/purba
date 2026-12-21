@@ -47,7 +47,7 @@ An issue, a comment, a pull request and a commit message are outside the gate.
 
 - **`CONTEXT.md` and `[tool.typos]` cannot see each other.** An `_Avoid_` line added without its forms in `[tool.typos]` goes unrefused. Nothing reports it.
 - **A rewrite can break the sentence around it.** An article written before `ticket` stays `a`, so the result reads `a issue`. The commit stops, so the writer reads the diff. No gate catches it after that.
-- **`typos` rewrites a mention outside a code span.** The two patterns spare nothing else.
+- **`typos` rewrites a mention outside a code span.** The patterns of the glossary spare nothing else.
 - **The gate reaches tracked files only.** An issue, a comment, a pull request and a commit message rely on `AGENTS.md`. A contributor who never reads it writes the avoided word there.
 - **A second sense of a glossary word passes.** `Record` is a noun in `CONTEXT.md` and a verb in [purba records delegation and does not prevent it](purba-records-delegation-and-does-not-prevent-it.md). No command tells the two apart.
 

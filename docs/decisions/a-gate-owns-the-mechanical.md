@@ -52,7 +52,7 @@ It reports the tree's current state as though that were the standard, and the tw
 **A configuration file is owed only where purba deviates from a tool's default.**
 [purba carries no tool manager beside mise, and no compiler of its own](purba-carries-no-tool-manager-beside-mise-and-no-compiler-of-its-own.md) pins each one, so an accepted default already has a single location: the pinned tool.
 Writing a default into a file makes a second copy, and that copy drifts silently.
-Absence is ambiguous, so this record names each deviation: `cargo fmt` has none, and `typos` has only [the words the glossary avoids](the-glossary-stays-open-and-a-gate-rewrites-each-word-it-avoids.md).
+Absence is ambiguous, so this record names each deviation: `cargo fmt` has none, and `typos` has only [the words the glossary avoids](the-glossary-stays-open-and-a-gate-rewrites-each-word-it-avoids.md) and [the commit in the text of a link to a copy](a-record-keeps-a-copy-of-the-evidence-it-cites.md#decision-outcome).
 `shfmt` does deviate, so the style is written down, and `.editorconfig` is where it lives because `shfmt` and every editor both read it.
 ⚠️ **A style flag would take that away:** `shfmt` ignores `.editorconfig` the moment one is passed, so the hook passes none.
 
@@ -126,7 +126,7 @@ Twelve of them renamed a name that a test misspells on purpose.
 | gate | green | red |
 |---|---|---|
 | `typos` reading `[tool.typos]` | the tree needs no rewrite | a planted `ticket` becomes `issue` and a planted `tickets` becomes `issues`, and the commit stops |
-| its two `extend-ignore-re` patterns | the `_Avoid_` line and a `ticket` quoted in a code span stay as written | with the patterns removed, `typos` rewrites every mention, and `CONTEXT.md` reads `_Avoid_: issue` |
+| the `extend-ignore-re` patterns of the glossary | the `_Avoid_` line and a `ticket` quoted in a code span stay as written | with the patterns removed, `typos` rewrites every mention, and `CONTEXT.md` reads `_Avoid_: issue` |
 
 `cargo fmt` ran green and red through the same hooks, in [Let the Rust format hook write its fix](https://github.com/kalonji-tools/purba/issues/252).
 

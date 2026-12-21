@@ -8,17 +8,17 @@ No record says what an interrupt stops, what a second one does, or which signals
 | fact | source |
 |---|---|
 | Ctrl-C ends only the test that runs, and SIGTERM ends purba with no line and no `finally` | [What purba does on an interrupt today](https://github.com/kalonji-tools/purba/issues/765#issuecomment-6626393301) |
-| a Ctrl-C between two tests gives the next test `raised: KeyboardInterrupt:` before its first line runs | [the research of signal delivery](https://github.com/kalonji-tools/purba/blob/20b90a1a220c4f3b78f1a3ccf5f364c91dede7a8/research/signal-delivery.md?plain=1#L11) |
-| a test that catches the `KeyboardInterrupt` passes, and the next test runs | [the research of signal delivery](https://github.com/kalonji-tools/purba/blob/20b90a1a220c4f3b78f1a3ccf5f364c91dede7a8/research/signal-delivery.md?plain=1#L120) |
-| a signal handler that a test installs outlives its test | [the research of signal delivery](https://github.com/kalonji-tools/purba/blob/20b90a1a220c4f3b78f1a3ccf5f364c91dede7a8/research/signal-delivery.md?plain=1#L119) |
-| a shell without job control starts a background job with SIGINT ignored, and CPython keeps the ignore | [the research of signal delivery](https://github.com/kalonji-tools/purba/blob/20b90a1a220c4f3b78f1a3ccf5f364c91dede7a8/research/signal-delivery.md?plain=1#L56) |
-| twelve of thirteen runners stop the test that runs on the first Ctrl-C; only pytest, pytest-xdist and RSpec run the suite's teardown in every mode | [the research of interrupts in test runners](https://github.com/kalonji-tools/purba/blob/f5a9774123f965e9730d5f35f83d2b44040e3ea4/research/interrupt-runners.md?plain=1#L12-L14) |
-| where a runner has a gentle first stage, a second Ctrl-C skips it | [the research of interrupts in test runners](https://github.com/kalonji-tools/purba/blob/f5a9774123f965e9730d5f35f83d2b44040e3ea4/research/interrupt-runners.md?plain=1#L19) |
-| every Python runner surveyed dies on SIGTERM with no teardown; five of seven CI cancels and container stops send SIGTERM first | [the research of interrupts in test runners](https://github.com/kalonji-tools/purba/blob/f5a9774123f965e9730d5f35f83d2b44040e3ea4/research/interrupt-runners.md?plain=1#L21-L22) |
-| GitHub Actions sends the step's entry process SIGINT, SIGTERM 7.5 s later, and SIGKILL 2.5 s after that | [the research of interrupts in test runners](https://github.com/kalonji-tools/purba/blob/f5a9774123f965e9730d5f35f83d2b44040e3ea4/research/interrupt-runners.md?plain=1#L168) |
+| a Ctrl-C between two tests gives the next test `raised: KeyboardInterrupt:` before its first line runs | [signal-delivery.md L11 at 20b90a1a](../evidence/an-interrupt-stops-the-run-and-a-second-one-exits-at-once/signal-delivery-study/signal-delivery.md#answer) |
+| a test that catches the `KeyboardInterrupt` passes, and the next test runs | [signal-delivery.md L120 at 20b90a1a](../evidence/an-interrupt-stops-the-run-and-a-second-one-exits-at-once/signal-delivery-study/signal-delivery.md) |
+| a signal handler that a test installs outlives its test | [signal-delivery.md L119 at 20b90a1a](../evidence/an-interrupt-stops-the-run-and-a-second-one-exits-at-once/signal-delivery-study/signal-delivery.md) |
+| a shell without job control starts a background job with SIGINT ignored, and CPython keeps the ignore | [signal-delivery.md L56 at 20b90a1a](../evidence/an-interrupt-stops-the-run-and-a-second-one-exits-at-once/signal-delivery-study/signal-delivery.md) |
+| twelve of thirteen runners stop the test that runs on the first Ctrl-C; only pytest, pytest-xdist and RSpec run the suite's teardown in every mode | [interrupt-runners.md L12-L14 at f5a97741](../evidence/an-interrupt-stops-the-run-and-a-second-one-exits-at-once/runner-interrupt-survey/interrupt-runners.md#answer) |
+| where a runner has a gentle first stage, a second Ctrl-C skips it | [interrupt-runners.md L19 at f5a97741](../evidence/an-interrupt-stops-the-run-and-a-second-one-exits-at-once/runner-interrupt-survey/interrupt-runners.md#answer) |
+| every Python runner surveyed dies on SIGTERM with no teardown; five of seven CI cancels and container stops send SIGTERM first | [interrupt-runners.md L21-L22 at f5a97741](../evidence/an-interrupt-stops-the-run-and-a-second-one-exits-at-once/runner-interrupt-survey/interrupt-runners.md#answer) |
+| GitHub Actions sends the step's entry process SIGINT, SIGTERM 7.5 s later, and SIGKILL 2.5 s after that | [interrupt-runners.md L168 at f5a97741](../evidence/an-interrupt-stops-the-run-and-a-second-one-exits-at-once/runner-interrupt-survey/interrupt-runners.md) |
 | macOS keeps one sender for each process, and records none for a signal that arrives while the handler masks it | [XNU's `kern_sig.c`](https://github.com/apple-oss-distributions/xnu/blob/xnu-12377.121.6/bsd/kern/kern_sig.c#L2253-L2256), [L2338-L2346](https://github.com/apple-oss-distributions/xnu/blob/xnu-12377.121.6/bsd/kern/kern_sig.c#L2338-L2346) |
 | on `macos-latest`, a child that told purba's copy apart from a second interrupt by its sender took one Ctrl-C as two in 60 of 60 rounds | [the prototype's run](https://github.com/kalonji-tools/purba/actions/runs/43694218096) |
-| cargo-nextest, the JVM and RSpec handle SIGHUP as they handle SIGTERM | [the research of interrupts in test runners](https://github.com/kalonji-tools/purba/blob/f5a9774123f965e9730d5f35f83d2b44040e3ea4/research/interrupt-runners.md?plain=1#L125-L138) |
+| cargo-nextest, the JVM and RSpec handle SIGHUP as they handle SIGTERM | [interrupt-runners.md L125-L138 at f5a97741](../evidence/an-interrupt-stops-the-run-and-a-second-one-exits-at-once/runner-interrupt-survey/interrupt-runners.md) |
 
 ## Considered Options
 
@@ -111,3 +111,8 @@ It checks that the parent's ignore comes back after a test gives SIGINT its defa
 `mise run test:wheel` also checks that a test or a load that its own interrupt signal ends does not end purba, and that the run goes on.
 It checks the same for an interrupt signal that the parent's mask holds, in a test or a load that unmasks it and sets `SIG_DFL`.
 It checks the same for a SIGINT that the parent's ignore holds, in a test or a load that sets `SIG_DFL`.
+
+## Evidence
+
+- **[signal-delivery-study](../evidence/an-interrupt-stops-the-run-and-a-second-one-exits-at-once/signal-delivery-study/).** A study of how a Ctrl-C or other signal reaches a test that purba runs from Rust. It read the CPython and PyO3 sources, and sent signals to a purba wheel on CPython 3.12 and 3.14. Its Windows part rests on documents and source alone.
+- **[runner-interrupt-survey](../evidence/an-interrupt-stops-the-run-and-a-second-one-exits-at-once/runner-interrupt-survey/).** A survey of what thirteen test runners do on a first and a second Ctrl-C, on SIGTERM and on SIGHUP. It read each runner's source at its newest release tag, and signalled a probe suite under each runner.

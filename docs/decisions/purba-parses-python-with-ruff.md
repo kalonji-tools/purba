@@ -28,7 +28,7 @@ This is also the cheapest moment to decide:
 | CPython counts a tab to the next multiple of 8 columns | [`state.c` L9](https://github.com/python/cpython/blob/v3.14.4/Parser/lexer/state.c#L9) and [`lexer.c` L526](https://github.com/python/cpython/blob/v3.14.4/Parser/lexer/lexer.c#L526) at `v3.14.4` |
 | at `0.0.23`, parsing refuses the module of the lines `if x:`, ` \t \tpass` and `  \t\tpass` | [the probe](https://github.com/kalonji-tools/purba/issues/1144#issuecomment-7064632646) |
 | CPython 3.12, 3.13, 3.14 and 3.14t compile that module | [the probe of the tags](https://github.com/kalonji-tools/purba/issues/1144#issuecomment-7066152058) |
-| `/Cargo.toml` pins `ruff_python_parser`, `ruff_python_ast`, `ruff_text_size` and `ruff_source_file` at `=0.0.23`, and turns on the feature `stacker` of `ruff_python_parser` | [`Cargo.toml` L19-L22 at `0fb42c27`](https://github.com/kalonji-tools/purba/blob/0fb42c27/Cargo.toml#L19-L22) |
+| `/Cargo.toml` pins `ruff_python_parser`, `ruff_python_ast`, `ruff_text_size` and `ruff_source_file` at `=0.0.23`, and turns on the feature `stacker` of `ruff_python_parser` | [Cargo.toml L19-L22 at 0fb42c27](../evidence/purba-parses-python-with-ruff/manifest-pinning-ruff/Cargo.toml#L19-L22) |
 | `purba-selection` names `ruff_text_size` | [`crates/selection/Cargo.toml` L13 at `af978a83`](https://github.com/kalonji-tools/purba/blob/af978a83/crates/selection/Cargo.toml#L13) |
 
 ## Considered Options
@@ -157,3 +157,7 @@ It passed `ruff_text_size` and `ruff_source_file` in `purba-parsing`, when nothi
 The `.cargo_vcs_info.json` of each pinned version names the commit of a ruff tag.
 That tag is the ruff release in the row of that pin.
 A prescan turns the choice of parser into a fitness function, and counts parse failures against a corpus.
+
+## Evidence
+
+- **[manifest-pinning-ruff](../evidence/purba-parses-python-with-ruff/manifest-pinning-ruff/).** purba's workspace manifest, which names the shared dependencies of its crates, ruff among them, and their lints. It is the manifest after a fix that raised ruff to 0.0.23, with its stack growth.

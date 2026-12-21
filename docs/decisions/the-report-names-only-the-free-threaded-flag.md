@@ -9,14 +9,14 @@ So purba on a Python with no `sys.abiflags` ran no test.
 
 | fact | source |
 |---|---|
-| pip refuses the `cp312-abi3` wheel on each free-threaded CPython, so `t` reaches the report only from a build from source | [the research](https://github.com/kalonji-tools/purba/blob/819176b/research/abiflags.md?plain=1#L48-L73) |
-| `Py_GetVersion()` holds `free-threading build` on a free-threaded build, and a test cannot change it | [the same](https://github.com/kalonji-tools/purba/blob/819176b/research/abiflags.md?plain=1#L77-L90) |
-| no crash text of 16 tools names a build flag, and no bug template of 21 asks about a debug build | [the same](https://github.com/kalonji-tools/purba/blob/819176b/research/abiflags.md?plain=1#L159-L192) |
+| pip refuses the `cp312-abi3` wheel on each free-threaded CPython, so `t` reaches the report only from a build from source | [abiflags.md L48-L73 at 819176ba](../evidence/the-report-names-only-the-free-threaded-flag/abi-flag-sources/abiflags.md#what-pip-installs-and-what-runs) |
+| `Py_GetVersion()` holds `free-threading build` on a free-threaded build, and a test cannot change it | [abiflags.md L77-L90 at 819176ba](../evidence/the-report-names-only-the-free-threaded-flag/abi-flag-sources/abiflags.md#every-source-against-each-build) |
+| no crash text of 16 tools names a build flag, and no bug template of 21 asks about a debug build | [abiflags.md L159-L192 at 819176ba](../evidence/the-report-names-only-the-free-threaded-flag/abi-flag-sources/abiflags.md) |
 | a failed refcount check of a debug build ends in `Py_FatalError`, so the process aborts before any report | [`object.c` L273-L277](https://github.com/python/cpython/blob/v3.15.0/Objects/object.c#L273-L277), [L3278](https://github.com/python/cpython/blob/v3.15.0/Objects/object.c#L3278) |
-| `Py_GetVersion()` gave the true `t` on 8 pairs of interpreter and wheel, after a test set or deleted `sys.abiflags` | [the prototype](https://github.com/kalonji-tools/purba/blob/828b4d6/proto-854/RESULTS.md?plain=1#L16-L22) |
-| `Py_GetVersion()` gave `t` on the free-threaded build of python.org for macOS | [the same](https://github.com/kalonji-tools/purba/blob/828b4d6/proto-854/RESULTS.md?plain=1#L117-L127) |
-| an `abi3t` wheel that takes `t` from the build of purba names a 3.15 with a GIL as `3.15.0t` | [the same](https://github.com/kalonji-tools/purba/blob/828b4d6/proto-854/RESULTS.md?plain=1#L81) |
-| a read of `sys.abiflags` after a panic names the `x` that a test wrote, or a `?` when a test deleted it | [the same](https://github.com/kalonji-tools/purba/blob/828b4d6/proto-854/RESULTS.md?plain=1#L22) |
+| `Py_GetVersion()` gave the true `t` on 8 pairs of interpreter and wheel, after a test set or deleted `sys.abiflags` | [RESULTS.md L16-L22 at 828b4d67](../evidence/the-report-names-only-the-free-threaded-flag/abi-flag-ways-compared/RESULTS.md#the-table) |
+| `Py_GetVersion()` gave `t` on the free-threaded build of python.org for macOS | [RESULTS.md L117-L127 at 828b4d67](../evidence/the-report-names-only-the-free-threaded-flag/abi-flag-ways-compared/RESULTS.md#macos-the-probe-of-w1-a) |
+| an `abi3t` wheel that takes `t` from the build of purba names a 3.15 with a GIL as `3.15.0t` | [RESULTS.md L81 at 828b4d67](../evidence/the-report-names-only-the-free-threaded-flag/abi-flag-ways-compared/RESULTS.md#w2-compile-time-and-symbol) |
+| a read of `sys.abiflags` after a panic names the `x` that a test wrote, or a `?` when a test deleted it | [RESULTS.md L22 at 828b4d67](../evidence/the-report-names-only-the-free-threaded-flag/abi-flag-ways-compared/RESULTS.md#the-table) |
 
 ## Considered Options
 
@@ -57,3 +57,8 @@ The `wheel` job of `ci.yml` runs `tests/fault.bats` on `3.14t`, and is the only 
 
 [How does the report of an internal error name the ABI flags, with no read of sys.abiflags before the run?](https://github.com/kalonji-tools/purba/issues/845) researched where the flags can come from.
 [Where does the report of an internal error take the ABI flags from, once purba no longer reads sys.abiflags before the run?](https://github.com/kalonji-tools/purba/issues/854) built the prototype.
+
+## Evidence
+
+- **[abi-flag-sources](../evidence/the-report-names-only-the-free-threaded-flag/abi-flag-sources/).** A study of how purba's report of an internal error can name the ABI flags of its Python. It built purba on debug and free-threaded Pythons, and probed each source of a flag. It also read how other tools report a crash.
+- **[abi-flag-ways-compared](../evidence/the-report-names-only-the-free-threaded-flag/abi-flag-ways-compared/).** The results of five ways for the report to take the ABI flags, on 8 pairs of interpreter and wheel. Each way ran four tests on each pair, then purba's own suite and lints. A draft pull request ran one way in CI, on macOS and on Linux.

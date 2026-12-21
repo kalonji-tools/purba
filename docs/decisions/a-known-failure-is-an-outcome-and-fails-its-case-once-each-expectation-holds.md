@@ -15,7 +15,7 @@ pytest calls the mark `xfail`, and uses it for "a feature not yet implemented, o
 | each rater scored the comment higher on the tasks of the mark, and the decorator higher where a type checker reads it | [How do raters who know nothing of the design score a known failure written in a comment beside a known failure written as a decorator?](https://github.com/kalonji-tools/purba/issues/1383#issuecomment-7339119804) |
 | the person asked for a name clearer than `xfail` | [How does a tester switch a test off with its reason, and what does the run show for it?](https://github.com/kalonji-tools/purba/issues/1019#issuecomment-6917084829) |
 | two `skip_if` on one test fit, and the first condition that is true gives its reason | [How do raters who know nothing of the design score the three lines that refuse a skip_if?](https://github.com/kalonji-tools/purba/issues/1386#issuecomment-7344092400) |
-| a porter of the rating read the reason of a known failure, and not what its case read | [`proto/1383/benchmark/purba-comment/NOTES.md` L21](https://github.com/kalonji-tools/purba/blob/60c7489b/proto/1383/benchmark/purba-comment/NOTES.md?plain=1#L21) |
+| a porter of the rating read the reason of a known failure, and not what its case read | [NOTES.md L21 at 60c7489b](../evidence/a-known-failure-is-an-outcome-and-fails-its-case-once-each-expectation-holds/known-failure-port-notes/NOTES.md#what-surprised-me) |
 | three blind raters scored a refusal of `skip_if` beside a known failure below pytest, where the skip holds and where it does not | [How do raters who know nothing of the design score the line that refuses skip_if beside a known failure?](https://github.com/kalonji-tools/purba/issues/1397#issuecomment-7375691074) |
 
 ## Considered Options
@@ -71,3 +71,7 @@ These tests check each line above:
 | `tests/known_failure.bats` | each line on the installed wheel, and the comment beside `skip_if` |
 
 This record answers [A test carries a known failure in a # purba: known_failure[…] comment](https://github.com/kalonji-tools/purba/issues/1388).
+
+## Evidence
+
+- **[known-failure-port-notes](../evidence/a-known-failure-is-an-outcome-and-fails-its-case-once-each-expectation-holds/known-failure-port-notes/).** A porter's notes on a dateutil test ported to purba, with its known failure in a comment. A porter in a fresh context wrote them, and read only purba's rules, the comment form's sheet and the original.

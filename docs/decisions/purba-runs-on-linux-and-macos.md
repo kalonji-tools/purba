@@ -11,15 +11,15 @@ No end-to-end test ran that answer.
 
 | fact | source |
 |---|---|
-| the Windows-only Rust in `crates/` was about 52 lines | [the research, Part 1](https://github.com/kalonji-tools/purba/blob/99fce9cc8d2798e65f81345db3188ef0069905f8/research/windows-support.md?plain=1#L188) |
-| 7 of 98 records stated a Windows-only behaviour, a Windows exception or a Windows downside | [the same](https://github.com/kalonji-tools/purba/blob/99fce9cc8d2798e65f81345db3188ef0069905f8/research/windows-support.md?plain=1#L189) |
-| none of the 53 end-to-end cases ran on Windows | [the same](https://github.com/kalonji-tools/purba/blob/99fce9cc8d2798e65f81345db3188ef0069905f8/research/windows-support.md?plain=1#L204) |
-| one change to the interrupt code took the `cfg` lines that split by platform from 20 to 35 | [the research](https://github.com/kalonji-tools/purba/blob/99fce9cc8d2798e65f81345db3188ef0069905f8/research/windows-support.md?plain=1#L21) |
+| the Windows-only Rust in `crates/` was about 52 lines | [windows-support.md L188 at 99fce9cc](../evidence/purba-runs-on-linux-and-macos/windows-cost-study/windows-support.md#answer-1) |
+| 7 of 98 records stated a Windows-only behaviour, a Windows exception or a Windows downside | [windows-support.md L189 at 99fce9cc](../evidence/purba-runs-on-linux-and-macos/windows-cost-study/windows-support.md#answer-1) |
+| none of the 53 end-to-end cases ran on Windows | [windows-support.md L204 at 99fce9cc](../evidence/purba-runs-on-linux-and-macos/windows-cost-study/windows-support.md#answer-1) |
+| one change to the interrupt code took the `cfg` lines that split by platform from 20 to 35 | [windows-support.md L21 at 99fce9cc](../evidence/purba-runs-on-linux-and-macos/windows-cost-study/windows-support.md#answer) |
 | a zygote needs `fork`, so Windows needed a spawn for each test, and an outcome could differ by platform | [Each test runs in a process of its own](https://github.com/kalonji-tools/purba/blob/291f6ec35836dcba385c04b91c2cfa8760f0a2b8/docs/decisions/each-test-runs-in-a-process-of-its-own.md?plain=1#L34-L42) |
-| no issue asked for Windows, and purba had no release | [the research, Part 1](https://github.com/kalonji-tools/purba/blob/99fce9cc8d2798e65f81345db3188ef0069905f8/research/windows-support.md?plain=1#L196) |
-| `cargo clippy --target x86_64-pc-windows-gnu` checked the Windows code in every layout, so a Windows crate that each build picks by target added no check | [the research, Part 2](https://github.com/kalonji-tools/purba/blob/99fce9cc8d2798e65f81345db3188ef0069905f8/research/windows-support.md?plain=1#L465) |
-| gunicorn, uvloop and pytest-forked, which each rest on `fork`, never shipped native Windows | [the research, Part 3](https://github.com/kalonji-tools/purba/blob/99fce9cc8d2798e65f81345db3188ef0069905f8/research/windows-support.md#survey) |
-| no surveyed project dropped Windows and restored it later | [the same](https://github.com/kalonji-tools/purba/blob/99fce9cc8d2798e65f81345db3188ef0069905f8/research/windows-support.md#drops-and-what-followed) |
+| no issue asked for Windows, and purba had no release | [windows-support.md L196 at 99fce9cc](../evidence/purba-runs-on-linux-and-macos/windows-cost-study/windows-support.md#answer-1) |
+| `cargo clippy --target x86_64-pc-windows-gnu` checked the Windows code in every layout, so a Windows crate that each build picks by target added no check | [windows-support.md L465 at 99fce9cc](../evidence/purba-runs-on-linux-and-macos/windows-cost-study/windows-support.md#answer-2) |
+| gunicorn, uvloop and pytest-forked, which each rest on `fork`, never shipped native Windows | [windows-support.md #survey at 99fce9cc](../evidence/purba-runs-on-linux-and-macos/windows-cost-study/windows-support.md#survey) |
+| no surveyed project dropped Windows and restored it later | [windows-support.md #drops-and-what-followed at 99fce9cc](../evidence/purba-runs-on-linux-and-macos/windows-cost-study/windows-support.md#drops-and-what-followed) |
 | WSL 2 uses "an actual Linux kernel inside a managed VM" with "full system call compatibility" | [Microsoft's WSL documentation](https://learn.microsoft.com/en-us/windows/wsl/compare-versions) |
 
 ## Considered Options
@@ -75,3 +75,7 @@ The build scripts of `stacker` and `psm` need that compiler.
 The command needs Rust's standard library for that target, and a C compiler for `stacker` and `psm`.
 On x86-64 Linux, the host's compiler serves.
 No CI job runs either command.
+
+## Evidence
+
+- **[windows-cost-study](../evidence/purba-runs-on-linux-and-macos/windows-cost-study/).** A study of what Windows support costs purba, and whether to keep it, split it out or drop it. Three research passes measured the tree, CI and issues, probed a Windows crate split, and surveyed 29 other projects.

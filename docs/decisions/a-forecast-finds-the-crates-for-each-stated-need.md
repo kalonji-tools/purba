@@ -9,7 +9,7 @@ No script reads prose.
 
 | fact | source |
 |---|---|
-| the tree and the issues stated 24 needs of parts not designed yet | [`research/future-crates.md` § 1](https://github.com/kalonji-tools/purba/blob/8607015ff23c21b1c41fea9d17c6f693502f6679/research/future-crates.md#L54) |
+| the tree and the issues stated 24 needs of parts not designed yet | [future-crates.md § 1 at 8607015f](../evidence/a-forecast-finds-the-crates-for-each-stated-need/future-crate-forecast/future-crates.md) |
 | a call to std or to a crate that purba holds met 12 of them | [How does a record state a need of a part not designed yet, so that a script reads it?](https://github.com/kalonji-tools/purba/issues/996#issuecomment-6891765982) |
 | 0 of 1,317 issues sent through the API kept the structure of a form | [a register belongs to one location](a-register-belongs-to-one-location.md#context-and-problem-statement) |
 | a query in a need's own words found at best 20 of 41 crates | [How do tools and projects find the crates that could meet a stated need?](https://github.com/kalonji-tools/purba/issues/994#issuecomment-6891284107) |
@@ -136,3 +136,7 @@ It refuses:
 `bats` tests which lines the forecast reads, the `declined` filter, a line with no crate, `--part`, `--shortlisted` and the licence count. Each test reads recorded crates.io answers, and fakes the build and GitHub.
 
 [A crate joins when its relief exceeds its pain](a-crate-joins-when-its-relief-exceeds-its-pain.md) holds the rules of the shortlists and the formula.
+
+## Evidence
+
+- **[future-crate-forecast](../evidence/a-forecast-finds-the-crates-for-each-stated-need/future-crate-forecast/).** A forecast of the needs of the parts not designed yet, and of the crates that could meet each. One research pass drew 17 of its 23 needs from the landscape, the records and the open issues, and inferred 6. Five more passes measured each candidate crate in parallel.

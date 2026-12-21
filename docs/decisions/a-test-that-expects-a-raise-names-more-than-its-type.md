@@ -7,7 +7,7 @@ On `main` at `ee8ac272`, such a test passes whenever its statement raises that t
 
 | fact | source |
 |---|---|
-| of 166 tests that expect a raise by its type alone, 12 still passed when the `raise` they expect became `pass`, and a `match=` of the first message would have failed each of them | [the mutation run](https://github.com/kalonji-tools/purba/blob/7048e8c82ee75e7dcfbe2e0b8111e80869451f1c/prototypes/1021-raise-message/mutation/runs/summary.txt) |
+| of 166 tests that expect a raise by its type alone, 12 still passed when the `raise` they expect became `pass`, and a `match=` of the first message would have failed each of them | [summary.txt at 7048e8c8](../evidence/a-test-that-expects-a-raise-names-more-than-its-type/raise-to-pass-mutation/summary.txt) |
 | of 131 tests with a `match=`, 1 still passed, and of 65 tests that check the caught value, 1 still passed | the same |
 | of 259 raises that the pinned suites expect by the type alone, 183 have two or more `raise` statements of that type in the project's own code | [Must a test that expects a raise name its message as well as its type?](https://github.com/kalonji-tools/purba/issues/1021#issuecomment-6919967513) |
 | on `main` at `ee8ac272`, an `except` that only passes passes when it names a tuple, when it is a bare `except:`, and in a `try` of two statements | [Refuse a try whose except only passes, since it expects a raise by its type alone](https://github.com/kalonji-tools/purba/issues/1034) |
@@ -18,7 +18,7 @@ On `main` at `ee8ac272`, such a test passes whenever its statement raises that t
 - **A test expects a raise by its type alone.** [Must a test that expects a raise name its message as well as its type?](https://github.com/kalonji-tools/purba/issues/1021#issuecomment-6919967513) weighed it. It let a test pass on another raise, as the table counts.
 - **A test that expects a raise always gives a `match=`.** The person said on the same issue that "raises should always match". It failed no test that a check of the caught value let pass. It also refuses an exact check of the message.
 - **A test gives a `match=` for a broad type only.** The same issue weighed it. It leaves unchecked a raise of a type that the project raises at two or more places, as the table counts.
-- **A test expects a raise by `with raises(…)`.** [The prototype of the form](https://github.com/kalonji-tools/purba/blob/107b09a66bcdc7a4a8cba9cdd421beb96608e287/prototypes/1015-form/FORM.md?plain=1#L84) holds it. [A piece joins the kit through its own issue](the-rust-python-seam-is-a-kit-of-pieces-that-a-test-imports-and-that-fit-together.md#decision-outcome).
+- **A test expects a raise by `with raises(…)`.** The prototype of the form holds it, in [FORM.md L84 at 107b09a6](../evidence/a-test-that-expects-a-raise-names-more-than-its-type/rules-of-the-form/FORM.md#a-with-in-the-act). [A piece joins the kit through its own issue](the-rust-python-seam-is-a-kit-of-pieces-that-a-test-imports-and-that-fit-together.md#decision-outcome).
   [A test expects a raise by raises and a warning by warns](a-test-expects-a-raise-by-raises-and-a-warning-by-warns.md#decision-outcome) keeps a `try` of one path beside the pieces.
 - **The fix names `except SomeError as e:`, and a `try` of one path still refuses `as`.** [Must a test that expects a raise name its message as well as its type?](https://github.com/kalonji-tools/purba/issues/1021#issuecomment-6919967513) chose the words. On `main` at `ee8ac272`, a tester who writes that fix gets `[second-path]` when the statement does not raise, and the line names the shape `one except SomeError:`.
 - **Selection refuses an `except` that only passes in a `try` of one path alone.** [Refuse a try whose except only passes, since it expects a raise by its type alone](https://github.com/kalonji-tools/purba/issues/1034) asked for it as filed. A test would still pass with an `except` that names a tuple, a bare `except:`, or a `try` of two statements.
@@ -74,3 +74,8 @@ It checks a `try` of one path with `as` whose statement raises, and one whose st
 `tests/rules.bats` checks that a `try` of one path with `as` fails when its statement does not raise.
 
 [A test returns nothing, and the first part that sees a breach of a test refuses it](a-test-returns-nothing-and-the-first-part-that-sees-a-breach-refuses-it.md#decision-outcome) holds the `try` of one path.
+
+## Evidence
+
+- **[raise-to-pass-mutation](../evidence/a-test-that-expects-a-raise-names-more-than-its-type/raise-to-pass-mutation/).** The totals of a mutation run over the expected raises of nine pinned suites, by group and by project. Scripts ran each suite once, swapped the raise behind each expected raise for pass, and ran only that test. Whether a match of the first message kills a survivor is a text check of two messages, not a run.
+- **[rules-of-the-form](../evidence/a-test-that-expects-a-raise-names-more-than-its-type/rules-of-the-form/).** The rules sheet of a throwaway prototype of the test form, which a blind porter reads alone. It began as the rules of an earlier form, with eight changes that an API strategy agreed.

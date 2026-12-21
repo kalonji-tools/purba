@@ -8,13 +8,13 @@ The form of the prototype takes an input inside a list, a tuple, a set or a dict
 
 | fact | source |
 |---|---|
-| the form of the prototype lets an input, or a list, a tuple, a set or a dict of inputs, be the expected value | [`FORM.md` L29 at `107b09a6`](https://github.com/kalonji-tools/purba/blob/107b09a6/prototypes/1015-form/FORM.md?plain=1#L29) |
+| the form of the prototype lets an input, or a list, a tuple, a set or a dict of inputs, be the expected value | [FORM.md L29 at 107b09a6](../evidence/an-input-may-sit-inside-the-expected-list-tuple-set-or-dict/rules-of-the-form/FORM.md#the-checks) |
 | on the code before this record, selection refuses `[name]`, `(name,)`, `{name}` and `{name: rank}` as `computed-expected` in a test with cases | [the red run of the tests of this record](https://github.com/kalonji-tools/purba/pull/1629#issuecomment-7849010922) |
-| on criterion 3, ease of use, with 5 as best: an input inside a list 4.33, an input alone 3.67, pytest 4.00, oxitest 3.67 | [`README.md` L40 of the rating at `9826be00`](https://github.com/kalonji-tools/purba/blob/9826be00/prototypes/1015-form/rating-1627/README.md?plain=1#L40) |
-| on criterion 4, complexity for the tester, with 5 as simplest: an input inside a list 3.00, an input alone 2.00 | [`README.md` L45](https://github.com/kalonji-tools/purba/blob/9826be00/prototypes/1015-form/rating-1627/README.md?plain=1#L45) |
-| on criterion 7, fidelity, with 5 as best: an input inside a list 5.00, an input alone 4.00 | [`README.md` L48](https://github.com/kalonji-tools/purba/blob/9826be00/prototypes/1015-form/rating-1627/README.md?plain=1#L48) |
-| a port that takes an input alone splits the one dict check of click into three checks, which hide that the dict is equal (3 of 3 raters) | [`README.md` L52](https://github.com/kalonji-tools/purba/blob/9826be00/prototypes/1015-form/rating-1627/README.md?plain=1#L52) |
-| the rules of the version of an input alone kept an example that its own runner refuses | [`README.md` L68](https://github.com/kalonji-tools/purba/blob/9826be00/prototypes/1015-form/rating-1627/README.md?plain=1#L68) |
+| on criterion 3, ease of use, with 5 as best: an input inside a list 4.33, an input alone 3.67, pytest 4.00, oxitest 3.67 | [README.md L40 at 9826be00](../evidence/an-input-may-sit-inside-the-expected-list-tuple-set-or-dict/containers-blind-rating/README.md#the-scores) |
+| on criterion 4, complexity for the tester, with 5 as simplest: an input inside a list 3.00, an input alone 2.00 | [README.md L45 at 9826be00](../evidence/an-input-may-sit-inside-the-expected-list-tuple-set-or-dict/containers-blind-rating/README.md#the-scores) |
+| on criterion 7, fidelity, with 5 as best: an input inside a list 5.00, an input alone 4.00 | [README.md L48 at 9826be00](../evidence/an-input-may-sit-inside-the-expected-list-tuple-set-or-dict/containers-blind-rating/README.md#the-scores) |
+| a port that takes an input alone splits the one dict check of click into three checks, which hide that the dict is equal (3 of 3 raters) | [README.md L52 at 9826be00](../evidence/an-input-may-sit-inside-the-expected-list-tuple-set-or-dict/containers-blind-rating/README.md#strong-and-weak-points) |
+| the rules of the version of an input alone kept an example that its own runner refuses | [README.md L68 at 9826be00](../evidence/an-input-may-sit-inside-the-expected-list-tuple-set-or-dict/containers-blind-rating/README.md#rough-edges-of-this-build) |
 | the rated runner takes an input as a key of a dict and after `**`, and refuses it after `*` | [the probe of its reach](https://github.com/kalonji-tools/purba/issues/1602#issuecomment-7848478911) |
 
 ## Considered Options
@@ -74,3 +74,8 @@ test_inside.py::test_twice::twice failed
 `mise run test:wheel` checks the figure and the lines of a case.
 
 [May the expected value of a comparison hold an input inside a list, tuple, set or dict?](https://github.com/kalonji-tools/purba/issues/1602) decided the rule.
+
+## Evidence
+
+- **[rules-of-the-form](../evidence/an-input-may-sit-inside-the-expected-list-tuple-set-or-dict/rules-of-the-form/).** The rules sheet of a throwaway prototype of the test form, which a blind porter reads alone. It began as the rules of an earlier form, with eight changes that an API strategy agreed.
+- **[containers-blind-rating](../evidence/an-input-may-sit-inside-the-expected-list-tuple-set-or-dict/containers-blind-rating/).** Three raters' scores of two versions of the form that differ in where an input may sit in a check. Each rater, in a fresh context, scored both versions blind beside pytest and oxitest. Each rater seeded two changes of the code under test, each alone.

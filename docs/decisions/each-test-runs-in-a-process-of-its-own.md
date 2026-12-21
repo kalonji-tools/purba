@@ -6,7 +6,7 @@ When the tests of a module share one interpreter, a test can fail for what an ea
 
 | fact | source |
 |---|---|
-| the text of click's tests showed none of its 3 leaks, because each is behind a call | [the prototype](https://github.com/kalonji-tools/purba/blob/1e0ef96/proto-689/RESULTS.md) |
+| the text of click's tests showed none of its 3 leaks, because each is behind a call | [RESULTS.md at 1e0ef962](../evidence/each-test-runs-in-a-process-of-its-own/isolation-and-fork-costs/RESULTS.md) |
 | click's 1,978 tests ran in 2.4 s in one interpreter, and in 16.0 s with a fork for each test | the same |
 | for each test after the first: a fork 0.9 ms, a forkserver with the module preloaded 3.7 ms, a spawn 53 ms | the same |
 | the forkserver ignored a preload that raised `ImportError`, and the module body ran 6 times for 5 tests | the same |
@@ -121,3 +121,7 @@ The `wheel` job runs these checks on Linux and on macOS.
 [A worker loads each module once, and command hands each module once](a-worker-loads-each-module-once.md#decision-outcome) holds how often a module loads.
 [A test with no `case(…)` names the fixture of each input](a-test-names-the-fixture-of-each-input.md#decision-outcome), [A test returns nothing, and the first part that sees a breach of a test refuses it](a-test-returns-nothing-and-the-first-part-that-sees-a-breach-refuses-it.md#decision-outcome) and [A test carries only purba's own decorators](a-test-carries-only-purbas-own-decorators.md#decision-outcome) say what a test is.
 [A module resets at its top, and purba has no `@before` and neither calls nor refuses `setup_module` or `setup_function`](a-module-resets-at-its-top-and-purba-has-no-before-and-neither-calls-nor-refuses-setup-module-or-setup-function.md#decision-outcome) holds where a test resets what the load of its module left.
+
+## Evidence
+
+- **[isolation-and-fork-costs](../evidence/each-test-runs-in-a-process-of-its-own/isolation-and-fork-costs/).** The results of a prototype on whether the text of a test shows that the test is isolated. A detector compared snapshots of state around each test of click and 9 planted tests with what the text showed. The run timed click's 1,978 items with and without a fork for each test, and ran each row three times.

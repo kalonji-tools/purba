@@ -34,7 +34,7 @@ So no branch could go, and the branches grew in number.
 
 ## Decision Outcome
 
-**Reach:** `docs/evidence/**` `docs/decisions/*.md` `/AGENTS.md` `/prek.toml` `/.editorconfig` `/.config/mise.toml` `/.config/readers` `scripts/check-links.sh` `scripts/test/check-links.bats` `scripts/check-records.sh` `scripts/check-prose/check-prose.rs` `scripts/test/check-records.bats` `/.config/gates`
+**Reach:** `docs/evidence/**` `docs/decisions/*.md` `/prek.toml` `/.editorconfig` `/.config/mise.toml` `/.config/readers` `/pyproject.toml` `scripts/check-links.sh` `scripts/test/check-links.bats` `scripts/check-records.sh` `scripts/check-prose/check-prose.rs` `scripts/test/check-records.bats` `/.config/gates` `.github/workflows/ci.yml` `.github/workflows/cargo-scripts.yml`
 
 **Area:** writing
 
@@ -51,7 +51,8 @@ So no record needs the branch, and [the branch can go](a-prototypes-branch-goes-
 | an item | a folder in the folder of its record for each run or research, named for what it shows, as `blind-rating` |
 | a copy | a whole file byte for byte, with its own name, in the folder of its item |
 | a link to a folder | each file in the folder that is not a `*.py` or `*.sh` script, in one item |
-| the origin of a copy | the link text in the record names the file, the lines and the commit, as in `[seed.py L46-L53 at e8d1d888]` |
+| the origin of a copy | the link text in the record names the file, the lines or the heading, and the commit, as in `[seed.py L46-L53 at e8d1d888]` |
+| a heading that a link names | the link to the copy of the whole file keeps it |
 | a caption | one line for each item in `## Evidence`, the last section of the record: a bold link to the folder of the item, then what the item is and how it was made |
 | a header or a note in a copy | none |
 
@@ -69,12 +70,20 @@ So `detect-private-key` refuses a copy that holds a private key, and `check-adde
 A copy is an exception to [a gate owns the mechanical standard](a-gate-owns-the-mechanical.md#decision-outcome).
 It is also an exception to [the glossary stays open, and a gate rewrites each word it avoids](the-glossary-stays-open-and-a-gate-rewrites-each-word-it-avoids.md#decision-outcome).
 
+**`lint:records` refuses a link in a record to a commit that `main` does not hold.**
+So a record cites what `main` keeps, or a copy of it.
+Two links keep their SHA link, and the check names each.
+The folder `research/macos-start/zygote` at `eff7a9d` holds only scripts, so a copy of it holds no file.
+A record cites `de826d50` as the commit of the wheel that a probe ran on, and cites no file in it.
+`typos` reads no commit in the text of a link, because a short SHA can hold a word that it refuses.
+
 **Downside:**
 
 - **A copy that a later change removes stays in each full clone.** The history of `main` grows with each copy.
 - **A link inside a copy can die, and nothing reports it.** `lint:links` leaves the copies out.
 - **A writer names each item and writes each caption.** No command checks that a name says what its item shows, or that a caption is true.
 - **A writer copies a cited script whole.** Its copy holds code that can run again, which a link to a folder avoids.
+- **Each CI job that runs `lint:records` fetches the whole history.** The check must see each commit of `main`.
 
 ## Confirmation
 
@@ -87,5 +96,4 @@ It also refuses a record that links a copy and does not end with Evidence.
 `scripts/test/check-records.bats` checks each refusal.
 `.config/gates` starts `lint:records` when a pull request changes `docs/evidence/`.
 
-No command refuses a link in a record to a commit that `main` does not hold.
-[The evidence that records cite moves to `docs/evidence/<record>/`, and each record links its copy](https://github.com/kalonji-tools/purba/issues/1657) adds that check to `lint:records`.
+`scripts/check-records.sh` refuses a link in a record to a commit that `main` does not hold, except the two links above, and `scripts/test/check-records.bats` checks that.

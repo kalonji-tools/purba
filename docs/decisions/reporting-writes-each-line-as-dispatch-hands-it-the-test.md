@@ -8,11 +8,11 @@ A crash inside a test then left the tester no line, though the tests before it r
 
 | fact | source |
 |---|---|
-| a test that aborts the process as test 3 of 5 leaves no line, and leaves the lines of tests 1 and 2 when reporting flushes each line | [the prototype](https://github.com/kalonji-tools/purba/blob/e381145a82127aa06dcd70c8d9d8f80f44d89d7f/proto-664/RESULTS.md) |
-| a sink trait in dispatch builds and passes `lint:wiring` when dispatch re-exports execution's types | [the prototype](https://github.com/kalonji-tools/purba/blob/e381145a82127aa06dcd70c8d9d8f80f44d89d7f/proto-664/RESULTS.md) |
-| `purba … \| head -1` with lines printed after the last test, in 20 runs: 200 tests of 10 ms exit 0 each time, 200 fast tests exit 0 in 19, and 3000 tests exit 3 each time | [the prototype](https://github.com/kalonji-tools/purba/blob/e381145a82127aa06dcd70c8d9d8f80f44d89d7f/proto-664/RESULTS.md) |
-| `purba … \| head -1` with each line flushed, in 20 runs of each suite: it stops after 2 or 3 tests, and exits 3 each time | [the prototype](https://github.com/kalonji-tools/purba/blob/e381145a82127aa06dcd70c8d9d8f80f44d89d7f/proto-664/RESULTS.md) |
-| six of seven surveyed test runners stop at once when stdout refuses a write, and none ignores the write | [the research of a refused write](https://github.com/kalonji-tools/purba/blob/b2b33df88e0a5bd02f138b6132fc33379b58bdce/research/refused-write.md) |
+| a test that aborts the process as test 3 of 5 leaves no line, and leaves the lines of tests 1 and 2 when reporting flushes each line | [RESULTS.md at e381145a](../evidence/reporting-writes-each-line-as-dispatch-hands-it-the-test/line-hand-off-probes/RESULTS.md) |
+| a sink trait in dispatch builds and passes `lint:wiring` when dispatch re-exports execution's types | [RESULTS.md at e381145a](../evidence/reporting-writes-each-line-as-dispatch-hands-it-the-test/line-hand-off-probes/RESULTS.md) |
+| `purba … \| head -1` with lines printed after the last test, in 20 runs: 200 tests of 10 ms exit 0 each time, 200 fast tests exit 0 in 19, and 3000 tests exit 3 each time | [RESULTS.md at e381145a](../evidence/reporting-writes-each-line-as-dispatch-hands-it-the-test/line-hand-off-probes/RESULTS.md) |
+| `purba … \| head -1` with each line flushed, in 20 runs of each suite: it stops after 2 or 3 tests, and exits 3 each time | [RESULTS.md at e381145a](../evidence/reporting-writes-each-line-as-dispatch-hands-it-the-test/line-hand-off-probes/RESULTS.md) |
+| six of seven surveyed test runners stop at once when stdout refuses a write, and none ignores the write | [refused-write.md at b2b33df8](../evidence/reporting-writes-each-line-as-dispatch-hands-it-the-test/refused-write-survey/refused-write.md) |
 
 ## Considered Options
 
@@ -67,3 +67,8 @@ It checks that reporting flushes each line before the next test, and returns the
 It checks that command runs no test after a refused write.
 `mise run test:wheel` checks that a test that aborts purba leaves the line of each test before it.
 `mise run lint:wiring` checks that each call of the hand-off that the sequence of one run draws goes along an arrow.
+
+## Evidence
+
+- **[line-hand-off-probes](../evidence/reporting-writes-each-line-as-dispatch-hands-it-the-test/line-hand-off-probes/).** The output of two prototype scripts on how each line of a run reaches its reader. The first made test 3 of 5 crash the process, and piped 20 runs of each suite into head. The second applied each shape of the hand-off to a copy, then ran cargo check and the wiring gate.
+- **[refused-write-survey](../evidence/reporting-writes-each-line-as-dispatch-hands-it-the-test/refused-write-survey/).** A survey of what seven test runners and ripgrep do when the reader of their report quits mid-run. Each runner ran 300 tests into `head -n 40` five times, and once more under strace. The survey read each tool's source at a tagged release.

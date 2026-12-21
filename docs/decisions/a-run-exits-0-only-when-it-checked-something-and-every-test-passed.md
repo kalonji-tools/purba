@@ -18,16 +18,16 @@ The exit code joins the [public surface](../../CONTEXT.md#public-surface).
 | pytest 9.0.3 reports a test that raises `ValueError` as failed, and exits 1 | [the probe](https://github.com/kalonji-tools/purba/issues/608#issuecomment-6318260548) |
 | `os._exit` exits at once, with no cleanup handler, and should normally be called only in the child of a fork | [CPython's `os.rst`](https://github.com/python/cpython/blob/v3.15.0/Doc/library/os.rst?plain=1#L4955-L4963) |
 | a child that `multiprocessing` forks ends with `os._exit` | [CPython's `popen_fork.py`](https://github.com/python/cpython/blob/v3.15.0/Lib/multiprocessing/popen_fork.py#L81-L90) |
-| a test that calls `os._exit(0)`, `std::process::exit(0)` or `process.exit(0)` after another test failed ends pytest, `unittest`, `cargo test` and Jest with 0 | [the research of exit codes](https://github.com/kalonji-tools/purba/blob/9b3fcc44897ffff09a876f00034adf6fe88a81dd/research/exit-codes.md?plain=1#L120-L123) |
+| a test that calls `os._exit(0)`, `std::process::exit(0)` or `process.exit(0)` after another test failed ends pytest, `unittest`, `cargo test` and Jest with 0 | [exit-codes.md L120-L123 at 9b3fcc44](../evidence/a-run-exits-0-only-when-it-checked-something-and-every-test-passed/runner-exit-code-survey/exit-codes.md) |
 | Go panics when a test calls `os.Exit(0)`, and on no other code | [Go 1.16 notes](https://go.dev/doc/go1.16#go-test), [Go's `proc.go`](https://github.com/golang/go/blob/go1.27.3/src/os/proc.go#L62-L68) |
 | Vitest throws when a test calls `process.exit`, with any code | [Vitest's `base.ts`](https://github.com/vitest-dev/vitest/blob/v5.0.5/packages/vitest/src/runtime/workers/base.ts#L33-L38) |
 | `faulthandler` calls the C `_exit(1)` when its timer fires with `exit=True` | [its docstring](https://github.com/python/cpython/blob/v3.15.0/Modules/faulthandler.c#L798-L799), [the call](https://github.com/python/cpython/blob/v3.15.0/Modules/faulthandler.c#L713-L723) |
-| CI, a pre-commit hook and `make` fail on any code other than 0, and `git bisect run` skips a commit on 125 | [the research of exit codes](https://github.com/kalonji-tools/purba/blob/9b3fcc44897ffff09a876f00034adf6fe88a81dd/research/exit-codes.md?plain=1#L9-L13) |
-| in a measured bisect, a runner fault that exited 4 made `git bisect run` blame the wrong commit, and 125 found the right one | [the research of exit codes](https://github.com/kalonji-tools/purba/blob/9b3fcc44897ffff09a876f00034adf6fe88a81dd/research/exit-codes.md?plain=1#L14) |
-| no surveyed checking tool gives a digit of an exit code a meaning | [the research of exit-code encodings](https://github.com/kalonji-tools/purba/blob/c3cdcec48fda70673fce384aaa373cf5abee3390/research/exit-code-encodings.md?plain=1#L263) |
-| SMTP gives its second digit a meaning, and only 5 codes were left for mail system errors | [the research of exit-code encodings](https://github.com/kalonji-tools/purba/blob/c3cdcec48fda70673fce384aaa373cf5abee3390/research/exit-code-encodings.md?plain=1#L161) |
-| Bazel says that infrastructure decides from the exit code whether to retry a request | [the research of exit-code encodings](https://github.com/kalonji-tools/purba/blob/c3cdcec48fda70673fce384aaa373cf5abee3390/research/exit-code-encodings.md?plain=1#L217) |
-| `timeout` and `env` exit 125 when they fail themselves | [the research of exit-code encodings](https://github.com/kalonji-tools/purba/blob/c3cdcec48fda70673fce384aaa373cf5abee3390/research/exit-code-encodings.md?plain=1#L122) |
+| CI, a pre-commit hook and `make` fail on any code other than 0, and `git bisect run` skips a commit on 125 | [exit-codes.md L9-L13 at 9b3fcc44](../evidence/a-run-exits-0-only-when-it-checked-something-and-every-test-passed/runner-exit-code-survey/exit-codes.md#answer) |
+| in a measured bisect, a runner fault that exited 4 made `git bisect run` blame the wrong commit, and 125 found the right one | [exit-codes.md L14 at 9b3fcc44](../evidence/a-run-exits-0-only-when-it-checked-something-and-every-test-passed/runner-exit-code-survey/exit-codes.md#answer) |
+| no surveyed checking tool gives a digit of an exit code a meaning | [exit-code-encodings.md L263 at c3cdcec4](../evidence/a-run-exits-0-only-when-it-checked-something-and-every-test-passed/exit-code-encoding-survey/exit-code-encodings.md#what-this-means-for-purba) |
+| SMTP gives its second digit a meaning, and only 5 codes were left for mail system errors | [exit-code-encodings.md L161 at c3cdcec4](../evidence/a-run-exits-0-only-when-it-checked-something-and-every-test-passed/exit-code-encoding-survey/exit-code-encodings.md) |
+| Bazel says that infrastructure decides from the exit code whether to retry a request | [exit-code-encodings.md L217 at c3cdcec4](../evidence/a-run-exits-0-only-when-it-checked-something-and-every-test-passed/exit-code-encoding-survey/exit-code-encodings.md) |
+| `timeout` and `env` exit 125 when they fail themselves | [exit-code-encodings.md L122 at c3cdcec4](../evidence/a-run-exits-0-only-when-it-checked-something-and-every-test-passed/exit-code-encoding-survey/exit-code-encodings.md) |
 | on `main` at `b2e363ab`, no record chooses the exit code of a skipped test | unmeasured: no command decides which record chooses a code |
 
 ## Considered Options
@@ -107,3 +107,8 @@ It checks that a call to `os._exit` from a thread that `_thread` starts prints t
 
 `tests/kinds.bats` checks 1, 3, 4 and 125 on the installed wheel, with one case of each kind.
 It checks that a test that states no expectation prints a project error, and that the run exits 4.
+
+## Evidence
+
+- **[runner-exit-code-survey](../evidence/a-run-exits-0-only-when-it-checked-something-and-every-test-passed/runner-exit-code-survey/).** A survey of what the exit codes of seven test runners tell the program that runs them. It read the source or documents of each runner and integrator, and ran small fixtures under each runner.
+- **[exit-code-encoding-survey](../evidence/a-run-exits-0-only-when-it-checked-something-and-every-test-passed/exit-code-encoding-survey/).** A survey of how linters and other checking tools say more than pass and fail in an exit code. It read each tool's source at its newest tag, and ran most of the tools on small fixtures.

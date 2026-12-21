@@ -73,7 +73,6 @@ Each line links the file that states its rule, and the section of a record that 
 - Write a figure in a record as a fence GitHub renders: `mermaid` for a diagram or a plot, `math` for a formula. ([a figure in a record is a fence GitHub renders](docs/decisions/a-figure-in-a-record-is-a-fence-github-renders.md#decision-outcome))
 - Name the role, not the kind of entity, unless the kind is what the line decides. ([a record names the role, not the kind of entity, unless the kind is what it decides](docs/decisions/a-record-names-the-role-not-the-kind-of-entity.md#decision-outcome))
 - Rewrite a record when an issue it waits on closes, and remove the link to that issue. ([a decision record is rewritten, not amended](docs/decisions/a-record-is-rewritten-not-amended.md#decision-outcome), [`.template.md`](docs/decisions/.template.md))
-- Copy each file that a record cites, whole, into `docs/evidence/`. ([a record keeps a copy of the evidence it cites](docs/decisions/a-record-keeps-a-copy-of-the-evidence-it-cites.md#decision-outcome))
 
 ## In anything you write
 

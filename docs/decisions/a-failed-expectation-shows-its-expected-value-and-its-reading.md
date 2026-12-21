@@ -14,9 +14,9 @@ No flag sets how much of a value shows.
 ## Considered Options
 
 - **A failed line quotes the expectation alone.** The tester runs the test again with a `print` to see the value.
-- **Each value shows its type, `[] (list)`, as [the prototype of the form](https://github.com/kalonji-tools/purba/blob/107b09a66bcdc7a4a8cba9cdd421beb96608e287/prototypes/1015-form/run.py#L1841) prints it.** Each line carries a type that the `repr` already shows.
-- **The expected value shows alone for any operator, beside a line ``why  `3 < 2` does not hold``, as [the prototype of the form](https://github.com/kalonji-tools/purba/blob/107b09a66bcdc7a4a8cba9cdd421beb96608e287/prototypes/1015-form/run.py#L1830) prints it.** For `got < 2`, `expected  2` reads as the value that the reading must equal.
-- **The failed line cuts a value to its head and its tail, as [the prototype of the form](https://github.com/kalonji-tools/purba/blob/107b09a66bcdc7a4a8cba9cdd421beb96608e287/prototypes/1015-form/run.py#L93) cuts it.** The cut can drop the item that broke the check. purba has no flag to show the value whole.
+- **Each value shows its type, `[] (list)`, as [run.py L1838 at 107b09a6](../evidence/a-failed-expectation-shows-its-expected-value-and-its-reading/prototype-runner/run.py#L1838) prints it.** Each line carries a type that the `repr` already shows.
+- **The expected value shows alone for any operator, beside a line ``why  `3 < 2` does not hold``, as [run.py L1830 at 107b09a6](../evidence/a-failed-expectation-shows-its-expected-value-and-its-reading/prototype-runner/run.py#L1830) prints it.** For `got < 2`, `expected  2` reads as the value that the reading must equal.
+- **The failed line cuts a value to its head and its tail, as [run.py L93 at 107b09a6](../evidence/a-failed-expectation-shows-its-expected-value-and-its-reading/prototype-runner/run.py#L93) cuts it.** The cut can drop the item that broke the check. purba has no flag to show the value whole.
 
 ## Decision Outcome
 
@@ -100,3 +100,7 @@ It checks that the run exits 1.
 `tests/iterable.bats` checks the lines of a failed `all()` and a failed `any()`.
 
 [A failed expectation shows its reading](https://github.com/kalonji-tools/purba/issues/1024) built it.
+
+## Evidence
+
+- **[prototype-runner](../evidence/a-failed-expectation-shows-its-expected-value-and-its-reading/prototype-runner/).** The runner of a throwaway prototype of the test form, built for blind ratings. It began as a copy of an earlier form's runner, with eight changes that an API strategy agreed.

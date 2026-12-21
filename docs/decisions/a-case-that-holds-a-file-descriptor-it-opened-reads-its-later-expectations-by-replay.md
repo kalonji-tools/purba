@@ -9,7 +9,7 @@ So a fork that reads an expectation alone moves what the reading in order then r
 | fact | source |
 |---|---|
 | a child of `fork` gets a copy of each descriptor of its parent, which refers to the same open file description, so the two share the offset of the file | [`fork(2)`, Description, man-pages 6.20](https://man7.org/linux/man-pages/man2/fork.2.html#DESCRIPTION) |
-| the form of the prototype refuses an open file, socket, pipe or `mmap` that two checks read, because a fork cannot seal it | [`FORM.md` L166 at `107b09a6`](https://github.com/kalonji-tools/purba/blob/107b09a6/prototypes/1015-form/FORM.md?plain=1#L166) |
+| the form of the prototype refuses an open file, socket, pipe or `mmap` that two checks read, because a fork cannot seal it | [FORM.md L166 at 107b09a6](../evidence/a-case-that-holds-a-file-descriptor-it-opened-reads-its-later-expectations-by-replay/rules-of-the-form/FORM.md#each-case-runs-alone) |
 | the decision of an iterable left a file and a `StringIO` out of `iterator-read`, because "the rule of an open file" and `readings-differ` catch them | [How does a test check an iterable…?, Decide 6](https://github.com/kalonji-tools/purba/issues/1025#issuecomment-6923849485) |
 | no record and no code of `main` held a rule of an open file | `git grep -n -i -E 'open file\|file descriptor\|descriptor' 479c8f5d -- crates docs CONTEXT.md AGENTS.md LANDSCAPE.md` finds only purba's own descriptors, and a fact of `forkserver` |
 | at its first expectation, the test's process forks once for each later expectation, before any reading, and forks none when a Python thread is alive | [`load.rs` L748-L795 at `479c8f5d`](https://github.com/kalonji-tools/purba/blob/479c8f5d/crates/assertion/src/load.rs#L748-L795) |
@@ -71,3 +71,7 @@ It also checks a file that the act closes, and a file that a fixture opens.
 It checks a file that a module opens as each test's process loads it.
 
 [Does purba refuse an open file, socket, pipe or mmap that two checks read?](https://github.com/kalonji-tools/purba/issues/1601) decided the rule.
+
+## Evidence
+
+- **[rules-of-the-form](../evidence/a-case-that-holds-a-file-descriptor-it-opened-reads-its-later-expectations-by-replay/rules-of-the-form/).** The rules sheet of a throwaway prototype of the test form, which a blind porter reads alone. It began as the rules of an earlier form, with eight changes that an API strategy agreed.
