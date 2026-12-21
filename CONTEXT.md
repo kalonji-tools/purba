@@ -98,6 +98,10 @@ A value of configuration that changes how purba behaves. The [part](#part) that 
 
 A being that can take the role of an [actor](#actor). A person and an agent are each one.
 
+### Evidence
+
+A result or excerpt that a [record](#record) cites to back a [claim](#claim). It lives in its home, not on the branch that made it.
+
 ### Expectation
 
 An assert at the end of a [test's](#test) body, or at the end of the body of a `with` that comes just before such asserts, with only other expectations, or tuple asserts, after it, and that is no tuple assert itself. Selection asks that it compare two values by one operator, with an expected value on one side: a literal, or an input that each case gives a literal, alone or inside a list, a tuple, a set or a dict. Or it takes one of four forms: `not x`, `isinstance(x, T)`, `x.startswith(y)` or `x.endswith(y)`, where `T` is a class by its name, or an input that each case gives one, and `y` is an expected value. Or it checks each item of an `all()` or an `any()` by one of these. Selection refuses one in none of these. purba reads each one in each [case](#case), and gives the case its [outcome](#outcome) from those readings.

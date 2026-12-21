@@ -90,10 +90,10 @@ Link liveness and the paths a comment cites are decidable, so those two are gate
 
 | leg | reads | refuses |
 |---|---|---|
-| offline | every tracked file that `.gitattributes` does not mark generated | a link to a file or a heading in the tree that does not exist |
-| online | the files a branch changes against its base, generated files left out | an address on the network that does not reach its target as written, unless its server does not answer in time or answers 503 or 429 |
+| offline | every tracked file that `.gitattributes` does not mark generated, outside `docs/evidence/` | a link to a file or a heading in the tree that does not exist |
+| online | the files a branch changes against its base, generated files and `docs/evidence/` left out | an address on the network that does not reach its target as written, unless its server does not answer in time or answers 503 or 429 |
 | readme | the file `pyproject.toml` names as `readme`, which PyPI shows as purba's page | a link that names neither a full address nor a heading of that file |
-| cited paths | each comment line outside Markdown and generated files | a path under `crates/`, `docs/`, `scripts/`, `src/`, `.github/` or `.config/` that git does not track |
+| cited paths | each comment line outside Markdown, generated files and `docs/evidence/` | a path under `crates/`, `docs/`, `scripts/`, `src/`, `.github/` or `.config/` that git does not track |
 
 [A link whose server does not answer passes the link gate with a warning](a-link-whose-server-does-not-answer-passes-the-link-gate-with-a-warning.md) holds that exception.
 `[tool.lychee]` in `pyproject.toml` holds the settings the checker reads in each leg that runs it, with the reason for each beside it.

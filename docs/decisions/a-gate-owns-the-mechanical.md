@@ -40,7 +40,7 @@ Line length is that standard, because no formatter wraps a line.
 Where a fixer exists it writes, and a checker is not put in its place.
 `shellcheck` only checks, because one of its fixes changes behaviour.
 
-`typos` writes in every text file except a generated one.
+`typos` writes in every text file except a generated one and [a copy of a record's evidence](a-record-keeps-a-copy-of-the-evidence-it-cites.md#decision-outcome).
 It never checks a `Cargo.toml` or `pyproject.toml`.
 The Downside below names what that costs.
 
