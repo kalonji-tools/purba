@@ -33,7 +33,7 @@ No command holds a word on it to one sense.
 **A gate rewrites each word an `_Avoid_` line names.**
 The `typos` hook that already writes the fix for a misspelling writes the fix for an avoided word.
 `[tool.typos]` in `pyproject.toml` names each form of the word and the word that replaces it.
-`typos --write-changes` then rewrites it in every tracked text file except a generated one.
+`typos --write-changes` then rewrites it in every tracked text file except a generated one and [a copy of a record's evidence](a-record-keeps-a-copy-of-the-evidence-it-cites.md#decision-outcome).
 It never checks a `Cargo.toml` or `pyproject.toml`.
 
 `typos` matches a whole word, so a plural is a form of its own.

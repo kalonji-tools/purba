@@ -25,6 +25,12 @@ Each line links the file that states its rule, and the section of a record that 
 - Before an answer picks or changes a form that a tester writes or reads, have it rated blind. ([a form that a tester meets is rated blind before it is decided](docs/decisions/a-form-that-a-tester-meets-is-rated-blind-before-it-is-decided.md#decision-outcome))
 - In the spec of a blind rating, put one criterion first, and name each criterion that the rating adds. Where the seven criteria apply, also name the case of criterion 3 and the behaviour of criterion 6. ([a blind rating shows each form's strong and weak points on the criteria its spec names, and ranks no form](docs/decisions/a-blind-rating-shows-each-forms-strong-and-weak-points-on-the-criteria-its-spec-names-and-ranks-no-form.md#decision-outcome))
 
+## When you prototype or research
+
+- Post the findings of a research to its issue, and push no branch. ([a prototype's branch goes when its map closes](docs/decisions/a-prototypes-branch-goes-when-its-map-closes.md#decision-outcome))
+- Push a prototype to `proto/<issue>-<slug>`. ([a prototype's branch goes when its map closes](docs/decisions/a-prototypes-branch-goes-when-its-map-closes.md#decision-outcome))
+- When you close a map, or an issue with no map, delete the branch of each prototype in it. First post the name and the tip SHA of each branch on the issue. ([a prototype's branch goes when its map closes](docs/decisions/a-prototypes-branch-goes-when-its-map-closes.md#decision-outcome))
+
 ## When you open a pull request
 
 - Open it as a draft, and write the implementation plan before the implementation. Where no runner executes the change, or where it adds no behaviour and a test already covers its code, write the plan when the draft opens, and say that it follows the implementation. ([a change is specified before it is built](docs/decisions/a-change-is-specified-before-it-is-built.md#decision-outcome))
@@ -67,6 +73,7 @@ Each line links the file that states its rule, and the section of a record that 
 - Write a figure in a record as a fence GitHub renders: `mermaid` for a diagram or a plot, `math` for a formula. ([a figure in a record is a fence GitHub renders](docs/decisions/a-figure-in-a-record-is-a-fence-github-renders.md#decision-outcome))
 - Name the role, not the kind of entity, unless the kind is what the line decides. ([a record names the role, not the kind of entity, unless the kind is what it decides](docs/decisions/a-record-names-the-role-not-the-kind-of-entity.md#decision-outcome))
 - Rewrite a record when an issue it waits on closes, and remove the link to that issue. ([a decision record is rewritten, not amended](docs/decisions/a-record-is-rewritten-not-amended.md#decision-outcome), [`.template.md`](docs/decisions/.template.md))
+- Copy each result and excerpt that a record cites into `docs/evidence/<record>/`. ([a record keeps a copy of the evidence it cites](docs/decisions/a-record-keeps-a-copy-of-the-evidence-it-cites.md#decision-outcome))
 
 ## In anything you write
 

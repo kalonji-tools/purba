@@ -136,6 +136,7 @@ These are titles for the parties to one pull request, and the roster in [an acto
 | `LANDSCAPE.md` | its closing section, *What belongs in this file* | the order of its sections, its length and its links | partly, `mise run lint:links` refuses a link that does not reach its target as written, unless its server does not answer in time or answers 503 or 429 |
 | refusal | the header of `scripts/report.sh`, and [a refusal states the rule, why it holds, and where it was found](a-refusal-states-the-rule-why-it-holds-and-where-it-was-found.md) for what it carries | partly, where it was found and whether it names a record | partly, `mise run test:shell` fails on a summary that names a record |
 | CHANGELOG | `.config/cliff.toml` | yes, which commit types it renders and the version each one earns | yes, `mise run test:shell` renders it from the register |
+| `docs/evidence/` | [a record keeps a copy of the evidence it cites](a-record-keeps-a-copy-of-the-evidence-it-cites.md#decision-outcome) | yes, each copy against the commit that its link text names | no, and nothing checks a copy against its commit |
 
 These locations are closed and hold no register.
 
