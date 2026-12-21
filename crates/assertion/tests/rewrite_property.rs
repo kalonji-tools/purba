@@ -286,26 +286,24 @@ fn any_shape() -> impl Strategy<Value = String> {
     ]
 }
 
-/// Readers that fork none, since `shares` always holds.
+/// Readers that fork none, since each later expectation is left to a replay.
 struct NoReader;
 
 static NO_READER: NoReader = NoReader;
 
-impl purba_assertion::Readers for NoReader {
-    fn shares(&self, _py: pyo3::Python<'_>) -> bool {
-        true
-    }
-
-    fn fork(&self, _py: pyo3::Python<'_>) -> std::io::Result<Option<i32>> {
-        unreachable!("a case for which `shares` holds forks no reader")
-    }
-
-    fn wait(&self, _pid: i32) -> Option<purba_assertion::Verdict> {
-        unreachable!("a case for which `shares` holds forks no reader")
-    }
-
+impl purba_assertion::Ends for NoReader {
     fn end(&self, _verdict: purba_assertion::Verdict) -> ! {
         unreachable!("no process is a reader")
+    }
+}
+
+impl purba_assertion::Readers for NoReader {
+    fn alone(
+        &self,
+        _py: pyo3::Python<'_>,
+        _later: std::ops::Range<usize>,
+    ) -> purba_assertion::Alone {
+        purba_assertion::Alone::Replay
     }
 }
 

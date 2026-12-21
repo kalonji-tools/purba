@@ -10,13 +10,13 @@
 
 use std::fs::File;
 use std::io::{self, ErrorKind};
-use std::os::fd::{FromRawFd, OwnedFd};
+use std::os::fd::OwnedFd;
 use std::sync::OnceLock;
 
 use purba_assertion::Verdict;
 use purba_fixtures::Changed;
 
-use crate::fork::{Forked, flush, fork, gone, hold, lost, wait};
+use crate::fork::{Forked, fork, gone, hold, lost, wait};
 use crate::forked;
 use crate::frame::Message;
 use crate::interrupt::Window;
@@ -214,7 +214,6 @@ impl Purba<'_> {
         let fork_error = |error: io::Error| Error::project(format!("purba cannot fork: {error}"));
         let (tests_in, tests_out) = pipe().map_err(fork_error)?;
         let (frames_in, frames_out) = pipe().map_err(fork_error)?;
-        flush(self.py);
         let inherited = *INHERITED.get_or_init(hold);
         match fork(self.py).map_err(fork_error)? {
             Forked::Child => forked::zygote(
@@ -667,21 +666,8 @@ fn with_row(error: Error, row: Option<&str>) -> Error {
 
 /// A pipe whose ends a process closes as it runs another program.
 fn pipe() -> io::Result<(OwnedFd, OwnedFd)> {
-    let mut ends = [0; 2];
-    // SAFETY: `pipe` writes two descriptors into `ends`.
-    if unsafe { libc::pipe(ends.as_mut_ptr()) } != 0 {
-        return Err(io::Error::last_os_error());
-    }
-    // SAFETY: `pipe` opened both descriptors, and nothing else owns them.
-    let ends = unsafe { (OwnedFd::from_raw_fd(ends[0]), OwnedFd::from_raw_fd(ends[1])) };
-    for end in [&ends.0, &ends.1] {
-        use std::os::fd::AsRawFd;
-        // SAFETY: `end` is an open descriptor.
-        if unsafe { libc::fcntl(end.as_raw_fd(), libc::F_SETFD, libc::FD_CLOEXEC) } != 0 {
-            return Err(io::Error::last_os_error());
-        }
-    }
-    Ok(ends)
+    let (read, write) = io::pipe()?;
+    Ok((read.into(), write.into()))
 }
 
 /// The project error of a test whose process a wait of its module took before
@@ -706,6 +692,22 @@ mod tests {
 
     use crate::Kind;
     use crate::frame::tests::holding_no_message;
+
+    #[test]
+    fn each_end_of_the_zygotes_pipe_closes_as_a_process_runs_another_program() {
+        use std::os::fd::AsRawFd;
+        let (read, write) = pipe().expect("a pipe opens");
+        for (end, name) in [(&read, "read"), (&write, "write")] {
+            // SAFETY: `end` is an open descriptor, and `F_GETFD` only reads its flags.
+            let flags = unsafe { libc::fcntl(end.as_raw_fd(), libc::F_GETFD) };
+            assert!(flags >= 0, "fcntl reads the flags of the {name} end");
+            assert_ne!(
+                flags & libc::FD_CLOEXEC,
+                0,
+                "the {name} end closes as a process runs another program"
+            );
+        }
+    }
 
     /// What a run of the case `test_one` gave, and how to end it.
     struct Ran {

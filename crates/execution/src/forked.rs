@@ -5,7 +5,7 @@
 use std::cell::RefCell;
 use std::fs::File;
 use std::io;
-use std::ops::ControlFlow;
+use std::ops::{ControlFlow, Range};
 use std::os::fd::OwnedFd;
 use std::panic::AssertUnwindSafe;
 use std::path::PathBuf;
@@ -15,11 +15,11 @@ use pyo3::exceptions::PyAssertionError;
 use pyo3::types::PyAnyMethods;
 use pyo3::{Bound, Py, PyAny, PyErr, PyResult, Python};
 
-use purba_assertion::{Loaded, Readers, Readings, Replaced, Verdict, Watched};
+use purba_assertion::{Alone, Ends, Loaded, Readers, Readings, Replaced, Stop, Verdict, Watched};
 use purba_errors::{catch, panic};
 use purba_fixtures::Changed;
 
-use crate::fork::{Forked, flush, fork, hold, restore, wait};
+use crate::fork::{Forked, flush, fork, hold, pid, restore, wait};
 use crate::frame::Message;
 use crate::order::{Called, Facts};
 use crate::step::{Gives, Met};
@@ -110,7 +110,6 @@ fn live_as_zygote(
             } => (function, case, Way::Replay(index), Vec::new(), Vec::new()),
             _ => break,
         };
-        flush(py);
         let held = hold();
         match fork(py) {
             Ok(Forked::Child) => {
@@ -140,9 +139,7 @@ fn live_as_zygote(
             Err(error) => {
                 restore(&held);
                 let refusal = match way {
-                    Way::Replay(_) => Message::Refused(format!(
-                        "purba cannot fork to read an expectation alone: {error}"
-                    )),
+                    Way::Replay(_) => Message::Refused(format!("{CANNOT_READ}: {error}")),
                     Way::Test => {
                         Message::Error(Error::project(format!("purba cannot fork: {error}")))
                     }
@@ -252,8 +249,7 @@ fn live_as_child(
     way: Way,
     mut frames: File,
 ) -> ! {
-    // SAFETY: `getpid` only gives the pid of the process.
-    let own = unsafe { libc::getpid() };
+    let own = pid();
     send(&mut frames, &Message::Forked(own));
     if let Way::Replay(_) = way {
         silence();
@@ -287,8 +283,7 @@ fn live_as_child(
             Way::Replay(index) => worker.replay(function, named, index),
         }
     });
-    // SAFETY: `getpid` only gives the pid of the process.
-    if unsafe { libc::getpid() } != own {
+    if pid() != own {
         exit(0);
     }
     if let Some(facts) = facts {
@@ -413,10 +408,6 @@ fn exit(code: libc::c_int) -> ! {
     unsafe { libc::_exit(code) }
 }
 
-/// The action of `SIGCHLD` that the fork of a reader replaced, until purba
-/// waits for the reader.
-static HELD: Mutex<Option<libc::sigaction>> = Mutex::new(None);
-
 /// What the case's process held as it started, before it loaded the module or
 /// built the inputs of its test.
 static STARTED: Mutex<Held> = Mutex::new(Held {
@@ -451,40 +442,11 @@ const FAILS: libc::c_int = 1;
 const RAISES: libc::c_int = 2;
 const REFUSED: libc::c_int = 3;
 
-impl Readers for Forks {
-    fn shares(&self, py: Python<'_>) -> bool {
-        shares(py, &STARTED.lock().unwrap_or_else(PoisonError::into_inner))
-    }
+/// The refusal of a fork of a reader or of a replay, before the operating
+/// system's error.
+const CANNOT_READ: &str = "purba cannot fork to read an expectation alone";
 
-    fn fork(&self, py: Python<'_>) -> io::Result<Option<i32>> {
-        flush(py);
-        let held = hold();
-        let forked = fork(py);
-        match &forked {
-            Ok(Forked::Parent(_)) => {
-                *HELD.lock().unwrap_or_else(PoisonError::into_inner) = Some(held);
-            }
-            Ok(Forked::Child) | Err(_) => restore(&held),
-        }
-        Ok(match forked? {
-            Forked::Child => None,
-            Forked::Parent(pid) => Some(pid),
-        })
-    }
-
-    fn wait(&self, pid: i32) -> Option<Verdict> {
-        let waited = wait(pid);
-        let held = HELD.lock().unwrap_or_else(PoisonError::into_inner).take();
-        if let Some(held) = held {
-            restore(&held);
-        }
-        match waited {
-            Ok(status) => Some(verdict(status)),
-            Err(error) if reaped(&error) => None,
-            Err(error) => panic!("purba cannot wait for the reader {pid}: {error}"),
-        }
-    }
-
+impl Ends for Forks {
     fn end(&self, verdict: Verdict) -> ! {
         exit(match verdict {
             Verdict::Holds => HOLDS,
@@ -493,18 +455,57 @@ impl Readers for Forks {
             Verdict::Refused => REFUSED,
         })
     }
+}
+
+impl Readers for Forks {
+    fn alone(&self, py: Python<'_>, later: Range<usize>) -> Alone {
+        paths::stop();
+        if shares(py, &STARTED.lock().unwrap_or_else(PoisonError::into_inner)) {
+            return Alone::Replay;
+        }
+        read(py, later)
+    }
 
     fn replaced(&self, py: Python<'_>) -> Option<Replaced> {
         replaced(py)
     }
-
-    fn expecting(&self, _py: Python<'_>) {
-        paths::stop();
-    }
 }
 
-/// The readers of a replay. A replay reads one expectation, and forks no
-/// reader. It ends by undoing its stocks, then sending what the undo gave, its
+/// Forks a reader for each expectation in `later`, one at a time, and waits
+/// for each. Gives [`Alone::Reader`] in a reader. In the process that forked
+/// them, it gives the verdict of each, and why it forked no more: a refused
+/// fork, or a reader that another wait took.
+fn read(py: Python<'_>, later: Range<usize>) -> Alone {
+    let mut verdicts = Vec::new();
+    for index in later {
+        let held = hold();
+        let pid = match fork(py) {
+            Ok(Forked::Child) => {
+                restore(&held);
+                return Alone::Reader(index);
+            }
+            Ok(Forked::Parent(pid)) => pid,
+            Err(error) => {
+                restore(&held);
+                let refused = Stop::Refused(format!("{CANNOT_READ}: {error}"));
+                return Alone::Read(verdicts, Some(refused));
+            }
+        };
+        let waited = wait(pid);
+        restore(&held);
+        match waited {
+            Ok(status) => verdicts.push((index, verdict(status))),
+            Err(error) if reaped(&error) => {
+                return Alone::Read(verdicts, Some(Stop::Reaped(index)));
+            }
+            Err(error) => panic!("purba cannot wait for the reader {pid}: {error}"),
+        }
+    }
+    Alone::Read(verdicts, None)
+}
+
+/// How a replay ends. A replay reads one expectation, and forks no reader. It
+/// ends by undoing its stocks, then sending what the undo gave, its
 /// verdict and the first interrupt that it kept to purba, as frames, on the
 /// pipe that it holds. A process that the test forks in the replay ends as a
 /// reader does.
@@ -555,29 +556,16 @@ impl Replays {
     }
 }
 
-impl Readers for Replays {
-    fn shares(&self, py: Python<'_>) -> bool {
-        READERS.shares(py)
-    }
-
-    fn fork(&self, py: Python<'_>) -> io::Result<Option<i32>> {
-        READERS.fork(py)
-    }
-
-    fn wait(&self, pid: i32) -> Option<Verdict> {
-        READERS.wait(pid)
-    }
-
+impl Ends for Replays {
     fn end(&self, verdict: Verdict) -> ! {
         let held = self
             .frames
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .take();
-        // SAFETY: `getpid` only gives the pid of the process.
-        let own = unsafe { libc::getpid() };
-        if let Some((pid, mut frames)) = held
-            && pid == own
+        let own = pid();
+        if let Some((replay, mut frames)) = held
+            && replay == own
         {
             send_undone(&mut frames, Python::attach(|py| self.undo(py)));
             send(&mut frames, &Message::Verdict(verdict));
@@ -585,14 +573,6 @@ impl Readers for Replays {
             exit(0)
         }
         READERS.end(verdict)
-    }
-
-    fn replaced(&self, py: Python<'_>) -> Option<Replaced> {
-        READERS.replaced(py)
-    }
-
-    fn expecting(&self, py: Python<'_>) {
-        READERS.expecting(py);
     }
 }
 
@@ -1215,9 +1195,47 @@ fn gave(
 
 #[cfg(test)]
 mod tests {
-    use super::{Held, grew};
+    use std::sync::PoisonError;
+
+    use purba_assertion::{Alone, Ends, Readers, Verdict};
+    use pyo3::Python;
+
+    use super::{Held, READERS, STARTED, grew, read};
     use crate::descriptors::Descriptor;
     use crate::mappings::Mapping;
+
+    #[test]
+    fn the_process_that_forks_a_reader_gets_the_verdict_that_the_reader_ends_with() {
+        Python::initialize();
+        let alone = Python::attach(|py| match read(py, 1..2) {
+            Alone::Reader(_) => READERS.end(Verdict::Fails),
+            alone => alone,
+        });
+        assert_eq!(
+            alone,
+            Alone::Read(vec![(1, Verdict::Fails)], None),
+            "the process that forked the reader gets the reader's verdict"
+        );
+    }
+
+    #[test]
+    fn a_case_that_holds_what_it_did_not_hold_as_it_started_forks_no_reader() {
+        Python::initialize();
+        // Each process holds descriptors, so it holds more than none.
+        *STARTED.lock().unwrap_or_else(PoisonError::into_inner) = Held {
+            descriptors: Some(Vec::new()),
+            mappings: Some(Vec::new()),
+        };
+        let alone = Python::attach(|py| match READERS.alone(py, 1..3) {
+            Alone::Reader(_) => READERS.end(Verdict::Raises),
+            alone => alone,
+        });
+        assert_eq!(
+            alone,
+            Alone::Replay,
+            "each later expectation is left to a replay, and no reader is forked"
+        );
+    }
 
     /// Whether `now` holds an item that `before` lacks, where both lists read.
     fn new<T: PartialEq>(before: &[T], now: &[T]) -> bool {

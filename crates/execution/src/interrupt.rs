@@ -298,8 +298,7 @@ extern "C" fn native_handler(signum: libc::c_int) {
 
 /// Whether this process is purba, and not a zygote or a test's process.
 fn is_purba() -> bool {
-    // SAFETY: `getpid` only gives the pid of the process.
-    PURBA.load(Ordering::SeqCst) == unsafe { libc::getpid() }
+    PURBA.load(Ordering::SeqCst) == crate::fork::pid()
 }
 
 /// Sends `signum` to the test's process that runs now, or else to the zygote.
@@ -451,13 +450,7 @@ fn put_native_in_front(py: Python<'_>) {
 /// function.
 pub fn install() -> PyResult<()> {
     Python::initialize();
-    // SAFETY: `getpid` only gives the pid of the process.
-    let _ = PURBA.compare_exchange(
-        0,
-        unsafe { libc::getpid() },
-        Ordering::SeqCst,
-        Ordering::SeqCst,
-    );
+    let _ = PURBA.compare_exchange(0, crate::fork::pid(), Ordering::SeqCst, Ordering::SeqCst);
     Python::attach(|py| {
         let signal = py.import("_signal")?;
         let handler = SIGNAL_HANDLER.get_or_try_init(py, || {
