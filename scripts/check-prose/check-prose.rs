@@ -28,6 +28,7 @@ nursery = { level = "deny", priority = -1 }
 //!     docs/decisions/an-artifact-holds-the-minimum-that-conveys-its-point.md
 //!     docs/decisions/a-part-of-speech-tagger-decides-the-tense-rule.md
 //!     docs/decisions/a-figure-in-a-record-is-a-fence-github-renders.md
+//!     docs/decisions/a-record-keeps-a-copy-of-the-evidence-it-cites.md
 //!   the caller:  scripts/check-records.sh
 //!
 //!   check-prose.rs <participles> <file>...
@@ -35,12 +36,14 @@ nursery = { level = "deny", priority = -1 }
 //! Each <file> is a record, or the comment of the template with each other line
 //! left blank.
 //!
-//! Prints one line for each finding, tagged with the rule it breaks, then the
-//! tallies and the evidence density that the caller reports. Exits 0 either
+//! Prints one line for each finding, tagged with the rule it breaks, and one
+//! `item` line for each caption, then the tallies and the evidence density that
+//! the caller reports. Exits 0 either
 //! way, and 2 when a file cannot be read. The caller decides the refusal.
 
 use std::collections::{BTreeSet, HashSet};
 use std::ops::Range;
+use std::path::Path;
 use std::sync::Arc;
 
 use harper_core::parsers::{Parser, PlainEnglish};
@@ -56,8 +59,8 @@ const SECTIONS: [&str; 4] = [
     "Confirmation",
 ];
 
-// Consequences is the one optional section, and it sits where the format it
-// follows puts it, after the outcome and before the confirmation.
+// Consequences is optional, and it sits where the format it follows puts it,
+// after the outcome and before the confirmation.
 const WITH_CONSEQUENCES: [&str; 5] = [
     "Context and Problem Statement",
     "Considered Options",
@@ -65,6 +68,9 @@ const WITH_CONSEQUENCES: [&str; 5] = [
     "Consequences",
     "Confirmation",
 ];
+
+// Evidence is optional too, and it sits last.
+const EVIDENCE: &str = "Evidence";
 
 // The rule a long sentence breaks, and the most words it may hold.
 const LONG: (&str, usize) = ("long", 25);
@@ -151,10 +157,14 @@ fn main() {
         for finding in &record.findings {
             println!("{finding}");
         }
-        for finding in record.parts() {
+        for finding in record.parts().into_iter().chain(record.evidence()) {
             println!("{finding}");
         }
-        if record.sections != SECTIONS && record.sections != WITH_CONSEQUENCES {
+        let order = match record.sections.split_last() {
+            Some((section, order)) if section == EVIDENCE => order,
+            _ => &record.sections,
+        };
+        if order != SECTIONS && order != WITH_CONSEQUENCES {
             println!("sections\t{path}");
         }
         tally.add(&record.tally);
@@ -401,6 +411,15 @@ fn answers_no(line: &str) -> bool {
             .any(|cell| cell.trim_matches(' ') == "no")
 }
 
+// The item that a caption links, when the caption opens with
+// `**[<item>](../evidence/<record>/<item>/).**`.
+fn item<'a>(caption: &'a str, record: &str) -> Option<&'a str> {
+    let (item, rest) = caption.strip_prefix("**[")?.split_once(']')?;
+    let folder = format!("(../evidence/{record}/{item}/).**");
+    (!item.is_empty() && !item.contains('/') && !item.starts_with('.') && rest.starts_with(&folder))
+        .then_some(item)
+}
+
 // `mark` followed by a digit.
 fn numbered(line: &str, mark: &str) -> bool {
     line.match_indices(mark)
@@ -428,6 +447,8 @@ struct Record<'a> {
     bare: u32,
     sections: Vec<String>,
     code: Vec<Range<usize>>,
+    // The line of each link or image to a copy of the record's evidence.
+    copies: Vec<usize>,
 }
 
 impl<'a> Record<'a> {
@@ -448,6 +469,7 @@ impl<'a> Record<'a> {
             bare: 0,
             sections: Vec::new(),
             code: Vec::new(),
+            copies: Vec::new(),
         };
         record.walk();
         record.outside_code();
@@ -472,7 +494,11 @@ impl<'a> Record<'a> {
             .iter()
             .position(|(_, line)| line.starts_with("## Confirmation"))
         {
-            let confirmation = &lines[at..];
+            let end = lines[at + 1..]
+                .iter()
+                .position(|(_, line)| line.starts_with("## "))
+                .map_or(lines.len(), |next| at + 1 + next);
+            let confirmation = &lines[at..end];
             let admits = confirmation.iter().any(|(_, line)| {
                 ADMITS.iter().any(|phrase| line.contains(phrase)) || answers_no(line)
             });
@@ -482,6 +508,46 @@ impl<'a> Record<'a> {
             if admits && !names {
                 found.push(format!("unwired\t{path}"));
             }
+        }
+        found
+    }
+
+    // The Evidence section that
+    // `docs/decisions/a-record-keeps-a-copy-of-the-evidence-it-cites.md` decides. Each
+    // list line in it is a caption, and the caller matches the item of each one
+    // to the copies that git tracks.
+    fn evidence(&self) -> Vec<String> {
+        let path = self.path;
+        let lines = self.lines_outside_code();
+        let Some(at) = lines
+            .iter()
+            .position(|(_, line)| line.trim_end() == "## Evidence")
+        else {
+            return self
+                .copies
+                .iter()
+                .take(1)
+                .map(|line| format!("evidence\t{path}:{line}"))
+                .collect();
+        };
+        let record = Path::new(path)
+            .file_stem()
+            .and_then(|stem| stem.to_str())
+            .unwrap_or_default();
+        let mut found = Vec::new();
+        for (number, line) in lines[at + 1..]
+            .iter()
+            .take_while(|(_, line)| !line.starts_with("## "))
+        {
+            if let Some(caption) = line.strip_prefix("- ") {
+                found.push(item(caption, record).map_or_else(
+                    || format!("caption\t{path}:{number}"),
+                    |item| format!("item\t{path}\t{number}\t{item}"),
+                ));
+            }
+        }
+        if !found.iter().any(|finding| finding.starts_with("item\t")) {
+            found.push(format!("caption\t{path}:{}", lines[at].0));
         }
         found
     }
@@ -676,7 +742,10 @@ impl<'a> Record<'a> {
                     self.find("bold", self.line(range.start), "");
                 }
             }
-            Tag::Link { .. } | Tag::Image { .. } => {
+            Tag::Link { dest_url, .. } | Tag::Image { dest_url, .. } => {
+                if dest_url.starts_with("../evidence/") {
+                    self.copies.push(self.line(range.start));
+                }
                 if walk.linked == 0 {
                     walk.link = range.start;
                 }
@@ -1129,6 +1198,12 @@ mod tests {
         Record::read("r.md", text, &dictionary).parts()
     }
 
+    // The findings on the Evidence section of a record holding `text`.
+    fn evidence(text: &str) -> Vec<String> {
+        let dictionary = dictionary("");
+        Record::read("r.md", text, &dictionary).evidence()
+    }
+
     // A Downside that breaks no rule, above `text`.
     fn costed(text: &str) -> String {
         format!("**Downside:**\n\n- **It costs.** The cost is named.\n\n{text}")
@@ -1251,6 +1326,51 @@ mod tests {
             costed("## Confirmation\n\nIt holds.\n")
         );
         assert_eq!(parts(&text), [] as [&str; 0]);
+    }
+
+    #[test]
+    fn a_sentence_under_evidence_admits_no_unwired_gate() {
+        let text = "## Confirmation\n\nIt holds.\n\n## Evidence\n\nThe person scored it by hand.\n";
+        assert_eq!(parts(&costed(text)), [] as [&str; 0]);
+    }
+
+    #[test]
+    fn an_issue_under_evidence_names_no_issue_of_the_confirmation() {
+        let text = "## Confirmation\n\nThe gate is not wired.\n\n## Evidence\n\n\
+            [The rating](https://github.com/kalonji-tools/purba/issues/1462) made it.\n";
+        assert_eq!(parts(&costed(text)), ["unwired\tr.md"]);
+    }
+
+    #[test]
+    fn a_link_or_an_image_of_a_copy_with_no_evidence_is_found_at_the_first() {
+        let text = "| fact | source |\n|---|---|\n\
+            | it runs | [out.txt L1 at 1234abcd](../evidence/r/run/out.txt#L1) |\n\n\
+            ![a plot](../evidence/r/run/plot.png)\n";
+        assert_eq!(evidence(text), ["evidence\tr.md:3"]);
+        let text = "![a plot](../evidence/r/run/plot.png)\n";
+        assert_eq!(evidence(text), ["evidence\tr.md:1"]);
+    }
+
+    #[test]
+    fn a_link_in_a_code_span_is_no_copy() {
+        let text = "It is `[out.txt](../evidence/r/run/out.txt)`.\n";
+        assert_eq!(evidence(text), [] as [&str; 0]);
+    }
+
+    #[test]
+    fn each_list_line_of_evidence_is_a_caption_or_is_found() {
+        let text = "## Evidence\n\nA sentence.\n\n\
+            - **[run](../evidence/r/run/).** A log.\n\
+            - **[run](../evidence/r/run/out.txt).** A file.\n";
+        assert_eq!(evidence(text), ["item\tr.md\t5\trun", "caption\tr.md:6"]);
+    }
+
+    #[test]
+    fn an_evidence_with_no_caption_is_found_at_its_heading() {
+        assert_eq!(
+            evidence("## Evidence\n\nA sentence.\n"),
+            ["caption\tr.md:1"]
+        );
     }
 
     #[test]

@@ -56,5 +56,6 @@ tests/**                        build  -scripts  -lint-rust   lint-scripts  -lin
 /.shellcheckrc                 -build  -scripts  -lint-rust   lint-scripts  -lint-docs  -lint-macos
 docs/**                        -build  -scripts  -lint-rust  -lint-scripts  -lint-docs  -lint-macos
 docs/decisions/**              -build  -scripts  -lint-rust  -lint-scripts   lint-docs  -lint-macos
+docs/evidence/**               -build  -scripts  -lint-rust  -lint-scripts   lint-docs  -lint-macos
 docs/README.md                 -build  -scripts  -lint-rust  -lint-scripts   lint-docs  -lint-macos
 scripts/**                     -build   scripts   lint-rust   lint-scripts   lint-docs   lint-macos

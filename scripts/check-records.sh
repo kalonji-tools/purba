@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# The decision-record rules a command can decide, in each record and in the
-# comment of the template.
+# The decision-record rules a command can decide, in each record, in the
+# comment of the template, and in the copies of the evidence of the records.
 #
 #   the decision:  docs/decisions/a-record-is-rewritten-not-amended.md
 #   the task:      mise run lint:records
@@ -9,8 +9,8 @@
 #
 #   PURBA_CHECK_PROSE   a built check-prose, run in place of `cargo run`, when set
 #
-# Exits 1 when a record or the comment of the template breaks a rule, and 2
-# when this script cannot decide.
+# Exits 1 when a record, the comment of the template or a copy breaks a rule,
+# and 2 when this script cannot decide.
 #
 # It reports every rule before it exits, because a writer fixing one refusal
 # should not have to run it again to find the next.
@@ -34,7 +34,7 @@ scratch=$(mktemp -d)
 trap 'rm -rf "${scratch}"' EXIT
 
 # A cargo script reads the prose rules, the section order, the Downside, the
-# Confirmation, and the comment, issue-number and citation rules. It reads
+# Confirmation, the Evidence, and the comment, issue-number and citation rules. It reads
 # through CommonMark, so a line in a code block is not prose. It prints one
 # tagged line for each finding, and the table below gives each tag its summary.
 #
@@ -68,7 +68,8 @@ two markers each stand alone on a line."
 template_comment "${template}" >"${scratch}/template.md" || cannot "${unread}"
 register=$("${read_prose[@]}" "${scratch}/template.md") ||
   cannot 'the prose of the template cannot be read.'
-parts=$'^(sections|comment|preamble|counted|listless|leadins|unwired|tally|density)\t'
+parts='sections|comment|preamble|counted|listless|leadins|unwired|evidence|caption|item'
+parts=$'^('"${parts}"$'|tally|density)\t'
 while IFS= read -r line; do
   [[ -z "${line}" || "${line}" =~ ${parts} ]] ||
     prose+=$'\n'"${line//"${scratch}/template.md"/"${template}"}"
@@ -111,7 +112,18 @@ rules=(
   sections refuse "A record carries four sections, in order: Context and Problem Statement, \
 Considered Options, Decision Outcome, Confirmation. They are a public Markdown convention cut to \
 its minimum, and Confirmation keeps a record from going stale. Consequences is optional and sits \
-between the outcome and the confirmation."
+between the outcome and the confirmation. Evidence is optional and sits last."
+
+  # The Evidence section of a record that links a copy of its evidence.
+  #
+  #   the decision:  docs/decisions/a-record-keeps-a-copy-of-the-evidence-it-cites.md
+  evidence refuse "A record that links a copy of its evidence ends with an Evidence section. A \
+fact row names only the lines that back its fact, and a caption says what each item is and how it \
+was made."
+
+  caption refuse "An Evidence section holds one caption for each item, in the form \
+\`- **[<item>](../evidence/<record>/<item>/).**\`. The text of the link is the name of the folder \
+of the item, so a command can match each item to its caption."
 
   comment refuse "A record reads as current state, so it carries no comment addressed to a \
 reviewer. The template carries the drafting instructions, and a leading dot keeps it out of this \
@@ -182,7 +194,7 @@ by its proposition."
 )
 
 # A tag with no rule would be dropped, and the record that breaks it would pass.
-declare -A known=([tally]=1 [density]=1)
+declare -A known=([tally]=1 [density]=1 [item]=1)
 for ((i = 0; i < ${#rules[@]}; i += 3)); do
   known[${rules[i]}]=1
 done
@@ -301,6 +313,55 @@ for ((i = 0; i < ${#rules[@]}; i += 3)); do
     printf '  %s\n' "${found[@]}"
   fi
 done
+
+# Each copy sits in the folder of an item, and the Evidence section of its
+# record captions each item. A copy is a file that git tracks, so outside a git
+# repository no copy is read.
+#
+#   the decision:  docs/decisions/a-record-keeps-a-copy-of-the-evidence-it-cites.md
+evidence=$(dirname "${dir}")/evidence
+if [[ -d "${evidence}" ]] && git -C "${evidence}" rev-parse >/dev/null 2>&1; then
+  git -C "${evidence}" ls-files -z >"${scratch}/copies" ||
+    cannot "git cannot list the copies in ${evidence}."
+  # git lists the copies sorted, so `items` holds each item once, in that order.
+  declare -A held=() captioned=()
+  items=()
+  found=()
+  while IFS= read -r -d '' copy; do
+    if [[ "${copy}" =~ ^[^/]+/[^/]+/[^/]+$ ]]; then
+      [[ -n "${held[${copy%/*}]:-}" ]] || items+=("${copy%/*}")
+      held[${copy%/*}]=1
+    else
+      found+=("${evidence}/${copy}")
+    fi
+  done <"${scratch}/copies"
+  [[ ${#found[@]} -eq 0 ]] || refuse \
+    "A copy sits at docs/evidence/<record>/<item>/<file>, in one folder for each record and one in \
+it for each item, so the files of different runs do not mix." \
+    "${found[@]}"
+
+  found=()
+  while IFS=$'\t' read -r _ f at name; do
+    item=${f##*/}
+    item=${item%.md}/${name}
+    captioned[${item}]=1
+    [[ -n "${held[${item}]:-}" ]] || found+=("${f}:${at}: ${name}")
+  done < <(grep $'^item\t' <<<"${prose}" || true)
+  [[ ${#found[@]} -eq 0 ]] || refuse \
+    "A caption links the folder of an item that holds a tracked copy, because a caption of a \
+folder that holds no copy shows a reader nothing." \
+    "${found[@]}"
+
+  found=()
+  for item in "${items[@]}"; do
+    [[ -n "${captioned[${item}]:-}" ]] || found+=("${evidence}/${item}/")
+  done
+  [[ ${#found[@]} -eq 0 ]] || refuse \
+    "Each folder of an item in docs/evidence/ has a caption in the Evidence section of its record, \
+because only the caption says what the item is and how it was made. The folder of a record has \
+the name of the record's file." \
+    "${found[@]}"
+fi
 
 # Each pattern a reach writes in a code span is matched against the tracked
 # files. Outside a git repository no file is tracked, and nothing is
