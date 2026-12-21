@@ -281,17 +281,15 @@ struct Block {
     chars: Vec<Char>,
     cell: bool,
     quoted: bool,
-    top: bool,
     limit: (&'static str, usize),
 }
 
 impl Block {
-    const fn new(cell: bool, quoted: bool, top: bool, limit: (&'static str, usize)) -> Self {
+    const fn new(cell: bool, quoted: bool, limit: (&'static str, usize)) -> Self {
         Self {
             chars: Vec::new(),
             cell,
             quoted,
-            top,
             limit,
         }
     }
@@ -626,15 +624,14 @@ impl<'a> Record<'a> {
             }
             Tag::Paragraph => {
                 self.flush(walk.current.take());
-                let top = walk.quoted == 0 && walk.nested == 0;
-                if top {
+                if walk.quoted == 0 && walk.nested == 0 {
                     self.count(range);
                 }
-                walk.current = Some(Block::new(false, walk.quoted > 0, top, walk.limit()));
+                walk.current = Some(Block::new(false, walk.quoted > 0, walk.limit()));
             }
             Tag::TableCell => {
                 self.flush(walk.current.take());
-                walk.current = Some(Block::new(true, walk.quoted > 0, false, LONG));
+                walk.current = Some(Block::new(true, walk.quoted > 0, LONG));
             }
             Tag::BlockQuote(_) => {
                 self.flush(walk.current.take());
@@ -804,8 +801,7 @@ impl<'a> Record<'a> {
                     .push(format!("tense\t{}:{line}: {pair}", self.path));
             }
         }
-        // A paragraph is a paragraph outside a list item and a quote.
-        if block.top && opened.len() > PARAGRAPH {
+        if opened.len() > PARAGRAPH {
             let line = opened[PARAGRAPH];
             let count = opened.iter().filter(|opens| **opens <= line).count();
             self.find("para", line, &format!(": {count} sentences"));
@@ -866,7 +862,7 @@ impl Walk {
     fn block(&mut self) -> &mut Block {
         let (quoted, limit) = (self.quoted > 0, self.limit());
         self.current
-            .get_or_insert_with(|| Block::new(false, quoted, false, limit))
+            .get_or_insert_with(|| Block::new(false, quoted, limit))
     }
 
     // The innermost list sets the limit, so a bulleted list inside a step keeps
@@ -1498,9 +1494,38 @@ mod tests {
     }
 
     #[test]
-    fn a_list_item_is_not_a_paragraph() {
-        let found = findings("- One. Two. Three. Four. Five. Six. Seven.\n\n- Eight.\n");
-        assert_eq!(found, [] as [&str; 0]);
+    fn a_list_item_of_seven_sentences_is_found() {
+        for text in [
+            "- One. Two. Three. Four. Five. Six. Seven.\n- Eight.\n",
+            "- One. Two. Three. Four. Five. Six. Seven.\n\n- Eight.\n",
+            "1. One. Two. Three. Four. Five. Six. Seven.\n",
+        ] {
+            assert_eq!(findings(text), ["para\t1: 7 sentences"], "{text}");
+        }
+    }
+
+    #[test]
+    fn a_blank_line_splits_a_paragraph_in_a_list_item() {
+        let split = findings("- One. Two. Three.\n\n  Four. Five. Six. Seven.\n");
+        assert_eq!(split, [] as [&str; 0]);
+        let found = findings("- One. Two. Three.\n\n  Four. Five. Six. Seven. Eight. Nine. Ten.\n");
+        assert_eq!(found, ["para\t3: 7 sentences"]);
+    }
+
+    #[test]
+    fn a_footnote_or_a_definition_of_seven_sentences_is_found() {
+        for (text, found) in [
+            (
+                "A note.[^1]\n\n[^1]: One. Two. Three. Four. Five. Six. Seven.\n",
+                "para\t3: 7 sentences",
+            ),
+            (
+                "Term\n: One. Two. Three. Four. Five. Six. Seven.\n",
+                "para\t2: 7 sentences",
+            ),
+        ] {
+            assert_eq!(findings(text), [found], "{text}");
+        }
     }
 
     #[test]
@@ -1583,6 +1608,11 @@ mod tests {
     #[test]
     fn a_list_item_opened_by_a_plus_holds_no_prose_line() {
         assert_eq!(density("+ **This.** Chosen.\n"), (0, 0));
+    }
+
+    #[test]
+    fn a_paragraph_in_a_list_item_holds_no_prose_line() {
+        assert_eq!(density("- One.\n\n- Two.\n"), (0, 0));
     }
 
     #[test]

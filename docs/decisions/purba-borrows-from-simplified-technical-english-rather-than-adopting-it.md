@@ -56,8 +56,9 @@ The rule admits the passive where a sentence cannot name who acts.
 A command cannot decide whether a sentence can name who acts.
 [A standard a gate cannot decide does not become a gate](a-standard-a-gate-cannot-decide-does-not-become-a-gate.md).
 
-**A list item carries a sentence, and a table cell does not.**
-A cost under a Downside obeys the length rule, so a bullet is no way past it.
+**A list item carries a sentence and a paragraph, and a table cell carries neither.**
+A cost under a Downside obeys the length rule and the limit of six sentences, so a bullet is no way past either.
+A blank line splits a paragraph in a list item, as it does outside one.
 A table holds numbers on purpose, and a length rule there would push them back into prose.
 
 **A link counts as one word.**
@@ -83,7 +84,7 @@ That title is owed rather than chosen, and charging its words to the sentence wo
 |---|---|
 | `mise run lint:records` refuses a sentence over 25 words | `scripts/check-prose/check-prose.rs` |
 | the same command refuses a sentence over 20 words in a numbered list | `scripts/check-prose/check-prose.rs` |
-| the same command refuses a paragraph over six sentences | `scripts/check-prose/check-prose.rs` |
+| the same command refuses a paragraph over six sentences, in a list item too | `scripts/check-prose/check-prose.rs` |
 | the same command refuses an `-ing` form after `be` or a listed preposition or conjunction | `scripts/check-prose/check-prose.rs` |
 | the same command refuses `has`, `have` or `had` with a participle | `scripts/check-prose/check-prose.rs` |
 | the same command reports the passive voice and refuses nothing | `scripts/check-prose/check-prose.rs` |
