@@ -53,6 +53,8 @@ Four sections are required, in order:
 4. Confirmation
 
 Consequences is optional. The downside is required, inside Decision Outcome.
+A record that links a copy of its evidence ends with Evidence, after Confirmation.
+[A record keeps a copy of the evidence it cites](a-record-keeps-a-copy-of-the-evidence-it-cites.md#decision-outcome) says what the section holds.
 
 The title is a proposition.
 Filenames carry no numbers.
@@ -88,7 +90,7 @@ A programme is a set of issues, not a record.
 
 | check | strength |
 |---|---|
-| the four sections are present, in order | strong |
+| the four sections are present, in order, and an optional section stands only where it may | strong |
 | record prose carries no bare issue number | strong |
 | a record carries no numbered-record citation | strong |
 | a sentence stays on one line | strong |

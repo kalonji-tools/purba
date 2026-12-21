@@ -124,7 +124,7 @@ These are titles for the parties to one pull request, and the roster in [an acto
 | location | its register | decidable | gated |
 |---|---|---|---|
 | commit message | [a commit message outlives its review](a-commit-outlives-its-review.md) | partly, and that record lists which rows | no, `commit-msg` hooks refuse at the commit |
-| `docs/decisions/` | `docs/decisions/.template.md` | yes, four sections in order, and the refused prose rules in the register itself | yes, `mise run lint:records` |
+| `docs/decisions/` | `docs/decisions/.template.md` | yes, the sections in order, and the refused prose rules in the register itself | yes, `mise run lint:records` |
 | `CONTEXT.md` | [a term belongs to the glossary](a-term-belongs-to-the-glossary.md) | yes, a heading, one or two sentences, and no link that leaves the file | no, and its record says ungated |
 | pull request | `.github/PULL_REQUEST_TEMPLATE.md` | yes | no, refused |
 | issue | `.github/ISSUE_TEMPLATE/` | yes | no, refused |
@@ -136,7 +136,7 @@ These are titles for the parties to one pull request, and the roster in [an acto
 | `LANDSCAPE.md` | its closing section, *What belongs in this file* | the order of its sections, its length and its links | partly, `mise run lint:links` refuses a link that does not reach its target as written, unless its server does not answer in time or answers 503 or 429 |
 | refusal | the header of `scripts/report.sh`, and [a refusal states the rule, why it holds, and where it was found](a-refusal-states-the-rule-why-it-holds-and-where-it-was-found.md) for what it carries | partly, where it was found and whether it names a record | partly, `mise run test:shell` fails on a summary that names a record |
 | CHANGELOG | `.config/cliff.toml` | yes, which commit types it renders and the version each one earns | yes, `mise run test:shell` renders it from the register |
-| `docs/evidence/` | [a record keeps a copy of the evidence it cites](a-record-keeps-a-copy-of-the-evidence-it-cites.md#decision-outcome) | yes, each copy against the commit that its link text names | no, and nothing checks a copy against its commit |
+| `docs/evidence/` | [a record keeps a copy of the evidence it cites](a-record-keeps-a-copy-of-the-evidence-it-cites.md#decision-outcome) | yes, where each copy sits, which item each caption links, and each copy against the commit that its link text names | partly, `mise run lint:records` refuses a copy outside the folder of an item, an item with no caption, and a caption that links no copy, and nothing checks a copy against its commit |
 
 These locations are closed and hold no register.
 
