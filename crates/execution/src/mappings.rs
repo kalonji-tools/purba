@@ -114,15 +114,9 @@ unsafe extern "C" {
     ) -> libc::c_int;
 }
 
-/// Whether `now` holds a mapping that `before` lacks: new addresses, or
-/// addresses that map another file.
-pub fn made(before: &[Mapping], now: &[Mapping]) -> bool {
-    now.iter().any(|held| !before.contains(held))
-}
-
 #[cfg(test)]
 mod tests {
-    use super::{Mapping, listed, made, shared};
+    use super::{Mapping, listed, shared};
     use std::os::fd::AsRawFd;
 
     /// The bytes that a test maps. The kernel rounds them up to whole pages.
@@ -219,34 +213,6 @@ mod tests {
             shared(&format!("{rows}7f03-7f04 rw-s\n")),
             None,
             "a row that does not read gives no list"
-        );
-    }
-
-    #[test]
-    fn made_holds_for_a_mapping_that_the_first_list_lacks() {
-        let first = [(0x1000, 0x2000, 1, 7)];
-        assert!(
-            made(&first, &[(0x1000, 0x2000, 1, 7), (0x5000, 0x6000, 1, 8)]),
-            "a new mapping counts"
-        );
-        assert!(
-            made(&first, &[(0x1000, 0x2000, 1, 9)]),
-            "a mapping at the same addresses of another inode counts"
-        );
-        assert!(
-            made(&first, &[(0x1000, 0x2000, 2, 7)]),
-            "a mapping at the same addresses of another device counts"
-        );
-        assert!(
-            made(&first, &[(0x1000, 0x3000, 1, 7)]),
-            "a mapping that grew counts"
-        );
-        assert!(!made(&first, &first), "the same list holds no new mapping");
-        assert!(!made(&first, &[]), "a shorter list holds no new mapping");
-        let two = [(0x1000, 0x2000, 1, 7), (0x5000, 0x6000, 1, 8)];
-        assert!(
-            !made(&two, &[(0x5000, 0x6000, 1, 8)]),
-            "a list that lost one mapping and kept another holds no new mapping"
         );
     }
 }

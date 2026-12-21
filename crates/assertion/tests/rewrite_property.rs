@@ -286,22 +286,22 @@ fn any_shape() -> impl Strategy<Value = String> {
     ]
 }
 
-/// Readers that fork none, since a Python thread always seems alive.
+/// Readers that fork none, since `shares` always holds.
 struct NoReader;
 
 static NO_READER: NoReader = NoReader;
 
 impl purba_assertion::Readers for NoReader {
-    fn threaded(&self, _py: pyo3::Python<'_>) -> bool {
+    fn shares(&self, _py: pyo3::Python<'_>) -> bool {
         true
     }
 
     fn fork(&self, _py: pyo3::Python<'_>) -> std::io::Result<Option<i32>> {
-        unreachable!("a process with a thread forks no reader")
+        unreachable!("a case for which `shares` holds forks no reader")
     }
 
     fn wait(&self, _pid: i32) -> Option<purba_assertion::Verdict> {
-        unreachable!("a process with a thread forks no reader")
+        unreachable!("a case for which `shares` holds forks no reader")
     }
 
     fn end(&self, _verdict: purba_assertion::Verdict) -> ! {

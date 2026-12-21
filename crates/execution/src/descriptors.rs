@@ -43,15 +43,9 @@ fn reached(fd: RawFd) -> Option<libc::stat> {
     Some(unsafe { reached.assume_init() })
 }
 
-/// Whether `now` holds a descriptor that `before` lacks: a new number, or a
-/// number that reaches another file.
-pub fn opened(before: &[Descriptor], now: &[Descriptor]) -> bool {
-    now.iter().any(|held| !before.contains(held))
-}
-
 #[cfg(test)]
 mod tests {
-    use super::{listed, opened, reached};
+    use super::{listed, reached};
     use std::fs::File;
     use std::os::fd::AsRawFd;
     use std::os::unix::fs::MetadataExt;
@@ -86,35 +80,5 @@ mod tests {
                 .all(|&(held, _, _)| held != fd),
             "the list leaves out descriptor {fd}, a folder"
         );
-    }
-
-    #[test]
-    fn a_descriptor_that_the_first_list_lacks_was_opened() {
-        let before = [(3, 1, 10)];
-        assert!(
-            opened(&before, &[(3, 1, 10), (4, 1, 11)]),
-            "descriptor 4 is new"
-        );
-        assert!(
-            opened(&before, &[(3, 1, 10), (5, 1, 10)]),
-            "descriptor 5 opens the same file again, with an offset of its own"
-        );
-        assert!(
-            opened(&before, &[(3, 1, 12)]),
-            "descriptor 3 now reaches another file, so it was opened again"
-        );
-        assert!(
-            opened(&before, &[(3, 2, 10)]),
-            "descriptor 3 now reaches a file on another device, so it was opened again"
-        );
-        assert!(
-            opened(&[(3, 1, 10), (4, 1, 11)], &[(5, 1, 12)]),
-            "descriptor 5 is new, though the later list is shorter"
-        );
-        assert!(
-            !opened(&before, &[(3, 1, 10)]),
-            "the same list holds nothing new"
-        );
-        assert!(!opened(&before, &[]), "a closed descriptor is nothing new");
     }
 }

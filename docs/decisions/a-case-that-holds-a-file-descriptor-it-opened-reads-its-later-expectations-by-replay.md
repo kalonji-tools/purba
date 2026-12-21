@@ -64,7 +64,7 @@ Each test of the table closes its file or socket. One that leaves it open gives 
 
 ## Confirmation
 
-`mise run test:rust` checks that the test's process forks none to read an expectation alone when `opened` holds.
+`mise run test:rust` checks that the test's process forks none to read an expectation alone when `shares` holds.
 It also checks the list and the compare of the descriptors.
 `mise run test:wheel` checks the column of the replay in each row of the table.
 It also checks a file that the act closes, and a file that a fixture opens.

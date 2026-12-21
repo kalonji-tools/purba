@@ -561,23 +561,22 @@ fn a_module_that_nests_too_deep_is_cpythons_error_at_the_load() {
     });
 }
 
-/// Readers that a test of the hook needs: none, since a Python thread always
-/// seems alive.
+/// Readers that a test of the hook needs: none, since `shares` always holds.
 struct NoReader;
 
 static NO_READER: NoReader = NoReader;
 
 impl Readers for NoReader {
-    fn threaded(&self, _py: Python<'_>) -> bool {
+    fn shares(&self, _py: Python<'_>) -> bool {
         true
     }
 
     fn fork(&self, _py: Python<'_>) -> std::io::Result<Option<i32>> {
-        unreachable!("a process with a thread forks no reader")
+        unreachable!("a case for which `shares` holds forks no reader")
     }
 
     fn wait(&self, _pid: i32) -> Option<Verdict> {
-        unreachable!("a process with a thread forks no reader")
+        unreachable!("a case for which `shares` holds forks no reader")
     }
 
     fn end(&self, _verdict: Verdict) -> ! {
@@ -591,7 +590,7 @@ struct Failing;
 static FAILING: Failing = Failing;
 
 impl Readers for Failing {
-    fn threaded(&self, _py: Python<'_>) -> bool {
+    fn shares(&self, _py: Python<'_>) -> bool {
         false
     }
 
@@ -650,111 +649,14 @@ fn the_first_expectation_reads_each_later_one_alone_before_it_reads_in_order() {
 }
 
 #[test]
-fn a_python_thread_alive_at_the_first_expectation_leaves_the_case_with_no_reader() {
+fn a_reader_that_would_share_leaves_each_later_expectation_to_a_replay() {
     Python::initialize();
     Python::attach(|py| {
         let rewrite = Rewrite::of_source(EXPECTS, &["test_three"]).expect("the source parses");
-        let loaded = purba_assertion::load(py, Path::new("test_threaded.py"), &rewrite)
+        let loaded = purba_assertion::load(py, Path::new("test_shares.py"), &rewrite)
             .expect("the module loads");
         let test = loaded.module().getattr("test_three").unwrap();
         let readings = loaded.watch(&NO_READER, || test.call0()).readings;
-        assert_eq!(readings.alone, [], "no reader, so no verdict alone");
-        assert_eq!(
-            readings.in_order,
-            [(0, true), (1, true), (2, false)],
-            "each expectation in order"
-        );
-    });
-}
-
-/// Readers of a case whose process holds a descriptor that it opened, with no
-/// Python thread alive.
-struct Opened;
-
-static OPENED: Opened = Opened;
-
-impl Readers for Opened {
-    fn threaded(&self, _py: Python<'_>) -> bool {
-        false
-    }
-
-    fn opened(&self) -> bool {
-        true
-    }
-
-    fn fork(&self, _py: Python<'_>) -> std::io::Result<Option<i32>> {
-        unreachable!("a case that holds a descriptor it opened forks no reader")
-    }
-
-    fn wait(&self, _pid: i32) -> Option<Verdict> {
-        unreachable!("a case that holds a descriptor it opened forks no reader")
-    }
-
-    fn end(&self, _verdict: Verdict) -> ! {
-        unreachable!("no process is a reader")
-    }
-}
-
-#[test]
-fn a_descriptor_that_the_case_opened_leaves_each_later_expectation_to_a_replay() {
-    Python::initialize();
-    Python::attach(|py| {
-        let rewrite = Rewrite::of_source(EXPECTS, &["test_three"]).expect("the source parses");
-        let loaded = purba_assertion::load(py, Path::new("test_opened.py"), &rewrite)
-            .expect("the module loads");
-        let test = loaded.module().getattr("test_three").unwrap();
-        let readings = loaded.watch(&OPENED, || test.call0()).readings;
-        assert_eq!(readings.alone, [], "no reader, so no verdict alone");
-        assert_eq!(
-            readings.replay,
-            [1, 2],
-            "each expectation after the first waits for a replay"
-        );
-        assert_eq!(
-            readings.in_order,
-            [(0, true), (1, true), (2, false)],
-            "each expectation in order"
-        );
-    });
-}
-
-/// Readers of a case whose process holds a shared mapping that it made, with no
-/// Python thread alive and no descriptor that it opened.
-struct Mapped;
-
-static MAPPED: Mapped = Mapped;
-
-impl Readers for Mapped {
-    fn threaded(&self, _py: Python<'_>) -> bool {
-        false
-    }
-
-    fn mapped(&self) -> bool {
-        true
-    }
-
-    fn fork(&self, _py: Python<'_>) -> std::io::Result<Option<i32>> {
-        unreachable!("a case that holds a shared mapping it made forks no reader")
-    }
-
-    fn wait(&self, _pid: i32) -> Option<Verdict> {
-        unreachable!("a case that holds a shared mapping it made forks no reader")
-    }
-
-    fn end(&self, _verdict: Verdict) -> ! {
-        unreachable!("no process is a reader")
-    }
-}
-
-#[test]
-fn a_shared_mapping_that_the_case_made_leaves_each_later_expectation_to_a_replay() {
-    Python::initialize();
-    Python::attach(|py| {
-        let rewrite = Rewrite::of_source(EXPECTS, &["test_three"]).expect("the source parses");
-        let loaded = purba_assertion::load(py, Path::new("test_mapped.py"), &rewrite)
-            .expect("the module loads");
-        let test = loaded.module().getattr("test_three").unwrap();
-        let readings = loaded.watch(&MAPPED, || test.call0()).readings;
         assert_eq!(readings.alone, [], "no reader, so no verdict alone");
         assert_eq!(
             readings.replay,
@@ -798,7 +700,7 @@ struct Refusing;
 static REFUSING: Refusing = Refusing;
 
 impl Readers for Refusing {
-    fn threaded(&self, _py: Python<'_>) -> bool {
+    fn shares(&self, _py: Python<'_>) -> bool {
         false
     }
 
@@ -1496,7 +1398,7 @@ struct Ending;
 static ENDING: Ending = Ending;
 
 impl Readers for Ending {
-    fn threaded(&self, _py: Python<'_>) -> bool {
+    fn shares(&self, _py: Python<'_>) -> bool {
         unreachable!("a replay forks no reader")
     }
 
