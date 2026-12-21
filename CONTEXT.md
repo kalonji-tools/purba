@@ -40,7 +40,7 @@ How far a crate reaches into purba: the [parts](#part) that name it, and the cra
 
 ### Blind rating
 
-A score of each [form](#form) of a choice, by raters who do not know which form is new.
+A score of each [form](#form) of a choice on each criterion, by raters who do not know which form is new.
 
 ### Blocked test
 
