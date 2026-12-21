@@ -1,4 +1,6 @@
-use purba_assertion::{Alone, Ends, Readers, Readings, Rewrite, Stop, Try, Verdict, Watched};
+use purba_assertion::{
+    Alone, Ends, Readers, Readings, Replaced, Rewrite, Stop, Swallowed, Try, Verdict, Watched,
+};
 use purba_errors::Shown;
 use pyo3::Python;
 use pyo3::exceptions::{PyImportError, PyIndexError, PyNameError, PySystemExit};
@@ -1480,6 +1482,715 @@ fn the_handle_of_a_test_gives_its_first_expectation_its_tries_and_the_text_of_an
             ),
             (None, false, true),
             "a function that is not a test of the rewrite has no expectation and no try"
+        );
+    });
+}
+
+/// The faults of the form that a call gave, and whether each expectation that
+/// it read in order held.
+type Faulted = (Vec<(&'static str, String)>, Vec<bool>);
+
+/// What each of `tests` of `source`, loaded as `file`, gave under `readers`.
+fn faults(readers: &'static dyn Readers, source: &str, file: &str, tests: &[&str]) -> Vec<Faulted> {
+    Python::initialize();
+    Python::attach(|py| {
+        let rewrite = Rewrite::of_source(source, tests).expect("the source parses");
+        let loaded =
+            purba_assertion::load(py, Path::new(file), &rewrite).expect("the module loads");
+        tests
+            .iter()
+            .map(|name| {
+                let test = loaded.module().getattr(*name).unwrap();
+                let Watched { form, readings, .. } = loaded.watch(readers, || test.call0());
+                let held = readings.in_order.into_iter().map(|(_, held)| held);
+                (form, held.collect())
+            })
+            .collect()
+    })
+}
+
+/// One fault of `check`, in `words`.
+fn fault(check: &'static str, words: &str) -> Vec<(&'static str, String)> {
+    vec![(check, words.to_owned())]
+}
+
+const ASSERTS: &str = r"def check(user):
+    assert user == 'ann'
+
+
+def check_if(user):
+    if user:
+        assert user == 'ann'
+
+
+def test_act():
+    data = 1
+    assert data == 1
+    got = data + 1
+    assert got == 2
+
+
+def test_reach():
+    check_if('')
+    check_if('ann')
+    check_if('')
+    assert 1 == 1
+
+
+def test_holds():
+    assert check('ann') is None
+
+
+def test_fails():
+    assert check('bob') is None
+";
+
+#[test]
+fn an_assert_in_the_act_is_a_fault_that_names_the_line_of_the_test_that_reaches_it() {
+    let rule = "one test checks one state; check this state in a test of its own";
+    assert_eq!(
+        faults(
+            &NO_READER,
+            ASSERTS,
+            "test_asserts_in_the_act.py",
+            &["test_act", "test_reach"]
+        ),
+        [
+            (
+                fault(
+                    "assert-before-expectation",
+                    &format!("line 12: an assert ran in the act; {rule}")
+                ),
+                vec![true]
+            ),
+            (
+                fault(
+                    "assert-before-expectation",
+                    &format!(
+                        "line 19 reaches line 7 of check_if, which ran an assert in the act; \
+                         {rule}"
+                    )
+                ),
+                vec![true]
+            ),
+        ],
+        "an assert before the first expectation is a fault at its line, or at the line of the \
+         test that reaches the helper whose assert ran first, and the expectation still reads"
+    );
+}
+
+#[test]
+fn an_assert_inside_a_reading_is_a_fault_whether_it_holds_or_not() {
+    let inside = |line| {
+        fault(
+            "assert-in-reading",
+            &format!(
+                "line {line} reaches line 2 of check, which asserts inside a reading, \
+                 and only an expectation asserts"
+            ),
+        )
+    };
+    assert_eq!(
+        faults(
+            &NO_READER,
+            ASSERTS,
+            "test_asserts_in_a_reading.py",
+            &["test_holds", "test_fails"]
+        ),
+        [(inside(25), vec![true]), (inside(29), Vec::new())],
+        "the assert of check is a fault inside a reading, whether it holds or not; one that \
+         does not hold raises, so the reading records no verdict"
+    );
+}
+
+#[test]
+fn a_replay_that_meets_an_assert_inside_its_reading_ends_with_refused() {
+    Python::initialize();
+    let rewrite = Rewrite::of_source(ASSERTS, &["test_holds"]).expect("the source parses");
+    Python::attach(|py| {
+        let loaded = purba_assertion::load(py, Path::new("test_asserts_in_a_replay.py"), &rewrite)
+            .expect("the module loads");
+        let case = loaded.module().getattr("test_holds").unwrap();
+        // PyO3 resumes its own `PanicException` as a Rust panic.
+        let ended = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            drop(loaded.replay(&ENDING, 0, || case.call0()));
+        }));
+        let payload = ended.expect_err("the replay ends");
+        let message = payload
+            .downcast_ref::<String>()
+            .cloned()
+            .unwrap_or_default();
+        assert_eq!(
+            message, "the reader ends with Refused",
+            "a replay ends with Refused at the assert of check, though that assert holds"
+        );
+    });
+}
+
+/// A module whose tests and helpers enter a stand-in of each piece of the kit:
+/// a class that carries the kit's attribute.
+const PIECES: &str = r"import contextlib
+import threading
+
+
+class raises:
+    __purba_piece__ = 'raises'
+
+    def __init__(self, kind):
+        self.kind = kind
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, kind, value, traceback):
+        if kind is None:
+            raise AssertionError('the statement did not raise')
+        return issubclass(kind, self.kind)
+
+
+class warns(raises):
+    __purba_piece__ = 'warns'
+
+    def __exit__(self, kind, value, traceback):
+        return False
+
+
+class Closed(Exception):
+    pass
+
+
+def expect_closed():
+    with raises(Closed):
+        raise Closed('the shop is closed')
+
+
+def expect_old():
+    with warns(DeprecationWarning):
+        pass
+
+
+def expect_missed():
+    with raises(KeyError):
+        int('1')
+
+
+def refuses():
+    with raises(Closed):
+        raise Closed('the shop is closed')
+    return True
+
+
+def calm():
+    with contextlib.nullcontext(1) as one:
+        return one
+
+
+class Shop:
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        expect_closed()
+        return False
+
+
+def test_raises():
+    expect_closed()
+    assert 1 == 1
+
+
+def test_warns():
+    expect_old()
+    assert 1 == 1
+
+
+def test_missed():
+    expect_missed()
+    assert 1 == 1
+
+
+def test_reading():
+    assert refuses() is True
+
+
+def test_calm():
+    got = calm()
+    expect_old()
+    assert got == 1
+
+
+def test_cleanup():
+    with Shop():
+        got = 1
+    expect_old()
+    assert got == 1
+
+
+def test_thread():
+    thread = threading.Thread(target=expect_closed)
+    thread.start()
+    thread.join()
+    expect_old()
+    got = 1
+    assert got == 1
+
+
+def test_after():
+    seen = []
+    with raises(ValueError):
+        int('x')
+    seen.append(1)
+    assert seen == [1]
+
+
+def test_piece_after_piece():
+    with raises(ValueError):
+        int('x')
+    with raises(ValueError):
+        int('y')
+    assert 1 == 1
+
+
+def test_after_warns():
+    seen = []
+    with warns(DeprecationWarning):
+        pass
+    seen.append(1)
+    assert seen == [1]
+";
+
+#[test]
+fn a_piece_that_a_helper_enters_is_a_fault_unless_a_cleanup_or_a_thread_enters_it() {
+    let helper = |reaches, piece, line, name| {
+        fault(
+            "piece-in-helper",
+            &format!(
+                "line {reaches} reaches the {piece} at line {line} of {name}, \
+                 and a raises or a warns sits in the test's body"
+            ),
+        )
+    };
+    let (forms, reads): (Vec<_>, Vec<_>) = faults(
+        &NO_READER,
+        PIECES,
+        "test_pieces_in_helpers.py",
+        &[
+            "test_raises",
+            "test_warns",
+            "test_missed",
+            "test_reading",
+            "test_calm",
+            "test_cleanup",
+            "test_thread",
+        ],
+    )
+    .into_iter()
+    .unzip();
+    assert_eq!(
+        forms,
+        [
+            helper(67, "raises", 32, "expect_closed"),
+            helper(72, "warns", 37, "expect_old"),
+            helper(77, "raises", 42, "expect_missed"),
+            fault(
+                "piece-in-reading",
+                "line 82 reaches the raises at line 47 of refuses inside a reading, \
+                 and a raises or a warns sits in the test's body"
+            ),
+            helper(87, "warns", 37, "expect_old"),
+            helper(94, "warns", 37, "expect_old"),
+            helper(102, "warns", 37, "expect_old"),
+        ],
+        "a raises, a warns and a raises that fails each give the line of the test and of the \
+         helper, and inside a reading the check is another; a manager that is no piece, a \
+         piece that the cleanup of a with enters and one that a thread enters are let \
+         through, so the fault names the piece that the act enters after them"
+    );
+    assert_eq!(
+        reads,
+        [
+            vec![true],
+            vec![true],
+            Vec::new(),
+            vec![true],
+            vec![true],
+            vec![true],
+            vec![true]
+        ],
+        "each case reads its expectation, which holds, but the raises that fails ends its case \
+         before it"
+    );
+}
+
+#[test]
+fn a_line_or_a_piece_after_a_piece_that_held_is_a_fault() {
+    let after = |line, piece, at| {
+        fault(
+            "act-after-piece",
+            &format!(
+                "line {line} ran after the {piece} at line {at}, \
+                 and a raises or a warns ends the act"
+            ),
+        )
+    };
+    assert_eq!(
+        faults(
+            &NO_READER,
+            PIECES,
+            "test_act_after_pieces.py",
+            &["test_after", "test_piece_after_piece", "test_after_warns"]
+        ),
+        [
+            (after(111, "raises", 109), vec![true]),
+            (after(118, "raises", 116), vec![true]),
+            (after(127, "warns", 125), vec![true]),
+        ],
+        "a line after a raises that swallowed its raise, a second piece, and a line after a \
+         warns that held are each a fault that names the piece"
+    );
+}
+
+#[test]
+fn a_name_of_the_test_that_holds_an_iterator_is_a_fault_and_one_that_the_check_makes_is_not() {
+    assert_eq!(
+        faults(
+            &NO_READER,
+            "def test_iterator():\n    it = iter([1, 2])\n    assert list(it) == [1, 2]\n\n\
+             def test_list():\n    rows = [1, 2]\n    assert list(iter(rows)) == [1, 2]\n",
+            "test_iterators.py",
+            &["test_iterator", "test_list"]
+        ),
+        [
+            (
+                fault(
+                    "iterator-read",
+                    "line 3 reads it, an iterator that one reading empties; \
+                     make it a list in the act"
+                ),
+                vec![true]
+            ),
+            (Vec::new(), vec![true]),
+        ],
+        "a name of the test that holds an iterator is a fault; an iterator that the check makes \
+         is not, and each expectation reads"
+    );
+}
+
+/// A module whose tests read only inputs that no act can change, or read more.
+const IMMUTABLE: &str = r"from collections import namedtuple
+
+TABLE = {'Foo_Bar': 'foo_bar'}
+Point = namedtuple('Point', 'x y')
+
+
+class Name(str):
+    pass
+
+
+def max(*args):
+    return 0
+
+
+def test_lower(decl='Foo_Bar'):
+    assert decl.lower() == 'foo_bar'
+
+
+def test_len(decl='Foo_Bar'):
+    assert len(decl) == 7
+
+
+def test_isinstance(decl='Foo_Bar'):
+    assert isinstance(decl, str)
+
+
+def test_pair(pair=('a', ('b', 1))):
+    assert pair == ('a', ('b', 1))
+
+
+def test_empty(empty=()):
+    assert empty == ()
+
+
+def test_bytes(data=b'x'):
+    assert data == b'x'
+
+
+def test_int(count=7):
+    assert count == 7
+
+
+def test_float(share=0.5):
+    assert share == 0.5
+
+
+def test_bool(flag=True):
+    assert flag is True
+
+
+def test_none(value=None):
+    assert value is None
+
+
+def test_classes(word='ab', count=2):
+    assert word * count == 'abab'
+
+
+def test_eval(code='1 + 2'):
+    assert eval(code) == 3
+
+
+def test_second(decl='Foo_Bar'):
+    got = decl.lower()
+    assert got == 'foo_bar'
+    assert decl == 'Foo_Bar'
+
+
+def test_subclass(decl=Name('Foo_Bar')):
+    assert decl == 'Foo_Bar'
+
+
+def test_point(point=Point(1, 2)):
+    assert point == (1, 2)
+
+
+def test_rows(rows=['a']):
+    assert rows == ['a']
+
+
+def test_held(pair=('a', ['b'])):
+    assert pair == ('a', ['b'])
+
+
+def test_deep(pair=('a', ('b', ['c']))):
+    assert pair == ('a', ('b', ['c']))
+
+
+def test_frozenset(items=frozenset({'a'})):
+    assert items == {'a'}
+
+
+def test_complex(z=1j):
+    assert z == 1j
+
+
+def test_mixed(decl='Foo_Bar', rows=['a']):
+    assert rows + [decl] == ['a', 'Foo_Bar']
+
+
+def test_act(decl='Foo_Bar'):
+    got = decl.lower()
+    assert got + decl == 'foo_barFoo_Bar'
+
+
+def test_table(decl='Foo_Bar'):
+    assert TABLE[decl] == 'foo_bar'
+
+
+def test_shadow(decl='Foo_Bar'):
+    assert max(decl) == 0
+
+
+def test_local(decl='Foo_Bar'):
+    len = str.lower
+    assert len(decl) == 'foo_bar'
+
+
+def test_again(decl=' Foo_Bar '):
+    decl = decl.strip()
+    assert decl == 'Foo_Bar'
+
+
+def test_both(decl=' Foo_Bar ', tail='!'):
+    decl = decl.strip()
+    assert decl + tail == 'Foo_Bar!'
+";
+
+#[test]
+fn an_expectation_that_reads_only_inputs_that_no_act_can_change_is_a_fault() {
+    let tests = [
+        "test_lower",
+        "test_len",
+        "test_isinstance",
+        "test_pair",
+        "test_empty",
+        "test_bytes",
+        "test_int",
+        "test_float",
+        "test_bool",
+        "test_none",
+        "test_classes",
+        "test_eval",
+        "test_second",
+        "test_subclass",
+        "test_point",
+        "test_rows",
+        "test_held",
+        "test_deep",
+        "test_frozenset",
+        "test_complex",
+        "test_mixed",
+        "test_act",
+        "test_table",
+        "test_shadow",
+        "test_local",
+        "test_again",
+        "test_both",
+    ];
+    let refused = |line, name, a| {
+        fault(
+            "immutable-input",
+            &format!(
+                "line {line} reads {name}, {a} that no act can change; read what the act made"
+            ),
+        )
+    };
+    let (seen, reads): (Vec<_>, Vec<_>) =
+        faults(&NO_READER, IMMUTABLE, "test_immutable_inputs.py", &tests)
+            .into_iter()
+            .unzip();
+    assert_eq!(
+        seen[..15],
+        [
+            refused(16, "decl", "a str"),
+            refused(20, "decl", "a str"),
+            refused(24, "decl", "a str"),
+            refused(28, "pair", "a tuple"),
+            refused(32, "empty", "a tuple"),
+            refused(36, "data", "a bytes"),
+            refused(40, "count", "an int"),
+            refused(44, "share", "a float"),
+            refused(48, "flag", "a bool"),
+            refused(52, "value", "a NoneType"),
+            refused(56, "word", "a str"),
+            refused(60, "code", "a str"),
+            refused(66, "decl", "a str"),
+            refused(70, "decl", "a Name"),
+            refused(74, "point", "a Point"),
+        ],
+        "an expectation, the first of its test or a later one, whose each input holds a str, \
+         bytes, an int, a float, a bool, None, or a tuple of such values, or a subclass of str \
+         or of tuple, is a fault, and the fault names its first input in source order and the \
+         class of its value; len, isinstance and eval are no read"
+    );
+    assert!(
+        seen[15..].iter().all(Vec::is_empty),
+        "a list at any depth, a frozenset, a complex, a name of the act, a name of the module, \
+         a builtin that the test or its module binds, and a parameter that the body binds \
+         again each free the expectation, beside an input too: {:?}",
+        &seen[15..]
+    );
+    assert!(
+        reads
+            .iter()
+            .all(|read| !read.is_empty() && read.iter().all(|held| *held)),
+        "each case reads each of its expectations in order, and each holds: {reads:?}"
+    );
+}
+
+#[test]
+fn a_check_of_each_item_that_reads_no_item_is_a_fault_unless_it_is_an_any() {
+    assert_eq!(
+        faults(
+            &NO_READER,
+            "def test_all():\n    xs = []\n    assert all(x == 1 for x in xs)\n\n\
+             def test_some():\n    xs = [1]\n    assert all(x == 1 for x in xs)\n\n\
+             def test_any():\n    xs = []\n    assert any(x == 1 for x in xs)\n",
+            "test_no_items.py",
+            &["test_all", "test_some", "test_any"]
+        ),
+        [
+            (
+                fault(
+                    "no-item",
+                    "line 3 checks each item of xs, and xs holds no item"
+                ),
+                vec![true]
+            ),
+            (Vec::new(), vec![true]),
+            (Vec::new(), vec![false]),
+        ],
+        "an all() that reads no item is a fault; an all() that reads an item, and an any(), \
+         which fails on no item, are not; each expectation reads"
+    );
+}
+
+/// Readers whose process says, at each step of the act, that the case replaced
+/// the hook `sys.excepthook`.
+struct Replacing;
+
+static REPLACING: Replacing = Replacing;
+
+impl Ends for Replacing {
+    fn end(&self, _verdict: Verdict) -> ! {
+        unreachable!("no process is a reader")
+    }
+}
+
+impl Readers for Replacing {
+    fn alone(&self, _py: Python<'_>, _later: Range<usize>) -> Alone {
+        Alone::Replay
+    }
+
+    fn replaced(&self, _py: Python<'_>) -> Option<Replaced> {
+        Some(Replaced::Hook("sys.excepthook"))
+    }
+}
+
+#[test]
+fn a_step_of_the_act_after_which_the_process_names_a_replacement_is_a_fault() {
+    assert_eq!(
+        faults(
+            &REPLACING,
+            "def test_step():\n    got = 1\n    assert got == 1\n\n\
+             def test_first():\n    assert [] == []\n",
+            "test_replaced.py",
+            &["test_step", "test_first"]
+        ),
+        [
+            (
+                fault(
+                    "hook-replaced",
+                    "line 2 replaced sys.excepthook, and a test keeps purba's hooks"
+                ),
+                vec![true]
+            ),
+            (Vec::new(), vec![true]),
+        ],
+        "the first step of the act after which the process names what the case replaced is a \
+         fault, at the line of that step; a test with no step before its first expectation \
+         asks the process nothing"
+    );
+}
+
+#[test]
+fn a_with_that_swallows_a_raise_records_the_next_line_at_any_depth_of_its_body() {
+    Python::initialize();
+    let rewrite = Rewrite::of_source(
+        "import contextlib\n\n\n\
+         def test_nested():\n    seen = []\n    with contextlib.suppress(ValueError):\n        \
+         with contextlib.nullcontext():\n            int('x')\n            seen.append(1)\n    \
+         assert seen == []\n",
+        &["test_nested"],
+    )
+    .expect("the source parses");
+    Python::attach(|py| {
+        let loaded = purba_assertion::load(py, Path::new("test_swallows.py"), &rewrite)
+            .expect("the module loads");
+        let test = loaded.module().getattr("test_nested").unwrap();
+        let Watched {
+            result, swallowed, ..
+        } = loaded.watch(&NO_READER, || test.call0());
+        assert!(result.is_ok(), "the test returned: {result:?}");
+        assert_eq!(
+            swallowed,
+            [Swallowed {
+                with: 6,
+                skipped: 9,
+                last: 9,
+                piece: false,
+            }],
+            "the line that did not run is the next statement at any depth of the with's body, \
+             inside the nested with"
         );
     });
 }

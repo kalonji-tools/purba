@@ -102,7 +102,8 @@ A way past one verdict must therefore show in the report.
 
 `mise run test:rust` checks in `crates/selection/tests/select.rs` each site, each tier and each fault of a suppression, and which suppressions selection judges and counts as used.
 It checks in `crates/selection/tests/tag.rs` each fault of a tag's comment, and the fault of a prefix near `purba:`.
-It checks in `crates/execution/tests/run.rs` each check that execution sees as the test's call runs.
+It checks in `crates/assertion/tests/load.rs` each check that assertion makes as the test's call runs.
+It checks in `crates/execution/tests/run.rs` each other check that execution sees then.
 It checks that a suppression turns the breach of each into a warning.
 It checks there in which cases execution judges such a suppression.
 
