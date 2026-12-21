@@ -1,7 +1,7 @@
 use std::ffi::CStr;
 use std::sync::{Mutex, PoisonError};
 
-use pyo3::types::{PyAnyMethods, PyDict, PyDictMethods, PyModule, PyModuleMethods};
+use pyo3::types::{PyAnyMethods, PyDict, PyDictMethods, PyModule, PyModuleMethods, PyType};
 use pyo3::{Bound, Python};
 
 /// The warning filters belong to the one interpreter of this binary, and each
@@ -421,6 +421,37 @@ fn by_hand_a_piece_takes_one_type_and_match_by_keyword_and_holds_nothing_before_
             text(&names, "empty"),
             "nothing was caught",
             "caught.value raises while the piece holds nothing"
+        );
+    });
+}
+
+/// The class of each piece, and a class that only copies the attribute that
+/// the pieces once carried.
+const CLASSES: &CStr = c"
+class Forged:
+    __purba_piece__ = 'raises'
+
+raises_class = type(raises(ValueError))
+warns_class = type(warns(UserWarning))
+";
+
+#[test]
+fn the_kit_names_the_piece_of_each_of_its_classes_and_of_no_other_class() {
+    Python::initialize();
+    Python::attach(|py| {
+        let names = ran(py, CLASSES);
+        let piece = |name: &str| {
+            let class = names
+                .get_item(name)
+                .expect("a dict reads a key")
+                .unwrap_or_else(|| panic!("the code binds {name}"));
+            purba_kit::piece(class.cast::<PyType>().expect("each name is a class"))
+        };
+        assert_eq!(
+            [piece("raises_class"), piece("warns_class"), piece("Forged")],
+            [Some("raises"), Some("warns"), None],
+            "the class of raises and of warns each name their piece, and a class that only \
+             copies the attribute names none"
         );
     });
 }

@@ -13,7 +13,7 @@ use pyo3::{
 
 mod expect;
 
-pub use expect::{RAISES, WARNS, filters, set_by_warns};
+pub use expect::{RAISES, WARNS, filters, piece, set_by_warns};
 
 /// The name of the module that a test imports the kit from.
 pub const MODULE: &str = "purba";
@@ -308,11 +308,29 @@ pub enum Base {
     Checkpoints,
 }
 
+/// The method of `Samples` that gives a new value for each case.
+pub const SAMPLE: &str = "sample";
+
+/// The method of `Samples` that discards the value after the case.
+pub const DISCARD: &str = "discard";
+
+/// The method of `Checkpoints` that gives the value.
+pub const OPEN: &str = "open";
+
+/// The method of `Checkpoints` that marks the value before the case.
+pub const CHECKPOINT: &str = "checkpoint";
+
+/// The method of `Checkpoints` that restores the value to its mark after the case.
+pub const RESTORE: &str = "restore";
+
+/// The method of `Fingerprints` that reads what the stock holds.
+pub const FINGERPRINT: &str = "fingerprint";
+
 /// The name of each base, and the name of each method of it, in order.
 const METHODS: [(&str, &[&str]); 3] = [
-    ("Samples", &["sample", "discard"]),
-    ("Checkpoints", &["open", "checkpoint", "restore"]),
-    ("Fingerprints", &["fingerprint"]),
+    ("Samples", &[SAMPLE, DISCARD]),
+    ("Checkpoints", &[OPEN, CHECKPOINT, RESTORE]),
+    ("Fingerprints", &[FINGERPRINT]),
 ];
 
 /// The name of each base that `class` subclasses, and the name of each method

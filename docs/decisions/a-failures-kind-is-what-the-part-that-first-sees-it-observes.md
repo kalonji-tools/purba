@@ -27,6 +27,7 @@ On `main` at `efb4c9c`, purba prints `error` for a test that raised, a module th
 | `TracebackException` prints the suggestion and the notes after the type and the message, and adds the module to the name of a class of a test module | [probes B and C of a test critique](https://github.com/kalonji-tools/purba/pull/1574#issuecomment-7768828420) |
 | after the blind rating of a line with the suggestion and the notes, the person picked the version that adds them | [README.md at 3557256e](../evidence/a-failures-kind-is-what-the-part-that-first-sees-it-observes/raise-suggestion-blind-rating/README.md), [the answer of the rating](https://github.com/kalonji-tools/purba/issues/1561#issuecomment-7767406875) |
 | `client.fetch("/")` gets `Did you mean: 'patch'?`, and a run that follows it exits 0, with 32 cases passed and one `405 Method Not Allowed` page | [rater2_scores.md L44 at 3557256e](../evidence/a-failures-kind-is-what-the-part-that-first-sees-it-observes/raise-suggestion-blind-rating/rater2_scores.md), [redteam.txt L27-L31 at 3557256e](../evidence/a-failures-kind-is-what-the-part-that-first-sees-it-observes/raise-suggestion-blind-rating/redteam.txt#L27-L31), from [redteam.sh L24-L33 at 3557256e](../evidence/a-failures-kind-is-what-the-part-that-first-sees-it-observes/raise-suggestion-blind-rating/redteam.sh#L24-L33) |
+| a test that sets `__exit__` on the class of the kit's `raises` or `warns` passes a block that did not raise or warn, on a wheel built from `ed787836` and on one built from `0516bb3f` | [probe 9 of the pull request that keeps this cost](https://github.com/kalonji-tools/purba/pull/1713#issuecomment-7929986820) |
 
 ## Considered Options
 
@@ -136,7 +137,7 @@ flowchart LR
 **Downside:**
 
 - **A test can call `_purba_read` itself, and forge a pass.** It reaches it through `globals()`, or through `getattr` on `sys.modules`, so execution sees an ordinary pass. A test can reach pytest's helpers in the same way.
-- **A test can forge a piece that held, too.** Any class that names `__purba_piece__` counts as a piece, wherever it is defined, so its block passes when it does not raise.
+- **A test can forge a piece that held, too.** It can set `__exit__` on the class of the kit's `raises` or `warns`, so its block passes when it does not raise or warn.
 - **A fault of purba that a part sees as a failed assert shows as failed.** The tests of each part guard against it.
 - **A tester who knows pytest must learn the words again.** pytest prints a raise in a test's call as failed. It calls a raise outside the call an error.
 - **A daemon thread that is alive when the process of its test ends gives no line.** The run can exit 0.
