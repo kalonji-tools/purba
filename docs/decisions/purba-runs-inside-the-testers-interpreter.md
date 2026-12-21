@@ -45,7 +45,7 @@ CPython is outside purba's boundary.
 - **`conftest.py`.** purba does not read it, because a test names what affects it. [purba ranks an honest outcome first](purba-ranks-an-honest-outcome-first.md) rejects a pytest suite run unchanged.
 - **pytest.** It runs the control run of a pinned suite. purba does not call it.
 - **The packager.** It builds purba before purba runs. No data crosses while purba runs.
-- **The library author.** It joins the diagram when the public surface holds something that a test imports.
+- **The library author.** It builds a library against the kit before purba runs. No data crosses while purba runs.
 - **A plugin.** [purba's public surface starts empty and has no plugin API](purbas-public-surface-starts-empty-and-has-no-plugin-api.md#decision-outcome) refuses a plugin API.
 - **How purba is developed.** The landscape draws the product.
 
