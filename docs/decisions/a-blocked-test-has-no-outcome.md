@@ -9,9 +9,9 @@ A module that does not load blocks each of its tests, so one cause can count onc
 | fact | source |
 |---|---|
 | a module that raises while it loads gives its error to the first test, and `did not load` to each later test | [`run.rs`](https://github.com/kalonji-tools/purba/blob/e2e3c70/crates/execution/tests/run.rs#L102-L127) |
-| each of the seven surveyed runners shows a module that fails to load as one item, and names none of its tests | [the research of test-runner failures](https://github.com/kalonji-tools/purba/blob/56d78a28c577c265e926eceb9ef510cfcb04ef55/research/test-runner-failures.md?plain=1#L53-L67) |
+| each of the seven surveyed runners shows a module that fails to load as one item, and names none of its tests | [test-runner-failures.md L53-L67 at 56d78a28](../evidence/a-blocked-test-has-no-outcome/runner-failure-survey/test-runner-failures.md) |
 | selection selects a module's tests from the parse, before assertion loads the module | [`command`](https://github.com/kalonji-tools/purba/blob/e2e3c70/crates/command/src/lib.rs#L62-L73) |
-| rustc's `ErrorGuaranteed` proves that rustc emitted the error, and cargo cuts an error that "does not add any new information" | [the research of error propagation](https://github.com/kalonji-tools/purba/blob/0c906fa23e9a4b8f87822ec8bf6abe5b3caf2b68/research/error-propagation.md?plain=1#L163-L168) |
+| rustc's `ErrorGuaranteed` proves that rustc emitted the error, and cargo cuts an error that "does not add any new information" | [error-propagation.md L163-L168 at 0c906fa2](../evidence/a-blocked-test-has-no-outcome/error-propagation-survey/error-propagation.md#how-a-kind-reaches-the-boundary) |
 
 ## Considered Options
 
@@ -67,3 +67,8 @@ test_c.py::test_two blocked: the module's process died by SIGKILL
 `mise run test:wheel` checks them on the installed `purba`.
 No command checks the `at` line under the project error yet. [A load that raised names the top-level line where it stopped, and the frame that raised](a-load-that-raised-names-the-top-level-line-where-it-stopped-and-the-frame-that-raised.md#confirmation) says what builds the `at` line.
 On the `fault` wheel, `mise run test:wheel` checks that a test that a panic stops counts as blocked.
+
+## Evidence
+
+- **[runner-failure-survey](../evidence/a-blocked-test-has-no-outcome/runner-failure-survey/).** A survey of which failures the users of seven test runners meet, and which of them purba can meet. It counted issues in each runner's tracker, read its source, ran small suites that fail, and read oxitest's fix history.
+- **[error-propagation-survey](../evidence/a-blocked-test-has-no-outcome/error-propagation-survey/).** A survey of how tools with several stages carry an error from the stage that finds it to the person. It read each tool's source at a release tag, and ran most of the tools on small inputs that fail.

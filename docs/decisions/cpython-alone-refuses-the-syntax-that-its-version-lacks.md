@@ -15,7 +15,7 @@ A module in the syntax of a newer Python parses, and the CPython that loads it r
 |---|---|
 | parsing calls `parse_unchecked_source(&source, PySourceType::Python)`, and keeps the first entry of `errors()` | [`crates/parsing/src/lib.rs` L427-L431](https://github.com/kalonji-tools/purba/blob/80691b24/crates/parsing/src/lib.rs#L427-L431) |
 | with no target, ruff's target is 3.11 | [ruff's `ParseOptions`](https://github.com/astral-sh/ruff/blob/0.17.0/crates/ruff_python_parser/src/parser/options.rs#L51-L58), [ruff's `PythonVersion`](https://github.com/astral-sh/ruff/blob/0.17.0/crates/ruff_python_ast/src/python_version.rs#L99-L103) |
-| ruff passes 7 constructs that a supported CPython refuses for its version, such as `t'{1}'` on 3.12 and `lazy import os` on each | [the research](https://github.com/kalonji-tools/purba/blob/25249e34f65d058e3f04eb5073479f82a8c10f1a/research/parsing-ruff-and-cpython.md?plain=1#L250-L269) |
+| ruff passes 7 constructs that a supported CPython refuses for its version, such as `t'{1}'` on 3.12 and `lazy import os` on each | [parsing-ruff-and-cpython.md L250-L269 at 25249e34](../evidence/cpython-alone-refuses-the-syntax-that-its-version-lacks/ruff-cpython-disagreements/parsing-ruff-and-cpython.md) |
 | with a target of 3.12, 3.13 or 3.14, `unsupported_syntax_errors()` agrees with CPython's `compile()` on 36 of 36 pairs of a construct and a version | [the probe](https://github.com/kalonji-tools/purba/pull/1140#issuecomment-7062425778) |
 | on `98de3a97`, `y = t"x"` on 3.12 prints `SyntaxError: invalid syntax (test_tstring.py, line 1)` as a project error, and its test as blocked, exit 4 | [the probe](https://github.com/kalonji-tools/purba/pull/1140#issuecomment-7062425778) |
 | ruff's words name the version: `Cannot use t-strings on Python 3.12 (syntax was added in Python 3.14)` | [the probe on the issue](https://github.com/kalonji-tools/purba/issues/1130#issuecomment-7061770130) |
@@ -50,3 +50,7 @@ Parsing reads only `errors()`.
 The `wheel` job of `ci.yml` runs `mise run test:wheel` on each OS and each Python version.
 It checks that a module that opens with `lazy import os`, or with `f((a)=1)`, prints a project error in CPython's words.
 It also checks that the module's test prints as blocked.
+
+## Evidence
+
+- **[ruff-cpython-disagreements](../evidence/cpython-alone-refuses-the-syntax-that-its-version-lacks/ruff-cpython-disagreements/).** A study of where ruff's parser, as purba calls it, and CPython disagree on whether a module parses. It fed ruff and four CPython builds a hand corpus, a differential fuzz, and every Unicode code point.

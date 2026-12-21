@@ -8,14 +8,14 @@ The form of the prototype takes a class by its name as `T`, and an expected valu
 
 | fact | source |
 |---|---|
-| the form of the prototype takes as `T` a class's name, a dotted name, or a tuple of them, and as `y` an expected value | [`FORM.md` L26-L27 at `107b09a6`](https://github.com/kalonji-tools/purba/blob/107b09a6/prototypes/1015-form/FORM.md?plain=1#L26-L27) |
+| the form of the prototype takes as `T` a class's name, a dotted name, or a tuple of them, and as `y` an expected value | [FORM.md L26-L27 at 107b09a6](../evidence/isinstance-takes-a-class-by-its-name-and-startswith-and-endswith-take-an-expected-value/rules-of-the-form/FORM.md#the-checks) |
 | on the code before this record, every type and every argument of the probe passes selection, and only `isinstance(x, 5)` raises; the runner of the form refuses `int \| None` and `typing.Mapping` | [the probe of `e3f99f4a` and of the form](https://github.com/kalonji-tools/purba/issues/1604#issuecomment-7852162307) |
-| on criterion 8, what the line tells, seed 1, with 5 as best: a class by its name 5.00, any expression 4.00, pytest 4.00, oxitest 2.00 | [`README.md` L42 of the rating at `b45db604`](https://github.com/kalonji-tools/purba/blob/b45db604/prototypes/1015-form/rating-1633/README.md?plain=1#L42) |
-| on criterion 8, seed 2: a class by its name 5.00; any expression, pytest and oxitest pass the seed | [`README.md` L43](https://github.com/kalonji-tools/purba/blob/b45db604/prototypes/1015-form/rating-1633/README.md?plain=1#L43) |
-| on criterion 2, clarity: a class by its name 4.67, any expression 3.33 | [`README.md` L45](https://github.com/kalonji-tools/purba/blob/b45db604/prototypes/1015-form/rating-1633/README.md?plain=1#L45) |
-| on criterion 3, ease of use: a class by its name 3.33, any expression 3.67 | [`README.md` L41](https://github.com/kalonji-tools/purba/blob/b45db604/prototypes/1015-form/rating-1633/README.md?plain=1#L41) |
-| on criterion 7, fidelity: a class by its name 4.00, any expression 5.00 | [`README.md` L49](https://github.com/kalonji-tools/purba/blob/b45db604/prototypes/1015-form/rating-1633/README.md?plain=1#L49) |
-| the port of a class by its name pins the text of click in `"  0%"`, and each new case gives `cause` (3 of 3 raters) | [`README.md` L54](https://github.com/kalonji-tools/purba/blob/b45db604/prototypes/1015-form/rating-1633/README.md?plain=1#L54) |
+| on criterion 8, what the line tells, seed 1, with 5 as best: a class by its name 5.00, any expression 4.00, pytest 4.00, oxitest 2.00 | [README.md L42 at b45db604](../evidence/isinstance-takes-a-class-by-its-name-and-startswith-and-endswith-take-an-expected-value/isinstance-rule-blind-rating/README.md#the-scores) |
+| on criterion 8, seed 2: a class by its name 5.00; any expression, pytest and oxitest pass the seed | [README.md L43 at b45db604](../evidence/isinstance-takes-a-class-by-its-name-and-startswith-and-endswith-take-an-expected-value/isinstance-rule-blind-rating/README.md#the-scores) |
+| on criterion 2, clarity: a class by its name 4.67, any expression 3.33 | [README.md L45 at b45db604](../evidence/isinstance-takes-a-class-by-its-name-and-startswith-and-endswith-take-an-expected-value/isinstance-rule-blind-rating/README.md#the-scores) |
+| on criterion 3, ease of use: a class by its name 3.33, any expression 3.67 | [README.md L41 at b45db604](../evidence/isinstance-takes-a-class-by-its-name-and-startswith-and-endswith-take-an-expected-value/isinstance-rule-blind-rating/README.md#the-scores) |
+| on criterion 7, fidelity: a class by its name 4.00, any expression 5.00 | [README.md L49 at b45db604](../evidence/isinstance-takes-a-class-by-its-name-and-startswith-and-endswith-take-an-expected-value/isinstance-rule-blind-rating/README.md#the-scores) |
+| the port of a class by its name pins the text of click in `"  0%"`, and each new case gives `cause` (3 of 3 raters) | [README.md L54 at b45db604](../evidence/isinstance-takes-a-class-by-its-name-and-startswith-and-endswith-take-an-expected-value/isinstance-rule-blind-rating/README.md#strong-and-weak-points) |
 
 ## Considered Options
 
@@ -85,3 +85,8 @@ test_kind.py::test_kind::total failed
 `mise run test:wheel` checks the figure, the line of a case and a suppression.
 
 [Do the type of `isinstance` and the argument of `startswith` and `endswith` follow the rule of an expected value?](https://github.com/kalonji-tools/purba/issues/1604) decided the rule.
+
+## Evidence
+
+- **[rules-of-the-form](../evidence/isinstance-takes-a-class-by-its-name-and-startswith-and-endswith-take-an-expected-value/rules-of-the-form/).** The rules sheet of a throwaway prototype of the test form, which a blind porter reads alone. It began as the rules of an earlier form, with eight changes that an API strategy agreed.
+- **[isinstance-rule-blind-rating](../evidence/isinstance-takes-a-class-by-its-name-and-startswith-and-endswith-take-an-expected-value/isinstance-rule-blind-rating/).** Three raters' scores of two versions of the form that differ in what isinstance, startswith and endswith may take. Each rater, in a fresh context, scored both versions blind beside pytest and oxitest, on loguru and click tests. Each rater seeded two changes of the code under test, each alone.

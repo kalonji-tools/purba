@@ -10,13 +10,13 @@ It was first in [the order of design](https://github.com/kalonji-tools/purba/blo
 | fact | source |
 |---|---|
 | the extension module adds one name, `_main` | [`crates/purba/src/lib.rs` L152-L156](https://github.com/kalonji-tools/purba/blob/dfef8bf6/crates/purba/src/lib.rs#L152-L156) |
-| no surveyed runner judges every pair of pieces that a test carries | `secondary`: [`research/pieces-that-fit.md` L8](https://github.com/kalonji-tools/purba/blob/cdfb432a/research/pieces-that-fit.md?plain=1#L8) |
-| pytest, rstest and Playwright refuse a few pairs before the run, ward crashes on one pair before the run, vitest refuses a file as it collects it, and JUnit only warns | `secondary`: [`research/pieces-that-fit.md` L11-L16](https://github.com/kalonji-tools/purba/blob/cdfb432a/research/pieces-that-fit.md?plain=1#L11-L16) |
-| at a refused pair, pytest stops the session unless `--continue-on-collection-errors` is given | `secondary`: [`research/pieces-that-fit.md` L11](https://github.com/kalonji-tools/purba/blob/cdfb432a/research/pieces-that-fit.md?plain=1#L11), [L73](https://github.com/kalonji-tools/purba/blob/cdfb432a/research/pieces-that-fit.md?plain=1#L73) |
-| an expected failure absorbs an expected raise that saw no raise in pytest, ward, vitest and Playwright | `secondary`: [`research/pieces-that-fit.md` L21](https://github.com/kalonji-tools/purba/blob/cdfb432a/research/pieces-that-fit.md?plain=1#L21) |
+| no surveyed runner judges every pair of pieces that a test carries | `secondary`: [pieces-that-fit.md L8 at cdfb432a](../evidence/the-rust-python-seam-is-a-kit-of-pieces-that-a-test-imports-and-that-fit-together/piece-fit-survey/pieces-that-fit.md#answer) |
+| pytest, rstest and Playwright refuse a few pairs before the run, ward crashes on one pair before the run, vitest refuses a file as it collects it, and JUnit only warns | `secondary`: [pieces-that-fit.md L11-L16 at cdfb432a](../evidence/the-rust-python-seam-is-a-kit-of-pieces-that-a-test-imports-and-that-fit-together/piece-fit-survey/pieces-that-fit.md#answer) |
+| at a refused pair, pytest stops the session unless `--continue-on-collection-errors` is given | `secondary`: [pieces-that-fit.md L11 at cdfb432a](../evidence/the-rust-python-seam-is-a-kit-of-pieces-that-a-test-imports-and-that-fit-together/piece-fit-survey/pieces-that-fit.md#answer), [pieces-that-fit.md L73 at cdfb432a](../evidence/the-rust-python-seam-is-a-kit-of-pieces-that-a-test-imports-and-that-fit-together/piece-fit-survey/pieces-that-fit.md) |
+| an expected failure absorbs an expected raise that saw no raise in pytest, ward, vitest and Playwright | `secondary`: [pieces-that-fit.md L21 at cdfb432a](../evidence/the-rust-python-seam-is-a-kit-of-pieces-that-a-test-imports-and-that-fit-together/piece-fit-survey/pieces-that-fit.md#answer) |
 | pytest registers a marker with "an optional description" | [pytest 9.2.0, `doc/en/how-to/mark.rst` L58](https://github.com/pytest-dev/pytest/blob/9.2.0/doc/en/how-to/mark.rst?plain=1#L58) |
 | vitest registers a tag with a description that it shows "inside error messages when a tag is not found" | [vitest 5.1.2, `docs/config/tags.md` L54-L58](https://github.com/vitest-dev/vitest/blob/v5.1.2/docs/config/tags.md?plain=1#L54-L58) |
-| neither pytest nor vitest requires the description, and neither names the nearest tag | `secondary`: [`research/pieces-that-fit.md` L29](https://github.com/kalonji-tools/purba/blob/cdfb432a/research/pieces-that-fit.md?plain=1#L29) |
+| neither pytest nor vitest requires the description, and neither names the nearest tag | `secondary`: [pieces-that-fit.md L29 at cdfb432a](../evidence/the-rust-python-seam-is-a-kit-of-pieces-that-a-test-imports-and-that-fit-together/piece-fit-survey/pieces-that-fit.md#answer) |
 | blind raters scored each line that names the nearest registered tag 4.00 or 5.00, where pytest and oxitest scored under 3 | [How do raters who know nothing of the design score the table that registers each tag, and the lines of its two project errors?](https://github.com/kalonji-tools/purba/issues/1333#issuecomment-7285225021) |
 
 ## Considered Options
@@ -89,3 +89,7 @@ The reviewer of that issue checks it.
 `skip_if` is the first piece of the kit.
 `mise run test:wheel` checks in `tests/skip_if.bats` that the installed `purba` skips a case with its reason, and that a type checker reads its stub.
 This record answers [Which part holds the names that a test imports from purba?](https://github.com/kalonji-tools/purba/issues/1124).
+
+## Evidence
+
+- **[piece-fit-survey](../evidence/the-rust-python-seam-is-a-kit-of-pieces-that-a-test-imports-and-that-fit-together/piece-fit-survey/).** A survey of how six test runners make the pieces of a test fit together, and which pairs each refuses. It probed each pair of pieces that a runner refuses, warns about or keeps one of in silence.

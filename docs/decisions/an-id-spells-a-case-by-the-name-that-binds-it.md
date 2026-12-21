@@ -9,10 +9,10 @@ No record says how an id spells a case.
 |---|---|
 | the record of a query gives the id of a case as `<file>::<test>::<case>`, and leaves how an id spells a case to the design of fixtures | [the record of a query, L116 and L154](https://github.com/kalonji-tools/purba/blob/a28f2741/docs/decisions/purba-picks-a-test-by-its-name-and-the-tests-of-a-run-by-one-query.md?plain=1#L116-L154) |
 | an id holds each character that Python takes in a name | [the record of a query, L123](https://github.com/kalonji-tools/purba/blob/a28f2741/docs/decisions/purba-picks-a-test-by-its-name-and-the-tests-of-a-run-by-one-query.md?plain=1#L123) |
-| purba prints a name as Python binds it, in NFKC: `def test_ﬁx():` printed as `test_lig.py::test_fix` | [`research/test-id-characters.md` L58](https://github.com/kalonji-tools/purba/blob/e52f9ca9/research/test-id-characters.md?plain=1#L58) |
+| purba prints a name as Python binds it, in NFKC: `def test_ﬁx():` printed as `test_lig.py::test_fix` | [test-id-characters.md L58 at e52f9ca9](../evidence/an-id-spells-a-case-by-the-name-that-binds-it/test-id-character-survey/test-id-characters.md) |
 | pytest spells a case from the text of its inputs, as `test_format[a-Message: {message}-Message: a\n]`, and spells `object()` as `format2` | [the probe, 2](https://github.com/kalonji-tools/purba/issues/1483#issuecomment-7669800530) |
 | in the 8 test files under `benchmark/*/form*/` and `examples/` of the 1015 form, one name binds each of the 59 `case(…)` at the top of its module; the 23 rows of the pytest originals under `benchmark/*/pytest/` are literal lists with no `ids=` | [the probe, 1](https://github.com/kalonji-tools/purba/issues/1483#issuecomment-7669800530) |
-| the 1015 form names a case by its variable, and refuses a `case(…)` that no name of its module holds, or that two names hold | [`FORM.md` L97 and L114 at `7d7d4d03`](https://github.com/kalonji-tools/purba/blob/7d7d4d03/prototypes/1015-form/FORM.md?plain=1#L97-L114) |
+| the 1015 form names a case by its variable, and refuses a `case(…)` that no name of its module holds, or that two names hold | [FORM.md L97-L114 at 7d7d4d03](../evidence/an-id-spells-a-case-by-the-name-that-binds-it/rules-of-the-form/FORM.md#cases) |
 | selection refuses a test whose name the module binds again, and a test whose `def` sits under a statement | [the record of a test's decorators, L46 and L48](https://github.com/kalonji-tools/purba/blob/a28f2741/docs/decisions/a-test-carries-only-purbas-own-decorators.md?plain=1#L46-L48) |
 | selection imports no test file | [the record of the seam, L43](https://github.com/kalonji-tools/purba/blob/e9e37e7a/docs/decisions/the-rust-python-seam-is-a-kit-of-pieces-that-a-test-imports-and-that-fit-together.md?plain=1#L43) |
 | of the 189 test files of the 9 pinned suites, one defines the tests `test_b` and `test_u` under an `if` at the module's level, and again under its `else:`; one builds the rows of a `parametrize` under a `for` | [the probe, the scan](https://github.com/kalonji-tools/purba/issues/1501#issuecomment-7674678351) |
@@ -72,3 +72,8 @@ It checks that a query and `.purba/failed.q` name a case by that id.
 It checks the line of each shape of a `case(…)` with no name of its own, and that the line blocks no test.
 `mise run test:rust` checks the rows of `own_name` in `crates/selection/src/case.rs`.
 [A case sits in the module of its test](a-case-sits-in-the-module-of-its-test.md#decision-outcome) holds the other refusals of a `case(…)` that blocks no test.
+
+## Evidence
+
+- **[test-id-character-survey](../evidence/an-id-spells-a-case-by-the-name-that-binds-it/test-id-character-survey/).** A survey of which characters each part of a test's id can hold, and how runners keep an id typeable. It parsed each code point under four CPython builds, and compared pytest, cargo test, nextest, go test and Jest.
+- **[rules-of-the-form](../evidence/an-id-spells-a-case-by-the-name-that-binds-it/rules-of-the-form/).** The rules sheet of a throwaway prototype of the test form, which a blind porter reads alone. It began as the rules of an earlier form, with eight changes that an API strategy agreed. Later prototypes and ratings added rules to it.

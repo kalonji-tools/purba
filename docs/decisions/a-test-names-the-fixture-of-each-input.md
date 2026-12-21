@@ -8,13 +8,13 @@ With `src: Tx[SourceDb]`, a reader found the fixture of `src` only through anoth
 | fact | source |
 |---|---|
 | a reader of `src: Tx[SourceDb]` "took me a moment to realize that src and dst were correlated with tx target and source" | the review of the record of two values of one type, as [the question of the syntax](https://github.com/kalonji-tools/purba/issues/700) quotes it |
-| of the four forms below, three agents that read blind ranked `= use(tx, source)` first in 12 of their 21 rankings | [the readers' answers](https://github.com/kalonji-tools/purba/tree/30147b4/proto-700/runs/readers) |
-| with a fixture of the wrong type in `use(tx, …)`, mypy 2.4.0, pyright 1.1.414 and ty 0.0.93 each reported it; in `@using`, in `= use_any(…)` and in `Annotated[…, From(…)]`, none did | [the type checkers](https://github.com/kalonji-tools/purba/blob/30147b4/proto-700/runs/cases_checkers.txt) |
-| over the eight forms of the prototype, the mean rank of `= use(tx, source)` was 2.38, and of `= use_any(source)` 2.90 | [the readers' answers](https://github.com/kalonji-tools/purba/tree/30147b4/proto-700/runs/readers) |
-| over the seven cases in `score.json`, the mean rank of `@using` was 3.53, and of `Annotated[…, From(…)]` 4.76 | [the scores](https://github.com/kalonji-tools/purba/blob/30147b4/proto-700/runs/score.json) |
-| the five inputs of one test took 159 characters in `= use(…)` | [the measures of each line](https://github.com/kalonji-tools/purba/blob/30147b4/proto-700/runs/cases_measure.jsonl) |
+| of the four forms below, three agents that read blind ranked `= use(tx, source)` first in 12 of their 21 rankings | [readers at 30147b4e](../evidence/a-test-names-the-fixture-of-each-input/blind-reader-rankings/) |
+| with a fixture of the wrong type in `use(tx, …)`, mypy 2.4.0, pyright 1.1.414 and ty 0.0.93 each reported it; in `@using`, in `= use_any(…)` and in `Annotated[…, From(…)]`, none did | [cases_checkers.txt at 30147b4e](../evidence/a-test-names-the-fixture-of-each-input/scores-of-eight-ways/cases_checkers.txt) |
+| over the eight forms of the prototype, the mean rank of `= use(tx, source)` was 2.38, and of `= use_any(source)` 2.90 | [readers at 30147b4e](../evidence/a-test-names-the-fixture-of-each-input/blind-reader-rankings/) |
+| over the seven cases in `score.json`, the mean rank of `@using` was 3.53, and of `Annotated[…, From(…)]` 4.76 | [score.json at 30147b4e](../evidence/a-test-names-the-fixture-of-each-input/scores-of-eight-ways/score.json) |
+| the five inputs of one test took 159 characters in `= use(…)` | [cases_measure.jsonl at 30147b4e](../evidence/a-test-names-the-fixture-of-each-input/scores-of-eight-ways/cases_measure.jsonl) |
 | the experiment shape names each fixture by `use(…)`, and drops the catalyst and the reagent | [How does the experiment shape meet the walking skeleton?](https://github.com/kalonji-tools/purba/issues/968#issuecomment-6884183158) |
-| in the 1015 form, each parameter of a fixture has a default: a fixture, or a value that a case may set | [the form, L113](https://github.com/kalonji-tools/purba/blob/1c7c6f3e/prototypes/1015-form/FORM.md?plain=1#L113) |
+| in the 1015 form, each parameter of a fixture has a default: a fixture, or a value that a case may set | [FORM.md L113 at 1c7c6f3e](../evidence/a-test-names-the-fixture-of-each-input/rules-of-the-form/FORM.md#fixtures-a-shared-setup) |
 | purba's stub, `purba.pyi`, declares `skip_if` alone | [`purba.pyi` at `f53dd719`](https://github.com/kalonji-tools/purba/blob/f53dd719/purba.pyi) |
 
 ## Considered Options
@@ -95,3 +95,9 @@ It checks that a fixture with `**kwargs` takes a key, and that under a suppressi
 
 [A test returns nothing, and the first part that sees a breach of a test refuses it](a-test-returns-nothing-and-the-first-part-that-sees-a-breach-refuses-it.md#decision-outcome) says which part refuses a test that breaks this record.
 [A test names two values of one type by two fixtures](a-test-names-two-values-of-one-type-by-two-fixtures.md#decision-outcome) says how a test names two values of one type.
+
+## Evidence
+
+- **[blind-reader-rankings](../evidence/a-test-names-the-fixture-of-each-input/blind-reader-rankings/).** The answers and rankings of three blind readers over eight ways to write seven tests, with their brief and key. Three fresh agents read the eight ways shuffled under the letters A to H, each with a different shuffle. The brief forbade running any file, and asked for a ranking of the ways in each test module.
+- **[scores-of-eight-ways](../evidence/a-test-names-the-fixture-of-each-input/scores-of-eight-ways/).** The scores of eight ways to name a test's fixtures over seven tests, with the checks and measures behind them. A script ran mypy, pyright and ty on each way, then again with a fixture of the wrong type. Another measured the line of each test, and a third scored each way from these and the blind readers' answers.
+- **[rules-of-the-form](../evidence/a-test-names-the-fixture-of-each-input/rules-of-the-form/).** The rules sheet of a throwaway prototype of the test form, which a blind porter reads alone. It began as the rules of an earlier form, with eight changes that an API strategy agreed. Later prototypes and ratings added rules to it.

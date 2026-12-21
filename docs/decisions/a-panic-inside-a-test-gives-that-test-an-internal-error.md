@@ -9,8 +9,8 @@ So reporting cannot tell an [internal error](../../CONTEXT.md#internal-error) fr
 | fact | source |
 |---|---|
 | PyO3 resumes a panic when it fetches its own `PanicException`, and prints a banner and the Python traceback first | [PyO3's `err/mod.rs`](https://github.com/PyO3/pyo3/blob/v0.29.2/src/err/mod.rs#L279-L314) |
-| a test that catches `BaseException` catches a `PanicException`, and execution sees the test return | [the prototype's runs](https://github.com/kalonji-tools/purba/blob/03e43b9/prototype-715/RESULTS.txt) |
-| when dispatch alone catches a panic, the next test takes the call to `os._exit` that the test before it made | [the prototype's runs](https://github.com/kalonji-tools/purba/blob/03e43b9/prototype-715/RESULTS.txt) |
+| a test that catches `BaseException` catches a `PanicException`, and execution sees the test return | [RESULTS.txt at 03e43b9c](../evidence/a-panic-inside-a-test-gives-that-test-an-internal-error/where-a-panic-stops/RESULTS.txt) |
+| when dispatch alone catches a panic, the next test takes the call to `os._exit` that the test before it made | [RESULTS.txt at 03e43b9c](../evidence/a-panic-inside-a-test-gives-that-test-an-internal-error/where-a-panic-stops/RESULTS.txt) |
 
 ## Considered Options
 
@@ -85,3 +85,7 @@ It checks that each test of that module is blocked.
 [A failure's kind is what the part that first sees it observes](a-failures-kind-is-what-the-part-that-first-sees-it-observes.md#decision-outcome) holds which errors are internal.
 [An error stops only the work that depends on it](an-error-stops-only-the-work-that-depends-on-it.md#decision-outcome) says what an internal error stops.
 [A line names its kind in the glossary's words](a-line-names-its-kind-in-the-glossarys-words.md#decision-outcome) says what an internal error prints.
+
+## Evidence
+
+- **[where-a-panic-stops](../evidence/a-panic-inside-a-test-gives-that-test-an-internal-error/where-a-panic-stops/).** The output of purba runs under each choice of where a panic stops, and of faults in test modules. A script built two wheels, one without the prototype and one with it, and wrote what each run printed. One environment variable picked where a panic stops. Another, and two markers in a test, caused each fault.

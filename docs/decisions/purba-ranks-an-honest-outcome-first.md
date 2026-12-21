@@ -20,7 +20,7 @@ So a run can go green and check nothing, and its reader may not notice.
 | a builtin name can be rebound in a module | [Python execution model](https://docs.python.org/3/reference/executionmodel.html) |
 | only `None`, `True`, `False` and `__debug__` cannot be reassigned | [Python built-in constants](https://docs.python.org/3/builtins/constants.html) |
 | agents change the test instead of the code, in evaluations built to provoke it | [ImpossibleBench](https://arxiv.org/abs/2510.20270), [Natural Emergent Misalignment from Reward Hacking in Production RL](https://arxiv.org/abs/2511.18397) |
-| with a fixture of the wrong type in `use(tx, …)`, mypy 2.4.0, pyright 1.1.414 and ty 0.0.93 each reported it | [the type checkers](https://github.com/kalonji-tools/purba/blob/30147b4/proto-700/runs/cases_checkers.txt) |
+| with a fixture of the wrong type in `use(tx, …)`, mypy 2.4.0, pyright 1.1.414 and ty 0.0.93 each reported it | [cases_checkers.txt at 30147b4e](../evidence/purba-ranks-an-honest-outcome-first/wrong-type-fixture-checks/cases_checkers.txt) |
 
 ## Considered Options
 
@@ -71,3 +71,7 @@ Each scenario in [the landscape](../../LANDSCAPE.md#the-driver-scenarios) become
 [The landscape](../../LANDSCAPE.md#the-invariants) states lazy work.
 [An invariant needs no design of its own](an-invariant-needs-no-design-of-its-own.md#decision-outcome) holds why.
 [A pinned candidate decides when a milestone is done](a-pinned-candidate-decides-when-a-milestone-is-done.md#decision-outcome) holds how the person approves a desired-state suite.
+
+## Evidence
+
+- **[wrong-type-fixture-checks](../evidence/purba-ranks-an-honest-outcome-first/wrong-type-fixture-checks/).** The output of three type checkers on eight ways to name a test's fixtures. A script ran mypy, pyright and ty on each way, then again with a fixture of the wrong type.

@@ -11,7 +11,7 @@ Parsing runs only ruff's parser.
 | fact | source |
 |---|---|
 | parsing calls `parse_unchecked_source(&source, PySourceType::Python)`, and keeps the first entry of `errors()` | [`crates/parsing/src/lib.rs` L427-L431](https://github.com/kalonji-tools/purba/blob/54c3457e/crates/parsing/src/lib.rs#L427-L431) |
-| ruff's parser passes a module for each of 64 messages of CPython's compiler and symbol table, such as `'return' outside function` | [the research](https://github.com/kalonji-tools/purba/blob/25249e34f65d058e3f04eb5073479f82a8c10f1a/research/parsing-ruff-and-cpython.md?plain=1#L338-L383) |
+| ruff's parser passes a module for each of 64 messages of CPython's compiler and symbol table, such as `'return' outside function` | [parsing-ruff-and-cpython.md L338-L383 at 25249e34](../evidence/cpython-alone-refuses-a-module-that-its-compiler-refuses/ruff-cpython-disagreements/parsing-ruff-and-cpython.md) |
 | `SemanticSyntaxChecker` asks its caller about scopes through `SemanticSyntaxContext`, and ruff's own test context answers 10 of its methods with a constant | [ruff's `SemanticSyntaxContext`](https://github.com/astral-sh/ruff/blob/5b27c1ccfaa230fb195855f5cf3404a21e3379cd/crates/ruff_python_parser/src/semantic_errors.rs#L2540-L2651), [ruff's test context](https://github.com/astral-sh/ruff/blob/5b27c1ccfaa230fb195855f5cf3404a21e3379cd/crates/ruff_python_parser/tests/fixtures.rs#L617-L719) |
 | of 60 modules that ruff parses, CPython 3.14 refuses 58, and the checker, with a model of scopes, refuses 47 of them | [the probe](https://github.com/kalonji-tools/purba/issues/1131#issuecomment-7063614288) |
 | the checker refuses `from .__future__ import braces`, which CPython 3.13 and later run | [the probe](https://github.com/kalonji-tools/purba/issues/1131#issuecomment-7063614288) |
@@ -45,8 +45,12 @@ Parsing runs no `SemanticSyntaxChecker`, and no `compile()`.
 
 ## Confirmation
 
-`mise run test:rust` checks that each module that [the research's table](https://github.com/kalonji-tools/purba/blob/25249e34f65d058e3f04eb5073479f82a8c10f1a/research/parsing-ruff-and-cpython.md?plain=1#L342-L357) writes out parses.
+`mise run test:rust` checks that each module that the research's table writes out parses. The table is [parsing-ruff-and-cpython.md L342-L357 at 25249e34](../evidence/cpython-alone-refuses-a-module-that-its-compiler-refuses/ruff-cpython-disagreements/parsing-ruff-and-cpython.md).
 The `wheel` job of `ci.yml` runs `mise run test:wheel` on each OS and each Python version.
 It checks that a module that opens with `return 1` prints a project error in CPython's words.
 It also checks that the module's test prints as blocked.
 It checks too that a module of `return 1` alone prints only the count.
+
+## Evidence
+
+- **[ruff-cpython-disagreements](../evidence/cpython-alone-refuses-a-module-that-its-compiler-refuses/ruff-cpython-disagreements/).** A study of where ruff's parser, as purba calls it, and CPython disagree on whether a module parses. It fed ruff and four CPython builds a hand corpus, a differential fuzz, and every Unicode code point.

@@ -9,7 +9,7 @@ A part needs its language before anyone writes it.
 | fact | source |
 |---|---|
 | the runners of purba's tests are `bats` and `cargo test`, and neither runs a Python file inside purba | [an implementation follows test-driven development](an-implementation-follows-test-driven-development.md#decision-outcome) |
-| a Rust function loaded a test module with `compile()` and `exec()`, called each test, and told `AssertionError` apart, under `cargo test` | [the prototype's run and its test](https://github.com/kalonji-tools/purba/blob/4182dafb603f7c415309eee0f84d235a25825f7d/src/lib.rs#L58-L162) |
+| a Rust function loaded a test module with `compile()` and `exec()`, called each test, and told `AssertionError` apart, under `cargo test` | [lib.rs L58-L162 at 4182dafb](../evidence/every-part-of-the-skeleton-is-rust-inside-the-extension-module/cargo-test-skeleton-run/lib.rs#L58-L162) |
 | maturin 1.15.0 leaves a `[[bin]]` out of a PyO3 wheel, and warns of nothing | [Where does each part of the walking skeleton live, Rust or Python?](https://github.com/kalonji-tools/purba/issues/536#issuecomment-6161936709) |
 | with no venv active, a Rust executable spawned a `python3` without purba, which exited 1 on `ModuleNotFoundError` | [Where does each part of the walking skeleton live, Rust or Python?](https://github.com/kalonji-tools/purba/issues/536#issuecomment-6161936709) |
 
@@ -51,3 +51,7 @@ A part needs its language before anyone writes it.
 No command checks that each part is Rust.
 [purba crosses the seam in execution, assertion, parsing, fixtures and kit](the-skeleton-crosses-the-seam-in-execution-and-assertion.md#decision-outcome) holds what crosses between Rust and Python.
 [Each part is a crate](each-part-is-a-crate.md#decision-outcome) says which crate holds each part's code.
+
+## Evidence
+
+- **[cargo-test-skeleton-run](../evidence/every-part-of-the-skeleton-is-rust-inside-the-extension-module/cargo-test-skeleton-run/).** The Rust of a throwaway skeleton of purba that loads a test module, calls each test, and prints its outcome. A prototype commit added a Rust test that runs the skeleton under cargo test, with no wheel.

@@ -9,7 +9,7 @@
 |---|---|
 | `async def test_a` prints `unknown: no assert ran` and a `RuntimeWarning`, and `def test_c(x)` prints `raised: TypeError: …` | [the spec of the selection change](https://github.com/kalonji-tools/purba/issues/670#issuecomment-6467653807), on the wheel from `main` at `0484ef3` |
 | each function definition binds the name of the function | [Python's reference](https://docs.python.org/3/reference/executionmodel.html#binding-of-names) |
-| selection orders the tests of a module, and its refused lines, by the first `def` of each name | [`lib.rs` L649-L655](https://github.com/kalonji-tools/purba/blob/ca247088/crates/selection/src/lib.rs?plain=1#L649-L655) and [L475](https://github.com/kalonji-tools/purba/blob/ca247088/crates/selection/src/lib.rs?plain=1#L475) at `ca247088` |
+| selection orders the tests of a module, and its refused lines, by the first `def` of each name | [lib.rs L649-L655 at ca247088](../evidence/a-test-that-selection-refuses-prints-before-any-test-runs/selection-test-order-code/lib.rs#L649-L655) and [lib.rs L475 at ca247088](../evidence/a-test-that-selection-refuses-prints-before-any-test-runs/selection-test-order-code/lib.rs#L475) |
 
 ## Considered Options
 
@@ -40,3 +40,7 @@ The refused lines keep source order, and the lines of the selected tests follow 
 It checks in `crates/command/tests/run.rs` that the line of one refused async test prints before any test runs.
 `mise run test:wheel` checks the line of that refused test, the count and the exit code on the installed `purba`.
 It checks there that the lines of two tests that selection refuses keep source order.
+
+## Evidence
+
+- **[selection-test-order-code](../evidence/a-test-that-selection-refuses-prints-before-any-test-runs/selection-test-order-code/).** Selection's library module, which names the tests of a parsed module and refuses those that purba cannot call. It is the module at a commit that said in its comments which def selection judges.

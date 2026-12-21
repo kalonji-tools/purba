@@ -10,10 +10,10 @@ No record decides a piece that a helper enters.
 |---|---|
 | on `main`, a type-alone `raises` in a helper passes beside an assert, and alone in its test gives `[no-expectation]`; a piece in a helper that a reading runs passes; an assert, and a piece, in a fixture's build pass | [the probe of `73040e1a`](https://github.com/kalonji-tools/purba/issues/1630#issuecomment-7884948444) |
 | in click at `328622d` and loguru at `03de324`, no `pytest.raises` or `pytest.warns` sits in a helper, and 172 sit in a test | [the rating issue, "Facts"](https://github.com/kalonji-tools/purba/issues/1641) |
-| criterion 9, the verdict meant, 5 best: on seed 1, a helper's type alone that hides click's fault, "main" 1.00 and "rule" 3.00; on seed 2, a helper meant to pass, "main" 5.00 and "rule" 1.33 | [the rating, README L46-L47 at `5f577fe4`](https://github.com/kalonji-tools/purba/blob/5f577fe4/prototypes/1015-form/rating-1641/README.md?plain=1#L46-L47) |
-| criterion 8, what the line tells: "rule" 2.67, 3.33 and 3.33 on seeds 1 to 3; "fix" 3.67, 3.00 and 3.00 | [README L48-L50](https://github.com/kalonji-tools/purba/blob/5f577fe4/prototypes/1015-form/rating-1641/README.md?plain=1#L48-L50) |
-| "rule" names no change to make (3 of 3); "fix" quotes the piece without its `match=` (3 of 3) | [README L57-L58](https://github.com/kalonji-tools/purba/blob/5f577fe4/prototypes/1015-form/rating-1641/README.md?plain=1#L57-L58) |
-| a suppression of `piece-in-helper` makes seed 1 pass (3 of 3, measured) | [README L59](https://github.com/kalonji-tools/purba/blob/5f577fe4/prototypes/1015-form/rating-1641/README.md?plain=1#L59) |
+| criterion 9, the verdict meant, 5 best: on seed 1, a helper's type alone that hides click's fault, "main" 1.00 and "rule" 3.00; on seed 2, a helper meant to pass, "main" 5.00 and "rule" 1.33 | [README.md L46-L47 at 5f577fe4](../evidence/a-raises-or-a-warns-in-a-helper-of-the-test-module-is-a-project-error/helper-raises-blind-rating/README.md#the-scores) |
+| criterion 8, what the line tells: "rule" 2.67, 3.33 and 3.33 on seeds 1 to 3; "fix" 3.67, 3.00 and 3.00 | [README.md L48-L50 at 5f577fe4](../evidence/a-raises-or-a-warns-in-a-helper-of-the-test-module-is-a-project-error/helper-raises-blind-rating/README.md#the-scores) |
+| "rule" names no change to make (3 of 3); "fix" quotes the piece without its `match=` (3 of 3) | [README.md L57-L58 at 5f577fe4](../evidence/a-raises-or-a-warns-in-a-helper-of-the-test-module-is-a-project-error/helper-raises-blind-rating/README.md#strong-and-weak-points) |
+| a suppression of `piece-in-helper` makes seed 1 pass (3 of 3, measured) | [README.md L59 at 5f577fe4](../evidence/a-raises-or-a-warns-in-a-helper-of-the-test-module-is-a-project-error/helper-raises-blind-rating/README.md#strong-and-weak-points) |
 
 ## Considered Options
 
@@ -84,3 +84,7 @@ It checks that a piece that only a reading alone enters ends no reading, and tha
 `mise run test:wheel` checks a case of each check in `tests/strictness.bats`.
 
 [Does a strict check of a piece judge only a piece in the test's body, as selection does today, or also a piece in a helper of the test module?](https://github.com/kalonji-tools/purba/issues/1630) decided the rule.
+
+## Evidence
+
+- **[helper-raises-blind-rating](../evidence/a-raises-or-a-warns-in-a-helper-of-the-test-module-is-a-project-error/helper-raises-blind-rating/).** Three raters' scores of three versions of the form, on a raises or a warns that a helper enters. Each rater, in a fresh context, scored the versions blind beside pytest and oxitest, on three seeds.

@@ -18,7 +18,7 @@ One of its invariants is "the diagram is the only wiring".
 | with PyO3 in reporting's manifest and a `Py<PyAny>` in its code, `lint:wiring`, `lint:crates`, `lint:licences`, `lint:manifests` and `lint:rust` each exited 0 | [The wiring gate lets a crate name pyo3 only where the seam's line names its part](https://github.com/kalonji-tools/purba/issues/1193) |
 | command's tests start Python through PyO3, and command's own code does not name PyO3 | [`crates/command/Cargo.toml` L10-L19](https://github.com/kalonji-tools/purba/blob/0f560edd/crates/command/Cargo.toml#L10-L19), [`crates/command/tests/interrupt.rs` L5](https://github.com/kalonji-tools/purba/blob/0f560edd/crates/command/tests/interrupt.rs#L5) |
 | `lint:wiring` passed selection's `pub use` of query's function `any_of` | [the probe on `991ee2b3`](https://github.com/kalonji-tools/purba/issues/1307#issuecomment-7262590493) |
-| selection re-exports two items of query, the type `Aliases` and the function `any_of` | [`crates/selection/src/query.rs` L12](https://github.com/kalonji-tools/purba/blob/e5bdc32f/crates/selection/src/query.rs#L12) |
+| selection re-exports two items of query, the type `Aliases` and the function `any_of` | [query.rs L12 at e5bdc32f](../evidence/each-part-is-a-crate/query-reexport-in-selection/query.rs#L12) |
 | crates.io holds a crate under seven of the eight part names | [`selection`](https://crates.io/crates/selection), [`parsing`](https://crates.io/crates/parsing), [`dispatch`](https://crates.io/crates/dispatch), [`fixtures`](https://crates.io/crates/fixtures), [`assertion`](https://crates.io/crates/assertion), [`reporting`](https://crates.io/crates/reporting), [`command`](https://crates.io/crates/command) |
 
 ## Considered Options
@@ -101,3 +101,7 @@ It refuses a part that a concern's crate uses.
 
 `mise run test:shell` runs the check on a fixture for each shape it refuses.
 No command checks which parts `purba` uses, because the check skips the crate `purba`.
+
+## Evidence
+
+- **[query-reexport-in-selection](../evidence/each-part-is-a-crate/query-reexport-in-selection/).** Selection's query module, which picks the tests that a query names and re-exports two items of the query crate. Its last change made it write the text of `failed.q` beside its parse.
