@@ -18,7 +18,20 @@ with, so only a deleted record leaves its name dead."
   sections_refused="A record carries four sections, in order: Context and Problem Statement, \
 Considered Options, Decision Outcome, Confirmation. They are a public Markdown convention cut to \
 its minimum, and Confirmation keeps a record from going stale. Consequences is optional and sits \
-between the outcome and the confirmation."
+between the outcome and the confirmation. Evidence is optional and sits last."
+  evidence_refused="A record that links a copy of its evidence ends with an Evidence section. A \
+fact row names only the lines that back its fact, and a caption says what each item is and how it \
+was made."
+  caption_refused="An Evidence section holds one caption for each item, in the form \
+\`- **[<item>](../evidence/<record>/<item>/).**\`. The text of the link is the name of the folder \
+of the item, so a command can match each item to its caption."
+  held_refused="A caption links the folder of an item that holds a tracked copy, because a caption \
+of a folder that holds no copy shows a reader nothing."
+  uncaptioned_refused="Each folder of an item in docs/evidence/ has a caption in the Evidence \
+section of its record, because only the caption says what the item is and how it was made. The \
+folder of a record has the name of the record's file."
+  misplaced_refused="A copy sits at docs/evidence/<record>/<item>/<file>, in one folder for each \
+record and one in it for each item, so the files of different runs do not mix."
   comment_refused="A record reads as current state, so it carries no comment addressed to a \
 reviewer. The template carries the drafting instructions, and a leading dot keeps it out of this \
 glob."
@@ -179,6 +192,31 @@ words() {
   filler=${filler// /word }
 }
 
+# A copy that git tracks, at <path> below the folder of the copies.
+copy() {
+  mkdir -p "$(dirname "docs/evidence/$1")"
+  printf 'a result\n' >"docs/evidence/$1"
+  git add "docs/evidence/$1"
+}
+
+# An Evidence section after the Confirmation, whose line 29 holds the first
+# argument and each next line the next one.
+evidence() {
+  printf '\n## Evidence\n\n' >>"${record}"
+  printf '%s\n' "$@" >>"${record}"
+}
+
+# The caption of the item <item> of the record, and its <text>, in `line`.
+caption() {
+  printf -v line -- '- **[%s](../evidence/a-record-holds/%s/).** %s' "$1" "$1" \
+    "${2:-The log of one run. A script wrote it.}"
+}
+
+# The one sentence of prose links the copy out.txt of the item run.
+cite() {
+  prose "Something needs [a decision](../evidence/a-record-holds/run/out.txt)."
+}
+
 @test "a record that breaks no rule passes" {
   run "${script}"
 
@@ -195,7 +233,7 @@ words() {
 
   [[ "${status}" -eq 1 ]]
   output_has_line "${sections_refused}"
-  [[ "${output}" == *$'the confirmation.\n  elsewhere/decisions/a-record-holds.md'* ]]
+  [[ "${output}" == *$'sits last.\n  elsewhere/decisions/a-record-holds.md'* ]]
 }
 
 @test "a record missing a section is refused and named" {
@@ -205,7 +243,7 @@ words() {
 
   [[ "${status}" -eq 1 ]]
   output_has_line "${sections_refused}"
-  [[ "${output}" == *$'the confirmation.\n  '"${record}"* ]]
+  [[ "${output}" == *$'sits last.\n  '"${record}"* ]]
 }
 
 @test "sections out of order are refused" {
@@ -672,7 +710,203 @@ FAKE
 
   [[ "${status}" -eq 1 ]]
   output_has_line "${sections_refused}"
-  [[ "${output}" == *$'the confirmation.\n  '"${record}"* ]]
+  [[ "${output}" == *$'sits last.\n  '"${record}"* ]]
+}
+
+@test "a record that links a copy and has no Evidence is refused at the link" {
+  local row='| it runs | [out.txt L1 at 1234abcd](../evidence/a-record-holds/run/out.txt#L1) |'
+  prose $'Something needs a decision.\n\n| fact | source |\n|---|---|\n'"${row}"
+
+  run "${script}"
+
+  [[ "${status}" -eq 1 ]]
+  output_has_line "${evidence_refused}"
+  output_has_line "  ${record}:9"
+}
+
+@test "an image of a copy in a record with no Evidence is refused at the image" {
+  prose $'Something needs a decision.\n\n![a plot](../evidence/a-record-holds/run/plot.png)'
+
+  run "${script}"
+
+  [[ "${status}" -eq 1 ]]
+  output_has_line "${evidence_refused}"
+  output_has_line "  ${record}:7"
+}
+
+@test "a link to a copy in a code span links no copy" {
+  prose "Something needs \`[a decision](../evidence/a-record-holds/run/out.txt)\`."
+
+  run "${script}"
+
+  [[ "${status}" -eq 0 ]]
+}
+
+@test "a record that ends with Evidence, whose caption links the item of its copy, passes" {
+  copy a-record-holds/run/out.txt
+  cite
+  caption run
+  evidence 'Each item below holds one run.' '' "${line}"
+
+  run "${script}"
+
+  [[ "${status}" -eq 0 ]]
+}
+
+@test "Consequences, then the Confirmation, then Evidence passes" {
+  copy a-record-holds/run/out.txt
+  cite
+  swap "## Confirmation" $'## Consequences\n\nIt follows.\n\n## Confirmation'
+  caption run
+  evidence "${line}"
+
+  run "${script}"
+
+  [[ "${status}" -eq 0 ]]
+}
+
+@test "Evidence before the Confirmation is refused for its sections" {
+  copy a-record-holds/run/out.txt
+  cite
+  caption run
+  swap "## Confirmation" $'## Evidence\n\n'"${line}"$'\n\n## Confirmation'
+
+  run "${script}"
+
+  [[ "${status}" -eq 1 ]]
+  output_has_line "${sections_refused}"
+  [[ "${output}" == *$'sits last.\n  '"${record}"* ]]
+  [[ "${output}" != *"${evidence_refused}"* ]]
+}
+
+@test "a line of Evidence that is not the caption of an item of its record is refused at its line" {
+  copy a-record-holds/run/out.txt
+  cite
+  caption run
+  evidence "${line}" \
+    '- [run](../evidence/a-record-holds/run/). It has no bold.' \
+    '- **[run](../evidence/another-record/run/).** It names another record.' \
+    '- **[the run](../evidence/a-record-holds/run/).** Its text is not the folder.' \
+    '- **[run](../evidence/a-record-holds/run/out.txt).** It links a file.'
+
+  run "${script}"
+
+  [[ "${status}" -eq 1 ]]
+  output_has_line "${caption_refused}"
+  [[ "${output}" != *"  ${record}:29"* ]]
+  output_has_line "  ${record}:30"
+  output_has_line "  ${record}:31"
+  output_has_line "  ${record}:32"
+  output_has_line "  ${record}:33"
+}
+
+@test "an Evidence that holds no caption is refused at its heading" {
+  printf '\n## Evidence\n\nNothing is here.\n' >>"${record}"
+
+  run "${script}"
+
+  [[ "${status}" -eq 1 ]]
+  output_has_line "${caption_refused}"
+  output_has_line "  ${record}:27"
+}
+
+@test "a caption whose folder holds no tracked copy is refused" {
+  caption run
+  evidence "${line}"
+  mkdir -p docs/evidence/a-record-holds/run
+  printf 'a result\n' >docs/evidence/a-record-holds/run/out.txt
+
+  run "${script}"
+
+  [[ "${status}" -eq 1 ]]
+  output_has_line "${held_refused}"
+  output_has_line "  ${record}:29: run"
+}
+
+@test "an item that no caption links is refused, also in a folder that names no record" {
+  copy a-record-holds/run/out.txt
+  copy a-record-holds/other/out.txt
+  copy gone/run/out.txt
+  mkdir -p docs/evidence/a-record-holds/stray
+  printf 'a result\n' >docs/evidence/a-record-holds/stray/out.txt
+  caption run
+  evidence "${line}"
+
+  run "${script}"
+
+  [[ "${status}" -eq 1 ]]
+  output_has_line "${uncaptioned_refused}"
+  output_has_line "  docs/evidence/a-record-holds/other/"
+  output_has_line "  docs/evidence/gone/run/"
+  [[ "${output}" != *"  docs/evidence/a-record-holds/run/"* ]]
+  [[ "${output}" != *"stray"* ]]
+}
+
+@test "a tracked copy that does not sit in the folder of an item is refused" {
+  copy loose.txt
+  copy a-record-holds/loose.txt
+  copy a-record-holds/run/deep/out.txt
+  printf 'a result\n' >docs/evidence/a-record-holds/stray.txt
+
+  run "${script}"
+
+  [[ "${status}" -eq 1 ]]
+  output_has_line "${misplaced_refused}"
+  output_has_line "  docs/evidence/loose.txt"
+  output_has_line "  docs/evidence/a-record-holds/loose.txt"
+  output_has_line "  docs/evidence/a-record-holds/run/deep/out.txt"
+  [[ "${output}" != *"${uncaptioned_refused}"* ]]
+  [[ "${output}" != *"stray"* ]]
+}
+
+@test "two Evidence sections are refused for their sections" {
+  copy a-record-holds/run/out.txt
+  caption run
+  evidence "${line}"
+  evidence "${line}"
+
+  run "${script}"
+
+  [[ "${status}" -eq 1 ]]
+  output_has_line "${sections_refused}"
+  [[ "${output}" == *$'sits last.\n  '"${record}"* ]]
+}
+
+@test "with the directory as an argument, it reads the copies beside it" {
+  mkdir -p elsewhere/decisions elsewhere/evidence
+  mv "${record}" elsewhere/decisions/a-record-holds.md
+  cp "${template}" elsewhere/decisions/
+  printf 'a result\n' >elsewhere/evidence/loose.txt
+  git add elsewhere/evidence/loose.txt
+  copy loose.txt
+
+  run "${script}" elsewhere/decisions
+
+  [[ "${status}" -eq 1 ]]
+  output_has_line "${misplaced_refused}"
+  output_has_line "  elsewhere/evidence/loose.txt"
+  [[ "${output}" != *"docs/evidence/loose.txt"* ]]
+}
+
+@test "outside a git repository it reads no copy" {
+  local bare="${BATS_TEST_TMPDIR}/bare"
+  caption run
+  evidence "${line}"
+  mkdir -p "${bare}/docs/decisions" "${bare}/docs/evidence/a-record-holds/run" \
+    "${bare}/docs/evidence/a-record-holds/other"
+  cp "${record}" "${template}" "${bare}/docs/decisions/"
+  cp LANDSCAPE.md "${bare}/"
+  printf 'a result\n' >"${bare}/docs/evidence/loose.txt"
+  printf 'a result\n' >"${bare}/docs/evidence/a-record-holds/run/out.txt"
+  printf 'a result\n' >"${bare}/docs/evidence/a-record-holds/other/out.txt"
+  cd "${bare}"
+
+  run "${script}"
+
+  [[ "${status}" -eq 0 ]]
+  [[ "${output}" != *"${misplaced_refused}"* ]]
+  [[ "${output}" != *"${held_refused}"* ]]
+  [[ "${output}" != *"${uncaptioned_refused}"* ]]
 }
 
 @test "an issue number with no space before it is refused" {
@@ -928,7 +1162,7 @@ FAKE
 
   [[ "${status}" -eq 1 ]]
   output_has_line "${sections_refused}"
-  [[ "${output}" == *$'the confirmation.\n  '"${record}"* ]]
+  [[ "${output}" == *$'sits last.\n  '"${record}"* ]]
 }
 
 @test "a winner marked Chosen in Considered Options is refused where it stands" {

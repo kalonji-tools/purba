@@ -134,7 +134,7 @@ description = "Refuse a tracked file that reaches no actor, and a name off the r
 run = "scripts/check-readers.sh"
 
 ["lint:records"]
-description = "Refuse a decision record that breaks a rule a command can decide"
+description = "Refuse a record or a copy of its evidence that breaks a rule a command can decide"
 run = "scripts/check-records.sh"
 
 ["lint:rust"]
