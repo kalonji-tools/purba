@@ -108,7 +108,8 @@ The command lists each record whose Confirmation holds a phrase that admits one 
 The code owner reads whether an issue that a record says owes work is still open, and no check decides it.
 A record cites two kinds of issue.
 The first is one it waits on, and it must be open.
-The second records where a measurement was made, and it is closed by the time it is cited.
+The second records where a measurement was made, or its question decided a part of the record.
+It is closed by the time the record cites it.
 One record here cites both, so a state check alone refuses it wrongly.
 
 A merged record links an issue that closed while the gate it owned stayed unwired, and nothing read the two together.
