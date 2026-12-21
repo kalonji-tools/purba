@@ -100,7 +100,7 @@ A being that can take the role of an [actor](#actor). A person and an agent are 
 
 ### Evidence
 
-A result or excerpt that a [record](#record) cites to back a [claim](#claim). Its home keeps the whole file in an item, one folder for each run or research, and not on the branch that made it.
+A result or excerpt that a [record](#record) cites to back a [claim](#claim), from a file, a comment, the body of an [issue](#issue) or the log of a CI run. Its home in git keeps a whole copy in an item, one folder for each run, research or cited issue, and not on the branch or on GitHub.
 
 ### Expectation
 
