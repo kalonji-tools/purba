@@ -43,6 +43,14 @@ The agent is truthfully both, because it writes the change and it makes the comm
 A rebase merge overwrites the committer with whoever merged, so it stores one true fact and destroys another.
 No signature is available as a third place: GitHub does not sign what a rebase merge replays.
 
+| fact | source |
+|---|---|
+| a pull request from a fork gives the workflow a read-only token | [the measurement of arm A](https://github.com/kalonji-tools/purba/issues/80#issuecomment-5713494711) |
+| on such a pull request GitHub refuses the push of the sign job, and `maintainer_can_modify` does not change that; purba measured both | [the measured conditions, item 2](https://github.com/kalonji-tools/purba/issues/80#issuecomment-5713708511) |
+| the sign job amends every commit that a pull request adds, and an amended commit is a new commit object | [Can an act by a person be made impossible for their agent to forge?](https://github.com/kalonji-tools/purba/issues/106) |
+| GitHub's documentation says that Rebase and Merge adds commits without commit signature verification | [About merge methods on GitHub, "Rebasing and merging your commits"](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/about-merge-methods-on-github#rebasing-and-merging-your-commits) |
+| a signature proves that an entity holds a key, and the agent can use a key that sits unprotected where the agent runs | [Can an act by a person be made impossible for their agent to forge?](https://github.com/kalonji-tools/purba/issues/106) |
+
 ## Considered Options
 
 - **Keep answerability only at the approval.** It does not survive a clone, and the mechanism fails on a pull request from a fork, which is the path an outside contributor uses.
@@ -114,14 +122,18 @@ That is the failure this decision exists to stop, and it is why the fourth era i
 
 **Downside:**
 
-- **A contribution from a fork costs a manual step.** Such a pull request gives the workflow a read-only token, the push is refused, and setting `maintainer_can_modify` does not change it. Each of those three was measured rather than reasoned. A gate finishing starts the same workflow from `main`, where the token is this repository's own. There the `sign` job skips the fork by its own `if:`.
+- **A contribution from a fork costs a manual step.** Such a pull request gives the workflow a read-only token. GitHub refuses the push. The flag `maintainer_can_modify` does not change that. purba measured each of those three, and reasoned none.
 
-  A maintainer therefore applies an outside contribution to a branch here before it merges. The mechanism covers it, and the cost is an act rather than a gap.
+  A gate finishing starts the same workflow from `main`, where the token is this repository's own. There the `sign` job skips the fork by its own `if:`.
+
+  A maintainer therefore applies an outside contribution to a branch here before it merges. The mechanism covers it. The cost is an act rather than a gap.
 - **A person with write access who is no code owner can stand as the acceptance.** When that approval is the newest from a person with write access, the trailer names that person. The ruleset still needs the code owner's approval, unless the pull request touches no path the code owner holds.
 - **Nothing separates a person from an agent holding that person's credentials.** An approval on a deployment environment was the one act an agent could not perform, and this decision removes it. Whoever gives an agent access to their credentials is answerable for what the agent does with them. No check replaces that, and the Confirmation section grades the row `none` and implies nothing else.
-- **The mechanism forecloses commit signing.** It rewrites every commit the pull request adds, and an amended commit is a new commit object. A signature a contributor made does not survive it. The job holds no key, so nothing signs again. GitHub breaks it a second time at the merge, documenting that Rebase and Merge adds commits without commit signature verification.
+- **The mechanism prevents commit signing.** It rewrites every commit that the pull request adds. An amended commit is a new commit object. A signature a contributor made does not survive it. The job holds no key, so nothing signs again.
 
-  A signature would not separate a person from their agent in any case. It proves custody of a key, and a key kept where the agent runs is a key the agent uses. [purba records delegation and does not prevent it](purba-records-delegation-and-does-not-prevent-it.md) decides what follows from that.
+  GitHub breaks it a second time at the merge. GitHub's documentation says that Rebase and Merge adds commits without commit signature verification.
+
+  A signature would not separate a person from their agent in any case. It proves that an [entity](../../CONTEXT.md#entity) holds a key. The agent can use a key that sits unprotected where the agent runs. [purba records delegation and does not prevent it](purba-records-delegation-and-does-not-prevent-it.md) decides what follows from that.
 
 ## Confirmation
 

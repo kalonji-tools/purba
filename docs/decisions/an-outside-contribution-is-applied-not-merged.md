@@ -15,6 +15,11 @@ The pull request therefore cannot merge.
 
 Five prototypes measured what a workflow can and cannot do across the fork boundary, and they are held by [How does purba accept a contribution from a fork?](https://github.com/kalonji-tools/purba/issues/102).
 
+| fact | source |
+|---|---|
+| "Allow edits from maintainers" is absent on a fork that an organization owns; GitHub documents this, and purba did not measure it | [the measurements of the prototypes](https://github.com/kalonji-tools/purba/issues/102#issuecomment-5727881253) |
+| a workflow on a pull request from a fork holds a read-only token, and the same push from a branch of the repository succeeds | [How does purba accept a contribution from a fork?](https://github.com/kalonji-tools/purba/issues/102) |
+
 ## Considered Options
 
 - **Merge the pull request from the fork and write no acceptance trailer.** A record with a documented hole has to be read beside its documentation before a reader can trust it. The risk this mechanism was built against sits outside this repository.
@@ -22,9 +27,9 @@ Five prototypes measured what a workflow can and cannot do across the fork bound
 - **Let a merge queue build the commits here, and have a job rewrite them.** A measurement shows that the queue branch refuses the push with `protected branch hook declined`, and the queue then merges the commit it built.
 - **Have a workflow mirror the branch and open the pull request.** A workflow opens a pull request only where the repository allows Actions to create and approve them, and that is one setting rather than two. Acceptance is derived from an approval here, so a workflow that can approve voids the record it would write.
 - **Give the contributor write access to one branch prefix.** Write access also carries the power to approve a pull request.
-- **Have the maintainer write the trailer onto the fork branch, and a job verify it against the approval.** purba measured it, and it works. purba does not take it. It stops when the contributor clears "Allow edits from maintainers". That option is absent on a fork owned by an organization, so it cannot stand alone.
+- **Have the maintainer write the trailer onto the fork branch, and a job verify it against the approval.** purba measured it, and it works. purba does not take it. It stops when the contributor clears "Allow edits from maintainers". That option is absent on a fork that an organization owns, so it cannot stand alone.
 
-  Kept beside the applied branch, it would give a maintainer two paths. The better of the two fails on a condition purba does not control. purba has no outside contributor today. A contributor who wants the merge that GitHub records is what would take this up.
+  If purba kept it beside the applied branch, a maintainer would have two paths. The better of the two fails on a condition purba does not control. purba has no outside contributor today. A contributor who wants the merge that GitHub records would take this up.
 
 ## Decision Outcome
 
@@ -64,7 +69,7 @@ The maintainer closes the contribution after the merge, and the script prints th
 - **Each outside contribution costs the maintainer two acts.** One command applies the work, and one closes the contribution after the merge.
 - **Nothing runs the script.** A maintainer who does not use it carries in work that no gate read.
 - **Until the `sign` job rewrites the commits, the fork pull request and `accepted/pr-<n>` are one commit.** A check run belongs to a SHA, so the mirror's green gates appear on the fork pull request. Each gate is honest, and the display is not.
-- **Applying a contribution raises what its code is allowed to do.** A pull request from a fork runs a workflow with a read-only token. The job that holds this repository's own token skips such a pull request. A branch here runs a workflow with this repository's own token, from the head of the pull request and before anyone approves it. The workflows that hold that token run code from `.github/`, and source helpers from `scripts/`. A contribution that changes either directory can therefore gain that token the moment the maintainer applies it.
+- **Applying a contribution raises what its code can do.** A pull request from a fork runs a workflow with a read-only token. The job that holds this repository's own token skips such a pull request. A branch here runs a workflow with this repository's own token, from the head of the pull request and before anyone approves it. The workflows that hold that token run code from `.github/`, and source helpers from `scripts/`. A contribution that changes either directory can therefore gain that token the moment the maintainer applies it.
 
   The script warns and names each such file. It does not refuse, because a refusal would close this path to every contribution that improves the gate. `main` is unreachable from there, because its ruleset admits no bypass actor.
 
