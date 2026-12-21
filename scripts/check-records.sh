@@ -8,6 +8,8 @@
 #   check-records.sh [directory]
 #
 #   PURBA_CHECK_PROSE   a built check-prose, run in place of `cargo run`, when set
+#   PURBA_BASE          the commit taken as `main`. Without it, the merge base
+#                       with origin/main
 #
 # Exits 1 when a record, the comment of the template or a copy breaks a rule,
 # and 2 when this script cannot decide.
@@ -389,6 +391,55 @@ if top=$(git rev-parse --show-toplevel 2>/dev/null); then
     printf '\na pattern in a reach that matches no tracked file\n\n'
     printf '  %s\n' "${found[@]}"
   fi
+fi
+
+# The base is read only when a record links a commit, and outside a git
+# repository no link is read. Each address is built from `site`, so lint:links
+# visits none of them as written.
+#
+#   the decision:  docs/decisions/a-record-keeps-a-copy-of-the-evidence-it-cites.md
+site=github.com/kalonji-tools/purba
+kept=(
+  "https://${site}/tree/eff7a9d/research/macos-start/zygote"
+  "https://${site}/commit/de826d5060c00d3769c6a235a3bc0c69295e34e3"
+)
+commit_link="https://${site//./\\.}/(blob|tree|commit)/[0-9a-f]{7,40}[^)> \`]*"
+links=()
+[[ -z "${top}" ]] ||
+  mapfile -t links < <(grep -H -n -o -E "${commit_link}" "${records[@]}" || true)
+if [[ ${#links[@]} -gt 0 ]]; then
+  shallow=$(git rev-parse --is-shallow-repository) ||
+    cannot "git cannot say whether this clone is shallow."
+  [[ "${shallow}" == false ]] ||
+    cannot "this clone is shallow, so a link to a commit cannot be checked. \
+Fetch the whole history."
+  base=${PURBA_BASE:-}
+  if [[ -z "${base}" ]]; then
+    base=$(git merge-base origin/main HEAD 2>/dev/null) ||
+      cannot 'the base cannot be found. Fetch origin/main, or name the base in PURBA_BASE.'
+  fi
+  main=$(git rev-parse --quiet --verify --end-of-options "${base}^{commit}") ||
+    cannot "the base ${base} is no commit."
+
+  found=()
+  for link in "${links[@]}"; do
+    address=${link#*:*:}
+    for keep in "${kept[@]}"; do
+      [[ "${address}" != "${keep}" ]] || continue 2
+    done
+    sha=${address#*/purba/*/}
+    sha=${sha%%[/?#]*}
+    if commit=$(git rev-parse --quiet --verify "${sha}^{commit}") &&
+      git merge-base --is-ancestor "${commit}" "${main}"; then
+      continue
+    fi
+    found+=("${link%":${address}"}: ${address}")
+  done
+  [[ ${#found[@]} -eq 0 ]] || refuse \
+    "A record links a commit only when \`main\` holds it, because a branch beside \
+\`main\` can be deleted, and each link into it then dies. Copy what the record cites into \
+\`docs/evidence/<record>/<item>/\`, caption the item under Evidence, and link the copy." \
+    "${found[@]}"
 fi
 
 # Three borrowed rules a command cannot decide, reported and never

@@ -93,6 +93,10 @@ decision sentence stands."
   rejected_refused="A lost option states why it lost, with no mark, because Rejected marks \
 nothing in a list of losers. \`mise run fmt:records\` strips Rejected., and the author rewrites \
 any other form by hand."
+  off_main_refused="A record links a commit only when \`main\` holds it, because a branch beside \
+\`main\` can be deleted, and each link into it then dies. Copy what the record cites into \
+\`docs/evidence/<record>/<item>/\`, caption the item under Evidence, and link the copy."
+  purba=https://github.com/kalonji-tools/purba
   landscape >LANDSCAPE.md
   template=docs/decisions/.template.md
   register >"${template}"
@@ -1357,4 +1361,148 @@ FAKE
   ran=$(calls check-prose)
   [[ -z "${started}" ]]
   [[ "${ran}" == *"participles.txt ${record}"* ]]
+}
+
+@test "a link in a record to a commit that only another branch holds is refused" {
+  tree=$(git rev-parse 'HEAD^{tree}')
+  side=$(git commit-tree -m "proto: a result" "${tree}")
+  git branch side "${side}"
+  link="${purba}/blob/${side}/result.md"
+  prose "The result shows it in [a result](${link})."
+
+  run env PURBA_BASE=main "${script}"
+
+  [[ "${status}" -eq 1 ]]
+  output_has_line "${off_main_refused}"
+  output_has_line "  ${record}:5: ${link}"
+}
+
+@test "a link in a record to a commit of its own branch, after the base, is refused" {
+  base=$(git rev-parse HEAD)
+  commit "docs: a result"
+  link="${purba}/blob/$(git rev-parse --short=8 HEAD)/result.md?plain=1#L3"
+  prose "The result shows it in [a result](${link})."
+
+  run env PURBA_BASE="${base}" "${script}"
+
+  [[ "${status}" -eq 1 ]]
+  output_has_line "  ${record}:5: ${link}"
+}
+
+@test "a link in a record to a commit that the base holds passes" {
+  start=$(git rev-parse HEAD)
+  prose "The tree holds it in [the start](${purba}/tree/${start}/docs)."
+
+  run env PURBA_BASE=main "${script}"
+
+  [[ "${status}" -eq 0 ]]
+}
+
+@test "the two links that keep their SHA link pass without their commit, and no other does" {
+  zygote="${purba}/tree/eff7a9d/research/macos-start/zygote"
+  wheel="${purba}/commit/de826d5060c00d3769c6a235a3bc0c69295e34e3"
+  inside="${zygote}/run.sh"
+  prose "The folder [zygote](${zygote}) and the build [de826d50](${wheel}) hold it."
+  swap "- **That.** It lost." "- **That.** It lost, as [a script](${inside}) shows."
+
+  run env PURBA_BASE=main "${script}"
+
+  [[ "${status}" -eq 1 ]]
+  output_has_line "  ${record}:9: ${inside}"
+  # errexit ignores a command that `!` negates, so `|| false` makes it fail the test.
+  ! output_has_line "  ${record}:5: ${zygote}" || false
+  ! output_has_line "  ${record}:5: ${wheel}" || false
+}
+
+@test "in a shallow clone, a record with a link to a commit cannot be checked" {
+  start=$(git rev-parse HEAD)
+  prose "The tree holds it in [the start](${purba}/tree/${start}/docs)."
+  git add --all
+  commit "docs: a record"
+  git clone --quiet --depth 1 "file://${PWD}" "${BATS_TEST_TMPDIR}/shallow"
+  cd "${BATS_TEST_TMPDIR}/shallow"
+
+  run env PURBA_BASE=HEAD "${script}"
+
+  [[ "${status}" -eq 2 ]]
+  [[ "${output}" == *"whole history"* ]]
+}
+
+@test "with no base, a link to a commit cannot be checked, and a record with none passes" {
+  unset PURBA_BASE
+
+  run "${script}"
+
+  [[ "${status}" -eq 0 ]]
+
+  start=$(git rev-parse HEAD)
+  prose "The tree holds it in [the start](${purba}/tree/${start}/docs)."
+
+  run "${script}"
+
+  [[ "${status}" -eq 2 ]]
+  [[ "${output}" == *"PURBA_BASE"* ]]
+}
+
+@test "a link to the page of a commit outside main is refused, second on its line" {
+  tree=$(git rev-parse 'HEAD^{tree}')
+  side=$(git commit-tree -m "proto: a result" "${tree}")
+  git branch side "${side}"
+  start=$(git rev-parse HEAD)
+  held="${purba}/tree/${start}/docs"
+  link="${purba}/commit/${side}"
+  prose "The tree holds it in [the start](${held}) and [a result](${link})."
+
+  run env PURBA_BASE=main "${script}"
+
+  [[ "${status}" -eq 1 ]]
+  output_has_line "  ${record}:5: ${link}"
+  ! output_has_line "  ${record}:5: ${held}" || false
+}
+
+@test "with no PURBA_BASE, the base is the merge base of HEAD with origin/main" {
+  unset PURBA_BASE
+  git update-ref refs/remotes/origin/main HEAD
+  commit "docs: a result"
+  head=$(git rev-parse HEAD)
+  link="${purba}/blob/${head}/result.md"
+  prose "The result shows it in [a result](${link})."
+
+  run "${script}"
+
+  [[ "${status}" -eq 1 ]]
+  output_has_line "  ${record}:5: ${link}"
+}
+
+@test "outside a git repository, a link in a record to a commit is not read" {
+  unknown=0123456789abcdef0123456789abcdef01234567
+  prose "The result shows it in [a result](${purba}/commit/${unknown})."
+  mkdir -p "${BATS_TEST_TMPDIR}/bare/docs/decisions"
+  cp "${record}" "${template}" "${BATS_TEST_TMPDIR}/bare/docs/decisions/"
+  cp LANDSCAPE.md "${BATS_TEST_TMPDIR}/bare/"
+  cd "${BATS_TEST_TMPDIR}/bare"
+
+  run "${script}"
+
+  [[ "${status}" -eq 0 ]]
+}
+
+@test "a PURBA_BASE that git cannot read cannot be checked" {
+  start=$(git rev-parse HEAD)
+  prose "The tree holds it in [the start](${purba}/tree/${start}/docs)."
+
+  run env PURBA_BASE=no-such-base "${script}"
+
+  [[ "${status}" -eq 2 ]]
+  [[ "${output}" == *"no-such-base"* ]]
+}
+
+@test "a short SHA that the base holds passes, and a link to another repository is not read" {
+  short=$(git rev-parse --short=8 HEAD)
+  other=https://github.com/owner/repo/blob/0123456789abcdef0123456789abcdef01234567/a.md
+  prose "The start holds it in [its commit](${purba}/commit/${short}) and [another](${other})."
+
+  run env PURBA_BASE=main "${script}"
+
+  [[ "${status}" -eq 0 ]]
 }
