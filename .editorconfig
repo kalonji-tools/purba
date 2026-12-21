@@ -21,6 +21,10 @@ max_line_length = off
 [.config/needs.toml]
 max_line_length = off
 
+# Each line of the list is the file name of a record, and no width bounds a name.
+[.config/records-that-link-a-comment]
+max_line_length = off
+
 # A copy of a record's evidence keeps each byte of the commit it came from.
 [docs/evidence/**]
 indent_style = unset

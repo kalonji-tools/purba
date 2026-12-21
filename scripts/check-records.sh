@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # The decision-record rules a command can decide, in each record, in the
-# comment of the template, and in the copies of the evidence of the records.
+# comment of the template, in the copies of the evidence of the records, and in
+# the list of records that may still link a comment on GitHub.
 #
 #   the decision:  docs/decisions/a-record-is-rewritten-not-amended.md
 #   the task:      mise run lint:records
@@ -11,8 +12,8 @@
 #   PURBA_BASE          the commit taken as `main`. Without it, the merge base
 #                       with origin/main
 #
-# Exits 1 when a record, the comment of the template or a copy breaks a rule,
-# and 2 when this script cannot decide.
+# This script exits 1 when a record, the comment of the template, a copy or a
+# line of the list breaks a rule. It exits 2 when it cannot decide.
 #
 # It reports every rule before it exits, because a writer fixing one refusal
 # should not have to run it again to find the next.
@@ -393,15 +394,20 @@ if top=$(git rev-parse --show-toplevel 2>/dev/null); then
   fi
 fi
 
-# The base is read only when a record links a commit, and outside a git
-# repository no link is read. Each address is built from `site`, so lint:links
-# visits none of them as written.
+# The check reads the base only when a record links a commit. Outside a git
+# repository, it reads no link to a commit. The script builds each address from
+# `site`, so lint:links visits none of them as written.
 #
 #   the decision:  docs/decisions/a-record-keeps-a-copy-of-the-evidence-it-cites.md
 site=github.com/kalonji-tools/purba
 kept=(
   "https://${site}/tree/eff7a9d/research/macos-start/zygote"
   "https://${site}/commit/de826d5060c00d3769c6a235a3bc0c69295e34e3"
+  "https://${site}/actions/runs/43061327780"
+  "https://${site}/actions/runs/43074911472"
+  "https://${site}/actions/runs/50033805608"
+  "https://${site}/actions/runs/50180924810"
+  "https://${site}/actions/runs/50340539688"
 )
 commit_link="https://${site//./\\.}/(blob|tree|commit)/[0-9a-f]{7,40}[^)> \`]*"
 links=()
@@ -441,6 +447,62 @@ Fetch the whole history."
 \`docs/evidence/<record>/<item>/\`, caption the item under Evidence, and link the copy." \
     "${found[@]}"
 fi
+
+# A record that the list names may still link a comment, and only the links
+# that `kept` names may link a CI run. With no list, no record may link a
+# comment. A form of address that the patterns below do not name passes.
+#
+#   the decision:  docs/decisions/a-record-keeps-a-copy-of-the-evidence-it-cites.md
+listed=$(dirname "$(dirname "${dir}")")/.config/records-that-link-a-comment
+listed=${listed#./}
+waiting=()
+[[ ! -e "${listed}" ]] || mapfile -t waiting <"${listed}" ||
+  cannot "${listed} cannot be read."
+declare -A waits=() linking=()
+for name in "${waiting[@]}"; do
+  [[ -z "${name}" ]] || waits[${name}]=1
+done
+comment_kind='(issue|discussion|commit|gist)comment-|pullrequestreview-|discussion_r'
+comment_link="#(${comment_kind})[0-9]+|/pull/[0-9]+/[^#)> \`]*#r[0-9]+|/comments/[0-9]+"
+run_link="/(runs|checks|jobs)/[0-9]+|[?&]check_run_id=[0-9]+"
+host=${site%%/*}
+github="https?://(www\.|gist\.|api\.)?${host//./\\.}/"
+part="[^)> \`]*"
+github_link="${github}${part}(${comment_link}|${run_link})${part}"
+mapfile -t sources < <(grep -H -n -o -E "${github_link}" "${records[@]}" || true)
+found=()
+for source in "${sources[@]}"; do
+  address=${source#*:*:}
+  for keep in "${kept[@]}"; do
+    [[ "${address}" != "${keep}" ]] || continue 2
+  done
+  name=${source%%:*}
+  name=${name##*/}
+  if [[ "${address}" =~ ${comment_link} ]]; then
+    linking[${name}]=1
+    [[ -z "${waits[${name}]:-}" ]] || continue
+  fi
+  found+=("${source%":${address}"}: ${address}")
+done
+[[ ${#found[@]} -eq 0 ]] || refuse \
+  "A record links a copy of a comment or of a CI log, never its page on GitHub. \
+The page does not move with git to another host, and GitHub deletes a CI log. Copy the source \
+into \`docs/evidence/<record>/<item>/\`, caption the item under Evidence, and link the copy. A \
+record that \`.config/records-that-link-a-comment\` names may still link a comment." \
+  "${found[@]}"
+
+stale=()
+for i in "${!waiting[@]}"; do
+  name=${waiting[i]}
+  [[ -n "${name}" && -n "${linking[${name}]:-}" ]] ||
+    stale+=("${listed}:$((i + 1)): ${name}")
+done
+[[ ${#stale[@]} -eq 0 ]] || refuse \
+  "Each line of \`.config/records-that-link-a-comment\` names a record that still \
+links a comment on GitHub. A line whose record links none would let that record link a comment \
+again. Delete each line that is blank, names no record, or names a record with no link to a \
+comment." \
+  "${stale[@]}"
 
 # Three borrowed rules a command cannot decide, reported and never
 # refused. The active voice rule admits the passive where a sentence cannot
