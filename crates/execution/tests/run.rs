@@ -148,6 +148,40 @@ fn a_worker_loads_each_module_once() {
 }
 
 #[test]
+fn a_module_that_keeps_a_descriptor_or_a_shared_mapping_as_it_loads_runs_again_for_each_test() {
+    // Each process that runs the body writes a line to `loads`. If each test's
+    // process loads the module again, `loads` holds three lines.
+    let ran = |name: &str, keeps: &str| {
+        let loads = std::env::temp_dir().join(format!("purba-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_file(&loads);
+        let test_keeps = module(
+            &format!("test_{name}.py"),
+            &format!(
+                "import mmap\nimport os\n\n\
+                 with open({loads:?}, 'a') as loads:\n    loads.write('load\\n')\n\n\
+                 kept = {keeps}\n\n\
+                 def test_first():\n    assert 1 == 1\n\n\
+                 def test_second():\n    assert 2 == 2\n"
+            ),
+        );
+        let kinds = kinds(&test_keeps, &["test_first", "test_second"]);
+        let body = std::fs::read_to_string(&loads).expect("the body wrote its line");
+        std::fs::remove_file(&loads).expect("the body wrote its line");
+        (kinds, body)
+    };
+    let again = || ([Kind::Passed, Kind::Passed].to_vec(), "load\n".repeat(3));
+    assert_eq!(
+        [
+            ran("opened", "open(os.devnull)"),
+            ran("mapped", "mmap.mmap(-1, 1)")
+        ],
+        [again(), again()],
+        "a zygote whose load leaves a file descriptor or a shared mapping ends, and the body \
+         runs again in each test's process",
+    );
+}
+
+#[test]
 fn another_exception_gives_raised() {
     let test_raises = module(
         "test_raises.py",

@@ -72,7 +72,7 @@ fn live_as_zygote(
     let py = worker.py;
     call_atexit(py, "_clear");
     if load {
-        let (descriptors_before, mappings_before) = (descriptors::listed(), mappings::listed());
+        let before = Held::now();
         let result = catch("execution", || worker.load(module));
         let failed = result.is_err();
         send(
@@ -85,13 +85,7 @@ fn live_as_zygote(
             send(&mut frames, &Message::Ready);
             end(py);
         }
-        if threaded(py)
-            || opened_between(
-                descriptors_before.as_deref(),
-                descriptors::listed().as_deref(),
-            )
-            || mapped_between(mappings_before.as_deref(), mappings::listed().as_deref())
-        {
+        if shares(py, &before) {
             send(&mut frames, &Message::Reloads);
             end(py);
         }
@@ -171,7 +165,7 @@ enum Way {
 
 /// What each child of a zygote starts from: the module, and whether the child
 /// loads it. A child loads it when the zygote loaded nothing, since the first
-/// zygote's load left a thread alive.
+/// zygote's load left a thread alive, a file descriptor or a shared mapping.
 struct Children<'m> {
     module: &'m Module,
     loads: bool,
@@ -185,23 +179,44 @@ fn threaded(py: Python<'_>) -> bool {
         .is_some_and(|others| !others.is_empty())
 }
 
-/// Whether `now` holds a file descriptor that `before` lacks. A list that did
-/// not read counts as one that holds a new descriptor.
-fn opened_between(
-    before: Option<&[descriptors::Descriptor]>,
-    now: Option<&[descriptors::Descriptor]>,
-) -> bool {
-    match (before, now) {
-        (Some(before), Some(now)) => descriptors::opened(before, now),
-        _ => true,
+/// Whether a process that this one forks cannot stand for it: a Python thread
+/// other than the main one is alive, and a fork keeps only the thread that
+/// called it; or this one holds a file descriptor or a shared mapping that
+/// `before` lacks, and a fork shares it.
+fn shares(py: Python<'_>, before: &Held) -> bool {
+    threaded(py) || before.grew(&Held::now())
+}
+
+/// What a process holds that each process it forks shares: its file
+/// descriptors and its shared mappings. A list is `None` when it did not read.
+struct Held {
+    descriptors: Option<Vec<descriptors::Descriptor>>,
+    mappings: Option<Vec<mappings::Mapping>>,
+}
+
+impl Held {
+    /// What this process holds now.
+    fn now() -> Self {
+        Self {
+            descriptors: descriptors::listed(),
+            mappings: mappings::listed(),
+        }
+    }
+
+    /// Whether `now` holds a descriptor or a mapping that `self` lacks.
+    fn grew(&self, now: &Self) -> bool {
+        grew(self.descriptors.as_deref(), now.descriptors.as_deref())
+            || grew(self.mappings.as_deref(), now.mappings.as_deref())
     }
 }
 
-/// Whether `now` holds a shared mapping that `before` lacks. A list that did
-/// not read counts as one that holds a new mapping.
-fn mapped_between(before: Option<&[mappings::Mapping]>, now: Option<&[mappings::Mapping]>) -> bool {
+/// Whether `now` holds an item that `before` lacks: for a descriptor, a new
+/// number or a number that reaches another file; for a mapping, new addresses
+/// or addresses that map another file. A list that did not read counts as one
+/// that holds a new item.
+fn grew<T: PartialEq>(before: Option<&[T]>, now: Option<&[T]>) -> bool {
     match (before, now) {
-        (Some(before), Some(now)) => mappings::made(before, now),
+        (Some(before), Some(now)) => now.iter().any(|held| !before.contains(held)),
         _ => true,
     }
 }
@@ -244,8 +259,7 @@ fn live_as_child(
         silence();
         REPLAYS.hold(own, &frames);
     }
-    *STARTED.lock().unwrap_or_else(PoisonError::into_inner) = descriptors::listed();
-    *MAPPED.lock().unwrap_or_else(PoisonError::into_inner) = mappings::listed();
+    *STARTED.lock().unwrap_or_else(PoisonError::into_inner) = Held::now();
     call_atexit(py, "_clear");
     let mut facts = None;
     let mut met = Met {
@@ -403,13 +417,12 @@ fn exit(code: libc::c_int) -> ! {
 /// waits for the reader.
 static HELD: Mutex<Option<libc::sigaction>> = Mutex::new(None);
 
-/// The file descriptors that the case's process held as it started, before it
-/// loaded the module or built the inputs of its test.
-static STARTED: Mutex<Option<Vec<descriptors::Descriptor>>> = Mutex::new(None);
-
-/// The shared mappings that the case's process held as it started, before it
-/// loaded the module or built the inputs of its test.
-static MAPPED: Mutex<Option<Vec<mappings::Mapping>>> = Mutex::new(None);
+/// What the case's process held as it started, before it loaded the module or
+/// built the inputs of its test.
+static STARTED: Mutex<Held> = Mutex::new(Held {
+    descriptors: None,
+    mappings: None,
+});
 
 /// Whether another wait took the child: a wait of the test, or of its module,
 /// that waits for any child.
@@ -439,18 +452,8 @@ const RAISES: libc::c_int = 2;
 const REFUSED: libc::c_int = 3;
 
 impl Readers for Forks {
-    fn threaded(&self, py: Python<'_>) -> bool {
-        threaded(py)
-    }
-
-    fn opened(&self) -> bool {
-        let started = STARTED.lock().unwrap_or_else(PoisonError::into_inner);
-        opened_between(started.as_deref(), descriptors::listed().as_deref())
-    }
-
-    fn mapped(&self) -> bool {
-        let started = MAPPED.lock().unwrap_or_else(PoisonError::into_inner);
-        mapped_between(started.as_deref(), mappings::listed().as_deref())
+    fn shares(&self, py: Python<'_>) -> bool {
+        shares(py, &STARTED.lock().unwrap_or_else(PoisonError::into_inner))
     }
 
     fn fork(&self, py: Python<'_>) -> io::Result<Option<i32>> {
@@ -553,16 +556,8 @@ impl Replays {
 }
 
 impl Readers for Replays {
-    fn threaded(&self, py: Python<'_>) -> bool {
-        READERS.threaded(py)
-    }
-
-    fn opened(&self) -> bool {
-        READERS.opened()
-    }
-
-    fn mapped(&self) -> bool {
-        READERS.mapped()
+    fn shares(&self, py: Python<'_>) -> bool {
+        READERS.shares(py)
     }
 
     fn fork(&self, py: Python<'_>) -> io::Result<Option<i32>> {
@@ -1220,33 +1215,92 @@ fn gave(
 
 #[cfg(test)]
 mod tests {
-    use super::{mapped_between, opened_between};
+    use super::{Held, grew};
+    use crate::descriptors::Descriptor;
+    use crate::mappings::Mapping;
+
+    /// Whether `now` holds an item that `before` lacks, where both lists read.
+    fn new<T: PartialEq>(before: &[T], now: &[T]) -> bool {
+        grew(Some(before), Some(now))
+    }
 
     #[test]
     fn a_list_that_did_not_read_counts_as_one_that_holds_a_new_item() {
+        let read = || Held {
+            descriptors: Some(Vec::new()),
+            mappings: Some(Vec::new()),
+        };
+        let no_descriptors = || Held {
+            descriptors: None,
+            ..read()
+        };
+        let no_mappings = || Held {
+            mappings: None,
+            ..read()
+        };
         assert!(
-            opened_between(None, Some(&[])),
+            no_descriptors().grew(&read()),
             "a first list of descriptors that did not read counts as one that holds a new one"
         );
         assert!(
-            opened_between(Some(&[]), None),
+            read().grew(&no_descriptors()),
             "a later list of descriptors that did not read counts as one that holds a new one"
         );
         assert!(
-            !opened_between(Some(&[]), Some(&[])),
-            "two lists of descriptors that read and hold the same ones hold no new one"
-        );
-        assert!(
-            mapped_between(None, Some(&[])),
+            no_mappings().grew(&read()),
             "a first list of mappings that did not read counts as one that holds a new one"
         );
         assert!(
-            mapped_between(Some(&[]), None),
+            read().grew(&no_mappings()),
             "a later list of mappings that did not read counts as one that holds a new one"
         );
         assert!(
-            !mapped_between(Some(&[]), Some(&[])),
-            "two lists of mappings that read and hold the same ones hold no new one"
+            !read().grew(&read()),
+            "lists that read and hold the same items hold no new one"
+        );
+    }
+
+    #[test]
+    fn a_descriptor_that_the_first_list_lacks_was_opened() {
+        let before: [Descriptor; 1] = [(3, 1, 10)];
+        assert!(
+            new(&before, &[(3, 1, 10), (4, 1, 11)]),
+            "descriptor 4 is new"
+        );
+        assert!(
+            new(&before, &[(3, 1, 10), (5, 1, 10)]),
+            "descriptor 5 opens the same file again, with an offset of its own"
+        );
+        assert!(
+            new(&before, &[(3, 1, 12)]),
+            "descriptor 3 now reaches another file, so it was opened again"
+        );
+        assert!(
+            new(&before, &[(3, 2, 10)]),
+            "descriptor 3 now reaches a file on another device, so it was opened again"
+        );
+        assert!(
+            new(&[(3, 1, 10), (4, 1, 11)], &[(5, 1, 12)]),
+            "descriptor 5 is new, though the later list is shorter"
+        );
+        assert!(
+            !new(&before, &[(3, 1, 10)]),
+            "the same list holds nothing new"
+        );
+        assert!(!new(&before, &[]), "a closed descriptor is nothing new");
+    }
+
+    #[test]
+    fn a_mapping_that_the_first_list_lacks_was_made() {
+        let first: [Mapping; 1] = [(0x1000, 0x2000, 1, 7)];
+        assert!(
+            new(&first, &[(0x1000, 0x3000, 1, 7)]),
+            "a mapping that grew counts"
+        );
+        let two: [Mapping; 2] = [(0x1000, 0x2000, 1, 7), (0x5000, 0x6000, 1, 8)];
+        assert!(
+            !new(&two, &[(0x5000, 0x6000, 1, 8)]),
+            "a list that lost one mapping and kept another holds no new mapping"
         );
     }
 }

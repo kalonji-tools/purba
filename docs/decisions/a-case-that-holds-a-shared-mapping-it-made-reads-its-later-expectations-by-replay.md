@@ -60,7 +60,7 @@ A replay runs the test again in a fork of the zygote, and makes its own mapping.
 
 ## Confirmation
 
-`mise run test:rust` checks that the test's process forks none to read an expectation alone when `mapped` holds.
+`mise run test:rust` checks that the test's process forks none to read an expectation alone when `shares` holds.
 It also checks the list on Linux and on macOS: a shared page, anonymous or of a file, and a private one.
 It checks the parse of the rows of `/proc/self/maps`, and the compare of the mappings.
 `mise run test:wheel` checks the column of the replay in each row of the table.

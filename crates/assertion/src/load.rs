@@ -609,22 +609,33 @@ pub enum Verdict {
 }
 
 /// What the expectations and the steps of one case need from the process that
-/// runs it.
+/// runs it. Each process answers `shares` itself, since no default knows what
+/// the process holds.
+///
+/// ```compile_fail,E0046
+/// struct Clean;
+///
+/// impl purba_assertion::Readers for Clean {
+///     fn fork(&self, _py: pyo3::Python<'_>) -> std::io::Result<Option<i32>> {
+///         Ok(None)
+///     }
+///
+///     fn wait(&self, _pid: i32) -> Option<purba_assertion::Verdict> {
+///         None
+///     }
+///
+///     fn end(&self, _verdict: purba_assertion::Verdict) -> ! {
+///         std::process::exit(0)
+///     }
+/// }
+/// ```
 pub trait Readers: Sync {
-    /// Whether a Python thread other than the main one is alive.
-    fn threaded(&self, py: Python<'_>) -> bool;
-
-    /// Whether the case's process holds a file descriptor that it did not hold
-    /// as it started.
-    fn opened(&self) -> bool {
-        false
-    }
-
-    /// Whether the case's process holds a shared mapping of memory that it did
-    /// not hold as it started.
-    fn mapped(&self) -> bool {
-        false
-    }
+    /// Whether a reader cannot stand for the case's process: a Python thread
+    /// other than the main one is alive, and a fork keeps only the thread that
+    /// called it; or the case's process holds a file descriptor or a shared
+    /// mapping of memory that it did not hold as it started, and a fork shares
+    /// it.
+    fn shares(&self, py: Python<'_>) -> bool;
 
     /// Forks a reader. Gives `None` in the reader, and the reader's pid in the
     /// process that forked it.
@@ -910,7 +921,7 @@ impl Read {
         // A child of the fork inherits each lock, so none is held across it.
         drop(state);
         readers.expecting(py);
-        if readers.threaded(py) || readers.opened() || readers.mapped() {
+        if readers.shares(py) {
             self.state().readings.replay = (index + 1..test.end).collect();
             return Ok(true);
         }
