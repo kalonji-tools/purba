@@ -60,6 +60,25 @@ LINES
   [[ "${lines}" -eq 1 ]]
 }
 
+# Python buffers what a module prints to a pipe, and each process that forks
+# from the zygote would write that buffer again.
+@test "a line that a module prints as it loads prints once" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'print("loaded")' \
+    'def test_one():' '    assert 1 == 1' \
+    'def test_two():' '    assert 1 == 1' >test_loud.py
+
+  run -0 --separate-stderr purba test_loud.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+loaded
+test_loud.py::test_one passed
+test_loud.py::test_two passed
+2 cases: 2 passed
+LINES
+  [[ -z "${stderr}" ]] || false
+}
+
 # The zygote loads the module once, and finds the thread. Each test then loads
 # the module again in its own process.
 @test "a module body that leaves a thread alive runs again for each test" {

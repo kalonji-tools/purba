@@ -12,7 +12,8 @@ mod load;
 mod rewrite;
 
 pub use load::{
-    Loaded, LoadedTest, Readers, Readings, Replaced, Swallowed, Verdict, Watched, load, load_shown,
+    Alone, Ends, Loaded, LoadedTest, Readers, Readings, Replaced, Stop, Swallowed, Verdict,
+    Watched, load, load_shown,
 };
 pub use rewrite::{Rewrite, Try, rewrite};
 

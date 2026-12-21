@@ -12,7 +12,7 @@ use pyo3::types::{
 use pyo3::{Bound, IntoPyObject, Py, PyAny, PyErr, PyResult, Python, pyclass, pymethods};
 use ruff_python_ast::CmpOp;
 use std::collections::HashMap;
-use std::io;
+use std::ops::Range;
 use std::panic::{self, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
@@ -525,8 +525,8 @@ impl Ran {
         let read = self.read.get();
         let line = mark.line;
         if read.inside_a_reading() {
-            if let Some(readers) = read.reader() {
-                readers.end(Verdict::Refused);
+            if let Some(ends) = read.reader() {
+                ends.end(Verdict::Refused);
             }
             read.fault(
                 "assert-in-reading",
@@ -608,49 +608,57 @@ pub enum Verdict {
     Refused,
 }
 
+/// What the first expectation of a case learns from its process.
+///
+/// This process is the reader of the expectation at an index; or it gives the
+/// verdict of each reader that it forked, and why it forked no more, when it
+/// stopped; or it leaves each later expectation to a replay.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Alone {
+    Reader(usize),
+    Read(Vec<(usize, Verdict)>, Option<Stop>),
+    Replay,
+}
+
+/// Why the case's process forked no more readers: the operating system
+/// refused the fork, in the words of the refusal, or another wait of the test
+/// took the reader of the expectation at an index.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Stop {
+    Refused(String),
+    Reaped(usize),
+}
+
+/// How a process that reads one expectation alone ends: a reader, or a replay.
+pub trait Ends: Sync {
+    /// Ends the process, with `verdict`.
+    fn end(&self, verdict: Verdict) -> !;
+}
+
 /// What the expectations and the steps of one case need from the process that
-/// runs it. Each process answers `shares` itself, since no default knows what
+/// runs it. Each process answers `alone` itself, since no default knows what
 /// the process holds.
 ///
 /// ```compile_fail,E0046
 /// struct Clean;
 ///
-/// impl purba_assertion::Readers for Clean {
-///     fn fork(&self, _py: pyo3::Python<'_>) -> std::io::Result<Option<i32>> {
-///         Ok(None)
-///     }
-///
-///     fn wait(&self, _pid: i32) -> Option<purba_assertion::Verdict> {
-///         None
-///     }
-///
+/// impl purba_assertion::Ends for Clean {
 ///     fn end(&self, _verdict: purba_assertion::Verdict) -> ! {
 ///         std::process::exit(0)
 ///     }
 /// }
+///
+/// impl purba_assertion::Readers for Clean {}
 /// ```
-pub trait Readers: Sync {
-    /// Whether a reader cannot stand for the case's process: a Python thread
-    /// other than the main one is alive, and a fork keeps only the thread that
-    /// called it; or the case's process holds a file descriptor or a shared
-    /// mapping of memory that it did not hold as it started, and a fork shares
-    /// it.
-    fn shares(&self, py: Python<'_>) -> bool;
-
-    /// Forks a reader. Gives `None` in the reader, and the reader's pid in the
-    /// process that forked it.
-    ///
-    /// # Errors
-    ///
-    /// The operating system refused the fork.
-    fn fork(&self, py: Python<'_>) -> io::Result<Option<i32>>;
-
-    /// Waits for the reader `pid` to end, and gives its verdict, or `None`
-    /// when another wait of the test took the reader first.
-    fn wait(&self, pid: i32) -> Option<Verdict>;
-
-    /// Ends a reader, with `verdict`.
-    fn end(&self, verdict: Verdict) -> !;
+pub trait Readers: Ends {
+    /// Reads each expectation in `later` alone, as the case reaches its first
+    /// expectation: forks a reader for each, one at a time, and waits for
+    /// each. Forks none, and gives [`Alone::Replay`], when a reader cannot
+    /// stand for the case's process: a Python thread other than the main one
+    /// is alive, and a fork keeps only the thread that called it; or the
+    /// case's process holds a file descriptor or a shared mapping of memory
+    /// that it did not hold as it started, and a fork shares it.
+    fn alone(&self, py: Python<'_>, later: Range<usize>) -> Alone;
 
     /// Names what the case replaced: a hook of the process, which it puts back,
     /// the warning filters, or the events of the watch of the paths. Gives
@@ -658,9 +666,6 @@ pub trait Readers: Sync {
     fn replaced(&self, _py: Python<'_>) -> Option<Replaced> {
         None
     }
-
-    /// Hears that the case reached its first expectation.
-    fn expecting(&self, _py: Python<'_>) {}
 }
 
 /// What a case or a module replaced that a test keeps: the first hook of the
@@ -714,6 +719,7 @@ pub struct Readings {
 #[derive(Default)]
 struct State {
     readers: Option<&'static dyn Readers>,
+    ends: Option<&'static dyn Ends>,
     reader: Option<usize>,
     started: bool,
     reading: bool,
@@ -768,19 +774,19 @@ impl Read {
     /// Whether a case runs, and has not reached its first expectation.
     fn before_the_first_expectation(&self) -> bool {
         let state = self.state();
-        state.readers.is_some() && !state.started
+        state.ends.is_some() && !state.started
     }
 
     /// Whether a case runs inside a reading.
     fn inside_a_reading(&self) -> bool {
         let state = self.state();
-        state.readers.is_some() && state.reading
+        state.ends.is_some() && state.reading
     }
 
-    /// The readers, when this process is a reader or a replay.
-    fn reader(&self) -> Option<&'static dyn Readers> {
+    /// How this process ends, when it is a reader or a replay.
+    fn reader(&self) -> Option<&'static dyn Ends> {
         let state = self.state();
-        state.reader.and(state.readers)
+        state.reader.and(state.ends)
     }
 
     /// Closes the reading of the expectation at `index`, whose call handed
@@ -788,8 +794,8 @@ impl Read {
     /// other process panics, since the rewrite writes no such call.
     fn mismatched(&self, index: usize) -> ! {
         self.state().reading = false;
-        if let Some(readers) = self.reader() {
-            readers.end(Verdict::Raises);
+        if let Some(ends) = self.reader() {
+            ends.end(Verdict::Raises);
         }
         panic!("{READ}({index}): the values do not match the check of the expectation");
     }
@@ -812,9 +818,7 @@ impl Read {
     /// The error of reading the frame of the test.
     fn iterators(&self, py: Python<'_>, index: usize) -> PyResult<()> {
         let (names, line) = match self.expectations.get(index) {
-            Some(expectation)
-                if !expectation.names.is_empty() && self.state().readers.is_some() =>
-            {
+            Some(expectation) if !expectation.names.is_empty() && self.state().ends.is_some() => {
                 (&expectation.names, expectation.line)
             }
             _ => return Ok(()),
@@ -854,7 +858,7 @@ impl Read {
         let Some(expectation) = self
             .expectations
             .get(index)
-            .filter(|expectation| !expectation.inputs.is_empty() && self.state().readers.is_some())
+            .filter(|expectation| !expectation.inputs.is_empty() && self.state().ends.is_some())
         else {
             return Ok(());
         };
@@ -894,13 +898,10 @@ impl Read {
         Ok(())
     }
 
-    /// Forks the readers of a case, and gives whether this process reads the
-    /// expectation at `index`. The first call of a case forks a reader for each
-    /// later expectation of its test, one at a time, and waits for each. When a
-    /// Python thread other than the main one is alive, or the case's process
-    /// holds a file descriptor that it opened or a shared mapping that it made,
-    /// it forks none, and records each later expectation for a replay. A reader
-    /// reads only its own expectation.
+    /// Gives whether this process reads the expectation at `index`. The first
+    /// call of a case asks its process once to read each later expectation of
+    /// its test alone, and records what the process gives. A reader reads only
+    /// its own expectation.
     ///
     /// # Errors
     ///
@@ -920,35 +921,29 @@ impl Read {
         };
         // A child of the fork inherits each lock, so none is held across it.
         drop(state);
-        readers.expecting(py);
-        if readers.shares(py) {
-            self.state().readings.replay = (index + 1..test.end).collect();
-            return Ok(true);
-        }
-        for later in index + 1..test.end {
-            match readers.fork(py) {
-                Ok(None) => {
-                    self.state().reader = Some(later);
-                    return Ok(false);
-                }
-                Ok(Some(pid)) => {
-                    let Some(verdict) = readers.wait(pid) else {
-                        let expectation = &self.known(later)?.text;
-                        self.state().readings.refused = Some(format!(
+        let later = index + 1..test.end;
+        match readers.alone(py, later.clone()) {
+            Alone::Reader(reader) => {
+                self.state().reader = Some(reader);
+                return Ok(false);
+            }
+            Alone::Replay => self.state().readings.replay = later.collect(),
+            Alone::Read(alone, stop) => {
+                let refused = match stop {
+                    None => None,
+                    Some(Stop::Refused(words)) => Some(words),
+                    Some(Stop::Reaped(reader)) => {
+                        let expectation = &self.known(reader)?.text;
+                        Some(format!(
                             "[reaped] a wait in the test or its module took the process that \
                              purba forked to read {expectation} alone; leave purba's children \
                              unwaited"
-                        ));
-                        return Ok(true);
-                    };
-                    self.state().readings.alone.push((later, verdict));
-                }
-                Err(error) => {
-                    self.state().readings.refused = Some(format!(
-                        "purba cannot fork to read an expectation alone: {error}"
-                    ));
-                    return Ok(true);
-                }
+                        ))
+                    }
+                };
+                let mut state = self.state();
+                state.readings.alone = alone;
+                state.readings.refused = refused;
             }
         }
         Ok(true)
@@ -1016,13 +1011,13 @@ impl Read {
             },
             _ => (held(check.as_ref(), value, other.as_ref()), Vec::new(), 0),
         };
-        let (reader, readers) = {
+        let ends = {
             let mut state = self.state();
             state.reading = false;
-            (state.reader, state.readers)
+            state.reader.and(state.ends)
         };
-        if let (Some(_), Some(readers)) = (reader, readers) {
-            readers.end(match held {
+        if let Some(ends) = ends {
+            ends.end(match held {
                 Ok(Some((true, _))) => Verdict::Holds,
                 Ok(Some((false, _))) => Verdict::Fails,
                 Ok(None) | Err(_) => Verdict::Raises,
@@ -1332,25 +1327,26 @@ impl<'py> Loaded<'py> {
         readers: &'static dyn Readers,
         call: impl FnOnce() -> PyResult<T>,
     ) -> Watched<'_, T> {
-        self.observe(readers, None, call)
+        self.observe(readers, Some(readers), None, call)
     }
 
     /// Runs `call` as a replay that reads only the expectation at `index`, and
-    /// ends the process with its verdict through `readers`. When `call` ends
+    /// ends the process with its verdict through `ends`. When `call` ends
     /// before that expectation, the replay ends with the verdict that it
     /// raised.
     pub fn replay<T>(
         &self,
-        readers: &'static dyn Readers,
+        ends: &'static dyn Ends,
         index: usize,
         call: impl FnOnce() -> PyResult<T>,
     ) -> Watched<'_, T> {
-        self.observe(readers, Some(index), call)
+        self.observe(ends, None, Some(index), call)
     }
 
     fn observe<T>(
         &self,
-        readers: &'static dyn Readers,
+        ends: &'static dyn Ends,
+        readers: Option<&'static dyn Readers>,
         reader: Option<usize>,
         call: impl FnOnce() -> PyResult<T>,
     ) -> Watched<'_, T> {
@@ -1358,7 +1354,8 @@ impl<'py> Loaded<'py> {
         let read = self.read.get();
         let _ = ran.take();
         *read.state() = State {
-            readers: Some(readers),
+            readers,
+            ends: Some(ends),
             reader,
             started: reader.is_some(),
             ..State::default()
@@ -1372,7 +1369,7 @@ impl<'py> Loaded<'py> {
         };
         let state = std::mem::take(&mut *read.state());
         if state.reader.is_some() {
-            readers.end(Verdict::Raises);
+            ends.end(Verdict::Raises);
         }
         let mark = ran
             .take()

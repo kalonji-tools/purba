@@ -1,10 +1,11 @@
-//! purba's own fork, which forks a zygote or a test's process. Python's hooks
-//! run around it, as they run around `os.fork`, but purba's signal handlers stay
-//! in the child.
+//! purba's own fork, which forks a zygote, a test's process, a replay or a
+//! reader. Python's hooks run around it, as they run around `os.fork`, but
+//! purba's signal handlers stay in the child.
 //!
-//! `zygote.rs`, `forked.rs` and `order.rs` also call here: to flush Python's
-//! buffers before a fork, to hold `SIGCHLD` around it, to wait for the child,
-//! and to name how the child ended.
+//! `zygote.rs`, `forked.rs`, `interrupt.rs` and `order.rs` also call here: to
+//! flush Python's buffers before a process ends, to hold `SIGCHLD` around a
+//! fork, to wait for the child, to name how the child ended, and to give the
+//! pid of the process.
 
 use std::io::{self, ErrorKind};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -22,14 +23,16 @@ pub enum Forked {
     Parent(libc::pid_t),
 }
 
-/// Forks the process. The fork runs the hooks of `os.register_at_fork`, and the
-/// child reinitializes Python's threads and locks, as `os.fork` does:
+/// Forks the process, after it writes what Python buffered for stdout and
+/// stderr. The fork runs the hooks of `os.register_at_fork`, and the child
+/// reinitializes Python's threads and locks, as `os.fork` does:
 /// <https://github.com/python/cpython/blob/v3.15.2/Modules/posixmodule.c#L8707-L8727>
 ///
 /// # Errors
 ///
 /// The operating system refused the fork.
-pub fn fork(_py: Python<'_>) -> io::Result<Forked> {
+pub fn fork(py: Python<'_>) -> io::Result<Forked> {
+    flush(py);
     OWN.store(true, Ordering::SeqCst);
     // SAFETY: the caller holds the GIL, which `PyOS_BeforeFork` needs.
     unsafe { pyo3::ffi::PyOS_BeforeFork() };
@@ -56,6 +59,12 @@ pub fn fork(_py: Python<'_>) -> io::Result<Forked> {
 /// Whether purba's own fork runs now.
 pub fn own() -> bool {
     OWN.load(Ordering::SeqCst)
+}
+
+/// The pid of this process.
+pub fn pid() -> libc::pid_t {
+    // SAFETY: `getpid` only gives the pid of the process.
+    unsafe { libc::getpid() }
 }
 
 /// The words of the module's process that ended with the wait status

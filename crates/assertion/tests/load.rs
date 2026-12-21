@@ -1,9 +1,10 @@
-use purba_assertion::{Readers, Readings, Rewrite, Try, Verdict, Watched};
+use purba_assertion::{Alone, Ends, Readers, Readings, Rewrite, Stop, Try, Verdict, Watched};
 use purba_errors::Shown;
 use pyo3::Python;
 use pyo3::exceptions::{PyImportError, PyIndexError, PyNameError, PySystemExit};
 use pyo3::types::{PyAnyMethods, PyModule, PyModuleMethods};
 use std::fs;
+use std::ops::Range;
 use std::path::{Path, PathBuf};
 
 fn source(text: &str) -> Rewrite {
@@ -561,26 +562,21 @@ fn a_module_that_nests_too_deep_is_cpythons_error_at_the_load() {
     });
 }
 
-/// Readers that a test of the hook needs: none, since `shares` always holds.
+/// Readers that a test of the hook needs: none, since each later expectation
+/// is left to a replay.
 struct NoReader;
 
 static NO_READER: NoReader = NoReader;
 
-impl Readers for NoReader {
-    fn shares(&self, _py: Python<'_>) -> bool {
-        true
-    }
-
-    fn fork(&self, _py: Python<'_>) -> std::io::Result<Option<i32>> {
-        unreachable!("a case for which `shares` holds forks no reader")
-    }
-
-    fn wait(&self, _pid: i32) -> Option<Verdict> {
-        unreachable!("a case for which `shares` holds forks no reader")
-    }
-
+impl Ends for NoReader {
     fn end(&self, _verdict: Verdict) -> ! {
         unreachable!("no process is a reader")
+    }
+}
+
+impl Readers for NoReader {
+    fn alone(&self, _py: Python<'_>, _later: Range<usize>) -> Alone {
+        Alone::Replay
     }
 }
 
@@ -589,21 +585,15 @@ struct Failing;
 
 static FAILING: Failing = Failing;
 
-impl Readers for Failing {
-    fn shares(&self, _py: Python<'_>) -> bool {
-        false
-    }
-
-    fn fork(&self, _py: Python<'_>) -> std::io::Result<Option<i32>> {
-        Ok(Some(1))
-    }
-
-    fn wait(&self, _pid: i32) -> Option<Verdict> {
-        Some(Verdict::Fails)
-    }
-
+impl Ends for Failing {
     fn end(&self, _verdict: Verdict) -> ! {
         unreachable!("no process is a reader")
+    }
+}
+
+impl Readers for Failing {
+    fn alone(&self, _py: Python<'_>, later: Range<usize>) -> Alone {
+        Alone::Read(later.map(|index| (index, Verdict::Fails)).collect(), None)
     }
 }
 
@@ -699,21 +689,18 @@ struct Refusing;
 
 static REFUSING: Refusing = Refusing;
 
-impl Readers for Refusing {
-    fn shares(&self, _py: Python<'_>) -> bool {
-        false
-    }
-
-    fn fork(&self, _py: Python<'_>) -> std::io::Result<Option<i32>> {
-        Err(std::io::Error::other("no process left"))
-    }
-
-    fn wait(&self, _pid: i32) -> Option<Verdict> {
-        unreachable!("no fork took place")
-    }
-
+impl Ends for Refusing {
     fn end(&self, _verdict: Verdict) -> ! {
         unreachable!("no process is a reader")
+    }
+}
+
+impl Readers for Refusing {
+    fn alone(&self, _py: Python<'_>, _later: Range<usize>) -> Alone {
+        Alone::Read(
+            Vec::new(),
+            Some(Stop::Refused("no process left".to_owned())),
+        )
     }
 }
 
@@ -728,8 +715,8 @@ fn a_refused_fork_is_kept_and_each_expectation_is_read_in_order() {
         let readings = loaded.watch(&REFUSING, || test.call0()).readings;
         assert_eq!(
             readings.refused.as_deref(),
-            Some("purba cannot fork to read an expectation alone: no process left"),
-            "the refusal, with the operating system's error"
+            Some("no process left"),
+            "the refusal, in the words that the process gave"
         );
         assert_eq!(
             readings.in_order,
@@ -1392,24 +1379,12 @@ fn a_call_that_hands_the_hook_values_that_do_not_match_its_check_panics() {
     }
 }
 
-/// Readers of a replay, whose `end` panics with its verdict.
+/// The end of a replay, which panics with its verdict.
 struct Ending;
 
 static ENDING: Ending = Ending;
 
-impl Readers for Ending {
-    fn shares(&self, _py: Python<'_>) -> bool {
-        unreachable!("a replay forks no reader")
-    }
-
-    fn fork(&self, _py: Python<'_>) -> std::io::Result<Option<i32>> {
-        unreachable!("a replay forks no reader")
-    }
-
-    fn wait(&self, _pid: i32) -> Option<Verdict> {
-        unreachable!("a replay forks no reader")
-    }
-
+impl Ends for Ending {
     fn end(&self, verdict: Verdict) -> ! {
         panic!("the reader ends with {verdict:?}")
     }
