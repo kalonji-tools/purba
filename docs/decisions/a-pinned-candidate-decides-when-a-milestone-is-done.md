@@ -10,13 +10,13 @@ The decision that a milestone is done must not rest on a verdict that cannot dec
 
 | fact | source |
 |---|---|
-| the whole third-party invocation in oxitest's two corpora used 4 of 39 flags and 1 of 7 subcommands | [Inventory oxitest's feature surface](https://github.com/kalonji-tools/purba/issues/4#issuecomment-5560504787) |
-| a clean migration cannot render a failure report, because nothing failed | [Distinguish a milestone from a feature](https://github.com/kalonji-tools/purba/issues/16#issuecomment-5561583582) |
-| three oxitest gates rested on a predicate that cannot decide: they refused branches, found no defect, or gated nothing | [Define what "migrated cleanly" means](https://github.com/kalonji-tools/purba/issues/5#issuecomment-5570527130) |
-| 770 of 859 merged oxitest pull requests drew no review event | [Decide the comprehension gates and branching model](https://github.com/kalonji-tools/purba/issues/8#issuecomment-5589479943) |
-| oxitest's benchmark workflow measured nothing, and its run stayed green | [Decide the milestone shapes and their completion signals](https://github.com/kalonji-tools/purba/issues/19#issuecomment-5591870546) |
+| the whole third-party invocation in oxitest's two corpora used 4 of 39 flags and 1 of 7 subcommands | [issuecomment-5560504787.md L148, L166, L253](../evidence/a-pinned-candidate-decides-when-a-milestone-is-done/oxitest-surface-inventory/issuecomment-5560504787.md) |
+| a clean migration cannot render a failure report, because nothing failed | [issuecomment-5561583582.md L29](../evidence/a-pinned-candidate-decides-when-a-milestone-is-done/milestone-and-feature/issuecomment-5561583582.md) |
+| three oxitest gates rested on a predicate that cannot decide: they refused branches, found no defect, or gated nothing | [issuecomment-5570527130.md L7-L13](../evidence/a-pinned-candidate-decides-when-a-milestone-is-done/migrated-cleanly/issuecomment-5570527130.md) |
+| 770 of 859 merged oxitest pull requests drew no review event | [issuecomment-5589479943.md L5, L11](../evidence/a-pinned-candidate-decides-when-a-milestone-is-done/gates-and-branching/issuecomment-5589479943.md) |
+| oxitest's benchmark workflow measured nothing, and its run stayed green | [issuecomment-5591870546.md L7-L11, L31](../evidence/a-pinned-candidate-decides-when-a-milestone-is-done/milestone-shapes/issuecomment-5591870546.md) |
 | the honest-outcome scenario compares the outcome of each test by name | [the landscape](../../LANDSCAPE.md#the-driver-scenarios) |
-| the coverage mark and the harness that runs a candidate are out of scope until the landscape is drawn | [purba's landscape, drawn and ranked](https://github.com/kalonji-tools/purba/issues/463) |
+| the coverage mark and the harness that runs a candidate are out of scope until the landscape is drawn | [issue-463.md L52, L54](../evidence/a-pinned-candidate-decides-when-a-milestone-is-done/landscape-map/issue-463.md) |
 
 ## Considered Options
 
@@ -73,3 +73,12 @@ A gate can decide one rule: `git diff` between the pin and the last commit that 
 A desired-state suite feeds each one.
 [purba ranks an honest outcome first](purba-ranks-an-honest-outcome-first.md#decision-outcome) holds why.
 The walking skeleton is the first to run a scenario.
+
+## Evidence
+
+- **[oxitest-surface-inventory](../evidence/a-pinned-candidate-decides-when-a-milestone-is-done/oxitest-surface-inventory/).** The first of three parts of the inventory on [Inventory oxitest's feature surface](https://github.com/kalonji-tools/purba/issues/4), as it read on 2026-09-06. It counts the subcommands and flags of oxitest's CLI, and finds one command line that a third party runs. It sits under the login of the person, on a day when agents shared that login.
+- **[milestone-and-feature](../evidence/a-pinned-candidate-decides-when-a-milestone-is-done/milestone-and-feature/).** The resolution of [Distinguish a milestone from a feature](https://github.com/kalonji-tools/purba/issues/16), as it read on 2026-09-06. It finds that no clean migration can render the failure report, since a clean migration means that nothing failed. It sits under the login of the person, on a day when agents shared that login.
+- **[migrated-cleanly](../evidence/a-pinned-candidate-decides-when-a-milestone-is-done/migrated-cleanly/).** The resolution of [Define what "migrated cleanly" means](https://github.com/kalonji-tools/purba/issues/5), as it read on 2026-09-07. It removes the word, and names three oxitest gates whose predicates cannot decide, and what each cost. It sits under the login of the person, on a day when agents shared that login.
+- **[gates-and-branching](../evidence/a-pinned-candidate-decides-when-a-milestone-is-done/gates-and-branching/).** The resolution of [Decide the comprehension gates and branching model](https://github.com/kalonji-tools/purba/issues/8), as it read on 2026-09-08. It measures oxitest's 859 merged pull requests, and finds that 770 of them drew no review event. It sits under the login of the person, and itself says that agents shared that login.
+- **[milestone-shapes](../evidence/a-pinned-candidate-decides-when-a-milestone-is-done/milestone-shapes/).** The resolution of [Decide the milestone shapes and their completion signals](https://github.com/kalonji-tools/purba/issues/19), as it read on 2026-09-08. It shows that oxitest's benchmark workflow measured nothing, and that it cannot fail on a regression. It sits under the login of the person, on a day when agents shared that login.
+- **[landscape-map](../evidence/a-pinned-candidate-decides-when-a-milestone-is-done/landscape-map/).** The agent's body of the map [Wayfinder: purba's landscape, drawn and ranked](https://github.com/kalonji-tools/purba/issues/463), as it read on 2026-10-12. It puts each design in depth out of scope, the candidate-runner harness and the upstream-coverage mark among them. GitHub's edit history gave this version, because the body changed seven times after the record cited it.

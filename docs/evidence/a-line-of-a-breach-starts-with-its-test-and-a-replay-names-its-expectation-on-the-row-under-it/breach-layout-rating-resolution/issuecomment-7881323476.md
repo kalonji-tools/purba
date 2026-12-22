@@ -1,0 +1,30 @@
+## Resolved
+
+**Three blind raters scored the four versions of the lines of a breach beside pytest and oxitest. In each rater's table, the four versions got the same score on each seed: 5.00 on a `restore` that raises in a replay, 5.00 on a replay that leaves a row, 3.00 on two processes that each case leaves alive, and 4.33 on an `open` that raises in a replay. So they differ only in their strong and weak points. "indented" drops the case name from each line (3 of 3). "tail" puts the whole breach on one line of about 150 characters (raters 1 and 3). "joined" prints 12 lines on the third seed where the others print 24 (3 of 3). The pick between them belongs to [What layout do the lines of a breach take: in a replay, of a stock's method that raised, and of a process left alive?](https://github.com/kalonji-tools/purba/issues/1606).**
+
+In "main", the line of a breach starts with its case, as `⚠ <case> project error: <reason>`, and the first row under a line that a replay gives names the check that the replay read: `as the runner read <check> alone`. "indented" prints the line with no case name, deeper under the case. "tail" puts the check that the replay read at the end of the line. "joined" puts the processes that a case leaves alive on one line, joined by "; ".
+
+The rating is [`proto/1637-breach-lines` at `cbe2c863`](https://github.com/kalonji-tools/purba/tree/cbe2c863/prototypes/1015-form/rating-1637): [the README](https://github.com/kalonji-tools/purba/blob/cbe2c863/prototypes/1015-form/rating-1637/README.md), [the probe of the seeds](https://github.com/kalonji-tools/purba/blob/cbe2c863/prototypes/1015-form/rating-1637/ratings/probe.txt), [the prompt](https://github.com/kalonji-tools/purba/blob/cbe2c863/prototypes/1015-form/rating-1637/ratings/RATER_PROMPT.md), [the seeds](https://github.com/kalonji-tools/purba/blob/cbe2c863/prototypes/1015-form/rating-1637/ratings/seed.py), [the ports](https://github.com/kalonji-tools/purba/tree/cbe2c863/prototypes/1015-form/rating-1457/benchmark), and the scores of [rater 1](https://github.com/kalonji-tools/purba/blob/cbe2c863/prototypes/1015-form/rating-1637/ratings/rater1_scores.md), [rater 2](https://github.com/kalonji-tools/purba/blob/cbe2c863/prototypes/1015-form/rating-1637/ratings/rater2_scores.md) and [rater 3](https://github.com/kalonji-tools/purba/blob/cbe2c863/prototypes/1015-form/rating-1637/ratings/rater3_scores.md).
+
+| seed | pytest | oxitest | main | indented | tail | joined |
+|---|--:|--:|--:|--:|--:|--:|
+| 1, a `restore` that raises in the replay of `test_update` | 5.00 (5 · 5 · 5) | 2.67 (2 · 3 · 3) | 5.00 (5 · 5 · 5) | 5.00 (5 · 5 · 5) | 5.00 (5 · 5 · 5) | 5.00 (5 · 5 · 5) |
+| 2, a replay of `test_create` that leaves a row | 1.00 (– · 1 · 1) | 1.00 (– · 1 · 1) | 5.00 (5 · 5 · 5) | 5.00 (5 · 5 · 5) | 5.00 (5 · 5 · 5) | 5.00 (5 · 5 · 5) |
+| 3, two processes that each case leaves alive | 1.00 (– · 1 · 1) | 1.00 (– · 1 · 1) | 3.00 (3 · 3 · 3) | 3.00 (3 · 3 · 3) | 3.00 (3 · 3 · 3) | 3.00 (3 · 3 · 3) |
+| 4, an `open` that raises in the replay of `test_update` | 5.00 (5 · 5 · 5) | 3.67 (3 · 4 · 4) | 4.33 (4 · 4 · 5) | 4.33 (4 · 4 · 5) | 4.33 (4 · 4 · 5) | 4.33 (4 · 4 · 5) |
+
+Each cell is the mean of the raters who scored it, then each rater's score. 5 is best. The only criterion is criterion 8, what the line tells. "–": on seeds 2 and 3, pytest and oxitest printed nothing and exited 0, with the row or the processes still there (3 of 3); rater 1 marked those cells "no fault", and raters 2 and 3 scored them 1. pytest and oxitest have no replay, so on seeds 1, 2 and 4 each rater ran its nearest fault there (3 of 3).
+
+**Strong and weak points.**
+
+- **The four versions.** Strong: on seeds 1, 2 and 4, the lines name the stock, the method, the exception, the line that raised, and the check that the replay read (3 of 3). Weak: on seed 3, no line names the fixture that started the processes, and the worker shows only as "a fork of the case's process" (3 of 3). On seed 4, the count line says `1 refused · 1 project error` for one fault, and the case's two checks that held are gone (3 of 3).
+- **main.** Strong: readable lines of 106 characters (rater 1), with the case name on each `⚠` line (rater 3). Weak: a `grep ⚠` loses the check that the replay read (rater 1). On seed 3, 24 lines repeat, one for each process (raters 2 and 3).
+- **indented.** Weak: no `⚠` line names its case (3 of 3). Under `test_login_required`, six lines cannot be tied to its three cases (rater 2).
+- **tail.** Strong: the `⚠` line alone carries the case, the stock and the method, the exception and the check that the replay read, so a `grep ⚠` finds them all (rater 1). Weak: the line is about 150 characters long (raters 1 and 3). On seeds 1 and 4, the words follow the exception's message after a comma, and blur where the message ends (rater 2).
+- **joined.** Strong: on seed 3, one line for each case, 12 lines and not 24 (3 of 3). Weak: it still names no fixture (3 of 3). The same run counts 24 project errors in the other versions and 12 in this one (rater 1).
+- **pytest.** Strong: on a raise in a fixture's setup or teardown, the source, the marked line, the type and the phase (3 of 3). Weak: silent on seeds 2 and 3, with exit 0 (3 of 3).
+- **oxitest.** Strong: it names the fixture and the test (3 of 3). Weak: no type and no line, a teardown that raises leaves exit 0, and it is silent on seeds 2 and 3 (3 of 3).
+
+**The runner gained a replay for this round.** The base, the version "main" of [the rating of the line of a stock's undo that raised](https://github.com/kalonji-tools/purba/issues/1575), read each later check in a fork after the act. Each version now replays each later check after the case's process, and checks each process that a case or a replay leaves alive. The README lists what else the build chose: the line of a stock left changed takes `main`'s words, and a build that stops in a replay is marked refused, where `main` counts the case blocked.
+
+A round compares only with itself.

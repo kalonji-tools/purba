@@ -7,9 +7,9 @@ No record says what a process that a test forks gets for a signal.
 
 | fact | source |
 |---|---|
-| a process that a test forks inherits purba's signal handler | [A process that a test forks keeps purba's interrupt handling, and prints a second report](https://github.com/kalonji-tools/purba/issues/846) |
-| on SIGTERM, that process prints `interrupted` and a second count, and stderr holds purba's interrupt line | the same |
-| a process that `multiprocessing` forks raises `KeyboardInterrupt` when the test calls `terminate()`, so a test that asserts `exitcode == -signal.SIGTERM` fails | the same |
+| a process that a test forks inherits purba's signal handler | [issuecomment-6721918500.md L17-L18, L36-L37](../evidence/a-process-that-a-test-forks-has-the-signal-handlers-it-has-without-purba/forked-interrupt-spec/issuecomment-6721918500.md) |
+| on SIGTERM, that process prints `interrupted` and a second count, and stderr holds purba's interrupt line | [issuecomment-6721918500.md L19-L22](../evidence/a-process-that-a-test-forks-has-the-signal-handlers-it-has-without-purba/forked-interrupt-spec/issuecomment-6721918500.md) |
+| a process that `multiprocessing` forks raises `KeyboardInterrupt` when the test calls `terminate()`, so a test that asserts `exitcode == -signal.SIGTERM` fails | [issuecomment-6721918500.md L34-L35](../evidence/a-process-that-a-test-forks-has-the-signal-handlers-it-has-without-purba/forked-interrupt-spec/issuecomment-6721918500.md) |
 | a function that `os.register_at_fork` takes as `after_in_child` runs in the child of `os.fork`; a fork from C code skips it, unless that code calls `PyOS_AfterFork_Child` | [CPython's `os.rst`](https://github.com/python/cpython/blob/v3.15.2/Doc/library/os.rst?plain=1#L5426-L5450) |
 | the guard that takes the place of `os._exit` tells a process that a test forks from purba by the process ID | [`execution/src/lib.rs`](https://github.com/kalonji-tools/purba/blob/8d5712a/crates/execution/src/lib.rs#L218) |
 
@@ -43,3 +43,7 @@ It checks that a process that `multiprocessing` forks dies by SIGTERM on `termin
 It checks that the signal handlers of a process that a test forks equal the ones that CPython prints without purba: `default_int_handler`, then `SIG_DFL` twice.
 It checks that a signal handler that a test sets for SIGTERM before it forks runs in the child.
 It checks that a Ctrl-C makes the test that it lands in `interrupted`. That outcome shows that each test's process keeps purba's signal handler.
+
+## Evidence
+
+- **[forked-interrupt-spec](../evidence/a-process-that-a-test-forks-has-the-signal-handlers-it-has-without-purba/forked-interrupt-spec/).** The agent's spec on [A process that a test forks keeps purba's interrupt handling, and prints a second report](https://github.com/kalonji-tools/purba/issues/846), as it read on 2026-11-08. Its probes run each test file under purba and under `python`, on the wheel of `main` at `8d5712a`.

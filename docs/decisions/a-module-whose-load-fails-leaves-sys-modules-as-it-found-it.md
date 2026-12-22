@@ -22,7 +22,7 @@ A test's folder on `sys.path` lets more code read the entry.
 | `abc.py`, which shadows a module Python loads at startup | the test module, so `abc.ABCMeta` raises `AttributeError` | a second `abc`, whose `ABCMeta` differs from the one at startup | the `abc` of startup | each import of `abc` halts |
 | a body that calls `sys.exit(3)` | the module | no entry | no entry | `None` |
 
-[The prototype](https://github.com/kalonji-tools/purba/issues/658#issuecomment-6421294717) gave each row on a wheel built from `4f572c2` with the prototype's switch.
+The prototype gave each row on a wheel built from `4f572c2` with the prototype's switch, in [issuecomment-6421294717.md L12-L21](../evidence/a-module-whose-load-fails-leaves-sys-modules-as-it-found-it/raised-module-prototype/issuecomment-6421294717.md).
 purba printed the same lines and the same exit code under each choice.
 
 ## Considered Options
@@ -58,3 +58,7 @@ It checks that a body that calls `sys.exit()` leaves no entry.
 It checks that a body that raises purba's own `PanicException` leaves no entry.
 
 [How does a test module import a module beside it, or the package it belongs to?](https://github.com/kalonji-tools/purba/issues/637) decides when a test's folder is on `sys.path`.
+
+## Evidence
+
+- **[raised-module-prototype](../evidence/a-module-whose-load-fails-leaves-sys-modules-as-it-found-it/raised-module-prototype/).** The agent's post of the answers of round 1 on [What does purba do with a module that raised while it loaded, and stays in sys.modules?](https://github.com/kalonji-tools/purba/issues/658), as it read on 2026-10-26. Its prototype runs each of four cases under each of four choices, on a wheel built from `4f572c2`.

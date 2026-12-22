@@ -31,4 +31,8 @@ For each of the three workflows, `scripts/test/report-run-failure.bats` gives th
 It expects the script to open an issue of its own.
 `mise run test:shell` runs it, and `Scripts` runs that task on each pull request that changes a path not marked `-scripts`.
 
-[The failure report of a workflow goes to any open issue that carries its title](https://github.com/kalonji-tools/purba/issues/813) holds the reproduction on `78232b7`.
+[The failure report of a workflow goes to any open issue that carries its title](https://github.com/kalonji-tools/purba/issues/813) holds the reproduction on `78232b7`, in [issue-813.md L18-L33](../evidence/a-failure-report-comments-only-on-an-issue-that-github-token-opened/any-open-issue-defect/issue-813.md).
+
+## Evidence
+
+- **[any-open-issue-defect](../evidence/a-failure-report-comments-only-on-an-issue-that-github-token-opened/any-open-issue-defect/).** The agent's report of the defect [The failure report of a workflow goes to any open issue that carries its title](https://github.com/kalonji-tools/purba/issues/813), as it read on 2026-11-06. It reproduces the defect on `main` at `78232b7`, with a `gh` that lists one open issue, which a stranger opened.

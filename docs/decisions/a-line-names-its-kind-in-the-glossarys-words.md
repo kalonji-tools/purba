@@ -13,7 +13,7 @@ So a [tester](../../CONTEXT.md#tester) cannot tell an internal error from the ot
 | purba shows `unknown`, and never shows it as clean | [purba is always strict](purba-is-always-strict.md#decision-outcome) |
 | pytest names a status in its count only when a report holds it | [pytest's `terminal.py`](https://github.com/pytest-dev/pytest/blob/9.1.1/src/_pytest/terminal.py#L1461-L1467) |
 | libtest names each status in its count, even at 0 | [libtest's `pretty.rs`](https://github.com/rust-lang/rust/blob/1.99.1/library/test/src/formatters/pretty.rs#L290-L293) |
-| of 12 tools surveyed for how they print an error of their own, 8 name a tracker and 6 print their version | [Which line does each kind of failure print, so that a tester tells the kinds apart?](https://github.com/kalonji-tools/purba/issues/714#issuecomment-6521169909) |
+| of 12 tools surveyed for how they print an error of their own, 8 name a tracker and 6 print their version | [issuecomment-6521169909.md L1, L20-L24](../evidence/a-line-names-its-kind-in-the-glossarys-words/tool-error-lines-survey/issuecomment-6521169909.md) |
 | ruff asks for a report once, "instead of repeating it for each diagnostic", on stderr "to prevent the message from being captured by tools parsing the normal output" | [ruff's `lib.rs`](https://github.com/astral-sh/ruff/blob/0.17.3/crates/ruff/src/lib.rs#L482-L494) |
 
 ## Considered Options
@@ -91,3 +91,7 @@ On the `fault` wheel, `mise run test:wheel` checks the line of an internal error
 [A failure's kind is what the part that first sees it observes](a-failures-kind-is-what-the-part-that-first-sees-it-observes.md#decision-outcome) holds the kinds.
 [An error stops only the work that depends on it](an-error-stops-only-the-work-that-depends-on-it.md#decision-outcome) says what each kind stops.
 [The report names only the free-threaded flag](the-report-names-only-the-free-threaded-flag.md#decision-outcome) says which ABI flag the first line on stderr names, and where purba reads it.
+
+## Evidence
+
+- **[tool-error-lines-survey](../evidence/a-line-names-its-kind-in-the-glossarys-words/tool-error-lines-survey/).** The findings of the agent's survey on [Which line does each kind of failure print, so that a tester tells the kinds apart?](https://github.com/kalonji-tools/purba/issues/714), as they read on 2026-10-30. They compare how 12 tools print an error of their own, and count those that name a tracker.

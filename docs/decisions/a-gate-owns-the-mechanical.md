@@ -91,6 +91,7 @@ Each gate is run green and red, because a check that passes on a clean tree and 
 | `cargo` | re-declaring a crate nothing calls draws `unused dependency`, which `-D warnings` never reached |
 
 The normalising clause was exercised on purba's shell against the pinned tools, measured in [Should shellcheck and shfmt gate purba's shell, and at what severity and style?](https://github.com/kalonji-tools/purba/issues/186).
+The spec of those gates is in [issuecomment-5855778342.md L132-L138](../evidence/a-gate-owns-the-mechanical/shell-gate-spec/issuecomment-5855778342.md).
 
 | gate | green | red |
 |---|---|---|
@@ -103,6 +104,7 @@ The normalising clause was exercised on purba's shell against the pinned tools, 
 A guard on an issue number would then stop refusing one.
 
 `typos` ran green and red through purba's own hooks, in [Let typos write its fix in every file except a generated one](https://github.com/kalonji-tools/purba/issues/251), and its `types = ["text"]` in [The typos hook corrupts a binary file, and the record names no such cost](https://github.com/kalonji-tools/purba/issues/737).
+The checks that the first issue sets are in [issue-251.md L30-L34](../evidence/a-gate-owns-the-mechanical/typos-write-task/issue-251.md). The spec on the second measures the hook, in [issuecomment-6563322864.md L29-L39](../evidence/a-gate-owns-the-mechanical/typos-binary-spec/issuecomment-6563322864.md).
 
 | gate | green | red |
 |---|---|---|
@@ -115,6 +117,7 @@ By default `typos` sets `check-file = false` for its `lock` file type.
 A misspelling in either stayed as written.
 A file named like the configuration of `typos` needs no exclusion either.
 A misspelling planted in `Cargo.toml` stayed as written, and `typos` found it in the same bytes saved as `other.toml`, in [typos never reads a Cargo.toml or pyproject.toml, and the record says it writes in every file but a generated one](https://github.com/kalonji-tools/purba/issues/738).
+The run is in [issue-738.md L47](../evidence/a-gate-owns-the-mechanical/typos-toml-defect/issue-738.md).
 
 Where a hand edit fixed a real typo, `typos` wrote the same fix in 57 of 60 lines.
 ⚠️ **Some of its fixes in code change behaviour.**
@@ -129,6 +132,7 @@ Twelve of them renamed a name that a test misspells on purpose.
 | the `extend-ignore-re` patterns of the glossary | the `_Avoid_` line and a `ticket` quoted in a code span stay as written | with the patterns removed, `typos` rewrites every mention, and `CONTEXT.md` reads `_Avoid_: issue` |
 
 `cargo fmt` ran green and red through the same hooks, in [Let the Rust format hook write its fix](https://github.com/kalonji-tools/purba/issues/252).
+The checks that the issue set are in [issue-252.md L15-L18](../evidence/a-gate-owns-the-mechanical/rust-format-task/issue-252.md).
 
 | gate | green | red |
 |---|---|---|
@@ -142,3 +146,11 @@ Twelve of them renamed a name that a test misspells on purpose.
 |---|---|---|
 | `lint:cargo-scripts` | the tree reports nothing | a planted unused variable exits 1, and a misformatted line exits 123 |
 | the `rustfmt-cargo-scripts` hook | the tree needs no rewrite | it formats a misformatted cargo script and stops the commit |
+
+## Evidence
+
+- **[shell-gate-spec](../evidence/a-gate-owns-the-mechanical/shell-gate-spec/).** The agent's spec on [Should shellcheck and shfmt gate purba's shell, and at what severity and style?](https://github.com/kalonji-tools/purba/issues/186), as it read on 2026-09-27. It ran each tool on `5bd4a4c`, and names each run that failed.
+- **[typos-write-task](../evidence/a-gate-owns-the-mechanical/typos-write-task/).** The agent's task [Let typos write its fix in every file except a generated one](https://github.com/kalonji-tools/purba/issues/251), as it read on 2026-10-03. It names the files that change, and the checks that close it.
+- **[typos-binary-spec](../evidence/a-gate-owns-the-mechanical/typos-binary-spec/).** The agent's spec on [The typos hook corrupts a binary file, and the record names no such cost](https://github.com/kalonji-tools/purba/issues/737), as it read on 2026-11-01. It ran the hook on a staged tar, a shell script and a Markdown file, with and without `types = ["text"]`.
+- **[typos-toml-defect](../evidence/a-gate-owns-the-mechanical/typos-toml-defect/).** The agent's report of the defect [typos never reads a Cargo.toml or pyproject.toml, and the record says it writes in every file but a generated one](https://github.com/kalonji-tools/purba/issues/738), as it read on 2026-11-01. It plants a misspelling in `Cargo.toml` and in the same bytes under another name.
+- **[rust-format-task](../evidence/a-gate-owns-the-mechanical/rust-format-task/).** The agent's task [Let the Rust format hook write its fix](https://github.com/kalonji-tools/purba/issues/252), as it read on 2026-10-03. It names the files that change, and the checks that close it.
