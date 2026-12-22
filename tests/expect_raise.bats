@@ -78,3 +78,70 @@ test_known.py::test_known known failure: the shelf raises nothing yet
 LINES
   [[ -z "${stderr}" ]]
 }
+
+@test "an assert that is the one statement of a raises is in the act, even when the raises fails" {
+  cd "${BATS_TEST_DIRNAME}/expect_raise"
+
+  run -4 --separate-stderr purba test_assert_in_raises.py
+
+  local act='an assert ran in the act; one test checks one state; check this state in a test'
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_assert_in_raises.py::test_assert_in_raises project error: \
+[assert-before-expectation] line 21: ${act} of its own
+test_assert_in_raises.py::test_suppressed passed
+    ⚠ suppressed [assert-before-expectation] line 29: ${act} of its own
+      reason: the act checks what lend gives
+test_assert_in_raises.py::test_piece_fails project error: \
+[assert-before-expectation] line 36: ${act} of its own
+3 cases: 1 passed, 2 blocked; 2 project errors; 1 suppressed
+rerun 2 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a suppressed assert in a raises leaves each later expectation to a reader" {
+  cd "${BATS_TEST_DIRNAME}/expect_raise"
+
+  run -4 --separate-stderr purba test_suppressed_in_raises.py::test_read_alone
+
+  local act='an assert ran in the act; one test checks one state; check this state in a test'
+  local after='holds after the expectations before it, and not when read alone'
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_suppressed_in_raises.py::test_read_alone project error: \
+[readings-differ] assert tick(shelf) == 3 ${after}
+    ⚠ suppressed [assert-before-expectation] line 28: ${act} of its own
+      reason: the act checks what lend gives
+1 case: 1 blocked; 1 project error; 1 suppressed
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a helper that asserts in a suppressed assert of a raises asserts in the act" {
+  cd "${BATS_TEST_DIRNAME}/expect_raise"
+
+  run -0 --separate-stderr purba test_suppressed_in_raises.py::test_helper_asserts
+
+  local act='an assert ran in the act; one test checks one state; check this state in a test'
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_suppressed_in_raises.py::test_helper_asserts passed
+    ⚠ suppressed [assert-before-expectation] line 37: ${act} of its own
+      reason: the act checks what lend_checked gives
+1 case: 1 passed; 1 suppressed
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a statement in a raises that replaces a hook and raises is refused at the raises" {
+  cd "${BATS_TEST_DIRNAME}/expect_raise"
+
+  run -4 --separate-stderr purba test_hook_in_raises.py
+
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_hook_in_raises.py::test_hook_in_raises project error: [hook-replaced] line 18 \
+replaced sys.unraisablehook, and a test keeps purba's hooks
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}

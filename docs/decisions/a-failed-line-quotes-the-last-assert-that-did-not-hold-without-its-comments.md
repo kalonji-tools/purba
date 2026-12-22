@@ -20,7 +20,7 @@ purba reads each one, so more than one can fail in one case.
 
 ## Decision Outcome
 
-**Reach:** `crates/assertion/src/rewrite.rs` `crates/assertion/src/load.rs` `crates/parsing/src/lib.rs` `crates/execution/src/lib.rs` `crates/execution/src/forked.rs` `crates/errors/src/lib.rs` `crates/reporting/src/lib.rs` `crates/assertion/tests/rewrite.rs` `crates/execution/tests/run.rs` `tests/kinds.bats` `tests/rules.bats`
+**Reach:** `crates/assertion/src/rewrite.rs` `crates/assertion/src/load.rs` `crates/parsing/src/lib.rs` `crates/execution/src/lib.rs` `crates/execution/src/forked.rs` `crates/errors/src/lib.rs` `crates/reporting/src/lib.rs` `crates/assertion/tests/rewrite.rs` `crates/execution/tests/run.rs` `tests/kinds.bats` `tests/rules.bats` `tests/warns.bats`
 
 **Area:** assertion, execution, parsing, reporting
 
@@ -59,6 +59,7 @@ test_shapes.py::test_comment failed
 **Downside:**
 
 - **Execution refuses a case when a helper asserts inside a reading.** It refuses the case even when the assert holds. A tester guards the input of such a helper with a raise.
+- **A failed line quotes an assert in the place of an expectation inside a `raises` or a `warns`. It quotes that assert as it quotes an expectation.** That assert is part of the act. Under a suppression of `assert-before-expectation`, one that does not hold fails the case. Its quote shows an expected value and a reading.
 
 ## Confirmation
 
@@ -72,6 +73,7 @@ It checks that the message of an expectation never runs.
 `mise run test:wheel` checks that the line of an expectation that fails inside a `with` whose cleanup asserts reads `failed`, and that the run exits 1.
 It checks that a test whose two expectations fail prints both under its line.
 It checks that a `with` whose entry or cleanup raised prints its line.
+It checks in `tests/warns.bats` that a suppressed assert in a `warns` that does not hold fails its case.
 
 [Which assert does a failed line name, and in what text, when the assert that failed is not the last to run, or holds a comment?](https://github.com/kalonji-tools/purba/issues/848) weighed the options.
 

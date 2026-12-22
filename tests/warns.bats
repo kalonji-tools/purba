@@ -88,3 +88,89 @@ LINES
   [[ "${output}" == *'error[invalid-argument-type]'* ]] || false
   [[ "${output}" == *'error[invalid-assignment]'* ]]
 }
+
+@test "an assert that is the one statement of a warns is an assert in the act" {
+  cd "${BATS_TEST_DIRNAME}/warns"
+
+  run -4 --separate-stderr env -u PYTHONWARNINGS purba test_assert_in_warns.py
+
+  local act='an assert ran in the act; one test checks one state; check this state in a test'
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_assert_in_warns.py::test_assert_in_warns project error: \
+[assert-before-expectation] line 15: ${act} of its own
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a suppressed assert in a warns that does not hold fails its case" {
+  cd "${BATS_TEST_DIRNAME}/warns"
+
+  run -1 --separate-stderr env -u PYTHONWARNINGS purba test_suppressed_in_warns.py
+
+  local act='an assert ran in the act; one test checks one state; check this state in a test'
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_suppressed_in_warns.py::test_misses failed
+    assert retire(shelf) == 2
+      expected  2
+      reading   1
+    ⚠ suppressed [assert-before-expectation] line 16: ${act} of its own
+      reason: the act checks what retire gives
+1 case: 1 failed; 1 suppressed
+rerun 1 failed: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a suppressed assert in a warns that replaces a hook is refused at the warns" {
+  cd "${BATS_TEST_DIRNAME}/warns"
+
+  run -4 --separate-stderr env -u PYTHONWARNINGS purba test_hook_in_warns.py
+
+  local act='an assert ran in the act; one test checks one state; check this state in a test'
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_hook_in_warns.py::test_hook_in_warns project error: [hook-replaced] line 17 \
+replaced sys.unraisablehook, and a test keeps purba's hooks
+    ⚠ suppressed [assert-before-expectation] line 18: ${act} of its own
+      reason: the act checks what retire gives
+1 case: 1 blocked; 1 project error; 1 suppressed
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a suppressed assert in a warns that sets a filter is refused before the cleanup" {
+  cd "${BATS_TEST_DIRNAME}/warns"
+
+  run -4 --separate-stderr env -u PYTHONWARNINGS purba test_before_cleanup.py::test_filter_in_warns
+
+  local act='an assert ran in the act; one test checks one state; check this state in a test'
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_before_cleanup.py::test_filter_in_warns project error: [hook-replaced] line 23 \
+replaced the warning filters, and a test keeps the filters that the run began with
+    ⚠ suppressed [assert-before-expectation] line 24: ${act} of its own
+      reason: the act checks what retire gives
+1 case: 1 blocked; 1 project error; 1 suppressed
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a suppressed assert in a warns that fails and replaces a hook is refused at the warns" {
+  cd "${BATS_TEST_DIRNAME}/warns"
+
+  run -4 --separate-stderr env -u PYTHONWARNINGS purba \
+    test_before_cleanup.py::test_hook_in_failed_warns
+
+  local act='an assert ran in the act; one test checks one state; check this state in a test'
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_before_cleanup.py::test_hook_in_failed_warns project error: [hook-replaced] line 31 \
+replaced sys.unraisablehook, and a test keeps purba's hooks
+    ⚠ suppressed [assert-before-expectation] line 32: ${act} of its own
+      reason: the act checks what lend gives
+1 case: 1 blocked; 1 project error; 1 suppressed
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
