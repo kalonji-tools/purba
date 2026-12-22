@@ -8,6 +8,8 @@ So no branch could go, and the branches grew in number.
 
 A record also cited comments, issue bodies and the logs of CI runs on GitHub.
 None of them moves with git to another host, and GitHub deletes the log of a CI run.
+Some lines of records took a fact from a [post pass](../../CONTEXT.md#post-pass).
+A post pass helps only the review of its pull request.
 
 | fact | source |
 |---|---|
@@ -23,6 +25,9 @@ None of them moves with git to another host, and GitHub deletes the log of a CI 
 | 64 of those parts back only part of their claim, and 9 need another source | [issuecomment-7924700652.md L17](../evidence/a-record-keeps-a-copy-of-the-evidence-it-cites/copy-version-decision/issuecomment-7924700652.md) |
 | 3 issue bodies grew after the commit that added their link | [issuecomment-7924700652.md L28](../evidence/a-record-keeps-a-copy-of-the-evidence-it-cites/copy-version-decision/issuecomment-7924700652.md) |
 | 8 comments under the login of the person date from 2026-09-06 to 2026-09-09, and one of them says that agents shared the account then | [issuecomment-7921331868.md L13, L60](../evidence/a-record-keeps-a-copy-of-the-evidence-it-cites/github-sources-research/issuecomment-7921331868.md) |
+| 5 post passes backed 6 lines of records: 5 of the lines link a comment, and 1 links only a whole pull request | [issue-1717.md L13](../evidence/a-record-keeps-a-copy-of-the-evidence-it-cites/post-pass-study/issue-1717.md), [issuecomment-7949989502.md L9-L10](../evidence/a-record-keeps-a-copy-of-the-evidence-it-cites/post-pass-study/issuecomment-7949989502.md) |
+| a command gives the fact of 2 of those lines: a `git grep` at a commit, and a `compile` on two versions of CPython | [issue-1717.md L17](../evidence/a-record-keeps-a-copy-of-the-evidence-it-cites/post-pass-study/issue-1717.md), [issuecomment-7949989502.md L7](../evidence/a-record-keeps-a-copy-of-the-evidence-it-cites/post-pass-study/issuecomment-7949989502.md) |
+| the other 4 lines take the output of a run on a wheel, or the judgement of the pass, and no other source holds it | [issue-1717.md L18-L21](../evidence/a-record-keeps-a-copy-of-the-evidence-it-cites/post-pass-study/issue-1717.md) |
 | GitHub keeps the logs of a CI run in a public repository for 90 days at most | [Configuring the retention period in your repository](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository#configuring-the-retention-period-for-checks-workflow-runs-commit-statuses-artifacts-and-logs-in-your-repository) |
 
 ## Considered Options
@@ -56,6 +61,9 @@ None of them moves with git to another host, and GitHub deletes the log of a CI 
 - **A rule in the template alone.** Records gained links to a comment faster than a writer copies them.
 - **A check that reads only the lines that a change adds.** A moved line counts as added.
 - **A check that starts once each comment has a copy.** Until then, each week adds more links to copy.
+- **A copy of each post pass that a record cites.** A post pass helps only the review of its pull request. A line or a command gives some of its facts again.
+- **No copy of a post pass.** Some lines of records take a fact that only a post pass holds.
+- **A command at a fixed commit in place of the pass.** A run on the wheel of a commit is a command at a fixed commit too, and only its pass holds its output.
 
 ## Decision Outcome
 
@@ -95,6 +103,13 @@ A copy serves the readers of the record that cites it, so `.config/readers` bind
 A row that cites a comment, an issue body or a CI log links its copy, and no link to GitHub stays beside it.
 [A decision record is rewritten, not amended](a-record-is-rewritten-not-amended.md#decision-outcome) names Evidence as the last section.
 
+**A record links past a post pass where a line or a command decides its fact.**
+A [post pass](../../CONTEXT.md#post-pass) helps only the review of its pull request.
+Where a line at a commit decides a fact that a record takes from a post pass, the record links that line.
+Where a command of one line decides it, the record shows the command, its output, and the commit or the version it ran on.
+Either way, the record links no copy of the pass.
+Where the pass holds the only evidence, as the output of a run or its own judgement, the record links a copy of the pass.
+
 **No hook changes a copy, and no lint reads a link in one.**
 `typos --write-changes`, `trailing-whitespace`, `end-of-file-fixer`, `shfmt`, `shellcheck` and `lint:links` leave out `docs/evidence/`, and `editorconfig-checker` checks no rule in it.
 Each other builtin hook that reads a file still reads each copy of the kind it checks.
@@ -128,6 +143,7 @@ The check refuses a line of that list whose record links no comment, so a record
 - **A change can add a line to the list.** No check compares the list with the list on `main`.
 - **A form of address that the check does not name passes.** `scripts/check-records.sh` names each form that it refuses.
 - **The link to the issue in a caption dies on a move to another host.** The copy stays.
+- **No check tells a post pass from another comment.** A reviewer judges whether a line or a command decides each fact that a record takes from a post pass.
 
 ## Confirmation
 
@@ -155,3 +171,4 @@ The check also refuses a line of the list whose record links no comment, and `sc
 - **[comment-link-probe](../evidence/a-record-keeps-a-copy-of-the-evidence-it-cites/comment-link-probe/).** The agent's probe on the pull request [docs: refuse a link in a record to a comment or a CI run](https://github.com/kalonji-tools/purba/pull/1712), as it read on 2026-12-21. It counts the links from records to a comment at two commits, 7 days and 22 hours apart.
 - **[copy-version-decision](../evidence/a-record-keeps-a-copy-of-the-evidence-it-cites/copy-version-decision/).** The agent's resolution of [What does the copy of a GitHub source keep: the whole source or the part that backs the claim, and as it read when the record cited it or as it reads now?](https://github.com/kalonji-tools/purba/issues/1697), as it read on 2026-12-21. It counts the bytes of 301 comments and issue bodies, whole and in the spans that back the claims.
 - **[github-sources-research](../evidence/a-record-keeps-a-copy-of-the-evidence-it-cites/github-sources-research/).** The findings of the agent's research on [What does each GitHub source that a record cites hold, and which part of it backs the claim?](https://github.com/kalonji-tools/purba/issues/1695), as they read on 2026-12-21. They count the author, the size and the edits of each of the 236 comments that records link.
+- **[post-pass-study](../evidence/a-record-keeps-a-copy-of-the-evidence-it-cites/post-pass-study/).** The agent's study on [A record links past a post pass where a line or a command decides its fact](https://github.com/kalonji-tools/purba/issues/1717), and the agent's comment that adds one more post pass, as they read on 2026-12-22. The study sorts each comment that records linked at `dfe8fd78` by its first heading.
