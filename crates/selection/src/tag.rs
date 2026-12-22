@@ -3,9 +3,7 @@
 
 use std::fmt;
 
-use purba_config::Dial;
-
-use crate::pattern::kind;
+use purba_config::{Dial, kind};
 
 /// The tags that `[tool.purba.tags]` registers.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

@@ -7,11 +7,11 @@ use std::fs;
 use std::io;
 use std::path::{Component, Path};
 
-use purba_config::{Dial, FromRoot};
+use purba_config::{Dial, FromRoot, kind};
 use purba_parsing::Facts;
 pub use purba_query::{Aliases, any_of};
 
-use crate::pattern::{Patterns, kind};
+use crate::pattern::Patterns;
 use crate::purba_comment::Ledger;
 use crate::stage_one::{NoTestFile, TestFiles, named, test_files};
 use crate::tag::{Tags, Unheld};

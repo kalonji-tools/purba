@@ -297,6 +297,19 @@ pub fn nearest<'a>(name: &str, names: &[&'a str]) -> Option<&'a str> {
         .min_by_key(|candidate| distance(name, candidate))
 }
 
+/// The kind of `value`, in the words of an error of the configuration.
+#[must_use]
+pub const fn kind(value: &toml::Value) -> &'static str {
+    match value {
+        toml::Value::Array(_) => "a list",
+        toml::Value::String(_) => "a string",
+        toml::Value::Integer(_) | toml::Value::Float(_) => "a number",
+        toml::Value::Boolean(_) => "a boolean",
+        toml::Value::Datetime(_) => "a date",
+        toml::Value::Table(_) => "a table",
+    }
+}
+
 /// The first of `names` that shares the highest ratio of letters with `name`,
 /// at least six tenths, or `None`.
 ///
@@ -355,7 +368,8 @@ pub enum Walk {
         /// The table under `[tool.purba]`.
         settings: toml::Table,
     },
-    /// A `pyproject.toml` on the walk that is not TOML.
+    /// A `pyproject.toml` on the walk that is not TOML, or whose `tool.purba`
+    /// is not a table.
     Unread {
         /// The file, by its path from the working folder.
         file: PathBuf,
@@ -406,11 +420,23 @@ pub fn walk(folder: &Path) -> Walk {
                 path: up.join("pyproject.toml"),
                 folder: current.to_owned(),
             };
-            if let Some(settings) = inner(&table, &["tool", "purba"]) {
-                return Walk::Found {
-                    file: met(),
-                    settings: settings.clone(),
-                };
+            match inner(&table, &["tool"]).and_then(|tool| tool.get("purba")) {
+                Some(toml::Value::Table(settings)) => {
+                    return Walk::Found {
+                        file: met(),
+                        settings: settings.clone(),
+                    };
+                }
+                Some(value) => {
+                    return Walk::Unread {
+                        file: up.join("pyproject.toml"),
+                        words: format!(
+                            "purba under [tool] is {}; write a table, such as [tool.purba]",
+                            kind(value)
+                        ),
+                    };
+                }
+                None => {}
             }
             if project.is_none() && inner(&table, &["project"]).is_some() {
                 project = Some(met());
