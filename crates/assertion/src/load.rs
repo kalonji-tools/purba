@@ -379,6 +379,81 @@ fn shown_items(items: &Items, rows: &[Row<'_>], total: usize) -> Shown {
     }
 }
 
+/// What the words of a failed reading need: the check of one value, or of
+/// two, with the values and where a bool met a value that is not a bool; or
+/// the check of each item of an `all()` or an `any()`, with the row of each
+/// item that a failure names, and how many items it read.
+enum Words<'a, 'py> {
+    Values {
+        check: Option<&'a Check>,
+        value: &'a Bound<'py, PyAny>,
+        other: Option<&'a Bound<'py, PyAny>>,
+        met: Option<Met<'py>>,
+    },
+    Items {
+        items: &'a Items,
+        rows: Vec<Row<'py>>,
+        read: usize,
+    },
+}
+
+/// A reading that [`judge`] judged: whether it held, and what its words need.
+struct Judged<'a, 'py> {
+    held: bool,
+    words: Words<'a, 'py>,
+}
+
+impl Judged<'_, '_> {
+    /// What the reading shows when it fails. An expectation of no check shows
+    /// nothing.
+    fn shown(&self) -> Option<Shown> {
+        match &self.words {
+            Words::Values {
+                check,
+                value,
+                other,
+                met,
+            } => shown((*check)?, value, *other, met.as_ref()),
+            Words::Items { items, rows, read } => Some(shown_items(items, rows, *read)),
+        }
+    }
+
+    /// The words of the fault of an `all()` that read no item.
+    fn no_item(&self) -> Option<&str> {
+        match &self.words {
+            Words::Items { items, read: 0, .. } if !items.any => Some(&items.empty),
+            _ => None,
+        }
+    }
+}
+
+/// Judges `value`, and `other` when the expectation hands one, by `check`: an
+/// `all()` or an `any()` by [`read_each`], and each other check by [`held`]. It
+/// takes no `repr`. It gives `None` when the values do not match the check.
+fn judge<'a, 'py>(
+    check: Option<&'a Check>,
+    value: &'a Bound<'py, PyAny>,
+    other: Option<&'a Bound<'py, PyAny>>,
+) -> PyResult<Option<Judged<'a, 'py>>> {
+    if let (Some(Check::Each(items)), Some(make)) = (check, other) {
+        return Ok(
+            read_each(items, value, make)?.map(|(held, rows, read)| Judged {
+                held,
+                words: Words::Items { items, rows, read },
+            }),
+        );
+    }
+    Ok(held(check, value, other)?.map(|(held, met)| Judged {
+        held,
+        words: Words::Values {
+            check,
+            value,
+            other,
+            met,
+        },
+    }))
+}
+
 /// The text of `expected` under the rule of `op`, read from the side of the
 /// reading, where `expected_left` says whether the expected value is the left
 /// side: `== 2` shows `2`, `< 2` shows `< 2`, `2 < x` shows `> 2`, and
@@ -436,14 +511,12 @@ fn ran_in_the_act(line: usize) -> String {
 /// `None` when the innermost frame is the test's own. The test is the
 /// outermost frame whose code comes from `file`, the module's file.
 fn reach(py: Python<'_>, file: &Bound<'_, PyAny>) -> PyResult<Option<(usize, String)>> {
-    let innermost = py.import("sys")?.getattr("_getframe")?.call0()?;
+    let innermost = frame(py)?;
     let mut test = None;
-    let mut frame = innermost.clone();
-    while !frame.is_none() {
+    for frame in frames(&innermost)? {
         if frame.getattr("f_code")?.getattr("co_filename")?.eq(file)? {
-            test = Some(frame.clone());
+            test = Some(frame);
         }
-        frame = frame.getattr("f_back")?;
     }
     let Some(test) = test.filter(|test| !test.is(&innermost)) else {
         return Ok(None);
@@ -456,8 +529,7 @@ fn reach(py: Python<'_>, file: &Bound<'_, PyAny>) -> PyResult<Option<(usize, Str
 /// Whether a frame of the call that runs now, from the innermost out, runs an
 /// `__exit__`: the cleanup of a `with`.
 fn in_cleanup(py: Python<'_>) -> PyResult<bool> {
-    let mut frame = py.import("sys")?.getattr("_getframe")?.call0()?;
-    while !frame.is_none() {
+    for frame in frames(&frame(py)?)? {
         if frame
             .getattr("f_code")?
             .getattr("co_name")?
@@ -465,9 +537,25 @@ fn in_cleanup(py: Python<'_>) -> PyResult<bool> {
         {
             return Ok(true);
         }
-        frame = frame.getattr("f_back")?;
     }
     Ok(false)
+}
+
+/// The innermost frame of Python, in the call that runs now.
+fn frame(py: Python<'_>) -> PyResult<Bound<'_, PyAny>> {
+    py.import("sys")?.getattr("_getframe")?.call0()
+}
+
+/// Each frame of Python from `innermost` out.
+fn frames<'py>(innermost: &Bound<'py, PyAny>) -> PyResult<Vec<Bound<'py, PyAny>>> {
+    let mut frames = Vec::new();
+    let mut frame = innermost.clone();
+    while !frame.is_none() {
+        let back = frame.getattr("f_back")?;
+        frames.push(frame);
+        frame = back;
+    }
+    Ok(frames)
 }
 
 /// The text of each marked assert of one loaded module, and the index of the
@@ -810,11 +898,7 @@ impl Read {
             }
             _ => return Ok(()),
         };
-        let locals = py
-            .import("sys")?
-            .getattr("_getframe")?
-            .call0()?
-            .getattr("f_locals")?;
+        let locals = frame(py)?.getattr("f_locals")?;
         let file = py.import("io")?.getattr("IOBase")?;
         if let Some(name) = names.iter().find(|name| {
             locals
@@ -849,9 +933,9 @@ impl Read {
         else {
             return Ok(());
         };
-        let frame = py.import("sys")?.getattr("_getframe")?.call0()?;
-        let locals = frame.getattr("f_locals")?;
-        let globals = frame.getattr("f_globals")?;
+        let innermost = frame(py)?;
+        let locals = innermost.getattr("f_locals")?;
+        let globals = innermost.getattr("f_globals")?;
         let builtins = py.import("builtins")?;
         for name in &expectation.names {
             let name = name.as_str();
@@ -995,25 +1079,18 @@ impl Read {
         value: &Bound<'_, PyAny>,
         rest: &Bound<'_, PyTuple>,
     ) -> PyResult<()> {
-        let check = self.known(index)?.check.clone();
+        let check = self.known(index)?.check.as_ref();
         let other = match rest.len() {
             0 => None,
             1 => Some(rest.get_item(0)?),
             _ => self.mismatched(index),
         };
-        let (held, rows, read) = match (&check, &other) {
-            (Some(Check::Each(items)), Some(make)) => match read_each(items, value, make) {
-                Ok(Some((held, rows, read))) => {
-                    if read == 0 && !items.any {
-                        self.fault("no-item", items.empty.clone());
-                    }
-                    (Ok(Some((held, None))), rows, read)
-                }
-                Ok(None) => (Ok(None), Vec::new(), 0),
-                Err(err) => (Err(err), Vec::new(), 0),
-            },
-            _ => (held(check.as_ref(), value, other.as_ref()), Vec::new(), 0),
-        };
+        let judged = judge(check, value, other.as_ref());
+        if let Ok(Some(judged)) = &judged
+            && let Some(words) = judged.no_item()
+        {
+            self.fault("no-item", words.to_owned());
+        }
         let ends = {
             let mut state = self.state();
             state.reading = false;
@@ -1021,24 +1098,22 @@ impl Read {
             state.reader.and(state.ends).filter(|_| !act)
         };
         if let Some(ends) = ends {
-            ends.end(match held {
-                Ok(Some((true, _))) => Verdict::Holds,
-                Ok(Some((false, _))) => Verdict::Fails,
+            ends.end(match &judged {
+                Ok(Some(judged)) if judged.held => Verdict::Holds,
+                Ok(Some(_)) => Verdict::Fails,
                 Ok(None) | Err(_) => Verdict::Raises,
             });
         }
         fault();
-        let Some((held, met)) = held? else {
+        let Some(judged) = judged? else {
             self.mismatched(index)
         };
-        let shown = |check: &Check| match check {
-            Check::Each(items) => Some(shown_items(items, &rows, read)),
-            check => shown(check, value, other.as_ref(), met.as_ref()),
-        };
-        if !held && let Some(shown) = check.as_ref().and_then(shown) {
+        if !judged.held
+            && let Some(shown) = judged.shown()
+        {
             self.state().readings.shown.push((index, shown));
         }
-        self.state().readings.in_order.push((index, held));
+        self.state().readings.in_order.push((index, judged.held));
         Ok(())
     }
 
@@ -1405,20 +1480,39 @@ impl<'py> Loaded<'py> {
     }
 }
 
-/// Each name of a hook, beside the hook that it holds.
-fn hooks<'py>(
+/// The object of a loaded module that holds a hook.
+#[derive(Clone, Copy)]
+enum Holder {
+    Ran,
+    Read,
+}
+
+/// Each hook: the name that the rewrite calls, the object that holds it, the
+/// method of that object that it is, if any, and what the error of a module
+/// that binds its name calls it.
+const HOOKS: [(&str, Holder, Option<&str>, &str); 7] = [
+    (RAN, Holder::Ran, None, "assert hook"),
+    (READ, Holder::Read, None, "expectation hook"),
+    (READS, Holder::Read, Some("reads"), "expectation hook"),
+    (STEP, Holder::Read, Some("step"), "step hook"),
+    (WITH, Holder::Read, Some("wrap"), "with hook"),
+    (ENTERS, Holder::Ran, Some("enters"), "with hook"),
+    (MISSED, Holder::Read, Some("missed"), "try hook"),
+];
+
+/// The hook that `holder` holds, of `ran` and `read`: its `method`, or else
+/// the object itself.
+fn hook<'py>(
     ran: &Bound<'py, Ran>,
     read: &Bound<'py, Read>,
-) -> PyResult<[(&'static str, Bound<'py, PyAny>); 7]> {
-    Ok([
-        (RAN, ran.as_any().clone()),
-        (READ, read.as_any().clone()),
-        (READS, read.getattr("reads")?),
-        (STEP, read.getattr("step")?),
-        (WITH, read.getattr("wrap")?),
-        (ENTERS, ran.getattr("enters")?),
-        (MISSED, read.getattr("missed")?),
-    ])
+    holder: Holder,
+    method: Option<&str>,
+) -> PyResult<Bound<'py, PyAny>> {
+    let holder = match holder {
+        Holder::Ran => ran.as_any(),
+        Holder::Read => read.as_any(),
+    };
+    method.map_or_else(|| Ok(holder.clone()), |method| holder.getattr(method))
 }
 
 /// Gives `module` each hook.
@@ -1427,8 +1521,8 @@ fn bind(
     ran: &Bound<'_, Ran>,
     read: &Bound<'_, Read>,
 ) -> PyResult<()> {
-    for (name, hook) in hooks(ran, read)? {
-        module.setattr(name, hook)?;
+    for (name, holder, method, _) in HOOKS {
+        module.setattr(name, hook(ran, read, holder, method)?)?;
     }
     Ok(())
 }
@@ -1565,16 +1659,17 @@ fn check(
     path: &Path,
 ) -> PyResult<()> {
     let names = module.dict();
-    for (name, hook) in hooks(ran, read)? {
+    for (name, holder, method, words) in HOOKS {
+        let hook = hook(ran, read, holder, method)?;
         // A bound method is a new object at each lookup, so it holds when it
         // equals the hook.
         let holds = match names.get_item(name)? {
-            Some(held) if name == RAN || name == READ => held.is(&hook),
+            Some(held) if method.is_none() => held.is(&hook),
             Some(held) => held.eq(&hook)?,
             None => false,
         };
         if !holds {
-            return Err(bound(path, name));
+            return Err(bound(path, name, words));
         }
     }
     Ok(())
@@ -1593,9 +1688,9 @@ fn check_locals(code: &Bound<'_, PyAny>, path: &Path) -> PyResult<()> {
     while let Some(current) = waiting.pop() {
         for names in ["co_varnames", "co_cellvars", "co_freevars"] {
             let names = current.getattr(names)?;
-            for hook in [RAN, READ, READS, STEP, WITH, ENTERS, MISSED] {
-                if names.contains(hook)? {
-                    return Err(bound(path, hook));
+            for (name, _, _, words) in HOOKS {
+                if names.contains(name)? {
+                    return Err(bound(path, name, words));
                 }
             }
         }
@@ -1609,15 +1704,9 @@ fn check_locals(code: &Bound<'_, PyAny>, path: &Path) -> PyResult<()> {
     Ok(())
 }
 
-/// The error of a module at `path` that binds `name`, the name of a hook.
-fn bound(path: &Path, name: &str) -> PyErr {
-    let hook = match name {
-        RAN => "assert hook",
-        STEP => "step hook",
-        WITH | ENTERS => "with hook",
-        MISSED => "try hook",
-        _ => "expectation hook",
-    };
+/// The error of a module at `path` that binds `name`, the name of purba's
+/// `hook`.
+fn bound(path: &Path, name: &str, hook: &str) -> PyErr {
     PyNameError::new_err(format!(
         "{} binds {name}, the name of purba's {hook}",
         path.display()
