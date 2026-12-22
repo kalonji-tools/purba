@@ -77,4 +77,8 @@ The prototype broke one lint in each change below, and `CI` refused each one in 
 | a licence added to `.cargo/deny.toml` | `lint:licences` |
 | a path with no mark | `lint:gates` |
 
-[Which jobs of ci.yml may skip on a push whose paths cannot change their verdict?](https://github.com/kalonji-tools/purba/issues/934#issuecomment-6816451402) records where the prototype measured this.
+[Which jobs of ci.yml may skip on a push whose paths cannot change their verdict?](https://github.com/kalonji-tools/purba/issues/934) records where the prototype measured this, in [issuecomment-6816451402.md L5, L9-L15](../evidence/ci-runs-a-lane-of-the-lint-only-when-a-path-it-reads-changes/path-skip-prototype/issuecomment-6816451402.md).
+
+## Evidence
+
+- **[path-skip-prototype](../evidence/ci-runs-a-lane-of-the-lint-only-when-a-path-it-reads-changes/path-skip-prototype/).** The result of the agent's prototype on [Which jobs of ci.yml may skip on a push whose paths cannot change their verdict?](https://github.com/kalonji-tools/purba/issues/934), as it read on 2026-11-12. In a prototype repository, it timed `CI` on 5 pushes for each of three arms in each column of paths. Each of 5 planted failures turned `CI` red in both lane arms. On a push only to `docs/` or `.github/`, the arm with three lanes gave its verdict in about half the time of `main`.

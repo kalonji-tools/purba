@@ -8,11 +8,11 @@ Dispatch and execution carried each half as a field.
 
 | fact | source |
 |---|---|
-| 20 lines in the tests of dispatch and execution write a mark by hand, each with a list of asserts to match | [Assertion's rewrite crosses command, dispatch and execution whole, and only assertion opens it](https://github.com/kalonji-tools/purba/issues/720) |
-| a rename of the hook inside assertion alone fails 11 tests of dispatch and execution | [Assertion's rewrite crosses command, dispatch and execution whole, and only assertion opens it](https://github.com/kalonji-tools/purba/issues/720) |
+| 20 lines in the tests of dispatch and execution write a mark by hand, each with a list of asserts to match | [issue-720.md L19, L21](../evidence/assertions-rewrite-crosses-each-part-whole-and-only-assertion-opens-it/rewrite-crossing-task/issue-720.md) |
+| a rename of the hook inside assertion alone fails 11 tests of dispatch and execution | [issue-720.md L19, L22](../evidence/assertions-rewrite-crosses-each-part-whole-and-only-assertion-opens-it/rewrite-crossing-task/issue-720.md) |
 | "A field of a module crosses from command to dispatch to execution. A new field edits each of them." | [the identity record](https://github.com/kalonji-tools/purba/blob/09618c5/docs/decisions/execution-calls-a-test-by-its-functions-name.md?plain=1#L51) |
-| `mise run lint:wiring` refuses a dev-dependency of dispatch on assertion, and reads no Rust source | [Assertion's rewrite crosses command, dispatch and execution whole, and only assertion opens it](https://github.com/kalonji-tools/purba/issues/720), [`scripts/check-wiring.sh`](https://github.com/kalonji-tools/purba/blob/f40c283/scripts/check-wiring.sh) |
-| of the Rust source, `mise run lint:wiring` reads only the names of `PARTS`, and no `use` | [the probe of what `lint:wiring` reads](https://github.com/kalonji-tools/purba/pull/1531#issuecomment-7698242251) |
+| `mise run lint:wiring` refuses a dev-dependency of dispatch on assertion, and reads no Rust source | [issue-720.md L19, L24](../evidence/assertions-rewrite-crosses-each-part-whole-and-only-assertion-opens-it/rewrite-crossing-task/issue-720.md), [`scripts/check-wiring.sh`](https://github.com/kalonji-tools/purba/blob/f40c283/scripts/check-wiring.sh) |
+| of the Rust source, `mise run lint:wiring` reads only the names of `PARTS`, and no `use` | [issuecomment-7698242251.md L3](../evidence/assertions-rewrite-crosses-each-part-whole-and-only-assertion-opens-it/wiring-landscape-probe/issuecomment-7698242251.md) |
 
 ## Considered Options
 
@@ -62,3 +62,8 @@ It checks that assertion's `load` gives the hook the text of each marked assert.
 It checks that execution reads the text of each expectation from assertion's loaded module.
 `mise run lint:wiring` checks that no manifest of dispatch names assertion.
 No command checks that only assertion reads a rewrite.
+
+## Evidence
+
+- **[rewrite-crossing-task](../evidence/assertions-rewrite-crosses-each-part-whole-and-only-assertion-opens-it/rewrite-crossing-task/).** The agent's task [Assertion's rewrite crosses command, dispatch and execution whole, and only assertion opens it](https://github.com/kalonji-tools/purba/issues/720), as it read on 2026-11-03. It names the files that change, and the checks that close it. Its facts on `main` at `09618c5` count the lines that write the hook by hand, and the tests that a rename of the hook fails.
+- **[wiring-landscape-probe](../evidence/assertions-rewrite-crosses-each-part-whole-and-only-assertion-opens-it/wiring-landscape-probe/).** The agent's probe on the pull request [feat(scripts): compare PARTS with the landscape in lint:wiring](https://github.com/kalonji-tools/purba/pull/1531), as it read on 2026-12-14. It searches `scripts/check-wiring.sh` at `c49527f8` for `.rs`. Of the Rust source, the script reads only the list `PARTS` in `crates/errors/src/panic.rs`.

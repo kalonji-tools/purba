@@ -45,10 +45,14 @@ Until the code follows this record, [purba parses Python with ruff](purba-parses
 - **When assertion rewrites a source that selection did not read, the rewrite finds its own facts.** [`Rewrite::of_source`](https://github.com/kalonji-tools/purba/blob/0029170f/crates/assertion/src/lib.rs#L218-L223) parses a source without selection.
 - **A replay sends its verdict through its pipe, and its exit code no longer carries the verdict.** purba reads a replay through the reader of a test's process.
 - **The facts of a case carry each fault of its paths, each `with` that swallowed a raise, and each `try` of its test.** The test's process sends each of them to purba's process.
-- **A process that the test's process forks to read one expectation alone still ends with what it read as its exit code.** The zygote does not fork it, and it sends no message through a pipe ([`zygote.rs` L1113-L1118](https://github.com/kalonji-tools/purba/blob/0029170f/crates/execution/src/zygote.rs#L1113-L1118), [L1146-L1153](https://github.com/kalonji-tools/purba/blob/0029170f/crates/execution/src/zygote.rs#L1146-L1153)). purba never sees a SIGINT that reaches only that process while purba's mask holds the signal, and the run goes on ([the probe](https://github.com/kalonji-tools/purba/issues/1171#issuecomment-7077713723)).
+- **A process that the test's process forks to read one expectation alone still ends with what it read as its exit code.** The zygote does not fork it, and it sends no message through a pipe ([`zygote.rs` L1113-L1118](https://github.com/kalonji-tools/purba/blob/0029170f/crates/execution/src/zygote.rs#L1113-L1118), [L1146-L1153](https://github.com/kalonji-tools/purba/blob/0029170f/crates/execution/src/zygote.rs#L1146-L1153)). purba never sees a SIGINT that reaches only that process while purba's mask holds the signal, and the run goes on (the probe, in [issuecomment-7077713723.md L7, L96](../evidence/each-fact-is-found-once-by-the-part-that-sees-it/lone-fork-sigint-probe/issuecomment-7077713723.md)).
 
 ## Confirmation
 
 No command refuses a part that finds a fact a second time, so a reviewer judges it.
 The code does not follow this record yet.
 The tasks of [Wayfinder: each fact is found once, by the part that sees it](https://github.com/kalonji-tools/purba/issues/1174) change the code to follow it.
+
+## Evidence
+
+- **[lone-fork-sigint-probe](../evidence/each-fact-is-found-once-by-the-part-that-sees-it/lone-fork-sigint-probe/).** The agent's probe on [Each child of the zygote starts one way, and a replay sends its Kept, its errors and its verdict as frames](https://github.com/kalonji-tools/purba/issues/1171), as it read on 2026-11-22. On a wheel of `fe562562`, it sends SIGINT to a fork that reads one expectation alone, and, as a control, to purba's group. After the signal to the fork, the run goes on and exits 4, and the signal to the group ends purba.

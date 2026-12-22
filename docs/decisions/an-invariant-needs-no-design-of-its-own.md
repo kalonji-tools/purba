@@ -15,9 +15,9 @@ The landscape needs a test that keeps out what a concern already states.
 | dispatch and reporting pass data, so neither crosses the Rust/Python seam | [a concern is what no part can own](a-concern-is-what-no-part-can-own.md#decision-outcome) |
 | the timeout of a test belongs inside dispatch, and selection owns what a selected test is | [purba divides by responsibility and not by language](purba-divides-by-responsibility-and-not-by-language.md#decision-outcome) |
 | one module owns parsing, and everything else takes its AST | [purba parses Python with ruff's parser](https://github.com/kalonji-tools/purba/blob/381217a5/docs/decisions/purba-parses-python-with-ruff.md?plain=1#L72) |
-| oxitest ran two parsers, and its assert rewriter built CPython AST nodes from Rust | [How did oxitest divide into parts, and what did each part cost?](https://github.com/kalonji-tools/purba/issues/464#issuecomment-6100239730) |
-| oxitest's assert rewriter made 56 of oxitest's 202 calls from Rust into Python | [How did oxitest divide into parts, and what did each part cost?](https://github.com/kalonji-tools/purba/issues/464#issuecomment-6100239730) |
-| oxitest's reporter held Python plugin objects, and called them on every test | [How did oxitest divide into parts, and what did each part cost?](https://github.com/kalonji-tools/purba/issues/464#issuecomment-6100239730) |
+| oxitest ran two parsers, and its assert rewriter built CPython AST nodes from Rust | [issuecomment-6100239730.md L535](../evidence/an-invariant-needs-no-design-of-its-own/oxitest-parts-research/issuecomment-6100239730.md) |
+| oxitest's assert rewriter made 56 of oxitest's 202 calls from Rust into Python | [issuecomment-6100239730.md L509, L512, L531](../evidence/an-invariant-needs-no-design-of-its-own/oxitest-parts-research/issuecomment-6100239730.md) |
+| oxitest's reporter held Python plugin objects, and called them on every test | [issuecomment-6100239730.md L549, L553](../evidence/an-invariant-needs-no-design-of-its-own/oxitest-parts-research/issuecomment-6100239730.md) |
 | oxitest found that `asyncio.run()` for each fixture call finalizes the fixture before the test body runs, so its teardown never runs | [Async organizational strategy for oxitest](https://github.com/kalonji-tools/oxitest/blob/731c2b3f76c708125eb4984d9725652208f5ae81/docs/adr/0006-async-organizational-strategy.md?plain=1#L14) |
 | oxitest moved a test that uses an async fixture that serves many tests onto that fixture's loop, "because a value cannot move between loops" | [oxitest's fixture system redesign](https://github.com/kalonji-tools/oxitest/blob/731c2b3f76c708125eb4984d9725652208f5ae81/docs/adr/0009-fixture-system-redesign.md?plain=1#L383) |
 | oxitest clamped a teardown "so it can never be scheduled after its loop closes" | [oxitest's fixture system redesign](https://github.com/kalonji-tools/oxitest/blob/731c2b3f76c708125eb4984d9725652208f5ae81/docs/adr/0009-fixture-system-redesign.md?plain=1#L383) |
@@ -71,3 +71,7 @@ One instance breaks an absence, so a reviewer can point at the breach.
 [A gate refuses each invariant a tool can see, from the first code it reads](a-gate-refuses-each-invariant-a-tool-can-see.md#decision-outcome) says which of them a gate refuses, and when.
 Its [Confirmation](a-gate-refuses-each-invariant-a-tool-can-see.md#confirmation) names each gate, and where its probes live.
 The walking skeleton is the first to run code that each invariant binds.
+
+## Evidence
+
+- **[oxitest-parts-research](../evidence/an-invariant-needs-no-design-of-its-own/oxitest-parts-research/).** The findings of the agent's research on [How did oxitest divide into parts, and what did each part cost?](https://github.com/kalonji-tools/purba/issues/464), as they read on 2026-10-10. They measure each part of oxitest at `731c2b3`: its lines, its defects, and its calls from Rust into Python. They also list twenty-one moves of a boundary, and the pull request of each.

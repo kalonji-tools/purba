@@ -14,11 +14,12 @@ The pull request therefore cannot merge.
 `sign.yml` tells the contributor that purba takes their contribution another way, and points to `CONTRIBUTING.md`.
 
 Five prototypes measured what a workflow can and cannot do across the fork boundary, and they are held by [How does purba accept a contribution from a fork?](https://github.com/kalonji-tools/purba/issues/102).
+Their measurements are in [issuecomment-5727881253.md L3-L23](../evidence/an-outside-contribution-is-applied-not-merged/fork-contribution-prototypes/issuecomment-5727881253.md).
 
 | fact | source |
 |---|---|
-| "Allow edits from maintainers" is absent on a fork that an organization owns; GitHub documents this, and purba did not measure it | [the measurements of the prototypes](https://github.com/kalonji-tools/purba/issues/102#issuecomment-5727881253) |
-| a workflow on a pull request from a fork holds a read-only token, and the same push from a branch of the repository succeeds | [How does purba accept a contribution from a fork?](https://github.com/kalonji-tools/purba/issues/102) |
+| "Allow edits from maintainers" is absent on a fork that an organization owns; GitHub documents this, and purba did not measure it | [issuecomment-5727881253.md L216, L221](../evidence/an-outside-contribution-is-applied-not-merged/fork-contribution-prototypes/issuecomment-5727881253.md) |
+| a workflow on a pull request from a fork holds a read-only token, and the same push from a branch of the repository succeeds | [issue-102.md L11, L13-L15](../evidence/an-outside-contribution-is-applied-not-merged/fork-contribution-prototypes/issue-102.md) |
 
 ## Considered Options
 
@@ -88,3 +89,7 @@ Read the result back on the applied branch with `git log --format='%(trailers:ke
 
 ⚠️ A contributor whose `author_association` is `NONE` was not measured.
 Two accounts cannot hold the three roles this path needs at once, and the path reads no such field.
+
+## Evidence
+
+- **[fork-contribution-prototypes](../evidence/an-outside-contribution-is-applied-not-merged/fork-contribution-prototypes/).** The agent's question of [How does purba accept a contribution from a fork?](https://github.com/kalonji-tools/purba/issues/102) and its measurements of the prototypes, as they read on 2026-09-17 and 2026-09-18. The question shows, from a throwaway repository, that a workflow cannot push a trailer to a fork branch. The measurements run four of five arms in two repositories outside purba, and two of them work.
