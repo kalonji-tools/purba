@@ -16,7 +16,7 @@ It runs the text through `compile()` and `exec()`.
 | calls `typing.get_type_hints` on a class with a forward reference | `NameError` | gives the hints |
 | calls `inspect.getmodule` on its own function | `None` | the module |
 
-[The probe](https://github.com/kalonji-tools/purba/issues/570#issuecomment-6311718092) gave the same results on Python 3.12.14 and 3.14.7.
+The probe gave the same results on Python 3.12.14 and 3.14.7, in [issuecomment-6311718092.md L77-L86](../evidence/a-loaded-module-joins-sys-modules-under-its-files-name/load-spec/issuecomment-6311718092.md).
 
 | fact | source |
 |---|---|
@@ -50,3 +50,7 @@ That name is also the module's `__name__`, so `dir/test_a.py` loads as `test_a`.
 `mise run test:rust` checks that a loaded module is in `sys.modules` as its body runs.
 It also checks that a `@dataclass` under `from __future__ import annotations` loads.
 It checks that an instance of that class pickles.
+
+## Evidence
+
+- **[load-spec](../evidence/a-loaded-module-joins-sys-modules-under-its-files-name/load-spec/).** The agent's spec on [Add assertion's load, which compiles and runs the rewritten module](https://github.com/kalonji-tools/purba/issues/570), as it read on 2026-10-21. Its probe loads six modules through `compile()` and `exec()`, on Python 3.12.14 and 3.14.7.

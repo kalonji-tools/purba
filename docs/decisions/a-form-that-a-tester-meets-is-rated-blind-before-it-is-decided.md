@@ -7,16 +7,16 @@ No record says when such an answer owes a blind rating.
 
 | fact | source |
 |---|---|
-| two records on `main` cite a blind rating, and both come from the same issue | [the probe of the blind rating issue](https://github.com/kalonji-tools/purba/issues/1055#issuecomment-6954006519) |
-| no record says when a blind rating is owed | the same |
-| an answer changed a form with no rating, and its issue reopened | [the reuse issue](https://github.com/kalonji-tools/purba/issues/1010#issuecomment-6901755382) |
-| its rating flipped two of its decisions | [the rating of the reuse issue](https://github.com/kalonji-tools/purba/issues/1010#issuecomment-6902837623) |
-| the raters of one round scored pytest 0.28 lower, and oxitest 0.43 lower, than the raters of an earlier round | [prototype 2 of the experiment issue](https://github.com/kalonji-tools/purba/issues/967#issuecomment-6876537645) |
+| two records on `main` cite a blind rating, and both come from the same issue | [issuecomment-6954006519.md L48](../evidence/a-form-that-a-tester-meets-is-rated-blind-before-it-is-decided/when-a-rating-is-owed/issuecomment-6954006519.md) |
+| no record says when a blind rating is owed | [issuecomment-6954006519.md L49](../evidence/a-form-that-a-tester-meets-is-rated-blind-before-it-is-decided/when-a-rating-is-owed/issuecomment-6954006519.md) |
+| an answer changed a form with no rating, and its issue reopened | [issuecomment-6901755382.md L1](../evidence/a-form-that-a-tester-meets-is-rated-blind-before-it-is-decided/reuse-decision/issuecomment-6901755382.md) |
+| its rating flipped two of its decisions | [issuecomment-6902837623.md L3](../evidence/a-form-that-a-tester-meets-is-rated-blind-before-it-is-decided/reuse-decision/issuecomment-6902837623.md) |
+| the raters of one round scored pytest 0.28 lower, and oxitest 0.43 lower, than the raters of an earlier round | [issuecomment-6876537645.md L23](../evidence/a-form-that-a-tester-meets-is-rated-blind-before-it-is-decided/experiment-form-prototype/issuecomment-6876537645.md) |
 
 ## Considered Options
 
-- **No record says when an answer owes a rating, as on `main`.** The answer on [the reuse issue](https://github.com/kalonji-tools/purba/issues/1010#issuecomment-6901755382) had no rating.
-- **Three raters rank written examples, and the ranking decides, as on [the input issue](https://github.com/kalonji-tools/purba/issues/700).** The raters never run the form. [The person owns the Decision Outcome](the-person-owns-the-decision-outcome.md#decision-outcome).
+- **No record says when an answer owes a rating, as on `main`.** The answer on [How does a test reuse an arrange, an act and an assert?](https://github.com/kalonji-tools/purba/issues/1010) had no rating, in [issuecomment-6901755382.md L1](../evidence/a-form-that-a-tester-meets-is-rated-blind-before-it-is-decided/reuse-decision/issuecomment-6901755382.md).
+- **Three raters rank written examples, and the ranking decides, as on [the input issue](https://github.com/kalonji-tools/purba/issues/700).** That ranking is in [issuecomment-6469302973.md L1, L45, L61](../evidence/a-form-that-a-tester-meets-is-rated-blind-before-it-is-decided/input-role-answers/issuecomment-6469302973.md). The raters never run the form. [The person owns the Decision Outcome](the-person-owns-the-decision-outcome.md#decision-outcome).
 - **A record already on `main` holds the rule.** [A claim links what decides it](a-claim-links-what-decides-it.md#decision-outcome) says what a claim carries. This rule says when an answer owes a rating. [A change is specified before it is built](a-change-is-specified-before-it-is-built.md#decision-outcome) would grow by a whole procedure.
 
 ## Decision Outcome
@@ -68,3 +68,10 @@ The person judges each answer that picks or changes a form, and then agrees to i
 
 [When does a choice between the forms of a design go to blind raters before it is decided?](https://github.com/kalonji-tools/purba/issues/1055) decided the rule.
 [Which criteria, scale and weighting does a blind rating score with, and which file on main holds them?](https://github.com/kalonji-tools/purba/issues/1455) decided step 6 and what the answer reports.
+
+## Evidence
+
+- **[when-a-rating-is-owed](../evidence/a-form-that-a-tester-meets-is-rated-blind-before-it-is-decided/when-a-rating-is-owed/).** The agent's resolution of [When does a choice between the forms of a design go to blind raters before it is decided?](https://github.com/kalonji-tools/purba/issues/1055), as it read on 2026-11-17. Its probe searches the records on `main`, and finds two that cite a blind rating, both from one issue.
+- **[reuse-decision](../evidence/a-form-that-a-tester-meets-is-rated-blind-before-it-is-decided/reuse-decision/).** The agent's comment that reopened [How does a test reuse an arrange, an act and an assert?](https://github.com/kalonji-tools/purba/issues/1010), and its later resolution, as they read on 2026-11-15. The issue reopened because its answer changed a form with no blind rating. A blind rating then scored both of the first answer's choices below their alternatives.
+- **[experiment-form-prototype](../evidence/a-form-that-a-tester-meets-is-rated-blind-before-it-is-decided/experiment-form-prototype/).** The agent's report of the second prototype on [What is the Python form of an experiment?](https://github.com/kalonji-tools/purba/issues/967), as it read on 2026-11-14. Three new blind raters scored its port of a loguru test, beside pytest and oxitest. They scored the same pytest and oxitest files 0.28 and 0.43 lower than the raters of round 2.
+- **[input-role-answers](../evidence/a-form-that-a-tester-meets-is-rated-blind-before-it-is-decided/input-role-answers/).** The agent's post of its answers and a new spec on [What does a tester write to name an input and its role, so that a test's signature reads at a glance?](https://github.com/kalonji-tools/purba/issues/700), as it read on 2026-10-28. In the second round of a prototype, three blind readers ranked eight ways on seven tests. They ranked the alias of the first spec last in 20 of their 21 rankings.

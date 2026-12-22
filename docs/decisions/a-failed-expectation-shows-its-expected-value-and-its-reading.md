@@ -7,7 +7,7 @@ The text holds the code and not the values.
 A failed line loses the value that broke a check.
 A comparison has a literal on one side, or selection refuses its test.
 
-[How does a test check a rule that has no literal value, such as a round trip or a property of every item?](https://github.com/kalonji-tools/purba/issues/1016#issuecomment-6913962314) decides that a failed expectation shows its [reading](../../CONTEXT.md#reading).
+[How does a test check a rule that has no literal value, such as a round trip or a property of every item?](https://github.com/kalonji-tools/purba/issues/1016) decides that a failed expectation shows its [reading](../../CONTEXT.md#reading), in [issuecomment-6913962314.md L23](../evidence/a-failed-expectation-shows-its-expected-value-and-its-reading/no-literal-rule-decision/issuecomment-6913962314.md).
 A flag joins the public surface only with a change that purba needs to work as a command, as [purba's public surface starts empty and has no plugin API](purbas-public-surface-starts-empty-and-has-no-plugin-api.md#decision-outcome) says.
 No flag sets how much of a value shows.
 
@@ -104,3 +104,4 @@ It checks that the run exits 1.
 ## Evidence
 
 - **[prototype-runner](../evidence/a-failed-expectation-shows-its-expected-value-and-its-reading/prototype-runner/).** The runner of a throwaway prototype of the test form, built for blind ratings. It began as a copy of an earlier form's runner, with eight changes that an API strategy agreed.
+- **[no-literal-rule-decision](../evidence/a-failed-expectation-shows-its-expected-value-and-its-reading/no-literal-rule-decision/).** The agent's resolution of [How does a test check a rule that has no literal value, such as a round trip or a property of every item?](https://github.com/kalonji-tools/purba/issues/1016), as it read on 2026-11-16. It decides that a failed expectation shows its reading beside the expected value, because on `main` a failed case quotes only the assert.

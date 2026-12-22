@@ -8,7 +8,7 @@ A test can run an assert after the one that did not hold, in a `finally` block o
 An assert can hold a comment or a line continuation.
 ruff's tree holds neither.
 
-[How does the experiment shape meet the walking skeleton?](https://github.com/kalonji-tools/purba/issues/968#issuecomment-6884183158) makes the asserts at a test's end its [expectations](../../CONTEXT.md#expectation).
+[How does the experiment shape meet the walking skeleton?](https://github.com/kalonji-tools/purba/issues/968) makes the asserts at a test's end its [expectations](../../CONTEXT.md#expectation), in [issuecomment-6884183158.md L88](../evidence/a-failed-line-quotes-the-last-assert-that-did-not-hold-without-its-comments/experiment-meets-skeleton/issuecomment-6884183158.md).
 purba reads each one, so more than one can fail in one case.
 
 ## Considered Options
@@ -74,3 +74,7 @@ It checks that a test whose two expectations fail prints both under its line.
 It checks that a `with` whose entry or cleanup raised prints its line.
 
 [Which assert does a failed line name, and in what text, when the assert that failed is not the last to run, or holds a comment?](https://github.com/kalonji-tools/purba/issues/848) weighed the options.
+
+## Evidence
+
+- **[experiment-meets-skeleton](../evidence/a-failed-line-quotes-the-last-assert-that-did-not-hold-without-its-comments/experiment-meets-skeleton/).** The agent's resolution of [How does the experiment shape meet the walking skeleton?](https://github.com/kalonji-tools/purba/issues/968), as it read on 2026-11-14. It calls an assert at a test's end an expectation, as the landscape's explicit scenario writes.

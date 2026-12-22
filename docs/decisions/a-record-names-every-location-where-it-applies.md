@@ -69,4 +69,8 @@ Its prose rules do not read a reach, so a reach of any length passes them.
 
 `mise run list:records` reads each reach as this Decision Outcome says, and names the records a change must satisfy.
 `scripts/test/list-records.bats` builds each way a record gets on a list.
-The breaches above were counted on [Would the links from files to records have named the record each past audit found broken?](https://github.com/kalonji-tools/purba/issues/374).
+[Would the links from files to records have named the record each past audit found broken?](https://github.com/kalonji-tools/purba/issues/374) counts the breaches above, in [issuecomment-6063127102.md L7-L16, L52, L64, L82, L89, L93](../evidence/a-record-names-every-location-where-it-applies/audit-links-count/issuecomment-6063127102.md).
+
+## Evidence
+
+- **[audit-links-count](../evidence/a-record-names-every-location-where-it-applies/audit-links-count/).** The agent's resolution of [Would the links from files to records have named the record each past audit found broken?](https://github.com/kalonji-tools/purba/issues/374), as it read on 2026-10-08. Of 40 breaches that five audits found, 21 broke a record's rule, and the links named that record for 12.

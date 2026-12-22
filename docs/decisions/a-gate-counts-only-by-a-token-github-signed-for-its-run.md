@@ -70,5 +70,9 @@ It gives one more that a key of the set signed, but that key is too short.
 It expects no verdict from each.
 `mise run test:shell` runs it.
 
-[A pull request from the reviewed branch into another base makes a run that counts as a gate](https://github.com/kalonji-tools/purba/issues/899) holds the probe, on `df614c8`.
+[A pull request from the reviewed branch into another base makes a run that counts as a gate](https://github.com/kalonji-tools/purba/issues/899) holds the probe, on `df614c8`, in [issuecomment-6830125891.md L9-L16](../evidence/a-gate-counts-only-by-a-token-github-signed-for-its-run/other-base-token-probe/issuecomment-6830125891.md).
 No probe measured a run on a pull request from Dependabot, so whether that run gets a token is unknown.
+
+## Evidence
+
+- **[other-base-token-probe](../evidence/a-gate-counts-only-by-a-token-github-signed-for-its-run/other-base-token-probe/).** The agent's probe on [A pull request from the reviewed branch into another base makes a run that counts as a gate](https://github.com/kalonji-tools/purba/issues/899), as it read on 2026-11-12. It reads each arm through `check-run.sh` of `main` at `df614c8`, and through the prototype.

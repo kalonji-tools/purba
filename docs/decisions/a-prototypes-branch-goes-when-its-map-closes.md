@@ -8,10 +8,10 @@ No rule said when such a branch goes.
 
 | fact | source |
 |---|---|
-| a commit on no ref still opens, but nothing promises that it will | [Where can a file that purba cites as evidence live so that it outlives the branch that made it, and what does each place keep?](https://github.com/kalonji-tools/purba/issues/1649#issuecomment-7893356865) |
-| 20 of 85 PEP links into fork branches answer 404 | [How do comparable projects keep the evidence of a prototype or a research once its question is settled?](https://github.com/kalonji-tools/purba/issues/1650#issuecomment-7893327213) |
-| the prototype skill commits to "a throwaway branch, out of main", and the wayfinder skill to "a throwaway `research/<name>` branch" | [What rule replaces "a throwaway branch, never merged", where is it written, and when is a new branch deleted?](https://github.com/kalonji-tools/purba/issues/1655#issuecomment-7895003656) |
-| of 35 cited prototypes that name an issue, the record of 21 landed after the issue closed, and the record of 1 after its map closed | the same |
+| a commit on no ref still opens, but nothing promises that it will | [issuecomment-7893356865.md L5](../evidence/a-prototypes-branch-goes-when-its-map-closes/evidence-home-research/issuecomment-7893356865.md) |
+| 20 of 85 PEP links into fork branches answer 404 | [issuecomment-7893327213.md L11](../evidence/a-prototypes-branch-goes-when-its-map-closes/comparable-projects-research/issuecomment-7893327213.md) |
+| the prototype skill commits to "a throwaway branch, out of main", and the wayfinder skill to "a throwaway `research/<name>` branch" | [issuecomment-7895003656.md L14](../evidence/a-prototypes-branch-goes-when-its-map-closes/branch-rule-decision/issuecomment-7895003656.md) |
+| of 35 cited prototypes that name an issue, the record of 21 landed after the issue closed, and the record of 1 after its map closed | [issuecomment-7895003656.md L23, L25-L27](../evidence/a-prototypes-branch-goes-when-its-map-closes/branch-rule-decision/issuecomment-7895003656.md) |
 
 ## Considered Options
 
@@ -42,3 +42,9 @@ No rule said when such a branch goes.
 ## Confirmation
 
 No command checks that a branch goes when its map closes.
+
+## Evidence
+
+- **[evidence-home-research](../evidence/a-prototypes-branch-goes-when-its-map-closes/evidence-home-research/).** The agent's resolution of [Where can a file that purba cites as evidence live so that it outlives the branch that made it, and what does each place keep?](https://github.com/kalonji-tools/purba/issues/1649), as it read on 2026-12-20. It finds that a commit on no ref still opens today, but that nothing promises it will.
+- **[comparable-projects-research](../evidence/a-prototypes-branch-goes-when-its-map-closes/comparable-projects-research/).** The agent's resolution of [How do comparable projects keep the evidence of a prototype or a research once its question is settled?](https://github.com/kalonji-tools/purba/issues/1650), as it read on 2026-12-20. It names three ways to keep evidence past its branch, and counts the PEP links into fork branches that answer 404.
+- **[branch-rule-decision](../evidence/a-prototypes-branch-goes-when-its-map-closes/branch-rule-decision/).** The agent's resolution of [What rule replaces "a throwaway branch, never merged", where is it written, and when is a new branch deleted?](https://github.com/kalonji-tools/purba/issues/1655), as it read on 2026-12-20. Its probe dates the record of each cited prototype that names an issue, against the close of its issue and its map.

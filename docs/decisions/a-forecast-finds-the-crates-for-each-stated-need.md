@@ -10,12 +10,12 @@ No script reads prose.
 | fact | source |
 |---|---|
 | the tree and the issues stated 24 needs of parts not designed yet | [future-crates.md § 1 at 8607015f](../evidence/a-forecast-finds-the-crates-for-each-stated-need/future-crate-forecast/future-crates.md) |
-| a call to std or to a crate that purba holds met 12 of them | [How does a record state a need of a part not designed yet, so that a script reads it?](https://github.com/kalonji-tools/purba/issues/996#issuecomment-6891765982) |
+| a call to std or to a crate that purba holds met 12 of them | [issuecomment-6891765982.md L36](../evidence/a-forecast-finds-the-crates-for-each-stated-need/stated-need-form/issuecomment-6891765982.md) |
 | 0 of 1,317 issues sent through the API kept the structure of a form | [a register belongs to one location](a-register-belongs-to-one-location.md#context-and-problem-statement) |
-| a query in a need's own words found at best 20 of 41 crates | [How do tools and projects find the crates that could meet a stated need?](https://github.com/kalonji-tools/purba/issues/994#issuecomment-6891284107) |
-| a query by crates.io keywords found 14 of the 15 crates that no other query found, with words picked from the words of those crates | [How does a record state a need of a part not designed yet, so that a script reads it?](https://github.com/kalonji-tools/purba/issues/996#issuecomment-6891765982) |
-| those keywords found 11 of the 15 in a top 3, 12 in a top 10, and 14 in a top 20 or a top 50 | [Wayfinder: forecast the crates that the parts not designed yet could use](https://github.com/kalonji-tools/purba/issues/999#issuecomment-6892647843) |
-| a script gave the level a person gave in 323 of the 328 cells of 41 crates, in about 8.5 s for each crate | [Can a script measure the levels of a crate that purba does not lock, as research/future-crates.md measured them by hand?](https://github.com/kalonji-tools/purba/issues/995#issuecomment-6891407459) |
+| a query in a need's own words found at best 20 of 41 crates | [issuecomment-6891284107.md L5-L10](../evidence/a-forecast-finds-the-crates-for-each-stated-need/crate-search-research/issuecomment-6891284107.md) |
+| a query by crates.io keywords found 14 of the 15 crates that no other query found, with words picked from the words of those crates | [issuecomment-6891765982.md L27-L29](../evidence/a-forecast-finds-the-crates-for-each-stated-need/stated-need-form/issuecomment-6891765982.md) |
+| those keywords found 11 of the 15 in a top 3, 12 in a top 10, and 14 in a top 20 or a top 50 | [issuecomment-6892647843.md L80](../evidence/a-forecast-finds-the-crates-for-each-stated-need/forecast-map-spec/issuecomment-6892647843.md) |
+| a script gave the hand-measured level of `research/future-crates.md` in 323 of the 328 cells of 41 crates, in about 8.5 s for each crate | [issuecomment-6891407459.md L3, L13](../evidence/a-forecast-finds-the-crates-for-each-stated-need/unlocked-crate-levels/issuecomment-6891407459.md) |
 
 ## Considered Options
 
@@ -140,3 +140,7 @@ It refuses:
 ## Evidence
 
 - **[future-crate-forecast](../evidence/a-forecast-finds-the-crates-for-each-stated-need/future-crate-forecast/).** A forecast of the needs of the parts not designed yet, and of the crates that could meet each. One research pass drew 17 of its 23 needs from the landscape, the records and the open issues, and inferred 6. Five more passes measured each candidate crate in parallel.
+- **[stated-need-form](../evidence/a-forecast-finds-the-crates-for-each-stated-need/stated-need-form/).** The agent's resolution of [How does a record state a need of a part not designed yet, so that a script reads it?](https://github.com/kalonji-tools/purba/issues/996), as it read on 2026-11-15. It gives the line of `.config/needs.toml` that states a need, with the crates.io keywords that find its crates.
+- **[crate-search-research](../evidence/a-forecast-finds-the-crates-for-each-stated-need/crate-search-research/).** The findings of the agent's research on [How do tools and projects find the crates that could meet a stated need?](https://github.com/kalonji-tools/purba/issues/994), as they read on 2026-11-15. They compare twelve sources, and count the crates that each query found of 41.
+- **[forecast-map-spec](../evidence/a-forecast-finds-the-crates-for-each-stated-need/forecast-map-spec/).** The agent's spec on [Wayfinder: forecast the crates that the parts not designed yet could use](https://github.com/kalonji-tools/purba/issues/999), as it read on 2026-11-15. Each of its points comes from a closed issue of the map, or from the person on that day.
+- **[unlocked-crate-levels](../evidence/a-forecast-finds-the-crates-for-each-stated-need/unlocked-crate-levels/).** The agent's resolution of [Can a script measure the levels of a crate that purba does not lock, as research/future-crates.md measured them by hand?](https://github.com/kalonji-tools/purba/issues/995), as it read on 2026-11-15. It compares the levels that a script gave with the levels that `research/future-crates.md` measured by hand.

@@ -9,9 +9,9 @@ The hook shares the module's namespace with the tester's own names, so a name of
 | fact | source |
 |---|---|
 | assertion puts `_purba_ran` in the module's namespace, beside the tester's own names | [`assertion`](https://github.com/kalonji-tools/purba/blob/f7c521b/crates/assertion/src/lib.rs#L199) |
-| purba prints `unknown: no assert ran` for a module that defines `_purba_ran` and then fails an assert, and exits 2 | [How does purba keep its assert mechanics out of the reach of the tester's code?](https://github.com/kalonji-tools/purba/issues/660#issuecomment-6439623735), on a wheel from `f7c521b` |
-| a check of the hook after the body catches a `def`, a `def` with a full-width letter, a `del`, an `import *` and a `globals().update` | [How does purba keep its assert mechanics out of the reach of the tester's code?](https://github.com/kalonji-tools/purba/issues/660#issuecomment-6444973004), on CPython 3.12, 3.14 and 3.14t |
-| a check of the hook after each test catches a test that rebinds it | [How does purba keep its assert mechanics out of the reach of the tester's code?](https://github.com/kalonji-tools/purba/issues/660#issuecomment-6444973004), on CPython 3.12, 3.14 and 3.14t |
+| purba prints `unknown: no assert ran` for a module that defines `_purba_ran` and then fails an assert, and exits 2 | [issuecomment-6439623735.md L3, L28-L30](../evidence/a-module-that-binds-a-name-purba-adds-is-a-project-error/assert-mechanics-reach/issuecomment-6439623735.md), on a wheel from `f7c521b` |
+| a check of the hook after the body catches a `def`, a `def` with a full-width letter, a `del`, an `import *` and a `globals().update` | [issuecomment-6444973004.md L9, L11-L17](../evidence/a-module-that-binds-a-name-purba-adds-is-a-project-error/assert-mechanics-reach/issuecomment-6444973004.md), on CPython 3.12, 3.14 and 3.14t |
+| a check of the hook after each test catches a test that rebinds it | [issuecomment-6444973004.md L9, L11, L18](../evidence/a-module-that-binds-a-name-purba-adds-is-a-project-error/assert-mechanics-reach/issuecomment-6444973004.md), on CPython 3.12, 3.14 and 3.14t |
 | a code object holds the local names of its function in `co_varnames`, `co_cellvars` and `co_freevars` | [the data model of Python](https://docs.python.org/3.12/reference/datamodel.html#code-objects) |
 | Python normalises each name with NFKC when it compiles the module | [the reference of Python](https://docs.python.org/3.12/reference/lexical_analysis.html#identifiers) |
 | execution gives a test an error when its call returns one that is not a failed assert | [`execution`](https://github.com/kalonji-tools/purba/blob/f7c521b/crates/execution/src/lib.rs#L207-L217) |
@@ -56,3 +56,7 @@ It checks that the next test finds the hook back.
 It checks that a module that binds `_purba_read` fails to load, with the error that names the expectation hook.
 It checks that a test that rebinds `_purba_read` gives that error, and that the next test reads through the hook.
 `crates/assertion/tests/load.rs` holds each of these checks.
+
+## Evidence
+
+- **[assert-mechanics-reach](../evidence/a-module-that-binds-a-name-purba-adds-is-a-project-error/assert-mechanics-reach/).** The agent's post of the answers of two rounds on [How does purba keep its assert mechanics out of the reach of the tester's code?](https://github.com/kalonji-tools/purba/issues/660), and its spec that replaced its first one, as they read on 2026-10-27. They show the outcome of a module that binds the name of purba's assert hook, today and under each way weighed.
