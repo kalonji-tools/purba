@@ -8,10 +8,10 @@ The walking skeleton needs a test that runs purba on a small project of two modu
 
 | fact | source |
 |---|---|
-| bats ran the installed `purba` on ubuntu and macOS, on 3.12, 3.13, 3.14 and 3.14t | [What runs the walking skeleton's end-to-end test, and on which interpreters?](https://github.com/kalonji-tools/purba/pull/544#issuecomment-6152302976) |
+| bats ran the installed `purba` on ubuntu and macOS, on 3.12, 3.13, 3.14 and 3.14t | [issuecomment-6152302976.md L1](../evidence/bats-tests-the-installed-wheel-from-outside-purba/wheel-arms-probe/issuecomment-6152302976.md) |
 | `.config/mise.lock` locks `bats` for Linux and macOS only | [`.config/mise.lock`](https://github.com/kalonji-tools/purba/blob/f5fbbff9923b78ebf99e04aec732edb5aaaf1040/.config/mise.lock#L42-L68) |
-| an import whose error a prototype `_main` swallowed left stdout and the exit code unchanged | [What runs the walking skeleton's end-to-end test, and on which interpreters?](https://github.com/kalonji-tools/purba/issues/535#issuecomment-6152849037) |
-| a test of the sentinel alone passed while `purba` was not installed | [What runs the walking skeleton's end-to-end test, and on which interpreters?](https://github.com/kalonji-tools/purba/issues/535#issuecomment-6152849037) |
+| an import whose error a prototype `_main` swallowed left stdout and the exit code unchanged | [issuecomment-6152849037.md L11, L33, L39](../evidence/bats-tests-the-installed-wheel-from-outside-purba/end-to-end-test-spec/issuecomment-6152849037.md) |
+| a test of the sentinel alone passed while `purba` was not installed | [issuecomment-6152849037.md L33, L40](../evidence/bats-tests-the-installed-wheel-from-outside-purba/end-to-end-test-spec/issuecomment-6152849037.md) |
 
 ## Considered Options
 
@@ -59,3 +59,8 @@ The test crosses the console script and the wheel.
 
 `mise run test:wheel` runs `bats` over `tests/`, against the `purba` that the wheel installs.
 The `wheel` job of `ci.yml` runs `tests/skeleton.bats` on each Linux and macOS arm.
+
+## Evidence
+
+- **[wheel-arms-probe](../evidence/bats-tests-the-installed-wheel-from-outside-purba/wheel-arms-probe/).** The result of the agent's probe on the pull request [test: probe the end-to-end test on every wheel arm](https://github.com/kalonji-tools/purba/pull/544), as it read on 2026-10-13. In CI, the end-to-end test passed on the 8 ubuntu and macOS arms of 12. The four Windows arms failed with `bats: command not found`, because mise installs no bats there.
+- **[end-to-end-test-spec](../evidence/bats-tests-the-installed-wheel-from-outside-purba/end-to-end-test-spec/).** The agent's spec on [What runs the walking skeleton's end-to-end test, and on which interpreters?](https://github.com/kalonji-tools/purba/issues/535), as it read on 2026-10-13. In it, bats runs one end-to-end test against the `purba` command that the wheel installs, on each arm but Windows. The test checks stdout, the exit code, and the absence of the file that `test_b.py` leaves.

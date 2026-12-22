@@ -8,9 +8,9 @@ In the parts diagram, execution and reporting use no interface of selection.
 
 | fact | source |
 |---|---|
-| reporting's use of `purba_selection::TestId`, with no selection in its manifest, stopped at `E0433` | [the probe](https://github.com/kalonji-tools/purba/issues/563#issuecomment-6291610911) |
-| command's `TestId { path, function }`, with private fields, stopped at `E0451` | [the probe](https://github.com/kalonji-tools/purba/issues/563#issuecomment-6291610911) |
-| reporting's test, with a `&str` in place of the identity, passed with no selection in its manifest | [the probe](https://github.com/kalonji-tools/purba/issues/563#issuecomment-6291610911) |
+| reporting's use of `purba_selection::TestId`, with no selection in its manifest, stopped at `E0433` | [issuecomment-6291610911.md L114, L119](../evidence/execution-calls-a-test-by-its-functions-name/test-identity-probe/issuecomment-6291610911.md) |
+| command's `TestId { path, function }`, with private fields, stopped at `E0451` | [issuecomment-6291610911.md L107, L114, L118](../evidence/execution-calls-a-test-by-its-functions-name/test-identity-probe/issuecomment-6291610911.md) |
+| reporting's test, with a `&str` in place of the identity, passed with no selection in its manifest | [issuecomment-6291610911.md L114, L117](../evidence/execution-calls-a-test-by-its-functions-name/test-identity-probe/issuecomment-6291610911.md) |
 | selection uses parsing | [the landscape](../../LANDSCAPE.md#the-parts-and-their-dependencies) |
 | dispatch hands command "three outcomes, each beside its test" | [the landscape](https://github.com/kalonji-tools/purba/blob/d369fee/LANDSCAPE.md#the-parts-and-their-dependencies) |
 | the gate for one identity misses "a part that formats its own name for a test" | [a gate refuses each invariant a tool can see](a-gate-refuses-each-invariant-a-tool-can-see.md#decision-outcome) |
@@ -75,3 +75,7 @@ It checks that dispatch puts each outcome or error beside its test.
 It checks that command builds dispatch's input from selection's tests.
 
 The `compile_fail` doc tests on `TestId` check that no crate but selection constructs an identity or reaches one of its fields.
+
+## Evidence
+
+- **[test-identity-probe](../evidence/execution-calls-a-test-by-its-functions-name/test-identity-probe/).** The agent's probe on [How do execution and reporting name a test, when the diagram draws no arrow to selection?](https://github.com/kalonji-tools/purba/issues/563), as it read on 2026-10-20. It builds a throwaway workspace of five crates, with only the arrows that the parts diagram draws, and runs `cargo test` on it. A `TestId` that command builds stops at `E0451`, and reporting's use of `purba_selection::TestId` stops at `E0433`.

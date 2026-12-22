@@ -11,7 +11,7 @@ On `main` at `bc83b7a`, reporting decoded the kind and counted an internal error
 | `Tally::add` counts any error as one blocked test and one project error | [`execution`](https://github.com/kalonji-tools/purba/blob/bc83b7a/crates/execution/src/lib.rs#L323-L337) |
 | reporting counts an internal error itself, and picks the counter of a module | [`reporting`](https://github.com/kalonji-tools/purba/blob/bc83b7a/crates/reporting/src/lib.rs#L99-L126) |
 | reporting and the tests of dispatch and execution read `part()` as the kind | [`reporting`](https://github.com/kalonji-tools/purba/blob/bc83b7a/crates/reporting/src/lib.rs#L17-L27), [`dispatch`'s tests](https://github.com/kalonji-tools/purba/blob/bc83b7a/crates/dispatch/tests/hand.rs#L32-L38), [`execution`'s tests](https://github.com/kalonji-tools/purba/blob/bc83b7a/crates/execution/tests/run.rs#L294) |
-| reporting has five ways in, and no test calls three of them | [Execution counts each error by its kind, and command's tests check only command's rules](https://github.com/kalonji-tools/purba/issues/748) |
+| reporting has five ways in, and no test calls three of them | [issue-748.md L36, L39-L40](../evidence/an-error-says-its-kind-and-reporting-takes-four-ways-in/error-kind-count-task/issue-748.md) |
 | an outcome has a private field and no public constructor. Outside execution, only its `Deserialize` builds one | [`execution`](https://github.com/kalonji-tools/purba/blob/bc83b7a/crates/execution/src/lib.rs#L35-L50) |
 | a test that an interrupt leaves unreached has no line, and the count names it | [An interrupted run prints its count, and dies by the signal](an-interrupted-run-prints-its-count-and-dies-by-the-signal.md#decision-outcome) |
 
@@ -67,3 +67,7 @@ It checks that `left_out` writes its line, and changes no count and no exit code
 
 `mise run lint:wiring` checks that each part that uses `purba-errors` is a part that the line of errors names.
 `mise run lint:rust` refuses a call of `Error::internal` outside execution.
+
+## Evidence
+
+- **[error-kind-count-task](../evidence/an-error-says-its-kind-and-reporting-takes-four-ways-in/error-kind-count-task/).** The agent's task [Execution counts each error by its kind, and command's tests check only command's rules](https://github.com/kalonji-tools/purba/issues/748), as it read on 2026-11-03. It names the files that change, and the checks that close it. Its facts on `main` at `bc83b7a` say that reporting has five ways in, and that no test calls three of them.

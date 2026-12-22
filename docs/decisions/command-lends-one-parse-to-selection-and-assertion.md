@@ -7,14 +7,14 @@ Selection and assertion both need the AST of a selected module, and no other par
 
 | fact | source |
 |---|---|
-| ruff parse of loguru's 50 test modules | 3.48 ms, [the measurement](https://github.com/kalonji-tools/purba/issues/580#issuecomment-6179050920) |
-| CPython `compile()` of the same modules | 44.9 ms, [the measurement](https://github.com/kalonji-tools/purba/issues/580#issuecomment-6179050920) |
-| assertion's rewrite of the same modules | about 6% of a ruff parse timed beside it, [the rewrite measurement](https://github.com/kalonji-tools/purba/issues/580#issuecomment-6222966987) |
-| live bytes of a kept tree and its source | 10.0 times the bytes of the source, [the measurement](https://github.com/kalonji-tools/purba/issues/580#issuecomment-6179050920) |
-| the parser leaves every `NodeIndex` empty, and no AST node is serializable | [How do tools that parse Python once let every later stage use the same AST?](https://github.com/kalonji-tools/purba/issues/578#issuecomment-6176414882) |
-| only selection and assertion use the tree. Execution, fixtures and reporting want a fact from it in depth, and command and dispatch want nothing | [the findings](https://github.com/kalonji-tools/purba/issues/580#issuecomment-6185440346) |
-| a crate that names its consumers and is named by them makes a cycle, which Cargo refuses | [the findings](https://github.com/kalonji-tools/purba/issues/580#issuecomment-6185440346) |
-| execution can pass a database on while it names only assertion's interface | [the findings](https://github.com/kalonji-tools/purba/issues/580#issuecomment-6185440346) |
+| ruff parse of loguru's 50 test modules | 3.48 ms, [issuecomment-6179050920.md L5, L7, L15, L18](../evidence/command-lends-one-parse-to-selection-and-assertion/shared-ast-measurements/issuecomment-6179050920.md) |
+| CPython `compile()` of the same modules | 44.9 ms, [issuecomment-6179050920.md L15, L22](../evidence/command-lends-one-parse-to-selection-and-assertion/shared-ast-measurements/issuecomment-6179050920.md) |
+| assertion's rewrite of the same modules | about 6% of a ruff parse timed beside it, [issuecomment-6222966987.md L5, L10, L15, L17-L19](../evidence/command-lends-one-parse-to-selection-and-assertion/shared-ast-measurements/issuecomment-6222966987.md) |
+| live bytes of a kept tree and its source | 10.0 times the bytes of the source, [issuecomment-6179050920.md L15, L26](../evidence/command-lends-one-parse-to-selection-and-assertion/shared-ast-measurements/issuecomment-6179050920.md) |
+| the parser leaves every `NodeIndex` empty, and no AST node is serializable | [issuecomment-6176414882.md L7, L10, L12](../evidence/command-lends-one-parse-to-selection-and-assertion/parse-once-research/issuecomment-6176414882.md) |
+| only selection and assertion use the tree. Execution, fixtures and reporting want a fact from it in depth, and command and dispatch want nothing | [issuecomment-6185440346.md L3](../evidence/command-lends-one-parse-to-selection-and-assertion/shared-ast-measurements/issuecomment-6185440346.md) |
+| a crate that names its consumers and is named by them makes a cycle, which Cargo refuses | [issuecomment-6185440346.md L15, L17](../evidence/command-lends-one-parse-to-selection-and-assertion/shared-ast-measurements/issuecomment-6185440346.md) |
+| execution can pass a database on while it names only assertion's interface | [issuecomment-6185440346.md L1, L24](../evidence/command-lends-one-parse-to-selection-and-assertion/shared-ast-measurements/issuecomment-6185440346.md) |
 
 ## Considered Options
 
@@ -71,3 +71,8 @@ The same command checks that assertion's rewrite splices the text of a parse.
 It checks that command runs the selected tests of a module, and returns the exit code.
 `mise run test:rust` does not check that command rewrites only a module where selection selected a test.
 It does not check that command drops the tree before the run.
+
+## Evidence
+
+- **[shared-ast-measurements](../evidence/command-lends-one-parse-to-selection-and-assertion/shared-ast-measurements/).** The agent's first measurement, its findings and its second measurement on [Which pattern lets purba's parts share one parsed AST?](https://github.com/kalonji-tools/purba/issues/580), as they read on 2026-10-14, 2026-10-15 and 2026-10-16. The measurements give the time of a ruff parse, CPython's `compile()` and assertion's rewrite on loguru's 50 test modules. The findings name the parts that use the tree, and how other tools let stages share one parse.
+- **[parse-once-research](../evidence/command-lends-one-parse-to-selection-and-assertion/parse-once-research/).** The agent's resolution of [How do tools that parse Python once let every later stage use the same AST?](https://github.com/kalonji-tools/purba/issues/578), as it read on 2026-10-14. It finds that no tool it read passes one AST through callers that do not use it. It checks six claims against the source of the 0.0.17 ruff crates, and corrects one.

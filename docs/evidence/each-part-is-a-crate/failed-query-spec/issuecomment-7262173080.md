@@ -1,0 +1,19 @@
+## Spec correction
+
+This replaces two sentences of [the spec](https://github.com/kalonji-tools/purba/issues/1307#issuecomment-7261827415), and links what decides eight of its claims. The post pass of [the pull request](https://github.com/kalonji-tools/purba/pull/1315) found each.
+
+- **"It reaches `parse` the same way".** The way is not the same. Command calls selection's own function `query` ([command lib.rs L179](https://github.com/kalonji-tools/purba/blob/55d5068b/crates/command/src/lib.rs#L179)), and that function calls `purba_query::parse` ([selection query.rs L68-L69](https://github.com/kalonji-tools/purba/blob/55d5068b/crates/selection/src/query.rs#L68-L69)). `any_of` is a bare `pub use`, as `Aliases` is ([L12](https://github.com/kalonji-tools/purba/blob/55d5068b/crates/selection/src/query.rs#L12)).
+- **"[Each part is a crate, L78] says that no check sees the arrow of a `pub use`".** L78 names a `pub use` of a crate or of a type, and `any_of` is a function. No check sees the arrow, because the check reads the edges of each manifest from `cargo metadata` ([L72](https://github.com/kalonji-tools/purba/blob/55d5068b/docs/decisions/each-part-is-a-crate.md?plain=1#L72)), and [command's manifest at `40afd8e7`](https://github.com/kalonji-tools/purba/blob/40afd8e7/crates/command/Cargo.toml) names no `purba-query`. *(See [correction 3](https://github.com/kalonji-tools/purba/issues/1307#issuecomment-7262590493): the probe that no check sees it.)*
+
+The claims that linked nothing:
+
+- **"Agreed by the person who decides".** The person agreed in the agent's session, so no link shows it. The type of the issue was set after it, at 20:07:43Z. *(See [correction 3](https://github.com/kalonji-tools/purba/issues/1307#issuecomment-7262590493): the command that shows it.)*
+- **"Neither needs Python".** [Query's manifest](https://github.com/kalonji-tools/purba/blob/55d5068b/crates/query/Cargo.toml) names no `pyo3`. On `40afd8e7`, `env -u LD_LIBRARY_PATH mise exec -- cargo test -q -p purba-query --test parse` prints `test result: ok. 21 passed; 0 failed`.
+- **"Both fail today".** [`rust ubuntu-latest` of run 46304858546](https://github.com/kalonji-tools/purba/actions/runs/46304858546/job/141477803730), on `f04224b2`, fails with `error[E0432]: unresolved import purba_query::any_of`.
+- **"No manifest changes" and "No record changes".** `git diff --stat 55d5068b 40afd8e7 -- '*Cargo.toml' docs/decisions` prints nothing.
+- **"No record names the part that joins the ids".** `git grep -n -E 'failed\.q|failures' 55d5068b -- docs/decisions | grep -E 'join|" \| "|query writes|command writes'` prints two lines, and neither is about the ids of `.purba/failed.q`: [a crate joins, L111](https://github.com/kalonji-tools/purba/blob/55d5068b/docs/decisions/a-crate-joins-when-its-relief-exceeds-its-pain.md?plain=1#L111) and [a loaded module joins sys.modules, L45](https://github.com/kalonji-tools/purba/blob/55d5068b/docs/decisions/a-loaded-module-joins-sys-modules-under-its-files-name.md?plain=1#L45). This answers only for that search.
+- **"`any_of` checks no id".** [query lib.rs L160-L162 at `40afd8e7`](https://github.com/kalonji-tools/purba/blob/40afd8e7/crates/query/src/lib.rs#L160-L162) joins the ids, and reads none.
+- **"`any_of` of no id gives an empty text, which is no query".** [`no_id_gives_an_empty_text`, L309-L311 at `b652b7f6`](https://github.com/kalonji-tools/purba/blob/b652b7f6/crates/query/tests/parse.rs#L309-L311) checks the text, and [`a_missing_term_names_what_may_stand_there`, L247-L251](https://github.com/kalonji-tools/purba/blob/b652b7f6/crates/query/tests/parse.rs#L247-L251) refuses the empty query.
+- **"The name `any_of` follows the doc of `Query::Or`".** [query lib.rs L40](https://github.com/kalonji-tools/purba/blob/55d5068b/crates/query/src/lib.rs#L40) says "Each test that any term picks."
+
+Assisted-by: Claude:claude-opus-5-5

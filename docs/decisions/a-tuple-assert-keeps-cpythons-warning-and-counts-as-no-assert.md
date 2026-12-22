@@ -8,9 +8,9 @@ The rewrite puts the tuple in a call, so CPython never warns.
 
 | fact | source |
 |---|---|
-| on `main` at `78232b7`, a test with only `assert (1 == 2, "msg")` prints `passed`, the run exits 0, and stderr is empty | [The assert rewrite removes CPython's warning that a tuple assert is always true](https://github.com/kalonji-tools/purba/issues/812) |
+| on `main` at `78232b7`, a test with only `assert (1 == 2, "msg")` prints `passed`, the run exits 0, and stderr is empty | [issue-812.md L16-L23, L33-L40](../evidence/a-tuple-assert-keeps-cpythons-warning-and-counts-as-no-assert/tuple-warning-task/issue-812.md) |
 | CPython warns when the expression of an assert is a tuple with items, and not when it is an empty tuple | [CPython 3.12 `compile.c`](https://github.com/python/cpython/blob/v3.12.0/Python/compile.c#L3865-L3875), [CPython 3.14 `codegen.c`](https://github.com/python/cpython/blob/v3.14.0/Python/codegen.c#L2934-L2944) |
-| CPython 3.12.14 also warns for `assert (1,) * 2`, which it folds into a tuple, and not for `assert _purba_ran(0, (1,) * 2)`; CPython 3.14.7 warns for neither | the post pass of [the pull request of the issue](https://github.com/kalonji-tools/purba/pull/875) |
+| CPython 3.12.14 also warns for `assert (1,) * 2`, which it folds into a tuple, and not for `assert _purba_ran(0, (1,) * 2)`; CPython 3.14.7 warns for neither | `python -W always -c "compile('assert (1,) * 2', 't.py', 'exec')"` prints `SyntaxWarning: assertion is always true` on CPython 3.12.14, and nothing on 3.14.7; with `_purba_ran(0, (1,) * 2)` in place of `(1,) * 2`, it prints nothing on either |
 | on `main` at `794f075`, a test that ends with `assert (1 == 2, "msg")` gives the project error `no expectation stated`, and no assert above it is an expectation | [this record on `main` at `794f075`](https://github.com/kalonji-tools/purba/blob/794f075/docs/decisions/a-tuple-assert-keeps-cpythons-warning-and-counts-as-no-assert.md#decision-outcome) |
 
 ## Considered Options
@@ -53,3 +53,7 @@ It checks that execution refuses an assert of an empty tuple above a statement t
 It checks that the rewrite reads the asserts above and below a tuple assert at a test's end.
 It checks that the rewrite leaves a tuple assert as written and gives it no index.
 A property test of `mise run test:rust` checks the same for each tuple assert that it generates.
+
+## Evidence
+
+- **[tuple-warning-task](../evidence/a-tuple-assert-keeps-cpythons-warning-and-counts-as-no-assert/tuple-warning-task/).** The agent's task [The assert rewrite removes CPython's warning that a tuple assert is always true](https://github.com/kalonji-tools/purba/issues/812), as it read on 2026-11-06. It runs a test with only a tuple assert on `main` at `78232b7`, and shows what the run prints.

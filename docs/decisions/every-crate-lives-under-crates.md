@@ -11,12 +11,12 @@ Each predates any product code outside `src/`.
 
 | fact | source |
 |---|---|
-| with a package at the root, bare `cargo test` ran that crate alone, and `test:rust` ran none of the three tests and exited 0 | [How do three layouts of a part's boundary compare when the walking skeleton and purba's own tasks run on them?](https://github.com/kalonji-tools/purba/issues/556#issuecomment-6168468953) |
-| with a root that holds only the workspace, bare `cargo test` ran every crate | [How do three layouts of a part's boundary compare when the walking skeleton and purba's own tasks run on them?](https://github.com/kalonji-tools/purba/issues/556#issuecomment-6168468953) |
-| `cargo clippy` and `cargo fmt` refused a breach inside a member crate | [How do three layouts of a part's boundary compare when the walking skeleton and purba's own tasks run on them?](https://github.com/kalonji-tools/purba/issues/556#issuecomment-6168468953) |
-| once `.config/gates` and `.config/readers` named each directory, `src/<part>/` and `crates/` passed the same tasks, and a change inside a part named as many records | [How do three layouts of a part's boundary compare when the walking skeleton and purba's own tasks run on them?](https://github.com/kalonji-tools/purba/issues/556#issuecomment-6168468953) |
-| a member without `[lints] workspace = true` took the default lint levels, and cargo warned of it and exited 0 | [the probes' output](https://github.com/kalonji-tools/purba/issues/556#issuecomment-6170716506) |
-| at a root that holds only the workspace, with another member that has a library, `cargo test --doc` warned on a bare cdylib and exited 0, and `cargo test --doc -p purba` exited 101 | [the probes' output](https://github.com/kalonji-tools/purba/issues/556#issuecomment-6170716506) |
+| with a package at the root, bare `cargo test` ran that crate alone, and `test:rust` ran none of the three tests and exited 0 | [issuecomment-6168468953.md L33, L35, L37, L42](../evidence/every-crate-lives-under-crates/boundary-layouts-decision/issuecomment-6168468953.md) |
+| with a root that holds only the workspace, bare `cargo test` ran every crate | [issuecomment-6168468953.md L49, L53](../evidence/every-crate-lives-under-crates/boundary-layouts-decision/issuecomment-6168468953.md) |
+| `cargo clippy` and `cargo fmt` refused a breach inside a member crate | [issuecomment-6168468953.md L33, L35, L38, L42](../evidence/every-crate-lives-under-crates/boundary-layouts-decision/issuecomment-6168468953.md) |
+| once `.config/gates` and `.config/readers` named each directory, `src/<part>/` and `crates/` passed the same tasks, and a change inside a part named as many records | [issuecomment-6168468953.md L47, L49, L51, L54-L55](../evidence/every-crate-lives-under-crates/boundary-layouts-decision/issuecomment-6168468953.md) |
+| a member without `[lints] workspace = true` took the default lint levels, and cargo warned of it and exited 0 | [issuecomment-6170716506.md L9-L12, L14](../evidence/every-crate-lives-under-crates/boundary-layouts-decision/issuecomment-6170716506.md) |
+| at a root that holds only the workspace, with another member that has a library, `cargo test --doc` warned on a bare cdylib and exited 0, and `cargo test --doc -p purba` exited 101 | [issuecomment-6170716506.md L3, L18-L23](../evidence/every-crate-lives-under-crates/boundary-layouts-decision/issuecomment-6170716506.md) |
 | `release.sh` reads purba's version from the `[package]` table of `Cargo.toml` | [`.github/scripts/release.sh` at the base](https://github.com/kalonji-tools/purba/blob/499a8c8d777921b4e035ee35e4ff208dbc7e1bf7/.github/scripts/release.sh#L25) |
 | `check-links.sh` checks a cited path only under `docs`, `scripts`, `src`, `.github` and `.config` | [`scripts/check-links.sh` at the base](https://github.com/kalonji-tools/purba/blob/499a8c8d777921b4e035ee35e4ff208dbc7e1bf7/scripts/check-links.sh#L120) |
 
@@ -82,3 +82,7 @@ Each cargo command refused a member of the workspace without `[lints] workspace 
 | `mise run test:rust` | exit 101: the same two lines | exit 0 |
 
 `missing_lints_inheritance = "deny"` under `[workspace.lints.cargo]` refused nothing, because cargo reads that level from the member's own `[lints]` table.
+
+## Evidence
+
+- **[boundary-layouts-decision](../evidence/every-crate-lives-under-crates/boundary-layouts-decision/).** The agent's resolution and its two later probes on [How do three layouts of a part's boundary compare when the walking skeleton and purba's own tasks run on them?](https://github.com/kalonji-tools/purba/issues/556), as they read on 2026-10-14. The resolution shows that bare `cargo test` reaches every crate under a root that holds the workspace alone, or through `default-members`. The probes run `cargo clippy` on a member with and without `[lints] workspace = true`, and `cargo test --doc` on a bare cdylib.

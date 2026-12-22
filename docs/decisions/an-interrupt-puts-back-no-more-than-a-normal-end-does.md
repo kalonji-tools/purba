@@ -16,7 +16,7 @@ No record says what each part puts back, in what order, or how long purba's sign
 | finalization waits for each non-daemon thread, runs `atexit`, and flushes `sys.stdout` | [CPython's `pylifecycle.c`](https://github.com/python/cpython/blob/v3.15.2/Python/pylifecycle.c#L2284-L2300), [L2460-L2463](https://github.com/python/cpython/blob/v3.15.2/Python/pylifecycle.c#L2460-L2463) |
 | after the flush, finalization gives each signal that has a Python signal handler its default action, and skips a signal that is ignored; it then calls each `Py_AtExit` function | [CPython's `pylifecycle.c`](https://github.com/python/cpython/blob/v3.15.2/Python/pylifecycle.c#L2465-L2466), [`signalmodule.c`](https://github.com/python/cpython/blob/v3.15.2/Modules/signalmodule.c#L1731-L1746), [`pylifecycle.c` L2598](https://github.com/python/cpython/blob/v3.15.2/Python/pylifecycle.c#L2598) |
 | an exception in the wait for threads turns each thread left into a daemon, and finalization goes on | [CPython's `pylifecycle.c`](https://github.com/python/cpython/blob/v3.15.2/Python/pylifecycle.c#L3818-L3835) |
-| today a Ctrl-C in the wait for threads after the count ends the wait, and the run still exits with the code of its count | [the probe of a thread that a test leaves alive](https://github.com/kalonji-tools/purba/issues/782#issuecomment-6643493328) |
+| today a Ctrl-C in the wait for threads after the count ends the wait, and the run still exits with the code of its count | [issuecomment-6643493328.md L12-L23, L66, L70](../evidence/an-interrupt-puts-back-no-more-than-a-normal-end-does/interrupt-cleanup-answers/issuecomment-6643493328.md) |
 
 ## Considered Options
 
@@ -69,3 +69,7 @@ It checks that a signal handler of a test or a module lives only for its call or
 It checks that a second interrupt ends purba at once by that interrupt's signal, even while a cleanup runs C code.
 It checks that SIGTERM and SIGHUP do what SIGINT does.
 It checks that a Ctrl-C ends the wait for a thread that a test left alive, and lets a test's `atexit` function finish.
+
+## Evidence
+
+- **[interrupt-cleanup-answers](../evidence/an-interrupt-puts-back-no-more-than-a-normal-end-does/interrupt-cleanup-answers/).** The agent's answers of two rounds on [What does each part put back when an interrupt stops the run, and in what order?](https://github.com/kalonji-tools/purba/issues/782), as they read on 2026-11-04. They answer six questions, and end with a spec for one pull request. A probe on a wheel of `04ae25d` shows that the run loses a Ctrl-C in the wait for threads.

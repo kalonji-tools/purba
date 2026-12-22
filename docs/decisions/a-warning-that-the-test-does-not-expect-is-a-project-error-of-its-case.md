@@ -7,10 +7,10 @@ No record decides what a warning that no test expects does to its case.
 
 | fact | source |
 |---|---|
-| on `main`, a warning that the test does not expect passes; CPython prints it on stderr above the case's line, and prints nothing for a `DeprecationWarning` | [the probe of `main` at `d64e92bd`](https://github.com/kalonji-tools/purba/issues/1603#issuecomment-7850699410) |
-| 4 of 9 real suites fail a test on any warning, by `filterwarnings = ["error"]` | the same comment |
-| neither version fails a seed; "main" prints nothing on seed 1 (1.00), and "unexpected-warning" names each new warning inside a suppression (2.33) | [the rating](https://github.com/kalonji-tools/purba/issues/1631#issuecomment-7851492428) |
-| a test module that imports a helper that holds `"\d"` blocked on the run that compiled the helper, and passed on the next | [the probe at `289ff3ac`](https://github.com/kalonji-tools/purba/pull/1632#issuecomment-7854045491) |
+| on `main`, a warning that the test does not expect passes; CPython prints it on stderr above the case's line, and prints nothing for a `DeprecationWarning` | [issuecomment-7850699410.md L23, L194-L198](../evidence/a-warning-that-the-test-does-not-expect-is-a-project-error-of-its-case/unexpected-warning-candidate/issuecomment-7850699410.md) |
+| 4 of 9 real suites fail a test on any warning, by `filterwarnings = ["error"]` | [issuecomment-7850699410.md L27](../evidence/a-warning-that-the-test-does-not-expect-is-a-project-error-of-its-case/unexpected-warning-candidate/issuecomment-7850699410.md) |
+| neither version fails a seed; "main" prints nothing on seed 1 (1.00), and "unexpected-warning" names each new warning inside a suppression (2.33) | [issuecomment-7851492428.md L3](../evidence/a-warning-that-the-test-does-not-expect-is-a-project-error-of-its-case/unexpected-warning-rating/issuecomment-7851492428.md) |
+| a test module that imports a helper that holds `"\d"` blocked on the run that compiled the helper, and passed on the next | [issuecomment-7854045491.md L3](../evidence/a-warning-that-the-test-does-not-expect-is-a-project-error-of-its-case/compile-warning-probe/issuecomment-7854045491.md) |
 
 ## Considered Options
 
@@ -75,3 +75,9 @@ It checks a suppression, the load, a fork that adds no warning, and a `SyntaxWar
 `mise run test:wheel` checks the figure, a case of the check, and a `SyntaxWarning` on the installed purba.
 
 [Does a warning that the test does not expect fail its case?](https://github.com/kalonji-tools/purba/issues/1603) decided the rule.
+
+## Evidence
+
+- **[unexpected-warning-candidate](../evidence/a-warning-that-the-test-does-not-expect-is-a-project-error-of-its-case/unexpected-warning-candidate/).** The agent's agreed candidate on [Does a warning that the test does not expect fail its case?](https://github.com/kalonji-tools/purba/issues/1603), as it read on 2026-12-18. Its probes run the same warnings on a wheel of `main` at `d64e92bd`, and on pytest 9.2.0. It also names the 4 of 9 real suites that fail a test on any warning.
+- **[unexpected-warning-rating](../evidence/a-warning-that-the-test-does-not-expect-is-a-project-error-of-its-case/unexpected-warning-rating/).** The agent's resolution of [How do raters who know nothing of the design score a refusal of a warning that the test does not expect, beside a run that lets the warning pass?](https://github.com/kalonji-tools/purba/issues/1631), as it read on 2026-12-18. Three blind raters score two versions of the form beside pytest and oxitest. It gives their scores, and the strong and weak points that they wrote.
+- **[compile-warning-probe](../evidence/a-warning-that-the-test-does-not-expect-is-a-project-error-of-its-case/compile-warning-probe/).** The agent's probe on the pull request [feat: refuse a warning that the test does not expect](https://github.com/kalonji-tools/purba/pull/1632), as it read on 2026-12-18. It runs a wheel of `289ff3ac` twice on CPython 3.12.14, on a test module that imports a helper that holds `"\d"`. The first run blocks the module, and the second run passes.

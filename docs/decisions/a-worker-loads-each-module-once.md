@@ -8,7 +8,7 @@ Each slice of the walking skeleton needs to know what crosses to dispatch, and h
 
 | fact | source |
 |---|---|
-| pytest 9.0.3 runs the body of a test module once for its three tests | [the probe](https://github.com/kalonji-tools/purba/issues/564#issuecomment-6252106214) |
+| pytest 9.0.3 runs the body of a test module once for its three tests | [issuecomment-6252106214.md L17-L19](../evidence/a-worker-loads-each-module-once/module-body-runs-probe/issuecomment-6252106214.md) |
 | a selected test, the rewritten text of its module and the text of each assert cross as plain data | [command lends one parse to selection and assertion](https://github.com/kalonji-tools/purba/blob/f40c283/docs/decisions/command-lends-one-parse-to-selection-and-assertion.md#decision-outcome) |
 
 ## Considered Options
@@ -58,3 +58,7 @@ It checks that the second of two tests reads the module as its load left it, and
 `mise run test:rust` does not check that command hands each module once.
 Stage one gives each test file once, by its path from the [root](../../CONTEXT.md#root), so command hands each module at most once.
 [Each test runs in a process of its own](each-test-runs-in-a-process-of-its-own.md#decision-outcome) says how each test reaches the module that its zygote loaded.
+
+## Evidence
+
+- **[module-body-runs-probe](../evidence/a-worker-loads-each-module-once/module-body-runs-probe/).** The agent's probe on [What does each part hand the next when the walking skeleton runs purba test_a.py, and where is that drawn?](https://github.com/kalonji-tools/purba/issues/564), as it read on 2026-10-18. It ran pytest 9.0.3 on a module of three tests that counts each run of its body. The body ran once, and all three tests passed.
