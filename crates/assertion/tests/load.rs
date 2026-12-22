@@ -411,10 +411,6 @@ fn a_function_that_binds_the_hook_as_a_local_name_fails_to_load() {
     Python::attach(|py| {
         for (file, body) in [
             (
-                "test_local_assign.py",
-                "def test_x():\n    _purba_ran = None\n",
-            ),
-            (
                 "test_local_parameter.py",
                 "def helper(_purba_ran):\n    pass\n",
             ),
@@ -467,6 +463,99 @@ fn a_helper_that_binds_the_hook_of_a_with_outside_a_test_fails_to_load() {
             format!("{file} binds _purba_enters, the name of purba's with hook"),
             "the error names the file and the hook that wraps a with outside a test"
         );
+    });
+}
+
+/// Each name of a hook, beside the words that the error of a module that binds
+/// it names the hook by.
+const HOOKS: [(&str, &str); 7] = [
+    ("_purba_ran", "assert hook"),
+    ("_purba_read", "expectation hook"),
+    ("_purba_reads", "expectation hook"),
+    ("_purba_step", "step hook"),
+    ("_purba_with", "with hook"),
+    ("_purba_enters", "with hook"),
+    ("_purba_missed", "try hook"),
+];
+
+#[test]
+fn each_name_of_a_hook_that_a_module_or_a_function_binds_fails_the_load_by_its_hook() {
+    Python::initialize();
+    Python::attach(|py| {
+        for (index, (name, hook)) in HOOKS.into_iter().enumerate() {
+            for (file, body) in [
+                (format!("test_binds_{index}.py"), format!("{name} = None\n")),
+                (
+                    format!("test_binds_local_{index}.py"),
+                    format!("def helper():\n    {name} = None\n"),
+                ),
+            ] {
+                let loaded = purba_assertion::load(py, Path::new(&file), &source(&body));
+                let err = loaded
+                    .err()
+                    .unwrap_or_else(|| panic!("{file}: the load fails"));
+                assert!(
+                    err.is_instance_of::<PyNameError>(py),
+                    "{file}: NameError, not {err}"
+                );
+                assert_eq!(
+                    err.value(py).to_string(),
+                    format!("{file} binds {name}, the name of purba's {hook}"),
+                    "{file}: the error names the file, the name and its hook"
+                );
+            }
+        }
+    });
+}
+
+#[test]
+fn a_module_that_binds_two_names_of_hooks_fails_by_the_first_hook_in_their_order() {
+    Python::initialize();
+    Python::attach(|py| {
+        for (file, body) in [
+            (
+                "test_binds_two.py",
+                "_purba_missed = None\n_purba_ran = None\n",
+            ),
+            (
+                "test_binds_two_locals.py",
+                "def helper():\n    _purba_missed = None\n    _purba_ran = None\n",
+            ),
+        ] {
+            let loaded = purba_assertion::load(py, Path::new(file), &source(body));
+            let err = loaded
+                .err()
+                .unwrap_or_else(|| panic!("{file}: the load fails"));
+            assert_eq!(
+                err.value(py).to_string(),
+                format!("{file} binds _purba_ran, the name of purba's assert hook"),
+                "{file}: the error names the assert hook, which comes first, and not the \
+                 name that the module binds first"
+            );
+        }
+    });
+}
+
+#[test]
+fn an_object_that_equals_every_value_stands_for_no_hook_that_is_no_method() {
+    Python::initialize();
+    Python::attach(|py| {
+        for (name, hook) in [HOOKS[0], HOOKS[1]] {
+            let file = format!("test_equals{name}.py");
+            let body = format!(
+                "class Same:\n    def __eq__(self, other):\n        return True\n\n\
+                 {name} = Same()\n"
+            );
+            let loaded = purba_assertion::load(py, Path::new(&file), &source(&body));
+            let err = loaded
+                .err()
+                .unwrap_or_else(|| panic!("{file}: the load fails"));
+            assert_eq!(
+                err.value(py).to_string(),
+                format!("{file} binds {name}, the name of purba's {hook}"),
+                "{file}: the hook must be the object itself, not one that equals it"
+            );
+        }
     });
 }
 
@@ -660,29 +749,6 @@ fn a_reader_that_would_share_leaves_each_later_expectation_to_a_replay() {
             readings.in_order,
             [(0, true), (1, true), (2, false)],
             "each expectation in order"
-        );
-    });
-}
-
-#[test]
-fn a_module_that_binds_the_expectation_hook_does_not_load() {
-    Python::initialize();
-    Python::attach(|py| {
-        let err = purba_assertion::load(
-            py,
-            Path::new("test_binds_read.py"),
-            &source("_purba_read = None\n"),
-        )
-        .err()
-        .expect("the module binds the hook");
-        assert!(
-            err.is_instance_of::<PyNameError>(py),
-            "NameError, not {err}"
-        );
-        assert_eq!(
-            err.value(py).to_string(),
-            "test_binds_read.py binds _purba_read, the name of purba's expectation hook",
-            "the error names the hook"
         );
     });
 }
@@ -1451,6 +1517,135 @@ fn a_reader_handed_values_that_do_not_match_its_check_ends_with_raises() {
     });
 }
 
+/// A module whose class `Loud` records each `repr` in `reprs`: a failed
+/// expectation of one value, of each item, of `isinstance` and of `not`, then
+/// one of one value, of each item and of `isinstance` that holds. An `any()`
+/// that holds keeps the row of each item that it read, and an `all()` keeps
+/// none.
+const LOUD: &str = "reprs = []\n\n\
+    class Loud:\n    def __eq__(self, other):\n        return isinstance(other, Loud)\n\n\
+    \x20   def __repr__(self):\n        reprs.append('Loud')\n        return 'Loud()'\n\n\
+    def test_one():\n    got = Loud()\n    assert got == 1\n\n\
+    def test_each():\n    got = [Loud()]\n    assert all(item == 1 for item in got)\n\n\
+    def test_kind():\n    got = Loud()\n    assert isinstance(got, int)\n\n\
+    def test_not():\n    got = Loud()\n    assert not got\n\n\
+    def test_one_holds():\n    got = Loud()\n    assert got == Loud()\n\n\
+    def test_each_holds():\n    got = [Loud()]\n    assert any(item == Loud() for item in got)\n\n\
+    def test_kind_holds():\n    got = Loud()\n    assert isinstance(got, Loud)\n";
+
+const LOUD_TESTS: [&str; 7] = [
+    "test_one",
+    "test_each",
+    "test_kind",
+    "test_not",
+    "test_one_holds",
+    "test_each_holds",
+    "test_kind_holds",
+];
+
+/// How many times a `repr` of `Loud` ran in `loaded`, since the last call.
+fn reprs(loaded: &purba_assertion::Loaded<'_>) -> usize {
+    let reprs = loaded.module().getattr("reprs").unwrap();
+    let count = reprs.len().unwrap();
+    reprs.call_method0("clear").unwrap();
+    count
+}
+
+#[test]
+fn a_reader_ends_with_its_verdict_before_any_repr() {
+    Python::initialize();
+    let rewrite = Rewrite::of_source(LOUD, &LOUD_TESTS).expect("the source parses");
+    Python::attach(|py| {
+        let loaded = purba_assertion::load(py, Path::new("test_loud_reader.py"), &rewrite)
+            .expect("the module loads");
+        for (index, name) in [
+            (0, "test_one"),
+            (1, "test_each"),
+            (2, "test_kind"),
+            (3, "test_not"),
+        ] {
+            let case = loaded.module().getattr(name).unwrap();
+            let ended = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                drop(loaded.replay(&ENDING, index, || case.call0()));
+            }));
+            let payload = ended.expect_err("the reader ends");
+            assert_eq!(
+                payload.downcast_ref::<String>().map(String::as_str),
+                Some("the reader ends with Fails"),
+                "{name}: the reader ends with the verdict of its expectation"
+            );
+            assert_eq!(reprs(&loaded), 0, "{name}: the reader took no repr");
+            let readings = loaded.watch(&NO_READER, || case.call0()).readings;
+            assert_eq!(
+                readings.in_order,
+                [(index, false)],
+                "{name}: the case's own process reads the same failure"
+            );
+            assert!(
+                reprs(&loaded) > 0,
+                "{name}: the case's own process takes the repr of what the failure shows"
+            );
+        }
+    });
+}
+
+#[test]
+fn a_reading_that_holds_takes_no_repr() {
+    Python::initialize();
+    let rewrite = Rewrite::of_source(LOUD, &LOUD_TESTS).expect("the source parses");
+    Python::attach(|py| {
+        let loaded = purba_assertion::load(py, Path::new("test_loud_holds.py"), &rewrite)
+            .expect("the module loads");
+        for (index, name) in [
+            (4, "test_one_holds"),
+            (5, "test_each_holds"),
+            (6, "test_kind_holds"),
+        ] {
+            let case = loaded.module().getattr(name).unwrap();
+            let readings = loaded.watch(&NO_READER, || case.call0()).readings;
+            assert_eq!(
+                readings.in_order,
+                [(index, true)],
+                "{name}: the expectation holds"
+            );
+            assert_eq!(
+                reprs(&loaded),
+                0,
+                "{name}: a reading that holds took no repr"
+            );
+        }
+    });
+}
+
+/// A module whose check of one value, then of each item, raises.
+const RAISES: &str = "class Raising:\n    def __eq__(self, other):\n\
+    \x20       raise ValueError('no eq')\n\n\
+    def test_one():\n    got = Raising()\n    assert got == 1\n\n\
+    def test_each():\n    got = [Raising()]\n    assert all(item == 1 for item in got)\n";
+
+#[test]
+fn a_reader_whose_check_raises_ends_with_raises() {
+    Python::initialize();
+    let rewrite =
+        Rewrite::of_source(RAISES, &["test_one", "test_each"]).expect("the source parses");
+    Python::attach(|py| {
+        let loaded = purba_assertion::load(py, Path::new("test_raising_reader.py"), &rewrite)
+            .expect("the module loads");
+        for (index, name) in [(0, "test_one"), (1, "test_each")] {
+            let case = loaded.module().getattr(name).unwrap();
+            let ended = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                drop(loaded.replay(&ENDING, index, || case.call0()));
+            }));
+            let payload = ended.expect_err("the reader ends");
+            assert_eq!(
+                payload.downcast_ref::<String>().map(String::as_str),
+                Some("the reader ends with Raises"),
+                "{name}: a reader whose check raises ends with Raises, and not with Fails"
+            );
+        }
+    });
+}
+
 const HANDLE: &str = "def test_zero():\n    pass\n\n\
     def test_one():\n    assert 1 == 1\n\n\
     def test_two():\n    try:\n        int('1')\n    except ValueError:\n        pass\n\
@@ -1574,6 +1769,15 @@ def test_holds():
 
 def test_fails():
     assert check('bob') is None
+
+
+def outer(user):
+    check(user)
+
+
+def test_deep():
+    outer('ann')
+    assert 1 == 1
 ";
 
 #[test]
@@ -1584,7 +1788,7 @@ fn an_assert_in_the_act_is_a_fault_that_names_the_line_of_the_test_that_reaches_
             &NO_READER,
             ASSERTS,
             "test_asserts_in_the_act.py",
-            &["test_act", "test_reach"]
+            &["test_act", "test_reach", "test_deep"]
         ),
         [
             (
@@ -1604,9 +1808,19 @@ fn an_assert_in_the_act_is_a_fault_that_names_the_line_of_the_test_that_reaches_
                 ),
                 vec![true]
             ),
+            (
+                fault(
+                    "assert-before-expectation",
+                    &format!(
+                        "line 37 reaches line 2 of check, which ran an assert in the act; {rule}"
+                    )
+                ),
+                vec![true]
+            ),
         ],
         "an assert before the first expectation is a fault at its line, or at the line of the \
-         test that reaches the helper whose assert ran first, and the expectation still reads"
+         test that reaches the helper whose assert ran first, through any depth of helpers, and \
+         the expectation still reads"
     );
 }
 
