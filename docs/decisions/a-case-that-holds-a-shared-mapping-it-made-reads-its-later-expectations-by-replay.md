@@ -11,15 +11,15 @@ So a fork that reads an expectation alone can write what the reading in order th
 |---|---|
 | `mmap.mmap(-1, n)` holds no descriptor, and its flags are `MAP_SHARED` unless the caller names others | [CPython `mmapmodule.c` L1318-L1319](https://github.com/python/cpython/blob/v3.12.14/Modules/mmapmodule.c#L1318-L1319) and [L1212 at `v3.12.14`](https://github.com/python/cpython/blob/v3.12.14/Modules/mmapmodule.c#L1212) |
 | a child of `fork` keeps each mapping of its parent and its type, and a write to a `MAP_SHARED` mapping changes the object that it maps | [POSIX `fork()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/fork.html) and [POSIX `mmap()`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/mmap.html) |
-| read alone by a fork, an anonymous shared `mmap` that both expectations write gives `failed` with the readings 1 and 2, and one that only the second writes gives `readings-differ` | [the probe of the routes](https://github.com/kalonji-tools/purba/issues/1621#issuecomment-7841311830) |
+| read alone by a fork, an anonymous shared `mmap` that both expectations write gives `failed` with the readings 1 and 2, and one that only the second writes gives `readings-differ` | [issuecomment-7841311830.md L7-L8](../evidence/a-case-that-holds-a-shared-mapping-it-made-reads-its-later-expectations-by-replay/shared-mmap-reading/issuecomment-7841311830.md) |
 | read alone by a replay, the same tests give `readings-differ` and `passed` | the same |
-| read alone by a fork, a `bytearray` that both expectations write gives `readings-differ` | [the probe of the question](https://github.com/kalonji-tools/purba/issues/1621) |
-| an anonymous shared `mmap` that the zygote makes as it loads the module carries the write of one test to the next test | [the probe of the zygote](https://github.com/kalonji-tools/purba/issues/1624) |
-| `/proc/self/maps` marks an anonymous shared `mmap` and a `shared_memory` `rw-s`, and a private `mmap` `rw-p` | the same |
-| one read of `/proc/self/maps` took 47.7 µs, the mean of 2,000 reads in Python | the same |
-| a `multiprocessing.Lock()` adds a row `rw-s … /dev/shm/sem.… (deleted)` | [`semaphore.py` of the spec](https://github.com/kalonji-tools/purba/issues/1621#issuecomment-7841406782) |
+| read alone by a fork, a `bytearray` that both expectations write gives `readings-differ` | [issue-1621.md L33, L70-L74, L117](../evidence/a-case-that-holds-a-shared-mapping-it-made-reads-its-later-expectations-by-replay/shared-mmap-reading/issue-1621.md) |
+| an anonymous shared `mmap` that the zygote makes as it loads the module carries the write of one test to the next test | [issue-1624.md L3-L36](../evidence/a-case-that-holds-a-shared-mapping-it-made-reads-its-later-expectations-by-replay/shared-mmap-in-the-zygote/issue-1624.md) |
+| `/proc/self/maps` marks an anonymous shared `mmap` and a `shared_memory` `rw-s`, and a private `mmap` `rw-p` | [issuecomment-7841311830.md L18, L281-L283](../evidence/a-case-that-holds-a-shared-mapping-it-made-reads-its-later-expectations-by-replay/shared-mmap-reading/issuecomment-7841311830.md) |
+| one read of `/proc/self/maps` took 47.7 µs, the mean of 2,000 reads in Python | [issuecomment-7841311830.md L284](../evidence/a-case-that-holds-a-shared-mapping-it-made-reads-its-later-expectations-by-replay/shared-mmap-reading/issuecomment-7841311830.md) |
+| a `multiprocessing.Lock()` adds a row `rw-s … /dev/shm/sem.… (deleted)` | [issuecomment-7841406782.md L128](../evidence/a-case-that-holds-a-shared-mapping-it-made-reads-its-later-expectations-by-replay/shared-mmap-reading/issuecomment-7841406782.md) |
 | macOS gives a mapping with `MAP_SHARED` the inheritance `VM_INHERIT_SHARE` | [XNU `kern_mman.c` L808-L809](https://github.com/apple-oss-distributions/xnu/blob/ac9718fb/bsd/kern/kern_mman.c#L808-L809) and [L904-L905 at `ac9718fb`](https://github.com/apple-oss-distributions/xnu/blob/ac9718fb/bsd/kern/kern_mman.c#L904-L905) |
-| for each later expectation, a replay costs about 8 ms more than a fork that reads it alone, and runs the act again | [the probe of the descriptor rule, 4](https://github.com/kalonji-tools/purba/issues/1601#issuecomment-7836877852) |
+| for each later expectation, a replay costs about 8 ms more than a fork that reads it alone, and runs the act again | [issuecomment-7836877852.md L24, L469-L475](../evidence/a-case-that-holds-a-shared-mapping-it-made-reads-its-later-expectations-by-replay/open-file-probe/issuecomment-7836877852.md) |
 
 ## Considered Options
 
@@ -68,3 +68,9 @@ It also checks a shared `mmap` that a fixture makes, and one that the module mak
 It also checks a private `mmap`, and a shared one that the act closes.
 
 [A reading that writes an anonymous shared mmap fails a right test](https://github.com/kalonji-tools/purba/issues/1621) decided the rule.
+
+## Evidence
+
+- **[shared-mmap-reading](../evidence/a-case-that-holds-a-shared-mapping-it-made-reads-its-later-expectations-by-replay/shared-mmap-reading/).** The agent's report of the defect [A reading that writes an anonymous shared mmap fails a right test](https://github.com/kalonji-tools/purba/issues/1621), with its probe and its spec, as they read on 2026-12-18. The agent wrote each against `main` at `42b56789`.
+- **[shared-mmap-in-the-zygote](../evidence/a-case-that-holds-a-shared-mapping-it-made-reads-its-later-expectations-by-replay/shared-mmap-in-the-zygote/).** The agent's report of the defect [A shared mmap that a test module makes as it loads reaches each test of the module](https://github.com/kalonji-tools/purba/issues/1624), as it read on 2026-12-18. It shows the defect on `main` at `42b56789`.
+- **[open-file-probe](../evidence/a-case-that-holds-a-shared-mapping-it-made-reads-its-later-expectations-by-replay/open-file-probe/).** The agent's probe on [Does purba refuse an open file, socket, pipe or mmap that two checks read?](https://github.com/kalonji-tools/purba/issues/1601), as it read on 2026-12-18. It runs the wheel of `main` at `479c8f5d` on CPython 3.12.14.

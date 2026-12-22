@@ -10,7 +10,7 @@ Later decisions removed some of its gates and changed another, and the comment s
 
 | fact | source |
 |---|---|
-| GitHub opens no pull request on a branch with no commit beyond its base | [a probe on a throwaway repository](https://github.com/kalonji-tools/purba/pull/1224#issuecomment-7126279475) |
+| GitHub opens no pull request on a branch with no commit beyond its base | [issuecomment-7126279475.md L32-L36](../evidence/a-change-is-specified-before-it-is-built/empty-branch-probe/issuecomment-7126279475.md) |
 | Replay refuses a commit that replays empty | [`check-replayable.sh` L112-L115](https://github.com/kalonji-tools/purba/blob/f35bd5eb/scripts/check-replayable.sh#L112-L115) |
 | a change with no new behaviour names the test that covers its code, and pushes no test first | [an implementation follows test-driven development, L54-L55](https://github.com/kalonji-tools/purba/blob/f35bd5eb/docs/decisions/an-implementation-follows-test-driven-development.md?plain=1#L54-L55) |
 
@@ -116,7 +116,7 @@ No sign-off is owed before that.
 - **An agent can set the type with no agreement behind it.** Nothing tells the two acts apart afterwards.
 - **A spec written early goes stale.** The read against the tree is all that catches it, and nothing prompts that read.
 - **`Origin` reads red through the whole review.** The branch stays unsigned until the reviewer is satisfied, so that check says nothing before then.
-- **Each new pass costs about 140k tokens.** [Does a sweep of each prose rule find the prose breaches the agent missed?](https://github.com/kalonji-tools/purba/issues/391#issuecomment-6078214981) measured it. The reviewer also reads one more comment on the pull request for each pass.
+- **Each new pass costs about 140k tokens.** [Does a sweep of each prose rule find the prose breaches the agent missed?](https://github.com/kalonji-tools/purba/issues/391) measured it, in [issuecomment-6078214981.md L41-L46](../evidence/a-change-is-specified-before-it-is-built/prose-sweep-cost/issuecomment-6078214981.md). The reviewer also reads one more comment on the pull request for each pass.
 - **The record is rewritten when a step changes.** [A location inherits its readers](a-location-inherits-its-readers.md) refused to key itself to stages for that reason.
 - **The plan of a change no runner executes, or of a change with no new behaviour whose code a test covers, follows its implementation.** The reviewer cannot tell whether the author fitted the plan to the diff.
 
@@ -133,3 +133,8 @@ Each step leaves something a reader can look for.
 | the history was kept | each force push between two review rounds leaves the patch as it was, unless it resolves a conflict with `main` |
 
 [`AGENTS.md`](../../AGENTS.md) carries these steps to an agent before it acts.
+
+## Evidence
+
+- **[empty-branch-probe](../evidence/a-change-is-specified-before-it-is-built/empty-branch-probe/).** The agent's probe on the pull request [docs(decisions): a covered change writes its plan with its draft](https://github.com/kalonji-tools/purba/pull/1224), as it read on 2026-11-24. It ran against a throwaway repository of the agent's account, never against purba.
+- **[prose-sweep-cost](../evidence/a-change-is-specified-before-it-is-built/prose-sweep-cost/).** The agent's resolution of [Does a sweep of each prose rule find the prose breaches the agent missed?](https://github.com/kalonji-tools/purba/issues/391), as it read on 2026-10-09. A second agent read the added lines of a change with the prose rules, in repeated runs.

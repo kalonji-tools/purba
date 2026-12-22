@@ -10,7 +10,7 @@ A change to another part then edits the tests of command.
 |---|---|
 | the count line is pinned 8 times in the tests of command | [`crates/command/tests/run.rs`](https://github.com/kalonji-tools/purba/blob/bc83b7a/crates/command/tests/run.rs) |
 | 6 of 16 tests of command check a rule of another part: CPython's errors, ruff's messages and the hook's name | [`crates/command/tests/run.rs`](https://github.com/kalonji-tools/purba/blob/bc83b7a/crates/command/tests/run.rs) |
-| no record requires a test of command to compare the whole stdout | [Execution counts each error by its kind, and command's tests check only command's rules](https://github.com/kalonji-tools/purba/issues/748) |
+| no record requires a test of command to compare the whole stdout | [issue-748.md L43](../evidence/a-command-test-checks-only-commands-rules/error-count-task/issue-748.md) |
 
 ## Considered Options
 
@@ -50,3 +50,7 @@ Each rule fails the tests of the part that owns it.
 It checks the file of the failures too.
 No check refuses a test of command that pins a reason or a count line.
 A change of the word `tests` in reporting's count line fails no test of command.
+
+## Evidence
+
+- **[error-count-task](../evidence/a-command-test-checks-only-commands-rules/error-count-task/).** The agent's task [Execution counts each error by its kind, and command's tests check only command's rules](https://github.com/kalonji-tools/purba/issues/748), as it read on 2026-11-03. Its facts come from the code on `main` at `bc83b7a`, and its last fact comes from the records.

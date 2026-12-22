@@ -12,12 +12,12 @@ A pull request that changed only the docs and the landscape then started the job
 | a panic names a part only when `PARTS` holds that part | [`panic.rs` L100-L121](https://github.com/kalonji-tools/purba/blob/95da20f6/crates/errors/src/panic.rs#L100-L121) |
 | `each_part_names_itself` compared `PARTS` with the `- **<part>.**` lines of the landscape | [`panic.rs` L168-L183](https://github.com/kalonji-tools/purba/blob/95da20f6/crates/errors/src/panic.rs#L168-L183) |
 | `.config/gates` marked `/LANDSCAPE.md` `build` | [`.config/gates` L51](https://github.com/kalonji-tools/purba/blob/95da20f6/.config/gates#L51) |
-| the only job of the build that read `LANDSCAPE.md` was `rust`, through `each_part_names_itself`; `wheel` read nothing of it | [`panic.rs` L166-L191](https://github.com/kalonji-tools/purba/blob/95da20f6/crates/errors/src/panic.rs#L166-L191), [the probe of the facts](https://github.com/kalonji-tools/purba/pull/1531#issuecomment-7697825099) |
+| the only job of the build that read `LANDSCAPE.md` was `rust`, through `each_part_names_itself`; `wheel` read nothing of it | [`panic.rs` L166-L191](https://github.com/kalonji-tools/purba/blob/95da20f6/crates/errors/src/panic.rs#L166-L191), [issuecomment-7697825099.md L76-L81](../evidence/a-change-to-the-landscape-starts-no-job-of-the-build/landscape-facts-probe/issuecomment-7697825099.md) |
 | a run of the build held 2 jobs of `rust` and 6 of `wheel` | [`ci.yml` L271-L316](https://github.com/kalonji-tools/purba/blob/6c672882/.github/workflows/ci.yml#L271-L316) |
-| from `7eff5bee` to `95da20f6`, 5 of the 12 commits that changed `LANDSCAPE.md` started the build only through it: 23 runs, 178 jobs of `rust` and `wheel`, 563 minutes of runners | [the probe of the facts](https://github.com/kalonji-tools/purba/pull/1531#issuecomment-7697825099) |
-| 2 of those 12 commits changed the list of parts, and each also changed a path under `crates/` | [the probe of the facts](https://github.com/kalonji-tools/purba/pull/1531#issuecomment-7697825099) |
-| `lint:wiring` read `LANDSCAPE.md` in the lane `rust`, and did not read `PARTS` | [`check-wiring.sh` L28-L31](https://github.com/kalonji-tools/purba/blob/95da20f6/scripts/check-wiring.sh#L28-L31), [`.config/lanes` L10](https://github.com/kalonji-tools/purba/blob/95da20f6/.config/lanes#L10), [the probe of the facts](https://github.com/kalonji-tools/purba/pull/1531#issuecomment-7697825099) |
-| `lint:gates` refuses a path that has no state for an attribute, and `.config/gates` held 41 lines of paths | [`check-gates.sh` L40-L50](https://github.com/kalonji-tools/purba/blob/95da20f6/scripts/check-gates.sh#L40-L50), [the probe of the facts](https://github.com/kalonji-tools/purba/pull/1531#issuecomment-7697825099) |
+| from `7eff5bee` to `95da20f6`, 5 of the 12 commits that changed `LANDSCAPE.md` started the build only through it: 23 runs, 178 jobs of `rust` and `wheel`, 563 minutes of runners | [issuecomment-7697825099.md L86, L100-L101, L110](../evidence/a-change-to-the-landscape-starts-no-job-of-the-build/landscape-facts-probe/issuecomment-7697825099.md) |
+| 2 of those 12 commits changed the list of parts, and each also changed a path under `crates/` | [issuecomment-7697825099.md L110](../evidence/a-change-to-the-landscape-starts-no-job-of-the-build/landscape-facts-probe/issuecomment-7697825099.md) |
+| `lint:wiring` read `LANDSCAPE.md` in the lane `rust`, and did not read `PARTS` | [`check-wiring.sh` L28-L31](https://github.com/kalonji-tools/purba/blob/95da20f6/scripts/check-wiring.sh#L28-L31), [`.config/lanes` L10](https://github.com/kalonji-tools/purba/blob/95da20f6/.config/lanes#L10), [issuecomment-7697825099.md L19-L20, L82-L83](../evidence/a-change-to-the-landscape-starts-no-job-of-the-build/landscape-facts-probe/issuecomment-7697825099.md) |
+| `lint:gates` refuses a path that has no state for an attribute, and `.config/gates` held 41 lines of paths | [`check-gates.sh` L40-L50](https://github.com/kalonji-tools/purba/blob/95da20f6/scripts/check-gates.sh#L40-L50), [issuecomment-7697825099.md L22-L23, L84-L85](../evidence/a-change-to-the-landscape-starts-no-job-of-the-build/landscape-facts-probe/issuecomment-7697825099.md) |
 
 ## Considered Options
 
@@ -51,3 +51,7 @@ It exits 2 when it cannot read `PARTS`.
 `mise run test:shell` runs `scripts/test/check-wiring.bats`, which has a test for each.
 
 [Must a change to LANDSCAPE.md start the jobs rust and wheel?](https://github.com/kalonji-tools/purba/issues/1452)
+
+## Evidence
+
+- **[landscape-facts-probe](../evidence/a-change-to-the-landscape-starts-no-job-of-the-build/landscape-facts-probe/).** The agent's probe of the facts of this record, on the pull request [feat(scripts): compare PARTS with the landscape in lint:wiring](https://github.com/kalonji-tools/purba/pull/1531), as it read on 2026-12-14. It ran each command at `95da20f6`.

@@ -11,14 +11,14 @@ The landscape needs a test that keeps out what a part can own.
 |---|---|
 | the parts record names the Rust/Python seam, strictness, configuration and interrupt handling as concerns | [purba divides by responsibility and not by language](purba-divides-by-responsibility-and-not-by-language.md#decision-outcome) |
 | the parts record puts the timeout of a test inside dispatch, and async inside execution | [purba divides by responsibility and not by language](purba-divides-by-responsibility-and-not-by-language.md#decision-outcome) |
-| arc42 says "Pick only the most-needed topics for your system" | [What do established design methods say about drawing a landscape before a deep design?](https://github.com/kalonji-tools/purba/issues/462#issuecomment-6099871177) |
-| rust-analyzer lists nine cross-cutting concerns, among them Cancellation, Error Handling and Configurability | [What do established design methods say about drawing a landscape before a deep design?](https://github.com/kalonji-tools/purba/issues/462#issuecomment-6099871177) |
-| pytest, cargo-nextest and unittest each handle an interrupt, each in a different way: as an exception, as an event or as a flag | [Which parts and cross-cutting concerns do comparable test runners have?](https://github.com/kalonji-tools/purba/issues/465#issuecomment-6100161159) |
-| pytest has an exit code for an internal error, and cargo-nextest models "the full space of errors" in its events | [Which parts and cross-cutting concerns do comparable test runners have?](https://github.com/kalonji-tools/purba/issues/465#issuecomment-6100161159) |
-| of the oxitest parts outside the distilled feature set, the `inspect` TUI and configuration were the largest by lines, and configuration held 2,395 Rust production lines | [How did oxitest divide into parts, and what did each part cost?](https://github.com/kalonji-tools/purba/issues/464#issuecomment-6100239730) |
-| oxitest's shared errors held 1,026 Python production lines, and drew 12.7 `fix` commits per 1,000 | [How did oxitest divide into parts, and what did each part cost?](https://github.com/kalonji-tools/purba/issues/464#issuecomment-6100239730) |
-| `unknown` is shown and counted, and never confused with clean | [What does always-strict mean, and which checks can exist under it?](https://github.com/kalonji-tools/purba/issues/32#issuecomment-5600829294) |
-| a value that names a fact about the project is not a switch | [What does always-strict mean, and which checks can exist under it?](https://github.com/kalonji-tools/purba/issues/32#issuecomment-5600829294) |
+| arc42 says "Pick only the most-needed topics for your system" | [issuecomment-6099871177.md L69](../evidence/a-concern-is-what-no-part-can-own/design-methods-research/issuecomment-6099871177.md) |
+| rust-analyzer lists nine cross-cutting concerns, among them Cancellation, Error Handling and Configurability | [issuecomment-6099871177.md L160](../evidence/a-concern-is-what-no-part-can-own/design-methods-research/issuecomment-6099871177.md) |
+| pytest, cargo-nextest and unittest each handle an interrupt, each in a different way: as an exception, as an event or as a flag | [issuecomment-6100161159.md L212, L217](../evidence/a-concern-is-what-no-part-can-own/runner-parts-research/issuecomment-6100161159.md) |
+| pytest has an exit code for an internal error, and cargo-nextest models "the full space of errors" in its events | [issuecomment-6100161159.md L212, L220](../evidence/a-concern-is-what-no-part-can-own/runner-parts-research/issuecomment-6100161159.md) |
+| of the oxitest parts outside the distilled feature set, the `inspect` TUI and configuration were the largest by lines, and configuration held 2,395 Rust production lines | [issuecomment-6100239730.md L650, L654, L656](../evidence/a-concern-is-what-no-part-can-own/oxitest-parts-research/issuecomment-6100239730.md) |
+| oxitest's shared errors held 1,026 Python production lines, and drew 12.7 `fix` commits per 1,000 | [issuecomment-6100239730.md L370, L377](../evidence/a-concern-is-what-no-part-can-own/oxitest-parts-research/issuecomment-6100239730.md) |
+| `unknown` is shown and counted, and never confused with clean | [issuecomment-5600829294.md L43](../evidence/a-concern-is-what-no-part-can-own/always-strict-resolution/issuecomment-5600829294.md) |
+| a value that names a fact about the project is not a switch | [issuecomment-5600829294.md L45, L49, L53-L54](../evidence/a-concern-is-what-no-part-can-own/always-strict-resolution/issuecomment-5600829294.md) |
 
 ## Considered Options
 
@@ -68,7 +68,7 @@ Dispatch and reporting pass data, so neither crosses it.
 
 - **The errors concern crosses every part.** The interface of each part waits on the kinds of failure that errors keeps apart.
 - **The seam rule rests on the invariant that an outcome is data.** [The landscape](../../LANDSCAPE.md#the-invariants) states that invariant. A breach of it puts each part that passes an outcome across the seam.
-- **The line between a fact about the project and a switch is thin.** [What does always-strict mean, and which checks can exist under it?](https://github.com/kalonji-tools/purba/issues/32#issuecomment-5600829294) names it a risk.
+- **The line between a fact about the project and a switch is thin.** [What does always-strict mean, and which checks can exist under it?](https://github.com/kalonji-tools/purba/issues/32) names it a risk, in [issuecomment-5600829294.md L56](../evidence/a-concern-is-what-no-part-can-own/always-strict-resolution/issuecomment-5600829294.md).
 
 ## Confirmation
 
@@ -83,3 +83,10 @@ No check reads the rest of a concern's line, because [a standard a gate cannot d
 
 [The landscape](../../LANDSCAPE.md#the-order-of-design) ranks each of these concerns whose line does not link its design.
 [A design in depth waits for what it assumes](a-design-in-depth-waits-for-what-it-assumes.md#decision-outcome) holds why.
+
+## Evidence
+
+- **[design-methods-research](../evidence/a-concern-is-what-no-part-can-own/design-methods-research/).** The findings of the agent's research on [What do established design methods say about drawing a landscape before a deep design?](https://github.com/kalonji-tools/purba/issues/462), as they read on 2026-10-10. The agent checked each quote against a downloaded copy of its source.
+- **[runner-parts-research](../evidence/a-concern-is-what-no-part-can-own/runner-parts-research/).** The findings of the agent's research on [Which parts and cross-cutting concerns do comparable test runners have?](https://github.com/kalonji-tools/purba/issues/465), as they read on 2026-10-10. They compare the parts of pytest, cargo-nextest and unittest.
+- **[oxitest-parts-research](../evidence/a-concern-is-what-no-part-can-own/oxitest-parts-research/).** The findings of the agent's research on [How did oxitest divide into parts, and what did each part cost?](https://github.com/kalonji-tools/purba/issues/464), as they read on 2026-10-10. They count the lines and the `fix` commits of each part of oxitest.
+- **[always-strict-resolution](../evidence/a-concern-is-what-no-part-can-own/always-strict-resolution/).** The resolution of [What does always-strict mean, and which checks can exist under it?](https://github.com/kalonji-tools/purba/issues/32), as it read on 2026-09-09. It sits under the login of the person, on a day when agents shared that login.
