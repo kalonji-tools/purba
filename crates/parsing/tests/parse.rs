@@ -1400,7 +1400,7 @@ fn shapes_of(name: &str, text: &str) -> Vec<String> {
             let Stmt::Assert(assert) = statement else {
                 panic!("{name}: each statement is an assert");
             };
-            match purba_parsing::shape(&assert.test) {
+            match purba_parsing::shape(&assert.test, |_| false) {
                 Shape::Check(one) => check(one),
                 Shape::Each {
                     any,
@@ -1470,7 +1470,7 @@ fn the_shape_of_a_test_names_its_check_or_why_it_has_none() {
 }
 
 #[test]
-fn the_expected_side_of_a_comparison_is_its_literal_or_its_right_when_both_are() {
+fn the_expected_side_is_a_literal_then_a_side_of_literals_and_inputs_then_the_right() {
     use purba_parsing::{Check, Shape, Side};
     let text = concat!(
         "assert x == 1\n",
@@ -1482,10 +1482,18 @@ fn the_expected_side_of_a_comparison_is_its_literal_or_its_right_when_both_are()
         "assert f'{x}' == y\n",
         "assert all(v > 0 for v in xs)\n",
         "assert all(0 < v for v in xs)\n",
+        "assert x == n\n",
+        "assert n == x\n",
+        "assert [n] == [m]\n",
+        "assert n == f()\n",
+        "assert 'a' == n\n",
+        "assert n == 'a'\n",
+        "assert [n + 1] == x\n",
+        "assert all(n == v for v in xs)\n",
     );
     let module = purba_parsing::parse(&write("test_expected.py", text)).expect("the module parses");
 
-    let sides: Vec<Option<Side>> = module
+    let sides: Vec<Side> = module
         .syntax()
         .body
         .iter()
@@ -1493,7 +1501,7 @@ fn the_expected_side_of_a_comparison_is_its_literal_or_its_right_when_both_are()
             let Stmt::Assert(assert) = statement else {
                 panic!("each statement is an assert");
             };
-            match purba_parsing::shape(&assert.test) {
+            match purba_parsing::shape(&assert.test, |name| matches!(name, "n" | "m")) {
                 Shape::Check(Check::Compare { expected, .. })
                 | Shape::Each {
                     check: Check::Compare { expected, .. },
@@ -1507,20 +1515,29 @@ fn the_expected_side_of_a_comparison_is_its_literal_or_its_right_when_both_are()
     assert_eq!(
         sides,
         [
-            Some(Side::Right),
-            Some(Side::Left),
-            Some(Side::Right),
-            None,
-            Some(Side::Left),
-            Some(Side::Right),
-            None,
-            Some(Side::Right),
-            Some(Side::Left),
+            Side::Right,
+            Side::Left,
+            Side::Right,
+            Side::Right,
+            Side::Left,
+            Side::Right,
+            Side::Right,
+            Side::Right,
+            Side::Left,
+            Side::Right,
+            Side::Left,
+            Side::Right,
+            Side::Left,
+            Side::Left,
+            Side::Right,
+            Side::Right,
+            Side::Left,
         ],
-        "the side that is a literal is expected, the right when both are, and none when neither \
-         is; a sign on a number and a list of tuples are literals, an f-string with a \
-         placeholder is not, and the check of each item of an all() names its side too, on \
-         either side"
+        "the side that is a literal is expected, the right when both are; else the side that \
+         holds only literals and inputs, the right when both do; else the right. A sign on a \
+         number and a list of tuples are literals, an f-string with a placeholder is not, an \
+         input under an operator makes no literal, and the check of each item of an all() \
+         names its side too, on either side"
     );
 }
 
@@ -1535,7 +1552,8 @@ fn right_sides(module: &purba_parsing::Module) -> Vec<&ruff_python_ast::Expr> {
             let Stmt::Assert(assert) = statement else {
                 panic!("each statement is an assert");
             };
-            let Shape::Check(Check::Compare { right, .. }) = purba_parsing::shape(&assert.test)
+            let Shape::Check(Check::Compare { right, .. }) =
+                purba_parsing::shape(&assert.test, |_| false)
             else {
                 panic!("each assert is one comparison");
             };
@@ -1653,7 +1671,7 @@ fn the_type_of_isinstance_is_a_class_by_its_name_or_an_input() {
             };
             let purba_parsing::Shape::Check(purba_parsing::Check::Read {
                 other: Some(kind), ..
-            }) = purba_parsing::shape(&assert.test)
+            }) = purba_parsing::shape(&assert.test, |_| false)
             else {
                 panic!("each assert is one isinstance");
             };

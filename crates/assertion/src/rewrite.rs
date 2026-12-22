@@ -126,26 +126,15 @@ fn spaced(expr: &Expr, source: &str) -> String {
         .join(" ")
 }
 
-/// How `check`, one check that parsing names, checks its reading. Where
-/// neither side is a literal, the expected value is the left only when the
-/// left alone holds one of `parameters`.
+/// How `check`, one check that parsing names, checks its reading, in a test of
+/// `parameters`. An `isinstance` whose type holds one of them names the class
+/// that its type holds as the test runs.
 fn checked(check: purba_parsing::Check<'_>, source: &str, parameters: &HashSet<&str>) -> Check {
     match check {
-        purba_parsing::Check::Compare {
+        purba_parsing::Check::Compare { op, expected, .. } => Check::Compare {
             op,
-            left,
-            right,
-            expected,
-        } => {
-            let holds = |side| purba_parsing::inputs_of(side, |name| parameters.contains(name));
-            Check::Compare {
-                op,
-                expected_left: expected.map_or_else(
-                    || holds(right).is_none() && holds(left).is_some(),
-                    |side| side == Side::Left,
-                ),
-            }
-        }
+            expected_left: expected == Side::Left,
+        },
         purba_parsing::Check::Read { read, other, .. } => Check::Read {
             read,
             kind: other
@@ -259,7 +248,7 @@ fn of_a_tuple(assert: &StmtAssert) -> bool {
 /// Each assert of a module that the rewrite marks, in source order, at any
 /// depth.
 struct Asserts<'a> {
-    expectations: &'a [&'a StmtAssert],
+    expectations: &'a HashSet<*const StmtAssert>,
     found: Vec<&'a StmtAssert>,
 }
 
@@ -267,10 +256,7 @@ impl<'a> Arms<'a> for Asserts<'a> {
     fn stmt(&mut self, statement: &'a Stmt) -> Enter {
         if let Stmt::Assert(assert) = statement
             && !of_a_tuple(assert)
-            && !self
-                .expectations
-                .iter()
-                .any(|expectation| std::ptr::eq(*expectation, assert))
+            && !self.expectations.contains(&std::ptr::from_ref(assert))
         {
             self.found.push(assert);
         }
@@ -368,6 +354,14 @@ impl Edit {
             text,
         }
     }
+
+    const fn replace(range: TextRange, text: String) -> Self {
+        Self {
+            start: range.start().to_usize(),
+            end: range.end().to_usize(),
+            text,
+        }
+    }
 }
 
 /// Rewrites each assert of the module of `facts`, where `tests` names its
@@ -409,31 +403,27 @@ pub fn rewrite(facts: &Facts<'_>, tests: &[&str]) -> Rewrite {
     let source = module.source();
     let line = |offset: TextSize| module.position(offset).line();
     let by_test = written(facts, tests);
-    let all: Vec<&StmtAssert> = by_test
+    let expected: HashSet<*const StmtAssert> = by_test
         .iter()
-        .flat_map(|written| written.expectations.iter().map(|(assert, _)| *assert))
-        .collect();
-    let expected: HashSet<*const StmtAssert> = all
-        .iter()
-        .map(|assert| std::ptr::from_ref(*assert))
+        .flat_map(|written| {
+            written
+                .expectations
+                .iter()
+                .map(|(assert, _)| std::ptr::from_ref(*assert))
+        })
         .collect();
     let mut visitor = Asserts {
-        expectations: &all,
+        expectations: &expected,
         found: Vec::new(),
     };
     walk(module.syntax().body.iter().map(Node::Stmt), &mut visitor);
 
     let mut edits: Vec<Edit> = Vec::new();
     for (index, assert) in visitor.found.iter().enumerate() {
-        let condition = assert.test.range();
         let mut text = format!("{RAN}({index}, ");
         push_condition(&mut text, source, assert);
         text.push(')');
-        edits.push(Edit {
-            start: condition.start().to_usize(),
-            end: condition.end().to_usize(),
-            text,
-        });
+        edits.push(Edit::replace(assert.test.range(), text));
     }
     let shaped = by_test
         .iter()
@@ -455,7 +445,7 @@ pub fn rewrite(facts: &Facts<'_>, tests: &[&str]) -> Rewrite {
     }
     rewritten.push_str(&source[copied..]);
 
-    let mut expectations = Vec::with_capacity(all.len());
+    let mut expectations = Vec::with_capacity(expected.len());
     let mut tested = Vec::with_capacity(by_test.len());
     for (written, tries) in by_test.iter().zip(tries) {
         let start = expectations.len();
@@ -543,11 +533,7 @@ fn read_edit(index: usize, assert: &StmtAssert, shape: Shape<'_>, source: &str) 
             text.push('\n');
         }
         text.push(')');
-        return Edit {
-            start: whole.start().to_usize(),
-            end: whole.end().to_usize(),
-            text,
-        };
+        return Edit::replace(whole, text);
     }
     let mut copied = whole.start();
     if let Shape::Check(check) = shape {
@@ -569,11 +555,7 @@ fn read_edit(index: usize, assert: &StmtAssert, shape: Shape<'_>, source: &str) 
     }
     push_breaks(&mut text, &source[TextRange::new(copied, whole.end())]);
     text.push(')');
-    Edit {
-        start: whole.start().to_usize(),
-        end: whole.end().to_usize(),
-        text,
-    }
+    Edit::replace(whole, text)
 }
 
 /// Writes the condition of `assert`.
@@ -680,14 +662,7 @@ fn watch_each_test(
         for statement in statements {
             let at = line(statement.start());
             if let Stmt::With(with) = statement {
-                for item in &with.items {
-                    let context = item.context_expr.range();
-                    edits.push(Edit::insert(
-                        context.start().to_usize(),
-                        format!("{WITH}({at}, "),
-                    ));
-                    edits.push(Edit::insert(context.end().to_usize(), ")".to_owned()));
-                }
+                wrap_items(with, WITH, at, edits);
                 let starts = match (with.body.first(), with.body.last()) {
                     (Some(first), Some(last)) => {
                         let body = TextRange::new(first.start(), last.end());
@@ -741,15 +716,20 @@ fn wrap_each_other_with(module: &Module, by_test: &[Written<'_, '_>], edits: &mu
     };
     walk(module.syntax().body.iter().map(Node::Stmt), &mut entered);
     for with in entered.found {
-        let at = module.position(with.start()).line();
-        for item in &with.items {
-            let context = item.context_expr.range();
-            edits.push(Edit::insert(
-                context.start().to_usize(),
-                format!("{ENTERS}({at}, "),
-            ));
-            edits.push(Edit::insert(context.end().to_usize(), ")".to_owned()));
-        }
+        wrap_items(with, ENTERS, module.position(with.start()).line(), edits);
+    }
+}
+
+/// Adds to `edits` a call of `hook` around each item `m` of `with`, at `line`:
+/// `hook(line, m)`.
+fn wrap_items(with: &StmtWith, hook: &str, line: usize, edits: &mut Vec<Edit>) {
+    for item in &with.items {
+        let context = item.context_expr.range();
+        edits.push(Edit::insert(
+            context.start().to_usize(),
+            format!("{hook}({line}, "),
+        ));
+        edits.push(Edit::insert(context.end().to_usize(), ")".to_owned()));
     }
 }
 

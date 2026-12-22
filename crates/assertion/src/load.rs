@@ -129,7 +129,7 @@ fn held<'py>(
     value: &Bound<'py, PyAny>,
     other: Option<&Bound<'py, PyAny>>,
 ) -> PyResult<Option<(bool, Option<Met<'py>>)>> {
-    let read = |method: &str, argument: &Bound<'_, PyAny>| {
+    let call = |method: &str, argument: &Bound<'_, PyAny>| {
         value.call_method1(method, (argument,))?.is_truthy()
     };
     match (check, other) {
@@ -137,32 +137,18 @@ fn held<'py>(
         (Some(Check::Compare { op, expected_left }), Some(right)) => {
             return compared(*op, *expected_left, value, right).map(Some);
         }
-        (
-            Some(Check::Read {
-                read: Reads::Not, ..
-            }),
-            None,
-        ) => value.is_truthy().map(|truthy| !truthy),
-        (
-            Some(Check::Read {
-                read: Reads::Instance,
-                ..
-            }),
-            Some(kind),
-        ) => value.is_instance(kind),
-        (
-            Some(Check::Read {
-                read: Reads::Start, ..
-            }),
-            Some(argument),
-        ) => read("startswith", argument),
-        (
-            Some(Check::Read {
-                read: Reads::End, ..
-            }),
-            Some(argument),
-        ) => read("endswith", argument),
-        _ => return Ok(None),
+        (Some(Check::Read { read, .. }), other) => match (read, other) {
+            (Reads::Not, None) => value.is_truthy().map(|truthy| !truthy),
+            (Reads::Instance, Some(kind)) => value.is_instance(kind),
+            (Reads::Start, Some(argument)) => call("startswith", argument),
+            (Reads::End, Some(argument)) => call("endswith", argument),
+            (Reads::Not, Some(_)) | (Reads::Instance | Reads::Start | Reads::End, None) => {
+                return Ok(None);
+            }
+        },
+        (None, Some(_)) | (Some(Check::Compare { .. }), None) | (Some(Check::Each(_)), _) => {
+            return Ok(None);
+        }
     }
     .map(|holds| Some((holds, None)))
 }

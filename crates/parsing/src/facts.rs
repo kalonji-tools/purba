@@ -70,7 +70,8 @@ pub struct TestFacts<'m> {
     /// body binds.
     pub locals: HashSet<&'m str>,
     /// The asserts at the end of the body, as [`ending`] gives them, each with
-    /// its shape. A tuple assert can be one of them.
+    /// its shape, whose inputs are the parameters. A tuple assert can be one
+    /// of them.
     pub ending: Vec<(&'m StmtAssert, Shape<'m>)>,
     /// Each statement of the body at any depth, in source order. The list
     /// leaves out the body of each `def` or `class` in the body.
@@ -79,14 +80,15 @@ pub struct TestFacts<'m> {
 
 impl<'m> TestFacts<'m> {
     fn of(function: &'m StmtFunctionDef) -> Self {
+        let inputs = parameters(&function.parameters);
         Self {
-            parameters: parameters(&function.parameters),
-            bound: names_bound(&function.body),
-            locals: locals(function),
             ending: ending(&function.body)
                 .into_iter()
-                .map(|assert| (assert, shape(&assert.test)))
+                .map(|assert| (assert, shape(&assert.test, |name| inputs.contains(name))))
                 .collect(),
+            parameters: inputs,
+            bound: names_bound(&function.body),
+            locals: locals(function),
             statements: statements(&function.body),
         }
     }
