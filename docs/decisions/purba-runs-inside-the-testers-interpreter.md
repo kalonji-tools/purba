@@ -11,10 +11,10 @@ Each arrangement decides which interpreter runs the tester's code.
 |---|---|
 | on Linux and macOS, a Rust host built with PyO3 links the `libpython` of one version, such as `python3.12`, even with `abi3` | [PyO3 build configuration](https://github.com/PyO3/pyo3/blob/v0.29.3/pyo3-build-config/src/impl_.rs#L562-L577), [its Unix library name](https://github.com/PyO3/pyo3/blob/v0.29.3/pyo3-build-config/src/impl_.rs#L2446-L2475) |
 | CPython finds a virtual environment from the path of its executable, through `pyvenv.cfg` | [CPython path configuration](https://github.com/python/cpython/blob/v3.15.0/Modules/getpath.py#L340-L380) |
-| an interpreter skips a compiled module whose suffix names another version or threading variant | [What does each way of hosting CPython give a Python test runner written in Rust, and what does it cost?](https://github.com/kalonji-tools/purba/issues/481#issuecomment-6107174085) |
-| pip refuses an `abi3` wheel for a free-threaded interpreter | [Which way of hosting CPython holds up when purba runs one test in a tester's virtual environment?](https://github.com/kalonji-tools/purba/issues/482#issuecomment-6107327309) |
-| a Rust host ran the test in the tester's virtual environment only when a launcher found `libpython` and that environment came first on `PATH` | [Which way of hosting CPython holds up when purba runs one test in a tester's virtual environment?](https://github.com/kalonji-tools/purba/issues/482#issuecomment-6107327309) |
-| a Rust host built for 3.12, with a 3.14t environment first on `PATH`, ran the test on 3.12 and reported that environment's `python3` as `sys.executable` | [Which way of hosting CPython holds up when purba runs one test in a tester's virtual environment?](https://github.com/kalonji-tools/purba/issues/482#issuecomment-6107327309) |
+| an interpreter skips a compiled module whose suffix names another version or threading variant | [issuecomment-6107174085.md L26, L50-L52](../evidence/purba-runs-inside-the-testers-interpreter/cpython-hosting-research/issuecomment-6107174085.md) |
+| pip refuses an `abi3` wheel for a free-threaded interpreter | [issuecomment-6107327309.md L11, L13-L14](../evidence/purba-runs-inside-the-testers-interpreter/cpython-hosting-prototype/issuecomment-6107327309.md) |
+| a Rust host ran the test in the tester's virtual environment only when a launcher found `libpython` and that environment came first on `PATH` | [issuecomment-6107327309.md L3](../evidence/purba-runs-inside-the-testers-interpreter/cpython-hosting-prototype/issuecomment-6107327309.md) |
+| a Rust host built for 3.12, with a 3.14t environment first on `PATH`, ran the test on 3.12 and reported that environment's `python3` as `sys.executable` | [issuecomment-6107327309.md L20, L26](../evidence/purba-runs-inside-the-testers-interpreter/cpython-hosting-prototype/issuecomment-6107327309.md) |
 
 ## Considered Options
 
@@ -60,3 +60,8 @@ CPython is outside purba's boundary.
 A Rust host builds a wheel with no `abi3` tag, so the upload refuses it.
 No check reads the diagram, because [a standard a gate cannot decide does not become a gate](a-standard-a-gate-cannot-decide-does-not-become-a-gate.md).
 The walking skeleton is the first to run one test through this boundary.
+
+## Evidence
+
+- **[cpython-hosting-research](../evidence/purba-runs-inside-the-testers-interpreter/cpython-hosting-research/).** The findings of the agent's research on [What does each way of hosting CPython give a Python test runner written in Rust, and what does it cost?](https://github.com/kalonji-tools/purba/issues/481), as they read on 2026-10-11. They compare an extension module with two Rust hosts: one loads the tester's `libpython`, and one ships its own CPython. They read most sources at a release tag, and ran some checks on CPython 3.12.14 and a free-threaded 3.14.7.
+- **[cpython-hosting-prototype](../evidence/purba-runs-inside-the-testers-interpreter/cpython-hosting-prototype/).** The result of the agent's prototype on [Which way of hosting CPython holds up when purba runs one test in a tester's virtual environment?](https://github.com/kalonji-tools/purba/issues/482), as it read on 2026-10-11. It runs one test that imports numpy 2.5.4, through an extension module and through a Rust host that loads `libpython`. The interpreters are CPython 3.12.14, 3.11.16 and a free-threaded 3.14.7.

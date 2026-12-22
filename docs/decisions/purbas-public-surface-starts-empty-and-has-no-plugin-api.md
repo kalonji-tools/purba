@@ -3,20 +3,20 @@
 ## Context and Problem Statement
 
 A tester writes each test file against purba, so each name that purba exposes becomes a promise.
-[Decide the distilled feature set](https://github.com/kalonji-tools/purba/issues/10#issuecomment-5593350290) settled the surface and refused a plugin API.
+[Decide the distilled feature set](https://github.com/kalonji-tools/purba/issues/10) settled the surface and refused a plugin API, in [issuecomment-5593350290.md L44, L48](../evidence/purbas-public-surface-starts-empty-and-has-no-plugin-api/feature-set-resolution/issuecomment-5593350290.md).
 No record holds its reasons.
 That issue found that xdist and pytest-asyncio are plugins only because pytest's core refuses to grow.
 A runner that refuses plugins must say how an integration reaches a test.
 
 | fact | source |
 |---|---|
-| 2,149 `pytest-*` packages exist | [Decide the distilled feature set](https://github.com/kalonji-tools/purba/issues/10#issuecomment-5593350290) |
-| xdist is in 15.2% of pytest installs, and pytest-asyncio in 27.6% | [Decide the distilled feature set](https://github.com/kalonji-tools/purba/issues/10#issuecomment-5593350290) |
-| a pytest maintainer: "About any kind of external extension to pytest, in any language, is at principle a no-go for the pytest core" | [Decide the distilled feature set](https://github.com/kalonji-tools/purba/issues/10#issuecomment-5593350290) |
-| no named third-party project was found that would prove a plugin API | [Decide the distilled feature set](https://github.com/kalonji-tools/purba/issues/10#issuecomment-5593350290) |
-| an up-front scope written as paths and nodeids was refused | [Distinguish a milestone from a feature](https://github.com/kalonji-tools/purba/issues/16#issuecomment-5561583582) |
+| 2,149 `pytest-*` packages exist | [issuecomment-5593350290.md L42](../evidence/purbas-public-surface-starts-empty-and-has-no-plugin-api/feature-set-resolution/issuecomment-5593350290.md) |
+| xdist is in 15.2% of pytest installs, and pytest-asyncio in 27.6% | [issuecomment-5593350290.md L24, L42](../evidence/purbas-public-surface-starts-empty-and-has-no-plugin-api/feature-set-resolution/issuecomment-5593350290.md) |
+| a pytest maintainer: "About any kind of external extension to pytest, in any language, is at principle a no-go for the pytest core" | [issuecomment-5593350290.md L42](../evidence/purbas-public-surface-starts-empty-and-has-no-plugin-api/feature-set-resolution/issuecomment-5593350290.md) |
+| no named third-party project was found that would prove a plugin API | [issuecomment-5593350290.md L44](../evidence/purbas-public-surface-starts-empty-and-has-no-plugin-api/feature-set-resolution/issuecomment-5593350290.md) |
+| an up-front scope written as paths and nodeids was refused | [issuecomment-5561583582.md L33](../evidence/purbas-public-surface-starts-empty-and-has-no-plugin-api/milestone-and-feature/issuecomment-5561583582.md) |
 | the extension module added no name, and `pyproject.toml` declared no command | [`src/lib.rs`](https://github.com/kalonji-tools/purba/blob/c215783c48e04543ba502ec2ea8d80f2a8188441/src/lib.rs#L15-L19), [`pyproject.toml`](https://github.com/kalonji-tools/purba/blob/c215783c48e04543ba502ec2ea8d80f2a8188441/pyproject.toml) |
-| on 2026-12-02 the repository held no GitHub milestone and no pinned candidate, and the change that added `# purba: tag[…]` merged with none | [the probe](https://github.com/kalonji-tools/purba/issues/1387#issuecomment-7344640376), [a pinned candidate decides when a milestone is done, L68](https://github.com/kalonji-tools/purba/blob/e067dda4/docs/decisions/a-pinned-candidate-decides-when-a-milestone-is-done.md?plain=1#L68) |
+| on 2026-12-02 the repository held no GitHub milestone and no pinned candidate, and the change that added `# purba: tag[…]` merged with none | [issuecomment-7344640376.md L3, L6-L12](../evidence/purbas-public-surface-starts-empty-and-has-no-plugin-api/milestone-tag-probe/issuecomment-7344640376.md), [a pinned candidate decides when a milestone is done, L68](https://github.com/kalonji-tools/purba/blob/e067dda4/docs/decisions/a-pinned-candidate-decides-when-a-milestone-is-done.md?plain=1#L68) |
 
 ## Considered Options
 
@@ -25,7 +25,7 @@ A runner that refuses plugins must say how an integration reaches a test.
   purba carries what xdist and pytest-asyncio do.
   [purba divides by responsibility and not by language](purba-divides-by-responsibility-and-not-by-language.md#decision-outcome) puts parallel runs in dispatch, and makes async a property of execution.
 - **A first surface decided up front, as oxitest's `__all__`.** It writes down names that no candidate asked for.
-  [Decide the distilled feature set](https://github.com/kalonji-tools/purba/issues/10#issuecomment-5593350290) refused it, because it re-imports the up-front scope that [Distinguish a milestone from a feature](https://github.com/kalonji-tools/purba/issues/16#issuecomment-5561583582) refused.
+  [Decide the distilled feature set](https://github.com/kalonji-tools/purba/issues/10) refused it, because it re-imports the up-front scope that [Distinguish a milestone from a feature](https://github.com/kalonji-tools/purba/issues/16) refused, in [issuecomment-5593350290.md L48](../evidence/purbas-public-surface-starts-empty-and-has-no-plugin-api/feature-set-resolution/issuecomment-5593350290.md) and [issuecomment-5561583582.md L33](../evidence/purbas-public-surface-starts-empty-and-has-no-plugin-api/milestone-and-feature/issuecomment-5561583582.md).
 - **A name that a test uses waits for a milestone.** The first piece of the kit then waits for a pinned candidate and its approved desired-state suite.
   It also waits for the harness that runs that candidate.
   The change that added `# purba: tag[…]` already merged with no milestone.
@@ -60,3 +60,9 @@ No gate can decide whether an issue needs a name, so [a standard a gate cannot d
 The review of each pull request that adds a name checks that its issue needs the name.
 [purba runs inside the tester's interpreter](purba-runs-inside-the-testers-interpreter.md#decision-outcome) keeps a plugin off the context diagram.
 [purba divides by responsibility and not by language](purba-divides-by-responsibility-and-not-by-language.md#decision-outcome) keeps a plugin API off the parts diagram.
+
+## Evidence
+
+- **[feature-set-resolution](../evidence/purbas-public-surface-starts-empty-and-has-no-plugin-api/feature-set-resolution/).** The resolution of [Decide the distilled feature set](https://github.com/kalonji-tools/purba/issues/10), as it read on 2026-09-08. It names the eight items of the skeleton. It refuses a plugin API: the two main plugins of pytest are plugins only because its core keeps them out. It sits under the login of the person, on a day when agents shared that login.
+- **[milestone-and-feature](../evidence/purbas-public-surface-starts-empty-and-has-no-plugin-api/milestone-and-feature/).** The resolution of [Distinguish a milestone from a feature](https://github.com/kalonji-tools/purba/issues/16), as it read on 2026-09-06. It refuses a scope written up front as paths and node ids, and puts a pinned candidate and its desired suite in its place. It sits under the login of the person, on a day when agents shared that login.
+- **[milestone-tag-probe](../evidence/purbas-public-surface-starts-empty-and-has-no-plugin-api/milestone-tag-probe/).** The agent's probe on [Does a name that a test imports wait for a milestone before it joins purba's public surface?](https://github.com/kalonji-tools/purba/issues/1387), as it read on 2026-12-02. It counts the milestones of the repository, and reads the milestone of the pull request that added the tag.

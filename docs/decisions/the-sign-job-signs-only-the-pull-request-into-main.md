@@ -64,4 +64,8 @@ It gives the job two open pull requests into `main` with one head, and expects a
 It gives one more whose branch only holds the head, and expects the job to sign.
 `mise run test:shell` runs it.
 
-[A Sign-off that the sign job writes for one pull request stands on each pull request at the same head](https://github.com/kalonji-tools/purba/issues/949) holds the probe.
+[A Sign-off that the sign job writes for one pull request stands on each pull request at the same head](https://github.com/kalonji-tools/purba/issues/949) holds the probe, in [issuecomment-6837060678.md L1, L7-L15](../evidence/the-sign-job-signs-only-the-pull-request-into-main/sign-off-reuse-probe/issuecomment-6837060678.md).
+
+## Evidence
+
+- **[sign-off-reuse-probe](../evidence/the-sign-job-signs-only-the-pull-request-into-main/sign-off-reuse-probe/).** The agent's probe on [A Sign-off that the sign job writes for one pull request stands on each pull request at the same head](https://github.com/kalonji-tools/purba/issues/949), as it read on 2026-11-12. In a public sandbox, it opens pull requests at one head, and compares what the old and the new read of the sign job find.

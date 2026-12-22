@@ -39,4 +39,8 @@ Work an agent wrote is welcome, and nothing about it changes what the reviewer r
 The ruleset requires that owner's review on a pull request that touches it.
 Read it back from the ruleset with `require_code_owner_review`.
 
-The versions above were measured in [Is the Decision Outcome rule a project goal, and if not, what is it doing in the merge path?](https://github.com/kalonji-tools/purba/issues/96).
+[Is the Decision Outcome rule a project goal, and if not, what is it doing in the merge path?](https://github.com/kalonji-tools/purba/issues/96) measures the versions above, in [issue-96.md L13-L19](../evidence/the-person-owns-the-decision-outcome/decision-outcome-question/issue-96.md).
+
+## Evidence
+
+- **[decision-outcome-question](../evidence/the-person-owns-the-decision-outcome/decision-outcome-question/).** The agent's question of [Is the Decision Outcome rule a project goal, and if not, what is it doing in the merge path?](https://github.com/kalonji-tools/purba/issues/96), as it read on 2026-09-29. It quotes three versions of the rule that disagree, on `main` at `e84035d`. It shows that on each of 28 merged pull requests, the thread that `records.yml` posts resolved with no words.

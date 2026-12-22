@@ -5,7 +5,7 @@
 [The Rust/Python seam](../../LANDSCAPE.md#the-cross-cutting-concerns) is a concern.
 It was first in [the order of design](https://github.com/kalonji-tools/purba/blob/dfef8bf6/LANDSCAPE.md?plain=1#L179).
 [purba crosses the seam in execution, assertion, parsing, fixtures and kit](the-skeleton-crosses-the-seam-in-execution-and-assertion.md#decision-outcome) holds what crosses into Rust, and what stays in Python.
-[Which part holds the names that a test imports from purba?](https://github.com/kalonji-tools/purba/issues/1124) found that no part of the landscape holds such a name.
+[Which part holds the names that a test imports from purba?](https://github.com/kalonji-tools/purba/issues/1124) found that no part of the landscape holds such a name, in [issue-1124.md L5, L8](../evidence/the-rust-python-seam-is-a-kit-of-pieces-that-a-test-imports-and-that-fit-together/import-names-question/issue-1124.md).
 
 | fact | source |
 |---|---|
@@ -17,7 +17,7 @@ It was first in [the order of design](https://github.com/kalonji-tools/purba/blo
 | pytest registers a marker with "an optional description" | [pytest 9.2.0, `doc/en/how-to/mark.rst` L58](https://github.com/pytest-dev/pytest/blob/9.2.0/doc/en/how-to/mark.rst?plain=1#L58) |
 | vitest registers a tag with a description that it shows "inside error messages when a tag is not found" | [vitest 5.1.2, `docs/config/tags.md` L54-L58](https://github.com/vitest-dev/vitest/blob/v5.1.2/docs/config/tags.md?plain=1#L54-L58) |
 | neither pytest nor vitest requires the description, and neither names the nearest tag | `secondary`: [pieces-that-fit.md L29 at cdfb432a](../evidence/the-rust-python-seam-is-a-kit-of-pieces-that-a-test-imports-and-that-fit-together/piece-fit-survey/pieces-that-fit.md#answer) |
-| blind raters scored each line that names the nearest registered tag 4.00 or 5.00, where pytest and oxitest scored under 3 | [How do raters who know nothing of the design score the table that registers each tag, and the lines of its two project errors?](https://github.com/kalonji-tools/purba/issues/1333#issuecomment-7285225021) |
+| blind raters scored each line that names the nearest registered tag 4.00 or 5.00, where pytest and oxitest scored under 3 | [issuecomment-7285225021.md L5, L7, L9, L12, L16-L17](../evidence/the-rust-python-seam-is-a-kit-of-pieces-that-a-test-imports-and-that-fit-together/tag-table-rating/issuecomment-7285225021.md) |
 
 ## Considered Options
 
@@ -93,3 +93,5 @@ This record answers [Which part holds the names that a test imports from purba?]
 ## Evidence
 
 - **[piece-fit-survey](../evidence/the-rust-python-seam-is-a-kit-of-pieces-that-a-test-imports-and-that-fit-together/piece-fit-survey/).** A survey of how six test runners make the pieces of a test fit together, and which pairs each refuses. It probed each pair of pieces that a runner refuses, warns about or keeps one of in silence.
+- **[import-names-question](../evidence/the-rust-python-seam-is-a-kit-of-pieces-that-a-test-imports-and-that-fit-together/import-names-question/).** The agent's question of [Which part holds the names that a test imports from purba?](https://github.com/kalonji-tools/purba/issues/1124), as it read on 2026-11-20. It finds on `main` at `e1490a30` that no part in `LANDSCAPE.md` holds such a name. It lists three shapes, and weighs none of them.
+- **[tag-table-rating](../evidence/the-rust-python-seam-is-a-kit-of-pieces-that-a-test-imports-and-that-fit-together/tag-table-rating/).** The agent's resolution of [How do raters who know nothing of the design score the table that registers each tag, and the lines of its two project errors?](https://github.com/kalonji-tools/purba/issues/1333), as it read on 2026-11-30. Three raters scored the table and the lines of its errors, on a wheel of `7971e447`, beside pytest and oxitest. The person chose the second of two lines for a tag that the table does not hold.

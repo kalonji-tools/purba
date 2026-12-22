@@ -8,10 +8,10 @@ Each part that reaches Python must say what crosses, and what stays in Python.
 
 | fact | source |
 |---|---|
-| in a console script, `std::env::args()` starts with the interpreter's path, then the script's path | [Where does each part of the walking skeleton live, Rust or Python?](https://github.com/kalonji-tools/purba/issues/536#issuecomment-6161936709) |
+| in a console script, `std::env::args()` starts with the interpreter's path, then the script's path | [issuecomment-6161936709.md L27, L35](../evidence/the-skeleton-crosses-the-seam-in-execution-and-assertion/rust-or-python-spec/issuecomment-6161936709.md) |
 | `sys.argv` starts with the script's name | [the `sys` module](https://docs.python.org/3.14/library/sys.html#sys.argv) |
 | `sys.stdout` is block-buffered when it is not interactive | [the `sys` module](https://docs.python.org/3.14/library/sys.html#sys.stdout) |
-| pytest 9.1.1 reports as failed a test that raises `AssertionError` from `unittest`'s `assertEqual` | [What a failed line quotes](https://github.com/kalonji-tools/purba/issues/627#issuecomment-6398220855) |
+| pytest 9.1.1 reports as failed a test that raises `AssertionError` from `unittest`'s `assertEqual` | [issuecomment-6398220855.md L12, L17, L89-L93](../evidence/the-skeleton-crosses-the-seam-in-execution-and-assertion/failed-line-spec/issuecomment-6398220855.md) |
 | the landscape names the Rust/Python seam a concern of parsing, execution, fixtures, kit and assertion | [`LANDSCAPE.md` L161 at `c6d93c01`](https://github.com/kalonji-tools/purba/blob/c6d93c01/LANDSCAPE.md?plain=1#L161) |
 
 ## Considered Options
@@ -95,3 +95,8 @@ It checks that a thread alive at the first expectation gives a replay for each l
 
 `mise run test:rust` also checks that kit reads the reason that `skip_if` set on a test whose condition held.
 It checks that kit reads the text and the notes of an exception.
+
+## Evidence
+
+- **[rust-or-python-spec](../evidence/the-skeleton-crosses-the-seam-in-execution-and-assertion/rust-or-python-spec/).** The agent's spec on [Where does each part of the walking skeleton live, Rust or Python?](https://github.com/kalonji-tools/purba/issues/536), as it read on 2026-10-14. It puts each part of the skeleton in Rust, inside the one extension module. A prototype ran the design, and ran a command executable beside it.
+- **[failed-line-spec](../evidence/the-skeleton-crosses-the-seam-in-execution-and-assertion/failed-line-spec/).** The agent's spec on [A failed line can quote an assert that passed](https://github.com/kalonji-tools/purba/issues/627), as it read on 2026-10-25. It reads each item against `main` at `8ac69c9`, and runs the change and its tests on that tree. It weighs two answers for an `AssertionError` that no assert raised. The person chose an error.

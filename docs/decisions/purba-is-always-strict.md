@@ -11,17 +11,17 @@ purba buys that right with a [suppression](../../CONTEXT.md#suppression).
 
 | fact | source |
 |---|---|
-| oxitest shipped three modes: `abort`, `enforce` and `off` | [What does always-strict mean, and which checks can exist under it?](https://github.com/kalonji-tools/purba/issues/32) |
-| an audit found 7 of oxitest's 11 strict mechanisms defective | [Decide the distilled feature set](https://github.com/kalonji-tools/purba/issues/10#issuecomment-5597159743) |
-| the audit's rule: "a detector good enough to suggest is not thereby good enough to gate" | [What does always-strict mean, and which checks can exist under it?](https://github.com/kalonji-tools/purba/issues/32) |
-| oxitest had no suppression at a site and no configuration for a check, so its mode was its only hatch | [What does always-strict mean, and which checks can exist under it?](https://github.com/kalonji-tools/purba/issues/32#issuecomment-5600829294) |
-| clippy's `correctness` lints "should be free of false positives", and `eq_op`, a correctness lint, carries an open false positive filed 2017-01-22 | [What does always-strict mean, and which checks can exist under it?](https://github.com/kalonji-tools/purba/issues/32#issuecomment-5600829294) |
-| `manual_clamp` was restricted to trigger only where it can "guarantee" that `clamp` does not panic | [What does always-strict mean, and which checks can exist under it?](https://github.com/kalonji-tools/purba/issues/32#issuecomment-5600829294) |
-| rustc and clippy stay silent where a lint cannot see, and `#[allow]` makes that silence safe | [What does always-strict mean, and which checks can exist under it?](https://github.com/kalonji-tools/purba/issues/32#issuecomment-5600829294) |
-| rustc's suggestion-only idiom groups "did not seem to work very well" | [What does always-strict mean, and which checks can exist under it?](https://github.com/kalonji-tools/purba/issues/32#issuecomment-5600829294) |
-| oxitest's strict judged each test by its `node_id`, so a migration by path worked | [What does always-strict mean, and which checks can exist under it?](https://github.com/kalonji-tools/purba/issues/32) |
+| oxitest shipped three modes: `abort`, `enforce` and `off` | [issue-32.md L17, L23](../evidence/purba-is-always-strict/always-strict-question/issue-32.md) |
+| an audit found 7 of oxitest's 11 strict mechanisms defective | [issuecomment-5597159743.md L3, L15](../evidence/purba-is-always-strict/strict-audit-correction/issuecomment-5597159743.md) |
+| the audit's rule: "a detector good enough to suggest is not thereby good enough to gate" | [issue-32.md L17, L19-L20, L22](../evidence/purba-is-always-strict/always-strict-question/issue-32.md) |
+| oxitest had no suppression at a site and no configuration for a check, so its mode was its only hatch | [issuecomment-5600829294.md L64](../evidence/purba-is-always-strict/always-strict-question/issuecomment-5600829294.md) |
+| clippy's `correctness` lints "should be free of false positives", and `eq_op`, a correctness lint, carries an open false positive filed 2017-01-22 | [issuecomment-5600829294.md L9](../evidence/purba-is-always-strict/always-strict-question/issuecomment-5600829294.md) |
+| `manual_clamp` was restricted to trigger only where it can "guarantee" that `clamp` does not panic | [issuecomment-5600829294.md L11](../evidence/purba-is-always-strict/always-strict-question/issuecomment-5600829294.md) |
+| rustc and clippy stay silent where a lint cannot see, and `#[allow]` makes that silence safe | [issuecomment-5600829294.md L41, L43](../evidence/purba-is-always-strict/always-strict-question/issuecomment-5600829294.md) |
+| rustc's suggestion-only idiom groups "did not seem to work very well" | [issuecomment-5600829294.md L19](../evidence/purba-is-always-strict/always-strict-question/issuecomment-5600829294.md) |
+| oxitest's strict judged each test by its `node_id`, so a migration by path worked | [issue-32.md L40-L42](../evidence/purba-is-always-strict/always-strict-question/issue-32.md) |
 | a suppression turns a check of the practice tier into a warning, and never reaches a check of the other two tiers | [A suppression is an outcome and not a switch, L42-L46](https://github.com/kalonji-tools/purba/blob/b2e363ab/docs/decisions/a-suppression-is-an-outcome-and-not-a-switch.md?plain=1#L42-L46) |
-| the records make selection run 14 strict checks, and three Decision Outcomes name each, by its name or by its breach | [The record that purba is always strict says that the record of a test that returns nothing names each strict check that selection runs, and it names only some](https://github.com/kalonji-tools/purba/issues/1479#issuecomment-7653886004) |
+| the records make selection run 14 strict checks, and three Decision Outcomes name each, by its name or by its breach | [issuecomment-7653886004.md L14, L16, L18](../evidence/purba-is-always-strict/strict-checks-spec/issuecomment-7653886004.md) |
 
 ## Considered Options
 
@@ -60,3 +60,9 @@ purba buys that right with a [suppression](../../CONTEXT.md#suppression).
 `mise run test:wheel` runs the explicit scenario of [the landscape](../../LANDSCAPE.md#the-driver-scenarios): purba prints the project error `no expectation stated` for a test that states no expectation and holds no piece.
 [A case of each strict check shows its refusal and its departure](a-case-of-each-strict-check-shows-its-refusal-and-its-departure.md#confirmation) names the file of tests that sends a case of each strict check, and of its suppression, to the installed purba.
 No command checks the rest.
+
+## Evidence
+
+- **[always-strict-question](../evidence/purba-is-always-strict/always-strict-question/).** The question of [What does always-strict mean, and which checks can exist under it?](https://github.com/kalonji-tools/purba/issues/32), and its resolution, as they read on 2026-09-09. The question sorts oxitest's eleven strict violations into four contract checks, one check that cannot decide, and six style rules. The resolution reads the lints of rustc and clippy, and names five mechanisms as the price of a mode with no hatch. They sit under the login of the person, on a day when agents shared that login.
+- **[strict-audit-correction](../evidence/purba-is-always-strict/strict-audit-correction/).** The correction of the resolution of [Decide the distilled feature set](https://github.com/kalonji-tools/purba/issues/10), as it read on 2026-09-09. It names two reasons for the refusal of strict mode: pytest 9.0 ships `strict`, and an audit found 7 of oxitest's 11 strict mechanisms defective. It finds both reasons wrong, and makes strict the only mode of purba, with no off switch. It sits under the login of the person, on a day when agents shared that login.
+- **[strict-checks-spec](../evidence/purba-is-always-strict/strict-checks-spec/).** The agent's spec on [The record that purba is always strict says that the record of a test that returns nothing names each strict check that selection runs, and it names only some](https://github.com/kalonji-tools/purba/issues/1479), as it read on 2026-12-12. Its probe finds each of the 14 strict checks that selection runs at `f126b8e2` in the Decision Outcomes of three records. A mark at its end says that post pass 1 found breaches in its rows A1 and A2 and in four disclosures.

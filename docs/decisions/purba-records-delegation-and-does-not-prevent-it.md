@@ -47,4 +47,8 @@ No command decides this, and none can.
 [Liability is recorded from the act that makes it true](liability-is-recorded-from-the-act-that-makes-it-true.md) grades `none` on the rows that bear on it: who wrote the origin trailer, and whether a person is distinguishable from their agent.
 
 Each route above was measured rather than reasoned.
-[An act by a person cannot be made unforgeable here, because the agent holds the human's credentials](https://github.com/kalonji-tools/purba/issues/204) records every measurement beside the source it rests on.
+[An act by a person cannot be made unforgeable here, because the agent holds the human's credentials](https://github.com/kalonji-tools/purba/issues/204) records every measurement beside the source it rests on, in [issue-204.md L24-L32, L38-L50](../evidence/purba-records-delegation-and-does-not-prevent-it/delegation-measurements/issue-204.md).
+
+## Evidence
+
+- **[delegation-measurements](../evidence/purba-records-delegation-and-does-not-prevent-it/delegation-measurements/).** The agent's research in the body of [An act by a person cannot be made unforgeable here, because the agent holds the human's credentials](https://github.com/kalonji-tools/purba/issues/204), as it read on 2026-09-28. It measured on `2bba561` that the agent can use the person's GitHub token. It reads the tree and primary sources, and finds each route to an unforgeable act closed.
