@@ -10,12 +10,12 @@ The order of design must also put the effort where a failure is likely and costs
 
 | fact | source |
 |---|---|
-| the risk-driven methods design the riskiest area first, and write each risk as a failure a test can check | [What do established design methods say about drawing a landscape before a deep design?](https://github.com/kalonji-tools/purba/issues/462#issuecomment-6099871177) |
-| those methods weigh a risk by its probability times its impact | [What do established design methods say about drawing a landscape before a deep design?](https://github.com/kalonji-tools/purba/issues/462#issuecomment-6099871177) |
+| the risk-driven methods design the riskiest area first, and write each risk as a failure a test can check | [issuecomment-6099871177.md L84-L86, L247](../evidence/a-design-in-depth-waits-for-what-it-assumes/design-methods-research/issuecomment-6099871177.md) |
+| those methods weigh a risk by its probability times its impact | [issuecomment-6099871177.md L247](../evidence/a-design-in-depth-waits-for-what-it-assumes/design-methods-research/issuecomment-6099871177.md) |
 | the landscape names each part, and draws which part depends on which | [purba divides by responsibility and not by language](purba-divides-by-responsibility-and-not-by-language.md#decision-outcome) |
 | the landscape names each concern, and the parts it crosses | [a concern is what no part can own](a-concern-is-what-no-part-can-own.md#decision-outcome) |
 | the five qualities, in rank order | [purba ranks an honest outcome first](purba-ranks-an-honest-outcome-first.md#decision-outcome) |
-| where oxitest's fixes fell, part by part | [How did oxitest divide into parts, and what did each part cost?](https://github.com/kalonji-tools/purba/issues/464#issuecomment-6100239730) |
+| where oxitest's fixes fell, part by part | [issuecomment-6100239730.md L563, L567-L618](../evidence/a-design-in-depth-waits-for-what-it-assumes/oxitest-parts-research/issuecomment-6100239730.md) |
 | oxitest amended its async strategy twice for the task and the teardown of an async fixture | [Async organizational strategy for oxitest, its third and fourth amendments](https://github.com/kalonji-tools/oxitest/blob/731c2b3f76c708125eb4984d9725652208f5ae81/docs/adr/0006-async-organizational-strategy.md?plain=1#L176) |
 | RustPython moved onto a fork of ruff's parser | [purba parses Python with ruff's parser](purba-parses-python-with-ruff.md#considered-options) |
 
@@ -68,8 +68,8 @@ A risk stays out of the landscape when it scores less than a high impact at a lo
 | an outcome depends on the worker | dispatch | honest outcome | high | high | oxitest's worker protocol drew the most fixes per line among its large parts |
 | purba's own error shows as a test failure | errors | honest outcome | high | medium | oxitest's shared errors drew 13 fixes and 10 bug issues |
 | an interrupt leaves a fixture built | interrupt handling | honest outcome, because the next run starts from what the stopped run left | high | medium | a judgment, because no oxitest fix names an interrupt |
-| an async fixture leaves its loop or its task | execution | honest outcome | high | medium | oxitest amended its async strategy twice for the task and the teardown. [Does purba refuse an async fixture until the design of execution runs an async test?](https://github.com/kalonji-tools/purba/issues/1482#issuecomment-7660339064) lands it on execution. |
-| a test imports another directory's module of the same name | execution | honest outcome | high | medium | a judgment. Under pytest 9.1.1, a test that imports `helper` fails or passes by which other directory ran first, as [Add the risk that a test imports another directory's module of the same name](https://github.com/kalonji-tools/purba/issues/636) shows. |
+| an async fixture leaves its loop or its task | execution | honest outcome | high | medium | oxitest amended its async strategy twice for the task and the teardown. [Does purba refuse an async fixture until the design of execution runs an async test?](https://github.com/kalonji-tools/purba/issues/1482) lands it on execution, in [issuecomment-7660339064.md L3, L15](../evidence/a-design-in-depth-waits-for-what-it-assumes/async-fixture-decision/issuecomment-7660339064.md). |
+| a test imports another directory's module of the same name | execution | honest outcome | high | medium | a judgment. Under pytest 9.1.1, a test that imports `helper` fails or passes by which other directory ran first, as [issue-636.md L14-L32](../evidence/a-design-in-depth-waits-for-what-it-assumes/same-name-import-risk/issue-636.md) shows. |
 | a change in one part edits another part | command | reviewable core | medium | high | oxitest's pipeline drew 59 fixes, and changed its internal shape three times in five weeks |
 | strictness refuses a test that checks | strictness | legible result | medium | medium | a judgment. oxitest's narrower strict checks drew 2 fixes, but purba's explicit scenario asks more. |
 | parsing refuses a file that CPython runs | parsing | honest outcome | high | low | a judgment. purba parses with ruff's parser, and RustPython moved onto a fork of it. |
@@ -92,3 +92,10 @@ Its line in the parts or the concerns then links its design.
 
 No check judges a probability, because [a standard a gate cannot decide does not become a gate](a-standard-a-gate-cannot-decide-does-not-become-a-gate.md) applies.
 `mise run lint:order` calculates the order from those probabilities, and refuses an order section that differs.
+
+## Evidence
+
+- **[design-methods-research](../evidence/a-design-in-depth-waits-for-what-it-assumes/design-methods-research/).** The findings of the agent's research on [What do established design methods say about drawing a landscape before a deep design?](https://github.com/kalonji-tools/purba/issues/462), as they read on 2026-10-10. The agent checked each quote against a downloaded copy of its source.
+- **[oxitest-parts-research](../evidence/a-design-in-depth-waits-for-what-it-assumes/oxitest-parts-research/).** The findings of the agent's research on [How did oxitest divide into parts, and what did each part cost?](https://github.com/kalonji-tools/purba/issues/464), as they read on 2026-10-10. They count the lines and the `fix` commits of each part of oxitest.
+- **[async-fixture-decision](../evidence/a-design-in-depth-waits-for-what-it-assumes/async-fixture-decision/).** The agent's resolution of [Does purba refuse an async fixture until the design of execution runs an async test?](https://github.com/kalonji-tools/purba/issues/1482), as it read on 2026-12-12. The person decided it in two rounds on that issue.
+- **[same-name-import-risk](../evidence/a-design-in-depth-waits-for-what-it-assumes/same-name-import-risk/).** The agent's task [Add the risk that a test imports another directory's module of the same name](https://github.com/kalonji-tools/purba/issues/636), as it read on 2026-10-25. It shows the run of two directories that each hold `helper.py`, under pytest 9.1.1.

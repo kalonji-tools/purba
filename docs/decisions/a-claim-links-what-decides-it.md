@@ -8,13 +8,13 @@ A report of the agent's sessions found that the person who decides corrected the
 
 | fact | source |
 |---|---|
-| the report covers the sessions from 2026-11-02 to 2026-11-17 | unmeasured: the report is not published. [The Notes of the map of this rule](https://github.com/kalonji-tools/purba/issues/1052) state each fact of the report |
+| the report covers the sessions from 2026-11-02 to 2026-11-17 | unmeasured: the report is not published. The Notes of the map of this rule state each fact of the report, in [issue-1052.md L9-L11, L13](../evidence/a-claim-links-what-decides-it/evidence-map-notes/issue-1052.md) |
 | a claim was posted with no probe behind it, and a count later showed it false | unmeasured, as above |
 | a behaviour of purba was probed on a script that imitates it, not on a wheel built from `main` | unmeasured, as above |
 | a concept that purba borrows was defined in the agent's own words, not in its source's | unmeasured, as above |
 | `AGENTS.md` asks for the primary source of a concept only in a comment in the tree | [`AGENTS.md` L71](https://github.com/kalonji-tools/purba/blob/ee8ac2725ae76f8ca233c4e926be03332b577770/AGENTS.md?plain=1#L71) |
-| 58 of 118 records hold a `\| fact \| source \|` table | [the probe of the claim issue](https://github.com/kalonji-tools/purba/issues/1053#issuecomment-6953449447) |
-| `.template.md`, `AGENTS.md`, `CONTEXT.md`, `docs/agents`, `scripts` and `.config` do not write that header | the same |
+| 58 of 118 records hold a `\| fact \| source \|` table | [issuecomment-6953449447.md L5-L9](../evidence/a-claim-links-what-decides-it/claim-probe/issuecomment-6953449447.md) |
+| `.template.md`, `AGENTS.md`, `CONTEXT.md`, `docs/agents`, `scripts` and `.config` do not write that header | [issuecomment-6953449447.md L10-L11](../evidence/a-claim-links-what-decides-it/claim-probe/issuecomment-6953449447.md) |
 | step 3 of the post pass reads the diff, the commit messages and the records, and not the pull request body or the design spec | [`post-pass.md` L9](https://github.com/kalonji-tools/purba/blob/3bbcbc0fa0ce89a6d400fcc9822b4581c2d6b408/docs/agents/post-pass.md?plain=1#L9) |
 
 ## Considered Options
@@ -25,7 +25,7 @@ A report of the agent's sessions found that the person who decides corrected the
 - **The post pass reads only the diff, the commit messages and the records, as on `main`.** The claims of the pull request body and the design spec stay unread.
 - **The reach names paths alone, so `mise run list:records` prints this record only where a path matches.** [A record names every location where it applies](a-record-names-every-location-where-it-applies.md#decision-outcome) reaches a location with no path by its word.
 - **A change adds the table to each record without one now.** The sources of old frozen facts are hard to find. A sweep invites guessed links.
-- **The records that use Walking skeleton and Stand-in, the terms of Cockburn and Meszaros, get a source row now.** [The table issue found](https://github.com/kalonji-tools/purba/issues/1065#issuecomment-6956259715) that no record adopts either concept.
+- **The records that use Walking skeleton and Stand-in, the terms of Cockburn and Meszaros, get a source row now.** [Does each record get its fact and source table and the source of its borrowed concepts now, or when it is next rewritten?](https://github.com/kalonji-tools/purba/issues/1065) found that no record adopts either concept, in [issuecomment-6956259715.md L25](../evidence/a-claim-links-what-decides-it/source-row-decision/issuecomment-6956259715.md).
 - **Step 5 of the post pass judges the claims of a test critique.** The author acts on each finding, or writes it under "What you must decide", before step 5 runs.
 
 ## Decision Outcome
@@ -100,3 +100,9 @@ The reviewer also judges the claims in the comment of a test critique.
 [Does each record get its fact and source table and the source of its borrowed concepts now, or when it is next rewritten?](https://github.com/kalonji-tools/purba/issues/1065) decided the table of an old record.
 [Does the claim record name the blind rating and the test critique in its reach and its Confirmation?](https://github.com/kalonji-tools/purba/issues/1077) decided that the reach names the test critique, and that the reviewer judges the claims of the post pass and a test critique.
 [Does the claim record drop its repeated lines, and record the option and the cost that its last change left out?](https://github.com/kalonji-tools/purba/issues/1079) decided the lines that the record repeated, the option that lost, and the cost that the reviewer carries.
+
+## Evidence
+
+- **[evidence-map-notes](../evidence/a-claim-links-what-decides-it/evidence-map-notes/).** The agent's body of the map [Wayfinder: the evidence that an agent's claims and tests carry, written into purba's records](https://github.com/kalonji-tools/purba/issues/1052), as it read on 2026-11-17. Its Notes state each fact of the report of the sessions.
+- **[claim-probe](../evidence/a-claim-links-what-decides-it/claim-probe/).** The agent's probe on [What does a claim in a spec or a resolution carry, so that its reader can check it?](https://github.com/kalonji-tools/purba/issues/1053), as it read on 2026-11-17. It ran on `main` at `ee8ac272`.
+- **[source-row-decision](../evidence/a-claim-links-what-decides-it/source-row-decision/).** The agent's resolution of [Does each record get its fact and source table and the source of its borrowed concepts now, or when it is next rewritten?](https://github.com/kalonji-tools/purba/issues/1065), as it read on 2026-11-17. It decides when an old record gets its table, and which lines owe a row.

@@ -8,13 +8,13 @@ No record named libc, proptest or pulldown-cmark.
 
 | fact | source |
 |---|---|
-| no source sets one threshold; the organisations let a crate in after a person reviews it, and their numbers limit cost | [How do established projects and organisations decide that a crate may become a dependency, and what threshold must it reach?](https://github.com/kalonji-tools/purba/issues/958#issuecomment-6848867938) |
-| only `unsafe` code and known advisories have studies in Rust that tie them to harm | same |
-| the windows for "unmaintained" disagree, from 90 days to 2 years | same |
+| no source sets one threshold; the organisations let a crate in after a person reviews it, and their numbers limit cost | [issuecomment-6848867938.md L5](../evidence/a-crate-joins-when-its-relief-exceeds-its-pain/crate-threshold-research/issuecomment-6848867938.md) |
+| only `unsafe` code and known advisories have studies in Rust that tie them to harm | [issuecomment-6848867938.md L7](../evidence/a-crate-joins-when-its-relief-exceeds-its-pain/crate-threshold-research/issuecomment-6848867938.md) |
+| the windows for "unmaintained" disagree, from 90 days to 2 years | [issuecomment-6848867938.md L5](../evidence/a-crate-joins-when-its-relief-exceeds-its-pain/crate-threshold-research/issuecomment-6848867938.md) |
 | the licence gate checks licences and nothing else about a crate | [`.cargo/deny.toml`](https://github.com/kalonji-tools/purba/blob/2790c1e/.cargo/deny.toml) |
 | two records say why a crate joined: ruff's parser and harper's tagger | [purba parses Python with ruff's parser](purba-parses-python-with-ruff.md), [a part-of-speech tagger decides the tense rule](a-part-of-speech-tagger-decides-the-tense-rule.md) |
 | a score from levels 1 to 3 already orders the design | [a design in depth waits for what it assumes](a-design-in-depth-waits-for-what-it-assumes.md#decision-outcome) |
-| `cargo-deny` gives the advisory, licence and source checks; for a factor, a tool gives at most a number that a script must map to a level | [Which criteria of a crate can a tool decide, and which tool decides each?](https://github.com/kalonji-tools/purba/issues/975#issuecomment-6878233468) |
+| `cargo-deny` gives the advisory, licence and source checks; for a factor, a tool gives at most a number that a script must map to a level | [issuecomment-6878233468.md L14, L18](../evidence/a-crate-joins-when-its-relief-exceeds-its-pain/crate-tool-research/issuecomment-6878233468.md) |
 
 A person calibrated the formula on the crates of `2790c1e`.
 
@@ -34,7 +34,7 @@ A probe measured upkeep and API churn again for each past week.
 - **No criteria: a crate joins with its own record, or with none, and only the licence gate checks it.** Nothing says what a crate must meet.
 - **A person reviews each crate and decides, as the organisations do.** The architect chose a formula: "this will keep the ruling consistent".
 - **A blast area that is too small also counts as pain.** A crate that reaches little also spares little, and relief already scores that.
-- **A weekly workflow measures upkeep, maintainers, upstream review, tests and API churn again.** It opens an issue when a verdict would move or the owners change. It judges only the crates that purba already holds. [The comment that closed it](https://github.com/kalonji-tools/purba/issues/981#issuecomment-6883556794) gives the reason: [the map](https://github.com/kalonji-tools/purba/issues/957) looked for crates that can make purba better. In 52 weeks, no verdict moved.
+- **A weekly workflow measures upkeep, maintainers, upstream review, tests and API churn again.** It opens an issue when a verdict would move or the owners change. It judges only the crates that purba already holds. The comment that closed [Build the weekly run that reports a crate whose verdict would flip](https://github.com/kalonji-tools/purba/issues/981) gives the reason, in [issuecomment-6883556794.md L4-L6, L8](../evidence/a-crate-joins-when-its-relief-exceeds-its-pain/weekly-run-not-planned/issuecomment-6883556794.md): [the map](https://github.com/kalonji-tools/purba/issues/957) looked for crates that can make purba better. In 52 weeks, no verdict moved.
 - **A fixed interval: `lint:crates` refuses an entry whose `judged` date passes a fixed age.** Today's date becomes an input of the lint, and a pull request turns red on the date alone.
 - **A change to the lock judges only what the change moves: `unsafe`, blast area and the checks.** `judged` no longer dates every level. Nobody reads `owners` again.
 
@@ -191,8 +191,8 @@ It updates `version`, `owners`, `judged` and `scored`.
 |---|---|
 | build-time code (`build.rs`, macros) | it flags every crate purba uses, so it decides nothing |
 | duplicate versions | a duplicate arrives through other crates, and clippy allows it |
-| popularity | "More popular packages tend to have more vulnerabilities" (Zheng et al., in [the research](https://github.com/kalonji-tools/purba/issues/958#issuecomment-6848867938)) |
-| an aggregate security score | "the number of reported vulnerabilities increased rather than reduced as the aggregate security score of the packages increased" (Zahan et al., in [the research](https://github.com/kalonji-tools/purba/issues/958#issuecomment-6848867938)) |
+| popularity | "More popular packages tend to have more vulnerabilities" (Zheng et al., in [issuecomment-6848867938.md](../evidence/a-crate-joins-when-its-relief-exceeds-its-pain/crate-threshold-research/issuecomment-6848867938.md)) |
+| an aggregate security score | "the number of reported vulnerabilities increased rather than reduced as the aggregate security score of the packages increased" (Zahan et al., in [issuecomment-6848867938.md L7, L13](../evidence/a-crate-joins-when-its-relief-exceeds-its-pain/crate-threshold-research/issuecomment-6848867938.md)) |
 
 **Downside:**
 
@@ -220,3 +220,9 @@ No check reads whether the pull request that changes the lock measured each fact
 No check reads whether a pull request that changes a threshold measured the shortlists again. The reviewer reads it.
 
 [A forecast finds the crates for each stated need](a-forecast-finds-the-crates-for-each-stated-need.md) states the needs that the shortlists answer.
+
+## Evidence
+
+- **[crate-threshold-research](../evidence/a-crate-joins-when-its-relief-exceeds-its-pain/crate-threshold-research/).** The agent's resolution of [How do established projects and organisations decide that a crate may become a dependency, and what threshold must it reach?](https://github.com/kalonji-tools/purba/issues/958), as it read on 2026-11-13. It sums up a research of 29 sources and 17 issues of the trackers of the tools.
+- **[crate-tool-research](../evidence/a-crate-joins-when-its-relief-exceeds-its-pain/crate-tool-research/).** The agent's resolution of [Which criteria of a crate can a tool decide, and which tool decides each?](https://github.com/kalonji-tools/purba/issues/975), as it read on 2026-11-14. It sums up a research of the tools for each criterion.
+- **[weekly-run-not-planned](../evidence/a-crate-joins-when-its-relief-exceeds-its-pain/weekly-run-not-planned/).** The agent's comment on [Build the weekly run that reports a crate whose verdict would flip](https://github.com/kalonji-tools/purba/issues/981), as it read on 2026-11-14. It says that the person closed the issue as not planned on that day, and gives the reason.

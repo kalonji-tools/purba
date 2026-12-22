@@ -13,8 +13,8 @@ It can also change into another kind in the line that reporting writes, or in th
 | `tests/skeleton.bats` checks the exit code of each run and the whole of each stream it reads, and holds no case of a test that raised and no case of an internal error | [`tests/skeleton.bats`](https://github.com/kalonji-tools/purba/blob/77ed22a/tests/skeleton.bats#L14) |
 | reporting prints the error of every test through one arm | [`reporting`](https://github.com/kalonji-tools/purba/blob/77ed22a/crates/reporting/src/lib.rs#L90) |
 | the error that execution returns is text | [`execution`](https://github.com/kalonji-tools/purba/blob/77ed22a/crates/execution/src/lib.rs#L80) |
-| clippy's `wildcard_enum_match_arm` refuses a `_` arm over three variants, and passes an `Err(error)` arm that takes every error | [the probe](https://github.com/kalonji-tools/purba/issues/716#issuecomment-6528571812) |
-| outside reporting, the word `failed` stands on 25 lines of 5 files in `crates/`, and one of those lines names a variable that prints nothing | [the count](https://github.com/kalonji-tools/purba/issues/716#issuecomment-6528571812) |
+| clippy's `wildcard_enum_match_arm` refuses a `_` arm over three variants, and passes an `Err(error)` arm that takes every error | [issuecomment-6528571812.md L31-L42, L44](../evidence/a-case-of-each-kind-checks-that-no-failure-prints-as-another-kind/kind-gate-answers/issuecomment-6528571812.md) |
+| outside reporting, the word `failed` stands on 25 lines of 5 files in `crates/`, and one of those lines names a variable that prints nothing | [issuecomment-6528571812.md L47](../evidence/a-case-of-each-kind-checks-that-no-failure-prints-as-another-kind/kind-gate-answers/issuecomment-6528571812.md) |
 | the ruleset requires Build, and Build runs bats on Linux and macOS only | [`sign.yml`](https://github.com/kalonji-tools/purba/blob/77ed22a/.github/workflows/sign.yml#L26-L27), [`build.yml`](https://github.com/kalonji-tools/purba/blob/77ed22a/.github/workflows/build.yml#L160-L163) |
 | a panic that crosses a test's call prints Rust's hook, PyO3's banner and a Python traceback on stderr | [a panic inside a test gives that test an internal error](a-panic-inside-a-test-gives-that-test-an-internal-error.md#decision-outcome) |
 
@@ -75,3 +75,7 @@ not ok 87 a panic stops only its test, each other test keeps its line, and the r
 
 [A failure's kind is what the part that first sees it observes](a-failures-kind-is-what-the-part-that-first-sees-it-observes.md#decision-outcome) holds the kinds.
 [A test causes an internal error through a switch that only a test build carries](a-test-causes-an-internal-error-through-a-switch-that-only-a-test-build-carries.md#decision-outcome) holds the `fault` wheel.
+
+## Evidence
+
+- **[kind-gate-answers](../evidence/a-case-of-each-kind-checks-that-no-failure-prints-as-another-kind/kind-gate-answers/).** The agent's post of the answers of four rounds on [Which gate refuses a change that prints one kind of failure as another?](https://github.com/kalonji-tools/purba/issues/716), as it read on 2026-10-30. It maps where a kind can turn into another kind, on `main` at `77ed22a`.

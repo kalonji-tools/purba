@@ -10,9 +10,9 @@ A case that a test sends to the installed purba shows a tester's screen for its 
 | fact | source |
 |---|---|
 | selection holds 12 checks in the practice tier, 5 that keep an outcome honest and 3 that read no expectation | [`suppression.rs` L11-L47](https://github.com/kalonji-tools/purba/blob/fb2dbee2/crates/selection/src/suppression.rs?plain=1#L11-L47) |
-| on `main` at `fb2dbee2`, 13 files of `tests/` send a case of 19 of the 20 checks, and no file sends `foreign-decorator` | [the probe](https://github.com/kalonji-tools/purba/issues/1067#issuecomment-6961283743), with the command in item 7 of [its corrections](https://github.com/kalonji-tools/purba/issues/1067#issuecomment-6962491831) |
-| the wheel refuses a case of each of the 20 checks, and prints the warning or the fault of its suppression | [the probe](https://github.com/kalonji-tools/purba/issues/1067#issuecomment-6961283743) |
-| a suppression of `name-without-def` above the binding is above no test | [the probe](https://github.com/kalonji-tools/purba/issues/1067#issuecomment-6961283743) |
+| on `main` at `fb2dbee2`, 13 files of `tests/` send a case of 19 of the 20 checks, and no file sends `foreign-decorator` | [issuecomment-6961283743.md L402-L426](../evidence/a-case-of-each-strict-check-shows-its-refusal-and-its-departure/strict-check-cases-probe/issuecomment-6961283743.md), with the command in item 7 of [issuecomment-6962491831.md L22-L60](../evidence/a-case-of-each-strict-check-shows-its-refusal-and-its-departure/strict-check-cases-probe/issuecomment-6962491831.md) |
+| the wheel refuses a case of each of the 20 checks, and prints the warning or the fault of its suppression | [issuecomment-6961283743.md L7, L104-L361](../evidence/a-case-of-each-strict-check-shows-its-refusal-and-its-departure/strict-check-cases-probe/issuecomment-6961283743.md) |
+| a suppression of `name-without-def` above the binding is above no test | [issuecomment-6961283743.md L368, L373-L384](../evidence/a-case-of-each-strict-check-shows-its-refusal-and-its-departure/strict-check-cases-probe/issuecomment-6961283743.md) |
 
 ## Considered Options
 
@@ -61,4 +61,8 @@ panicked at crates/selection/src/suppression.rs:477:9:
 …/crates/selection/../../tests/strictness.bats holds no case of ["no-expectation"]
 ```
 
-[The probe](https://github.com/kalonji-tools/purba/issues/1067#issuecomment-6961283743) measured the cases on `main` at `fb2dbee2`.
+The probe measured the cases on `main` at `fb2dbee2`, in [issuecomment-6961283743.md L3](../evidence/a-case-of-each-strict-check-shows-its-refusal-and-its-departure/strict-check-cases-probe/issuecomment-6961283743.md).
+
+## Evidence
+
+- **[strict-check-cases-probe](../evidence/a-case-of-each-strict-check-shows-its-refusal-and-its-departure/strict-check-cases-probe/).** The agent's probe on [Send a case of each strict check to the installed purba](https://github.com/kalonji-tools/purba/issues/1067), and its corrections after a post pass, as they read on 2026-11-17. The probe runs a case of each check on the wheel of `fb2dbee2`.
