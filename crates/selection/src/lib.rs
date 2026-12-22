@@ -1267,9 +1267,8 @@ fn faults_of<'a>(
 ) -> Vec<Reason> {
     let line = |offset: TextSize| module.position(offset).line();
     let mut faults: Vec<(TextSize, Reason)> = Vec::new();
-    let inputs = |side: &'a Expr| -> Option<Vec<&'a str>> {
-        purba_parsing::inputs_of(side, |name| own.parameters.contains(name))
-    };
+    let is_input = |name: &str| own.parameters.contains(name);
+    let valued = |side: &'a Expr| Some((side, purba_parsing::inputs_of(side, is_input)));
     for (assert, shape) in &own.ending {
         let start = assert.start();
         let (check, target) = match *shape {
@@ -1289,14 +1288,14 @@ fn faults_of<'a>(
             purba_parsing::Check::Compare {
                 left,
                 right,
-                expected: None,
+                expected,
                 ..
-            } => Some((right, inputs(right).or_else(|| inputs(left)))),
+            } => valued(expected.of(left, right)),
             purba_parsing::Check::Read {
                 read: Reads::Start | Reads::End,
                 other: Some(argument),
                 ..
-            } => Some((argument, inputs(argument))),
+            } => valued(argument),
             purba_parsing::Check::Read {
                 read: Reads::Instance,
                 other: Some(kind),
@@ -1320,7 +1319,7 @@ fn faults_of<'a>(
                 }
                 None
             }
-            purba_parsing::Check::Compare { .. } | purba_parsing::Check::Read { .. } => None,
+            purba_parsing::Check::Read { .. } => None,
         };
         match expected {
             Some((_, Some(names))) => faults.extend(

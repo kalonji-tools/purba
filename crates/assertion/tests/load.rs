@@ -1226,6 +1226,31 @@ fn an_input_on_the_left_beside_an_expected_value_on_the_right_is_the_reading() {
     );
 }
 
+const NO_SIDE_OF_LITERALS_AND_INPUTS: &str = "def test_neither(name='ann'):\n\
+    \x20   got = name.upper()\n    assert name.title() == got\n";
+
+#[test]
+fn the_right_side_is_the_expected_value_when_no_side_holds_only_literals_and_inputs() {
+    assert_eq!(
+        watched(
+            NO_SIDE_OF_LITERALS_AND_INPUTS,
+            "test_no_side_of_literals_and_inputs.py",
+            &["test_neither"]
+        ),
+        [(
+            "returned".to_owned(),
+            vec![(0, false)],
+            vec![Shown::Values {
+                expected: "'ANN'".to_owned(),
+                reading: "'Ann'".to_owned(),
+                why: None,
+            }],
+        )],
+        "the right side is the expected value when neither side is a literal once each input \
+         counts as one, and a call on an input on the left is no input"
+    );
+}
+
 const INPUT_AS_THE_TYPE: &str = "class Outer:\n    class Inner:\n        pass\n\n\n\
     Alias = str\n\n\n\
     def test_alone(kind=Outer.Inner):\n    got = 3\n    assert isinstance(got, kind)\n\n\
@@ -1353,12 +1378,17 @@ fn a_call_that_hands_the_hook_values_that_do_not_match_its_check_panics() {
             "_purba_read(2, [1], lambda items: ((i, i) for i in items))",
         ),
         ("a second value for no check", "_purba_read(3, 1, 2)"),
+        ("one value for an isinstance", "_purba_read(4, 1)"),
+        ("one value for a startswith", "_purba_read(5, 'a')"),
+        ("one value for an endswith", "_purba_read(6, 'a')"),
     ];
     Python::initialize();
     for (index, (what, call)) in cases.into_iter().enumerate() {
         let text = format!(
             "def test_hand():\n    {call}\n    assert 1 == 1\n    assert not 0\n    \
-             assert all(v == 1 for v in [1])\n    assert bool(1)\n"
+             assert all(v == 1 for v in [1])\n    assert bool(1)\n    \
+             assert isinstance(1, int)\n    assert 'a'.startswith('a')\n    \
+             assert 'a'.endswith('a')\n"
         );
         let rewrite = Rewrite::of_source(&text, &["test_hand"]).expect("the source parses");
         let path = PathBuf::from(format!("test_hand_{index}.py"));

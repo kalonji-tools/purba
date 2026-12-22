@@ -1389,7 +1389,8 @@ fn an_input_inside_the_expected_list_tuple_set_or_dict_of_a_test_with_no_case_is
             "def test_left(n=3):\n    assert [n] == x\n\n",
             "def test_star(n=3):\n    assert x == [*n]\n\n",
             "def test_operator(n=3):\n    assert x == [n + 1]\n\n",
-            "def test_spread():\n    assert x == {**{\"a\": 1}}\n",
+            "def test_spread():\n    assert x == {**{\"a\": 1}}\n\n",
+            "def test_both(n=3, m=4):\n    assert [n] == [m]\n",
         ),
     );
 
@@ -1406,10 +1407,11 @@ fn an_input_inside_the_expected_list_tuple_set_or_dict_of_a_test_with_no_case_is
             format!("test_m.py::test_left {}", input(8, "n")),
             format!("test_m.py::test_star {}", computes(11, "[*n]")),
             format!("test_m.py::test_operator {}", computes(14, "[n + 1]")),
+            format!("test_m.py::test_both {}", input(20, "m")),
         ],
         "with no case, an input inside a list or a dict, on either side, gets the words of an \
          input alone, once for each input; an input after * or under an operator computes the \
-         expected value"
+         expected value; with an input on each side, the right side's alone"
     );
 }
 

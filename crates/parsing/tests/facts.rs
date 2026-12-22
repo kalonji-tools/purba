@@ -377,6 +377,7 @@ fn the_facts_of_a_test_are_those_of_the_def_that_binds_its_name() {
         "            assert item\n",
         "    assert (total, 1)\n",
         "    assert total == 1\n",
+        "    assert x == total\n",
     ));
     let facts = Facts::of(&module);
     let [test] = facts.tests() else {
@@ -409,10 +410,11 @@ fn the_facts_of_a_test_are_those_of_the_def_that_binds_its_name() {
         ending,
         [
             (20, "other".to_owned()),
-            (21, "compare Some(Right)".to_owned()),
+            (21, "compare Right".to_owned()),
+            (22, "compare Left".to_owned()),
         ],
         "the asserts at the end, a tuple assert among them, each with its shape and so its \
-         expected side"
+         expected side, which a parameter of the test decides where neither side is a literal"
     );
     let statements: Vec<usize> = own
         .statements
@@ -421,7 +423,7 @@ fn the_facts_of_a_test_are_those_of_the_def_that_binds_its_name() {
         .collect();
     assert_eq!(
         statements,
-        [5, 6, 7, 13, 14, 16, 17, 18, 19, 20, 21],
+        [5, 6, 7, 13, 14, 16, 17, 18, 19, 20, 21, 22],
         "each statement at any depth in source order, the body of an except among them, and \
          none of a nested def's body"
     );

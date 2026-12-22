@@ -808,18 +808,30 @@ pub enum Side {
     Right,
 }
 
+impl Side {
+    /// This side of a comparison of `left` and `right`.
+    #[must_use]
+    pub const fn of<'a>(self, left: &'a Expr, right: &'a Expr) -> &'a Expr {
+        match self {
+            Self::Left => left,
+            Self::Right => right,
+        }
+    }
+}
+
 /// One check: a comparison of two values by one operator, or one of the four
 /// reads.
 #[derive(Clone, Copy, Debug)]
 pub enum Check<'a> {
     /// `left <op> right`, and the side that is its expected value: the side
-    /// that is a literal, the right side when both are, or `None` when neither
-    /// is.
+    /// that is a literal, the right side when both are. When neither is, the
+    /// side that holds only literals and inputs, the right side when both do
+    /// or when neither does.
     Compare {
         op: CmpOp,
         left: &'a Expr,
         right: &'a Expr,
-        expected: Option<Side>,
+        expected: Side,
     },
     /// One of the four reads: its reading, and the type or the argument that
     /// it takes. `not x` takes none.
@@ -878,29 +890,27 @@ pub enum Shape<'a> {
 /// item names its shape first. An `all()` or an `any()` of another argument,
 /// or of a generator whose one `for` is async or whose item is no check, is
 /// `Other`.
+///
+/// An input is a name that `is_input` takes, as [`inputs_of`] counts it. The
+/// inputs decide the expected side of a comparison where neither side is a
+/// literal.
 #[must_use]
-pub fn shape(test: &Expr) -> Shape<'_> {
-    if let Some(check) = check(test) {
+pub fn shape(test: &Expr, is_input: impl Fn(&str) -> bool) -> Shape<'_> {
+    if let Some(check) = check(test, &is_input) {
         return Shape::Check(check);
     }
-    each(test).unwrap_or(Shape::Other)
+    each(test, &is_input).unwrap_or(Shape::Other)
 }
 
-/// The check that `test` is, or `None`.
-fn check(test: &Expr) -> Option<Check<'_>> {
+/// The check that `test` is, or `None`. `is_input` takes each input.
+fn check<'a>(test: &'a Expr, is_input: &impl Fn(&str) -> bool) -> Option<Check<'a>> {
     match test {
         Expr::Compare(compare) => match (&*compare.ops, &*compare.operands) {
             ([op], [left, right]) => Some(Check::Compare {
                 op: *op,
                 left,
                 right,
-                expected: if is_literal(right) {
-                    Some(Side::Right)
-                } else if is_literal(left) {
-                    Some(Side::Left)
-                } else {
-                    None
-                },
+                expected: expected(left, right, is_input),
             }),
             _ => None,
         },
@@ -909,6 +919,17 @@ fn check(test: &Expr) -> Option<Check<'_>> {
             reading,
             other,
         }),
+    }
+}
+
+/// The expected side of a comparison of `left` and `right`, as
+/// [`Check::Compare`] says, where `is_input` takes each input.
+fn expected(left: &Expr, right: &Expr, is_input: &impl Fn(&str) -> bool) -> Side {
+    let holds = |side| inputs_of(side, is_input).is_some();
+    if !is_literal(right) && (is_literal(left) || !holds(right) && holds(left)) {
+        Side::Left
+    } else {
+        Side::Right
     }
 }
 
@@ -955,7 +976,7 @@ fn holds_a_walrus(expr: &Expr) -> bool {
 }
 
 /// The `all()` or the `any()` that `test` is, as `shape` gives it, or `None`.
-fn each(test: &Expr) -> Option<Shape<'_>> {
+fn each<'a>(test: &'a Expr, is_input: &impl Fn(&str) -> bool) -> Option<Shape<'a>> {
     let Expr::Call(call) = test else {
         return None;
     };
@@ -980,7 +1001,7 @@ fn each(test: &Expr) -> Option<Shape<'_>> {
     match &*generator.generators {
         [one] if !one.ifs.is_empty() => other("with an if"),
         [_] if holds_a_walrus(&generator.elt) => other("with a :="),
-        [one] if !one.is_async => check(&generator.elt).map(|check| Shape::Each {
+        [one] if !one.is_async => check(&generator.elt, is_input).map(|check| Shape::Each {
             any,
             check,
             item: &generator.elt,
