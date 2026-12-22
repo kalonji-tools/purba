@@ -18,16 +18,16 @@ This is also the cheapest moment to decide:
 
 | fact | source |
 |---|---|
-| `ruff_python_parser` `0.0.18` and `0.0.19` are published from ruff's tags `0.17.1` and `0.17.2` | [the probe](https://github.com/kalonji-tools/purba/issues/1144#issuecomment-7064632646) |
+| `ruff_python_parser` `0.0.18` and `0.0.19` are published from ruff's tags `0.17.1` and `0.17.2` | [issuecomment-7064632646.md L8, L12-L13](../evidence/purba-parses-python-with-ruff/ruff-pin-probes/issuecomment-7064632646.md) |
 | at `0.17.1`, `ruff_python_parser` names `stacker` as a plain dependency | [`Cargo.toml` L29 at `0.17.1`](https://github.com/astral-sh/ruff/blob/0.17.1/crates/ruff_python_parser/Cargo.toml#L29) |
 | at `0.17.2`, `ruff_python_parser` names `stacker` as an optional dependency, behind a feature `stacker`, and its `[features]` names no `default` | [`Cargo.toml` L29 and L51-L52 at `0.17.2`](https://github.com/astral-sh/ruff/blob/0.17.2/crates/ruff_python_parser/Cargo.toml#L29-L52) |
 | with the feature `stacker`, ruff's parser grows the stack through `stacker::maybe_grow` | [`parser/mod.rs` L950-L961 at `0.17.6`](https://github.com/astral-sh/ruff/blob/0.17.6/crates/ruff_python_parser/src/parser/mod.rs#L950-L961) |
-| at `0.0.23` without `stacker`, the test of `test_deep_broken.py` in `crates/parsing/tests/parse.rs` aborts with a stack overflow, and with `stacker` it passes | [the probe](https://github.com/kalonji-tools/purba/pull/1199#issuecomment-7099433380) |
-| the `.cargo_vcs_info.json` of `0.0.2`, `0.0.12`, `0.0.17` and `0.0.23` names the commit of ruff's tag `0.15.19`, `0.16.6`, `0.17.0` and `0.17.6` | [the probe of the tags](https://github.com/kalonji-tools/purba/issues/1144#issuecomment-7066152058) |
+| at `0.0.23` without `stacker`, the test of `test_deep_broken.py` in `crates/parsing/tests/parse.rs` aborts with a stack overflow, and with `stacker` it passes | [issuecomment-7099433380.md L33-L39, L69-L72](../evidence/purba-parses-python-with-ruff/stack-overflow-probes/issuecomment-7099433380.md) |
+| the `.cargo_vcs_info.json` of `0.0.2`, `0.0.12`, `0.0.17` and `0.0.23` names the commit of ruff's tag `0.15.19`, `0.16.6`, `0.17.0` and `0.17.6` | [issuecomment-7066152058.md L9-L18, L21](../evidence/purba-parses-python-with-ruff/ruff-pin-probes/issuecomment-7066152058.md) |
 | ruff counts a tab to the next multiple of 2 columns | [`indentation.rs` L38 and L61-L69 at `0.17.6`](https://github.com/astral-sh/ruff/blob/0.17.6/crates/ruff_python_parser/src/lexer/indentation.rs#L38-L69) |
 | CPython counts a tab to the next multiple of 8 columns | [`state.c` L9](https://github.com/python/cpython/blob/v3.14.4/Parser/lexer/state.c#L9) and [`lexer.c` L526](https://github.com/python/cpython/blob/v3.14.4/Parser/lexer/lexer.c#L526) at `v3.14.4` |
-| at `0.0.23`, parsing refuses the module of the lines `if x:`, ` \t \tpass` and `  \t\tpass` | [the probe](https://github.com/kalonji-tools/purba/issues/1144#issuecomment-7064632646) |
-| CPython 3.12, 3.13, 3.14 and 3.14t compile that module | [the probe of the tags](https://github.com/kalonji-tools/purba/issues/1144#issuecomment-7066152058) |
+| at `0.0.23`, parsing refuses the module of the lines `if x:`, ` \t \tpass` and `  \t\tpass` | [issuecomment-7064632646.md L42-L44, L57, L63, L67-L68, L73](../evidence/purba-parses-python-with-ruff/ruff-pin-probes/issuecomment-7064632646.md) |
+| CPython 3.12, 3.13, 3.14 and 3.14t compile that module | [issuecomment-7066152058.md L25, L29-L32](../evidence/purba-parses-python-with-ruff/ruff-pin-probes/issuecomment-7066152058.md) |
 | `/Cargo.toml` pins `ruff_python_parser`, `ruff_python_ast`, `ruff_text_size` and `ruff_source_file` at `=0.0.23`, and turns on the feature `stacker` of `ruff_python_parser` | [Cargo.toml L19-L22 at 0fb42c27](../evidence/purba-parses-python-with-ruff/manifest-pinning-ruff/Cargo.toml#L19-L22) |
 | `purba-selection` names `ruff_text_size` | [`crates/selection/Cargo.toml` L13 at `af978a83`](https://github.com/kalonji-tools/purba/blob/af978a83/crates/selection/Cargo.toml#L13) |
 
@@ -96,7 +96,7 @@ MSRV is the upgrade clock, not the API.
 Each raise moves the four crates together.
 It takes these steps:
 
-1. Compare the surface that purba calls between the two versions, as the [pin check](https://github.com/kalonji-tools/purba/issues/538#issuecomment-6146303766) did.
+1. Compare the surface that purba calls between the two versions, as the pin check did, in [issuecomment-6146303766.md L5-L13](../evidence/purba-parses-python-with-ruff/ruff-pin-check/issuecomment-6146303766.md).
 2. Edit each licence exception in `.cargo/deny.toml` that `mise run lint:licences` names.
 3. List again in `.cargo/clippy.toml` each function of `ruff_python_parser` that parses.
 4. Add the new pin to the table below.
@@ -161,3 +161,6 @@ A prescan turns the choice of parser into a fitness function, and counts parse f
 ## Evidence
 
 - **[manifest-pinning-ruff](../evidence/purba-parses-python-with-ruff/manifest-pinning-ruff/).** purba's workspace manifest, which names the shared dependencies of its crates, ruff among them, and their lints. It is the manifest after a fix that raised ruff to 0.0.23, with its stack growth.
+- **[ruff-pin-probes](../evidence/purba-parses-python-with-ruff/ruff-pin-probes/).** The agent's two probes on [Does purba run a module with `match` after `;`, a bare `raise;`, or mixed tabs, as CPython does?](https://github.com/kalonji-tools/purba/issues/1144), as they read on 2026-11-21. The first builds purba on `537a9e2d` at three pins of ruff, and runs it on three modules that `compile()` passes. The second finds the ruff tag of each pin's commit, and compiles `test_tabs.py` on four CPython builds.
+- **[stack-overflow-probes](../evidence/purba-parses-python-with-ruff/stack-overflow-probes/).** The agent's probes on the pull request [fix: refuse a module whose chain of operators reaches 6,000](https://github.com/kalonji-tools/purba/pull/1199), as they read on 2026-11-23. On a clone of `de5cd02b`, they give a `t"…"` literal that chains 6,000 operators to a wheel and to four CPython builds. They also measure the stack that a target of 5,999 `-` needs, and run the test of `test_deep_broken.py` with and without `stacker`.
+- **[ruff-pin-check](../evidence/purba-parses-python-with-ruff/ruff-pin-check/).** The agent's check of the first pin on [How can purba depend on ruff's Python parser?](https://github.com/kalonji-tools/purba/issues/538), as it read on 2026-10-13. It reads the published `.crate` files of `0.0.12` and `0.0.17`, and compares their minimum Rust versions and five parts of their surface. Of the five, only the fields of the expression nodes change: `ExprCompare` holds `operands` in place of `left` and `comparators`.

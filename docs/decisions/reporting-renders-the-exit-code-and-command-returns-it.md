@@ -13,7 +13,7 @@ Some part counts each outcome and each error, and some part turns that count int
 | command starts a run, and reporting renders each outcome as data for an [integrator](../../CONTEXT.md#integrator) | [the landscape](../../LANDSCAPE.md#the-parts-and-their-dependencies) |
 | purba hands the integrator an exit code and data | [the landscape](../../LANDSCAPE.md#the-context) |
 | the parts diagram draws no arrow from command to execution, or from reporting to dispatch | [the landscape on `main` at `b58af6f`](https://github.com/kalonji-tools/purba/blob/b58af6f/LANDSCAPE.md#the-parts-and-their-dependencies) |
-| a crate that names `purba_execution::Kind`, with only dispatch in its manifest, does not compile: `E0433` | [the spec of dispatch](https://github.com/kalonji-tools/purba/issues/572#issuecomment-6316969184) |
+| a crate that names `purba_execution::Kind`, with only dispatch in its manifest, does not compile: `E0433` | [issuecomment-6316969184.md L99, L106](../evidence/reporting-renders-the-exit-code-and-command-returns-it/dispatch-crate-spec/issuecomment-6316969184.md) |
 
 ## Considered Options
 
@@ -58,3 +58,7 @@ It checks that command returns the write error when its writer refuses each writ
 `mise run test:wheel` checks that `_main` returns 3 when stdout is closed, and when it is open only to read.
 `mise run test:wheel` checks that `_main` returns 125 when stdout refuses a write after an internal error.
 No command checks that `_main` returns 3 for a write that stdout refuses during a run with no internal error.
+
+## Evidence
+
+- **[dispatch-crate-spec](../evidence/reporting-renders-the-exit-code-and-command-returns-it/dispatch-crate-spec/).** The agent's spec on [Add purba-dispatch, which hands each test to one worker in-process](https://github.com/kalonji-tools/purba/issues/572), as it read on 2026-10-21. It checks each item against `main` at `503a1cb`, and its probe runs six mutants on Linux. A later comment replaces some of its lines, and each such line says so.
