@@ -54,5 +54,10 @@ These commands read back the settings that hold the rule.
 `scripts/test/check-run.bats` holds the cases of a gate that counts and of one that does not.
 No gate on a pull request reads `protect-main` or the environment, because neither is in the tree.
 
-[The measurement of the environment](https://github.com/kalonji-tools/purba/issues/887#issuecomment-6753175210) shows a job on a branch and a job on a pull request refused.
-[A commit status from any account with write access meets a required check of main](https://github.com/kalonji-tools/purba/issues/814) holds the measurements from a sandbox ruleset.
+The measurement of the environment shows a job on a branch and a job on a pull request refused, in [issuecomment-6753175210.md L7-L13](../evidence/a-required-check-of-main-counts-only-from-github-actions/branch-workflow-probe/issuecomment-6753175210.md).
+[A commit status from any account with write access meets a required check of main](https://github.com/kalonji-tools/purba/issues/814) holds the measurements from a sandbox ruleset, in [issuecomment-6748904927.md L5-L16](../evidence/a-required-check-of-main-counts-only-from-github-actions/commit-status-probe/issuecomment-6748904927.md).
+
+## Evidence
+
+- **[branch-workflow-probe](../evidence/a-required-check-of-main-counts-only-from-github-actions/branch-workflow-probe/).** The agent's probe on [A workflow on a branch with no pull request reports a required check of main](https://github.com/kalonji-tools/purba/issues/887), as it read on 2026-11-09. The person created the environment `sign`. A throwaway branch ran a job in it and a job outside it, on the branch and on a pull request.
+- **[commit-status-probe](../evidence/a-required-check-of-main-counts-only-from-github-actions/commit-status-probe/).** The agent's probe on [A commit status from any account with write access meets a required check of main](https://github.com/kalonji-tools/purba/issues/814), as it read on 2026-11-09. On a sandbox ruleset that requires `Sign-off` alone, the agent posts a commit status. The probe reads `mergeStateStatus` before and after the check names app 15368.

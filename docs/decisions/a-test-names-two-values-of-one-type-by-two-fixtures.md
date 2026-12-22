@@ -14,7 +14,7 @@ A test of a copy needs two databases: the one that it copies from, and the one t
 | one fixture, `def tx[D: Database](db: D) -> Tx[D]`, built both reagents in the sketch | the same |
 | a type that held both databases hid them from purba, and its fixture built each database itself, not through the fixture of `Database` | the same |
 | in `src: Tx[SourceDb]`, no agent that read blind named the fixture of `src` from the test's line alone; in `= use(tx, source)`, two of three did | [readers at 30147b4e](../evidence/a-test-names-two-values-of-one-type-by-two-fixtures/blind-reader-rankings/) |
-| the experiment shape has no `use(tx, source)` and no `@fixture` | [How does the experiment shape meet the walking skeleton?](https://github.com/kalonji-tools/purba/issues/968#issuecomment-6884183158) |
+| the experiment shape has no `use(tx, source)` and no `@fixture` | [issuecomment-6884183158.md L41, L45](../evidence/a-test-names-two-values-of-one-type-by-two-fixtures/experiment-meets-skeleton/issuecomment-6884183158.md) |
 
 The rows of the first prototype that do not name a type checker come from a sketch of the rules, so each is a simulation.
 
@@ -59,3 +59,4 @@ def test_copy(src: Database = use(source), dst: Database = use(target)) -> None:
 
 - **[ways-for-two-inputs](../evidence/a-test-names-two-values-of-one-type-by-two-fixtures/ways-for-two-inputs/).** The results of a prototype on ways that a test names two inputs of one type. Each way ran one test against a real copy and a planted bug, on Python 3.12 and 3.14. The type checkers mypy, pyright and ty then checked every module.
 - **[blind-reader-rankings](../evidence/a-test-names-two-values-of-one-type-by-two-fixtures/blind-reader-rankings/).** The answers and rankings of three blind readers over eight ways to write seven tests, with their brief and key. Three fresh agents read the eight ways shuffled under the letters A to H, each with a different shuffle. The brief forbade running any file, and asked for a ranking of the ways in each test module.
+- **[experiment-meets-skeleton](../evidence/a-test-names-two-values-of-one-type-by-two-fixtures/experiment-meets-skeleton/).** The agent's resolution of [How does the experiment shape meet the walking skeleton?](https://github.com/kalonji-tools/purba/issues/968), as it read on 2026-11-14. It decides that the experiment shape is the one form of a test, and that assertion stays.

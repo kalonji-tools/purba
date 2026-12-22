@@ -93,4 +93,9 @@ The glossary is `CONTEXT.md` at the repository root.
 Its reader is the stem, and its register is this record.
 
 [The glossary stays open, and a gate rewrites each word it avoids](the-glossary-stays-open-and-a-gate-rewrites-each-word-it-avoids.md) gates the word an `_Avoid_` line names.
-[Audit the decision records for alignment, cohesion and truth](https://github.com/kalonji-tools/purba/issues/89) holds the corpus-level link graph that this rewrites part of.
+[Audit the decision records for alignment, cohesion and truth](https://github.com/kalonji-tools/purba/issues/89) holds the corpus-level link graph, in [issuecomment-5730409104.md L70-L103](../evidence/a-term-belongs-to-the-glossary/record-corpus-audit/issuecomment-5730409104.md).
+This record rewrites part of that graph.
+
+## Evidence
+
+- **[record-corpus-audit](../evidence/a-term-belongs-to-the-glossary/record-corpus-audit/).** The agent's audit on [Audit the decision records for alignment, cohesion and truth](https://github.com/kalonji-tools/purba/issues/89), as it read on 2026-09-18. It reads the records of `main` at `95afa34` against each other, and gives a table of the links into and out of each record.

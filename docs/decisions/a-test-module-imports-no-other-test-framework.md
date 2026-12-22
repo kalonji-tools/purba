@@ -7,16 +7,16 @@ On `main` at `1dbae44`, selection lets such a module run, and its tests pass.
 
 | fact | source |
 |---|---|
-| an import of pytest changes no hook, filter or handler that purba guards | [May a test module import another test framework, such as pytest?](https://github.com/kalonji-tools/purba/issues/1030#issuecomment-6928107634) |
+| an import of pytest changes no hook, filter or handler that purba guards | [issuecomment-6928107634.md L28, L31](../evidence/a-test-module-imports-no-other-test-framework/framework-import-decision/issuecomment-6928107634.md) |
 | code can name a module in 45 ways that the research probes, 5 of which import nothing, and no single check sees every way | [unwanted-import.md at f6208125](../evidence/a-test-module-imports-no-other-test-framework/unwanted-import-survey/unwanted-import.md) |
 | of the 189 test files of the 9 pinned suites, 119 import pytest, each on one line at the module's level | [scan.txt at ab88b228](../evidence/a-test-module-imports-no-other-test-framework/pytest-import-scan/scan.txt) |
 | of those 189 files, none imports pytest in a test, in a helper or under `TYPE_CHECKING`, and no call names it in a literal | the same |
-| no test file of the 9 pinned suites imports nose, nose2, testtools or ward | [May a test module import another test framework, such as pytest?](https://github.com/kalonji-tools/purba/issues/1030#issuecomment-6928107634) |
+| no test file of the 9 pinned suites imports nose, nose2, testtools or ward | [issuecomment-6928107634.md L28, L33](../evidence/a-test-module-imports-no-other-test-framework/framework-import-decision/issuecomment-6928107634.md) |
 
 ## Considered Options
 
-- **A test module that imports pytest passes.** `main` holds it. On [May a test patch a name inside its act, or does a stand-in enter only as an input?](https://github.com/kalonji-tools/purba/issues/1020#issuecomment-6918443908), the person said that "depending on a different test framework to import only one function is a big NO".
-- **The refused line states the import alone, `line 1 imports pytest, a test framework that is not purba`.** [May a test module import another test framework, such as pytest?](https://github.com/kalonji-tools/purba/issues/1030#issuecomment-6928107634) chose it. It names no rule, as the lines of `computed-expected`, `patched-name` and `mock-without-spec` do.
+- **A test module that imports pytest passes.** `main` holds it. On [May a test patch a name inside its act, or does a stand-in enter only as an input?](https://github.com/kalonji-tools/purba/issues/1020), the person said that "depending on a different test framework to import only one function is a big NO", in [issuecomment-6918443908.md L41, L45](../evidence/a-test-module-imports-no-other-test-framework/stand-in-decision/issuecomment-6918443908.md).
+- **The refused line states the import alone, `line 1 imports pytest, a test framework that is not purba`.** [May a test module import another test framework, such as pytest?](https://github.com/kalonji-tools/purba/issues/1030) chose it, in [issuecomment-6928107634.md L28, L30](../evidence/a-test-module-imports-no-other-test-framework/framework-import-decision/issuecomment-6928107634.md). It names no rule, as the lines of `computed-expected`, `patched-name` and `mock-without-spec` do.
 - **Selection reads the import lines alone.** The same comment chose it. The research finds a call that names pytest in a literal, which the text of the module shows too.
 
 ## Decision Outcome
@@ -70,3 +70,5 @@ It checks the refused lines and a suppressed import on the installed purba.
 
 - **[unwanted-import-survey](../evidence/a-test-module-imports-no-other-test-framework/unwanted-import-survey/).** A list of the ways a test module can import pytest, and of the means to detect or refuse each. It drew the ways from the language reference, the docs, PEPs and CPython source. Its probes ran every way under every means on CPython 3.12, 3.13 and 3.14.
 - **[pytest-import-scan](../evidence/a-test-module-imports-no-other-test-framework/pytest-import-scan/).** A scan of where the test files of nine pinned suites import pytest, and how many tests each import reaches. A script read each file with Python's ast on CPython 3.12, at the pinned commits of the suites.
+- **[framework-import-decision](../evidence/a-test-module-imports-no-other-test-framework/framework-import-decision/).** The agent's resolution of [May a test module import another test framework, such as pytest?](https://github.com/kalonji-tools/purba/issues/1030), as it read on 2026-11-16. It decides that purba refuses a test module that imports pytest as `foreign-framework`, and that `unittest` stays allowed.
+- **[stand-in-decision](../evidence/a-test-module-imports-no-other-test-framework/stand-in-decision/).** The agent's resolution of [May a test patch a name inside its act, or does a stand-in enter only as an input?](https://github.com/kalonji-tools/purba/issues/1020), as it read on 2026-11-16. It decides that a stand-in enters a test as an argument. Under it, purba refuses a patch as `patched-name`, and a `Mock` with no spec as `mock-without-spec`.

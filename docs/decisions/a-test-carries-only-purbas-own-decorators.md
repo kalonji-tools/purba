@@ -8,9 +8,9 @@ A reader of one test then cannot see what runs in its place.
 
 | fact | source |
 |---|---|
-| `@keep`, a decorator whose wrapper returns what the test returns, on a test that returns `False` prints `passed`, and `test_rebound = keep(lambda: "x")` prints `unknown: no assert ran` | [Which decorators may a test carry?](https://github.com/kalonji-tools/purba/issues/707), on the wheel from `main` at `b82e8b6` |
-| each decorator on the module-level tests of click and loguru is the test runner's, or a name that the project gives one of the runner's decorators | [Which decorators may a test carry?](https://github.com/kalonji-tools/purba/issues/707) |
-| a module that binds `test_rebound = keep(lambda: "x")`, `test_alias = helper` and `from os.path import join as test_join` with no `def`, beside `def test_real`, prints one line for `test_real`, then the count, and exits 0 | [A test name that the module binds with no def prints no line](https://github.com/kalonji-tools/purba/issues/811), on the wheel from `main` at `78232b7` |
+| `@keep`, a decorator whose wrapper returns what the test returns, on a test that returns `False` prints `passed`, and `test_rebound = keep(lambda: "x")` prints `unknown: no assert ran` | [issue-707.md L7-L36](../evidence/a-test-carries-only-purbas-own-decorators/decorator-question/issue-707.md), on the wheel from `main` at `b82e8b6` |
+| each decorator on the module-level tests of click and loguru is the test runner's, or a name that the project gives one of the runner's decorators | [issue-707.md L39](../evidence/a-test-carries-only-purbas-own-decorators/decorator-question/issue-707.md) |
+| a module that binds `test_rebound = keep(lambda: "x")`, `test_alias = helper` and `from os.path import join as test_join` with no `def`, beside `def test_real`, prints one line for `test_real`, then the count, and exits 0 | [issue-811.md L20-L44](../evidence/a-test-carries-only-purbas-own-decorators/bound-name-task/issue-811.md), on the wheel from `main` at `78232b7` |
 | a function definition and a `del` bind a name | [Python's reference](https://docs.python.org/3/reference/executionmodel.html#binding-of-names) |
 | a `yield` in the body of a function makes it a generator function | [Python's reference](https://docs.python.org/3/reference/expressions.html#yield-expressions) |
 | selection refuses a test whose `yield` sits in a branch that never runs | [`select.rs` L126-L154 at `b93bb6d`](https://github.com/kalonji-tools/purba/blob/b93bb6d6/crates/selection/tests/select.rs?plain=1#L126-L154) |
@@ -76,3 +76,8 @@ It checks there that a suppression of `name-bound-again` lets such a test run.
 [A test returns nothing, and the first part that sees a breach of a test refuses it](a-test-returns-nothing-and-the-first-part-that-sees-a-breach-refuses-it.md#decision-outcome) says what selection judges in the body.
 [A test that selection refuses prints before any test runs](a-test-that-selection-refuses-prints-before-any-test-runs.md#decision-outcome) says when the refused line prints.
 [A test module imports no other test framework](a-test-module-imports-no-other-test-framework.md#decision-outcome) refuses an import of pytest.
+
+## Evidence
+
+- **[decorator-question](../evidence/a-test-carries-only-purbas-own-decorators/decorator-question/).** The agent's question [Which decorators may a test carry?](https://github.com/kalonji-tools/purba/issues/707), as it read on 2026-10-29. It shows what the wheel from `main` at `b82e8b6` prints for a test under a decorator that is not purba's.
+- **[bound-name-task](../evidence/a-test-carries-only-purbas-own-decorators/bound-name-task/).** The agent's task [A test name that the module binds with no def prints no line](https://github.com/kalonji-tools/purba/issues/811), as it read on 2026-11-06. It shows what a run prints for a module that binds a `test` name with no `def`.

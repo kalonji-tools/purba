@@ -7,10 +7,10 @@ On `main` at `88a2c9d`, selection lets each [patch](../../CONTEXT.md#patch) and 
 
 | fact | source |
 |---|---|
-| a test that patches the function its act calls passes | [Refuse a patch, and a Mock with no spec, as strict checks of the practice tier](https://github.com/kalonji-tools/purba/issues/1031) |
-| a test passes that reads a misspelled attribute of the mock that a patch makes | [May a test patch a name inside its act, or does a stand-in enter only as an input?](https://github.com/kalonji-tools/purba/issues/1020#issuecomment-6918443908) |
-| the standard library's `unittest.mock` gives each change that pytest's `MonkeyPatch` gives | the same |
-| of the 16 lines in the test files of the 9 pinned suites that open `with …patch(`, 10 give no value | the same |
+| a test that patches the function its act calls passes | [issue-1031.md L8-L25](../evidence/a-stand-in-enters-a-test-as-an-argument/patch-refusal-task/issue-1031.md) |
+| a test passes that reads a misspelled attribute of the mock that a patch makes | [issuecomment-6918443908.md L57, L65](../evidence/a-stand-in-enters-a-test-as-an-argument/stand-in-decision/issuecomment-6918443908.md) |
+| the standard library's `unittest.mock` gives each change that pytest's `MonkeyPatch` gives | [issuecomment-6918443908.md L19, L25-L34](../evidence/a-stand-in-enters-a-test-as-an-argument/stand-in-decision/issuecomment-6918443908.md) |
+| of the 16 lines in the test files of the 9 pinned suites that open `with …patch(`, 10 give no value | [issuecomment-6918443908.md L73](../evidence/a-stand-in-enters-a-test-as-an-argument/stand-in-decision/issuecomment-6918443908.md) |
 | of the 45 lines of a test file there that call `Mock`, `MagicMock`, `NonCallableMock` or `AsyncMock`, 1 gives `spec=` on the same line | the same |
 
 ## Considered Options
@@ -71,3 +71,8 @@ It checks that a change to a local name, a patch that is not `unittest.mock`'s a
 It checks that the installed purba refuses a patch and a mock with no spec, and runs a suppressed patch with its warning.
 
 [A test returns nothing, and the first part that sees a breach of a test refuses it](a-test-returns-nothing-and-the-first-part-that-sees-a-breach-refuses-it.md#decision-outcome) holds the other rules of a test's code.
+
+## Evidence
+
+- **[patch-refusal-task](../evidence/a-stand-in-enters-a-test-as-an-argument/patch-refusal-task/).** The agent's task [Refuse a patch, and a Mock with no spec, as strict checks of the practice tier](https://github.com/kalonji-tools/purba/issues/1031), as it read on 2026-11-16. It shows that the wheel of `main` at `88a2c9d` passes a test that patches the function that its act calls.
+- **[stand-in-decision](../evidence/a-stand-in-enters-a-test-as-an-argument/stand-in-decision/).** The agent's resolution of [May a test patch a name inside its act, or does a stand-in enter only as an input?](https://github.com/kalonji-tools/purba/issues/1020), as it read on 2026-11-16. It decides that a stand-in enters a test as an argument. Under it, purba refuses a patch as `patched-name`, and a `Mock` with no spec as `mock-without-spec`.

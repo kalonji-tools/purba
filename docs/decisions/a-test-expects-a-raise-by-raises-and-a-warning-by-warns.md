@@ -9,10 +9,10 @@ Neither decides the form in which a test expects a raise or a warning.
 | fact | source |
 |---|---|
 | the kit of `main` holds neither piece | [kit, L22-L28](https://github.com/kalonji-tools/purba/blob/479c8f5d/crates/kit/src/lib.rs#L22-L28) |
-| on `main`, a test can expect a `UserWarning` and cannot expect a `DeprecationWarning`; a `try` of one path catches no warning, and does not end the act | [the probe of `main`](https://github.com/kalonji-tools/purba/issues/1600#issuecomment-7836309708) |
-| what each piece checks: `match=` as a pattern that `re.search` finds, or a check of the caught value | [Must a test that expects a raise name its message as well as its type?](https://github.com/kalonji-tools/purba/issues/1021#issuecomment-6919967513) |
+| on `main`, a test can expect a `UserWarning` and cannot expect a `DeprecationWarning`; a `try` of one path catches no warning, and does not end the act | [issuecomment-7836309708.md L138, L140](../evidence/a-test-expects-a-raise-by-raises-and-a-warning-by-warns/raises-warns-candidates/issuecomment-7836309708.md) |
+| what each piece checks: `match=` as a pattern that `re.search` finds, or a check of the caught value | [issuecomment-6919967513.md L17, L19-L20](../evidence/a-test-expects-a-raise-by-raises-and-a-warning-by-warns/raise-message-decision/issuecomment-6919967513.md) |
 | the verdict of a piece wins over a raise that the cleanup of a `with` swallowed, and two pieces that do not fit are a project error | [the seam's record, L46-L47](https://github.com/kalonji-tools/purba/blob/479c8f5d/docs/decisions/the-rust-python-seam-is-a-kit-of-pieces-that-a-test-imports-and-that-fit-together.md?plain=1#L46-L47) |
-| on seed 3, where click's warning stops, "pieces" scored 4.67 and "main" 3.00 on what the line tells | [the rating](https://github.com/kalonji-tools/purba/issues/1616#issuecomment-7837984993) |
+| on seed 3, where click's warning stops, "pieces" scored 4.67 and "main" 3.00 on what the line tells | [issuecomment-7837984993.md L3, L9, L13](../evidence/a-test-expects-a-raise-by-raises-and-a-warning-by-warns/raises-warns-rating/issuecomment-7837984993.md), [issue-1616.md L51, L53](../evidence/a-test-expects-a-raise-by-raises-and-a-warning-by-warns/raises-warns-rating/issue-1616.md) |
 
 ## Considered Options
 
@@ -89,3 +89,9 @@ It also checks that the check of the filters refuses a filter that the test sets
 It checks the stub as a type checker reads it, and a case of each new check in `tests/strictness.bats`.
 
 [What form do `raises` and `warns` take when they join the kit?](https://github.com/kalonji-tools/purba/issues/1600) decided the form.
+
+## Evidence
+
+- **[raises-warns-candidates](../evidence/a-test-expects-a-raise-by-raises-and-a-warning-by-warns/raises-warns-candidates/).** The agent's state of the candidates on [What form do `raises` and `warns` take when they join the kit?](https://github.com/kalonji-tools/purba/issues/1600), as it read on 2026-12-18. It lists each line that the person agreed on in four rounds of a grilling.
+- **[raise-message-decision](../evidence/a-test-expects-a-raise-by-raises-and-a-warning-by-warns/raise-message-decision/).** The agent's resolution of [Must a test that expects a raise name its message as well as its type?](https://github.com/kalonji-tools/purba/issues/1021), as it read on 2026-11-16. It decides that a test that expects a raise names a `match=` or checks `caught.value`, and that purba refuses the type alone as `type-alone`.
+- **[raises-warns-rating](../evidence/a-test-expects-a-raise-by-raises-and-a-warning-by-warns/raises-warns-rating/).** The agent's question [How do raters who know nothing of the design score `raises` and `warns`, beside a `try` of one path and `catch_warnings`?](https://github.com/kalonji-tools/purba/issues/1616), and its resolution, as they read on 2026-12-18. The question names the criteria and the seeds. In the resolution, three blind raters score two versions of the form beside pytest and oxitest, on the prototype at `07c753fe`.
