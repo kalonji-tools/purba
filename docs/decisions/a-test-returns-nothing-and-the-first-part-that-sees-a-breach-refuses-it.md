@@ -91,6 +91,7 @@ The text of a test shows a `return` of a value before any test runs, so selectio
 | takes one path in the lines before its first expectation, and in each line of the test module that those lines call by name or enter as a generator under `contextlib.contextmanager` | a line that did not run, or a branch that went one way only | execution |
 | | a `with` that swallowed a raise and skipped a line | execution |
 | asserts only in its expectations | a marked assert that runs before the first expectation, outside the cleanup of a `with` | execution |
+| | an assert inside a `raises` or a `warns` | execution |
 | | a marked assert that runs inside a reading, whether it holds or not | execution |
 | keeps purba's hooks, `threading.excepthook` and `sys.unraisablehook`, the warning filters that the run began with, and the tool id of `sys.monitoring` that execution watches with and its events | a hook or the filters that a statement replaced before the first expectation, or that the module replaced as it loaded | execution |
 | | a module that took, as it loaded, each free one of the tool ids 3 and 4 of `sys.monitoring` | execution |

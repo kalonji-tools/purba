@@ -1769,6 +1769,35 @@ def test_after_forged():
         pass
     seen.append(1)
     assert seen == [1]
+
+
+def test_assert_in_raises():
+    with raises(ValueError):
+        assert int('x') == 1
+    assert 1 == 1
+
+
+def test_assert_in_warns():
+    with warns(DeprecationWarning):
+        assert warnings.warn('old', DeprecationWarning) is None
+    assert 1 == 1
+
+
+def test_only_assert_in_raises():
+    with raises(ValueError):
+        assert int('x') == 1
+
+
+def warn_then_raise():
+    warnings.warn('old', DeprecationWarning)
+    raise ValueError('bad')
+
+
+def test_assert_in_two_pieces():
+    with warns(DeprecationWarning):
+        with raises(ValueError):
+            assert warn_then_raise() == 1
+    assert 1 == 1
 ";
 
 /// The warning filters belong to the one interpreter of this binary, and each
@@ -1780,15 +1809,165 @@ static FILTERS: Mutex<()> = Mutex::new(());
 fn pieces(file: &str, tests: &[&str]) -> Vec<Faulted> {
     let _filters = FILTERS.lock().unwrap_or_else(PoisonError::into_inner);
     Python::initialize();
-    Python::attach(|py| {
-        let purba = PyModule::new(py, "purba").expect("Python makes a module");
-        purba_kit::add(&purba).expect("the module takes each piece");
-        py.import("sys")
-            .and_then(|sys| sys.getattr("modules"))
-            .and_then(|modules| modules.set_item("purba", purba))
-            .expect("sys.modules takes the kit");
-    });
+    Python::attach(kit_in_reach);
     faults(&NO_READER, PIECES, file, tests)
+}
+
+/// Puts the kit's pieces in reach of `import purba`.
+fn kit_in_reach(py: Python<'_>) {
+    let purba = PyModule::new(py, "purba").expect("Python makes a module");
+    purba_kit::add(&purba).expect("the module takes each piece");
+    py.import("sys")
+        .and_then(|sys| sys.getattr("modules"))
+        .and_then(|modules| modules.set_item("purba", purba))
+        .expect("sys.modules takes the kit");
+}
+
+/// The faults of the form that a call gave, and each expectation that it left
+/// to a replay.
+type Replayed = (Vec<(&'static str, String)>, Vec<usize>);
+
+/// What each of `tests` of `source`, loaded as `file` with the kit's pieces in
+/// reach, gave under readers that leave each later expectation to a replay.
+fn replays(source: &str, file: &str, tests: &[&str]) -> Vec<Replayed> {
+    let _filters = FILTERS.lock().unwrap_or_else(PoisonError::into_inner);
+    Python::initialize();
+    Python::attach(|py| {
+        kit_in_reach(py);
+        let rewrite = Rewrite::of_source(source, tests).expect("the source parses");
+        let loaded =
+            purba_assertion::load(py, Path::new(file), &rewrite).expect("the module loads");
+        tests
+            .iter()
+            .map(|name| {
+                let test = loaded.module().getattr(*name).unwrap();
+                let Watched { form, readings, .. } = loaded.watch(&NO_READER, || test.call0());
+                (form, readings.replay)
+            })
+            .collect()
+    })
+}
+
+/// The fault of an assert at `line` of the test's own body that ran in the act.
+fn act(line: usize) -> Vec<(&'static str, String)> {
+    fault(
+        "assert-before-expectation",
+        &format!(
+            "line {line}: an assert ran in the act; one test checks one state; \
+             check this state in a test of its own"
+        ),
+    )
+}
+
+#[test]
+fn an_assert_that_is_the_one_statement_of_a_piece_is_an_assert_in_the_act() {
+    let tests = [
+        "test_assert_in_raises",
+        "test_assert_in_warns",
+        "test_only_assert_in_raises",
+        "test_assert_in_two_pieces",
+    ];
+    assert_eq!(
+        replays(PIECES, "test_asserts_in_pieces.py", &tests),
+        [
+            (act(144), vec![]),
+            (act(150), vec![]),
+            (act(156), vec![]),
+            (act(167), vec![])
+        ],
+        "an assert that is the one statement of a raises or a warns is an assert in the act, \
+         with or without an expectation after it, and inside a raises that a warns holds; no \
+         test reads a second expectation after the piece, so the readers that give a replay \
+         leave none"
+    );
+}
+
+/// A module whose two tests each assert in a piece, a `raises` and then a
+/// `warns`, through a helper that asserts too, and read two expectations
+/// after it. The second does not hold.
+const ACT_THEN_TWO: &str = r"import warnings
+
+from purba import raises, warns
+
+
+def lend(shelf):
+    assert shelf == []
+    shelf.append('Dune')
+    raise ValueError('closed')
+
+
+def retire(shelf):
+    assert shelf == []
+    shelf.append('Dune')
+    warnings.warn('old', DeprecationWarning)
+    return 1
+
+
+def test_raises_then_two():
+    shelf = []
+    with raises(ValueError):
+        assert lend(shelf) == 1
+    assert shelf == ['Dune']
+    assert len(shelf) == 2
+
+
+def test_warns_then_two():
+    shelf = []
+    with warns(DeprecationWarning):
+        assert retire(shelf) == 1
+    assert shelf == ['Dune']
+    assert len(shelf) == 2
+";
+
+#[test]
+fn an_assert_in_a_piece_leaves_the_readers_to_the_first_expectation_after_it() {
+    assert_eq!(
+        replays(
+            ACT_THEN_TWO,
+            "test_act_then_two.py",
+            &["test_raises_then_two", "test_warns_then_two"]
+        ),
+        [(act(22), vec![2]), (act(30), vec![5])],
+        "the assert in the piece runs in the act, so the expectation after the piece is the \
+         first, and the readers that give a replay leave the second to a replay"
+    );
+}
+
+#[test]
+fn a_replay_runs_the_assert_in_a_piece_and_ends_with_the_verdict_of_its_own_expectation() {
+    let tests = [("test_raises_then_two", 2), ("test_warns_then_two", 5)];
+    let _filters = FILTERS.lock().unwrap_or_else(PoisonError::into_inner);
+    Python::initialize();
+    let ended: Vec<String> = Python::attach(|py| {
+        kit_in_reach(py);
+        let names = tests.map(|(name, _)| name);
+        let rewrite = Rewrite::of_source(ACT_THEN_TWO, &names).expect("the source parses");
+        let loaded = purba_assertion::load(py, Path::new("test_act_in_a_replay.py"), &rewrite)
+            .expect("the module loads");
+        tests
+            .iter()
+            .map(|(name, index)| {
+                let case = loaded.module().getattr(*name).unwrap();
+                // PyO3 resumes its own `PanicException` as a Rust panic.
+                let payload = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    drop(loaded.replay(&ENDING, *index, || case.call0()));
+                }))
+                .expect_err("the replay ends");
+                payload
+                    .downcast_ref::<String>()
+                    .cloned()
+                    .unwrap_or_default()
+            })
+            .collect()
+    });
+    assert_eq!(
+        ended,
+        ["the reader ends with Fails", "the reader ends with Fails"],
+        "a replay of the second expectation after the piece runs the assert in the piece, so \
+         the piece holds; that assert opens no reading, so the assert of its helper ends no \
+         replay, and neither does its verdict; the replay ends with the verdict of its own \
+         expectation"
+    );
 }
 
 #[test]
@@ -2198,6 +2377,67 @@ fn a_step_of_the_act_after_which_the_process_names_a_replacement_is_a_fault() {
         "the first step of the act after which the process names what the case replaced is a \
          fault, at the line of that step; a test with no step before its first expectation \
          asks the process nothing"
+    );
+}
+
+#[test]
+fn a_piece_asks_the_process_at_its_exit_what_the_case_replaced() {
+    let _filters = FILTERS.lock().unwrap_or_else(PoisonError::into_inner);
+    Python::initialize();
+    Python::attach(kit_in_reach);
+    let replaced = |line: usize| {
+        fault(
+            "hook-replaced",
+            &format!("line {line} replaced sys.excepthook, and a test keeps purba's hooks"),
+        )
+    };
+    assert_eq!(
+        faults(
+            &REPLACING,
+            "from purba import raises\n\n\n\
+             def test_raises():\n    with raises(ZeroDivisionError):\n        1 // 0\n    \
+             assert [] == []\n\n\n\
+             def test_assert():\n    with raises(ZeroDivisionError):\n        \
+             assert 1 // 0 == 0\n    assert [] == []\n",
+            "test_replaced_in_piece.py",
+            &["test_raises", "test_assert"]
+        ),
+        [
+            (replaced(5), vec![true]),
+            ([act(12), replaced(11)].concat(), vec![true]),
+        ],
+        "no step follows a statement that raises, or an assert, inside a piece, so the exit of \
+         the piece asks the process what the case replaced, at the line of its with"
+    );
+}
+
+#[test]
+fn a_piece_that_fails_asks_the_process_before_its_cleanup() {
+    let _filters = FILTERS.lock().unwrap_or_else(PoisonError::into_inner);
+    Python::initialize();
+    Python::attach(kit_in_reach);
+    let [(form, _)] = faults(
+        &REPLACING,
+        "from purba import raises\n\n\n\
+         def test_fails():\n    with raises(ZeroDivisionError):\n        assert 1 == 1\n    \
+         assert [] == []\n",
+        "test_replaced_in_a_failed_piece.py",
+        &["test_fails"],
+    )
+    .try_into()
+    .expect("one test gives one result");
+    assert_eq!(
+        form,
+        [
+            act(6),
+            fault(
+                "hook-replaced",
+                "line 5 replaced sys.excepthook, and a test keeps purba's hooks"
+            )
+        ]
+        .concat(),
+        "a piece that fails ends the case in its cleanup, so the exit asks the process what \
+         the case replaced before that cleanup"
     );
 }
 

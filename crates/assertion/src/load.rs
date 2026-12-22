@@ -430,13 +430,20 @@ fn place(py: Python<'_>, line: usize, file: &Bound<'_, PyAny>) -> PyResult<Strin
 /// The words of an assert at `line` that ran in the act, where `file` is the
 /// module's file, at the place that [`place`] names.
 fn in_the_act(py: Python<'_>, line: usize, file: &Bound<'_, PyAny>) -> PyResult<String> {
-    const RULE: &str = "one test checks one state; check this state in a test of its own";
     Ok(match reach(py, file)? {
-        None => format!("line {line}: an assert ran in the act; {RULE}"),
+        None => ran_in_the_act(line),
         Some((reaches, name)) => format!(
-            "line {reaches} reaches line {line} of {name}, which ran an assert in the act; {RULE}"
+            "line {reaches} reaches line {line} of {name}, which ran an assert in the act; {ACT}"
         ),
     })
+}
+
+/// The rule that an assert in the act breaks.
+const ACT: &str = "one test checks one state; check this state in a test of its own";
+
+/// The words of an assert at `line` of the test's own body that ran in the act.
+fn ran_in_the_act(line: usize) -> String {
+    format!("line {line}: an assert ran in the act; {ACT}")
 }
 
 /// The line that the test runs and the function of the innermost frame, or
@@ -721,6 +728,8 @@ struct State {
     swallowed: Vec<Swallowed>,
     missed: Vec<String>,
     pieces: Vec<(&'static str, usize)>,
+    in_pieces: usize,
+    act: Option<usize>,
     ended: Option<Py<PyAny>>,
 }
 
@@ -945,12 +954,27 @@ impl Read {
 #[pymethods]
 impl Read {
     /// Whether this process reads the expectation at `index`. When it does, a
-    /// reading opens.
+    /// reading opens. An assert inside a piece runs in each process, and opens
+    /// no reading.
     ///
     /// # Errors
     ///
     /// `IndexError` when no expectation has `index`.
     fn reads(&self, py: Python<'_>, index: usize) -> PyResult<bool> {
+        let (in_a_piece, first) = {
+            let state = self.state();
+            (state.ends.is_some() && state.in_pieces > 0, !state.started)
+        };
+        // The statement of a piece is the act's last, so an assert there runs in
+        // each process, and the expectation after the piece is the first.
+        if in_a_piece {
+            if first {
+                let line = self.known(index)?.line;
+                self.fault("assert-before-expectation", ran_in_the_act(line));
+            }
+            self.state().act = Some(index);
+            return Ok(true);
+        }
         let reads = self.forks(py, index)?;
         if reads {
             self.iterators(py, index)?;
@@ -961,7 +985,8 @@ impl Read {
     }
 
     /// Records whether `value` held as the reading of the expectation at
-    /// `index`, and closes the reading. A reader ends here, with its verdict.
+    /// `index`, and closes the reading. A reader ends here, with its verdict,
+    /// unless the assert is inside a piece.
     /// With one more value in `rest`, the expectation compares `value` and that
     /// value by its own operator, and when they do not hold, it records what it
     /// shows. A side can be `None`, so the right side comes in `rest`, where it
@@ -1006,7 +1031,8 @@ impl Read {
         let ends = {
             let mut state = self.state();
             state.reading = false;
-            state.reader.and(state.ends)
+            let act = state.act.take() == Some(index);
+            state.reader.and(state.ends).filter(|_| !act)
         };
         if let Some(ends) = ends {
             ends.end(match held {
@@ -1047,9 +1073,15 @@ impl Read {
     }
 
     /// Runs after each statement of a test before its first expectation, at
-    /// `line`. Records what the case replaced as the fault of the form, and the
-    /// process puts back a hook that it replaced.
+    /// `line`.
     fn step(&self, py: Python<'_>, line: usize) {
+        self.after_a_piece(line);
+        self.kept(py, line);
+    }
+
+    /// Records what the case replaced before its first expectation as the fault
+    /// of the form, at `line`, and the process puts back a hook that it replaced.
+    fn kept(&self, py: Python<'_>, line: usize) {
         let readers = {
             let state = self.state();
             if state.started {
@@ -1057,7 +1089,6 @@ impl Read {
             }
             state.readers
         };
-        self.after_a_piece(line);
         if let Some(replaced) = readers.and_then(|readers| readers.replaced(py)) {
             self.fault(
                 "hook-replaced",
@@ -1146,9 +1177,14 @@ impl With {
 impl With {
     fn __enter__(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
         self.read.get().after_a_piece(self.line);
-        self.enter
+        let entered = self
+            .enter
             .call1(py, (&self.manager,))
-            .map_err(|err| self.keep(py, err, "entry"))
+            .map_err(|err| self.keep(py, err, "entry"))?;
+        if self.piece.is_some() {
+            self.read.get().state().in_pieces += 1;
+        }
+        Ok(entered)
     }
 
     fn __exit__(
@@ -1161,6 +1197,15 @@ impl With {
         let read = self.read.get();
         // A reading that raised ends here, inside the `with` that holds it.
         read.state().reading = false;
+        if self.piece.is_some() {
+            {
+                let mut state = read.state();
+                state.in_pieces = state.in_pieces.saturating_sub(1);
+            }
+            // No step follows a statement that raises, or an assert, inside a
+            // piece, and its cleanup puts back the filters that it set.
+            read.kept(py, self.line);
+        }
         let result = match self.exit.call1(py, (&self.manager, kind, value, traceback)) {
             // A piece that fails ends the case, with its words as a line that missed.
             Err(err) if self.piece.is_some() && err.is_instance_of::<PyAssertionError>(py) => {
