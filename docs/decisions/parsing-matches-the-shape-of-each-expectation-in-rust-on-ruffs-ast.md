@@ -10,12 +10,12 @@ Parsing matches that shape for both.
 |---|---|
 | parsing holds what selection and assertion share: the asserts at the end of a test, the blocks of a statement, and each assert's shape | [the landscape, L59](https://github.com/kalonji-tools/purba/blob/7b0139f2/LANDSCAPE.md?plain=1#L59) |
 | no part but parsing turns Python source into an AST | [the landscape, L146](https://github.com/kalonji-tools/purba/blob/7b0139f2/LANDSCAPE.md?plain=1#L146) |
-| a prototype wrote each shape as an ast-grep rule, a tree pattern on tree-sitter's tree | [the prototype](https://github.com/kalonji-tools/purba/issues/1128#issuecomment-7046130155) |
-| on the 79 modules under `tests/`, the rules and purba give the same 14 findings | [the prototype](https://github.com/kalonji-tools/purba/issues/1128#issuecomment-7046130155) |
-| on 21 test modules that the prototype wrote, the rules and purba disagree on 7 | [the prototype](https://github.com/kalonji-tools/purba/issues/1128#issuecomment-7046130155) |
-| tree-sitter gives `def test_sum(:` a tree with no error node, and ruff refuses it | [the prototype](https://github.com/kalonji-tools/purba/issues/1128#issuecomment-7046130155), which names no version of ast-grep |
-| the rules find a breach in a comment in a list or a comparison, a `\` in a comparison, or the `( )` around a generator, and purba passes each of them | [the prototype](https://github.com/kalonji-tools/purba/issues/1128#issuecomment-7046130155), which names no version of ast-grep |
-| the rules restate which `def` is a test, and disagree with selection on 2 test modules | [the prototype](https://github.com/kalonji-tools/purba/issues/1128#issuecomment-7046130155) |
+| a prototype wrote each shape as an ast-grep rule, a tree pattern on tree-sitter's tree | [issuecomment-7046130155.md L5, L9](../evidence/parsing-matches-the-shape-of-each-expectation-in-rust-on-ruffs-ast/tree-pattern-prototype/issuecomment-7046130155.md) |
+| on the 79 modules under `tests/`, the rules and purba give the same 14 findings | [issuecomment-7046130155.md L7](../evidence/parsing-matches-the-shape-of-each-expectation-in-rust-on-ruffs-ast/tree-pattern-prototype/issuecomment-7046130155.md) |
+| on 21 test modules that the prototype wrote, the rules and purba disagree on 7 | [issuecomment-7046130155.md L11](../evidence/parsing-matches-the-shape-of-each-expectation-in-rust-on-ruffs-ast/tree-pattern-prototype/issuecomment-7046130155.md) |
+| tree-sitter gives `def test_sum(:` a tree with no error node, and ruff refuses it | [issuecomment-7046130155.md L13, L15](../evidence/parsing-matches-the-shape-of-each-expectation-in-rust-on-ruffs-ast/tree-pattern-prototype/issuecomment-7046130155.md), which names no version of ast-grep |
+| the rules find a breach in a comment in a list or a comparison, a `\` in a comparison, or the `( )` around a generator, and purba passes each of them | [issuecomment-7046130155.md L13, L16-L19](../evidence/parsing-matches-the-shape-of-each-expectation-in-rust-on-ruffs-ast/tree-pattern-prototype/issuecomment-7046130155.md), which names no version of ast-grep |
+| the rules restate which `def` is a test, and disagree with selection on 2 test modules | [issuecomment-7046130155.md L1, L13, L20-L21, L26](../evidence/parsing-matches-the-shape-of-each-expectation-in-rust-on-ruffs-ast/tree-pattern-prototype/issuecomment-7046130155.md) |
 
 ## Considered Options
 
@@ -43,4 +43,8 @@ The reviewer reads each tool that a change adds for a second parser.
 `crates/parsing/tests/parse.rs` checks the shapes, the asserts at the end of a test, and the blocks of a statement.
 `mise run test:rust` runs it.
 
-[How do the shapes of an expectation look as tree patterns?](https://github.com/kalonji-tools/purba/issues/1128) holds the measurement.
+[How do the shapes of an expectation look as tree patterns?](https://github.com/kalonji-tools/purba/issues/1128) holds the measurement, in [issuecomment-7046130155.md L5-L21](../evidence/parsing-matches-the-shape-of-each-expectation-in-rust-on-ruffs-ast/tree-pattern-prototype/issuecomment-7046130155.md).
+
+## Evidence
+
+- **[tree-pattern-prototype](../evidence/parsing-matches-the-shape-of-each-expectation-in-rust-on-ruffs-ast/tree-pattern-prototype/).** The agent's resolution of [How do the shapes of an expectation look as tree patterns?](https://github.com/kalonji-tools/purba/issues/1128), as it read on 2026-11-20. Its prototype writes each shape as an ast-grep rule. It compares the findings of the rules and of purba on the 79 modules under `tests/` and on 21 probe modules.

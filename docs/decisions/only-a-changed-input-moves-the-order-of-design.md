@@ -11,8 +11,8 @@ Each of these changes the order.
 | fact | source |
 |---|---|
 | each line of the landscape states purba's shape now | [the register of the landscape](../../LANDSCAPE.md#what-belongs-in-this-file) |
-| the research recommended that the landscape be revised after each design in depth, and that the risks be ranked again against the walking skeleton | [What do established design methods say about drawing a landscape before a deep design?](https://github.com/kalonji-tools/purba/issues/462#issuecomment-6099871177) |
-| the walking skeleton that the research described runs one trivial test, with no fixture, no async and one worker | [What do established design methods say about drawing a landscape before a deep design?](https://github.com/kalonji-tools/purba/issues/462#issuecomment-6099871177) |
+| the research recommended that the landscape be revised after each design in depth, and that the risks be ranked again against the walking skeleton | [issuecomment-6099871177.md L292, L300, L311, L315](../evidence/only-a-changed-input-moves-the-order-of-design/design-methods-research/issuecomment-6099871177.md) |
+| the walking skeleton that the research described runs one trivial test, with no fixture, no async and one worker | [issuecomment-6099871177.md L245, L249](../evidence/only-a-changed-input-moves-the-order-of-design/design-methods-research/issuecomment-6099871177.md) |
 | each input of the order is a line of the landscape | [the landscape](../../LANDSCAPE.md) |
 | a script that needs no Rust library is a bash script | [a script that needs a Rust library that bash cannot call is a cargo script](a-script-that-needs-a-rust-library-is-a-cargo-script.md#decision-outcome) |
 
@@ -62,3 +62,7 @@ It refuses a risk whose row holds another probability, impact, part or concern.
 `lint` runs it, and `Quality` runs it whenever a pull request changes a path that the lint reads.
 `scripts/test/order-of-design.bats` runs it green and red.
 The reviewer decides whether a line became untrue, because [a standard a gate cannot decide does not become a gate](a-standard-a-gate-cannot-decide-does-not-become-a-gate.md) applies.
+
+## Evidence
+
+- **[design-methods-research](../evidence/only-a-changed-input-moves-the-order-of-design/design-methods-research/).** The findings of the agent's research on [What do established design methods say about drawing a landscape before a deep design?](https://github.com/kalonji-tools/purba/issues/462), as they read on 2026-10-10. The agent checked each quote against a downloaded copy of its source. The agent's recommendation is to rank the risks again against a walking skeleton that runs one trivial test. Its second recommendation is to revise the landscape after each design in depth.

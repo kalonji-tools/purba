@@ -46,4 +46,8 @@ A second issue rides along when one change answers both, and the pull request sa
 | one issue is answered | `gh pr view <n> --json closingIssuesReferences` |
 
 [A change is specified before it is built](a-change-is-specified-before-it-is-built.md) places this rule in the steps a change follows.
-The measurements above were made on [May one pull request carry more than one decision?](https://github.com/kalonji-tools/purba/issues/116).
+[May one pull request carry more than one decision?](https://github.com/kalonji-tools/purba/issues/116) holds the measurements above, in [issuecomment-5871401515.md L3-L16](../evidence/one-pull-request-answers-one-issue/decisions-per-pull-request-decision/issuecomment-5871401515.md).
+
+## Evidence
+
+- **[decisions-per-pull-request-decision](../evidence/one-pull-request-answers-one-issue/decisions-per-pull-request-decision/).** The agent's answer on [May one pull request carry more than one decision?](https://github.com/kalonji-tools/purba/issues/116), as it read on 2026-09-28. It counts 54 merged pull requests on `main` at `a8ed513`, and finds none whose title names more than one issue.

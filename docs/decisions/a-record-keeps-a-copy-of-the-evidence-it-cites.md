@@ -67,7 +67,7 @@ A post pass helps only the review of its pull request.
 
 ## Decision Outcome
 
-**Reach:** `docs/evidence/**` `docs/decisions/*.md` `/.config/records-that-link-a-comment` `/prek.toml` `/.editorconfig` `/.config/mise.toml` `/.config/readers` `/pyproject.toml` `scripts/check-links.sh` `scripts/test/check-links.bats` `scripts/check-records.sh` `scripts/check-prose/check-prose.rs` `scripts/test/check-records.bats` `/.config/gates` `.github/workflows/ci.yml` `.github/workflows/cargo-scripts.yml`
+**Reach:** `docs/evidence/**` `docs/decisions/*.md` `/prek.toml` `/.editorconfig` `/.config/mise.toml` `/.config/readers` `/pyproject.toml` `scripts/check-links.sh` `scripts/test/check-links.bats` `scripts/check-records.sh` `scripts/check-prose/check-prose.rs` `scripts/test/check-records.bats` `/.config/gates` `.github/workflows/ci.yml` `.github/workflows/cargo-scripts.yml`
 
 **Area:** writing
 
@@ -128,8 +128,6 @@ A record cites `de826d50` as the commit of the wheel that a probe ran on, and ci
 A link to a whole issue or pull request passes.
 No pattern tells a link to the issue that decided a choice from one that cites a measurement.
 The links in the rerun column of [a link whose server does not answer passes the link gate with a warning](a-link-whose-server-does-not-answer-passes-the-link-gate-with-a-warning.md) keep their link to a CI run, and the check names each.
-A record that `.config/records-that-link-a-comment` names may still link a comment, until a change copies each comment it links.
-The check refuses a line of that list whose record links no comment, so a record leaves the list once a change copies its comments.
 
 **Downside:**
 
@@ -139,8 +137,6 @@ The check refuses a line of that list whose record links no comment, so a record
 - **A writer copies a cited script whole.** Its copy holds code that can run again, which a link to a folder avoids.
 - **Each CI job that runs `lint:records` fetches the whole history.** The check must see each commit of `main`.
 - **A link to a whole issue that cites a measurement passes the check.** A reviewer judges each one.
-- **A record on the list can still gain a link to a comment.** The change that copies its comments copies that one too.
-- **A change can add a line to the list.** No check compares the list with the list on `main`.
 - **A form of address that the check does not name passes.** `scripts/check-records.sh` names each form that it refuses.
 - **The link to the issue in a caption dies on a move to another host.** The copy stays.
 - **No check tells a post pass from another comment.** A reviewer judges whether a line or a command decides each fact that a record takes from a post pass.
@@ -159,8 +155,7 @@ It also refuses a record that links a copy and does not end with Evidence.
 `scripts/check-records.sh` refuses a link in a record to a commit that `main` does not hold, except the two links above, and `scripts/test/check-records.bats` checks that.
 
 `scripts/check-records.sh` refuses a link in a record to a comment or a CI run on GitHub, except the links of the rerun column above.
-A record on the list may still link a comment.
-The check also refuses a line of the list whose record links no comment, and `scripts/test/check-records.bats` checks each refusal.
+`scripts/test/check-records.bats` checks that.
 
 ## Evidence
 
