@@ -98,13 +98,7 @@ any other form by hand."
 \`docs/evidence/<record>/<item>/\`, caption the item under Evidence, and link the copy."
   github_refused="A record links a copy of a comment or of a CI log, never its page on GitHub. \
 The page does not move with git to another host, and GitHub deletes a CI log. Copy the source \
-into \`docs/evidence/<record>/<item>/\`, caption the item under Evidence, and link the copy. A \
-record that \`.config/records-that-link-a-comment\` names may still link a comment."
-  stale_refused="Each line of \`.config/records-that-link-a-comment\` names a record that still \
-links a comment on GitHub. A line whose record links none would let that record link a comment \
-again. Delete each line that is blank, names no record, or names a record with no link to a \
-comment."
-  waiting=.config/records-that-link-a-comment
+into \`docs/evidence/<record>/<item>/\`, caption the item under Evidence, and link the copy."
   purba=https://github.com/kalonji-tools/purba
   landscape >LANDSCAPE.md
   template=docs/decisions/.template.md
@@ -1616,82 +1610,35 @@ FAKE
   [[ "${status}" -eq 0 ]]
 }
 
-@test "a record on the list may link a comment but no CI run, and one off it may link neither" {
+@test "no record may link a comment, a review comment or a CI run, though the old list names it" {
   comment="${purba}/issues/12#issuecomment-34"
   review="${purba}/pull/56/files#r78"
   page="${purba}/actions/runs/123"
   prose "It shows in [a comment](${comment}), [a review](${review}) and [a run](${page})."
-  other=docs/decisions/another-record-holds.md
-  compliant >"${other}"
-  swap_in "${other}" "Something needs a decision." "It shows in [a comment](${comment})."
   mkdir -p .config
-  printf '%s\n' a-record-holds.md >"${waiting}"
+  printf '%s\n' a-record-holds.md >.config/records-that-link-a-comment
 
   run "${script}"
 
   [[ "${status}" -eq 1 ]]
+  output_has_line "  ${record}:5: ${comment}"
+  output_has_line "  ${record}:5: ${review}"
   output_has_line "  ${record}:5: ${page}"
-  output_has_line "  ${other}:5: ${comment}"
-  ! output_has_line "  ${record}:5: ${comment}" || false
-  ! output_has_line "  ${record}:5: ${review}" || false
-  ! output_has_line "  ${waiting}:1: a-record-holds.md" || false
+  output_has_line "${github_refused}"
 }
 
-@test "a line of the list is refused when its record links no comment, or names no record" {
+@test "the check reads no list: a stale line passes, and so does a list that cannot be read" {
   mkdir -p .config
-  printf '%s\n' a-record-holds.md no-such-record.md >"${waiting}"
+  printf '%s\n' a-record-holds.md '' no-such-record.md >.config/records-that-link-a-comment
 
   run "${script}"
 
-  [[ "${status}" -eq 1 ]]
-  output_has_line "${stale_refused}"
-  output_has_line "  ${waiting}:1: a-record-holds.md"
-  output_has_line "  ${waiting}:2: no-such-record.md"
-}
-
-@test "a line of the list is refused when its record links only a CI run and a whole issue" {
-  prose "It shows in [a run](${purba}/actions/runs/123) and [an issue](${purba}/issues/12)."
-  mkdir -p .config
-  printf '%s\n' a-record-holds.md >"${waiting}"
+  [[ "${status}" -eq 0 ]]
+  chmod 000 .config/records-that-link-a-comment
 
   run "${script}"
 
-  [[ "${status}" -eq 1 ]]
-  output_has_line "  ${waiting}:1: a-record-holds.md"
-}
-
-@test "a blank line of the list is refused" {
-  prose "It shows in [a comment](${purba}/issues/12#issuecomment-34)."
-  mkdir -p .config
-  printf '%s\n' a-record-holds.md '' >"${waiting}"
-
-  run "${script}"
-
-  [[ "${status}" -eq 1 ]]
-  output_has_line "${stale_refused}"
-  output_has_line "  ${waiting}:2: "
-}
-
-@test "a list that exists and cannot be read exits 2" {
-  prose "It shows in [a comment](${purba}/issues/12#issuecomment-34)."
-  mkdir -p .config
-  printf '%s\n' a-record-holds.md >"${waiting}"
-  chmod 000 "${waiting}"
-
-  run "${script}"
-
-  chmod 644 "${waiting}"
-  [[ "${status}" -eq 2 ]]
-  [[ "${output}" == *"${waiting} cannot be read."* ]]
-}
-
-@test "a line of the list passes when its record links only a review comment" {
-  prose "It shows in [a review](${purba}/pull/56/files#r78)."
-  mkdir -p .config
-  printf '%s\n' a-record-holds.md >"${waiting}"
-
-  run "${script}"
-
+  chmod 644 .config/records-that-link-a-comment
   [[ "${status}" -eq 0 ]]
 }
 
