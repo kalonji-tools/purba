@@ -4,7 +4,7 @@
 use std::ffi::OsStr;
 use std::fmt;
 
-use purba_config::{Dial, nearest};
+use purba_config::{Dial, kind, nearest};
 
 /// A pattern of the closed list that a test file's name may match.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -116,18 +116,6 @@ fn read(value: &toml::Value) -> Result<Patterns, Vec<String>> {
         r#"test-files under [tool.purba] is {}; write a list, such as ["*_test.py"]"#,
         kind(value)
     )])
-}
-
-/// The kind of `value`, in the words of an error of a dial.
-pub const fn kind(value: &toml::Value) -> &'static str {
-    match value {
-        toml::Value::Array(_) => "a list",
-        toml::Value::String(_) => "a string",
-        toml::Value::Integer(_) | toml::Value::Float(_) => "a number",
-        toml::Value::Boolean(_) => "a boolean",
-        toml::Value::Datetime(_) => "a date",
-        toml::Value::Table(_) => "a table",
-    }
 }
 
 /// The patterns that `items` name, or the words of each item outside the

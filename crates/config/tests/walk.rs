@@ -94,3 +94,40 @@ fn a_pyproject_toml_that_is_not_toml_gives_its_words() {
         "the file from the working folder, and the line and the column of its error"
     );
 }
+
+#[test]
+fn a_tool_purba_that_is_not_a_table_stops_the_walk_with_its_words() {
+    for (name, text, kind) in [
+        ("not_a_table_number", "[tool]\npurba = 1\n", "a number"),
+        ("not_a_table_list", "[[tool.purba]]\n", "a list"),
+    ] {
+        let outer = repository(name);
+        write(&outer, "pyproject.toml", "[tool.purba]\n");
+        write(&outer, "inner/pyproject.toml", text);
+        let start = outer.join("inner/tests");
+        fs::create_dir_all(&start).expect("the test makes the working folder");
+        assert_eq!(
+            walk(&start),
+            Walk::Unread {
+                file: PathBuf::from("../pyproject.toml"),
+                words: format!("purba under [tool] is {kind}; write a table, such as [tool.purba]"),
+            },
+            "the walk stops at the inner file, not at the [tool.purba] above it: {text:?}"
+        );
+    }
+}
+
+#[test]
+fn a_tool_that_is_not_a_table_holds_no_purba_so_the_walk_passes_it() {
+    let outer = repository("tool_not_a_table");
+    write(&outer, "pyproject.toml", "[tool.purba]\n");
+    write(&outer, "inner/pyproject.toml", "tool = 1\n");
+    assert_eq!(
+        walk(&outer.join("inner")),
+        Walk::Found {
+            file: met("../pyproject.toml", &outer),
+            settings: toml::Table::new(),
+        },
+        "the walk passes the inner file, and stops at the [tool.purba] above it"
+    );
+}
