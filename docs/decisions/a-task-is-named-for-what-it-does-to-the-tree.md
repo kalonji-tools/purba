@@ -72,4 +72,8 @@ That is the order `mise tasks ls` prints.
 | each group runs every task under its prefix | `mise tasks deps fmt lint test check` |
 | `ci.yml` runs the lints by their group or their names | `Quality-macOS` runs `mise run lint`, and `Quality` runs the lints that `.github/scripts/lanes.sh` names |
 
-The measurements above were made on [Which naming scheme sorts the command roster?](https://github.com/kalonji-tools/purba/issues/341).
+[Which naming scheme sorts the command roster?](https://github.com/kalonji-tools/purba/issues/341) made the measurements above, in [issuecomment-6044797557.md L46, L48](../evidence/a-task-is-named-for-what-it-does-to-the-tree/task-naming-decision/issuecomment-6044797557.md).
+
+## Evidence
+
+- **[task-naming-decision](../evidence/a-task-is-named-for-what-it-does-to-the-tree/task-naming-decision/).** The agent's resolution of [Which naming scheme sorts the command roster?](https://github.com/kalonji-tools/purba/issues/341), as it read on 2026-10-07. It names a command `<verb>:<subject>`, and lists the facts that the agent measured for the decision.

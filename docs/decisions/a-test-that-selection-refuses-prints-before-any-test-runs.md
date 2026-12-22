@@ -7,7 +7,7 @@
 
 | fact | source |
 |---|---|
-| `async def test_a` prints `unknown: no assert ran` and a `RuntimeWarning`, and `def test_c(x)` prints `raised: TypeError: …` | [the spec of the selection change](https://github.com/kalonji-tools/purba/issues/670#issuecomment-6467653807), on the wheel from `main` at `0484ef3` |
+| `async def test_a` prints `unknown: no assert ran` and a `RuntimeWarning`, and `def test_c(x)` prints `raised: TypeError: …` | [issuecomment-6467653807.md L5, L8-L13, L17](../evidence/a-test-that-selection-refuses-prints-before-any-test-runs/uncallable-test-spec/issuecomment-6467653807.md), on the wheel from `main` at `0484ef3` |
 | each function definition binds the name of the function | [Python's reference](https://docs.python.org/3/reference/executionmodel.html#binding-of-names) |
 | selection orders the tests of a module, and its refused lines, by the first `def` of each name | [lib.rs L649-L655 at ca247088](../evidence/a-test-that-selection-refuses-prints-before-any-test-runs/selection-test-order-code/lib.rs#L649-L655) and [lib.rs L475 at ca247088](../evidence/a-test-that-selection-refuses-prints-before-any-test-runs/selection-test-order-code/lib.rs#L475) |
 
@@ -44,3 +44,4 @@ It checks there that the lines of two tests that selection refuses keep source o
 ## Evidence
 
 - **[selection-test-order-code](../evidence/a-test-that-selection-refuses-prints-before-any-test-runs/selection-test-order-code/).** Selection's library module, which names the tests of a parsed module and refuses those that purba cannot call. It is the module at a commit that said in its comments which def selection judges.
+- **[uncallable-test-spec](../evidence/a-test-that-selection-refuses-prints-before-any-test-runs/uncallable-test-spec/).** The agent's spec on [Selection takes an async test, a generator test and a test with an unfilled parameter as tests it can call](https://github.com/kalonji-tools/purba/issues/670), as it read on 2026-10-28. It replaces an earlier spec. It shows what the wheel from `main` at `0484ef3` prints for each test that purba cannot call, beside what purba prints after the change.

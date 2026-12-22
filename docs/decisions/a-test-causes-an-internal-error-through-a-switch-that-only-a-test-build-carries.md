@@ -8,9 +8,9 @@ No file of a tester causes one on demand, and the [public surface](../../CONTEXT
 
 | fact | source |
 |---|---|
-| a panic in the assert hook ends the run with exit 3, and prints no line for any test | [How does a test cause a defect inside purba during a run?](https://github.com/kalonji-tools/purba/issues/657#issuecomment-6415193768) |
-| a module named `builtins.py` gives a project error | [How does a test cause a defect inside purba during a run?](https://github.com/kalonji-tools/purba/issues/657#issuecomment-6415193768) |
-| a module that declares `coding: latin-1` and holds UTF-8 bytes gives `failed`, where CPython passes | [How does a test cause a defect inside purba during a run?](https://github.com/kalonji-tools/purba/issues/657#issuecomment-6415193768) |
+| a panic in the assert hook ends the run with exit 3, and prints no line for any test | [issuecomment-6415193768.md L5, L9, L11](../evidence/a-test-causes-an-internal-error-through-a-switch-that-only-a-test-build-carries/internal-error-prototype/issuecomment-6415193768.md) |
+| a module named `builtins.py` gives a project error | [issuecomment-6415193768.md L7, L22](../evidence/a-test-causes-an-internal-error-through-a-switch-that-only-a-test-build-carries/internal-error-prototype/issuecomment-6415193768.md) |
+| a module that declares `coding: latin-1` and holds UTF-8 bytes gives `failed`, where CPython passes | [issuecomment-6415193768.md L9, L16](../evidence/a-test-causes-an-internal-error-through-a-switch-that-only-a-test-build-carries/internal-error-prototype/issuecomment-6415193768.md) |
 | a cargo test that hands dispatch a broken rewrite reads the line and the exit code | [proto_657.rs at cb318024](../evidence/a-test-causes-an-internal-error-through-a-switch-that-only-a-test-build-carries/broken-rewrite-cargo-test/proto_657.rs) |
 
 ## Considered Options
@@ -49,3 +49,4 @@ It checks that the wheel without `fault` panics under none of them.
 ## Evidence
 
 - **[broken-rewrite-cargo-test](../evidence/a-test-causes-an-internal-error-through-a-switch-that-only-a-test-build-carries/broken-rewrite-cargo-test/).** A cargo test that hands dispatch four rewrites, three of them broken, and prints each line and exit code. A prototype added it, beside a cargo feature that causes a defect inside purba during a test.
+- **[internal-error-prototype](../evidence/a-test-causes-an-internal-error-through-a-switch-that-only-a-test-build-carries/internal-error-prototype/).** The agent's answers of round 1 on [How does a test cause a defect inside purba during a run?](https://github.com/kalonji-tools/purba/issues/657), as they read on 2026-10-26. A prototype ran on wheels built from `9e35ee0`. It gives the line and the exit code of seven faults in a plain test, and of five in one that catches `BaseException`. Two answers say when a line prints, and that a new issue designs the hand-off to reporting.

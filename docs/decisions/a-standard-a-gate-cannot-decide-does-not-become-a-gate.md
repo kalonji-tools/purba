@@ -39,9 +39,13 @@ A reader who judged nothing satisfies it exactly as well.
 
 ## Confirmation
 
-The refusal of a gate over a judgement was measured on the only one this project built, in [Is the Decision Outcome rule a project goal, and if not, what is it doing in the merge path?](https://github.com/kalonji-tools/purba/issues/96).
+[Is the Decision Outcome rule a project goal, and if not, what is it doing in the merge path?](https://github.com/kalonji-tools/purba/issues/96) measured the refusal of a gate over a judgement on the only one this project built, in [issue-96.md L25-L35](../evidence/a-standard-a-gate-cannot-decide-does-not-become-a-gate/decision-outcome-rule-question/issue-96.md).
 
 What is checkable here is the endpoint.
 A record comment arrives through `issues/{number}/comments`, which carries nothing to resolve.
 `required_review_thread_resolution` therefore cannot reach it.
 A review comment would be reached, and that is the whole distance between a message and a gate.
+
+## Evidence
+
+- **[decision-outcome-rule-question](../evidence/a-standard-a-gate-cannot-decide-does-not-become-a-gate/decision-outcome-rule-question/).** The agent's question of [Is the Decision Outcome rule a project goal, and if not, what is it doing in the merge path?](https://github.com/kalonji-tools/purba/issues/96), as it read on 2026-09-29. It quotes three versions of the rule that disagree, on `main` at `e84035d`. It shows that on each of 28 merged pull requests, the thread that `records.yml` posts resolved with no words.

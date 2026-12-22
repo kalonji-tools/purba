@@ -9,11 +9,11 @@ So `-O` turns strictness off where [the landscape](../../LANDSCAPE.md#the-cross-
 
 | fact | source |
 |---|---|
-| on `main` at `680e274`, under `PYTHONOPTIMIZE=1`, purba prints `passed` for a test whose helper in the test module asserts, and the run exits 0 | [Keep the asserts of a test module under -O, and warn that the others do not run](https://github.com/kalonji-tools/purba/issues/1027) |
-| a plain run refuses that test | [What does purba print when Python strips every assert?](https://github.com/kalonji-tools/purba/issues/683#issuecomment-6915316724) |
-| at optimize level 0, under `-O`, each probe compiles to the same bytecode as in a plain run | the same |
-| pytest 9.2.0 keeps the asserts of a test module under `-O`, and warns on each run, also for a path that does not exist | the same, and [1027-optimize at 0064f4fb](../evidence/a-test-module-keeps-its-asserts-under-o/optimize-warning-probe/) |
-| no test file named `test_*.py` or `*_test.py` in the 9 pinned suites of [1015-rules-cost at 8e712dbf](../evidence/a-test-module-keeps-its-asserts-under-o/cost-of-the-rules/) reads `__debug__`: 0 of 189 | [What does purba print when Python strips every assert?](https://github.com/kalonji-tools/purba/issues/683#issuecomment-6915316724) |
+| on `main` at `680e274`, under `PYTHONOPTIMIZE=1`, purba prints `passed` for a test whose helper in the test module asserts, and the run exits 0 | [issue-1027.md L13-L31](../evidence/a-test-module-keeps-its-asserts-under-o/optimize-assert-task/issue-1027.md) |
+| a plain run refuses that test | [issuecomment-6915316724.md L26, L28](../evidence/a-test-module-keeps-its-asserts-under-o/stripped-assert-decision/issuecomment-6915316724.md) |
+| at optimize level 0, under `-O`, each probe compiles to the same bytecode as in a plain run | [issuecomment-6915316724.md L38](../evidence/a-test-module-keeps-its-asserts-under-o/stripped-assert-decision/issuecomment-6915316724.md) |
+| pytest 9.2.0 keeps the asserts of a test module under `-O`, and warns on each run, also for a path that does not exist | [issuecomment-6915316724.md L40](../evidence/a-test-module-keeps-its-asserts-under-o/stripped-assert-decision/issuecomment-6915316724.md), and [1027-optimize at 0064f4fb](../evidence/a-test-module-keeps-its-asserts-under-o/optimize-warning-probe/) |
+| no test file named `test_*.py` or `*_test.py` in the 9 pinned suites of [1015-rules-cost at 8e712dbf](../evidence/a-test-module-keeps-its-asserts-under-o/cost-of-the-rules/) reads `__debug__`: 0 of 189 | [issuecomment-6915316724.md L49, L51](../evidence/a-test-module-keeps-its-asserts-under-o/stripped-assert-decision/issuecomment-6915316724.md) |
 
 ## Considered Options
 
@@ -59,3 +59,5 @@ It checks that a plain run leaves stderr empty.
 
 - **[optimize-warning-probe](../evidence/a-test-module-keeps-its-asserts-under-o/optimize-warning-probe/).** Runs of purba with its warning under -O in three places, beside pytest, and runs of mutations of the change. A script ran seven modules under each place with PYTHONOPTIMIZE set, and pytest 9.2.0 as the control. Another reverted optimize=0 or dropped the warning, then ran the change's bats file alone and every bats file under -O.
 - **[cost-of-the-rules](../evidence/a-test-module-keeps-its-asserts-under-o/cost-of-the-rules/).** Counts of what purba's rules refuse in nine pinned test suites, and of how often their tests touch nine practices. A script cloned each suite at its pinned commit, and imported or ran nothing in the clones. A Rust example called purba's selection on each test file, and other scripts counted reasons, shapes and practices.
+- **[optimize-assert-task](../evidence/a-test-module-keeps-its-asserts-under-o/optimize-assert-task/).** The agent's task [Keep the asserts of a test module under -O, and warn that the others do not run](https://github.com/kalonji-tools/purba/issues/1027), as it read on 2026-11-16. A prototype built a wheel of `main` at `680e274` with the change. The task gives what that wheel and pytest 9.2.0 print under `-O`.
+- **[stripped-assert-decision](../evidence/a-test-module-keeps-its-asserts-under-o/stripped-assert-decision/).** The agent's resolution of [What does purba print when Python strips every assert?](https://github.com/kalonji-tools/purba/issues/683), as it read on 2026-11-16. It decides that a test module keeps its asserts under `-O`. A run under `-O` then warns that the asserts of every other module do not run.
