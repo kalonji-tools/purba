@@ -45,11 +45,11 @@ No signature is available as a third place: GitHub does not sign what a rebase m
 
 | fact | source |
 |---|---|
-| a pull request from a fork gives the workflow a read-only token | [the measurement of arm A](https://github.com/kalonji-tools/purba/issues/80#issuecomment-5713494711) |
-| on such a pull request GitHub refuses the push of the sign job, and `maintainer_can_modify` does not change that; purba measured both | [the measured conditions, item 2](https://github.com/kalonji-tools/purba/issues/80#issuecomment-5713708511) |
-| the sign job amends every commit that a pull request adds, and an amended commit is a new commit object | [Can an act by a person be made impossible for their agent to forge?](https://github.com/kalonji-tools/purba/issues/106) |
+| a pull request from a fork gives the workflow a read-only token | [issuecomment-5713494711.md L10-L17](../evidence/liability-is-recorded-from-the-act-that-makes-it-true/sign-off-arms-prototype/issuecomment-5713494711.md) |
+| on such a pull request GitHub refuses the push of the sign job, and `maintainer_can_modify` does not change that; purba measured both | [issuecomment-5713708511.md L36, L39](../evidence/liability-is-recorded-from-the-act-that-makes-it-true/sign-off-arms-prototype/issuecomment-5713708511.md) |
+| the sign job amends every commit that a pull request adds, and an amended commit is a new commit object | [issue-106.md L25](../evidence/liability-is-recorded-from-the-act-that-makes-it-true/forgery-question/issue-106.md) |
 | GitHub's documentation says that Rebase and Merge adds commits without commit signature verification | [About merge methods on GitHub, "Rebasing and merging your commits"](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/about-merge-methods-on-github#rebasing-and-merging-your-commits) |
-| a signature proves that an entity holds a key, and the agent can use a key that sits unprotected where the agent runs | [Can an act by a person be made impossible for their agent to forge?](https://github.com/kalonji-tools/purba/issues/106) |
+| a signature proves that an entity holds a key, and the agent can use a key that sits unprotected where the agent runs | [issue-106.md L29](../evidence/liability-is-recorded-from-the-act-that-makes-it-true/forgery-question/issue-106.md) |
 
 ## Considered Options
 
@@ -197,7 +197,7 @@ The job once read no verdict for `Build` 13 seconds after `Build` concluded.
 No later event started this job, and it reported `Sign-off` only when somebody ran it again by hand.
 The pull request stays blocked until something starts this job again.
 Closing the pull request and reopening it does that, with no write access.
-The measurement is recorded on [The sign job reads the last gate as having no verdict, and nothing starts it again](https://github.com/kalonji-tools/purba/issues/611).
+[The sign job reads the last gate as having no verdict, and nothing starts it again](https://github.com/kalonji-tools/purba/issues/611) holds the measurement, in [issue-611.md L5-L18](../evidence/liability-is-recorded-from-the-act-that-makes-it-true/last-gate-verdict-task/issue-611.md).
 
 `.github/scripts/carry-verdicts.sh` holds the rule, and it is given the contexts it may carry and does not decide which ones qualify.
 A gate that reads a commit message can never be carried, because the rewrite edits the thing that gate reads.
@@ -232,9 +232,9 @@ Read it back with `git log --format='%(trailers:key=Accepted-by)' <base>..HEAD`,
 
 [`main` requires only `Sign-off`, and accepts it only from `purba-sign`](a-required-check-of-main-counts-only-from-github-actions.md) says which reporter of `Sign-off` the ruleset accepts.
 
-The measurements behind the rows above were made in a throwaway repository, and they are recorded on [Does the sign-off land in git, and in what order do liability, review and merge happen?](https://github.com/kalonji-tools/purba/issues/80) and on [Write the sign job that records acceptance in the commit](https://github.com/kalonji-tools/purba/issues/103), and on [check that every commit carries the origin trailer its contributor owes](https://github.com/kalonji-tools/purba/issues/105).
+The rows above come from measurements in a throwaway repository. Three issues hold them: [Does the sign-off land in git, and in what order do liability, review and merge happen?](https://github.com/kalonji-tools/purba/issues/80), in [issuecomment-5713494711.md L3](../evidence/liability-is-recorded-from-the-act-that-makes-it-true/sign-off-arms-prototype/issuecomment-5713494711.md) and [issuecomment-5713708511.md L5-L17](../evidence/liability-is-recorded-from-the-act-that-makes-it-true/sign-off-arms-prototype/issuecomment-5713708511.md), [Write the sign job that records acceptance in the commit](https://github.com/kalonji-tools/purba/issues/103), in [issuecomment-5715650326.md L11-L17](../evidence/liability-is-recorded-from-the-act-that-makes-it-true/sign-job-trailer-arm/issuecomment-5715650326.md), and [check that every commit carries the origin trailer its contributor owes](https://github.com/kalonji-tools/purba/issues/105), in [issuecomment-5720004252.md L18-L32](../evidence/liability-is-recorded-from-the-act-that-makes-it-true/origin-trailer-prototype/issuecomment-5720004252.md).
 
-The exception above was measured on this repository, because the setting is a property of it, and it is recorded on [Two claims about bringing a branch current are false](https://github.com/kalonji-tools/purba/issues/166).
+The agent measured the exception above on this repository, because the setting is a property of the repository. [Two claims about bringing a branch current are false](https://github.com/kalonji-tools/purba/issues/166) holds the measurement, in [issuecomment-5820855129.md L3-L18](../evidence/liability-is-recorded-from-the-act-that-makes-it-true/web-sign-off-defect/issuecomment-5820855129.md).
 
 **The mechanism that writes `Accepted-by:` cannot run on a pull request from a fork.**
 On the pull request event the token is read only, and the push is refused.
@@ -252,11 +252,22 @@ The gate-completed event then names no pull request.
 The branch of that pull request may also no longer exist.
 On that event, the job writes a failed `Sign-off` on the head of the pull request when a rule refuses the branch or cannot run.
 The job then exits 0, because its own check run lands on the head of `main`.
-The measurement is recorded on [On the gate-completed event, sign marks main red when the branch is gone or a commit is unsigned](https://github.com/kalonji-tools/purba/issues/888).
+[On the gate-completed event, sign marks main red when the branch is gone or a commit is unsigned](https://github.com/kalonji-tools/purba/issues/888) holds the measurement, in [issuecomment-6753947762.md L5-L16](../evidence/liability-is-recorded-from-the-act-that-makes-it-true/gone-branch-skip-probe/issuecomment-6753947762.md).
 
 A pull request from a fork left three skipped `sign` runs on the head of `main`.
 At that time, the first step of the `sign` job refused the pull request on its head.
-The measurement is recorded on [On the gate-completed event, sign refuses a pull request from a fork and marks main red](https://github.com/kalonji-tools/purba/issues/754).
+[On the gate-completed event, sign refuses a pull request from a fork and marks main red](https://github.com/kalonji-tools/purba/issues/754) holds the measurement, in [issuecomment-6626569873.md L5-L11](../evidence/liability-is-recorded-from-the-act-that-makes-it-true/fork-pull-request-probe/issuecomment-6626569873.md).
 
 The row on whether the contributor read what they signed is the point of the whole mechanism, and no check can ever make it.
 A detector good enough to suggest is not good enough to gate.
+
+## Evidence
+
+- **[sign-off-arms-prototype](../evidence/liability-is-recorded-from-the-act-that-makes-it-true/sign-off-arms-prototype/).** The agent's prototypes on [Does the sign-off land in git, and in what order do liability, review and merge happen?](https://github.com/kalonji-tools/purba/issues/80), as they read on 2026-09-17. Arms A to D run in a throwaway repository, on which the agent account has only `pull` permission. Arm E measures a review approval on a mirror of purba's ruleset, across a push that keeps the tree.
+- **[forgery-question](../evidence/liability-is-recorded-from-the-act-that-makes-it-true/forgery-question/).** The agent's question [Can an act by a person be made impossible for their agent to forge?](https://github.com/kalonji-tools/purba/issues/106), as it read on 2026-09-17. It counts the signed commits on `main`. It also says that an amend by the sign job makes a new commit object. The copy is the version before the edit of 2026-09-23, which added the command that `CONTRIBUTING.md` gives a person.
+- **[last-gate-verdict-task](../evidence/liability-is-recorded-from-the-act-that-makes-it-true/last-gate-verdict-task/).** The agent's task [The sign job reads the last gate as having no verdict, and nothing starts it again](https://github.com/kalonji-tools/purba/issues/611), as it read on 2026-10-21. It times each run of the sign job on a pull request at head `04058df`. Only a re-run by hand posts `Sign-off`.
+- **[origin-trailer-prototype](../evidence/liability-is-recorded-from-the-act-that-makes-it-true/origin-trailer-prototype/).** The agent's prototype result on [Check that every commit carries the origin trailer its contributor owes](https://github.com/kalonji-tools/purba/issues/105), as it read on 2026-09-17. Four arms run a copy of purba's `sign.yml` on a repository whose ruleset mirrors `protect-main`. The ruleset has no bypass actor.
+- **[sign-job-trailer-arm](../evidence/liability-is-recorded-from-the-act-that-makes-it-true/sign-job-trailer-arm/).** The agent's prototype result on [Write the sign job that records acceptance in the commit](https://github.com/kalonji-tools/purba/issues/103), as it read on 2026-09-17. Arm L replays the branch of a pull request with three commits, and each commit takes the `Accepted-by:` trailer. One approval survives the rewrite of every SHA on the branch.
+- **[web-sign-off-defect](../evidence/liability-is-recorded-from-the-act-that-makes-it-true/web-sign-off-defect/).** The agent's measurement on the bug [Two claims about bringing a branch current are false](https://github.com/kalonji-tools/purba/issues/166), as it read on 2026-09-24. It gives two readings of the setting of the web sign-off on this repository, eight minutes apart.
+- **[gone-branch-skip-probe](../evidence/liability-is-recorded-from-the-act-that-makes-it-true/gone-branch-skip-probe/).** The agent's measurement on [On the gate-completed event, sign marks main red when the branch is gone or a commit is unsigned](https://github.com/kalonji-tools/purba/issues/888), as it read on 2026-11-09. A probe opens a draft pull request from `681e902`, closes it and deletes its branch. The three gates of that pull request then start three `sign` runs, and each one skips.
+- **[fork-pull-request-probe](../evidence/liability-is-recorded-from-the-act-that-makes-it-true/fork-pull-request-probe/).** The agent's measurement on [On the gate-completed event, sign refuses a pull request from a fork and marks main red](https://github.com/kalonji-tools/purba/issues/754), as it read on 2026-11-04. It lists each run of a pull request from a fork, on `main` at `2159262`, and the head where each check run lands. No check run on the head of `main` failed.

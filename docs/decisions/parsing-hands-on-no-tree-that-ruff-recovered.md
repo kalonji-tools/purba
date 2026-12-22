@@ -8,11 +8,11 @@ Parsing kept only whether ruff found an error, and handed the recovered tree to 
 
 | fact | source |
 |---|---|
-| selection names `test_bad1` from the tree that ruff recovered for `def test_bad1(:`, and each test of the module prints as blocked | [the spec](https://github.com/kalonji-tools/purba/issues/671#issuecomment-6498427165) |
-| a module with a syntax error and no test prints `0 tests`, and exits 2 | [the probe of `b82e8b6`](https://github.com/kalonji-tools/purba/issues/671#issuecomment-6491871031) |
-| ruff passes `return` outside a function, and `nonlocal` with no binding, and CPython refuses both | [the probe of `b82e8b6`](https://github.com/kalonji-tools/purba/issues/671#issuecomment-6491871031) |
-| ruff lists three errors for a module where CPython names one, and two of them come from one mistake | [the spec](https://github.com/kalonji-tools/purba/issues/671#issuecomment-6498427165) |
-| ruff's own drop of a recovered tree overflows a 256 KiB stack on a module that nests deep | [the spec](https://github.com/kalonji-tools/purba/issues/671#issuecomment-6498427165) |
+| selection names `test_bad1` from the tree that ruff recovered for `def test_bad1(:`, and each test of the module prints as blocked | [issuecomment-6498427165.md L8, L10-L15, L28](../evidence/parsing-hands-on-no-tree-that-ruff-recovered/recovered-tree-task/issuecomment-6498427165.md) |
+| a module with a syntax error and no test prints `0 tests`, and exits 2 | [issuecomment-6491871031.md L5, L11-L12](../evidence/parsing-hands-on-no-tree-that-ruff-recovered/recovered-tree-task/issuecomment-6491871031.md) |
+| ruff passes `return` outside a function, and `nonlocal` with no binding, and CPython refuses both | [issuecomment-6491871031.md L1, L5, L9-L10, L15](../evidence/parsing-hands-on-no-tree-that-ruff-recovered/recovered-tree-task/issuecomment-6491871031.md) |
+| ruff lists three errors for a module where CPython names one, and two of them come from one mistake | [issuecomment-6498427165.md L50, L55, L118, L120](../evidence/parsing-hands-on-no-tree-that-ruff-recovered/recovered-tree-task/issuecomment-6498427165.md) |
+| ruff's own drop of a recovered tree overflows a 256 KiB stack on a module that nests deep | [issuecomment-6498427165.md L59, L83](../evidence/parsing-hands-on-no-tree-that-ruff-recovered/recovered-tree-task/issuecomment-6498427165.md) |
 
 ## Considered Options
 
@@ -50,3 +50,7 @@ test_paren.py project error: SyntaxError: Expected a parameter or the end of the
 `mise run test:rust` checks the error, its location, and that the parse of a deep module that does not parse frees its tree.
 It checks command's lines for a module that does not parse, with a test and with none.
 `mise run test:wheel` checks the lines of a module that does not parse and holds tests, on the installed `purba`.
+
+## Evidence
+
+- **[recovered-tree-task](../evidence/parsing-hands-on-no-tree-that-ruff-recovered/recovered-tree-task/).** The agent's measurement and its spec on [A file that does not parse shows when assertion loads it, and not when parsing reads it](https://github.com/kalonji-tools/purba/issues/671), as they read on 2026-10-29. The measurement runs six modules on the wheel of `main` at `b82e8b6`. It also records what the person decided. The spec builds on `main` at `b64bb14`, and shows what three modules print before and after the change.

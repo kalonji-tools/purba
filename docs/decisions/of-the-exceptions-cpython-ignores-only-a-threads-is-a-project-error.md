@@ -9,8 +9,8 @@ No record says which exceptions on `sys.unraisablehook` are a project error.
 
 | fact | source |
 |---|---|
-| on `main` at `03d2170`, when a thread that `_thread` starts raises in a test, purba prints `passed` for the test, and the run exits 0 | [An exception in a thread that _thread started gives no error, and the run exits 0](https://github.com/kalonji-tools/purba/issues/816) |
-| `sys.unraisablehook` also takes the exception of a `__del__`, a weakref callback, a generator that closes, and an `atexit` function | [the spec of that issue](https://github.com/kalonji-tools/purba/issues/816#issuecomment-6739544129) |
+| on `main` at `03d2170`, when a thread that `_thread` starts raises in a test, purba prints `passed` for the test, and the run exits 0 | [issue-816.md L16-L40](../evidence/of-the-exceptions-cpython-ignores-only-a-threads-is-a-project-error/thread-exception-task/issue-816.md) |
+| `sys.unraisablehook` also takes the exception of a `__del__`, a weakref callback, a generator that closes, and an `atexit` function | [issuecomment-6739544129.md L20-L24](../evidence/of-the-exceptions-cpython-ignores-only-a-threads-is-a-project-error/thread-exception-task/issuecomment-6739544129.md) |
 | the message of a call to `sys.unraisablehook` from a thread that `_thread` starts begins with `Exception ignored in thread started by` | [CPython 3.12 `_threadmodule.c`](https://github.com/python/cpython/blob/v3.12.0/Modules/_threadmodule.c#L1088) and [`errors.c`](https://github.com/python/cpython/blob/v3.12.0/Python/errors.c#L1646), [CPython 3.14 `_threadmodule.c`](https://github.com/python/cpython/blob/v3.14.0/Modules/_threadmodule.c#L365-L366) |
 | from CPython 3.13 on, that call carries no object | [CPython 3.13 `_threadmodule.c`](https://github.com/python/cpython/blob/v3.13.0/Modules/_threadmodule.c#L343-L344) and [`errors.c`](https://github.com/python/cpython/blob/v3.13.0/Python/errors.c#L1680-L1688) |
 | CPython drops a `SystemExit`, or a subclass of it, that such a thread raises, and calls no hook | [CPython 3.12 `_threadmodule.c`](https://github.com/python/cpython/blob/v3.12.0/Modules/_threadmodule.c#L1083-L1086), [CPython 3.14 `_threadmodule.c`](https://github.com/python/cpython/blob/v3.14.0/Modules/_threadmodule.c#L359-L363) |
@@ -48,3 +48,7 @@ The `wheel` job of `ci.yml` runs these checks on each Python of its matrix.
 
 `mise run test:rust` checks that such an exception charges the test that runs when the thread raises, not the load that started it.
 No command checks that a `SystemExit` from such a thread gives no error.
+
+## Evidence
+
+- **[thread-exception-task](../evidence/of-the-exceptions-cpython-ignores-only-a-threads-is-a-project-error/thread-exception-task/).** The agent's task [An exception in a thread that _thread started gives no error, and the run exits 0](https://github.com/kalonji-tools/purba/issues/816), as it read on 2026-11-09. On the wheel of `main` at `03d2170`, it runs a test whose `_thread` thread raises. The agent's spec of the same day lists four other sources of `sys.unraisablehook`, such as a `__del__` and an `atexit` function.

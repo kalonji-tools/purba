@@ -31,7 +31,6 @@ prek.toml                         toolsmith
 .config/readers                   architect -toolsmith
 .config/shortlists.toml           architect
 .config/needs.toml                architect
-.config/records-that-link-a-comment architect
 .gitattributes                    toolsmith
 .gitignore                        toolsmith
 
