@@ -100,6 +100,67 @@ fn judged(name: &str, text: &str) -> (Vec<String>, Vec<String>) {
     )
 }
 
+/// Each `case(…)` of the module that `text` holds that makes no case of a test
+/// of the module, in its words.
+fn strays(name: &str, text: &str) -> Vec<String> {
+    let file = write(name, text);
+    let module = purba_parsing::parse(&file).expect("the module parses");
+    let selected =
+        purba_selection::select(&from_root("test_m.py"), &purba_parsing::Facts::of(&module));
+    selected
+        .before_the_run()
+        .iter()
+        .filter_map(|line| match line {
+            purba_selection::Before::Stray(stray) => Some(stray.to_string()),
+            purba_selection::Before::Refused(_) | purba_selection::Before::NameNear(_) => None,
+        })
+        .collect()
+}
+
+#[test]
+fn a_case_of_a_test_name_is_of_another_module_and_a_case_of_any_other_name_is_of_a_fixture() {
+    let lines = strays(
+        "test_strays.py",
+        concat!(
+            "from helpers import build as test_build\n",
+            "from purba import case\n",
+            "from test_fmt import test_format as fmt\n\n\n",
+            "def writer():\n    return 1\n\n\n",
+            "built = case(test_build)\n",
+            "formatted = case(fmt)\n",
+            "dotted = case(helpers.test_x)\n",
+            "written = case(writer)\n",
+        ),
+    );
+
+    let move_beside = "a case sits in the module of its test, so move it beside";
+    assert_eq!(
+        lines,
+        [
+            format!(
+                "[case-of-another-module] built (line 10) is a case of build, a test of the \
+                 module helpers: {move_beside} build"
+            ),
+            format!(
+                "[case-of-another-module] formatted (line 11) is a case of test_format, a test \
+                 of the module test_fmt: {move_beside} test_format"
+            ),
+            format!(
+                "[case-of-another-module] dotted (line 12) is a case of test_x: \
+                 {move_beside} test_x"
+            ),
+            "written is a case of writer, a fixture: a case is of a test, a function named \
+             `test…`; to set an input of the fixture writer, give it in a case of a test: \
+             `case(test_…, x=use(writer, key=…))`, or where the test does not name writer, \
+             `x=use(f, y=use(writer, key=…))`"
+                .to_owned(),
+        ],
+        "a name that starts with test, or that an import binds from such a name, or the last \
+         name of a dotted name that does, names a test of another module; any other name \
+         names a fixture"
+    );
+}
+
 #[test]
 fn a_test_that_purba_cannot_call_is_refused_with_its_reason() {
     let (tests, refused) = judged(
@@ -2462,6 +2523,29 @@ fn a_patch_in_a_test_body_is_refused_by_its_target() {
         ],
         "each patch of unittest.mock, in a with or not, and each assignment, del, setattr() \
          and delattr() of a name or an item of an import, by its target through the imports"
+    );
+}
+
+#[test]
+fn a_patch_through_a_dotted_import_in_the_test_body_is_refused_by_its_target() {
+    let (tests, refused) = judged(
+        "test_patched_own_import.py",
+        concat!(
+            "def test_own():\n",
+            "    import unittest.mock\n",
+            "    unittest.mock.patch(\"lending.borrow\", print)\n",
+            "    assert 1 == 1\n",
+        ),
+    );
+
+    assert!(tests.is_empty(), "no test: {tests:?}");
+    assert_eq!(
+        refused,
+        [format!(
+            "test_m.py::test_own {}",
+            patched(3, "lending.borrow")
+        )],
+        "`import unittest.mock` in the test's body binds unittest, so the patch reads through it"
     );
 }
 

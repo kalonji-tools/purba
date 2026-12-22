@@ -192,6 +192,20 @@ def test_module():
     assert 1 == 1
 "#,
     );
+    let (_, dotted) = judged(
+        "test_skip_if_bound_dotted.py",
+        r#"import sys
+
+import purba.sub.deep
+
+purba = None
+
+
+@purba.skip_if(sys.platform == "linux", "r")
+def test_module():
+    assert 1 == 1
+"#,
+    );
 
     assert_eq!(
         tests,
@@ -211,6 +225,14 @@ def test_module():
             "test_m.py::test_module [name-bound-again] line 5 binds purba again, {holds}"
         )],
         "a binding of purba after its import refuses the test that uses it"
+    );
+    assert_eq!(
+        dotted,
+        [format!(
+            "test_m.py::test_module [name-bound-again] line 5 binds purba again, {holds}"
+        )],
+        "`import purba.sub.deep` binds purba, its first name, so a binding of purba after it \
+         refuses the test that uses it"
     );
 }
 

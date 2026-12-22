@@ -193,8 +193,8 @@ impl<'m> Facts<'m> {
         while let Some((statement, place)) = pending.pop() {
             if matches!(place, Place::Top | Place::Under(_)) {
                 facts.statements.push(statement);
-                for (name, origin) in origins(statement) {
-                    facts.imports.insert(bound(name), origin);
+                for import in origins(statement) {
+                    facts.imports.insert(import.name, import.origin);
                 }
             }
             match statement {
@@ -289,6 +289,12 @@ enum Place<'m> {
     Def,
 }
 
+/// Whether `name` is the name of a test: it starts with `test`.
+#[must_use]
+pub fn is_test_name(name: &str) -> bool {
+    name.starts_with("test")
+}
+
 /// The tests among `candidates`, each `def` beside its place, in source order.
 fn tests<'m>(candidates: Vec<(Place<'m>, &'m StmtFunctionDef)>) -> Vec<Test<'m>> {
     let top: HashSet<&str> = candidates
@@ -301,7 +307,7 @@ fn tests<'m>(candidates: Vec<(Place<'m>, &'m StmtFunctionDef)>) -> Vec<Test<'m>>
     let mut firsts: HashMap<&str, TextSize> = HashMap::new();
     for (place, function) in candidates {
         let name = function.name.as_str();
-        if !name.starts_with("test") {
+        if !is_test_name(name) {
             continue;
         }
         let (classes, under) = match place {
@@ -361,25 +367,33 @@ fn bindings(body: &[Stmt]) -> HashMap<&str, Vec<Binding>> {
     found
 }
 
-/// Where each name of an `import` comes from, by the name it binds. `import a.b`
+/// A name that an `import` binds.
+pub struct Imported<'a> {
+    /// The name.
+    pub name: &'a str,
+    /// Where the import writes the name, or the dotted path that starts with it.
+    pub at: TextSize,
+    /// Where the name comes from.
+    pub origin: String,
+}
+
+/// Each name that an `import` binds, with where it comes from. `import a.b`
 /// binds `a`, which comes from `a`.
 /// <https://docs.python.org/3.12/reference/simple_stmts.html#the-import-statement>
 #[must_use]
-pub fn origins(statement: &Stmt) -> Vec<(&Identifier, String)> {
+pub fn origins(statement: &Stmt) -> Vec<Imported<'_>> {
     match statement {
         Stmt::Import(import) => import
             .names
             .iter()
             .map(|alias| {
-                alias.asname.as_ref().map_or_else(
-                    || {
-                        (
-                            &alias.name,
-                            alias.name.split('.').next().unwrap_or_default().to_owned(),
-                        )
-                    },
-                    |asname| (asname, alias.name.to_string()),
-                )
+                let (name, at) = binds(alias);
+                let origin = if alias.asname.is_some() {
+                    alias.name.to_string()
+                } else {
+                    name.to_owned()
+                };
+                Imported { name, at, origin }
             })
             .collect(),
         Stmt::ImportFrom(import) => {
@@ -395,7 +409,8 @@ pub fn origins(statement: &Stmt) -> Vec<(&Identifier, String)> {
                     } else {
                         format!("{from}.{}", alias.name)
                     };
-                    (alias.asname.as_ref().unwrap_or(&alias.name), origin)
+                    let (name, at) = binds(alias);
+                    Imported { name, at, origin }
                 })
                 .collect()
         }
@@ -403,10 +418,18 @@ pub fn origins(statement: &Stmt) -> Vec<(&Identifier, String)> {
     }
 }
 
-/// The name that an `import` of `name` binds: `import a.b` binds `a`.
-#[must_use]
-pub fn bound(name: &Identifier) -> &str {
-    name.as_str().split('.').next().unwrap_or_default()
+/// The name that `alias` of an `import` binds, and where the import writes it:
+/// its `as` name, or else the first name of its path. `import a.b` binds `a`.
+fn binds(alias: &Alias) -> (&str, TextSize) {
+    alias.asname.as_ref().map_or_else(
+        || {
+            (
+                alias.name.split('.').next().unwrap_or_default(),
+                alias.name.start(),
+            )
+        },
+        |asname| (asname.as_str(), asname.start()),
+    )
 }
 
 /// The names that one scope binds, and the names it declares `global`.
@@ -491,15 +514,8 @@ impl<'a> Arms<'a> for Scope<'a> {
     }
 
     fn alias(&mut self, alias: &'a Alias) {
-        match &alias.asname {
-            Some(asname) => self.bind(asname),
-            // `import a.b` binds `a`.
-            // https://docs.python.org/3.12/reference/simple_stmts.html#the-import-statement
-            None if alias.name.as_str() != "*" => {
-                let first = alias.name.split('.').next().unwrap_or_default();
-                self.names.push((first, alias.name.start()));
-            }
-            None => {}
+        if alias.name.as_str() != "*" {
+            self.names.push(binds(alias));
         }
     }
 

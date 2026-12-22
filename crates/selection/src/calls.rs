@@ -6,7 +6,7 @@ use std::fmt;
 
 use purba_config::FromRoot;
 use purba_kit::{CASE, MODULE};
-use purba_parsing::{Arms, Enter, Facts, Node, walk};
+use purba_parsing::{Arms, Enter, Facts, Node, is_test_name, walk};
 use ruff_python_ast::{Expr, ExprCall};
 use ruff_text_size::{Ranged, TextSize};
 
@@ -155,8 +155,8 @@ fn foreign(
             };
         }
     };
-    let named = matches!(first, Expr::Name(name) if name.id.starts_with("test"));
-    if named || test.starts_with("test") {
+    let named = matches!(first, Expr::Name(name) if is_test_name(&name.id));
+    if named || is_test_name(&test) {
         Kind::OtherModule {
             case: case.to_owned(),
             line,

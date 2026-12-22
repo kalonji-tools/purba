@@ -4,7 +4,7 @@ use std::collections::HashSet;
 use std::fmt;
 
 use purba_config::FromRoot;
-use purba_parsing::Facts;
+use purba_parsing::{Facts, is_test_name};
 use ruff_python_ast::Stmt;
 use ruff_text_size::{Ranged, TextSize};
 
@@ -79,9 +79,9 @@ pub fn names_near(path: &FromRoot, facts: &Facts<'_>) -> Vec<(TextSize, NameNear
         .collect()
 }
 
-/// Whether `name` does not start with `test`, and its first word, which ends
+/// Whether `name` is not the name of a test, and its first word, which ends
 /// at its first `_`, is at most one edit from `test` when case is ignored.
 fn is_near(name: &str) -> bool {
     let word = name.split('_').next().unwrap_or_default();
-    !name.starts_with("test") && purba_config::distance(&word.to_lowercase(), "test") <= 1
+    !is_test_name(name) && purba_config::distance(&word.to_lowercase(), "test") <= 1
 }
