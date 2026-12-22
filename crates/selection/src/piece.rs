@@ -6,7 +6,6 @@ use std::collections::HashMap;
 use purba_kit::{MODULE, SKIP_IF};
 use purba_parsing::{Facts, origins};
 use ruff_python_ast::{Decorator, Expr, UnaryOp};
-use ruff_text_size::Ranged;
 
 /// A piece that `decorator` names: the name that the module imports from
 /// purba, through which the decorator reaches it, and the words of its fault,
@@ -43,7 +42,7 @@ pub fn of<'d>(
     }
     let literal = call
         .and_then(|call| call.arguments.args.first())
-        .is_some_and(is_literal);
+        .is_some_and(is_constant);
     Some((
         root,
         literal.then_some("the condition of skip_if is a literal"),
@@ -51,10 +50,10 @@ pub fn of<'d>(
 }
 
 /// Whether `expr` is a constant of Python's grammar, with or without a sign.
-fn is_literal(expr: &Expr) -> bool {
+fn is_constant(expr: &Expr) -> bool {
     match expr {
         Expr::UnaryOp(unary) if matches!(unary.op, UnaryOp::UAdd | UnaryOp::USub) => {
-            is_literal(&unary.operand)
+            is_constant(&unary.operand)
         }
         other => other.is_literal_expr(),
     }
@@ -67,8 +66,8 @@ pub fn rebound(name: &str, facts: &Facts<'_>) -> Vec<usize> {
         .statements()
         .iter()
         .flat_map(|statement| origins(statement))
-        .filter(|(bound, _)| bound.as_str().split('.').next() == Some(name))
-        .map(|(bound, _)| bound.start())
+        .filter(|import| import.name == name)
+        .map(|import| import.at)
         .max()
     else {
         return Vec::new();

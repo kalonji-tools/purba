@@ -1,4 +1,4 @@
-use purba_parsing::{Check, Facts, Module, Shape, Test};
+use purba_parsing::{Check, Facts, Module, Shape, Test, is_test_name, origins};
 use ruff_python_ast::Stmt;
 use ruff_text_size::{Ranged, TextSize};
 
@@ -144,6 +144,73 @@ fn the_imports_of_a_module_are_its_imports_at_the_top_and_in_its_blocks() {
         "each name an import binds at the top or in a block there, with where it comes from; \
          `import os.path` binds os; the last import of a name wins; no star, and nothing in a \
          def or a class"
+    );
+}
+
+#[test]
+fn an_import_gives_each_name_it_binds_where_that_name_is_written_and_where_it_comes_from() {
+    let module = parsed(concat!(
+        "import os, os.path\n",
+        "import xml.dom.minidom\n",
+        "import xml.dom as dom\n",
+        "from unittest.mock import patch as swap, call\n",
+        "from . import sibling\n",
+        "from .near import far\n",
+        "from star import *\n",
+        "flag = 1\n",
+    ));
+
+    let imports: Vec<String> = module
+        .syntax()
+        .body
+        .iter()
+        .flat_map(origins)
+        .map(|import| {
+            let at = module.position(import.at);
+            format!(
+                "{}@{}:{}={}",
+                import.name,
+                at.line(),
+                at.column(),
+                import.origin
+            )
+        })
+        .collect();
+
+    assert_eq!(
+        imports,
+        [
+            "os@1:8=os",
+            "os@1:12=os",
+            "xml@2:8=xml",
+            "dom@3:19=xml.dom",
+            "swap@4:36=unittest.mock.patch",
+            "call@4:42=unittest.mock.call",
+            "sibling@5:15=.sibling",
+            "far@6:19=.near.far",
+        ],
+        "each name an import binds, where the import writes it, and where it comes from: \
+         `import os.path` binds os where it writes os.path, and `import xml.dom.minidom` binds \
+         xml, its first name; an `as` name is written where it stands; no star, and no row for \
+         a statement that imports nothing"
+    );
+}
+
+#[test]
+fn a_name_is_a_tests_when_it_starts_with_test() {
+    let names = [
+        "test", "test_one", "testing", "tests", "Test_one", "TEST", "tes", "_test", "a_test", "",
+    ];
+
+    let tests: Vec<&str> = names
+        .into_iter()
+        .filter(|name| is_test_name(name))
+        .collect();
+
+    assert_eq!(
+        tests,
+        ["test", "test_one", "testing", "tests"],
+        "a test's name starts with `test` in lower case, and no other name is a test's"
     );
 }
 

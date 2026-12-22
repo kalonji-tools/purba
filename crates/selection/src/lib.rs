@@ -7,7 +7,9 @@ use std::fmt;
 
 use purba_config::FromRoot;
 use purba_errors::Warning;
-use purba_parsing::{Arms, Enter, Facts, Module, Node, Reads, Shape, TestFacts, origins, walk};
+use purba_parsing::{
+    Arms, Enter, Facts, Module, Node, Reads, Shape, TestFacts, is_test_name, origins, walk,
+};
 use ruff_python_ast::name::UnqualifiedName;
 use ruff_python_ast::{
     Decorator, ExceptHandler, Expr, ExprContext, Parameters, Stmt, StmtFunctionDef,
@@ -807,7 +809,7 @@ fn without_def(
     let never = never_a_function(facts.statements());
     let mut refused = Vec::new();
     for (name, found) in facts.bindings() {
-        if !name.starts_with("test") || places.contains(name) {
+        if !is_test_name(name) || places.contains(name) {
             continue;
         }
         let mut offsets: Vec<TextSize> = found
@@ -1424,7 +1426,7 @@ fn outside_tests<'a>(facts: &Facts<'a>) -> Outside<'a> {
             Stmt::FunctionDef(function) => {
                 let made = Lookup::new(&[], &none, imported, &bound);
                 found.extend(framework::made(statement, &made));
-                if !function.name.starts_with("test") {
+                if !is_test_name(&function.name) {
                     let locals = purba_parsing::locals(function);
                     let lookup = Lookup::new(&function.body, &locals, imported, &bound);
                     found.extend(framework::imports(&function.body, &lookup));
@@ -1492,9 +1494,9 @@ impl<'a> Arms<'a> for Names<'a, '_> {
                 }
             }
         } else {
-            for (name, origin) in origins(statement) {
-                if of_a_private_path(&origin) {
-                    self.found.push((name.start(), origin));
+            for import in origins(statement) {
+                if of_a_private_path(&import.origin) {
+                    self.found.push((import.at, import.origin));
                 }
             }
         }

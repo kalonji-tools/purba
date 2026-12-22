@@ -4,7 +4,7 @@ use std::collections::{HashMap, HashSet};
 
 use ruff_python_ast::{Expr, Stmt};
 
-use purba_parsing::{Arms, Enter, Node, bound, origins, walk};
+use purba_parsing::{Arms, Enter, Node, origins, walk};
 
 /// Where a name that a test reads comes from.
 #[derive(Debug, PartialEq, Eq)]
@@ -108,8 +108,8 @@ fn own_imports(body: &[Stmt]) -> HashMap<&str, String> {
     struct Own<'a>(HashMap<&'a str, String>);
     impl<'a> Arms<'a> for Own<'a> {
         fn stmt(&mut self, statement: &'a Stmt) -> Enter {
-            for (name, origin) in origins(statement) {
-                self.0.entry(bound(name)).or_insert(origin);
+            for import in origins(statement) {
+                self.0.entry(import.name).or_insert(import.origin);
             }
             Enter::All
         }
