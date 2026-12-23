@@ -7,10 +7,11 @@ use std::fmt;
 use purba_config::FromRoot;
 use purba_kit::{CASE, MODULE};
 use purba_parsing::{Arms, Enter, Facts, Node, is_test_name, walk};
-use ruff_python_ast::{Expr, ExprCall};
+use ruff_python_ast::{Expr, ExprCall, Stmt};
 use ruff_text_size::{Ranged, TextSize};
 
 use crate::case::own_name;
+use crate::lookup::Lookup;
 use crate::purba_comment::CASE_OF_ANOTHER_MODULE;
 
 /// A `case(…)` of a module, as selection reads it from the module's text.
@@ -26,15 +27,28 @@ struct Call<'m> {
 }
 
 /// Each `case(…)` of the module that `facts` reads, in source order, at any
-/// depth. A `case(…)` is a call of a name that the module imports from
-/// `purba.case`, or of `case` on a name that the module imports as `purba`. A
-/// call with no argument by position names no test, and is not one.
+/// depth. A `case(…)` is a call of a name that comes from `purba.case`, or of
+/// `case` on a name that comes from `purba`. A name comes from what the
+/// statement at the module's level around the call imports or, for a `def`,
+/// binds, and then from the module. A call with no argument by position names
+/// no test, and is not one.
 fn of<'m>(facts: &Facts<'m>) -> Vec<Call<'m>> {
     let source = facts.module().source();
+    let bound: HashSet<&str> = facts.bindings().keys().copied().collect();
     let mut found = Vec::new();
     for statement in &facts.module().syntax().body {
+        let locals = match statement {
+            Stmt::FunctionDef(function) => purba_parsing::locals(function),
+            _ => HashSet::new(),
+        };
+        let lookup = Lookup::new(
+            std::slice::from_ref(statement),
+            &locals,
+            facts.imports(),
+            &bound,
+        );
         let mut calls = Calls {
-            imports: facts.imports(),
+            lookup: &lookup,
             found: Vec::new(),
         };
         walk([Node::Stmt(statement)], &mut calls);
@@ -257,28 +271,20 @@ fn on_one_line(text: &str) -> String {
 }
 
 /// The walk that finds each `case(…)` of a statement.
-struct Calls<'a, 'i> {
-    imports: &'i HashMap<&'a str, String>,
+struct Calls<'a, 'l, 'p> {
+    lookup: &'l Lookup<'a, 'p>,
     found: Vec<&'a ExprCall>,
 }
 
-impl<'a> Arms<'a> for Calls<'a, '_> {
+impl<'a> Arms<'a> for Calls<'a, '_, '_> {
     fn expr(&mut self, expr: &'a Expr) -> Enter {
-        if let Expr::Call(call) = expr {
-            let imported = |name: &str| self.imports.get(name).map(String::as_str);
-            let is_case = match &*call.func {
-                Expr::Name(name) => {
-                    imported(name.id.as_str()) == Some(format!("{MODULE}.{CASE}").as_str())
-                }
-                Expr::Attribute(attribute) if attribute.attr.as_str() == CASE => {
-                    matches!(&*attribute.value, Expr::Name(name)
-                        if imported(name.id.as_str()) == Some(MODULE))
-                }
-                _ => false,
-            };
-            if is_case {
-                self.found.push(call);
-            }
+        if let Expr::Call(call) = expr
+            && self
+                .lookup
+                .qualified(&call.func)
+                .is_some_and(|origin| origin == format!("{MODULE}.{CASE}"))
+        {
+            self.found.push(call);
         }
         Enter::All
     }

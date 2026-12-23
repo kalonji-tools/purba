@@ -133,14 +133,7 @@ pub fn faults(
             }
             let pattern = args.get(1).or_else(|| {
                 call.arguments
-                    .keywords
-                    .iter()
-                    .find(|keyword| {
-                        keyword
-                            .arg
-                            .as_ref()
-                            .is_some_and(|arg| arg.as_str() == "match")
-                    })
+                    .find_keyword("match")
                     .map(|keyword| &keyword.value)
             });
             let every = match pattern {
