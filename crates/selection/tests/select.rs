@@ -162,6 +162,95 @@ fn a_case_of_a_test_name_is_of_another_module_and_a_case_of_any_other_name_is_of
 }
 
 #[test]
+fn a_call_is_a_case_through_an_import_of_purba_case_or_of_purba_and_no_other() {
+    // Each row is a module and whether selection reads its call as a `case(…)`.
+    // A found call gives one line: it names the fixture `writer`, or it has no
+    // name of its own.
+    let fixture = "def writer():\n    return 1\n\n\n";
+    let rows = [
+        ("from purba import case\n", "case(writer)", true),
+        ("from purba import case as given\n", "given(writer)", true),
+        ("import purba\n", "purba.case(writer)", true),
+        ("import purba as p\n", "p.case(writer)", true),
+        (
+            "from purba import case\n\n\ndef helper():\n    return case(writer)\n\n\n",
+            "helper()",
+            true,
+        ),
+        (
+            "def helper():\n    from purba import case\n    return case(writer)\n\n\n",
+            "helper()",
+            true,
+        ),
+        (
+            concat!(
+                "def helper():\n    if True:\n        from purba import case\n",
+                "    return case(writer)\n\n\n",
+            ),
+            "helper()",
+            true,
+        ),
+        (
+            concat!(
+                "class Rows:\n    def make(self):\n        from purba import case\n",
+                "        return case(writer)\n\n\n",
+            ),
+            "Rows().make()",
+            true,
+        ),
+        (
+            concat!(
+                "from purba import case\n\n\nclass Rows:\n    case = None\n\n",
+                "    def make(self):\n        return case(writer)\n\n\n",
+            ),
+            "Rows().make()",
+            true,
+        ),
+        (
+            "from purba import case\n\n\ndef helper(made=case(writer)):\n    return made\n\n\n",
+            "helper()",
+            true,
+        ),
+        ("", "case(writer)", false),
+        ("", "purba.case(writer)", false),
+        ("from other import case\n", "case(writer)", false),
+        ("import purba as p\n", "p.sub.case(writer)", false),
+        ("from purba import case\n", "case(name=writer)", false),
+        (
+            concat!(
+                "from purba import case\n\n\ndef helper():\n",
+                "    from fractions import Fraction as case\n    return case(writer)\n\n\n",
+            ),
+            "helper()",
+            false,
+        ),
+        (
+            "from purba import case\n\n\ndef helper(case):\n    return case(writer)\n\n\n",
+            "helper(writer)",
+            false,
+        ),
+        (
+            concat!(
+                "from purba import case\n\n\ndef helper():\n",
+                "    case = print\n    return case(writer)\n\n\n",
+            ),
+            "helper()",
+            false,
+        ),
+    ];
+    for (index, (imports, call, found)) in rows.into_iter().enumerate() {
+        let text = format!("{imports}\n\n{fixture}written = {call}\n");
+        let lines = strays(&format!("test_found_{index}.py"), &text);
+
+        assert_eq!(
+            lines.len(),
+            usize::from(found),
+            "a case is found ({found}) in:\n{text}\nlines: {lines:?}"
+        );
+    }
+}
+
+#[test]
 fn a_test_that_purba_cannot_call_is_refused_with_its_reason() {
     let (tests, refused) = judged(
         "test_uncallable.py",
@@ -4388,6 +4477,32 @@ fn each_misuse_of_raises_or_warns_refuses_its_test() {
          position, and a raises that holds a warns, under a for, another with or a class body \
          too, each give a reason at its own line, through purba.raises too, and in a warns as \
          in a raises"
+    );
+}
+
+#[test]
+fn a_pattern_by_position_is_read_before_a_match_by_keyword() {
+    let (_, refused) = judged(
+        "test_pattern_first.py",
+        concat!(
+            "from purba import raises\n\n\n",
+            "class Closed(Exception):\n    pass\n\n\n",
+            "PATTERN = 'closed'\n\n\n",
+            "def test_both():\n",
+            "    with raises(Closed, 'closed', match=PATTERN):\n",
+            "        raise Closed('closed')\n",
+        ),
+    );
+
+    assert_eq!(
+        refused,
+        [format!(
+            "test_m.py::test_both {}",
+            arguments("raises", 12, "2 values by position")
+        )],
+        "today selection reads the value at position 1 in place of match=, so the match= beside \
+         it gives no reason; \"a test expects a raise by raises and a warning by warns\" asks \
+         this line to name computed-expected too"
     );
 }
 
