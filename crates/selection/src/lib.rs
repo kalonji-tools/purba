@@ -392,7 +392,7 @@ impl fmt::Display for CaseFault {
                     "{case} (line {line}) gives {key}, which is no input of {test}: "
                 )?;
                 let names: Vec<&str> = inputs.iter().map(String::as_str).collect();
-                match purba_config::close(key, &names) {
+                match purba_errors::either(&purba_errors::near(key, &names)) {
                     Some(near) => write!(formatter, "did you mean {near}?"),
                     None if names.is_empty() => {
                         write!(

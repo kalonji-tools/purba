@@ -1,0 +1,16 @@
+# main at f1fcc80f (its wheel), on each seed of seed.sh; each line that is no pass
+$ proto/1732/ratings/seed.sh <n> <copy of ports/purba>; purba
+
+== main · seed 0 · exit 0
+== main · seed 1 · exit 4
+tests/loguru/test_add_option_format.py::test_db project error: use(db, …) gives user4, which is no parameter of db (line 156): did you mean user3?
+21 cases: 20 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+== main · seed 2 · exit 0
+== main · seed 3 · exit 4
+tests/loguru/test_add_option_format.py::tset_bread project error: [name-near] tset_bread is not a test, and its name is near the prefix test
+20 cases: 20 passed; 1 project error
+== main · seed 4 · exit 4
+tests/loguru/test_add_option_format.py::test_function_format_without_exception project error: [tool.purba.tags] holds no tag "slwo"; did you mean "slow"?
+20 cases: 19 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q

@@ -4,7 +4,7 @@
 use std::ffi::OsStr;
 use std::fmt;
 
-use purba_config::{Dial, kind, nearest};
+use purba_config::{Dial, kind};
 
 /// A pattern of the closed list that a test file's name may match.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -144,11 +144,14 @@ fn read_list(items: &[toml::Value]) -> Result<Patterns, Vec<String>> {
         let shown = item
             .as_str()
             .map_or_else(|| item.to_string(), str::to_owned);
-        let near = nearest(&shown, &texts).unwrap_or_default();
-        errors.push(format!(
-            "test-files under [tool.purba] holds {shown}, which is none of {closed}; \
-             the nearest is {near}"
-        ));
+        let line =
+            format!("test-files under [tool.purba] holds {shown}, which is none of {closed}");
+        errors.push(
+            match purba_errors::either(&purba_errors::near(&shown, &texts)) {
+                Some(near) => format!("{line}; the nearest is {near}"),
+                None => line,
+            },
+        );
     }
     if errors.is_empty() {
         Ok(Patterns(patterns))

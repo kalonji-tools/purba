@@ -379,7 +379,10 @@ LINES
 
   run -3 --separate-stderr purba 'test_forms.py & name(few)'
 
-  [[ "${stderr}" == 'purba: invocation error: name(few) names no test;'* ]] || false
+  # Each case gives the name of its test, and a name that ties with itself is one name.
+  local refused='purba: invocation error: name(few) names no test;'
+  refused+=' the nearest name is test_lend;'
+  [[ "${stderr}" == "${refused} "* ]] || false
   [[ -z "${output}" ]]
 }
 

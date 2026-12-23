@@ -280,9 +280,34 @@ def test_dot():
             "tests/test_a.py::test_misspelled refused: \
              [tool.purba.tags] holds no tag \"ntework\"; did you mean \"network\"?",
             "tests/test_a.py::test_dot refused: \
-             [tool.purba.tags] holds no tag \"a.b\"; did you mean \"slow\"?"
+             [tool.purba.tags] holds no tag \"a.b\""
         ])),
-        "the comment reads any word, and the table decides which words a test may carry"
+        "the comment reads any word, the table decides which words a test may carry, and a \
+         word near no tag names none"
+    );
+}
+
+#[test]
+fn a_tag_as_near_two_registered_tags_names_each() {
+    let source = r"# purba: tag[sow]
+def test_tied():
+    pass
+";
+    assert_eq!(
+        run(
+            "tied",
+            "[tags]\nslow = \"takes over a second\"\nshow = \"prints what it shows\"\n",
+            source,
+            None
+        ),
+        Ok(strings(&[
+            "tests/test_a.py::test_tied refused: \
+             [tool.purba.tags] holds no tag \"sow\"; did you mean \"show\" or \"slow\"?",
+            "table: no test carries the tag \"show\" of [tool.purba.tags]",
+            "table: no test carries the tag \"slow\" of [tool.purba.tags]",
+        ])),
+        "each tag one edit away, each quoted, in the order of the table, which sorts; \
+         the refused test carries neither"
     );
 }
 
@@ -476,7 +501,7 @@ def test_between():
 }
 
 #[test]
-fn a_prefix_one_edit_from_purba_refuses_its_test() {
+fn a_prefix_near_purba_refuses_its_test() {
     let source = r"# purba: tag[slow]
 def test_slow():
     pass
@@ -526,7 +551,6 @@ def test_two_edits():
         Ok(strings(&[
             "tests/test_a.py::test_slow",
             "tests/test_a.py::test_prose",
-            "tests/test_a.py::test_two_edits",
             "tests/test_a.py::test_swapped refused: \
              line 6 starts # pruba:; did you mean # purba: tag[slow]?",
             "tests/test_a.py::test_capital refused: \
@@ -539,10 +563,12 @@ def test_two_edits():
             "tests/test_a.py::test_changed refused: \
              line 31 starts # purbo:; did you mean # purba: tag[slow]?",
             "tests/test_a.py::test_added refused: \
-             line 36 starts # purrba:; did you mean # purba: tag[slow]?"
+             line 36 starts # purrba:; did you mean # purba: tag[slow]?",
+            "tests/test_a.py::test_two_edits refused: \
+             line 41 starts # porbo:; did you mean # purba: tag[slow]?"
         ])),
-        "a prefix one edit from purba:, case aside, before a tag or a suppression is refused; \
-         a prefix two edits away, and a comment of words, are not"
+        "a prefix within two edits of purba:, a third of its six letters, case aside, before a \
+         tag or a suppression is refused; a comment of words is not"
     );
     let module = r"# pruba: tag[slow]
 
@@ -558,6 +584,22 @@ def test_slow():
              line 1 starts # pruba:; did you mean # purba: tag[slow]?"
         ])),
         "a near prefix above no test is a fault of the module"
+    );
+}
+
+#[test]
+fn a_prefix_far_from_purba_drops_its_comment_in_silence() {
+    let source = r"# porb: tag[slow]
+def test_far():
+    pass
+";
+    assert_eq!(
+        run("far", SLOW, source, None),
+        Ok(strings(&[
+            "tests/test_a.py::test_far",
+            "table: no test carries the tag \"slow\" of [tool.purba.tags]"
+        ])),
+        "porb: is two edits from purba:, past a third of its five characters, so purba reads no tag"
     );
 }
 

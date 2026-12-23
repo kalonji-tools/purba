@@ -76,8 +76,8 @@ enum Why {
     InFile(String, Box<Refused>),
     /// The text of a file of `@` holds `@`.
     AtInFile,
-    /// A word before `(` names no term, and the nearest alias, as the
-    /// project's file declares it, if any.
+    /// A word before `(` names no term, and each nearest alias, as the
+    /// project's file declares it, joined, if any.
     Call(String, Option<String>),
     /// A call hands an argument to the alias, which takes none.
     NoArgument(String),

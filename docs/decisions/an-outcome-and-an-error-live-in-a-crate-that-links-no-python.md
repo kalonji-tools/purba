@@ -33,7 +33,7 @@ Only a test held that an outcome carries no live Python object.
 The compiler then refuses a live Python object in an outcome, an error, a warning or a tally.
 
 - **The crate holds `Outcome`, `Kind`, `Quote`, `Shown`, `Error`, `ErrorKind`, `catch`, `Warning`, `Suppressed`, `Tally` and the module `panic`.** `Kind` holds `Quote`, and `Quote` holds `Shown`, so `Shown` left assertion.
-- **It is the crate of a concern, and not a part.** It has no job of its own. The line of errors in [the landscape](../../LANDSCAPE.md#the-cross-cutting-concerns) names it. Each part that the line names may use it. It uses no part.
+- **It is the crate of a concern, and not a part.** It has no job of its own. The line of errors in [the landscape](../../LANDSCAPE.md#the-cross-cutting-concerns) names it. Each part that the line names may use it, and so may the crate of another concern. It uses no part. It also holds the finder of the nearest name, which [purba names every name the fewest edits from an unknown word](purba-names-every-name-the-fewest-edits-from-an-unknown-word-within-a-third-of-it-outside-a-query.md#decision-outcome) decides.
 - **Only execution makes an outcome.** `Outcome::new` is public, and clippy refuses a call of it outside execution.
 - **Only execution and `catch` build an internal error.** `Error::internal` is public, and clippy refuses a call of it outside execution. `catch` builds one for a panic that crosses it.
 - **Execution calls each constructor from one function, under its one `#[expect]`.**

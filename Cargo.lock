@@ -543,6 +543,7 @@ dependencies = [
 name = "purba-config"
 version = "0.0.0"
 dependencies = [
+ "purba-errors",
  "toml",
 ]
 
@@ -581,6 +582,7 @@ dependencies = [
 name = "purba-fixtures"
 version = "0.0.0"
 dependencies = [
+ "purba-errors",
  "purba-kit",
  "pyo3",
 ]

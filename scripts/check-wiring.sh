@@ -157,8 +157,9 @@ findings=$(jq -nr --arg top "${top}/" --arg drawn "${drawn}" --arg seam "${seam}
         | . as $used | $concern["purba-\(.)"] | select(. != null)
         | select(IN(.[]; "every part", $member.part) | not)
         | "concern-unnamed\t\($member.part) uses purba-\($used), in \($member.manifest)"),
-      ($members[] | select($concern[.name] != null and .uses != [])
-        | "concern-uses-part\t\(.name) uses \(.uses | join(", ")), in \(.manifest)"),
+      ($members[] | select($concern[.name] != null) | . as $member
+        | [.uses[] | select($concern["purba-\(.)"] == null)] | select(. != [])
+        | "concern-uses-part\t\($member.name) uses \(join(", ")), in \($member.manifest)"),
       ($arrows[] | split(" ") as [$from, $to]
         | select($crate[$from] != null and $crate[$to] != null)
         | select($to | IN($crate[$from].uses[]) | not)

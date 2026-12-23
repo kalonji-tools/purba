@@ -196,6 +196,11 @@ LINES
   methodless+=' drop one of them'
   local print_only='PrintOnly at test_faults.py:144 subclasses Fingerprints, and neither'
   print_only+=' Samples nor Checkpoints: add Samples or Checkpoints'
+  # card is three edits from discard, past a third of its seven letters.
+  local carded='Carded at test_faults.py:180 lacks discard of Samples:'
+  carded+=' add def discard(self, value, /)'
+  local twice='Twice at test_faults.py:191 lacks discard of Samples: rename discad at'
+  twice+=' test_faults.py:195 or discord at test_faults.py:198 to discard'
   diff -u - <(printf '%s\n' "${output}") <<LINES
 test_faults.py::test_both_bases project error: ${both}
 test_faults.py::test_printless project error: ${printless}
@@ -209,8 +214,10 @@ test_faults.py::test_after_a_fault project error: ${two}
 test_faults.py::test_checkpointed project error: ${checkpointed}
 test_faults.py::test_methodless project error: ${methodless}
 test_faults.py::test_print_only project error: ${print_only}
-12 cases: 12 blocked; 12 project errors
-rerun 12 blocked: purba @.purba/failed.q
+test_faults.py::test_carded project error: ${carded}
+test_faults.py::test_twice project error: ${twice}
+14 cases: 14 blocked; 14 project errors
+rerun 14 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }

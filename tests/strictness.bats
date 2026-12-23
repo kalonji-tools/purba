@@ -1086,8 +1086,8 @@ LINES
 
   run -4 --separate-stderr purba test_unknown_key.py
 
-  local line='typo (line 8) gives m, which is no input of test_unknown_key: test_unknown_key'
-  line+=' takes n'
+  # One letter allows one edit, so n is near m.
+  local line='typo (line 8) gives m, which is no input of test_unknown_key: did you mean n?'
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_unknown_key.py::test_unknown_key::typo project error: ${line}
 1 case: 1 blocked; 1 project error

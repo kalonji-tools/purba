@@ -292,7 +292,7 @@ def test_cached():
 }
 
 #[test]
-fn a_prefix_one_edit_from_purba_names_the_known_failure() {
+fn a_prefix_near_purba_names_the_known_failure() {
     let source = r"# pruba: known_failure[parser #487]
 def test_ambiguous():
     pass
@@ -320,7 +320,6 @@ def test_no_form():
     assert_eq!(
         run("near", source),
         strings(&[
-            "tests/test_a.py::test_two_edits",
             "tests/test_a.py::test_no_form",
             "tests/test_a.py::test_ambiguous refused: line 1 starts # pruba:; did you mean \
              # purba: known_failure[parser #487]?",
@@ -328,10 +327,12 @@ def test_no_form():
              # purba: known_failure[parser #487]?",
             "tests/test_a.py::test_no_colon refused: line 11 starts # purba; did you mean \
              # purba: known_failure[parser #487]?",
+            "tests/test_a.py::test_two_edits refused: line 16 starts # porbo:; did you mean \
+             # purba: known_failure[parser #487]?",
         ]),
-        "a prefix one edit from purba:, case aside, before a known failure is refused; a prefix \
-         two edits away, and a near prefix whose rest reads as no form, are not, and neither \
-         test carries a known failure"
+        "a prefix two edits from purba:, a third of its six letters, case aside, before a known \
+         failure is refused; a near prefix whose rest reads as no form is not, and carries no \
+         known failure"
     );
     let module = r"# pruba: known_failure[parser #487]
 

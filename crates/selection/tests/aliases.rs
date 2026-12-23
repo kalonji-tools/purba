@@ -243,6 +243,16 @@ fn a_bare_word_that_names_nothing_names_the_nearer_of_an_id_and_an_alias() {
          not against the form tsetsx(y)"
     );
     assert_eq!(
+        picked(
+            &root,
+            "[queries]\nfast = \"name(f)\"\nlast = \"name(l)\"",
+            "vast"
+        ),
+        Err("vast names no test or alias; the nearest alias is fast or last".to_owned()),
+        "fast and last are each 1 edit from vast, and tests is 3, so the words name each \
+         alias, sorted"
+    );
+    assert_eq!(
         picked(&root, FAST, "tests/test_b.py"),
         Err("tests/test_b.py names no test; the nearest is tests/test_a.py".to_owned()),
         "a / holds no name of an alias, so the words stay those of an id"

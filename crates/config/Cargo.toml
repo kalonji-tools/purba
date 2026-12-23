@@ -8,6 +8,7 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
+purba-errors = { path = "../errors" }
 toml.workspace = true
 
 [lints]

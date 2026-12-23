@@ -191,8 +191,7 @@ LINES
 
   run -3 --separate-stderr purba 'tag(slow)'
 
-  local refused='purba: invocation error: [tool.purba.tags] holds no tag "slow"; '
-  refused+='did you mean "network"?'
+  local refused='purba: invocation error: [tool.purba.tags] holds no tag "slow"'
   [[ "${stderr}" == "${refused}" ]] || false
   [[ -z "${output}" ]]
 }
@@ -215,8 +214,7 @@ LINES
 
   run -3 --separate-stderr purba flaky
 
-  local refused='purba: invocation error: [tool.purba.tags] holds no tag "flaky"; '
-  refused+='did you mean "slow"?'
+  local refused='purba: invocation error: [tool.purba.tags] holds no tag "flaky"'
   [[ "${stderr}" == "${refused}" ]] || false
   [[ -z "${output}" ]]
 }

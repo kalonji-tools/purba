@@ -156,7 +156,7 @@ fn a_term_of_either_system_that_names_nothing_is_refused() {
     let mut words = vec![
         format!(
             "{THIS} under [tool.purba.platform]: path(tests/othr_system/**) names no test file; \
-             the nearest is tests/other_system/test_o.py"
+             the nearest is tests/other_system/test_o.py or tests/test_a.py"
         ),
         format!(
             "{OTHER} under [tool.purba.platform]: tests/test_b.py names no test; \
@@ -232,6 +232,17 @@ fn a_key_that_names_no_system_names_the_nearest() {
             "macox under [tool.purba.platform] is no system; the nearest is macos".to_owned()
         ]),
         "the error names the key nearest to the one written"
+    );
+}
+
+#[test]
+fn a_key_far_from_each_system_names_none() {
+    assert_eq!(
+        platform(&table("windows", "!path(tests/linux/**)")).map(|_| ()),
+        Err(vec![
+            "windows under [tool.purba.platform] is no system".to_owned()
+        ]),
+        "windows is more than two edits, a third of its seven letters, from linux and from macos"
     );
 }
 

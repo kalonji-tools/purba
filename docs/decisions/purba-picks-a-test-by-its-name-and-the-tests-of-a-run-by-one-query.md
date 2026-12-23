@@ -80,7 +80,7 @@ flowchart TD
   parsed -- no --> broken["project error of the module"]
   parsed -- yes --> fn{"for each top-level function: does its name start with test?"}
   fn -- yes --> picked{"does the query pick the test?"}
-  fn -- no --> near{"is its first word at most one edit from test?"}
+  fn -- no --> near{"is its first word near test?"}
   near -- yes --> perr["project error: name-near"]
   near -- no --> helper["not a test"]
   picked -- no --> idle["not run"]
@@ -94,7 +94,7 @@ flowchart TD
 - **A run picks in two stages.** Stage one reads the paths of the files, and no file's text. Stage two parses only the files that stage one kept. So a run whose query names one file parses one file.
 - **A [test file](../../CONTEXT.md#test-file) is a `.py` file whose name matches a pattern of `test-files`.** The [project's file](../../CONTEXT.md#projects-file) sets `test-files` under `[tool.purba]`. Its value lists patterns from a closed list: `test_*.py`, `*_test.py`, `tests.py` and `test.py`. A value that the project's file sets replaces the default, `test_*.py`, and does not add to it. No folder marks a test file.
 - **A [test](../../CONTEXT.md#test) is a function at the top level of a test file, and its name starts with `test`.**
-- **A function whose name is near `test` is a [project error](../../CONTEXT.md#project-error).** The function sits at the top level of a test file, and its name does not start with `test`. The first word of its name ends at its first `_`. That word is at most one edit from `test`.
+- **A function whose name is near `test` is a [project error](../../CONTEXT.md#project-error).** The function sits at the top level of a test file, and its name does not start with `test`. The first word of its name ends at its first `_`. That word is near `test`, as [purba names every name the fewest edits from an unknown word](purba-names-every-name-the-fewest-edits-from-an-unknown-word-within-a-third-of-it-outside-a-query.md#decision-outcome) decides.
 - **An edit changes, adds or drops one letter, or swaps two neighbours.** The check ignores case.
 - **No suppression reaches the error of a name near `test`.** The function is no test, so its suppression sits above no test. [A suppression is an outcome and not a switch](a-suppression-is-an-outcome-and-not-a-switch.md#decision-outcome) makes such a suppression a fault. A helper that the check names takes another name.
 - **The line of the error names its kind:** `<file>::<name> project error: [name-near] <name> is not a test, and its name is near the prefix test`. [A line names its kind in the glossary's words](a-line-names-its-kind-in-the-glossarys-words.md#decision-outcome) requires the kind. The words after the kind are the words that the raters scored.
@@ -151,7 +151,7 @@ A query is the one way to name the tests of a run: `purba <query>`. No flag sele
 - **nextest and pytest keep such a record too.** purba differs from them in the form: its record is a query, which the tester can also type.
 - **`@<file>` names the query that a file holds, and a relative path starts at the root.** A file that purba cannot read is an invocation error that names the file. A file whose text holds `@` is an invocation error too. After a run with no failure, `purba @.purba/failed.q` gives the error of a file that purba cannot read. The query of an alias may hold `@`, and purba reads the file only when the query calls the alias.
 - **A run that cannot write or remove `.purba/failed.q` gives an invocation error.** The error takes the place of the count.
-- **`[tool.purba.platform]` picks the files of a run by platform.** Its keys are `linux` and `macos`. Another key is a project error that names the nearest key.
+- **`[tool.purba.platform]` picks the files of a run by platform.** Its keys are `linux` and `macos`. Another key is a project error that names the nearest key, when it is near, as [purba names every name the fewest edits from an unknown word](purba-names-every-name-the-fewest-edits-from-an-unknown-word-within-a-third-of-it-outside-a-query.md#decision-outcome) decides.
 
   The value of each is a query of ids that stop at a file and of `path(…)` terms. A `tag(…)`, a `name(…)`, a call of an alias, an `@` or the id of a test there is a project error. A term there that names nothing is a project error too. Each run checks the query of each key, as it checks each alias.
 
@@ -163,7 +163,7 @@ No design decides a picker of tests in the terminal yet.
 
 **Downside:**
 
-- **A helper whose first word is one edit from `test` takes another name.** The tester renames `text_format` to `format_text`, for example.
+- **A helper whose first word is near `test` takes another name.** The tester renames `text_format` to `format_text`, for example.
 - **A misspelled test file runs no test, and purba says nothing.** `tset_lend.py` matches no pattern of a test file.
 - **A test file in another convention runs no test, and purba says nothing.** `lend_test.py` matches no pattern of a test file, unless `test-files` lists `*_test.py`.
 - **A file that matches a pattern outside the closed list runs no test, and purba says nothing.** `check_lend.py` matches none of the four patterns, so no value of `test-files` makes it a test file.

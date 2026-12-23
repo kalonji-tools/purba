@@ -1,0 +1,3 @@
+rater1 oxitest=M tie: H=rustc-first D=rustc-sorts-first K=rustc-sorts-last Q=rustc-each B=rustc-nothing metric: R=ratio-first W=rustc-first F=cpython-first T=clang-first
+rater2 oxitest=R tie: Q=rustc-first W=rustc-sorts-first T=rustc-sorts-last D=rustc-each M=rustc-nothing metric: B=ratio-first F=rustc-first H=cpython-first K=clang-first
+rater3 oxitest=R tie: W=rustc-first Q=rustc-sorts-first B=rustc-sorts-last T=rustc-each M=rustc-nothing metric: D=ratio-first F=rustc-first K=cpython-first H=clang-first

@@ -57,32 +57,36 @@ impl Tags {
     ///
     /// # Errors
     ///
-    /// The tag, and the nearest registered tag, if any.
+    /// The tag, and each registered tag near it.
     pub(crate) fn hold(&self, tag: &str) -> Result<(), Unheld> {
         if self.0.iter().any(|held| held == tag) {
             return Ok(());
         }
         let names: Vec<&str> = self.0.iter().map(String::as_str).collect();
+        let quoted: Vec<String> = purba_errors::near(tag, &names)
+            .into_iter()
+            .map(|near| format!("\"{near}\""))
+            .collect();
         Err(Unheld {
             tag: tag.to_owned(),
-            nearest: purba_config::nearest(tag, &names).map(str::to_owned),
+            near: purba_errors::either(&quoted),
         })
     }
 }
 
-/// A tag that `[tool.purba.tags]` does not hold, and the nearest registered
-/// tag, if any.
+/// A tag that `[tool.purba.tags]` does not hold, and each registered tag near
+/// it, quoted and joined, if any.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Unheld {
     tag: String,
-    nearest: Option<String>,
+    near: Option<String>,
 }
 
 impl fmt::Display for Unheld {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(formatter, "[tool.purba.tags] holds no tag \"{}\"", self.tag)?;
-        if let Some(nearest) = &self.nearest {
-            write!(formatter, "; did you mean \"{nearest}\"?")?;
+        if let Some(near) = &self.near {
+            write!(formatter, "; did you mean {near}?")?;
         }
         Ok(())
     }

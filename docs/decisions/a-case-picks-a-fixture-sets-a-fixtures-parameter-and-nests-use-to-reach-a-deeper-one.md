@@ -128,10 +128,9 @@ A case that unpacks by `**` gets no line for a key either.
 Each of the lines below names the line of its case, and says what to change, as the person picked after a blind rating. That rating is in [issuecomment-7746954313.md L7, L12-L16](../evidence/a-case-picks-a-fixture-sets-a-fixtures-parameter-and-nests-use-to-reach-a-deeper-one/case-lines-rating/issuecomment-7746954313.md).
 The line of a case is the line where its `case(…)` starts, as the person picked, in [issuecomment-7750587195.md L7, L9](../evidence/a-case-picks-a-fixture-sets-a-fixtures-parameter-and-nests-use-to-reach-a-deeper-one/case-lines-rating/issuecomment-7750587195.md).
 
-The refused line of a key names the input that [`difflib.get_close_matches`](https://docs.python.org/3/library/difflib.html#difflib.get_close_matches) of Python puts first for it, at its cutoff of six tenths.
-Where `difflib` gives none, the line names each input of the test.
-Where two inputs tie, `difflib` puts first the name that sorts last.
-purba names the first of them in the order of the test's inputs, which is the order that the tester reads.
+The refused line of a key names each input near it, as [purba names every name the fewest edits from an unknown word](purba-names-every-name-the-fewest-edits-from-an-unknown-word-within-a-third-of-it-outside-a-query.md#decision-outcome) decides.
+Where no input is near, the line names each input of the test.
+Where two inputs tie, the line names each, in the order of the test's inputs, which is the order that the tester reads.
 
 ```text
 tests/test_library.py::test_lend::few project error: few (line 12) gives no library, an input of test_lend with no default: give library=… in few
@@ -209,8 +208,8 @@ It checks the refusal of a case of a test that takes an input and `**kwargs`.
 It checks such a key of a test that takes only `**kwargs`, only `*args`, or both, and two such keys of one case.
 It checks such a key beside an unpack by `*`.
 
-`mise run test:rust` checks in `crates/config/tests/project.rs` that a line names for a key the input that `difflib.get_close_matches` puts first.
-It checks that a tie gives the first input.
+`mise run test:wheel` checks in `tests/case_refused.bats` that a line names each input near a key.
+It checks that a tie names each tied input.
 
 `mise run test:wheel` checks in `tests/use_refused.bats` that execution refuses a value by position in a `use(…)` that a case reaches, and `stock-parameter-set`.
 It checks that a suppression of each lets each case run, with a warning under each case.

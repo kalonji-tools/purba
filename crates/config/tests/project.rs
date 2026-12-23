@@ -1,4 +1,4 @@
-use purba_config::{Dial, Level, Project, close, distance, nearest};
+use purba_config::{Dial, Level, Project};
 
 /// A dial for the test: a whole number under `workers`, 1 by default.
 static WORKERS: Dial<i64> = Dial::new("workers", read_workers, || 1);
@@ -62,14 +62,14 @@ test-files = []
 fast = "x"
 "#,
     );
-    let line = |key: &str| {
-        format!("{key} under [tool.purba] is no setting of purba; the nearest is workers")
-    };
-
     assert_eq!(
         project.unknown(&["workers", "test-files"]),
-        vec![line("queries"), line("worker")],
-        "one line for each key that no dial owns, a table too, and none for a dial's key"
+        vec![
+            "queries under [tool.purba] is no setting of purba".to_owned(),
+            "worker under [tool.purba] is no setting of purba; the nearest is workers".to_owned(),
+        ],
+        "one line for each key that no dial owns, a table too, and none for a dial's key; a \
+         key near no dial names none"
     );
 }
 
@@ -92,78 +92,12 @@ fn with_no_dial_a_key_names_no_nearest_dial() {
 }
 
 #[test]
-fn an_edit_changes_adds_or_drops_one_letter_or_swaps_two_neighbours() {
-    for (one, other, edits) in [
-        ("test", "test", 0),
-        ("test", "best", 1),
-        ("test", "tests", 1),
-        ("test", "tst", 1),
-        ("tset", "test", 1),
-        ("abc", "", 3),
-        ("", "abc", 3),
-        ("ca", "abc", 3),
-        ("Test", "test", 1),
-    ] {
-        assert_eq!(distance(one, other), edits, "{one} to {other}");
-    }
-}
-
-#[test]
-fn the_nearest_name_is_the_first_of_the_fewest_edits() {
+fn a_key_as_near_two_dials_names_each() {
     assert_eq!(
-        nearest("tset-files", &["workers", "test-files"]),
-        Some("test-files"),
-        "the fewest edits"
+        project("tes = 1").unknown(&["test", "tea"]),
+        vec![
+            "tes under [tool.purba] is no setting of purba; the nearest is test or tea".to_owned()
+        ],
+        "each dial one edit away, in the order of the dials"
     );
-    assert_eq!(
-        nearest("x", &["ab", "cd"]),
-        Some("ab"),
-        "a tie takes the first"
-    );
-    assert_eq!(nearest("x", &[]), None, "no name, no nearest");
-}
-
-// Each name that `difflib.get_close_matches(name, names, n=1)` gives on
-// CPython 3.12, but the tie, where difflib takes the name that sorts last.
-#[test]
-fn a_close_name_matches_at_least_six_tenths_of_its_letters() {
-    assert_eq!(
-        close("pth", &["client", "auth", "path"]),
-        Some("path"),
-        "a letter left out"
-    );
-    assert_eq!(
-        close("membr", &["member", "library"]),
-        Some("member"),
-        "the most letters in common"
-    );
-    assert_eq!(
-        close("abxcd", &["xy", "abcd"]),
-        Some("abcd"),
-        "the letters on each side of the longest common run count too"
-    );
-    assert_eq!(
-        close("abcde", &["abcxy"]),
-        Some("abcxy"),
-        "six tenths is close"
-    );
-    assert_eq!(close("abcde", &["abxyz"]), None, "four tenths is not");
-    assert_eq!(
-        close("level", &["message", "format", "expected", "writer"]),
-        None,
-        "no name is close"
-    );
-    assert_eq!(close("m", &["n"]), None, "one letter of another name");
-    assert_eq!(
-        close("bacb", &["ab"]),
-        Some("ab"),
-        "the name is matched against the word, and not the word against the name"
-    );
-    assert_eq!(close("aé", &["aè"]), None, "letters, and not bytes");
-    assert_eq!(
-        close("abcd", &["abce", "abcf"]),
-        Some("abce"),
-        "a tie takes the first"
-    );
-    assert_eq!(close("x", &[]), None, "no name, no close name");
 }
