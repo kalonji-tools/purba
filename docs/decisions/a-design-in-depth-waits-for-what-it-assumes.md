@@ -65,7 +65,7 @@ A risk stays out of the landscape when it scores less than a high impact at a lo
 |---|---|---|:-:|:-:|---|
 | text selection disagrees with import | selection | honest outcome | high | high | oxitest's Python collection drew 21 fixes and 13 bug issues, and its prescan drew 10 fixes. A test made at import time has no text to read. |
 | a fixture reaches a test that never named it | fixtures | explicit | high | high | oxitest's fixture model drew 57 fixes, and was redesigned twice |
-| an outcome depends on the worker | dispatch | honest outcome | high | high | oxitest's worker protocol drew the most fixes per line among its large parts |
+| an outcome depends on the worker | execution | honest outcome | high | high | oxitest's worker protocol drew the most fixes per line among its large parts |
 | purba's own error shows as a test failure | errors | honest outcome | high | medium | oxitest's shared errors drew 13 fixes and 10 bug issues |
 | an interrupt leaves a fixture built | interrupt handling | honest outcome, because the next run starts from what the stopped run left | high | medium | a judgment, because no oxitest fix names an interrupt |
 | an async fixture leaves its loop or its task | execution | honest outcome | high | medium | oxitest amended its async strategy twice for the task and the teardown. [Does purba refuse an async fixture until the design of execution runs an async test?](https://github.com/kalonji-tools/purba/issues/1482) lands it on execution, in [issuecomment-7660339064.md L3, L15](../evidence/a-design-in-depth-waits-for-what-it-assumes/async-fixture-decision/issuecomment-7660339064.md). |

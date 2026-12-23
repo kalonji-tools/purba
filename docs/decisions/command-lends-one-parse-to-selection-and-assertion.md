@@ -50,8 +50,8 @@ sequenceDiagram
       assertion-->>command: the source text, spliced at node ranges, the tree unchanged
     end
   end
-  command->>dispatch: each rewritten text and its selected tests, so a worker in another process needs no parser
-  Note over command,dispatch: only facts cross a part, as plain data
+  command->>execution: each rewritten text and its selected tests, so a worker in another process needs no parser
+  Note over command,execution: only facts cross a part, as plain data
 ```
 
 [A worker loads each module once, and command hands each module once](a-worker-loads-each-module-once.md#decision-outcome) holds how often a module crosses and loads.

@@ -115,7 +115,7 @@ fn by_name(name: &str) -> Option<&'static Check> {
 }
 
 /// The names of the checks of the practice tier whose breach shows while a
-/// case runs. Execution writes the same names, and a test of dispatch compares
+/// case runs. Execution writes the same names, and a test of command compares
 /// the two.
 pub fn seen_by_the_run() -> impl Iterator<Item = &'static str> {
     CHECKS

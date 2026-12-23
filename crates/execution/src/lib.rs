@@ -1,5 +1,5 @@
-//! Execution: loads a module, runs a test, and makes its outcome. It keeps the
-//! first interrupt of the process.
+//! Execution: runs the modules of a run, loads a module, runs a test, and makes
+//! its outcome. It keeps the first interrupt of the process.
 
 #[cfg(not(any(target_os = "linux", target_os = "macos")))]
 compile_error!("purba runs on Linux and macOS. On Windows, run it under WSL2.");
@@ -8,6 +8,7 @@ mod descriptors;
 mod fork;
 mod forked;
 mod frame;
+mod hand;
 mod interrupt;
 mod mappings;
 mod order;
@@ -20,15 +21,14 @@ mod zygote;
 use std::any::Any;
 use std::path::Path;
 
-/// Assertion's rewrite of a module, which a [`Module`] holds.
-pub use purba_assertion::Rewrite;
+pub use hand::{Handed, Test, hand};
+use purba_assertion::Rewrite;
 use purba_config::FromRoot;
 use purba_errors::{Error, ErrorKind, Kind, Outcome, Quote, Suppressed, Warning, panic};
-pub use purba_fixtures::Changed;
 use pyo3::{Py, PyErr, Python};
 pub use zygote::{End, Gave, Marks, Ran, Started, Stop, Thread, Zygote};
 
-/// A module that dispatch hands [`Purba::zygote`].
+/// A module that [`hand`] loads, through [`Purba::zygote`].
 pub struct Module {
     path: FromRoot,
     rewrite: Rewrite,
@@ -122,7 +122,7 @@ pub fn attach<R>(root: &Path, folder: &Path, work: impl for<'py> FnOnce(&Purba<'
 }
 
 /// The checks that execution sees, of those that a suppression turns into a
-/// warning. Selection's table names the same checks, and a test of dispatch
+/// warning. Selection's table names the same checks, and a test of command
 /// compares the two.
 pub const SUPPRESSIBLE: [&str; 10] = [
     "second-path",

@@ -1,5 +1,10 @@
 //! A signal that waits as a load starts stops that load.
 
+#![expect(
+    clippy::disallowed_methods,
+    reason = "a test of execution runs each step that hand runs"
+)]
+
 mod common;
 
 use std::ffi::CString;

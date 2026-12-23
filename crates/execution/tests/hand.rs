@@ -1,16 +1,15 @@
-mod common;
 mod ended;
+mod hand_common;
 
 use std::fs;
 use std::ops::ControlFlow;
 use std::path::PathBuf;
 
-use common::{Named, module};
-use purba_dispatch::{Handed, Module, Test};
+use hand_common::{Named, WithTests, module};
 use purba_errors::{Error, Kind, Quote, Shown};
-use purba_execution::{Changed, Marks};
+use purba_execution::{Handed, Test};
 
-/// What dispatch hands on, as data a test can compare.
+/// What `hand` hands on, as data a test can compare.
 #[derive(Debug, PartialEq)]
 enum Seen {
     Test(&'static str, Result<Kind, String>),
@@ -28,9 +27,9 @@ fn test(name: &'static str, result: Result<Kind, &str>) -> Seen {
     Seen::Test(name, result.map_err(str::to_owned))
 }
 
-fn seen(module: Module<Named>) -> Vec<Seen> {
+fn seen(module: WithTests<Named>) -> Vec<Seen> {
     let mut seen = Vec::new();
-    let flow: ControlFlow<()> = common::hand(vec![module], |handed| {
+    let flow: ControlFlow<()> = hand_common::hand(vec![module], |handed| {
         seen.push(match handed {
             Handed::Test(test, result, _) => Seen::Test(
                 test.0,
@@ -81,7 +80,7 @@ fn ran_at(name: &str) -> PathBuf {
 }
 
 /// A module whose first test passes, and whose second test creates `ran`.
-fn two_tests(name: &str, ran: &std::path::Path) -> Module<Named> {
+fn two_tests(name: &str, ran: &std::path::Path) -> WithTests<Named> {
     module(
         name,
         &format!(
@@ -129,7 +128,7 @@ fn each_outcome_stands_beside_its_test() {
 }
 
 #[test]
-fn dispatch_calls_only_the_tests_it_is_handed() {
+fn hand_calls_only_the_tests_it_is_handed() {
     let test_only = module(
         "test_only.py",
         "ran = []\n\ndef test_left_out():\n    ran.append(1)\n\n\
@@ -144,39 +143,36 @@ fn dispatch_calls_only_the_tests_it_is_handed() {
 }
 
 #[test]
-fn dispatch_hands_each_test_before_it_runs_the_next() {
-    let ran = ran_at("test_dispatch_before.ran");
+fn hand_hands_each_test_before_it_runs_the_next() {
+    let ran = ran_at("test_hand_before.ran");
     let mut ran_before = Vec::new();
-    let flow: ControlFlow<()> = common::hand(vec![two_tests("test_before.py", &ran)], |handed| {
-        if let Handed::Test(test, _, _) = handed {
-            ran_before.push((test.0, ran.exists()));
-        }
-        ControlFlow::Continue(())
-    });
+    let flow: ControlFlow<()> =
+        hand_common::hand(vec![two_tests("test_before.py", &ran)], |handed| {
+            if let Handed::Test(test, _, _) = handed {
+                ran_before.push((test.0, ran.exists()));
+            }
+            ControlFlow::Continue(())
+        });
     assert_eq!(flow, ControlFlow::Continue(()), "no test breaks");
     assert_eq!(
         ran_before,
         [("test_one", false), ("test_two", true)],
-        "dispatch hands test_one before test_two runs"
+        "hand hands test_one before test_two runs"
     );
 }
 
 #[test]
-fn dispatch_calls_no_test_after_a_break() {
-    let ran = ran_at("test_dispatch_break.ran");
+fn hand_calls_no_test_after_a_break() {
+    let ran = ran_at("test_hand_break.ran");
     let mut handed = Vec::new();
-    let flow = common::hand(vec![two_tests("test_break.py", &ran)], |given| {
+    let flow = hand_common::hand(vec![two_tests("test_break.py", &ran)], |given| {
         if let Handed::Test(test, _, _) = given {
             handed.push(test.0);
         }
         ControlFlow::Break("stop")
     });
     assert_eq!(flow, ControlFlow::Break("stop"), "hand returns the break");
-    assert_eq!(
-        handed,
-        ["test_one"],
-        "dispatch hands no test after the break"
-    );
+    assert_eq!(handed, ["test_one"], "hand hands no test after the break");
     assert!(!ran.exists(), "test_two never ran");
 }
 
@@ -273,7 +269,7 @@ fn a_module_whose_load_exits_is_handed_once_with_its_exit_code_and_its_tests() {
 
 #[test]
 fn a_break_at_a_module_that_does_not_load_loads_no_further_module() {
-    let ran = ran_at("test_dispatch_stopped_break.ran");
+    let ran = ran_at("test_hand_stopped_break.ran");
     let test_fails = module(
         "test_not_loaded_break.py",
         "raise ValueError('x')\n\ndef test_one():\n    pass\n",
@@ -288,18 +284,18 @@ fn a_break_at_a_module_that_does_not_load_loads_no_further_module() {
         &["test_one"],
     );
     let mut handed = 0;
-    let flow = common::hand(vec![test_fails, test_after], |_| {
+    let flow = hand_common::hand(vec![test_fails, test_after], |_| {
         handed += 1;
         ControlFlow::Break("stop")
     });
     assert_eq!(flow, ControlFlow::Break("stop"), "hand returns the break");
-    assert_eq!(handed, 1, "dispatch hands nothing after the break");
+    assert_eq!(handed, 1, "hand hands nothing after the break");
     assert!(!ran.exists(), "the next module's body never ran");
 }
 
 #[test]
-fn dispatch_loads_no_module_that_has_no_test() {
-    let ran = ran_at("test_dispatch_no_test.ran");
+fn hand_loads_no_module_that_has_no_test() {
+    let ran = ran_at("test_hand_no_test.ran");
     let test_none = module(
         "test_no_test.py",
         &format!(
@@ -308,7 +304,7 @@ fn dispatch_loads_no_module_that_has_no_test() {
         ),
         &[],
     );
-    assert_eq!(seen(test_none), [], "dispatch hands on nothing");
+    assert_eq!(seen(test_none), [], "hand hands on nothing");
     assert!(!ran.exists(), "the module's body never ran");
 }
 
@@ -416,7 +412,7 @@ fn what_a_failed_expectation_shows_crosses_the_fork_whole() {
             ),
         ],
         "a reading that holds a NUL, each of two failed expectations, and a quote with no \
-         reading reach dispatch as the test's process made them",
+         reading reach hand as the test's process made them",
     );
 }
 
@@ -453,32 +449,20 @@ fn the_items_of_a_failed_any_and_the_frame_of_a_raise_cross_the_fork_whole() {
                 })
             ),
         ],
-        "the heading and each item, a NUL in an item, and the frame of a raise reach dispatch as \
+        "the heading and each item, a NUL in an item, and the frame of a raise reach hand as \
          the test's process made them",
     );
 }
 
-/// A test that carries its suppressions: the name of each check, and its reason.
-#[derive(Clone)]
-struct Suppressing(&'static str, &'static [(&'static str, &'static str)]);
-
-impl Test for Suppressing {
-    fn function(&self) -> &str {
-        self.0
-    }
-
-    fn marks<'a>(&'a self, blocked: &'a [Changed]) -> Marks<'a> {
-        Marks {
-            suppressions: self.1.to_vec(),
-            blocked,
-            ..Marks::default()
-        }
-    }
-}
-
-impl std::fmt::Display for Suppressing {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        formatter.write_str(self.0)
+/// The test `name`, which carries `suppressions`: the name of each check, and
+/// its reason.
+fn suppressing(name: &'static str, suppressions: &[(&'static str, &str)]) -> Test<Named> {
+    Test {
+        suppressions: suppressions
+            .iter()
+            .map(|&(check, reason)| (check, reason.to_owned()))
+            .collect(),
+        ..hand_common::named(name)
     }
 }
 
@@ -488,20 +472,20 @@ fn a_test_takes_its_suppressions_into_its_process_and_its_warnings_cross_back() 
                   assert got == 2\n\n\
                   def test_plain():\n    data = 1\n    assert data == 1\n    got = data + 1\n    \
                   assert got == 2\n";
-    let module = common::module_of(
+    let module = hand_common::module_of(
         "test_act.py",
         source,
         vec![
-            Suppressing(
+            suppressing(
                 "test_act",
                 &[("assert-before-expectation", "two\nlines and a \0 NUL")],
             ),
-            Suppressing("test_plain", &[]),
+            suppressing("test_plain", &[]),
         ],
     );
     let mut seen = Vec::new();
 
-    let flow: ControlFlow<()> = common::hand(vec![module], |handed| {
+    let flow: ControlFlow<()> = hand_common::hand(vec![module], |handed| {
         if let Handed::Test(test, result, suppressed) = handed {
             seen.push((
                 test.0,
@@ -553,27 +537,11 @@ fn a_test_takes_its_suppressions_into_its_process_and_its_warnings_cross_back() 
     );
 }
 
-/// A test that carries a known failure with its reason, or none.
-#[derive(Clone)]
-struct Marked(&'static str, Option<&'static str>);
-
-impl Test for Marked {
-    fn function(&self) -> &str {
-        self.0
-    }
-
-    fn marks<'a>(&'a self, blocked: &'a [Changed]) -> Marks<'a> {
-        Marks {
-            known_failure: self.1,
-            blocked,
-            ..Marks::default()
-        }
-    }
-}
-
-impl std::fmt::Display for Marked {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        formatter.write_str(self.0)
+/// The test `name`, which carries a known failure with its reason, or none.
+fn marked(name: &'static str, known_failure: Option<&str>) -> Test<Named> {
+    Test {
+        known_failure: known_failure.map(ToOwned::to_owned),
+        ..hand_common::named(name)
     }
 }
 
@@ -597,8 +565,8 @@ fn a_known_failure_takes_each_failed_case_fails_a_case_that_passed_and_keeps_a_r
                   def test_fixed():\n    assert 1 + 1 == 2\n\n\
                   def test_raise():\n    raise KeyError(\"k\")\n\n\
                   def test_unmarked():\n    assert 1 + 1 == 3\n";
-    let known = |name| Marked(name, Some("parser #487"));
-    let module = common::module_of(
+    let known = |name| marked(name, Some("parser #487"));
+    let module = hand_common::module_of(
         "test_marked.py",
         source,
         vec![
@@ -608,12 +576,12 @@ fn a_known_failure_takes_each_failed_case_fails_a_case_that_passed_and_keeps_a_r
             known("test_try"),
             known("test_fixed"),
             known("test_raise"),
-            Marked("test_unmarked", None),
+            marked("test_unmarked", None),
         ],
     );
     let mut seen = Vec::new();
 
-    let _: ControlFlow<()> = common::hand(vec![module], |handed| {
+    let _: ControlFlow<()> = hand_common::hand(vec![module], |handed| {
         if let Handed::Test(test, result, _) = handed {
             seen.push((
                 test.0,
@@ -636,7 +604,7 @@ fn a_known_failure_takes_each_failed_case_fails_a_case_that_passed_and_keeps_a_r
             "test_raise",
             "test_unmarked"
         ],
-        "dispatch hands on each test once, in order"
+        "hand hands on each test once, in order"
     );
     let reason = || {
         Ok(Kind::KnownFailure {

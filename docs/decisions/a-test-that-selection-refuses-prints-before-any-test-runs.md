@@ -3,13 +3,14 @@
 ## Context and Problem Statement
 
 [A test returns nothing, and the first part that sees a breach of a test refuses it](a-test-returns-nothing-and-the-first-part-that-sees-a-breach-refuses-it.md#decision-outcome) and [a test carries only purba's own decorators](a-test-carries-only-purbas-own-decorators.md#decision-outcome) say which tests selection refuses.
-[Reporting writes each line as dispatch hands it the test](reporting-writes-each-line-as-dispatch-hands-it-the-test.md#decision-outcome), and dispatch never takes a test that selection refuses.
+[Reporting writes each line as execution hands it the test](reporting-writes-each-line-as-dispatch-hands-it-the-test.md#decision-outcome), and execution never takes a test that selection refuses.
 
 | fact | source |
 |---|---|
 | `async def test_a` prints `unknown: no assert ran` and a `RuntimeWarning`, and `def test_c(x)` prints `raised: TypeError: …` | [issuecomment-6467653807.md L5, L8-L13, L17](../evidence/a-test-that-selection-refuses-prints-before-any-test-runs/uncallable-test-spec/issuecomment-6467653807.md), on the wheel from `main` at `0484ef3` |
 | each function definition binds the name of the function | [Python's reference](https://docs.python.org/3/reference/executionmodel.html#binding-of-names) |
 | selection orders the tests of a module, and its refused lines, by the first `def` of each name | [lib.rs L649-L655 at ca247088](../evidence/a-test-that-selection-refuses-prints-before-any-test-runs/selection-test-order-code/lib.rs#L649-L655) and [lib.rs L475 at ca247088](../evidence/a-test-that-selection-refuses-prints-before-any-test-runs/selection-test-order-code/lib.rs#L475) |
+| execution never takes a test that selection refuses: command reports it before the run, and hands on only the modules that selection found | [`crates/command/src/lib.rs` L345-L376 at `210b709f`](https://github.com/kalonji-tools/purba/blob/210b709f/crates/command/src/lib.rs#L345-L376) |
 
 ## Considered Options
 

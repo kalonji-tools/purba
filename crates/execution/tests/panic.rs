@@ -45,7 +45,7 @@ fn the_wrap_records_each_panic_and_calls_the_hook_it_replaced() {
         "a payload that is not text gives what Rust's hook writes"
     );
 
-    let error = purba_errors::catch("dispatch", || -> Result<(), Error> {
+    let error = purba_errors::catch("command", || -> Result<(), Error> {
         panic!("a panic that the note holds")
     })
     .expect_err("a panic gives an error");
@@ -59,14 +59,14 @@ fn the_wrap_records_each_panic_and_calls_the_hook_it_replaced() {
     );
 
     let _ = panic::catch_unwind(|| panic!("a panic that a test caught"));
-    let error = purba_errors::catch("dispatch", || -> Result<(), Error> {
+    let error = purba_errors::catch("command", || -> Result<(), Error> {
         panic::resume_unwind(Box::new("resumed"))
     })
     .expect_err("a panic gives an error");
     assert_eq!(
         (error.kind(), error.to_string()),
         (
-            ErrorKind::Internal { part: "dispatch" },
+            ErrorKind::Internal { part: "command" },
             "resumed".to_owned()
         ),
         "a note that holds another message leaves the part to the catcher"

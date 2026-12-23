@@ -1,17 +1,17 @@
-//! Dispatch waits for the zygote of a module on each way out of it: after its
+//! `hand` waits for the zygote of a module on each way out of it: after its
 //! tests run, after a break at a test, and after a break at the error of a
 //! load's thread.
 //!
 //! The check asks for any child of this process, so this file holds one test.
 //! Cargo runs the tests of one file on threads of one process.
 
-mod common;
+mod hand_common;
 
 use std::io;
 use std::ops::ControlFlow;
 
-use common::{Named, module};
-use purba_dispatch::Handed;
+use hand_common::{Named, module};
+use purba_execution::Handed;
 
 /// A module whose load joins a thread that raises, so the load gives the
 /// error of one thread.
@@ -26,7 +26,7 @@ const NO_CHILD: (i32, Option<i32>) = (-1, Some(libc::ECHILD));
 /// Hands the module, and breaks at the first thing that `stop` picks. Gives
 /// the flow that `hand` returns, and what `waitpid` gives right after it.
 fn handed(stop: fn(&Handed<Named>) -> bool) -> (ControlFlow<()>, (i32, Option<i32>)) {
-    let flow = common::hand(
+    let flow = hand_common::hand(
         vec![module("test_thread.py", TEST_THREAD, &["test_one"])],
         |handed| {
             if stop(&handed) {

@@ -1,6 +1,11 @@
 //! A signal that arrives as purba waits for a replay makes the case
 //! interrupted, though the replay keeps none.
 
+#![expect(
+    clippy::disallowed_methods,
+    reason = "a test of execution runs each step that hand runs"
+)]
+
 mod common;
 
 use std::path::Path;

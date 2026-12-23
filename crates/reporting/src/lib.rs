@@ -1007,7 +1007,7 @@ mod tests {
         report
             .stopped(
                 &"test_m.py",
-                &internal("dispatch", "boom\n  at the load"),
+                &internal("execution", "boom\n  at the load"),
                 &[],
                 &["test_m.py::test_one", "test_m.py::test_two"],
             )
@@ -1015,7 +1015,7 @@ mod tests {
         let code = report.finish().expect("a Vec takes every write");
         assert_eq!(
             String::from_utf8(out).expect("reporting writes UTF-8"),
-            "test_m.py internal error: dispatch: boom at the load\n\
+            "test_m.py internal error: execution: boom at the load\n\
              test_m.py::test_one blocked: test_m.py did not load\n\
              test_m.py::test_two blocked: test_m.py did not load\n\
              2 cases: 2 blocked; 1 internal error\n",

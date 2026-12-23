@@ -1,11 +1,11 @@
-mod common;
 mod ended;
+mod hand_common;
 
 use std::ops::ControlFlow;
 
-use purba_dispatch::Handed;
+use purba_execution::Handed;
 
-/// What dispatch hands on, as data a test can compare.
+/// What `hand` hands on, as data a test can compare.
 #[derive(Debug, PartialEq)]
 enum Seen {
     Test(&'static str),
@@ -20,7 +20,7 @@ enum Seen {
 fn an_interrupt_beats_the_end_of_the_modules_process_for_each_test_left() {
     purba_execution::set_hooks().expect("purba's signal handler takes SIGINT");
     let mut seen = Vec::new();
-    let flow: ControlFlow<()> = common::hand(vec![ended::ended()], |handed| {
+    let flow: ControlFlow<()> = hand_common::hand(vec![ended::ended()], |handed| {
         seen.push(match handed {
             Handed::Test(test, ..) => {
                 if test.0 == "test_one" {

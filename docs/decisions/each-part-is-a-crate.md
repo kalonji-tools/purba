@@ -53,7 +53,6 @@ flowchart TD
   purba --> purba-execution
   purba --> purba-kit
   purba-command --> purba-selection
-  purba-command --> purba-dispatch
   purba-command --> purba-reporting
   purba-command --> purba-parsing
   purba-command --> purba-assertion
@@ -63,8 +62,6 @@ flowchart TD
   purba-selection --> purba-kit
   purba-assertion --> purba-parsing
   purba-assertion --> purba-kit
-  purba-dispatch --> purba-selection
-  purba-dispatch --> purba-execution
   purba-execution --> purba-fixtures
   purba-execution --> purba-assertion
   purba-execution --> purba-kit
@@ -85,7 +82,7 @@ The diagram leaves out `purba-errors` and `purba-config`, the crates of the erro
 
 **Downside:**
 
-- **A part that re-exports another part's crate, or an item of it, with `pub use` carries an arrow that no check sees.** The reviewer looks for it. Execution re-exports assertion's `Rewrite`, as [Assertion's rewrite crosses each part whole, and only assertion opens it](assertions-rewrite-crosses-each-part-whole-and-only-assertion-opens-it.md#decision-outcome) decides. Selection re-exports two items of query, the type `Aliases` and the function `any_of`.
+- **A part that re-exports another part's crate, or an item of it, with `pub use` carries an arrow that no check sees.** The reviewer looks for it. Selection re-exports two items of query, the type `Aliases` and the function `any_of`.
 - **A type that moves from one part to another edits two manifests.**
 - **No check reads the words of a message in the sequence.** A slice that changes what crosses an arrow edits the message by hand.
 - **The check reads only the dependencies of a part's own manifest.** The check passes a part that links PyO3 through a part it uses along a drawn arrow.

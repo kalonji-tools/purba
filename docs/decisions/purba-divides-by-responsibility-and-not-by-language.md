@@ -36,11 +36,12 @@ Each [part](../../CONTEXT.md#part) may hold Rust, Python or both.
 
 | part | why it is a part of its own |
 |---|---|
-| dispatch | the worker protocol needs one owner, and the timeout of a test is designed inside it |
 | selection | discovery and the query are one design, and it owns what a selected test is |
 | parsing | selection and assertion both depend on its AST |
 | assertion | it rewrites the source a test runs, and no other part does |
-| execution | it owns the outcome that reporting reads, so the text and the data come from one outcome |
+| execution | the worker protocol needs one owner, and the timeout of a test belongs inside execution. Execution owns the outcome that reporting reads, so the text and the data come from one outcome |
+
+[Execution runs the modules of a run through one call, from what command builds for each test](execution-runs-the-modules-of-a-run.md#decision-outcome) holds why the workers and the plan of a run belong to execution too.
 
 **What is not a part:**
 
@@ -57,8 +58,7 @@ Each [part](../../CONTEXT.md#part) may hold Rust, Python or both.
 **Downside:**
 
 - **The cost of the seam spreads over several parts.** Each part whose job needs a live Python object crosses the seam, and no single part holds that cost.
-- **A test that hangs has no owner until dispatch is designed.** A hung test threatens an honest outcome.
-- **The two research findings disagree about parallel execution.** This record follows oxitest's cost. cargo-nextest, the one comparable runner that runs tests in parallel, keeps it inside its executor.
+- **A test that hangs has no timeout yet.** A hung test threatens an honest outcome.
 
 ## Confirmation
 

@@ -38,6 +38,7 @@ Each rule fails the tests of the part that owns it.
   - It leaves `.purba/failed.q` unchanged after an interrupt, and after a stop before the tests.
 - **A test of command checks the test and the kind of each line, and the exit code.** It pins no reason and no count line.
 - **The tests of each other part check that part's rules.** `crates/assertion/tests/load.rs` checks CPython's errors at the load, and `crates/parsing/tests/parse.rs` checks ruff's messages.
+- **`crates/command/tests/checks.rs` checks a rule of selection and execution.** Command alone reaches both, as [a concern's shared names may live in a part](a-concerns-shared-names-may-live-in-a-part.md#decision-outcome) asks.
 
 **Downside:**
 

@@ -12,8 +12,8 @@ The landscape needs a test that keeps out what a concern already states.
 | fact | source |
 |---|---|
 | lazy work has no design of its own, so it is an invariant | [a concern is what no part can own](a-concern-is-what-no-part-can-own.md#decision-outcome) |
-| dispatch and reporting pass data, so neither crosses the Rust/Python seam | [a concern is what no part can own](a-concern-is-what-no-part-can-own.md#decision-outcome) |
-| the timeout of a test belongs inside dispatch, and selection owns what a selected test is | [purba divides by responsibility and not by language](purba-divides-by-responsibility-and-not-by-language.md#decision-outcome) |
+| dispatch and reporting pass data, so neither crosses the Rust/Python seam | [a concern is what no part can own, L54 at `210b709f`](https://github.com/kalonji-tools/purba/blob/210b709f/docs/decisions/a-concern-is-what-no-part-can-own.md?plain=1#L54) |
+| the timeout of a test belongs inside dispatch, and selection owns what a selected test is | [purba divides by responsibility and not by language, L39-L40 at `210b709f`](https://github.com/kalonji-tools/purba/blob/210b709f/docs/decisions/purba-divides-by-responsibility-and-not-by-language.md?plain=1#L39-L40) |
 | one module owns parsing, and everything else takes its AST | [purba parses Python with ruff's parser](https://github.com/kalonji-tools/purba/blob/381217a5/docs/decisions/purba-parses-python-with-ruff.md?plain=1#L72) |
 | oxitest ran two parsers, and its assert rewriter built CPython AST nodes from Rust | [issuecomment-6100239730.md L535](../evidence/an-invariant-needs-no-design-of-its-own/oxitest-parts-research/issuecomment-6100239730.md) |
 | oxitest's assert rewriter made 56 of oxitest's 202 calls from Rust into Python | [issuecomment-6100239730.md L509, L512, L531](../evidence/an-invariant-needs-no-design-of-its-own/oxitest-parts-research/issuecomment-6100239730.md) |
@@ -56,7 +56,6 @@ One instance breaks an absence, so a reviewer can point at the breach.
 
 - **A rule that a concern states.** Configuration states that no value turns a check off.
   Strictness states that nothing unchecked shows as passed.
-- **Only execution makes an outcome.** Dispatch makes the outcome of a test whose worker stopped, because the timeout of a test belongs to dispatch.
 - **How the async invariants hold.** Which loop runs which test belongs to the design of execution.
 
 **Downside:**

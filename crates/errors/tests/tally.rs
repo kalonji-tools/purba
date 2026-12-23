@@ -22,7 +22,7 @@ fn a_tally_adds_each_kind_and_each_error_by_its_kind() {
         reason: "needs a POSIX pipe".to_owned(),
     };
     let project = Error::project("TypeError: 'int' object is not callable".to_owned());
-    let internal = internal("dispatch");
+    let internal = internal("execution");
     let mut tally = Tally::default();
     for result in [
         Ok(&Kind::Passed),
@@ -62,7 +62,7 @@ fn a_tally_counts_an_error_that_blocks_no_test_by_its_kind_and_apart_from_its_te
     tally.add_error(&Error::project("ValueError: x".to_owned()));
     tally.add_blocked();
     tally.add_blocked();
-    tally.add_error(&internal("dispatch"));
+    tally.add_error(&internal("execution"));
     assert_eq!(
         tally,
         Tally {

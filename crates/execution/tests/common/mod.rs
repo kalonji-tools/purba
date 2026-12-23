@@ -2,11 +2,16 @@
 
 use std::path::Path;
 
+use purba_assertion::Rewrite;
 use purba_config::FromRoot;
-use purba_execution::{Module, Purba, Rewrite};
+use purba_execution::{Module, Purba};
 
 /// Gives `work` purba's process. The root is the empty path, so the path of
 /// each module starts at the working folder, where the run starts too.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a test of execution runs each step that hand runs"
+)]
 pub fn attach<R>(work: impl for<'py> FnOnce(&Purba<'py>) -> R) -> R {
     let folder = std::env::current_dir().expect("the test reads its working folder");
     purba_execution::attach(Path::new(""), &folder, work)

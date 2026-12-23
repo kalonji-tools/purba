@@ -89,6 +89,32 @@ LINES
   [[ -z "${stderr}" ]]
 }
 
+@test "a test's own suppression, or a module's suppression of another check, lets no load warn" {
+  cd "${BATS_TEST_DIRNAME}/unexpected_warning"
+
+  run -4 --separate-stderr purba test_load_test_suppressed.py
+
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_load_test_suppressed.py project error: [unexpected-warning] importing the file gave \
+UserWarning: loud (test_load_test_suppressed.py:3)
+test_load_test_suppressed.py::test_one blocked: test_load_test_suppressed.py did not load
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]] || false
+
+  run -4 --separate-stderr purba test_load_other_check.py
+
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_load_other_check.py project error: [unexpected-warning] importing the file gave \
+UserWarning: loud (test_load_other_check.py:4)
+test_load_other_check.py::test_one blocked: test_load_other_check.py did not load
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
 @test "a warning that no line of the test leads to is the call's, such as a file it leaves open" {
   cd "${BATS_TEST_TMPDIR:?set by bats}"
   printf '[tool.purba]\n' >pyproject.toml

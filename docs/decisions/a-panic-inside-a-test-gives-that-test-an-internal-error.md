@@ -50,7 +50,7 @@ flowchart LR
 ```
 
 - **A wrap of Rust's panic hook records each panic.** Execution catches each panic in the [zygote](../../CONTEXT.md#zygote), the test's process or a [replay](../../CONTEXT.md#replay). The next test keeps its line. A test that catches the panic cannot hide it.
-- **The error that execution hands is a project error or an internal error.** What dispatch hands keeps its shape. An internal error carries the part that found it, and its message. Both are data.
+- **The error that execution hands is a project error or an internal error.** Command hands each one to reporting as execution gave it. An internal error carries the part that found it, and its message. Both are data.
 - **`purba-errors`, the crate of the errors concern, holds the wrap of Rust's panic hook and the note that the wrap keeps.** The zygote, each test's process and each replay read the note of their own panics. `_main` installs the wrap through execution.
 - **A panic in the source of a part names that part.** Any other panic names the part that catches it.
 - **The module `panic` of `purba-errors` names the part of a panic.** Command reaches it through `catch`. `_main` calls `panic::caught` directly. The rule lives in one place. Only `catch` and execution build an internal error.
@@ -73,7 +73,7 @@ On the `fault` wheel, it checks that a test that raises purba's own `PanicExcept
 It checks that a test that catches the panic of the assert hook still gets its internal error, which names `assertion`.
 It checks that the next test, which raises purba's own `PanicException`, gets its own internal error, which names `execution`.
 
-`mise run test:rust` checks that dispatch hands on an internal error that names `execution` for a module whose load panics.
+`mise run test:rust` checks that execution hands on an internal error that names `execution` for a module whose load panics.
 It checks the same for a test whose run panics outside the test's call.
 On the `fault` wheel, `mise run test:wheel` checks that a panic in the parse, in selection or in the rewrite gives the module an internal error.
 That error names the part that panicked: `parsing`, `selection` or `assertion`.

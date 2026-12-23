@@ -99,12 +99,11 @@ fn record(info: &PanicHookInfo<'_>) {
 
 /// The parts, as "The parts and their dependencies" in `LANDSCAPE.md` names
 /// them. `scripts/check-wiring.sh` reads this list as text and compares the two.
-const PARTS: [&str; 10] = [
+const PARTS: [&str; 9] = [
     "command",
     "selection",
     "query",
     "parsing",
-    "dispatch",
     "execution",
     "fixtures",
     "kit",
@@ -210,9 +209,9 @@ mod tests {
             message: "boom".to_owned(),
         };
         assert_eq!(
-            panic.caught_by("dispatch"),
+            panic.caught_by("command"),
             Caught {
-                part: "dispatch".to_owned(),
+                part: "command".to_owned(),
                 message: "boom".to_owned(),
             },
             "a panic in purba-config names the part that caught it"

@@ -1,6 +1,11 @@
 //! A signal that arrives after the last line of Python of a call does not land
 //! in that call.
 
+#![expect(
+    clippy::disallowed_methods,
+    reason = "a test of execution runs each step that hand runs"
+)]
+
 mod common;
 
 use purba_execution::{Gave, Marks, Purba, Started};

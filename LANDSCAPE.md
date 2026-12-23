@@ -58,8 +58,7 @@ flowchart LR
 - **selection.** Reads the AST of each test file, imports none of them, answers which tests a query names, and refuses each test that purba cannot call. [purba picks a test by its name, and the tests of a run by one query](docs/decisions/purba-picks-a-test-by-its-name-and-the-tests-of-a-run-by-one-query.md#decision-outcome) holds its design in depth.
 - **query.** Turns the text of a query into a tree of terms, and expands each alias. It writes the text of a query from a list of ids. It refuses a query that nests too deep or does not parse, and an alias that names itself. [purba picks a test by its name, and the tests of a run by one query](docs/decisions/purba-picks-a-test-by-its-name-and-the-tests-of-a-run-by-one-query.md#decision-outcome) holds its design in depth.
 - **parsing.** Reads a test file, turns its source into an AST, and reports a file that does not parse as a project error. It holds what selection and assertion share: the facts of each module and of each test, the asserts at the end of a test, the blocks of a statement, and each assert's shape. [Wayfinder: purba's parsing, reading each module that CPython runs](https://github.com/kalonji-tools/purba/issues/1126) holds its design in depth.
-- **dispatch.** Hands each selected test to a worker and hands on its outcome, or the error it gave in place of one, whatever the worker is. It asks execution for a loaded zygote for each module. For a module that stops before its tests, dispatch hands on the module once, with its error, each thread's error and its tests. For a load that the first interrupt lands in, dispatch hands on no project error. After each load and each test, dispatch hands on the error of each thread that the zygote or the test's process took.
-- **execution.** Imports a selected test's module, builds through fixtures each input that `use(…)` names, calls the test, and makes its outcome. It forks a zygote that loads each module once, and that forks a process for each test.
+- **execution.** Runs the modules of a run through one call, and hands on each test's outcome, or the error it gave in place of one. It forks a zygote that imports each module once, and that forks a process for each test. In that process, it builds through fixtures each input that `use(…)` names, calls the test, and makes its outcome. For a module that stops before its tests, execution hands on the module once, with its error, each thread's error and its tests. For a load that the first interrupt lands in, execution hands on no project error. After each load and each test, execution hands on the error of each thread that the zygote or the test's process took.
 - **fixtures.** Builds each input that `use(…)` names, in a test or in each of its cases. After each case, it undoes each stock and checks each `restore`. [Wayfinder: fixtures, the part that builds each input a test names](https://github.com/kalonji-tools/purba/issues/1435) holds its design in depth.
 - **kit.** Holds each piece that a test imports from purba: its name, and the object that a test calls. [The Rust/Python seam is a kit of pieces that a test imports and that fit together](docs/decisions/the-rust-python-seam-is-a-kit-of-pieces-that-a-test-imports-and-that-fit-together.md#decision-outcome) holds its design in depth.
 - **assertion.** Rewrites each assert in a selected module before the run, except a tuple assert, so that a failure shows its values, and loads the module when execution imports it. [Wayfinder: assertion, the part that rewrites each assert so that a failure shows its values](https://github.com/kalonji-tools/purba/issues/1608) holds its design in depth.
@@ -69,19 +68,16 @@ In the parts diagram, an arrow points from a part to the part whose interface it
 
 ```mermaid
 flowchart TD
-  command -- "a query" --> selection
-  command -- "the selected tests" --> dispatch
+  command -- "a query, and what each selected test carries" --> selection
   command -- "the outcomes" --> reporting
   command -- "a module" --> parsing
   command -- "a rewrite" --> assertion
-  command -- "whether an interrupt was kept" --> execution
+  command -- "each module with its selected tests, each test's outcome, and whether an interrupt was kept" --> execution
   selection -- "an AST" --> parsing
   selection -- "the text of a query, and the aliases" --> query
   selection -- "the name of each piece, and of its module" --> kit
   assertion -- "an AST" --> parsing
   assertion -- "the piece that a class is" --> kit
-  dispatch -- "a selected test" --> selection
-  dispatch -- "a module to load, then each test, its outcome, and whether an interrupt was kept" --> execution
   execution -- "the inputs a test names" --> fixtures
   execution -- "a rewritten module" --> assertion
   execution -- "a test, for the reason that skip_if set on it, an exception, for what purba prints of it, and the warning filters, for whether a warns set them" --> kit
@@ -96,7 +92,6 @@ sequenceDiagram
   participant parsing
   participant selection
   participant assertion
-  participant dispatch
   participant execution
   participant fixtures
   participant reporting
@@ -113,19 +108,16 @@ sequenceDiagram
     command ->> reporting: the test, and why selection refuses it
     reporting ->> tester: its line
   end
-  command ->> dispatch: test_a.py once, with its rewrite and its three tests
-  dispatch ->> execution: fork a zygote that loads test_a.py, with its rewrite
+  command ->> execution: test_a.py once, with its rewrite and its three tests
+  Note over execution: forks a zygote that loads test_a.py
   execution ->> assertion: its rewrite
   assertion -->> execution: the loaded module
-  execution -->> dispatch: it loaded
   loop each selected test
-    dispatch ->> execution: a function's name
     Note over execution: the zygote forks the test's process
     execution ->> fixtures: the inputs the test names
     fixtures -->> execution: no inputs
     Note over execution: calls the test in Python
-    execution -->> dispatch: its outcome
-    dispatch -->> command: the test, and its outcome
+    execution -->> command: the test, and its outcome
     command ->> reporting: the test, and its outcome
     reporting ->> tester: its line
   end
@@ -139,17 +131,18 @@ sequenceDiagram
 
 [purba divides by responsibility and not by language](docs/decisions/purba-divides-by-responsibility-and-not-by-language.md) holds why.
 [Command lends one parse to selection and assertion](docs/decisions/command-lends-one-parse-to-selection-and-assertion.md) holds why command hands each parsed module on.
-[A worker loads each module once, and command hands each module once](docs/decisions/a-worker-loads-each-module-once.md) holds why command hands dispatch each module once, and why a worker loads it once.
+[A worker loads each module once, and command hands each module once](docs/decisions/a-worker-loads-each-module-once.md) holds why command hands execution each module once, and why a worker loads it once.
+[Execution runs the modules of a run through one call, from what command builds for each test](docs/decisions/execution-runs-the-modules-of-a-run.md) holds why no other part runs the modules, and why command builds what each test carries.
 [Parsing walks a test's ending asserts and a body's blocks once, for selection and assertion](https://github.com/kalonji-tools/purba/issues/1102), [Parsing names the form of each expectation once, for selection and assertion](https://github.com/kalonji-tools/purba/issues/1103) and [Parsing matches the shape of each expectation in Rust, on ruff's AST](docs/decisions/parsing-matches-the-shape-of-each-expectation-in-rust-on-ruffs-ast.md) hold why parsing holds what selection and assertion share.
 [Execution calls a test by its function's name, and reporting prints the identity it is given](docs/decisions/execution-calls-a-test-by-its-functions-name.md) holds why execution and reporting never name the identity's type.
 [Reporting renders the exit code, and command returns it](docs/decisions/reporting-renders-the-exit-code-and-command-returns-it.md) says which part holds the rule that counts, and which part renders the exit code.
 
 ## The invariants
 
-- **lazy work.** No part imports, rewrites, builds or runs anything outside the selection, in command, dispatch, execution, fixtures and assertion.
-- **an outcome is data.** An outcome, an error, a warning and a tally carry no live Python object, in execution, dispatch and reporting.
-- **an outcome is final.** No part changes an outcome once it is made, in dispatch and reporting.
-- **one identity.** No part names a test except by the identity that selection gives it, in dispatch, execution and reporting.
+- **lazy work.** No part imports, rewrites, builds or runs anything outside the selection, in command, execution, fixtures and assertion.
+- **an outcome is data.** An outcome, an error, a warning and a tally carry no live Python object, in execution and reporting.
+- **an outcome is final.** No part changes an outcome once it is made, in execution and reporting.
+- **one identity.** No part names a test except by the identity that selection gives it, in execution and reporting.
 - **one parser.** No part but parsing turns Python source into an AST, in selection and assertion.
 - **an async fixture stays on its loop.** No async fixture leaves the event loop that built it, in execution and fixtures.
 - **an async fixture shares its test's task.** No async fixture built for one test runs outside that test's task, in execution and fixtures.
@@ -160,9 +153,9 @@ sequenceDiagram
 ## The cross-cutting concerns
 
 - **the Rust/Python seam.** Carries a live Python object between Rust and Python, in parsing, execution, fixtures, kit and assertion. [The Rust/Python seam is a kit of pieces that a test imports and that fit together](docs/decisions/the-rust-python-seam-is-a-kit-of-pieces-that-a-test-imports-and-that-fit-together.md#decision-outcome) holds its design in depth.
-- **strictness.** Refuses a test that breaks a practice of testing, and shows each departure as a suppression with its reason, in command, selection, dispatch, execution, fixtures, assertion and reporting. No switch turns it off. [purba is always strict](docs/decisions/purba-is-always-strict.md#decision-outcome) holds its design in depth.
-- **configuration.** States facts about the project, tightens a check, or changes behaviour that no check reads, in command, selection, dispatch, execution and reporting. No value loosens a check. Its crate is `purba-config`. [purba reads configuration from six levels, and the higher level overwrites the lower](docs/decisions/purba-reads-configuration-from-six-levels.md#decision-outcome) holds its design in depth.
-- **interrupt handling.** Stops the run on an interrupt and tears down what was built, in command, dispatch, execution, fixtures and reporting. [An interrupt stops the run, and a second one exits at once](docs/decisions/an-interrupt-stops-the-run-and-a-second-one-exits-at-once.md#decision-outcome) holds its design in depth.
+- **strictness.** Refuses a test that breaks a practice of testing, and shows each departure as a suppression with its reason, in command, selection, execution, fixtures, assertion and reporting. No switch turns it off. [purba is always strict](docs/decisions/purba-is-always-strict.md#decision-outcome) holds its design in depth.
+- **configuration.** States facts about the project, tightens a check, or changes behaviour that no check reads, in command, selection, execution and reporting. No value loosens a check. Its crate is `purba-config`. [purba reads configuration from six levels, and the higher level overwrites the lower](docs/decisions/purba-reads-configuration-from-six-levels.md#decision-outcome) holds its design in depth.
+- **interrupt handling.** Stops the run on an interrupt and tears down what was built, in command, execution, fixtures and reporting. [An interrupt stops the run, and a second one exits at once](docs/decisions/an-interrupt-stops-the-run-and-a-second-one-exits-at-once.md#decision-outcome) holds its design in depth.
 - **errors.** Keeps a test's outcome, an invocation error, a project error and an internal error apart, and finds the name nearest to an unknown word, in every part. Its crate is `purba-errors`. [A failure's kind is what the part that first sees it observes](docs/decisions/a-failures-kind-is-what-the-part-that-first-sees-it-observes.md#decision-outcome) holds its design in depth.
 
 [A concern is what no part can own](docs/decisions/a-concern-is-what-no-part-can-own.md) holds why.
@@ -171,7 +164,7 @@ sequenceDiagram
 
 Each [risk](CONTEXT.md#risk) lands on the one part or concern whose design in depth reduces it.
 
-- **an outcome depends on the worker.** Given a selection, when it runs on one worker and then on many, then the outcome of some test differs. Lands on dispatch; probability high, impact high.
+- **an outcome depends on the worker.** Given a selection, when it runs on one worker and then on many, then the outcome of some test differs. Lands on execution; probability high, impact high.
 - **an async fixture leaves its loop or its task.** Given an async test that names an async fixture, when its case runs, then the fixture's value sits on a loop or a task other than the test's. Lands on execution; probability medium, impact high.
 - **a test imports another directory's module of the same name.** Given two test directories that each hold `helper.py`, when both run, then a test reads the other directory's `helper`, and its outcome depends on which test ran first. Lands on execution; probability medium, impact high.
 - **a change in one part edits another part.** Given a change inside one part that leaves its interface unchanged, when the change is made, then a file of another part changes. Lands on command; probability high, impact medium.
@@ -181,9 +174,8 @@ Each [risk](CONTEXT.md#risk) lands on the one part or concern whose design in de
 Each part or concern waits for the parts it uses and the concerns that cross it, and risk orders what nothing blocks.
 
 1. **execution.**
-2. **dispatch.**
-3. **reporting.**
-4. **command.**
+2. **reporting.**
+3. **command.**
 
 [A design in depth waits for what it assumes](docs/decisions/a-design-in-depth-waits-for-what-it-assumes.md) holds why for these two sections.
 

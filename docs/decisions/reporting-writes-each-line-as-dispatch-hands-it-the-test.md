@@ -1,4 +1,4 @@
-# Reporting writes each line as dispatch hands it the test
+# Reporting writes each line as execution hands it the test
 
 ## Context and Problem Statement
 
@@ -25,32 +25,32 @@ A crash inside a test then left the tester no line, though the tests before it r
 
 **Area:** reporting
 
-**Reporting writes each line as dispatch hands it the test.**
+**Reporting writes each line as execution hands it the test.**
 
-- **Dispatch calls command's function once for each module that stops before its tests, and once for every other test and every other thread's error.** It also calls it once for the tests left after the end of a module's process. Command names no type of an outcome, and the parts diagram draws each call. The function returns `ControlFlow`, and no test runs after a `Break`.
+- **Execution calls command's function once for each module that stops before its tests, and once for every other test and every other thread's error.** It also calls it once for the tests left after the end of a module's process. Command names no type of an outcome. The parts diagram draws each call. The function returns `ControlFlow`, and no test runs after a `Break`.
 
   ```mermaid
   sequenceDiagram
     participant worker
-    participant dispatch
+    participant execution
     participant function as command's function
     alt a zygote forks a process for each test
-      dispatch->>function: the error of each thread the load took
+      execution->>function: the error of each thread the load took
       loop each test
-        worker->>dispatch: its outcome or error
-        dispatch->>function: that outcome or error
-        dispatch->>function: the error of each thread the test took
+        worker->>execution: its outcome or error
+        execution->>function: that outcome or error
+        execution->>function: the error of each thread the test took
       end
     else the module stops before its tests
-      dispatch->>function: the module, its error, the error of each thread the load took, and its tests
-      Note over dispatch: it runs none of the tests
+      execution->>function: the module, its error, the error of each thread the load took, and its tests
+      Note over execution: it runs none of the tests
     end
   ```
 
-- **Reporting's `stopped` writes the lines of a module that stopped before its tests.** It writes the module's error once, then each thread's error, then each test as blocked. Command calls it for each module that dispatch hands as stopped, and for a module whose suppression has a fault or whose rewrite panicked.
+- **Reporting's `stopped` writes the lines of a module that stopped before its tests.** It writes the module's error once, then each thread's error, then each test as blocked. Command calls it for each module that execution hands as stopped, and for a module whose suppression has a fault or whose rewrite panicked.
 
 - **Parsing and selection keep returning what they find, and command hands it on at once.**
-- **A line from the parse, selection or the rewrite never reaches dispatch.** [Command hands reporting each line from before dispatch takes the module](command-hands-reporting-each-line-from-before-dispatch-takes-the-module.md#decision-outcome) says which lines.
+- **A line from the parse, selection or the rewrite never reaches execution.** [Command hands reporting each line from before execution takes the module](command-hands-reporting-each-line-from-before-dispatch-takes-the-module.md#decision-outcome) says which lines.
 - **Reporting writes and flushes each line as it takes it, and keeps only the tally and the id of each failure until the count.**
 - **A refused write stops the run at once, and purba exits 3, or 125 when the run met an internal error.** [The record of the kinds](a-failures-kind-is-what-the-part-that-first-sees-it-observes.md#decision-outcome) names a refused write an invocation error, and [an error stops only the work that depends on it](an-error-stops-only-the-work-that-depends-on-it.md#decision-outcome) stops the run for one.
 
@@ -61,8 +61,8 @@ A crash inside a test then left the tester no line, though the tests before it r
 
 ## Confirmation
 
-`mise run test:rust` checks that dispatch hands each test on before it runs the next, and calls no test after a `Break`.
-It checks that dispatch hands on once a module that does not load, with its error, each thread's error, and its tests.
+`mise run test:rust` checks that execution hands each test on before it runs the next, and calls no test after a `Break`.
+It checks that execution hands on once a module that does not load, with its error, each thread's error, and its tests.
 It checks that reporting flushes each line before the next test, and returns the error of a refused write with the code of the run.
 It checks that command runs no test after a refused write.
 `mise run test:wheel` checks that a test that aborts purba leaves the line of each test before it.

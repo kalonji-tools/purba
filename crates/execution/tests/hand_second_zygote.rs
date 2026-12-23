@@ -1,14 +1,14 @@
-//! When the zygote that loads nothing ends before it is ready, dispatch hands
+//! When the zygote that loads nothing ends before it is ready, `hand` hands
 //! the module once, with its error and each of its tests.
 
-mod common;
+mod hand_common;
 
 use std::path::PathBuf;
 use std::process::Command;
 
-use common::{Named, module};
-use purba_dispatch::{Handed, Module};
+use hand_common::{Named, WithTests, module};
 use purba_errors::Error;
+use purba_execution::Handed;
 
 /// A module whose load leaves a thread alive. A zygote that loads nothing then
 /// forks its tests. A thread that the load joins raises first, so only a stop
@@ -30,10 +30,10 @@ const SITE: &str = "import atexit\nimport os\n\nclear = atexit._clear\nmarker = 
     \x20   elif open(marker).read() != str(os.getpid()):\n        os._exit(7)\n    clear()\n\n\
     atexit._clear = clear_or_exit\n";
 
-/// What dispatch hands on, by the name of each test and the line of each error.
-fn seen(module: Module<Named>) -> Vec<String> {
+/// What `hand` hands on, by the name of each test and the line of each error.
+fn seen(module: WithTests<Named>) -> Vec<String> {
     let mut seen = Vec::new();
-    let _ = common::hand(vec![module], |handed| {
+    let _ = hand_common::hand(vec![module], |handed| {
         seen.push(match handed {
             Handed::Test(test, result, _) => {
                 format!("{} {:?}", test.0, result.map_err(|err| err.line()).err())
@@ -74,7 +74,7 @@ fn seen(module: Module<Named>) -> Vec<String> {
 
 // The interpreter reads `PYTHONPATH` once, as it starts. So the test runs its
 // own binary again, with the `sitecustomize` on that path. The inner run checks
-// what dispatch hands on.
+// what `hand` hands on.
 #[test]
 fn a_module_whose_zygote_that_loads_nothing_ends_before_it_is_ready_is_handed_once() {
     if std::env::var_os("PURBA_SECOND_ZYGOTE").is_some() {

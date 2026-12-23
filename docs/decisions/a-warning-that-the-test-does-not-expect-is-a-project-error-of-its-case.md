@@ -31,7 +31,7 @@ No record decides what a warning that no test expects does to its case.
 
 ## Decision Outcome
 
-**Reach:** `crates/execution/**` `crates/dispatch/src/lib.rs` `crates/kit/src/expect.rs` `crates/selection/src/purba_comment.rs` `tests/unexpected_warning.bats` `tests/unexpected_warning/**` `tests/warns.bats` `tests/warns/**` `tests/strictness.bats` `tests/strictness/test_unexpected_warning*.py`
+**Reach:** `crates/execution/**` `crates/command/src/lib.rs` `crates/kit/src/expect.rs` `crates/selection/src/purba_comment.rs` `tests/unexpected_warning.bats` `tests/unexpected_warning/**` `tests/warns.bats` `tests/warns/**` `tests/strictness.bats` `tests/strictness/test_unexpected_warning*.py`
 
 **Area:** execution, strictness
 
