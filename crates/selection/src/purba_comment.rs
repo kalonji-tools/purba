@@ -625,9 +625,9 @@ fn fault(line: usize, check: &str, reason: &str, named: &[Suppression]) -> Optio
     }
 }
 
-/// The words of the fault of the comment `text` at `line`. Its prefix is one
-/// edit from `purba:`, in upper or lower case. Its rest reads as a tag, a known
-/// failure or a suppression. Any other comment gives `None`.
+/// The words of the fault of the comment `text` at `line`. Its prefix is
+/// [`purba_errors::near`] `purba:`, in upper or lower case. Its rest reads as a
+/// tag, a known failure or a suppression. Any other comment gives `None`.
 fn near(line: usize, text: &str) -> Option<String> {
     let body = text.strip_prefix('#')?.trim_start();
     let end = body.find(char::is_whitespace).unwrap_or(body.len());
@@ -635,7 +635,7 @@ fn near(line: usize, text: &str) -> Option<String> {
         || (&body[..end], &body[end..]),
         |colon| (&body[..=colon], &body[colon + 1..]),
     );
-    if purba_config::distance(&prefix.to_lowercase(), "purba:") > 1 {
+    if purba_errors::near(&prefix.to_lowercase(), &["purba:"]).is_empty() {
         return None;
     }
     let fixed = format!("# purba: {}", rest.trim());

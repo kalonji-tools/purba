@@ -12,8 +12,8 @@ const TABLE: &str = "[tool.purba.queries]";
 /// The words that a term of a query takes, so that no alias may.
 const TERMS: [&str; 3] = ["name", "path", "tag"];
 
-/// The name nearest to a word among names, by edits, if any.
-pub type Nearest = for<'a> fn(&str, &[&'a str]) -> Option<&'a str>;
+/// Each name nearest to a word among names, by edits, in the order of names.
+pub type Nearest = for<'a> fn(&str, &[&'a str]) -> Vec<&'a str>;
 
 /// The aliases that the project's file declares, each sound: each parses,
 /// names itself through none, and nests at most 255 levels.
@@ -36,7 +36,7 @@ impl Default for Aliases {
     fn default() -> Self {
         Self {
             declared: BTreeMap::new(),
-            nearest: |_, _| None,
+            nearest: |_, _| Vec::new(),
         }
     }
 }
@@ -178,16 +178,28 @@ impl Aliases {
             .collect()
     }
 
-    /// The name and the key of the alias nearest to `word`, by the `nearest`
-    /// that [`Aliases::new`] took, if any.
+    /// The name and the key of each alias nearest to `word`, by the `nearest`
+    /// that [`Aliases::new`] took, sorted by name.
     #[must_use]
-    pub fn nearest(&self, word: &str) -> Option<(&str, &str)> {
+    pub fn nearest(&self, word: &str) -> Vec<(&str, &str)> {
         let names: Vec<&str> = self.declared.keys().map(String::as_str).collect();
-        let name = (self.nearest)(word, &names)?;
-        self.declared
-            .get_key_value(name)
+        (self.nearest)(word, &names)
+            .into_iter()
+            .filter_map(|name| self.declared.get_key_value(name))
             .map(|(name, alias)| (name.as_str(), alias.form.as_str()))
+            .collect()
     }
+}
+
+/// `forms` joined as `a`, `a or b`, or `a, b or c`, or `None` when there is no
+/// form: the words of `purba_errors::either`, which query does not use, so that
+/// a test of the grammar builds no crate of errors.
+fn either(forms: &[&str]) -> Option<String> {
+    let (last, rest) = forms.split_last()?;
+    if rest.is_empty() {
+        return Some((*last).to_owned());
+    }
+    Some(format!("{} or {last}", rest.join(", ")))
 }
 
 /// The name and the parameter, if any, that `key` declares: `fast` or
@@ -321,8 +333,13 @@ impl<'a> Walk<'a> {
                 column,
             } => match self.aliases.declared.get(name) {
                 None => {
-                    let nearest = self.aliases.nearest(name).map(|(_, form)| form.to_owned());
-                    Err(self.refused(*column, Why::Call(name.clone(), nearest)))
+                    let forms: Vec<&str> = self
+                        .aliases
+                        .nearest(name)
+                        .into_iter()
+                        .map(|(_, form)| form)
+                        .collect();
+                    Err(self.refused(*column, Why::Call(name.clone(), either(&forms))))
                 }
                 Some(alias) if alias.parameter.is_none() => {
                     Err(self.refused(*column, Why::NoArgument(name.clone())))

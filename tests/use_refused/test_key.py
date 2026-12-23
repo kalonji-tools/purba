@@ -54,17 +54,26 @@ def test_wide(n: int = use(grid, width=2)) -> None:
     assert got == 1
 
 
-# The ratio of autx to author is 0.6, the cutoff of difflib.get_close_matches,
-# and that of autxx is 0.545.
+# authr is one edit from author, all that five letters allow, and athr is two
+# edits, past the one that four letters allow.
 def entry(title: str = "", author: str = "") -> str:
     return title + author
 
 
-def test_cutoff(s: str = use(entry, autx="Le Guin")) -> None:
+def test_cutoff(s: str = use(entry, authr="Le Guin")) -> None:
     got = s
     assert got == "Le Guin"
 
 
-def test_below(s: str = use(entry, autxx="Le Guin")) -> None:
+def test_below(s: str = use(entry, athr="Le Guin")) -> None:
     got = s
     assert got == "Le Guin"
+
+
+def db(user2: str = "", user3: str = "", user1: str = "") -> str:
+    return user2 + user3 + user1
+
+
+def test_tie(s: str = use(db, user4="d")) -> None:
+    got = s
+    assert got == "d"

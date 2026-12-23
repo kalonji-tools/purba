@@ -1,0 +1,121 @@
+$ proto/1732/ratings/build-wheels.sh <wheels>   # at e7392bdc, a clean tree
+$ proto/1732/ratings/probe.sh <wheels> <venvs>
+# each line that is no pass; seed 0 = the port as it is
+
+== clang-first · seed 0 · exit 0
+== clang-first · seed 1 · exit 4
+tests/loguru/test_add_option_format.py::test_db project error: use(db, …) gives user4, which is no parameter of db (line 156): did you mean user2?
+21 cases: 20 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+== clang-first · seed 2 · exit 0
+== clang-first · seed 3 · exit 0
+== clang-first · seed 4 · exit 4
+tests/loguru/test_add_option_format.py::test_function_format_without_exception project error: [tool.purba.tags] holds no tag "slwo"
+20 cases: 19 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+== cpython-first · seed 0 · exit 4
+tests/loguru/test_add_option_format.py::reset_logger project error: [name-near] reset_logger is not a test, and its name is near the prefix test
+20 cases: 20 passed; 1 project error
+== cpython-first · seed 1 · exit 4
+tests/loguru/test_add_option_format.py::reset_logger project error: [name-near] reset_logger is not a test, and its name is near the prefix test
+tests/loguru/test_add_option_format.py::test_db project error: use(db, …) gives user4, which is no parameter of db (line 156): did you mean user2?
+21 cases: 20 passed, 1 blocked; 2 project errors
+rerun 1 blocked: purba @.purba/failed.q
+== cpython-first · seed 2 · exit 4
+tests/loguru/test_add_option_format.py::reset_logger project error: [name-near] reset_logger is not a test, and its name is near the prefix test
+tests/loguru/test_add_option_format.py::toast_bread project error: [name-near] toast_bread is not a test, and its name is near the prefix test
+20 cases: 20 passed; 2 project errors
+== cpython-first · seed 3 · exit 4
+tests/loguru/test_add_option_format.py::reset_logger project error: [name-near] reset_logger is not a test, and its name is near the prefix test
+20 cases: 20 passed; 1 project error
+== cpython-first · seed 4 · exit 4
+tests/loguru/test_add_option_format.py::reset_logger project error: [name-near] reset_logger is not a test, and its name is near the prefix test
+tests/loguru/test_add_option_format.py::test_function_format_without_exception project error: [tool.purba.tags] holds no tag "slwo"
+20 cases: 19 passed, 1 blocked; 2 project errors
+rerun 1 blocked: purba @.purba/failed.q
+== ratio-first · seed 0 · exit 4
+tests/loguru/test_add_option_format.py::reset_logger project error: [name-near] reset_logger is not a test, and its name is near the prefix test
+20 cases: 20 passed; 1 project error
+== ratio-first · seed 1 · exit 4
+tests/loguru/test_add_option_format.py::reset_logger project error: [name-near] reset_logger is not a test, and its name is near the prefix test
+tests/loguru/test_add_option_format.py::test_db project error: use(db, …) gives user4, which is no parameter of db (line 156): did you mean user2?
+21 cases: 20 passed, 1 blocked; 2 project errors
+rerun 1 blocked: purba @.purba/failed.q
+== ratio-first · seed 2 · exit 4
+tests/loguru/test_add_option_format.py::reset_logger project error: [name-near] reset_logger is not a test, and its name is near the prefix test
+tests/loguru/test_add_option_format.py::toast_bread project error: [name-near] toast_bread is not a test, and its name is near the prefix test
+20 cases: 20 passed; 2 project errors
+== ratio-first · seed 3 · exit 4
+tests/loguru/test_add_option_format.py::reset_logger project error: [name-near] reset_logger is not a test, and its name is near the prefix test
+tests/loguru/test_add_option_format.py::tset_bread project error: [name-near] tset_bread is not a test, and its name is near the prefix test
+20 cases: 20 passed; 2 project errors
+== ratio-first · seed 4 · exit 4
+tests/loguru/test_add_option_format.py::reset_logger project error: [name-near] reset_logger is not a test, and its name is near the prefix test
+tests/loguru/test_add_option_format.py::test_function_format_without_exception project error: [tool.purba.tags] holds no tag "slwo"; did you mean "slow"?
+20 cases: 19 passed, 1 blocked; 2 project errors
+rerun 1 blocked: purba @.purba/failed.q
+== rustc-each · seed 0 · exit 0
+== rustc-each · seed 1 · exit 4
+tests/loguru/test_add_option_format.py::test_db project error: use(db, …) gives user4, which is no parameter of db (line 156): did you mean user2, user3 or user1?
+21 cases: 20 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+== rustc-each · seed 2 · exit 0
+== rustc-each · seed 3 · exit 4
+tests/loguru/test_add_option_format.py::tset_bread project error: [name-near] tset_bread is not a test, and its name is near the prefix test
+20 cases: 20 passed; 1 project error
+== rustc-each · seed 4 · exit 4
+tests/loguru/test_add_option_format.py::test_function_format_without_exception project error: [tool.purba.tags] holds no tag "slwo"; did you mean "slow"?
+20 cases: 19 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+== rustc-first · seed 0 · exit 0
+== rustc-first · seed 1 · exit 4
+tests/loguru/test_add_option_format.py::test_db project error: use(db, …) gives user4, which is no parameter of db (line 156): did you mean user2?
+21 cases: 20 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+== rustc-first · seed 2 · exit 0
+== rustc-first · seed 3 · exit 4
+tests/loguru/test_add_option_format.py::tset_bread project error: [name-near] tset_bread is not a test, and its name is near the prefix test
+20 cases: 20 passed; 1 project error
+== rustc-first · seed 4 · exit 4
+tests/loguru/test_add_option_format.py::test_function_format_without_exception project error: [tool.purba.tags] holds no tag "slwo"; did you mean "slow"?
+20 cases: 19 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+== rustc-nothing · seed 0 · exit 0
+== rustc-nothing · seed 1 · exit 4
+tests/loguru/test_add_option_format.py::test_db project error: use(db, …) gives user4, which is no parameter of db (line 156): db takes user2, user3, user1
+21 cases: 20 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+== rustc-nothing · seed 2 · exit 0
+== rustc-nothing · seed 3 · exit 4
+tests/loguru/test_add_option_format.py::tset_bread project error: [name-near] tset_bread is not a test, and its name is near the prefix test
+20 cases: 20 passed; 1 project error
+== rustc-nothing · seed 4 · exit 4
+tests/loguru/test_add_option_format.py::test_function_format_without_exception project error: [tool.purba.tags] holds no tag "slwo"; did you mean "slow"?
+20 cases: 19 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+== rustc-sorts-first · seed 0 · exit 0
+== rustc-sorts-first · seed 1 · exit 4
+tests/loguru/test_add_option_format.py::test_db project error: use(db, …) gives user4, which is no parameter of db (line 156): did you mean user1?
+21 cases: 20 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+== rustc-sorts-first · seed 2 · exit 0
+== rustc-sorts-first · seed 3 · exit 4
+tests/loguru/test_add_option_format.py::tset_bread project error: [name-near] tset_bread is not a test, and its name is near the prefix test
+20 cases: 20 passed; 1 project error
+== rustc-sorts-first · seed 4 · exit 4
+tests/loguru/test_add_option_format.py::test_function_format_without_exception project error: [tool.purba.tags] holds no tag "slwo"; did you mean "slow"?
+20 cases: 19 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+== rustc-sorts-last · seed 0 · exit 0
+== rustc-sorts-last · seed 1 · exit 4
+tests/loguru/test_add_option_format.py::test_db project error: use(db, …) gives user4, which is no parameter of db (line 156): did you mean user3?
+21 cases: 20 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+== rustc-sorts-last · seed 2 · exit 0
+== rustc-sorts-last · seed 3 · exit 4
+tests/loguru/test_add_option_format.py::tset_bread project error: [name-near] tset_bread is not a test, and its name is near the prefix test
+20 cases: 20 passed; 1 project error
+== rustc-sorts-last · seed 4 · exit 4
+tests/loguru/test_add_option_format.py::test_function_format_without_exception project error: [tool.purba.tags] holds no tag "slwo"; did you mean "slow"?
+20 cases: 19 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q

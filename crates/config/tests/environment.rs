@@ -64,12 +64,13 @@ fn a_value_that_the_dial_refuses_gives_the_dials_words() {
 }
 
 #[test]
-fn a_purba_variable_one_or_two_edits_from_a_dial_names_the_dial_sorted_by_name() {
+fn a_purba_variable_within_a_third_of_its_letters_of_a_dial_names_the_dial_sorted_by_name() {
     let near = environment(&[
         ("PURBA_WORKRES", "2"),
         ("PURBA_WORKER", "2"),
         ("PURBA_WORKRE_", "2"),
         ("PURBA_wORKERS", "2"),
+        ("PURBA_WORK", "2"),
     ])
     .near(&["PURBA_WORKERS"]);
     let line = |name: &str| format!("{name} is no variable of purba; the nearest is PURBA_WORKERS");
@@ -77,20 +78,21 @@ fn a_purba_variable_one_or_two_edits_from_a_dial_names_the_dial_sorted_by_name()
     assert_eq!(
         near,
         vec![
+            line("PURBA_WORK"),
             line("PURBA_WORKER"),
             line("PURBA_WORKRES"),
             line("PURBA_WORKRE_"),
             line("PURBA_wORKERS"),
         ],
-        "a swap, a drop and a change of case are one edit each, and two edits are near too"
+        "a swap, a drop and a change of case are one edit each, and ten letters allow three"
     );
 }
 
 #[test]
-fn a_variable_three_edits_away_or_outside_purba_is_ignored() {
+fn a_variable_beyond_a_third_of_its_letters_or_outside_purba_is_ignored() {
     assert_eq!(
         environment(&[
-            ("PURBA_WORK", "2"),
+            ("PURBA_WOR", "2"),
             ("PURBA_SENTINEL", "2"),
             ("PURBA_workers", "2"),
             ("PURBX_WORKERS", "2"),
@@ -98,8 +100,8 @@ fn a_variable_three_edits_away_or_outside_purba_is_ignored() {
         ])
         .near(&["PURBA_WORKERS"]),
         Vec::<String>::new(),
-        "three edits are far, each letter of another case is an edit, and a name that does \
-         not start with PURBA_ is not purba's"
+        "four edits are far for nine letters, each letter of another case is an edit, and a \
+         name that does not start with PURBA_ is not purba's"
     );
 }
 
@@ -109,5 +111,14 @@ fn a_dials_own_variable_is_not_near() {
         environment(&[("PURBA_WORKERS", "2")]).near(&["PURBA_WORKERS"]),
         Vec::<String>::new(),
         "the variable of a dial names no nearest"
+    );
+}
+
+#[test]
+fn a_variable_as_near_two_dials_names_each() {
+    assert_eq!(
+        environment(&[("PURBA_AB", "2")]).near(&["PURBA_AD", "PURBA_AC"]),
+        vec!["PURBA_AB is no variable of purba; the nearest is PURBA_AD or PURBA_AC".to_owned()],
+        "each dial one edit away, in the order of the dials"
     );
 }

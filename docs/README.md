@@ -45,10 +45,12 @@
 - [An id spells a case by the name that binds it](decisions/an-id-spells-a-case-by-the-name-that-binds-it.md)
 - [An input may sit inside the expected list, tuple, set or dict](decisions/an-input-may-sit-inside-the-expected-list-tuple-set-or-dict.md)
 - [`isinstance` takes a class by its name, and `startswith` and `endswith` take an expected value](decisions/isinstance-takes-a-class-by-its-name-and-startswith-and-endswith-take-an-expected-value.md)
+- [purba names every name the fewest edits from an unknown word, within a third of it outside a query](decisions/purba-names-every-name-the-fewest-edits-from-an-unknown-word-within-a-third-of-it-outside-a-query.md)
 - [purba picks a test by its name, and the tests of a run by one query](decisions/purba-picks-a-test-by-its-name-and-the-tests-of-a-run-by-one-query.md)
 
 ### query
 
+- [purba names every name the fewest edits from an unknown word, within a third of it outside a query](decisions/purba-names-every-name-the-fewest-edits-from-an-unknown-word-within-a-third-of-it-outside-a-query.md)
 - [purba picks a test by its name, and the tests of a run by one query](decisions/purba-picks-a-test-by-its-name-and-the-tests-of-a-run-by-one-query.md)
 
 ### parsing
@@ -105,6 +107,7 @@
 - [Fixtures undoes only a stock, even after a first interrupt](decisions/fixtures-undoes-only-a-stock-even-after-a-first-interrupt.md)
 - [Fixtures undoes stocks in reverse order, and a stock's method that raises is a project error](decisions/fixtures-undoes-stocks-in-reverse-order-and-a-stocks-method-that-raises-is-a-project-error.md)
 - [purba checks a stock's undo, gives each case a temporary directory of its own, and watches the tree](decisions/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md)
+- [purba names every name the fewest edits from an unknown word, within a third of it outside a query](decisions/purba-names-every-name-the-fewest-edits-from-an-unknown-word-within-a-third-of-it-outside-a-query.md)
 
 ### assertion
 
@@ -166,6 +169,7 @@
 
 ### configuration
 
+- [purba names every name the fewest edits from an unknown word, within a third of it outside a query](decisions/purba-names-every-name-the-fewest-edits-from-an-unknown-word-within-a-third-of-it-outside-a-query.md)
 - [purba reads configuration from six levels, and the higher level overwrites the lower](decisions/purba-reads-configuration-from-six-levels.md)
 
 ### interrupt handling
@@ -194,6 +198,7 @@
 - [An outcome and an error live in a crate that links no Python](decisions/an-outcome-and-an-error-live-in-a-crate-that-links-no-python.md)
 - [Fixtures undoes stocks in reverse order, and a stock's method that raises is a project error](decisions/fixtures-undoes-stocks-in-reverse-order-and-a-stocks-method-that-raises-is-a-project-error.md)
 - [Of the exceptions CPython ignores, only a thread's is a project error](decisions/of-the-exceptions-cpython-ignores-only-a-threads-is-a-project-error.md)
+- [purba names every name the fewest edits from an unknown word, within a third of it outside a query](decisions/purba-names-every-name-the-fewest-edits-from-an-unknown-word-within-a-third-of-it-outside-a-query.md)
 
 ## The pull-request workflow
 

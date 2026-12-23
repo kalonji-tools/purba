@@ -67,8 +67,8 @@ fn the_key_of_a_dial_that_is_not_taken_is_unknown() {
     assert_eq!(
         gather.finish(workers),
         Err(vec![
-            "timeout under [tool.purba] is no setting of purba; the nearest is workers".to_owned()
+            "timeout under [tool.purba] is no setting of purba".to_owned()
         ]),
-        "only a dial that the gather took owns its key"
+        "only a dial that the gather took owns its key, and workers is far from timeout"
     );
 }

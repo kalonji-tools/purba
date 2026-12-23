@@ -87,10 +87,6 @@ pub struct Environment {
     variables: BTreeMap<String, OsString>,
 }
 
-/// The most edits from a dial's variable at which a `PURBA_*` variable is
-/// near it.
-const NEAR: usize = 2;
-
 impl Environment {
     /// The level that the pairs of `variables`, a name and a value, set. It
     /// keeps a variable only when its name is UTF-8 and starts with `PURBA_`.
@@ -128,18 +124,19 @@ impl Environment {
         )
     }
 
-    /// The words of each variable whose name is one or two edits from a name
+    /// The words of each variable whose name is [`purba_errors::near`] a name
     /// of `names`, the variables of the dials, and is none of them, sorted by
-    /// name, with the nearest.
+    /// name, with each nearest.
     #[must_use]
     pub fn near(&self, names: &[&str]) -> Vec<String> {
         self.variables
             .keys()
             .filter(|name| !names.contains(&name.as_str()))
             .filter_map(|name| {
-                let dial = nearest(name, names)?;
-                (distance(name, dial) <= NEAR)
-                    .then(|| format!("{name} is no variable of purba; the nearest is {dial}"))
+                let dials = purba_errors::either(&purba_errors::near(name, names))?;
+                Some(format!(
+                    "{name} is no variable of purba; the nearest is {dials}"
+                ))
             })
             .collect()
     }
@@ -190,7 +187,8 @@ impl Project {
     }
 
     /// The words of each key of the table that none of `dials`, the keys of
-    /// the dials, owns, sorted by key, with the nearest dial.
+    /// the dials, owns, sorted by key, with each dial [`purba_errors::near`]
+    /// it.
     #[must_use]
     pub fn unknown(&self, dials: &[&str]) -> Vec<String> {
         self.table
@@ -198,8 +196,8 @@ impl Project {
             .filter(|key| !dials.contains(&key.as_str()))
             .map(|key| {
                 let line = format!("{key} under [tool.purba] is no setting of purba");
-                match nearest(key, dials) {
-                    Some(dial) => format!("{line}; the nearest is {dial}"),
+                match purba_errors::either(&purba_errors::near(key, dials)) {
+                    Some(near) => format!("{line}; the nearest is {near}"),
                     None => line,
                 }
             })
@@ -257,46 +255,6 @@ impl Gather {
     }
 }
 
-/// The edits from `one` to `other`, letter by letter. An edit changes, adds or
-/// drops one letter, or swaps two neighbours, and no letter moves twice. Case
-/// counts.
-#[must_use]
-pub fn distance(one: &str, other: &str) -> usize {
-    let one: Vec<char> = one.chars().collect();
-    let other: Vec<char> = other.chars().collect();
-    // `rows[i][j]` is the distance from the first `i` letters of `one` to the
-    // first `j` letters of `other`.
-    let mut rows: Vec<Vec<usize>> = (0..=one.len())
-        .map(|i| {
-            (0..=other.len())
-                .map(|j| if i == 0 { j } else { i })
-                .collect()
-        })
-        .collect();
-    for (i, &letter) in one.iter().enumerate() {
-        for (j, &against) in other.iter().enumerate() {
-            let mut fewest = (rows[i][j + 1] + 1)
-                .min(rows[i + 1][j] + 1)
-                .min(rows[i][j] + usize::from(letter != against));
-            if i > 0 && j > 0 && letter == other[j - 1] && one[i - 1] == against {
-                fewest = fewest.min(rows[i - 1][j - 1] + 1);
-            }
-            rows[i + 1][j + 1] = fewest;
-        }
-    }
-    rows[one.len()][other.len()]
-}
-
-/// The first of `names` that the fewest edits of [`distance`] reach from
-/// `name`, or `None` when `names` is empty.
-#[must_use]
-pub fn nearest<'a>(name: &str, names: &[&'a str]) -> Option<&'a str> {
-    names
-        .iter()
-        .copied()
-        .min_by_key(|candidate| distance(name, candidate))
-}
-
 /// The kind of `value`, in the words of an error of the configuration.
 #[must_use]
 pub const fn kind(value: &toml::Value) -> &'static str {
@@ -308,53 +266,6 @@ pub const fn kind(value: &toml::Value) -> &'static str {
         toml::Value::Datetime(_) => "a date",
         toml::Value::Table(_) => "a table",
     }
-}
-
-/// The first of `names` that shares the highest ratio of letters with `name`,
-/// at least six tenths, or `None`.
-///
-/// The ratio is that of `SequenceMatcher` in Python's `difflib`, so the name is
-/// the one that `difflib.get_close_matches(name, names, n=1)` gives, but in a
-/// tie, where `difflib` takes the name that sorts last.
-/// <https://docs.python.org/3/library/difflib.html#difflib.get_close_matches>
-#[must_use]
-pub fn close<'a>(name: &str, names: &[&'a str]) -> Option<&'a str> {
-    let word: Vec<char> = name.chars().collect();
-    let mut best: Option<(&'a str, usize, usize)> = None;
-    for candidate in names.iter().copied() {
-        let letters: Vec<char> = candidate.chars().collect();
-        let shared = 2 * shared(&letters, &word);
-        let total = letters.len() + word.len();
-        let higher = best.is_none_or(|(_, most, of)| shared * of > most * total);
-        if 10 * shared >= 6 * total && higher {
-            best = Some((candidate, shared, total));
-        }
-    }
-    best.map(|(candidate, ..)| candidate)
-}
-
-/// The letters of the blocks that `one` and `other` share, as `difflib` finds
-/// them: the longest common run, the earliest in `one` and then in `other`,
-/// then the same on each side of it.
-fn shared(one: &[char], other: &[char]) -> usize {
-    let mut longest = (0, 0, 0);
-    for at in 0..one.len() {
-        for from in 0..other.len() {
-            let size = one[at..]
-                .iter()
-                .zip(&other[from..])
-                .take_while(|(letter, against)| letter == against)
-                .count();
-            if size > longest.2 {
-                longest = (at, from, size);
-            }
-        }
-    }
-    let (at, from, size) = longest;
-    if size == 0 {
-        return 0;
-    }
-    size + shared(&one[..at], &other[..from]) + shared(&one[at + size..], &other[from + size..])
 }
 
 /// What the walk up from the working folder to the project's file finds.

@@ -235,11 +235,14 @@ LINES
   book+=' did you mean books?'
   local wide='use(grid, …) gives width, which is no parameter of grid (line 52):'
   wide+=' grid takes rows, cols'
-  # autx sits at the cutoff of the second parameter, and autxx just below it.
-  local cutoff='use(entry, …) gives autx, which is no parameter of entry (line 63):'
+  # authr sits at the cutoff of the second parameter, and athr one edit past it.
+  local cutoff='use(entry, …) gives authr, which is no parameter of entry (line 63):'
   cutoff+=' did you mean author?'
-  local below='use(entry, …) gives autxx, which is no parameter of entry (line 68):'
+  local below='use(entry, …) gives athr, which is no parameter of entry (line 68):'
   below+=' entry takes title, author'
+  # A key as near two or more parameters names each, in the order of the fixture's.
+  local tie='use(db, …) gives user4, which is no parameter of db (line 77):'
+  tie+=' did you mean user2, user3 or user1?'
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_key.py::test_typo project error: ${typo}
 test_key.py::test_loose passed
@@ -248,8 +251,9 @@ test_key.py::test_member::typo project error: ${book}
 test_key.py::test_wide project error: ${wide}
 test_key.py::test_cutoff project error: ${cutoff}
 test_key.py::test_below project error: ${below}
-7 cases: 1 passed, 6 blocked; 6 project errors
-rerun 6 blocked: purba @.purba/failed.q
+test_key.py::test_tie project error: ${tie}
+8 cases: 1 passed, 7 blocked; 7 project errors
+rerun 7 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }

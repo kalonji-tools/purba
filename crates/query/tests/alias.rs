@@ -34,12 +34,18 @@ fn not(term: Query) -> Query {
     Query::Not(Box::new(term))
 }
 
-/// The first of `names` that starts with the letter that `word` starts with:
-/// a stand-in for the nearest by edits that reads the word, and that the order
-/// of `names` decides only between names of one initial.
-fn initial<'a>(word: &str, names: &[&'a str]) -> Option<&'a str> {
-    let letter = word.chars().next()?;
-    names.iter().copied().find(|name| name.starts_with(letter))
+/// Each of `names` that starts with the letter that `word` starts with, in the
+/// order of `names`: a stand-in for the nearest by edits that reads the word,
+/// and that ties each name of one initial.
+fn initial<'a>(word: &str, names: &[&'a str]) -> Vec<&'a str> {
+    let Some(letter) = word.chars().next() else {
+        return Vec::new();
+    };
+    names
+        .iter()
+        .copied()
+        .filter(|name| name.starts_with(letter))
+        .collect()
 }
 
 /// The aliases that `declared` declares, each as a key and its query.
@@ -255,11 +261,17 @@ fn a_call_that_names_no_alias_names_the_nearest_alias() {
         Err("column 13: foo( is no term; a query takes name(, path( and tag(".to_owned()),
         "with no alias, the words stay those of a call that is no term"
     );
-    let aliases = aliases(&[("stable(x)", "x")]);
+    let one = aliases(&[("stable(x)", "x")]);
     assert_eq!(
-        expanded(&aliases, "stale(tests)"),
+        expanded(&one, "stale(tests)"),
         Err("column 1: stale( is no term; the nearest alias is stable(x)".to_owned()),
         "the words name the nearest alias as the project's file declares it"
+    );
+    let tied = aliases(&[("stable(x)", "x"), ("slow(x)", "x")]);
+    assert_eq!(
+        expanded(&tied, "stale(tests)"),
+        Err("column 1: stale( is no term; the nearest alias is slow(x) or stable(x)".to_owned()),
+        "the words name each tied alias, sorted by name"
     );
 }
 
@@ -268,7 +280,7 @@ fn the_alias_nearest_to_a_word_comes_as_its_name_and_its_form() {
     let aliases = aliases(&[("fast", "name(f)"), ("stable(x)", "x")]);
     assert_eq!(
         aliases.nearest("stale"),
-        Some(("stable", "stable(x)")),
+        [("stable", "stable(x)")],
         "the name is what the nearest by edits reads, and the form is the key that declares it"
     );
 }
@@ -277,22 +289,22 @@ fn the_alias_nearest_to_a_word_comes_as_its_name_and_its_form() {
 fn a_word_that_no_alias_is_near_has_no_nearest_alias() {
     assert_eq!(
         Aliases::default().nearest("fast"),
-        None,
+        [("", ""); 0],
         "with no alias, no alias is nearest"
     );
     assert_eq!(
         aliases(&[("fast", "name(f)")]).nearest("slow"),
-        None,
+        [("", ""); 0],
         "where the nearest by edits names no alias, none is nearest"
     );
 }
 
 #[test]
-fn a_tie_between_two_aliases_goes_to_the_name_that_sorts_first() {
+fn a_tie_between_two_aliases_gives_each_sorted_by_name() {
     assert_eq!(
         aliases(&[("stable(x)", "x"), ("slow", "name(s)")]).nearest("stale"),
-        Some(("slow", "slow")),
-        "initial ties slow and stable, and the nearest takes the names sorted"
+        [("slow", "slow"), ("stable", "stable(x)")],
+        "initial ties slow and stable, and the nearest gives both, sorted"
     );
 }
 

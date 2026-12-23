@@ -420,3 +420,18 @@ rerun 4 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
+
+@test "a key of a case as near two or more inputs names each, in the order of the test's inputs" {
+  cd "${BATS_TEST_DIRNAME}/case_refused"
+
+  run -4 --separate-stderr purba test_tied.py
+
+  local line='test_tied.py::test_tied::tied project error: tied (line 8) gives user4, which is'
+  line+=' no input of test_tied: did you mean user2, user3 or user1?'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+${line}
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}

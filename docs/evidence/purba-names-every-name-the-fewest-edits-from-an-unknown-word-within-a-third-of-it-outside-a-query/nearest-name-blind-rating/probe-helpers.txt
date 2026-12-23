@@ -1,0 +1,40 @@
+# rater 1 reported that best_guess and latest_value are refused; each wheel, and main at f1fcc80f
+$ (append to the purba port) def best_guess(x): return x / def latest_value(x): return x ; then run purba
+
+== main · exit 4
+tests/loguru/test_add_option_format.py::best_guess project error: [name-near] best_guess is not a test, and its name is near the prefix test
+20 cases: 20 passed; 1 project error
+== clang-first · exit 4
+tests/loguru/test_add_option_format.py::best_guess project error: [name-near] best_guess is not a test, and its name is near the prefix test
+tests/loguru/test_add_option_format.py::latest_value project error: [name-near] latest_value is not a test, and its name is near the prefix test
+20 cases: 20 passed; 2 project errors
+== cpython-first · exit 4
+tests/loguru/test_add_option_format.py::reset_logger project error: [name-near] reset_logger is not a test, and its name is near the prefix test
+tests/loguru/test_add_option_format.py::best_guess project error: [name-near] best_guess is not a test, and its name is near the prefix test
+tests/loguru/test_add_option_format.py::latest_value project error: [name-near] latest_value is not a test, and its name is near the prefix test
+20 cases: 20 passed; 3 project errors
+== ratio-first · exit 4
+tests/loguru/test_add_option_format.py::reset_logger project error: [name-near] reset_logger is not a test, and its name is near the prefix test
+tests/loguru/test_add_option_format.py::best_guess project error: [name-near] best_guess is not a test, and its name is near the prefix test
+tests/loguru/test_add_option_format.py::latest_value project error: [name-near] latest_value is not a test, and its name is near the prefix test
+20 cases: 20 passed; 3 project errors
+== rustc-each · exit 4
+tests/loguru/test_add_option_format.py::best_guess project error: [name-near] best_guess is not a test, and its name is near the prefix test
+tests/loguru/test_add_option_format.py::latest_value project error: [name-near] latest_value is not a test, and its name is near the prefix test
+20 cases: 20 passed; 2 project errors
+== rustc-first · exit 4
+tests/loguru/test_add_option_format.py::best_guess project error: [name-near] best_guess is not a test, and its name is near the prefix test
+tests/loguru/test_add_option_format.py::latest_value project error: [name-near] latest_value is not a test, and its name is near the prefix test
+20 cases: 20 passed; 2 project errors
+== rustc-nothing · exit 4
+tests/loguru/test_add_option_format.py::best_guess project error: [name-near] best_guess is not a test, and its name is near the prefix test
+tests/loguru/test_add_option_format.py::latest_value project error: [name-near] latest_value is not a test, and its name is near the prefix test
+20 cases: 20 passed; 2 project errors
+== rustc-sorts-first · exit 4
+tests/loguru/test_add_option_format.py::best_guess project error: [name-near] best_guess is not a test, and its name is near the prefix test
+tests/loguru/test_add_option_format.py::latest_value project error: [name-near] latest_value is not a test, and its name is near the prefix test
+20 cases: 20 passed; 2 project errors
+== rustc-sorts-last · exit 4
+tests/loguru/test_add_option_format.py::best_guess project error: [name-near] best_guess is not a test, and its name is near the prefix test
+tests/loguru/test_add_option_format.py::latest_value project error: [name-near] latest_value is not a test, and its name is near the prefix test
+20 cases: 20 passed; 2 project errors

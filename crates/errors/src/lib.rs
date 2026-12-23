@@ -2,7 +2,10 @@
 //! project error and an internal error apart, and their tally. It links no
 //! Python, so none of them can hold a live Python object.
 
+mod near;
 pub mod panic;
+
+pub use near::{edits, either, near, nearest};
 
 use std::any::Any;
 use std::fmt;

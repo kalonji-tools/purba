@@ -186,7 +186,7 @@ LINES
 
   run -4 --separate-stderr purba
 
-  local near='; the nearest is tests/other_system/test_o.py'
+  local near='; the nearest is tests/other_system/test_o.py or tests/test_a.py'
   error "${other}" ": path(tests/othr_system/**) names no test file${near}"
   printed '0 cases; 1 project error'
 }

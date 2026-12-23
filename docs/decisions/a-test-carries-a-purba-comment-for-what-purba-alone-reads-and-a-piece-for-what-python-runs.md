@@ -46,7 +46,7 @@ A new form then needs no rating to choose between the two.
 **Downside:**
 
 - **A type checker sees no comment.** ty flags `@purba.known_failure(1)`, and lets `# purba: known_failure[1]` pass.
-- **A prefix two edits from `purba:` drops a comment in silence.** `# porbo: tag[slow]` is one. Selection refuses a prefix one edit away, such as `# pruba:`.
+- **A prefix that is not near `purba:` drops a comment in silence.** `# porb: tag[slow]`, two edits in five characters, is one. Selection refuses a prefix that is near, such as `# pruba:` or `# porbo:`, as [purba names every name the fewest edits from an unknown word](purba-names-every-name-the-fewest-edits-from-an-unknown-word-within-a-third-of-it-outside-a-query.md#decision-outcome) decides.
 - **One test can carry a form of each type.** A tester who puts `skip_if` and a tag on one test imports purba for one, and writes a comment for the other.
 
 ## Confirmation

@@ -105,14 +105,40 @@ fn the_check_ignores_case() {
 }
 
 #[test]
-fn a_name_two_edits_from_test_or_with_test_in_another_word_gives_no_line() {
+fn a_longer_first_word_is_near_test_within_a_third_of_its_letters() {
+    for (name, why) in [
+        (
+            "latest_value",
+            "latest has six letters, so its two edits are near",
+        ),
+        (
+            "attest_x",
+            "attest has six letters, and two dropped letters",
+        ),
+    ] {
+        assert_eq!(
+            lines(
+                &format!("test_long_{name}.py"),
+                &format!("def {name}():\n    pass\n")
+            ),
+            [near(name)],
+            "{why}: {name}"
+        );
+    }
+}
+
+#[test]
+fn a_name_beyond_a_third_of_its_letters_from_test_or_with_test_in_another_word_gives_no_line() {
     let cases = [
         (
             "format_text",
             "`test` is one edit from its last word, not its first",
         ),
-        ("tasty_snack", "the first word is two edits from `test`"),
-        ("toast", "two edits, and no `_`"),
+        (
+            "tasty_snack",
+            "the first word has five letters and is two edits from `test`",
+        ),
+        ("toast", "five letters, two edits, and no `_`"),
         ("_tset", "the first word is empty"),
         ("helper", "a name far from `test`"),
         ("testing", "a name that starts with `test` is a test"),

@@ -363,8 +363,12 @@ fn a_glob_that_matches_no_test_file_names_the_nearest_file() {
     let root = two_files("nearest_file");
     assert_eq!(
         picked(&root, "path(tests/*_x.py)"),
-        Err("path(tests/*_x.py) names no test file; the nearest is tests/test_a.py".to_owned()),
-        "the part before * measures, and the first file in the order of the paths wins a tie"
+        Err(
+            "path(tests/*_x.py) names no test file; the nearest is tests/test_a.py or \
+             tests/test_b.py"
+                .to_owned()
+        ),
+        "the part before * measures, and a tie names each file in the order of the paths"
     );
 }
 
@@ -602,8 +606,11 @@ fn name_counts_the_case_of_letters() {
     let root = two_files("name_case");
     assert_eq!(
         picked(&root, "name(ADD)"),
-        Err("name(ADD) names no test; the nearest name is test_add".to_owned()),
-        "ADD is not add"
+        Err(
+            "name(ADD) names no test; the nearest name is test_add, test_sub or test_mul"
+                .to_owned()
+        ),
+        "ADD is not add, so each name is eight edits away"
     );
 }
 
@@ -640,5 +647,18 @@ fn an_absolute_path_of_at_reads_that_file() {
             strings(&["tests/test_a.py::test_sub"])
         )),
         "an absolute path does not start at the root"
+    );
+}
+
+#[test]
+fn an_id_as_near_two_files_names_each() {
+    let root = two_files("tied_id");
+    assert_eq!(
+        picked(&root, "tests/test_c.py"),
+        Err(
+            "tests/test_c.py names no test; the nearest is tests/test_a.py or tests/test_b.py"
+                .to_owned()
+        ),
+        "test_c.py is one edit from each file, so the words name each, in the order of the paths"
     );
 }

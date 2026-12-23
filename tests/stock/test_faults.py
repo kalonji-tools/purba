@@ -175,3 +175,38 @@ def test_methodless(n: int = use(Methodless)) -> None:
 def test_print_only(n: int = use(PrintOnly)) -> None:
     got = n
     assert got == 1
+
+
+class Carded(Samples[int], Fingerprints[int]):
+    def sample(self) -> int:
+        return 1
+
+    def card(self, value: int, /) -> None:
+        pass
+
+    def fingerprint(self, value: int, /) -> object:
+        return value
+
+
+class Twice(Samples[int], Fingerprints[int]):
+    def sample(self) -> int:
+        return 1
+
+    def discad(self, value: int, /) -> None:
+        pass
+
+    def discord(self, value: int, /) -> None:
+        pass
+
+    def fingerprint(self, value: int, /) -> object:
+        return value
+
+
+def test_carded(n: int = use(Carded)) -> None:
+    got = n
+    assert got == 1
+
+
+def test_twice(n: int = use(Twice)) -> None:
+    got = n
+    assert got == 1

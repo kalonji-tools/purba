@@ -17,6 +17,11 @@ fn outside(item: &str, nearest: &str) -> String {
     )
 }
 
+/// The words of an item `item` outside the closed list, near no pattern.
+fn outside_far(item: &str) -> String {
+    format!("test-files under [tool.purba] holds {item}, which is none of {CLOSED}")
+}
+
 /// The words of a value of the kind `kind` in place of a list.
 fn not_a_list(kind: &str) -> String {
     format!(r#"test-files under [tool.purba] is {kind}; write a list, such as ["*_test.py"]"#)
@@ -71,7 +76,7 @@ fn each_refused_value_reads_in_its_words() {
     for (text, words) in [
         (
             r#"test-files = ["test*.py"]"#,
-            vec![outside("test*.py", "test_*.py")],
+            vec![outside("test*.py", "test_*.py, tests.py or test.py")],
         ),
         (r#"test-files = "*_test.py""#, vec![not_a_list("a string")]),
         ("test-files = 5", vec![not_a_list("a number")]),
@@ -91,10 +96,10 @@ fn each_refused_value_reads_in_its_words() {
             vec![
                 outside("tset_*.py", "test_*.py"),
                 outside("tests_*.py", "test_*.py"),
-                outside("7", "test.py"),
+                outside_far("7"),
                 outside("*_Test.py", "*_test.py"),
-                outside("1.5", "test.py"),
-                outside("true", "test.py"),
+                outside_far("1.5"),
+                outside_far("true"),
             ],
         ),
     ] {

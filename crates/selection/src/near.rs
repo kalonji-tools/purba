@@ -10,9 +10,9 @@ use ruff_text_size::{Ranged, TextSize};
 
 /// A function whose name is near `test`, which is a project error.
 ///
-/// Its name does not start with `test`, and its first word is at most one edit
-/// from `test`. Only selection constructs one. It displays its kind and its
-/// words.
+/// Its name does not start with `test`, and its first word is
+/// [`purba_errors::near`] `test`. Only selection constructs one. It displays its
+/// kind and its words.
 ///
 /// ```compile_fail,E0451
 /// fn forge(path: purba_config::FromRoot) -> purba_selection::NameNear {
@@ -80,8 +80,8 @@ pub fn names_near(path: &FromRoot, facts: &Facts<'_>) -> Vec<(TextSize, NameNear
 }
 
 /// Whether `name` is not the name of a test, and its first word, which ends
-/// at its first `_`, is at most one edit from `test` when case is ignored.
+/// at its first `_`, is [`purba_errors::near`] `test` when case is ignored.
 fn is_near(name: &str) -> bool {
     let word = name.split('_').next().unwrap_or_default();
-    !is_test_name(name) && purba_config::distance(&word.to_lowercase(), "test") <= 1
+    !is_test_name(name) && !purba_errors::near(&word.to_lowercase(), &["test"]).is_empty()
 }

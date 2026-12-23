@@ -573,7 +573,7 @@ fn setting<'py>(
                 .filter(|(_, kind)| !kind.starts_with("VAR_"))
                 .map(|(parameter, _)| parameter.as_str())
                 .collect();
-            let way = match near(fixture.py(), &key, &names) {
+            let way = match purba_errors::either(&purba_errors::near(&key, &names)) {
                 Some(near) => format!("did you mean {near}?"),
                 None if names.is_empty() => format!("{name} takes no parameter"),
                 None => format!("{name} takes {}", names.join(", ")),
@@ -614,20 +614,6 @@ fn setting<'py>(
         keys,
         faults,
     })
-}
-
-/// The first of `names` that `difflib.get_close_matches` finds near `key`, or
-/// `None`.
-/// <https://docs.python.org/3/library/difflib.html#difflib.get_close_matches>
-fn near(py: Python<'_>, key: &str, names: &[&str]) -> Option<String> {
-    py.import(intern!(py, "difflib"))
-        .ok()?
-        .call_method1(intern!(py, "get_close_matches"), (key, names.to_vec(), 1))
-        .ok()?
-        .get_item(0)
-        .ok()?
-        .extract()
-        .ok()
 }
 
 /// The name of each function that the body of `class` defines and that is no
@@ -991,12 +977,16 @@ fn fault_words(
         Broken::Lacks { base, method } => {
             let own = own_functions(fixture);
             let names: Vec<&str> = own.iter().map(String::as_str).collect();
-            let way = near(fixture.py(), method, &names).map_or_else(
+            let near: Vec<String> = purba_errors::near(method, &names)
+                .into_iter()
+                .map(|near| {
+                    let def = shown_at(method_of(near).as_ref().and_then(def_place));
+                    format!("{near}{def}")
+                })
+                .collect();
+            let way = purba_errors::either(&near).map_or_else(
                 || format!("add def {method}{}", signature(method)),
-                |near| {
-                    let def = shown_at(method_of(&near).as_ref().and_then(def_place));
-                    format!("rename {near}{def} to {method}")
-                },
+                |near| format!("rename {near} to {method}"),
             );
             format!("{name}{class} lacks {method} of {base}: {way}")
         }

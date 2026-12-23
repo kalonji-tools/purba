@@ -360,6 +360,35 @@ crate() {
   [[ "${output}" == *"  purba-errors uses gamma, in crates/errors/Cargo.toml"* ]]
 }
 
+@test "a concern's crate may use the crate of another concern" {
+  errors_line 'every part'
+  # shellcheck disable=SC2016 # the backticks are words of the line, not a command
+  printf '%s\n' '- **configuration.** Reads dials, in every part. Its crate is `purba-config`.' \
+    >>LANDSCAPE.md
+  crate errors
+  crate config 'purba-errors = { path = "../errors" }'
+
+  run "${script}"
+
+  [[ "${status}" -eq 0 ]]
+  [[ -z "${output}" ]]
+}
+
+@test "a concern's crate that uses a concern and a part is refused for the part" {
+  errors_line 'every part'
+  # shellcheck disable=SC2016 # the backticks are words of the line, not a command
+  printf '%s\n' '- **configuration.** Reads dials, in every part. Its crate is `purba-config`.' \
+    >>LANDSCAPE.md
+  crate errors
+  crate config 'purba-errors = { path = "../errors" }' 'purba-gamma = { path = "../gamma" }'
+
+  run "${script}"
+
+  [[ "${status}" -eq 1 ]]
+  output_has_line "${concern_uses_part}"
+  [[ "${output}" == *"  purba-config uses gamma, in crates/config/Cargo.toml"* ]]
+}
+
 @test "a concern's crate that uses a part in its dev-dependencies is refused" {
   errors_line 'every part'
   crate errors '' '[dev-dependencies]' 'purba-gamma = { path = "../gamma" }'

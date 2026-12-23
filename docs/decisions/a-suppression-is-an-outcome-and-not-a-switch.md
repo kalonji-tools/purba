@@ -66,7 +66,7 @@ A way past one verdict must therefore show in the report.
 
   A suppression or a known failure with no reason is a fault. A site that names one check twice has a fault. A name that no check has is a fault. A suppression of a check outside the practice tier is a fault. A `suppress[…]`, a `tag[…]` or a `known_failure[…]` above no test is a fault. A `suppress-module[…]` below the module's first statement is a fault.
 
-  A prefix one edit from `purba:`, in upper or lower case, is a near prefix. A near prefix is a fault, when the rest reads as a suppression, a tag or a known failure. Its line reads `line 4 starts # pruba:; did you mean # purba: tag[smoke]?`.
+  A prefix near `purba:`, in upper or lower case, as [purba names every name the fewest edits from an unknown word](purba-names-every-name-the-fewest-edits-from-an-unknown-word-within-a-third-of-it-outside-a-query.md#decision-outcome) decides, is a near prefix. A near prefix is a fault, when the rest reads as a suppression, a tag or a known failure. Its line reads `line 4 starts # pruba:; did you mean # purba: tag[smoke]?`.
 
   A fault directly above a test refuses that test. Any other fault is the module's, and blocks each test of the module.
 - **purba counts a suppression as used only when it turns a violation of a selected test into a warning.** A verdict of `unknown` or `clean` passes through it unchanged.

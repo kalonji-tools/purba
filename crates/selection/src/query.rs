@@ -92,7 +92,7 @@ fn read_aliases(value: &toml::Value) -> Result<Aliases, Vec<String>> {
     if !errors.is_empty() {
         return Err(errors);
     }
-    Aliases::new(declared, purba_config::nearest)
+    Aliases::new(declared, purba_errors::nearest)
 }
 
 /// The keys of `[tool.purba.platform]`: each system whose query it may hold.
@@ -123,10 +123,12 @@ fn read_platform(value: &toml::Value) -> Result<Platform, Vec<String>> {
         let under = format!("{key} under [tool.purba.platform]");
         let Some(system) = SYSTEMS.into_iter().find(|system| system == key) else {
             let line = format!("{under} is no system");
-            errors.push(match purba_config::nearest(key, &SYSTEMS) {
-                Some(system) => format!("{line}; the nearest is {system}"),
-                None => line,
-            });
+            errors.push(
+                match purba_errors::either(&purba_errors::near(key, &SYSTEMS)) {
+                    Some(system) => format!("{line}; the nearest is {system}"),
+                    None => line,
+                },
+            );
             continue;
         };
         let toml::Value::String(text) = value else {
@@ -435,21 +437,34 @@ fn resolve(
             (before, Some(after.to_owned()))
         });
     let missing = || {
-        let id = nearest_path(typed, root, found);
+        let ids = nearest_path(typed, root, found);
         let alias = text
             .chars()
             .all(|c| c.is_alphanumeric() || matches!(c, '_' | '-'))
             .then(|| aliases.nearest(text))
-            .flatten();
-        let (kind, nearest) = match (alias, id) {
-            (None, id) => (Kind::Id, id),
-            (Some((name, _)), Some(id))
-                if purba_config::distance(text, &id) < purba_config::distance(text, name) =>
-            {
-                (Kind::IdOrAlias, Some(id))
-            }
-            (Some((_, form)), _) => (Kind::Alias, Some(form.to_owned())),
+            .filter(|tied| !tied.is_empty());
+        let fewest = |names: &[&str]| {
+            names
+                .iter()
+                .map(|name| purba_errors::edits(text, name))
+                .min()
         };
+        let id_names: Vec<&str> = ids.iter().map(String::as_str).collect();
+        let (kind, nearest) = alias.map_or_else(
+            || (Kind::Id, purba_errors::either(&ids)),
+            |tied| {
+                let names: Vec<&str> = tied.iter().map(|&(name, _)| name).collect();
+                match (fewest(&id_names), fewest(&names)) {
+                    (Some(id), Some(alias)) if id < alias => {
+                        (Kind::IdOrAlias, purba_errors::either(&ids))
+                    }
+                    _ => {
+                        let forms: Vec<&str> = tied.iter().map(|&(_, form)| form).collect();
+                        (Kind::Alias, purba_errors::either(&forms))
+                    }
+                }
+            },
+        );
         Unnamed::Nothing {
             term: text.to_owned(),
             kind,
@@ -485,10 +500,10 @@ fn resolve(
     })
 }
 
-/// The id nearest to the path `typed`, among the test files `found`, part by
-/// part: the first part that no test file has there takes the nearest part
+/// Each id nearest to the path `typed`, among the test files `found`, part by
+/// part: the first part that no test file has there takes each nearest part
 /// that one has.
-fn nearest_path(typed: &str, root: &Path, found: &[FromRoot]) -> Option<String> {
+fn nearest_path(typed: &str, root: &Path, found: &[FromRoot]) -> Vec<String> {
     let typed = Path::new(typed);
     let under = FromRoot::under(root, typed);
     let typed = under.as_ref().map_or(typed, FromRoot::as_path);
@@ -508,15 +523,14 @@ fn nearest_path(typed: &str, root: &Path, found: &[FromRoot]) -> Option<String> 
                 .collect()
         })
         .collect();
-    let near = nearest_parts(&parts, &candidates);
-    (!near.is_empty()).then(|| near.join("/"))
+    let (shared, tied) = nearest_parts(&parts, &candidates);
+    ids(&shared, &tied, "/")
 }
 
-/// The parts of the candidate nearest to `parts`, part by part, up to the first
-/// part that differs: each part that a candidate shares with `parts`, then the
-/// part of a candidate nearest to the first part that none shares. A tie goes
-/// to the first candidate.
-fn nearest_parts(parts: &[String], candidates: &[Vec<String>]) -> Vec<String> {
+/// The parts of the candidates nearest to `parts`, part by part, up to the
+/// first part that differs: each part that a candidate shares with `parts`,
+/// then each part of a candidate nearest to the first part that none shares.
+fn nearest_parts(parts: &[String], candidates: &[Vec<String>]) -> (Vec<String>, Vec<String>) {
     let mut near: Vec<String> = Vec::new();
     for part in parts {
         let mut here: Vec<&str> = Vec::new();
@@ -532,12 +546,32 @@ fn nearest_parts(parts: &[String], candidates: &[Vec<String>]) -> Vec<String> {
             near.push(part.clone());
             continue;
         }
-        if let Some(nearest) = purba_config::nearest(part, &here) {
-            near.push(nearest.to_owned());
-        }
-        break;
+        let tied = purba_errors::nearest(part, &here)
+            .into_iter()
+            .map(str::to_owned)
+            .collect();
+        return (near, tied);
     }
-    near
+    (near, Vec::new())
+}
+
+/// Each id that the parts `shared` and one part of `tied` make, joined by
+/// `separator`: `shared` alone where no part ties, and none where both are
+/// empty.
+fn ids(shared: &[String], tied: &[String], separator: &str) -> Vec<String> {
+    if tied.is_empty() {
+        return (!shared.is_empty())
+            .then(|| shared.join(separator))
+            .into_iter()
+            .collect();
+    }
+    tied.iter()
+        .map(|part| {
+            let mut id = shared.to_vec();
+            id.push(part.clone());
+            id.join(separator)
+        })
+        .collect()
 }
 
 /// Whether the glob `glob` matches the path `file`, from the root. `*` and `?`
@@ -865,12 +899,13 @@ impl Reached {
                         .iter()
                         .map(|name| name.split("::").map(str::to_owned).collect())
                         .collect();
-                    let mut near = vec![path.display().to_string()];
-                    near.extend(nearest_parts(&parts, &candidates));
+                    let (more, tied) = nearest_parts(&parts, &candidates);
+                    let mut shared = vec![path.display().to_string()];
+                    shared.extend(more);
                     return Err(Unnamed::Nothing {
                         term: text.clone(),
                         kind: Kind::Id,
-                        nearest: Some(near.join("::")),
+                        nearest: purba_errors::either(&ids(&shared, &tied, "::")),
                         reached: None,
                     });
                 }
@@ -887,7 +922,7 @@ impl Reached {
                     return Err(Unnamed::Nothing {
                         term: format!("name({text})"),
                         kind: Kind::Name,
-                        nearest: purba_config::nearest(text, &names).map(str::to_owned),
+                        nearest: purba_errors::either(&purba_errors::nearest(text, &names)),
                         reached: counted,
                     });
                 }
@@ -918,7 +953,7 @@ impl Reached {
         Some(Unnamed::Nothing {
             term: format!("path({glob})"),
             kind: Kind::Path,
-            nearest: purba_config::nearest(fixed, &shown).map(str::to_owned),
+            nearest: purba_errors::either(&purba_errors::nearest(fixed, &shown)),
             reached: None,
         })
     }

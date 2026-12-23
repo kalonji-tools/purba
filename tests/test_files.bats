@@ -78,6 +78,11 @@ outside() {
   want+=("${line}")
 }
 
+# Expects the error of the item `$1` outside the closed list, near no pattern.
+outside_far() {
+  want+=("pyproject.toml project error: ${dial} holds $1, which is none of ${closed}")
+}
+
 # Expects the error of a value of the kind `$1` in place of a list.
 not_a_list() {
   local line="pyproject.toml project error: ${dial} is $1; "
@@ -98,6 +103,12 @@ unknown() {
   local line="pyproject.toml project error: $1 under [tool.purba] is no setting of purba; "
   line+="the nearest is $2"
   want+=("${line}")
+}
+
+# Expects the error of the key `$1`, which no dial owns, and which no dial is
+# near.
+unknown_far() {
+  want+=("pyproject.toml project error: $1 under [tool.purba] is no setting of purba")
 }
 
 @test "test-files = [\"*_test.py\"] runs only the files that match *_test.py" {
@@ -152,14 +163,14 @@ unknown() {
   printed 'tests/b_test.py::test_b passed' '1 case: 1 passed'
 }
 
-@test "a pattern outside the closed list names the nearest, and no test runs" {
+@test "a pattern outside the closed list names the nearest, each on a tie, and no test runs" {
   project 'test-files = ["test*.py"]'
   two_files
   cd "${root}"
 
   run -4 --separate-stderr purba
 
-  outside 'test*.py' 'test_*.py'
+  outside 'test*.py' 'test_*.py, tests.py or test.py'
   printed '0 cases; 1 project error'
 }
 
@@ -205,7 +216,7 @@ unknown() {
 
   outside 'tset_*.py' 'test_*.py'
   outside 'tests_*.py' 'test_*.py'
-  outside 7 test.py
+  outside_far 7
   printed '0 cases; 3 project errors'
 }
 
@@ -281,11 +292,11 @@ unknown() {
   run -4 --separate-stderr purba
 
   empty pyproject.toml
-  unknown workers queries
+  unknown_far workers
   printed '0 cases; 2 project errors'
 }
 
-@test "purba names each dial's error in the order it takes them, and a tie names the first dial" {
+@test "purba names each dial's error in the order it takes them, and a far key names no dial" {
   project 'test-files = []' 'plates = 1' '' '[tool.purba.queries]' 'loop = "loop"' '' \
     '[tool.purba.platform]' 'linx = "!path(tests/**)"' '' '[tool.purba.tags]' 'slow = ""'
   two_files
@@ -298,7 +309,7 @@ unknown() {
   want+=("${error} loop under [tool.purba.queries] names itself")
   want+=("${error} linx under [tool.purba.platform] is no system; the nearest is linux")
   want+=("${error} the tag \"slow\" in [tool.purba.tags] has no meaning")
-  unknown plates platform
+  unknown_far plates
   printed '0 cases; 5 project errors'
 }
 
