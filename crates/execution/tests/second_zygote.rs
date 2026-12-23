@@ -1,6 +1,11 @@
 //! A zygote that loads nothing and ends before it is ready stops its module,
 //! as a zygote that ends before its load ends does.
 
+#![expect(
+    clippy::disallowed_methods,
+    reason = "a test of execution runs each step that hand runs"
+)]
+
 mod common;
 
 use std::ffi::CString;

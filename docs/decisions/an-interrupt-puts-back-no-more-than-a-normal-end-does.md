@@ -42,7 +42,7 @@ After an interrupt in a test, the run ends in this order:
 flowchart TD
   P1[Python in the test's process] -- unwinds the test, so its finally runs --> F[fixtures in the test's process]
   F -- "discards or restores each stock, and takes the fingerprint after each restore" --> E[execution in the test's process]
-  E -- "checks each child of the test's process, writes the outcome, joins each thread that is not a daemon, runs the test's atexit functions, and writes the errors of its threads" --> D[dispatch]
+  E -- "checks each child of the test's process, writes the outcome, joins each thread that is not a daemon, runs the test's atexit functions, and writes the errors of its threads" --> D[execution in purba's process]
   D -- hands on the outcome and the errors, then no further test --> R1[reporting]
   R1 -- "prints the line of the test, the errors of its threads, then the count" --> P2[Python in purba]
   P2 -- "finalizes: flushes sys.stdout" --> X([purba dies by the signal])

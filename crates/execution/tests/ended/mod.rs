@@ -1,12 +1,11 @@
 //! The module whose first test ends the module's process. `hand.rs` checks
-//! that end, and `interrupt_ended.rs` interrupts purba after it.
+//! that end, and `hand_interrupt_ended.rs` interrupts purba after it.
 
-use crate::common::{Named, module};
-use purba_dispatch::Module;
+use crate::hand_common::{Named, WithTests, module};
 
 /// `test_one` ends the module's process, and leaves `test_two` and
 /// `test_three`.
-pub fn ended() -> Module<Named> {
+pub fn ended() -> WithTests<Named> {
     module(
         "test_ended.py",
         "import os\nimport signal\n\n\

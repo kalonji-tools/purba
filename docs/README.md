@@ -67,11 +67,6 @@
 - [Parsing refuses a module whose chain of operators reaches 6,000](decisions/parsing-refuses-a-module-whose-chain-of-operators-reaches-6000.md)
 - [purba parses Python with ruff's parser](decisions/purba-parses-python-with-ruff.md)
 
-### dispatch
-
-- [A worker loads each module once, and command hands each module once](decisions/a-worker-loads-each-module-once.md)
-- [Each test runs in a process of its own](decisions/each-test-runs-in-a-process-of-its-own.md)
-
 ### execution
 
 - [A case that holds a file descriptor it opened reads its later expectations by replay](decisions/a-case-that-holds-a-file-descriptor-it-opened-reads-its-later-expectations-by-replay.md)
@@ -89,6 +84,7 @@
 - [Execution calls a test by its function's name, and reporting prints the identity it is given](decisions/execution-calls-a-test-by-its-functions-name.md)
 - [Execution refuses a fixture whose function yields](decisions/execution-refuses-a-fixture-whose-function-yields.md)
 - [Execution refuses an async fixture until purba runs an async test](decisions/execution-refuses-an-async-fixture-until-purba-runs-an-async-test.md)
+- [Execution runs the modules of a run through one call, from what command builds for each test](decisions/execution-runs-the-modules-of-a-run.md)
 - [purba ends each child that the process of a case leaves alive](decisions/purba-ends-each-child-that-the-process-of-a-case-leaves-alive.md)
 - [purba puts a case's temporary directory back after each fork that reads an expectation alone](decisions/purba-puts-a-cases-temporary-directory-back-after-each-fork-that-reads-an-expectation-alone.md)
 
@@ -137,9 +133,9 @@
 - [A failed line quotes each expectation that did not hold, or else the last assert that did not hold, without its comments](decisions/a-failed-line-quotes-the-last-assert-that-did-not-hold-without-its-comments.md)
 - [A run exits 0 only when it checked something and every case passed or is a known failure](decisions/a-run-exits-0-only-when-it-checked-something-and-every-test-passed.md)
 - [A test that selection refuses prints before any test runs](decisions/a-test-that-selection-refuses-prints-before-any-test-runs.md)
-- [Command hands reporting each line from before dispatch takes the module](decisions/command-hands-reporting-each-line-from-before-dispatch-takes-the-module.md)
+- [Command hands reporting each line from before execution takes the module](decisions/command-hands-reporting-each-line-from-before-dispatch-takes-the-module.md)
 - [Reporting renders the exit code, and command returns it](decisions/reporting-renders-the-exit-code-and-command-returns-it.md)
-- [Reporting writes each line as dispatch hands it the test](decisions/reporting-writes-each-line-as-dispatch-hands-it-the-test.md)
+- [Reporting writes each line as execution hands it the test](decisions/reporting-writes-each-line-as-dispatch-hands-it-the-test.md)
 - [The refusal of a check in the practice tier says where a test suppresses it](decisions/the-refusal-of-a-check-in-the-practice-tier-says-where-a-test-suppresses-it.md)
 - [The report names only the free-threaded flag](decisions/the-report-names-only-the-free-threaded-flag.md)
 

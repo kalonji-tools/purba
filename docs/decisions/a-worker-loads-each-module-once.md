@@ -20,7 +20,7 @@ Each slice of the walking skeleton needs to know what crosses to dispatch, and h
 
 **Reach:** `crates/**` `/LANDSCAPE.md`
 
-**Area:** dispatch, execution
+**Area:** execution
 
 **A worker loads each module once, and command hands each module once.**
 The module body runs once for its tests, as under pytest.
@@ -29,16 +29,19 @@ Each test's process starts from the module as the load left it.
 
 ```mermaid
 sequenceDiagram
-  command->>dispatch: each module once, as assertion's rewrite of it, and its selected tests
-  dispatch->>execution: the module, to load it in the worker of a zygote before its first test
+  participant command
+  participant execution
+  participant worker as the zygote's worker
+  command->>execution: each module once, as assertion's rewrite of it, and its selected tests
+  execution->>worker: the module, to load it before its first test
   loop each selected test
-    dispatch->>execution: a function's name, each suppression that reaches its test for a check that execution sees, and the reason of that test's known failure and the name of its case, each if it has one
+    execution->>worker: a function's name, each suppression that reaches its test for a check that execution sees, and the reason of that test's known failure and the name of its case, each if it has one
   end
 ```
 
 The sequence of one run in [the landscape](../../LANDSCAPE.md#the-parts-and-their-dependencies) draws these hand-offs too.
 A worker does not load a module again after the module fails to load.
-Dispatch runs none of that module's tests.
+Execution runs none of that module's tests.
 
 [Execution calls a test by its function's name, and reporting prints the identity it is given](execution-calls-a-test-by-its-functions-name.md#decision-outcome) holds why execution takes a function's name.
 
@@ -51,7 +54,7 @@ Dispatch runs none of that module's tests.
 
 `mise run test:rust` checks that a zygote loads a module once for two of its tests.
 It checks that a module that fails to load runs its body once for two of its tests.
-It checks that dispatch runs no test of such a module, and hands each on as blocked.
+It checks that execution runs no test of such a module, and hands each on as blocked.
 It checks that the second of two tests reads the module as its load left it, and not as the first test changed it.
 `mise run test:wheel` checks that a module body runs once for all its tests.
 

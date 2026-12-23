@@ -10,8 +10,11 @@ use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
 
 use purba_config::{FromRoot, Walk};
-use purba_dispatch::{Handed, Module};
+use purba_execution::{Handed, Module, Test};
 use purba_selection::{Reached, Selected, Stop, TestId, Unnamed, Unparsed};
+
+/// Each module of a run, beside the tests that execution runs in it.
+type ToRun = Vec<(Module, Vec<Test<TestId>>)>;
 
 /// Why a run did not finish.
 #[derive(Debug)]
@@ -293,7 +296,7 @@ fn record(root: &Path, failures: &[String], code: u8) -> Result<(), Error> {
 /// Takes each test file that the query of `reached` reaches in turn, by its
 /// path from `root`: parses it, selects its tests and rewrites it, and drops
 /// its tree before it reads the next. It gives each rewritten module, which
-/// the run hands dispatch. Once selection ends for every file, it
+/// the run hands execution. Once selection ends for every file, it
 /// checks that each term of the query names something. Then it prints the
 /// `notice` of an implicit root, if any, and the line that counts the files
 /// that the platform left out, if any. Then it prints, in the order of the
@@ -311,7 +314,7 @@ fn before_the_run(
     notice: Option<&str>,
     report: &mut purba_reporting::Report<impl Write>,
     rewrite: &impl Fn(&purba_parsing::Facts<'_>, &[&str]) -> purba_assertion::Rewrite,
-) -> Result<Vec<Module<TestId>>, Error> {
+) -> Result<ToRun, Error> {
     let files = reached.files().files.clone();
     if files.is_empty() {
         not_interrupted()?;
@@ -384,10 +387,10 @@ fn before_the_run(
     Ok(modules)
 }
 
-/// Hands each of `modules` to dispatch in one call, and reports what dispatch
-/// hands on. The path of each module starts at `root`, and `folder` is the
-/// folder that the run started in. `reached` judges the suppressions of each
-/// test that ran.
+/// Hands each of `modules` to execution in one call, and reports what
+/// execution hands on. The path of each module starts at `root`, and `folder`
+/// is the folder that the run started in. `reached` judges the suppressions of
+/// each test that ran.
 ///
 /// # Errors
 ///
@@ -395,11 +398,11 @@ fn before_the_run(
 fn hand(
     root: &Path,
     folder: &Path,
-    modules: Vec<Module<TestId>>,
+    modules: ToRun,
     reached: &mut Reached,
     report: &mut purba_reporting::Report<impl Write>,
 ) -> Result<(), Error> {
-    let flow = purba_dispatch::hand(root, folder, modules, |handed| {
+    let flow = purba_execution::hand(root, folder, modules, |handed| {
         match handed {
             Handed::Test(test, result, suppressed) => {
                 reached.judge(&test, &suppressed);
@@ -647,7 +650,7 @@ fn parse(file: &Path) -> Result<purba_parsing::Module, purba_errors::Error> {
 enum Found {
     /// The rewritten module with the tests that selection hands on, or no
     /// module when selection hands on no test.
-    Modules(Vec<Module<TestId>>),
+    Modules(ToRun),
     /// The error that stops the module before it loads, and each test that
     /// selection hands on, which the error blocks: selection's fault, or the
     /// internal error of a panic in the rewrite.
@@ -673,8 +676,44 @@ fn rewritten(
     }
     let names: Vec<&str> = tests.iter().map(TestId::function).collect();
     match purba_errors::catch("command", || Ok(rewrite(&facts, &names))) {
-        Ok(rewrite) => Found::Modules(vec![Module::new(path.to_owned(), rewrite, tests)]),
+        Ok(rewrite) => Found::Modules(vec![module(path.to_owned(), rewrite, tests)]),
         Err(error) => Found::NotRewritten(error, tests),
+    }
+}
+
+/// The module at `path` from the root, with its `rewrite`, beside each of
+/// `tests` and what it carries. A suppression of the whole module that reaches
+/// the check of a warning that no test expects lets the module warn as it
+/// loads.
+fn module(
+    path: FromRoot,
+    rewrite: purba_assertion::Rewrite,
+    tests: Vec<TestId>,
+) -> (Module, Vec<Test<TestId>>) {
+    let mut module = Module::new(path, rewrite);
+    if tests
+        .iter()
+        .flat_map(TestId::suppressions)
+        .any(|suppression| suppression.test.is_none() && suppression.check == "unexpected-warning")
+    {
+        module = module.suppressing_load_warnings();
+    }
+    (module, tests.into_iter().map(test).collect())
+}
+
+/// The test `id`, with what it carries: each suppression that reaches it, the
+/// reason of its known failure, and the name of its case.
+fn test(id: TestId) -> Test<TestId> {
+    Test {
+        function: id.function().to_owned(),
+        suppressions: id
+            .suppressions()
+            .iter()
+            .map(|suppression| (suppression.check, suppression.reason.clone()))
+            .collect(),
+        known_failure: id.known_failure().map(ToOwned::to_owned),
+        case: id.case().map(ToOwned::to_owned),
+        id,
     }
 }
 

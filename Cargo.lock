@@ -529,7 +529,6 @@ version = "0.0.0"
 dependencies = [
  "purba-assertion",
  "purba-config",
- "purba-dispatch",
  "purba-errors",
  "purba-execution",
  "purba-parsing",
@@ -545,17 +544,6 @@ version = "0.0.0"
 dependencies = [
  "purba-errors",
  "toml",
-]
-
-[[package]]
-name = "purba-dispatch"
-version = "0.0.0"
-dependencies = [
- "libc",
- "purba-config",
- "purba-errors",
- "purba-execution",
- "purba-selection",
 ]
 
 [[package]]

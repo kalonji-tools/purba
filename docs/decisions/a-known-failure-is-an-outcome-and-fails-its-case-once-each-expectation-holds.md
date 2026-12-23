@@ -47,7 +47,7 @@ A raise stays `raised`.
 - **A known failure covers each case of its test,** as [the record of a case's forms](a-case-picks-a-fixture-sets-a-fixtures-parameter-and-nests-use-to-reach-a-deeper-one.md#decision-outcome) says of each mark.
 - **Each other line keeps its place in [the order of a failure's kinds](a-failures-kind-is-what-the-part-that-first-sees-it-observes.md#decision-outcome).** A raise stays `raised`, a project error stays, and `interrupted` wins over the mark.
 - **A known failure never fails a run, and counts as a case that ran.** A run whose every case is a known failure exits 0. The count names the column `known failure`, after `raised`.
-- **Execution turns the outcome, once the order decides it.** Selection hands the reason through dispatch, as it hands a suppression.
+- **Execution turns the outcome, once the order decides it.** Selection hands the reason through command, as it hands a suppression.
 - **A test takes one known failure.** Two are a project error of the test: `a known failure stands twice on the test`.
 - **A known failure fits beside `skip_if`.** `skip_if` decides whether a case runs, and a known failure reads the outcome of a case that ran. A case that `skip_if` switches off stays `skipped` under the mark.
 
@@ -64,7 +64,7 @@ These tests check each line above:
 | test | what it checks |
 |---|---|
 | `crates/selection/tests/known_failure.rs` | the comment, its reason, each of its faults, and the comment beside `skip_if` |
-| `crates/dispatch/tests/hand.rs` | each kind of failed case, a case that passed, and a raise, under the mark |
+| `crates/execution/tests/hand.rs` | each kind of failed case, a case that passed, and a raise, under the mark |
 | `crates/execution/src/order.rs` | the outcomes that the mark turns, and those it leaves |
 | `crates/execution/tests/interrupt_term.rs` | an interrupt that wins over the mark |
 | `crates/reporting/src/lib.rs` | the lines, the count, the exit code and the rerun |

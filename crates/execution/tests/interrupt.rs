@@ -1,3 +1,10 @@
+//! purba's signal handler keeps a signal that lands inside a call, and raises it there.
+
+#![expect(
+    clippy::disallowed_methods,
+    reason = "a test of execution runs each step that hand runs"
+)]
+
 mod common;
 
 use purba_errors::Kind;

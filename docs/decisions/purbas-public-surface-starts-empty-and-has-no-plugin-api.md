@@ -23,7 +23,7 @@ A runner that refuses plugins must say how an integration reaches a test.
 - **A plugin API, as pytest's hooks.** A hook runs for tests that never named it, so it breaks the [explicit quality](../../LANDSCAPE.md#the-quality-priorities).
   It also breaks the invariant that [the diagram is the only wiring](../../LANDSCAPE.md#the-invariants).
   purba carries what xdist and pytest-asyncio do.
-  [purba divides by responsibility and not by language](purba-divides-by-responsibility-and-not-by-language.md#decision-outcome) puts parallel runs in dispatch, and makes async a property of execution.
+  [purba divides by responsibility and not by language, L39, L48 and L61 at `210b709f`](https://github.com/kalonji-tools/purba/blob/210b709f/docs/decisions/purba-divides-by-responsibility-and-not-by-language.md?plain=1#L39) put parallel runs in dispatch, and made async a property of execution.
 - **A first surface decided up front, as oxitest's `__all__`.** It writes down names that no candidate asked for.
   [Decide the distilled feature set](https://github.com/kalonji-tools/purba/issues/10) refused it, because it re-imports the up-front scope that [Distinguish a milestone from a feature](https://github.com/kalonji-tools/purba/issues/16) refused, in [issuecomment-5593350290.md L48](../evidence/purbas-public-surface-starts-empty-and-has-no-plugin-api/feature-set-resolution/issuecomment-5593350290.md) and [issuecomment-5561583582.md L33](../evidence/purbas-public-surface-starts-empty-and-has-no-plugin-api/milestone-and-feature/issuecomment-5561583582.md).
 - **A name that a test uses waits for a milestone.** The first piece of the kit then waits for a pinned candidate and its approved desired-state suite.

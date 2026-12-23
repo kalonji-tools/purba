@@ -36,17 +36,19 @@ The concern's duty stays with each part that follows it.
 
 | concern | the names | the part that holds them | a copy, and the test that ties it |
 |---|---|---|---|
-| strictness | each strict check: its name, its tier, and where its breach shows | selection | execution's `SUPPRESSIBLE`, tied by `crates/dispatch/tests/checks.rs` |
+| strictness | each strict check: its name, its tier, and where its breach shows | selection | execution's `SUPPRESSIBLE`, tied by `crates/command/tests/checks.rs` |
+
+[A command test checks only command's rules](a-command-test-checks-only-commands-rules.md#decision-outcome) names that test as its exception.
 
 The names of errors live in the concern's own crate, as [an outcome and an error live in a crate that links no Python](an-outcome-and-an-error-live-in-a-crate-that-links-no-python.md#decision-outcome) decides.
 
 **Downside:**
 
-- **A copy can drift where a test does not read it.** The test of dispatch reads `SUPPRESSIBLE` alone. Assertion and execution write the name of each fault that they see as a literal.
+- **A copy can drift where a test does not read it.** The test of command reads `SUPPRESSIBLE` alone. Assertion and execution write the name of each fault that they see as a literal.
 - **A reader can take the part that holds the names for the owner of the concern.** This record and the record of concerns link each other to say otherwise.
 
 ## Confirmation
 
-`mise run test:rust` runs `crates/dispatch/tests/checks.rs`, which fails when execution's `SUPPRESSIBLE` and selection's table differ.
+`mise run test:rust` runs `crates/command/tests/checks.rs`, which fails when execution's `SUPPRESSIBLE` and selection's table differ.
 
 [Selection keeps its strict checks in one table, resolves each name in one place, and keeps the order of its suppressions](https://github.com/kalonji-tools/purba/issues/1090)

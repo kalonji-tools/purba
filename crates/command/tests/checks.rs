@@ -1,5 +1,5 @@
 //! Selection and execution each write the names of the checks of the practice
-//! tier whose breach shows while a case runs. Dispatch uses both parts, so its
+//! tier whose breach shows while a case runs. Command uses both parts, so its
 //! tests can compare the two.
 
 #[test]

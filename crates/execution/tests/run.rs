@@ -1,3 +1,10 @@
+//! Each step of the run of a module through a zygote: its load, and each test with its outcome.
+
+#![expect(
+    clippy::disallowed_methods,
+    reason = "a test of execution runs each step that hand runs"
+)]
+
 mod common;
 
 use std::sync::{Mutex, PoisonError};

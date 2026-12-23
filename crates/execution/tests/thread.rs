@@ -1,3 +1,10 @@
+//! A thread's exception charges the test or the load that left the thread.
+
+#![expect(
+    clippy::disallowed_methods,
+    reason = "a test of execution runs each step that hand runs"
+)]
+
 mod common;
 
 use std::path::PathBuf;
@@ -6,7 +13,7 @@ use common::module;
 use purba_errors::Kind;
 use purba_execution::{Gave, Marks, Purba, Started, Thread};
 
-/// The owner of a thread, as dispatch pairs the step that execution charges:
+/// The owner of a thread, as `hand` pairs the step that execution charges:
 /// the test, by the name of its function, or a load, by the path of its module.
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Owned {
@@ -112,7 +119,7 @@ const TEST_RAW_LOAD: &str = "import _thread\nimport threading\n\n\
     def test_releases():\n    go.release()\n\
     \x20   waits.until(lambda: started and _thread._count() <= before)\n    assert True\n";
 
-/// The steps of `module` through a zygote, as dispatch makes them: its load,
+/// The steps of `module` through a zygote, as `hand` makes them: its load,
 /// then each of `functions`. A load's threads charge the load.
 fn through(path: &str, source: &str, functions: &[&'static str]) -> Vec<Step> {
     let module = module(path, source);

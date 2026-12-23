@@ -1,12 +1,12 @@
-mod common;
+mod hand_common;
 
 use std::ops::ControlFlow;
 
-use common::module;
-use purba_dispatch::Handed;
+use hand_common::module;
 use purba_errors::Kind;
+use purba_execution::Handed;
 
-/// What dispatch hands on, as data a test can compare.
+/// What `hand` hands on, as data a test can compare.
 #[derive(Debug, PartialEq)]
 enum Seen {
     Test(&'static str, Result<Kind, String>),
@@ -17,7 +17,7 @@ enum Seen {
 // purba's signal handler keeps the first signal for the life of the process.
 // So the one signal of this binary lives in this one test.
 #[test]
-fn dispatch_hands_on_each_test_after_an_interrupt_as_unreached() {
+fn hand_hands_on_each_test_after_an_interrupt_as_unreached() {
     purba_execution::set_hooks().expect("purba's signal handler takes SIGINT");
     let first = module(
         "test_first.py",
@@ -33,7 +33,7 @@ fn dispatch_hands_on_each_test_after_an_interrupt_as_unreached() {
         &["test_four"],
     );
     let mut seen = Vec::new();
-    let flow: ControlFlow<()> = common::hand(vec![first, second], |handed| {
+    let flow: ControlFlow<()> = hand_common::hand(vec![first, second], |handed| {
         seen.push(match handed {
             Handed::Test(test, result, _) => Seen::Test(
                 test.0,

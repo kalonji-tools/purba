@@ -56,7 +56,7 @@ The matrices of `ci.yml` and `publish.yml` name no Windows runner. No command ch
 Like `Scripts`, it runs them only when a pull request changes a path that starts them.
 `CI` requires each job to do what the job `changed` asked, so a failed one stops `Sign-off`.
 
-When a pull request changes the build, the `rust` job runs the tests of dispatch and execution on `macos-latest`.
+When a pull request changes the build, the `rust` job runs the tests of execution on `macos-latest`.
 The macOS rows of the `wheel` job then run the end-to-end tests on `macos-latest`.
 So CI checks on macOS each test that a [zygote](../../CONTEXT.md#zygote) forks, as on Linux.
 

@@ -1,3 +1,10 @@
+//! A signal in a load interrupts it, and a module's own signal handler lives only for its load.
+
+#![expect(
+    clippy::disallowed_methods,
+    reason = "a test of execution runs each step that hand runs"
+)]
+
 mod common;
 
 use common::module;

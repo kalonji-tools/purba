@@ -10,7 +10,7 @@ The landscape needs a test that keeps out what a part can own.
 | fact | source |
 |---|---|
 | the parts record names the Rust/Python seam, strictness, configuration and interrupt handling as concerns | [purba divides by responsibility and not by language](purba-divides-by-responsibility-and-not-by-language.md#decision-outcome) |
-| the parts record puts the timeout of a test inside dispatch, and async inside execution | [purba divides by responsibility and not by language](purba-divides-by-responsibility-and-not-by-language.md#decision-outcome) |
+| the parts record puts the timeout of a test inside dispatch, and async inside execution | [purba divides by responsibility and not by language, L39 and L48 at `210b709f`](https://github.com/kalonji-tools/purba/blob/210b709f/docs/decisions/purba-divides-by-responsibility-and-not-by-language.md?plain=1#L39) |
 | arc42 says "Pick only the most-needed topics for your system" | [issuecomment-6099871177.md L69](../evidence/a-concern-is-what-no-part-can-own/design-methods-research/issuecomment-6099871177.md) |
 | rust-analyzer lists nine cross-cutting concerns, among them Cancellation, Error Handling and Configurability | [issuecomment-6099871177.md L160](../evidence/a-concern-is-what-no-part-can-own/design-methods-research/issuecomment-6099871177.md) |
 | pytest, cargo-nextest and unittest each handle an interrupt, each in a different way: as an exception, as an event or as a flag | [issuecomment-6100161159.md L212, L217](../evidence/a-concern-is-what-no-part-can-own/runner-parts-research/issuecomment-6100161159.md) |
@@ -51,12 +51,12 @@ The definition keeps out what a part owns, and what has no design of its own.
 
 **A part crosses the seam when its job needs a live Python object.**
 Command takes the arguments and returns an exit code, both data, so it does not cross the seam.
-Dispatch and reporting pass data, so neither crosses it.
+Reporting passes data, so it does not cross the seam.
 
 **What is not a concern:**
 
 - **Output capture, warnings and stray exceptions.** They belong inside execution, which wraps the test and its fixtures and owns the outcome.
-- **The timeout of a test.** It belongs inside dispatch, as [purba divides by responsibility and not by language](purba-divides-by-responsibility-and-not-by-language.md#decision-outcome) says.
+- **The timeout of a test.** It belongs inside execution, as [purba divides by responsibility and not by language](purba-divides-by-responsibility-and-not-by-language.md#decision-outcome) says.
 - **A log of purba's own work.** No decision admits one yet.
 - **Lazy work.** It has no design of its own, so it is not a concern.
   It is an invariant.

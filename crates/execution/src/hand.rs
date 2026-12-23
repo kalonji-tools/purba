@@ -1,8 +1,8 @@
-//! Dispatch: asks execution for a loaded zygote for each module, and runs each
-//! selected test in a process that the zygote forks. It hands on what each test's
-//! process gives, each module that stopped before its tests, the tests that the
-//! end of their module's process blocked, and the error of a thread. It also
-//! hands on each test that an interrupt left unreached.
+//! The run of each module: asks for a loaded zygote for each module, and runs
+//! each selected test in a process that the zygote forks. It hands on what each
+//! test's process gives, each module that stopped before its tests, the tests
+//! that the end of their module's process blocked, and the error of a thread.
+//! It also hands on each test that an interrupt left unreached.
 
 use std::fmt::Display;
 use std::ops::ControlFlow;
@@ -10,82 +10,52 @@ use std::path::Path;
 
 use purba_config::FromRoot;
 use purba_errors::{Error, Outcome, Suppressed};
-use purba_execution::{
-    Changed, End, Gave, Marks, Purba, Ran, Rewrite, Started, Stop, Thread, Zygote,
-};
-use purba_selection::TestId;
+use purba_fixtures::Changed;
 
-/// What dispatch reads of a selected test.
-pub trait Test {
-    /// The name of the test's function.
-    fn function(&self) -> &str;
+use crate::{End, Gave, Marks, Module, Purba, Ran, Started, Stop, Thread, Zygote};
 
-    /// What the test carries into its run, beside `blocked`: each stock that
-    /// an earlier case left changed or unchecked. A test carries nothing else
-    /// unless it says so. An impl that overrides this passes `blocked` on, or
-    /// no stock blocks its test.
-    fn marks<'a>(&'a self, blocked: &'a [Changed]) -> Marks<'a> {
-        Marks {
-            blocked,
-            ..Marks::default()
+/// A selected test, as its caller hands it: its identity, which comes back
+/// beside what the test gave, the name of its function, and what it carries
+/// into its run beside each stock that blocks it.
+pub struct Test<T> {
+    pub id: T,
+    pub function: String,
+    pub suppressions: Vec<(&'static str, String)>,
+    pub known_failure: Option<String>,
+    pub case: Option<String>,
+}
+
+impl<T> Test<T> {
+    /// The test `id`, whose function is `function`, and which carries nothing.
+    #[must_use]
+    pub fn new(id: T, function: impl Into<String>) -> Self {
+        Self {
+            id,
+            function: function.into(),
+            suppressions: Vec::new(),
+            known_failure: None,
+            case: None,
         }
     }
 
-    /// Whether a suppression of the whole module reaches the check of a
-    /// warning that no test expects, which lets the module warn as it loads.
-    /// None does unless an impl says so.
-    fn module_suppresses_warnings(&self) -> bool {
-        false
-    }
-}
-
-impl Test for TestId {
-    fn function(&self) -> &str {
-        Self::function(self)
-    }
-
+    /// What the test carries into its run, beside each stock of `blocked`.
     fn marks<'a>(&'a self, blocked: &'a [Changed]) -> Marks<'a> {
         Marks {
             suppressions: self
-                .suppressions()
+                .suppressions
                 .iter()
-                .map(|suppression| (suppression.check, suppression.reason.as_str()))
+                .map(|(check, reason)| (*check, reason.as_str()))
                 .collect(),
-            known_failure: self.known_failure(),
-            case: self.case(),
+            known_failure: self.known_failure.as_deref(),
+            case: self.case.as_deref(),
             blocked,
         }
     }
-
-    fn module_suppresses_warnings(&self) -> bool {
-        self.suppressions().iter().any(|suppression| {
-            suppression.test.is_none() && suppression.check == "unexpected-warning"
-        })
-    }
 }
 
-/// A module that command hands dispatch, with its selected tests.
-pub struct Module<T> {
-    path: FromRoot,
-    rewrite: Rewrite,
-    tests: Vec<T>,
-}
-
-impl<T> Module<T> {
-    /// Makes a module from the `path` of its file from the root, its rewrite,
-    /// and its selected tests.
-    #[must_use]
-    pub const fn new(path: FromRoot, rewrite: Rewrite, tests: Vec<T>) -> Self {
-        Self {
-            path,
-            rewrite,
-            tests,
-        }
-    }
-}
-
-/// What dispatch hands on: a test with what it gave, a module that stopped
-/// before its tests, the error of a thread, or an unreached test.
+/// What `hand` hands on: a test with what it gave, a module that stopped
+/// before its tests, the error of a thread, or an unreached test. Each test
+/// is the identity that its caller gave.
 pub enum Handed<T> {
     /// A test that ran, beside its outcome, or the error that it gave in
     /// place of one, and what the suppressions of its case gave.
@@ -121,11 +91,11 @@ pub enum Handed<T> {
     Blocked(T, String),
 }
 
-/// Asks execution for a loaded zygote for each module of `modules` that has a
-/// test. Runs each of its tests, in order, in a process that the zygote forks.
+/// Asks for a loaded zygote for each module of `modules` that has a test.
+/// Runs each of its tests, in order, in a process that the zygote forks.
 ///
 /// The path of each module starts at `root`. `folder` is the folder that the
-/// run started in. Execution takes both: see [`purba_execution::attach`].
+/// run started in. See [`attach`](crate::attach).
 ///
 /// The zygote loads the module once. When the load leaves a Python thread
 /// alive, a file descriptor or a shared mapping, each test's process loads the
@@ -133,7 +103,7 @@ pub enum Handed<T> {
 ///
 /// When a module stops before its tests, `each` takes it once, with its error,
 /// the error of each thread that its load took, and its tests, and no test of
-/// it runs. A module stops when execution gives `Started::Stopped` for it: see
+/// it runs. A module stops when it gives `Started::Stopped`: see
 /// [`Purba::zygote`]. Once `each` breaks, nothing further runs, and `hand`
 /// returns the break.
 ///
@@ -145,10 +115,10 @@ pub enum Handed<T> {
 /// the load or the test's process took, beside the test or the module that it
 /// charges. After a load, they come before the first test.
 ///
-/// Before each load and each test, execution asks whether purba's signal
-/// handler kept an interrupt. Once it did, `each` takes each test left,
-/// of each module left, as unreached. Nothing further loads or runs. When the
-/// interrupt lands in a load, `each` takes no project error of the load.
+/// Before each load and each test, `hand` asks whether purba's signal handler
+/// kept an interrupt. Once it did, `each` takes each test left, of each module
+/// left, as unreached. Nothing further loads or runs. When the interrupt lands
+/// in a load, `each` takes no project error of the load.
 ///
 /// A panic that crosses the load of a module or the run of a test gives that
 /// module or that test an internal error.
@@ -156,43 +126,36 @@ pub enum Handed<T> {
 /// A stock that the `restore` of a case left changed or unchecked blocks each
 /// later test that takes it, in this module and in each later one. `each`
 /// takes such a test as blocked, with words that name the case.
-pub fn hand<T: Test + Clone + Display, B>(
+#[expect(
+    clippy::disallowed_methods,
+    reason = "hand is the one call of another part for a run, and it steps each zygote"
+)]
+pub fn hand<T: Clone + Display, B>(
     root: &Path,
     folder: &Path,
-    modules: Vec<Module<T>>,
+    modules: Vec<(Module, Vec<Test<T>>)>,
     mut each: impl FnMut(Handed<T>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
-    purba_execution::attach(root, folder, |purba: &Purba<'_>| {
+    crate::attach(root, folder, |purba: &Purba<'_>| {
         let mut blocked = Vec::new();
-        for module in modules {
-            if module.tests.is_empty() {
+        for (module, tests) in modules {
+            if tests.is_empty() {
                 continue;
             }
             let path = module.path.clone();
-            let mut executable = purba_execution::Module::new(module.path, module.rewrite);
-            if module.tests.iter().any(Test::module_suppresses_warnings) {
-                executable = executable.suppressing_load_warnings();
-            }
-            match purba.zygote(&executable) {
+            match purba.zygote(&module) {
                 Started::Loaded(mut zygote, threads) => {
-                    run(
-                        &mut zygote,
-                        path,
-                        threads,
-                        module.tests,
-                        &mut blocked,
-                        &mut each,
-                    )?;
+                    run(&mut zygote, path, threads, tests, &mut blocked, &mut each)?;
                 }
                 Started::Stopped(Stop { error, threads }) => each(Handed::Stopped {
                     path,
                     error,
                     threads,
-                    tests: module.tests,
+                    tests: tests.into_iter().map(|test| test.id).collect(),
                 })?,
                 Started::Unreached => {
-                    for test in module.tests {
-                        each(Handed::Unreached(test))?;
+                    for test in tests {
+                        each(Handed::Unreached(test.id))?;
                     }
                 }
             }
@@ -207,11 +170,15 @@ pub fn hand<T: Test + Clone + Display, B>(
 /// left as blocked by that end. `blocked` holds each stock that a case left
 /// changed or unchecked, and gains each stock that a test of this module
 /// leaves changed or unchecked, which names that test.
-fn run<T: Test + Clone + Display, B>(
+#[expect(
+    clippy::disallowed_methods,
+    reason = "hand is the one call of another part for a run, and it steps each zygote"
+)]
+fn run<T: Clone + Display, B>(
     zygote: &mut Zygote,
     path: FromRoot,
     threads: Vec<Error>,
-    tests: Vec<T>,
+    tests: Vec<Test<T>>,
     blocked: &mut Vec<Changed>,
     each: &mut impl FnMut(Handed<T>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
@@ -220,30 +187,33 @@ fn run<T: Test + Clone + Display, B>(
     }
     let mut tests = tests.into_iter();
     while let Some(test) = tests.next() {
-        match zygote.run(test.function(), &test.marks(blocked)) {
+        match zygote.run(&test.function, &test.marks(blocked)) {
             Gave::Ran(Ran {
                 result,
                 suppressed,
                 threads,
                 changed,
             }) => {
-                blocked.extend(changed.into_iter().map(|stock| stock.left_by(&test)));
-                each(Handed::Test(test.clone(), result, suppressed))?;
+                blocked.extend(changed.into_iter().map(|stock| stock.left_by(&test.id)));
+                each(Handed::Test(test.id.clone(), result, suppressed))?;
                 for thread in threads {
                     each(match thread {
-                        Thread::Test(error) => Handed::TestThread(test.clone(), error),
+                        Thread::Test(error) => Handed::TestThread(test.id.clone(), error),
                         Thread::Load(error) => Handed::LoadThread(path.clone(), error),
                     })?;
                 }
             }
-            Gave::Blocked(words) => each(Handed::Blocked(test, words))?,
-            Gave::Unreached => each(Handed::Unreached(test))?,
+            Gave::Blocked(words) => each(Handed::Blocked(test.id, words))?,
+            Gave::Unreached => each(Handed::Unreached(test.id))?,
             Gave::Ended(End { error, named }) => {
                 return each(Handed::Ended {
                     path,
                     error,
                     named,
-                    tests: std::iter::once(test).chain(tests).collect(),
+                    tests: std::iter::once(test)
+                        .chain(tests)
+                        .map(|test| test.id)
+                        .collect(),
                 });
             }
         }

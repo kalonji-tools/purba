@@ -2,6 +2,11 @@
 //! interrupt signal keeps a handler of the operating system that ends the
 //! process at the second.
 
+#![expect(
+    clippy::disallowed_methods,
+    reason = "a test of execution runs each step that hand runs"
+)]
+
 mod common;
 
 use purba_errors::Kind;

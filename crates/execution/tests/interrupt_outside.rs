@@ -1,3 +1,10 @@
+//! purba's signal handler keeps a signal that lands outside a call, and raises nothing.
+
+#![expect(
+    clippy::disallowed_methods,
+    reason = "a test of execution runs each step that hand runs"
+)]
+
 use purba_execution::Purba;
 use pyo3::Python;
 

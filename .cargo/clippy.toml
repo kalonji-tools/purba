@@ -59,3 +59,20 @@ reason = "only execution builds an internal error"
 [[disallowed-methods]]
 path = "purba_errors::Outcome::new"
 reason = "only execution makes an outcome"
+
+# Each step of the run of a module. Only execution calls one, through `hand`,
+# and each test of execution that runs a step.
+#
+#   the decision:  docs/decisions/execution-runs-the-modules-of-a-run.md
+
+[[disallowed-methods]]
+path = "purba_execution::attach"
+reason = "only execution steps a run; call `purba_execution::hand`"
+
+[[disallowed-methods]]
+path = "purba_execution::Purba::zygote"
+reason = "only execution steps a run; call `purba_execution::hand`"
+
+[[disallowed-methods]]
+path = "purba_execution::zygote::Zygote::run"
+reason = "only execution steps a run; call `purba_execution::hand`"

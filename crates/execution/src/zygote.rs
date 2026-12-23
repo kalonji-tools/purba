@@ -686,6 +686,10 @@ const REAPED: &str = "[reaped] a wait in the module took the test's process that
 static INHERITED: OnceLock<libc::sigaction> = OnceLock::new();
 
 #[cfg(test)]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a test of the zygote runs each step that hand runs"
+)]
 mod tests {
     use super::*;
 
@@ -741,7 +745,7 @@ mod tests {
     /// A thread stands in for the zygote and the test's process. It writes
     /// each frame, then holds the pipe of frames open until the pipe of test
     /// names closes, as a zygote does. The `Zygote` lives on after the run, as
-    /// dispatch keeps it for the next test, until `release` drops. A run that
+    /// `hand` keeps it for the next test, until `release` drops. A run that
     /// waits for a frame that does not come fails the case after 10 seconds.
     fn run_on(frames: Vec<Vec<u8>>) -> Ran {
         run_ending(frames, Ends::Never)

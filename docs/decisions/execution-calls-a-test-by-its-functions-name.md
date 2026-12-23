@@ -33,21 +33,17 @@ Neither part names the identity's type, so the tests of execution and reporting 
 sequenceDiagram
   participant selection
   participant command
-  participant dispatch
   participant execution
   participant reporting
   Note over selection: constructs each identity alone, because its fields are private
   selection-->>command: each selected test, as its identity
-  command->>dispatch: dispatch's input, which command builds
-  Note over dispatch: builds execution's module, and asks execution for a loaded zygote
+  command->>execution: execution's module, and for each test its identity, the name of its function, each suppression that reaches it for a check that execution sees, and the reason of its known failure and the name of its case, each if it has one
+  Note over execution: a module holds the path of its file from the root, and assertion's rewrite of it
   Note over execution: the zygote's worker loads the module once
   loop each selected test
-    dispatch->>execution: the name of one function in the module, each suppression that reaches it for a check that execution sees, and the reason of that function's known failure and the name of its case, each if it has one
-    Note over execution: a module holds the path of its file from the root, and assertion's rewrite of it
     Note over execution: its worker looks the name up in the module it loaded
-    execution-->>dispatch: an outcome or error with each warning, and an outcome holds no name of its test
-    Note over dispatch: puts each outcome beside its test, and uses selection and execution
-    dispatch->>command: the outcome or error with each warning, beside its test
+    Note over execution: the worker's outcome or error holds no name of its test
+    execution->>command: the outcome or error with each warning, beside its identity
     command->>reporting: the outcome or error, beside a value that prints itself, then each warning
     Note over reporting: prints selection's identity as path::function
   end
@@ -61,18 +57,16 @@ The part that uses another part builds that part's input.
 **Downside:**
 
 - **Reporting prints any value that prints itself.** Command can hand it a name that command formatted. The gate for one identity misses it. The reviewer looks for it.
-- **Dispatch takes any value that implements its `Test`.** Command can hand dispatch a value of a type that command defines, in place of an identity. The gate for one identity misses it. The reviewer looks for it.
+- **Execution takes any value that prints itself as a test's identity.** Command can hand execution a value of a type that command defines, in place of an identity. The gate for one identity misses it. The reviewer looks for it.
 - **Execution takes the name of one function.** A test method of a class needs more than one name, so selection refuses it, as [a test returns nothing, and the first part that sees a breach of a test refuses it](a-test-returns-nothing-and-the-first-part-that-sees-a-breach-refuses-it.md#decision-outcome) says.
-- **Dispatch names assertion's `Rewrite` through execution's interface.** [Assertion's rewrite crosses each part whole, and only assertion opens it](assertions-rewrite-crosses-each-part-whole-and-only-assertion-opens-it.md#decision-outcome) holds the cost.
 
 ## Confirmation
 
 `mise run test:rust` checks that an identity prints as `path::function`.
 It checks that a worker of execution calls a test by its function's name.
 It checks that reporting prints each identity as it is given.
-It checks that dispatch builds execution's module.
-It checks that dispatch puts each outcome or error beside its test.
-It checks that command builds dispatch's input from selection's tests.
+It checks that execution puts each outcome or error beside its test.
+`mise run test:wheel` checks that command builds execution's input from selection's tests, so each suppression, known failure and case reaches its test.
 
 The `compile_fail` doc tests on `TestId` check that no crate but selection constructs an identity or reaches one of its fields.
 
