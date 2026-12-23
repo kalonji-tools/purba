@@ -31,6 +31,8 @@
 # rollup can recover that.
 name: CI
 
+# probe attempt: none yet
+
 on:
   pull_request:
     types: [opened, reopened, synchronize]
@@ -155,7 +157,7 @@ jobs:
     name: Quality-macOS
     needs: changed
     if: needs.changed.outputs.lint-macos == 'true'
-    runs-on: macos-latest
+    runs-on: macos-26-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -172,10 +174,11 @@ jobs:
         run: mise exec -- bash --version
 
       # .github/workflows/cargo-scripts.yml fills this cache on main, for each OS.
+      # The arch keeps an Intel job from restoring the binaries of arm64.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: target/scripts
-          key: "cargo-scripts-${{ runner.os }}-\
+          key: "cargo-scripts-${{ runner.os }}-${{ runner.arch }}-\
             ${{ hashFiles('scripts/**/Cargo.lock', '.github/**/Cargo.lock', '.config/mise.toml') }}"
 
       - name: Refuse a lint, a formatting difference or a broken record
@@ -221,7 +224,7 @@ jobs:
     name: Scripts-macOS
     needs: changed
     if: needs.changed.outputs.scripts == 'true'
-    runs-on: macos-latest
+    runs-on: macos-26-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -254,10 +257,11 @@ jobs:
         run: mise exec -- bash --version
 
       # .github/workflows/cargo-scripts.yml fills this cache on main, for each OS.
+      # The arch keeps an Intel job from restoring the binaries of arm64.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: target/scripts
-          key: "cargo-scripts-${{ runner.os }}-\
+          key: "cargo-scripts-${{ runner.os }}-${{ runner.arch }}-\
             ${{ hashFiles('scripts/**/Cargo.lock', '.github/**/Cargo.lock', '.config/mise.toml') }}"
 
       - name: Refuse a script that fails its own test
@@ -275,7 +279,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest, macos-26-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -311,8 +315,8 @@ jobs:
           - {os: ubuntu-latest, label: '3.13', first: '3.13'}
           - {os: ubuntu-latest, label: '3.14', first: '3.14'}
           - {os: ubuntu-latest, label: '3.14t', first: '3.14t'}
-          - {os: macos-latest, label: '3.12+3.14t', first: '3.12', second: '3.14t'}
-          - {os: macos-latest, label: '3.13+3.14', first: '3.13', second: '3.14'}
+          - {os: macos-26-intel, label: '3.12+3.14t', first: '3.12', second: '3.14t'}
+          - {os: macos-26-intel, label: '3.13+3.14', first: '3.13', second: '3.14'}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
