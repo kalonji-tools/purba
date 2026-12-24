@@ -36,7 +36,6 @@ A fact with one finder has no second copy that can disagree with it.
 - **purba's process applies each suppression, then writes each fault of a case's paths, and decides the words about a `try` of one path.** A child writes no fault.
 
 [Command lends one parse to selection and assertion](command-lends-one-parse-to-selection-and-assertion.md#decision-outcome) holds how command lends the tree to each part.
-Until the code follows this record, [purba parses Python with ruff](purba-parses-python-with-ruff.md#decision-outcome) holds the seam over ruff.
 
 **Downside:**
 
@@ -50,8 +49,8 @@ Until the code follows this record, [purba parses Python with ruff](purba-parses
 ## Confirmation
 
 No command refuses a part that finds a fact a second time, so a reviewer judges it.
-The code does not follow this record yet.
-The tasks of [Wayfinder: each fact is found once, by the part that sees it](https://github.com/kalonji-tools/purba/issues/1174) change the code to follow it.
+The code follows this record, except that the test's process reads which checks a suppression reaches ([`forked.rs` L1023-L1026](https://github.com/kalonji-tools/purba/blob/7e8508bb/crates/execution/src/forked.rs#L1023-L1026), [L731-L735](https://github.com/kalonji-tools/purba/blob/7e8508bb/crates/execution/src/forked.rs#L731-L735)).
+[The test's process reads which checks a suppression reaches, and two records keep each suppression in purba's process](https://github.com/kalonji-tools/purba/issues/1769) asks whether the code or the records change.
 
 ## Evidence
 
