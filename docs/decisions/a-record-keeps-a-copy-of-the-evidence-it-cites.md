@@ -52,6 +52,7 @@ A post pass helps only the review of its pull request.
 - **The JSON that the API of GitHub serves.** It holds the body on one line, so no link can name a line in it.
 - **A link to GitHub beside the copy.** It doubles each source, and it dies on a move to another host.
 - **A name in words for each copy of a comment.** A writer must choose each name, and the address must then sit somewhere else.
+- **A name with no number for the copy of an issue body or a pull request body, as `issue.md`.** The name loses the address of its source, as a name in words does.
 - **An item for each comment, or one for each record.** The first splits one thread into many folders. The second mixes the questions of many issues, so its caption cannot say what it is.
 - **Link text that names the issue or a commit.** The caption already names the issue. No commit holds a comment.
 - **A caption that links each comment, or names the issue with no link.** The first would need an exception in the check for Evidence. The second would give the reader no link.
@@ -94,6 +95,8 @@ So a record whose fact rows link only copies keeps its evidence without the bran
 | a caption | one line for each item in `## Evidence`, the last section of the record: a bold link to the folder of the item, then what the item is and how it was made |
 | a caption of an item from GitHub | it links the issue by its title, names the role of the author of each comment or issue body, and says "as it read on" the date of the version in the copy |
 | a header or a note in a copy | none |
+
+The number in `issue-<n>.md` and `pull-<n>.md` is an exception that [a decision record is rewritten, not amended](a-record-is-rewritten-not-amended.md#decision-outcome) names.
 
 A file that two records cite gets a copy in the folder of each.
 git stores the same content once.

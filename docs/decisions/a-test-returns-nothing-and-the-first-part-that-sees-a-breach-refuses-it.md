@@ -44,7 +44,7 @@ Selection takes each `def test…`, and execution calls it.
 - **The refused line of an expected value that is a name says `hides its expected value in <name>`.** Each rater read it as a metaphor, or as a claim of intent that the test does not make.
 - **The rules of a test's code judge only a test with no inputs.** An input would then free a test from them.
 - **"Act" names everything that a test runs before its checks.** The convention names the arrange and the act apart, and purba keeps its words.
-- **Execution watches a helper in another module of the test's folder too.** Prototype 980 found the test module alone enough, in [LEARNINGS.md #held at 9a9fa159](../evidence/a-test-returns-nothing-and-the-first-part-that-sees-a-breach-refuses-it/run-time-rule-lessons/LEARNINGS.md#held).
+- **Execution watches a helper in another module of the test's folder too.** A prototype found the test module alone enough, in [LEARNINGS.md #held at 9a9fa159](../evidence/a-test-returns-nothing-and-the-first-part-that-sees-a-breach-refuses-it/run-time-rule-lessons/LEARNINGS.md#held).
 - **purba guards the handler of `SIGALRM` too.** No time limit of purba stands on that handler, so a test that replaces it hides no verdict.
 - **A `try` of another shape is refused for its shape.** A `try` with a `finally` whose lines all ran shows no fault, and passes.
 - **A hook that a line of the test replaces fails the case.** A breach of a test is the test's fault, and `failed` names a fault of the code under test.
