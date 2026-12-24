@@ -31,7 +31,7 @@ Neither decides the form in which a test expects a raise or a warning.
 
 ## Decision Outcome
 
-**Reach:** `crates/kit/**` `crates/assertion/**` `crates/selection/**` `crates/execution/src/forked.rs` `crates/execution/src/frame.rs` `crates/execution/src/lib.rs` `crates/execution/src/order.rs` `crates/execution/src/thread.rs` `crates/execution/tests/run.rs` `/purba.pyi` `tests/expect_raise.bats` `tests/expect_raise/**` `tests/warns.bats` `tests/warns/**` `tests/strictness.bats` `tests/strictness/test_*piece*.py` `tests/strictness/test_warns_in_raises*.py`
+**Reach:** `crates/kit/**` `crates/assertion/**` `crates/selection/**` `crates/execution/src/facts.rs` `crates/execution/src/forked.rs` `crates/execution/src/frame.rs` `crates/execution/src/lib.rs` `crates/execution/src/order.rs` `crates/execution/src/thread.rs` `crates/execution/tests/run.rs` `/purba.pyi` `tests/expect_raise.bats` `tests/expect_raise/**` `tests/warns.bats` `tests/warns/**` `tests/strictness.bats` `tests/strictness/test_*piece*.py` `tests/strictness/test_warns_in_raises*.py`
 
 **Area:** assertion, selection, execution, strictness
 

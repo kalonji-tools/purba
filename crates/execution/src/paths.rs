@@ -28,7 +28,7 @@ use pyo3::types::{PyAnyMethods, PyDict, PyTuple, PyType};
 use pyo3::{Bound, Py, PyAny, PyResult, Python, pyclass, pymethods};
 
 use crate::Error;
-use crate::order::{How, PathFault};
+use crate::facts::{How, PathFault};
 
 /// The tool of `sys.monitoring` that purba took, its `DISABLE`, and the events
 /// that it sets on each code object.

@@ -10,7 +10,7 @@ use purba_assertion::{Swallowed, Try, Verdict};
 use purba_errors::Shown;
 use purba_fixtures::Changed;
 
-use crate::order::{Called, Expectation, Facts, How, PathFault};
+use crate::facts::{Called, Expectation, Facts, How, PathFault};
 use crate::{Error, internal, panic};
 
 /// Writes one frame of `tag` and `text`.

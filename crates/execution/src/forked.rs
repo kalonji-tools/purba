@@ -19,9 +19,9 @@ use purba_assertion::{Alone, Ends, Loaded, Readers, Readings, Replaced, Stop, Ve
 use purba_errors::{Shown, catch, panic};
 use purba_fixtures::Changed;
 
+use crate::facts::{Called, Expectation, Facts};
 use crate::fork::{Forked, flush, fork, hold, pid, restore, wait};
 use crate::frame::Message;
-use crate::order::{Called, Expectation, Facts};
 use crate::step::{Gives, Met};
 use crate::{
     Error, Module, Purba, caught, descriptors, error, interrupt, mappings, paths, step, thread,
