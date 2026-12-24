@@ -4481,28 +4481,63 @@ fn each_misuse_of_raises_or_warns_refuses_its_test() {
 }
 
 #[test]
-fn a_pattern_by_position_is_read_before_a_match_by_keyword() {
+fn a_value_by_position_is_never_the_pattern_of_a_piece() {
     let (_, refused) = judged(
-        "test_pattern_first.py",
+        "test_pattern_by_position.py",
         concat!(
-            "from purba import raises\n\n\n",
+            "from purba import raises, warns\n\n\n",
             "class Closed(Exception):\n    pass\n\n\n",
             "PATTERN = 'closed'\n\n\n",
             "def test_both():\n",
             "    with raises(Closed, 'closed', match=PATTERN):\n",
+            "        raise Closed('closed')\n\n\n",
+            "def test_name_by_position():\n",
+            "    with raises(Closed, PATTERN):\n",
+            "        raise Closed('closed')\n\n\n",
+            "def test_every_message():\n",
+            "    with raises(Closed, 'closed', match=''):\n",
+            "        raise Closed('closed')\n\n\n",
+            "def test_literal_by_position():\n",
+            "    with raises(Closed, 'closed'):\n",
+            "        raise Closed('closed')\n\n\n",
+            "def test_warns_both():\n",
+            "    with warns(UserWarning, 'loud', match=PATTERN):\n",
             "        raise Closed('closed')\n",
         ),
     );
 
     assert_eq!(
         refused,
-        [format!(
-            "test_m.py::test_both {}",
-            arguments("raises", 12, "2 values by position")
-        )],
-        "today selection reads the value at position 1 in place of match=, so the match= beside \
-         it gives no reason; \"a test expects a raise by raises and a warning by warns\" asks \
-         this line to name computed-expected too"
+        [
+            format!(
+                "test_m.py::test_both {}; [computed-expected] line 12 gives match= the name \
+                 PATTERN, and an expected value is a literal",
+                arguments("raises", 12, "2 values by position")
+            ),
+            format!(
+                "test_m.py::test_name_by_position {}; {}",
+                arguments("raises", 17, "2 values by position"),
+                piece_alone(17, "Closed", "raises")
+            ),
+            format!(
+                "test_m.py::test_every_message {}; {}",
+                arguments("raises", 22, "2 values by position"),
+                piece_alone(22, "Closed", "raises")
+            ),
+            format!(
+                "test_m.py::test_literal_by_position {}; {}",
+                arguments("raises", 27, "2 values by position"),
+                piece_alone(27, "Closed", "raises")
+            ),
+            format!(
+                "test_m.py::test_warns_both {}; [computed-expected] line 32 gives match= the \
+                 name PATTERN, and an expected value is a literal",
+                arguments("warns", 32, "2 values by position")
+            ),
+        ],
+        "a value by position is no pattern, a literal one too, in a raises as in a warns, so the \
+         match= beside it gives its own reason, and a piece with no match=, or with one that \
+         every message meets, expects its type alone"
     );
 }
 
