@@ -97,7 +97,7 @@ The spec of those gates is in [issuecomment-5855778342.md L132-L138](../evidence
 |---|---|---|
 | `shellcheck` at `enable=all` | the repaired tree reports nothing | a bare `$var` reinstated anywhere draws `SC2250` while `.shellcheckrc` is present, and nothing without it. Each suppression removed restores its own finding |
 | `shfmt` reading `.editorconfig` | the tree needs no rewrite | a style demanding tabs rewrites every shell script |
-| `editorconfig-checker` | the tree reports nothing | each exclusion removed restores the refusal of the line it covers, and a style demanding tabs draws seventy-two |
+| `editorconfig-checker` | the tree reports nothing | each exclusion removed restores the refusal of the line it covers, and a style demanding tabs draws seventy-two ([issuecomment-5858805629.md L55](../evidence/a-gate-owns-the-mechanical/shell-gate-report/issuecomment-5858805629.md)) |
 
 ⚠️ **One of the linter's own fixes was measured changing behaviour**, which is why `shfmt` alone writes the shell.
 `[[ ]]` evaluates `5+5` arithmetically where `[` refuses a value that is not an integer.
@@ -150,6 +150,7 @@ The checks that the issue set are in [issue-252.md L15-L18](../evidence/a-gate-o
 ## Evidence
 
 - **[shell-gate-spec](../evidence/a-gate-owns-the-mechanical/shell-gate-spec/).** The agent's spec on [Should shellcheck and shfmt gate purba's shell, and at what severity and style?](https://github.com/kalonji-tools/purba/issues/186), as it read on 2026-09-27. It ran each tool on `5bd4a4c`, and names each run that failed.
+- **[shell-gate-report](../evidence/a-gate-owns-the-mechanical/shell-gate-report/).** The agent's report on the pull request [chore: gate purba's shell with shellcheck and shfmt](https://github.com/kalonji-tools/purba/pull/197), as it read on 2026-09-27. It runs each gate green and red with the pinned tool.
 - **[typos-write-task](../evidence/a-gate-owns-the-mechanical/typos-write-task/).** The agent's task [Let typos write its fix in every file except a generated one](https://github.com/kalonji-tools/purba/issues/251), as it read on 2026-10-03. It names the files that change, and the checks that close it.
 - **[typos-binary-spec](../evidence/a-gate-owns-the-mechanical/typos-binary-spec/).** The agent's spec on [The typos hook corrupts a binary file, and the record names no such cost](https://github.com/kalonji-tools/purba/issues/737), as it read on 2026-11-01. It ran the hook on a staged tar, a shell script and a Markdown file, with and without `types = ["text"]`.
 - **[typos-toml-defect](../evidence/a-gate-owns-the-mechanical/typos-toml-defect/).** The agent's report of the defect [typos never reads a Cargo.toml or pyproject.toml, and the record says it writes in every file but a generated one](https://github.com/kalonji-tools/purba/issues/738), as it read on 2026-11-01. It plants a misspelling in `Cargo.toml` and in the same bytes under another name.

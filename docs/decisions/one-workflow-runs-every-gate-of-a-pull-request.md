@@ -100,7 +100,7 @@ A branch that edited `sign.yml` started its own `sign` job, and GitHub refused t
 [Build arm A, today's gate files with the three levers, and run it in the repository of the prototype](https://github.com/kalonji-tools/purba/issues/927) measured the three workflows with the levers, in [issuecomment-6782482331.md L36-L54](../evidence/one-workflow-runs-every-gate-of-a-pull-request/prototype-arm-a/issuecomment-6782482331.md).
 [Build arm B, one CI gate with the three levers, and run it in the repository of the prototype](https://github.com/kalonji-tools/purba/issues/928) measured `ci.yml`, in [issuecomment-6790637782.md L43-L52](../evidence/one-workflow-runs-every-gate-of-a-pull-request/prototype-arm-b/issuecomment-6790637782.md).
 [Build each cargo script once before bats starts, and run arm B with it in the repository of the prototype](https://github.com/kalonji-tools/purba/issues/929) found the race on macOS, and measured the built binary, in [issuecomment-6793828704.md L3-L5, L41-L43, L47-L54, L68-L74](../evidence/one-workflow-runs-every-gate-of-a-pull-request/prototype-built-scripts/issuecomment-6793828704.md).
-[How do a composite action and a reusable workflow name their check runs, and which can the sign job read as a gate?](https://github.com/kalonji-tools/purba/issues/918) counted the files of a composite action.
+[How do a composite action and a reusable workflow name their check runs, and which can the sign job read as a gate?](https://github.com/kalonji-tools/purba/issues/918) weighed the composite action.
 [Which levers does GitHub Actions give a public repository on the Free plan to cut the wall clock of a green push?](https://github.com/kalonji-tools/purba/issues/917) weighed the merge queue.
 
 ## Evidence

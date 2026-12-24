@@ -17,7 +17,7 @@ It was first in [the order of design](https://github.com/kalonji-tools/purba/blo
 | pytest registers a marker with "an optional description" | [pytest 9.2.0, `doc/en/how-to/mark.rst` L58](https://github.com/pytest-dev/pytest/blob/9.2.0/doc/en/how-to/mark.rst?plain=1#L58) |
 | vitest registers a tag with a description that it shows "inside error messages when a tag is not found" | [vitest 5.1.2, `docs/config/tags.md` L54-L58](https://github.com/vitest-dev/vitest/blob/v5.1.2/docs/config/tags.md?plain=1#L54-L58) |
 | neither pytest nor vitest requires the description, and neither names the nearest tag | `secondary`: [pieces-that-fit.md L29 at cdfb432a](../evidence/the-rust-python-seam-is-a-kit-of-pieces-that-a-test-imports-and-that-fit-together/piece-fit-survey/pieces-that-fit.md#answer) |
-| blind raters scored each line that names the nearest registered tag 4.00 or 5.00, where pytest and oxitest scored under 3 | [issuecomment-7285225021.md L5, L7, L9, L12, L16-L17](../evidence/the-rust-python-seam-is-a-kit-of-pieces-that-a-test-imports-and-that-fit-together/tag-table-rating/issuecomment-7285225021.md) |
+| three raters scored each line that names the nearest registered tag 4.00 or 5.00, where pytest and oxitest scored under 3 | [issuecomment-7285225021.md L5, L7, L9, L12, L16-L17](../evidence/the-rust-python-seam-is-a-kit-of-pieces-that-a-test-imports-and-that-fit-together/tag-table-rating/issuecomment-7285225021.md) |
 
 ## Considered Options
 
