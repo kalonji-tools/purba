@@ -31,7 +31,7 @@
 # rollup can recover that.
 name: CI
 
-# probe attempt: none yet
+# probe attempt: 2026-12-24T12:00Z
 
 on:
   pull_request:
