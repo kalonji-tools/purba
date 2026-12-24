@@ -13,11 +13,12 @@ Either way the required status check is never posted.
 The pull request therefore cannot merge.
 `sign.yml` tells the contributor that purba takes their contribution another way, and points to `CONTRIBUTING.md`.
 
-Five prototypes measured what a workflow can and cannot do across the fork boundary, and they are held by [How does purba accept a contribution from a fork?](https://github.com/kalonji-tools/purba/issues/102).
+[How does purba accept a contribution from a fork?](https://github.com/kalonji-tools/purba/issues/102) holds the prototypes of what a workflow can and cannot do across the fork boundary.
 Their measurements are in [issuecomment-5727881253.md L3-L23](../evidence/an-outside-contribution-is-applied-not-merged/fork-contribution-prototypes/issuecomment-5727881253.md).
 
 | fact | source |
 |---|---|
+| four of five prototypes measured what a workflow can and cannot do across the fork boundary, and the fifth, arm E, was not measured | [issuecomment-5727881253.md L15-L23](../evidence/an-outside-contribution-is-applied-not-merged/fork-contribution-prototypes/issuecomment-5727881253.md) |
 | "Allow edits from maintainers" is absent on a fork that an organization owns; GitHub documents this, and purba did not measure it | [issuecomment-5727881253.md L216, L221](../evidence/an-outside-contribution-is-applied-not-merged/fork-contribution-prototypes/issuecomment-5727881253.md) |
 | a workflow on a pull request from a fork holds a read-only token, and the same push from a branch of the repository succeeds | [issue-102.md L11, L13-L15](../evidence/an-outside-contribution-is-applied-not-merged/fork-contribution-prototypes/issue-102.md) |
 

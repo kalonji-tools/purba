@@ -56,7 +56,8 @@ It refuses pyo3 outside the dev-dependencies of `purba-errors`.
 `mise run test:rust` runs `an_outcome_is_data` in `crates/errors/tests/outcome.rs`, and the two `compile_fail` doc tests on `Outcome` in `crates/errors/src/lib.rs`.
 
 `mise run lint:rust` refuses a call of `Error::internal` or `Outcome::new` outside execution.
-No test holds that refusal, so the probe holds it, in [issuecomment-7099754797.md L5-L24, L27-L44](../evidence/an-outcome-and-an-error-live-in-a-crate-that-links-no-python/error-names-crate-probe/issuecomment-7099754797.md):
+No test holds that refusal: `git grep -n -e Outcome::new -e Error::internal b0570d87 -- ':!docs'` finds the names only in `.cargo/clippy.toml`, in a doc comment of `crates/errors/src/lib.rs`, and in the calls of `crates/execution/src/lib.rs`.
+So the probe holds it, in [issuecomment-7099754797.md L5-L24, L27-L44](../evidence/an-outcome-and-an-error-live-in-a-crate-that-links-no-python/error-names-crate-probe/issuecomment-7099754797.md):
 
 - Reporting calls `Outcome::new` and `Error::internal`. `cargo clippy -p purba-reporting` exits 101: "use of a disallowed method `purba_errors::Outcome::new`". It prints the same line for `purba_errors::Error::internal`.
 - `cargo tree -p purba-reporting -e normal` lists no `pyo3` and no `libc`.

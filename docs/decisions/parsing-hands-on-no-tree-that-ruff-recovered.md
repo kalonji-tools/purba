@@ -11,7 +11,7 @@ Parsing kept only whether ruff found an error, and handed the recovered tree to 
 | selection names `test_bad1` from the tree that ruff recovered for `def test_bad1(:`, and each test of the module prints as blocked | [issuecomment-6498427165.md L8, L10-L15, L28](../evidence/parsing-hands-on-no-tree-that-ruff-recovered/recovered-tree-task/issuecomment-6498427165.md) |
 | a module with a syntax error and no test prints `0 tests`, and exits 2 | [issuecomment-6491871031.md L5, L11-L12](../evidence/parsing-hands-on-no-tree-that-ruff-recovered/recovered-tree-task/issuecomment-6491871031.md) |
 | ruff passes `return` outside a function, and `nonlocal` with no binding, and CPython refuses both | [issuecomment-6491871031.md L1, L5, L9-L10, L15](../evidence/parsing-hands-on-no-tree-that-ruff-recovered/recovered-tree-task/issuecomment-6491871031.md) |
-| ruff lists three errors for a module where CPython names one, and two of them come from one mistake | [issuecomment-6498427165.md L50, L55, L118, L120](../evidence/parsing-hands-on-no-tree-that-ruff-recovered/recovered-tree-task/issuecomment-6498427165.md) |
+| ruff lists three errors for `test_two.py`, and two of them come from one mistake | [issuecomment-6498427165.md L50, L55](../evidence/parsing-hands-on-no-tree-that-ruff-recovered/recovered-tree-task/issuecomment-6498427165.md) |
 | ruff's own drop of a recovered tree overflows a 256 KiB stack on a module that nests deep | [issuecomment-6498427165.md L59, L83](../evidence/parsing-hands-on-no-tree-that-ruff-recovered/recovered-tree-task/issuecomment-6498427165.md) |
 
 ## Considered Options

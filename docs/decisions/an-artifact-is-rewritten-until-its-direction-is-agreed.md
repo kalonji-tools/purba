@@ -5,9 +5,13 @@
 purba re-scopes its own issues, and nothing marks the part that stopped being true.
 A re-scope arrives as a comment, the body it contradicts stays unmarked, and the reader reconciles the two wrongly.
 
-On [Post the mandatory review threads that must be resolved before a merge](https://github.com/kalonji-tools/purba/issues/53), a reader read the body first and built design questions on a premise the re-scope already killed.
+On [Post the mandatory review threads that must be resolved before a merge](https://github.com/kalonji-tools/purba/issues/53), an agent read the body first and built design questions on a premise the re-scope already killed.
 That comment was present, correct, and read.
 It lost to the body, because the body reads as current and carries no mark saying it is not.
+
+| fact | source |
+|---|---|
+| an agent opened [Post the mandatory review threads that must be resolved before a merge](https://github.com/kalonji-tools/purba/issues/53), read the body first, and built design questions on a premise that the re-scope killed | [issue-58.md L18](../evidence/an-artifact-is-rewritten-until-its-direction-is-agreed/rescope-question/issue-58.md) |
 
 The tracker already answered half the question and decided none of it, and the two halves disagree.
 
@@ -175,3 +179,7 @@ A template is rendered by the client that opens it and every issue here arrived 
 `CONTRIBUTING.md` fails from the other side, addressing outside contributors this project does not have.
 
 The reviewer judges what no check can, which is the reader [architectural significance is declared, not detected](significance-is-declared-not-detected.md) already relies on.
+
+## Evidence
+
+- **[rescope-question](../evidence/an-artifact-is-rewritten-until-its-direction-is-agreed/rescope-question/).** The agent's question of [How does a re-scoped issue or pull request mark what is no longer true?](https://github.com/kalonji-tools/purba/issues/58), as it read on 2026-09-11. It tells how an agent on another issue built design questions on a premise that its re-scope killed.

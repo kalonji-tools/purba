@@ -191,8 +191,8 @@ It updates `version`, `owners`, `judged` and `scored`.
 |---|---|
 | build-time code (`build.rs`, macros) | it flags every crate purba uses, so it decides nothing |
 | duplicate versions | a duplicate arrives through other crates, and clippy allows it |
-| popularity | "More popular packages tend to have more vulnerabilities" (Zheng et al., in [issuecomment-6848867938.md](../evidence/a-crate-joins-when-its-relief-exceeds-its-pain/crate-threshold-research/issuecomment-6848867938.md)) |
-| an aggregate security score | "the number of reported vulnerabilities increased rather than reduced as the aggregate security score of the packages increased" (Zahan et al., in [issuecomment-6848867938.md L7, L13](../evidence/a-crate-joins-when-its-relief-exceeds-its-pain/crate-threshold-research/issuecomment-6848867938.md)) |
+| popularity | "More popular packages tend to have more vulnerabilities" (Zheng et al., in [crate-criteria.md L132 at 24e819f5](../evidence/a-crate-joins-when-its-relief-exceeds-its-pain/crate-threshold-research/crate-criteria.md)) |
+| an aggregate security score | "the number of reported vulnerabilities increased rather than reduced as the aggregate security score of the packages increased" (Zahan et al., in [crate-criteria.md L131, L340 at 24e819f5](../evidence/a-crate-joins-when-its-relief-exceeds-its-pain/crate-threshold-research/crate-criteria.md)) |
 
 **Downside:**
 
@@ -223,6 +223,6 @@ No check reads whether a pull request that changes a threshold measured the shor
 
 ## Evidence
 
-- **[crate-threshold-research](../evidence/a-crate-joins-when-its-relief-exceeds-its-pain/crate-threshold-research/).** The agent's resolution of [How do established projects and organisations decide that a crate may become a dependency, and what threshold must it reach?](https://github.com/kalonji-tools/purba/issues/958), as it read on 2026-11-13. It sums up a research of 29 sources and 17 issues of the trackers of the tools.
+- **[crate-threshold-research](../evidence/a-crate-joins-when-its-relief-exceeds-its-pain/crate-threshold-research/).** The agent's resolution of [How do established projects and organisations decide that a crate may become a dependency, and what threshold must it reach?](https://github.com/kalonji-tools/purba/issues/958), as it read on 2026-11-13, and the file of the research that it links, `research/crate-criteria.md` at `24e819f5`. It sums up a research of 29 sources and 17 issues of the trackers of the tools.
 - **[crate-tool-research](../evidence/a-crate-joins-when-its-relief-exceeds-its-pain/crate-tool-research/).** The agent's resolution of [Which criteria of a crate can a tool decide, and which tool decides each?](https://github.com/kalonji-tools/purba/issues/975), as it read on 2026-11-14. It sums up a research of the tools for each criterion.
 - **[weekly-run-not-planned](../evidence/a-crate-joins-when-its-relief-exceeds-its-pain/weekly-run-not-planned/).** The agent's comment on [Build the weekly run that reports a crate whose verdict would flip](https://github.com/kalonji-tools/purba/issues/981), as it read on 2026-11-14. It says that the person closed the issue as not planned on that day, and gives the reason.
