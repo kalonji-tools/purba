@@ -71,6 +71,35 @@ rerun 2 blocked: purba @.purba/failed.q
 LINES
 }
 
+@test "a load that an interrupt lands in, with a thread alive, forks no second zygote" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import signal, threading' \
+    'threading.Thread(target=threading.Event().wait, daemon=True).start()' \
+    'open("refuse", "w").close()' 'signal.raise_signal(signal.SIGINT)' \
+    'def test_one():' '    assert 1 == 1' 'def test_two():' '    assert 2 == 2' >test_arm.py
+
+  # purba dies by SIGINT, so `refusing` exits 254.
+  run -254 --separate-stderr refusing
+  [[ "${output}" == '2 cases: 2 unreached' ]] || false
+  [[ "${stderr}" == 'purba: interrupt: SIGINT; a second interrupt exits at once' ]]
+}
+
+@test "a load that an interrupt lands in keeps its thread's error, and forks no second zygote" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import signal, threading' \
+    'loader = threading.Thread(target=lambda: 1 / 0, name="L")' 'loader.start()' 'loader.join()' \
+    'threading.Thread(target=threading.Event().wait, daemon=True).start()' \
+    'open("refuse", "w").close()' 'signal.raise_signal(signal.SIGINT)' \
+    'def test_one():' '    assert 1 == 1' 'def test_two():' '    assert 2 == 2' >test_arm.py
+
+  run -254 --separate-stderr refusing
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_arm.py project error: thread L raised ZeroDivisionError: division by zero
+2 cases: 2 unreached; 1 project error
+LINES
+  [[ "${stderr}" == *$'\npurba: interrupt: SIGINT; a second interrupt exits at once' ]]
+}
+
 @test "a refused fork of a test is a project error of its case" {
   cd "${BATS_TEST_TMPDIR:?set by bats}"
   printf '%s\n' 'open("refuse", "w").close()' 'def test_one():' '    assert 1 == 1' >test_arm.py

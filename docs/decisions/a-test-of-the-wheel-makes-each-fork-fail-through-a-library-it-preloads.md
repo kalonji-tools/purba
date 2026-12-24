@@ -60,7 +60,7 @@ No test of the wheel reached any of those places.
 
 `mise run test:wheel`, and the `wheel` job of `ci.yml` on each Linux and macOS cell, run `tests/fork.bats`.
 It checks the line of each place, and the case of a raise before a refused replay.
-Each case checks that stderr is empty.
+Each case checks that stderr is empty, or, where an interrupt ends the run, that stderr ends with the line of the kept interrupt.
 
 A run with no file reaches all four places, and refuses no fork.
 [`load.rs` L649-L654](https://github.com/kalonji-tools/purba/blob/50a85ffe/crates/assertion/src/load.rs#L649-L654) decides that reach.
