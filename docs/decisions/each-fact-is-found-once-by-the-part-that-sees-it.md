@@ -33,7 +33,7 @@ A fact with one finder has no second copy that can disagree with it.
 - **Parsing finds the facts of a module when it parses the module, and the facts of a test when a part first asks for them.** The facts of a module are its tests, its imports and the names that it binds. Assertion asks for the facts of each test that selection hands on, and of no other. [Command lends one parse](command-lends-one-parse-to-selection-and-assertion.md#considered-options) rejects a walk that reads each module before selection decides.
 - **Parsing holds one walk that does not overflow the stack, and each part runs it with only the nodes that it matches.**
 - **During the run, each child of the zygote gathers facts, and purba's process alone decides the outcome of each case from them.** Each child starts by the same steps, and sends each message through its pipe. A replay sends its verdict that way too.
-- **purba's process applies each suppression, then writes each fault of a case's paths, and decides the words about a `try` of one path.** A child writes no fault.
+- **purba's process applies each suppression, then writes each fault of a case's paths, and decides the words about a `try` of one path.** A child writes no fault of a path ([`order.rs` L463](https://github.com/kalonji-tools/purba/blob/edf99b9c/crates/execution/src/order.rs#L463)). The zygote and each child read only which checks a suppression reaches ([`zygote.rs` L379-L384](https://github.com/kalonji-tools/purba/blob/edf99b9c/crates/execution/src/zygote.rs#L379-L384), [`command/src/lib.rs` L694-L700](https://github.com/kalonji-tools/purba/blob/edf99b9c/crates/command/src/lib.rs#L694-L700)). A child refuses each fault of its case's fixtures that no suppression reaches ([`fixtures/src/lib.rs` L277-L292](https://github.com/kalonji-tools/purba/blob/edf99b9c/crates/fixtures/src/lib.rs#L277-L292)). The process that loads the module refuses the warnings of the load that no suppression of the module reaches ([`forked.rs` L731-L735](https://github.com/kalonji-tools/purba/blob/edf99b9c/crates/execution/src/forked.rs#L731-L735)). A child sends the faults and the warnings that a suppression reaches to purba's process ([`forked.rs` L985](https://github.com/kalonji-tools/purba/blob/edf99b9c/crates/execution/src/forked.rs#L985), [L997](https://github.com/kalonji-tools/purba/blob/edf99b9c/crates/execution/src/forked.rs#L997)).
 
 [Command lends one parse to selection and assertion](command-lends-one-parse-to-selection-and-assertion.md#decision-outcome) holds how command lends the tree to each part.
 
@@ -49,8 +49,8 @@ A fact with one finder has no second copy that can disagree with it.
 ## Confirmation
 
 No command refuses a part that finds a fact a second time, so a reviewer judges it.
-The code follows this record, except that the test's process reads which checks a suppression reaches ([`forked.rs` L1023-L1026](https://github.com/kalonji-tools/purba/blob/7e8508bb/crates/execution/src/forked.rs#L1023-L1026), [L731-L735](https://github.com/kalonji-tools/purba/blob/7e8508bb/crates/execution/src/forked.rs#L731-L735)).
-[The test's process reads which checks a suppression reaches, and two records keep each suppression in purba's process](https://github.com/kalonji-tools/purba/issues/1769) asks whether the code or the records change.
+The code follows this record.
+[The test's process reads which checks a suppression reaches, and two records keep each suppression in purba's process](https://github.com/kalonji-tools/purba/issues/1769) decided what the zygote and each child read of a suppression.
 
 ## Evidence
 

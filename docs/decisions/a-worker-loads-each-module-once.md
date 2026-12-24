@@ -35,7 +35,7 @@ sequenceDiagram
   command->>execution: each module once, as assertion's rewrite of it, and its selected tests
   execution->>worker: the module, to load it before its first test
   loop each selected test
-    execution->>worker: a function's name, each suppression that reaches its test for a check that execution sees, and the reason of that test's known failure and the name of its case, each if it has one
+    execution->>worker: a function's name, the name of its case if it has one, each stock that blocks it, and each check of fixtures that a suppression of its test reaches
   end
 ```
 
