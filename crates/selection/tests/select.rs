@@ -4481,6 +4481,90 @@ fn each_misuse_of_raises_or_warns_refuses_its_test() {
 }
 
 #[test]
+fn each_fault_of_a_piece_through_purba_gives_its_reason() {
+    let (_, refused) = judged(
+        "test_through.py",
+        concat!(
+            "import purba\n\n\n",
+            "class Closed(Exception):\n    pass\n\n\n",
+            "PATTERN = 'closed'\n\n\n",
+            "def test_computed():\n",
+            "    with purba.raises(Closed, match=PATTERN):\n",
+            "        raise Closed('closed')\n\n\n",
+            "def test_two():\n",
+            "    with purba.warns(UserWarning, match='loud'):\n",
+            "        raise Closed('closed')\n",
+            "        raise Closed('closed')\n\n\n",
+            "def test_shared():\n",
+            "    with purba.raises(Closed, match='closed'), open('f') as f:\n",
+            "        raise Closed('closed')\n\n\n",
+            "def test_arguments():\n",
+            "    with purba.warns((UserWarning, DeprecationWarning), match='loud'):\n",
+            "        raise Closed('closed')\n\n\n",
+            "def test_reverse():\n",
+            "    with purba.raises(Closed, match='closed'):\n",
+            "        with purba.warns(UserWarning, match='loud'):\n",
+            "            raise Closed('closed')\n\n\n",
+            "def test_raises_two():\n",
+            "    with purba.raises(Closed, match='closed'):\n",
+            "        raise Closed('closed')\n",
+            "        raise Closed('closed')\n\n\n",
+            "def test_raises_arguments():\n",
+            "    with purba.raises((Closed, KeyError), match='closed'):\n",
+            "        raise Closed('closed')\n\n\n",
+            "def test_no_type():\n",
+            "    with purba.raises(match='closed'):\n",
+            "        raise Closed('closed')\n\n\n",
+            "def test_later():\n",
+            "    with purba.raises(Closed, match='closed'), ",
+            "purba.warns(UserWarning, match='loud'):\n",
+            "        raise Closed('closed')\n",
+        ),
+    );
+
+    assert_eq!(
+        refused,
+        [
+            "test_m.py::test_computed [computed-expected] line 12 gives match= the name PATTERN, \
+             and an expected value is a literal"
+                .to_owned(),
+            "test_m.py::test_two [piece-holds-two] the warns at line 17 holds 2 statements, and a \
+             raises or a warns holds one statement, the one that raises or warns"
+                .to_owned(),
+            "test_m.py::test_shared [piece-shares-with] the raises at line 23 shares its with, and \
+             a raises or a warns takes a with of its own"
+                .to_owned(),
+            format!(
+                "test_m.py::test_arguments {}",
+                arguments("warns", 28, "a tuple of types")
+            ),
+            "test_m.py::test_reverse [warns-in-raises] the raises at line 33 holds the warns at \
+             line 34; put the warns outside, around the raises"
+                .to_owned(),
+            "test_m.py::test_raises_two [piece-holds-two] the raises at line 39 holds 2 \
+             statements, and a raises or a warns holds one statement, the one that raises or warns"
+                .to_owned(),
+            format!(
+                "test_m.py::test_raises_arguments {}",
+                arguments("raises", 45, "a tuple of types")
+            ),
+            format!(
+                "test_m.py::test_no_type {}",
+                arguments("raises", 50, "0 values by position")
+            ),
+            "test_m.py::test_later [piece-shares-with] the raises at line 55 shares its with, and \
+             a raises or a warns takes a with of its own; [warns-in-raises] the raises at line 55 \
+             holds the warns at line 55; put the warns outside, around the raises"
+                .to_owned(),
+        ],
+        "a match= that is no literal, two statements, a with that a piece shares, a tuple, no \
+         type and a raises that holds a warns, in its body or as a later item of its with, each \
+         give their reason through purba.raises or purba.warns, as through a name that the test \
+         imports from purba"
+    );
+}
+
+#[test]
 fn a_value_by_position_is_never_the_pattern_of_a_piece() {
     let (_, refused) = judged(
         "test_pattern_by_position.py",
