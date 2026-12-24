@@ -1,5 +1,7 @@
 //! What selection refuses of a test with cases, and of each of its cases.
 
+use std::fmt;
+
 use purba_errors::Warning;
 use purba_parsing::{Module, is_dotted_name, is_literal};
 use ruff_python_ast::comparable::ComparableExpr;
@@ -7,8 +9,9 @@ use ruff_python_ast::{Expr, Parameters, StmtFunctionDef};
 use ruff_text_size::{Ranged, TextSize};
 
 use crate::calls::Case;
-use crate::purba_comment::{Suppression, suppress};
-use crate::{CaseFault, Kept, Reason, Refused, TestId, on_one_line};
+use crate::purba_comment::Suppression;
+use crate::suppress::suppress;
+use crate::{Check, Kept, Reason, Refused, TestId, on_one_line, strict_check};
 
 /// An input of a test: its name, whether a value by position fills it, and
 /// its default.
@@ -241,7 +244,7 @@ pub fn each(
         .suppressed
         .iter()
         .cloned()
-        .partition(|warning| warning.check == crate::purba_comment::DEFAULT_WITH_CASES.name);
+        .partition(|warning| warning.check == crate::strict_check::DEFAULT_WITH_CASES.name);
     if let Some((_, first)) = judged.first_mut() {
         first.splice(0..0, body);
     }
@@ -423,4 +426,135 @@ fn faults(
         }
     }
     reasons
+}
+
+/// A fault of one case of a test with cases.
+pub enum CaseFault {
+    /// An input with no default that the case leaves out: the case, its line,
+    /// the input, and the test.
+    LeftOut(String, usize, String, String),
+    /// The inputs of an earlier case: the case, the earlier case, and its line.
+    SameInputs(String, String, usize),
+    /// Values by position: the case, how many, and the input that each fills.
+    ByPosition(String, usize, Vec<String>),
+    /// Inputs that the case unpacks: the case, its line, by which star, the
+    /// test, each input of the test, each value that the case unpacks with its
+    /// star, and the `**kwargs` of the test, else its `*args`.
+    Unpacks(
+        String,
+        usize,
+        &'static str,
+        String,
+        Vec<String>,
+        Vec<String>,
+        Option<String>,
+    ),
+    /// A key that the test does not take: the case, its line, the key, the
+    /// test, each input of the test, and the `**kwargs` of the test, else its
+    /// `*args`.
+    NoKey(String, usize, String, String, Vec<String>, Option<String>),
+    /// A value that is no literal, which the case gives an input that the
+    /// test compares to: the case, the input, the text of the value, and its
+    /// line.
+    Given(String, String, String, usize),
+    /// A value that is no name and no dotted name, which the case gives an
+    /// input that an `isinstance` takes as its type: the case, the input, the
+    /// text of the value, and its line.
+    GivenClass(String, String, String, usize),
+}
+
+impl CaseFault {
+    /// The strict check that gives this fault, or `None` for a fault that
+    /// says purba cannot build the case.
+    pub const fn check(&self) -> Option<&'static Check> {
+        match self {
+            Self::SameInputs(..) => Some(&strict_check::SAME_INPUTS),
+            Self::ByPosition(..) => Some(&strict_check::VALUE_BY_POSITION),
+            Self::Given(..) | Self::GivenClass(..) => Some(&strict_check::COMPUTED_EXPECTED),
+            Self::LeftOut(..) | Self::Unpacks(..) | Self::NoKey(..) => None,
+        }
+    }
+}
+
+impl fmt::Display for CaseFault {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::LeftOut(case, line, input, test) => write!(
+                formatter,
+                "{case} (line {line}) gives no {input}, an input of {test} with no default: \
+                 give {input}=… in {case}"
+            ),
+            Self::SameInputs(case, earlier, line) => write!(
+                formatter,
+                "{case} gives the inputs of {earlier} (line {line}): \
+                 give it inputs of its own, or remove it"
+            ),
+            Self::ByPosition(case, 1, inputs) => write!(
+                formatter,
+                "{case} passes 1 input by position: name it: {}",
+                each_key(inputs)
+            ),
+            Self::ByPosition(case, count, inputs) => write!(
+                formatter,
+                "{case} passes {count} inputs by position: name each: {}",
+                each_key(inputs)
+            ),
+            Self::Unpacks(case, line, star, test, inputs, _, _) if !inputs.is_empty() => write!(
+                formatter,
+                "{case} (line {line}) unpacks its inputs with {star}: name each input, as \
+                 case({test}, {})",
+                each_key(inputs)
+            ),
+            Self::Unpacks(case, line, star, test, _, unpacked, rest) => {
+                write!(
+                    formatter,
+                    "{case} (line {line}) unpacks its inputs with {star}: add each input to \
+                     {test}, or drop {} from {case}",
+                    unpacked.join(" and ")
+                )?;
+                rest.as_ref().map_or(Ok(()), |rest| {
+                    write!(formatter, "; {rest} takes no key of a case")
+                })
+            }
+            Self::NoKey(case, line, key, test, inputs, rest) => {
+                write!(
+                    formatter,
+                    "{case} (line {line}) gives {key}, which is no input of {test}: "
+                )?;
+                let names: Vec<&str> = inputs.iter().map(String::as_str).collect();
+                match purba_errors::either(&purba_errors::near(key, &names)) {
+                    Some(near) => write!(formatter, "did you mean {near}?"),
+                    None if names.is_empty() => {
+                        write!(
+                            formatter,
+                            "add the input {key} to {test}, or drop {key} from {case}"
+                        )?;
+                        rest.as_ref().map_or(Ok(()), |rest| {
+                            write!(formatter, "; {rest} takes no key of a case")
+                        })
+                    }
+                    None => write!(formatter, "{test} takes {}", names.join(", ")),
+                }
+            }
+            Self::Given(case, input, value, line) => write!(
+                formatter,
+                "{case} gives {input} the value {value} (line {line}), \
+                 and an expected value is a literal"
+            ),
+            Self::GivenClass(case, input, value, line) => write!(
+                formatter,
+                "{case} gives {input} the value {value} (line {line}), \
+                 and isinstance takes a class by its name"
+            ),
+        }
+    }
+}
+
+/// Each of `inputs` as a key to write: `member=…, library=…`.
+fn each_key(inputs: &[String]) -> String {
+    inputs
+        .iter()
+        .map(|input| format!("{input}=…"))
+        .collect::<Vec<_>>()
+        .join(", ")
 }

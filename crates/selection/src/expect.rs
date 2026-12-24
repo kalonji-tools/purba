@@ -10,7 +10,7 @@ use ruff_python_ast::{Expr, ExprCall, Stmt, StmtWith};
 use ruff_text_size::{Ranged, TextSize};
 
 use crate::lookup::Lookup;
-use crate::purba_comment::{
+use crate::strict_check::{
     self, Check, PIECE_ARGUMENTS, PIECE_HOLDS_TWO, PIECE_SHARES_WITH, WARNS_IN_RAISES,
 };
 use crate::{Reason, on_one_line};
@@ -34,7 +34,7 @@ impl Fault {
     /// The strict check that gives this fault.
     pub const fn check(&self) -> &'static Check {
         match self {
-            Self::Alone(..) => &purba_comment::TYPE_ALONE,
+            Self::Alone(..) => &strict_check::TYPE_ALONE,
             Self::HoldsTwo(..) => &PIECE_HOLDS_TWO,
             Self::SharesWith(..) => &PIECE_SHARES_WITH,
             Self::Arguments(..) => &PIECE_ARGUMENTS,

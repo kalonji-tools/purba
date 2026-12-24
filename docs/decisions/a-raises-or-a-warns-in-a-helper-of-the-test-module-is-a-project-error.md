@@ -27,7 +27,7 @@ No record decides a piece that a helper enters.
 
 ## Decision Outcome
 
-**Reach:** `crates/assertion/src/lib.rs` `crates/assertion/src/rewrite.rs` `crates/assertion/src/load.rs` `crates/execution/src/lib.rs` `crates/selection/src/purba_comment.rs` `crates/assertion/tests/rewrite.rs` `crates/assertion/tests/load.rs` `crates/execution/tests/run.rs` `tests/strictness.bats` `tests/strictness/test_piece_in_*.py`
+**Reach:** `crates/assertion/src/lib.rs` `crates/assertion/src/rewrite.rs` `crates/assertion/src/load.rs` `crates/assertion/src/hooks.rs` `crates/assertion/src/frame.rs` `crates/execution/src/lib.rs` `crates/selection/src/strict_check.rs` `crates/assertion/tests/rewrite.rs` `crates/assertion/tests/load.rs` `crates/execution/tests/run.rs` `tests/strictness.bats` `tests/strictness/test_piece_in_*.py`
 
 **Area:** assertion, strictness
 

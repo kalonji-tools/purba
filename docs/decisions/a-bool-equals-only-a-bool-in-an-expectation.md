@@ -29,7 +29,7 @@ The form of the prototype compares the type of each side before its value.
 
 ## Decision Outcome
 
-**Reach:** `crates/assertion/src/load.rs` `crates/errors/src/lib.rs` `crates/execution/src/frame.rs` `crates/reporting/src/lib.rs` `crates/assertion/tests/load.rs` `crates/execution/tests/hand.rs` `crates/execution/tests/run.rs` `tests/kinds.bats`
+**Reach:** `crates/assertion/src/judge.rs` `crates/assertion/src/hooks.rs` `crates/errors/src/lib.rs` `crates/execution/src/frame.rs` `crates/reporting/src/lib.rs` `crates/assertion/tests/load.rs` `crates/execution/tests/hand.rs` `crates/execution/tests/run.rs` `tests/kinds.bats`
 
 **Area:** assertion, reporting
 

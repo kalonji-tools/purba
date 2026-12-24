@@ -38,7 +38,7 @@ On a tie, each site named one name.
 
 ## Decision Outcome
 
-**Reach:** `crates/errors/src/near.rs` `crates/errors/src/lib.rs` `crates/config/src/lib.rs` `crates/fixtures/src/lib.rs` `crates/selection/src/lib.rs` `crates/selection/src/near.rs` `crates/selection/src/pattern.rs` `crates/selection/src/purba_comment.rs` `crates/selection/src/query.rs` `crates/selection/src/tag.rs` `crates/query/src/alias.rs` `scripts/check-wiring.sh` `crates/errors/tests/near.rs` `crates/query/tests/alias.rs`
+**Reach:** `crates/errors/src/near.rs` `crates/errors/src/lib.rs` `crates/config/src/lib.rs` `crates/fixtures/src/lib.rs` `crates/selection/src/near.rs` `crates/selection/src/pattern.rs` `crates/selection/src/purba_comment.rs` `crates/selection/src/aliases.rs` `crates/selection/src/platform.rs` `crates/selection/src/term.rs` `crates/selection/src/unnamed.rs` `crates/selection/src/reach.rs` `crates/selection/src/with_cases.rs` `crates/selection/src/tag.rs` `crates/query/src/alias.rs` `scripts/check-wiring.sh` `crates/errors/tests/near.rs` `crates/query/tests/alias.rs`
 
 **Area:** configuration, errors, fixtures, query, selection
 

@@ -25,7 +25,7 @@ use crate::order::{Called, Expectation, Facts};
 use crate::step::{Gives, Met};
 use crate::{
     Error, Module, Purba, caught, descriptors, error, interrupt, mappings, paths, step, thread,
-    whence,
+    warning, whence,
 };
 
 /// The zygote's arm of the fork that purba makes for `module`: it lives as the
@@ -675,7 +675,7 @@ impl<'py> Worker<'py> {
         let window = self.open();
         let (own, interrupted) = self.call(&window, function, named, blocked, suppressed);
         // A call that stopped before its undo leaves a stage set.
-        drop(thread::recorder(self.py).take());
+        drop(warning::recorder(self.py).take());
         let met = self.close(&window, Step::Test, interrupted);
         match own {
             Ok(facts) => (facts, Ok(()), met),
@@ -706,10 +706,10 @@ impl<'py> Worker<'py> {
         let (own, interrupted) = if window.interrupt.kept() {
             (Ok(None), true)
         } else {
-            let recorder = thread::recorder(py);
-            thread::show_every_warning(py);
+            let recorder = warning::recorder(py);
+            warning::show_every_warning(py);
             thread::hold_filters(py);
-            recorder.set(thread::Stage::Load(read.to_string_lossy().into_owned()));
+            recorder.set(warning::Stage::Load(read.to_string_lossy().into_owned()));
             let (own, landed) = interrupt::calling(py, || {
                 let loaded = paths::load(py, || {
                     let shown = module.path.as_path();
@@ -918,8 +918,8 @@ impl<'py> Worker<'py> {
             ControlFlow::Continue(found) => found,
             ControlFlow::Break(given) => return given,
         };
-        let recorder = thread::recorder(py);
-        recorder.set(thread::Stage::Build);
+        let recorder = warning::recorder(py);
+        recorder.set(warning::Stage::Build);
         let (inputs, stocks) = match self.build(window, &test, named, blocked, suppressed) {
             ControlFlow::Continue(built) => built,
             ControlFlow::Break(given) => return given,
@@ -928,7 +928,7 @@ impl<'py> Worker<'py> {
         let before = tested.first_expectation().unwrap_or(usize::MAX);
         thread::hold_filters(py);
         let code = test.getattr("__code__").ok();
-        recorder.set(thread::Stage::Call(
+        recorder.set(warning::Stage::Call(
             code.as_ref().map(|code| code.clone().unbind()),
         ));
         let watch = paths::Watch::start(py, code.as_ref(), before);
@@ -943,7 +943,7 @@ impl<'py> Worker<'py> {
             Ok(called)
         });
         let path = watch.finish(py);
-        recorder.set(thread::Stage::Undo);
+        recorder.set(warning::Stage::Undo);
         landed |= self.undo(stocks);
         let warned = said(self.folders, &recorder.take());
         let Watched {
@@ -1129,15 +1129,15 @@ impl<'py> Worker<'py> {
 /// sorts at: what led to it, then what `CPython` shows of it, its file named
 /// from the root of `folders`. The build sorts first, the call with no line of
 /// the test after each line, and the undo last.
-fn said(folders: &whence::Folders, warned: &[thread::Warned]) -> Vec<(usize, String)> {
+fn said(folders: &whence::Folders, warned: &[warning::Warned]) -> Vec<(usize, String)> {
     let mut said: Vec<(usize, String)> = Vec::new();
     for warning in warned {
         let (line, led) = match warning.at {
-            thread::At::Load => (0, "importing the file gave".to_owned()),
-            thread::At::Build => (0, "the build of its inputs gave".to_owned()),
-            thread::At::Line(line) => (line, format!("line {line} gave")),
-            thread::At::Call => (usize::MAX - 1, "the call of the test gave".to_owned()),
-            thread::At::Undo => (usize::MAX, "the undo of its stocks gave".to_owned()),
+            warning::At::Load => (0, "importing the file gave".to_owned()),
+            warning::At::Build => (0, "the build of its inputs gave".to_owned()),
+            warning::At::Line(line) => (line, format!("line {line} gave")),
+            warning::At::Call => (usize::MAX - 1, "the call of the test gave".to_owned()),
+            warning::At::Undo => (usize::MAX, "the undo of its stocks gave".to_owned()),
         };
         let words = format!(
             "{led} {}: {} ({}:{})",
