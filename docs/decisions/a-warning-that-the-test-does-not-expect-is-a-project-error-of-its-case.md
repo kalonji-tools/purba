@@ -16,7 +16,7 @@ No record decides what a warning that no test expects does to its case.
 
 - **The case passes, as on `main`.** CPython prints the warning on stderr, and prints nothing for a `DeprecationWarning`.
 - **The case keeps its outcome, and a `⚠` note names the warning.** The run would then read clean.
-- **Only the warnings of the act and the readings count, as in the 1015 form.** A warning as a fixture builds would go unseen.
+- **Only the warnings of the act and the readings count, as in the form prototype.** A warning as a fixture builds would go unseen.
 - **Each stage of the case counts, and the load does not.** A warning of an import would go unseen.
 - **Only what the run's filters show counts,** or only the categories that pytest shows. The run's default filters drop a `DeprecationWarning`. A filter of `error` changes the path of the code. pytest's categories are a list to keep.
 - **No way out:** a test expects each warning by `warns`, or the case fails. A warning of a fixture or of the load cannot sit inside a `warns`, so its test cannot pass.

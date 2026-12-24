@@ -72,8 +72,15 @@ The link is prose inside the section it bears on, and never a status field.
 Issue numbers never appear in record prose.
 The record states what is true, the issue states what happened, and the prototype leaked 417 issue references the wrong way across that line.
 
-A link titled by the question its issue asks is the exception, and it is a citation of the question rather than of the number.
+A link titled by the question its issue asks is one exception, and it is a citation of the question rather than of the number.
 A title is falsifiable where it stands and a bare number is not. A reader who never opens the link still knows what was claimed.
+
+A name that holds an issue number as part of an address is the other exception.
+[A record keeps a copy of the evidence it cites](a-record-keeps-a-copy-of-the-evidence-it-cites.md#decision-outcome) names the copy of an issue body or a pull request body for the address of its source, as `issue-<n>.md` or `pull-<n>.md`.
+A link to the copy names the file.
+A path at a commit is an address too, as `prototypes/1015-form/` at `7d7d4d03`, and so is a branch, as the `proto/<issue>-<slug>` of [a prototype's branch goes when its map closes](a-prototypes-branch-goes-when-its-map-closes.md#decision-outcome).
+
+The number is part of an address, as it is in the address of a link. The caption of the item that holds the copy of an issue body or a pull request body links the issue by its title.
 
 A programme is a set of issues, not a record.
 

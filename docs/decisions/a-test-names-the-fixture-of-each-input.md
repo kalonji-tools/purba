@@ -14,7 +14,7 @@ With `src: Tx[SourceDb]`, a reader found the fixture of `src` only through anoth
 | over the seven cases in `score.json`, the mean rank of `@using` was 3.53, and of `Annotated[…, From(…)]` 4.76 | [score.json at 30147b4e](../evidence/a-test-names-the-fixture-of-each-input/scores-of-eight-ways/score.json) |
 | the five inputs of one test took 159 characters in `= use(…)` | [cases_measure.jsonl at 30147b4e](../evidence/a-test-names-the-fixture-of-each-input/scores-of-eight-ways/cases_measure.jsonl) |
 | the experiment shape names each fixture by `use(…)`, and drops the catalyst and the reagent | [issuecomment-6884183158.md L32, L34, L41, L44](../evidence/a-test-names-the-fixture-of-each-input/experiment-meets-skeleton/issuecomment-6884183158.md) |
-| in the 1015 form, each parameter of a fixture has a default: a fixture, or a value that a case may set | [FORM.md L113 at 1c7c6f3e](../evidence/a-test-names-the-fixture-of-each-input/rules-of-the-form/FORM.md#fixtures-a-shared-setup) |
+| in the form prototype, each parameter of a fixture has a default: a fixture, or a value that a case may set | [FORM.md L113 at 1c7c6f3e](../evidence/a-test-names-the-fixture-of-each-input/rules-of-the-form/FORM.md#fixtures-a-shared-setup) |
 | purba's stub, `purba.pyi`, declares `skip_if` alone | [`purba.pyi` at `f53dd719`](https://github.com/kalonji-tools/purba/blob/f53dd719/purba.pyi) |
 
 ## Considered Options

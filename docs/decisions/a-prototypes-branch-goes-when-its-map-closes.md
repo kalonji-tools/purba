@@ -30,7 +30,7 @@ No rule said when such a branch goes.
 
 **A prototype's branch goes when its map closes.**
 
-- **Only a prototype pushes a branch.** Its name is `proto/<issue>-<slug>`, so that the closer of a map finds the branch of each prototype in it. A research posts its findings to its issue.
+- **Only a prototype pushes a branch.** Its name is `proto/<issue>-<slug>`, so that the closer of a map finds the branch of each prototype in it. A record that names such a branch holds its issue number, as an exception that [a decision record is rewritten, not amended](a-record-is-rewritten-not-amended.md#decision-outcome) names. A research posts its findings to its issue.
 - **The closer of a map deletes the branch of each prototype in it.** When the issue of a prototype has no map, the closer of that issue deletes the branch.
 - **Each delete first posts the name and the tip SHA of each branch on its issue.** That list is the undo while GitHub keeps the commit.
 
