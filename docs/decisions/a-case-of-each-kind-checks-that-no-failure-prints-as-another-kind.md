@@ -50,16 +50,16 @@ It can also change into another kind in the line that reporting writes, or in th
 
 `mise run test:wheel` and the `wheel` job of `ci.yml` run `tests/kinds.bats` on Linux and macOS.
 A mutant files purba's own `PanicException` as `raised`.
-On `bb9b0428`, `tests/kinds.bats` runs red under it.
+On `7552ee05`, `tests/kinds.bats` runs red under it.
 
 ```
-sed -i 's/return (Err(caught(payload.as_ref())), landed);/Err(pyo3::exceptions::PyBaseException::new_err(caught(payload.as_ref()).to_string()))/' crates/execution/src/lib.rs
+sed -i 's/return (Err(caught(payload.as_ref())), landed);/Err(pyo3::exceptions::PyBaseException::new_err(caught(payload.as_ref()).to_string()))/' crates/execution/src/forked.rs
 mise run test:wheel
 ```
 
 ```
-not ok 87 a panic stops only its test, each other test keeps its line, and the run exits 125
-# (in test file tests/kinds.bats, line 283)
+not ok 193 a panic stops only its test, each other test keeps its line, and the run exits 125
+# (in test file tests/kinds.bats, line 385)
 #   `run -125 --separate-stderr env -u PURBA_FAULT "${fault_purba}" test_panic.py' failed, expected exit code 125, got 1
 # test_panic.py::test_passes passed
 # test_panic.py::test_panics raised: BaseException: PURBA_FAULT=assert
@@ -71,6 +71,7 @@ not ok 87 a panic stops only its test, each other test keeps its line, and the r
 #       reading   1
 # test_panic.py::test_raises raised: KeyError: 'k'
 # 4 cases: 1 passed, 1 failed, 2 raised; 1 suppressed
+# rerun 1 failed, 2 raised: purba @.purba/failed.q
 ```
 
 [A failure's kind is what the part that first sees it observes](a-failures-kind-is-what-the-part-that-first-sees-it-observes.md#decision-outcome) holds the kinds.
