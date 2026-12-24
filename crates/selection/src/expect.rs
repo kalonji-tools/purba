@@ -131,11 +131,10 @@ pub fn faults(
             {
                 fault(Fault::WarnsInRaises(at, line(inner)));
             }
-            let pattern = args.get(1).or_else(|| {
-                call.arguments
-                    .find_keyword("match")
-                    .map(|keyword| &keyword.value)
-            });
+            let pattern = call
+                .arguments
+                .find_keyword("match")
+                .map(|keyword| &keyword.value);
             let every = match pattern {
                 None | Some(Expr::NoneLiteral(_)) => true,
                 // shortcut: two patterns stand for every message; a build that reads the
