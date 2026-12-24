@@ -163,7 +163,9 @@ impl Purba<'_> {
     /// The zygote loads the module. When a Python thread is alive after the
     /// load, or the load left a file descriptor or a shared mapping, that
     /// zygote ends. A zygote that loads nothing then forks the processes. Each
-    /// of them loads the module again before its test.
+    /// of them loads the module again before its test. When purba's signal
+    /// handler kept an interrupt in the load, no zygote forks again, and it
+    /// gives the zygote that ended.
     ///
     /// The module stops when a zygote cannot fork, when the load fails, or
     /// when a zygote ends before it is ready.
@@ -189,7 +191,8 @@ impl Purba<'_> {
         if let Err(error) = result {
             return Started::Stopped(Stop { error, threads });
         }
-        if !reloads {
+        // Once an interrupt is kept, `run` asks no zygote, so the ended one serves.
+        if !reloads || interrupt::kept(self.py) {
             return Started::Loaded(zygote, threads);
         }
         drop(zygote);
