@@ -12,7 +12,7 @@ use ruff_text_size::{Ranged, TextSize};
 
 use crate::case::own_name;
 use crate::lookup::Lookup;
-use crate::purba_comment::CASE_OF_ANOTHER_MODULE;
+use crate::strict_check::CASE_OF_ANOTHER_MODULE;
 
 /// A `case(…)` of a module, as selection reads it from the module's text.
 struct Call<'m> {

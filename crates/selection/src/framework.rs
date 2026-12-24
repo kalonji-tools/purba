@@ -1,10 +1,13 @@
 //! The imports of another test framework in a test module.
 
-use purba_parsing::{Arms, Enter, Node, walk};
+use std::collections::HashSet;
+
+use purba_parsing::{Arms, Enter, Facts, Node, is_test_name, walk};
 use ruff_python_ast::{Expr, Stmt};
 use ruff_text_size::{Ranged, TextSize};
 
 use super::lookup::Lookup;
+use crate::framework;
 
 /// The modules of another test framework: pytest, and the package that holds
 /// its code.
@@ -114,5 +117,46 @@ impl<'a> Arms<'a> for Found<'a, '_> {
             }
         }
         Enter::All
+    }
+}
+
+/// What a test reads of another test framework outside its own body.
+pub struct Outside<'a> {
+    /// Each import outside every test, by its offset.
+    pub imports: Vec<(TextSize, String)>,
+    /// Each name that the module binds, which is then no builtin.
+    pub bound: HashSet<&'a str>,
+}
+
+/// Each import of another test framework in the module of `facts` outside
+/// every test, by its offset: at the module's level, in a block there, in a
+/// helper, in a class, and in what runs when a `def` at the module's level is
+/// made. A test here is a `def` at the module's level with a `test` name.
+pub fn outside_tests<'a>(facts: &Facts<'a>) -> Outside<'a> {
+    let imported = facts.imports();
+    let bound: HashSet<&str> = facts.bindings().keys().copied().collect();
+    let none = HashSet::new();
+    let mut found = Vec::new();
+    for statement in &facts.module().syntax().body {
+        match statement {
+            Stmt::FunctionDef(function) => {
+                let made = Lookup::new(&[], &none, imported, &bound);
+                found.extend(framework::made(statement, &made));
+                if !is_test_name(&function.name) {
+                    let locals = purba_parsing::locals(function);
+                    let lookup = Lookup::new(&function.body, &locals, imported, &bound);
+                    found.extend(framework::imports(&function.body, &lookup));
+                }
+            }
+            other => {
+                let statements = std::slice::from_ref(other);
+                let lookup = Lookup::new(statements, &none, imported, &bound);
+                found.extend(framework::imports(statements, &lookup));
+            }
+        }
+    }
+    Outside {
+        imports: found,
+        bound,
     }
 }

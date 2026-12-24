@@ -1,0 +1,105 @@
+//! What a case's expectations need from the process that reads them.
+
+use pyo3::Python;
+use std::ops::Range;
+
+/// What a reading of one expectation gave: it held, it did not hold, it
+/// raised, or an assert ran inside it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Verdict {
+    Holds,
+    Fails,
+    Raises,
+    Refused,
+}
+
+/// What the first expectation of a case learns from its process.
+///
+/// This process is the reader of the expectation at an index; or it gives the
+/// verdict of each reader that it forked, and why it forked no more, when it
+/// stopped; or it leaves each later expectation to a replay.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Alone {
+    Reader(usize),
+    Read(Vec<(usize, Verdict)>, Option<Stop>),
+    Replay,
+}
+
+/// Why the case's process forked no more readers: the operating system
+/// refused the fork, in the words of the refusal, or another wait of the test
+/// took the reader of the expectation at an index.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Stop {
+    Refused(String),
+    Reaped(usize),
+}
+
+/// How a process that reads one expectation alone ends: a reader, or a replay.
+pub trait Ends: Sync {
+    /// Ends the process, with `verdict`.
+    fn end(&self, verdict: Verdict) -> !;
+}
+
+/// What the expectations and the steps of one case need from the process that
+/// runs it. Each process answers `alone` itself, since no default knows what
+/// the process holds.
+///
+/// ```compile_fail,E0046
+/// struct Clean;
+///
+/// impl purba_assertion::Ends for Clean {
+///     fn end(&self, _verdict: purba_assertion::Verdict) -> ! {
+///         std::process::exit(0)
+///     }
+/// }
+///
+/// impl purba_assertion::Readers for Clean {}
+/// ```
+pub trait Readers: Ends {
+    /// Reads each expectation in `later` alone, as the case reaches its first
+    /// expectation: forks a reader for each, one at a time, and waits for
+    /// each. Forks none, and gives [`Alone::Replay`], when a reader cannot
+    /// stand for the case's process: a Python thread other than the main one
+    /// is alive, and a fork keeps only the thread that called it; or the
+    /// case's process holds a file descriptor or a shared mapping of memory
+    /// that it did not hold as it started, and a fork shares it.
+    fn alone(&self, py: Python<'_>, later: Range<usize>) -> Alone;
+
+    /// Names what the case replaced: a hook of the process, which it puts back,
+    /// the warning filters, or the events of the watch of the paths. Gives
+    /// `None` when the case replaced none.
+    fn replaced(&self, _py: Python<'_>) -> Option<Replaced> {
+        None
+    }
+}
+
+/// What a case or a module replaced that a test keeps: the first hook of the
+/// process that it replaced, by its name, the warning filters, or the events
+/// that the watch of the paths set.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Replaced {
+    Hook(&'static str),
+    Filters,
+    Events,
+}
+
+impl Replaced {
+    /// The name of what was replaced.
+    #[must_use]
+    pub const fn what(self) -> &'static str {
+        match self {
+            Self::Hook(name) => name,
+            Self::Filters => "the warning filters",
+            Self::Events => "the events of sys.monitoring that purba watches with",
+        }
+    }
+
+    /// The rule that a replacement breaks.
+    #[must_use]
+    pub const fn rule(self) -> &'static str {
+        match self {
+            Self::Hook(_) | Self::Events => "a test keeps purba's hooks",
+            Self::Filters => "a test keeps the filters that the run began with",
+        }
+    }
+}

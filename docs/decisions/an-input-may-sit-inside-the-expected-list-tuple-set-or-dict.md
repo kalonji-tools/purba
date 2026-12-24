@@ -25,7 +25,7 @@ The form of the prototype takes an input inside a list, a tuple, a set or a dict
 
 ## Decision Outcome
 
-**Reach:** `crates/parsing/src/lib.rs` `crates/selection/src/lib.rs` `crates/assertion/src/rewrite.rs` `crates/parsing/tests/parse.rs` `crates/selection/tests/select.rs` `crates/assertion/tests/load.rs` `tests/case.bats` `tests/case_refused.bats`
+**Reach:** `crates/parsing/src/literal.rs` `crates/selection/src/rules.rs` `crates/selection/src/reason.rs` `crates/selection/src/with_cases.rs` `crates/assertion/src/rewrite.rs` `crates/parsing/tests/parse.rs` `crates/selection/tests/select.rs` `crates/assertion/tests/load.rs` `tests/case.bats` `tests/case_refused.bats`
 
 **Area:** selection, assertion
 

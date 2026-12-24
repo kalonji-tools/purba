@@ -29,7 +29,7 @@ No record decides an expectation that checks no code of the test, such as one th
 
 ## Decision Outcome
 
-**Reach:** `crates/parsing/src/facts.rs` `crates/assertion/src/rewrite.rs` `crates/assertion/src/load.rs` `crates/execution/src/lib.rs` `crates/selection/src/purba_comment.rs` `crates/parsing/tests/facts.rs` `crates/assertion/tests/load.rs` `crates/execution/tests/run.rs` `tests/immutable_input.bats` `tests/immutable_input/**` `tests/strictness.bats` `tests/strictness/test_immutable_input*.py`
+**Reach:** `crates/parsing/src/facts.rs` `crates/assertion/src/rewrite.rs` `crates/assertion/src/hooks.rs` `crates/assertion/src/judge.rs` `crates/execution/src/lib.rs` `crates/selection/src/strict_check.rs` `crates/parsing/tests/facts.rs` `crates/assertion/tests/load.rs` `crates/execution/tests/run.rs` `tests/immutable_input.bats` `tests/immutable_input/**` `tests/strictness.bats` `tests/strictness/test_immutable_input*.py`
 
 **Area:** assertion, strictness
 

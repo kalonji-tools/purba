@@ -49,7 +49,7 @@ Each one needs the read of a frame, a pid or the way that execution forks.
 
 **Downside:**
 
-- **Execution grows by the loop over the modules.** Its long files wait for [Each long file of assertion, parsing, selection and execution holds one job](https://github.com/kalonji-tools/purba/issues/1687).
+- **Execution grows by the loop over the modules.**
 - **A part can still call a step under its own `#[expect]`.** The reviewer reads each one.
 - **Each test file of execution that calls a step carries an `#[expect]`.**
 - **A panic in the code of the loop names execution, where it named dispatch.**

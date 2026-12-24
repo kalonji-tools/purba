@@ -29,7 +29,7 @@ No test of the wheel reached any of those places.
 
 ## Decision Outcome
 
-**Reach:** `tests/fork.bats` `tests/fork/**` `crates/execution/src/fork.rs` `crates/execution/src/zygote.rs` `crates/execution/src/forked.rs` `crates/assertion/src/load.rs`
+**Reach:** `tests/fork.bats` `tests/fork/**` `crates/execution/src/fork.rs` `crates/execution/src/zygote.rs` `crates/execution/src/forked.rs` `crates/assertion/src/hooks.rs` `crates/assertion/src/readers.rs`
 
 **Area:** errors, tooling
 

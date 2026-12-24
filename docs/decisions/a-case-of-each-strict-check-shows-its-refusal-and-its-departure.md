@@ -20,7 +20,7 @@ A case that a test sends to the installed purba shows a tester's screen for its 
 
 ## Decision Outcome
 
-**Reach:** `tests/**` `crates/selection/src/purba_comment.rs`
+**Reach:** `tests/**` `crates/selection/src/strict_check.rs`
 
 **Area:** strictness
 
@@ -45,7 +45,7 @@ A Rust test of selection fails when a check has no case in the file.
 
 ## Confirmation
 
-`mise run test:rust` runs `each_strict_check_has_a_case_in_the_file_of_strictness` in `crates/selection/src/purba_comment.rs`.
+`mise run test:rust` runs `each_strict_check_has_a_case_in_the_file_of_strictness` in `crates/selection/src/strict_check.rs`.
 `mise run test:wheel` and the `wheel` job of `ci.yml` run `tests/strictness.bats` on Linux and macOS.
 A mutant takes the test of `no-expectation` out of the file.
 The Rust test fails under the mutant.
@@ -57,9 +57,11 @@ mise run test:rust
 ```
 
 ```
-panicked at crates/selection/src/suppression.rs:477:9:
+panicked at crates/selection/src/strict_check.rs:131:9:
 …/crates/selection/../../tests/strictness.bats holds no case of ["no-expectation"]
 ```
+
+The mutant ran on `927e9d19`.
 
 The probe measured the cases on `main` at `fb2dbee2`, in [issuecomment-6961283743.md L3](../evidence/a-case-of-each-strict-check-shows-its-refusal-and-its-departure/strict-check-cases-probe/issuecomment-6961283743.md).
 

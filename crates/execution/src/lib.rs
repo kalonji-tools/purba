@@ -15,6 +15,7 @@ mod order;
 mod paths;
 mod step;
 mod thread;
+mod warning;
 mod whence;
 mod zygote;
 
