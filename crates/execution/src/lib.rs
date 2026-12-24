@@ -5,6 +5,7 @@
 compile_error!("purba runs on Linux and macOS. On Windows, run it under WSL2.");
 
 mod descriptors;
+mod facts;
 mod fork;
 mod forked;
 mod frame;

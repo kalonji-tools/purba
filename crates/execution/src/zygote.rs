@@ -16,11 +16,12 @@ use std::sync::OnceLock;
 use purba_assertion::Verdict;
 use purba_fixtures::Changed;
 
+use crate::facts::{Called, Facts};
 use crate::fork::{Forked, fork, gone, hold, lost, wait};
 use crate::forked;
 use crate::frame::Message;
 use crate::interrupt::Window;
-use crate::order::{Called, Case, Decided, Facts, Refusal};
+use crate::order::{Case, Decided, Refusal};
 use crate::{Error, Module, Outcome, Purba, Suppressed, interrupt, outcome};
 
 /// A zygote that purba forked, seen from purba. A dropped zygote ends, and
@@ -701,8 +702,8 @@ mod tests {
     use std::time::Duration;
 
     use crate::Kind;
+    use crate::facts::Expectation;
     use crate::frame::tests::holding_no_message;
-    use crate::order::Expectation;
 
     #[test]
     fn each_end_of_the_zygotes_pipe_closes_as_a_process_runs_another_program() {
@@ -1058,7 +1059,7 @@ mod tests {
     /// The facts of a case whose call raised after its first expectation held.
     fn raised() -> Facts {
         Facts {
-            called: crate::order::Called::Raised {
+            called: crate::facts::Called::Raised {
                 exception: "ValueError: boom".to_owned(),
                 notes: vec![],
                 whence: None,
