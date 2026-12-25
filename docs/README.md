@@ -85,6 +85,7 @@
 - [Execution refuses a fixture whose function yields](decisions/execution-refuses-a-fixture-whose-function-yields.md)
 - [Execution refuses an async fixture until purba runs an async test](decisions/execution-refuses-an-async-fixture-until-purba-runs-an-async-test.md)
 - [Execution runs the modules of a run through one call, from what command builds for each test](decisions/execution-runs-the-modules-of-a-run.md)
+- [purba can run the cases of a module side by side from the module's zygote, and runs the modules in turn](decisions/purba-can-run-the-cases-of-a-module-side-by-side-from-the-modules-zygote-and-runs-the-modules-in-turn.md)
 - [purba ends each child that the process of a case leaves alive](decisions/purba-ends-each-child-that-the-process-of-a-case-leaves-alive.md)
 - [purba puts a case's temporary directory back after each fork that reads an expectation alone](decisions/purba-puts-a-cases-temporary-directory-back-after-each-fork-that-reads-an-expectation-alone.md)
 

@@ -45,7 +45,7 @@ One instance breaks an absence, so a reviewer can point at the breach.
 |---|---|
 | lazy work | the fast-feedback scenario counts the imports outside the selection |
 | an outcome is data | the seam stays in execution, fixtures, assertion, parsing and kit, and a worker can be another process |
-| an outcome is final | no outcome depends on the worker that ran the test, or on a later part |
+| an outcome is final | no outcome depends on the cases that ran beside the test, or on a later part |
 | one identity | the honest-outcome scenario compares outcomes by test name, so a second name can hide a test |
 | one parser | oxitest's second parser drew a large share of its calls into Python |
 | an async fixture stays on its loop | a value built on one loop fails on another, and a teardown after its loop closes never runs |

@@ -15,7 +15,7 @@ So a run can go green while checking nothing, and the reader may not notice.
 
 Each quality wins over every quality below it.
 
-1. **Honest outcome.** Green means a behaviour was checked, `unknown` is never shown as clean, and no outcome depends on the worker that ran the test.
+1. **Honest outcome.** Green means a behaviour was checked, `unknown` is never shown as clean, and no outcome depends on the cases that ran beside the test.
 2. **Explicit.** Nothing affects a test, or its outcome, unless the test or its case names it, and a test, or each of its cases, names each input.
 3. **Legible result.** A person and an agent both read what failed and why, with no re-run.
 4. **Reviewable core.** A change inside one part can be reviewed without reading another part.
