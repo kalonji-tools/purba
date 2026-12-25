@@ -41,7 +41,7 @@ Each [part](../../CONTEXT.md#part) may hold Rust, Python or both.
 | assertion | it rewrites the source a test runs, and no other part does |
 | execution | the worker protocol needs one owner, and the timeout of a test belongs inside execution. Execution owns the outcome that reporting reads, so the text and the data come from one outcome |
 
-[Execution runs the modules of a run through one call, from what command builds for each test](execution-runs-the-modules-of-a-run.md#decision-outcome) holds why the workers and the plan of a run belong to execution too.
+[Execution runs the modules of a run through one call, from what command builds for each test](execution-runs-the-modules-of-a-run.md#decision-outcome) holds why the cases that run at once and the plan of a run belong to execution too.
 
 **What is not a part:**
 
