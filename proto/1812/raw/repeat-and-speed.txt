@@ -1,0 +1,18 @@
+mixed N=1: 96041ef7 · distinct outputs: 1
+mixed N=4: 96041ef7 · distinct outputs: 1
+mixed N=16: 96041ef7 · distinct outputs: 1
+mixed N=1 vs 4 vs 16 same output: 1 distinct
+stock N=4, 20 runs:
+     20 8 cases: 8 blocked; 3 project errors
+stock N=1, 5 runs:
+      5 8 cases: 8 blocked; 3 project errors
+speed, median of 5:
+960 trivial · main                           13472 ms
+960 trivial · 1802 commit N=4                 5351 ms
+960 trivial · joint N=4, no limit             4943 ms
+960 trivial · joint N=4, limit 10 s           5055 ms
+960 trivial · joint N=16, limit 10 s          3485 ms
+240 sync · joint N=1                          3463 ms
+240 async · joint N=1                          878 ms
+240 async · joint N=1, asyncio held            851 ms
+240 async · joint N=4, asyncio held            252 ms

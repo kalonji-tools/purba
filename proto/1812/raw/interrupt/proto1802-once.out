@@ -1,0 +1,10 @@
+test_wait.py::test_async_0 project error: purba cannot run an async test yet
+test_wait.py::test_async_1 project error: purba cannot run an async test yet
+test_wait.py::test_async_2 project error: purba cannot run an async test yet
+test_wait.py::test_async_3 project error: purba cannot run an async test yet
+purba: interrupt: SIGTERM; a second interrupt exits at once
+test_wait.py::test_sync_0 interrupted
+test_wait.py::test_sync_1 passed
+test_wait.py::test_sync_2 passed
+test_wait.py::test_sync_3 passed
+8 cases: 3 passed, 1 interrupted, 4 blocked; 4 project errors

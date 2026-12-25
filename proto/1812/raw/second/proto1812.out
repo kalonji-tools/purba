@@ -1,0 +1,1 @@
+purba: interrupt: SIGTERM; a second interrupt exits at once

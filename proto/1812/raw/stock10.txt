@@ -1,0 +1,4 @@
+stock10 (200 tests of 20 ms, 20 take a stock) N=1  median   4863 ms · 200 cases: 200 passed
+stock10 (200 tests of 20 ms, 20 take a stock) N=4  median   1959 ms · 200 cases: 200 passed
+stock10 (200 tests of 20 ms, 20 take a stock) N=16 median   1068 ms · 200 cases: 200 passed
+stock10 main: 6509 ms

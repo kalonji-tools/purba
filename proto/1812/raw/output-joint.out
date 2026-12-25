@@ -1,0 +1,17 @@
+test_0 line 0
+test_0 line 1
+test_0 line 2
+test_print.py::test_0 passed
+test_1 line 0
+test_1 line 1
+test_1 line 2
+test_print.py::test_1 passed
+test_2 line 0
+test_2 line 1
+test_2 line 2
+test_print.py::test_2 passed
+test_3 line 0
+test_3 line 1
+test_3 line 2
+test_print.py::test_3 passed
+4 cases: 4 passed

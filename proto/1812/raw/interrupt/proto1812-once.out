@@ -1,0 +1,6 @@
+purba: interrupt: SIGTERM; a second interrupt exits at once
+test_wait.py::test_sync_0 interrupted
+test_wait.py::test_async_0 interrupted
+test_wait.py::test_sync_1 interrupted
+test_wait.py::test_async_1 interrupted
+8 cases: 4 interrupted, 4 unreached

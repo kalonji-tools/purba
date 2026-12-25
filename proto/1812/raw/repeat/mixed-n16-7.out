@@ -1,0 +1,16 @@
+test_mixed.py::test_sync_0 passed
+test_mixed.py::test_sync_1 passed
+test_mixed.py::test_async_0 passed
+test_mixed.py::test_async_1 passed
+test_mixed.py::test_async_fails failed
+    assert got == 2
+      expected  2
+      reading   1
+test_mixed.py::test_hang_sync raised: TimeLimit: the test ran past its time limit of 1000 ms
+test_mixed.py::test_hang_async raised: TimeLimit: the test ran past its time limit of 1000 ms
+test_mixed.py::test_hang_swallows raised: TimeLimit: the test ran past its time limit of 1000 ms
+test_mixed.py::test_hang_masked raised: its process died by SIGKILL
+test_mixed.py::test_hang_with_child raised: TimeLimit: the test ran past its time limit of 1000 ms
+test_mixed.py::test_leaves_child passed
+11 cases: 5 passed, 1 failed, 5 raised
+rerun 1 failed, 5 raised: purba @.purba/failed.q
