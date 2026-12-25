@@ -1,0 +1,40 @@
+Benchmark 1: main-sync1 (5 runs)
+                mean     ±       σ          min     …     max
+  Wall Time    276.0 ms  ±     6.3 ms     268.3 ms  …   284.9 ms
+  Memory        22.3 MiB ±     0.1 MiB     22.2 MiB …    22.5 MiB
+ 
+Benchmark 2: main-sync3 (5 runs)
+                mean     ±       σ          min     …     max
+  Wall Time    568.4 ms  ±     9.9 ms     556.3 ms  …   580.3 ms          +105.9%  (2.1x slower)
+  Memory        22.5 MiB ±     0.2 MiB     22.3 MiB …    22.8 MiB           +0.9%
+ 
+Benchmark 3: proto-sync1 (5 runs)
+                mean     ±       σ          min     …     max
+  Wall Time    285.7 ms  ±     7.7 ms     274.9 ms  …   295.1 ms            +3.5%
+  Memory        22.0 MiB ±     0.2 MiB     21.9 MiB …    22.4 MiB           -1.2%
+ 
+Benchmark 4: proto-sync3 (5 runs)
+                mean     ±       σ          min     …     max
+  Wall Time    555.5 ms  ±     4.2 ms     548.9 ms  …   560.2 ms          +101.3%  (2.0x slower)
+  Memory        22.3 MiB ±     0.0 MiB     22.3 MiB …    22.4 MiB           +0.2%
+ 
+Benchmark 5: proto-async1 (5 runs)
+                mean     ±       σ          min     …     max
+  Wall Time    506.3 ms  ±    10.4 ms     495.0 ms  …   518.0 ms           +83.4%  (1.8x slower)
+  Memory        22.7 MiB ±     0.0 MiB     22.7 MiB …    22.8 MiB           +1.9%
+ 
+Benchmark 6: proto-bare1 (5 runs)
+                mean     ±       σ          min     …     max
+  Wall Time   3177.6 ms  ±    49.0 ms    3135.3 ms  …  3234.5 ms         +1051.2%  (11.5x slower)
+  Memory        23.7 MiB ±     0.0 MiB     23.6 MiB …    23.7 MiB           +6.2%
+ 
+Benchmark 7: proto-async3-late (5 runs)
+                mean     ±       σ          min     …     max
+  Wall Time   1270.2 ms  ±    23.2 ms    1246.0 ms  …  1298.7 ms          +360.2%  (4.6x slower)
+  Memory        23.2 MiB ±     0.1 MiB     23.0 MiB …    23.3 MiB           +3.9%
+ 
+Benchmark 8: proto-async3-early (5 runs)
+                mean     ±       σ          min     …     max
+  Wall Time    792.4 ms  ±    22.0 ms     762.8 ms  …   817.8 ms          +187.1%  (2.9x slower)
+  Memory        22.9 MiB ±     0.1 MiB     22.8 MiB …    23.0 MiB           +2.7%
+ 

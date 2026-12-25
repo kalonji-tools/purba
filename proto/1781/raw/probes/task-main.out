@@ -1,0 +1,7 @@
+test_task.py::test_loop_bound project error: purba cannot run an async test yet
+test_task.py::test_contextvar project error: purba cannot run an async test yet
+test_task.py::test_same_task project error: purba cannot run an async test yet
+test_task.py::test_server_task project error: purba cannot run an async test yet
+test_task.py::test_deadline project error: purba cannot run an async test yet
+5 cases: 5 blocked; 5 project errors
+rerun 5 blocked: purba @.purba/failed.q

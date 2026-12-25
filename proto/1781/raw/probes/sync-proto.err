@@ -1,0 +1,6 @@
+Task exception was never retrieved
+future: <Task finished name='Task-2' coro=<test_stray_raises.<locals>.boom() done, defined at /tmp/claude-p-1781/suites/sync/test_sync.py:41> exception=RuntimeError('stray')>
+Traceback (most recent call last):
+  File "/tmp/claude-p-1781/suites/sync/test_sync.py", line 42, in boom
+    raise RuntimeError("stray")
+RuntimeError: stray

@@ -1,0 +1,8 @@
+date: 2026-12-25T15:41:02Z
+power: AC online=1, battery=100%
+model name	: Intel(R) Core(TM) Ultra 9 185H
+threads: 22
+python: 3.13.13 ''
+proto wheel: commit 396b7605689e383903c096509aae9b91545fcf39, sha256 97ef3a28c7751536
+main wheel: /tmp/claude-p-1802/venv-main = release wheel of c1792f58 (execution, fixtures, selection, assertion unchanged to ec981eba)
+uvloop: 0.24.0

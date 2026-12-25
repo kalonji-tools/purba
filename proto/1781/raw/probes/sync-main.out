@@ -1,0 +1,8 @@
+test_sync.py::test_sync_fixture_names_async project error: purba cannot run an async test yet
+test_sync.py::test_sync_fixture_gives_coroutine project error: purba cannot run an async test yet
+test_sync.py::test_stray_pending project error: purba cannot run an async test yet
+test_sync.py::test_stray_raises project error: purba cannot run an async test yet
+test_sync.py::test_async_generator_fixture project error: purba cannot run an async test yet
+test_sync.py::test_sync_names_async project error: seven at test_sync.py:6, the fixture of n, is async, and purba runs no async fixture yet: make seven a sync function
+6 cases: 6 blocked; 6 project errors
+rerun 6 blocked: purba @.purba/failed.q

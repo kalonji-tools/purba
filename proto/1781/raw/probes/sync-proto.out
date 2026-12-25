@@ -1,0 +1,8 @@
+test_sync.py::test_sync_names_async project error: seven at test_sync.py:6, the fixture of n, is async, and purba runs no async fixture yet: make seven a sync function
+test_sync.py::test_sync_fixture_names_async project error: proto/1781: doubled, a sync fixture, names an async fixture
+test_sync.py::test_sync_fixture_gives_coroutine passed
+test_sync.py::test_stray_pending passed
+test_sync.py::test_stray_raises passed
+test_sync.py::test_async_generator_fixture project error: agen at test_sync.py:50, the fixture of n, is async, and purba runs no async fixture yet: make agen a sync function
+6 cases: 3 passed, 3 blocked; 3 project errors
+rerun 3 blocked: purba @.purba/failed.q
