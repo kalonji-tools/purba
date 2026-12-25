@@ -6,6 +6,7 @@ Each line links the file that states its rule, and the section of a record that 
 
 ## Before you take an issue
 
+- When nobody names the next issue of a map, take a research first, then a prototype or a grilling, then a task, as its `wayfinder:` label names it. Break a tie by the order of the map. ([the type of an issue ranks it in its map: a research, then a prototype or a grilling, then a task](docs/decisions/the-type-of-an-issue-ranks-it-in-its-map.md#decision-outcome))
 - Do not implement an issue whose type is not set. Read it with `gh issue view <n> --json issueType`. ([a change is specified before it is built](docs/decisions/a-change-is-specified-before-it-is-built.md#decision-outcome))
 - Set the type only after the person who decides agrees to the spec. ([a change is specified before it is built](docs/decisions/a-change-is-specified-before-it-is-built.md#decision-outcome))
 - Read the spec against the tree, and narrow it where the tree moved. ([a change is specified before it is built](docs/decisions/a-change-is-specified-before-it-is-built.md#decision-outcome))
