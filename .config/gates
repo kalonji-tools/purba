@@ -1,11 +1,10 @@
 # Each attribute names work in `ci.yml` that can skip. `build` marks a path whose change
 # must start the jobs `rust` and `wheel`, and `scripts` a path whose change must start
-# `Scripts` and `Scripts-macOS`. `lint-<lane>` marks a path whose change must start that
-# lane of the lint in `Quality`, as .config/lanes names the lanes. For a lane, this file
-# marks what its lints read, their own code and the files of mise. `lint-macos` marks a
-# path whose change must start `Quality-macOS`: the code of a lint, the files of mise and
-# what clippy compiles. `-<attribute>` marks a path whose change need not. `Quality` always
-# runs, and only its lanes take an attribute. `Records`, `Commits` and `Sign-off` take none.
+# `Scripts`. `lint-<lane>` marks a path whose change must start that lane of the lint in
+# `Quality`, as .config/lanes names the lanes. For a lane, this file marks what its lints
+# read, their own code and the files of mise. `-<attribute>` marks a path whose change need
+# not. `Quality` always runs, and only its lanes take an attribute. `Records`, `Commits` and
+# `Sign-off` take none.
 #
 #   the decision:  docs/decisions/ci-runs-a-lane-of-the-lint-only-when-a-path-it-reads-changes.md
 #
@@ -16,46 +15,46 @@
 #
 #   the task:  mise run lint:gates
 
-.github/**                     -build  -scripts  -lint-rust  -lint-scripts  -lint-docs  -lint-macos
-.github/workflows/**           -build  -scripts  -lint-rust   lint-scripts  -lint-docs  -lint-macos
-.github/workflows/ci.yml        build   scripts   lint-rust   lint-scripts   lint-docs   lint-macos
-.github/scripts/**             -build   scripts   lint-rust   lint-scripts   lint-docs  -lint-macos
-.github/**/*.rs                -build   scripts   lint-rust   lint-scripts  -lint-docs   lint-macos
-.config/mise.toml               build   scripts   lint-rust   lint-scripts   lint-docs   lint-macos
-.config/mise.lock               build   scripts   lint-rust   lint-scripts   lint-docs   lint-macos
-.config/tasks.toml              build   scripts   lint-rust   lint-scripts   lint-docs   lint-macos
-.config/lanes                  -build  -scripts   lint-rust   lint-scripts   lint-docs  -lint-macos
-.config/gates                  -build  -scripts  -lint-rust  -lint-scripts  -lint-docs  -lint-macos
-.config/readers                -build  -scripts  -lint-rust  -lint-scripts  -lint-docs  -lint-macos
-.config/cliff.toml             -build   scripts  -lint-rust  -lint-scripts  -lint-docs  -lint-macos
-.config/crates.toml            -build  -scripts   lint-rust   lint-scripts  -lint-docs  -lint-macos
-.config/shortlists.toml        -build  -scripts   lint-rust   lint-scripts  -lint-docs  -lint-macos
-.config/needs.toml             -build  -scripts  -lint-rust   lint-scripts  -lint-docs  -lint-macos
-/Cargo.toml                     build  -scripts   lint-rust   lint-scripts  -lint-docs   lint-macos
-/Cargo.lock                     build  -scripts   lint-rust  -lint-scripts  -lint-docs   lint-macos
-/.cargo/config.toml             build   scripts   lint-rust   lint-scripts   lint-docs   lint-macos
-/.cargo/clippy.toml             build   scripts   lint-rust   lint-scripts  -lint-docs   lint-macos
-crates/**                       build  -scripts   lint-rust  -lint-scripts  -lint-docs   lint-macos
-tests/**                        build  -scripts  -lint-rust   lint-scripts  -lint-docs  -lint-macos
-/pyproject.toml                 build   scripts   lint-rust   lint-scripts  -lint-docs  -lint-macos
-/README.md                      build  -scripts  -lint-rust  -lint-scripts  -lint-docs  -lint-macos
-/LICENSE                        build  -scripts  -lint-rust  -lint-scripts  -lint-docs  -lint-macos
-/purba.pyi                      build  -scripts  -lint-rust  -lint-scripts  -lint-docs  -lint-macos
-.gitignore                      build  -scripts  -lint-rust  -lint-scripts  -lint-docs  -lint-macos
-.gitattributes                  build   scripts  -lint-rust  -lint-scripts  -lint-docs  -lint-macos
+.github/**                     -build  -scripts  -lint-rust  -lint-scripts  -lint-docs
+.github/workflows/**           -build  -scripts  -lint-rust   lint-scripts  -lint-docs
+.github/workflows/ci.yml        build   scripts   lint-rust   lint-scripts   lint-docs
+.github/scripts/**             -build   scripts   lint-rust   lint-scripts   lint-docs
+.github/**/*.rs                -build   scripts   lint-rust   lint-scripts  -lint-docs
+.config/mise.toml               build   scripts   lint-rust   lint-scripts   lint-docs
+.config/mise.lock               build   scripts   lint-rust   lint-scripts   lint-docs
+.config/tasks.toml              build   scripts   lint-rust   lint-scripts   lint-docs
+.config/lanes                  -build  -scripts   lint-rust   lint-scripts   lint-docs
+.config/gates                  -build  -scripts  -lint-rust  -lint-scripts  -lint-docs
+.config/readers                -build  -scripts  -lint-rust  -lint-scripts  -lint-docs
+.config/cliff.toml             -build   scripts  -lint-rust  -lint-scripts  -lint-docs
+.config/crates.toml            -build  -scripts   lint-rust   lint-scripts  -lint-docs
+.config/shortlists.toml        -build  -scripts   lint-rust   lint-scripts  -lint-docs
+.config/needs.toml             -build  -scripts  -lint-rust   lint-scripts  -lint-docs
+/Cargo.toml                     build  -scripts   lint-rust   lint-scripts  -lint-docs
+/Cargo.lock                     build  -scripts   lint-rust  -lint-scripts  -lint-docs
+/.cargo/config.toml             build   scripts   lint-rust   lint-scripts   lint-docs
+/.cargo/clippy.toml             build   scripts   lint-rust   lint-scripts  -lint-docs
+crates/**                       build  -scripts   lint-rust  -lint-scripts  -lint-docs
+tests/**                        build  -scripts  -lint-rust   lint-scripts  -lint-docs
+/pyproject.toml                 build   scripts   lint-rust   lint-scripts  -lint-docs
+/README.md                      build  -scripts  -lint-rust  -lint-scripts  -lint-docs
+/LICENSE                        build  -scripts  -lint-rust  -lint-scripts  -lint-docs
+/purba.pyi                      build  -scripts  -lint-rust  -lint-scripts  -lint-docs
+.gitignore                      build  -scripts  -lint-rust  -lint-scripts  -lint-docs
+.gitattributes                  build   scripts  -lint-rust  -lint-scripts  -lint-docs
 
-/AGENTS.md                     -build  -scripts  -lint-rust  -lint-scripts  -lint-docs  -lint-macos
-/CLAUDE.md                     -build  -scripts  -lint-rust  -lint-scripts  -lint-docs  -lint-macos
-/CONTEXT.md                    -build  -scripts  -lint-rust  -lint-scripts  -lint-docs  -lint-macos
-/CONTRIBUTING.md               -build  -scripts  -lint-rust  -lint-scripts  -lint-docs  -lint-macos
-/LANDSCAPE.md                  -build  -scripts   lint-rust  -lint-scripts   lint-docs  -lint-macos
-/.cargo/deny.toml              -build  -scripts   lint-rust  -lint-scripts  -lint-docs  -lint-macos
-/.cargo/check-prose.deny.toml  -build  -scripts   lint-rust   lint-scripts  -lint-docs  -lint-macos
-/prek.toml                     -build  -scripts  -lint-rust   lint-scripts  -lint-docs  -lint-macos
-/.editorconfig                 -build  -scripts  -lint-rust   lint-scripts  -lint-docs  -lint-macos
-/.shellcheckrc                 -build  -scripts  -lint-rust   lint-scripts  -lint-docs  -lint-macos
-docs/**                        -build  -scripts  -lint-rust  -lint-scripts  -lint-docs  -lint-macos
-docs/decisions/**              -build  -scripts  -lint-rust  -lint-scripts   lint-docs  -lint-macos
-docs/evidence/**               -build  -scripts  -lint-rust  -lint-scripts   lint-docs  -lint-macos
-docs/README.md                 -build  -scripts  -lint-rust  -lint-scripts   lint-docs  -lint-macos
-scripts/**                     -build   scripts   lint-rust   lint-scripts   lint-docs   lint-macos
+/AGENTS.md                     -build  -scripts  -lint-rust  -lint-scripts  -lint-docs
+/CLAUDE.md                     -build  -scripts  -lint-rust  -lint-scripts  -lint-docs
+/CONTEXT.md                    -build  -scripts  -lint-rust  -lint-scripts  -lint-docs
+/CONTRIBUTING.md               -build  -scripts  -lint-rust  -lint-scripts  -lint-docs
+/LANDSCAPE.md                  -build  -scripts   lint-rust  -lint-scripts   lint-docs
+/.cargo/deny.toml              -build  -scripts   lint-rust  -lint-scripts  -lint-docs
+/.cargo/check-prose.deny.toml  -build  -scripts   lint-rust   lint-scripts  -lint-docs
+/prek.toml                     -build  -scripts  -lint-rust   lint-scripts  -lint-docs
+/.editorconfig                 -build  -scripts  -lint-rust   lint-scripts  -lint-docs
+/.shellcheckrc                 -build  -scripts  -lint-rust   lint-scripts  -lint-docs
+docs/**                        -build  -scripts  -lint-rust  -lint-scripts  -lint-docs
+docs/decisions/**              -build  -scripts  -lint-rust  -lint-scripts   lint-docs
+docs/evidence/**               -build  -scripts  -lint-rust  -lint-scripts   lint-docs
+docs/README.md                 -build  -scripts  -lint-rust  -lint-scripts   lint-docs
+scripts/**                     -build   scripts   lint-rust   lint-scripts   lint-docs

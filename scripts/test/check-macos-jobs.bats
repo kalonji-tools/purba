@@ -7,9 +7,11 @@ setup() {
   . "${BATS_TEST_DIRNAME}/fixture.sh"
   script="${BATS_TEST_DIRNAME}/../check-macos-jobs.sh"
   isolate
-  file="${BATS_TEST_TMPDIR}/ci.yml"
-  too_many="A pull request is refused when its workflow asks for more than 5 macOS jobs on one \
-push, because the Free plan runs 5 at once, and a sixth waits for a runner to come free."
+  file="${BATS_TEST_TMPDIR}/daily.yml"
+  too_many="A pull request is refused when daily.yml asks for more than 5 macOS jobs, because \
+the Free plan runs 5 at once, and a sixth waits for a runner to come free."
+  no_gate="A pull request is refused when ci.yml asks for a macOS job, because no gate runs on \
+macOS, and the daily check runs the macOS jobs."
 }
 
 # Writes a workflow of <n> jobs that each name macOS, then the jobs on stdin.
@@ -152,20 +154,83 @@ JOBS
   [[ "${output}" == *$'\n  listed: 2'* ]]
 }
 
-@test "with no argument it reads ci.yml of the repository" {
+@test "a macOS job in ci.yml is refused, because no gate runs on macOS" {
+  workflow 1 <<'JOBS'
+  linux:
+    runs-on: ubuntu-latest
+    steps: [{run: "true"}]
+JOBS
+  mv "${file}" "${BATS_TEST_TMPDIR}/ci.yml"
+
+  run "${script}" "${BATS_TEST_TMPDIR}/ci.yml"
+
+  [[ "${status}" -eq 1 ]]
+  [[ "${output}" == *"ci.yml: 1 macOS jobs"* ]]
+  output_has_line "${no_gate}"
+}
+
+@test "a ci.yml with no macOS job passes" {
+  workflow 0 <<'JOBS'
+  linux:
+    runs-on: ubuntu-latest
+    steps: [{run: "true"}]
+JOBS
+  mv "${file}" "${BATS_TEST_TMPDIR}/ci.yml"
+
+  run "${script}" "${BATS_TEST_TMPDIR}/ci.yml"
+
+  [[ "${status}" -eq 0 ]]
+  [[ "${output}" == *"ci.yml: 0 macOS jobs, of 0"* ]]
+}
+
+@test "a workflow named neither ci.yml nor daily.yml exits 2" {
+  workflow 1 </dev/null
+  mv "${file}" "${BATS_TEST_TMPDIR}/other.yml"
+
+  run "${script}" "${BATS_TEST_TMPDIR}/other.yml"
+
+  [[ "${status}" -eq 2 ]]
+  [[ "${output}" == *"other.yml has no cap: only ci.yml and daily.yml have one"* ]]
+}
+
+@test "with no argument it reads ci.yml and daily.yml of the repository" {
   make_repo
   mkdir -p .github/workflows
-  workflow 6 </dev/null
+  workflow 1 </dev/null
   mv "${file}" .github/workflows/ci.yml
+  workflow 6 </dev/null
+  mv "${file}" .github/workflows/daily.yml
+  at="$(git rev-parse --show-toplevel)/.github/workflows"
 
   run "${script}"
 
   [[ "${status}" -eq 1 ]]
-  [[ "${output}" == *"6 macOS jobs"* ]]
+  output_has_line "  ${at}/ci.yml: 1 macOS jobs"
+  output_has_line "  ${at}/daily.yml: 6 macOS jobs"
 }
 
-@test "the ci.yml of the tree passes" {
+@test "with no argument, a refused ci.yml beside a daily.yml that passes exits 1" {
+  make_repo
+  mkdir -p .github/workflows
+  workflow 1 </dev/null
+  mv "${file}" .github/workflows/ci.yml
+  workflow 1 </dev/null
+  mv "${file}" .github/workflows/daily.yml
+  at="$(git rev-parse --show-toplevel)/.github/workflows"
+
+  run "${script}"
+
+  [[ "${status}" -eq 1 ]]
+  output_has_line "  ${at}/ci.yml: 1 macOS jobs"
+  output_has_line "${at}/daily.yml: 1 macOS jobs, of 5"
+}
+
+@test "the ci.yml and the daily.yml of the tree pass" {
   run "${script}" "${BATS_TEST_DIRNAME}/../../.github/workflows/ci.yml"
+
+  [[ "${status}" -eq 0 ]]
+
+  run "${script}" "${BATS_TEST_DIRNAME}/../../.github/workflows/daily.yml"
 
   [[ "${status}" -eq 0 ]]
 }
