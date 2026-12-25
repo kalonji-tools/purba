@@ -310,7 +310,9 @@ fn written<'m, 'f>(facts: &'f Facts<'m>, tests: &[&str]) -> Vec<Written<'m, 'f>>
         .filter(|test| test.classes.is_empty() && test.under.is_none())
         .filter_map(|test| {
             let function = *test.defs.last()?;
-            if function.is_async || !tests.contains(&function.name.as_str()) {
+            // PROTOTYPE: rewrite an `async def` test too, when execution runs it.
+            let refused = function.is_async && std::env::var_os("PURBA_PROTO_ASYNC").is_none();
+            if refused || !tests.contains(&function.name.as_str()) {
                 return None;
             }
             let own = test.facts();
