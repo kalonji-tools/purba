@@ -190,6 +190,8 @@ fn run<T: Clone + Display, B>(
     // reached the zygote. A stock that a case leaves blocks no test asked
     // before its outcome came.
     let n = crate::zygote::slots();
+    // PROTOTYPE: read, and so remove, the zygote's names of the stock tests at any N.
+    let _ = zygote.takes_stock("");
     let mut tests = tests.into_iter().peekable();
     let mut flight: std::collections::VecDeque<(Test<T>, Asked, usize)> =
         std::collections::VecDeque::new();
