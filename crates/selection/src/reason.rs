@@ -14,6 +14,7 @@ pub enum Reason {
     /// A piece of the kit on the test that selection refuses: its words.
     Piece(&'static str),
     Decorated(Vec<String>),
+    #[allow(dead_code, reason = "proto/1781 runs an async test")]
     Async,
     Generator,
     ReturnsValue,

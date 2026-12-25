@@ -418,6 +418,30 @@ fn shares(py: Python<'_>, before: &Held) -> bool {
     threaded(py) || before.grew(&Held::now())
 }
 
+/// PROTOTYPE proto/1781: notes whether `test` is an `async def`.
+fn proto_mark(test: &Bound<'_, PyAny>) {
+    let py = test.py();
+    let is = py
+        .import("inspect")
+        .and_then(|inspect| inspect.call_method1("iscoroutinefunction", (test,)))
+        .and_then(|is| is.is_truthy())
+        .unwrap_or(false);
+    purba_fixtures::PROTO_ASYNC.store(is, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// PROTOTYPE proto/1781: calls `test`, on a loop when it is an `async def`.
+fn proto_call<'py>(
+    test: &Bound<'py, PyAny>,
+    inputs: &purba_fixtures::Inputs<'py>,
+) -> PyResult<Bound<'py, PyAny>> {
+    if purba_fixtures::PROTO_ASYNC.load(std::sync::atomic::Ordering::Relaxed) {
+        return purba_fixtures::proto(test.py())?
+            .call_method1("run", (test, &inputs.args, &inputs.kwargs));
+    }
+    test.call(&inputs.args, Some(&inputs.kwargs))
+        .and_then(|value| awaited(test.py(), value))
+}
+
 /// What a process holds that each process it forks shares: its file
 /// descriptors and its shared mappings. A list is `None` when it did not read.
 struct Held {
@@ -488,6 +512,9 @@ fn live_as_child(
     if let Way::Replay(_) = way {
         silence();
         REPLAYS.hold(own, &frames);
+    }
+    if std::env::var_os("PURBA_PROTO_LOOP").is_some_and(|loop_| loop_ == "early") {
+        drop(purba_fixtures::proto(py).and_then(|proto| proto.call_method0("early")));
     }
     *STARTED.lock().unwrap_or_else(PoisonError::into_inner) = Held::now();
     call_atexit(py, "_clear");
@@ -1154,6 +1181,7 @@ impl<'py> Worker<'py> {
         };
         let recorder = warning::recorder(py);
         recorder.set(warning::Stage::Build);
+        proto_mark(&test);
         let (inputs, stocks) = match self.build(window, &test, named, blocked, suppressed) {
             ControlFlow::Continue(built) => built,
             ControlFlow::Break(given) => return given,
@@ -1169,10 +1197,7 @@ impl<'py> Worker<'py> {
         let mut landed = false;
         let watched = loaded.watch(&READERS, || {
             let (called, inside) = interrupt::calling(py, || {
-                std::panic::catch_unwind(AssertUnwindSafe(|| {
-                    test.call(&inputs.args, Some(&inputs.kwargs))
-                        .and_then(|value| awaited(test.py(), value))
-                }))
+                std::panic::catch_unwind(AssertUnwindSafe(|| proto_call(&test, &inputs)))
             });
             landed = inside;
             Ok(called)
@@ -1337,15 +1362,11 @@ impl<'py> Worker<'py> {
             let case = case.as_ref().map(|(name, object)| (*name, object));
             // The case that a replay repeats ran with each fault that a
             // suppression let through, so the replay lets each through too.
+            proto_mark(&test);
             let (built, stocks) =
                 purba_fixtures::inputs(&test, case, &[], &purba_fixtures::SUPPRESSIBLE, &undoing);
             REPLAYS.keep(stocks, self.folders);
-            built.map(|inputs| {
-                loaded.replay(&REPLAYS, index, || {
-                    test.call(&inputs.args, Some(&inputs.kwargs))
-                        .and_then(|value| awaited(test.py(), value))
-                })
-            })
+            built.map(|inputs| loaded.replay(&REPLAYS, index, || proto_call(&test, &inputs)))
         });
         match built {
             Ok(_) => Ok(()),
