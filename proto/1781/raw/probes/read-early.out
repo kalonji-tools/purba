@@ -1,0 +1,6 @@
+test_read.py::test_three passed
+test_read.py::test_await_in_reading project error: [readings-differ] assert await asyncio.sleep(0.001, 8) == 8 holds after the expectations before it, and raises when read alone
+test_read.py::test_task_in_reading project error: [readings-differ] assert isinstance(asyncio.current_task(), asyncio.Task) holds after the expectations before it, and raises when read alone
+test_read.py::test_sync_three passed
+4 cases: 2 passed, 2 blocked; 2 project errors
+rerun 2 blocked: purba @.purba/failed.q

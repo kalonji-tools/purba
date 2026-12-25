@@ -1,0 +1,5 @@
+test_read.py::test_three passed
+test_read.py::test_await_in_reading passed
+test_read.py::test_task_in_reading passed
+test_read.py::test_sync_three passed
+4 cases: 4 passed

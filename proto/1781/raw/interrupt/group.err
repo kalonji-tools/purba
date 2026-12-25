@@ -1,0 +1,1 @@
+purba: interrupt: SIGINT; a second interrupt exits at once

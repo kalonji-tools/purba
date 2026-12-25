@@ -1,0 +1,7 @@
+test_task.py::test_loop_bound passed
+test_task.py::test_contextvar passed
+test_task.py::test_same_task passed
+test_task.py::test_server_task project error: [unexpected-warning] the call of the test gave ResourceWarning: unclosed resource <TCPServer closed=False 0x78fbe79784a0> (/home/snregales/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/lib/python3.13/asyncio/runners.py:77), and a test expects a warning by warns
+test_task.py::test_deadline raised: CancelledError:
+5 cases: 3 passed, 1 raised, 1 blocked; 1 project error
+rerun 1 raised, 1 blocked: purba @.purba/failed.q
