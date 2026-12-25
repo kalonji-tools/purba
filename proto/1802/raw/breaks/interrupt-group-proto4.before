@@ -1,0 +1,7 @@
+    PID    PPID STAT COMMAND
+1231741 1231124 Ss   /tmp/claude-p-1802/venv-proto/bin/python /tmp/claude-p-1802/venv-proto/bin/purba test_slow.py
+1231743 1231741 S    /tmp/claude-p-1802/venv-proto/bin/python /tmp/claude-p-1802/venv-proto/bin/purba test_slow.py
+1231744 1231743 S    /tmp/claude-p-1802/venv-proto/bin/python /tmp/claude-p-1802/venv-proto/bin/purba test_slow.py
+1231745 1231743 S    /tmp/claude-p-1802/venv-proto/bin/python /tmp/claude-p-1802/venv-proto/bin/purba test_slow.py
+1231746 1231743 S    /tmp/claude-p-1802/venv-proto/bin/python /tmp/claude-p-1802/venv-proto/bin/purba test_slow.py
+1231747 1231743 S    /tmp/claude-p-1802/venv-proto/bin/python /tmp/claude-p-1802/venv-proto/bin/purba test_slow.py

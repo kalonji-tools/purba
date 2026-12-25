@@ -1,0 +1,5 @@
+Benchmark 1: env PURBA_PROTO_CASES=2 /tmp/claude-p-1802/venv-proto/bin/purba (3 runs)
+                mean     ±       σ          min     …     max
+  Wall Time    9.934 s   ±   0.115 s      9.804 s   …  10.025 s
+  Memory        19.8 MiB ±     0.0 MiB     19.8 MiB …    19.8 MiB
+ 

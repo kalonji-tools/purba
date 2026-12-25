@@ -1,0 +1,13 @@
+test_leak.py::test_leak passed
+test_leak.py::test_leak project error: [stock-left-changed] Leaky after restore at stocks.py:61
+    expected  []
+    reading   ['a']
+test_leak.py::test_later blocked: test_leak.py::test_leak left Leaky changed
+test_leak.py::test_via blocked: test_leak.py::test_leak left Leaky changed
+test_leak.py::test_plain passed
+test_through.py::test_other_module blocked: test_leak.py::test_leak left Leaky changed
+test_through.py::test_through_stock blocked: test_leak.py::test_leak left Leaky changed
+test_through.py::test_other_stock passed
+test_twin.py::test_twin passed
+8 cases: 4 passed, 4 blocked; 1 project error
+rerun 4 blocked: purba @.purba/failed.q

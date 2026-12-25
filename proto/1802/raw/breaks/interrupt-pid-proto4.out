@@ -1,0 +1,5 @@
+test_slow.py::test_0 interrupted
+test_slow.py::test_1 passed
+test_slow.py::test_2 passed
+test_slow.py::test_3 passed
+8 cases: 3 passed, 1 interrupted, 4 unreached

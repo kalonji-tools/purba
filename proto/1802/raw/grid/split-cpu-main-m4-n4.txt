@@ -1,0 +1,5 @@
+Benchmark 1: env PURBA=/tmp/claude-p-1802/venv-main/bin/purba bash /tmp/claude-p-1802/scripts/split.sh 4 (3 runs)
+                mean     ±       σ          min     …     max
+  Wall Time    8.064 s   ±   0.445 s      7.726 s   …   8.569 s
+  Memory        19.9 MiB ±     0.1 MiB     19.8 MiB …    20.1 MiB
+ 

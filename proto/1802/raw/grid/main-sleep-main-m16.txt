@@ -1,0 +1,5 @@
+Benchmark 1: /tmp/claude-p-1802/venv-main/bin/purba (3 runs)
+                mean     ±       σ          min     …     max
+  Wall Time   18.179 s   ±   0.072 s     18.104 s   …  18.248 s
+  Memory        19.7 MiB ±     0.0 MiB     19.7 MiB …    19.7 MiB
+ 

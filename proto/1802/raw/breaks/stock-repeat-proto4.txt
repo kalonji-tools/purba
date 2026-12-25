@@ -1,0 +1,6 @@
+      3 8 cases: 4 passed, 2 failed, 2 blocked; 1 project error
+      3 8 cases: 4 passed, 2 failed, 2 blocked; 2 project errors
+      6 8 cases: 5 passed, 1 failed, 2 blocked; 1 project error
+      5 8 cases: 5 passed, 1 failed, 2 blocked; 2 project errors
+      2 8 cases: 6 passed, 2 blocked; 1 project error
+      1 8 cases: 6 passed, 2 blocked; 2 project errors

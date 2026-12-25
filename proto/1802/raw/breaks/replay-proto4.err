@@ -1,0 +1,7 @@
+
+thread '<unnamed>' (1231721) panicked at crates/execution/src/zygote.rs:579:9:
+PROTOTYPE: no replay while cases run side by side
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+purba: internal error: execution: PROTOTYPE: no replay while cases run side by side
+purba: an internal error is a bug in purba 0.0.0, on CPython 3.13.13, linux x86_64.
+purba: report it at https://github.com/kalonji-tools/purba/issues/new?template=defect.md

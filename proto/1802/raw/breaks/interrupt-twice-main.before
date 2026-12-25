@@ -1,0 +1,4 @@
+    PID    PPID STAT COMMAND
+1231786 1231124 Ss   /tmp/claude-p-1802/venv-main/bin/python /tmp/claude-p-1802/venv-main/bin/purba test_slow.py
+1231788 1231786 S    /tmp/claude-p-1802/venv-main/bin/python /tmp/claude-p-1802/venv-main/bin/purba test_slow.py
+1231789 1231788 S    /tmp/claude-p-1802/venv-main/bin/python /tmp/claude-p-1802/venv-main/bin/purba test_slow.py
