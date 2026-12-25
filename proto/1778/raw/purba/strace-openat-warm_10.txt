@@ -1,0 +1,173 @@
+203256 openat(AT_FDCWD, "/run/current-system/sw/share/nix-ld/lib/ld.so", O_RDONLY) = 3
+203256 openat(AT_FDCWD, "/home/snregales/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/bin/../lib/glibc-hwcaps/x86-64-v3/libpthread.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+203256 openat(AT_FDCWD, "/home/snregales/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/bin/../lib/glibc-hwcaps/x86-64-v2/libpthread.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+203256 openat(AT_FDCWD, "/home/snregales/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/bin/../lib/libpthread.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+203256 openat(AT_FDCWD, "/nix/store/89a5j79xssw5pnj474fxm5rxjznlhzmr-alsa-lib-1.2.16.1/lib/glibc-hwcaps/x86-64-v3/libpthread.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+203256 openat(AT_FDCWD, "/nix/store/89a5j79xssw5pnj474fxm5rxjznlhzmr-alsa-lib-1.2.16.1/lib/glibc-hwcaps/x86-64-v2/libpthread.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+203256 openat(AT_FDCWD, "/nix/store/89a5j79xssw5pnj474fxm5rxjznlhzmr-alsa-lib-1.2.16.1/lib/libpthread.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+203256 openat(AT_FDCWD, "/run/current-system/sw/share/nix-ld/lib/glibc-hwcaps/x86-64-v3/libpthread.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+203256 openat(AT_FDCWD, "/run/current-system/sw/share/nix-ld/lib/glibc-hwcaps/x86-64-v2/libpthread.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+203256 openat(AT_FDCWD, "/run/current-system/sw/share/nix-ld/lib/libpthread.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+203256 openat(AT_FDCWD, "/nix/store/pagq7gjgxqbi09g0091x2cxwq2kwxyx8-glibc-2.42-103/etc/ld.so.cache", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+203256 openat(AT_FDCWD, "/nix/store/pagq7gjgxqbi09g0091x2cxwq2kwxyx8-glibc-2.42-103/lib/glibc-hwcaps/x86-64-v3/libpthread.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+203256 openat(AT_FDCWD, "/nix/store/pagq7gjgxqbi09g0091x2cxwq2kwxyx8-glibc-2.42-103/lib/glibc-hwcaps/x86-64-v2/libpthread.so.0", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+203256 openat(AT_FDCWD, "/nix/store/pagq7gjgxqbi09g0091x2cxwq2kwxyx8-glibc-2.42-103/lib/libpthread.so.0", O_RDONLY|O_CLOEXEC) = 3
+203256 openat(AT_FDCWD, "/home/snregales/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/bin/../lib/libdl.so.2", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+203256 openat(AT_FDCWD, "/nix/store/89a5j79xssw5pnj474fxm5rxjznlhzmr-alsa-lib-1.2.16.1/lib/libdl.so.2", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+203256 openat(AT_FDCWD, "/run/current-system/sw/share/nix-ld/lib/libdl.so.2", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+203256 openat(AT_FDCWD, "/nix/store/pagq7gjgxqbi09g0091x2cxwq2kwxyx8-glibc-2.42-103/lib/libdl.so.2", O_RDONLY|O_CLOEXEC) = 3
+203256 openat(AT_FDCWD, "/home/snregales/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/bin/../lib/libutil.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+203256 openat(AT_FDCWD, "/nix/store/89a5j79xssw5pnj474fxm5rxjznlhzmr-alsa-lib-1.2.16.1/lib/libutil.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+203256 openat(AT_FDCWD, "/run/current-system/sw/share/nix-ld/lib/libutil.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+203256 openat(AT_FDCWD, "/nix/store/pagq7gjgxqbi09g0091x2cxwq2kwxyx8-glibc-2.42-103/lib/libutil.so.1", O_RDONLY|O_CLOEXEC) = 3
+203256 openat(AT_FDCWD, "/home/snregales/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/bin/../lib/librt.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+203256 openat(AT_FDCWD, "/nix/store/89a5j79xssw5pnj474fxm5rxjznlhzmr-alsa-lib-1.2.16.1/lib/librt.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+203256 openat(AT_FDCWD, "/run/current-system/sw/share/nix-ld/lib/librt.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+203256 openat(AT_FDCWD, "/nix/store/pagq7gjgxqbi09g0091x2cxwq2kwxyx8-glibc-2.42-103/lib/librt.so.1", O_RDONLY|O_CLOEXEC) = 3
+203256 openat(AT_FDCWD, "/home/snregales/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/bin/../lib/libm.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+203256 openat(AT_FDCWD, "/nix/store/89a5j79xssw5pnj474fxm5rxjznlhzmr-alsa-lib-1.2.16.1/lib/libm.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+203256 openat(AT_FDCWD, "/run/current-system/sw/share/nix-ld/lib/libm.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+203256 openat(AT_FDCWD, "/nix/store/pagq7gjgxqbi09g0091x2cxwq2kwxyx8-glibc-2.42-103/lib/libm.so.6", O_RDONLY|O_CLOEXEC) = 3
+203256 openat(AT_FDCWD, "/home/snregales/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/bin/../lib/libc.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+203256 openat(AT_FDCWD, "/nix/store/89a5j79xssw5pnj474fxm5rxjznlhzmr-alsa-lib-1.2.16.1/lib/libc.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+203256 openat(AT_FDCWD, "/run/current-system/sw/share/nix-ld/lib/libc.so.6", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+203256 openat(AT_FDCWD, "/nix/store/pagq7gjgxqbi09g0091x2cxwq2kwxyx8-glibc-2.42-103/lib/libc.so.6", O_RDONLY|O_CLOEXEC) = 3
+203256 openat(AT_FDCWD, "/nix/store/963piaf8ivj9h9qf3az7hw1igjk2w4fb-glibc-locales-2.42-103/lib/locale/locale-archive", O_RDONLY|O_CLOEXEC) = 3
+203256 openat(AT_FDCWD, "/nix/store/pagq7gjgxqbi09g0091x2cxwq2kwxyx8-glibc-2.42-103/lib/gconv/gconv-modules.cache", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+203256 openat(AT_FDCWD, "/nix/store/pagq7gjgxqbi09g0091x2cxwq2kwxyx8-glibc-2.42-103/lib/gconv/gconv-modules", O_RDONLY|O_CLOEXEC) = 3
+203256 openat(AT_FDCWD, "/nix/store/pagq7gjgxqbi09g0091x2cxwq2kwxyx8-glibc-2.42-103/lib/gconv/gconv-modules.d", O_RDONLY|O_NONBLOCK|O_CLOEXEC|O_DIRECTORY) = 3
+203256 openat(AT_FDCWD, "/nix/store/pagq7gjgxqbi09g0091x2cxwq2kwxyx8-glibc-2.42-103/lib/gconv/gconv-modules.d/gconv-modules-extra.conf", O_RDONLY|O_CLOEXEC) = 4
+203256 openat(AT_FDCWD, "/dev/urandom", O_RDONLY|O_CLOEXEC) = 3
+203256 openat(AT_FDCWD, "/proc/self/maps", O_RDONLY) = 3
+203256 openat(AT_FDCWD, "/tmp/claude-t2-1778/venvs-purba/pyvenv.cfg", O_RDONLY) = 3
+203256 openat(AT_FDCWD, "/home/snregales/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/bin/python3.13\n._pth", O_RDONLY) = -1 ENOENT (No such file or directory)
+203256 openat(AT_FDCWD, "/tmp/claude-t2-1778/venvs-purba/bin/python._pth", O_RDONLY) = -1 ENOENT (No such file or directory)
+203256 openat(AT_FDCWD, "/home/snregales/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/bin/python3.13._pth", O_RDONLY) = -1 ENOENT (No such file or directory)
+203256 openat(AT_FDCWD, "/home/snregales/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/bin/pybuilddir.txt", O_RDONLY) = -1 ENOENT (No such file or directory)
+203256 openat(AT_FDCWD, "/etc/localtime", O_RDONLY|O_CLOEXEC) = 3
+203256 openat(AT_FDCWD, "/home/snregales/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/lib/python3.13", O_RDONLY|O_NONBLOCK|O_CLOEXEC|O_DIRECTORY) = 3
+203256 openat(AT_FDCWD, "/home/snregales/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/lib/python3.13/encodings/__pycache__/__init__.cpython-313.pyc", O_RDONLY|O_CLOEXEC) = 3
+203256 openat(AT_FDCWD, "/home/snregales/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/lib/python3.13/encodings", O_RDONLY|O_NONBLOCK|O_CLOEXEC|O_DIRECTORY) = 3
+203256 openat(AT_FDCWD, "/home/snregales/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/lib/python3.13/encodings/__pycache__/aliases.cpython-313.pyc", O_RDONLY|O_CLOEXEC) = 3
+203256 openat(AT_FDCWD, "/home/snregales/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/lib/python3.13/encodings/__pycache__/utf_8.cpython-313.pyc", O_RDONLY|O_CLOEXEC) = 3
+203256 openat(AT_FDCWD, "/tmp/claude-t2-1778/venvs-purba/pyvenv.cfg", O_RDONLY|O_CLOEXEC) = 3
+203256 openat(AT_FDCWD, "/tmp/claude-t2-1778/venvs-purba/lib/python3.13/site-packages", O_RDONLY|O_NONBLOCK|O_CLOEXEC|O_DIRECTORY) = 3
+203256 openat(AT_FDCWD, "/tmp/claude-t2-1778/venvs-purba/lib/python3.13/site-packages", O_RDONLY|O_NONBLOCK|O_CLOEXEC|O_DIRECTORY) = 3
+203256 openat(AT_FDCWD, "/home/snregales/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/lib/python3.13/lib-dynload", O_RDONLY|O_NONBLOCK|O_CLOEXEC|O_DIRECTORY) = 3
+203256 openat(AT_FDCWD, "/tmp/claude-t2-1778/venvs-purba/lib/python3.13/site-packages", O_RDONLY|O_NONBLOCK|O_CLOEXEC|O_DIRECTORY) = 3
+203256 openat(AT_FDCWD, "/tmp/claude-t2-1778/venvs-purba/bin/purba", O_RDONLY|O_CLOEXEC) = 3
+203256 openat(AT_FDCWD, "/tmp/claude-t2-1778/venvs-purba/bin/purba", O_RDONLY) = 3
+203256 openat(AT_FDCWD, "/tmp/claude-t2-1778/venvs-purba/bin", O_RDONLY|O_NONBLOCK|O_CLOEXEC|O_DIRECTORY) = 3
+203256 openat(AT_FDCWD, "/tmp/claude-t2-1778/venvs-purba/lib/python3.13/site-packages/purba/__pycache__/__init__.cpython-313.pyc", O_RDONLY|O_CLOEXEC) = 3
+203256 openat(AT_FDCWD, "/tmp/claude-t2-1778/venvs-purba/lib/python3.13/site-packages/purba", O_RDONLY|O_NONBLOCK|O_CLOEXEC|O_DIRECTORY) = 3
+203256 openat(AT_FDCWD, "/tmp/claude-t2-1778/venvs-purba/lib/python3.13/site-packages/purba/purba.abi3.so", O_RDONLY|O_CLOEXEC) = 3
+203256 openat(AT_FDCWD, "/home/snregales/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/bin/../lib/libgcc_s.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+203256 openat(AT_FDCWD, "/nix/store/89a5j79xssw5pnj474fxm5rxjznlhzmr-alsa-lib-1.2.16.1/lib/libgcc_s.so.1", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+203256 openat(AT_FDCWD, "/run/current-system/sw/share/nix-ld/lib/libgcc_s.so.1", O_RDONLY|O_CLOEXEC) = 3
+203256 openat(AT_FDCWD, "/tmp/claude-t2-1778/purba-cost/mods/pyproject.toml", O_RDONLY|O_CLOEXEC) = 3
+203256 openat(AT_FDCWD, "/proc/self/cgroup", O_RDONLY|O_CLOEXEC) = 3
+203256 openat(AT_FDCWD, "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/kitty-2729-0.scope/cpu.max", O_RDONLY|O_CLOEXEC) = 3
+203256 openat(AT_FDCWD, "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/cpu.max", O_RDONLY|O_CLOEXEC) = 3
+203256 openat(AT_FDCWD, "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/cpu.max", O_RDONLY|O_CLOEXEC) = 3
+203256 openat(AT_FDCWD, "/sys/fs/cgroup/user.slice/user-1000.slice/cpu.max", O_RDONLY|O_CLOEXEC) = 3
+203256 openat(AT_FDCWD, "/sys/fs/cgroup/user.slice/cpu.max", O_RDONLY|O_CLOEXEC) = 3
+203256 openat(AT_FDCWD, "/sys/fs/cgroup/cpu.max", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+203256 openat(AT_FDCWD, "/tmp/claude-t2-1778/purba-cost/mods", O_RDONLY|O_NONBLOCK|O_CLOEXEC|O_DIRECTORY) = 3
+203256 openat(AT_FDCWD, "/tmp/claude-t2-1778/purba-cost/mods/test_warm_10.py", O_RDONLY|O_CLOEXEC) = 3
+203256 openat(AT_FDCWD, "/proc/self/maps", O_RDONLY|O_CLOEXEC) = 3
+203256 openat(AT_FDCWD, "/home/snregales/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/lib/python3.13/__pycache__/threading.cpython-313.pyc", O_RDONLY|O_CLOEXEC) = 3
+203256 openat(AT_FDCWD, "/home/snregales/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/lib/python3.13/__pycache__/warnings.cpython-313.pyc", O_RDONLY|O_CLOEXEC) = 3
+203256 openat(AT_FDCWD, "/home/snregales/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/lib/python3.13/__pycache__/_weakrefset.cpython-313.pyc", O_RDONLY|O_CLOEXEC) = 3
+203256 openat(AT_FDCWD, "/home/snregales/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/lib/python3.13/__pycache__/types.cpython-313.pyc", O_RDONLY|O_CLOEXEC) = 3
+203257 openat(AT_FDCWD, "/dev/fd", O_RDONLY|O_NONBLOCK|O_CLOEXEC|O_DIRECTORY) = 5
+203257 openat(AT_FDCWD, "/proc/self/maps", O_RDONLY|O_CLOEXEC) = 5
+203257 openat(AT_FDCWD, "/home/snregales/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/lib/python3.13/__pycache__/inspect.cpython-313.pyc", O_RDONLY|O_CLOEXEC) = 5
+203257 openat(AT_FDCWD, "/home/snregales/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/lib/python3.13/__pycache__/ast.cpython-313.pyc", O_RDONLY|O_CLOEXEC) = 5
+203257 openat(AT_FDCWD, "/home/snregales/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/lib/python3.13/re/__pycache__/__init__.cpython-313.pyc", O_RDONLY|O_CLOEXEC) = 5
+203257 openat(AT_FDCWD, "/home/snregales/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/lib/python3.13/__pycache__/enum.cpython-313.pyc", O_RDONLY|O_CLOEXEC) = 5
+203257 openat(AT_FDCWD, "/home/snregales/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/lib/python3.13/__pycache__/functools.cpython-313.pyc", O_RDONLY|O_CLOEXEC) = 5
+203257 openat(AT_FDCWD, "/home/snregales/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/lib/python3.13/collections/__pycache__/__init__.cpython-313.pyc", O_RDONLY|O_CLOEXEC) = 5
+203257 openat(AT_FDCWD, "/home/snregales/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/lib/python3.13/__pycache__/keyword.cpython-313.pyc", O_RDONLY|O_CLOEXEC) = 5
+203257 openat(AT_FDCWD, "/home/snregales/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/lib/python3.13/__pycache__/operator.cpython-313.pyc", O_RDONLY|O_CLOEXEC) = 5
+203257 openat(AT_FDCWD, "/home/snregales/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/lib/python3.13/__pycache__/reprlib.cpython-313.pyc", O_RDONLY|O_CLOEXEC) = 5
+203257 openat(AT_FDCWD, "/home/snregales/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/lib/python3.13/re", O_RDONLY|O_NONBLOCK|O_CLOEXEC|O_DIRECTORY) = 5
+203257 openat(AT_FDCWD, "/home/snregales/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/lib/python3.13/re/__pycache__/_compiler.cpython-313.pyc", O_RDONLY|O_CLOEXEC) = 5
+203257 openat(AT_FDCWD, "/home/snregales/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/lib/python3.13/re/__pycache__/_parser.cpython-313.pyc", O_RDONLY|O_CLOEXEC) = 5
+203257 openat(AT_FDCWD, "/home/snregales/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/lib/python3.13/re/__pycache__/_constants.cpython-313.pyc", O_RDONLY|O_CLOEXEC) = 5
+203257 openat(AT_FDCWD, "/home/snregales/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/lib/python3.13/re/__pycache__/_casefix.cpython-313.pyc", O_RDONLY|O_CLOEXEC) = 5
+203257 openat(AT_FDCWD, "/home/snregales/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/lib/python3.13/__pycache__/copyreg.cpython-313.pyc", O_RDONLY|O_CLOEXEC) = 5
+203257 openat(AT_FDCWD, "/home/snregales/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/lib/python3.13/__pycache__/contextlib.cpython-313.pyc", O_RDONLY|O_CLOEXEC) = 5
+203257 openat(AT_FDCWD, "/home/snregales/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/lib/python3.13/__pycache__/dis.cpython-313.pyc", O_RDONLY|O_CLOEXEC) = 5
+203257 openat(AT_FDCWD, "/home/snregales/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/lib/python3.13/__pycache__/opcode.cpython-313.pyc", O_RDONLY|O_CLOEXEC) = 5
+203257 openat(AT_FDCWD, "/home/snregales/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/lib/python3.13/__pycache__/_opcode_metadata.cpython-313.pyc", O_RDONLY|O_CLOEXEC) = 5
+203257 openat(AT_FDCWD, "/home/snregales/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/lib/python3.13/importlib/__pycache__/__init__.cpython-313.pyc", O_RDONLY|O_CLOEXEC) = 5
+203257 openat(AT_FDCWD, "/home/snregales/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/lib/python3.13/__pycache__/linecache.cpython-313.pyc", O_RDONLY|O_CLOEXEC) = 5
+203257 openat(AT_FDCWD, "/home/snregales/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/lib/python3.13/__pycache__/tokenize.cpython-313.pyc", O_RDONLY|O_CLOEXEC) = 5
+203257 openat(AT_FDCWD, "/home/snregales/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/lib/python3.13/__pycache__/token.cpython-313.pyc", O_RDONLY|O_CLOEXEC) = 5
+203257 openat(AT_FDCWD, "/home/snregales/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/lib/python3.13/__pycache__/typing.cpython-313.pyc", O_RDONLY|O_CLOEXEC) = 5
+203257 openat(AT_FDCWD, "/home/snregales/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/lib/python3.13/__pycache__/weakref.cpython-313.pyc", O_RDONLY|O_CLOEXEC) = 5
+203257 openat(AT_FDCWD, "/dev/fd", O_RDONLY|O_NONBLOCK|O_CLOEXEC|O_DIRECTORY) = 5
+203257 openat(AT_FDCWD, "/proc/self/maps", O_RDONLY|O_CLOEXEC) = 5
+203258 openat(AT_FDCWD, "/dev/fd", O_RDONLY|O_NONBLOCK|O_CLOEXEC|O_DIRECTORY) = 3
+203258 openat(AT_FDCWD, "/proc/self/maps", O_RDONLY|O_CLOEXEC) = 3
+203258 openat(AT_FDCWD, "/dev/fd", O_RDONLY|O_NONBLOCK|O_CLOEXEC|O_DIRECTORY) = 3
+203258 openat(AT_FDCWD, "/proc/self/maps", O_RDONLY|O_CLOEXEC) = 3
+203258 +++ exited with 0 +++
+203257 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=203258, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+203259 openat(AT_FDCWD, "/dev/fd", O_RDONLY|O_NONBLOCK|O_CLOEXEC|O_DIRECTORY) = 3
+203259 openat(AT_FDCWD, "/proc/self/maps", O_RDONLY|O_CLOEXEC) = 3
+203259 openat(AT_FDCWD, "/dev/fd", O_RDONLY|O_NONBLOCK|O_CLOEXEC|O_DIRECTORY) = 3
+203259 openat(AT_FDCWD, "/proc/self/maps", O_RDONLY|O_CLOEXEC) = 3
+203259 +++ exited with 0 +++
+203257 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=203259, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+203260 openat(AT_FDCWD, "/dev/fd", O_RDONLY|O_NONBLOCK|O_CLOEXEC|O_DIRECTORY) = 3
+203260 openat(AT_FDCWD, "/proc/self/maps", O_RDONLY|O_CLOEXEC) = 3
+203260 openat(AT_FDCWD, "/dev/fd", O_RDONLY|O_NONBLOCK|O_CLOEXEC|O_DIRECTORY) = 3
+203260 openat(AT_FDCWD, "/proc/self/maps", O_RDONLY|O_CLOEXEC) = 3
+203260 +++ exited with 0 +++
+203257 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=203260, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+203261 openat(AT_FDCWD, "/dev/fd", O_RDONLY|O_NONBLOCK|O_CLOEXEC|O_DIRECTORY) = 3
+203261 openat(AT_FDCWD, "/proc/self/maps", O_RDONLY|O_CLOEXEC) = 3
+203261 openat(AT_FDCWD, "/dev/fd", O_RDONLY|O_NONBLOCK|O_CLOEXEC|O_DIRECTORY) = 3
+203261 openat(AT_FDCWD, "/proc/self/maps", O_RDONLY|O_CLOEXEC) = 3
+203261 +++ exited with 0 +++
+203257 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=203261, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+203262 openat(AT_FDCWD, "/dev/fd", O_RDONLY|O_NONBLOCK|O_CLOEXEC|O_DIRECTORY) = 3
+203262 openat(AT_FDCWD, "/proc/self/maps", O_RDONLY|O_CLOEXEC) = 3
+203262 openat(AT_FDCWD, "/dev/fd", O_RDONLY|O_NONBLOCK|O_CLOEXEC|O_DIRECTORY) = 3
+203262 openat(AT_FDCWD, "/proc/self/maps", O_RDONLY|O_CLOEXEC) = 3
+203262 +++ exited with 0 +++
+203257 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=203262, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+203263 openat(AT_FDCWD, "/dev/fd", O_RDONLY|O_NONBLOCK|O_CLOEXEC|O_DIRECTORY) = 3
+203263 openat(AT_FDCWD, "/proc/self/maps", O_RDONLY|O_CLOEXEC) = 3
+203263 openat(AT_FDCWD, "/dev/fd", O_RDONLY|O_NONBLOCK|O_CLOEXEC|O_DIRECTORY) = 3
+203263 openat(AT_FDCWD, "/proc/self/maps", O_RDONLY|O_CLOEXEC) = 3
+203263 +++ exited with 0 +++
+203257 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=203263, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+203264 openat(AT_FDCWD, "/dev/fd", O_RDONLY|O_NONBLOCK|O_CLOEXEC|O_DIRECTORY) = 3
+203264 openat(AT_FDCWD, "/proc/self/maps", O_RDONLY|O_CLOEXEC) = 3
+203264 openat(AT_FDCWD, "/dev/fd", O_RDONLY|O_NONBLOCK|O_CLOEXEC|O_DIRECTORY) = 3
+203264 openat(AT_FDCWD, "/proc/self/maps", O_RDONLY|O_CLOEXEC) = 3
+203264 +++ exited with 0 +++
+203257 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=203264, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+203265 openat(AT_FDCWD, "/dev/fd", O_RDONLY|O_NONBLOCK|O_CLOEXEC|O_DIRECTORY) = 3
+203265 openat(AT_FDCWD, "/proc/self/maps", O_RDONLY|O_CLOEXEC) = 3
+203265 openat(AT_FDCWD, "/dev/fd", O_RDONLY|O_NONBLOCK|O_CLOEXEC|O_DIRECTORY) = 3
+203265 openat(AT_FDCWD, "/proc/self/maps", O_RDONLY|O_CLOEXEC) = 3
+203265 +++ exited with 0 +++
+203257 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=203265, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+203266 openat(AT_FDCWD, "/dev/fd", O_RDONLY|O_NONBLOCK|O_CLOEXEC|O_DIRECTORY) = 3
+203266 openat(AT_FDCWD, "/proc/self/maps", O_RDONLY|O_CLOEXEC) = 3
+203266 openat(AT_FDCWD, "/dev/fd", O_RDONLY|O_NONBLOCK|O_CLOEXEC|O_DIRECTORY) = 3
+203266 openat(AT_FDCWD, "/proc/self/maps", O_RDONLY|O_CLOEXEC) = 3
+203266 +++ exited with 0 +++
+203257 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=203266, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+203267 openat(AT_FDCWD, "/dev/fd", O_RDONLY|O_NONBLOCK|O_CLOEXEC|O_DIRECTORY) = 3
+203267 openat(AT_FDCWD, "/proc/self/maps", O_RDONLY|O_CLOEXEC) = 3
+203267 openat(AT_FDCWD, "/dev/fd", O_RDONLY|O_NONBLOCK|O_CLOEXEC|O_DIRECTORY) = 3
+203267 openat(AT_FDCWD, "/proc/self/maps", O_RDONLY|O_CLOEXEC) = 3
+203267 +++ exited with 0 +++
+203257 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=203267, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+203257 +++ exited with 0 +++
+203256 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=203257, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+203256 +++ exited with 0 +++

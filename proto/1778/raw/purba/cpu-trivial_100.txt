@@ -1,0 +1,3 @@
+wall 1.427 own 0.01 children 1.38
+wall 1.410 own 0.01 children 1.37
+wall 1.399 own 0.01 children 1.36

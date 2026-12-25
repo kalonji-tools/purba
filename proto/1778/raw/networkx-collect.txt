@@ -1,0 +1,6 @@
+command: env PYTHONHASHSEED=random unshare -cn <venv>/bin/python -m pytest -p no:cacheprovider -q --doctest-modules --pyargs networkx --collect-only
+cwd: the networkx clone at 49ca2290b80c1389eb4d8d8e49dcba73f8fec016
+wall: 2230 ms (date +%s%N before and after, one run, 2026-12-25 ~09:36Z)
+pytest's last line:
+10882 tests collected in 1.40s
+The full log (1 MB, one line per test id) is left out: the large-file hook refuses it.

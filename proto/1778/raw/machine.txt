@@ -1,0 +1,25 @@
+date: 2026-12-25T08:57:32Z
+nproc: 22
+cpu: Intel(R) Core(TM) Ultra 9 185H
+kernel: Linux 7.3.9 x86_64
+loadavg at start: 1.31 1.52 1.59
+hyperfine 2.0.0
+click: tags=[8.5.1 ] sha=cf19179e8e2fd54c601378cec9e0d21bb12b6fb1
+click: python 3.13.13 gil | pytest 9.2.0 | pytest-xdist 3.9.0
+click: cwd=/tmp/claude-t2-1778/suites/click command=env PYTHONHASHSEED=random unshare -cn /tmp/claude-t2-1778/venvs/click/bin/python -m pytest -p no:cacheprovider -q   [+ -n N]
+jinja2: tags=[3.1.6 ] sha=15206881c006c79667fe5154fe80c01c65410679
+jinja2: python 3.13.13 gil | pytest 9.2.0 | pytest-xdist 3.9.0
+jinja2: cwd=/tmp/claude-t2-1778/suites/jinja2 command=env PYTHONHASHSEED=random unshare -cn /tmp/claude-t2-1778/venvs/jinja2/bin/python -m pytest -p no:cacheprovider -q   [+ -n N]
+attrs: tags=[26.1.0 ] sha=7bfc49e9b22d5ba25b6e429524c3d49fee27cb36
+attrs: python 3.13.13 gil | pytest 9.2.0 | pytest-xdist 3.9.0
+attrs: cwd=/tmp/claude-t2-1778/suites/attrs command=env PYTHONHASHSEED=random unshare -cn /tmp/claude-t2-1778/venvs/attrs/bin/python -m pytest -p no:cacheprovider -q   [+ -n N]
+rich: tags=[v15.0.0 ] sha=6ac483cbea39cab124dfd3483bba70ffafb71050
+rich: python 3.13.13 gil | pytest 9.2.0 | pytest-xdist 3.9.0
+rich: cwd=/tmp/claude-t2-1778/suites/rich command=env PYTHONHASHSEED=random unshare -cn /tmp/claude-t2-1778/venvs/rich/bin/python -m pytest -p no:cacheprovider -q   [+ -n N]
+pydantic: tags=[core-v2.50.5 v2.14.4 ] sha=1642a816171707dd8c58da6fff8061a59348402c
+pydantic: python 3.13.13 gil | pytest 9.2.0 | pytest-xdist 3.9.0
+pydantic: cwd=/tmp/claude-t2-1778/suites/pydantic command=env PYTHONHASHSEED=0 unshare -cn /tmp/claude-t2-1778/venvs/pydantic/bin/python -m pytest -p no:cacheprovider -q  --ignore=tests/pydantic_core [+ -n N]
+networkx: tags=[networkx-3.7 ] sha=49ca2290b80c1389eb4d8d8e49dcba73f8fec016
+networkx: python 3.13.13 gil | pytest 9.2.0 | pytest-xdist 3.9.0
+networkx: cwd=/tmp/claude-t2-1778/suites/networkx command=env PYTHONHASHSEED=random unshare -cn /tmp/claude-t2-1778/venvs/networkx/bin/python -m pytest -p no:cacheprovider -q  --doctest-modules --pyargs networkx [+ -n N]
+done: 2026-12-25T09:33:40Z

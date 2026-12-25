@@ -1,0 +1,7 @@
+suites/click: 267 files, walk 0.5 ms (median of 5)
+suites/jinja2: 191 files, walk 0.3 ms (median of 5)
+suites/attrs: 224 files, walk 0.4 ms (median of 5)
+suites/rich: 741 files, walk 1.1 ms (median of 5)
+suites/pydantic: 1351 files, walk 2.5 ms (median of 5)
+suites/networkx: 1591 files, walk 2.8 ms (median of 5)
+/home/snregales/Projects/kalonji-tools/purba: 66961 files, walk 190.4 ms (median of 5)

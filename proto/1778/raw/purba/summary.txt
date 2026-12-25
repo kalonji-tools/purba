@@ -1,0 +1,38 @@
+median wall, ms (5 runs):
+  trivial_10        150.5
+  trivial_100      1359.8
+  trivial_1000    14726.6
+  warm_10            48.3
+  warm_100          231.1
+  warm_1000        2373.7
+  three_10          168.6
+  three_100        1591.4
+  thread_10         166.5
+  thread_100       1456.6
+  replay_10         430.7
+  replay_100       4388.9
+
+a case, trivial test          14.85 ms  (slope 100 -> 1000)
+a case, warm zygote            2.38 ms  (the zygote holds inspect, typing, weakref)
+  so the imports in a case    12.47 ms  (84% of a case)
+start of a run, fixed        -125.3 ms
+a fork that reads alone        1.16 ms each  (3 vs 1 expectation, N=100)
+a thread started               0.97 ms a case
+a replay                      14.66 ms each  (2 replays a case, N=100)
+
+CPU, median of 3, ms (own = purba's process; children = zygote + each test's process):
+  trivial_100   own       10  children     1370
+  trivial_1000  own       70  children    14850
+  warm_100      own       10  children      210
+  warm_1000     own       40  children     2110
+a case, trivial: own  0.067 ms, children  14.98 ms
+a case, warm:    own  0.033 ms, children   2.11 ms
+  (CPU ticks are 10 ms; own rounds to whole ticks per run)
+
+clone in the zygote, trivial_1000: 1000 clones, median 0.237 ms, p90 0.388 ms (strace -T, clone alone traced)
+
+clone in the zygote, warm_1000: 1000 clones, median 0.287 ms, p90 0.335 ms (strace -T, clone alone traced)
+.pyc opened by each test's process, trivial_10: [24, 24, 24, 24, 24, 24, 24, 24, 24, 24]
+.pyc opened by each test's process, warm_10: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+temporary directory, make + remove: 20000 loops, best of 5: 16.3 usec per loop

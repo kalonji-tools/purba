@@ -1,0 +1,5 @@
+Benchmark 1: /tmp/claude-t2-1778/venvs-purba/bin/purba test_three_10.py (5 runs)
+                mean     ±       σ          min     …     max
+  Wall Time    169.8 ms  ±     2.7 ms     167.1 ms  …   172.7 ms
+  Memory        17.7 MiB ±     0.1 MiB     17.5 MiB …    17.8 MiB
+ 

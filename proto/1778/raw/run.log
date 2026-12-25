@@ -1,0 +1,209 @@
+2026-12-25T08:53:01Z
+purba done 08:57:32
+date: 2026-12-25T08:57:32Z
+nproc: 22
+cpu: Intel(R) Core(TM) Ultra 9 185H
+kernel: Linux 7.3.9 x86_64
+loadavg at start: 1.31 1.52 1.59
+hyperfine 2.0.0
+click: tags=[8.5.1 ] sha=cf19179e8e2fd54c601378cec9e0d21bb12b6fb1
+click: python 3.13.13 gil | pytest 9.2.0 | pytest-xdist 3.9.0
+click: cwd=/tmp/claude-t2-1778/suites/click command=env PYTHONHASHSEED=random unshare -cn /tmp/claude-t2-1778/venvs/click/bin/python -m pytest -p no:cacheprovider -q   [+ -n N]
+jinja2: tags=[3.1.6 ] sha=15206881c006c79667fe5154fe80c01c65410679
+jinja2: python 3.13.13 gil | pytest 9.2.0 | pytest-xdist 3.9.0
+jinja2: cwd=/tmp/claude-t2-1778/suites/jinja2 command=env PYTHONHASHSEED=random unshare -cn /tmp/claude-t2-1778/venvs/jinja2/bin/python -m pytest -p no:cacheprovider -q   [+ -n N]
+attrs: tags=[26.1.0 ] sha=7bfc49e9b22d5ba25b6e429524c3d49fee27cb36
+attrs: python 3.13.13 gil | pytest 9.2.0 | pytest-xdist 3.9.0
+attrs: cwd=/tmp/claude-t2-1778/suites/attrs command=env PYTHONHASHSEED=random unshare -cn /tmp/claude-t2-1778/venvs/attrs/bin/python -m pytest -p no:cacheprovider -q   [+ -n N]
+rich: tags=[v15.0.0 ] sha=6ac483cbea39cab124dfd3483bba70ffafb71050
+rich: python 3.13.13 gil | pytest 9.2.0 | pytest-xdist 3.9.0
+rich: cwd=/tmp/claude-t2-1778/suites/rich command=env PYTHONHASHSEED=random unshare -cn /tmp/claude-t2-1778/venvs/rich/bin/python -m pytest -p no:cacheprovider -q   [+ -n N]
+pydantic: tags=[core-v2.50.5 v2.14.4 ] sha=1642a816171707dd8c58da6fff8061a59348402c
+pydantic: python 3.13.13 gil | pytest 9.2.0 | pytest-xdist 3.9.0
+pydantic: cwd=/tmp/claude-t2-1778/suites/pydantic command=env PYTHONHASHSEED=0 unshare -cn /tmp/claude-t2-1778/venvs/pydantic/bin/python -m pytest -p no:cacheprovider -q  --ignore=tests/pydantic_core [+ -n N]
+networkx: tags=[networkx-3.7 ] sha=49ca2290b80c1389eb4d8d8e49dcba73f8fec016
+networkx: python 3.13.13 gil | pytest 9.2.0 | pytest-xdist 3.9.0
+networkx: cwd=/tmp/claude-t2-1778/suites/networkx command=env PYTHONHASHSEED=random unshare -cn /tmp/claude-t2-1778/venvs/networkx/bin/python -m pytest -p no:cacheprovider -q  --doctest-modules --pyargs networkx [+ -n N]
+Benchmark 1: click-plain (3 runs)
+                mean     ±       σ          min     …     max
+  Wall Time    3.258 s   ±   0.052 s      3.222 s   …   3.318 s
+  Memory       139.1 MiB ±     0.3 MiB    138.8 MiB …   139.4 MiB
+ 
+Benchmark 1: click-n1 (3 runs)
+                mean     ±       σ          min     …     max
+  Wall Time    4.049 s   ±   0.089 s      3.964 s   …   4.141 s
+  Memory       139.4 MiB ±     0.1 MiB    139.3 MiB …   139.4 MiB
+ 
+Benchmark 1: click-n2 (3 runs)
+                mean     ±       σ          min     …     max
+  Wall Time    3.300 s   ±   0.038 s      3.257 s   …   3.327 s
+  Memory       139.3 MiB ±     0.3 MiB    139.0 MiB …   139.5 MiB
+ 
+Benchmark 1: click-n4 (3 runs)
+                mean     ±       σ          min     …     max
+  Wall Time    3.618 s   ±   0.016 s      3.602 s   …   3.634 s
+  Memory       138.6 MiB ±     0.1 MiB    138.5 MiB …   138.7 MiB
+ 
+Benchmark 1: click-n16 (3 runs)
+                mean     ±       σ          min     …     max
+  Wall Time    8.251 s   ±   0.156 s      8.144 s   …   8.430 s
+  Memory       137.8 MiB ±     0.2 MiB    137.6 MiB …   138.0 MiB
+ 
+Benchmark 1: click-n22 (3 runs)
+                mean     ±       σ          min     …     max
+  Wall Time   10.284 s   ±   0.314 s      9.933 s   …  10.539 s
+  Memory       137.7 MiB ±     0.7 MiB    136.8 MiB …   138.2 MiB
+ 
+Benchmark 1: jinja2-plain (3 runs)
+                mean     ±       σ          min     …     max
+  Wall Time    1.319 s   ±   0.005 s      1.315 s   …   1.325 s
+  Memory        64.0 MiB ±     0.4 MiB     63.7 MiB …    64.5 MiB
+ 
+Benchmark 1: jinja2-n1 (3 runs)
+                mean     ±       σ          min     …     max
+  Wall Time    1.660 s   ±   0.008 s      1.653 s   …   1.668 s
+  Memory        64.3 MiB ±     0.3 MiB     64.0 MiB …    64.6 MiB
+ 
+Benchmark 1: jinja2-n2 (3 runs)
+                mean     ±       σ          min     …     max
+  Wall Time    1.425 s   ±   0.095 s      1.356 s   …   1.533 s
+  Memory        63.6 MiB ±     0.3 MiB     63.3 MiB …    63.8 MiB
+ 
+Benchmark 1: jinja2-n4 (3 runs)
+                mean     ±       σ          min     …     max
+  Wall Time    1.324 s   ±   0.027 s      1.294 s   …   1.348 s
+  Memory        62.9 MiB ±     0.4 MiB     62.6 MiB …    63.3 MiB
+ 
+Benchmark 1: jinja2-n16 (3 runs)
+                mean     ±       σ          min     …     max
+  Wall Time    2.540 s   ±   0.037 s      2.498 s   …   2.567 s
+  Memory        62.6 MiB ±     0.4 MiB     62.3 MiB …    63.1 MiB
+ 
+Benchmark 1: jinja2-n22 (3 runs)
+                mean     ±       σ          min     …     max
+  Wall Time    3.196 s   ±   0.114 s      3.094 s   …   3.319 s
+  Memory        62.6 MiB ±     0.4 MiB     62.4 MiB …    63.1 MiB
+ 
+Benchmark 1: attrs-plain (3 runs)
+                mean     ±       σ          min     …     max
+  Wall Time    4.986 s   ±   0.088 s      4.885 s   …   5.042 s
+  Memory        76.9 MiB ±     0.4 MiB     76.4 MiB …    77.2 MiB
+ 
+Benchmark 1: attrs-n1 (3 runs)
+                mean     ±       σ          min     …     max
+  Wall Time    5.621 s   ±   0.145 s      5.505 s   …   5.783 s
+  Memory        77.1 MiB ±     0.5 MiB     76.6 MiB …    77.6 MiB
+ 
+Benchmark 1: attrs-n2 (3 runs)
+                mean     ±       σ          min     …     max
+  Wall Time    3.825 s   ±   0.056 s      3.783 s   …   3.889 s
+  Memory        74.4 MiB ±     0.7 MiB     73.7 MiB …    75.1 MiB
+ 
+Benchmark 1: attrs-n4 (3 runs)
+                mean     ±       σ          min     …     max
+  Wall Time    3.653 s   ±   0.069 s      3.600 s   …   3.732 s
+  Memory        67.6 MiB ±     0.2 MiB     67.4 MiB …    67.8 MiB
+ 
+Benchmark 1: attrs-n16 (3 runs)
+                mean     ±       σ          min     …     max
+  Wall Time    4.522 s   ±   0.056 s      4.474 s   …   4.584 s
+  Memory        63.4 MiB ±     0.8 MiB     62.5 MiB …    64.2 MiB
+ 
+Benchmark 1: attrs-n22 (3 runs)
+                mean     ±       σ          min     …     max
+  Wall Time    5.197 s   ±   0.082 s      5.136 s   …   5.291 s
+  Memory        64.2 MiB ±     0.6 MiB     63.7 MiB …    64.9 MiB
+ 
+Benchmark 1: rich-plain (3 runs)
+                mean     ±       σ          min     …     max
+  Wall Time    3.755 s   ±   0.023 s      3.729 s   …   3.774 s
+  Memory        69.2 MiB ±     0.4 MiB     68.7 MiB …    69.6 MiB
+ 
+Benchmark 1: rich-n1 (3 runs)
+                mean     ±       σ          min     …     max
+  Wall Time    4.089 s   ±   0.032 s      4.063 s   …   4.125 s
+  Memory        70.0 MiB ±     0.4 MiB     69.5 MiB …    70.3 MiB
+ 
+Benchmark 1: rich-n2 (3 runs)
+                mean     ±       σ          min     …     max
+  Wall Time    2.845 s   ±   0.008 s      2.836 s   …   2.852 s
+  Memory        67.5 MiB ±     0.2 MiB     67.3 MiB …    67.6 MiB
+ 
+Benchmark 1: rich-n4 (3 runs)
+                mean     ±       σ          min     …     max
+  Wall Time    2.839 s   ±   0.019 s      2.817 s   …   2.851 s
+  Memory        64.9 MiB ±     0.1 MiB     64.9 MiB …    65.1 MiB
+ 
+Benchmark 1: rich-n16 (3 runs)
+                mean     ±       σ          min     …     max
+  Wall Time    3.319 s   ±   0.012 s      3.307 s   …   3.330 s
+  Memory        62.9 MiB ±     0.7 MiB     62.3 MiB …    63.8 MiB
+ 
+Benchmark 1: rich-n22 (3 runs)
+                mean     ±       σ          min     …     max
+  Wall Time    4.364 s   ±   0.037 s      4.333 s   …   4.405 s
+  Memory        62.5 MiB ±     0.4 MiB     62.1 MiB …    62.9 MiB
+ 
+Benchmark 1: pydantic-plain (3 runs)
+                mean     ±       σ          min     …     max
+  Wall Time   23.458 s   ±   0.303 s     23.180 s   …  23.780 s
+  Memory       217.3 MiB ±     0.2 MiB    217.1 MiB …   217.5 MiB
+ 
+Benchmark 1: pydantic-n1 (3 runs)
+                mean     ±       σ          min     …     max
+  Wall Time   27.139 s   ±   0.085 s     27.086 s   …  27.236 s
+  Memory       226.5 MiB ±     0.4 MiB    226.1 MiB …   226.8 MiB
+ 
+  Warning: The first benchmarking run for this command was significantly slower than the rest (27.236 s). This could be caused by (filesystem) caches that were not filled until after the first run. You are already using the '--warmup' option which helps to fill these caches before the actual benchmark. You can either try to increase the warmup count further or re-run this benchmark on a quiet system in case it was a random outlier. Alternatively, consider using the '--prepare' option to clear the caches before each timing run.
+ 
+Benchmark 1: pydantic-n2 (3 runs)
+                mean     ±       σ          min     …     max
+  Wall Time   18.011 s   ±   0.189 s     17.900 s   …  18.229 s
+  Memory       198.3 MiB ±     0.5 MiB    197.9 MiB …   198.9 MiB
+ 
+Benchmark 1: pydantic-n4 (3 runs)
+                mean     ±       σ          min     …     max
+  Wall Time   16.436 s   ±   0.094 s     16.350 s   …  16.537 s
+  Memory       195.4 MiB ±     0.3 MiB    195.1 MiB …   195.6 MiB
+ 
+Benchmark 1: pydantic-n16 (3 runs)
+                mean     ±       σ          min     …     max
+  Wall Time   17.346 s   ±   0.329 s     17.072 s   …  17.711 s
+  Memory       213.9 MiB ±     0.7 MiB    213.1 MiB …   214.4 MiB
+ 
+Benchmark 1: pydantic-n22 (3 runs)
+                mean     ±       σ          min     …     max
+  Wall Time   20.870 s   ±   0.196 s     20.644 s   …  20.985 s
+  Memory       240.0 MiB ±     0.8 MiB    239.5 MiB …   240.9 MiB
+ 
+Benchmark 1: networkx-plain (3 runs)
+                mean     ±       σ          min     …     max
+  Wall Time      1.3 min ±     0.0 min      1.2 min …     1.3 min
+  Memory       525.0 MiB ±     0.2 MiB    524.8 MiB …   525.1 MiB
+ 
+Benchmark 1: networkx-n1 (3 runs)
+                mean     ±       σ          min     …     max
+  Wall Time      1.3 min ±     0.0 min      1.3 min …     1.4 min
+  Memory       526.1 MiB ±     1.2 MiB    524.7 MiB …   526.9 MiB
+ 
+Benchmark 1: networkx-n2 (3 runs)
+                mean     ±       σ          min     …     max
+  Wall Time   48.820 s   ±   1.498 s     47.091 s   …  49.697 s
+  Memory       451.0 MiB ±    31.9 MiB    432.5 MiB …   487.8 MiB
+ 
+Benchmark 1: networkx-n4 (3 runs)
+                mean     ±       σ          min     …     max
+  Wall Time   38.150 s   ±   1.198 s     37.275 s   …  39.516 s
+  Memory       421.3 MiB ±    29.2 MiB    390.2 MiB …   448.2 MiB
+ 
+Benchmark 1: networkx-n16 (3 runs)
+                mean     ±       σ          min     …     max
+  Wall Time   38.043 s   ±   0.274 s     37.851 s   …  38.356 s
+  Memory       397.6 MiB ±    15.4 MiB    384.2 MiB …   414.3 MiB
+ 
+Benchmark 1: networkx-n22 (3 runs)
+                mean     ±       σ          min     …     max
+  Wall Time   41.253 s   ±   1.314 s     40.244 s   …  42.739 s
+  Memory       382.5 MiB ±    11.6 MiB    374.8 MiB …   395.8 MiB
+ 
+suites done 09:33:40
