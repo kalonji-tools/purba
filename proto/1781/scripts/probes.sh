@@ -30,3 +30,11 @@ run read-early read "$PROTO" test_read.py PURBA_PROTO_LOOP=early
 # Q5 and the rest: a sync test or a sync fixture beside an async fixture.
 run sync-main sync "$MAIN" test_sync.py
 run sync-proto sync "$PROTO" test_sync.py
+# The order of the build, and a sync test that runs its own loop on main.
+run order-proto order "$PROTO" test_order.py
+run today-main today "$MAIN" test_today.py
+# The wheel behind each bin: main 0f3327f5 is c1792f58, proto 97ef3a28 is 396b7605.
+for venv in /tmp/claude-p-1802/venv-main "$root/venv-proto"; do
+  url=$(jq -r .url "$venv"/lib/python3.13/site-packages/purba-*.dist-info/direct_url.json)
+  echo "$venv: $(sha256sum "${url#file://}" | cut -c1-16)"
+done > "$out/wheels.txt"
