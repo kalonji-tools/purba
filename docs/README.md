@@ -47,6 +47,7 @@
 - [`isinstance` takes a class by its name, and `startswith` and `endswith` take an expected value](decisions/isinstance-takes-a-class-by-its-name-and-startswith-and-endswith-take-an-expected-value.md)
 - [purba names every name the fewest edits from an unknown word, within a third of it outside a query](decisions/purba-names-every-name-the-fewest-edits-from-an-unknown-word-within-a-third-of-it-outside-a-query.md)
 - [purba picks a test by its name, and the tests of a run by one query](decisions/purba-picks-a-test-by-its-name-and-the-tests-of-a-run-by-one-query.md)
+- [purba runs an async test, and designs it before version 1](decisions/purba-runs-an-async-test-and-designs-it-before-version-1.md)
 
 ### query
 
@@ -88,6 +89,7 @@
 - [purba can run the cases of a module side by side from the module's zygote, and runs the modules in turn](decisions/purba-can-run-the-cases-of-a-module-side-by-side-from-the-modules-zygote-and-runs-the-modules-in-turn.md)
 - [purba ends each child that the process of a case leaves alive](decisions/purba-ends-each-child-that-the-process-of-a-case-leaves-alive.md)
 - [purba puts a case's temporary directory back after each fork that reads an expectation alone](decisions/purba-puts-a-cases-temporary-directory-back-after-each-fork-that-reads-an-expectation-alone.md)
+- [purba runs an async test, and designs it before version 1](decisions/purba-runs-an-async-test-and-designs-it-before-version-1.md)
 
 ### fixtures
 
@@ -105,6 +107,7 @@
 - [Fixtures undoes stocks in reverse order, and a stock's method that raises is a project error](decisions/fixtures-undoes-stocks-in-reverse-order-and-a-stocks-method-that-raises-is-a-project-error.md)
 - [purba checks a stock's undo, gives each case a temporary directory of its own, and watches the tree](decisions/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md)
 - [purba names every name the fewest edits from an unknown word, within a third of it outside a query](decisions/purba-names-every-name-the-fewest-edits-from-an-unknown-word-within-a-third-of-it-outside-a-query.md)
+- [purba runs an async test, and designs it before version 1](decisions/purba-runs-an-async-test-and-designs-it-before-version-1.md)
 
 ### assertion
 

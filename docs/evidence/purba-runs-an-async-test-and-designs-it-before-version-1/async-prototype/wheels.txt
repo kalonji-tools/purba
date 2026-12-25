@@ -1,0 +1,2 @@
+/tmp/claude-p-1802/venv-main: 0f3327f5a888ee49
+/tmp/claude-p-1781/venv-proto: 97ef3a28c7751536

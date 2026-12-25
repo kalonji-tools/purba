@@ -31,6 +31,7 @@ No record says whether purba builds an async fixture.
 **Execution refuses an async fixture until purba runs an async test.**
 No loop and no task run an async fixture yet.
 When the design of execution says how purba runs an async test, it picks them, and lifts this refusal.
+[purba runs an async test, and designs it before version 1](purba-runs-an-async-test-and-designs-it-before-version-1.md#decision-outcome) holds that purba runs one.
 
 ```python
 async def pool() -> Pool:
