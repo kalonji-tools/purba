@@ -26,11 +26,11 @@ Each line links the file that states its rule, and the section of a record that 
 - Before an answer picks or changes a form that a tester writes or reads, have it rated blind. ([a form that a tester meets is rated blind before it is decided](docs/decisions/a-form-that-a-tester-meets-is-rated-blind-before-it-is-decided.md#decision-outcome))
 - In the spec of a blind rating, put one criterion first, and name each criterion that the rating adds. Where the seven criteria apply, also name the case of criterion 3 and the behaviour of criterion 6. ([a blind rating shows each form's strong and weak points on the criteria its spec names, and ranks no form](docs/decisions/a-blind-rating-shows-each-forms-strong-and-weak-points-on-the-criteria-its-spec-names-and-ranks-no-form.md#decision-outcome))
 
-## When you prototype or research
+## When you prototype, research or do a task
 
-- Post the findings of a research to its issue, and push no branch. ([a prototype's branch goes when its map closes](docs/decisions/a-prototypes-branch-goes-when-its-map-closes.md#decision-outcome))
-- Push a prototype to `proto/<issue>-<slug>`. ([a prototype's branch goes when its map closes](docs/decisions/a-prototypes-branch-goes-when-its-map-closes.md#decision-outcome))
-- When you close a map, or an issue with no map, delete the branch of each prototype in it. First post the name and the tip SHA of each branch on the issue. ([a prototype's branch goes when its map closes](docs/decisions/a-prototypes-branch-goes-when-its-map-closes.md#decision-outcome))
+- Post the findings of a research to its issue. ([the branch of a research, a prototype or a task goes when its map closes](docs/decisions/a-prototypes-branch-goes-when-its-map-closes.md#decision-outcome))
+- Push a prototype to `proto/<issue>-<slug>`. A research or a task may push a branch of the same form. ([the branch of a research, a prototype or a task goes when its map closes](docs/decisions/a-prototypes-branch-goes-when-its-map-closes.md#decision-outcome))
+- When you close a map, or an issue with no map, delete the branch of each issue in it. First post the name and the tip SHA of each branch on the map, or on the issue with no map. ([the branch of a research, a prototype or a task goes when its map closes](docs/decisions/a-prototypes-branch-goes-when-its-map-closes.md#decision-outcome))
 
 ## When you open a pull request
 

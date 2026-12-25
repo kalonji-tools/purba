@@ -1,8 +1,8 @@
-# A prototype's branch goes when its map closes
+# The branch of a research, a prototype or a task goes when its map closes
 
 ## Context and Problem Statement
 
-A skill told an agent to push a branch for each prototype and each research, and never to merge it.
+A prototype or a research can push a branch that no pull request merges.
 No rule said when such a branch goes.
 [A record keeps a copy of the evidence it cites](a-record-keeps-a-copy-of-the-evidence-it-cites.md#decision-outcome), so no record needs the branch.
 
@@ -21,6 +21,9 @@ No rule said when such a branch goes.
 - **A job that deletes a branch a fixed time after its issue closes.** The job needs the power to delete a branch.
 - **A delete with no undo.** A deleted branch then has no way back.
 - **A copy in the pull request of each prototype.** It keeps code that can run again on `main`, and each prototype costs one more post pass.
+- **A branch for a prototype only, or for a research and a prototype only.** A task or a research then has no branch for the files that a later issue of its map reads.
+- **A prefix for each type: `research/`, `proto/` and `task/`.** The `wayfinder:` label of the issue already gives its type.
+- **The undo list on the issue of each branch.** The closer of a map then posts one list for each issue, where one list on the map holds them all.
 
 ## Decision Outcome
 
@@ -28,21 +31,25 @@ No rule said when such a branch goes.
 
 **Area:** workflow
 
-**A prototype's branch goes when its map closes.**
+**The branch of a research, a prototype or a task goes when its map closes.**
+A later issue of the map may read what the branch holds.
 
-- **Only a prototype pushes a branch.** Its name is `proto/<issue>-<slug>`, so that the closer of a map finds the branch of each prototype in it. A record that names such a branch holds its issue number, as an exception that [a decision record is rewritten, not amended](a-record-is-rewritten-not-amended.md#decision-outcome) names. A research posts its findings to its issue.
-- **The closer of a map deletes the branch of each prototype in it.** When the issue of a prototype has no map, the closer of that issue deletes the branch.
-- **Each delete first posts the name and the tip SHA of each branch on its issue.** That list is the undo while GitHub keeps the commit.
+- **A prototype pushes a branch, and a research or a task may push one.** A grilling pushes none. A research posts its findings to its issue.
+- **Each such branch is `proto/<issue>-<slug>`.** The closer of a map then finds the branch of each issue in it. A record that names such a branch holds its issue number, as an exception that [a decision record is rewritten, not amended](a-record-is-rewritten-not-amended.md#decision-outcome) names.
+- **The closer of a map deletes the branch of each issue in it.** When an issue has no map, the closer of that issue deletes its branch.
+- **Each delete first posts the name and the tip SHA of each branch on the map, or on the issue that has no map.** That list is the undo while GitHub keeps the commit.
 
 **Downside:**
 
-- **A record that cites a prototype after its branch goes copies from a commit on no ref.** Nothing promises that such a commit still opens.
+- **A record that cites such a branch after it goes copies from a commit on no ref.** Nothing promises that such a commit still opens.
 - **A link that names a deleted branch answers 404.** Issues and comments hold such links, and nobody edits them.
-- **A skill still tells an agent to push a throwaway branch.** A line in `AGENTS.md` wins over the text of a skill, so only an agent that reads `AGENTS.md` follows this rule.
+- **`proto/` names the branch of a research or a task as if it held a prototype.** The reader finds the type in the label of the issue.
 
 ## Confirmation
 
 No command checks that a branch goes when its map closes.
+
+[Which issues of a map push a branch, and when does each branch go?](https://github.com/kalonji-tools/purba/issues/1801) decided which issues push a branch, its name, and where the undo list goes.
 
 ## Evidence
 
