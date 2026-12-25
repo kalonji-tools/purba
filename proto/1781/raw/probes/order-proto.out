@@ -1,0 +1,6 @@
+test_order.py::test_order failed
+    assert got == ["first, async", "second, sync"]
+      expected  ['first, async', 'second, sync']
+      reading   ['second, sync', 'first, async']
+1 case: 1 failed
+rerun 1 failed: purba @.purba/failed.q
