@@ -218,6 +218,7 @@
 - [The agent that marks a pull request ready watches it](decisions/the-agent-that-marks-a-pull-request-ready-watches-it.md)
 - [The person owns the Decision Outcome](decisions/the-person-owns-the-decision-outcome.md)
 - [The `sign` job signs only the pull request into `main`](decisions/the-sign-job-signs-only-the-pull-request-into-main.md)
+- [The type of an issue ranks it in its map: a research, then a prototype or a grilling, then a task](decisions/the-type-of-an-issue-ranks-it-in-its-map.md)
 
 ## How a record is written
 
