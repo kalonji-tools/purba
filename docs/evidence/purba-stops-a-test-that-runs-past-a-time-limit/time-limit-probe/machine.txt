@@ -1,0 +1,7 @@
+date: 2026-12-25T18:25:06Z
+power: AC online=0, battery 24% at 18:32:49Z
+model name	: Intel(R) Core(TM) Ultra 9 185H
+threads: 22
+kernel: Linux 7.3.9
+python: 3.13.13 ''
+main wheel: release wheel of c1792f58, sha256 0f3327f5a888ee49 (crates/ unchanged to d1cb1ac6)

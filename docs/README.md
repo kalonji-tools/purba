@@ -90,6 +90,7 @@
 - [purba ends each child that the process of a case leaves alive](decisions/purba-ends-each-child-that-the-process-of-a-case-leaves-alive.md)
 - [purba puts a case's temporary directory back after each fork that reads an expectation alone](decisions/purba-puts-a-cases-temporary-directory-back-after-each-fork-that-reads-an-expectation-alone.md)
 - [purba runs an async test, and designs it before version 1](decisions/purba-runs-an-async-test-and-designs-it-before-version-1.md)
+- [purba stops a test that runs past a time limit](decisions/purba-stops-a-test-that-runs-past-a-time-limit.md)
 
 ### fixtures
 

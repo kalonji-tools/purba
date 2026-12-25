@@ -47,6 +47,7 @@ Each one needs the read of a frame, a pid or the way that execution forks.
 
 [purba divides by responsibility and not by language](purba-divides-by-responsibility-and-not-by-language.md#decision-outcome) names the parts.
 [purba can run the cases of a module side by side from the module's zygote, and runs the modules in turn](purba-can-run-the-cases-of-a-module-side-by-side-from-the-modules-zygote-and-runs-the-modules-in-turn.md#decision-outcome) holds what runs at once.
+[purba stops a test that runs past a time limit](purba-stops-a-test-that-runs-past-a-time-limit.md#decision-outcome) holds whether a test stops at a time limit.
 
 **Downside:**
 
