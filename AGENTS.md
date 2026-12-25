@@ -84,6 +84,7 @@ Each line links the file that states its rule, and the section of a record that 
 - Probe purba on a wheel built from a named commit, never on a script that imitates it. ([a claim links what decides it](docs/decisions/a-claim-links-what-decides-it.md#decision-outcome))
 - Where no probe can run, say that the claim is unmeasured. Say that a judgement is one. ([a claim links what decides it](docs/decisions/a-claim-links-what-decides-it.md#decision-outcome))
 - Cite the originator of a concept that purba borrows in the record that adopts it, or label the source `secondary`. Say where purba departs from it, and why. ([a claim links what decides it](docs/decisions/a-claim-links-what-decides-it.md#decision-outcome))
+- Before you post a design spec or a pull request body, or add rows to a record, run the [claim walk](docs/agents/claim-walk.md) on the draft. ([the author runs a claim walk on its own draft before it posts it](docs/decisions/the-author-runs-a-claim-walk-on-its-own-draft-before-it-posts-it.md#decision-outcome))
 
 ## After the merge
 
