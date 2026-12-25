@@ -1,0 +1,2 @@
+$ venv-main/bin/python -I -m timeit -n 200 -r 5 'sum(range(500_000))'
+200 loops, best of 5: 4.99 msec per loop
