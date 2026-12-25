@@ -30,7 +30,7 @@ A report of the agent's sessions found that the person who decides corrected the
 
 ## Decision Outcome
 
-**Reach:** [issue](../../CONTEXT.md#issue) [design spec](../../CONTEXT.md#design-spec) [pull request](../../CONTEXT.md#pull-request) [post pass](../../CONTEXT.md#post-pass) [test critique](../../CONTEXT.md#test-critique) `docs/decisions/*.md` `/AGENTS.md` `/CONTEXT.md` `docs/decisions/.template.md` `docs/agents/post-pass.md` `docs/agents/test-critique.md`
+**Reach:** [issue](../../CONTEXT.md#issue) [design spec](../../CONTEXT.md#design-spec) [pull request](../../CONTEXT.md#pull-request) [post pass](../../CONTEXT.md#post-pass) [test critique](../../CONTEXT.md#test-critique) `docs/decisions/*.md` `/AGENTS.md` `/CONTEXT.md` `docs/decisions/.template.md` `docs/agents/post-pass.md` `docs/agents/test-critique.md` `docs/agents/claim-walk.md`
 
 **Area:** writing
 
@@ -90,6 +90,7 @@ The person decides on each of them.
 ## Confirmation
 
 No command checks a claim.
+The author first runs a [claim walk](../../CONTEXT.md#claim-walk), as [the author runs a claim walk on its own draft before it posts it](the-author-runs-a-claim-walk-on-its-own-draft-before-it-posts-it.md#decision-outcome) asks.
 Step 5 of [the post pass](../agents/post-pass.md) judges each claim in the pull request body and the design spec.
 The reviewer judges the claims of the issue, the records and the post pass.
 The reviewer also judges the claims in the comment of a test critique.

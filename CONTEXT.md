@@ -58,6 +58,10 @@ One call of a [test](#test), which a [run](#run) gives at most one [outcome](#ou
 
 A sentence that states a fact, which a command or a link can decide. A sentence that judges is not one.
 
+### Claim walk
+
+The author's check of each [claim](#claim) in its own draft, before it posts the draft.
+
 ### Coder
 
 The [actor](#actor) that implements a settled decision in code.
