@@ -29,15 +29,14 @@ A repository of the prototype ran each option.
 
 **Area:** tooling
 
-**`ci.yml` runs a lane of the lint, `Quality-macOS`, `Scripts` and `Scripts-macOS` only when a pull request changes a path that `.config/gates` marks for it.**
+**`ci.yml` runs a lane of the lint and `Scripts` only when a pull request changes a path that `.config/gates` marks for it.**
 The job `changed` first decides whether each one runs.
 Of the options that let no broken lint through, these lanes gave the verdict of `CI` soonest on a pull request that changed no code.
 
 | work | starts on a path marked | `CI` requires |
 |---|---|---|
 | a lane of the lint, in `Quality` | `lint-<lane>` | that `Quality` succeeded |
-| `Quality-macOS` | `lint-macos` | what `changed` asked |
-| `Scripts` and `Scripts-macOS` | `scripts` | what `changed` asked |
+| `Scripts` | `scripts` | what `changed` asked |
 | `rust` and `wheel` | `build` | what `changed` asked |
 
 `.config/lanes` names the lanes of each lint.
@@ -46,7 +45,6 @@ Of the options that let no broken lint through, these lanes gave the verdict of 
 - **The lane `always` runs on every pull request.** It holds each lint that reads every path, and the two lints of `.github/`, which take a few seconds.
 - **A lint that `.config/lanes` does not name runs on every pull request.** Until it has a lane, a new lint costs time but never skips.
 - **For a lane, `.config/gates` marks what its lints read, their own code and the files of mise.**
-- **`lint-macos` marks the code of a lint, the files of mise and what clippy compiles.** The job `rust` runs only the tests, so clippy reads code under `cfg(target_os = "macos")` only in `Quality-macOS`. A change to `docs/` cannot break a script. It can only show a defect that the script already has.
 - **`prek` runs in each run of `Quality`, and skips three hooks.** `shellcheck` and `editorconfig-checker` each run a lint that the lane step of `Quality` runs when its lane starts. `no-commit-to-branch` refuses a checkout of `main`, which a run on a push to `main` is, and a job commits nothing.
 - **A notice of `Quality` names each lane that started, and its log names each lint that skipped.**
 
@@ -59,7 +57,6 @@ Of the options that let no broken lint through, these lanes gave the verdict of 
 - **A wrong mark skips a lint.** `lint:gates` refuses a path with no mark, and no command checks that a mark is right.
 - **A path that no lane reads starts only the lane `always`.** `docs/agents/` is one, so a change there runs no lint of a lane.
 - **The head decides which lints run.** `changed` and `Quality` run `lanes.sh` from the head, and `lanes.sh` reads `.config/lanes` there. A change to either starts every lane only because the base marks both for every lane. No command checks those two marks.
-- **A defect that a script already has shows later on macOS.** A pull request that changes only `docs/` runs no lint on macOS.
 - **Each job that can skip, and `Quality`, waits for `changed`.** It takes a runner and a few seconds before any of them starts.
 
 ## Confirmation

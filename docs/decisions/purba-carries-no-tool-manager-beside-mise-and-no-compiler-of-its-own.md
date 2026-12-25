@@ -107,7 +107,7 @@ The toolchain is therefore named by a date, which resolves only to itself.
 
 | property | check |
 |---|---|
-| the extension loads, rather than merely linking | ✅ `.github/workflows/ci.yml`, on Linux and macOS and on every interpreter above the floor |
+| the extension loads, rather than merely linking | ✅ `.github/workflows/ci.yml` on Linux and `.github/workflows/daily.yml` on macOS, each on every interpreter above the floor |
 | a host compiler is present | nothing checks this. The build fails at the first build script, loudly |
 
 The `ci.yml` check is worth naming precisely.

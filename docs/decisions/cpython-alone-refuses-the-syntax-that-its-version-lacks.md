@@ -47,7 +47,7 @@ Parsing reads only `errors()`.
 ## Confirmation
 
 `mise run test:rust` checks that parsing passes each construct of the research's table.
-The `wheel` job of `ci.yml` runs `mise run test:wheel` on each OS and each Python version.
+The `wheel` job of `ci.yml` runs `mise run test:wheel` on Linux, on each Python version, and the `wheel` job of `daily.yml` runs it on macOS.
 It checks that a module that opens with `lazy import os`, or with `f((a)=1)`, prints a project error in CPython's words.
 It also checks that the module's test prints as blocked.
 

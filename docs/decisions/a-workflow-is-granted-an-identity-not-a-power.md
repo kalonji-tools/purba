@@ -56,7 +56,7 @@ For `purba-sign`, the narrowing is no boundary, because a forger needs the one p
 The environment `sign` holds the key of `purba-sign` instead.
 
 **The token that reports a failure is not this one.**
-`.github/scripts/report-run-failure.sh` opens or comments on an issue when `bump.yml`, `release.yml` or `publish.yml` fails.
+`.github/scripts/report-run-failure.sh` opens or comments on an issue when `bump.yml`, `release.yml`, `publish.yml` or `daily.yml` reports a failure.
 This identity may not do that, so each of those steps keeps `GITHUB_TOKEN`.
 A change that points one of them at the App token would stop the only thing that reports a failed run of its workflow.
 

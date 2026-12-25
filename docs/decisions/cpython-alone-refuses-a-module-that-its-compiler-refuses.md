@@ -46,7 +46,7 @@ Parsing runs no `SemanticSyntaxChecker`, and no `compile()`.
 ## Confirmation
 
 `mise run test:rust` checks that each module that the research's table writes out parses. The table is [parsing-ruff-and-cpython.md L342-L357 at 25249e34](../evidence/cpython-alone-refuses-a-module-that-its-compiler-refuses/ruff-cpython-disagreements/parsing-ruff-and-cpython.md).
-The `wheel` job of `ci.yml` runs `mise run test:wheel` on each OS and each Python version.
+The `wheel` job of `ci.yml` runs `mise run test:wheel` on Linux, on each Python version, and the `wheel` job of `daily.yml` runs it on macOS.
 It checks that a module that opens with `return 1` prints a project error in CPython's words.
 It also checks that the module's test prints as blocked.
 It checks too that a module of `return 1` alone prints only the count.

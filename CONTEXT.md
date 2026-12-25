@@ -82,6 +82,10 @@ A place that sets a [dial](#dial): code, the command line, the environment, the 
 
 What a [run](#run) met, in numbers: each [case](#case) once, by its [outcome](#outcome) or as a [blocked](#blocked-test) or [unreached test](#unreached-test), and each error once, by its [kind](#kind). Reporting prints it on stdout below each line of the run, save the line that reruns the failures, and renders the exit code from it.
 
+### Daily check
+
+A check that runs on `main` once a day and refuses no merge. It is no [gate](#gate).
+
 ### Debrief
 
 A comment on a merged [pull request](#pull-request) that says where the change differs from its [implementation plan](#implementation-plan). It is owed only where the two differ.
@@ -195,6 +199,10 @@ The [actor](#actor) that builds a library against purba's [public surface](#publ
 ### Location
 
 A place purba writes into. A [commit message](#commit-message), an [issue](#issue) and `docs/decisions/` are three of them.
+
+### Lost job
+
+A job that GitHub cancels before any runner takes it, so it ran no step. A [daily check](#daily-check) waits for the next day rather than failing on it.
 
 ### Maintainer
 
