@@ -251,6 +251,9 @@ impl Purba<'_> {
     }
 }
 
+/// PROTOTYPE: the pid of the case that purba reads now, with cases side by side.
+static FORKED: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(0);
+
 impl Zygote {
     /// PROTOTYPE: whether the test `function` takes a stock, as the zygote
     /// named after its load; true for each test when it named none.
@@ -261,7 +264,9 @@ impl Zygote {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         if named.as_ref().is_none_or(|(pid, _)| *pid != self.pid) {
-            let read = std::fs::read_to_string(crate::forked::stocks_file(self.pid)).ok();
+            let file = crate::forked::stocks_file(self.pid);
+            let read = std::fs::read_to_string(&file).ok();
+            drop(std::fs::remove_file(file));
             let names = read.map(|text| text.lines().map(str::to_owned).collect());
             *named = Some((self.pid, names));
         }
@@ -334,7 +339,7 @@ impl Zygote {
                 // PROTOTYPE: with cases side by side, purba forwards an
                 // interrupt to the zygote, which reaches each case.
                 Ok(Message::Forked(pid)) if slots() == 1 => interrupt::follow_test(pid),
-                Ok(Message::Forked(_)) => {}
+                Ok(Message::Forked(pid)) => FORKED.store(pid, std::sync::atomic::Ordering::SeqCst),
                 Ok(Message::TestThread(text)) => threads.push(running(Error::project(text))),
                 Ok(Message::LoadThread(text)) => {
                     threads.push(Thread::Load(Error::project(text)));
@@ -444,6 +449,22 @@ impl Zygote {
                 changed: Vec::new(),
             },
         };
+        // PROTOTYPE: with cases side by side, what the case wrote goes out
+        // whole, before its line.
+        if slots() > 1 {
+            let pid = FORKED.load(std::sync::atomic::Ordering::SeqCst);
+            for (stream, mut to) in [
+                ("out", Box::new(io::stdout()) as Box<dyn io::Write>),
+                ("err", Box::new(io::stderr())),
+            ] {
+                let path = crate::forked::held_file(stream, pid);
+                if let Ok(text) = std::fs::read(&path) {
+                    drop(to.write_all(&text));
+                    drop(to.flush());
+                }
+                drop(std::fs::remove_file(path));
+            }
+        }
         match cased {
             Cased::Ran {
                 result,

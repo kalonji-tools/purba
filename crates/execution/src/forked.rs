@@ -264,6 +264,16 @@ fn live_as_zygote(
                 if let Some(limit) = limit {
                     stop_at_limit(py, limit);
                 }
+                // PROTOTYPE: with cases side by side, stdout and stderr go to
+                // files that purba writes out whole, before the case's line.
+                if n > 1 {
+                    for (stream, fd) in [("out", 1), ("err", 2)] {
+                        if let Ok(file) = File::create(held_file(stream, pid())) {
+                            // SAFETY: `dup2` puts a live descriptor on 1 or 2.
+                            unsafe { libc::dup2(file.as_raw_fd(), fd) };
+                        }
+                    }
+                }
                 drop(tests);
                 drop(running);
                 let frames = slots.swap_remove(slot);
@@ -299,6 +309,11 @@ fn live_as_zygote(
     }
     restore(&held);
     end(py)
+}
+
+/// PROTOTYPE: the file that holds what the case `pid` writes to `stream`.
+pub(crate) fn held_file(stream: &str, pid: libc::pid_t) -> PathBuf {
+    std::env::temp_dir().join(format!("purba-proto-{stream}-{pid}"))
 }
 
 /// PROTOTYPE: the file where the zygote `pid` names the tests that take a stock.
