@@ -10,6 +10,7 @@ use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 use std::panic::AssertUnwindSafe;
 use std::path::PathBuf;
 use std::sync::{Mutex, PoisonError};
+use std::time::{Duration, Instant};
 
 use pyo3::exceptions::PyAssertionError;
 use pyo3::types::PyAnyMethods;
@@ -102,7 +103,16 @@ fn live_as_zygote(
     // after it read the `Ended` of the case before it in that slot, so the slot
     // is free. The zygote polls the pipe of tests and a pidfd of each child.
     let n = slots.len();
-    let mut running: Vec<Option<(libc::pid_t, OwnedFd)>> = (0..n).map(|_| None).collect();
+    // PROTOTYPE: each running case: its pid, its pidfd, when it started, and
+    // whether the time limit already sent it SIGUSR1.
+    let mut running: Vec<Option<(libc::pid_t, OwnedFd, Instant, bool)>> =
+        (0..n).map(|_| None).collect();
+    let limit = env_ms("PURBA_PROTO_LIMIT_MS");
+    let grace = env_ms("PURBA_PROTO_GRACE_MS").unwrap_or(Duration::from_millis(1000));
+    if std::env::var_os("PURBA_PROTO_HOLD_ASYNCIO").is_some() {
+        drop(py.import("asyncio"));
+    }
+    let mut fanned = false;
     let mut asked = 0usize;
     let mut open = true;
     let held = hold();
@@ -114,7 +124,7 @@ fn live_as_zygote(
         let mut fds: Vec<libc::pollfd> = running
             .iter()
             .flatten()
-            .map(|(_, pidfd)| libc::pollfd {
+            .map(|(_, pidfd, _, _)| libc::pollfd {
                 fd: pidfd.as_raw_fd(),
                 events: libc::POLLIN,
                 revents: 0,
@@ -128,19 +138,60 @@ fn live_as_zygote(
                 revents: 0,
             });
         }
+        // PROTOTYPE: poll no longer than the nearest time limit or kill.
+        let timeout = limit.map_or(-1, |limit| {
+            let now = Instant::now();
+            running
+                .iter()
+                .flatten()
+                .map(|(_, _, started, warned)| {
+                    let at = *started + limit + if *warned { grace } else { Duration::ZERO };
+                    i32::try_from(at.saturating_duration_since(now).as_millis()).unwrap_or(i32::MAX)
+                })
+                .min()
+                .unwrap_or(-1)
+        });
         // SAFETY: `fds` holds `fds.len()` live pollfds.
-        let polled = unsafe { libc::poll(fds.as_mut_ptr(), fds.len() as libc::nfds_t, -1) };
-        if polled < 0 {
+        let polled = unsafe { libc::poll(fds.as_mut_ptr(), fds.len() as libc::nfds_t, timeout) };
+        // PROTOTYPE: the first interrupt that reaches the zygote reaches each case's group.
+        let signum = interrupt::first();
+        if signum != 0 && !fanned {
+            fanned = true;
+            for (pid, _, _, _) in running.iter().flatten() {
+                // SAFETY: `kill` takes the group of a case that this zygote forked.
+                unsafe { libc::kill(-*pid, signum) };
+            }
+        }
+        if let Some(limit) = limit {
+            let now = Instant::now();
+            for (pid, _, started, warned) in running.iter_mut().flatten() {
+                if !*warned && now >= *started + limit {
+                    *warned = true;
+                    // SAFETY: `kill` takes a case that this zygote forked.
+                    unsafe { libc::kill(*pid, libc::SIGUSR1) };
+                } else if *warned && now >= *started + limit + grace {
+                    // SAFETY: `kill` takes the group of a case that this zygote forked.
+                    unsafe { libc::kill(-*pid, libc::SIGKILL) };
+                }
+            }
+        }
+        if polled <= 0 {
             continue;
         }
         for (slot, child) in running.iter_mut().enumerate() {
-            let Some((pid, pidfd)) = child else { continue };
+            let Some((pid, pidfd, _, _)) = child else {
+                continue;
+            };
             let raw = pidfd.as_raw_fd();
             if !fds.iter().any(|fd| fd.fd == raw && fd.revents != 0) {
                 continue;
             }
             let pid = *pid;
             *child = None;
+            // PROTOTYPE: end what the case left alive in its group, before its
+            // zombie gives up the group's id.
+            // SAFETY: `kill` takes the group of a case that this zygote forked.
+            unsafe { libc::kill(-pid, libc::SIGKILL) };
             match wait(pid) {
                 Ok(status) => send(&mut slots[slot], &Message::Ended(status)),
                 Err(error) if reaped(&error) => {
@@ -179,6 +230,16 @@ fn live_as_zygote(
         match fork(py) {
             Ok(Forked::Child) => {
                 restore(&held);
+                // PROTOTYPE: a group of its own, so that a kill reaches what it
+                // forks; and it dies with the zygote.
+                // SAFETY: both act on this process alone.
+                unsafe {
+                    libc::setpgid(0, 0);
+                    libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL);
+                }
+                if let Some(limit) = limit {
+                    stop_at_limit(py, limit);
+                }
                 drop(tests);
                 drop(running);
                 let frames = slots.swap_remove(slot);
@@ -197,7 +258,8 @@ fn live_as_zygote(
                 let raw = unsafe { libc::syscall(libc::SYS_pidfd_open, pid, 0) };
                 assert!(raw >= 0, "PROTOTYPE: pidfd_open failed");
                 // SAFETY: the kernel just opened `raw` for this process alone.
-                running[slot] = Some((pid, unsafe { OwnedFd::from_raw_fd(raw as libc::c_int) }));
+                let pidfd = unsafe { OwnedFd::from_raw_fd(raw as libc::c_int) };
+                running[slot] = Some((pid, pidfd, Instant::now(), false));
             }
             Err(error) => {
                 let refusal = match way {
@@ -213,6 +275,41 @@ fn live_as_zygote(
     }
     restore(&held);
     end(py)
+}
+
+/// PROTOTYPE: a duration in milliseconds from the environment variable `name`.
+fn env_ms(name: &str) -> Option<Duration> {
+    std::env::var(name)
+        .ok()?
+        .parse()
+        .ok()
+        .map(Duration::from_millis)
+}
+
+/// PROTOTYPE: SIGUSR1 raises `TimeLimit`, a `BaseException`, at the next line
+/// of Python, so the undo of the case runs, and an `except Exception` lets it by.
+fn stop_at_limit(py: Python<'_>, limit: Duration) {
+    let code = format!(
+        "import signal\nclass TimeLimit(BaseException):\n    pass\ndef _purba_stop(signum, \
+         frame):\n    raise TimeLimit('the test ran past its time limit of {} ms')\nsignal.\
+         signal(signal.SIGUSR1, _purba_stop)\n",
+        limit.as_millis()
+    );
+    let code = std::ffi::CString::new(code).expect("PROTOTYPE: no NUL");
+    py.run(&code, None, None).expect("PROTOTYPE: stop_at_limit");
+}
+
+/// PROTOTYPE: an `async def` test gives a coroutine; it runs in a new event
+/// loop of its own case, and its tasks are cancelled before the loop closes.
+fn awaited<'py>(py: Python<'py>, value: Bound<'py, PyAny>) -> PyResult<Bound<'py, PyAny>> {
+    let coroutine = py
+        .import("inspect")?
+        .call_method1("iscoroutine", (&value,))?
+        .is_truthy()?;
+    if !coroutine {
+        return Ok(value);
+    }
+    py.import("asyncio")?.call_method1("run", (value,))
 }
 
 /// What the zygote asks of a child: to run a test, or to replay it and read
@@ -1000,6 +1097,7 @@ impl<'py> Worker<'py> {
             let (called, inside) = interrupt::calling(py, || {
                 std::panic::catch_unwind(AssertUnwindSafe(|| {
                     test.call(&inputs.args, Some(&inputs.kwargs))
+                        .and_then(|value| awaited(test.py(), value))
                 }))
             });
             landed = inside;
@@ -1171,6 +1269,7 @@ impl<'py> Worker<'py> {
             built.map(|inputs| {
                 loaded.replay(&REPLAYS, index, || {
                     test.call(&inputs.args, Some(&inputs.kwargs))
+                        .and_then(|value| awaited(test.py(), value))
                 })
             })
         });

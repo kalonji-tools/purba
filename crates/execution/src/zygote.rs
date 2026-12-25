@@ -312,7 +312,10 @@ impl Zygote {
         loop {
             match self.next() {
                 Ok(Message::Kept(signum)) => interrupt::adopt(signum),
-                Ok(Message::Forked(pid)) => interrupt::follow_test(pid),
+                // PROTOTYPE: with cases side by side, purba forwards an
+                // interrupt to the zygote, which reaches each case.
+                Ok(Message::Forked(pid)) if slots() == 1 => interrupt::follow_test(pid),
+                Ok(Message::Forked(_)) => {}
                 Ok(Message::TestThread(text)) => threads.push(running(Error::project(text))),
                 Ok(Message::LoadThread(text)) => {
                     threads.push(Thread::Load(Error::project(text)));
