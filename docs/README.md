@@ -203,7 +203,7 @@
 - [A commit message outlives its review](decisions/a-commit-outlives-its-review.md)
 - [A form that a tester meets is rated blind before it is decided](decisions/a-form-that-a-tester-meets-is-rated-blind-before-it-is-decided.md)
 - [A gate's job counts only by a token that GitHub signed for its run](decisions/a-gate-counts-only-by-a-token-github-signed-for-its-run.md)
-- [A prototype's branch goes when its map closes](decisions/a-prototypes-branch-goes-when-its-map-closes.md)
+- [The branch of a research, a prototype or a task goes when its map closes](decisions/a-prototypes-branch-goes-when-its-map-closes.md)
 - [`main` requires only `Sign-off`, and accepts it only from `purba-sign`](decisions/a-required-check-of-main-counts-only-from-github-actions.md)
 - [A standard a gate cannot decide does not become a gate](decisions/a-standard-a-gate-cannot-decide-does-not-become-a-gate.md)
 - [A test critique reads a change's tests before its code is pushed](decisions/a-test-critique-reads-a-changes-tests-before-its-code-is-pushed.md)
