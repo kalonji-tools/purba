@@ -1,5 +1,6 @@
 # The build of each cargo script, and the tools that mise installs, cached on main
-# for every pull request, on Linux and on macOS.
+# for every pull request, on Linux. `.github/workflows/daily.yml` fills the cache
+# of macOS itself.
 #
 #   the decision:  docs/decisions/a-script-that-needs-a-rust-library-is-a-cargo-script.md
 #   the tasks:     .config/tasks.toml, under `lint:records`, `lint:cargo-scripts`
@@ -44,15 +45,11 @@ env:
   MISE_VERSION: 2026.9.14
 
 jobs:
-  # One cache for each OS, because a cargo script runs only on the OS that built
+  # The key names the OS, because a cargo script runs only on the OS that built
   # it.
   cache:
-    name: Cache ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+    name: Cache ubuntu-latest
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -62,21 +59,6 @@ jobs:
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           version: ${{ env.MISE_VERSION }}
-          cache_max_age_days: 0
-
-      # `Scripts-macOS` installs `conda:bash` alone first, and the key hashes
-      # `install_args`, so it asks for a key of its own. The step above installed
-      # every tool, and `mise-action` saves right after its install, so this entry
-      # holds every tool too.
-      # editorconfig-checker-disable-next-line
-      # https://github.com/jdx/mise-action/blob/f5be966e4a917d54244728e6a5fdcd1d93a35e6c/src/index.ts#L1709-L1717
-      # editorconfig-checker-disable-next-line
-      # https://github.com/jdx/mise-action/blob/f5be966e4a917d54244728e6a5fdcd1d93a35e6c/src/index.ts#L101-L108
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
-        if: runner.os == 'macOS'
-        with:
-          version: ${{ env.MISE_VERSION }}
-          install_args: conda:bash
           cache_max_age_days: 0
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

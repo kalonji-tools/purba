@@ -98,7 +98,7 @@ description = "Refuse a dead link, and a path a comment cites that git does not 
 run = "scripts/check-links.sh"
 
 ["lint:macos-jobs"]
-description = "Refuse a ci.yml that asks for more macOS jobs on one push than the plan runs at once"
+description = "Refuse a macOS job in ci.yml, and more macOS jobs in daily.yml than run at once"
 run = "scripts/check-macos-jobs.sh"
 
 ["lint:manifests"]

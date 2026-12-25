@@ -3,6 +3,10 @@
 #
 #   the decision:   docs/decisions/one-workflow-runs-every-gate-of-a-pull-request.md
 #
+# No job here runs on macOS. `.github/workflows/daily.yml` checks macOS once a day.
+#
+#   the decision:   docs/decisions/macos-is-checked-by-a-daily-check-and-no-gate-runs-on-macos.md
+#
 # The gate refuses a merge on lint, format and record form; on a failing test
 # of purba's own scripts, of a cargo script or of the Rust crates; and on a wheel
 # that does not build, load or pass the end-to-end tests.
@@ -65,7 +69,6 @@ jobs:
     outputs:
       build: ${{ steps.changed.outputs.build }}
       scripts: ${{ steps.scripts.outputs.scripts }}
-      lint-macos: ${{ steps.macos.outputs.lint-macos }}
       lanes: ${{ steps.lanes.outputs.lanes }}
     steps:
       # A pull request is checked out as its merge commit, whose first parent
@@ -81,10 +84,6 @@ jobs:
       - name: Name whether this pull request changes a path that starts the script tests
         id: scripts
         run: .github/scripts/changed.sh scripts "${BASE}" HEAD >>"$GITHUB_OUTPUT"
-
-      - name: Name whether this pull request changes a path that starts Quality-macOS
-        id: macos
-        run: .github/scripts/changed.sh lint-macos "${BASE}" HEAD >>"$GITHUB_OUTPUT"
 
       - name: Name each lane of the lint that this pull request starts
         id: lanes
@@ -147,43 +146,6 @@ jobs:
       - name: Refuse a gate that rewrote the tree
         run: git diff --exit-code
 
-  # The lint on macOS, only when the code of a lint, a tool or what clippy compiles changes.
-  #
-  #   the decision:  docs/decisions/purba-runs-on-linux-and-macos.md
-  #
-  quality-macos:
-    name: Quality-macOS
-    needs: changed
-    if: needs.changed.outputs.lint-macos == 'true'
-    runs-on: macos-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
-        with:
-          version: ${{ env.MISE_VERSION }}
-          # .github/workflows/cargo-scripts.yml says why the key holds no period.
-          cache_max_age_days: 0
-
-      - name: Name the bash this job runs
-        run: mise exec -- bash --version
-
-      # .github/workflows/cargo-scripts.yml fills this cache on main, for each OS.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: target/scripts
-          key: "cargo-scripts-${{ runner.os }}-\
-            ${{ hashFiles('scripts/**/Cargo.lock', '.github/**/Cargo.lock', '.config/mise.toml') }}"
-
-      - name: Refuse a lint, a formatting difference or a broken record
-        run: mise run lint
-        env:
-          PURBA_BASE: ${{ env.BASE }}
-          GITHUB_TOKEN: ${{ github.token }}
-
   scripts:
     name: Scripts
     needs: changed
@@ -214,69 +176,13 @@ jobs:
       - name: Refuse a cargo script that fails its own test
         run: mise run test:cargo-scripts
 
-  # The same tests on macOS.
-  #
-  #   the decision:  docs/decisions/purba-runs-on-linux-and-macos.md
-  scripts-macos:
-    name: Scripts-macOS
-    needs: changed
-    if: needs.changed.outputs.scripts == 'true'
-    runs-on: macos-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 2
-
-      # The key of this cache hashes `install_args`, and
-      # .github/workflows/cargo-scripts.yml fills the entry of that key on main.
-      # This step installs `bash` alone, so on a push to `main` it saves
-      # nothing: saved first there, its entry would hold `bash` and no other
-      # tool, and every pull request would restore it.
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
-        with:
-          version: ${{ env.MISE_VERSION }}
-          # .github/workflows/cargo-scripts.yml says why the key holds no period.
-          cache_max_age_days: 0
-          install_args: conda:bash
-          cache_save: ${{ github.event_name == 'pull_request' }}
-
-      - name: Install the other tools
-        run: mise install
-        env:
-          # `mise-action` passes its token only inside itself. Without one,
-          # mise reads GitHub's API anonymously when a download falls back to it.
-          # editorconfig-checker-disable-next-line
-          # https://github.com/jdx/mise-action/blob/f5be966e4a917d54244728e6a5fdcd1d93a35e6c/action.yml#L119-L131
-          GITHUB_TOKEN: ${{ github.token }}
-
-      - name: Name the bash this job runs
-        run: mise exec -- bash --version
-
-      # .github/workflows/cargo-scripts.yml fills this cache on main, for each OS.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: target/scripts
-          key: "cargo-scripts-${{ runner.os }}-\
-            ${{ hashFiles('scripts/**/Cargo.lock', '.github/**/Cargo.lock', '.config/mise.toml') }}"
-
-      - name: Refuse a script that fails its own test
-        run: mise run test:shell
-
-      - name: Refuse a cargo script that fails its own test
-        run: mise run test:cargo-scripts
-
   # Only this job exercises the library path that `.config/tasks.toml` sets for
-  # this task on Linux and macOS.
+  # `test:rust` on Linux. `.github/workflows/daily.yml` exercises it on macOS.
   rust:
-    name: rust ${{ matrix.os }}
+    name: rust ubuntu-latest
     needs: changed
     if: needs.changed.outputs.build == 'true'
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -295,10 +201,6 @@ jobs:
   #
   # ⚠️ Every interpreter comes from `actions/setup-python`, the floor included.
   # mise cannot supply a free-threaded build at all.
-  #
-  # A macOS job runs two Pythons, one after the other, so ci.yml asks for 5
-  # macOS jobs on one push: the cap of the Free plan, which `lint:macos-jobs`
-  # checks.
   wheel:
     name: wheel ${{ matrix.os }} py${{ matrix.label }}
     needs: changed
@@ -311,8 +213,6 @@ jobs:
           - {os: ubuntu-latest, label: '3.13', first: '3.13'}
           - {os: ubuntu-latest, label: '3.14', first: '3.14'}
           - {os: ubuntu-latest, label: '3.14t', first: '3.14t'}
-          - {os: macos-latest, label: '3.12+3.14t', first: '3.12', second: '3.14t'}
-          - {os: macos-latest, label: '3.13+3.14', first: '3.13', second: '3.14'}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
@@ -331,86 +231,17 @@ jobs:
         with:
           python-version: ${{ matrix.first }}
 
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        if: matrix.second
-        id: second
-        with:
-          python-version: ${{ matrix.second }}
-
-      # A bundle that lists one executable and holds another:
-      # https://github.com/python/cpython/blob/b703b2c5e7/Mac/Resources/app/Info.plist.in#L15-L16
-      # https://github.com/python/cpython/blob/b703b2c5e7/Mac/Makefile.in#L226
-      # The step reads only the bundle of each Python that this job set up. A
-      # framework build keeps its bundle below its `sys.base_prefix`:
-      # https://github.com/python/cpython/blob/b703b2c5e7/Mac/Makefile.in#L33
-      #   the decision:  docs/decisions/bats-tests-the-installed-wheel-from-outside-purba.md
-      - name: Give each Python bundle the executable it lists
-        if: runner.os == 'macOS'
-        shell: bash
-        env:
-          FIRST: ${{ steps.first.outputs.python-path }}
-          SECOND: ${{ steps.second.outputs.python-path }}
-        run: |
-          set -euo pipefail
-          shopt -s nullglob
-          for python in ${FIRST} ${SECOND}; do
-            prefix=$("${python}" -c 'import sys; print(sys.base_prefix)')
-            app="${prefix}/Resources/Python.app/Contents"
-            if [[ ! -r "${app}/Info.plist" ]]; then
-              echo "::error::${python} has no bundle at ${app}"
-              exit 1
-            fi
-            exe=$(plutil -extract CFBundleExecutable raw "${app}/Info.plist")
-            [[ -e "${app}/MacOS/${exe}" ]] && continue
-            held=("${app}"/MacOS/*)
-            if ((${#held[@]} != 1)); then
-              echo "::error::${app}/MacOS holds ${#held[@]} files, and the bundle lists ${exe}"
-              exit 1
-            fi
-            sudo ln -s "$(basename "${held[0]}")" "${app}/MacOS/${exe}"
-            echo "linked ${app}/MacOS/${exe} -> $(basename "${held[0]}")"
-          done
-
-      # The two steps run the same commands: each builds the wheel, loads it,
-      # builds the fault wheel and runs the end-to-end tests, as a job of one
-      # Python does. Its own folders keep one interpreter's wheels from another's,
-      # and its own bin first on PATH names the `purba` that the tests run.
+      # The step builds the wheel, loads it, builds the fault wheel and runs the
+      # end-to-end tests. `.github/workflows/daily.yml` runs the same commands
+      # for two Pythons in one job, so each names its folders by its `TAG`, and
+      # its own bin first on PATH names the `purba` that the tests run.
       # `test:wheel` in .config/tasks.toml says why `--features` names both.
-      #   the decisions: docs/decisions/bats-tests-the-installed-wheel-from-outside-purba.md
-      #                  docs/decisions/one-workflow-runs-every-gate-of-a-pull-request.md
+      #   the decision:  docs/decisions/bats-tests-the-installed-wheel-from-outside-purba.md
       - name: Build, load and test the wheel on ${{ matrix.first }}
-        id: wheel-first
         shell: bash
         env:
           PYTHON: ${{ steps.first.outputs.python-path }}
           TAG: first
-        run: |
-          set -euo pipefail
-          "${PYTHON}" -VV
-          mise run build --interpreter "${PYTHON}" --out "target/wheels-${TAG}"
-          "${PYTHON}" -m pip install --quiet --no-index --find-links "target/wheels-${TAG}" purba
-          "${PYTHON}" - <<'PY'
-          import importlib, pathlib, sys
-          path = pathlib.Path(importlib.import_module("purba.purba").__file__)
-          print(f"extension: {path}")
-          if path.suffix != ".so":
-              sys.exit(f"the submodule is not the extension: {path}")
-          PY
-          mise run build --interpreter "${PYTHON}" \
-            --features extension-module,fault --out "target/wheels-fault-${TAG}"
-          "${PYTHON}" -m venv "target/fault-venv-${TAG}"
-          "target/fault-venv-${TAG}/bin/python" -m pip install --quiet --no-index \
-            --find-links "target/wheels-fault-${TAG}" purba
-          PATH="$(dirname "${PYTHON}"):${PATH}" \
-            FAULT_PURBA="${GITHUB_WORKSPACE}/target/fault-venv-${TAG}/bin/purba" \
-            bats --print-output-on-failure tests
-
-      - name: Build, load and test the wheel on ${{ matrix.second }}
-        if: ${{ !cancelled() && matrix.second && steps.wheel-first.outcome != 'skipped' }}
-        shell: bash
-        env:
-          PYTHON: ${{ steps.second.outputs.python-path }}
-          TAG: second
         run: |
           set -euo pipefail
           "${PYTHON}" -VV
@@ -437,7 +268,7 @@ jobs:
     # named for it, `ci.yml`. A rename of the job that does not reach those
     # lists, or a rename of this file, stops every branch from merging.
     name: CI
-    needs: [quality, quality-macos, scripts, scripts-macos, changed, rust, wheel]
+    needs: [quality, scripts, changed, rust, wheel]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -473,15 +304,8 @@ jobs:
         env:
           NEEDS: ${{ toJSON(needs) }}
         run: |
-          NEEDS=$(jq -c '{changed, scripts, "scripts-macos"}' <<<"${NEEDS}") \
+          NEEDS=$(jq -c '{changed, scripts}' <<<"${NEEDS}") \
             .github/scripts/require-jobs.sh changed scripts
-
-      - name: Refuse unless Quality-macOS did what the job `changed` asked
-        env:
-          NEEDS: ${{ toJSON(needs) }}
-        run: |
-          NEEDS=$(jq -c '{changed, "quality-macos"}' <<<"${NEEDS}") \
-            .github/scripts/require-jobs.sh changed lint-macos
 
       - name: Refuse unless `rust` and `wheel` did what the job `changed` asked
         env:

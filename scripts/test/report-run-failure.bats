@@ -9,12 +9,15 @@ setup() {
   fake_gh
   gh_answers issue-list "[]"
   export GH_REPO=owner/name
+  export SINCE=https://example.invalid/since
 }
 
 runs=(
   "bump=The nightly bump failed"
   "release=The release run failed"
   "publish=The publish run failed"
+  "daily=The daily check failed"
+  "daily-lost=The daily check lost its jobs 3 nights in a row"
 )
 
 @test "each run opens its issue with its own title, and carries bug and wayfinder:task" {
@@ -29,7 +32,7 @@ runs=(
     [[ "${asked}" == *"issue create"*"--title ${pair#*=}"* ]]
     [[ "${asked}" == *"issue create"*"--label bug"* ]]
     [[ "${asked}" == *"issue create"*"--label wayfinder:task"* ]]
-    [[ "${asked}" == *".github/workflows/${each}.yml"* ]]
+    [[ "${asked}" == *".github/workflows/${each%-lost}.yml"* ]]
     [[ "${asked}" == *"https://example.invalid/run"* ]]
   done
 }
@@ -45,7 +48,9 @@ runs=(
 
     [[ "${status}" -eq 0 ]]
     asked=$(calls gh)
-    said="issue comment 7 --repo owner/name --body It failed again: https://example.invalid/run"
+    again="It failed again"
+    [[ "${each}" != daily-lost ]] || again="It lost its jobs again"
+    said="issue comment 7 --repo owner/name --body ${again}: https://example.invalid/run"
     [[ "${asked}" == *"${said}"* ]]
     [[ "${asked}" != *"issue create"* ]]
   done
@@ -118,7 +123,36 @@ runs=(
   run "${script}" nightly https://example.invalid/run 43
 
   [[ "${status}" -eq 2 ]]
-  [[ "${output}" == *"<run> is bump, release or publish, and it is nightly here."* ]]
+  [[ "${output}" == *"<run> is bump, release, publish, daily or daily-lost, and it is nightly \
+here."* ]]
+  asked=$(calls gh)
+  [[ -z "${asked}" ]]
+}
+
+@test "the issue of a red daily check links the commits since its last green run" {
+  run "${script}" daily https://example.invalid/run 43
+
+  [[ "${status}" -eq 0 ]]
+  asked=$(calls gh)
+  [[ "${asked}" == *"issue create"*"| the commits since the last green run | ${SINCE} |"* ]]
+}
+
+@test "bump, release and publish open their issue with no SINCE" {
+  unset SINCE
+  for each in bump release publish; do
+    run "${script}" "${each}" https://example.invalid/run 43
+
+    [[ "${status}" -eq 0 ]]
+  done
+}
+
+@test "a red daily check with no SINCE exits 2 before it calls the API" {
+  export SINCE=
+
+  run "${script}" daily https://example.invalid/run 43
+
+  [[ "${status}" -eq 2 ]]
+  [[ "${output}" == *"SINCE is set by the workflow env, and it is empty here."* ]]
   asked=$(calls gh)
   [[ -z "${asked}" ]]
 }

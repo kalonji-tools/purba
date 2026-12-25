@@ -1,0 +1,293 @@
+# The daily check: each macOS job, on `main`, once a day. It refuses no merge.
+#
+#   the decision:  docs/decisions/macos-is-checked-by-a-daily-check-and-no-gate-runs-on-macos.md
+#   on Linux:      .github/workflows/ci.yml
+#   the judge:     .github/scripts/judge-daily-check.sh
+#   the failure:   .github/scripts/report-run-failure.sh
+name: Daily check
+
+on:
+  schedule:
+    # GitHub delays a schedule at the start of an hour, and can drop one, as the page below says.
+    # Its address cannot be wrapped, so the style check skips that line.
+    # editorconfig-checker-disable-next-line
+    # https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule
+    - cron: '17 5 * * *'
+  # ⚠️ This trigger exists only while this file is on the default branch.
+  # https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A run that a person starts during another one waits for it, so the two never
+# ask for more macOS jobs than the Free plan runs at once.
+concurrency:
+  group: daily
+  cancel-in-progress: false
+
+env:
+  MISE_VERSION: 2026.9.14
+  ISSUE: 1824
+
+jobs:
+  quality-macos:
+    name: Quality-macOS
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: ${{ env.MISE_VERSION }}
+          # .github/workflows/cargo-scripts.yml says why the key holds no period.
+          cache_max_age_days: 0
+
+      - name: Name the bash this job runs
+        run: mise exec -- bash --version
+
+      # This job saves the cache when its key misses, as `Scripts-macOS` does.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: target/scripts
+          key: "cargo-scripts-${{ runner.os }}-\
+            ${{ hashFiles('scripts/**/Cargo.lock', '.github/**/Cargo.lock', '.config/mise.toml') }}"
+
+      - name: Refuse a lint, a formatting difference or a broken record
+        run: mise run lint
+        env:
+          # A daily check reads `main` as it stands, so it compares it with itself.
+          PURBA_BASE: HEAD
+          GITHUB_TOKEN: ${{ github.token }}
+
+  scripts-macos:
+    name: Scripts-macOS
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: ${{ env.MISE_VERSION }}
+          # .github/workflows/cargo-scripts.yml says why the key holds no period.
+          cache_max_age_days: 0
+
+      - name: Name the bash this job runs
+        run: mise exec -- bash --version
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: target/scripts
+          key: "cargo-scripts-${{ runner.os }}-\
+            ${{ hashFiles('scripts/**/Cargo.lock', '.github/**/Cargo.lock', '.config/mise.toml') }}"
+
+      - name: Refuse a script that fails its own test
+        run: mise run test:shell
+
+      - name: Refuse a cargo script that fails its own test
+        run: mise run test:cargo-scripts
+
+  # Only this job exercises the library path that `.config/tasks.toml` sets for
+  # `test:rust` on macOS.
+  rust:
+    name: rust macos-latest
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: ${{ env.MISE_VERSION }}
+          # .github/workflows/cargo-scripts.yml says why the key holds no period.
+          cache_max_age_days: 0
+      - name: Name the compiler this job builds with
+        run: mise exec -- rustc --version
+      - name: Run the Rust tests
+        run: mise run test:rust
+
+  # A job runs two Pythons, one after the other, so the daily check asks for 5
+  # macOS jobs: the cap of the Free plan, which `lint:macos-jobs` checks.
+  #
+  # ⚠️ Every interpreter comes from `actions/setup-python`, the floor included.
+  # mise cannot supply a free-threaded build at all.
+  wheel:
+    name: wheel macos-latest py${{ matrix.label }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {label: '3.12+3.14t', first: '3.12', second: '3.14t'}
+          - {label: '3.13+3.14', first: '3.13', second: '3.14'}
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # mise supplies the Rust toolchain and maturin, and runs first so that the
+      # interpreters below win the PATH.
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: ${{ env.MISE_VERSION }}
+          # .github/workflows/cargo-scripts.yml says why the key holds no period.
+          cache_max_age_days: 0
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        id: first
+        with:
+          python-version: ${{ matrix.first }}
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        id: second
+        with:
+          python-version: ${{ matrix.second }}
+
+      # A bundle that lists one executable and holds another:
+      # https://github.com/python/cpython/blob/b703b2c5e7/Mac/Resources/app/Info.plist.in#L15-L16
+      # https://github.com/python/cpython/blob/b703b2c5e7/Mac/Makefile.in#L226
+      # The step reads only the bundle of each Python that this job set up. A
+      # framework build keeps its bundle below its `sys.base_prefix`:
+      # https://github.com/python/cpython/blob/b703b2c5e7/Mac/Makefile.in#L33
+      #   the decision:  docs/decisions/bats-tests-the-installed-wheel-from-outside-purba.md
+      - name: Give each Python bundle the executable it lists
+        shell: bash
+        env:
+          FIRST: ${{ steps.first.outputs.python-path }}
+          SECOND: ${{ steps.second.outputs.python-path }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          for python in ${FIRST} ${SECOND}; do
+            prefix=$("${python}" -c 'import sys; print(sys.base_prefix)')
+            app="${prefix}/Resources/Python.app/Contents"
+            if [[ ! -r "${app}/Info.plist" ]]; then
+              echo "::error::${python} has no bundle at ${app}"
+              exit 1
+            fi
+            exe=$(plutil -extract CFBundleExecutable raw "${app}/Info.plist")
+            [[ -e "${app}/MacOS/${exe}" ]] && continue
+            held=("${app}"/MacOS/*)
+            if ((${#held[@]} != 1)); then
+              echo "::error::${app}/MacOS holds ${#held[@]} files, and the bundle lists ${exe}"
+              exit 1
+            fi
+            sudo ln -s "$(basename "${held[0]}")" "${app}/MacOS/${exe}"
+            echo "linked ${app}/MacOS/${exe} -> $(basename "${held[0]}")"
+          done
+
+      # The two steps run the commands of the step in `ci.yml`: each builds the
+      # wheel, loads it, builds the fault wheel and runs the end-to-end tests. Its
+      # own folders keep one interpreter's wheels from another's, and its own bin
+      # first on PATH names the `purba` that the tests run.
+      # `test:wheel` in .config/tasks.toml says why `--features` names both.
+      #   the decisions: docs/decisions/bats-tests-the-installed-wheel-from-outside-purba.md
+      #                  docs/decisions/one-workflow-runs-every-gate-of-a-pull-request.md
+      - name: Build, load and test the wheel on ${{ matrix.first }}
+        id: wheel-first
+        shell: bash
+        env:
+          PYTHON: ${{ steps.first.outputs.python-path }}
+          TAG: first
+        run: |
+          set -euo pipefail
+          "${PYTHON}" -VV
+          mise run build --interpreter "${PYTHON}" --out "target/wheels-${TAG}"
+          "${PYTHON}" -m pip install --quiet --no-index --find-links "target/wheels-${TAG}" purba
+          "${PYTHON}" - <<'PY'
+          import importlib, pathlib, sys
+          path = pathlib.Path(importlib.import_module("purba.purba").__file__)
+          print(f"extension: {path}")
+          if path.suffix != ".so":
+              sys.exit(f"the submodule is not the extension: {path}")
+          PY
+          mise run build --interpreter "${PYTHON}" \
+            --features extension-module,fault --out "target/wheels-fault-${TAG}"
+          "${PYTHON}" -m venv "target/fault-venv-${TAG}"
+          "target/fault-venv-${TAG}/bin/python" -m pip install --quiet --no-index \
+            --find-links "target/wheels-fault-${TAG}" purba
+          PATH="$(dirname "${PYTHON}"):${PATH}" \
+            FAULT_PURBA="${GITHUB_WORKSPACE}/target/fault-venv-${TAG}/bin/purba" \
+            bats --print-output-on-failure tests
+
+      - name: Build, load and test the wheel on ${{ matrix.second }}
+        if: ${{ !cancelled() && steps.wheel-first.outcome != 'skipped' }}
+        shell: bash
+        env:
+          PYTHON: ${{ steps.second.outputs.python-path }}
+          TAG: second
+        run: |
+          set -euo pipefail
+          "${PYTHON}" -VV
+          mise run build --interpreter "${PYTHON}" --out "target/wheels-${TAG}"
+          "${PYTHON}" -m pip install --quiet --no-index --find-links "target/wheels-${TAG}" purba
+          "${PYTHON}" - <<'PY'
+          import importlib, pathlib, sys
+          path = pathlib.Path(importlib.import_module("purba.purba").__file__)
+          print(f"extension: {path}")
+          if path.suffix != ".so":
+              sys.exit(f"the submodule is not the extension: {path}")
+          PY
+          mise run build --interpreter "${PYTHON}" \
+            --features extension-module,fault --out "target/wheels-fault-${TAG}"
+          "${PYTHON}" -m venv "target/fault-venv-${TAG}"
+          "target/fault-venv-${TAG}/bin/python" -m pip install --quiet --no-index \
+            --find-links "target/wheels-fault-${TAG}" purba
+          PATH="$(dirname "${PYTHON}"):${PATH}" \
+            FAULT_PURBA="${GITHUB_WORKSPACE}/target/fault-venv-${TAG}/bin/purba" \
+            bats --print-output-on-failure tests
+
+  # The judge runs on each attempt, also after a job that GitHub lost.
+  report:
+    name: Report
+    needs: [quality-macos, scripts-macos, rust, wheel]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Judge this attempt
+        id: judge
+        # `bash` alone sets `pipefail`, so a judge that cannot run fails the step.
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          ATTEMPT: ${{ github.run_attempt }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          .github/scripts/judge-daily-check.sh "${RUN_ID}" "${ATTEMPT}" "${EVENT}" "${GITHUB_SHA}" |
+            tee -a "${GITHUB_OUTPUT}"
+
+      # ⚠️ Keep both steps on `GITHUB_TOKEN`.
+      # docs/decisions/a-failure-report-comments-only-on-an-issue-that-github-token-opened.md
+      # says why.
+      - name: Say that it failed, where somebody reads it
+        if: steps.judge.outputs.red == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          SINCE: ${{ steps.judge.outputs.since }}
+          RUN_URL: >-
+            ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: .github/scripts/report-run-failure.sh daily "$RUN_URL" "$ISSUE"
+
+      - name: Say that it lost its jobs 3 nights in a row
+        if: steps.judge.outputs.nights == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: >-
+            ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: .github/scripts/report-run-failure.sh daily-lost "$RUN_URL" "$ISSUE"
