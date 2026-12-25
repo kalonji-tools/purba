@@ -8,6 +8,26 @@ use pyo3::exceptions::PyKeyboardInterrupt;
 use pyo3::types::{PyAnyMethods, PyDict, PyDictMethods, PyTuple, PyTupleMethods};
 use pyo3::{Bound, Py, PyAny, PyErr, PyResult, Python, intern};
 
+/// PROTOTYPE proto/1781: whether the test of this case is an `async def`.
+pub static PROTO_ASYNC: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// PROTOTYPE proto/1781: the module that runs an async test, made once.
+///
+/// # Errors
+///
+/// Its code did not run.
+///
+/// # Panics
+///
+/// Its code holds a NUL.
+pub fn proto(py: Python<'_>) -> PyResult<Bound<'_, pyo3::types::PyModule>> {
+    if let Ok(module) = py.import("_purba_proto") {
+        return Ok(module);
+    }
+    let code = std::ffi::CString::new(include_str!("proto_1781.py")).expect("no NUL");
+    pyo3::types::PyModule::from_code(py, &code, c"proto_1781.py", c"_purba_proto")
+}
+
 /// The checks of the practice tier that fixtures sees before it calls any
 /// fixture. A suppression of one lets the case run with its values.
 pub const SUPPRESSIBLE: [&str; 2] = [VALUE_BY_POSITION, STOCK_PARAMETER_SET];
@@ -294,11 +314,36 @@ fn build<'py>(
     let mut built = Vec::new();
     for takes in &order {
         let (args, kwargs) = arguments(takes, &built)?;
-        let value = takes
-            .function
-            .call(&args, Some(&kwargs))
-            .map_err(|err| raised(&named(&takes.function), &err, frame))?;
-        if let Some(gave) = awaitable(&value) {
+        let py = takes.function.py();
+        let proto_async = PROTO_ASYNC.load(std::sync::atomic::Ordering::Relaxed);
+        let async_fixture = proto_async
+            && py
+                .import(intern!(py, "inspect"))?
+                .call_method1(intern!(py, "iscoroutinefunction"), (&takes.function,))?
+                .is_truthy()?;
+        if proto_async
+            && !async_fixture
+            && proto(py)?
+                .call_method1("holds_coroutine", (&args, &kwargs))?
+                .is_truthy()?
+        {
+            return Err(Unbuilt::Refused(format!(
+                "proto/1781: {}, a sync fixture, names an async fixture",
+                named(&takes.function)
+            )));
+        }
+        let value = if async_fixture {
+            proto(py)?.call_method1("deferred", (&takes.function, &args, &kwargs))
+        } else {
+            takes.function.call(&args, Some(&kwargs))
+        }
+        .map_err(|err| raised(&named(&takes.function), &err, frame))?;
+        let kept = proto_async
+            && py
+                .import(intern!(py, "inspect"))?
+                .call_method1(intern!(py, "iscoroutine"), (&value,))?
+                .is_truthy()?;
+        if let Some(gave) = (!kept).then(|| awaitable(&value)).flatten() {
             let name = named(&takes.function);
             let at = located(def_place(&takes.function), shown);
             return Err(Unbuilt::Refused(format!(
@@ -745,7 +790,10 @@ fn kind(fixture: &Bound<'_, PyAny>, of: &str, shown: &dyn Fn(&str) -> String) ->
             .unwrap_or(false)
     };
     let name = named(fixture);
-    if is(intern!(py, "iscoroutinefunction")) || is(intern!(py, "isasyncgenfunction")) {
+    let proto_async = PROTO_ASYNC.load(std::sync::atomic::Ordering::Relaxed);
+    if (!proto_async && is(intern!(py, "iscoroutinefunction")))
+        || is(intern!(py, "isasyncgenfunction"))
+    {
         let at = located(def_place(fixture), shown);
         return Some(format!(
             "{name}{at}, {of}, is async, and purba runs no async fixture yet: make {name} a \

@@ -50,9 +50,8 @@ pub fn own_reasons(
             reasons.push(Reason::Rebound(root.to_owned(), lines));
         }
     }
-    if function.is_async {
-        reasons.push(Reason::Async);
-    } else if body.yields {
+    // proto/1781: an `async def` test runs; an async generator stays refused.
+    if body.yields {
         reasons.push(Reason::Generator);
     }
     if body.returns_value {

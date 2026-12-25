@@ -310,7 +310,7 @@ fn written<'m, 'f>(facts: &'f Facts<'m>, tests: &[&str]) -> Vec<Written<'m, 'f>>
         .filter(|test| test.classes.is_empty() && test.under.is_none())
         .filter_map(|test| {
             let function = *test.defs.last()?;
-            if function.is_async || !tests.contains(&function.name.as_str()) {
+            if !tests.contains(&function.name.as_str()) {
                 return None;
             }
             let own = test.facts();
