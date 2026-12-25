@@ -7,7 +7,7 @@ test_task.py::test_same_task failed
     assert same is True
       expected  is True
       reading   False
-test_task.py::test_server_task raised: ConnectionRefusedError: [Errno 111] Connect call failed ('127.0.0.1', 37345)
+test_task.py::test_server_task raised: ConnectionRefusedError: [Errno 111] Connect call failed ('127.0.0.1', 35085)
 test_task.py::test_deadline passed
 5 cases: 1 passed, 2 failed, 2 raised
 rerun 2 failed, 2 raised: purba @.purba/failed.q
