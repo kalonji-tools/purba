@@ -1,0 +1,4 @@
+$ git ls-tree --name-only d1cb1ac6 docs/decisions/ | grep -i -E 'timeout|time-limit|limit|hangs|runs-past'
+(exit 1)
+$ git ls-tree --name-only d1cb1ac6 docs/decisions/ | grep -v '\.template\.md$' | grep -c '\.md$'
+176
