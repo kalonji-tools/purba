@@ -190,12 +190,21 @@ fn run<T: Clone + Display, B>(
     // reached the zygote. A stock that a case leaves blocks no test asked
     // before its outcome came.
     let n = crate::zygote::slots();
-    let mut tests = tests.into_iter();
+    let mut tests = tests.into_iter().peekable();
     let mut flight: std::collections::VecDeque<(Test<T>, Asked, usize)> =
         std::collections::VecDeque::new();
     let mut sent = 0usize;
     loop {
         while flight.len() < n {
+            // PROTOTYPE: a test that takes a stock runs alone. purba asks it once
+            // each case before it is taken, and asks no other until it is taken.
+            let alone = |test: &Test<T>| n > 1 && zygote.takes_stock(&test.function);
+            if flight.back().is_some_and(|(test, _, _)| alone(test)) {
+                break;
+            }
+            if !flight.is_empty() && tests.peek().is_some_and(|test| alone(test)) {
+                break;
+            }
             let Some(test) = tests.next() else { break };
             let asked = zygote.ask_test(&test.function, &test.marks(blocked));
             let slot = sent % n;

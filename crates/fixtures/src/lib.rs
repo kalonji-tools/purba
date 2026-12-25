@@ -1191,6 +1191,41 @@ fn takes<'py>(
     Ok(takes)
 }
 
+/// PROTOTYPE: whether `function` reaches the class of a stock through a
+/// `use(…)` default, as the signatures show, with no fixture called. A case
+/// that gives the parameter a value still counts, and so does a broken class.
+#[must_use]
+pub fn takes_a_stock(function: &Bound<'_, PyAny>) -> bool {
+    fn walk(function: &Bound<'_, PyAny>, depth: usize) -> bool {
+        if depth > 64 {
+            return true;
+        }
+        if !matches!(purba_kit::stock(function), Ok(None)) {
+            return true;
+        }
+        let py = function.py();
+        let Ok(parameters) = py
+            .import(intern!(py, "inspect"))
+            .and_then(|inspect| inspect.call_method1(intern!(py, "signature"), (function,)))
+            .and_then(|signature| signature.getattr(intern!(py, "parameters")))
+            .and_then(|parameters| parameters.call_method0(intern!(py, "values")))
+        else {
+            return false;
+        };
+        let Ok(parameters) = parameters.try_iter() else {
+            return false;
+        };
+        parameters.flatten().any(|parameter| {
+            parameter
+                .getattr(intern!(py, "default"))
+                .ok()
+                .and_then(|default| purba_kit::used(&default).map(|used| used.fixture))
+                .is_some_and(|fixture| walk(&fixture, depth + 1))
+        })
+    }
+    walk(function, 0)
+}
+
 /// The values that `takes` passes, from the value of each fixture in `built`.
 fn arguments<'py>(
     takes: &Takes<'py>,

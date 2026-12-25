@@ -252,6 +252,25 @@ impl Purba<'_> {
 }
 
 impl Zygote {
+    /// PROTOTYPE: whether the test `function` takes a stock, as the zygote
+    /// named after its load; true for each test when it named none.
+    pub fn takes_stock(&self, function: &str) -> bool {
+        static NAMED: std::sync::Mutex<Option<(libc::pid_t, Option<Vec<String>>)>> =
+            std::sync::Mutex::new(None);
+        let mut named = NAMED
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if named.as_ref().is_none_or(|(pid, _)| *pid != self.pid) {
+            let read = std::fs::read_to_string(crate::forked::stocks_file(self.pid)).ok();
+            let names = read.map(|text| text.lines().map(str::to_owned).collect());
+            *named = Some((self.pid, names));
+        }
+        named
+            .as_ref()
+            .and_then(|(_, names)| names.as_ref())
+            .is_none_or(|names| names.iter().any(|name| name == function))
+    }
+
     /// Reads what the load gave. A zygote that loads nothing gives a load that
     /// returned.
     ///

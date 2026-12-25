@@ -13,7 +13,7 @@ use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use pyo3::exceptions::PyAssertionError;
-use pyo3::types::PyAnyMethods;
+use pyo3::types::{PyAnyMethods, PyListMethods};
 use pyo3::{Bound, Py, PyAny, PyErr, PyResult, Python};
 
 use purba_assertion::{Alone, Ends, Loaded, Readers, Readings, Replaced, Stop, Verdict, Watched};
@@ -92,6 +92,30 @@ fn live_as_zygote(
             send(&mut frames, &Message::Reloads);
             end(py);
         }
+    }
+    // PROTOTYPE: name each test of the module that takes a stock, in a file
+    // that purba reads after `Ready`. With no file, purba runs each test alone.
+    if load && let Ok(loaded) = worker.module() {
+        let module = loaded.module();
+        let names: Vec<String> = module
+            .dir()
+            .map(|names| {
+                names
+                    .iter()
+                    .filter_map(|name| name.extract().ok())
+                    .collect()
+            })
+            .unwrap_or_default();
+        let stocks: Vec<String> = names
+            .into_iter()
+            .filter(|name: &String| name.starts_with("test"))
+            .filter(|name| {
+                module
+                    .getattr(name.as_str())
+                    .is_ok_and(|test| purba_fixtures::takes_a_stock(&test))
+            })
+            .collect();
+        drop(std::fs::write(stocks_file(pid()), stocks.join("\n")));
     }
     send(&mut frames, &Message::Ready);
     slots.insert(0, frames);
@@ -275,6 +299,11 @@ fn live_as_zygote(
     }
     restore(&held);
     end(py)
+}
+
+/// PROTOTYPE: the file where the zygote `pid` names the tests that take a stock.
+pub(crate) fn stocks_file(pid: libc::pid_t) -> PathBuf {
+    std::env::temp_dir().join(format!("purba-proto-stocks-{pid}"))
 }
 
 /// PROTOTYPE: a duration in milliseconds from the environment variable `name`.
