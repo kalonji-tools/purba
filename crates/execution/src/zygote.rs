@@ -29,7 +29,9 @@ use crate::{Error, Module, Outcome, Purba, Suppressed, interrupt, outcome};
 pub struct Zygote {
     pid: libc::pid_t,
     tests: Option<File>,
-    frames: File,
+    // PROTOTYPE (#1802): one pipe of frames for each slot; `slot` names the one read now.
+    frames: Vec<File>,
+    slot: usize,
     /// The wait status of the zygote, once purba reaped it.
     reaped: Option<libc::c_int>,
     /// Whether the line of the last case names the end of the module's
@@ -217,7 +219,13 @@ impl Purba<'_> {
     fn forked(&self, module: &Module, load: bool) -> Result<Zygote, Error> {
         let fork_error = |error: io::Error| Error::project(format!("purba cannot fork: {error}"));
         let (tests_in, tests_out) = pipe().map_err(fork_error)?;
-        let (frames_in, frames_out) = pipe().map_err(fork_error)?;
+        let mut ins = Vec::new();
+        let mut outs = Vec::new();
+        for _ in 0..slots() {
+            let (frames_in, frames_out) = pipe().map_err(fork_error)?;
+            ins.push(frames_in);
+            outs.push(frames_out);
+        }
         let inherited = *INHERITED.get_or_init(hold);
         match fork(self.py).map_err(fork_error)? {
             Forked::Child => forked::zygote(
@@ -226,14 +234,15 @@ impl Purba<'_> {
                 load,
                 &inherited,
                 (tests_in, tests_out),
-                (frames_in, frames_out),
+                (ins, outs),
             ),
             Forked::Parent(pid) => {
                 interrupt::follow_zygote(pid);
                 Ok(Zygote {
                     pid,
                     tests: Some(File::from(tests_out)),
-                    frames: File::from(frames_in),
+                    frames: ins.into_iter().map(File::from).collect(),
+                    slot: 0,
                     reaped: None,
                     named: false,
                 })
@@ -322,7 +331,7 @@ impl Zygote {
     /// holds no message, or `None` when the pipe ended or failed. Either way, the
     /// reader then calls `abandon`, since no frame after it can be trusted.
     fn next(&mut self) -> Result<Message, Option<Error>> {
-        match Message::read(&mut self.frames) {
+        match Message::read(&mut self.frames[self.slot]) {
             Ok(Some(read)) => read.map_err(Some),
             Ok(None) | Err(_) => Err(None),
         }
@@ -333,7 +342,10 @@ impl Zygote {
     /// process that still writes frames then never waits on a full pipe.
     fn abandon(&mut self) -> libc::c_int {
         self.tests = None;
-        drop(io::copy(&mut self.frames, &mut io::sink()));
+        // PROTOTYPE (#1802): drains slot by slot; a child that fills another slot's pipe meanwhile blocks.
+        for frames in &mut self.frames {
+            drop(io::copy(frames, &mut io::sink()));
+        }
         self.wait()
     }
 
@@ -362,16 +374,22 @@ impl Zygote {
     /// A test that takes a stock of `marks.blocked` gives `Blocked` with its
     /// words, and its process builds nothing.
     pub fn run(&mut self, function: &str, marks: &Marks<'_>) -> Gave {
+        let asked = self.ask_test(function, marks);
+        self.take(0, asked, function, marks)
+    }
+
+    /// PROTOTYPE (#1802): the first half of `run`: asks the zygote to fork the
+    /// test, and reads nothing. `take` reads its case later.
+    pub fn ask_test(&mut self, function: &str, marks: &Marks<'_>) -> Asked {
         if crate::interrupted() {
-            return Gave::Unreached;
+            return Asked::Gave(Gave::Unreached);
         }
         if let Some(status) = self.reaped {
-            return Gave::Ended(End {
+            return Asked::Gave(Gave::Ended(End {
                 error: Error::project(gone(status)),
                 named: self.named,
-            });
+            }));
         }
-        let mut threads = Vec::new();
         let test = Message::Test {
             function: function.to_owned(),
             case: marks.case.map(ToOwned::to_owned),
@@ -383,7 +401,19 @@ impl Zygote {
                 .map(|(check, _)| (*check).to_owned())
                 .collect(),
         };
-        let cased = match self.ask(&test) {
+        Asked::Sent(self.ask(&test))
+    }
+
+    /// PROTOTYPE (#1802): the second half of `run`: reads the case of a test
+    /// that `ask_test` asked for, from the pipe of `slot`.
+    pub fn take(&mut self, slot: usize, asked: Asked, function: &str, marks: &Marks<'_>) -> Gave {
+        let asked = match asked {
+            Asked::Gave(gave) => return gave,
+            Asked::Sent(asked) => asked,
+        };
+        self.slot = slot;
+        let mut threads = Vec::new();
+        let cased = match asked {
             Ok(()) => self.case(function, marks, &mut threads),
             Err(status) => Cased::Ran {
                 result: Err(Error::project(gone(status))),
@@ -545,6 +575,11 @@ impl Zygote {
         threads: &mut Vec<Thread>,
     ) -> Vec<Changed> {
         let later = case.later();
+        // PROTOTYPE (#1802): a replay takes a slot that purba does not count, so the slots drift.
+        assert!(
+            later.is_empty() || slots() == 1,
+            "PROTOTYPE: no replay while cases run side by side"
+        );
         let window = Window::open();
         let mut alone = Vec::new();
         let mut refusal = None;
@@ -669,6 +704,26 @@ fn with_row(error: Error, row: Option<&str>) -> Error {
         .frame()
         .map_or_else(|| row.to_owned(), |lines| format!("{row}\n{lines}"));
     error.raised_in(Some(lines))
+}
+
+/// PROTOTYPE (#1802): what `ask_test` gives: whether the ask reached the
+/// zygote, or what the test gives with no ask.
+pub enum Asked {
+    Sent(Result<(), libc::c_int>),
+    Gave(Gave),
+}
+
+/// PROTOTYPE (#1802): how many cases one zygote runs side by side, from
+/// `PURBA_PROTO_CASES`; 1 when unset.
+pub(crate) fn slots() -> usize {
+    static SLOTS: OnceLock<usize> = OnceLock::new();
+    *SLOTS.get_or_init(|| {
+        std::env::var("PURBA_PROTO_CASES")
+            .ok()
+            .and_then(|n| n.parse().ok())
+            .filter(|n| *n > 0)
+            .unwrap_or(1)
+    })
 }
 
 /// A pipe whose ends a process closes as it runs another program.
@@ -848,7 +903,8 @@ mod tests {
             // No child has this pid, so a wait for it returns at once.
             pid: libc::pid_t::MAX,
             tests: Some(File::from(tests_out)),
-            frames: File::from(frames_in),
+            frames: vec![File::from(frames_in)],
+            slot: 0,
             reaped: None,
             named: false,
         };

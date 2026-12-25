@@ -28,7 +28,7 @@ use purba_assertion::Rewrite;
 use purba_config::FromRoot;
 use purba_errors::{Error, ErrorKind, Kind, Outcome, Quote, Suppressed, Warning, panic};
 use pyo3::{Py, PyErr, Python};
-pub use zygote::{End, Gave, Marks, Ran, Started, Stop, Thread, Zygote};
+pub use zygote::{Asked, End, Gave, Marks, Ran, Started, Stop, Thread, Zygote};
 
 /// A module that [`hand`] loads, through [`Purba::zygote`].
 pub struct Module {

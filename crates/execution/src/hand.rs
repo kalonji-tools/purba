@@ -12,7 +12,7 @@ use purba_config::FromRoot;
 use purba_errors::{Error, Outcome, Suppressed};
 use purba_fixtures::Changed;
 
-use crate::{End, Gave, Marks, Module, Purba, Ran, Started, Stop, Thread, Zygote};
+use crate::{Asked, End, Gave, Marks, Module, Purba, Ran, Started, Stop, Thread, Zygote};
 
 /// A selected test, as its caller hands it: its identity, which comes back
 /// beside what the test gave, the name of its function, and what it carries
@@ -185,9 +185,29 @@ fn run<T: Clone + Display, B>(
     for error in threads {
         each(Handed::LoadThread(path.clone(), error))?;
     }
+    // PROTOTYPE (#1802): up to N tests are asked ahead. Each is read in the
+    // order of the tests, from slot k mod N, where k counts the asks that
+    // reached the zygote. A stock that a case leaves blocks no test asked
+    // before its outcome came.
+    let n = crate::zygote::slots();
     let mut tests = tests.into_iter();
-    while let Some(test) = tests.next() {
-        match zygote.run(&test.function, &test.marks(blocked)) {
+    let mut flight: std::collections::VecDeque<(Test<T>, Asked, usize)> =
+        std::collections::VecDeque::new();
+    let mut sent = 0usize;
+    loop {
+        while flight.len() < n {
+            let Some(test) = tests.next() else { break };
+            let asked = zygote.ask_test(&test.function, &test.marks(blocked));
+            let slot = sent % n;
+            if matches!(asked, Asked::Sent(Ok(()))) {
+                sent += 1;
+            }
+            flight.push_back((test, asked, slot));
+        }
+        let Some((test, asked, slot)) = flight.pop_front() else {
+            break;
+        };
+        match zygote.take(slot, asked, &test.function, &test.marks(blocked)) {
             Gave::Ran(Ran {
                 result,
                 suppressed,
@@ -211,6 +231,7 @@ fn run<T: Clone + Display, B>(
                     error,
                     named,
                     tests: std::iter::once(test)
+                        .chain(flight.into_iter().map(|(test, _, _)| test))
                         .chain(tests)
                         .map(|test| test.id)
                         .collect(),

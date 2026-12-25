@@ -6,7 +6,7 @@ use std::cell::RefCell;
 use std::fs::File;
 use std::io;
 use std::ops::{ControlFlow, Range};
-use std::os::fd::OwnedFd;
+use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 use std::panic::AssertUnwindSafe;
 use std::path::PathBuf;
 use std::sync::{Mutex, PoisonError};
@@ -37,20 +37,20 @@ pub fn zygote(
     load: bool,
     inherited: &libc::sigaction,
     (tests_in, tests_out): (OwnedFd, OwnedFd),
-    (frames_in, frames_out): (OwnedFd, OwnedFd),
+    (frames_in, frames_out): (Vec<OwnedFd>, Vec<OwnedFd>),
 ) -> ! {
     restore(inherited);
     drop((tests_out, frames_in));
     // The life of the child unwinds a panic before it reaches this frame, so
     // the error goes on a copy of the pipe.
-    let spare = frames_out.try_clone().map(File::from);
+    let spare = frames_out[0].try_clone().map(File::from);
     let payload = std::panic::catch_unwind(AssertUnwindSafe(|| {
         live_as_zygote(
             Worker::new(purba.py, purba.hook, &purba.folders),
             module,
             load,
             File::from(tests_in),
-            File::from(frames_out),
+            frames_out.into_iter().map(File::from).collect(),
         );
     }))
     .err();
@@ -67,9 +67,11 @@ fn live_as_zygote(
     module: &Module,
     load: bool,
     mut tests: File,
-    mut frames: File,
+    mut slots: Vec<File>,
 ) -> ! {
     let py = worker.py;
+    // PROTOTYPE (#1802): the load speaks on the first slot's pipe.
+    let mut frames = slots.remove(0);
     call_atexit(py, "_clear");
     if load {
         let before = Held::now();
@@ -91,11 +93,70 @@ fn live_as_zygote(
         }
     }
     send(&mut frames, &Message::Ready);
+    slots.insert(0, frames);
     let children = Children {
         module,
         loads: !load,
     };
-    while let Ok(Some(Ok(message))) = Message::read(&mut tests) {
+    // PROTOTYPE (#1802): the k-th ask lands in slot k mod N. purba sends it only
+    // after it read the `Ended` of the case before it in that slot, so the slot
+    // is free. The zygote polls the pipe of tests and a pidfd of each child.
+    let n = slots.len();
+    let mut running: Vec<Option<(libc::pid_t, OwnedFd)>> = (0..n).map(|_| None).collect();
+    let mut asked = 0usize;
+    let mut open = true;
+    let held = hold();
+    loop {
+        if !open && running.iter().all(Option::is_none) {
+            break;
+        }
+        let free = running[asked % n].is_none();
+        let mut fds: Vec<libc::pollfd> = running
+            .iter()
+            .flatten()
+            .map(|(_, pidfd)| libc::pollfd {
+                fd: pidfd.as_raw_fd(),
+                events: libc::POLLIN,
+                revents: 0,
+            })
+            .collect();
+        let listens = open && free;
+        if listens {
+            fds.push(libc::pollfd {
+                fd: tests.as_raw_fd(),
+                events: libc::POLLIN,
+                revents: 0,
+            });
+        }
+        // SAFETY: `fds` holds `fds.len()` live pollfds.
+        let polled = unsafe { libc::poll(fds.as_mut_ptr(), fds.len() as libc::nfds_t, -1) };
+        if polled < 0 {
+            continue;
+        }
+        for (slot, child) in running.iter_mut().enumerate() {
+            let Some((pid, pidfd)) = child else { continue };
+            let raw = pidfd.as_raw_fd();
+            if !fds.iter().any(|fd| fd.fd == raw && fd.revents != 0) {
+                continue;
+            }
+            let pid = *pid;
+            *child = None;
+            match wait(pid) {
+                Ok(status) => send(&mut slots[slot], &Message::Ended(status)),
+                Err(error) if reaped(&error) => {
+                    send(&mut slots[slot], &Message::Taken);
+                    send(&mut slots[slot], &Message::Ended(0));
+                }
+                Err(error) => panic!("purba cannot wait for its child {pid}: {error}"),
+            }
+        }
+        if !(listens && fds.last().is_some_and(|fd| fd.revents != 0)) {
+            continue;
+        }
+        let Ok(Some(Ok(message))) = Message::read(&mut tests) else {
+            open = false;
+            continue;
+        };
         let (function, named, way, blocked, suppressed) = match message {
             Message::Test {
                 function,
@@ -108,13 +169,20 @@ fn live_as_zygote(
                 case,
                 index,
             } => (function, case, Way::Replay(index), Vec::new(), Vec::new()),
-            _ => break,
+            _ => {
+                open = false;
+                continue;
+            }
         };
-        let held = hold();
+        let slot = asked % n;
+        asked += 1;
         match fork(py) {
             Ok(Forked::Child) => {
                 restore(&held);
                 drop(tests);
+                drop(running);
+                let frames = slots.swap_remove(slot);
+                drop(slots);
                 live_as_child(
                     py,
                     &mut worker,
@@ -125,30 +193,25 @@ fn live_as_zygote(
                 )
             }
             Ok(Forked::Parent(pid)) => {
-                let waited = wait(pid);
-                restore(&held);
-                match waited {
-                    Ok(status) => send(&mut frames, &Message::Ended(status)),
-                    Err(error) if reaped(&error) => {
-                        send(&mut frames, &Message::Taken);
-                        send(&mut frames, &Message::Ended(0));
-                    }
-                    Err(error) => panic!("purba cannot wait for its child {pid}: {error}"),
-                }
+                // SAFETY: `pidfd_open` only opens a descriptor of the child `pid`.
+                let raw = unsafe { libc::syscall(libc::SYS_pidfd_open, pid, 0) };
+                assert!(raw >= 0, "PROTOTYPE: pidfd_open failed");
+                // SAFETY: the kernel just opened `raw` for this process alone.
+                running[slot] = Some((pid, unsafe { OwnedFd::from_raw_fd(raw as libc::c_int) }));
             }
             Err(error) => {
-                restore(&held);
                 let refusal = match way {
                     Way::Replay(_) => Message::Refused(format!("{CANNOT_READ}: {error}")),
                     Way::Test => {
                         Message::Error(Error::project(format!("purba cannot fork: {error}")))
                     }
                 };
-                send(&mut frames, &refusal);
-                send(&mut frames, &Message::Ended(0));
+                send(&mut slots[slot], &refusal);
+                send(&mut slots[slot], &Message::Ended(0));
             }
         }
     }
+    restore(&held);
     end(py)
 }
 
