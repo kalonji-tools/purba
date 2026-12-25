@@ -31,6 +31,7 @@ Throwaway. The code is commit `396b7605` on this branch; its release wheel ran e
 - A task the test left pending: the test passed, and nothing names the task.
 - A task the test left that raised: the test passed, and stderr got `Task exception was never retrieved`.
 - An async generator fixture keeps the refusal `is async`.
+- The order of the build (`suites/order`, `raw/probes/order-proto.*`): the test names an async fixture first and a sync one second, and the reading is `['second, sync', 'first, async']`. The prototype builds each sync input before the loop opens, so it breaks the order of the test's parameters.
 
 ## Interrupt (`scripts/interrupt.sh`, `raw/interrupt/`)
 
