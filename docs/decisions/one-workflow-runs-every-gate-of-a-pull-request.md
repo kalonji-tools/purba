@@ -35,7 +35,7 @@ A repository of the prototype ran each design.
 
 ## Decision Outcome
 
-**Reach:** `.github/workflows/ci.yml` `.github/workflows/sign.yml` `.github/workflows/cargo-scripts.yml` `.github/scripts/require-jobs.sh` `.github/scripts/check-run.sh` `.config/gates` `.config/tasks.toml` `.config/mise.toml` `scripts/check-records.sh` `scripts/check-macos-jobs.sh` `scripts/test/check-macos-jobs.bats` `scripts/test/require-jobs.bats` `scripts/test/check-records.bats` `/CONTRIBUTING.md`
+**Reach:** `.github/workflows/ci.yml` `.github/workflows/sign.yml` `.github/workflows/cargo-scripts.yml` `.github/scripts/require-jobs.sh` `.github/scripts/check-run.sh` `.config/gates` `.config/tasks.toml` `.config/mise.toml` `scripts/check-records.sh` `scripts/test/require-jobs.bats` `scripts/test/check-records.bats` `/CONTRIBUTING.md`
 
 **Area:** tooling
 
@@ -47,45 +47,38 @@ flowchart LR
   push([a push to a pull request])
   subgraph ciyml["ci.yml"]
     q[Quality]
-    qm[Quality-macOS]
     s[Scripts]
-    sm[Scripts-macOS]
     ch[changed]
-    r["rust, 2 jobs"]
-    w["wheel, 6 jobs"]
+    r[rust]
+    w["wheel, 4 jobs"]
     gate{{CI}}
   end
   push --> ch
   ch -- "the lanes that a path starts" --> q
-  ch -- "a path not marked -lint-macos" --> qm
-  ch -- "a path not marked -scripts" --> s & sm
+  ch -- "a path not marked -scripts" --> s
   ch -- "a path not marked -build" --> r & w
   q -- "must succeed" --> gate
-  ch & qm & s & sm & r & w -- "each did what changed asked" --> gate
+  ch & s & r & w -- "each did what changed asked" --> gate
   gate -- "finishes" --> sg[sign.yml, from main]
   sg -- "CI is green, and an approval stands" --> so([Sign-off, from purba-sign])
 ```
 
-- **One workflow.** `ci.yml` holds the jobs that the three workflows held. Its last job, `CI`, needs each other job and runs under `always()`. It requires `Quality` to succeed, and passes `changed` with each other job to `require-jobs.sh`. `sign.yml` waits for `CI` alone, and names it as the gate and as carryable. `check-run.sh` reads the job `CI` from `ci.yml`, because the name of the gate names that file.
-- **A macOS cache of the cargo scripts.** `cargo-scripts.yml` fills one cache for each OS on a push to `main`, and its key names the OS.
+- **One workflow.** `ci.yml` holds the Linux jobs that the three workflows held. Its last job, `CI`, needs each other job and runs under `always()`. It requires `Quality` to succeed, and passes `changed` with each other job to `require-jobs.sh`. `sign.yml` waits for `CI` alone, and names it as the gate and as carryable. `check-run.sh` reads the job `CI` from `ci.yml`, because the name of the gate names that file.
 - **bats in parallel.** `test:shell` runs `bats --jobs` at twice the cores. `.config/mise.toml` pins GNU parallel as `conda:parallel`.
-- **`ci.yml` asks for at most 5 macOS jobs on one push.** The Free plan runs 5 macOS jobs at once, so the macOS wheel matrix runs 2 jobs of 2 Pythons each. Each Python takes a step of its own, so a red step names its Python. The second step runs also when the first fails.
 - **The tests run the built binary.** On macOS, each `cargo run` replaces the binary, also when it builds nothing, so a test in parallel can start it while it is gone. `test:shell` builds each cargo script once and sets `PURBA_CHECK_PROSE`. `check-records.sh` runs the `check-prose` that the variable names.
 
 [CI runs a lane of the lint only when a path it reads changes](ci-runs-a-lane-of-the-lint-only-when-a-path-it-reads-changes.md) says which of these jobs skip, and how `CI` tells a skip from a failure.
+[macOS is checked by a daily check, and no gate runs on macOS](macos-is-checked-by-a-daily-check-and-no-gate-runs-on-macos.md) says why no job of `ci.yml` runs on macOS.
 
 **Downside:**
 
 - **Only the median of `CI` meets purba's bar.** The p90 is above it.
 - **On macOS, cargo compiles `check-prose` after the cache restores it.** Each macOS job of the scripts loses about half a minute to it.
-- **A sixth macOS job on one push waits for a free runner.** `lint:macos-jobs` refuses one in `ci.yml`, and no lint reads another workflow.
 - **A cancelled run of `CI` reads `failure`, not `cancelled`.** The job `CI` runs under `always()`, so it runs in a cancelled run too.
 - **A test that fakes `cargo` must unset `PURBA_CHECK_PROSE`.** While it is set, the script runs the built binary, and the fake never runs.
 
 ## Confirmation
 
-`mise run lint:macos-jobs` refuses a `ci.yml` that asks for more than 5 macOS jobs on one push, as [a gate refuses each invariant a tool can see](a-gate-refuses-each-invariant-a-tool-can-see.md) asks.
-`scripts/test/check-macos-jobs.bats` tests that count.
 `scripts/test/require-jobs.bats` tests `require-jobs.sh`.
 No gate decides the time of a push.
 No gate probes `Sign-off`.

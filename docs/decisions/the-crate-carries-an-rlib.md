@@ -27,7 +27,7 @@ Its Rust workflow states in a comment that it excludes doc tests on purpose.
 
 ## Decision Outcome
 
-**Reach:** `/Cargo.toml` `crates/purba/Cargo.toml` `/.config/tasks.toml` `.github/workflows/ci.yml` `*.rs`
+**Reach:** `/Cargo.toml` `crates/purba/Cargo.toml` `/.config/tasks.toml` `.github/workflows/ci.yml` `.github/workflows/daily.yml` `*.rs`
 
 **Area:** tooling
 
@@ -51,7 +51,7 @@ That matters, because the measured ecosystem failure is a policy nobody enforced
 
 ## Confirmation
 
-The job `rust` of `ci.yml` runs `cargo test --doc -p purba` on Linux and macOS.
+The job `rust` of `ci.yml` runs `cargo test --doc -p purba` on Linux, and the job `rust` of `daily.yml` runs it on macOS.
 
 It does more than run examples.
 On a bare cdylib, `cargo test --doc -p purba` exits 101 with "no library targets found".

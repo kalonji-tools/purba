@@ -21,7 +21,7 @@ The walking skeleton needs a test that runs purba on a small project of two modu
 
 ## Decision Outcome
 
-**Reach:** `/.config/tasks.toml` `.github/workflows/ci.yml` `tests/**` `crates/**` `/pyproject.toml`
+**Reach:** `/.config/tasks.toml` `.github/workflows/ci.yml` `.github/workflows/daily.yml` `tests/**` `crates/**` `/pyproject.toml`
 
 **Area:** tooling
 
@@ -53,12 +53,12 @@ The test crosses the console script and the wheel.
 
 - **Every local `mise run check` builds and installs the wheel.**
 - **The sentinel sees an import, and nothing less.** A rewrite that reads `test_b.py` and never imports it passes the test.
-- **On the free-threaded Python from python.org on macOS, purba cannot see a closed stdout, and `ci.yml` hides it.** That Python's `Python.app` lists the executable `Python`, and holds `PythonT`. So macOS logs at each start, through a socket on the lowest free fd. When the shell closed stdout, that fd is 1. `ci.yml` links `Python` to `PythonT` before the end-to-end tests. A tester's Python keeps the missing executable.
+- **On the free-threaded Python from python.org on macOS, purba cannot see a closed stdout, and `daily.yml` hides it.** That Python's `Python.app` lists the executable `Python`, and holds `PythonT`. So macOS logs at each start, through a socket on the lowest free fd. When the shell closed stdout, that fd is 1. `daily.yml` links `Python` to `PythonT` before the end-to-end tests. A tester's Python still lacks the executable `Python`.
 
 ## Confirmation
 
 `mise run test:wheel` runs `bats` over `tests/`, against the `purba` that the wheel installs.
-The `wheel` job of `ci.yml` runs `tests/skeleton.bats` on each Linux and macOS arm.
+The `wheel` job of `ci.yml` runs `tests/skeleton.bats` on each Linux arm, and the `wheel` job of `daily.yml` runs it on each macOS arm.
 
 ## Evidence
 

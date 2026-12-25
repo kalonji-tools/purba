@@ -29,7 +29,7 @@ No end-to-end test ran that answer.
 
 ## Decision Outcome
 
-**Reach:** `crates/**` `.github/workflows/ci.yml` `.github/workflows/publish.yml` `.github/workflows/sign.yml` `.config/tasks.toml` `.config/mise.toml` `/README.md` `/CONTRIBUTING.md` `/CONTEXT.md`
+**Reach:** `crates/**` `.github/workflows/ci.yml` `.github/workflows/daily.yml` `.github/workflows/publish.yml` `.github/workflows/sign.yml` `.config/tasks.toml` `.config/mise.toml` `/README.md` `/CONTRIBUTING.md` `/CONTEXT.md`
 
 **Area:** design, tooling
 
@@ -49,16 +49,15 @@ WSL2 runs a Linux kernel, so purba runs there as it does on Linux.
 
 ## Confirmation
 
-The matrices of `ci.yml` and `publish.yml` name no Windows runner. No command checks that.
+The matrices of `ci.yml`, `daily.yml` and `publish.yml` name no Windows runner. No command checks that.
 
-`Quality-macOS` in `ci.yml` runs `mise run lint` on `macos-latest` when a pull request changes the code of a lint, the files of mise or what clippy compiles.
-`Scripts-macOS` in `ci.yml` runs the tests of the scripts on `macos-latest`.
-Like `Scripts`, it runs them only when a pull request changes a path that starts them.
-`CI` requires each job to do what the job `changed` asked, so a failed one stops `Sign-off`.
+[macOS is checked by a daily check, and no gate runs on macOS](macos-is-checked-by-a-daily-check-and-no-gate-runs-on-macos.md) says which workflow checks macOS.
+`Quality-macOS` in the [daily check](../../CONTEXT.md#daily-check) runs `mise run lint` on `macos-latest`.
+`Scripts-macOS` in the daily check runs the tests of the scripts on `macos-latest`.
 
-When a pull request changes the build, the `rust` job runs the tests of execution on `macos-latest`.
-The macOS rows of the `wheel` job then run the end-to-end tests on `macos-latest`.
-So CI checks on macOS each test that a [zygote](../../CONTEXT.md#zygote) forks, as on Linux.
+The daily check runs the tests of execution on `macos-latest` in its job `rust`.
+The 2 rows of its job `wheel` run the end-to-end tests on `macos-latest`.
+So the daily check runs on macOS each test that a [zygote](../../CONTEXT.md#zygote) forks, as `ci.yml` does on Linux.
 
 The bash of `macos-latest` is 3.2.
 The scripts need bash 4.4 or later and GNU sed, so `.config/mise.toml` supplies both from conda on every platform.

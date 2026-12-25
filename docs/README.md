@@ -278,6 +278,7 @@
 - [Configuration takes the first location its tool reads](decisions/configuration-takes-the-first-location-its-tool-reads.md)
 - [Dependabot proposes each newer action](decisions/dependabot-proposes-each-newer-action.md)
 - [Every crate lives under crates/](decisions/every-crate-lives-under-crates.md)
+- [macOS is checked by a daily check, and no gate runs on macOS](decisions/macos-is-checked-by-a-daily-check-and-no-gate-runs-on-macos.md)
 - [One file marks every tracked path for each gate that can skip](decisions/one-file-marks-every-tracked-path-for-each-gate-that-can-skip.md)
 - [One manifest declares each package](decisions/one-manifest-declares-each-package.md)
 - [One workflow runs every gate of a pull request](decisions/one-workflow-runs-every-gate-of-a-pull-request.md)

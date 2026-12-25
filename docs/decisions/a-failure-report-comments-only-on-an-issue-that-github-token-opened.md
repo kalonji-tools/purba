@@ -13,7 +13,7 @@ The repository is public, so anyone can open an issue with that title.
 
 ## Decision Outcome
 
-**Reach:** `.github/scripts/report-run-failure.sh` `scripts/test/report-run-failure.bats` `.github/workflows/bump.yml` `.github/workflows/release.yml` `.github/workflows/publish.yml`
+**Reach:** `.github/scripts/report-run-failure.sh` `scripts/test/report-run-failure.bats` `.github/workflows/bump.yml` `.github/workflows/release.yml` `.github/workflows/publish.yml` `.github/workflows/daily.yml`
 
 **Area:** tooling
 
@@ -27,7 +27,7 @@ Each step that runs the script holds `GITHUB_TOKEN`, so the script opens each of
 
 ## Confirmation
 
-For each of the three workflows, `scripts/test/report-run-failure.bats` gives the script an open issue with the title of that workflow and another author.
+For each run that the script reports, `scripts/test/report-run-failure.bats` gives the script an open issue with the title of that run and another author.
 It expects the script to open an issue of its own.
 `mise run test:shell` runs it, and `Scripts` runs that task on each pull request that changes a path not marked `-scripts`.
 

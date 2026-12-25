@@ -46,7 +46,7 @@ A Rust test of selection fails when a check has no case in the file.
 ## Confirmation
 
 `mise run test:rust` runs `each_strict_check_has_a_case_in_the_file_of_strictness` in `crates/selection/src/strict_check.rs`.
-`mise run test:wheel` and the `wheel` job of `ci.yml` run `tests/strictness.bats` on Linux and macOS.
+`mise run test:wheel` and the `wheel` job of `ci.yml` run `tests/strictness.bats` on Linux, and the `wheel` job of `daily.yml` runs it on macOS.
 A mutant takes the test of `no-expectation` out of the file.
 The Rust test fails under the mutant.
 The case of a test that checks through a helper still prints `[no-expectation]`.

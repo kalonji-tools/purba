@@ -58,7 +58,8 @@ No test of the wheel reached any of those places.
 
 ## Confirmation
 
-`mise run test:wheel`, and the `wheel` job of `ci.yml` on each Linux and macOS cell, run `tests/fork.bats`.
+`mise run test:wheel`, and the `wheel` job of `ci.yml` on each Linux cell, run `tests/fork.bats`.
+The `wheel` job of `daily.yml` runs it on each macOS cell.
 It checks the line of each place, and the case of a raise before a refused replay.
 Each case checks that stderr is empty, or, where an interrupt ends the run, that stderr ends with the line of the kept interrupt.
 

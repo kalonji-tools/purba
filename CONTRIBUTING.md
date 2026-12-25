@@ -173,7 +173,7 @@ changes a path that the lint reads. A lint in the lane `always` of
 names each lane that started.
 The jobs `rust` and `wheel` refuse a failing Rust test, a failing example in
 the Rust documentation, and a wheel that does not build or does not load, on
-Linux and macOS, on every Python purba supports. They also refuse a
+Linux, on every Python purba supports. They also refuse a
 failing end-to-end test. They run unless `.config/gates` on `main` marks every
 path your branch changes `-build`, so a new mark takes effect once it merges.
 `Sign-off` records that purba accepted the branch. Your branch need not be
@@ -186,11 +186,10 @@ make only together shows there.
 It runs unless `.config/gates` on `main` marks every path your
 branch changes `-scripts`. A red `Scripts` turns `CI` red.
 
-`Quality-macOS` runs the lint on macOS when your branch changes the code of a
-lint, a file of mise or what clippy compiles. Those are the paths that
-`.config/gates` on `main` does not mark `-lint-macos`. `Scripts-macOS` runs the tests of the
-scripts on macOS, on the same paths as `Scripts`. `CI` is red while either is
-red.
+No job of `CI` runs on macOS. The daily check, `.github/workflows/daily.yml`,
+runs the lint, the tests of the scripts, the Rust tests and the wheel on macOS,
+on `main`, once a day. It refuses no merge. When it fails, it opens the issue
+"The daily check failed", or comments on it.
 
 When a conflict refuses the merge, bring your branch current by replaying your
 commits onto the base, not by merging the base into them. Every branch in this repository refuses a merge commit. purba

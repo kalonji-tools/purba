@@ -61,9 +61,10 @@ The trigger above turns on which runner executes a script's tests, so the exclus
 A `shellspec` file ends in `.sh`, which is the glob every shell task already reads.
 The formatter therefore reaches every spec the moment it is written.
 
-**The Python inside `ci.yml` is one standing exception.**
-Two `run:` blocks there assert the built extension is a real shared object, one for each Python of a job, and no linter reads them.
-A third line asks each Python for its `sys.base_prefix`.
+**The Python inside `ci.yml` and `daily.yml` is one standing exception.**
+A `run:` block asserts the built extension is a real shared object, and no linter reads it.
+`ci.yml` holds one, and `daily.yml` holds one for each Python of a job.
+A line of `daily.yml` asks each Python for its `sys.base_prefix`.
 
 **A script that needs a Rust library is the other.**
 [A script that needs a Rust library is a cargo script](a-script-that-needs-a-rust-library-is-a-cargo-script.md) says what that script is.
