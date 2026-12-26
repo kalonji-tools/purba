@@ -142,6 +142,11 @@ fn live_as_zygote(
     if std::env::var_os("PURBA_PROTO_HOLD_ASYNCIO").is_some() {
         drop(py.import("asyncio"));
     }
+    // PROTOTYPE proto/1828: the zygote compiles the module of the case's task
+    // once, so that no case compiles it after its fork.
+    if std::env::var_os("PURBA_PROTO_HOLD_TASK").is_some() {
+        drop(purba_fixtures::proto(py));
+    }
     let mut fanned = false;
     let mut open = true;
     let mut forked = Vec::new();

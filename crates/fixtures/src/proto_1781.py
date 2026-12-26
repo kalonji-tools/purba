@@ -86,6 +86,15 @@ def in_task(function, args, kwargs=None):
     """Calls `function` in the task of the case, and awaits it when it is a
     coroutine function."""
     global _open
+    if _open is not None and _open.loop.is_running():
+        # A call from inside the task, such as the undo at the end of a replay,
+        # which ends at its expectation, inside the test.
+        if inspect.iscoroutinefunction(function):
+            raise RuntimeError(
+                f"purba cannot await {function.__qualname__} at the end of a "
+                "replay, inside the test"
+            )
+        return function(*args, **(kwargs or {}))
     if _open is None or _open.task.done():
         _open = _Case()
     case = _open

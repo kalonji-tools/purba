@@ -62,5 +62,6 @@ case "${1:-all}" in
   all | behaviour | int)
     interrupt stop-int stop "$P" test_stop.py $A
     interrupt stopsync-int stopsync "$P" test_stopsync.py $A
+    interrupt stop4-int-n4 stop4 "$P" test_stop4.py $A PURBA_PROTO_CASES=4
     ;;
 esac
