@@ -1,0 +1,10 @@
+test_task.py::test_loop_bound passed
+test_task.py::test_contextvar passed
+test_task.py::test_same_task failed
+    assert same is True
+      expected  is True
+      reading   False
+test_task.py::test_server_task project error: [unexpected-warning] the call of the test gave ResourceWarning: unclosed <socket.socket fd=8, family=2, type=1, proto=6, laddr=('127.0.0.1', 40807)> (/home/snregales/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/lib/python3.13/selectors.py:273), and a test expects a warning by warns
+test_task.py::test_deadline passed
+5 cases: 3 passed, 1 failed, 1 blocked; 1 project error
+rerun 1 failed, 1 blocked: purba @.purba/failed.q

@@ -1,0 +1,50 @@
+== raise run 1, 1555 ms, finally ran: awaits many swallowed 
+   test_soft.py::test_awaits raised: TimeLimit: the test ran past its time limit of 500 ms
+   test_soft.py::test_spins raised: its process died by SIGKILL
+   test_soft.py::test_swallows_cancel raised: its process died by SIGKILL
+   test_soft.py::test_many_awaits raised: TimeLimit: the test ran past its time limit of 500 ms
+== raise run 2, 1558 ms, finally ran: awaits many swallowed 
+   test_soft.py::test_awaits raised: TimeLimit: the test ran past its time limit of 500 ms
+   test_soft.py::test_spins raised: its process died by SIGKILL
+   test_soft.py::test_swallows_cancel raised: its process died by SIGKILL
+   test_soft.py::test_many_awaits raised: TimeLimit: the test ran past its time limit of 500 ms
+== raise run 3, 1556 ms, finally ran: awaits swallowed 
+   test_soft.py::test_awaits raised: TimeLimit: the test ran past its time limit of 500 ms
+   test_soft.py::test_spins raised: its process died by SIGKILL
+   test_soft.py::test_swallows_cancel raised: its process died by SIGKILL
+   test_soft.py::test_many_awaits raised: its process died by SIGKILL
+== raise run 4, 1556 ms, finally ran: awaits many spins swallowed 
+   test_soft.py::test_awaits raised: TimeLimit: the test ran past its time limit of 500 ms
+   test_soft.py::test_spins raised: TimeLimit: the test ran past its time limit of 500 ms
+   test_soft.py::test_swallows_cancel raised: its process died by SIGKILL
+   test_soft.py::test_many_awaits raised: TimeLimit: the test ran past its time limit of 500 ms
+== raise run 5, 1556 ms, finally ran: awaits swallowed 
+   test_soft.py::test_awaits raised: TimeLimit: the test ran past its time limit of 500 ms
+   test_soft.py::test_spins raised: its process died by SIGKILL
+   test_soft.py::test_swallows_cancel raised: its process died by SIGKILL
+   test_soft.py::test_many_awaits raised: its process died by SIGKILL
+== cancel run 1, 1552 ms, finally ran: awaits many swallowed 
+   test_soft.py::test_awaits raised: TimeLimit: the test ran past its time limit of 500 ms, and purba cancelled its task
+   test_soft.py::test_spins raised: its process died by SIGKILL
+   test_soft.py::test_swallows_cancel raised: its process died by SIGKILL
+   test_soft.py::test_many_awaits raised: TimeLimit: the test ran past its time limit of 500 ms, and purba cancelled its task
+== cancel run 2, 1557 ms, finally ran: awaits many swallowed 
+   test_soft.py::test_awaits raised: TimeLimit: the test ran past its time limit of 500 ms, and purba cancelled its task
+   test_soft.py::test_spins raised: its process died by SIGKILL
+   test_soft.py::test_swallows_cancel raised: its process died by SIGKILL
+   test_soft.py::test_many_awaits raised: TimeLimit: the test ran past its time limit of 500 ms, and purba cancelled its task
+== cancel run 3, 1557 ms, finally ran: awaits many swallowed 
+   test_soft.py::test_awaits raised: TimeLimit: the test ran past its time limit of 500 ms, and purba cancelled its task
+   test_soft.py::test_spins raised: its process died by SIGKILL
+   test_soft.py::test_swallows_cancel raised: its process died by SIGKILL
+   test_soft.py::test_many_awaits raised: TimeLimit: the test ran past its time limit of 500 ms, and purba cancelled its task
+== cancel run 4, 1555 ms, finally ran: awaits many swallowed 
+   test_soft.py::test_awaits raised: TimeLimit: the test ran past its time limit of 500 ms, and purba cancelled its task
+   test_soft.py::test_spins raised: its process died by SIGKILL
+   test_soft.py::test_swallows_cancel raised: its process died by SIGKILL
+   test_soft.py::test_many_awaits raised: TimeLimit: the test ran past its time limit of 500 ms, and purba cancelled its task
+== cancel run 5, 1557 ms, finally ran: awaits many swallowed 
+   test_soft.py::test_awaits raised: TimeLimit: the test ran past its time limit of 500 ms, and purba cancelled its task
+   test_soft.py::test_spins raised: its process died by SIGKILL
+   test_soft.py::test_swallows_cancel raised: its process died by SIGKILL
+   test_soft.py::test_many_awaits raised: TimeLimit: the test ran past its time limit of 500 ms, and purba cancelled its task
