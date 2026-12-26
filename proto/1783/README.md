@@ -29,3 +29,15 @@ The switch `PURBA_PROTO_SEED` picks a mode. Its code is in `crates/execution/src
 ## purba's own tests
 
 `mise run test:wheel` at `5cabcad8`: in mode `main`, 557 of 557 pass. In mode `seed` with `PURBA_SEED=7`, 557 of 557 pass.
+
+## What no mode fixes
+
+`extra.sh` ran on the same wheel, with Faker 40.83.0. Its output is `extra.out`.
+
+| measure | `main` | `seed` |
+|---|---|---|
+| a module that builds `Faker()` loads (`r1`) | — | passes |
+| `[readings-differ]` where a replay reads a check that draws from Faker's shared generator (`r3`) | 9 of 20 | 9 of 20 |
+| `[readings-differ]` where a replay reads a check that draws from `uuid4` (`r2`) | — | 9 of 20 |
+
+Faker seeds its shared generator again in a forked child, as `random` does, and `seed` seeds only `random`. No seed reaches `os.urandom`, which `uuid4` reads.
