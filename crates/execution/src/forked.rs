@@ -24,8 +24,8 @@ use crate::fork::{Forked, flush, fork, hold, pid, restore, wait};
 use crate::frame::Message;
 use crate::step::{Gives, Met};
 use crate::{
-    Error, Module, Purba, caught, descriptors, error, interrupt, mappings, paths, step, thread,
-    warning, whence,
+    Error, Module, Purba, caught, descriptors, error, interrupt, mappings, paths, proto_load, step,
+    thread, warning, whence,
 };
 
 /// The zygote's arm of the fork that purba makes for `module`: it lives as the
@@ -71,9 +71,18 @@ fn live_as_zygote(
 ) -> ! {
     let py = worker.py;
     call_atexit(py, "_clear");
+    let sees = proto_load::zygote_sees();
+    if sees {
+        proto_load::subreaper();
+    }
     if load {
         let before = Held::now();
-        let result = catch("execution", || worker.load(module));
+        let mut result = catch("execution", || worker.load(module));
+        if proto_load::mode() == proto_load::Mode::Refuse && result.is_ok() {
+            if let Some(line) = proto_load::check("the load") {
+                result = Err(Error::project(line));
+            }
+        }
         let failed = result.is_err();
         send(
             &mut frames,
@@ -85,9 +94,10 @@ fn live_as_zygote(
             send(&mut frames, &Message::Ready);
             end(py);
         }
-        if shares(py, &before) {
+        let each = proto_load::mode() == proto_load::Mode::Each && proto_load::left_alive();
+        if each || shares(py, &before) {
             send(&mut frames, &Message::Reloads);
-            end(py);
+            end_zygote(py, module);
         }
     }
     send(&mut frames, &Message::Ready);
@@ -148,6 +158,28 @@ fn live_as_zygote(
                 send(&mut frames, &Message::Ended(0));
             }
         }
+    }
+    end_zygote(py, module)
+}
+
+/// Prototype only: ends the zygote. Where the zygote sees the processes of its
+/// load, it checks its children first; `share` prints the breach of the load on
+/// stderr, since purba reads no frame after the module's last case.
+fn end_zygote(py: Python<'_>, module: &Module) -> ! {
+    if !proto_load::zygote_sees() {
+        end(py);
+    }
+    let share = proto_load::mode() == proto_load::Mode::Share;
+    if share && proto_load::atexit_first() {
+        call_atexit(py, "_run_exitfuncs");
+    }
+    if let Some(line) = proto_load::check("the load") {
+        if share {
+            eprintln!("{} project error: {line}", module.path.display());
+        }
+    }
+    if share && proto_load::atexit_first() {
+        exit(0);
     }
     end(py)
 }
@@ -251,6 +283,9 @@ fn live_as_child(
 ) -> ! {
     let own = pid();
     send(&mut frames, &Message::Forked(own));
+    if proto_load::case_checks() {
+        proto_load::subreaper();
+    }
     if let Way::Replay(_) = way {
         silence();
         REPLAYS.hold(own, &frames);
@@ -304,6 +339,12 @@ fn live_as_child(
     }
     if matches!(way, Way::Test) && met.interrupted {
         send(&mut frames, &Message::Interrupted);
+    }
+    // Prototype only: the check of the record of a child left alive, before the joins.
+    if matches!(way, Way::Test) && proto_load::case_checks() {
+        if let Some(line) = proto_load::check("the case") {
+            send(&mut frames, &Message::TestThread(line));
+        }
     }
     if matches!(way, Way::Test) {
         interrupt::calling(py, || join(py, worker));

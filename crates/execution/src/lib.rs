@@ -14,6 +14,7 @@ mod interrupt;
 mod mappings;
 mod order;
 mod paths;
+mod proto_load;
 mod step;
 mod thread;
 mod warning;
