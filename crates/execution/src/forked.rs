@@ -134,6 +134,11 @@ fn live_as_zygote(
         (0..=n).map(|_| None).collect();
     let limit = env_ms("PURBA_PROTO_LIMIT_MS");
     let grace = env_ms("PURBA_PROTO_GRACE_MS").unwrap_or(Duration::from_millis(1000));
+    // PROTOTYPE: the handler of the stop survives each fork, so the zygote
+    // installs it once, and no case imports asyncio for it.
+    if let Some(limit) = limit {
+        stop_at_limit(py, limit);
+    }
     if std::env::var_os("PURBA_PROTO_HOLD_ASYNCIO").is_some() {
         drop(py.import("asyncio"));
     }
@@ -273,9 +278,6 @@ fn live_as_zygote(
                 unsafe {
                     libc::setpgid(0, 0);
                     libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL);
-                }
-                if let Some(limit) = limit {
-                    stop_at_limit(py, limit);
                 }
                 // PROTOTYPE: with cases side by side, stdout and stderr go to
                 // files that purba writes out whole, before the case's line.
