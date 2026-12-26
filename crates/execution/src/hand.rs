@@ -200,10 +200,18 @@ fn run<T: Clone + Display, B>(
     let mut flight: std::collections::VecDeque<(Test<T>, Asked, usize)> =
         std::collections::VecDeque::new();
     let mut sent = 0usize;
+    // PROTOTYPE: a crude walk of the run's folder after each case that purba
+    // reads. When a file changed, purba lets the cases in flight end, runs each
+    // case read since the last clean walk again, alone, between two walks, and
+    // charges the case that changes the file again; else each of them.
+    let walking = std::env::var_os("PURBA_PROTO_WALK").is_some();
+    let mut before = walking.then(walk);
+    let mut since: Vec<Rerun> = Vec::new();
+    let mut charging = false;
     loop {
         // PROTOTYPE: purba asks ahead past N, so that a place that a case left
         // takes the next test while purba still reads a slow case before it.
-        while flight.len() < ahead {
+        while flight.len() < ahead && !charging {
             // PROTOTYPE: a test that takes a stock runs alone. purba asks it once
             // each case before it is taken, and asks no other until it is taken.
             let alone = |test: &Test<T>| n > 1 && zygote.takes_stock(&test.function);
@@ -224,6 +232,14 @@ fn run<T: Clone + Display, B>(
         let Some((test, asked, slot)) = flight.pop_front() else {
             break;
         };
+        if walking {
+            since.push(Rerun {
+                function: test.function.clone(),
+                suppressions: test.suppressions.clone(),
+                known_failure: test.known_failure.clone(),
+                case: test.case.clone(),
+            });
+        }
         match zygote.take(slot, asked, &test.function, &test.marks(blocked)) {
             Gave::Ran(Ran {
                 result,
@@ -255,6 +271,117 @@ fn run<T: Clone + Display, B>(
                 });
             }
         }
+        if let Some(was) = before.as_ref()
+            && !charging
+        {
+            if walk() == *was {
+                since.clear();
+            } else {
+                charging = true;
+            }
+        }
+        if charging && flight.is_empty() {
+            let was = before.take().unwrap_or_default();
+            let files = changed(&was, &walk());
+            let mut charged = Vec::new();
+            if since.len() > 1 {
+                crate::zygote::QUIET.store(true, std::sync::atomic::Ordering::SeqCst);
+                for rerun in &since {
+                    let alone = walk();
+                    let marks = crate::zygote::Marks {
+                        suppressions: rerun
+                            .suppressions
+                            .iter()
+                            .map(|(check, reason)| (*check, reason.as_str()))
+                            .collect(),
+                        known_failure: rerun.known_failure.as_deref(),
+                        case: rerun.case.as_deref(),
+                        blocked: &blocked[..],
+                    };
+                    let asked = zygote.ask_test(&rerun.function, &marks);
+                    drop(zygote.take(0, asked, &rerun.function, &marks));
+                    let again = walk();
+                    if files.iter().any(|file| alone.get(file) != again.get(file)) {
+                        charged.push(rerun.label());
+                    }
+                }
+                crate::zygote::QUIET.store(false, std::sync::atomic::Ordering::SeqCst);
+            }
+            if charged.is_empty() {
+                charged = since.iter().map(Rerun::label).collect();
+            }
+            eprintln!(
+                "purba: PROTOTYPE walk: {} changed; charged: {}; ran again: {}",
+                files
+                    .iter()
+                    .map(|file| file.display().to_string())
+                    .collect::<Vec<_>>()
+                    .join(", "),
+                charged.join(", "),
+                if since.len() > 1 { since.len() } else { 0 }
+            );
+            since.clear();
+            charging = false;
+            before = Some(walk());
+        }
     }
     ControlFlow::Continue(())
+}
+
+/// PROTOTYPE: what purba needs to run a case again for the walk.
+struct Rerun {
+    function: String,
+    suppressions: Vec<(&'static str, String)>,
+    known_failure: Option<String>,
+    case: Option<String>,
+}
+
+impl Rerun {
+    fn label(&self) -> String {
+        self.case.as_ref().map_or_else(
+            || self.function.clone(),
+            |case| format!("{}[{case}]", self.function),
+        )
+    }
+}
+
+/// PROTOTYPE: each file under the run's folder, with its size and mtime.
+fn walk() -> std::collections::BTreeMap<std::path::PathBuf, (u64, std::time::SystemTime)> {
+    let mut seen = std::collections::BTreeMap::new();
+    let mut folders = vec![std::path::PathBuf::from(".")];
+    while let Some(folder) = folders.pop() {
+        let Ok(entries) = std::fs::read_dir(&folder) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let name = entry.file_name();
+            if [".purba", "__pycache__", ".git"]
+                .iter()
+                .any(|skip| name == *skip)
+            {
+                continue;
+            }
+            let Ok(meta) = entry.metadata() else { continue };
+            if meta.is_dir() {
+                folders.push(entry.path());
+            } else if let Ok(modified) = meta.modified() {
+                seen.insert(entry.path(), (meta.len(), modified));
+            }
+        }
+    }
+    seen
+}
+
+/// PROTOTYPE: each file that differs between two walks.
+fn changed(
+    was: &std::collections::BTreeMap<std::path::PathBuf, (u64, std::time::SystemTime)>,
+    now: &std::collections::BTreeMap<std::path::PathBuf, (u64, std::time::SystemTime)>,
+) -> Vec<std::path::PathBuf> {
+    was.keys()
+        .chain(now.keys())
+        .filter(|file| was.get(*file) != now.get(*file))
+        .cloned()
+        .collect::<std::collections::BTreeSet<_>>()
+        .into_iter()
+        .collect()
 }

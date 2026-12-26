@@ -1,7 +1,7 @@
 import asyncio
 import signal
 
-CANCEL = __import__("os").environ.get("PURBA_PROTO_SOFT") == "cancel"
+CANCEL = __import__("os").environ.get("PURBA_PROTO_SOFT") != "raise"
 
 
 class TimeLimit(BaseException):

@@ -267,6 +267,9 @@ impl Purba<'_> {
     }
 }
 
+/// PROTOTYPE: whether purba runs a case again for the walk, and writes none of its output.
+pub static QUIET: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 /// PROTOTYPE: how many asks reached the zygote that runs now.
 static ASKED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
@@ -509,12 +512,15 @@ impl Zygote {
         // whole, before its line.
         if slots() > 1 {
             let pid = FORKED.load(std::sync::atomic::Ordering::SeqCst);
+            let quiet = QUIET.load(std::sync::atomic::Ordering::SeqCst);
             for (stream, mut to) in [
                 ("out", Box::new(io::stdout()) as Box<dyn io::Write>),
                 ("err", Box::new(io::stderr())),
             ] {
                 let path = crate::forked::held_file(stream, pid);
-                if let Ok(text) = std::fs::read(&path) {
+                if let Ok(text) = std::fs::read(&path)
+                    && !quiet
+                {
                     drop(to.write_all(&text));
                     drop(to.flush());
                 }
