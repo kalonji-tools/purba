@@ -1,0 +1,10 @@
+$ purba test_bare.py        # failed-load.py, on the wheel of 6def83e9 (words B), CPython 3.12.14
+test_bare.py project error: [unexpected-warning] importing the file gave ResourceWarning: subprocess 3769734 is still running (…/lib/python3.12/subprocess.py:1127)
+test_bare.py::test_one blocked: test_bare.py did not load
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+
+$ ss -ltnp | grep ':18301 '    # after the run
+LISTEN 0      5          127.0.0.1:18301      0.0.0.0:*    users:(("python",pid=3769734,fd=3))
+$ ps -o ppid= -p 3769734
+   1957

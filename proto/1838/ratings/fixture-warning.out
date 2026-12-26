@@ -1,0 +1,13 @@
+$ purba test_fixture_popen.py   # fixture-warning.py, on a wheel of main at f6947c74, CPython 3.12.14
+test_fixture_popen.py::test_takes_helper project error: [unexpected-warning] the build of its inputs gave ResourceWarning: subprocess 3772430 is still running (subprocess.py:1127), and a test expects a warning by warns
+test_fixture_popen.py::test_alone passed
+2 cases: 1 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+-- alive after the run: pid 3772430
+
+$ purba test_fixture_popen.py   # the same, on the wheel of 6def83e9 (words B)
+test_fixture_popen.py::test_takes_helper project error: [unexpected-warning] the build of its inputs gave ResourceWarning: subprocess 3772450 is still running (subprocess.py:1127), and a test expects a warning by warns
+test_fixture_popen.py::test_takes_helper project error: [process-left-alive] the case left a process alive (pid 3772450: …/bin/python -m http.server 18311 --bind 127.0.0.1), which is ended
+test_fixture_popen.py::test_alone passed
+2 cases: 1 passed, 1 blocked; 2 project errors
+rerun 1 blocked: purba @.purba/failed.q
