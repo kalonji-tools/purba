@@ -1,0 +1,30 @@
+=== mode main
+M1 replay, readings-differ (3.12):          13 of 20
+M2 reader, readings-differ (3.12):          10 of 20
+M3 no getrandom, readings-differ (3.13.13): 10 of 20
+M4 two runs, no seed given:                 [956697 ] [704696 ]
+M4 two runs, PURBA_SEED=42:                 [778173 ] [296418 ]
+M5 two cases, PURBA_SEED=42, twice:         [270397 123524 ] [208514 11635 ]
+M6 at load (AT_LOAD, OWN), PURBA_SEED=42:   [(244058, 530680) ] [(490119, 663484) ]
+M7 a test that seeds random itself:         test_self.py::test_self_seeded passed
+=== mode keep
+M1 replay, readings-differ (3.12):          0 of 20
+M2 reader, readings-differ (3.12):          0 of 20
+M3 no getrandom, readings-differ (3.13.13): 13 of 20
+M4 two runs, no seed given:                 [887102 ] [867071 ]
+M4 two runs, PURBA_SEED=42:                 [215392 ] [310136 ]
+M5 two cases, PURBA_SEED=42, twice:         [195991 195991 ] [493607 493607 ]
+M6 at load (AT_LOAD, OWN), PURBA_SEED=42:   [(309763, 674798) ] [(365996, 77724) ]
+M7 a test that seeds random itself:         test_self.py::test_self_seeded passed
+=== mode seed
+M1 replay, readings-differ (3.12):          0 of 20
+M2 reader, readings-differ (3.12):          0 of 20
+M3 no getrandom, readings-differ (3.13.13): 0 of 20
+M4 two runs, no seed given:                 [seed=261552 610879 ] [seed=812131 683808 ]
+M4 two runs, PURBA_SEED=42:                 [seed=42 534897 ] [seed=42 534897 ]
+M5 two cases, PURBA_SEED=42, twice:         [seed=42 65321 75518 ] [seed=42 65321 75518 ]
+M6 at load (AT_LOAD, OWN), PURBA_SEED=42:   [seed=42 (302132, 231590) ] [seed=42 (302132, 229982) ]
+M7 a test that seeds random itself:         purba: seed 183831
+=== M4 rerun from the printed seed (mode seed)
+first:  907544 seed=301451
+again:  seed=301451 907544 

@@ -1,0 +1,569 @@
+[test:wheel] $ maturin build --quiet
+🐍 Found CPython 3.12 at /home/snregales/.local/share/mise/installs/python/3.12.14/bin/python3
+🔗 Found pyo3 bindings with abi3-py3.12 support
+📡 Using build options features from pyproject.toml
+📖 Found type stub file at purba.pyi
+📦 Built wheel for abi3 Python ≥ 3.12 to /home/snregales/Projects/kalonji-tools/purba.proto-1783-seed/target/wheels/purba-0.0.0-cp312-abi3-manylinux_2_34_x86_64.whl
+🐍 Found CPython 3.12 at /home/snregales/.local/share/mise/installs/python/3.12.14/bin/python3
+🔗 Found pyo3 bindings with abi3-py3.12 support
+📖 Found type stub file at purba.pyi
+📦 Built wheel for abi3 Python ≥ 3.12 to target/wheels-fault/purba-0.0.0-cp312-abi3-manylinux_2_34_x86_64.whl
+1..557
+ok 1 an alias runs the tests that its query picks
+ok 2 an alias that names itself is a project error, even when the query does not call it
+ok 3 an alias that names itself through another alias is a project error
+ok 4 purba names the errors of test-files and of the aliases in one run
+ok 5 a query that does not parse fails before purba reads the project's file
+ok 6 an alias in the user's file changes nothing
+ok 7 a bare word that names an alias and a folder runs the alias
+ok 8 a call hands its argument to the alias
+ok 9 a call that names no alias is an invocation error that names the nearest alias
+ok 10 a bare word that names nothing names the nearest alias
+ok 11 a case of each of the three forms runs under the id that its name spells
+ok 12 a query of a test runs each of its cases, and a query of a case runs that case alone
+ok 13 a case that fails goes to .purba/failed.q by its id, and the rerun runs it alone
+ok 14 a replay of a case gets the inputs of its own case, and not of the first case
+ok 15 a key in a typed default sets the parameter of its fixture for the whole case
+ok 16 two use that set one fixture are a project error of the case, and no fixture runs
+ok 17 each case with no name of its own gets a line, which blocks no test
+ok 18 the id of a case holds its name as Python binds it, in NFKC
+ok 19 a name of a case that import binds to another object is a project error of the case
+ok 20 each case carries the skip_if and the tag of its test, and a skipped case builds no input
+ok 21 a case through purba.case, and through a name that the module imports for case, runs
+ok 22 a test with cases that selection refuses gets one line, under the id of the test
+ok 23 each case carries the known failure and the suppression of its test
+ok 24 a test whose every case has no name of its own needs a default for each parameter
+ok 25 a key inside a default that a case replaces still sets its fixture
+ok 26 each case runs in the place of its test, though its case sits below a later test
+ok 27 a test and a fixture share the one value that a case sets, which one call builds
+ok 28 under a suppression of default-with-cases, an input that a case leaves out takes a default
+ok 29 a case whose name starts with test runs, and its name gets name-without-def
+ok 30 a call of a case that is not purba's makes no case
+ok 31 name() picks each case of a test by the name of the test, and not by the name of a case
+ok 32 the id of a case that does not exist names the nearest case
+ok 33 an input that each case gives sits inside the expected list, tuple, set or dict
+ok 34 an input on the left of a comparison shows as the expected value
+ok 35 a failed isinstance whose type is an input shows the class that the case gives
+ok 36 a case of a test of another module, or of a fixture, is a project error of its module
+ok 37 a suppression of case-of-another-module is a fault, since a suppression cannot help
+ok 38 a test with cases that keeps a default is refused, and each picked case is blocked
+ok 39 a case that leaves out an input, passes one by position, unpacks, or names a wrong key
+ok 40 under a suppression of value-by-position, each case runs with its values by position
+ok 41 the later of two cases whose inputs have one syntax tree is refused, and the earlier runs
+ok 42 under a suppression of same-inputs, each case runs, and one warning holds each later case
+ok 43 computed-expected judges the value that each case gives to a compared input
+ok 44 a suppression of a check of a case that no case breaks is a project error
+ok 45 a suppression of a check of a case stays unjudged where a kept default blocks each case
+ok 46 a check that a test and its cases break gives one warning, under the first case
+ok 47 computed-expected judges each case's value of an input inside the expected list
+ok 48 computed-expected judges each case's class of an isinstance and argument of a startswith
+ok 49 a key of a case as near two or more inputs names each, in the order of the test's inputs
+ok 50 a fixture and a stock that raise as a case builds print the suggestion and each note
+ok 51 a module that raises as it loads prints the suggestion and each note
+ok 52 a test that raised prints the suggestion, then each note above the frame
+ok 53 a with whose entry or cleanup raises prints the suggestion, and each note under the with
+ok 54 a stock's undo that raises prints the suggestion before 'after restore', and each note
+ok 55 a thread's exception prints the suggestion, and no note
+ok 56 an annotation that names nothing prints the suggestion, and a note only at the load
+ok 57 a stock's method that inspect cannot read prints the suggestion, and no note
+ok 58 an except that only passes is refused, and an except that binds the raise is one path
+ok 59 a raises swallows the raise it expects, fails with its line, and ends the act
+ok 60 a raises whose statement does not raise under a known failure is that known failure
+ok 61 an assert that is the one statement of a raises is in the act, even when the raises fails
+ok 62 a suppressed assert in a raises leaves each later expectation to a reader
+ok 63 a helper that asserts in a suppressed assert of a raises asserts in the act
+ok 64 a statement in a raises that replaces a hook and raises is refused at the raises
+ok 65 a failure is named below the count, and the rerun of .purba/failed.q runs only it
+ok 66 a path that no id can hold is a project error, and the rerun runs the other failure
+ok 67 a name that holds a character Python takes is an id, and the rerun runs the other failure
+ok 68 a class named with a character Python takes blocks its test, and the rerun runs the rest
+ok 69 a module that fails at import blocks its tests, and the rerun runs them again
+ok 70 from tests/, the line names the file from the root, and the rerun reads it there
+ok 71 a run with no failure removes .purba/failed.q, and the rerun then cannot read it
+ok 72 .purba/ holds a .gitignore of *, so git ignores each of its files
+ok 73 a failure that purba cannot write to .purba/ exits 3, in place of the count
+ok 74 a file of @ whose text holds @ is an invocation error
+ok 75 the fault wheel panics in the assert hook when PURBA_FAULT is assert
+ok 76 an internal error keeps 125 and asks for a report when purba cannot write .purba/failed.q
+ok 77 the fault wheel panics in command when PURBA_FAULT is command
+ok 78 the fault wheel passes the test when PURBA_FAULT is unset
+ok 79 the wheel without fault passes the test when PURBA_FAULT is assert
+ok 80 the wheel without fault passes the test when PURBA_FAULT is command
+ok 81 the fault wheel names execution for purba's own PanicException that a test raises
+ok 82 a test that catches the panic still gets its internal error, and the next test its own
+ok 83 a module that catches the panic while it loads gets its internal error, and no test runs
+ok 84 the fault wheel gives the module an internal error when PURBA_FAULT is selection
+ok 85 the wheel without fault passes the test when PURBA_FAULT is selection
+ok 86 the fault wheel blocks the selected tests when PURBA_FAULT is rewrite
+ok 87 the fault wheel gives the module an internal error when PURBA_FAULT is parse
+ok 88 the wheel without fault runs the module when PURBA_FAULT is rewrite or parse
+ok 89 a run that met an internal error exits 125 when stdout then refuses a write
+ok 90 the report of an internal error names the flag when sys.abiflags is missing
+ok 91 the report of an internal error ignores a test that changed sys.abiflags
+ok 92 a refused fork of the zygote blocks each test of the module
+ok 93 a load that an interrupt lands in, with a thread alive, forks no second zygote
+ok 94 a load that an interrupt lands in keeps its thread's error, and forks no second zygote
+ok 95 a refused fork of a test is a project error of its case
+ok 96 a refused fork of a replay, while a thread is alive, is a project error
+ok 97 a raise decides the case before a refused fork of a replay
+ok 98 a refused fork of a reader, with no thread, is a project error
+ok 99 the library refuses no fork while the file refuse is absent
+ok 100 an import of pytest outside a test reaches every test, and one in a test reaches that test
+ok 101 a module that suppresses foreign-framework runs its tests
+ok 102 an expectation that reads only inputs that no act can change is a project error
+ok 103 with PURBA_IMPLICIT_ROOT=1, the root is the folder of the pyproject.toml with [project]
+ok 104 with PURBA_IMPLICIT_ROOT=1 and no [project], the root is the folder that holds .git
+ok 105 with PURBA_IMPLICIT_ROOT=1 and neither, the root and each id move with the working folder
+ok 106 a root outside the home folder prints in full
+ok 107 a root that [tool.purba] gives prints no line with PURBA_IMPLICIT_ROOT=1
+ok 108 PURBA_IMPLICIT_ROOT=0 and an empty value refuse the run as an unset variable does
+ok 109 any other value of PURBA_IMPLICIT_ROOT is an invocation error, with [tool.purba] too
+ok 110 a PURBA_ variable near PURBA_IMPLICIT_ROOT is an invocation error, and a far one is not
+ok 111 each error of the environment prints on its own line, before the project's file is read
+ok 112 a Ctrl-C while purba writes a line starts no later test, and purba dies by SIGINT
+ok 113 a Ctrl-C while purba writes the last line prints the count, and purba dies by SIGINT
+ok 114 a Ctrl-C while purba calls __str__ keeps the exception's text, and purba dies by SIGINT
+ok 115 a Ctrl-C in a test's call makes the test interrupted, and its finally block runs
+ok 116 an interrupted run prints an unused suppression above a test that it did not reach
+ok 117 an interrupt sent to purba alone makes the test interrupted, and its finally block runs
+ok 118 a Ctrl-C while purba looks a test up makes the test interrupted, and its call never starts
+ok 119 a Ctrl-C in a fixture cuts it short, the test is interrupted, and its call never starts
+ok 120 a Ctrl-C that a fixture catches makes the test interrupted, and its call never starts
+ok 121 a Ctrl-C while a replay builds its inputs cuts the fixture short, and interrupts the test
+ok 122 a Ctrl-C in a test's call still undoes each stock in reverse order, and checks each
+ok 123 a Ctrl-C in a fixture undoes each stock built before it, and the call never starts
+ok 124 a Ctrl-C in a restore stops it alone, and its fingerprint and each other undo still run
+ok 125 a Ctrl-C in a discard stops it alone, and each other undo still runs
+ok 126 after a Ctrl-C in the call, a KeyboardInterrupt that a restore raises itself is its raise
+ok 127 a Ctrl-C in a replay still undoes each stock that the replay built
+ok 128 a Ctrl-C that reaches a process of the run after purba forwarded it counts once
+ok 129 a Ctrl-C while a module loads leaves each test unreached, and purba dies by SIGINT
+ok 130 a Ctrl-C in a load whose process then exits leaves each test unreached, and no error
+ok 131 a KeyboardInterrupt with no signal makes the test raised, and the next test runs
+ok 132 a test that ends its own process by an interrupt signal is raised, and the next test runs
+ok 133 a module whose load its own interrupt signal ends is a project error
+ok 134 an interrupted run leaves .purba/failed.q as it was, and names no rerun
+ok 135 a Ctrl-C that ends a test by SIGINT makes it interrupted, and purba dies after the count
+ok 136 a Ctrl-C that ends a load by SIGINT prints the count, and purba dies by SIGINT
+ok 137 a Ctrl-C during a replay makes the test interrupted, and purba dies by SIGINT
+ok 138 a Ctrl-C in a later replay keeps the warnings the case had before its replays
+ok 139 an interrupt during a replay whose module's process ends makes the test interrupted
+ok 140 a zygote that a signal ends after its tests ends the run as the zygote's own exit does
+ok 141 a signal handler that a test installs lives only for its call
+ok 142 a signal handler that a module installs lives only for its load
+ok 143 a signal handler that a test installs below Python lives only for its call
+ok 144 an ignore that a test gives SIGINT below Python lives only for its call
+ok 145 the flag that signal.siginterrupt gives SIGINT lives only for its call
+ok 146 a mask that a test puts on SIGINT lives only for its call
+ok 147 a mask that a module puts on SIGINT lives only for its load
+ok 148 a signal that the parent masks stays masked after a test unmasks it
+ok 149 a Ctrl-C in a test that unmasks a signal the parent masks ends purba by SIGINT
+ok 150 a Ctrl-C that only a replay keeps ends purba by SIGINT
+ok 151 a Ctrl-C that only a replay that loads its module keeps ends purba by SIGINT
+ok 152 a test that unmasks a signal the parent masks and sets SIG_DFL is raised by it
+ok 153 a module whose load unmasks a signal the parent masks and sets SIG_DFL is a project error
+ok 154 a Ctrl-C that a test's mask holds stops the run, though the test has its own handler
+ok 155 a test's signal handler lives only for its call, though the test patches signal.signal
+ok 156 a test that a Ctrl-C lands in is interrupted, whether it then passes, fails or raises
+ok 157 a Ctrl-C that the parent ignores stays ignored, and the run ends normally
+ok 158 a signal handler that a test gives a signal the parent ignores lives only for its call
+ok 159 an ignore of the parent comes back after a test changes it below Python
+ok 160 a test that sets SIG_DFL for a SIGINT the parent ignores is raised by it
+ok 161 a module whose load sets SIG_DFL for a SIGINT the parent ignores is a project error
+ok 162 a Ctrl-C that a test's mask holds stops the run when the call returns
+ok 163 SIGTERM and SIGHUP make the test they land in interrupted, and purba dies by that signal
+ok 164 a second Ctrl-C ends purba at once by SIGINT, even while a finally block runs C code
+ok 165 a second Ctrl-C in a test that catches the first leaves no process of the run alive
+ok 166 SIGINT and then SIGTERM make a second interrupt, and purba dies by SIGTERM
+ok 167 a second Ctrl-C ends purba at once by SIGINT, when the first lands in a test's C code
+ok 168 SIGINT then SIGTERM end purba at once by SIGTERM, when the first lands in a test's C code
+ok 169 two signals that wait at once in a test's process count as one interrupt
+ok 170 a Ctrl-C ends the wait for a thread that a test left alive, and purba dies by SIGINT
+ok 171 the error of a thread in the test that a Ctrl-C lands in prints after that test's line
+ok 172 a Ctrl-C in a test's atexit function lets the function finish, and purba dies by SIGINT
+ok 173 a child that a test forks dies by SIGTERM, and prints no report of its own
+ok 174 a child that multiprocessing forks dies by SIGTERM on terminate
+ok 175 a child that a test forks has the signal handlers that Python has without purba
+ok 176 a signal handler that a test gives SIGTERM before it forks runs in the child
+ok 177 all() names its first broken item, any() each item, and a raise names its frame
+ok 178 a case that changes its folder names the frame of its raise from the folder of the run
+ok 179 a run from a subfolder resolves a relative file name of a raise against its folder
+ok 180 a run from the root names a frame outside the root by its absolute path
+ok 181 a test whose assert fails prints failed, and the run exits 1
+ok 182 an expectation inside a checking context fails, and an assert in a try is refused
+ok 183 a test that raises prints raised, and the run exits 4
+ok 184 a test that states no expectation prints a project error, and the run exits 4
+ok 185 a test whose expectation never runs prints a project error, and the run exits 4
+ok 186 a test whose two expectations fail prints both under its line, and the run exits 1
+ok 187 a failed expectation shows its expected value and its reading, and the run exits 1
+ok 188 a bool never equals a number in an expectation, and the line under the reading says why
+ok 189 an expectation that a reading before it changed is refused, and the run exits 4
+ok 190 an expectation that raises gives raised, and no later expectation prints
+ok 191 a module that does not parse prints a project error, and the run exits 4
+ok 192 an argument that purba cannot take prints an invocation error, and the run exits 3
+ok 193 a panic stops only its test, each other test keeps its line, and the run exits 125
+ok 194 a test that ignores SIGCHLD reads each expectation alone, as one that does not
+ok 195 a test that SIGKILL ends, in a module that ignores SIGCHLD, names the signal
+ok 196 a hook of the test that waits for any child takes the reader, and it is a project error
+ok 197 a hook of the module that waits for any child takes the reader, and it is a project error
+ok 198 a hook of a library that waits for any child takes the reader, and it is a project error
+ok 199 a hook that waits from the second fork of the test names the third expectation
+ok 200 a hook of the module that takes a test's process leaves the case the facts it sent
+ok 201 a hook of the module that takes a test's process with no facts gives a project error
+ok 202 a hook of the module that takes a test's process keeps the error it sent
+ok 203 a run that starts with SIGCHLD ignored reads each case as one that starts without
+ok 204 a test that ignores SIGCHLD still ignores it in its process and in each reader
+ok 205 a module that ignores SIGCHLD as it loads still ignores it in each test's process
+ok 206 a run that starts with SIGCHLD ignored still ignores it in each test's process
+ok 207 a run that starts with SIGCHLD ignored names the exit code of a module's process
+ok 208 a hook of the module that takes a replay leaves the case the verdict the replay sent
+ok 209 a hook of the module that takes a replay that sent no verdict makes it a project error
+ok 210 a hook of a library that takes a replay that sent no verdict makes it a project error
+ok 211 a known failure whose expectation fails prints its reason, and the run exits 0
+ok 212 a known failure whose expectation holds fails, and the run exits 1
+ok 213 a known failure whose test raises stays raised, and the run exits 4
+ok 214 a known failure with no reason is a project error, and the other tests run
+ok 215 a run whose every case is a known failure exits 0
+ok 216 a known failure beside a skip_if that holds stays skipped under the mark
+ok 217 a known failure beside a skip_if that does not hold reads its case that fails
+ok 218 a known failure beside a skip_if that does not hold fails its case that passes
+ok 219 a suppressed verdict prints under the line of a known failure
+ok 220 a function whose name is near test is a project error, and the test beside it runs
+ok 221 a helper whose first word is far from test gives no error
+ok 222 a helper whose first word is one edit from test gives the error
+ok 223 the line of a name near test sorts in source order among the refused tests
+ok 224 a test file that holds only a name near test prints its line, and exits 4
+ok 225 under -O, a test whose helper in the test module asserts is refused, and the run warns
+ok 226 under -O at level 256, a test whose helper asserts is refused, and the run warns
+ok 227 under -O, the warning comes before the error of a path that names nothing
+ok 228 under -O, the warning comes before the error of an argument that is not UTF-8
+ok 229 under -O, the test module reads __debug__ as True
+ok 230 under -OO, the test module keeps its docstrings
+ok 231 under -O, a helper of another module loses its asserts, as the warning says
+ok 232 a plain run prints no warning
+ok 233 a patch and a mock with no spec are refused, and a suppressed patch runs
+ok 234 the query of this system leaves out each file it does not name, and a line counts them
+ok 235 the line counts each file that the platform leaves out
+ok 236 the query of the other system leaves out no file here
+ok 237 a platform with no key leaves out no file
+ok 238 a run whose files the platform all leaves out prints the line, then 0 cases
+ok 239 a name of a test that only a left-out file holds names nothing
+ok 240 an id of a test in a left-out file names nothing
+ok 241 name(…) and tag(…) in the query of either system are project errors
+ok 242 a query of the other system that does not parse is a project error here
+ok 243 a key that names no system names the nearest
+ok 244 a term of the other system's query that names nothing is a project error here
+ok 245 the id of a test runs that test alone
+ok 246 an id that names no test is an invocation error that names the nearest id
+ok 247 a query nests at most 255 levels, and a deeper one is refused before the parser reads it
+ok 248 a query that selects no test, while each term names something, prints only the count
+ok 249 stage two parses only the files that the query reaches
+ok 250 a file runs beside a file that the query does not reach and that does not parse
+ok 251 & binds tighter than |
+ok 252 a name that no test of the files the query reaches holds counts the files left out
+ok 253 a case that breaks a rule prints the line and the rule, and a cleanup that raises fails
+ok 254 a with whose entry raises fails the case, ahead of a line that did not run
+ok 255 an expectation inside a with reads before its cleanup, and one after it reads after
+ok 256 an assert before the first expectation beats a raise, and a raise keeps raised
+ok 257 a helper of the test module takes one path, unless the test calls it both ways
+ok 258 a library's callback, an imported module, and a raise at the end of a with are free
+ok 259 a hook that a helper replaces and puts back inside one call is free
+ok 260 a module that replaces a hook as it loads is refused, and blocks each of its tests
+ok 261 a thread alive at the first expectation gives a replay for each later expectation
+ok 262 a file that two expectations read is read alone by a replay, which refuses the second
+ok 263 a file that only the second expectation reads passes, since a replay reads it alone
+ok 264 a pipe that two expectations read through its ints is read alone by a replay
+ok 265 an act that leaves a file open gives a replay for each later expectation
+ok 266 an act that closes each file it opens forks a reader for each later expectation
+ok 267 a file that a fixture opens for an input is read alone by a replay, which builds it again
+ok 268 a socket that two expectations read is read alone by a replay
+ok 269 a file that a module opens as each test's process loads it is read alone by a replay
+ok 270 an anonymous shared mmap that two expectations write is read alone by a replay
+ok 271 an anonymous shared mmap that only the second expectation writes passes
+ok 272 an act that makes an anonymous shared mmap gives a replay for each later expectation
+ok 273 a private mmap, or a shared one that the act closes, forks for each later expectation
+ok 274 an anonymous shared mmap that a fixture makes for an input is read alone by a replay
+ok 275 a shared mmap that a module makes as each process loads it is read alone by a replay
+ok 276 a replay that reads an expectation alone refuses one that a reading before it changed
+ok 277 a helper that breaks a rule names the line of the test that reaches it first
+ok 278 execution refuses an assert that only a fork or a replay reaches
+ok 279 a reading alone that reaches an assert gives one line, whether a fork or a replay reads it
+ok 280 a try of one statement and one except takes one path, and another try names that shape
+ok 281 a suppressed fault in another try gives no shape to the line of a with
+ok 282 a with that skips the lines of another try names the shape of a try of one path
+ok 283 a function that C code calls back is free, and one that the test calls by name is not
+ok 284 a test that changes the warning filters is refused, and so is a module that does
+ok 285 a module that takes the tool ids 3 and 4 as it loads is refused
+ok 286 a module that takes the tool id 4 where a tool holds 3 is refused for the id 4
+ok 287 a module under a tool that holds the tool ids 3 and 4 is refused, and does not run
+ok 288 a module or a tool that takes the tool id 3 alone leaves execution the id 4
+ok 289 a test that changes the events that execution watches with is refused
+ok 290 a test that changes the events and puts them back inside one statement is refused
+ok 291 a test that sets the events to their own value is free
+ok 292 a test that changes the events through a name bound as its module loaded is refused
+ok 293 a module that changes the events of a tool id that no tool holds does not load
+ok 294 purba runs test_a.py through every part, and never imports test_b.py
+ok 295 purba with stdout closed exits 3, and says why on stderr
+ok 296 purba with stdout open for reading exits 3, and says why on stderr
+ok 297 purba decodes a module that declares latin-1, and runs its test
+ok 298 purba with a byte order mark before a latin-1 declaration gives a project error
+ok 299 purba with a module that declares an unknown encoding gives the codec's project error
+ok 300 purba with a byte that is not UTF-8 in a comment gives CPython 3.14.1's project error
+ok 301 purba with no sys.abiflags runs its tests
+ok 302 a test whose process dies by a signal prints raised, and each other test keeps its line
+ok 303 a tuple assert at a test's end is refused as not one comparison
+ok 304 with a suppressed tuple assert at a test's end, the asserts above it are the expectations
+ok 305 a tuple assert in a helper keeps CPython's warning
+ok 306 a test that breaks a rule of its code prints each fault by its line, and is never called
+ok 307 an empty tuple asserted before the first expectation is refused, and CPython does not warn
+ok 308 a test that selection refuses prints above the tests that run, and is never called
+ok 309 a test under a statement at the module's level prints as refused
+ok 310 a test in a class prints as refused, named by its class and its method
+ok 311 a test name that the module binds with no def prints as refused
+ok 312 a test name that never holds a function prints no line
+ok 313 a module that did not load prints its error once, and each of its tests as blocked
+ok 314 a module named after a loaded module does not load, and names the module
+ok 315 a module named after a module that is not loaded yet loads
+ok 316 a thread's exception in a test prints a project error, and the test keeps its outcome
+ok 317 a thread that is not a daemon and raises after its test returns charges that test
+ok 318 a late thread charges its test when unread code replaced threading.main_thread
+ok 319 a daemon thread that a test leaves ends with the test's process, and charges nothing
+ok 320 an exception of a thread that _thread starts prints a project error, and CPython's text
+ok 321 a call to os._exit from a thread that _thread starts prints the test as raised alone
+ok 322 an exception that a __del__ raises in a test gives no error, and CPython prints it
+ok 323 a module that does not parse prints its error once, and no test of it
+ok 324 a module that nests too deep prints CPython's words once, and no test of it
+ok 325 a target that chains too deep prints CPython's words once, and no test of it
+ok 326 a target one operator short of the limit prints ruff's error, and no test of it
+ok 327 a module in a newer Python's syntax prints CPython's error once, and its test as blocked
+ok 328 a module in a syntax Python removed prints CPython's error once, and its test as blocked
+ok 329 a module CPython's compiler refuses prints CPython's error once, and its test as blocked
+ok 330 a module CPython's compiler refuses, with no test, prints only its count
+ok 331 a module that names a variable match after a semicolon runs its test
+ok 332 a module with a bare raise before a semicolon runs its test
+ok 333 a module whose tabs ruff counts to 2 columns prints ruff's error once, and no test of it
+ok 334 a condition that holds skips the case, and a run whose every case was skipped exits 2
+ok 335 a condition that does not hold runs the case, through either form of the name
+ok 336 a condition that is a literal is a project error, and the other tests run
+ok 337 of two skips, the top one whose condition holds gives its reason
+ok 338 a reason that is no str fails the load, and blocks each test of the module
+ok 339 a reason that is empty, or only white space, fails the load
+ok 340 a condition that is no bool fails the load
+ok 341 a condition that raises fails the load, and blocks each test of the module
+ok 342 each refused value names its type, and a reason by keyword fails the load
+ok 343 outside a run, skip_if returns the test it takes, and the test runs
+ok 344 a type checker reads the stub of skip_if from the installed wheel
+ok 345 purba with no path runs each test file under the root
+ok 346 purba with a folder runs each test file under that folder
+ok 347 a folder that holds no test file prints only the count, and exits 2
+ok 348 a path ends with a slash, starts with ./, or is .
+ok 349 two test files of one name in two folders both run
+ok 350 a test file in a hidden folder does not run
+ok 351 the path of each line starts at the root, from a folder below it
+ok 352 each folder sorts by the name of each part of its path
+ok 353 a path starts at the root, not at the working folder
+ok 354 an absolute path under the root prints from the root
+ok 355 a working folder and an absolute path through a link to the root print from the root
+ok 356 only test_*.py is a test file
+ok 357 a folder that a .gitignore of the project ignores does not run
+ok 358 a .gitignore in a folder below the root ignores what it names there
+ok 359 a .gitignore above the folder that the path names ignores what it names there
+ok 360 a root below the folder that holds .git takes the walk, and the .gitignore between them
+ok 361 outside git, a .gitignore ignores nothing
+ok 362 a .ignore file ignores nothing
+ok 363 a folder that only git's global file or the exclude of a clone ignores runs
+ok 364 a symbolic link to a folder outside the root does not run
+ok 365 a symbolic link to a folder or a test file inside the root is not followed
+ok 366 a module that does not parse stops only itself
+ok 367 a module that raises at its load stops only itself
+ok 368 a module that purba cannot read stops only itself
+ok 369 a folder that stage one cannot read is a project error, and the other files run
+ok 370 a test that selection refuses in one file prints before a test of another file runs
+ok 371 a message that names a module names it by its path from the root
+ok 372 a root with no test file prints only the count, and exits 2
+ok 373 the walk passes over a pyproject.toml that holds no [tool.purba]
+ok 374 with no [tool.purba], purba refuses the run and names the pyproject.toml of the project
+ok 375 with no [tool.purba] and no pyproject.toml, purba names the folder that holds .git
+ok 376 the walk starts at the working folder, never at the path
+ok 377 the walk stops at a .git file, as in a worktree, and refuses a [tool.purba] above it
+ok 378 a pyproject.toml on the walk that is not TOML is a project error
+ok 379 a path to a file whose name is no test file's is an invocation error
+ok 380 a path in a folder or to a folder that a .gitignore ignores is an invocation error
+ok 381 a path in a hidden folder or to a hidden folder is an invocation error
+ok 382 a path that names nothing is an invocation error
+ok 383 an absolute path outside the root is an invocation error
+ok 384 two paths give the usage error
+ok 385 a case builds each stock in order, undoes each in reverse order, and passes
+ok 386 a stock left changed is a project error of its case, and blocks each later case of it
+ok 387 a case that leaves its stock changed gets no replay
+ok 388 each broken stock is a project error of each case that takes it, and no fixture runs
+ok 389 a broken stock names each of its faults, joined by ; and each with its exact way out
+ok 390 a broken stock of another module names the line of its class in that module
+ok 391 a fingerprint whose repr spans lines prints each fingerprint on one line
+ok 392 a build that stops at a later input undoes each stock built before it
+ok 393 a sample that raises in the standard library names its frame, and a dataclass its class
+ok 394 a restore that raises is a project error beside the outcome, and each other stock undoes
+ok 395 a restore that raises and leaves its stock changed blocks each later case of it
+ok 396 a fingerprint that raises after restore blocks each later case of its stock
+ok 397 a restore that raises, then a fingerprint that raises, gives both lines and the block
+ok 398 a discard that raises is a project error beside the outcome, and blocks no case
+ok 399 the line under the raise of an undo names its innermost frame outside the standard library
+ok 400 a case whose undo raised gets no replay
+ok 401 a replay whose undo raises keeps its verdict, names its expectation, and stops the replays
+ok 402 a KeyboardInterrupt that an undo raises with no signal is a raise of the undo
+ok 403 a replay builds each stock again, and takes the fingerprint after restore
+ok 404 a stock whose sample raises only in a replay names its expectation, and no replay follows
+ok 405 a stock that a replay leaves changed blocks each later case of it, and no replay follows
+ok 406 the undo of a replay whose act raises names its expectation, and blocks a later case
+ok 407 a line of the second replay names the expectation that the second replay read
+ok 408 the undo of a replay whose build stops names its expectation, and blocks a later case
+ok 409 the child of a fork that returns from a test undoes no stock of its case
+ok 410 the child of a fork in a build undoes only each stock that it built
+ok 411 the child of a fork whose build stops undoes no stock of its case
+ok 412 outside a run, the kit refuses to build a stock that lacks a method of its base
+ok 413 a type checker reads the bases and the overloads of use that take a stock from the wheel
+ok 414 a private name is reported, four reads check, a try takes one path, a callback is free
+ok 415 [foreign-decorator] is refused, and a suppression with a reason lets the test pass
+ok 416 [foreign-framework] is refused, and a suppression with a reason lets the test pass
+ok 417 [name-bound-again] is refused, and a suppression with a reason lets the test pass
+ok 418 [not-one-comparison] is refused, and a suppression with a reason lets the test pass
+ok 419 [computed-expected] is refused, and a suppression with a reason lets the test pass
+ok 420 [second-path] is refused, and a suppression with a reason lets the test pass
+ok 421 [assert-before-expectation] is refused, and a suppression with a reason lets the test pass
+ok 422 [swallowed-raise] is refused, and a suppression with a reason lets the test pass
+ok 423 [patched-name] is refused, and a suppression with a reason lets the test pass
+ok 424 [mock-without-spec] is refused, and a suppression with a reason lets the test pass
+ok 425 [iterator-read] is refused, and a suppression with a reason lets the test pass
+ok 426 [type-alone] is refused, and a suppression with a reason lets the test pass
+ok 427 [default-with-cases] is refused, and a suppression with a reason lets the test pass
+ok 428 [same-inputs] is refused, and a suppression with a reason lets the test pass
+ok 429 [value-by-position] is refused, and a suppression with a reason lets the test pass
+ok 430 [stock-parameter-set] is refused, and a suppression with a reason lets the test pass
+ok 431 [act-after-piece] is refused, and a suppression with a reason lets the test pass
+ok 432 [unexpected-warning] is refused, and a suppression with a reason lets the test pass
+ok 433 [immutable-input] is refused, and a suppression with a reason lets the test pass
+ok 434 [piece-in-helper] is refused, and a suppression with a reason lets the test pass
+ok 435 [piece-holds-two] is refused, and a suppression with a reason lets the test pass
+ok 436 [piece-shares-with] is refused, and a suppression with a reason lets the test pass
+ok 437 [piece-arguments] is refused, and a suppression of it cannot help
+ok 438 [no-expectation] is refused, and an outcome cannot stand without it
+ok 439 [readings-differ] is refused, and an outcome cannot stand without it
+ok 440 [assert-in-reading] is refused, and an outcome cannot stand without it
+ok 441 [piece-in-reading] is refused, and an outcome cannot stand without it
+ok 442 [hook-replaced] is refused, and an outcome cannot stand without it
+ok 443 [no-item] is refused, and an outcome cannot stand without it
+ok 444 [stock-without-fingerprints] is refused, and an outcome cannot stand without it
+ok 445 [stock-left-changed] is refused, and an outcome cannot stand without it
+ok 446 [warns-in-raises] is refused, and an outcome cannot stand without it
+ok 447 [def-under-block] is refused, and a suppression of it cannot help
+ok 448 [name-without-def] is refused, and a suppression of it cannot help
+ok 449 [returned-value] is refused, and a suppression of it cannot help
+ok 450 [case-of-another-module] is refused, and a suppression of it cannot help
+ok 451 an async test is refused with no name
+ok 452 a test that is a generator is refused with no name
+ok 453 a parameter with no default is refused with no name
+ok 454 a test in a class is refused with no name
+ok 455 a case of a fixture is refused with no name, and blocks no test
+ok 456 a case that leaves out an input with no default is refused with no name
+ok 457 an input that a case unpacks by ** is refused with no name
+ok 458 a key of a case that the test does not take is refused with no name
+ok 459 a case with no name of its own is refused with no name, and blocks no test
+ok 460 a read of a private name passes, with a line under the test
+ok 461 a test that checks through a helper is refused
+ok 462 a suppressed check prints a warning under its case, and the count names it
+ok 463 a test that selection refuses prints its suppressed warning under its line
+ok 464 a suppression that does not read, has no reason or names no check refuses its test
+ok 465 a suppression above a helper is the module's fault, and blocks each test
+ok 466 a suppression that purba judged and that suppresses nothing fails the run
+ok 467 a suppression that reaches no test names the suppression that takes its place
+ok 468 a module's suppression in a module with no test says that the module has no test
+ok 469 a module suppression that one test uses, and one above an async test, print no line
+ok 470 a suppression of computed-expected lets a test of a computed class of isinstance run
+ok 471 tag(slow) runs only the test that carries the tag
+ok 472 a term of a tag that the table does not hold names the nearest, and exits 3
+ok 473 a test's tag that the table does not hold names the nearest, and the others run
+ok 474 a tag above each def of a test defined twice counts once
+ok 475 a tag with no meaning is a project error of the project's file
+ok 476 a prefix one edit from purba: refuses its test, and the others run
+ok 477 a registered tag that no test carries fails a run of each file, and not a run of one
+ok 478 a table in the user's file changes nothing
+ok 479 a tag in an alias names its error only when the query calls the alias
+ok 480 test-files = ["*_test.py"] runs only the files that match *_test.py
+ok 481 a path to a hidden file that matches *_test.py says that the file is hidden
+ok 482 each pattern of the closed list runs the files it matches, and no other
+ok 483 a pattern listed twice runs each file once
+ok 484 a pattern outside the closed list names the nearest, each on a tie, and no test runs
+ok 485 a string in place of a list is a project error
+ok 486 a number in place of a list is a project error
+ok 487 an empty list is a project error
+ok 488 each item outside the closed list gives a line, and a number reads as written
+ok 489 from a folder below the root, the error names the file from the working folder
+ok 490 a path to a file that matches a pattern of the list runs it
+ok 491 a path that matches no pattern of the list is an invocation error
+ok 492 with two patterns, the invocation error of a path names both
+ok 493 a key under [tool.purba] that no dial owns names the nearest dial
+ok 494 a table under [tool.purba] that no dial owns is a project error
+ok 495 purba names each error of the project's file before it stops
+ok 496 purba names each dial's error in the order it takes them, and a far key names no dial
+ok 497 a named path with a refused value exits 4, and names the error of the list
+ok 498 test-files in the user's file or in the environment changes nothing
+ok 499 a test defined twice is refused, and a suppression above its first def lifts it
+ok 500 a warning that the test does not expect is a project error of its case, under any filters
+ok 501 a warning as the module loads blocks each test, and a module's suppression lets them run
+ok 502 a test's own suppression, or a module's suppression of another check, lets no load warn
+ok 503 a warning that no line of the test leads to is the call's, such as a file it leaves open
+ok 504 a warning names the place that CPython names: a file from the root, or a caller
+ok 505 a warning after the undo does not count, and CPython shows it
+ok 506 a SyntaxWarning never counts, as a helper compiles or as the test compiles a source
+ok 507 a test gets the value of each fixture it names, one value for each fixture in a case
+ok 508 a replay builds the inputs of its test again
+ok 509 a fixture that raises only in a replay gives the line of a fixture that raises
+ok 510 a KeyboardInterrupt that a fixture raises with no signal only in a replay is its raise
+ok 511 a fixture that gives a coroutine only in a replay gives the refusal of a coroutine
+ok 512 a fixture that raises is a project error of its case that names the fixture and its frame
+ok 513 a KeyboardInterrupt that a fixture raises with no signal is a project error of its case
+ok 514 a fixture's parameter with no default is a project error that names its def and a default
+ok 515 a cycle of fixtures is a project error that names the use(…) of each step of the cycle
+ok 516 a cycle that a key of a case closes names the use(…) of that key
+ok 517 a fixture that raises in a function that it calls names the frame of that function
+ok 518 the line of a parameter with no default writes its annotation as the source does
+ok 519 the lines of a fixture name the path of its module from the root, also of another module
+ok 520 a use of an object that is not callable is a project error with CPython's TypeError
+ok 521 a case that skip_if switched off builds no input
+ok 522 a use in the body of a test gives no value, and fixtures builds nothing for it
+ok 523 outside a run, use calls no fixture, and takes the fixture by place alone
+ok 524 a type checker reads the stub of use from the installed wheel
+ok 525 a fixture that yields is refused before any fixture runs, and its line names the way to it
+ok 526 an async fixture, and a fixture that gives a coroutine or an async generator, are refused
+ok 527 a method of a stock that gives a coroutine refuses its case, or is an error beside it
+ok 528 a value by position in a use(…) is refused under value-by-position, before any fixture
+ok 529 under a suppression of value-by-position, a fixture takes each value at its place
+ok 530 a suppression of value-by-position shows the warning of each part that sees a breach
+ok 531 a suppression of value-by-position that no use(…) and no case(…) breaks is an error
+ok 532 a key that the fixture does not take is refused before any fixture runs
+ok 533 a key or a value by position of a use(…) of a stock is refused under stock-parameter-set
+ok 534 the faults of one case join on one line, in the order that fixtures walks them
+ok 535 a warns shows every category, fails with its line, and may hold a raises
+ok 536 a warning that a warns sends on is a project error of its case, under any filters
+ok 537 a type checker reads the stubs of raises and warns from the installed wheel
+ok 538 an assert that is the one statement of a warns is an assert in the act
+ok 539 a suppressed assert in a warns that does not hold fails its case
+ok 540 a suppressed assert in a warns that replaces a hook is refused at the warns
+ok 541 a suppressed assert in a warns that sets a filter is refused before the cleanup
+ok 542 a suppressed assert in a warns that fails and replaces a hook is refused at the warns
+ok 543 a global that a test changes keeps the value of the import in the next test
+ok 544 a test whose process exits 0 before its outcome prints raised, and the run exits 4
+ok 545 a module body runs once for all its tests
+ok 546 a line that a module prints as it loads prints once
+ok 547 a module body that leaves a thread alive runs again for each test
+ok 548 a file that a module opens as it loads reaches no other test
+ok 549 an anonymous shared mmap that a module makes as it loads reaches no other test
+ok 550 a module body that keeps a file open to append runs again for each test
+ok 551 a module body that replaced threading.main_thread runs once
+ok 552 a zygote that dies during a replay that sends its verdict blocks each later test
+ok 553 a zygote that dies before a replay gives the case the end, and blocks each later test
+ok 554 a zygote that dies during a replay keeps the verdict that the replay sends
+ok 555 a zygote that dies during the replay of a module's last test names no end
+ok 556 a replay whose own load raises gives the case the error of that load
+ok 557 a module whose body reads the proxies passes a test that reads them again
+exit 0
