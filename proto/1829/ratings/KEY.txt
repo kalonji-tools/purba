@@ -1,0 +1,3 @@
+rater1 oxitest=M candidate=T
+rater2 oxitest=H candidate=B
+rater3 oxitest=M candidate=R
