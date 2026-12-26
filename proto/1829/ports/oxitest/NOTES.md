@@ -41,3 +41,25 @@ All 8 tests and every case are ported with the same checks. oxitest ran 20 items
 - **Looser:** an exception in `reset_logger`'s teardown is only a printed notice. All tests still pass and the run exits 0. pytest would report an error (probed).
 
 Probes on copies: a raising autouse setup errors all 20 tests; a teardown marker is written 20 times; a wrong expected value and a wrong regex give 2 failed, 18 passed.
+
+
+## cashews, tests/cashews/test_add_prefix.py
+
+
+All 8 tests run on both backends: 16 items with pytest's ids, calls and expected values. All 36 items pass under `strict = "abort"`; ty and pyright are clean. Probes: a wrong key fails 2 items; no `_add_prefix` on `get_many` fails 2; the backend closes 16 times, also after a failure.
+
+### Differences
+
+1. **No fixture params.** `raw_backend` reads `TestIdentity.param_id`. Each test carries `@_backends` and an unused `backend` parameter: without it, `TypeError: test_get() got an unexpected keyword argument 'backend'`. `FixtureRef` cannot do it: `target` and `cache` still resolve `raw_backend` by name. An unknown case id raises `LookupError`.
+2. **`target` is async.** Sync, it gives `sync fixture 'target' cannot depend on async fixture 'raw_backend'`.
+3. **`_add_prefix` is arranged on each test, not autouse.** It must be async to depend on `cache`, and async autouse at function lifetime is refused, even in an all-async module. The hint's `lifetime="module"` gives `cannot depend on async fixture 'cache' — lifetime mismatch`.
+4. **No `backend_factory`.** It only called `backend_cls(*args, **kwargs)`.
+5. **A checker-only alias** `type Fixture[T] = T` (second docs item).
+
+### Docs missing, wrong or unclear
+
+- **Missing:** migrate-from-pytest has no route for `params=`/`request.param`. use-fixtures says `TestContext` carries "params"; `TestContext.param` is "Always None".
+- **Wrong:** `Fixture`'s docstring and index.md say checkers read `Fixture[T]` as `T`. pyright: `Cannot access attribute "get" for class "Fixture"`; ty: `Non-generic class _FixtureType cannot be specialized`.
+- **Wrong:** use-fixtures and migrate-from-pytest say `Fixture[T]` matches by type. Renamed to `tgt`: `fixture 'tgt' not found`.
+- **Unclear:** the sync-on-async refusal comes at run time, with the generic "check the fixture function body" hint and `RuntimeWarning: coroutine 'FixtureInstantiator._build_async' was never awaited`. errors.md's fix, "Match the lifetimes", does not fit: both are `function`.
+- **Wrong:** cli.md gives `query tests` a `--verbose`; `oxitest query tests --verbose=full` gives `no such path query`.
