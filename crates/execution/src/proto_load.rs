@@ -140,7 +140,7 @@ pub(crate) fn listed() -> Vec<libc::pid_t> {
 /// Whether a case's line names the load that started a child:
 /// `PURBA_PROTO_LOAD_LINE=load`.
 pub(crate) fn names_load() -> bool {
-    std::env::var("PURBA_PROTO_LOAD_LINE").as_deref() == Ok("load")
+    std::env::var("PURBA_PROTO_LOAD_LINE").as_deref() != Ok("case")
 }
 
 /// The name of each child in `pids`: its pid and its command.
