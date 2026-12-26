@@ -1,0 +1,270 @@
+## seed 1, A
+ * Serving Flask app 'test_forms'
+ * Debug mode: off
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on http://127.0.0.1:60123
+Press CTRL+C to quit
+127.0.0.1 - - [26/Dec/2026 17:46:22] "GET /status HTTP/1.1" 200 -
+HTTPConnectionPool(host='localhost', port=60123): Max retries exceeded with url: /status (Caused by NewConnectionError("HTTPConnection(host='localhost', port=60123): Failed to establish a new connection: [Errno 111] Connection refused"))
+ * Serving Flask app 'test_forms'
+ * Debug mode: off
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on http://127.0.0.1:60123
+Press CTRL+C to quit
+127.0.0.1 - - [26/Dec/2026 17:46:24] "GET /status HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 17:46:24] "GET /html/page_with_form.html HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 17:46:24] "POST /form/any_submission HTTP/1.1" 200 -
+HTTPConnectionPool(host='localhost', port=60123): Max retries exceeded with url: /status (Caused by NewConnectionError("HTTPConnection(host='localhost', port=60123): Failed to establish a new connection: [Errno 111] Connection refused"))
+tests/activesoup/test_forms.py::test_form_submission_includes_form_fields_which_arent_specified passed
+    ⚠ line 159 reads the private name _raw_response
+tests/activesoup/test_forms.py::test_form_submission_includes_form_fields_which_arent_specified project error: [process-left-alive] the case left a process alive (pid 3661900: a fork of the case's process), which is ended
+ * Serving Flask app 'test_forms'
+ * Debug mode: off
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on http://127.0.0.1:60123
+Press CTRL+C to quit
+127.0.0.1 - - [26/Dec/2026 17:46:25] "GET /status HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 17:46:25] "GET /html/page_with_form.html HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 17:46:25] "POST /form/any_submission HTTP/1.1" 200 -
+HTTPConnectionPool(host='localhost', port=60123): Max retries exceeded with url: /status (Caused by NewConnectionError("HTTPConnection(host='localhost', port=60123): Failed to establish a new connection: [Errno 111] Connection refused"))
+tests/activesoup/test_forms.py::test_unspecified_fields_can_be_suppressed_on_form_submission passed
+    ⚠ line 172 reads the private name _raw_response
+tests/activesoup/test_forms.py::test_unspecified_fields_can_be_suppressed_on_form_submission project error: [process-left-alive] the case left a process alive (pid 3661906: a fork of the case's process), which is ended
+ * Serving Flask app 'test_forms'
+ * Debug mode: off
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on http://127.0.0.1:60123
+Press CTRL+C to quit
+127.0.0.1 - - [26/Dec/2026 17:46:26] "GET /status HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 17:46:26] "GET /html/page_with_form_no_method.html HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 17:46:26] "POST /form/any_submission HTTP/1.1" 200 -
+HTTPConnectionPool(host='localhost', port=60123): Max retries exceeded with url: /status (Caused by NewConnectionError("HTTPConnection(host='localhost', port=60123): Failed to establish a new connection: [Errno 111] Connection refused"))
+tests/activesoup/test_forms.py::test_can_submit_form_without_explicit_method passed
+    ⚠ line 186 reads the private name _raw_response
+tests/activesoup/test_forms.py::test_can_submit_form_without_explicit_method project error: [process-left-alive] the case left a process alive (pid 3661911: a fork of the case's process), which is ended
+ * Serving Flask app 'test_forms'
+ * Debug mode: off
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on http://127.0.0.1:60123
+Press CTRL+C to quit
+127.0.0.1 - - [26/Dec/2026 17:46:27] "GET /status HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 17:46:27] "GET /form/page_with_form_no_method.html HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 17:46:27] "POST /form/page_with_form_no_method.html HTTP/1.1" 200 -
+HTTPConnectionPool(host='localhost', port=60123): Max retries exceeded with url: /status (Caused by NewConnectionError("HTTPConnection(host='localhost', port=60123): Failed to establish a new connection: [Errno 111] Connection refused"))
+tests/activesoup/test_forms.py::test_can_submit_form_without_explicit_action passed
+    ⚠ line 199 reads the private name _raw_response
+tests/activesoup/test_forms.py::test_can_submit_form_without_explicit_action project error: [process-left-alive] the case left a process alive (pid 3661916: a fork of the case's process), which is ended
+ * Serving Flask app 'test_forms'
+ * Debug mode: off
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on http://127.0.0.1:60123
+Press CTRL+C to quit
+127.0.0.1 - - [26/Dec/2026 17:46:28] "GET /status HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 17:46:28] "GET /form/page_with_checkboxes_and_radios.html HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 17:46:28] "POST /form/any_submission HTTP/1.1" 200 -
+HTTPConnectionPool(host='localhost', port=60123): Max retries exceeded with url: /status (Caused by NewConnectionError("HTTPConnection(host='localhost', port=60123): Failed to establish a new connection: [Errno 111] Connection refused"))
+tests/activesoup/test_forms.py::test_submits_checked_checkboxes_and_selected_radios passed
+    ⚠ line 211 reads the private name _raw_response
+tests/activesoup/test_forms.py::test_submits_checked_checkboxes_and_selected_radios project error: [process-left-alive] the case left a process alive (pid 3661921: a fork of the case's process), which is ended
+5 cases: 5 passed; 5 project errors
+exit 4
+-- listening after: 0
+## seed 1, B
+ * Serving Flask app 'test_forms'
+ * Debug mode: off
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on http://127.0.0.1:60123
+Press CTRL+C to quit
+127.0.0.1 - - [26/Dec/2026 17:46:30] "GET /status HTTP/1.1" 200 -
+HTTPConnectionPool(host='localhost', port=60123): Max retries exceeded with url: /status (Caused by NewConnectionError("HTTPConnection(host='localhost', port=60123): Failed to establish a new connection: [Errno 111] Connection refused"))
+ * Serving Flask app 'test_forms'
+ * Debug mode: off
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on http://127.0.0.1:60123
+Press CTRL+C to quit
+127.0.0.1 - - [26/Dec/2026 17:46:32] "GET /status HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 17:46:32] "GET /html/page_with_form.html HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 17:46:32] "POST /form/any_submission HTTP/1.1" 200 -
+HTTPConnectionPool(host='localhost', port=60123): Max retries exceeded with url: /status (Caused by NewConnectionError("HTTPConnection(host='localhost', port=60123): Failed to establish a new connection: [Errno 111] Connection refused"))
+tests/activesoup/test_forms.py::test_form_submission_includes_form_fields_which_arent_specified passed
+    ⚠ line 159 reads the private name _raw_response
+tests/activesoup/test_forms.py::test_form_submission_includes_form_fields_which_arent_specified project error: [process-left-alive] the load of tests/activesoup/test_forms.py left a process alive in the case (pid 3661973: a fork of the case's process), which i
+ * Serving Flask app 'test_forms'
+ * Debug mode: off
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on http://127.0.0.1:60123
+Press CTRL+C to quit
+127.0.0.1 - - [26/Dec/2026 17:46:33] "GET /status HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 17:46:33] "GET /html/page_with_form.html HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 17:46:33] "POST /form/any_submission HTTP/1.1" 200 -
+HTTPConnectionPool(host='localhost', port=60123): Max retries exceeded with url: /status (Caused by NewConnectionError("HTTPConnection(host='localhost', port=60123): Failed to establish a new connection: [Errno 111] Connection refused"))
+tests/activesoup/test_forms.py::test_unspecified_fields_can_be_suppressed_on_form_submission passed
+    ⚠ line 172 reads the private name _raw_response
+tests/activesoup/test_forms.py::test_unspecified_fields_can_be_suppressed_on_form_submission project error: [process-left-alive] the load of tests/activesoup/test_forms.py left a process alive in the case (pid 3661978: a fork of the case's process), which is e
+ * Serving Flask app 'test_forms'
+ * Debug mode: off
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on http://127.0.0.1:60123
+Press CTRL+C to quit
+127.0.0.1 - - [26/Dec/2026 17:46:34] "GET /status HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 17:46:34] "GET /html/page_with_form_no_method.html HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 17:46:34] "POST /form/any_submission HTTP/1.1" 200 -
+HTTPConnectionPool(host='localhost', port=60123): Max retries exceeded with url: /status (Caused by NewConnectionError("HTTPConnection(host='localhost', port=60123): Failed to establish a new connection: [Errno 111] Connection refused"))
+tests/activesoup/test_forms.py::test_can_submit_form_without_explicit_method passed
+    ⚠ line 186 reads the private name _raw_response
+tests/activesoup/test_forms.py::test_can_submit_form_without_explicit_method project error: [process-left-alive] the load of tests/activesoup/test_forms.py left a process alive in the case (pid 3661983: a fork of the case's process), which is ended
+ * Serving Flask app 'test_forms'
+ * Debug mode: off
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on http://127.0.0.1:60123
+Press CTRL+C to quit
+127.0.0.1 - - [26/Dec/2026 17:46:35] "GET /status HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 17:46:35] "GET /form/page_with_form_no_method.html HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 17:46:35] "POST /form/page_with_form_no_method.html HTTP/1.1" 200 -
+HTTPConnectionPool(host='localhost', port=60123): Max retries exceeded with url: /status (Caused by NewConnectionError("HTTPConnection(host='localhost', port=60123): Failed to establish a new connection: [Errno 111] Connection refused"))
+tests/activesoup/test_forms.py::test_can_submit_form_without_explicit_action passed
+    ⚠ line 199 reads the private name _raw_response
+tests/activesoup/test_forms.py::test_can_submit_form_without_explicit_action project error: [process-left-alive] the load of tests/activesoup/test_forms.py left a process alive in the case (pid 3661988: a fork of the case's process), which is ended
+ * Serving Flask app 'test_forms'
+ * Debug mode: off
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on http://127.0.0.1:60123
+Press CTRL+C to quit
+127.0.0.1 - - [26/Dec/2026 17:46:36] "GET /status HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 17:46:36] "GET /form/page_with_checkboxes_and_radios.html HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 17:46:36] "POST /form/any_submission HTTP/1.1" 200 -
+HTTPConnectionPool(host='localhost', port=60123): Max retries exceeded with url: /status (Caused by NewConnectionError("HTTPConnection(host='localhost', port=60123): Failed to establish a new connection: [Errno 111] Connection refused"))
+tests/activesoup/test_forms.py::test_submits_checked_checkboxes_and_selected_radios passed
+    ⚠ line 211 reads the private name _raw_response
+tests/activesoup/test_forms.py::test_submits_checked_checkboxes_and_selected_radios project error: [process-left-alive] the load of tests/activesoup/test_forms.py left a process alive in the case (pid 3661993: a fork of the case's process), which is ended
+5 cases: 5 passed; 5 project errors
+exit 4
+-- listening after: 0
+## seed 2, A
+ * Serving Flask app 'test_forms'
+ * Debug mode: off
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on http://127.0.0.1:60123
+Press CTRL+C to quit
+127.0.0.1 - - [26/Dec/2026 17:46:38] "GET /status HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 17:46:38] "GET /html/page_with_form.html HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 17:46:38] "POST /form/any_submission HTTP/1.1" 200 -
+HTTPConnectionPool(host='localhost', port=60123): Max retries exceeded with url: /status (Caused by NewConnectionError("HTTPConnection(host='localhost', port=60123): Failed to establish a new connection: [Errno 111] Connection refused"))
+tests/activesoup/test_forms.py::test_form_submission_includes_form_fields_which_arent_specified passed
+    ⚠ line 161 reads the private name _raw_response
+tests/activesoup/test_forms.py::test_form_submission_includes_form_fields_which_arent_specified project error: [process-left-alive] the case left a process alive (pid 3662039: python -m http.server 60124 --bind 127.0.0.1), which is ended
+ * Serving Flask app 'test_forms'
+ * Debug mode: off
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on http://127.0.0.1:60123
+Press CTRL+C to quit
+127.0.0.1 - - [26/Dec/2026 17:46:40] "GET /status HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 17:46:40] "GET /html/page_with_form.html HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 17:46:40] "POST /form/any_submission HTTP/1.1" 200 -
+HTTPConnectionPool(host='localhost', port=60123): Max retries exceeded with url: /status (Caused by NewConnectionError("HTTPConnection(host='localhost', port=60123): Failed to establish a new connection: [Errno 111] Connection refused"))
+tests/activesoup/test_forms.py::test_unspecified_fields_can_be_suppressed_on_form_submission passed
+    ⚠ line 175 reads the private name _raw_response
+tests/activesoup/test_forms.py::test_unspecified_fields_can_be_suppressed_on_form_submission project error: [process-left-alive] the case left a process alive (pid 3662045: python -m http.server 60124 --bind 127.0.0.1), which is ended
+ * Serving Flask app 'test_forms'
+ * Debug mode: off
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on http://127.0.0.1:60123
+Press CTRL+C to quit
+127.0.0.1 - - [26/Dec/2026 17:46:41] "GET /status HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 17:46:41] "GET /html/page_with_form_no_method.html HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 17:46:41] "POST /form/any_submission HTTP/1.1" 200 -
+HTTPConnectionPool(host='localhost', port=60123): Max retries exceeded with url: /status (Caused by NewConnectionError("HTTPConnection(host='localhost', port=60123): Failed to establish a new connection: [Errno 111] Connection refused"))
+tests/activesoup/test_forms.py::test_can_submit_form_without_explicit_method passed
+    ⚠ line 190 reads the private name _raw_response
+tests/activesoup/test_forms.py::test_can_submit_form_without_explicit_method project error: [process-left-alive] the case left a process alive (pid 3662132: python -m http.server 60124 --bind 127.0.0.1), which is ended
+ * Serving Flask app 'test_forms'
+ * Debug mode: off
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on http://127.0.0.1:60123
+Press CTRL+C to quit
+127.0.0.1 - - [26/Dec/2026 17:46:42] "GET /status HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 17:46:42] "GET /form/page_with_form_no_method.html HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 17:46:42] "POST /form/page_with_form_no_method.html HTTP/1.1" 200 -
+HTTPConnectionPool(host='localhost', port=60123): Max retries exceeded with url: /status (Caused by NewConnectionError("HTTPConnection(host='localhost', port=60123): Failed to establish a new connection: [Errno 111] Connection refused"))
+tests/activesoup/test_forms.py::test_can_submit_form_without_explicit_action passed
+    ⚠ line 204 reads the private name _raw_response
+tests/activesoup/test_forms.py::test_can_submit_form_without_explicit_action project error: [process-left-alive] the case left a process alive (pid 3662145: python -m http.server 60124 --bind 127.0.0.1), which is ended
+ * Serving Flask app 'test_forms'
+ * Debug mode: off
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on http://127.0.0.1:60123
+Press CTRL+C to quit
+127.0.0.1 - - [26/Dec/2026 17:46:43] "GET /status HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 17:46:43] "GET /form/page_with_checkboxes_and_radios.html HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 17:46:43] "POST /form/any_submission HTTP/1.1" 200 -
+HTTPConnectionPool(host='localhost', port=60123): Max retries exceeded with url: /status (Caused by NewConnectionError("HTTPConnection(host='localhost', port=60123): Failed to establish a new connection: [Errno 111] Connection refused"))
+tests/activesoup/test_forms.py::test_submits_checked_checkboxes_and_selected_radios passed
+    ⚠ line 217 reads the private name _raw_response
+tests/activesoup/test_forms.py::test_submits_checked_checkboxes_and_selected_radios project error: [process-left-alive] the case left a process alive (pid 3662152: python -m http.server 60124 --bind 127.0.0.1), which is ended
+5 cases: 5 passed; 5 project errors
+exit 4
+-- listening after: 0
+## seed 2, B
+ * Serving Flask app 'test_forms'
+ * Debug mode: off
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on http://127.0.0.1:60123
+Press CTRL+C to quit
+127.0.0.1 - - [26/Dec/2026 17:46:45] "GET /status HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 17:46:45] "GET /html/page_with_form.html HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 17:46:45] "POST /form/any_submission HTTP/1.1" 200 -
+HTTPConnectionPool(host='localhost', port=60123): Max retries exceeded with url: /status (Caused by NewConnectionError("HTTPConnection(host='localhost', port=60123): Failed to establish a new connection: [Errno 111] Connection refused"))
+tests/activesoup/test_forms.py::test_form_submission_includes_form_fields_which_arent_specified passed
+    ⚠ line 161 reads the private name _raw_response
+tests/activesoup/test_forms.py::test_form_submission_includes_form_fields_which_arent_specified project error: [process-left-alive] the load of tests/activesoup/test_forms.py left a process alive in the case (pid 3662280: python -m http.server 60124 --bind 127
+ * Serving Flask app 'test_forms'
+ * Debug mode: off
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on http://127.0.0.1:60123
+Press CTRL+C to quit
+127.0.0.1 - - [26/Dec/2026 17:46:47] "GET /status HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 17:46:47] "GET /html/page_with_form.html HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 17:46:47] "POST /form/any_submission HTTP/1.1" 200 -
+HTTPConnectionPool(host='localhost', port=60123): Max retries exceeded with url: /status (Caused by NewConnectionError("HTTPConnection(host='localhost', port=60123): Failed to establish a new connection: [Errno 111] Connection refused"))
+tests/activesoup/test_forms.py::test_unspecified_fields_can_be_suppressed_on_form_submission passed
+    ⚠ line 175 reads the private name _raw_response
+tests/activesoup/test_forms.py::test_unspecified_fields_can_be_suppressed_on_form_submission project error: [process-left-alive] the load of tests/activesoup/test_forms.py left a process alive in the case (pid 3662326: python -m http.server 60124 --bind 127.0.
+ * Serving Flask app 'test_forms'
+ * Debug mode: off
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on http://127.0.0.1:60123
+Press CTRL+C to quit
+127.0.0.1 - - [26/Dec/2026 17:46:48] "GET /status HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 17:46:48] "GET /html/page_with_form_no_method.html HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 17:46:48] "POST /form/any_submission HTTP/1.1" 200 -
+HTTPConnectionPool(host='localhost', port=60123): Max retries exceeded with url: /status (Caused by NewConnectionError("HTTPConnection(host='localhost', port=60123): Failed to establish a new connection: [Errno 111] Connection refused"))
+tests/activesoup/test_forms.py::test_can_submit_form_without_explicit_method passed
+    ⚠ line 190 reads the private name _raw_response
+tests/activesoup/test_forms.py::test_can_submit_form_without_explicit_method project error: [process-left-alive] the load of tests/activesoup/test_forms.py left a process alive in the case (pid 3662360: python -m http.server 60124 --bind 127.0.0.1), which is e
+ * Serving Flask app 'test_forms'
+ * Debug mode: off
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on http://127.0.0.1:60123
+Press CTRL+C to quit
+127.0.0.1 - - [26/Dec/2026 17:46:49] "GET /status HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 17:46:49] "GET /form/page_with_form_no_method.html HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 17:46:49] "POST /form/page_with_form_no_method.html HTTP/1.1" 200 -
+HTTPConnectionPool(host='localhost', port=60123): Max retries exceeded with url: /status (Caused by NewConnectionError("HTTPConnection(host='localhost', port=60123): Failed to establish a new connection: [Errno 111] Connection refused"))
+tests/activesoup/test_forms.py::test_can_submit_form_without_explicit_action passed
+    ⚠ line 204 reads the private name _raw_response
+tests/activesoup/test_forms.py::test_can_submit_form_without_explicit_action project error: [process-left-alive] the load of tests/activesoup/test_forms.py left a process alive in the case (pid 3662434: python -m http.server 60124 --bind 127.0.0.1), which is e
+ * Serving Flask app 'test_forms'
+ * Debug mode: off
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on http://127.0.0.1:60123
+Press CTRL+C to quit
+127.0.0.1 - - [26/Dec/2026 17:46:50] "GET /status HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 17:46:50] "GET /form/page_with_checkboxes_and_radios.html HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 17:46:50] "POST /form/any_submission HTTP/1.1" 200 -
+HTTPConnectionPool(host='localhost', port=60123): Max retries exceeded with url: /status (Caused by NewConnectionError("HTTPConnection(host='localhost', port=60123): Failed to establish a new connection: [Errno 111] Connection refused"))
+tests/activesoup/test_forms.py::test_submits_checked_checkboxes_and_selected_radios passed
+    ⚠ line 217 reads the private name _raw_response
+tests/activesoup/test_forms.py::test_submits_checked_checkboxes_and_selected_radios project error: [process-left-alive] the load of tests/activesoup/test_forms.py left a process alive in the case (pid 3662440: python -m http.server 60124 --bind 127.0.0.1), whi
+5 cases: 5 passed; 5 project errors
+exit 4
+-- listening after: 0
