@@ -1,6 +1,6 @@
 # proto/1828: the candidates of an async test's details, together
 
-Throwaway. The base joins the workers prototype (`proto/1812-joint` at `e169c440`) and the async test prototype (`proto/1781-async-test` at `991b5224`) in `89e8c4ea`. Each probe ran the release wheel of `a91848ee` (sha256 `7cb00a24…`) on Python 3.13.13, Linux. The crates of `main` at `ed8820ae` are the same as at `c1792f58`.
+Throwaway. The base is the workers prototype (`proto/1812-joint` at `e169c440`), with the commits of the async test prototype (`proto/1781-async-test` at `991b5224`) replayed on it, `85230cb0` to `84b6f450`. Each probe ran the release wheel of `8d4e9d23` (sha256 `b40dbf9b…`) on Python 3.13.13, Linux. The crates of `main` at `ed8820ae` are the same as at `c1792f58`.
 
 ## How it runs
 
@@ -40,13 +40,13 @@ The first call of an async case opens a loop and one task on it ([`proto_1781.py
 
 | module | `main` | proto/1781 | proto/1828 |
 |---|---|---|---|
-| sync, 1 expectation | 523 ms | | 525 ms |
-| sync, 3 sync inputs | 568 ms | | 571 ms |
-| async, 1 expectation | | 976 ms | 765 ms (1,044 ms without the hold) |
-| async, 3 expectations, 2 replays | | 2,420 ms | 1,803 ms |
-| async, 3 sync inputs | | 1,011 ms | 801 ms |
+| sync, 1 expectation | 520 ms | | 526 ms |
+| sync, 3 sync inputs | 560 ms | | 574 ms |
+| async, 1 expectation | | 982 ms | 763 ms (1,057 ms without the hold) |
+| async, 3 expectations, 2 replays | | 2,430 ms | 1,801 ms |
+| async, 3 sync inputs | | 1,010 ms | 797 ms |
 
-An async case costs about 2.4 ms more than a sync case. Each call in the task costs about 0.12 ms. The mixed suite takes 1,281 ms at N=1, 923 ms at N=4 and 909 ms at N=16; its stocks run alone. The one-path walk shows no cost at 20 × 200 or 20 × 2,000 coroutines (`raw/grid/time-summary.txt`, `raw/onepath2000.txt`), but the two runs report different verdicts, so its cost is unmeasured.
+An async case costs about 2.4 ms more than a sync case. Each call in the task costs about 0.1 ms. The mixed suite takes 1,281 ms at N=1, 916 ms at N=4 and 905 ms at N=16; its stocks run alone. The one-path walk shows no cost at 20 × 200 or 20 × 2,000 coroutines (`raw/grid/time-summary.txt`, `raw/onepath2000.txt`), but the two runs report different verdicts, so its cost is unmeasured.
 
 ## What it does not show
 
