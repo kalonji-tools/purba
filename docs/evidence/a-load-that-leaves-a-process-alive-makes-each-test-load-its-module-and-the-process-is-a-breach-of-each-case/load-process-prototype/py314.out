@@ -1,0 +1,113 @@
+######## main
+== mp_nondaemon
+Traceback (most recent call last):
+  File "/home/snregales/.local/share/uv/python/cpython-3.14.4-linux-x86_64-gnu/lib/python3.14/multiprocessing/forkserver.py", line 353, in main
+    code = _serve_one(child_r, fds,
+                      unused_fds,
+                      old_handlers)
+  File "/home/snregales/.local/share/uv/python/cpython-3.14.4-linux-x86_64-gnu/lib/python3.14/multiprocessing/forkserver.py", line 393, in _serve_one
+    code = spawn._main(child_r, parent_sentinel)
+  File "/home/snregales/.local/share/uv/python/cpython-3.14.4-linux-x86_64-gnu/lib/python3.14/multiprocessing/spawn.py", line 132, in _main
+exit 0
+== mp_daemon
+test_mp_daemon.py::test_one passed
+test_mp_daemon.py::test_two passed
+2 cases: 2 passed
+exit 0
+== mp_lock
+test_mp_lock.py::test_one passed
+test_mp_lock.py::test_two passed
+2 cases: 2 passed
+exit 0
+######## share
+== mp_nondaemon
+Traceback (most recent call last):
+  File "/home/snregales/.local/share/uv/python/cpython-3.14.4-linux-x86_64-gnu/lib/python3.14/multiprocessing/forkserver.py", line 353, in main
+    code = _serve_one(child_r, fds,
+                      unused_fds,
+                      old_handlers)
+  File "/home/snregales/.local/share/uv/python/cpython-3.14.4-linux-x86_64-gnu/lib/python3.14/multiprocessing/forkserver.py", line 393, in _serve_one
+    code = spawn._main(child_r, parent_sentinel)
+  File "/home/snregales/.local/share/uv/python/cpython-3.14.4-linux-x86_64-gnu/lib/python3.14/multiprocessing/spawn.py", line 132, in _main
+exit 4
+== mp_daemon
+Traceback (most recent call last):
+  File "/home/snregales/.local/share/uv/python/cpython-3.14.4-linux-x86_64-gnu/lib/python3.14/multiprocessing/forkserver.py", line 353, in main
+    code = _serve_one(child_r, fds,
+                      unused_fds,
+                      old_handlers)
+  File "/home/snregales/.local/share/uv/python/cpython-3.14.4-linux-x86_64-gnu/lib/python3.14/multiprocessing/forkserver.py", line 393, in _serve_one
+    code = spawn._main(child_r, parent_sentinel)
+  File "/home/snregales/.local/share/uv/python/cpython-3.14.4-linux-x86_64-gnu/lib/python3.14/multiprocessing/spawn.py", line 132, in _main
+exit 4
+== mp_lock
+test_mp_lock.py project error: [process-left-alive] the load left a process alive (pid 3505634: PY -c from multiprocessing.resource_tracker import main;main(7)), which is ended
+/home/snregales/.local/share/uv/python/cpython-3.14.4-linux-x86_64-gnu/lib/python3.14/multiprocessing/resource_tracker.py:166: UserWarning: resource_tracker: process died unexpectedly, relaunching.  Some resources might leak.
+  warnings.warn('resource_tracker: process died unexpectedly, '
+/home/snregales/.local/share/uv/python/cpython-3.14.4-linux-x86_64-gnu/lib/python3.14/multiprocessing/resource_tracker.py:166: UserWarning: resource_tracker: process died unexpectedly, relaunching.  Some resources might leak.
+  warnings.warn('resource_tracker: process died unexpectedly, '
+test_mp_lock.py::test_one passed
+test_mp_lock.py::test_one project error: [process-left-alive] the case left a process alive (pid 3505638: PY -c from multiprocessing.resource_tracker import main;main(5)), which is ended
+/home/snregales/.local/share/uv/python/cpython-3.14.4-linux-x86_64-gnu/lib/python3.14/multiprocessing/resource_tracker.py:166: UserWarning: resource_tracker: process died unexpectedly, relaunching.  Some resources might leak.
+exit 4
+######## each
+== mp_nondaemon
+Traceback (most recent call last):
+  File "/home/snregales/.local/share/uv/python/cpython-3.14.4-linux-x86_64-gnu/lib/python3.14/multiprocessing/forkserver.py", line 353, in main
+    code = _serve_one(child_r, fds,
+                      unused_fds,
+                      old_handlers)
+  File "/home/snregales/.local/share/uv/python/cpython-3.14.4-linux-x86_64-gnu/lib/python3.14/multiprocessing/forkserver.py", line 393, in _serve_one
+    code = spawn._main(child_r, parent_sentinel)
+  File "/home/snregales/.local/share/uv/python/cpython-3.14.4-linux-x86_64-gnu/lib/python3.14/multiprocessing/spawn.py", line 132, in _main
+exit 4
+== mp_daemon
+Traceback (most recent call last):
+  File "/home/snregales/.local/share/uv/python/cpython-3.14.4-linux-x86_64-gnu/lib/python3.14/multiprocessing/forkserver.py", line 353, in main
+    code = _serve_one(child_r, fds,
+                      unused_fds,
+                      old_handlers)
+  File "/home/snregales/.local/share/uv/python/cpython-3.14.4-linux-x86_64-gnu/lib/python3.14/multiprocessing/forkserver.py", line 393, in _serve_one
+    code = spawn._main(child_r, parent_sentinel)
+  File "/home/snregales/.local/share/uv/python/cpython-3.14.4-linux-x86_64-gnu/lib/python3.14/multiprocessing/spawn.py", line 132, in _main
+exit 4
+== mp_lock
+/home/snregales/.local/share/uv/python/cpython-3.14.4-linux-x86_64-gnu/lib/python3.14/multiprocessing/resource_tracker.py:166: UserWarning: resource_tracker: process died unexpectedly, relaunching.  Some resources might leak.
+  warnings.warn('resource_tracker: process died unexpectedly, '
+/home/snregales/.local/share/uv/python/cpython-3.14.4-linux-x86_64-gnu/lib/python3.14/multiprocessing/resource_tracker.py:166: UserWarning: resource_tracker: process died unexpectedly, relaunching.  Some resources might leak.
+  warnings.warn('resource_tracker: process died unexpectedly, '
+test_mp_lock.py::test_one passed
+test_mp_lock.py::test_one project error: [process-left-alive] the case left a process alive (pid 3508265: PY -c from multiprocessing.resource_tracker import main;main(5)), which is ended
+/home/snregales/.local/share/uv/python/cpython-3.14.4-linux-x86_64-gnu/lib/python3.14/multiprocessing/resource_tracker.py:166: UserWarning: resource_tracker: process died unexpectedly, relaunching.  Some resources might leak.
+  warnings.warn('resource_tracker: process died unexpectedly, '
+exit 4
+######## refuse
+== mp_nondaemon
+Traceback (most recent call last):
+  File "/home/snregales/.local/share/uv/python/cpython-3.14.4-linux-x86_64-gnu/lib/python3.14/multiprocessing/forkserver.py", line 353, in main
+    code = _serve_one(child_r, fds,
+                      unused_fds,
+                      old_handlers)
+  File "/home/snregales/.local/share/uv/python/cpython-3.14.4-linux-x86_64-gnu/lib/python3.14/multiprocessing/forkserver.py", line 393, in _serve_one
+    code = spawn._main(child_r, parent_sentinel)
+  File "/home/snregales/.local/share/uv/python/cpython-3.14.4-linux-x86_64-gnu/lib/python3.14/multiprocessing/spawn.py", line 132, in _main
+exit 4
+== mp_daemon
+Traceback (most recent call last):
+  File "/home/snregales/.local/share/uv/python/cpython-3.14.4-linux-x86_64-gnu/lib/python3.14/multiprocessing/forkserver.py", line 353, in main
+    code = _serve_one(child_r, fds,
+                      unused_fds,
+                      old_handlers)
+  File "/home/snregales/.local/share/uv/python/cpython-3.14.4-linux-x86_64-gnu/lib/python3.14/multiprocessing/forkserver.py", line 393, in _serve_one
+    code = spawn._main(child_r, parent_sentinel)
+  File "/home/snregales/.local/share/uv/python/cpython-3.14.4-linux-x86_64-gnu/lib/python3.14/multiprocessing/spawn.py", line 132, in _main
+exit 4
+== mp_lock
+/home/snregales/.local/share/uv/python/cpython-3.14.4-linux-x86_64-gnu/lib/python3.14/multiprocessing/resource_tracker.py:166: UserWarning: resource_tracker: process died unexpectedly, relaunching.  Some resources might leak.
+  warnings.warn('resource_tracker: process died unexpectedly, '
+test_mp_lock.py project error: [process-left-alive] the load left a process alive (pid 3510865: PY -c from multiprocessing.resource_tracker import main;main(7)), which is ended
+test_mp_lock.py::test_one blocked: test_mp_lock.py did not load
+test_mp_lock.py::test_two blocked: test_mp_lock.py did not load
+2 cases: 2 blocked; 1 project error
+rerun 2 blocked: purba @.purba/failed.q
+exit 4

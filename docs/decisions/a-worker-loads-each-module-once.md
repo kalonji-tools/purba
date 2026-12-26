@@ -47,8 +47,9 @@ Execution runs none of that module's tests.
 
 **Downside:**
 
-- **A module whose load leaves a Python thread alive, a file descriptor or a shared mapping loads again in the process of each test.** Its body then runs once more than its tests.
+- **A module whose load leaves a Python thread alive, a descriptor, a shared mapping or a process loads again in the process of each test.** Its body then runs once more than its tests.
   [A load that leaves a file descriptor or a shared mapping makes each test load its module](a-load-that-leaves-a-file-descriptor-or-a-shared-mapping-makes-each-test-load-its-module.md#decision-outcome) holds the rule for a descriptor and a mapping.
+  [A load that leaves a process alive makes each test load its module, and the process is a breach of each case](a-load-that-leaves-a-process-alive-makes-each-test-load-its-module-and-the-process-is-a-breach-of-each-case.md#decision-outcome) holds the rule for a process.
 
 ## Confirmation
 
