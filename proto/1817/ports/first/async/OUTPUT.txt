@@ -1,0 +1,30 @@
+$ cd /tmp/claude-1817/porter-async/form && /tmp/claude-1817/venv-porter-async/bin/purba
+tests/loguru/test_add_option_format.py::test_format::message_field passed
+tests/loguru/test_add_option_format.py::test_format::no_field passed
+tests/loguru/test_add_option_format.py::test_format::level_twice passed
+tests/loguru/test_add_option_format.py::test_format::level_attributes passed
+tests/loguru/test_add_option_format.py::test_format::function_format passed
+tests/loguru/test_add_option_format.py::test_format::function_reads_the_record passed
+tests/loguru/test_add_option_format.py::test_progressive_format passed
+tests/loguru/test_add_option_format.py::test_function_format_without_exception passed
+tests/loguru/test_add_option_format.py::test_function_format_with_exception passed
+tests/loguru/test_add_option_format.py::test_invalid_format::minus_one passed
+tests/loguru/test_add_option_format.py::test_invalid_format::a_float passed
+tests/loguru/test_add_option_format.py::test_invalid_format::an_object passed
+tests/loguru/test_add_option_format.py::test_invalid_markups::red_left_open passed
+tests/loguru/test_add_option_format.py::test_invalid_markups::red_closed_unopened passed
+tests/loguru/test_add_option_format.py::test_invalid_markups::level_closed_before_opened passed
+tests/loguru/test_add_option_format.py::test_invalid_markups::bare_closing_tag passed
+tests/loguru/test_add_option_format.py::test_invalid_markups::unknown_tag passed
+tests/loguru/test_add_option_format.py::test_markup_in_field::colorized passed
+tests/loguru/test_add_option_format.py::test_markup_in_field::not_colorized passed
+tests/loguru/test_add_option_format.py::test_invalid_format_builtin passed
+tests/loguru/test_coroutine_sink.py::test_coroutine_function passed
+tests/loguru/test_coroutine_sink.py::test_async_callable_sink passed
+tests/loguru/test_coroutine_sink.py::test_concurrent_execution passed
+tests/loguru/test_coroutine_sink.py::test_recursive_coroutine passed
+tests/loguru/test_coroutine_sink.py::test_using_another_event_loop passed
+tests/loguru/test_coroutine_sink.py::test_run_multiple_different_loops passed
+tests/loguru/test_coroutine_sink.py::test_run_multiple_same_loop passed
+27 cases: 27 passed
+(exit 0)

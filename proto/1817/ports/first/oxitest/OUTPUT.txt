@@ -1,0 +1,12 @@
+$ /tmp/claude-1817/venv-porter-oxitest/bin/oxitest -vv --color=never
+rootdir: /tmp/claude-1817/porter-oxitest/port
+collected 27 items from 15 functions
+
+scheduling: strategy LongestFirst
+scheduling: serial (est. 152ms <= spawn overhead 250ms x 22 workers)
+...........................
+
+════════════════════════════════════════════════════════════════════════════════
+  27 passed
+════════════════════════════════════════════════════════════════════════════════
+[exit 0]

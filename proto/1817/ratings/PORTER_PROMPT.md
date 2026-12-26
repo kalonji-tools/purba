@@ -48,3 +48,15 @@ You may also read `<docs>` (oxitest's user docs, under `docs/user/`) and the ins
 
 **Report** (your final answer, under 250 words): the files you wrote, the counts of the run, and what you found missing, wrong or unclear.
 ```
+
+## The second port of "async" and of oxitest
+
+Each of the three porters kept all seven tests sync, each test running its own loop, as the original does. [`ports/first/`](../ports/first) holds the first port of "async" and of oxitest. The porter of "async" and the porter of oxitest each got this second message, in the same context. `<file>` is `form/tests/loguru/test_coroutine_sink.py` for "async", and `port/tests/loguru/test_coroutine_sink.py` for oxitest.
+
+```text
+Port the coroutine file again, this time with `async def` tests wherever the form allows them.
+
+The original runs each coroutine inside a sync test because pytest cannot run an `async def` test. Rewrite <file> so that each test is an `async def` test that awaits its coroutine wherever the form lets it. Keep a test sync only where it must run a loop of its own. The same rules as before apply: the same inputs and expected values, one case for each pytest item, every case passes, and you may write only in <porter>. Then rewrite OUTPUT.txt, CHECKERS.txt and NOTES.md. NOTES.md must say which tests stay sync and why, and what each `async def` test checks less, more or in another way than its original.
+```
+
+The message to the oxitest porter said "oxitest" for "the form", "item" for "case", kept `strict = "abort"` and the format port unchanged, and asked it to replace its own section of `NOTES.md`.

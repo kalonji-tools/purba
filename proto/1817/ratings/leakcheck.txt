@@ -1,0 +1,2 @@
+$ bash leakcheck.sh /tmp/eval-loguru-c7
+exit 0

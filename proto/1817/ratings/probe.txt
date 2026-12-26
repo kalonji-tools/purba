@@ -1,0 +1,503 @@
+$ bash probe.sh <venv of pytest and oxitest> <venv of sync, ec981eba> <venv of async, 396b7605>
+## seed 0, pytest
+.......                                                                  [100%]
+7 passed in 0.16s
+exit 0
+
+## seed 0, oxitest
+rootdir: .
+collected 7 items (4 async)
+
+scheduling: strategy LongestFirst
+scheduling: serial (est. 58ms <= spawn overhead 250ms x 22 workers)
+.......
+
+════════════════════════════════════════════════════════════════════════════════
+  7 passed
+════════════════════════════════════════════════════════════════════════════════
+exit 0
+
+## seed 0, sync
+tests/loguru/test_coroutine_sink.py::test_coroutine_function passed
+tests/loguru/test_coroutine_sink.py::test_async_callable_sink passed
+tests/loguru/test_coroutine_sink.py::test_concurrent_execution passed
+tests/loguru/test_coroutine_sink.py::test_recursive_coroutine passed
+tests/loguru/test_coroutine_sink.py::test_using_another_event_loop passed
+tests/loguru/test_coroutine_sink.py::test_run_multiple_different_loops passed
+tests/loguru/test_coroutine_sink.py::test_run_multiple_same_loop passed
+7 cases: 7 passed
+exit 0
+
+## seed 0, async
+tests/loguru/test_coroutine_sink.py::test_coroutine_function passed
+tests/loguru/test_coroutine_sink.py::test_async_callable_sink passed
+tests/loguru/test_coroutine_sink.py::test_concurrent_execution passed
+tests/loguru/test_coroutine_sink.py::test_recursive_coroutine passed
+tests/loguru/test_coroutine_sink.py::test_using_another_event_loop passed
+tests/loguru/test_coroutine_sink.py::test_run_multiple_different_loops passed
+tests/loguru/test_coroutine_sink.py::test_run_multiple_same_loop passed
+7 cases: 7 passed
+exit 0
+
+## seed 1, pytest
+F.FFFFF                                                                  [100%]
+=================================== FAILURES ===================================
+___________________________ test_coroutine_function ____________________________
+
+capsys = <_pytest.capture.CaptureFixture object at 0x7ad52ba64620>
+
+    def test_coroutine_function(capsys):
+        async def worker():
+            logger.debug("A message")
+            await logger.complete()
+    
+        logger.add(async_writer, format="{message}")
+    
+        asyncio.run(worker())
+    
+        out, err = capsys.readouterr()
+        assert err == ""
+>       assert out == "A message\n"
+E       AssertionError: assert 'A message\nA message\n' == 'A message\n'
+E         
+E           A message
+E         + A message
+
+tests/loguru/test_coroutine_sink.py:37: AssertionError
+__________________________ test_concurrent_execution ___________________________
+
+capsys = <_pytest.capture.CaptureFixture object at 0x7ad52ba66ea0>
+
+    def test_concurrent_execution(capsys):
+        async def task(i):
+            logger.debug("=> {}", i)
+    
+        async def main():
+            tasks = [task(i) for i in range(10)]
+            await asyncio.gather(*tasks)
+            await logger.complete()
+    
+        logger.add(async_writer, format="{message}")
+    
+        asyncio.run(main())
+    
+        out, err = capsys.readouterr()
+        assert err == ""
+>       assert sorted(out.splitlines()) == sorted("=> %d" % i for i in range(10))
+E       AssertionError: assert ['=> 0', '=> ..., '=> 2', ...] == ['=> 0', '=> ..., '=> 5', ...]
+E         
+E         At index 1 diff: '=> 0' != '=> 1'
+E         Left contains 10 more items, first extra item: '=> 5'
+E         Use -v to get more diff
+
+tests/loguru/test_coroutine_sink.py:69: AssertionError
+___________________________ test_recursive_coroutine ___________________________
+
+capsys = <_pytest.capture.CaptureFixture object at 0x7ad52bae48c0>
+
+    def test_recursive_coroutine(capsys):
+        async def task(i):
+            if i == 0:
+                await logger.complete()
+                return
+            logger.info("{}!", i)
+            await task(i - 1)
+    
+        logger.add(async_writer, format="{message}")
+    
+        asyncio.run(task(9))
+    
+        out, err = capsys.readouterr()
+        assert err == ""
+>       assert sorted(out.splitlines()) == sorted("%d!" % i for i in range(1, 10))
+E       AssertionError: assert ['1!', '1!', ...!', '3!', ...] == ['1!', '2!', ...!', '6!', ...]
+E         
+E         At index 1 diff: '1!' != '2!'
+E         Left contains 9 more items, first extra item: '5!'
+E         Use -v to get more diff
+
+tests/loguru/test_coroutine_sink.py:86: AssertionError
+________________________ test_using_another_event_loop _________________________
+
+capsys = <_pytest.capture.CaptureFixture object at 0x7ad52bae5070>
+
+    @pytest.mark.skipif(sys.version_info < (3, 5, 3), reason="Coroutine can't access running loop")
+    def test_using_another_event_loop(capsys):
+        async def worker():
+            logger.debug("A message")
+            await logger.complete()
+    
+        with new_event_loop_context() as loop:
+            logger.add(async_writer, format="{message}", loop=loop)
+    
+            loop.run_until_complete(worker())
+    
+        out, err = capsys.readouterr()
+        assert err == ""
+>       assert out == "A message\n"
+E       AssertionError: assert 'A message\nA message\n' == 'A message\n'
+E         
+E           A message
+E         + A message
+
+tests/loguru/test_coroutine_sink.py:102: AssertionError
+______________________ test_run_multiple_different_loops _______________________
+
+capsys = <_pytest.capture.CaptureFixture object at 0x7ad52bae40b0>
+
+    def test_run_multiple_different_loops(capsys):
+        async def worker(i):
+            logger.debug("Message {}", i)
+            await logger.complete()
+    
+        logger.add(async_writer, format="{message}", loop=None)
+    
+        asyncio.run(worker(1))
+        asyncio.run(worker(2))
+    
+        out, err = capsys.readouterr()
+        assert err == ""
+>       assert out == "Message 1\nMessage 2\n"
+E       AssertionError: assert 'Message 1\nM...\nMessage 2\n' == 'Message 1\nMessage 2\n'
+E         
+E         + Message 1
+E           Message 1
+E           Message 2
+E         + Message 2
+
+tests/loguru/test_coroutine_sink.py:117: AssertionError
+_________________________ test_run_multiple_same_loop __________________________
+
+capsys = <_pytest.capture.CaptureFixture object at 0x7ad52bae6720>
+
+    @pytest.mark.skipif(sys.version_info < (3, 5, 3), reason="Coroutine can't access running loop")
+    def test_run_multiple_same_loop(capsys):
+        async def worker(i):
+            logger.debug("Message {}", i)
+            await logger.complete()
+    
+        with new_event_loop_context() as loop:
+            logger.add(async_writer, format="{message}", loop=loop)
+    
+            loop.run_until_complete(worker(1))
+            loop.run_until_complete(worker(2))
+    
+        out, err = capsys.readouterr()
+        assert err == ""
+>       assert out == "Message 1\nMessage 2\n"
+E       AssertionError: assert 'Message 1\nM...\nMessage 2\n' == 'Message 1\nMessage 2\n'
+E         
+E         + Message 1
+E           Message 1
+E           Message 2
+E         + Message 2
+
+tests/loguru/test_coroutine_sink.py:134: AssertionError
+=========================== short test summary info ============================
+FAILED tests/loguru/test_coroutine_sink.py::test_coroutine_function - Asserti...
+FAILED tests/loguru/test_coroutine_sink.py::test_concurrent_execution - Asser...
+FAILED tests/loguru/test_coroutine_sink.py::test_recursive_coroutine - Assert...
+FAILED tests/loguru/test_coroutine_sink.py::test_using_another_event_loop - A...
+FAILED tests/loguru/test_coroutine_sink.py::test_run_multiple_different_loops
+FAILED tests/loguru/test_coroutine_sink.py::test_run_multiple_same_loop - Ass...
+6 failed, 1 passed in 0.19s
+exit 1
+
+## seed 1, oxitest
+rootdir: .
+collected 7 items (4 async)
+
+scheduling: strategy LongestFirst
+scheduling: serial (est. 58ms <= spawn overhead 250ms x 22 workers)
+F.FFFFF
+
+FAILURES ════════════════════════════════════════════════════════════════════════
+FAILED  ./tests/loguru/test_coroutine_sink.py::test_coroutine_function
+      ┌ ./tests/loguru/test_coroutine_sink.py:41
+      │
+      │  assert out == "A message\n", "complete() awaits the coroutine sink's write"
+      │
+      │  - left:  'A message\nA message\n'
+      │  + right: 'A message\n'
+      │                       ^
+      │
+      └ complete() awaits the coroutine sink's write
+
+FAILED  ./tests/loguru/test_coroutine_sink.py::test_concurrent_execution
+      ┌ ./tests/loguru/test_coroutine_sink.py:68
+      │
+      │  assert sorted(out.splitlines()) == sorted("=> %d" % i for i in range(10)), (
+      │
+      │  - left:  ['=> 0', '=> 0', '=> 1', '=> 1', '=> 2', '=> 2', ...]
+      │  + right: ['=> 0', '=> 1', '=> 2', '=> 3', '=> 4', '=> 5', ...]
+      │                        ^
+      │
+      └ every message from ten concurrent tasks reaches the sink
+
+FAILED  ./tests/loguru/test_coroutine_sink.py::test_recursive_coroutine
+      ┌ ./tests/loguru/test_coroutine_sink.py:88
+      │
+      │  assert sorted(out.splitlines()) == sorted("%d!" % i for i in range(1, 10)), (
+      │
+      │  - left:  ['1!', '1!', '2!', '2!', '3!', '3!', ...]
+      │  + right: ['1!', '2!', '3!', '4!', '5!', '6!', ...]
+      │                   ^
+      │
+      └ complete() at the bottom of the recursion awaits every message logged above it
+
+FAILED  ./tests/loguru/test_coroutine_sink.py::test_using_another_event_loop
+      ┌ ./tests/loguru/test_coroutine_sink.py:109
+      │
+      │  assert out == "A message\n", "a sink added with loop= runs on that loop"
+      │
+      │  - left:  'A message\nA message\n'
+      │  + right: 'A message\n'
+      │                       ^
+      │
+      └ a sink added with loop= runs on that loop
+
+FAILED  ./tests/loguru/test_coroutine_sink.py::test_run_multiple_different_loops
+      ┌ ./tests/loguru/test_coroutine_sink.py:126
+      │
+      │  assert out == "Message 1\nMessage 2\n", (
+      │
+      │  - left:  'Message 1\nMessage 1\nMessage 2\nMessage 2\n'
+      │  + right: 'Message 1\nMessage 2\n'
+      │                               ^
+      │
+      └ a sink added with loop=None follows whichever loop is running
+
+FAILED  ./tests/loguru/test_coroutine_sink.py::test_run_multiple_same_loop
+      ┌ ./tests/loguru/test_coroutine_sink.py:147
+      │
+      │  assert out == "Message 1\nMessage 2\n", "a sink bound to one loop serves every run of it"
+      │
+      │  - left:  'Message 1\nMessage 1\nMessage 2\nMessage 2\n'
+      │  + right: 'Message 1\nMessage 2\n'
+      │                               ^
+      │
+      └ a sink bound to one loop serves every run of it
+
+
+════════════════════════════════════════════════════════════════════════════════
+  6 failed · 1 passed
+════════════════════════════════════════════════════════════════════════════════
+exit 1
+
+## seed 1, sync
+tests/loguru/test_coroutine_sink.py::test_coroutine_function failed
+    assert out == "A message\n"
+      expected  'A message\n'
+      reading   'A message\nA message\n'
+tests/loguru/test_coroutine_sink.py::test_async_callable_sink passed
+tests/loguru/test_coroutine_sink.py::test_concurrent_execution failed
+    assert sorted(out.splitlines()) == [ "=> 0", "=> 1", "=> 2", "=> 3", "=> 4", "=> 5", "=> 6", "=> 7", "=> 8", "=> 9" ]
+      expected  ['=> 0', '=> 1', '=> 2', '=> 3', '=> 4', '=> 5', '=> 6', '=> 7', '=> 8', '=> 9']
+      reading   ['=> 0', '=> 0', '=> 1', '=> 1', '=> 2', '=> 2', '=> 3', '=> 3', '=> 4', '=> 4', '=> 5', '=> 5', '=> 6', '=> 6', '=> 7', '=> 7', '=> 8', '=> 8', '=> 9', '=> 9']
+tests/loguru/test_coroutine_sink.py::test_recursive_coroutine failed
+    assert sorted(out.splitlines()) == ["1!", "2!", "3!", "4!", "5!", "6!", "7!", "8!", "9!"]
+      expected  ['1!', '2!', '3!', '4!', '5!', '6!', '7!', '8!', '9!']
+      reading   ['1!', '1!', '2!', '2!', '3!', '3!', '4!', '4!', '5!', '5!', '6!', '6!', '7!', '7!', '8!', '8!', '9!', '9!']
+tests/loguru/test_coroutine_sink.py::test_using_another_event_loop failed
+    assert out == "A message\n"
+      expected  'A message\n'
+      reading   'A message\nA message\n'
+tests/loguru/test_coroutine_sink.py::test_run_multiple_different_loops failed
+    assert out == "Message 1\nMessage 2\n"
+      expected  'Message 1\nMessage 2\n'
+      reading   'Message 1\nMessage 1\nMessage 2\nMessage 2\n'
+tests/loguru/test_coroutine_sink.py::test_run_multiple_same_loop failed
+    assert out == "Message 1\nMessage 2\n"
+      expected  'Message 1\nMessage 2\n'
+      reading   'Message 1\nMessage 1\nMessage 2\nMessage 2\n'
+7 cases: 1 passed, 6 failed
+rerun 6 failed: purba @.purba/failed.q
+exit 1
+
+## seed 1, async
+tests/loguru/test_coroutine_sink.py::test_coroutine_function failed
+    assert out == "A message\n"
+      expected  'A message\n'
+      reading   'A message\nA message\n'
+tests/loguru/test_coroutine_sink.py::test_async_callable_sink passed
+tests/loguru/test_coroutine_sink.py::test_concurrent_execution failed
+    assert sorted(out.splitlines()) == [ "=> 0", "=> 1", "=> 2", "=> 3", "=> 4", "=> 5", "=> 6", "=> 7", "=> 8", "=> 9" ]
+      expected  ['=> 0', '=> 1', '=> 2', '=> 3', '=> 4', '=> 5', '=> 6', '=> 7', '=> 8', '=> 9']
+      reading   ['=> 0', '=> 0', '=> 1', '=> 1', '=> 2', '=> 2', '=> 3', '=> 3', '=> 4', '=> 4', '=> 5', '=> 5', '=> 6', '=> 6', '=> 7', '=> 7', '=> 8', '=> 8', '=> 9', '=> 9']
+tests/loguru/test_coroutine_sink.py::test_recursive_coroutine failed
+    assert sorted(out.splitlines()) == ["1!", "2!", "3!", "4!", "5!", "6!", "7!", "8!", "9!"]
+      expected  ['1!', '2!', '3!', '4!', '5!', '6!', '7!', '8!', '9!']
+      reading   ['1!', '1!', '2!', '2!', '3!', '3!', '4!', '4!', '5!', '5!', '6!', '6!', '7!', '7!', '8!', '8!', '9!', '9!']
+tests/loguru/test_coroutine_sink.py::test_using_another_event_loop failed
+    assert out == "A message\n"
+      expected  'A message\n'
+      reading   'A message\nA message\n'
+tests/loguru/test_coroutine_sink.py::test_run_multiple_different_loops failed
+    assert out == "Message 1\nMessage 2\n"
+      expected  'Message 1\nMessage 2\n'
+      reading   'Message 1\nMessage 1\nMessage 2\nMessage 2\n'
+tests/loguru/test_coroutine_sink.py::test_run_multiple_same_loop failed
+    assert out == "Message 1\nMessage 2\n"
+      expected  'Message 1\nMessage 2\n'
+      reading   'Message 1\nMessage 1\nMessage 2\nMessage 2\n'
+7 cases: 1 passed, 6 failed
+rerun 6 failed: purba @.purba/failed.q
+exit 1
+
+## seed 2, pytest
+F......                                                                  [100%]
+=================================== FAILURES ===================================
+___________________________ test_coroutine_function ____________________________
+
+capsys = <_pytest.capture.CaptureFixture object at 0x74ae97e64620>
+
+    def test_coroutine_function(capsys):
+        async def worker():
+            logger.debug("A message")
+            logger.complete()
+    
+        logger.add(async_writer, format="{message}")
+    
+        asyncio.run(worker())
+    
+        out, err = capsys.readouterr()
+        assert err == ""
+>       assert out == "A message\n"
+E       AssertionError: assert '' == 'A message\n'
+E         
+E         - A message
+
+tests/loguru/test_coroutine_sink.py:37: AssertionError
+=========================== short test summary info ============================
+FAILED tests/loguru/test_coroutine_sink.py::test_coroutine_function - Asserti...
+1 failed, 6 passed in 0.17s
+exit 1
+
+## seed 2, oxitest
+rootdir: .
+collected 7 items (4 async)
+
+scheduling: strategy LongestFirst
+scheduling: serial (est. 58ms <= spawn overhead 250ms x 22 workers)
+F......
+
+FAILURES ════════════════════════════════════════════════════════════════════════
+FAILED  ./tests/loguru/test_coroutine_sink.py::test_coroutine_function
+      ┌ ./tests/loguru/test_coroutine_sink.py:41
+      │
+      │  assert out == "A message\n", "complete() awaits the coroutine sink's write"
+      │
+      │  - left:  ''
+      │  + right: 'A message\n'
+      │            ^
+      │
+      └ complete() awaits the coroutine sink's write
+
+
+════════════════════════════════════════════════════════════════════════════════
+  1 failed · 6 passed
+════════════════════════════════════════════════════════════════════════════════
+        ┌─ async session
+        │  leaked 1 task(s) (cancelled)
+        └─
+════════════════════════════════════════════════════════════════════════════════
+sys:1: RuntimeWarning: coroutine 'AsyncSink._complete_task' was never awaited
+RuntimeWarning: Enable tracemalloc to get the object allocation traceback
+exit 1
+
+## seed 2, sync
+tests/loguru/test_coroutine_sink.py::test_coroutine_function failed
+    assert out == "A message\n"
+      expected  'A message\n'
+      reading   ''
+tests/loguru/test_coroutine_sink.py::test_async_callable_sink passed
+tests/loguru/test_coroutine_sink.py::test_concurrent_execution passed
+tests/loguru/test_coroutine_sink.py::test_recursive_coroutine passed
+tests/loguru/test_coroutine_sink.py::test_using_another_event_loop passed
+tests/loguru/test_coroutine_sink.py::test_run_multiple_different_loops passed
+tests/loguru/test_coroutine_sink.py::test_run_multiple_same_loop passed
+7 cases: 6 passed, 1 failed
+rerun 1 failed: purba @.purba/failed.q
+exit 1
+
+## seed 2, async
+tests/loguru/test_coroutine_sink.py::test_coroutine_function failed
+    assert out == "A message\n"
+      expected  'A message\n'
+      reading   ''
+tests/loguru/test_coroutine_sink.py::test_async_callable_sink passed
+tests/loguru/test_coroutine_sink.py::test_concurrent_execution passed
+tests/loguru/test_coroutine_sink.py::test_recursive_coroutine passed
+tests/loguru/test_coroutine_sink.py::test_using_another_event_loop passed
+tests/loguru/test_coroutine_sink.py::test_run_multiple_different_loops passed
+tests/loguru/test_coroutine_sink.py::test_run_multiple_same_loop passed
+7 cases: 6 passed, 1 failed
+rerun 1 failed: purba @.purba/failed.q
+exit 1
+
+## seed 3, pytest
+F......                                                                  [100%]
+=================================== FAILURES ===================================
+___________________________ test_coroutine_function ____________________________
+async def functions are not natively supported.
+You need to install a suitable plugin for your async framework, for example:
+  - anyio
+  - pytest-asyncio
+  - pytest-tornasync
+  - pytest-trio
+  - pytest-twisted
+=========================== short test summary info ============================
+FAILED tests/loguru/test_coroutine_sink.py::test_coroutine_function - Failed:...
+1 failed, 6 passed in 0.14s
+exit 1
+
+## seed 3, oxitest
+rootdir: .
+collected 7 items (4 async)
+
+scheduling: strategy LongestFirst
+scheduling: serial (est. 58ms <= spawn overhead 250ms x 22 workers)
+E......
+
+FAILURES ════════════════════════════════════════════════════════════════════════
+ERROR   ./tests/loguru/test_coroutine_sink.py::test_coroutine_function
+      ┌ /home/snregales/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/asyncio/runners.py:191
+      │
+      │  raise RuntimeError(
+      │
+      │  trace
+      │    ./tests/loguru/test_coroutine_sink.py:39 in test_coroutine_function
+      │      asyncio.run(worker())
+      │
+      └ RuntimeError: asyncio.run() cannot be called from a running event loop
+
+
+════════════════════════════════════════════════════════════════════════════════
+  1 error · 6 passed
+════════════════════════════════════════════════════════════════════════════════
+exit 1
+
+## seed 3, sync
+tests/loguru/test_coroutine_sink.py::test_coroutine_function project error: purba cannot run an async test yet
+tests/loguru/test_coroutine_sink.py::test_async_callable_sink passed
+tests/loguru/test_coroutine_sink.py::test_concurrent_execution passed
+tests/loguru/test_coroutine_sink.py::test_recursive_coroutine passed
+tests/loguru/test_coroutine_sink.py::test_using_another_event_loop passed
+tests/loguru/test_coroutine_sink.py::test_run_multiple_different_loops passed
+tests/loguru/test_coroutine_sink.py::test_run_multiple_same_loop passed
+7 cases: 6 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+exit 4
+
+## seed 3, async
+tests/loguru/test_coroutine_sink.py::test_coroutine_function raised: RuntimeError: asyncio.run() cannot be called from a running event loop
+tests/loguru/test_coroutine_sink.py::test_async_callable_sink passed
+tests/loguru/test_coroutine_sink.py::test_concurrent_execution passed
+tests/loguru/test_coroutine_sink.py::test_recursive_coroutine passed
+tests/loguru/test_coroutine_sink.py::test_using_another_event_loop passed
+tests/loguru/test_coroutine_sink.py::test_run_multiple_different_loops passed
+tests/loguru/test_coroutine_sink.py::test_run_multiple_same_loop passed
+7 cases: 6 passed, 1 raised
+rerun 1 raised: purba @.purba/failed.q
+exit 4
+

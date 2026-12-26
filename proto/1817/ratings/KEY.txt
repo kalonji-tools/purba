@@ -1,0 +1,3 @@
+rater1 oxitest=T sync=D async=B
+rater2 oxitest=Q sync=W async=B
+rater3 oxitest=F sync=R async=W
