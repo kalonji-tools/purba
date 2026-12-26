@@ -1,0 +1,163 @@
+##### PURBA_PROTO_LOAD=share PURBA_PROTO_LOAD_ATEXIT=first
+=================== popen
+test_popen.py::test_one_gets passed
+test_popen.py::test_two_gets passed
+2 cases: 2 passed
+exit 0, wall 0.23 s
+test_popen.py project error: [process-left-alive] the load left a process alive (pid 3512975: /tmp/claude-1784-68dc11/venv-proto/bin/python -m http.server 18101 --bind 127.0.0.1), which is ended
+-- loads: 1
+-- started processes, after the run:
+   server 3512975 gone
+=================== popen_atexit
+test_popen_atexit.py::test_one_gets passed
+test_popen_atexit.py::test_two_gets passed
+2 cases: 2 passed
+exit 0, wall 0.13 s
+-- loads: 1
+-- started processes, after the run:
+   server 3512997 gone
+=================== popen_pipe
+test_popen_pipe.py::test_one_gets passed
+test_popen_pipe.py::test_one_gets project error: [process-left-alive] the case left a process alive (pid 3513026: /tmp/claude-1784-68dc11/venv-proto/bin/python -m http.server 18103 --bind 127.0.0.1), which is ended
+test_popen_pipe.py::test_two_gets passed
+test_popen_pipe.py::test_two_gets project error: [process-left-alive] the case left a process alive (pid 3513030: /tmp/claude-1784-68dc11/venv-proto/bin/python -m http.server 18103 --bind 127.0.0.1), which is ended
+2 cases: 2 passed; 2 project errors
+exit 4, wall 0.58 s
+test_popen_pipe.py project error: [process-left-alive] the load left a process alive (pid 3513022: /tmp/claude-1784-68dc11/venv-proto/bin/python -m http.server 18103 --bind 127.0.0.1), which is ended
+-- loads: 3
+-- started processes, after the run:
+   server 3513022 gone
+   server 3513026 gone
+   server 3513030 gone
+=================== mp_nondaemon
+2 cases: 2 unreached
+exit 124, wall 25.02 s
+purba: interrupt: SIGINT; a second interrupt exits at once
+Process Process-1:
+Traceback (most recent call last):
+  File "/home/snregales/.local/share/mise/installs/python/3.12.14/lib/python3.12/multiprocessing/process.py", line 314, in _bootstrap
+    self.run()
+  File "/home/snregales/.local/share/mise/installs/python/3.12.14/lib/python3.12/multiprocessing/process.py", line 108, in run
+    self._target(*self._args, **self._kwargs)
+  File "/tmp/claude-1784-68dc11/probe/runs/mp_nondaemon/test_mp_nondaemon.py", line 27, in serve
+    http.server.HTTPServer(("127.0.0.1", PORT), http.server.SimpleHTTPRequestHandler).serve_forever()
+  File "/home/snregales/.local/share/mise/installs/python/3.12.14/lib/python3.12/socketserver.py", line 235, in serve_forever
+    ready = selector.select(poll_interval)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+-- loads: 1
+-- started processes, after the run:
+   mp 3513050 gone
+=================== mp_daemon
+test_mp_daemon.py::test_one_gets passed
+test_mp_daemon.py::test_one_gets project error: [process-left-alive] the case left a process alive (pid 3513227: a fork of the case's process), which is ended
+test_mp_daemon.py::test_two_gets passed
+test_mp_daemon.py::test_two_gets project error: [process-left-alive] the case left a process alive (pid 3513229: a fork of the case's process), which is ended
+2 cases: 2 passed; 2 project errors
+exit 4, wall 0.48 s
+127.0.0.1 - - [26/Dec/2026 17:05:44] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 17:05:44] "GET / HTTP/1.1" 200 -
+-- loads: 3
+-- started processes, after the run:
+   mp 3513224 gone
+   mp 3513227 gone
+   mp 3513229 gone
+=================== double_fork
+test_double_fork.py::test_one_gets passed
+test_double_fork.py::test_two_gets passed
+2 cases: 2 passed
+exit 0, wall 0.23 s
+127.0.0.1 - - [26/Dec/2026 17:05:45] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 17:05:45] "GET / HTTP/1.1" 200 -
+test_double_fork.py project error: [process-left-alive] the load left a process alive (pid 3513252: a fork of the load's process), which is ended
+-- loads: 1
+-- started processes, after the run:
+   grandchild 3513252 gone
+=================== test_kills
+test_test_kills.py::test_a_stops_it passed
+test_test_kills.py::test_b_gets passed
+2 cases: 2 passed
+exit 0, wall 0.23 s
+test_test_kills.py project error: [process-left-alive] the load left a process alive (pid 3513278: /tmp/claude-1784-68dc11/venv-proto/bin/python -m http.server 18107 --bind 127.0.0.1), which is ended
+-- loads: 1
+-- started processes, after the run:
+   server 3513278 gone
+=================== thread_and_popen
+test_thread_and_popen.py::test_one_gets passed
+test_thread_and_popen.py::test_one_gets project error: [process-left-alive] the case left a process alive (pid 3513306: /tmp/claude-1784-68dc11/venv-proto/bin/python -m http.server 18108 --bind 127.0.0.1), which is ended
+test_thread_and_popen.py::test_two_gets passed
+test_thread_and_popen.py::test_two_gets project error: [process-left-alive] the case left a process alive (pid 3513311: /tmp/claude-1784-68dc11/venv-proto/bin/python -m http.server 18108 --bind 127.0.0.1), which is ended
+2 cases: 2 passed; 2 project errors
+exit 4, wall 0.58 s
+test_thread_and_popen.py project error: [process-left-alive] the load left a process alive (pid 3513301: /tmp/claude-1784-68dc11/venv-proto/bin/python -m http.server 18108 --bind 127.0.0.1), which is ended
+-- loads: 3
+-- started processes, after the run:
+   server 3513301 gone
+   server 3513306 gone
+   server 3513311 gone
+=================== J: a test's hit reaches the next test
+test_hits.py::test_one_is_the_first_hit passed
+test_hits.py::test_two_is_the_first_hit failed
+    assert get("/hit") == "1"
+      expected  '1'
+      reading   '2'
+2 cases: 1 passed, 1 failed
+rerun 1 failed: purba @.purba/failed.q
+exit 1
+test_hits.py project error: [process-left-alive] the load left a process alive (pid 3513334: /tmp/claude-1784-68dc11/venv-proto/bin/python /tmp/claude-1784-68dc11/probe/runs2/srv.py 18201 one), which is ended
+   server 3513334 gone
+-- test_two alone:
+test_hits.py::test_two_is_the_first_hit passed
+1 case: 1 passed
+exit 0
+test_hits.py project error: [process-left-alive] the load left a process alive (pid 3513342: /tmp/claude-1784-68dc11/venv-proto/bin/python /tmp/claude-1784-68dc11/probe/runs2/srv.py 18201 one), which is ended
+   server 3513334 gone
+   server 3513342 gone
+=================== I: what the load's Popen says in a test
+test_poll.py::test_poll_says_alive failed
+    assert P.poll() is None, f"poll gave {P.poll()!r} and the server answers {get()!r}"
+      expected  is None
+      reading   0
+test_poll.py::test_terminate_ends_it failed
+    assert not up(), "the server still answers after P.terminate()"
+      expected  empty or false
+      reading   True
+2 cases: 2 failed
+rerun 2 failed: purba @.purba/failed.q
+exit 1
+test_poll.py project error: [process-left-alive] the load left a process alive (pid 3513352: /tmp/claude-1784-68dc11/venv-proto/bin/python /tmp/claude-1784-68dc11/probe/runs2/srv.py 18204 one), which is ended
+   server 3513352 gone
+=================== K: a run reads the server of the run before it
+-- run 1, the server answers one:
+test_stale.py::test_body passed
+1 case: 1 passed
+exit 0
+test_stale.py project error: [process-left-alive] the load left a process alive (pid 3513365: /tmp/claude-1784-68dc11/venv-proto/bin/python /tmp/claude-1784-68dc11/probe/runs2/srv.py 18202 one), which is ended
+   server 3513365 gone
+3:PORT, BODY = 18202, "two"
+20:    assert get() == "two"
+-- run 2, the code now answers two:
+test_stale.py::test_body passed
+1 case: 1 passed
+exit 0
+test_stale.py project error: [process-left-alive] the load left a process alive (pid 3513374: /tmp/claude-1784-68dc11/venv-proto/bin/python /tmp/claude-1784-68dc11/probe/runs2/srv.py 18202 two), which is ended
+   server 3513365 gone
+   server 3513374 gone
+=================== G2: a test that ends the load's server with os.kill
+test_kill.py::test_a_kills_it passed
+test_kill.py::test_b_gets raised: URLError: <urlopen error [Errno 111] Connection refused>
+    raised in get() at test_kill.py:14
+2 cases: 1 passed, 1 raised
+rerun 1 raised: purba @.purba/failed.q
+exit 4
+   server 3513388 gone
+=================== M: a later module binds the port of a load's server
+test_a_first.py::test_first_module passed
+test_b_later.py::test_binds_its_port raised: OSError: [Errno 98] Address already in use
+2 cases: 1 passed, 1 raised
+rerun 1 raised: purba @.purba/failed.q
+exit 4
+test_a_first.py project error: [process-left-alive] the load left a process alive (pid 3513407: /tmp/claude-1784-68dc11/venv-proto/bin/python /tmp/claude-1784-68dc11/probe/runs2/srv.py 18205 one), which is ended
+/tmp/claude-1784-68dc11/venv-proto/bin/purba:8: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=0, laddr=('0.0.0.0', 0)>
+  sys.exit(_main())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+   server 3513407 gone

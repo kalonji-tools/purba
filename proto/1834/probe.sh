@@ -3,7 +3,7 @@
 # Each scenario runs in its own folder. A started process appends "<tag> <pid>" to pids.txt;
 # the load appends "body" to body.log, so the number of loads shows.
 set -u
-V=/tmp/claude-1784-68dc11/venv
+V=${V:-/tmp/claude-1784-68dc11/venv}
 PY=$V/bin/python
 PURBA=$V/bin/purba
 ROOT=/tmp/claude-1784-68dc11/probe/runs
@@ -52,8 +52,8 @@ scenario() { # $1 = name; module on stdin
   mkdir -p "$d" && cat >"$d/test_$1.py"
   printf '[tool.purba]\n' >"$d/pyproject.toml"
   echo "=================== $1"
-  ( cd "$d" && s=$(date +%s.%N); timeout -s INT -k 10 25 "$PURBA" "test_$1.py" >out.txt 2>err.txt; e=$?
-    echo "exit $e, wall $(echo "$(date +%s.%N) - $s" | bc) s" >>out.txt )
+  ( cd "$d" && s=${EPOCHREALTIME/,/.}; timeout -s INT -k 10 25 "$PURBA" "test_$1.py" >out.txt 2>err.txt; e=$?
+    echo "exit $e, wall $(awk -v a="$s" -v b="${EPOCHREALTIME/,/.}" 'BEGIN{printf "%.2f", b-a}') s" >>out.txt )
   sleep 0.5
   cat "$d/out.txt"; sed -n '1,12p' "$d/err.txt"
   echo "-- loads: $(grep -c body "$d/body.log" 2>/dev/null)"

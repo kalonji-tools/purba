@@ -1,0 +1,8 @@
+module            mode     median_s  summary
+trivial x200      main     1.928  200 cases: 200 passed
+trivial x200      nothing  1.937  200 cases: 200 passed
+trivial x200      each     1.924  200 cases: 200 passed
+server-load x20   main     0.329  20 cases: 20 passed
+server-load x20   share    0.444  20 cases: 20 passed
+server-load x20   each     3.849  20 cases: 20 passed; 20 project errors
+server-load x20   refuse   0.191  20 cases: 20 blocked; 1 project error

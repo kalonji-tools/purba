@@ -1,0 +1,171 @@
+##### PURBA_PROTO_LOAD=each PURBA_PROTO_LOAD_ATEXIT=
+=================== popen
+test_popen.py::test_one_gets passed
+test_popen.py::test_one_gets project error: [process-left-alive] the case left a process alive (pid 3513441: /tmp/claude-1784-68dc11/venv-proto/bin/python -m http.server 18101 --bind 127.0.0.1), which is ended
+test_popen.py::test_two_gets passed
+test_popen.py::test_two_gets project error: [process-left-alive] the case left a process alive (pid 3513448: /tmp/claude-1784-68dc11/venv-proto/bin/python -m http.server 18101 --bind 127.0.0.1), which is ended
+2 cases: 2 passed; 2 project errors
+exit 4, wall 0.67 s
+-- loads: 3
+-- started processes, after the run:
+   server 3513437 gone
+   server 3513441 gone
+   server 3513448 gone
+=================== popen_atexit
+test_popen_atexit.py::test_one_gets passed
+test_popen_atexit.py::test_one_gets project error: [process-left-alive] the case left a process alive (pid 3513471: /tmp/claude-1784-68dc11/venv-proto/bin/python -m http.server 18102 --bind 127.0.0.1), which is ended
+test_popen_atexit.py::test_two_gets passed
+test_popen_atexit.py::test_two_gets project error: [process-left-alive] the case left a process alive (pid 3513475: /tmp/claude-1784-68dc11/venv-proto/bin/python -m http.server 18102 --bind 127.0.0.1), which is ended
+2 cases: 2 passed; 2 project errors
+exit 4, wall 0.68 s
+-- loads: 3
+-- started processes, after the run:
+   server 3513467 gone
+   server 3513471 gone
+   server 3513475 gone
+=================== popen_pipe
+test_popen_pipe.py::test_one_gets passed
+test_popen_pipe.py::test_one_gets project error: [process-left-alive] the case left a process alive (pid 3513501: /tmp/claude-1784-68dc11/venv-proto/bin/python -m http.server 18103 --bind 127.0.0.1), which is ended
+test_popen_pipe.py::test_two_gets passed
+test_popen_pipe.py::test_two_gets project error: [process-left-alive] the case left a process alive (pid 3513505: /tmp/claude-1784-68dc11/venv-proto/bin/python -m http.server 18103 --bind 127.0.0.1), which is ended
+2 cases: 2 passed; 2 project errors
+exit 4, wall 0.67 s
+-- loads: 3
+-- started processes, after the run:
+   server 3513497 gone
+   server 3513501 gone
+   server 3513505 gone
+=================== mp_nondaemon
+test_mp_nondaemon.py::test_one_gets passed
+test_mp_nondaemon.py::test_one_gets project error: [process-left-alive] the case left a process alive (pid 3513528: a fork of the case's process), which is ended
+test_mp_nondaemon.py::test_two_gets passed
+test_mp_nondaemon.py::test_two_gets project error: [process-left-alive] the case left a process alive (pid 3513530: a fork of the case's process), which is ended
+2 cases: 2 passed; 2 project errors
+exit 4, wall 0.72 s
+127.0.0.1 - - [26/Dec/2026 17:05:58] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 17:05:58] "GET / HTTP/1.1" 200 -
+-- loads: 3
+-- started processes, after the run:
+   mp 3513525 gone
+   mp 3513528 gone
+   mp 3513530 gone
+=================== mp_daemon
+test_mp_daemon.py::test_one_gets passed
+test_mp_daemon.py::test_one_gets project error: [process-left-alive] the case left a process alive (pid 3513554: a fork of the case's process), which is ended
+test_mp_daemon.py::test_two_gets passed
+test_mp_daemon.py::test_two_gets project error: [process-left-alive] the case left a process alive (pid 3513556: a fork of the case's process), which is ended
+2 cases: 2 passed; 2 project errors
+exit 4, wall 0.68 s
+127.0.0.1 - - [26/Dec/2026 17:05:59] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 17:06:00] "GET / HTTP/1.1" 200 -
+-- loads: 3
+-- started processes, after the run:
+   mp 3513551 gone
+   mp 3513554 gone
+   mp 3513556 gone
+=================== double_fork
+test_double_fork.py::test_one_gets passed
+test_double_fork.py::test_one_gets project error: [process-left-alive] the case left a process alive (pid 3513581: a fork of the case's process), which is ended
+test_double_fork.py::test_two_gets passed
+test_double_fork.py::test_two_gets project error: [process-left-alive] the case left a process alive (pid 3513654: a fork of the case's process), which is ended
+2 cases: 2 passed; 2 project errors
+exit 4, wall 0.69 s
+127.0.0.1 - - [26/Dec/2026 17:06:01] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 17:06:01] "GET / HTTP/1.1" 200 -
+-- loads: 3
+-- started processes, after the run:
+   grandchild 3513577 gone
+   grandchild 3513581 gone
+   grandchild 3513654 gone
+=================== test_kills
+test_test_kills.py::test_a_stops_it passed
+test_test_kills.py::test_b_gets passed
+test_test_kills.py::test_b_gets project error: [process-left-alive] the case left a process alive (pid 3513680: /tmp/claude-1784-68dc11/venv-proto/bin/python -m http.server 18107 --bind 127.0.0.1), which is ended
+2 cases: 2 passed; 1 project error
+exit 4, wall 0.58 s
+-- loads: 3
+-- started processes, after the run:
+   server 3513671 gone
+   server 3513677 gone
+   server 3513680 gone
+=================== thread_and_popen
+test_thread_and_popen.py::test_one_gets passed
+test_thread_and_popen.py::test_one_gets project error: [process-left-alive] the case left a process alive (pid 3513709: /tmp/claude-1784-68dc11/venv-proto/bin/python -m http.server 18108 --bind 127.0.0.1), which is ended
+test_thread_and_popen.py::test_two_gets passed
+test_thread_and_popen.py::test_two_gets project error: [process-left-alive] the case left a process alive (pid 3513714: /tmp/claude-1784-68dc11/venv-proto/bin/python -m http.server 18108 --bind 127.0.0.1), which is ended
+2 cases: 2 passed; 2 project errors
+exit 4, wall 0.68 s
+-- loads: 3
+-- started processes, after the run:
+   server 3513701 gone
+   server 3513709 gone
+   server 3513714 gone
+=================== J: a test's hit reaches the next test
+test_hits.py::test_one_is_the_first_hit passed
+test_hits.py::test_one_is_the_first_hit project error: [process-left-alive] the case left a process alive (pid 3513737: /tmp/claude-1784-68dc11/venv-proto/bin/python /tmp/claude-1784-68dc11/probe/runs2/srv.py 18201 one), which is ended
+test_hits.py::test_two_is_the_first_hit passed
+test_hits.py::test_two_is_the_first_hit project error: [process-left-alive] the case left a process alive (pid 3513739: /tmp/claude-1784-68dc11/venv-proto/bin/python /tmp/claude-1784-68dc11/probe/runs2/srv.py 18201 one), which is ended
+2 cases: 2 passed; 2 project errors
+exit 4
+   server 3513734 gone
+   server 3513737 gone
+   server 3513739 gone
+-- test_two alone:
+test_hits.py::test_two_is_the_first_hit passed
+test_hits.py::test_two_is_the_first_hit project error: [process-left-alive] the case left a process alive (pid 3513752: /tmp/claude-1784-68dc11/venv-proto/bin/python /tmp/claude-1784-68dc11/probe/runs2/srv.py 18201 one), which is ended
+1 case: 1 passed; 1 project error
+exit 4
+   server 3513734 gone
+   server 3513737 gone
+   server 3513739 gone
+   server 3513745 gone
+   server 3513752 gone
+=================== I: what the load's Popen says in a test
+test_poll.py::test_poll_says_alive passed
+test_poll.py::test_poll_says_alive project error: [process-left-alive] the case left a process alive (pid 3513764: /tmp/claude-1784-68dc11/venv-proto/bin/python /tmp/claude-1784-68dc11/probe/runs2/srv.py 18204 one), which is ended
+test_poll.py::test_terminate_ends_it passed
+2 cases: 2 passed; 1 project error
+exit 4
+   server 3513761 gone
+   server 3513764 gone
+   server 3513766 gone
+=================== K: a run reads the server of the run before it
+-- run 1, the server answers one:
+test_stale.py::test_body passed
+test_stale.py::test_body project error: [process-left-alive] the case left a process alive (pid 3513796: /tmp/claude-1784-68dc11/venv-proto/bin/python /tmp/claude-1784-68dc11/probe/runs2/srv.py 18202 one), which is ended
+1 case: 1 passed; 1 project error
+exit 4
+   server 3513786 gone
+   server 3513796 gone
+3:PORT, BODY = 18202, "two"
+20:    assert get() == "two"
+-- run 2, the code now answers two:
+test_stale.py::test_body passed
+test_stale.py::test_body project error: [process-left-alive] the case left a process alive (pid 3513807: /tmp/claude-1784-68dc11/venv-proto/bin/python /tmp/claude-1784-68dc11/probe/runs2/srv.py 18202 two), which is ended
+1 case: 1 passed; 1 project error
+exit 4
+   server 3513786 gone
+   server 3513796 gone
+   server 3513804 gone
+   server 3513807 gone
+=================== G2: a test that ends the load's server with os.kill
+test_kill.py::test_a_kills_it passed
+test_kill.py::test_b_gets passed
+test_kill.py::test_b_gets project error: [process-left-alive] the case left a process alive (pid 3513840: /tmp/claude-1784-68dc11/venv-proto/bin/python /tmp/claude-1784-68dc11/probe/runs2/srv.py 18203 one), which is ended
+2 cases: 2 passed; 1 project error
+exit 4
+   server 3513818 gone
+   server 3513821 gone
+   server 3513840 gone
+=================== M: a later module binds the port of a load's server
+test_a_first.py::test_first_module passed
+test_a_first.py::test_first_module project error: [process-left-alive] the case left a process alive (pid 3513857: /tmp/claude-1784-68dc11/venv-proto/bin/python /tmp/claude-1784-68dc11/probe/runs2/srv.py 18205 one), which is ended
+test_b_later.py::test_binds_its_port raised: OSError: [Errno 98] Address already in use
+2 cases: 1 passed, 1 raised; 1 project error
+rerun 1 raised: purba @.purba/failed.q
+exit 4
+/tmp/claude-1784-68dc11/venv-proto/bin/purba:8: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=0, laddr=('0.0.0.0', 0)>
+  sys.exit(_main())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+   server 3513850 gone
+   server 3513857 gone

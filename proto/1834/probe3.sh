@@ -2,7 +2,7 @@
 # Probe 3 for purba #1784: K, G2 and M of probe2, with literal expected values.
 set -u
 source <(sed -n '/^head()/,/^setup()/p' /tmp/claude-1784-68dc11/probe/probe2.sh)
-V=/tmp/claude-1784-68dc11/venv; PURBA=$V/bin/purba; ROOT=/tmp/claude-1784-68dc11/probe/runs2
+V=${V:-/tmp/claude-1784-68dc11/venv}; PURBA=$V/bin/purba; ROOT=/tmp/claude-1784-68dc11/probe/runs2
 
 echo "=================== K: a run reads the server of the run before it"
 rm -rf "$ROOT/stale"; setup stale

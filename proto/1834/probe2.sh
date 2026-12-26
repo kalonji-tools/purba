@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Probe 2 for purba #1784: what a load's server carries across tests and runs, on main.
 set -u
-V=/tmp/claude-1784-68dc11/venv
+V=${V:-/tmp/claude-1784-68dc11/venv}
 PURBA=$V/bin/purba
 ROOT=/tmp/claude-1784-68dc11/probe/runs2
 rm -rf "$ROOT" && mkdir -p "$ROOT"
@@ -79,26 +79,7 @@ run hits test_hits.py; alive hits; reap hits
 echo "-- test_two alone:"
 run hits test_hits.py::test_two_is_the_first_hit; alive hits; reap hits
 
-echo "=================== K: a run reads the server of the run before it"
-setup stale
-{ head 18202 one; echo 'def test_body():'; echo '    assert get() == BODY'; } >"$ROOT/stale/test_stale.py"
-echo "-- run 1, BODY=one:"; run stale test_stale.py
-sed -i 's/PORT, BODY = 18202, "one"/PORT, BODY = 18202, "two"/' "$ROOT/stale/test_stale.py"
-grep -n 'PORT, BODY' "$ROOT/stale/test_stale.py"
-echo "-- run 2, BODY=two:"; run stale test_stale.py; alive stale; reap stale
-
-echo "=================== G2: a test that ends the load's server with os.kill"
-setup kill
-{ head 18203 one; cat <<'EOF'
-def test_a_kills_it():
-    os.kill(P.pid, signal.SIGTERM)
-    time.sleep(0.2)
-    assert not up() or True
-def test_b_gets():
-    assert get() == BODY
-EOF
-} >"$ROOT/kill/test_kill.py"
-run kill test_kill.py; alive kill; reap kill
+# K, G2 and M are in probe3.sh, with literal expected values.
 
 echo "=================== I: what the load's Popen says in a test"
 setup poll
@@ -112,13 +93,3 @@ def test_terminate_ends_it():
 EOF
 } >"$ROOT/poll/test_poll.py"
 run poll test_poll.py; alive poll; reap poll
-
-echo "=================== M: a later module binds the port of a load's server"
-setup later
-{ head 18205 one; echo 'def test_first_module():'; echo '    assert get() == BODY'; } >"$ROOT/later/test_a_first.py"
-cat >"$ROOT/later/test_b_later.py" <<'EOF'
-import socket
-def test_binds_its_port():
-    s = socket.socket(); s.bind(("127.0.0.1", 18205)); s.close()
-EOF
-run later test_a_first.py test_b_later.py; alive later; reap later

@@ -1,0 +1,149 @@
+##### PURBA_PROTO_LOAD=main PURBA_PROTO_LOAD_ATEXIT=
+=================== popen
+test_popen.py::test_one_gets passed
+test_popen.py::test_two_gets passed
+2 cases: 2 passed
+exit 0, wall 0.12 s
+-- loads: 1
+-- started processes, after the run:
+   server 3511835 ALIVE ppid=1957 (systemd)
+=================== popen_atexit
+test_popen_atexit.py::test_one_gets passed
+test_popen_atexit.py::test_two_gets passed
+2 cases: 2 passed
+exit 0, wall 0.12 s
+-- loads: 1
+-- started processes, after the run:
+   server 3511884 gone
+=================== popen_pipe
+test_popen_pipe.py::test_one_gets passed
+test_popen_pipe.py::test_two_gets passed
+2 cases: 2 passed
+exit 0, wall 0.16 s
+-- loads: 3
+-- started processes, after the run:
+   server 3511906 ALIVE ppid=1957 (systemd)
+   server 3511910 gone
+   server 3511914 gone
+=================== mp_nondaemon
+exit 124, wall 25.00 s
+purba: interrupt: SIGINT; a second interrupt exits at once
+Process Process-1:
+Traceback (most recent call last):
+  File "/home/snregales/.local/share/mise/installs/python/3.12.14/lib/python3.12/multiprocessing/process.py", line 314, in _bootstrap
+    self.run()
+  File "/home/snregales/.local/share/mise/installs/python/3.12.14/lib/python3.12/multiprocessing/process.py", line 108, in run
+    self._target(*self._args, **self._kwargs)
+  File "/tmp/claude-1784-68dc11/probe/runs/mp_nondaemon/test_mp_nondaemon.py", line 27, in serve
+    http.server.HTTPServer(("127.0.0.1", PORT), http.server.SimpleHTTPRequestHandler).serve_forever()
+  File "/home/snregales/.local/share/mise/installs/python/3.12.14/lib/python3.12/socketserver.py", line 235, in serve_forever
+    ready = selector.select(poll_interval)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+-- loads: 1
+-- started processes, after the run:
+   mp 3511941 gone
+=================== mp_daemon
+test_mp_daemon.py::test_one_gets passed
+test_mp_daemon.py::test_two_gets passed
+2 cases: 2 passed
+exit 0, wall 0.28 s
+127.0.0.1 - - [26/Dec/2026 17:04:15] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 17:04:15] "GET / HTTP/1.1" 200 -
+-- loads: 3
+-- started processes, after the run:
+   mp 3512150 gone
+   mp 3512153 gone
+   mp 3512155 gone
+=================== double_fork
+test_double_fork.py::test_one_gets passed
+test_double_fork.py::test_two_gets passed
+2 cases: 2 passed
+exit 0, wall 0.13 s
+127.0.0.1 - - [26/Dec/2026 17:04:16] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 17:04:16] "GET / HTTP/1.1" 200 -
+-- loads: 1
+-- started processes, after the run:
+   grandchild 3512174 ALIVE ppid=1957 (systemd)
+=================== test_kills
+test_test_kills.py::test_a_stops_it passed
+test_test_kills.py::test_b_gets passed
+2 cases: 2 passed
+exit 0, wall 0.12 s
+-- loads: 1
+-- started processes, after the run:
+   server 3512200 ALIVE ppid=1957 (systemd)
+=================== thread_and_popen
+test_thread_and_popen.py::test_one_gets passed
+test_thread_and_popen.py::test_two_gets passed
+2 cases: 2 passed
+exit 0, wall 0.16 s
+-- loads: 3
+-- started processes, after the run:
+   server 3512230 ALIVE ppid=1957 (systemd)
+   server 3512235 gone
+   server 3512240 gone
+=================== J: a test's hit reaches the next test
+test_hits.py::test_one_is_the_first_hit passed
+test_hits.py::test_two_is_the_first_hit failed
+    assert get("/hit") == "1"
+      expected  '1'
+      reading   '2'
+2 cases: 1 passed, 1 failed
+rerun 1 failed: purba @.purba/failed.q
+exit 1
+   server 3512267 ALIVE
+-- test_two alone:
+test_hits.py::test_two_is_the_first_hit passed
+1 case: 1 passed
+exit 0
+   server 3512267 gone
+   server 3512275 ALIVE
+=================== I: what the load's Popen says in a test
+test_poll.py::test_poll_says_alive failed
+    assert P.poll() is None, f"poll gave {P.poll()!r} and the server answers {get()!r}"
+      expected  is None
+      reading   0
+test_poll.py::test_terminate_ends_it failed
+    assert not up(), "the server still answers after P.terminate()"
+      expected  empty or false
+      reading   True
+2 cases: 2 failed
+rerun 2 failed: purba @.purba/failed.q
+exit 1
+   server 3512285 ALIVE
+=================== K: a run reads the server of the run before it
+-- run 1, the server answers one:
+test_stale.py::test_body passed
+1 case: 1 passed
+exit 0
+   server 3512298 ALIVE
+3:PORT, BODY = 18202, "two"
+20:    assert get() == "two"
+-- run 2, the code now answers two:
+test_stale.py::test_body failed
+    assert get() == "two"
+      expected  'two'
+      reading   'one'
+1 case: 1 failed
+rerun 1 failed: purba @.purba/failed.q
+exit 1
+   server 3512298 ALIVE
+   server 3512307 ALIVE
+=================== G2: a test that ends the load's server with os.kill
+test_kill.py::test_a_kills_it passed
+test_kill.py::test_b_gets raised: URLError: <urlopen error [Errno 111] Connection refused>
+    raised in get() at test_kill.py:14
+2 cases: 1 passed, 1 raised
+rerun 1 raised: purba @.purba/failed.q
+exit 4
+   server 3512318 gone
+=================== M: a later module binds the port of a load's server
+test_a_first.py::test_first_module passed
+test_b_later.py::test_binds_its_port raised: OSError: [Errno 98] Address already in use
+2 cases: 1 passed, 1 raised
+rerun 1 raised: purba @.purba/failed.q
+exit 4
+/tmp/claude-1784-68dc11/venv-proto/bin/purba:8: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=0, laddr=('0.0.0.0', 0)>
+  sys.exit(_main())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+   server 3512331 ALIVE
