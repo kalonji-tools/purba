@@ -24,6 +24,8 @@ output() { # $1 = the folder, $2 = the run command; run a copy, so the folder st
 }
 version() { # $1 = the folder, $2 = the port, $3 = the venv, $4 = the run command, $5 = a note
   copy "${P}/$2" "$1"
+  # the raters run at the same time, so each gets a server port of its own
+  grep -rl --include='*.py' 60123 "$1" | xargs -r sed -i "s/60123/${PORT}/g"
   printf 'Run from this folder:\n\n    %s\n%b' "$4" "$5" >"$1/RUN.md"
   output "$1" "$4"
 }
@@ -42,7 +44,7 @@ purba() { # $1 = the folder, $2 = the version (A or B), $3 = the venv
 
 : >"${H}/ratings/KEY.txt"
 for r in 1 2 3; do
-  R="${E}/blind/rater${r}" V="${E}/venv-rater${r}"
+  R="${E}/blind/rater${r}" V="${E}/venv-rater${r}" PORT=$((60123 + (r - 1) * 1000))
   rm -rf "${R}" "${V}"
   mkdir -p "${R}/_review"
   bash "${H}/ratings/mkvenv.sh" "${V}" "${OX}"
