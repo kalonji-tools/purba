@@ -1,0 +1,36 @@
+=================== K: a run reads the server of the run before it
+-- run 1, the server answers one:
+test_stale.py::test_body passed
+1 case: 1 passed
+exit 0
+   server 3474379 ALIVE
+3:PORT, BODY = 18202, "two"
+20:    assert get() == "two"
+-- run 2, the code now answers two:
+test_stale.py::test_body failed
+    assert get() == "two"
+      expected  'two'
+      reading   'one'
+1 case: 1 failed
+rerun 1 failed: purba @.purba/failed.q
+exit 1
+   server 3474379 ALIVE
+   server 3474388 ALIVE
+=================== G2: a test that ends the load's server with os.kill
+test_kill.py::test_a_kills_it passed
+test_kill.py::test_b_gets raised: URLError: <urlopen error [Errno 111] Connection refused>
+    raised in get() at test_kill.py:14
+2 cases: 1 passed, 1 raised
+rerun 1 raised: purba @.purba/failed.q
+exit 4
+   server 3474399 gone
+=================== M: a later module binds the port of a load's server
+test_a_first.py::test_first_module passed
+test_b_later.py::test_binds_its_port raised: OSError: [Errno 98] Address already in use
+2 cases: 1 passed, 1 raised
+rerun 1 raised: purba @.purba/failed.q
+exit 4
+/tmp/claude-1784-68dc11/venv/bin/purba:8: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=0, laddr=('0.0.0.0', 0)>
+  sys.exit(_main())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+   server 3474429 ALIVE
