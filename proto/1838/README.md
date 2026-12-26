@@ -54,3 +54,7 @@ Where the rating departs from the spec, or from what a porter wrote:
 - **Each rater got a server port of its own**, 60123, 61123 or 62123, in each version and in its seeds, because the three ran at the same time. For raters 2 and 3, that changes the original's port too.
 - **Rater 3 scored seed 2 as a `Popen` whose handle nobody keeps**, so the module did not load in A or B. With the handle kept, it would score A 3 and B 4.
 - **The seven criteria got no score.** A and B run the same port, as the spec says.
+
+## After the rating: what a server in each case costs
+
+[`overhead/run.sh`](overhead/run.sh) times the purba port, whose `Samples` stock starts a server in each case, beside the original, whose fixture of the session starts one. It ran in the venv of wheel A, `e4b4a920`. [`overhead/overhead.out`](overhead/overhead.out) holds the run: for 5 cases, 5.26 s beside 1.23 s as activesoup has it. activesoup sleeps 1 s after a poll of its server that fails. With that sleep cut to 20 ms, the run took 0.45 s beside 0.29 s.
