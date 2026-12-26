@@ -126,11 +126,12 @@ fn live_as_zygote(
     // PROTOTYPE: each ask lands in the first free slot, and the zygote writes
     // that slot to the pipe of places. It reads an ask only while a slot is
     // free. The zygote polls the pipe of tests and a pidfd of each child.
-    let n = slots.len();
+    // PROTOTYPE: the last slot runs each replay, and N counts the others.
+    let n = slots.len() - 1;
     // PROTOTYPE: each running case: its pid, its pidfd, when it started, and
     // whether the time limit already sent it SIGUSR1.
     let mut running: Vec<Option<(libc::pid_t, OwnedFd, Instant, bool)>> =
-        (0..n).map(|_| None).collect();
+        (0..=n).map(|_| None).collect();
     let limit = env_ms("PURBA_PROTO_LIMIT_MS");
     let grace = env_ms("PURBA_PROTO_GRACE_MS").unwrap_or(Duration::from_millis(1000));
     if std::env::var_os("PURBA_PROTO_HOLD_ASYNCIO").is_some() {
@@ -144,7 +145,7 @@ fn live_as_zygote(
         if !open && running.iter().all(Option::is_none) {
             break;
         }
-        let free = running.iter().any(Option::is_none);
+        let free = running[..n].iter().any(Option::is_none);
         let mut fds: Vec<libc::pollfd> = running
             .iter()
             .flatten()
@@ -249,7 +250,10 @@ fn live_as_zygote(
                 continue;
             }
         };
-        let slot = running.iter().position(Option::is_none).unwrap_or(0);
+        let slot = match way {
+            Way::Replay(_) => n,
+            Way::Test => running[..n].iter().position(Option::is_none).unwrap_or(0),
+        };
         if let Some(place) = place.as_mut() {
             drop(io::Write::write_all(
                 place,

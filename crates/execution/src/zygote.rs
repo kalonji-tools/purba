@@ -221,7 +221,8 @@ impl Purba<'_> {
         let (tests_in, tests_out) = pipe().map_err(fork_error)?;
         let mut ins = Vec::new();
         let mut outs = Vec::new();
-        for _ in 0..slots() {
+        // PROTOTYPE: one pipe more, the last, for each replay.
+        for _ in 0..=slots() {
             let (frames_in, frames_out) = pipe().map_err(fork_error)?;
             ins.push(frames_in);
             outs.push(frames_out);
@@ -379,7 +380,15 @@ impl Zygote {
                 // PROTOTYPE: with cases side by side, purba forwards an
                 // interrupt to the zygote, which reaches each case.
                 Ok(Message::Forked(pid)) if slots() == 1 => interrupt::follow_test(pid),
-                Ok(Message::Forked(pid)) => FORKED.store(pid, std::sync::atomic::Ordering::SeqCst),
+                Ok(Message::Forked(pid)) => {
+                    // PROTOTYPE: the case's own pid, not a replay's.
+                    let _ = FORKED.compare_exchange(
+                        0,
+                        pid,
+                        std::sync::atomic::Ordering::SeqCst,
+                        std::sync::atomic::Ordering::SeqCst,
+                    );
+                }
                 Ok(Message::TestThread(text)) => threads.push(running(Error::project(text))),
                 Ok(Message::LoadThread(text)) => {
                     threads.push(Thread::Load(Error::project(text)));
@@ -482,6 +491,7 @@ impl Zygote {
             Asked::Sent(asked) => asked,
         };
         let _ = slot;
+        FORKED.store(0, std::sync::atomic::Ordering::SeqCst);
         let mut threads = Vec::new();
         let cased = match asked {
             Ok(index) => {
