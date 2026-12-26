@@ -1,0 +1,20 @@
+== N=1 run 1, 828 ms, rows in written.txt: 1
+   purba: PROTOTYPE walk: ./written.txt changed; charged: test_writer; ran again: 0
+   8 cases: 8 passed
+== N=1 run 2, 829 ms, rows in written.txt: 1
+   purba: PROTOTYPE walk: ./written.txt changed; charged: test_writer; ran again: 0
+   8 cases: 8 passed
+== N=1 run 3, 829 ms, rows in written.txt: 1
+   purba: PROTOTYPE walk: ./written.txt changed; charged: test_writer; ran again: 0
+   8 cases: 8 passed
+== N=4 run 1, 1039 ms, rows in written.txt: 2
+   purba: PROTOTYPE walk: ./written.txt changed; charged: test_writer; ran again: 8
+   8 cases: 8 passed
+== N=4 run 2, 1039 ms, rows in written.txt: 2
+   purba: PROTOTYPE walk: ./written.txt changed; charged: test_writer; ran again: 8
+   8 cases: 8 passed
+== N=4 run 3, 1041 ms, rows in written.txt: 2
+   purba: PROTOTYPE walk: ./written.txt changed; charged: test_writer; ran again: 8
+   8 cases: 8 passed
+960 trivial, N=4, walk off    579 ms
+960 trivial, N=4, walk on     572 ms

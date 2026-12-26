@@ -1,0 +1,15 @@
+load: 1.97 2.32 1.38
+## speed, median of 5
+960 trivial · main                             13935 ms
+960 trivial · 1802 commit N=4                   5182 ms
+960 trivial · joint N=1                         2108 ms
+960 trivial · joint N=4 limit 10 s              8040 ms
+960 trivial · joint N=16 limit 10 s             5607 ms
+200 × 20 ms, 10% stock · main                  6531 ms
+200 × 20 ms, 10% stock · joint N=1             4883 ms
+200 × 20 ms, 10% stock · joint N=4             1961 ms
+200 × 20 ms, 10% stock · joint N=16            1077 ms
+240 sync, module imports asyncio · joint N=1     563 ms
+240 async · joint N=1                            882 ms
+240 async · joint N=4                            242 ms
+proto files left in /tmp: 0
