@@ -58,6 +58,7 @@ pytest is the original, with pytest-asyncio 1.5.0 in auto mode, and oxitest 4.0.
 Where the rating departs from the spec, or from what a porter wrote:
 
 - **The helper of the task compiles as `task.py`, no longer `proto_1781.py`** (`bb0ca348`). The porter of "candidate" saw the old name in an error. Line 29 of its `NOTES.md` now says `task.py:109`, the name that the raters' wheel prints.
-- **The original's `pytest.ini` keeps only `asyncio_mode = auto`,** and its conftest keeps the two backends that need no server, as cashews' own marker does. So pytest-asyncio prints its warning that `asyncio_default_fixture_loop_scope` is unset, which cashews' `--disable-pytest-warnings` hides.
+- **The original's `pytest.ini` keeps only `asyncio_mode = auto`.** It drops cashews' `addopts = --disable-pytest-warnings -vv --showlocals`, `testpaths` and `markers`. pytest-asyncio's warning that `asyncio_default_fixture_loop_scope` is unset prints with either file.
+- **The port of "candidate" gets cashews' `LICENSE.cashews`,** as the ports of pytest and oxitest hold.
 - **The oxitest wheel in the archived checkout's `target/wheels/` is an editable build,** whose `oxitest.pth` names the checkout. The raters' wheel holds its own files.
 - **`FORM.md` names a runner `run.py` and a module `cases.py`.** The prompt of each porter and the `RUN.md` of "candidate" name `purba` in their place.
