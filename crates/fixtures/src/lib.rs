@@ -41,11 +41,12 @@ fn proto_fix(function: &str, gave: &str, otherwise: &str) -> String {
 ///
 /// Its code holds a NUL.
 pub fn proto(py: Python<'_>) -> PyResult<Bound<'_, pyo3::types::PyModule>> {
-    if let Ok(module) = py.import("_purba_proto") {
+    // PROTOTYPE proto/1829: a name that tells a blind rater nothing of the design.
+    if let Ok(module) = py.import("_purba_task") {
         return Ok(module);
     }
     let code = std::ffi::CString::new(include_str!("proto_1781.py")).expect("no NUL");
-    pyo3::types::PyModule::from_code(py, &code, c"proto_1781.py", c"_purba_proto")
+    pyo3::types::PyModule::from_code(py, &code, c"task.py", c"_purba_task")
 }
 
 /// PROTOTYPE proto/1828: `function`, or, when the case's test is async, a
