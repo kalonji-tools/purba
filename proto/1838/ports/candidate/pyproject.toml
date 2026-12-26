@@ -1,0 +1,3 @@
+[tool.purba.tags]
+slow = "takes over a second"
+network = "reaches the network"
