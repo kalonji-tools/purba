@@ -40,7 +40,7 @@ pytest is the original, with pytest-asyncio 1.5.0 in auto mode, and oxitest 4.0.
 - **An async undo in a replay** fails, and the case prints `passed` and a project error (3 of 3). [A replay runs to the end of its test](https://github.com/kalonji-tools/purba/issues/1791) removes the cause. It also forced the port's one change of a check: `value=ANY` became `"value"`, since `ANY` needs a second check ([`ports/candidate/NOTES.md`](ports/candidate/NOTES.md)).
 - **The error of that replay names the helper's frame, `task.py:109`** (3 of 3).
 - **The type stub `purba.pyi` holds no async test, fixture or stock** (3 of 3).
-- **A stock set by a case in one fixture, and left to its default in another, gives two backends** (3 of 3). That is the form of a stock and of `use(…)` on `main`, sync or async.
+- **A stock set by a case in one fixture, and left to its default in another, gives two backends** (3 of 3). That is the form of a stock and of `use(…)` on `main`, sync or async (a judgement; no probe ran on `main`).
 - **Each case names each input,** by a check that `FORM.md` does not name, `[default-with-cases]` ([`ports/candidate/NOTES.md`](ports/candidate/NOTES.md)).
 - **cashews' `add_prefix` lowercases a key that it gets by position, and does not prefix it** (rater 1, read, not run).
 
