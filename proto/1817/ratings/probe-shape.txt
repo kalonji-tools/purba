@@ -1,0 +1,18 @@
+$ bash probe-shape.sh venv-main(c1792f58) venv-sync(ec981eba) venv-async(396b7605)
+## venv-c1792f58
+test_shape.py::test_awaits project error: purba cannot run an async test yet
+test_shape.py::test_nested_worker passed
+2 cases: 1 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+exit 4
+## venv-sync
+test_shape.py::test_awaits project error: purba cannot run an async test yet
+test_shape.py::test_nested_worker passed
+2 cases: 1 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+exit 4
+## venv-async
+test_shape.py::test_nested_worker passed
+test_shape.py::test_awaits passed
+2 cases: 2 passed
+exit 0
