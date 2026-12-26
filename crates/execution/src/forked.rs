@@ -358,10 +358,9 @@ fn env_ms(name: &str) -> Option<Duration> {
 /// of Python, so the undo of the case runs, and an `except Exception` lets it by.
 fn stop_at_limit(py: Python<'_>, limit: Duration) {
     let code = format!(
-        "import signal\nclass TimeLimit(BaseException):\n    pass\ndef _purba_stop(signum, \
-         frame):\n    raise TimeLimit('the test ran past its time limit of {} ms')\nsignal.\
-         signal(signal.SIGUSR1, _purba_stop)\n",
-        limit.as_millis()
+        "LIMIT = {}\n{}",
+        limit.as_millis(),
+        include_str!("proto_soft.py")
     );
     let code = std::ffi::CString::new(code).expect("PROTOTYPE: no NUL");
     py.run(&code, None, None).expect("PROTOTYPE: stop_at_limit");
@@ -376,6 +375,11 @@ fn awaited<'py>(py: Python<'py>, value: Bound<'py, PyAny>) -> PyResult<Bound<'py
         .is_truthy()?;
     if !coroutine {
         return Ok(value);
+    }
+    // PROTOTYPE: with a time limit, `_purba_run` keeps the task, so that the
+    // stop can cancel it.
+    if let Ok(run) = py.import("__main__")?.getattr("_purba_run") {
+        return run.call1((value,));
     }
     py.import("asyncio")?.call_method1("run", (value,))
 }
