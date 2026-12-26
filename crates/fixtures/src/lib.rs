@@ -11,6 +11,26 @@ use pyo3::{Bound, Py, PyAny, PyErr, PyResult, Python, intern};
 /// PROTOTYPE proto/1781: whether the test of this case is an `async def`.
 pub static PROTO_ASYNC: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
+/// PROTOTYPE proto/1829: the name of the test of this case, for the words of a
+/// sync test that meets async code.
+pub static PROTO_TEST: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+
+fn proto_test() -> String {
+    PROTO_TEST
+        .lock()
+        .map(|name| name.clone())
+        .unwrap_or_default()
+}
+
+/// PROTOTYPE proto/1829: what to change in `function`, which gave `gave`.
+fn proto_fix(function: &str, gave: &str, otherwise: &str) -> String {
+    if gave == "a coroutine" {
+        format!("make {function} async, and await the coroutine")
+    } else {
+        format!("make {function} {otherwise}")
+    }
+}
+
 /// PROTOTYPE proto/1781: the module that runs an async test, made once.
 ///
 /// # Errors
@@ -342,9 +362,9 @@ fn build<'py>(
             let name = named(&takes.function);
             let at = located(def_place(&takes.function), shown);
             return Err(Unbuilt::Refused(format!(
-                "{name}{at}, {}, gave {gave}, and purba runs no async fixture yet: make {name} \
-                 return the value",
-                takes.of
+                "{name}{at}, {}, gave {gave}: {}",
+                takes.of,
+                proto_fix(&name, gave, "return the value")
             )));
         }
         let value = match takes.stock {
@@ -786,16 +806,14 @@ fn kind(fixture: &Bound<'_, PyAny>, of: &str, shown: &dyn Fn(&str) -> String) ->
     };
     let name = named(fixture);
     let proto_async = PROTO_ASYNC.load(std::sync::atomic::Ordering::Relaxed);
-    if (!proto_async && is(intern!(py, "iscoroutinefunction")))
-        || is(intern!(py, "isasyncgenfunction"))
-    {
+    if !proto_async && is(intern!(py, "iscoroutinefunction")) {
         let at = located(def_place(fixture), shown);
+        let test = proto_test();
         return Some(format!(
-            "{name}{at}, {of}, is async, and purba runs no async fixture yet: make {name} a \
-             sync function"
+            "{name}{at}, {of}, is async, and {test} is not: make {test} async"
         ));
     }
-    if !is(intern!(py, "isgeneratorfunction")) {
+    if !is(intern!(py, "isgeneratorfunction")) && !is(intern!(py, "isasyncgenfunction")) {
         return None;
     }
     let at = located(first_yield(fixture), shown);
@@ -815,6 +833,11 @@ fn first_yield(function: &Bound<'_, PyAny>) -> Option<(String, usize)> {
         .ok()?
         .extract()
         .ok()?;
+    // An `await` compiles to SEND then YIELD_VALUE; in an async generator, only
+    // the other YIELD_VALUEs are its yields.
+    let flags: u32 = code.getattr(intern!(py, "co_flags")).ok()?.extract().ok()?;
+    let awaits = flags & 0x200 != 0; // CO_ASYNC_GENERATOR
+    let mut after_send = false;
     let mut first: Option<usize> = None;
     for instruction in py
         .import(intern!(py, "dis"))
@@ -830,7 +853,8 @@ fn first_yield(function: &Bound<'_, PyAny>) -> Option<(String, usize)> {
             .ok()?
             .extract()
             .ok()?;
-        if opname != "YIELD_VALUE" {
+        let sent = std::mem::replace(&mut after_send, opname == "SEND");
+        if opname != "YIELD_VALUE" || (awaits && sent) {
             continue;
         }
         let line: Option<usize> = instruction
@@ -1488,13 +1512,19 @@ impl Undone {
 /// The words of `method` of the stock `name`, which sits `at`, and gave `gave`,
 /// a coroutine or an async generator, then `after`, and what to change.
 fn gave_words(name: &str, method: &str, at: &str, gave: &str, after: &str) -> String {
-    let fix = match method {
+    if !PROTO_ASYNC.load(std::sync::atomic::Ordering::Relaxed) {
+        let test = proto_test();
+        return format!(
+            "{name}.{method}{at} gave {gave}{after}, and {test} is not async: make {test} async"
+        );
+    }
+    let otherwise = match method {
         DISCARD | RESTORE => "do its work with no coroutine",
         _ => "return the value",
     };
     format!(
-        "{name}.{method}{at} gave {gave}{after}, and purba runs no async method yet: make \
-         {method} {fix}"
+        "{name}.{method}{at} gave {gave}{after}: {}",
+        proto_fix(method, gave, otherwise)
     )
 }
 

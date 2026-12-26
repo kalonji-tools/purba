@@ -207,7 +207,7 @@ fn started(code: &Bound<'_, PyAny>) -> PyResult<()> {
     let flags: u32 = code.getattr("co_flags")?.extract()?;
     // PROTOTYPE proto/1828: a coroutine that a loop runs starts under the
     // loop's frames; its caller is the first frame outside asyncio.
-    if flags & RESUMES != 0 && std::env::var_os("PURBA_PROTO_ONE_PATH").is_some() {
+    if flags & RESUMES != 0 {
         let sep = std::path::MAIN_SEPARATOR;
         let inside = format!("{sep}asyncio{sep}");
         while !caller.is_none() {

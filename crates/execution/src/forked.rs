@@ -144,9 +144,7 @@ fn live_as_zygote(
     }
     // PROTOTYPE proto/1828: the zygote compiles the module of the case's task
     // once, so that no case compiles it after its fork.
-    if std::env::var_os("PURBA_PROTO_HOLD_TASK").is_some() {
-        drop(purba_fixtures::proto(py));
-    }
+    drop(purba_fixtures::proto(py));
     let mut fanned = false;
     let mut open = true;
     let mut forked = Vec::new();
@@ -432,6 +430,13 @@ fn proto_mark(test: &Bound<'_, PyAny>) {
         .and_then(|is| is.is_truthy())
         .unwrap_or(false);
     purba_fixtures::PROTO_ASYNC.store(is, std::sync::atomic::Ordering::Relaxed);
+    if let (Ok(name), Ok(mut held)) = (
+        test.getattr("__name__")
+            .and_then(|name| name.extract::<String>()),
+        purba_fixtures::PROTO_TEST.lock(),
+    ) {
+        *held = name;
+    }
 }
 
 /// PROTOTYPE proto/1781: calls `test`, on a loop when it is an `async def`.

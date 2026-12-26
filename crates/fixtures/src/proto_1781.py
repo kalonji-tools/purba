@@ -25,26 +25,42 @@ def _factory():
     return getattr(importlib.import_module(module), name)
 
 
+# The calls that run a loop: (function, its file, its coroutine, the words).
+_LOOPS = (
+    ("run", _RUNNERS, "main", "asyncio.run at {} opens"),
+    (
+        "run_until_complete",
+        os.path.join("asyncio", "base_events.py"),
+        "future",
+        "loop.run_until_complete at {} runs",
+    ),
+)
+
+
 def _own_loop(err):
-    """The words of `asyncio.run` inside the case's loop, with the line of the
-    call, or `err` when it is another error."""
-    if type(err) is not RuntimeError or "running event loop" not in str(err):
+    """The words of `asyncio.run` or `loop.run_until_complete` inside the
+    case's loop, with the line of the call, or `err` when it is another
+    error."""
+    if type(err) is not RuntimeError or "running" not in str(err):
         return err
-    tb, caller = err.__traceback__, None
-    while tb is not None:
+    tb, caller, words = err.__traceback__, None, None
+    while tb is not None and words is None:
         code = tb.tb_frame.f_code
-        if code.co_name == "run" and code.co_filename.endswith(_RUNNERS):
-            coroutine = tb.tb_frame.f_locals.get("main")
-            if inspect.iscoroutine(coroutine):
-                coroutine.close()
-            break
-        caller, tb = tb, tb.tb_next
-    if caller is None or tb is None:
+        for name, file, local, said in _LOOPS:
+            if code.co_name == name and code.co_filename.endswith(file):
+                coroutine = tb.tb_frame.f_locals.get(local)
+                if inspect.iscoroutine(coroutine):
+                    coroutine.close()
+                words = said
+                break
+        else:
+            caller, tb = tb, tb.tb_next
+    if caller is None or words is None:
         return err
     file = os.path.basename(caller.tb_frame.f_code.co_filename)
     named = RuntimeError(
-        f"asyncio.run at {file}:{caller.tb_lineno} opens a loop inside the loop "
-        "of the case: await the coroutine instead"
+        words.format(f"{file}:{caller.tb_lineno}")
+        + " a loop inside the loop of the case: await the coroutine instead"
     )
     caller.tb_next = None
     named.__suppress_context__ = True

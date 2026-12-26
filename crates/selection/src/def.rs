@@ -50,10 +50,8 @@ pub fn own_reasons(
             reasons.push(Reason::Rebound(root.to_owned(), lines));
         }
     }
-    // PROTOTYPE: execution runs an `async def` test in a loop of its own case.
-    if function.is_async && std::env::var_os("PURBA_PROTO_ASYNC").is_none() {
-        reasons.push(Reason::Async);
-    } else if body.yields {
+    // PROTOTYPE proto/1829: execution runs each `async def` test, with no switch.
+    if body.yields {
         reasons.push(Reason::Generator);
     }
     if body.returns_value {

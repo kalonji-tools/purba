@@ -536,14 +536,9 @@ fn kinds(
                 .and_then(|is| is.is_truthy())
                 .map_err(unread)
         };
-        // PROTOTYPE proto/1828: an async test's case awaits an async method.
-        let proto = std::env::var_os("PURBA_PROTO_ASYNC").is_some();
-        if !proto && asks("iscoroutinefunction")? {
-            broken.push(Broken::Async {
-                method,
-                yields: false,
-            });
-        } else if asks("isasyncgenfunction")? {
+        // PROTOTYPE proto/1829: an async test's case awaits an async method,
+        // with no switch.
+        if asks("isasyncgenfunction")? {
             broken.push(Broken::Async {
                 method,
                 yields: true,
