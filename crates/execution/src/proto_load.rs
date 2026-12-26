@@ -13,6 +13,8 @@
 //! - `refuse`: a child alive after the load is a project error of the module.
 //!
 //! Every mode but `main` checks each case's children.
+//! `PURBA_PROTO_LOAD_LINE=load` makes a case's line name the load of its
+//! module for each child alive just after the case's process loaded it.
 
 use std::time::{Duration, Instant};
 
@@ -129,6 +131,63 @@ fn command(pid: &str) -> String {
         .unwrap_or_default()
 }
 
+/// Each child alive just after a case's process loaded its module.
+pub(crate) fn listed() -> Vec<libc::pid_t> {
+    alive()
+}
+
+/// Whether a case's line names the load that started a child:
+/// `PURBA_PROTO_LOAD_LINE=load`.
+pub(crate) fn names_load() -> bool {
+    std::env::var("PURBA_PROTO_LOAD_LINE").as_deref() == Ok("load")
+}
+
+/// The name of each child in `pids`: its pid and its command.
+fn names(pids: &[libc::pid_t], whose: &str) -> Vec<String> {
+    let own = command("self");
+    pids.iter()
+        .map(|pid| match command(&pid.to_string()) {
+            line if line.is_empty() || line == own => {
+                format!("pid {pid}: a fork of {whose}'s process")
+            }
+            line => format!("pid {pid}: {line}"),
+        })
+        .collect()
+}
+
+/// The line of a breach of `subject`, for the children that `names` names.
+fn line(subject: &str, names: &[String], place: &str) -> String {
+    let what = if names.len() == 1 {
+        "a process"
+    } else {
+        "processes"
+    };
+    format!(
+        "[process-left-alive] {subject} left {what} alive{place} ({}), which is ended",
+        names.join("; ")
+    )
+}
+
+/// The check of a case whose process loaded its module: as `check`, but a
+/// child in `from_load` gets a line that names the load of `module`.
+pub(crate) fn check_case(from_load: &[libc::pid_t], module: &str) -> Vec<String> {
+    let left = wait_for(WAIT);
+    if left.is_empty() {
+        return Vec::new();
+    }
+    let (load, case): (Vec<_>, Vec<_>) = left.iter().partition(|pid| from_load.contains(pid));
+    let mut lines = Vec::new();
+    if !load.is_empty() {
+        let subject = format!("the load of {module}");
+        lines.push(line(&subject, &names(&load, "the case"), " in the case"));
+    }
+    if !case.is_empty() {
+        lines.push(line("the case", &names(&case, "the case"), ""));
+    }
+    end(&left);
+    lines
+}
+
 /// The check: waits 100 ms for each child to end, then ends each child still
 /// alive by SIGTERM, a wait of 100 ms, then SIGKILL to each one alive, a new
 /// one too. Gives the line of the breach of `whose`, when a child was alive.
@@ -137,17 +196,15 @@ pub(crate) fn check(whose: &str) -> Option<String> {
     if left.is_empty() {
         return None;
     }
-    let own = command("self");
-    let names: Vec<String> = left
-        .iter()
-        .map(|pid| match command(&pid.to_string()) {
-            line if line.is_empty() || line == own => {
-                format!("pid {pid}: a fork of {whose}'s process")
-            }
-            line => format!("pid {pid}: {line}"),
-        })
-        .collect();
-    for &pid in &left {
+    let named = names(&left, whose);
+    end(&left);
+    Some(line(whose, &named, ""))
+}
+
+/// Ends each child in `left` by SIGTERM, a wait of 100 ms, then SIGKILL to
+/// each one alive, a new one too.
+fn end(left: &[libc::pid_t]) {
+    for &pid in left {
         // SAFETY: `pid` is a child of this process.
         unsafe { libc::kill(pid, libc::SIGTERM) };
     }
@@ -161,13 +218,4 @@ pub(crate) fn check(whose: &str) -> Option<String> {
         std::thread::sleep(Duration::from_millis(2));
         still = alive();
     }
-    let what = if names.len() == 1 {
-        "a process"
-    } else {
-        "processes"
-    };
-    Some(format!(
-        "[process-left-alive] {whose} left {what} alive ({}), which is ended",
-        names.join("; ")
-    ))
 }

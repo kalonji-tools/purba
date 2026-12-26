@@ -297,9 +297,13 @@ fn live_as_child(
         panic: None,
         interrupted: false,
     };
+    let mut from_load = Vec::new();
     let result = catch("execution", || {
         if children.loads {
             worker.load(children.module)?;
+            if proto_load::names_load() {
+                from_load = proto_load::listed();
+            }
             // The load in the first zygote already handed on the errors of these
             // threads.
             drop(worker.threads());
@@ -342,7 +346,8 @@ fn live_as_child(
     }
     // Prototype only: the check of the record of a child left alive, before the joins.
     if matches!(way, Way::Test) && proto_load::case_checks() {
-        if let Some(line) = proto_load::check("the case") {
+        let module = children.module.path.display().to_string();
+        for line in proto_load::check_case(&from_load, &module) {
             send(&mut frames, &Message::TestThread(line));
         }
     }
