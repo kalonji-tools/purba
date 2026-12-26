@@ -1,0 +1,3 @@
+$ git ls-tree --name-only f6947c74 docs/decisions/ | grep -i -E 'seed|random'
+$ git grep -h '^# ' f6947c74 -- 'docs/decisions/*.md' | grep -i -E 'seed|random'
+$ git show f6947c74:CONTEXT.md | grep -i -E 'seed|random'

@@ -1,0 +1,14 @@
+head: cd4bb6d2c18ae963a76b32da24074adff398055d (0 changed files)
+wheel: /home/snregales/Projects/kalonji-tools/purba.proto-1783-seed/target/wheels/purba-0.0.0-cp312-abi3-manylinux_2_34_x86_64.whl, from the last test:wheel
+$ /tmp/claude-1783/rerun/v3.12.15/bin/python -c 'import sys, faker; print(sys.version.split()[0], faker.VERSION)'
+3.12.15 40.83.0
+each count: runs of 20 of `cd <dir> && PURBA_SEED=3 PURBA_PROTO_SEED=<mode> purba <file>` whose output holds readings-differ
+one run, mode seed, r4:
+test_uuid_reader.py::test_uuid_reader project error: [readings-differ] assert uuid.uuid4().int % 2 == 0 holds when read alone, and not after the expectations before it
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+r4 uuid4 in a reader, mode main: readings-differ 6 of 20
+r4 uuid4 in a reader, mode seed: readings-differ 9 of 20
+r5 Faker's shared generator in a reader, mode main: readings-differ 9 of 20
+r5 Faker's shared generator in a reader, mode seed: readings-differ 10 of 20
+control, s2 random in a reader, mode seed: readings-differ 0 of 20

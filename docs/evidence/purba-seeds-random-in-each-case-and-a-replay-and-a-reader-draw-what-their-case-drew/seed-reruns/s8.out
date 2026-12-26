@@ -1,0 +1,21 @@
+head: cd4bb6d2c18ae963a76b32da24074adff398055d (0 changed files)
+wheel: /home/snregales/Projects/kalonji-tools/purba.proto-1783-seed/target/wheels/purba-0.0.0-cp312-abi3-manylinux_2_34_x86_64.whl, from the last test:wheel
+test_loads.py writes one line to $DRAWS each time a process loads it, and holds two tests.
+$ DRAWS=/tmp/claude-1783/rerun/draws PURBA_SEED=1 PURBA_PROTO_SEED=main /tmp/claude-1783/rerun/v3.12.15/bin/purba test_loads.py | tail -1; wc -l < /tmp/claude-1783/rerun/draws
+2 cases: 2 passed
+1
+$ DRAWS=/tmp/claude-1783/rerun/draws PURBA_SEED=1 PURBA_PROTO_SEED=keep /tmp/claude-1783/rerun/v3.12.15/bin/purba test_loads.py | tail -1; wc -l < /tmp/claude-1783/rerun/draws
+2 cases: 2 passed
+1
+$ DRAWS=/tmp/claude-1783/rerun/draws PURBA_SEED=1 PURBA_PROTO_SEED=seed /tmp/claude-1783/rerun/v3.12.15/bin/purba test_loads.py | tail -1; wc -l < /tmp/claude-1783/rerun/draws
+2 cases: 2 passed
+1
+$ DRAWS=/tmp/claude-1783/rerun/draws PURBA_SEED=1 PURBA_PROTO_SEED=main /tmp/claude-1783/rerun/v3.13.13/bin/purba test_loads.py | tail -1; wc -l < /tmp/claude-1783/rerun/draws
+2 cases: 2 passed
+3
+$ DRAWS=/tmp/claude-1783/rerun/draws PURBA_SEED=1 PURBA_PROTO_SEED=keep /tmp/claude-1783/rerun/v3.13.13/bin/purba test_loads.py | tail -1; wc -l < /tmp/claude-1783/rerun/draws
+2 cases: 2 passed
+3
+$ DRAWS=/tmp/claude-1783/rerun/draws PURBA_SEED=1 PURBA_PROTO_SEED=seed /tmp/claude-1783/rerun/v3.13.13/bin/purba test_loads.py | tail -1; wc -l < /tmp/claude-1783/rerun/draws
+2 cases: 2 passed
+1
