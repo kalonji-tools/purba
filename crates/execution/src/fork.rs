@@ -31,17 +31,17 @@ pub fn mode() -> &'static str {
 }
 
 /// The seed of the run: `PURBA_SEED`, or one drawn in purba's process, which
-/// it prints.
+/// it prints. It prints no seed that `PURBA_SEED` gave.
 fn run_seed() -> u64 {
     *RUN_SEED.get_or_init(|| {
-        let seed = std::env::var("PURBA_SEED")
+        std::env::var("PURBA_SEED")
             .ok()
             .and_then(|text| text.parse().ok())
             .unwrap_or_else(|| {
-                std::collections::hash_map::RandomState::new().hash_one(0) % 1_000_000
-            });
-        eprintln!("purba: seed {seed}");
-        seed
+                let seed = std::collections::hash_map::RandomState::new().hash_one(0) % 1_000_000;
+                eprintln!("purba: seed {seed}");
+                seed
+            })
     })
 }
 
