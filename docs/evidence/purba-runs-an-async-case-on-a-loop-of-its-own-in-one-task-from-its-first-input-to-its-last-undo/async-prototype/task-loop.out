@@ -1,0 +1,13 @@
+test_task.py::test_loop_bound raised: RuntimeError: Task <Task pending name='Task-4' coro=<test_loop_bound() running at /tmp/claude-p-1781/suites/task/test_task.py:41> cb=[_run_until_complete_cb() at /home/snregales/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/lib/python3.13/asyncio/base_events.py:181]> got Future <Future pending> attached to a different loop
+test_task.py::test_contextvar failed
+    assert got == 7
+      expected  7
+      reading   0
+test_task.py::test_same_task failed
+    assert same is True
+      expected  is True
+      reading   False
+test_task.py::test_server_task raised: ConnectionRefusedError: [Errno 111] Connect call failed ('127.0.0.1', 35085)
+test_task.py::test_deadline passed
+5 cases: 1 passed, 2 failed, 2 raised
+rerun 2 failed, 2 raised: purba @.purba/failed.q

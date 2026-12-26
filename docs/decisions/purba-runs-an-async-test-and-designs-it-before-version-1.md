@@ -42,8 +42,8 @@ No build lands on today's execution, and that talk decides when the build lands.
 ## Confirmation
 
 No command checks it yet.
-[On which loop and in which task does purba run an async test and an async fixture?](https://github.com/kalonji-tools/purba/issues/1781) decides how, after the design of the workers and of the timeout of a test.
-[Which part holds each job of execution, once the open questions of this map are decided?](https://github.com/kalonji-tools/purba/issues/1785) decides which part holds it.
+[purba runs an async case on a loop of its own, in one task from its first input to its last undo](purba-runs-an-async-case-on-a-loop-of-its-own-in-one-task-from-its-first-input-to-its-last-undo.md#decision-outcome) decides how.
+[What shape, design and architecture does execution take, once the open questions of this map are decided?](https://github.com/kalonji-tools/purba/issues/1785) decides which part holds it.
 
 [Does purba run an async test?](https://github.com/kalonji-tools/purba/issues/1814) decided this record.
 

@@ -1,0 +1,13 @@
+sync1-main: exit 0, mean 520 ms, 100 cases: 100 passed
+sync1-1828: exit 0, mean 526 ms, 100 cases: 100 passed
+async1-1781: exit 0, mean 982 ms, 100 cases: 100 passed
+async1-1828: exit 0, mean 763 ms, 100 cases: 100 passed
+async3-1781: exit 0, mean 2430 ms, 100 cases: 100 passed
+async3-1828: exit 0, mean 1801 ms, 100 cases: 100 passed
+inputs3-sync-main: exit 0, mean 560 ms, 100 cases: 100 passed
+inputs3-sync-1828: exit 0, mean 574 ms, 100 cases: 100 passed
+inputs3-async-1781: exit 0, mean 1010 ms, 100 cases: 100 passed
+inputs3-async-1828: exit 0, mean 797 ms, 100 cases: 100 passed
+onepath-off-1828: exit 4, mean 285 ms, 20 cases: 20 passed; 20 project errors
+onepath-on-1828: exit 0, mean 277 ms, 20 cases: 20 passed; 20 suppressed
+async1-1828-nohold: mean 1057 ms, 100 cases: 100 passed
