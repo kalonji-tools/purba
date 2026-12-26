@@ -50,8 +50,9 @@ def test_format() -> None: ...
 ```
 
 - **The zygote runs the call once, as it loads the module.** Each case forks from the state after the call. What a case changes in memory ends with its process.
-- **When the load leaves a Python thread alive, a file descriptor or a shared mapping, each test loads the module in its own process.** The call then runs in the process of each test.
+- **When the load leaves a Python thread alive, a descriptor, a shared mapping or a process, each test loads the module in its own process.** The call then runs in the process of each test.
   [A load that leaves a file descriptor or a shared mapping makes each test load its module](a-load-that-leaves-a-file-descriptor-or-a-shared-mapping-makes-each-test-load-its-module.md#decision-outcome) holds the rule for a descriptor and a mapping.
+  [A load that leaves a process alive makes each test load its module, and the process is a breach of each case](a-load-that-leaves-a-process-alive-makes-each-test-load-its-module-and-the-process-is-a-breach-of-each-case.md#decision-outcome) holds the rule for a process.
 - **The [kit](../../CONTEXT.md#kit) holds no `before`.**
 - **A reset that only some tests need is a fixture that those tests name.** Each case of a test with cases names it, as [a test with cases has no default and no duplicate case](a-test-with-cases-has-no-default-and-no-duplicate-case.md#decision-outcome) says.
 - **Selection treats `setup_module` and `setup_function` as any other function of its module.**

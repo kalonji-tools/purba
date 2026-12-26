@@ -430,4 +430,4 @@ The code in a [zygote](#zygote) that loads a module, and runs the steps of each 
 
 ### Zygote
 
-The process that purba forks for one module of a [run](#run). It loads the module once, and forks a process for each [test](#test) of that module. When that load leaves a Python thread alive, a file descriptor or a shared mapping, purba forks a second zygote that loads nothing.
+The process that purba forks for one module of a [run](#run). It loads the module once, and forks a process for each [test](#test) of that module. When that load leaves a Python thread alive, a file descriptor, a shared mapping or a process, purba forks a second zygote that loads nothing.

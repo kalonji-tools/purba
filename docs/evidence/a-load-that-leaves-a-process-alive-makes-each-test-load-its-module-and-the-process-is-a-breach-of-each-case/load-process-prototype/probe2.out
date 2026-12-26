@@ -1,0 +1,50 @@
+=================== J: a test's hit reaches the next test
+test_hits.py::test_one_is_the_first_hit passed
+test_hits.py::test_two_is_the_first_hit failed
+    assert get("/hit") == "1"
+      expected  '1'
+      reading   '2'
+2 cases: 1 passed, 1 failed
+rerun 1 failed: purba @.purba/failed.q
+exit 1
+   server 3474269 ALIVE
+-- test_two alone:
+test_hits.py::test_two_is_the_first_hit passed
+1 case: 1 passed
+exit 0
+   server 3474269 gone
+   server 3474277 ALIVE
+=================== K: a run reads the server of the run before it
+-- run 1, BODY=one:
+test_stale.py::test_body project error: [computed-expected] line 20 compares to the name BODY, and an expected value is a literal
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+exit 4
+3:PORT, BODY = 18202, "two"
+-- run 2, BODY=two:
+test_stale.py::test_body project error: [computed-expected] line 20 compares to the name BODY, and an expected value is a literal
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+exit 4
+=================== G2: a test that ends the load's server with os.kill
+test_kill.py::test_a_kills_it project error: [not-one-comparison] line 22 is not one comparison, and an expectation compares a reading by one operator, or reads not x, isinstance(x, T), x.startswith(y) or x.endswith(y)
+test_kill.py::test_b_gets project error: [computed-expected] line 24 compares to the name BODY, and an expected value is a literal
+2 cases: 2 blocked; 2 project errors
+rerun 2 blocked: purba @.purba/failed.q
+exit 4
+=================== I: what the load's Popen says in a test
+test_poll.py::test_poll_says_alive failed
+    assert P.poll() is None, f"poll gave {P.poll()!r} and the server answers {get()!r}"
+      expected  is None
+      reading   0
+test_poll.py::test_terminate_ends_it failed
+    assert not up(), "the server still answers after P.terminate()"
+      expected  empty or false
+      reading   True
+2 cases: 2 failed
+rerun 2 failed: purba @.purba/failed.q
+exit 1
+   server 3474306 ALIVE
+=================== M: a later module binds the port of a load's server
+exit 3
+purba: invocation error: usage: purba [<query>]

@@ -34,6 +34,7 @@ So a file or a shared mapping that the load leaves reaches each test of the modu
 **A load that leaves a new file descriptor or a new shared mapping makes each test load the module in its own process.**
 A Python thread alive after the load does the same.
 A test that loads the module opens its own file, pipe or socket, and makes its own mapping.
+A process alive after the load makes each test load the module too, as [a load that leaves a process alive makes each test load its module, and the process is a breach of each case](a-load-that-leaves-a-process-alive-makes-each-test-load-its-module-and-the-process-is-a-breach-of-each-case.md#decision-outcome) says.
 
 - **The zygote lists its descriptors and its shared mappings just before the load, and again just after it.** The lists and their compares are those of [a case that holds a file descriptor it opened](a-case-that-holds-a-file-descriptor-it-opened-reads-its-later-expectations-by-replay.md#decision-outcome) and of [a case that holds a shared mapping it made](a-case-that-holds-a-shared-mapping-it-made-reads-its-later-expectations-by-replay.md#decision-outcome).
 - **A list that the zygote cannot read counts as one that holds a new descriptor or a new mapping.**

@@ -1,0 +1,92 @@
+=================== popen
+/tmp/claude-1784-68dc11/probe/probe.sh: line 56: bc: command not found
+test_popen.py::test_one_gets passed
+test_popen.py::test_two_gets passed
+2 cases: 2 passed
+exit 0, wall  s
+-- loads: 1
+-- started processes, after the run:
+   server 3473372 ALIVE ppid=1957 (systemd)
+=================== popen_atexit
+/tmp/claude-1784-68dc11/probe/probe.sh: line 56: bc: command not found
+test_popen_atexit.py::test_one_gets passed
+test_popen_atexit.py::test_two_gets passed
+2 cases: 2 passed
+exit 0, wall  s
+-- loads: 1
+-- started processes, after the run:
+   server 3473405 gone
+=================== popen_pipe
+/tmp/claude-1784-68dc11/probe/probe.sh: line 56: bc: command not found
+test_popen_pipe.py::test_one_gets passed
+test_popen_pipe.py::test_two_gets passed
+2 cases: 2 passed
+exit 0, wall  s
+-- loads: 3
+-- started processes, after the run:
+   server 3473431 ALIVE ppid=1957 (systemd)
+   server 3473435 gone
+   server 3473439 gone
+=================== mp_nondaemon
+/tmp/claude-1784-68dc11/probe/probe.sh: line 56: bc: command not found
+2 cases: 2 unreached
+exit 124, wall  s
+purba: interrupt: SIGINT; a second interrupt exits at once
+Process Process-1:
+Traceback (most recent call last):
+  File "/home/snregales/.local/share/mise/installs/python/3.12.14/lib/python3.12/multiprocessing/process.py", line 314, in _bootstrap
+    self.run()
+  File "/home/snregales/.local/share/mise/installs/python/3.12.14/lib/python3.12/multiprocessing/process.py", line 108, in run
+    self._target(*self._args, **self._kwargs)
+  File "/tmp/claude-1784-68dc11/probe/runs/mp_nondaemon/test_mp_nondaemon.py", line 27, in serve
+    http.server.HTTPServer(("127.0.0.1", PORT), http.server.SimpleHTTPRequestHandler).serve_forever()
+  File "/home/snregales/.local/share/mise/installs/python/3.12.14/lib/python3.12/socketserver.py", line 235, in serve_forever
+    ready = selector.select(poll_interval)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+-- loads: 1
+-- started processes, after the run:
+   mp 3473490 gone
+=================== mp_daemon
+/tmp/claude-1784-68dc11/probe/probe.sh: line 56: bc: command not found
+test_mp_daemon.py::test_one_gets passed
+test_mp_daemon.py::test_two_gets passed
+2 cases: 2 passed
+exit 0, wall  s
+127.0.0.1 - - [26/Dec/2026 16:34:26] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 16:34:26] "GET / HTTP/1.1" 200 -
+-- loads: 3
+-- started processes, after the run:
+   mp 3473631 gone
+   mp 3473634 gone
+   mp 3473636 gone
+=================== double_fork
+/tmp/claude-1784-68dc11/probe/probe.sh: line 56: bc: command not found
+test_double_fork.py::test_one_gets passed
+test_double_fork.py::test_two_gets passed
+2 cases: 2 passed
+exit 0, wall  s
+127.0.0.1 - - [26/Dec/2026 16:34:27] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [26/Dec/2026 16:34:27] "GET / HTTP/1.1" 200 -
+-- loads: 1
+-- started processes, after the run:
+   grandchild 3473659 ALIVE ppid=1957 (systemd)
+=================== test_kills
+/tmp/claude-1784-68dc11/probe/probe.sh: line 56: bc: command not found
+test_test_kills.py::test_a_stops_it passed
+test_test_kills.py::test_b_gets passed
+2 cases: 2 passed
+exit 0, wall  s
+-- loads: 1
+-- started processes, after the run:
+   server 3473689 ALIVE ppid=1957 (systemd)
+=================== thread_and_popen
+/tmp/claude-1784-68dc11/probe/probe.sh: line 56: bc: command not found
+test_thread_and_popen.py::test_one_gets passed
+test_thread_and_popen.py::test_two_gets passed
+2 cases: 2 passed
+exit 0, wall  s
+-- loads: 3
+-- started processes, after the run:
+   server 3473723 ALIVE ppid=1957 (systemd)
+   server 3473728 gone
+   server 3473733 gone

@@ -1,0 +1,7 @@
+5 cases, median of 5 runs; 3.12.14
+5 cases: 5 passed
+5 passed in 1.09s
+as is, a poll each 1 s      purba 5.26 s  pytest 1.23 s
+/tmp/tmp.J5r6JNCiVf/purba/tests/activesoup/test_forms.py:1
+/tmp/tmp.J5r6JNCiVf/pytest/tests/activesoup/conftest.py:1
+a poll each 20 ms           purba 0.45 s  pytest 0.29 s

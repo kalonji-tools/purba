@@ -1,0 +1,8 @@
+$ PURBA_PROTO_LOAD=each purba test_a_first.py
+test_a_first.py::test_first_module passed
+test_a_first.py::test_first_module project error: [process-left-alive] the case left a process alive (pid 3514701: python /tmp/claude-1784-68dc11/probe/runs2/srv.py 18205 one), which is ended
+1 case: 1 passed; 1 project error
+$ ss -tan | grep ':18205'
+TIME-WAIT 127.0.0.1:18205 127.0.0.1:41196
+TIME-WAIT 127.0.0.1:41162 127.0.0.1:18205
+TIME-WAIT 127.0.0.1:41186 127.0.0.1:18205
