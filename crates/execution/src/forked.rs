@@ -139,6 +139,7 @@ fn live_as_zygote(
     }
     let mut fanned = false;
     let mut open = true;
+    let mut forked = Vec::new();
     let held = hold();
     let mut place = PLACE.lock().unwrap_or_else(PoisonError::into_inner).take();
     loop {
@@ -182,6 +183,8 @@ fn live_as_zygote(
         let signum = interrupt::first();
         if signum != 0 && !fanned {
             fanned = true;
+            // PROTOTYPE: an interrupt starts no new case, though asks wait in the pipe.
+            open = false;
             for (pid, _, _, _) in running.iter().flatten() {
                 // SAFETY: `kill` takes the group of a case that this zygote forked.
                 unsafe { libc::kill(-*pid, signum) };
@@ -304,6 +307,7 @@ fn live_as_zygote(
                 // SAFETY: the kernel just opened `raw` for this process alone.
                 let pidfd = unsafe { OwnedFd::from_raw_fd(raw as libc::c_int) };
                 running[slot] = Some((pid, pidfd, Instant::now(), false));
+                forked.push(pid);
             }
             Err(error) => {
                 let refusal = match way {
@@ -318,6 +322,13 @@ fn live_as_zygote(
         }
     }
     restore(&held);
+    // PROTOTYPE: purba read each case before it closed the pipe of tests; the
+    // held files that are left belong to cases that an interrupt left unread.
+    for pid in forked {
+        for stream in ["out", "err"] {
+            drop(std::fs::remove_file(held_file(stream, pid)));
+        }
+    }
     end(py)
 }
 
