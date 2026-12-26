@@ -1,0 +1,11 @@
+$ /tmp/claude-1783/proto3.12/bin/python -c 'import os, sys; print(sys.version.split()[0], hasattr(os, "getrandom"))'
+3.12.15 True
+$ /tmp/claude-1783/proto3.13/bin/python -c 'import os, sys; print(sys.version.split()[0], hasattr(os, "getrandom"))'
+3.13.13 False
+exp.sh runs purba from these two folders: /home/snregales/Projects/kalonji-tools/purba.proto-1783-seed/proto/1783/exp.sh L7-L8
+head: cd4bb6d2c18ae963a76b32da24074adff398055d (0 changed files)
+wheel: /home/snregales/Projects/kalonji-tools/purba.proto-1783-seed/target/wheels/purba-0.0.0-cp312-abi3-manylinux_2_34_x86_64.whl, from the last test:wheel
+$ /tmp/claude-1783/rerun/v3.12.15/bin/python -c 'import os, sys; print(sys.version.split()[0], hasattr(os, "getrandom"))'
+3.12.15 True
+$ /tmp/claude-1783/rerun/v3.13.13/bin/python -c 'import os, sys; print(sys.version.split()[0], hasattr(os, "getrandom"))'
+3.13.13 False

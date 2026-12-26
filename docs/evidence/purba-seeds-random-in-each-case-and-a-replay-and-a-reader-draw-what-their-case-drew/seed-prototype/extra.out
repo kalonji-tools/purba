@@ -1,0 +1,4 @@
+r1 a module that builds Faker() loads, mode seed: 1 case: 1 passed
+r3 Faker's shared generator in a replay, mode main: readings-differ 9 of 20
+r3 Faker's shared generator in a replay, mode seed: readings-differ 9 of 20
+r2 uuid4 in a replay, mode seed: readings-differ 9 of 20
