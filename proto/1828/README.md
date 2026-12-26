@@ -22,7 +22,7 @@ The first call of an async case opens a loop and one task on it ([`proto_1781.py
 | | candidate | holds? | probe |
 |---|---|---|---|
 | Q1 | a loop for each case | yes | 48 mixed tests give the same screen at N=1, 4 and 16, 9 of 9 runs, all passed (`raw/grid/mixed-summary.txt`) |
-| Q2 | one task builds, runs and undoes | yes, but not in a replay | the methods of an async stock assert that they run in the test's task, and pass (`raw/stock.out`); a replay of a test with an async stock fails, see below |
+| Q2 | one task builds, runs and undoes | yes, but not in a replay | the test, `discard` and `restore` assert that they run in the task of `sample` or `open`, and pass (`raw/stock.out`); a replay of a test with an async stock fails, see below |
 | Q3 | the loop opens late | yes | 4 of 4 later expectations pass (`raw/read.out`) |
 | Q4 | the order of the parameters, inside the task | yes | `test_order` and `test_sync_fixture_in_task` pass (`raw/rows.out`) |
 | Q5 | the five rows | yes | rows a, c and d refuse, row b builds, row e runs in the task (`raw/rows.out`, `raw/stock.out`) |
