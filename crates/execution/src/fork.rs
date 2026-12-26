@@ -7,15 +7,71 @@
 //! fork, to wait for the child, to name how the child ended, and to give the
 //! pid of the process.
 
+use std::hash::{BuildHasher, DefaultHasher, Hash, Hasher};
 use std::io::{self, ErrorKind};
+use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use pyo3::Python;
 use pyo3::types::PyAnyMethods;
+use pyo3::{Bound, PyAny, Python};
 
 /// Whether purba's own fork runs now. The child inherits it until the hooks
 /// that run after the fork return.
 static OWN: AtomicBool = AtomicBool::new(false);
+
+/// The seed of the run. The first fork sets it in purba's process, and each
+/// child inherits it.
+static RUN_SEED: OnceLock<u64> = OnceLock::new();
+
+/// shortcut: prototype switch, `PURBA_PROTO_SEED` = `main` (default), `keep`
+/// or `seed`; a design replaces it.
+pub fn mode() -> &'static str {
+    static MODE: OnceLock<String> = OnceLock::new();
+    MODE.get_or_init(|| std::env::var("PURBA_PROTO_SEED").unwrap_or_else(|_| "main".into()))
+}
+
+/// The seed of the run: `PURBA_SEED`, or one drawn in purba's process, which
+/// it prints.
+fn run_seed() -> u64 {
+    *RUN_SEED.get_or_init(|| {
+        let seed = std::env::var("PURBA_SEED")
+            .ok()
+            .and_then(|text| text.parse().ok())
+            .unwrap_or_else(|| {
+                std::collections::hash_map::RandomState::new().hash_one(0) % 1_000_000
+            });
+        eprintln!("purba: seed {seed}");
+        seed
+    })
+}
+
+/// Seeds `random` from the seed of the run and `text`, in mode `seed`.
+pub fn seed_random(py: Python<'_>, text: &str) {
+    if mode() != "seed" {
+        return;
+    }
+    let mut hasher = DefaultHasher::new();
+    (run_seed(), text).hash(&mut hasher);
+    if let Ok(random) = py.import("random") {
+        drop(random.call_method1("seed", (hasher.finish(),)));
+    }
+}
+
+/// `random` and its state, when Python loaded it and the mode keeps it.
+fn random_state(py: Python<'_>) -> Option<(Bound<'_, PyAny>, Bound<'_, PyAny>)> {
+    if mode() == "main" {
+        return None;
+    }
+    let random = py
+        .import("sys")
+        .ok()?
+        .getattr("modules")
+        .ok()?
+        .get_item("random")
+        .ok()?;
+    let state = random.call_method0("getstate").ok()?;
+    Some((random, state))
+}
 
 /// The side of a fork that a process is on.
 pub enum Forked {
@@ -33,6 +89,10 @@ pub enum Forked {
 /// The operating system refused the fork.
 pub fn fork(py: Python<'_>) -> io::Result<Forked> {
     flush(py);
+    if mode() == "seed" {
+        run_seed();
+    }
+    let kept = random_state(py);
     OWN.store(true, Ordering::SeqCst);
     // SAFETY: the caller holds the GIL, which `PyOS_BeforeFork` needs.
     unsafe { pyo3::ffi::PyOS_BeforeFork() };
@@ -42,6 +102,10 @@ pub fn fork(py: Python<'_>) -> io::Result<Forked> {
     if pid == 0 {
         // SAFETY: this is the child of the fork that `PyOS_BeforeFork` opened.
         unsafe { pyo3::ffi::PyOS_AfterFork_Child() };
+        // `random` seeds itself again after a fork: Lib/random.py L995-L996 at v3.13.13.
+        if let Some((random, state)) = kept {
+            drop(random.call_method1("setstate", (state,)));
+        }
         OWN.store(false, Ordering::SeqCst);
         return Ok(Forked::Child);
     }

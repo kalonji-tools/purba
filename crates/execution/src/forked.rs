@@ -71,6 +71,7 @@ fn live_as_zygote(
 ) -> ! {
     let py = worker.py;
     call_atexit(py, "_clear");
+    crate::fork::seed_random(py, &module.path.as_path().display().to_string());
     if load {
         let before = Held::now();
         let result = catch("execution", || worker.load(module));
@@ -273,6 +274,8 @@ fn live_as_child(
                 return Ok(());
             }
         }
+        let path = children.module.path.as_path().display().to_string();
+        crate::fork::seed_random(py, &format!("{path} {function} {}", named.unwrap_or("")));
         match way {
             Way::Test => {
                 let (gathered, own, step) = worker.gather(function, named, blocked, suppressed);
