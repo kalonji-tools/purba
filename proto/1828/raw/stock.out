@@ -1,0 +1,14 @@
+test_stock.py::test_pool passed
+test_stock.py::test_rows passed
+test_stock.py::test_sync_stock passed
+test_stock.py::test_sync_test_async_stock project error: Pool.sample at stocks.py:11 gave a coroutine, and purba runs no async method yet: make sample return the value
+test_stock.py::test_rows_two_readings passed
+test_stock.py::test_rows_two_readings project error: Rows.restore raised RuntimeError: purba cannot await Rows.restore at the end of a replay, inside the test
+    as purba read assert got[0] == "row" alone
+    raised in in_task() at proto_1781.py:93
+test_stock.py::test_rows_two_readings project error: Rows.fingerprint raised RuntimeError: purba cannot await Rows.fingerprint at the end of a replay, inside the test after restore
+    as purba read assert got[0] == "row" alone
+    raised in in_task() at proto_1781.py:93
+test_stock.py::test_sync_rows_two_readings passed
+6 cases: 5 passed, 1 blocked; 3 project errors
+rerun 1 blocked: purba @.purba/failed.q

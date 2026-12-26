@@ -1,0 +1,4 @@
+test_edge.py::test_plain passed
+test_edge.py::test_run_until_complete raised: RuntimeError: This event loop is already running
+2 cases: 1 passed, 1 raised
+rerun 1 raised: purba @.purba/failed.q

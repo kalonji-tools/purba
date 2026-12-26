@@ -1,0 +1,6 @@
+test_edge.py::test_plain raised: ModuleNotFoundError: No module named 'nope'
+    raised in _factory() at proto_1781.py:25
+test_edge.py::test_run_until_complete raised: ModuleNotFoundError: No module named 'nope'
+    raised in _factory() at proto_1781.py:25
+2 cases: 2 raised
+rerun 2 raised: purba @.purba/failed.q

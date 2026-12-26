@@ -1,0 +1,4 @@
+test_stop.py::test_hangs raised: TimeLimit: the test ran past its time limit of 300 ms, and purba cancelled its task
+    raised in in_task() at proto_1781.py:119
+1 case: 1 raised
+rerun 1 raised: purba @.purba/failed.q

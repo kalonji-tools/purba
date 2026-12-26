@@ -65,3 +65,10 @@ case "${1:-all}" in
     interrupt stop4-int-n4 stop4 "$P" test_stop4.py $A PURBA_PROTO_CASES=4
     ;;
 esac
+case "${1:-all}" in
+  all | edge)
+    run edge edge "$P" test_edge.py $A
+    run edge-badfactory edge "$P" test_edge.py $A PURBA_PROTO_LOOP_FACTORY=nope:new_event_loop
+    run mixed-uvloop-n4 mixed "$P" test_mixed.py $A PURBA_PROTO_CASES=4 PURBA_PROTO_LOOP_FACTORY=uvloop:new_event_loop
+    ;;
+esac

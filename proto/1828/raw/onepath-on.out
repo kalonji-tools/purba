@@ -1,0 +1,4 @@
+test_onepath.py::test_sync_own_loop project error: [second-path] line 11 reaches line 5 of pick, which went one way only, and the lines before the first expectation take one path; [second-path] line 11 reaches line 7 of pick, which did not run, and the lines before the first expectation take one path
+test_onepath.py::test_async_awaits project error: [second-path] line 16 reaches line 5 of pick, which went one way only, and the lines before the first expectation take one path; [second-path] line 16 reaches line 7 of pick, which did not run, and the lines before the first expectation take one path
+2 cases: 2 blocked; 2 project errors
+rerun 2 blocked: purba @.purba/failed.q

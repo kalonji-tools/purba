@@ -1,0 +1,11 @@
+test_rows.py::test_order passed
+test_rows.py::test_sync_fixture_in_task passed
+test_rows.py::test_sync_names_async project error: seven at test_rows.py:23, the fixture of n, is async, and purba runs no async fixture yet: make seven a sync function
+test_rows.py::test_sync_fixture_names_async passed
+test_rows.py::test_sync_fixture_gives_coroutine project error: lazy at test_rows.py:32, the fixture of n, gave a coroutine, and purba runs no async fixture yet: make lazy return the value
+test_rows.py::test_async_generator_fixture project error: agen at test_rows.py:36, the fixture of n, is async, and purba runs no async fixture yet: make agen a sync function
+test_rows.py::test_runs_own_loop raised: RuntimeError: asyncio.run at test_rows.py:75 opens a loop inside the loop of the case: await the coroutine instead
+test_rows.py::test_fixture_runs_own_loop project error: opens_loop raised RuntimeError: asyncio.run at test_rows.py:41 opens a loop inside the loop of the case: await the coroutine instead
+    raised in opens_loop() at test_rows.py:41
+8 cases: 3 passed, 1 raised, 4 blocked; 4 project errors
+rerun 1 raised, 4 blocked: purba @.purba/failed.q

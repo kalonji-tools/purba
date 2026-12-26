@@ -1,0 +1,11 @@
+test_stock.py::test_pool passed
+test_stock.py::test_rows passed
+test_stock.py::test_rows project error: [stock-left-changed] Rows after restore at stocks.py:35
+    expected  []
+    reading   ['row']
+test_stock.py::test_sync_stock passed
+test_stock.py::test_sync_test_async_stock project error: Pool.sample at stocks.py:11 gave a coroutine, and purba runs no async method yet: make sample return the value
+test_stock.py::test_rows_two_readings blocked: test_stock.py::test_rows left Rows changed
+test_stock.py::test_sync_rows_two_readings passed
+6 cases: 4 passed, 2 blocked; 2 project errors
+rerun 2 blocked: purba @.purba/failed.q

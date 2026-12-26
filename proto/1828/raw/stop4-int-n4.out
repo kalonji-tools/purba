@@ -1,0 +1,5 @@
+test_stop4.py::test_hangs_0 interrupted
+test_stop4.py::test_hangs_1 interrupted
+test_stop4.py::test_hangs_2 interrupted
+test_stop4.py::test_hangs_3 interrupted
+4 cases: 4 interrupted
