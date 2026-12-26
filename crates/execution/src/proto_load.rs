@@ -34,7 +34,8 @@ pub(crate) fn mode() -> Mode {
         Ok("share") => Mode::Share,
         Ok("each") => Mode::Each,
         Ok("refuse") => Mode::Refuse,
-        _ => Mode::Main,
+        Ok("main") => Mode::Main,
+        _ => Mode::Each,
     }
 }
 
