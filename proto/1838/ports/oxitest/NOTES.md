@@ -43,3 +43,23 @@ All 8 tests and every case are ported with the same checks. oxitest ran 20 items
 Probes on copies: a raising autouse setup errors all 20 tests; a teardown marker is written 20 times; a wrong expected value and a wrong regex give 2 failed, 18 passed.
 
 
+## activesoup, tests/activesoup/test_forms.py
+
+All 5 tests keep their inputs and expected values, and pass. The run: 25 items, `24 passed · 1 warning`; `--json` counts 25 passed. Both checkers are clean.
+
+### Differences
+
+- `scope="session"` became `lifetime="package"` in `tests/activesoup/__fixtures__.py`, and `request.addfinalizer` became `ctx.addfinalizer`. Probe: the finalizer runs once, after the last test.
+- `LocalWebServer` moved to the plain module `server.py`. The unused `/json` and `/csv` routes, `serve_forever`, the context manager and `__main__` are gone.
+- oxitest has no `pytest.fail`, so the setup raises `RuntimeError`. The is-alive check left the `try`: `except Exception` would catch a `RuntimeError`, but not pytest's `Failed`.
+- Tests read `fx.activesoup.localwebserver` because `Fixture[T]` fails both checkers. The server now starts in the first test's body.
+- The oxitest process is multi-threaded, so Python warns on `fork()`. pytest gives no warning.
+
+### oxitest problems
+
+1. Wrong: the `Fixture` docstring says checkers resolve `Fixture[T]` as `T`. ty: `Non-generic class _FixtureType cannot be specialized`. pyright: `Cannot access attribute "port" for class "Fixture"`.
+2. Wrong: use-fixtures.md and migrate-from-pytest.md say `Fixture[T]` matches by type, and a yield fixture needs `fx`. Probes: `box: Fixture[Box]` gives `fixture 'box' not found (did you mean 'boxed'?)`; `boxed: Fixture[str]` passes; a yield fixture injects. fixture-declaration.md's "`T` is checked" is also false.
+3. Wrong message: `T` imported under `TYPE_CHECKING` gives `UnannotatedFixtureParamError: ... To request a fixture, annotate it`. The parameter is annotated.
+4. Missing: a warning in a fixture that a `Fixture[T]` parameter builds is lost. Built through `fx`, the same warning is reported.
+5. Missing: a failed `package` setup runs again for each test. Port taken: 5 errors, 5 server starts, 5 s. pytest: one start, 1.07 s.
+6. Unclear: no page says if output is captured. Every `print` and the server's logs reach the terminal (OUTPUT.txt). `-vv` prints the same as `-v`.
