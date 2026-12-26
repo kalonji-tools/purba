@@ -1,0 +1,19 @@
+3.14.4 forkserver
+## PURBA_PROTO_LOAD=main
+ModuleNotFoundError: No module named 'test_mp_nondaemon'
+ModuleNotFoundError: No module named 'test_mp_nondaemon'
+ModuleNotFoundError: No module named 'test_mp_nondaemon'
+2 cases: 2 passed
+## PURBA_PROTO_LOAD=share
+ModuleNotFoundError: No module named 'test_mp_nondaemon'
+ModuleNotFoundError: No module named 'test_mp_nondaemon'
+ModuleNotFoundError: No module named 'test_mp_nondaemon'
+2 cases: 2 passed; 2 project errors
+## PURBA_PROTO_LOAD=each
+ModuleNotFoundError: No module named 'test_mp_nondaemon'
+ModuleNotFoundError: No module named 'test_mp_nondaemon'
+ModuleNotFoundError: No module named 'test_mp_nondaemon'
+2 cases: 2 passed; 2 project errors
+## PURBA_PROTO_LOAD=refuse
+ModuleNotFoundError: No module named 'test_mp_nondaemon'
+2 cases: 2 blocked; 1 project error
