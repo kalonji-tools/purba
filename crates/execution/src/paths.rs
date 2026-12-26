@@ -204,11 +204,27 @@ fn started(code: &Bound<'_, PyAny>) -> PyResult<()> {
             caller = caller.getattr("f_back")?;
         }
     }
+    let flags: u32 = code.getattr("co_flags")?.extract()?;
+    // PROTOTYPE proto/1828: a coroutine that a loop runs starts under the
+    // loop's frames; its caller is the first frame outside asyncio.
+    if flags & RESUMES != 0 && std::env::var_os("PURBA_PROTO_ONE_PATH").is_some() {
+        let sep = std::path::MAIN_SEPARATOR;
+        let inside = format!("{sep}asyncio{sep}");
+        while !caller.is_none() {
+            let file: String = caller
+                .getattr("f_code")?
+                .getattr("co_filename")?
+                .extract()?;
+            if !file.contains(&inside) {
+                break;
+            }
+            caller = caller.getattr("f_back")?;
+        }
+    }
     if caller.is_none() {
         return Ok(());
     }
     let caller = key(&caller.getattr("f_code")?);
-    let flags: u32 = code.getattr("co_flags")?.extract()?;
     if !manager && flags & RESUMES == 0 {
         let last = on_this_thread(|case| case.calls.get(&caller).map(|last| last.clone_ref(py)));
         let Some(Some(last)) = last else {

@@ -1,73 +1,135 @@
-"""PROTOTYPE proto/1781, throwaway: runs an async test, and its async fixtures.
+"""PROTOTYPE proto/1828, throwaway: one loop and one task for each case of an
+async test.
 
-PURBA_PROTO_TASK: `one` (default) builds each async input, awaits the test, in
-one task of one loop; `phase` runs each top-level input, then the test, in a
-task of its own on one loop; `loop` runs each on a loop of its own.
-PURBA_PROTO_LOOP=early: the case's process opens the loop before purba lists
-its descriptors. PURBA_PROTO_FACTORY=uvloop: the loop is uvloop's.
+purba calls each input, each method of a stock, the test and each undo inside
+that task, in the order of its build. The loop opens at the first call, after
+the case lists its descriptors, and closes after the undo.
+PURBA_PROTO_LOOP_FACTORY names the `module:callable` that makes the loop.
 """
 
 import asyncio
+import importlib
 import inspect
 import os
+import sys
 
-_memo = {}
-_early = None
-
-
-def early():
-    global _early
-    _early = asyncio.new_event_loop()
+_open = None
+_RUNNERS = os.path.join("asyncio", "runners.py")
 
 
 def _factory():
-    if os.environ.get("PURBA_PROTO_FACTORY") == "uvloop":
-        import uvloop
-
-        return uvloop.new_event_loop
-    if _early is not None:
-        return lambda: _early
-    return None
+    named = os.environ.get("PURBA_PROTO_LOOP_FACTORY")
+    if not named:
+        return None
+    module, _, name = named.partition(":")
+    return getattr(importlib.import_module(module), name)
 
 
-async def _value(value):
-    if not inspect.iscoroutine(value):
-        return value
-    key = id(value)
-    if key not in _memo:
-        _memo[key] = (value, await value)
-    return _memo[key][1]
+def _own_loop(err):
+    """The words of `asyncio.run` inside the case's loop, with the line of the
+    call, or `err` when it is another error."""
+    if type(err) is not RuntimeError or "running event loop" not in str(err):
+        return err
+    tb, caller = err.__traceback__, None
+    while tb is not None:
+        code = tb.tb_frame.f_code
+        if code.co_name == "run" and code.co_filename.endswith(_RUNNERS):
+            coroutine = tb.tb_frame.f_locals.get("main")
+            if inspect.iscoroutine(coroutine):
+                coroutine.close()
+            break
+        caller, tb = tb, tb.tb_next
+    if caller is None or tb is None:
+        return err
+    file = os.path.basename(caller.tb_frame.f_code.co_filename)
+    named = RuntimeError(
+        f"asyncio.run at {file}:{caller.tb_lineno} opens a loop inside the loop "
+        "of the case: await the coroutine instead"
+    )
+    caller.tb_next = None
+    named.__suppress_context__ = True
+    return named.with_traceback(err.__traceback__)
 
 
-async def _resolved(args, kwargs):
-    args = [await _value(a) for a in args]
-    kwargs = {k: await _value(v) for k, v in kwargs.items()}
-    return args, kwargs
+class _Case:
+    def __init__(self):
+        self.runner = asyncio.Runner(loop_factory=_factory())
+        self.loop = self.runner.get_loop()
+        self.inbox = asyncio.Queue()
+        self.task = self.loop.create_task(self._main())
+        sys.modules["__main__"]._purba_task = self.task
+
+    async def _main(self):
+        while True:
+            try:
+                item = await self.inbox.get()
+            except asyncio.CancelledError:
+                # A stop that lands between two calls has nothing to stop.
+                self.task.uncancel()
+                continue
+            if item is None:
+                return
+            (function, args, kwargs), out = item
+            try:
+                value = function(*args, **kwargs)
+                if inspect.iscoroutinefunction(function):
+                    value = await value
+            except BaseException as err:
+                if isinstance(err, asyncio.CancelledError):
+                    self.task.uncancel()
+                out.set_exception(_own_loop(err))
+            else:
+                out.set_result(value)
 
 
-async def deferred(function, args, kwargs):
-    args, kwargs = await _resolved(args, kwargs)
-    return await function(*args, **kwargs)
+def in_task(function, args, kwargs=None):
+    """Calls `function` in the task of the case, and awaits it when it is a
+    coroutine function."""
+    global _open
+    if _open is None or _open.task.done():
+        _open = _Case()
+    case = _open
+    out = case.loop.create_future()
+    case.inbox.put_nowait(((function, args, kwargs or {}), out))
+    main = sys.modules["__main__"]
+    try:
+        case.loop.run_until_complete(out)
+    except KeyboardInterrupt:
+        # An interrupt cancels the task, so the test's own `finally` runs in
+        # it, then purba sees the interrupt.
+        if not out.done():
+            case.task.cancel()
+            try:
+                case.loop.run_until_complete(out)
+            except BaseException:
+                pass
+        raise
+    except asyncio.CancelledError:
+        if getattr(main, "_purba_timed", False):
+            limit = getattr(main, "LIMIT", "?")
+            raise main.TimeLimit(
+                f"the test ran past its time limit of {limit} ms, and purba "
+                "cancelled its task"
+            ) from None
+        raise
+    return out.result()
 
 
-def holds_coroutine(args, kwargs):
-    return any(inspect.iscoroutine(v) for v in (*args, *kwargs.values()))
+def wrap(function):
+    return lambda *args, **kwargs: in_task(function, args, kwargs)
 
 
-async def _case(test, args, kwargs):
-    args, kwargs = await _resolved(args, kwargs)
-    return await test(*args, **kwargs)
-
-
-def run(test, args, kwargs):
-    mode = os.environ.get("PURBA_PROTO_TASK", "one")
-    if mode == "loop":
-        args = [asyncio.run(_value(a)) for a in args]
-        kwargs = {k: asyncio.run(_value(v)) for k, v in kwargs.items()}
-        return asyncio.run(test(*args, **kwargs))
-    with asyncio.Runner(loop_factory=_factory()) as runner:
-        if mode == "phase":
-            args = [runner.run(_value(a)) for a in args]
-            kwargs = {k: runner.run(_value(v)) for k, v in kwargs.items()}
-            return runner.run(test(*args, **kwargs))
-        return runner.run(_case(test, args, kwargs))
+def close():
+    """Ends the task, then closes the loop, which cancels each task left."""
+    global _open
+    case, _open = _open, None
+    if case is None:
+        return
+    if not case.task.done():
+        case.inbox.put_nowait(None)
+        try:
+            case.loop.run_until_complete(case.task)
+        except Exception:
+            pass
+    sys.modules["__main__"]._purba_task = None
+    case.runner.close()

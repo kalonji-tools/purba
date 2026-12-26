@@ -28,6 +28,27 @@ pub fn proto(py: Python<'_>) -> PyResult<Bound<'_, pyo3::types::PyModule>> {
     pyo3::types::PyModule::from_code(py, &code, c"proto_1781.py", c"_purba_proto")
 }
 
+/// PROTOTYPE proto/1828: `function`, or, when the case's test is async, a
+/// callable that calls it in the task of the case.
+///
+/// # Errors
+///
+/// The module of the prototype did not run.
+pub fn proto_callable(function: Bound<'_, PyAny>) -> PyResult<Bound<'_, PyAny>> {
+    if !PROTO_ASYNC.load(std::sync::atomic::Ordering::Relaxed) {
+        return Ok(function);
+    }
+    proto(function.py())?.call_method1("wrap", (function,))
+}
+
+/// PROTOTYPE proto/1828: ends the task of the case and closes its loop, when
+/// its test is async.
+pub fn proto_close(py: Python<'_>) {
+    if PROTO_ASYNC.load(std::sync::atomic::Ordering::Relaxed) {
+        drop(proto(py).and_then(|proto| proto.call_method0("close")));
+    }
+}
+
 /// The checks of the practice tier that fixtures sees before it calls any
 /// fixture. A suppression of one lets the case run with its values.
 pub const SUPPRESSIBLE: [&str; 2] = [VALUE_BY_POSITION, STOCK_PARAMETER_SET];
@@ -314,36 +335,10 @@ fn build<'py>(
     let mut built = Vec::new();
     for takes in &order {
         let (args, kwargs) = arguments(takes, &built)?;
-        let py = takes.function.py();
-        let proto_async = PROTO_ASYNC.load(std::sync::atomic::Ordering::Relaxed);
-        let async_fixture = proto_async
-            && py
-                .import(intern!(py, "inspect"))?
-                .call_method1(intern!(py, "iscoroutinefunction"), (&takes.function,))?
-                .is_truthy()?;
-        if proto_async
-            && !async_fixture
-            && proto(py)?
-                .call_method1("holds_coroutine", (&args, &kwargs))?
-                .is_truthy()?
-        {
-            return Err(Unbuilt::Refused(format!(
-                "proto/1781: {}, a sync fixture, names an async fixture",
-                named(&takes.function)
-            )));
-        }
-        let value = if async_fixture {
-            proto(py)?.call_method1("deferred", (&takes.function, &args, &kwargs))
-        } else {
-            takes.function.call(&args, Some(&kwargs))
-        }
-        .map_err(|err| raised(&named(&takes.function), &err, frame))?;
-        let kept = proto_async
-            && py
-                .import(intern!(py, "inspect"))?
-                .call_method1(intern!(py, "iscoroutine"), (&value,))?
-                .is_truthy()?;
-        if let Some(gave) = (!kept).then(|| awaitable(&value)).flatten() {
+        let value = proto_callable(takes.function.clone())
+            .and_then(|function| function.call(&args, Some(&kwargs)))
+            .map_err(|err| raised(&named(&takes.function), &err, frame))?;
+        if let Some(gave) = awaitable(&value) {
             let name = named(&takes.function);
             let at = located(def_place(&takes.function), shown);
             return Err(Unbuilt::Refused(format!(
@@ -1328,7 +1323,9 @@ impl Stocks {
         let name = purba_kit::qualname(class.as_any());
         let call = |method: &str, args: Bound<'py, PyTuple>| {
             let value = stock
-                .call_method1(method, args)
+                .getattr(method)
+                .and_then(proto_callable)
+                .and_then(|method| method.call1(args))
                 .map_err(|err| raised(&format!("{name}.{method}"), &err, frame))?;
             awaitable(&value).map_or_else(
                 || Ok(value.clone()),
@@ -1460,17 +1457,24 @@ impl Undone {
         let class = stock.get_type();
         let name = purba_kit::qualname(class.as_any());
         let kept = (undoing.kept)();
-        let value = stock.call_method1(method, args).map_err(|err| {
-            if err.is_instance_of::<PyKeyboardInterrupt>(stock.py()) && !kept && (undoing.kept)() {
-                return false;
-            }
-            // An exception with no message ends in `: `, as `KeyboardInterrupt: `.
-            let told = purba_kit::told(&err);
-            let words = format!("{name}.{method} raised {}{after}", told.text.trim_end());
-            let under = purba_kit::under(&told.notes, (undoing.frame)(&err));
-            self.errors.push((words, under));
-            true
-        })?;
+        let value = stock
+            .getattr(method)
+            .and_then(proto_callable)
+            .and_then(|method| method.call1(args))
+            .map_err(|err| {
+                if err.is_instance_of::<PyKeyboardInterrupt>(stock.py())
+                    && !kept
+                    && (undoing.kept)()
+                {
+                    return false;
+                }
+                // An exception with no message ends in `: `, as `KeyboardInterrupt: `.
+                let told = purba_kit::told(&err);
+                let words = format!("{name}.{method} raised {}{after}", told.text.trim_end());
+                let under = purba_kit::under(&told.notes, (undoing.frame)(&err));
+                self.errors.push((words, under));
+                true
+            })?;
         if let Some(gave) = awaitable(&value) {
             let at = method_at(class.as_any(), method, &*undoing.shown);
             self.errors

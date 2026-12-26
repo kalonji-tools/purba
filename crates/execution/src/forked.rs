@@ -436,7 +436,7 @@ fn proto_call<'py>(
 ) -> PyResult<Bound<'py, PyAny>> {
     if purba_fixtures::PROTO_ASYNC.load(std::sync::atomic::Ordering::Relaxed) {
         return purba_fixtures::proto(test.py())?
-            .call_method1("run", (test, &inputs.args, &inputs.kwargs));
+            .call_method1("in_task", (test, &inputs.args, &inputs.kwargs));
     }
     test.call(&inputs.args, Some(&inputs.kwargs))
         .and_then(|value| awaited(test.py(), value))
@@ -806,6 +806,7 @@ impl Replays {
             .unwrap_or_else(PoisonError::into_inner)
             .take();
         let Some((stocks, folders)) = kept else {
+            purba_fixtures::proto_close(py);
             return purba_fixtures::Undone::default();
         };
         let undoing = purba_fixtures::Undoing {
@@ -813,7 +814,9 @@ impl Replays {
             frame: Box::new(|err: &PyErr| whence::of(py, &folders, err, None)),
             kept: Box::new(interrupt::kept_now),
         };
-        stocks.undo(py, true, &undoing)
+        let undone = stocks.undo(py, true, &undoing);
+        purba_fixtures::proto_close(py);
+        undone
     }
 }
 
@@ -1312,7 +1315,11 @@ impl<'py> Worker<'py> {
     /// [`Worker::undone`], and says whether the first interrupt landed in it.
     fn undo(&self, stocks: purba_fixtures::Stocks) -> bool {
         let undoing = self.undoing();
-        let (undone, landed) = interrupt::calling(self.py, || stocks.undo(self.py, true, &undoing));
+        let (undone, landed) = interrupt::calling(self.py, || {
+            let undone = stocks.undo(self.py, true, &undoing);
+            purba_fixtures::proto_close(self.py);
+            undone
+        });
         let mut kept = self.undone.borrow_mut();
         kept.errors.extend(undone.errors);
         kept.changed.extend(undone.changed);
