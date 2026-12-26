@@ -192,12 +192,18 @@ fn run<T: Clone + Display, B>(
     let n = crate::zygote::slots();
     // PROTOTYPE: read, and so remove, the zygote's names of the stock tests at any N.
     let _ = zygote.takes_stock("");
+    let ahead = std::env::var("PURBA_PROTO_AHEAD")
+        .ok()
+        .and_then(|ahead| ahead.parse().ok())
+        .unwrap_or(if n == 1 { 1 } else { 64 });
     let mut tests = tests.into_iter().peekable();
     let mut flight: std::collections::VecDeque<(Test<T>, Asked, usize)> =
         std::collections::VecDeque::new();
     let mut sent = 0usize;
     loop {
-        while flight.len() < n {
+        // PROTOTYPE: purba asks ahead past N, so that a place that a case left
+        // takes the next test while purba still reads a slow case before it.
+        while flight.len() < ahead {
             // PROTOTYPE: a test that takes a stock runs alone. purba asks it once
             // each case before it is taken, and asks no other until it is taken.
             let alone = |test: &Test<T>| n > 1 && zygote.takes_stock(&test.function);
@@ -210,7 +216,7 @@ fn run<T: Clone + Display, B>(
             let Some(test) = tests.next() else { break };
             let asked = zygote.ask_test(&test.function, &test.marks(blocked));
             let slot = sent % n;
-            if matches!(asked, Asked::Sent(Ok(()))) {
+            if matches!(asked, Asked::Sent(Ok(_))) {
                 sent += 1;
             }
             flight.push_back((test, asked, slot));

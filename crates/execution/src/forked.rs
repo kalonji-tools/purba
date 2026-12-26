@@ -123,9 +123,9 @@ fn live_as_zygote(
         module,
         loads: !load,
     };
-    // PROTOTYPE (#1802): the k-th ask lands in slot k mod N. purba sends it only
-    // after it read the `Ended` of the case before it in that slot, so the slot
-    // is free. The zygote polls the pipe of tests and a pidfd of each child.
+    // PROTOTYPE: each ask lands in the first free slot, and the zygote writes
+    // that slot to the pipe of places. It reads an ask only while a slot is
+    // free. The zygote polls the pipe of tests and a pidfd of each child.
     let n = slots.len();
     // PROTOTYPE: each running case: its pid, its pidfd, when it started, and
     // whether the time limit already sent it SIGUSR1.
@@ -137,14 +137,14 @@ fn live_as_zygote(
         drop(py.import("asyncio"));
     }
     let mut fanned = false;
-    let mut asked = 0usize;
     let mut open = true;
     let held = hold();
+    let mut place = PLACE.lock().unwrap_or_else(PoisonError::into_inner).take();
     loop {
         if !open && running.iter().all(Option::is_none) {
             break;
         }
-        let free = running[asked % n].is_none();
+        let free = running.iter().any(Option::is_none);
         let mut fds: Vec<libc::pollfd> = running
             .iter()
             .flatten()
@@ -249,11 +249,17 @@ fn live_as_zygote(
                 continue;
             }
         };
-        let slot = asked % n;
-        asked += 1;
+        let slot = running.iter().position(Option::is_none).unwrap_or(0);
+        if let Some(place) = place.as_mut() {
+            drop(io::Write::write_all(
+                place,
+                &[u8::try_from(slot).unwrap_or(u8::MAX)],
+            ));
+        }
         match fork(py) {
             Ok(Forked::Child) => {
                 restore(&held);
+                drop(place.take());
                 // PROTOTYPE: a group of its own, so that a kill reaches what it
                 // forks; and it dies with the zygote.
                 // SAFETY: both act on this process alone.
@@ -310,6 +316,9 @@ fn live_as_zygote(
     restore(&held);
     end(py)
 }
+
+/// PROTOTYPE: the end of the pipe of places that the zygote writes.
+pub(crate) static PLACE: Mutex<Option<File>> = Mutex::new(None);
 
 /// PROTOTYPE: the file that holds what the case `pid` writes to `stream`.
 pub(crate) fn held_file(stream: &str, pid: libc::pid_t) -> PathBuf {

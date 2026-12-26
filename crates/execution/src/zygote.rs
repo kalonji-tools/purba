@@ -227,16 +227,31 @@ impl Purba<'_> {
             outs.push(frames_out);
         }
         let inherited = *INHERITED.get_or_init(hold);
+        // PROTOTYPE: the zygote writes one byte for each ask: the place of its child.
+        let (placed_in, placed_out) = pipe().map_err(fork_error)?;
         match fork(self.py).map_err(fork_error)? {
-            Forked::Child => forked::zygote(
-                self,
-                module,
-                load,
-                &inherited,
-                (tests_in, tests_out),
-                (ins, outs),
-            ),
+            Forked::Child => {
+                drop(placed_in);
+                *forked::PLACE
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner) =
+                    Some(File::from(placed_out));
+                forked::zygote(
+                    self,
+                    module,
+                    load,
+                    &inherited,
+                    (tests_in, tests_out),
+                    (ins, outs),
+                )
+            }
             Forked::Parent(pid) => {
+                drop(placed_out);
+                *PLACED
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner) =
+                    (Some(File::from(placed_in)), Vec::new());
+                ASKED.store(0, std::sync::atomic::Ordering::SeqCst);
                 interrupt::follow_zygote(pid);
                 Ok(Zygote {
                     pid,
@@ -249,6 +264,31 @@ impl Purba<'_> {
             }
         }
     }
+}
+
+/// PROTOTYPE: how many asks reached the zygote that runs now.
+static ASKED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+/// PROTOTYPE: the pipe of places from the zygote, and each place read so far.
+static PLACED: std::sync::Mutex<(Option<File>, Vec<u8>)> =
+    std::sync::Mutex::new((None, Vec::new()));
+
+/// PROTOTYPE: the place of the child of the ask at `index`, as the zygote wrote
+/// it; 0 when the pipe ended.
+fn placed(index: usize) -> usize {
+    use std::io::Read;
+    let mut placed = PLACED
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let (pipe, read) = &mut *placed;
+    while read.len() <= index {
+        let mut byte = [0u8];
+        match pipe.as_mut().map(|pipe| pipe.read_exact(&mut byte)) {
+            Some(Ok(())) => read.push(byte[0]),
+            _ => return 0,
+        }
+    }
+    usize::from(read[index])
 }
 
 /// PROTOTYPE: the pid of the case that purba reads now, with cases side by side.
@@ -428,7 +468,10 @@ impl Zygote {
                 .map(|(check, _)| (*check).to_owned())
                 .collect(),
         };
-        Asked::Sent(self.ask(&test))
+        Asked::Sent(
+            self.ask(&test)
+                .map(|()| ASKED.load(std::sync::atomic::Ordering::SeqCst) - 1),
+        )
     }
 
     /// PROTOTYPE (#1802): the second half of `run`: reads the case of a test
@@ -438,10 +481,13 @@ impl Zygote {
             Asked::Gave(gave) => return gave,
             Asked::Sent(asked) => asked,
         };
-        self.slot = slot;
+        let _ = slot;
         let mut threads = Vec::new();
         let cased = match asked {
-            Ok(()) => self.case(function, marks, &mut threads),
+            Ok(index) => {
+                self.slot = placed(index);
+                self.case(function, marks, &mut threads)
+            }
             Err(status) => Cased::Ran {
                 result: Err(Error::project(gone(status))),
                 suppressed: Suppressed::default(),
@@ -549,7 +595,9 @@ impl Zygote {
             || Err(ErrorKind::BrokenPipe.into()),
             |tests| message.write(tests),
         );
-        asked.map_err(|_| self.wait())
+        asked.map_err(|_| self.wait())?;
+        ASKED.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        Ok(())
     }
 
     /// Reads what a child of the zygote sends, until it ends. The test owns
@@ -618,11 +666,6 @@ impl Zygote {
         threads: &mut Vec<Thread>,
     ) -> Vec<Changed> {
         let later = case.later();
-        // PROTOTYPE (#1802): a replay takes a slot that purba does not count, so the slots drift.
-        assert!(
-            later.is_empty() || slots() == 1,
-            "PROTOTYPE: no replay while cases run side by side"
-        );
         let window = Window::open();
         let mut alone = Vec::new();
         let mut refusal = None;
@@ -693,6 +736,8 @@ impl Zygote {
         if let Err(status) = self.ask(&replay) {
             return (Ok(Err(Refusal::End(status))), false, Vec::new());
         }
+        // PROTOTYPE: a replay reads the place that the zygote gave it.
+        self.slot = placed(ASKED.load(std::sync::atomic::Ordering::SeqCst) - 1);
         let Sent {
             verdict,
             refused,
@@ -752,7 +797,7 @@ fn with_row(error: Error, row: Option<&str>) -> Error {
 /// PROTOTYPE (#1802): what `ask_test` gives: whether the ask reached the
 /// zygote, or what the test gives with no ask.
 pub enum Asked {
-    Sent(Result<(), libc::c_int>),
+    Sent(Result<usize, libc::c_int>),
     Gave(Gave),
 }
 
