@@ -7,4 +7,3 @@ Neither version gives a line number or says what to change.
 A load that fails leaves its process alive, and no line says so.
 
 The person decides. [Does purba see a process that a module's load leaves alive?](https://github.com/kalonji-tools/purba/issues/1784) now picks the words of its line.
-

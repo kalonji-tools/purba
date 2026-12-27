@@ -216,4 +216,3 @@ tests/test_unloaded.py::test_uses blocked: tests/test_unloaded.py did not load
 Under both wheels, no function of click or loguru is near `test`. The control shows that `after` counts a third of the word, and that `main` does not.
 
 Assisted-by: Claude:claude-opus-5-5
-

@@ -134,3 +134,5 @@ One pull request lands 1 to 7. No behaviour of a tester changes, and the moved t
 When the person agrees, this issue gets its type, and it blocks [Each long file of assertion, parsing, selection and execution holds one job](https://github.com/kalonji-tools/purba/issues/1687). The Destination of [the map](https://github.com/kalonji-tools/purba/issues/1673) changes when this issue closes. [Name each tied name, and a near name by rustc's edits](https://github.com/kalonji-tools/purba/pull/1736) also edits `LANDSCAPE.md`, so the pull request that merges second rebases.
 
 Assisted-by: Claude:claude-opus-5-5
+
+

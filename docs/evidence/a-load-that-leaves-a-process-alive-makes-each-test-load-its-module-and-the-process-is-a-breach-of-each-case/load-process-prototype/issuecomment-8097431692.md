@@ -9,4 +9,3 @@
 M fails under each candidate: the port of a server that purba ended stays in `TIME-WAIT`, and a later bind with no `SO_REUSEADDR` fails.
 
 Nothing is built. [Does purba see a process that a module's load leaves alive?](https://github.com/kalonji-tools/purba/issues/1784) now decides.
-

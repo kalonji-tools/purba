@@ -27,4 +27,3 @@ The session that filed this issue checked the findings again on 2026-12-23, with
 One note on a link: the git row cites help.c L616-L623 with its other ranges. Those lines sort the tied names. The weights sit at L702, inside the cited L674-L772.
 
 Assisted-by: Claude:claude-opus-5-5
-

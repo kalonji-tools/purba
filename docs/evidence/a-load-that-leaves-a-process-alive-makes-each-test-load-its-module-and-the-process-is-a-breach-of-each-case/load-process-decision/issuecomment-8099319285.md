@@ -41,4 +41,3 @@
 - **The rating scored criterion 8 only, on one port of activesoup, for three seeds.**
 - **The landscape keeps the job "a process that a module's load leaves alive"** until [The line of execution links its records, and execution leaves the order of design](https://github.com/kalonji-tools/purba/issues/1792) rewrites it.
 - **The record adds no term.** `CONTEXT.md` defines no "load" and no "subreaper": `git show f6947c74:CONTEXT.md | grep -n -E '^### (Load|Subreaper)'` prints nothing.
-

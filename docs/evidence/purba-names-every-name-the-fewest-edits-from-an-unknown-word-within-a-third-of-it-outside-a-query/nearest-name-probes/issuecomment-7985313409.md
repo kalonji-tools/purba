@@ -53,4 +53,3 @@ A path is measured whole, or by its first part that differs. A third of the type
 **E. A key loses a fair name (1).** `test_files.bats` L288: `plates under [tool.purba] is no setting of purba; the nearest is platform` loses its clause. `plates` is four edits from `platform`, and six letters allow two.
 
 Assisted-by: Claude:claude-opus-5-5
-

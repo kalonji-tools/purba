@@ -89,4 +89,3 @@ CPython 3.13 did not run. Its start method is `fork`, as on 3.12, so its rows ar
 - **A replay.** The case check skips it: [A replay runs to the end of its test](https://github.com/kalonji-tools/purba/issues/1791).
 - **An interrupt.** The check runs at a second interrupt too.
 - **A process that a case's `atexit` function starts.** Under `share`, it becomes a child of the zygote, and the zygote charges it to the load. A judgement, unmeasured.
-

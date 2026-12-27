@@ -420,4 +420,3 @@ Probes, run on this machine:
 - `probe.py`: the ports, with self-checks against clap's own tests, strsim's doc example, difflib's doc example and the `prinltn` tie
 
 Assisted-by: Claude:claude-opus-5-5
-

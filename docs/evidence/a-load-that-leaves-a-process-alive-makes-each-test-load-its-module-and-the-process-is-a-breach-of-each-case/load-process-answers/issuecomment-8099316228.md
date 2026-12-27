@@ -44,4 +44,3 @@ activesoup's `tests/test_forms.py`, 5 cases, median of 5 runs, on a wheel of `e4
 |---|--:|--:|
 | as activesoup has it: a poll of the server each 1 s | 5.26 s | 1.23 s |
 | a poll each 20 ms | 0.45 s | 0.29 s |
-
