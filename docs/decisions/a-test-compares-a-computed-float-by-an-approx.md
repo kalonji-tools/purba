@@ -42,7 +42,7 @@ No title on `main` says how a test compares a float that the code under test com
 
 ## Decision Outcome
 
-**Reach:** `/CONTEXT.md` `/purba.pyi` `crates/kit/**` `crates/parsing/src/literal.rs` `crates/selection/**` `crates/assertion/src/judge.rs` `tests/strictness.bats` `tests/strictness/**`
+**Reach:** `/CONTEXT.md` `/purba.pyi` `crates/kit/**` `crates/parsing/src/facts.rs` `crates/parsing/src/literal.rs` `crates/parsing/src/lookup.rs` `crates/parsing/src/shape.rs` `crates/selection/**` `crates/assertion/src/hooks.rs` `crates/assertion/src/judge.rs` `tests/approx.bats` `tests/approx/**` `tests/strictness.bats` `tests/strictness/**`
 
 **Area:** assertion, parsing, selection, strictness
 
@@ -70,12 +70,12 @@ def test_report():
 - **An infinity equals only itself.** A share of an infinity is an infinity, so each number would otherwise pass.
 - **Only `==` takes an `approx`.**
 - **A failure shows a `why` line with the place of the first float that is too far, and the gap.** The item lines of an `all()` or an `any()` show none. For a reading that does not subtract, the line reads `a Decimal and a float do not subtract`. The `why` line is an exception to [a bool equals only a bool in an expectation](a-bool-equals-only-a-bool-in-an-expectation.md#decision-outcome).
-- **Selection refuses a gap or a rounding by hand, as `tolerance-by-hand`.** The check reads `abs(x - m) < t` and `round(x, n) == m`, where `m` and `t` are literals. It reads an `n` of 0 or more, by position. `abs(drift) < 0.5` and the gap of two readings stay legal.
+- **Selection refuses a gap or a rounding by hand, as `tolerance-by-hand`.** The check reads `abs(x - m) < t` and `round(x, n) == m`, where `m` and `t` are literals. It reads `math.fabs`, `<=` and either order too, and an `n` of 0 or more, by position. `abs(drift) < 0.5` and the gap of two readings stay legal.
 - **Outside a run, an `approx` is a plain object.** `0.1 + 0.2 == approx(0.3, abs=1e-9)` is `True`, and `approx(0.3)` raises a `TypeError`.
 
 | check | tier | where it sees it | when |
 |---|---|---|---|
-| `piece-arguments` | cannot help | selection | an `approx` with no tolerance, two tolerances, `rel=` for a 0, a tolerance that is no number or is below 0, or a value that is no number; an `approx` in a set, as a key, or beside an operator other than `==` |
+| `piece-arguments` | cannot help | selection | an `approx` with no tolerance, two tolerances, `rel=` for a 0, a tolerance that is no number, is below 0 or is unpacked, another keyword, two values by position, or a value that is no number; an `approx` in a set, as a key, or beside an operator other than `==` |
 | `tolerance-by-hand` | practice | selection | a test checks a gap or a rounding by hand |
 
 | the test writes | the line |
@@ -83,9 +83,15 @@ def test_report():
 | `approx(0.3)` | `[piece-arguments] the approx at line 7 takes no tolerance, and an approx takes one, abs= or rel=` |
 | `approx(0.3, abs=1e-9, rel=1e-6)` | `[piece-arguments] the approx at line 7 takes two tolerances, and an approx takes one, abs= or rel=` |
 | `approx(0, rel=1e-6)` | `[piece-arguments] the approx at line 7 takes rel= for a 0, and only 0 is within a share of 0: give it abs=` |
+| `approx(0.3, abs="x")` | `[piece-arguments] the approx at line 7 takes a str as abs=, and a tolerance is an int or a float` |
+| `approx(0.3, abs=-1.0)` | `[piece-arguments] the approx at line 7 takes abs=-1.0, and a tolerance is 0 or more` |
+| `approx(0.3, places=3)` | `[piece-arguments] the approx at line 7 takes places=, and an approx takes one tolerance, abs= or rel=` |
+| `approx(0.3, **{"abs": 1e-9})` | `[piece-arguments] the approx at line 7 unpacks its tolerance, and an approx names it, abs= or rel=` |
+| `approx(0.3, 1e-9, abs=1)` | `[piece-arguments] the approx at line 7 takes 2 values by position, and an approx takes one` |
 | `approx([0.3], abs=1e-9)` | `[piece-arguments] the approx at line 7 takes a list, and an approx takes one number` |
 | `got != approx(0.3, abs=1e-9)` | `[piece-arguments] line 7 compares to an approx by !=, and only == takes an approx` |
 | `got == {approx(0.3, abs=1e-9)}` | `[piece-arguments] the approx at line 7 sits in a set, and a set finds an item by its exact value` |
+| `got == {approx(0.3, abs=1e-9): 1}` | `[piece-arguments] the approx at line 7 is a key of a dict, and a dict finds a key by its exact value` |
 | `abs(got - 0.3) < 1e-9` | `[tolerance-by-hand] line 7 checks a gap and hides the reading: write got == approx(0.3, abs=1e-9)` |
 | `round(got, 9) == 0.3` | `[tolerance-by-hand] line 7 rounds its reading: write got == approx(0.3, abs=5e-10)` |
 
@@ -94,18 +100,20 @@ def test_report():
 - **The tolerance stands on every float.**
 - **A wrong name beside a float gets no `why`.** When a name and a float are both wrong, `why` names the float alone.
 - **A set of floats, and a dict with float keys, take no tolerance.**
-- **An int too large for a float, beside a float or under `rel=`, ends the case as `raised: OverflowError`.**
+- **Beside a float, an int too large for a float ends the case as `raised: OverflowError`.** An expected int that large does so under `rel=`, unless the reading equals it.
 - **An `approx` in the argument of `startswith` raises a `TypeError` in the run.** Selection does not refuse it.
-- **Selection does not see an `approx` that a case gives to an input.** In a set, as a key, or beside a bare `!=` or `<`, it raises a `TypeError` in the run. In a list, `got in [want]` and `[got] != [want]` run.
-- **`immutable-input` passes `value == want`, where each is an input and the case gives `want` an `approx`.** With a literal float, that check refuses it.
+- **Selection does not see where a test puts an `approx` that a case gives.** In a set, as a key, or beside a bare `!=` or `<`, it raises a `TypeError` in the run. In a list, `got in [want]` and `[got] != [want]` run.
+- **An `approx` that raises in a `case(…)` blocks each test of its module.** Python builds the values of each case as the module loads.
+- **Selection computes no tolerance.** `approx(0.3, abs=1 - 2)` ends the case as `raised: ValueError`.
+- **An `approx` under another name is refused.** After `from purba import approx as near`, `got == near(0.3, abs=1e-9)` is `computed-expected`.
 - **A suppression does not let `got in [approx(0.3, abs=1e-9)]` run, though Python can run it.** `piece-arguments` sits in the tier that no suppression helps.
-- **`round(got, -2) == 1200` and `round(got, ndigits=1) == 0.3` stay legal.** So does a gap or a rounding by hand against an input of a case.
+- **`round(got, -2) == 1200`, `round(got, ndigits=1) == 0.3` and `round(got, 2) == approx(0.3, abs=1e-9)` stay legal.** So does a gap or a rounding by hand against an input of a case.
 - **No line names `approx` when a test compares a computed float by a plain `==`.** `0.1 + 0.2 == 0.3` fails, and shows the two values.
 
 ## Confirmation
 
-No command checks it yet, because the kit holds no `approx`.
-The build of the piece adds a test of each line, and a case of each check to `tests/strictness.bats`.
+`mise run test:rust` checks each line of the table, what stays legal, and what an `approx` equals outside a run.
+`mise run test:wheel` checks the figure, the `why` line, the stub, and a case of each check on the installed purba.
 
 [How does a test compare a float that the code under test computed?](https://github.com/kalonji-tools/purba/issues/1865) decided this record.
 [A bool equals only a bool in an expectation](a-bool-equals-only-a-bool-in-an-expectation.md#decision-outcome) decides the `why` line of each other `==`.

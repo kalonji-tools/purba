@@ -29,19 +29,19 @@ No record decides an expectation that checks no code of the test, such as one th
 
 ## Decision Outcome
 
-**Reach:** `crates/parsing/src/facts.rs` `crates/assertion/src/rewrite.rs` `crates/assertion/src/hooks.rs` `crates/assertion/src/judge.rs` `crates/execution/src/lib.rs` `crates/selection/src/strict_check.rs` `crates/parsing/tests/facts.rs` `crates/assertion/tests/load.rs` `crates/execution/tests/run.rs` `tests/immutable_input.bats` `tests/immutable_input/**` `tests/strictness.bats` `tests/strictness/test_immutable_input*.py`
+**Reach:** `crates/parsing/src/facts.rs` `crates/assertion/src/rewrite.rs` `crates/assertion/src/hooks.rs` `crates/assertion/src/judge.rs` `crates/execution/src/lib.rs` `crates/kit/src/approx.rs` `crates/selection/src/strict_check.rs` `crates/parsing/tests/facts.rs` `crates/assertion/tests/load.rs` `crates/execution/tests/run.rs` `tests/approx.bats` `tests/approx/test_inputs.py` `tests/immutable_input.bats` `tests/immutable_input/**` `tests/strictness.bats` `tests/strictness/test_immutable_input*.py`
 
 **Area:** assertion, strictness
 
 **An expectation that reads only inputs that no act can change is a project error of its case, `[immutable-input]`.**
 It won because only its run told anything of an expectation that checks no code of the test.
 
-- **A value that no act can change is a `str`, `bytes`, an `int`, a `float`, a `bool` or `None`.** So is a tuple whose items are such values, at any depth. A subclass of these counts too.
+- **A value that no act can change is a `str`, `bytes`, an `int`, a `float`, a `bool`, `None` or [purba's `approx`](a-test-compares-a-computed-float-by-an-approx.md#decision-outcome).** So is a tuple whose items are such values, at any depth. A subclass of these counts too.
 - **purba judges the value that each input holds at the reading, in the frame of the test, as the case runs.** An input that a fixture builds counts, as an input that a case gives does.
 - **A parameter with a plain default counts as an [input](../../CONTEXT.md#input) too.**
-- **The expectation reads only inputs when each other name that it reads is a builtin that neither the test nor its module binds.** `open` is no such builtin, as it reads a file that the act can change.
+- **The expectation reads only inputs when each other name that it reads is a builtin that neither the test nor its module binds.** A name that holds purba's `approx`, or the module `purba`, counts as such a builtin. `open` is no such builtin, as it reads a file that the act can change.
 - **A parameter that the body binds again is no input, so an expectation that reads one reads more than inputs.**
-- **The line names the first input in source order, and the class of its value.**
+- **The line names the first input in source order, and the class of its value.** For an `approx`, that is the class of its number.
 - **The check sits in the practice tier.** A suppression with a reason lets the case run, and purba still reads the expectation. Its verdict shows under the case as a suppressed verdict.
 - **The refusal joins row 3 of the order of a case's line, beside an expectation that read an iterator.**
 
@@ -50,6 +50,7 @@ It won because only its run told anything of an expectation that checks no code 
 | `assert decl.lower() == expect`, `expect="foo_bar"` | refused: reads `decl`, a `str` |
 | `assert len(decl) == 7`, `assert isinstance(decl, str)` | refused: `len` and `isinstance` no read |
 | `assert pair == ("a", ("b", 1))`, `pair` an input | refused: reads `pair`, a `tuple` |
+| `assert value == approx(0.3, abs=1e-9)`, `value=0.3` | refused: `approx` no read |
 | `assert decl == "Foo_Bar"`, `decl` built by a fixture | refused: reads `decl`, a `str` |
 | `assert rows == ["a"]`, `rows=["a"]` | no: a list |
 | `assert param.name == decl`, `param` from the act | no: `param` is no input |
