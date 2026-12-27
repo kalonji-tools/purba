@@ -266,6 +266,9 @@ extern "C" fn native_handler(signum: libc::c_int) {
             unsafe { *errno = saved };
             return;
         }
+        if crate::death::one() {
+            crate::death::second(); // PROTOTYPE (#1807)
+        }
         end_children();
         set_action(signum, libc::SIG_DFL);
         change_mask(libc::SIG_UNBLOCK, &[signum]);
@@ -276,7 +279,8 @@ extern "C" fn native_handler(signum: libc::c_int) {
             libc::_exit(128 + signum)
         }
     }
-    if is_purba() {
+    // PROTOTYPE (#1807): the first process that an interrupt reaches signals the rest.
+    if !crate::death::first(signum) && is_purba() {
         forward(signum);
     }
     if is_purba() && !PRINTED.swap(true, Ordering::SeqCst) {
@@ -386,6 +390,13 @@ pub fn adopt(signum: i32) {
         // stderr may refuse the write. The run stops either way.
         let _ = io::stderr().write_all(interrupt_line(signum));
     }
+}
+
+/// PROTOTYPE (#1807): a process that forked as the first interrupt landed drops
+/// the mark that it inherited, so that it takes the interrupt itself.
+pub fn forget() {
+    KEPT.store(0, Ordering::SeqCst);
+    ARRIVED.store(0, Ordering::SeqCst);
 }
 
 /// Keeps `pid` as the zygote that runs now, or 0 once it ended.

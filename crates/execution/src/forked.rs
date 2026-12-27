@@ -212,7 +212,9 @@ fn live_as_zygote(
         fds.truncate(at_watch);
         // PROTOTYPE: the first interrupt that reaches the zygote reaches each case's group.
         let signum = interrupt::first();
-        if signum != 0 && !fanned {
+        if crate::death::stopped() != 0 {
+            open = false; // PROTOTYPE (#1807): each case has its own signal already.
+        } else if signum != 0 && !fanned {
             fanned = true;
             // PROTOTYPE: an interrupt starts no new case, though asks wait in the pipe.
             open = false;
@@ -230,7 +232,8 @@ fn live_as_zygote(
                     unsafe { libc::kill(*pid, libc::SIGUSR1) };
                 } else if *warned && now >= *started + limit + grace {
                     // SAFETY: `kill` takes the group of a case that this zygote forked.
-                    unsafe { libc::kill(-*pid, libc::SIGKILL) };
+                    let whom = if crate::death::one() { *pid } else { -*pid };
+                    unsafe { libc::kill(whom, libc::SIGKILL) };
                 }
             }
         }
@@ -250,7 +253,10 @@ fn live_as_zygote(
             // PROTOTYPE: end what the case left alive in its group, before its
             // zombie gives up the group's id.
             // SAFETY: `kill` takes the group of a case that this zygote forked.
-            unsafe { libc::kill(-pid, libc::SIGKILL) };
+            if !crate::death::one() {
+                unsafe { libc::kill(-pid, libc::SIGKILL) };
+            }
+            crate::death::ended(pid); // PROTOTYPE (#1807)
             let waited = wait(pid);
             crate::death::case_reaped(pid); // PROTOTYPE (#1874)
             match waited {
@@ -262,7 +268,7 @@ fn live_as_zygote(
                 Err(error) => panic!("purba cannot wait for its child {pid}: {error}"),
             }
         }
-        if !(listens && fds.last().is_some_and(|fd| fd.revents != 0)) {
+        if !(open && listens && fds.last().is_some_and(|fd| fd.revents != 0)) {
             continue;
         }
         let Ok(Some(Ok(message))) = Message::read(&mut tests) else {
@@ -296,6 +302,7 @@ fn live_as_zygote(
                 &[u8::try_from(slot).unwrap_or(u8::MAX)],
             ));
         }
+        crate::death::race(); // PROTOTYPE (#1807)
         match fork(py) {
             Ok(Forked::Child) => {
                 restore(&held);
@@ -304,8 +311,10 @@ fn live_as_zygote(
                 // forks; and it dies with the zygote.
                 // SAFETY: both act on this process alone.
                 unsafe {
-                    libc::setpgid(0, 0);
-                    if std::env::var_os("PURBA_PROTO_NO_KERNEL").is_none() {
+                    if !crate::death::one() {
+                        libc::setpgid(0, 0);
+                    }
+                    if !crate::death::one() && std::env::var_os("PURBA_PROTO_NO_KERNEL").is_none() {
                         libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL);
                     }
                 }
@@ -743,6 +752,11 @@ impl Readers for Forks {
 fn read(py: Python<'_>, later: Range<usize>) -> Alone {
     let mut verdicts = Vec::new();
     for index in later {
+        // PROTOTYPE (#1807): an interrupt forks no further reader.
+        if crate::death::stopped() != 0 {
+            let stopped = Stop::Refused(format!("{CANNOT_READ}: an interrupt stopped the run"));
+            return Alone::Read(verdicts, Some(stopped));
+        }
         let held = hold();
         let pid = match fork(py) {
             Ok(Forked::Child) => {
@@ -757,6 +771,7 @@ fn read(py: Python<'_>, later: Range<usize>) -> Alone {
                 return Alone::Read(verdicts, Some(refused));
             }
         };
+        crate::death::ended(pid); // PROTOTYPE (#1807)
         let waited = wait(pid);
         crate::death::case_reaped(pid); // PROTOTYPE (#1874)
         restore(&held);

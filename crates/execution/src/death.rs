@@ -8,7 +8,7 @@
 use std::io;
 use std::os::fd::{AsRawFd, IntoRawFd, OwnedFd};
 use std::sync::OnceLock;
-use std::sync::atomic::{AtomicI32, AtomicPtr, Ordering::SeqCst};
+use std::sync::atomic::{AtomicBool, AtomicI32, AtomicPtr, Ordering::SeqCst};
 use std::time::{Duration, Instant};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -43,6 +43,78 @@ pub fn grace() -> Duration {
 struct Page {
     zygote: AtomicI32,
     cases: [AtomicI32; 64],
+    /// PROTOTYPE (#1807): 0, then the first interrupt's signal, then `KILLED`
+    /// at a second interrupt.
+    stage: AtomicI32,
+}
+
+/// PROTOTYPE (#1807): `PURBA_PROTO_GROUP=one` keeps each process of the run in
+/// purba's process group, and signals each one by its pid.
+static ONE: AtomicBool = AtomicBool::new(false);
+const KILLED: i32 = -1;
+
+pub fn one() -> bool {
+    ONE.load(SeqCst)
+}
+
+/// The signal of the first interrupt that reached a process of the run, or 0.
+pub fn stopped() -> i32 {
+    page()
+        .filter(|_| one())
+        .map_or(0, |page| page.stage.load(SeqCst))
+}
+
+/// In the native handler, at the first interrupt of a process. The first
+/// process of the run to come here signals each other one, once. It calls only
+/// what a signal handler may call. Gives false where no zygote is known yet.
+pub fn first(signum: i32) -> bool {
+    let Some(page) = page().filter(|_| one()) else {
+        return false;
+    };
+    if page
+        .stage
+        .compare_exchange(0, signum, SeqCst, SeqCst)
+        .is_ok()
+    {
+        let own = crate::fork::pid();
+        for slot in std::iter::once(&page.zygote).chain(&page.cases) {
+            let pid = slot.load(SeqCst);
+            if pid != own {
+                send(pid, signum);
+            }
+        }
+    }
+    page.zygote.load(SeqCst) > 0
+}
+
+/// In purba's native handler, at a second interrupt: kills each process.
+pub fn second() {
+    if let Some(page) = page() {
+        page.stage.store(KILLED, SeqCst);
+        for slot in std::iter::once(&page.zygote).chain(&page.cases) {
+            send(slot.load(SeqCst), libc::SIGKILL);
+        }
+    }
+}
+
+/// Before the process that forked `pid` reaps it: waits for its end, and takes
+/// its pid off the page while the kernel still keeps the pid.
+pub fn ended(pid: i32) {
+    if !one() {
+        return;
+    }
+    let mut info: libc::siginfo_t = unsafe { std::mem::zeroed() };
+    while unsafe {
+        libc::waitid(
+            libc::P_PID,
+            pid as libc::id_t,
+            &mut info,
+            libc::WEXITED | libc::WNOWAIT,
+        )
+    } != 0
+        && io::Error::last_os_error().kind() == io::ErrorKind::Interrupted
+    {}
+    case_reaped(pid);
 }
 
 static PAGE: AtomicPtr<Page> = AtomicPtr::new(std::ptr::null_mut());
@@ -56,7 +128,9 @@ fn page() -> Option<&'static Page> {
 
 /// In purba, before each fork of a zygote.
 pub fn start() {
-    if mode() == Mode::Off || page().is_some() {
+    let one = std::env::var("PURBA_PROTO_GROUP").is_ok_and(|group| group == "one");
+    ONE.store(one, SeqCst);
+    if (mode() == Mode::Off && !one) || page().is_some() {
         return;
     }
     let raw = unsafe {
@@ -71,6 +145,9 @@ pub fn start() {
     };
     assert!(raw != libc::MAP_FAILED, "PROTOTYPE: mmap");
     PAGE.store(raw.cast(), SeqCst);
+    if mode() == Mode::Off {
+        return;
+    }
     let (read, write) = io::pipe().expect("PROTOTYPE: pipe");
     let (read, write) = (
         OwnedFd::from(read).into_raw_fd(),
@@ -182,6 +259,28 @@ fn register(page: &Page) {
         page.cases.iter().find(free).is_some(),
         "PROTOTYPE: 64 slots"
     );
+    // PROTOTYPE (#1807): it registers, then reads the stage. A second interrupt
+    // sets the stage, then reads each pid. So one of the two sees the other.
+    match stopped() {
+        0 => {}
+        KILLED => unsafe { libc::_exit(0) },
+        // The first interrupt came as this process forked, so nobody signalled it.
+        signum => {
+            crate::interrupt::forget();
+            unsafe { libc::raise(signum) };
+        }
+    }
+}
+
+/// `PURBA_PROTO_RACE_MS`: widens the time between the zygote's look at the
+/// stage and its fork, to probe an interrupt that lands there.
+pub fn race() {
+    if let Some(ms) = std::env::var("PURBA_PROTO_RACE_MS")
+        .ok()
+        .and_then(|ms| ms.parse().ok())
+    {
+        std::thread::sleep(Duration::from_millis(ms));
+    }
 }
 
 /// In the process that forked `pid`, once it reaped it.

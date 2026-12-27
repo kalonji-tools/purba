@@ -279,8 +279,8 @@ static PLACED: std::sync::Mutex<(Option<File>, Vec<u8>)> =
     std::sync::Mutex::new((None, Vec::new()));
 
 /// PROTOTYPE: the place of the child of the ask at `index`, as the zygote wrote
-/// it; 0 when the pipe ended.
-fn placed(index: usize) -> usize {
+/// it; `None` when the pipe ended.
+fn placed(index: usize) -> Option<usize> {
     use std::io::Read;
     let mut placed = PLACED
         .lock()
@@ -290,10 +290,10 @@ fn placed(index: usize) -> usize {
         let mut byte = [0u8];
         match pipe.as_mut().map(|pipe| pipe.read_exact(&mut byte)) {
             Some(Ok(())) => read.push(byte[0]),
-            _ => return 0,
+            _ => return None,
         }
     }
-    usize::from(read[index])
+    Some(usize::from(read[index]))
 }
 
 /// PROTOTYPE: the pid of the case that purba reads now, with cases side by side.
@@ -499,7 +499,12 @@ impl Zygote {
         let mut threads = Vec::new();
         let cased = match asked {
             Ok(index) => {
-                self.slot = placed(index);
+                let place = placed(index);
+                // PROTOTYPE (#1807): the zygote read no ask after an interrupt.
+                if place.is_none() && crate::death::stopped() != 0 {
+                    return Gave::Unreached;
+                }
+                self.slot = place.unwrap_or(0);
                 self.case(function, marks, &mut threads)
             }
             Err(status) => Cased::Ran {
@@ -754,7 +759,7 @@ impl Zygote {
             return (Ok(Err(Refusal::End(status))), false, Vec::new());
         }
         // PROTOTYPE: a replay reads the place that the zygote gave it.
-        self.slot = placed(ASKED.load(std::sync::atomic::Ordering::SeqCst) - 1);
+        self.slot = placed(ASKED.load(std::sync::atomic::Ordering::SeqCst) - 1).unwrap_or(0);
         let Sent {
             verdict,
             refused,
