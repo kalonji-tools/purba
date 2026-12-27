@@ -13,3 +13,4 @@ It answers [Which cases does an interrupt reach while cases run side by side?](h
 Without it, each case has a process group of its own, as the joint prototype built it.
 
 `python -I probe.py <purba>` runs each scenario on both designs, each in a terminal of its own. Linux only. `raw/` holds its output.
+In `raw/`, the home folder reads `~`, and the wheel is that of `ddf6ac74`.

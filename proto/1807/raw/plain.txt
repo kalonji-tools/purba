@@ -1,0 +1,162 @@
+## ctrl-c
+  one group: 3.61-3.72 s after the last key
+    5x -2; left none; announced 1x
+      test_plain interrupted
+      test_child interrupted
+      test_deaf passed
+      test_fourth interrupted
+      5 cases: 1 passed, 3 interrupted, 1 unreached
+  a group per case: 3.58-3.72 s after the last key
+    5x -2; left none; announced 1x
+      test_plain interrupted
+      test_child interrupted
+      test_deaf passed
+      test_fourth interrupted
+      test_later project error: the module's process exited 0
+      5 cases: 1 passed, 3 interrupted, 1 blocked; 1 project error
+## ctrl-c, N=1
+  one group: 0.01-0.01 s after the last key
+    3x -2; left none; announced 1x
+      test_plain interrupted
+      5 cases: 1 interrupted, 4 unreached
+  a group per case: 0.01-0.01 s after the last key
+    3x -2; left none; announced 1x
+      test_plain interrupted
+      5 cases: 1 interrupted, 4 unreached
+## ctrl-c, N=16
+  one group: 3.6-3.62 s after the last key
+    3x -2; left none; announced 1x
+      test_plain interrupted
+      test_child interrupted
+      test_deaf passed
+      test_fourth interrupted
+      test_later passed
+      5 cases: 2 passed, 3 interrupted
+  a group per case: 3.55-3.59 s after the last key
+    3x -2; left none; announced 1x
+      test_plain interrupted
+      test_child interrupted
+      test_deaf passed
+      test_fourth interrupted
+      test_later passed
+      5 cases: 2 passed, 3 interrupted
+## ctrl-c twice
+  one group: 0.0-0.0 s after the last key
+    5x -2; left none; announced 1x
+      test_plain interrupted
+      test_child interrupted
+  a group per case: 0.0-0.0 s after the last key
+    5x -2; left none; announced 1x
+      test_plain interrupted
+      test_child interrupted
+## ctrl-z
+  one group: no end
+    3x stopped; left ['purba', 'purba', 'purba', 'purba', 'purba', 'purba', 'purba', 'sleep']; announced 0x; 7 of 8 processes stopped
+  a group per case: no end
+    3x stopped; left ['purba', 'purba', 'purba']; announced 0x; 2 of 8 processes stopped
+## ctrl-z, then fg
+  one group: 2.81-2.81 s after the last key
+    3x 0; left none; announced 0x; 7 of 8 processes stopped
+      test_plain passed
+      test_child passed
+      test_deaf passed
+      test_fourth passed
+      test_later passed
+      5 cases: 5 passed
+  a group per case: 2.81-2.82 s after the last key
+    3x 0; left none; announced 0x; 2 of 8 processes stopped
+      test_plain passed
+      test_child passed
+      test_deaf passed
+      test_fourth passed
+      test_later passed
+      5 cases: 5 passed
+## sigterm to purba
+  one group: 0.26-0.27 s after the last key
+    3x -15; left ['sleep']; announced 1x
+      test_plain interrupted
+      test_child interrupted
+      test_deaf interrupted
+      test_fourth interrupted
+      5 cases: 4 interrupted, 1 unreached
+    1x -15; left ['sleep']; announced 1x
+      test_plain interrupted
+      ~/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/lib/python3.13/subprocess.py:1140: ResourceWarning: subprocess 329753 is still running
+        _warn("subprocess %s is still running" % self.pid,
+      ResourceWarning: Enable tracemalloc to get the object allocation traceback
+      test_child interrupted
+      test_deaf interrupted
+      test_fourth interrupted
+      5 cases: 4 interrupted, 1 unreached
+    1x -15; left ['sleep']; announced 1x
+      test_plain interrupted
+      ~/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/lib/python3.13/subprocess.py:1140: ResourceWarning: subprocess 329822 is still running
+        _warn("subprocess %s is still running" % self.pid,
+      ResourceWarning: Enable tracemalloc to get the object allocation traceback
+      test_child interrupted
+      test_deaf interrupted
+      test_fourth interrupted
+      5 cases: 4 interrupted, 1 unreached
+  a group per case: 0.01-0.02 s after the last key
+    5x -15; left none; announced 1x
+      test_plain interrupted
+      test_child interrupted
+      test_deaf interrupted
+      test_fourth interrupted
+      test_later project error: the module's process exited 0
+      5 cases: 4 interrupted, 1 blocked; 1 project error
+## sigterm to purba twice
+  one group: 0.27-0.27 s after the last key
+    4x -15; left ['sleep']; announced 1x
+      test_plain interrupted
+      test_child interrupted
+      test_deaf interrupted
+      test_fourth interrupted
+      5 cases: 4 interrupted, 1 unreached
+    1x -15; left ['sleep']; announced 1x
+      test_plain interrupted
+      ~/.local/share/uv/python/cpython-3.13.13-linux-x86_64-gnu/lib/python3.13/subprocess.py:1140: ResourceWarning: subprocess 330957 is still running
+        _warn("subprocess %s is still running" % self.pid,
+      ResourceWarning: Enable tracemalloc to get the object allocation traceback
+      test_child interrupted
+      test_deaf interrupted
+      test_fourth interrupted
+      5 cases: 4 interrupted, 1 unreached
+  a group per case: 0.02-0.03 s after the last key
+    5x -15; left none; announced 1x
+      test_plain interrupted
+      test_child interrupted
+      test_deaf interrupted
+      test_fourth interrupted
+      test_later project error: the module's process exited 0
+      5 cases: 4 interrupted, 1 blocked; 1 project error
+## ctrl-c, a test reads the terminal
+  one group: 0.01-0.02 s after the last key
+    5x -2; left none; announced 1x
+      test_plain interrupted
+      test_tty interrupted
+      2 cases: 2 interrupted
+  a group per case: no end
+    5x still runs after 8 s; left ['purba', 'purba', 'purba', 'purba']; announced 1x
+      test_plain interrupted
+## a test interrupts itself
+  one group: 0.62-0.65 s after the last key
+    5x -2; left none; announced 1x
+      test_plain interrupted
+      test_self interrupted
+      test_third interrupted
+      test_fourth interrupted
+      5 cases: 4 interrupted, 1 unreached
+  a group per case: 4.11-4.19 s after the last key
+    5x -2; left none; announced 1x
+      test_plain passed
+      test_self interrupted
+      test_third passed
+      test_fourth passed
+      test_later passed
+      5 cases: 4 passed, 1 interrupted
+## sigkill to purba
+  one group: 0.0-0.01 s after the last key
+    3x -9; left ['sleep']; announced 0x
+  a group per case: 0.0-0.01 s after the last key
+    3x -9; left none; announced 0x
