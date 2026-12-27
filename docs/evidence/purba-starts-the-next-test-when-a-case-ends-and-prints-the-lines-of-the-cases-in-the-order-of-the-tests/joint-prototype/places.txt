@@ -1,0 +1,23 @@
+## slow first test, median of 5
+fixed places, N=1                          3168 ms
+fixed places k mod N, N=4                  1531 ms
+first free place, N=4                      1044 ms
+first free place, N=16                     1044 ms
+## replay at N=4
+-- t1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+purba: internal error: execution: PROTOTYPE: no replay while cases run side by side
+purba: an internal error is a bug in purba 0.0.0, on CPython 3.13.13, linux x86_64.
+purba: report it at https://github.com/kalonji-tools/purba/issues/new?template=defect.md
+exit 125
+-- now
+test_replay.py::test_4 passed
+test_replay.py::test_5 passed
+test_replay.py::test_6 passed
+7 cases: 7 passed
+exit 0
+-- now, N=1
+test_replay.py::test_5 passed
+test_replay.py::test_6 passed
+7 cases: 7 passed
+replay folder: N=4 output = N=1

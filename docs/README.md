@@ -93,6 +93,7 @@
 - [purba can run the cases of a module side by side from the module's zygote, and runs the modules in turn](decisions/purba-can-run-the-cases-of-a-module-side-by-side-from-the-modules-zygote-and-runs-the-modules-in-turn.md)
 - [purba cancels and names each task that an async case leaves, and the case keeps its outcome](decisions/purba-cancels-and-names-each-task-that-an-async-case-leaves-and-the-case-keeps-its-outcome.md)
 - [purba ends each child that the process of a case leaves alive](decisions/purba-ends-each-child-that-the-process-of-a-case-leaves-alive.md)
+- [purba interrupts each case that still runs at a refused write](decisions/purba-interrupts-each-case-that-still-runs-at-a-refused-write.md)
 - [purba puts a case's temporary directory back after each fork that reads an expectation alone](decisions/purba-puts-a-cases-temporary-directory-back-after-each-fork-that-reads-an-expectation-alone.md)
 - [purba puts a test module's base folder first on sys.path](decisions/purba-puts-a-test-modules-base-folder-first-on-sys-path.md)
 - [purba puts the folders of pythonpath after the base folder](decisions/purba-puts-the-folders-of-pythonpath-after-the-base-folder.md)
@@ -102,6 +103,7 @@
 - [purba runs an async test, and designs it before version 1](decisions/purba-runs-an-async-test-and-designs-it-before-version-1.md)
 - [purba runs one case of a module at a time, unless a flag, a variable or the project raises `cases-at-once`](decisions/purba-runs-one-case-of-a-module-at-a-time-unless-a-flag-a-variable-or-the-project-raises-cases-at-once.md)
 - [purba seeds `random` in each case, and a replay and a reader draw what their case drew](decisions/purba-seeds-random-in-each-case-and-a-replay-and-a-reader-draw-what-their-case-drew.md)
+- [purba starts the next test when a case ends, and prints the lines of the cases in the order of the tests](decisions/purba-starts-the-next-test-when-a-case-ends-and-prints-the-lines-of-the-cases-in-the-order-of-the-tests.md)
 - [purba stops a test that runs past a time limit](decisions/purba-stops-a-test-that-runs-past-a-time-limit.md)
 
 ### fixtures
@@ -205,7 +207,9 @@
 - [An interrupted run prints its count, and dies by the signal](decisions/an-interrupted-run-prints-its-count-and-dies-by-the-signal.md)
 - [Fixtures undoes only a stock, even after a first interrupt](decisions/fixtures-undoes-only-a-stock-even-after-a-first-interrupt.md)
 - [purba ends each child that the process of a case leaves alive](decisions/purba-ends-each-child-that-the-process-of-a-case-leaves-alive.md)
+- [purba interrupts each case that still runs at a refused write](decisions/purba-interrupts-each-case-that-still-runs-at-a-refused-write.md)
 - [purba runs an async case on a loop of its own, in one task from its first input to its last undo](decisions/purba-runs-an-async-case-on-a-loop-of-its-own-in-one-task-from-its-first-input-to-its-last-undo.md)
+- [purba starts the next test when a case ends, and prints the lines of the cases in the order of the tests](decisions/purba-starts-the-next-test-when-a-case-ends-and-prints-the-lines-of-the-cases-in-the-order-of-the-tests.md)
 
 ### errors
 

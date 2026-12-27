@@ -44,14 +44,15 @@ The modules of a run still go in turn.
 No command checks it yet.
 [What shape, design and architecture does execution take, once the open questions of this map are decided?](https://github.com/kalonji-tools/purba/issues/1785) decides which part holds it.
 
-Two records and the issues below decide what changes when cases run side by side:
+The records and the issues below decide what changes when cases run side by side:
 
 - [purba runs one case of a module at a time, unless a flag, a variable or the project raises `cases-at-once`](purba-runs-one-case-of-a-module-at-a-time-unless-a-flag-a-variable-or-the-project-raises-cases-at-once.md#decision-outcome)
 - [A case that takes a stock runs alone](a-case-that-takes-a-stock-runs-alone.md#decision-outcome)
+- [purba starts the next test when a case ends, and prints the lines of the cases in the order of the tests](purba-starts-the-next-test-when-a-case-ends-and-prints-the-lines-of-the-cases-in-the-order-of-the-tests.md#decision-outcome)
+- [purba interrupts each case that still runs at a refused write](purba-interrupts-each-case-that-still-runs-at-a-refused-write.md#decision-outcome)
 - [Which case does the walk of the tree charge with a file that changed while cases ran side by side?](https://github.com/kalonji-tools/purba/issues/1806)
 - [Which cases does an interrupt reach while cases run side by side?](https://github.com/kalonji-tools/purba/issues/1807)
 - [What does the tester see of what tests write while cases run side by side?](https://github.com/kalonji-tools/purba/issues/1808)
-- [Which test starts when a case ends, and in which order do the lines of the cases print?](https://github.com/kalonji-tools/purba/issues/1809)
 
 A replay needs a pipe of its own ([issuecomment-8066871512.md L3](../evidence/purba-can-run-the-cases-of-a-module-side-by-side-from-the-modules-zygote-and-runs-the-modules-in-turn/side-by-side-prototype/issuecomment-8066871512.md)).
 A judgement: it needs nothing else, so no issue decides it.
