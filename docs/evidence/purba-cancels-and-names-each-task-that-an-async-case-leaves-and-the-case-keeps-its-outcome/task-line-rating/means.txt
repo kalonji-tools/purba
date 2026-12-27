@@ -1,0 +1,12 @@
+A s1	3.67	4 · 3 · 4
+B s1	4.67	5 · 4 · 5
+oxitest s1	2.00	2_(nearest:_helper_nested_in_the_test) · 2_(nearest_variant) · 2
+pytest s1	1.00	1 · 1 · 1
+A s2	4.00	4 · 4 · 4
+B s2	5.00	5 · 5 · 5
+oxitest s2	3.00	3_(nearest:_helper_nested_in_the_test) · 3_(nearest_variant) · 3
+pytest s2	1.00	1 · 1 · 1
+A s3	3.00	3 · 3 · 3
+B s3	4.00	4 · 4 · 4
+oxitest s3	2.00	2 · 2 · 2
+pytest s3	1.00	1 · 1 · 1

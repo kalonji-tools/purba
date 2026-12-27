@@ -1,0 +1,22 @@
+== seed 1, wheel A
+tests/cashews/test_add_prefix.py::test_add_prefix_set::set_memory project error: [task-left-pending] tests/cashews/test_add_prefix.py:92 started a task of warm, which was pending at the end of the case and is cancelled
+tests/cashews/test_add_prefix.py::test_add_prefix_set::set_transactional project error: [task-left-pending] tests/cashews/test_add_prefix.py:92 started a task of warm, which was pending at the end of the case and is cancelled
+16 cases: 16 passed; 2 project errors
+== seed 1, wheel B
+tests/cashews/test_add_prefix.py::test_add_prefix_set::set_memory project error: [task-left-pending] tests/cashews/test_add_prefix.py:92 started a task of warm, which was pending when the test returned and is cancelled
+tests/cashews/test_add_prefix.py::test_add_prefix_set::set_transactional project error: [task-left-pending] tests/cashews/test_add_prefix.py:92 started a task of warm, which was pending when the test returned and is cancelled
+16 cases: 16 passed; 2 project errors
+== seed 2, wheel A
+tests/cashews/test_add_prefix.py::test_add_prefix_set::set_memory project error: [task-left-pending] tests/cashews/test_add_prefix.py:87 started a task of CommandsTagsWrapper.set, which was pending at the end of the case and is cancelled
+tests/cashews/test_add_prefix.py::test_add_prefix_set::set_transactional project error: [task-left-pending] tests/cashews/test_add_prefix.py:87 started a task of CommandsTagsWrapper.set, which was pending at the end of the case and is cancelled
+16 cases: 16 passed; 2 project errors
+== seed 2, wheel B
+tests/cashews/test_add_prefix.py::test_add_prefix_set::set_memory project error: [task-left-pending] tests/cashews/test_add_prefix.py:87 started a task of CommandsTagsWrapper.set, which was pending when the test returned and is cancelled
+tests/cashews/test_add_prefix.py::test_add_prefix_set::set_transactional project error: [task-left-pending] tests/cashews/test_add_prefix.py:87 started a task of CommandsTagsWrapper.set, which was pending when the test returned and is cancelled
+16 cases: 16 passed; 2 project errors
+== seed 3, wheel A
+tests/cashews/test_add_prefix.py::test_expiring project error: [task-left-pending] tests/cashews/test_add_prefix.py:203 started a task of Memory._remove_expired, which was pending at the end of the case and is cancelled
+17 cases: 17 passed; 1 project error
+== seed 3, wheel B
+tests/cashews/test_add_prefix.py::test_expiring project error: [task-left-pending] tests/cashews/test_add_prefix.py:203 started a task of Memory._remove_expired, which was pending at the end of the case and is cancelled
+17 cases: 17 passed; 1 project error

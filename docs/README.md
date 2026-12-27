@@ -89,6 +89,7 @@
 - [Execution refuses an async fixture until purba runs an async test](decisions/execution-refuses-an-async-fixture-until-purba-runs-an-async-test.md)
 - [Execution runs the modules of a run through one call, from what command builds for each test](decisions/execution-runs-the-modules-of-a-run.md)
 - [purba can run the cases of a module side by side from the module's zygote, and runs the modules in turn](decisions/purba-can-run-the-cases-of-a-module-side-by-side-from-the-modules-zygote-and-runs-the-modules-in-turn.md)
+- [purba cancels and names each task that an async case leaves, and the case keeps its outcome](decisions/purba-cancels-and-names-each-task-that-an-async-case-leaves-and-the-case-keeps-its-outcome.md)
 - [purba ends each child that the process of a case leaves alive](decisions/purba-ends-each-child-that-the-process-of-a-case-leaves-alive.md)
 - [purba puts a case's temporary directory back after each fork that reads an expectation alone](decisions/purba-puts-a-cases-temporary-directory-back-after-each-fork-that-reads-an-expectation-alone.md)
 - [purba runs an async case on a loop of its own, in one task from its first input to its last undo](decisions/purba-runs-an-async-case-on-a-loop-of-its-own-in-one-task-from-its-first-input-to-its-last-undo.md)
@@ -206,6 +207,7 @@
 - [An outcome and an error live in a crate that links no Python](decisions/an-outcome-and-an-error-live-in-a-crate-that-links-no-python.md)
 - [Fixtures undoes stocks in reverse order, and a stock's method that raises is a project error](decisions/fixtures-undoes-stocks-in-reverse-order-and-a-stocks-method-that-raises-is-a-project-error.md)
 - [Of the exceptions CPython ignores, only a thread's is a project error](decisions/of-the-exceptions-cpython-ignores-only-a-threads-is-a-project-error.md)
+- [purba cancels and names each task that an async case leaves, and the case keeps its outcome](decisions/purba-cancels-and-names-each-task-that-an-async-case-leaves-and-the-case-keeps-its-outcome.md)
 - [purba names every name the fewest edits from an unknown word, within a third of it outside a query](decisions/purba-names-every-name-the-fewest-edits-from-an-unknown-word-within-a-third-of-it-outside-a-query.md)
 
 ## The pull-request workflow

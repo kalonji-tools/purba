@@ -1,0 +1,19 @@
+test_stray.py::test_s1_pending passed
+test_stray.py::test_s1_pending project error: [task-left-pending] test_stray.py:23 started a task of flush_later, which was pending at the end of the case and is cancelled
+test_stray.py::test_s2_raised passed
+test_stray.py::test_s2_raised project error: [task-raised] test_stray.py:34 started a task of boom, which raised RuntimeError: s2: stray task raised, and nothing awaited it
+test_stray.py::test_s3_done passed
+test_stray.py::test_s5_raise_on_cancel passed
+test_stray.py::test_s5_raise_on_cancel project error: [task-left-pending] test_stray.py:78 started a task of bad_cleanup, which was pending at the end of the case, is cancelled, and raised RuntimeError: s5: raised in its finally
+test_stray.py::test_s6_fixture_task passed
+test_stray.py::test_s6_fixture_task project error: [task-left-pending] test_stray.py:89 started a task of pinger.<locals>.ping, which was pending at the end of the case and is cancelled
+test_stray.py::test_s7_sync_own_loop project error: [second-path] line 105 reaches line 17 of flush_later, which did not run, and the lines before the first expectation take one path; [second-path] line 105 reaches line 18 of flush_later, which did not run, and the lines before the first expectation take one path
+test_stray.py::test_s8_race passed
+test_stray.py::test_s8_race project error: [task-raised] test_stray.py:116 started a task of racer, which raised RuntimeError: s8: raced the test, and nothing awaited it
+test_stray.py::test_s9_awaited passed
+test_stray.py::test_s10_read_raise passed
+test_stray.py::test_s11_cancelled_unawaited passed
+test_stray.py::test_s12_ends_in_undo passed
+test_stray.py::test_s13_undo_stops_it passed
+12 cases: 11 passed, 1 blocked; 6 project errors
+rerun 1 blocked: purba @.purba/failed.q

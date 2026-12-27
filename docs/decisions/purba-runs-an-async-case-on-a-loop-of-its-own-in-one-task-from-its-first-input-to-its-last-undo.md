@@ -58,7 +58,7 @@ No build lands on today's execution.
 The talk of the shape of execution decides when the build lands.
 The build waits until a replay runs to the end of its test.
 
-- **The first call of the case opens the loop, and the loop closes after the last undo.** A loop that the zygote holds goes through a fork with its pending task.
+- **The first call of the case opens the loop.** The loop closes after the last undo and the check of the tasks that the case left. A task that does not end after the check cancels it keeps the loop open until the case's process exits, as [purba cancels and names each task that an async case leaves, and the case keeps its outcome](purba-cancels-and-names-each-task-that-an-async-case-leaves-and-the-case-keeps-its-outcome.md#decision-outcome) says. A loop that the zygote holds goes through a fork with its pending task.
 - **The task runs each call of the case: each async input, each method of a stock, the test and each undo.** So the value of an async fixture stays on the loop and in the task of its test.
 - **The loop opens after execution first lists the descriptors of the case's process, so the case reads each later expectation by replay.** Execution lists them as the process starts, as [a case that holds a file descriptor it opened reads its later expectations by replay, L42 at `ed8820ae`](https://github.com/kalonji-tools/purba/blob/ed8820ae/docs/decisions/a-case-that-holds-a-file-descriptor-it-opened-reads-its-later-expectations-by-replay.md?plain=1#L42) says. A fork inside a running loop leaves the child with no running loop.
 - **The inputs build in the order of the test's parameters, inside the task.** [Fixtures undoes stocks in reverse order](fixtures-undoes-stocks-in-reverse-order-and-a-stocks-method-that-raises-is-a-project-error.md#decision-outcome) asks for that order. A sync fixture there sees the test's running loop.
@@ -97,7 +97,7 @@ tests/cashews/test_add_prefix.py::test_no_ping project error: RawBackend.sample 
 No command checks it yet.
 [What shape, design and architecture does execution take, once the open questions of this map are decided?](https://github.com/kalonji-tools/purba/issues/1785) decides which part holds it.
 [A replay runs to the end of its test](https://github.com/kalonji-tools/purba/issues/1791) comes before the build.
-[What does purba do with a task that a test started and did not await?](https://github.com/kalonji-tools/purba/issues/693) decides what purba does with a task that the test leaves pending.
+[purba cancels and names each task that an async case leaves, and the case keeps its outcome](purba-cancels-and-names-each-task-that-an-async-case-leaves-and-the-case-keeps-its-outcome.md#decision-outcome) holds what purba does with a task that the test leaves pending.
 [How long may a test run, who sets the limit, and what does purba print and undo when it stops a test?](https://github.com/kalonji-tools/purba/issues/1822) decides the limit and the lines of a stop, and may narrow which undo runs at the time limit.
 
 [On which loop and in which task does purba run an async test and an async fixture?](https://github.com/kalonji-tools/purba/issues/1781) decided this record.

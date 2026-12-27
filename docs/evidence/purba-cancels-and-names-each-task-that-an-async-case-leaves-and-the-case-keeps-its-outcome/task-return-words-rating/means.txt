@@ -1,0 +1,12 @@
+A s1	4.00	4 · 4 · 4
+B s1	5.00	5 · 5 · 5
+oxitest s1	2.00	2 · 2 · 2
+pytest s1	1.00	1 · 1 · 1
+A s2	3.67	3 · 4 · 4
+B s2	4.67	4 · 5 · 5
+oxitest s2	1.00	no_fault · 1 · 1
+pytest s2	1.00	no_fault · 1 · 1
+A s3	4.00	4 · 4 · 4
+B s3	4.00	4 · 4 · 4
+oxitest s3	2.00	2 · 2 · 2
+pytest s3	1.00	1 · 1 · 1

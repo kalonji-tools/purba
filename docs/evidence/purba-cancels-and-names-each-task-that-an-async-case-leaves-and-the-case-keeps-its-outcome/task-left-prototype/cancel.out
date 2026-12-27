@@ -1,0 +1,5 @@
+test_stray.py::test_s1_pending passed
+test_stray.py::test_s2_raised passed
+test_stray.py::test_s3_done passed
+test_stray.py::test_s4_stubborn interrupted
+10 cases: 3 passed, 1 interrupted, 6 unreached

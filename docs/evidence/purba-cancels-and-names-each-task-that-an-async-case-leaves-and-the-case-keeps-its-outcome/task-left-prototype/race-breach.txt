@@ -1,0 +1,3 @@
+     20 test_stray.py::test_s8_race passed
+      4 test_stray.py::test_s8_race project error: [task-left-pending] the case left a task pending (racer at test_stray.py:109), which is cancelled
+     16 test_stray.py::test_s8_race project error: [task-raised] a task of the case (racer at test_stray.py:109) raised RuntimeError: s8: raced the test, and nothing awaited it

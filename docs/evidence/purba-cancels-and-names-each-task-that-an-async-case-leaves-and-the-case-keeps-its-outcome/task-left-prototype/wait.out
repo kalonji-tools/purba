@@ -1,0 +1,7 @@
+test_stray.py::test_s1_pending passed
+test_stray.py::test_s1_pending project error: [task-raised] a task of the case (flush_later at test_stray.py:15) raised RuntimeError: s1: flush failed after the test, and nothing awaited it
+test_stray.py::test_s2_raised passed
+test_stray.py::test_s2_raised project error: [task-raised] a task of the case (boom at test_stray.py:28) raised RuntimeError: s2: stray task raised, and nothing awaited it
+test_stray.py::test_s3_done passed
+test_stray.py::test_s4_stubborn interrupted
+10 cases: 3 passed, 1 interrupted, 6 unreached; 2 project errors

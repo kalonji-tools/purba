@@ -1,0 +1,22 @@
+Task exception was never retrieved
+future: <Task finished name='Task-2' coro=<boom() done, defined at /tmp/tmp.Jr28eW3eOK/test_stray.py:28> exception=RuntimeError('s2: stray task raised')>
+Traceback (most recent call last):
+  File "/tmp/tmp.Jr28eW3eOK/test_stray.py", line 29, in boom
+    raise RuntimeError("s2: stray task raised")
+RuntimeError: s2: stray task raised
+unhandled exception during asyncio.run() shutdown
+task: <Task finished name='Task-2' coro=<bad_cleanup() done, defined at /tmp/tmp.Jr28eW3eOK/test_stray.py:68> exception=RuntimeError('s5: raised in its finally')>
+Traceback (most recent call last):
+  File "/tmp/tmp.Jr28eW3eOK/test_stray.py", line 70, in bad_cleanup
+    await asyncio.sleep(10)
+  File "/home/snregales/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/asyncio/tasks.py", line 665, in sleep
+    return await future
+           ^^^^^^^^^^^^
+asyncio.exceptions.CancelledError
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/tmp/tmp.Jr28eW3eOK/test_stray.py", line 73, in bad_cleanup
+    raise RuntimeError("s5: raised in its finally")
+RuntimeError: s5: raised in its finally

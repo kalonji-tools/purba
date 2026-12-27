@@ -1,0 +1,11 @@
+test_stray.py::test_s1_pending passed
+test_stray.py::test_s2_raised passed
+test_stray.py::test_s3_done passed
+test_stray.py::test_s5_raise_on_cancel passed
+test_stray.py::test_s6_fixture_task passed
+test_stray.py::test_s7_sync_own_loop project error: [second-path] line 105 reaches line 17 of flush_later, which did not run, and the lines before the first expectation take one path; [second-path] line 105 reaches line 18 of flush_later, which did not run, and the lines before the first expectation take one path
+test_stray.py::test_s8_race passed
+test_stray.py::test_s9_awaited passed
+test_stray.py::test_s10_read_raise passed
+9 cases: 8 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
