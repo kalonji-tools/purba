@@ -1,0 +1,167 @@
+commit 0fead6722fa2534dca63d440fa3b136a48813ce7
+Author: snregales-agent <327430342+snregales-agent@users.noreply.github.com>
+Date:   Fri Dec 25 22:46:06 2026 +0100
+
+    chore(proto): run a test that takes a stock alone (#1812)
+    
+    Assisted-by: Claude:claude-opus-5-5
+
+diff --git a/crates/execution/src/forked.rs b/crates/execution/src/forked.rs
+index 306e2301..4ae759ee 100644
+--- a/crates/execution/src/forked.rs
++++ b/crates/execution/src/forked.rs
+@@ -13,7 +13,7 @@ use std::sync::{Mutex, PoisonError};
+ use std::time::{Duration, Instant};
+ 
+ use pyo3::exceptions::PyAssertionError;
+-use pyo3::types::PyAnyMethods;
++use pyo3::types::{PyAnyMethods, PyListMethods};
+ use pyo3::{Bound, Py, PyAny, PyErr, PyResult, Python};
+ 
+ use purba_assertion::{Alone, Ends, Loaded, Readers, Readings, Replaced, Stop, Verdict, Watched};
+@@ -93,6 +93,30 @@ fn live_as_zygote(
+             end(py);
+         }
+     }
++    // PROTOTYPE: name each test of the module that takes a stock, in a file
++    // that purba reads after `Ready`. With no file, purba runs each test alone.
++    if load && let Ok(loaded) = worker.module() {
++        let module = loaded.module();
++        let names: Vec<String> = module
++            .dir()
++            .map(|names| {
++                names
++                    .iter()
++                    .filter_map(|name| name.extract().ok())
++                    .collect()
++            })
++            .unwrap_or_default();
++        let stocks: Vec<String> = names
++            .into_iter()
++            .filter(|name: &String| name.starts_with("test"))
++            .filter(|name| {
++                module
++                    .getattr(name.as_str())
++                    .is_ok_and(|test| purba_fixtures::takes_a_stock(&test))
++            })
++            .collect();
++        drop(std::fs::write(stocks_file(pid()), stocks.join("\n")));
++    }
+     send(&mut frames, &Message::Ready);
+     slots.insert(0, frames);
+     let children = Children {
+@@ -277,6 +301,11 @@ fn live_as_zygote(
+     end(py)
+ }
+ 
++/// PROTOTYPE: the file where the zygote `pid` names the tests that take a stock.
++pub(crate) fn stocks_file(pid: libc::pid_t) -> PathBuf {
++    std::env::temp_dir().join(format!("purba-proto-stocks-{pid}"))
++}
++
+ /// PROTOTYPE: a duration in milliseconds from the environment variable `name`.
+ fn env_ms(name: &str) -> Option<Duration> {
+     std::env::var(name)
+diff --git a/crates/execution/src/hand.rs b/crates/execution/src/hand.rs
+index e30dce60..023e0819 100644
+--- a/crates/execution/src/hand.rs
++++ b/crates/execution/src/hand.rs
+@@ -190,12 +190,21 @@ fn run<T: Clone + Display, B>(
+     // reached the zygote. A stock that a case leaves blocks no test asked
+     // before its outcome came.
+     let n = crate::zygote::slots();
+-    let mut tests = tests.into_iter();
++    let mut tests = tests.into_iter().peekable();
+     let mut flight: std::collections::VecDeque<(Test<T>, Asked, usize)> =
+         std::collections::VecDeque::new();
+     let mut sent = 0usize;
+     loop {
+         while flight.len() < n {
++            // PROTOTYPE: a test that takes a stock runs alone. purba asks it once
++            // each case before it is taken, and asks no other until it is taken.
++            let alone = |test: &Test<T>| n > 1 && zygote.takes_stock(&test.function);
++            if flight.back().is_some_and(|(test, _, _)| alone(test)) {
++                break;
++            }
++            if !flight.is_empty() && tests.peek().is_some_and(|test| alone(test)) {
++                break;
++            }
+             let Some(test) = tests.next() else { break };
+             let asked = zygote.ask_test(&test.function, &test.marks(blocked));
+             let slot = sent % n;
+diff --git a/crates/execution/src/zygote.rs b/crates/execution/src/zygote.rs
+index 02fdd3c1..93d83b9f 100644
+--- a/crates/execution/src/zygote.rs
++++ b/crates/execution/src/zygote.rs
+@@ -252,6 +252,25 @@ impl Purba<'_> {
+ }
+ 
+ impl Zygote {
++    /// PROTOTYPE: whether the test `function` takes a stock, as the zygote
++    /// named after its load; true for each test when it named none.
++    pub fn takes_stock(&self, function: &str) -> bool {
++        static NAMED: std::sync::Mutex<Option<(libc::pid_t, Option<Vec<String>>)>> =
++            std::sync::Mutex::new(None);
++        let mut named = NAMED
++            .lock()
++            .unwrap_or_else(std::sync::PoisonError::into_inner);
++        if named.as_ref().is_none_or(|(pid, _)| *pid != self.pid) {
++            let read = std::fs::read_to_string(crate::forked::stocks_file(self.pid)).ok();
++            let names = read.map(|text| text.lines().map(str::to_owned).collect());
++            *named = Some((self.pid, names));
++        }
++        named
++            .as_ref()
++            .and_then(|(_, names)| names.as_ref())
++            .is_none_or(|names| names.iter().any(|name| name == function))
++    }
++
+     /// Reads what the load gave. A zygote that loads nothing gives a load that
+     /// returned.
+     ///
+diff --git a/crates/fixtures/src/lib.rs b/crates/fixtures/src/lib.rs
+index eac79069..afa146b7 100644
+--- a/crates/fixtures/src/lib.rs
++++ b/crates/fixtures/src/lib.rs
+@@ -1191,6 +1191,41 @@ fn takes<'py>(
+     Ok(takes)
+ }
+ 
++/// PROTOTYPE: whether `function` reaches the class of a stock through a
++/// `use(…)` default, as the signatures show, with no fixture called. A case
++/// that gives the parameter a value still counts, and so does a broken class.
++#[must_use]
++pub fn takes_a_stock(function: &Bound<'_, PyAny>) -> bool {
++    fn walk(function: &Bound<'_, PyAny>, depth: usize) -> bool {
++        if depth > 64 {
++            return true;
++        }
++        if !matches!(purba_kit::stock(function), Ok(None)) {
++            return true;
++        }
++        let py = function.py();
++        let Ok(parameters) = py
++            .import(intern!(py, "inspect"))
++            .and_then(|inspect| inspect.call_method1(intern!(py, "signature"), (function,)))
++            .and_then(|signature| signature.getattr(intern!(py, "parameters")))
++            .and_then(|parameters| parameters.call_method0(intern!(py, "values")))
++        else {
++            return false;
++        };
++        let Ok(parameters) = parameters.try_iter() else {
++            return false;
++        };
++        parameters.flatten().any(|parameter| {
++            parameter
++                .getattr(intern!(py, "default"))
++                .ok()
++                .and_then(|default| purba_kit::used(&default).map(|used| used.fixture))
++                .is_some_and(|fixture| walk(&fixture, depth + 1))
++        })
++    }
++    walk(function, 0)
++}
++
+ /// The values that `takes` passes, from the value of each fixture in `built`.
+ fn arguments<'py>(
+     takes: &Takes<'py>,

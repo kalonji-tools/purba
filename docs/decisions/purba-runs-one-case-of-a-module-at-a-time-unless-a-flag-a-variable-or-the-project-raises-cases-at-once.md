@@ -99,7 +99,7 @@ The highest level that sets the count wins, in the order of [purba reads configu
 
 No command checks it yet.
 [What shape, design and architecture does execution take, once the open questions of this map are decided?](https://github.com/kalonji-tools/purba/issues/1785) decides which part holds it.
-[Which cases may run beside a case that takes a stock?](https://github.com/kalonji-tools/purba/issues/1805) decides whether a case that takes a stock still runs alone. The item on a stock under Decision Outcome leans on that answer.
+The item on a stock under Decision Outcome leans on [a case that takes a stock runs alone](a-case-that-takes-a-stock-runs-alone.md#decision-outcome).
 
 [How many cases of a module does purba run at once by default, and what raises the count?](https://github.com/kalonji-tools/purba/issues/1804) decided this record.
 [How do raters who know nothing of the design score the name of the dial that sets how many cases of a module run at once, and the lines of its errors?](https://github.com/kalonji-tools/purba/issues/1854) and [How do raters who know nothing of the design score the lines of a wrong count of cases at once, with the fixes that the first rating asked for?](https://github.com/kalonji-tools/purba/issues/1855) measured it.

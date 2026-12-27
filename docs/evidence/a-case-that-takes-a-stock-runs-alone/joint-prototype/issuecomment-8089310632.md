@@ -1,0 +1,5 @@
+## Answer
+
+Yes: the cases of a module side by side are worth building. The prototype adds the candidates for a stock, an interrupt, the output, the next free place and a pipe for the replay. With them, a run at N=4 and at N=16 gives the outcomes and the screen of N=1, an interrupt leaves no process, and N=4 saves 60% to 62% of a run against N=1. The candidate of [Which case does the walk of the tree charge with a file that changed while cases ran side by side?](https://github.com/kalonji-tools/purba/issues/1806) fails: it runs each case again, and the second run repeats what the case wrote, so a run at N=4 leaves a state that a run at N=1 does not. That grilling needs another candidate. A time limit and an async test fit the same build. Nothing is built on `main`, and each grilling decides its detail.
+
+The evidence is in [the findings](https://github.com/kalonji-tools/purba/issues/1812#issuecomment-8089245929), and the prototype is on [`proto/1812-joint` at `e169c440`](https://github.com/kalonji-tools/purba/tree/e169c440/proto/1812).

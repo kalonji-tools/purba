@@ -1,0 +1,49 @@
+head 078d703f · 2026-12-26T04:35:23Z · 22 cores
+## mixed folder (sync, async, 5 hangs; limit 1000 ms, grace 500 ms): distinct outputs over 3 runs each at N = 1 4 16
+      9 e0f4977adc603cd36854ed59ff8e9165544f7fe1  -
+test_mixed.py::test_sync_0 passed
+test_mixed.py::test_sync_1 passed
+test_mixed.py::test_async_0 passed
+test_mixed.py::test_async_1 passed
+test_mixed.py::test_async_fails failed
+    assert got == 2
+      expected  2
+      reading   1
+test_mixed.py::test_hang_sync raised: TimeLimit: the test ran past its time limit of 1000 ms
+test_mixed.py::test_hang_async raised: TimeLimit: the test ran past its time limit of 1000 ms, and purba cancelled its task
+test_mixed.py::test_hang_swallows raised: TimeLimit: the test ran past its time limit of 1000 ms
+test_mixed.py::test_hang_masked raised: its process died by SIGKILL
+test_mixed.py::test_hang_with_child raised: TimeLimit: the test ran past its time limit of 1000 ms
+test_mixed.py::test_leaves_child passed
+11 cases: 5 passed, 1 failed, 5 raised
+rerun 1 failed, 5 raised: purba @.purba/failed.q
+undo marks after the hangs: async sync  · sleep 61/62 left 0.3 s later: 0
+## stock folder (main's tests/stock), 20 runs each
+N=1:  20 8 cases: 4 passed, 4 failed;
+N=4:  20 8 cases: 4 passed, 4 failed;
+N=16:  20 8 cases: 4 passed, 4 failed;
+1802 commit N=4:  16 8 cases: 4 passed, 4 failed; 4 8 cases: 5 passed, 3 failed;
+## output (4 tests print 3 lines 20 ms apart), N=4 screen = N=1 screen?
+joint: same
+1802 commit: differs
+## interrupts
+== proto1802-once: exit 143, wall 3617 ms, processes left 0
+== proto1802-twice: exit 143, wall 1873 ms, processes left 2
+== proto1812-once: exit 143, wall 1583 ms, processes left 0
+== proto1812-twice: exit 143, wall 1879 ms, processes left 0
+second interrupt, deaf tests: == proto1802: exit 143, left 3
+second interrupt, deaf tests: == proto1812: exit 143, left 0
+## speed, median of 5
+960 trivial · main                             13586 ms
+960 trivial · 1802 commit N=4                   5161 ms
+960 trivial · joint N=1                         2175 ms
+960 trivial · joint N=4 limit 10 s               830 ms
+960 trivial · joint N=16 limit 10 s              668 ms
+200 × 20 ms, 10% stock · main                  6522 ms
+200 × 20 ms, 10% stock · joint N=1             4871 ms
+200 × 20 ms, 10% stock · joint N=4             1954 ms
+200 × 20 ms, 10% stock · joint N=16            1075 ms
+240 sync, module imports asyncio · joint N=1     553 ms
+240 async · joint N=1                            855 ms
+240 async · joint N=4                            248 ms
+proto files left in /tmp: 8
