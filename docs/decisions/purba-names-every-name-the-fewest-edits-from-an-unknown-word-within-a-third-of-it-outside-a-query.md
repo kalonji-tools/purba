@@ -42,12 +42,12 @@ On a tie, each site named one name.
 
 **Area:** configuration, errors, fixtures, query, selection
 
-**One finder in `purba-errors` names the nearest name at each of the fourteen sites. It counts rustc's edits and names each tied name. At ten sites a name is near within a third of the word. A term of a query names its nearest at any distance.**
+**One finder in `purba-errors` names the nearest name at each site. It counts rustc's edits and names each tied name. Outside a query, a name is near within a third of the word. A term of a query names its nearest at any distance.**
 rustc's edits scored best on each seed, and each tied name scored best on the tie.
 rustc's cutoff is the only one of ten that leaves `toast_bread` and catches `tset_bread`.
 
 - **The metric is rustc's edits.** An edit changes, adds or drops one character, or swaps two neighbours. Case counts. purba takes it from [rustc's `edit_distance`, L24-L100](https://github.com/rust-lang/rust/blob/1.100.1/compiler/rustc_span/src/edit_distance.rs#L24-L100). rustc first tries a match that ignores case, [at L216](https://github.com/rust-lang/rust/blob/1.100.1/compiler/rustc_span/src/edit_distance.rs#L216). purba does not, so `Test` is one edit from `test`.
-- **At ten sites, a name is near within ⌊max(n, 3) / 3⌋ edits, where n is the number of characters of the word.** rustc counts n so [at L220-L224](https://github.com/rust-lang/rust/blob/1.100.1/compiler/rustc_span/src/edit_distance.rs#L220-L224), and a `:` or a `_` counts. The tester wrote the word: a key of a case or of a `use(…)`, a tag, or a variable. It is also a key under `[tool.purba]`, a system, an item of `test-files`, the first word of a function, or the prefix of a comment. At a stock that lacks a method, the word is that method, and the names are the functions of its class. The two checks of a fixed word read the word in lower case.
+- **Outside a query, a name is near within ⌊max(n, 3) / 3⌋ edits, where n is the number of characters of the word.** rustc counts n so [at L220-L224](https://github.com/rust-lang/rust/blob/1.100.1/compiler/rustc_span/src/edit_distance.rs#L220-L224), and a `:` or a `_` counts. The tester wrote the word: a key of a case or of a `use(…)`, a tag, a variable, or a folder of `pythonpath`. It is also a key under `[tool.purba]`, a system, an item of `test-files`, the first word of a function, or the prefix of a comment. At a stock that lacks a method, the word is that method, and the names are the functions of its class. The two checks of a fixed word read the word in lower case.
 - **A term of a query names its nearest at any distance.** The four sites are an alias, an id, part by part, a name and a path. The line names an alias as near as an id, and not the id, as [purba picks a test by its name](purba-picks-a-test-by-its-name-and-the-tests-of-a-run-by-one-query.md#decision-outcome) decides.
 - **A tie names each tied name, in the order that the site gives.** The names join as `a`, `a or b`, or `a, b or c`. A name that the site gives twice is one name. rustc names the first of a list that it sorts. purba names each, because one name of three that are as near scored 2.67.
 - **Each line keeps its own words.** Where no name is near, a line says what it says when it finds none. The line of `test-files` then ends after `which is none of …`, as the line of a key under `[tool.purba]` does.
@@ -67,9 +67,9 @@ rustc's cutoff is the only one of ten that leaves `toast_bread` and catches `tse
 **Downside:**
 
 - **Selection refuses a helper whose first word has six characters and is two edits from `test`, such as `latest_value`.** The tester renames it.
-- **Two cutoffs: a third of the word at ten sites, and none at a term of a query.** A far term of a query still names a poor guess, such as `fast` for `tests`.
+- **Two cutoffs: a third of the word outside a query, and none at a term of a query.** A far term of a query still names a poor guess, such as `fast` for `tests`.
 - **The cutoff grows with the word.** `PURBA_IMPLICIT_ROOT` is near a variable within six edits, where two held before.
-- **A far word at the ten sites gets no name, where a name came before.** `plates` loses `platform`.
+- **A far word gets no name at a site that named one before.** `plates` loses `platform`.
 - **A key of one letter names an input of one letter.** `m` gets `did you mean n?`.
 - **Query joins the tied aliases in a copy of the words of `either`.** Query takes the finder from selection, so that a test of the grammar builds no crate of errors.
 
@@ -84,6 +84,9 @@ It also checks one at the first word of a function and at the prefix of a commen
 On the wheel, `mise run test:wheel` checks a tie and a word past the cutoff at three sites.
 They are the key of a case, the key of a `use(…)` and the method of a stock.
 `mise run lint:wiring` refuses a concern's crate that uses a part.
+
+The site of a folder of `pythonpath`, which [a folder of pythonpath that does not exist is a project error](a-folder-of-pythonpath-that-does-not-exist-is-a-project-error.md#decision-outcome) adds, does not exist yet.
+[What shape, design and architecture does execution take, once the open questions of this map are decided?](https://github.com/kalonji-tools/purba/issues/1785) decides which part holds it.
 
 [Which rule finds the name nearest to a word that purba does not know, when two names are as near?](https://github.com/kalonji-tools/purba/issues/1685) decided this record.
 [How do compilers, command-line tools and test runners find the name nearest to an unknown word, and how do they break a tie?](https://github.com/kalonji-tools/purba/issues/1731) found the ten finders.

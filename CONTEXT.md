@@ -34,6 +34,10 @@ The layout of a [test](#test): the lines before its first [expectation](#expecta
 
 Anything purba writes for a [reader](#reader), and never a file that a workflow uploads from a job. It is rewritten in place until its direction is agreed, and frozen after.
 
+### Base folder
+
+The first folder, from the folder of a test module up, that holds no `__init__.py` or whose name is not an identifier.
+
 ### Blast area
 
 How far a crate reaches into purba: the [parts](#part) that name it, and the crates it brings with it.

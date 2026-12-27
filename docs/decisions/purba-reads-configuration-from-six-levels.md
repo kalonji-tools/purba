@@ -65,7 +65,7 @@ For one plain value, each surveyed tool overwrites in the same way.
 - **The user's file and the system's file set only a dial that changes no outcome.** A dial in such a file that changes an outcome is an error. So a file on one machine changes no outcome.
 - **Code beats the command line.** A test that needs more time says so beside itself.
 - **purba reads no file of the project other than `pyproject.toml`.**
-- **The project's file keeps `test-files`, `[tool.purba.platform]`, `[tool.purba.queries]` and `[tool.purba.tags]`, the four dials that change which tests run.** [purba picks a test by its name, and the tests of a run by one query](purba-picks-a-test-by-its-name-and-the-tests-of-a-run-by-one-query.md#decision-outcome) says why.
+- **The project's file keeps `test-files`, `[tool.purba.platform]`, `[tool.purba.queries]` and `[tool.purba.tags]`, the four dials that change which tests run.** [purba picks a test by its name, and the tests of a run by one query](purba-picks-a-test-by-its-name-and-the-tests-of-a-run-by-one-query.md#decision-outcome) says why. It also keeps `pythonpath`, as [purba puts the folders of pythonpath after the base folder](purba-puts-the-folders-of-pythonpath-after-the-base-folder.md#decision-outcome) decides.
 - **purba walks up from the working folder to the first `pyproject.toml` that holds `[tool.purba]`.** The folder of that file is the [root](../../CONTEXT.md#root). A path of the query starts at the root, so the walk cannot start from a path. The walk stops at the folder that holds `.git`, whether `.git` is a folder or, as in a worktree of git, a file.
 - **When the walk finds no such file, and `PURBA_IMPLICIT_ROOT` is off, purba refuses the run as an invocation error.** purba reads the variable as off when it is unset, empty or `0`. The error names the `pyproject.toml` with `[project]` that the walk found, as the place for `[tool.purba]`. Without one, it names the folder that holds `.git`, or else the working folder.
 - **When `PURBA_IMPLICIT_ROOT` is `1`, purba tries three more steps in order: the `pyproject.toml` with `[project]`, the folder that holds `.git`, and the working folder.** Each run that takes one of these steps prints a [notice](../../CONTEXT.md#notice) above its first line. The notice names the root, the step and the variable. It changes no exit code.
@@ -83,7 +83,7 @@ Each dial waits for the design of its part.
 
 | what | the design that decides it |
 |---|---|
-| a dial's name, type and meaning | the part that declares it: the cap in selection, the timeout, the count of cases at once and the import roots in execution, the form of the output in reporting |
+| a dial's name, type and meaning | the part that declares it: the cap in selection, the timeout, the count of cases at once and `pythonpath` in execution, the form of the output in reporting |
 | the form of a value in code | execution, with the timeout, through a blind rating |
 | the line that names a value's level | reporting, through a blind rating |
 

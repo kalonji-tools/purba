@@ -54,7 +54,7 @@ Each other part takes data.
 - **Assertion's rewrite copies the text of each assert that it rewrites from the module that command lends it.** [A failed line quotes each expectation that did not hold, or else the last assert that did not hold, without its comments](a-failed-line-quotes-the-last-assert-that-did-not-hold-without-its-comments.md#decision-outcome) says which asserts a failed case quotes.
 - **Reporting writes to Rust's stdout.**
 
-[A loaded module joins sys.modules under its file's name, without .py](a-loaded-module-joins-sys-modules-under-its-files-name.md#decision-outcome) holds where assertion's load puts the module.
+[A loaded module joins sys.modules before its body runs](a-loaded-module-joins-sys-modules-under-its-files-name.md#decision-outcome) holds where assertion's load puts the module.
 [The Rust/Python seam is a kit of pieces that a test imports and that fit together](the-rust-python-seam-is-a-kit-of-pieces-that-a-test-imports-and-that-fit-together.md#decision-outcome) holds the design in depth of the seam.
 
 **Downside:**

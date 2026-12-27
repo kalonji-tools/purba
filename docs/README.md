@@ -81,6 +81,7 @@
 - [A module resets at its top, and purba has no `@before` and neither calls nor refuses `setup_module` or `setup_function`](decisions/a-module-resets-at-its-top-and-purba-has-no-before-and-neither-calls-nor-refuses-setup-module-or-setup-function.md)
 - [A replay runs to the end of its test and undoes each stock, and what it leaves is a breach of its case](decisions/a-replay-runs-to-the-end-of-its-test-and-undoes-each-stock-and-what-it-leaves-is-a-breach-of-its-case.md)
 - [A test expects a raise by raises and a warning by warns](decisions/a-test-expects-a-raise-by-raises-and-a-warning-by-warns.md)
+- [A test names a module beside it only by its import line](decisions/a-test-names-a-module-beside-it-only-by-its-import-line.md)
 - [A warning that the test does not expect is a project error of its case](decisions/a-warning-that-the-test-does-not-expect-is-a-project-error-of-its-case.md)
 - [A worker loads each module once, and command hands each module once](decisions/a-worker-loads-each-module-once.md)
 - [Each test runs in a process of its own](decisions/each-test-runs-in-a-process-of-its-own.md)
@@ -91,6 +92,9 @@
 - [purba can run the cases of a module side by side from the module's zygote, and runs the modules in turn](decisions/purba-can-run-the-cases-of-a-module-side-by-side-from-the-modules-zygote-and-runs-the-modules-in-turn.md)
 - [purba ends each child that the process of a case leaves alive](decisions/purba-ends-each-child-that-the-process-of-a-case-leaves-alive.md)
 - [purba puts a case's temporary directory back after each fork that reads an expectation alone](decisions/purba-puts-a-cases-temporary-directory-back-after-each-fork-that-reads-an-expectation-alone.md)
+- [purba puts a test module's base folder first on sys.path](decisions/purba-puts-a-test-modules-base-folder-first-on-sys-path.md)
+- [purba puts the folders of pythonpath after the base folder](decisions/purba-puts-the-folders-of-pythonpath-after-the-base-folder.md)
+- [purba refuses a file that hides another module](decisions/purba-refuses-a-file-that-hides-another-module.md)
 - [purba runs an async case on a loop of its own, in one task from its first input to its last undo](decisions/purba-runs-an-async-case-on-a-loop-of-its-own-in-one-task-from-its-first-input-to-its-last-undo.md)
 - [purba runs an async test, and designs it before version 1](decisions/purba-runs-an-async-test-and-designs-it-before-version-1.md)
 - [purba seeds `random` in each case, and a replay and a reader draw what their case drew](decisions/purba-seeds-random-in-each-case-and-a-replay-and-a-reader-draw-what-their-case-drew.md)
@@ -123,18 +127,23 @@
 - [A failed expectation shows its expected value and its reading](decisions/a-failed-expectation-shows-its-expected-value-and-its-reading.md)
 - [A failed line quotes each expectation that did not hold, or else the last assert that did not hold, without its comments](decisions/a-failed-line-quotes-the-last-assert-that-did-not-hold-without-its-comments.md)
 - [A line of a breach starts with its test, and a replay names its expectation on the row under it](decisions/a-line-of-a-breach-starts-with-its-test-and-a-replay-names-its-expectation-on-the-row-under-it.md)
-- [A loaded module joins sys.modules under its file's name, without .py](decisions/a-loaded-module-joins-sys-modules-under-its-files-name.md)
+- [A loaded module joins sys.modules before its body runs](decisions/a-loaded-module-joins-sys-modules-under-its-files-name.md)
 - [A module that binds a name purba adds is a project error](decisions/a-module-that-binds-a-name-purba-adds-is-a-project-error.md)
 - [A module whose load fails leaves sys.modules as it found it](decisions/a-module-whose-load-fails-leaves-sys-modules-as-it-found-it.md)
 - [A raises or a warns in a helper of the test module is a project error](decisions/a-raises-or-a-warns-in-a-helper-of-the-test-module-is-a-project-error.md)
 - [A test expects a raise by raises and a warning by warns](decisions/a-test-expects-a-raise-by-raises-and-a-warning-by-warns.md)
 - [A test module keeps its asserts under -O, and a run under -O warns that no other assert runs](decisions/a-test-module-keeps-its-asserts-under-o.md)
+- [A test names a module beside it only by its import line](decisions/a-test-names-a-module-beside-it-only-by-its-import-line.md)
 - [A tuple assert keeps CPython's warning, and selection refuses a test that ends with one](decisions/a-tuple-assert-keeps-cpythons-warning-and-counts-as-no-assert.md)
 - [An expectation that reads only inputs that no act can change is a project error](decisions/an-expectation-that-reads-only-inputs-that-no-act-can-change-is-a-project-error.md)
 - [An input may sit inside the expected list, tuple, set or dict](decisions/an-input-may-sit-inside-the-expected-list-tuple-set-or-dict.md)
 - [Assertion's rewrite crosses each part whole, and only assertion opens it](decisions/assertions-rewrite-crosses-each-part-whole-and-only-assertion-opens-it.md)
 - [`isinstance` takes a class by its name, and `startswith` and `endswith` take an expected value](decisions/isinstance-takes-a-class-by-its-name-and-startswith-and-endswith-take-an-expected-value.md)
 - [purba puts a case's temporary directory back after each fork that reads an expectation alone](decisions/purba-puts-a-cases-temporary-directory-back-after-each-fork-that-reads-an-expectation-alone.md)
+- [purba puts a test module's base folder first on sys.path](decisions/purba-puts-a-test-modules-base-folder-first-on-sys-path.md)
+- [purba puts the folders of pythonpath after the base folder](decisions/purba-puts-the-folders-of-pythonpath-after-the-base-folder.md)
+- [purba refuses a file that hides another module](decisions/purba-refuses-a-file-that-hides-another-module.md)
+- [purba says where it finds a module that a test fails to import](decisions/purba-says-where-it-finds-a-module-that-a-test-fails-to-import.md)
 
 ### reporting
 
@@ -176,7 +185,9 @@
 
 ### configuration
 
+- [A folder of pythonpath that does not exist is a project error](decisions/a-folder-of-pythonpath-that-does-not-exist-is-a-project-error.md)
 - [purba names every name the fewest edits from an unknown word, within a third of it outside a query](decisions/purba-names-every-name-the-fewest-edits-from-an-unknown-word-within-a-third-of-it-outside-a-query.md)
+- [purba puts the folders of pythonpath after the base folder](decisions/purba-puts-the-folders-of-pythonpath-after-the-base-folder.md)
 - [purba reads configuration from six levels, and the higher level overwrites the lower](decisions/purba-reads-configuration-from-six-levels.md)
 
 ### interrupt handling

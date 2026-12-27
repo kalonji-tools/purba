@@ -2,18 +2,19 @@
 
 ## Context and Problem Statement
 
-[A loaded module joins sys.modules under its file's name, without .py](a-loaded-module-joins-sys-modules-under-its-files-name.md#decision-outcome) puts the module there before its body runs.
+[A loaded module joins sys.modules before its body runs](a-loaded-module-joins-sys-modules-under-its-files-name.md#decision-outcome) puts the module there before its body runs.
 Until this record, the module stayed there when a later step of load raised.
 A run takes one module.
 A process whose load fails ends, so purba never reads the entry again.
 Only code that the module started before it raised, such as a thread or an `atexit` hook, still reads the entry.
-A test's folder on `sys.path` lets more code read the entry.
+[purba puts a test module's base folder first on sys.path](purba-puts-a-test-modules-base-folder-first-on-sys-path.md#decision-outcome) puts the test module's base folder on `sys.path`, so more code reads the entry.
 
 | fact | source |
 |---|---|
 | dispatch's process loads no module, and forks a zygote for each module | [`dispatch`](https://github.com/kalonji-tools/purba/blob/bc00a163/crates/dispatch/src/lib.rs#L113-L126) |
 | a zygote, a test's process and a replay each load at most once, so no process of purba loads two modules | [the zygote](https://github.com/kalonji-tools/purba/blob/bc00a163/crates/execution/src/zygote.rs#L909-L912), [a test's process](https://github.com/kalonji-tools/purba/blob/bc00a163/crates/execution/src/zygote.rs#L999-L1000), [a replay](https://github.com/kalonji-tools/purba/blob/bc00a163/crates/execution/src/zygote.rs#L1101-L1102) |
 | a zygote whose load fails ends, and a test's process or a replay ends after its one step | [the zygote](https://github.com/kalonji-tools/purba/blob/bc00a163/crates/execution/src/zygote.rs#L920-L922), [a test's process](https://github.com/kalonji-tools/purba/blob/bc00a163/crates/execution/src/zygote.rs#L985-L992), [a replay](https://github.com/kalonji-tools/purba/blob/bc00a163/crates/execution/src/zygote.rs#L1077-L1085) |
+| purba puts a test module's base folder on `sys.path` | [purba puts a test module's base folder first on sys.path](purba-puts-a-test-modules-base-folder-first-on-sys-path.md#decision-outcome) |
 
 | what later code that reads the name gets | keep | remove | put back | `None` |
 |---|---|---|---|---|
@@ -46,7 +47,7 @@ purba printed the same lines and the same exit code under each choice.
 
 **Downside:**
 
-- **A later import runs the file again, without purba's rewrite, once the test's folder is on `sys.path`.** Code that imports the module then sees its body run twice, as under `importlib`.
+- **A later import runs the file again, without purba's rewrite.** Code that imports the module then sees its body run twice, as under `importlib`.
 - **Load puts back only the entry under the module's name.** A module that the body imported before it raised stays in `sys.modules`, as under `importlib`.
 
 ## Confirmation
@@ -56,8 +57,6 @@ It checks that load refuses a name that `sys.modules` holds, before the body run
 It checks that the name keeps its module.
 It checks that a body that calls `sys.exit()` leaves no entry.
 It checks that a body that raises purba's own `PanicException` leaves no entry.
-
-[How does a test module import a module beside it, or the package it belongs to?](https://github.com/kalonji-tools/purba/issues/637) decides when a test's folder is on `sys.path`.
 
 ## Evidence
 

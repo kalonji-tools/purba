@@ -53,7 +53,7 @@ tests/loguru/test_add_option_format.py::test_format blocked: tests/loguru/test_a
   ```
 
 - **A syntax error adds no line that names its own module, as CPython leaves no frame of that module.** A syntax error that ruff passes, such as `return` outside a function, prints no line under the project error. A syntax error in an imported module prints only the `at` line, at the import. CPython's text names the file and the line of the error. No wheel prints the form yet, so these lines are unmeasured.
-- **The rest of the shape stays.** The project error names the type and the message, each test prints `blocked: … did not load`, and the count keeps each test, as [a blocked test has no outcome](a-blocked-test-has-no-outcome.md#decision-outcome) shows.
+- **The rest of the shape stays.** The project error names the type and the message, each test prints `blocked: … did not load`, and the count keeps each test, as [a blocked test has no outcome](a-blocked-test-has-no-outcome.md#decision-outcome) shows. Where Python finds no module that a test module imports, [purba says where it finds a module that a test fails to import](purba-says-where-it-finds-a-module-that-a-test-fails-to-import.md#decision-outcome) adds words after the message.
 
 **Downside:**
 

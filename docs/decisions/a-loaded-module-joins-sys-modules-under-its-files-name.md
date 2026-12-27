@@ -1,4 +1,4 @@
-# A loaded module joins sys.modules under its file's name, without .py
+# A loaded module joins sys.modules before its body runs
 
 ## Context and Problem Statement
 
@@ -22,6 +22,8 @@ The probe gave the same results on Python 3.12.14 and 3.14.7, in [issuecomment-6
 |---|---|
 | dispatch's process loads no module, and forks a zygote for each module | [`dispatch`](https://github.com/kalonji-tools/purba/blob/bc00a163/crates/dispatch/src/lib.rs#L113-L126) |
 | a zygote, a test's process and a replay each load at most once, so no process of purba loads two modules | [the zygote](https://github.com/kalonji-tools/purba/blob/bc00a163/crates/execution/src/zygote.rs#L909-L912), [a test's process](https://github.com/kalonji-tools/purba/blob/bc00a163/crates/execution/src/zygote.rs#L999-L1000), [a replay](https://github.com/kalonji-tools/purba/blob/bc00a163/crates/execution/src/zygote.rs#L1101-L1102) |
+| purba makes the module under the name that it looks up in `sys.modules`, so that name is also its `__name__` | [`load.rs` L284-L291 at `e7075189`](https://github.com/kalonji-tools/purba/blob/e7075189/crates/assertion/src/load.rs#L284-L291) |
+| a test module takes its name from its base folder: `test_a` in a folder with no `__init__.py`, and `tests.test_a` in a package | [purba puts a test module's base folder first on sys.path](purba-puts-a-test-modules-base-folder-first-on-sys-path.md#decision-outcome) |
 
 ## Considered Options
 
@@ -33,16 +35,17 @@ The probe gave the same results on Python 3.12.14 and 3.14.7, in [issuecomment-6
 
 **Area:** assertion
 
-**A loaded module joins `sys.modules` under its file's name, without `.py`, before its body runs.**
+**A loaded module joins `sys.modules` under its name, before its body runs.**
 Each row of the probe passes.
 The cost is one call before `exec()`.
 
-That name is also the module's `__name__`, so `dir/test_a.py` loads as `test_a`.
+That name is also the module's `__name__`.
+[purba puts a test module's base folder first on sys.path](purba-puts-a-test-modules-base-folder-first-on-sys-path.md#decision-outcome) decides the name.
+So `tests/test_a.py` loads as `test_a` in a folder with no `__init__.py`, and as `tests.test_a` in a package.
 [A module whose load fails leaves sys.modules as it found it](a-module-whose-load-fails-leaves-sys-modules-as-it-found-it.md#decision-outcome) decides what a failed load leaves in `sys.modules`.
 
 **Downside:**
 
-- **A module takes the name of a module that `sys.modules` does not hold yet.** A test module named `test.py` takes the name of the standard library's `test` package in `sys.modules`. A later `import test` then gets the test module. Assertion refuses a module named after a loaded module, as [a failure's kind is what the part that first sees it observes](a-failures-kind-is-what-the-part-that-first-sees-it-observes.md#decision-outcome) decides.
 - **Two modules with one name share one key.** No process of purba loads two modules, so they never meet.
 
 ## Confirmation
