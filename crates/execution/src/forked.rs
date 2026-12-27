@@ -305,7 +305,9 @@ fn live_as_zygote(
                 // SAFETY: both act on this process alone.
                 unsafe {
                     libc::setpgid(0, 0);
-                    libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL);
+                    if std::env::var_os("PURBA_PROTO_NO_KERNEL").is_none() {
+                        libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL);
+                    }
                 }
                 // PROTOTYPE: with cases side by side, stdout and stderr go to
                 // files that purba writes out whole, before the case's line.
