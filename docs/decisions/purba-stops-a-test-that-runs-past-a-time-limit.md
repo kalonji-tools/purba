@@ -41,8 +41,8 @@ No build lands on today's execution, and the talk of the shape of execution deci
 ## Confirmation
 
 No command checks it yet.
-[How long may a test run, who sets the limit, and what does purba print and undo when it stops a test?](https://github.com/kalonji-tools/purba/issues/1822) decides how, after [Are the cases of a module side by side worth building, once execution follows their rules?](https://github.com/kalonji-tools/purba/issues/1812).
-[Which part holds each job of execution, once the open questions of this map are decided?](https://github.com/kalonji-tools/purba/issues/1785) decides which part holds it.
+[How long may a test run, who sets the limit, and what does purba print and undo when it stops a test?](https://github.com/kalonji-tools/purba/issues/1822) decides how.
+[What shape, design and architecture does execution take, once the open questions of this map are decided?](https://github.com/kalonji-tools/purba/issues/1785) decides which part holds it.
 [Do the zygote and the test's process end when purba dies by SIGKILL?](https://github.com/kalonji-tools/purba/issues/1821) decides what ends a process that outlives purba.
 
 [Does purba stop a test that runs past a time limit?](https://github.com/kalonji-tools/purba/issues/1782) decided this record.

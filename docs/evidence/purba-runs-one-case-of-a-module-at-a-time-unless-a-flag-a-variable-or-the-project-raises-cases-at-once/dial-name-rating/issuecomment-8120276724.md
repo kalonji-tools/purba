@@ -1,0 +1,5 @@
+## Resolved
+
+On "what the key tells", `cases-at-once` scored 4.33, one point above the next name for each rater ([findings](https://github.com/kalonji-tools/purba/issues/1854#issuecomment-8120270100)). `numprocesses` scored 3.33, `jobs` 2.67, `parallel` 2.33 and `test-threads` 2.00. No name tells that the cap holds for one module. On "what the line tells", B, whose lines also say what to write, scored above A on each seed and for each rater but one, who scored both 4 on the flag: 4.67 beside 4.00 for `--cases-at-once 0`, 5.00 beside 4.00 for `"auto"`, and 4.00 beside 2.00 for the dial in the user's file. Neither line of the user's file says whether `PURBA_CASES_AT_ONCE` may set the count, and B's example sends a tester who typed 0 for "off" to 4, not to 1. The names and the lines are written, not run. Nothing is built.
+
+The person decides. [How many cases of a module does purba run at once by default, and what raises the count?](https://github.com/kalonji-tools/purba/issues/1804) now picks the name of the dial and the words of each line.

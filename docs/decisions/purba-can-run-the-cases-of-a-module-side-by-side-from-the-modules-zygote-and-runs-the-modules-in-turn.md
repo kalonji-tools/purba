@@ -35,18 +35,18 @@ The modules of a run still go in turn.
 
 **Downside:**
 
-- **When cases run side by side, the code of execution breaks in six places.** Confirmation lists the issues that decide what changes when cases run side by side.
+- **When cases run side by side, the code of execution breaks in six places.** Confirmation lists the record and the issues that decide what changes when cases run side by side.
 - **The CPU of a case grows with the count of cases at once.** When 16 cases ran at once, a case that used the CPU took 2.1 to 3.5 times the CPU that it took alone.
 - **A judgement: only Linux has a pidfd.** The zygote of the prototype polls a pidfd of each child ([issuecomment-8066871512.md L81](../evidence/purba-can-run-the-cases-of-a-module-side-by-side-from-the-modules-zygote-and-runs-the-modules-in-turn/side-by-side-prototype/issuecomment-8066871512.md)).
 
 ## Confirmation
 
 No command checks it yet.
-[Which part holds each job of execution, once the open questions of this map are decided?](https://github.com/kalonji-tools/purba/issues/1785) decides which part holds it.
+[What shape, design and architecture does execution take, once the open questions of this map are decided?](https://github.com/kalonji-tools/purba/issues/1785) decides which part holds it.
 
-Six issues decide what changes when cases run side by side:
+A record and the issues below decide what changes when cases run side by side:
 
-- [How many cases of a module does purba run at once by default, and what raises the count?](https://github.com/kalonji-tools/purba/issues/1804)
+- [purba runs one case of a module at a time, unless a flag, a variable or the project raises `cases-at-once`](purba-runs-one-case-of-a-module-at-a-time-unless-a-flag-a-variable-or-the-project-raises-cases-at-once.md#decision-outcome)
 - [Which cases may run beside a case that takes a stock?](https://github.com/kalonji-tools/purba/issues/1805)
 - [Which case does the walk of the tree charge with a file that changed while cases ran side by side?](https://github.com/kalonji-tools/purba/issues/1806)
 - [Which cases does an interrupt reach while cases run side by side?](https://github.com/kalonji-tools/purba/issues/1807)

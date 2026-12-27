@@ -1,0 +1,11 @@
+c8 A seed2  4/4/4  mean 4.00
+c8 A seed3  4/4/4  mean 4.00
+c8 A seed4  2/2/2  mean 2.00
+c8 B seed2  5/5/4  mean 4.67
+c8 B seed3  5/5/5  mean 5.00
+c8 B seed4  4/4/4  mean 4.00
+c9 cases-at-once seed1  4/5/4  mean 4.33
+c9 jobs seed1  2/3/3  mean 2.67
+c9 numprocesses seed1  3/4/3  mean 3.33
+c9 parallel seed1  2/3/2  mean 2.33
+c9 test-threads seed1  2/2/2  mean 2.00

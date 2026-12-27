@@ -77,7 +77,7 @@ For one plain value, each surveyed tool overwrites in the same way.
 - **Each value keeps the level that it came from.**
 - **`purba-config`, the crate of the concern, holds the mechanism.** It holds the walk to the project's file, the project's level and the level of the environment. It also holds the level of each value, and the type of a path from the root. It finds the nearest dial through the crate of errors, and uses no part.
 - **Each part declares its own dials to `purba-config`, as typed handles.** The part that reads a value owns what it means, as [a concern is what no part can own](a-concern-is-what-no-part-can-own.md#decision-outcome) says. Command gathers the declarations and resolves them. It turns each refusal into an error of the kind above.
-- **Each level other than the project's comes with the first dial that it may set.** The order of the levels comes with the first dial that two levels may set. The cap's rule comes with the cap.
+- **Each level other than the project's comes with the first dial that it may set.** The order of the levels comes with the first dial that two levels may set. The cap's rule comes with the cap. [purba runs one case of a module at a time, unless a flag, a variable or the project raises `cases-at-once`](purba-runs-one-case-of-a-module-at-a-time-unless-a-flag-a-variable-or-the-project-raises-cases-at-once.md#decision-outcome) brings the user's file and the system's file with `cases-at-once`, the first dial that they refuse.
 
 Each dial waits for the design of its part.
 
