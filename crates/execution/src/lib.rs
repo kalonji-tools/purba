@@ -4,6 +4,7 @@
 #[cfg(not(any(target_os = "linux", target_os = "macos")))]
 compile_error!("purba runs on Linux and macOS. On Windows, run it under WSL2.");
 
+mod death;
 mod descriptors;
 mod facts;
 mod fork;

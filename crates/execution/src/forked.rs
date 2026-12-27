@@ -42,6 +42,7 @@ pub fn zygote(
 ) -> ! {
     restore(inherited);
     drop((tests_out, frames_in));
+    crate::death::in_zygote(); // PROTOTYPE (#1874)
     // The life of the child unwinds a panic before it reaches this frame, so
     // the error goes on a copy of the pipe.
     let spare = frames_out[0].try_clone().map(File::from);
@@ -76,7 +77,7 @@ fn live_as_zygote(
     call_atexit(py, "_clear");
     if load {
         let before = Held::now();
-        let result = catch("execution", || worker.load(module));
+        let result = crate::death::loading(|| catch("execution", || worker.load(module))); // PROTOTYPE (#1874)
         let failed = result.is_err();
         send(
             &mut frames,
@@ -143,6 +144,7 @@ fn live_as_zygote(
         drop(py.import("asyncio"));
     }
     let mut fanned = false;
+    let (mut dead, mut killed): (Option<Instant>, bool) = (None, false); // PROTOTYPE (#1874)
     let mut open = true;
     let mut forked = Vec::new();
     let held = hold();
@@ -169,6 +171,10 @@ fn live_as_zygote(
                 revents: 0,
             });
         }
+        // PROTOTYPE (#1874): purba's own pipe, whose end means that purba died.
+        let watch = (dead.is_none()).then(crate::death::watched).flatten();
+        let at_watch = fds.len();
+        fds.extend(watch);
         // PROTOTYPE: poll no longer than the nearest time limit or kill.
         let timeout = limit.map_or(-1, |limit| {
             let now = Instant::now();
@@ -182,8 +188,28 @@ fn live_as_zygote(
                 .min()
                 .unwrap_or(-1)
         });
+        let timeout = match dead {
+            Some(_) if killed => 100,
+            Some(at) => {
+                i32::try_from(at.saturating_duration_since(Instant::now()).as_millis()).unwrap_or(0)
+                    + 1
+            }
+            None => timeout,
+        };
         // SAFETY: `fds` holds `fds.len()` live pollfds.
         let polled = unsafe { libc::poll(fds.as_mut_ptr(), fds.len() as libc::nfds_t, timeout) };
+        let timed_out = dead.is_some_and(|at: Instant| Instant::now() >= at);
+        if timed_out && !killed {
+            killed = true;
+            crate::death::send_cases(libc::SIGKILL);
+        }
+        if watch.is_some() && fds[at_watch].revents != 0 {
+            dead = Some(Instant::now() + crate::death::grace());
+            open = false;
+            crate::death::send_cases(libc::SIGTERM);
+            continue;
+        }
+        fds.truncate(at_watch);
         // PROTOTYPE: the first interrupt that reaches the zygote reaches each case's group.
         let signum = interrupt::first();
         if signum != 0 && !fanned {
@@ -225,7 +251,9 @@ fn live_as_zygote(
             // zombie gives up the group's id.
             // SAFETY: `kill` takes the group of a case that this zygote forked.
             unsafe { libc::kill(-pid, libc::SIGKILL) };
-            match wait(pid) {
+            let waited = wait(pid);
+            crate::death::case_reaped(pid); // PROTOTYPE (#1874)
+            match waited {
                 Ok(status) => send(&mut slots[slot], &Message::Ended(status)),
                 Err(error) if reaped(&error) => {
                     send(&mut slots[slot], &Message::Taken);
@@ -483,6 +511,7 @@ fn live_as_child(
     way: Way,
     mut frames: File,
 ) -> ! {
+    crate::death::in_child(); // PROTOTYPE (#1874)
     let own = pid();
     send(&mut frames, &Message::Forked(own));
     if let Way::Replay(_) = way {
@@ -631,7 +660,7 @@ fn call_atexit(py: Python<'_>, function: &str) {
 /// Ends the zygote: runs each `atexit` function that its load registered, and
 /// writes what Python buffered.
 fn end(py: Python<'_>) -> ! {
-    call_atexit(py, "_run_exitfuncs");
+    crate::death::loading(|| call_atexit(py, "_run_exitfuncs")); // PROTOTYPE (#1874)
     flush(py);
     exit(0)
 }
@@ -716,6 +745,7 @@ fn read(py: Python<'_>, later: Range<usize>) -> Alone {
         let pid = match fork(py) {
             Ok(Forked::Child) => {
                 restore(&held);
+                crate::death::in_reader(); // PROTOTYPE (#1874)
                 return Alone::Reader(index);
             }
             Ok(Forked::Parent(pid)) => pid,
@@ -726,6 +756,7 @@ fn read(py: Python<'_>, later: Range<usize>) -> Alone {
             }
         };
         let waited = wait(pid);
+        crate::death::case_reaped(pid); // PROTOTYPE (#1874)
         restore(&held);
         match waited {
             Ok(status) => verdicts.push((index, verdict(status))),

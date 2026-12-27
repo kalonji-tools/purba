@@ -218,6 +218,7 @@ impl Purba<'_> {
     /// A project error when the operating system refused a pipe or the fork.
     fn forked(&self, module: &Module, load: bool) -> Result<Zygote, Error> {
         let fork_error = |error: io::Error| Error::project(format!("purba cannot fork: {error}"));
+        crate::death::start(); // PROTOTYPE (#1874)
         let (tests_in, tests_out) = pipe().map_err(fork_error)?;
         let mut ins = Vec::new();
         let mut outs = Vec::new();
@@ -788,6 +789,7 @@ impl Zygote {
         let status = wait(self.pid).unwrap_or(0);
         self.reaped = Some(status);
         interrupt::follow_zygote(0);
+        crate::death::reaped(); // PROTOTYPE (#1874)
         status
     }
 }
