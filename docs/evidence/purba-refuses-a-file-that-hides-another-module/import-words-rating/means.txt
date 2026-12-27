@@ -1,0 +1,12 @@
+Each cell: the mean of the three raters, then the scores of raters 1, 2 and 3 (5 is best).
+The letters of each rater are in KEY.txt; A and B below are after the key.
+
+criterion 8, what the line tells
+seed                     pytest              oxitest              A                  B
+1 src/ not installed     2.00 (2 · 2 · 2)    2.00 (2 · 2 · 2)     4.00 (4 · 4 · 4)   5.00 (5 · 5 · 5)
+2 tests/calendar.py      no fault ×3         no fault ×3          4.00 (4 · 4 · 4)   5.00 (5 · 5 · 5)
+3 the setting says scr   1.00 (1 · 1 · 1)    no counterpart ×3    3.00 (3 · 3 · 3)   4.00 (4 · 4 · 4)
+5 loguru, not installed  2.00 (2 · 2 · 2)    no fault ×3          4.00 (4 · 4 · 4)   5.00 (5 · 5 · 5)
+
+criterion 9, what the key tells
+4 the key                4.33 (4 · 4 · 5)    no counterpart ×3    3.33 (3 · 3 · 4)   4.33 (4 · 4 · 5)

@@ -1,0 +1,131 @@
+======== L1
+---- pytest: /tmp/claude-637/venv312/bin/pytest -q -p no:cacheprovider tests
+.                                                                        [100%]
+1 passed in 0.00s
+     exit=0
+---- python -m pytest: /tmp/claude-637/venv312/bin/python -m pytest -q -p no:cacheprovider tests
+.                                                                        [100%]
+1 passed in 0.00s
+     exit=0
+---- purba: /tmp/claude-637/venv312/bin/purba
+tests/test_beside.py project error: ModuleNotFoundError: No module named 'helper'
+tests/test_beside.py::test_reads_helper blocked: tests/test_beside.py did not load
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+     exit=4
+======== L2
+---- pytest: /tmp/claude-637/venv312/bin/pytest -q -p no:cacheprovider tests
+ERROR tests/test_root.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 0.05s
+     exit=2
+---- python -m pytest: /tmp/claude-637/venv312/bin/python -m pytest -q -p no:cacheprovider tests
+.                                                                        [100%]
+1 passed in 0.00s
+     exit=0
+---- purba: /tmp/claude-637/venv312/bin/purba
+tests/test_root.py project error: ModuleNotFoundError: No module named 'mylib'
+tests/test_root.py::test_reads_mylib blocked: tests/test_root.py did not load
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+     exit=4
+======== L3
+---- pytest: /tmp/claude-637/venv312/bin/pytest -q -p no:cacheprovider tests
+.                                                                        [100%]
+1 passed in 0.00s
+     exit=0
+---- python -m pytest: /tmp/claude-637/venv312/bin/python -m pytest -q -p no:cacheprovider tests
+.                                                                        [100%]
+1 passed in 0.00s
+     exit=0
+---- purba: /tmp/claude-637/venv312/bin/purba
+tests/test_relative.py project error: ImportError: attempted relative import with no known parent package
+tests/test_relative.py::test_reads_helper blocked: tests/test_relative.py did not load
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+     exit=4
+======== L4
+---- pytest: /tmp/claude-637/venv312/bin/pytest -q -p no:cacheprovider tests
+ERROR tests/test_src.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 0.05s
+     exit=2
+---- python -m pytest: /tmp/claude-637/venv312/bin/python -m pytest -q -p no:cacheprovider tests
+ERROR tests/test_src.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 0.05s
+     exit=2
+---- purba: /tmp/claude-637/venv312/bin/purba
+tests/test_src.py project error: ModuleNotFoundError: No module named 'mylib'
+tests/test_src.py::test_reads_mylib blocked: tests/test_src.py did not load
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+     exit=4
+======== L5
+---- pytest: /tmp/claude-637/venv312/bin/pytest -q -p no:cacheprovider tests
+=========================== short test summary info ============================
+FAILED tests/b/test_same_b.py::test_reads_own_helper - AssertionError: assert...
+1 failed, 1 passed in 0.01s
+     exit=1
+---- python -m pytest: /tmp/claude-637/venv312/bin/python -m pytest -q -p no:cacheprovider tests
+=========================== short test summary info ============================
+FAILED tests/b/test_same_b.py::test_reads_own_helper - AssertionError: assert...
+1 failed, 1 passed in 0.01s
+     exit=1
+---- purba: /tmp/claude-637/venv312/bin/purba
+tests/a/test_same_a.py::test_reads_own_helper passed
+tests/b/test_same_b.py::test_reads_own_helper passed
+2 cases: 2 passed
+     exit=0
+======== L6
+---- pytest: /tmp/claude-637/venv312/bin/pytest -q -p no:cacheprovider tests
+ERROR tests/b/test_twin.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 0.04s
+     exit=2
+---- python -m pytest: /tmp/claude-637/venv312/bin/python -m pytest -q -p no:cacheprovider tests
+ERROR tests/b/test_twin.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 0.04s
+     exit=2
+---- purba: /tmp/claude-637/venv312/bin/purba
+tests/a/test_twin.py::test_twin_a passed
+tests/b/test_twin.py::test_twin_b passed
+2 cases: 2 passed
+     exit=0
+======== L7
+---- pytest: /tmp/claude-637/venv312/bin/pytest -q -p no:cacheprovider tests
+..                                                                       [100%]
+2 passed in 0.15s
+     exit=0
+---- python -m pytest: /tmp/claude-637/venv312/bin/python -m pytest -q -p no:cacheprovider tests
+..                                                                       [100%]
+2 passed in 0.06s
+     exit=0
+---- purba: /tmp/claude-637/venv312/bin/purba
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<python3.12.14>/lib/python3.12/multiprocessing/spawn.py", line 132, in _main
+    self = reduction.pickle.load(from_parent)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ModuleNotFoundError: No module named 'test_mp'
+tests/test_mp.py::test_forkserver failed
+    assert run_in("forkserver") == (0, 7)
+      expected  (0, 7)
+      reading   (1, None)
+2 cases: 2 failed
+rerun 2 failed: purba @.purba/failed.q
+     exit=1
+======== L8
+---- pytest: /tmp/claude-637/venv312/bin/pytest -q -p no:cacheprovider tests
+.                                                                        [100%]
+1 passed in 0.01s
+     exit=0
+---- python -m pytest: /tmp/claude-637/venv312/bin/python -m pytest -q -p no:cacheprovider tests
+.                                                                        [100%]
+1 passed in 0.01s
+     exit=0
+---- purba: /tmp/claude-637/venv312/bin/purba
+tests/test_patch.py::test_patch_by_dotted_name project error: [patched-name] line 11 patches tests.test_patch.VALUE, and a stand-in enters a test as an argument
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+     exit=4

@@ -1,0 +1,43 @@
+$ PYTHONPROFILEIMPORTTIME=1 pytest -q -p no:cacheprovider   # in seed 2
+1 passed in 0.01s
+first import of calendar: line 120 of 314 lines of -X importtime; lines 120 to 151, up to importlib.metadata:
+import time:       426 |        922 |             calendar
+import time:       125 |       1047 |           email._parseaddr
+import time:       116 |        116 |               base64
+import time:        55 |        171 |             email.base64mime
+import time:        66 |         66 |                 _string
+import time:       260 |        326 |               string
+import time:       111 |        436 |             email.quoprimime
+import time:       233 |        233 |             email.errors
+import time:        60 |         60 |             email.encoders
+import time:       116 |       1013 |           email.charset
+import time:       210 |       4320 |         email.utils
+import time:       282 |        282 |           email.header
+import time:       146 |        428 |         email._policybase
+import time:       129 |        129 |         email._encoded_words
+import time:       110 |        110 |         email.iterators
+import time:       285 |       5352 |       email.message
+import time:        41 |         41 |         importlib.metadata._functools
+import time:        69 |        110 |       importlib.metadata._text
+import time:       130 |       5590 |     importlib.metadata._adapters
+import time:        23 |         23 |         _typing
+import time:      1319 |       1342 |       typing
+import time:       179 |       1520 |     importlib.metadata._meta
+import time:       152 |        152 |     importlib.metadata._collections
+import time:        59 |         59 |     importlib.metadata._itertools
+import time:       270 |        270 |           tempfile
+import time:       185 |        185 |           importlib.resources.abc
+import time:       142 |        142 |           importlib.resources._adapters
+import time:       181 |        777 |         importlib.resources._common
+import time:        79 |         79 |         importlib.resources._legacy
+import time:        59 |        914 |       importlib.resources
+import time:       197 |       1111 |     importlib.abc
+import time:       739 |      14083 |   importlib.metadata
+$ purba tests/test_a.py   # pyproject.toml: [tool.purba] test-fils = ["test_*.py"]; wheel of e7075189
+pyproject.toml project error: test-fils under [tool.purba] is no setting of purba; the nearest is test-files
+0 cases; 1 project error
+exit 4
+$ purba tests/test_a.py   # pyproject.toml: [tool.purba] import-rots = ["src"]; wheel of e7075189
+pyproject.toml project error: import-rots under [tool.purba] is no setting of purba
+0 cases; 1 project error
+exit 4
