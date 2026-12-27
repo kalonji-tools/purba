@@ -1,0 +1,20 @@
+ 19:17:58 up 12 days,  3:50,  1 user,  load average: 7,77, 6,19, 5,51
+1	main	12708 ms	960 cases: 960 passed
+1	step	11717 ms	960 cases: 960 passed
+1	import	11664 ms	960 cases: 960 passed
+2	main	11289 ms	960 cases: 960 passed
+2	step	11253 ms	960 cases: 960 passed
+2	import	11523 ms	960 cases: 960 passed
+3	main	11524 ms	960 cases: 960 passed
+3	step	11910 ms	960 cases: 960 passed
+3	import	11538 ms	960 cases: 960 passed
+4	main	11281 ms	960 cases: 960 passed
+4	step	11550 ms	960 cases: 960 passed
+4	import	11711 ms	960 cases: 960 passed
+5	main	11301 ms	960 cases: 960 passed
+5	step	12174 ms	960 cases: 960 passed
+5	import	11240 ms	960 cases: 960 passed
+6	main	11302 ms	960 cases: 960 passed
+6	step	11391 ms	960 cases: 960 passed
+6	import	11269 ms	960 cases: 960 passed
+ 19:21:26 up 12 days,  3:54,  1 user,  load average: 1,67, 3,83, 4,70

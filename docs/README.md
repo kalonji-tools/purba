@@ -97,6 +97,7 @@
 - [purba puts a test module's base folder first on sys.path](decisions/purba-puts-a-test-modules-base-folder-first-on-sys-path.md)
 - [purba puts the folders of pythonpath after the base folder](decisions/purba-puts-the-folders-of-pythonpath-after-the-base-folder.md)
 - [purba refuses a file that hides another module](decisions/purba-refuses-a-file-that-hides-another-module.md)
+- [purba removes the warning filters that a library adds, and refuses each that the test module adds](decisions/purba-removes-the-warning-filters-that-a-library-adds-and-refuses-each-that-the-test-module-adds.md)
 - [purba runs an async case on a loop of its own, in one task from its first input to its last undo](decisions/purba-runs-an-async-case-on-a-loop-of-its-own-in-one-task-from-its-first-input-to-its-last-undo.md)
 - [purba runs an async test, and designs it before version 1](decisions/purba-runs-an-async-test-and-designs-it-before-version-1.md)
 - [purba runs one case of a module at a time, unless a flag, a variable or the project raises `cases-at-once`](decisions/purba-runs-one-case-of-a-module-at-a-time-unless-a-flag-a-variable-or-the-project-raises-cases-at-once.md)
@@ -184,6 +185,7 @@
 - [An expectation that reads only inputs that no act can change is a project error](decisions/an-expectation-that-reads-only-inputs-that-no-act-can-change-is-a-project-error.md)
 - [purba ends each child that the process of a case leaves alive](decisions/purba-ends-each-child-that-the-process-of-a-case-leaves-alive.md)
 - [purba is always strict](decisions/purba-is-always-strict.md)
+- [purba removes the warning filters that a library adds, and refuses each that the test module adds](decisions/purba-removes-the-warning-filters-that-a-library-adds-and-refuses-each-that-the-test-module-adds.md)
 - [The refusal of a check in the practice tier says where a test suppresses it](decisions/the-refusal-of-a-check-in-the-practice-tier-says-where-a-test-suppresses-it.md)
 
 ### configuration

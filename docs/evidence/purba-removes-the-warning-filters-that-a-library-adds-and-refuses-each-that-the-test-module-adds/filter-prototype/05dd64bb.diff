@@ -1,0 +1,477 @@
+diff --git a/crates/assertion/src/hooks.rs b/crates/assertion/src/hooks.rs
+index 6155cb28..d0a022cd 100644
+--- a/crates/assertion/src/hooks.rs
++++ b/crates/assertion/src/hooks.rs
+@@ -469,6 +469,10 @@ impl Read {
+             _ => self.mismatched(index),
+         };
+         let judged = judge(check, value, other.as_ref());
++        let readers = self.state().readers;
++        if let Some(readers) = readers {
++            readers.settle(value.py());
++        }
+         if let Ok(Some(judged)) = &judged
+             && let Some(words) = judged.no_item()
+         {
+@@ -628,6 +632,10 @@ impl With {
+         if self.piece.is_some() {
+             self.read.get().state().in_pieces += 1;
+         }
++        let readers = self.read.get().state().readers;
++        if let Some(readers) = readers {
++            readers.settle(py);
++        }
+         Ok(entered)
+     }
+ 
+diff --git a/crates/assertion/src/readers.rs b/crates/assertion/src/readers.rs
+index 542f8e03..04080b48 100644
+--- a/crates/assertion/src/readers.rs
++++ b/crates/assertion/src/readers.rs
+@@ -71,6 +71,9 @@ pub trait Readers: Ends {
+     fn replaced(&self, _py: Python<'_>) -> Option<Replaced> {
+         None
+     }
++
++    /// PROTOTYPE of #1864: puts the warning filters back at a boundary.
++    fn settle(&self, _py: Python<'_>) {}
+ }
+ 
+ /// What a case or a module replaced that a test keeps: the first hook of the
+diff --git a/crates/execution/src/filters.rs b/crates/execution/src/filters.rs
+new file mode 100644
+index 00000000..41d6d922
+--- /dev/null
++++ b/crates/execution/src/filters.rs
+@@ -0,0 +1,222 @@
++//! PROTOTYPE of #1864, throwaway: which warning filters block a case.
++//!
++//! `PURBA_PROTO_FILTERS` picks the candidate:
++//! - `main`, the default: `main`'s rule, a change that a statement leaves refuses.
++//! - `step`: the filters go back at each boundary of the test: after the load,
++//!   the build of the inputs, a statement, the entry of a `with` and a reading.
++//! - `import`: `step`, and the filters also go back as the outermost import ends.
++//!
++//! Each candidate but `main` refuses a filter that the test module's own code
++//! adds, by the file of the code that called `warnings`.
++//!
++//! `PURBA_PROTO_CALLS=refuse` refuses, at a boundary, a filter that a function
++//! of a library added, as `main` does. By default the filters go back.
++
++use std::cell::Cell;
++use std::sync::atomic::{AtomicBool, Ordering};
++use std::sync::{Mutex, OnceLock, PoisonError};
++
++use pyo3::sync::PyOnceLock;
++use pyo3::types::{PyAnyMethods, PyDict, PyDictMethods, PySlice, PyTuple};
++use pyo3::{Bound, Py, PyAny, PyResult, Python, pyclass, pymethods};
++
++#[derive(Clone, Copy, PartialEq, Eq)]
++pub enum Mode {
++    Main,
++    Step,
++    Import,
++}
++
++pub fn mode() -> Mode {
++    static MODE: OnceLock<Mode> = OnceLock::new();
++    *MODE.get_or_init(|| match std::env::var("PURBA_PROTO_FILTERS").as_deref() {
++        Ok("step") => Mode::Step,
++        Ok("import") => Mode::Import,
++        Ok("main") | Err(_) => Mode::Main,
++        Ok(other) => panic!("PURBA_PROTO_FILTERS={other}: write main, step or import"),
++    })
++}
++
++/// Whether a filter that a library's function added refuses at a boundary.
++pub fn calls_refuse() -> bool {
++    static REFUSE: OnceLock<bool> = OnceLock::new();
++    *REFUSE.get_or_init(|| std::env::var("PURBA_PROTO_CALLS").as_deref() == Ok("refuse"))
++}
++
++/// The file of the test module, as its code objects name it.
++static FILE: Mutex<Option<String>> = Mutex::new(None);
++
++/// The first line of the test module that added a filter, since the last take.
++static OWN: Mutex<Option<usize>> = Mutex::new(None);
++
++/// Whether a function of `warnings` changed the filters since the last
++/// boundary, outside an import. A list that differs without one was edited.
++static CALLED: AtomicBool = AtomicBool::new(false);
++
++thread_local! {
++    /// How many imports run now, one inside the other, on this thread.
++    static DEPTH: Cell<usize> = const { Cell::new(0) };
++}
++
++/// Takes the place of one of the functions of `warnings` that change the
++/// filters, and notes a call that the test module's own code makes.
++#[pyclass(frozen)]
++struct Changes {
++    real: Py<PyAny>,
++}
++
++#[pymethods]
++impl Changes {
++    #[pyo3(signature = (*args, **kwargs))]
++    fn __call__(
++        &self,
++        py: Python<'_>,
++        args: &Bound<'_, PyTuple>,
++        kwargs: Option<&Bound<'_, PyDict>>,
++    ) -> PyResult<Py<PyAny>> {
++        if !purba_kit::proto_ours() {
++            CALLED.store(true, Ordering::Relaxed);
++            note(py);
++        }
++        self.real.call(py, args, kwargs)
++    }
++}
++
++/// Notes the line of the test module that calls `warnings` now, if one does.
++/// The caller is the first frame outside `warnings` itself, since
++/// `catch_warnings(action=…)` adds its filter from there.
++fn note(py: Python<'_>) {
++    let found = || -> PyResult<Option<usize>> {
++        let file = FILE.lock().unwrap_or_else(PoisonError::into_inner).clone();
++        let mut frame = py.import("sys")?.call_method1("_getframe", (0,))?;
++        while !frame.is_none() {
++            let name = frame
++                .getattr("f_globals")?
++                .cast::<PyDict>()?
++                .get_item("__name__")?;
++            let inside = name.is_some_and(|name| {
++                name.eq("warnings").unwrap_or(false) || name.eq("_py_warnings").unwrap_or(false)
++            });
++            if !inside {
++                let held: String = frame.getattr("f_code")?.getattr("co_filename")?.extract()?;
++                return Ok((Some(held) == file)
++                    .then(|| frame.getattr("f_lineno")?.extract())
++                    .transpose()?);
++            }
++            frame = frame.getattr("f_back")?;
++        }
++        Ok(None)
++    };
++    if let Ok(Some(line)) = found() {
++        OWN.lock()
++            .unwrap_or_else(PoisonError::into_inner)
++            .get_or_insert(line);
++    }
++}
++
++/// Whether a function of `warnings` ran since the last boundary, and forgets it.
++pub fn called() -> bool {
++    CALLED.swap(false, Ordering::Relaxed)
++}
++
++/// Notes the line of the test module that runs now, for a list that code
++/// edited with no function of `warnings`.
++pub fn note_edit(py: Python<'_>) {
++    let line = || -> PyResult<usize> {
++        py.import("sys")?
++            .call_method1("_getframe", (0,))?
++            .getattr("f_lineno")?
++            .extract()
++    };
++    if let Ok(line) = line() {
++        OWN.lock()
++            .unwrap_or_else(PoisonError::into_inner)
++            .get_or_insert(line);
++    }
++}
++
++/// The first line of the test module that added a filter, and forgets it.
++pub fn own() -> Option<usize> {
++    OWN.lock().unwrap_or_else(PoisonError::into_inner).take()
++}
++
++/// Takes the place of `_find_and_load` of importlib, which each import of a
++/// module that Python does not hold yet calls. As the outermost import ends,
++/// also by a raise, the filters go back to those that applied as it began.
++#[pyclass(frozen)]
++struct Loads {
++    real: Py<PyAny>,
++}
++
++#[pymethods]
++impl Loads {
++    #[pyo3(signature = (*args))]
++    fn __call__(&self, py: Python<'_>, args: &Bound<'_, PyTuple>) -> PyResult<Py<PyAny>> {
++        let outermost = DEPTH.get() == 0;
++        let before = outermost.then(|| copy(py)).flatten();
++        let called = CALLED.load(Ordering::Relaxed);
++        DEPTH.set(DEPTH.get() + 1);
++        let loaded = self.real.call1(py, args);
++        DEPTH.set(DEPTH.get() - 1);
++        if let Some(before) = before {
++            put_back(py, before.bind(py));
++            CALLED.store(called, Ordering::Relaxed);
++        }
++        loaded
++    }
++}
++
++/// Puts the wrappers in their places, once per process, before the module of
++/// the test at `file` loads.
++pub fn install(py: Python<'_>, file: &str) {
++    static DONE: PyOnceLock<()> = PyOnceLock::new();
++    *FILE.lock().unwrap_or_else(PoisonError::into_inner) = Some(file.to_owned());
++    if mode() == Mode::Main {
++        return;
++    }
++    DONE.get_or_try_init(py, || {
++        let warnings = py.import("warnings")?;
++        for name in ["filterwarnings", "simplefilter", "resetwarnings"] {
++            let real = warnings.getattr(name)?.unbind();
++            warnings.setattr(name, Py::new(py, Changes { real })?)?;
++        }
++        if mode() == Mode::Import {
++            let importlib = py.import("_frozen_importlib")?;
++            let real = importlib.getattr("_find_and_load")?.unbind();
++            importlib.setattr("_find_and_load", Py::new(py, Loads { real })?)?;
++        }
++        Ok::<_, pyo3::PyErr>(())
++    })
++    .expect("the wrappers take their places");
++}
++
++fn copy(py: Python<'_>) -> Option<Py<PyAny>> {
++    purba_kit::filters(py)
++        .and_then(|filters| filters.call_method0("copy"))
++        .ok()
++        .map(Bound::unbind)
++}
++
++/// Makes the filters that apply now equal `held`, in place, so that an open
++/// `catch_warnings` still puts back its own. Gives whether they differed.
++pub fn put_back(py: Python<'_>, held: &Bound<'_, PyAny>) -> bool {
++    let put = || -> PyResult<bool> {
++        let filters = purba_kit::filters(py)?;
++        if filters.eq(held)? {
++            return Ok(false);
++        }
++        filters.set_item(PySlice::full(py), held)?;
++        // The registries of the modules hold the version of the filters, and
++        // `_add_filter` moves it: it takes the first item out and puts it back.
++        if let Ok(first) = held.get_item(0) {
++            let append = PyDict::new(py);
++            append.set_item("append", false)?;
++            py.import("warnings")?
++                .getattr("_add_filter")
++                .or_else(|_| py.import("_py_warnings")?.getattr("_add_filter"))?
++                .call(first.cast::<PyTuple>()?, Some(&append))?;
++        }
++        Ok(true)
++    };
++    put().expect("the filters go back")
++}
+diff --git a/crates/execution/src/forked.rs b/crates/execution/src/forked.rs
+index 0122fe90..187fa569 100644
+--- a/crates/execution/src/forked.rs
++++ b/crates/execution/src/forked.rs
+@@ -20,6 +20,7 @@ use purba_errors::{Shown, catch, panic};
+ use purba_fixtures::Changed;
+ 
+ use crate::facts::{Called, Expectation, Facts};
++use crate::filters;
+ use crate::fork::{Forked, flush, fork, hold, pid, restore, wait};
+ use crate::frame::Message;
+ use crate::step::{Gives, Met};
+@@ -469,6 +470,10 @@ impl Readers for Forks {
+     fn replaced(&self, py: Python<'_>) -> Option<Replaced> {
+         replaced(py)
+     }
++
++    fn settle(&self, py: Python<'_>) {
++        thread::settle(py);
++    }
+ }
+ 
+ /// Forks a reader for each expectation in `later`, one at a time, and waits
+@@ -709,12 +714,20 @@ impl<'py> Worker<'py> {
+             let recorder = warning::recorder(py);
+             warning::show_every_warning(py);
+             thread::hold_filters(py);
++            filters::install(py, &read.to_string_lossy());
+             recorder.set(warning::Stage::Load(read.to_string_lossy().into_owned()));
+             let (own, landed) = interrupt::calling(py, || {
+                 let loaded = paths::load(py, || {
+                     let shown = module.path.as_path();
+                     let loaded = purba_assertion::load_shown(py, &read, shown, &module.rewrite)
+                         .map_err(|err| error(&err))?;
++                    if thread::settle(py) || filters::own().is_some() {
++                        return Err(Error::project(
++                            "[hook-replaced] the module replaced the warning filters as it \
++                             loaded, and a test keeps the filters that the run began with"
++                                .to_owned(),
++                        ));
++                    }
+                     if let Some(replaced) = thread::replaced(py) {
+                         return Err(Error::project(format!(
+                             "[hook-replaced] the module replaced {} as it loaded, and {}",
+@@ -920,13 +933,20 @@ impl<'py> Worker<'py> {
+         };
+         let recorder = warning::recorder(py);
+         recorder.set(warning::Stage::Build);
++        if filters::mode() != filters::Mode::Main {
++            thread::hold_filters(py);
++        }
+         let (inputs, stocks) = match self.build(window, &test, named, blocked, suppressed) {
+             ControlFlow::Continue(built) => built,
+             ControlFlow::Break(given) => return given,
+         };
+         let tested = loaded.test(function);
+         let before = tested.first_expectation().unwrap_or(usize::MAX);
+-        thread::hold_filters(py);
++        if filters::mode() == filters::Mode::Main {
++            thread::hold_filters(py);
++        } else {
++            thread::settle(py);
++        }
+         let code = test.getattr("__code__").ok();
+         recorder.set(warning::Stage::Call(
+             code.as_ref().map(|code| code.clone().unbind()),
+@@ -944,7 +964,9 @@ impl<'py> Worker<'py> {
+         });
+         let path = watch.finish(py);
+         recorder.set(warning::Stage::Undo);
++        thread::settle(py);
+         landed |= self.undo(stocks);
++        let own = filters::own();
+         let warned = said(self.folders, &recorder.take());
+         let Watched {
+             result,
+@@ -981,6 +1003,16 @@ impl<'py> Worker<'py> {
+                 .map(|(check, words)| (check.to_owned(), words))
+                 .collect()
+         };
++        let mut form = form;
++        if let Some(line) = own {
++            form.push((
++                "hook-replaced",
++                format!(
++                    "line {line} replaced the warning filters, and a test keeps the filters \
++                     that the run began with"
++                ),
++            ));
++        }
+         let facts = Facts {
+             form: owned(inputs.suppressed.into_iter().chain(form).collect()),
+             called,
+diff --git a/crates/execution/src/lib.rs b/crates/execution/src/lib.rs
+index 9ac178ca..f22aedbc 100644
+--- a/crates/execution/src/lib.rs
++++ b/crates/execution/src/lib.rs
+@@ -6,6 +6,7 @@ compile_error!("purba runs on Linux and macOS. On Windows, run it under WSL2.");
+ 
+ mod descriptors;
+ mod facts;
++mod filters;
+ mod fork;
+ mod forked;
+ mod frame;
+diff --git a/crates/execution/src/thread.rs b/crates/execution/src/thread.rs
+index d4a6a43f..c0661ea7 100644
+--- a/crates/execution/src/thread.rs
++++ b/crates/execution/src/thread.rs
+@@ -3,6 +3,7 @@
+ 
+ use std::sync::{Mutex, PoisonError};
+ 
++use crate::filters;
+ use purba_assertion::Replaced;
+ use pyo3::exceptions::PySystemExit;
+ use pyo3::sync::PyOnceLock;
+@@ -178,9 +179,36 @@ pub fn taken(py: Python<'_>) -> Option<&'static Py<Hook>> {
+ /// filters, when they differ from those held, or hold them in another order.
+ /// Gives `None` when neither changed.
+ pub fn replaced(py: Python<'_>) -> Option<Replaced> {
+-    hooks_replaced(py)
+-        .map(Replaced::Hook)
+-        .or_else(|| filters_differ(py).then_some(Replaced::Filters))
++    hooks_replaced(py).map(Replaced::Hook).or_else(|| {
++        let refuses = filters::mode() == filters::Mode::Main || filters::calls_refuse();
++        if refuses {
++            return filters_differ(py).then_some(Replaced::Filters);
++        }
++        settle(py);
++        None
++    })
++}
++
++/// PROTOTYPE of #1864: puts the filters back to those held, or to those of the
++/// innermost open `warns`. Gives whether code edited the list with no function
++/// of `warnings`, and notes the line that did.
++pub fn settle(py: Python<'_>) -> bool {
++    if filters::mode() == filters::Mode::Main || filters::calls_refuse() {
++        return false;
++    }
++    let called = filters::called();
++    let held = purba_kit::proto_owned(py).or_else(|| {
++        FILTERS
++            .lock()
++            .unwrap_or_else(PoisonError::into_inner)
++            .as_ref()
++            .map(|held| held.clone_ref(py))
++    });
++    let edited = held.is_some_and(|held| filters::put_back(py, held.bind(py))) && !called;
++    if edited {
++        filters::note_edit(py);
++    }
++    edited
+ }
+ 
+ /// The warning filters that a case or a load began with: a copy of
+diff --git a/crates/kit/src/expect.rs b/crates/kit/src/expect.rs
+index d8ef4856..5e9e018a 100644
+--- a/crates/kit/src/expect.rs
++++ b/crates/kit/src/expect.rs
+@@ -248,7 +248,10 @@ impl Warns {
+         record.set_item("record", true)?;
+         let catcher = warnings.call_method("catch_warnings", (), Some(&record))?;
+         let seen = catcher.call_method0("__enter__")?;
+-        warnings.call_method1("simplefilter", ("always",))?;
++        OURS.store(true, std::sync::atomic::Ordering::Relaxed);
++        let always = warnings.call_method1("simplefilter", ("always",));
++        OURS.store(false, std::sync::atomic::Ordering::Relaxed);
++        always?;
+         let owned = filters(py)?.call_method0("copy")?.unbind();
+         OWNED
+             .lock()
+@@ -367,3 +370,22 @@ fn namespace_of<'py>(filename: &Bound<'py, PyAny>) -> PyResult<Option<Bound<'py,
+     }
+     Ok(None)
+ }
++
++/// PROTOTYPE of #1864: whether purba itself calls `warnings` now.
++static OURS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
++
++/// PROTOTYPE of #1864: whether purba itself calls `warnings` now.
++#[must_use]
++pub fn proto_ours() -> bool {
++    OURS.load(std::sync::atomic::Ordering::Relaxed)
++}
++
++/// PROTOTYPE of #1864: the filters that the innermost open `warns` set.
++#[must_use]
++pub fn proto_owned(py: Python<'_>) -> Option<Py<PyAny>> {
++    OWNED
++        .lock()
++        .unwrap_or_else(PoisonError::into_inner)
++        .last()
++        .map(|owned| owned.clone_ref(py))
++}
+diff --git a/crates/kit/src/lib.rs b/crates/kit/src/lib.rs
+index 3838064b..43559df7 100644
+--- a/crates/kit/src/lib.rs
++++ b/crates/kit/src/lib.rs
+@@ -13,7 +13,7 @@ use pyo3::{
+ 
+ mod expect;
+ 
+-pub use expect::{RAISES, WARNS, filters, piece, set_by_warns};
++pub use expect::{RAISES, WARNS, filters, piece, proto_ours, proto_owned, set_by_warns};
+ 
+ /// The name of the module that a test imports the kit from.
+ pub const MODULE: &str = "purba";

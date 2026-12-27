@@ -1,0 +1,47 @@
+$ PURBA_PROTO_FILTERS=main purba test_hidden.py
+test_hidden.py project error: [hook-replaced] the module replaced the warning filters as it loaded, and a test keeps the filters that the run began with
+test_hidden.py::test_scipy blocked: test_hidden.py did not load
+test_hidden.py::test_requests blocked: test_hidden.py did not load
+test_hidden.py::test_litellm_field blocked: test_hidden.py did not load
+test_hidden.py::test_litellm_fields_of_an_instance blocked: test_hidden.py did not load
+test_hidden.py::test_litellm_read_only blocked: test_hidden.py did not load
+test_hidden.py::test_bleach blocked: test_hidden.py did not load
+6 cases: 6 blocked; 1 project error
+rerun 6 blocked: purba @.purba/failed.q
+$ PURBA_PROTO_FILTERS=main purba test_usual.py
+test_usual.py::test_numpy project error: [hook-replaced] line 5 replaced the warning filters, and a test keeps the filters that the run began with
+test_usual.py::test_pandas project error: [hook-replaced] line 12 replaced the warning filters, and a test keeps the filters that the run began with
+test_usual.py::test_sklearn project error: [hook-replaced] line 19 replaced the warning filters, and a test keeps the filters that the run began with
+test_usual.py::test_scipy_sparse project error: [hook-replaced] line 26 replaced the warning filters, and a test keeps the filters that the run began with
+test_usual.py::test_requests project error: [hook-replaced] line 33 replaced the warning filters, and a test keeps the filters that the run began with
+test_usual.py::test_boto3 project error: [hook-replaced] line 40 replaced the warning filters, and a test keeps the filters that the run began with
+test_usual.py::test_bleach project error: [hook-replaced] line 47 replaced the warning filters, and a test keeps the filters that the run began with
+test_usual.py::test_litellm project error: [hook-replaced] line 54 replaced the warning filters, and a test keeps the filters that the run began with
+test_usual.py::test_sympy project error: [hook-replaced] line 61 replaced the warning filters, and a test keeps the filters that the run began with
+test_usual.py::test_deepdiff project error: [hook-replaced] line 68 replaced the warning filters, and a test keeps the filters that the run began with
+test_usual.py::test_langchain project error: [hook-replaced] line 75 replaced the warning filters, and a test keeps the filters that the run began with
+11 cases: 11 blocked; 11 project errors
+rerun 11 blocked: purba @.purba/failed.q
+$ PURBA_PROTO_FILTERS=import purba test_hidden.py
+test_hidden.py::test_scipy project error: [unexpected-warning] line 9 gave PendingDeprecationWarning: the matrix subclass is not the recommended way to represent matrices or deal with linear algebra (see https://docs.scipy.org/doc/numpy/user/numpy-for-matlab-users.html). Please adjust your code to use regular ndarray. (test_hidden.py:9), and a test expects a warning by warns
+test_hidden.py::test_requests project error: [unexpected-warning] line 17 gave DependencyWarning: SOCKS support in urllib3 requires the installation of optional dependencies: specifically, PySocks.  For more information, see https://urllib3.readthedocs.io/en/latest/advanced-usage.html#socks-proxies (/tmp/claude-1831-e96c82/vl/lib/python3.12/site-packages/urllib3/contrib/socks.py:50), and a test expects a warning by warns; [second-path] line 19 did not run, and the lines before the first expectation take one path; a try of one path holds one statement and one except SomeError:, with no else and no finally
+test_hidden.py::test_litellm_field project error: [unexpected-warning] line 29 gave UserWarning: Field 'model_dump_kind' in 'Reply' conflicts with protected namespace 'model_dump'. You may be able to solve this by setting the 'protected_namespaces' configuration to ('model_validate',). (test_hidden.py:29), and a test expects a warning by warns
+test_hidden.py::test_litellm_fields_of_an_instance project error: [unexpected-warning] line 43 gave PydanticDeprecatedSince211: Accessing the 'model_fields' attribute on the instance is deprecated. Instead, you should access this attribute from the model class. Deprecated in Pydantic V2.11 to be removed in V3.0. (test_hidden.py:43), and a test expects a warning by warns
+test_hidden.py::test_litellm_read_only project error: [unexpected-warning] line 55 gave UserWarning: Item 'kind' on TypedDict class 'Row' is using the `ReadOnly` qualifier. Pydantic will not protect items from any mutation on dictionary instances. (/tmp/claude-1831-e96c82/vl/lib/python3.12/site-packages/pydantic/_internal/_generate_schema.py:1574), and a test expects a warning by warns
+test_hidden.py::test_bleach project error: [unexpected-warning] line 66 gave DeprecationWarning: html5lib's sanitizer is deprecated; see https://github.com/html5lib/html5lib-python/issues/443 and please let us know if Bleach is unsuitable for your needs (/tmp/claude-1831-e96c82/vl/lib/python3.12/site-packages/bleach/_vendor/html5lib/filters/sanitizer.py:773), and a test expects a warning by warns
+    ⚠ line 64 reads the private name bleach._vendor.html5lib.filters.sanitizer
+6 cases: 6 blocked; 6 project errors
+rerun 6 blocked: purba @.purba/failed.q
+$ PURBA_PROTO_FILTERS=import purba test_usual.py
+test_usual.py::test_numpy passed
+test_usual.py::test_pandas passed
+test_usual.py::test_sklearn passed
+test_usual.py::test_scipy_sparse passed
+test_usual.py::test_requests passed
+test_usual.py::test_boto3 passed
+test_usual.py::test_bleach passed
+test_usual.py::test_litellm passed
+test_usual.py::test_sympy passed
+test_usual.py::test_deepdiff passed
+test_usual.py::test_langchain passed
+11 cases: 11 passed

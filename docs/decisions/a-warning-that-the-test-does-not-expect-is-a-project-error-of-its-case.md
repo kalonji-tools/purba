@@ -38,7 +38,7 @@ No record decides what a warning that no test expects does to its case.
 **A warning that the test does not expect is a project error of its case, `[unexpected-warning]`.**
 The person picked it over a run that lets the warning pass, which prints nothing for a `DeprecationWarning`.
 
-- **Every category counts, a `DeprecationWarning` too.** Execution puts the filter `always` first, before the module loads. `PYTHONWARNINGS` and `-W` then change no case.
+- **Every category counts, a `DeprecationWarning` too.** Execution puts the filter `always` first, before the module loads. `PYTHONWARNINGS` and `-W` then change no case. A library's filter does not stay in front of it, as [purba removes the warning filters that a library adds, and refuses each that the test module adds](purba-removes-the-warning-filters-that-a-library-adds-and-refuses-each-that-the-test-module-adds.md#decision-outcome) says.
 - **A warning counts as a fixture builds, in the act, in a reading, and in the undo of a stock.** It also counts inside a `warns` that it does not match.
 - **A warning in the call counts too when no line of the test leads to it.** A file that the test leaves open gives such a warning, and so does a thread of the act.
 - **A warning counts when CPython would show it.** A warning that a `catch_warnings(record=True)` takes, or that a replaced `warnings.showwarning` takes, does not count.

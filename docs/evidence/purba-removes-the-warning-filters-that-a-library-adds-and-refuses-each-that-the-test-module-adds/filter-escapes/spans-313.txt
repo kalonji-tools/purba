@@ -1,0 +1,39 @@
+python 3.13.13 gil | the wheel of 05dd64bb
+main	test_top_library_call.py project error: [hook-replaced] the module replaced the warning filters as it loaded, and a test keeps the filters that the run began with
+main	test_top_library_call.py::test_got blocked: test_top_library_call.py did not load
+main	1 case: 1 blocked; 1 project error
+main	test_top_warns_alone.py project error: [unexpected-warning] importing the file gave UserWarning: now (test_top_warns_alone.py:3)
+main	test_top_warns_alone.py::test_got blocked: test_top_warns_alone.py did not load
+main	1 case: 1 blocked; 1 project error
+main	test_top_lazy_load.py project error: [hook-replaced] the module replaced the warning filters as it loaded, and a test keeps the filters that the run began with
+main	test_top_lazy_load.py::test_got blocked: test_top_lazy_load.py did not load
+main	1 case: 1 blocked; 1 project error
+main	test_longer_spans.py::test_fixture_after_a_library_call passed
+main	test_longer_spans.py::test_fixture_warns_alone project error: [unexpected-warning] the build of its inputs gave UserWarning: now (test_longer_spans.py:17), and a test expects a warning by warns
+main	test_longer_spans.py::test_undo_after_a_library_call passed
+main	test_longer_spans.py::test_undo_warns_alone project error: [unexpected-warning] the undo of its stocks gave UserWarning: now (test_longer_spans.py:34), and a test expects a warning by warns
+main	test_longer_spans.py::test_import_of_a_module_that_warns_after_a_quiet_one project error: [hook-replaced] line 82 replaced the warning filters, and a test keeps the filters that the run began with
+main	test_longer_spans.py::test_import_of_a_module_that_warns project error: [unexpected-warning] line 89 gave UserWarning: now (warns_as_it_loads.py:3), and a test expects a warning by warns
+main	test_longer_spans.py::test_own_edit_that_the_statement_takes_back passed
+main	test_longer_spans.py::test_own_edit_after_a_narrow_filter project error: [hook-replaced] line 101 replaced the warning filters, and a test keeps the filters that the run began with
+main	test_longer_spans.py::test_a_narrow_filter_alone project error: [hook-replaced] line 106 replaced the warning filters, and a test keeps the filters that the run began with
+main	test_longer_spans.py::test_catch_warnings_that_contextlib_enters passed
+main	10 cases: 4 passed, 6 blocked; 6 project errors
+import	test_top_library_call.py::test_got passed
+import	1 case: 1 passed
+import	test_top_warns_alone.py project error: [unexpected-warning] importing the file gave UserWarning: now (test_top_warns_alone.py:3)
+import	test_top_warns_alone.py::test_got blocked: test_top_warns_alone.py did not load
+import	1 case: 1 blocked; 1 project error
+import	test_top_lazy_load.py::test_got passed
+import	1 case: 1 passed
+import	test_longer_spans.py::test_fixture_after_a_library_call passed
+import	test_longer_spans.py::test_fixture_warns_alone project error: [unexpected-warning] the build of its inputs gave UserWarning: now (test_longer_spans.py:17), and a test expects a warning by warns
+import	test_longer_spans.py::test_undo_after_a_library_call passed
+import	test_longer_spans.py::test_undo_warns_alone project error: [unexpected-warning] the undo of its stocks gave UserWarning: now (test_longer_spans.py:34), and a test expects a warning by warns
+import	test_longer_spans.py::test_import_of_a_module_that_warns_after_a_quiet_one passed
+import	test_longer_spans.py::test_import_of_a_module_that_warns project error: [unexpected-warning] line 89 gave UserWarning: now (warns_as_it_loads.py:3), and a test expects a warning by warns
+import	test_longer_spans.py::test_own_edit_that_the_statement_takes_back passed
+import	test_longer_spans.py::test_own_edit_after_a_narrow_filter passed
+import	test_longer_spans.py::test_a_narrow_filter_alone project error: [unexpected-warning] line 106 gave UserWarning: now (test_longer_spans.py:46), and a test expects a warning by warns
+import	test_longer_spans.py::test_catch_warnings_that_contextlib_enters passed
+import	10 cases: 6 passed, 4 blocked; 4 project errors

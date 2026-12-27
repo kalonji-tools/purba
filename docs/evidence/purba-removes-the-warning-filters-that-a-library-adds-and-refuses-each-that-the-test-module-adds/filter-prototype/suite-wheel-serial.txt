@@ -1,0 +1,4 @@
+1..3
+ok 1 a load that an interrupt lands in, with a thread alive, forks no second zygote
+ok 2 a load that an interrupt lands in keeps its thread's error, and forks no second zygote
+ok 3 a child that a test forks has the signal handlers that Python has without purba
