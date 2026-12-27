@@ -1,0 +1,25 @@
+N=4, 64 tests in one module, grace 700 ms; -alone: the kernel does not kill a case as its zygote ends
+each test takes 0.2 s
+  off         9 processes; all gone after  230 ms; tests started before the kill 12, after it 0; finally ran in 12
+  poll        5 processes; all gone after  144 ms; tests started before the kill 12, after it 0; finally ran in 12
+  guard       6 processes; all gone after  167 ms; tests started before the kill 12, after it 0; finally ran in 12
+  poll-alone  5 processes; all gone after  149 ms; tests started before the kill 12, after it 0; finally ran in 12
+  guard-alone 6 processes; all gone after  177 ms; tests started before the kill 12, after it 0; finally ran in 12
+each test hangs
+  off         5 processes; 5 processes LEFT after 6 s; tests started before the kill 4, after it 0; finally ran in 0
+  poll        5 processes; all gone after  129 ms; tests started before the kill 4, after it 0; finally ran in 4
+  guard       6 processes; all gone after  183 ms; tests started before the kill 4, after it 0; finally ran in 4
+  poll-alone  5 processes; all gone after  145 ms; tests started before the kill 4, after it 0; finally ran in 4
+  guard-alone 6 processes; all gone after  179 ms; tests started before the kill 4, after it 0; finally ran in 4
+each test hangs, and each second one blocks SIGTERM
+  off         5 processes; 5 processes LEFT after 6 s; tests started before the kill 4, after it 0; finally ran in 0
+  poll        5 processes; all gone after  150 ms; tests started before the kill 4, after it 0; finally ran in 2
+  guard       6 processes; all gone after  182 ms; tests started before the kill 4, after it 0; finally ran in 2
+  poll-alone  5 processes; 2 processes LEFT after 6 s; tests started before the kill 4, after it 0; finally ran in 2
+  guard-alone 6 processes; all gone after  768 ms; tests started before the kill 4, after it 0; finally ran in 2
+each test hangs, and their undos take 0, 0.15, 0.3 and 0.45 s
+  off         5 processes; 5 processes LEFT after 6 s; tests started before the kill 4, after it 0; finally ran in 0
+  poll        5 processes; all gone after  148 ms; tests started before the kill 4, after it 0; finally ran in 1
+  guard       6 processes; all gone after  162 ms; tests started before the kill 4, after it 0; finally ran in 1
+  poll-alone  5 processes; all gone after  478 ms; tests started before the kill 4, after it 0; finally ran in 4
+  guard-alone 6 processes; all gone after  531 ms; tests started before the kill 4, after it 0; finally ran in 4

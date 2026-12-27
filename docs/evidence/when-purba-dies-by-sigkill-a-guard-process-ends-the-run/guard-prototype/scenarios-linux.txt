@@ -1,0 +1,86 @@
+grace 700 ms, linux, 22 cores
+1  a test hangs, with a stock
+  off     2 processes, 2 LEFT after 6 s | finally no | stock CHANGED
+  poll    2 processes, all gone after   13 ms | finally ran | stock undone
+  kernel  2 processes, all gone after   14 ms | finally ran | stock undone
+  thread  2 processes, all gone after   14 ms | finally ran | stock undone
+  guard   3 processes, all gone after   14 ms | finally ran | stock undone
+2  a test blocks SIGTERM, with a stock
+  off     2 processes, 2 LEFT after 6 s | finally no | stock CHANGED
+  poll    2 processes, all gone after  712 ms | finally no | stock CHANGED
+  kernel  2 processes, all gone after  712 ms | finally no | stock CHANGED
+  thread  2 processes, all gone after  713 ms | finally no | stock CHANGED
+  guard   3 processes, all gone after  702 ms | finally no | stock CHANGED
+3a a load hangs
+  off     1 processes, 1 LEFT after 6 s | finally no
+  poll    1 processes, 1 LEFT after 6 s | finally no
+  kernel  1 processes, all gone after   14 ms | finally ran
+  thread  1 processes, all gone after   13 ms | finally ran
+  guard   2 processes, all gone after   13 ms | finally ran
+3b a load hangs in C code
+  off     1 processes, 1 LEFT after 6 s | finally no
+  poll    1 processes, 1 LEFT after 6 s | finally no
+  kernel  1 processes, 1 LEFT after 6 s | finally no
+  thread  1 processes, all gone after  711 ms | finally no
+  guard   2 processes, all gone after  712 ms | finally no
+4a a reader hangs
+  off     3 processes, 3 LEFT after 6 s | finally no
+  poll    3 processes, all gone after   13 ms | finally ran
+  kernel  3 processes, all gone after   14 ms | finally ran
+  thread  3 processes, all gone after   14 ms | finally ran
+  guard   4 processes, all gone after   13 ms | finally ran
+4b a replay hangs
+  off     2 processes, 2 LEFT after 6 s | finally no
+  poll    2 processes, all gone after   14 ms | finally ran
+  kernel  2 processes, all gone after   14 ms | finally ran
+  thread  2 processes, all gone after   14 ms | finally ran
+  guard   3 processes, all gone after   14 ms | finally ran
+5  a test holds a child
+  off     2 processes, 2 LEFT after 6 s | finally no | the test's child lives on
+  poll    2 processes, all gone after   14 ms | finally ran | the test's child lives on
+  kernel  2 processes, all gone after   14 ms | finally ran | the test's child lives on
+  thread  2 processes, all gone after   14 ms | finally ran | the test's child lives on
+  guard   3 processes, all gone after   13 ms | finally ran | the test's child lives on
+6a each test's process loads the module; the test hangs
+  off     2 processes, 2 LEFT after 6 s | finally no | stock CHANGED
+  poll    2 processes, all gone after   14 ms | finally ran | stock undone
+  kernel  2 processes, all gone after   14 ms | finally ran | stock undone
+  thread  2 processes, all gone after   13 ms | finally ran | stock undone
+  guard   3 processes, all gone after   14 ms | finally ran | stock undone
+6b each test's process loads the module; that load hangs
+  off     2 processes, 2 LEFT after 6 s | finally no
+  poll    2 processes, all gone after   14 ms | finally ran
+  kernel  2 processes, all gone after   13 ms | finally ran
+  thread  2 processes, all gone after   13 ms | finally ran
+  guard   3 processes, all gone after   14 ms | finally ran
+7  a test hangs in C code, with a stock
+  off     2 processes, 2 LEFT after 6 s | finally no | stock CHANGED
+  poll    2 processes, all gone after  710 ms | finally no | stock CHANGED
+  kernel  2 processes, all gone after  708 ms | finally no | stock CHANGED
+  thread  2 processes, all gone after  713 ms | finally no | stock CHANGED
+  guard   3 processes, all gone after  712 ms | finally no | stock CHANGED
+8  a thread that is no daemon hangs after the test
+  off     2 processes, 2 LEFT after 6 s | finally no
+  poll    2 processes, all gone after   14 ms | finally no
+  kernel  2 processes, all gone after   14 ms | finally no
+  thread  2 processes, all gone after   13 ms | finally no
+  guard   3 processes, all gone after   13 ms | finally no
+9  an atexit function of the load hangs in the zygote
+  off     1 processes, 1 LEFT after 6 s | finally no
+  poll    1 processes, 1 LEFT after 6 s | finally no
+  kernel  1 processes, 1 LEFT after 6 s | finally no
+  thread  1 processes, all gone after  714 ms | finally no
+  guard   2 processes, all gone after  705 ms | finally no
+3c a load forks, and purba lives: the lines of the run
+  off     test_s.py::test_one passed
+          1 case: 1 passed
+  poll    test_s.py::test_one passed
+          1 case: 1 passed
+  kernel  test_s.py::test_one passed
+          1 case: 1 passed
+  thread  test_s.py project error: [unexpected-warning] importing the file gave DeprecationWarning: This process (pid=3289078) is multi-threaded, use of fork() may lead to deadlocks in the child. (test_s.py:3)
+          test_s.py::test_one blocked: test_s.py did not load
+          1 case: 1 blocked; 1 project error
+          rerun 1 blocked: purba @.purba/failed.q
+  guard   test_s.py::test_one passed
+          1 case: 1 passed

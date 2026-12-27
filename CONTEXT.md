@@ -130,6 +130,10 @@ The text that a [tester](#tester) writes in a [test](#test), or reads in the rep
 
 A check that refuses a merge. A rule nothing refuses is a convention rather than a gate.
 
+### Guard
+
+The process that purba forks before the first [zygote](#zygote) of a [run](#run), and that ends the other processes of the run when purba dies.
+
 ### Handler
 
 The [actor](#actor) that writes the instructions an agent acts on.

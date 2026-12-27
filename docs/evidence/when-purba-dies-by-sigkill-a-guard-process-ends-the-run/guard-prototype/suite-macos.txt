@@ -1,0 +1,3 @@
+macos-26-intel, at 8b07946e, a count of the lines of bats
+guard: 557 ok, 0 not ok, plan 1..557 https://github.com/kalonji-tools/purba/actions/runs/52173738385/job/161334702273
+poll: 557 ok, 0 not ok, plan 1..557 https://github.com/kalonji-tools/purba/actions/runs/52173738385/job/161334702487

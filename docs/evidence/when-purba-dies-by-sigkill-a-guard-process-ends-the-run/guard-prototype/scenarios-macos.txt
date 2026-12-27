@@ -1,0 +1,78 @@
+macos-26-intel, macOS 26.7.3, at 8b07946e: https://github.com/kalonji-tools/purba/actions/runs/52173738385/job/161334702587
+grace 700 ms, darwin, 4 cores
+1  a test hangs, with a stock
+  off     2 processes, 2 LEFT after 6 s | finally no | stock CHANGED
+  poll    2 processes, all gone after   65 ms | finally ran | stock undone
+  thread  2 processes, all gone after   63 ms | finally ran | stock undone
+  guard   3 processes, all gone after   61 ms | finally ran | stock undone
+2  a test blocks SIGTERM, with a stock
+  off     2 processes, 2 LEFT after 6 s | finally no | stock CHANGED
+  poll    2 processes, all gone after  851 ms | finally no | stock CHANGED
+  thread  2 processes, all gone after  748 ms | finally no | stock CHANGED
+  guard   3 processes, all gone after  831 ms | finally no | stock CHANGED
+3a a load hangs
+  off     1 processes, 1 LEFT after 6 s | finally no
+  poll    1 processes, 1 LEFT after 6 s | finally no
+  thread  1 processes, all gone after   64 ms | finally ran
+  guard   2 processes, all gone after   66 ms | finally ran
+3b a load hangs in C code
+  off     1 processes, 1 LEFT after 6 s | finally no
+  poll    1 processes, 1 LEFT after 6 s | finally no
+  thread  1 processes, all gone after  722 ms | finally no
+  guard   2 processes, all gone after  751 ms | finally no
+4a a reader hangs
+  off     3 processes, 3 LEFT after 6 s | finally no
+  poll    3 processes, all gone after   61 ms | finally ran
+  thread  3 processes, all gone after  135 ms | finally ran
+  guard   4 processes, all gone after   62 ms | finally ran
+4b a replay hangs
+  off     2 processes, 2 LEFT after 6 s | finally no
+  poll    2 processes, all gone after   60 ms | finally ran
+  thread  2 processes, all gone after   67 ms | finally ran
+  guard   3 processes, all gone after   65 ms | finally ran
+5  a test holds a child
+  off     2 processes, 2 LEFT after 6 s | finally no | the test's child lives on
+  poll    2 processes, all gone after   64 ms | finally ran | the test's child lives on
+  thread  2 processes, all gone after   84 ms | finally ran | the test's child lives on
+  guard   3 processes, all gone after   67 ms | finally ran | the test's child lives on
+6a each test's process loads the module; the test hangs
+  off     2 processes, 2 LEFT after 6 s | finally no | stock CHANGED
+  poll    2 processes, all gone after   65 ms | finally ran | stock undone
+  thread  2 processes, all gone after   67 ms | finally ran | stock undone
+  guard   3 processes, all gone after   71 ms | finally ran | stock undone
+6b each test's process loads the module; that load hangs
+  off     2 processes, 2 LEFT after 6 s | finally no
+  poll    2 processes, all gone after   64 ms | finally ran
+  thread  2 processes, all gone after   62 ms | finally ran
+  guard   3 processes, all gone after   65 ms | finally ran
+7  a test hangs in C code, with a stock
+  off     2 processes, 2 LEFT after 6 s | finally no | stock CHANGED
+  poll    2 processes, all gone after  928 ms | finally no | stock CHANGED
+  thread  2 processes, all gone after  799 ms | finally no | stock CHANGED
+  guard   3 processes, all gone after  802 ms | finally no | stock CHANGED
+8  a thread that is no daemon hangs after the test
+  off     2 processes, 2 LEFT after 6 s | finally no
+  poll    2 processes, all gone after   75 ms | finally no
+  thread  2 processes, all gone after   71 ms | finally no
+  guard   3 processes, all gone after   69 ms | finally no
+9  an atexit function of the load hangs in the zygote
+  off     1 processes, 1 LEFT after 6 s | finally no
+  poll    1 processes, 1 LEFT after 6 s | finally no
+  thread  1 processes, all gone after  776 ms | finally no
+  guard   2 processes, all gone after  761 ms | finally no
+3c a load forks, and purba lives: the lines of the run
+  off     test_s.py::test_one passed
+          1 case: 1 passed
+  poll    test_s.py::test_one passed
+          1 case: 1 passed
+  thread  test_s.py project error: [unexpected-warning] importing the file gave DeprecationWarning: This process (pid=10305) is multi-threaded, use of fork() may lead to deadlocks in the child. (test_s.py:3)
+          test_s.py::test_one blocked: test_s.py did not load
+          1 case: 1 blocked; 1 project error
+          rerun 1 blocked: purba @.purba/failed.q
+  guard   test_s.py::test_one passed
+          1 case: 1 passed
+60 trials for each mode, darwin; the run takes 5.15 s alone; grace 300 ms
+  off     purba had ended   0 | a process left after 1 s:  54 | else gone after p50 362 ms, max 475 ms
+  poll    purba had ended   0 | a process left after 1 s:   6 | else gone after p50 219 ms, max 539 ms
+  thread  purba had ended   0 | a process left after 1 s:   0 | else gone after p50 180 ms, max 503 ms
+  guard   purba had ended   2 | a process left after 1 s:   0 | else gone after p50 191 ms, max 649 ms

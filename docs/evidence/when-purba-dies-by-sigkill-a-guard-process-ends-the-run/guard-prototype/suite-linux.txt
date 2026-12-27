@@ -1,0 +1,22 @@
+== off, at aabbd61a
+557 ok, 0 not ok
+== poll, at aabbd61a
+557 ok, 0 not ok
+== thread, at aabbd61a
+557 ok, 0 not ok
+== guard, at aabbd61a
+556 ok, 1 not ok
+not ok 1 a refused fork of the zygote blocks each test of the module
+# (in test file tests/fork.bats, line 64)
+#   `run -4 --separate-stderr refusing' failed, expected exit code 4, got 125
+# stderr:
+== fork.bats under guard, at 615eb9d1, where a refused guard is no guard
+1..8
+ok 1 a refused fork of the zygote blocks each test of the module
+ok 2 a load that an interrupt lands in, with a thread alive, forks no second zygote
+ok 3 a load that an interrupt lands in keeps its thread's error, and forks no second zygote
+ok 4 a refused fork of a test is a project error of its case
+ok 5 a refused fork of a replay, while a thread is alive, is a project error
+ok 6 a raise decides the case before a refused fork of a replay
+ok 7 a refused fork of a reader, with no thread, is a project error
+ok 8 the library refuses no fork while the file refuse is absent

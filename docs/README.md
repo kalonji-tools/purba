@@ -107,6 +107,7 @@
 - [purba seeds `random` in each case, and a replay and a reader draw what their case drew](decisions/purba-seeds-random-in-each-case-and-a-replay-and-a-reader-draw-what-their-case-drew.md)
 - [purba starts the next test when a case ends, and prints the lines of the cases in the order of the tests](decisions/purba-starts-the-next-test-when-a-case-ends-and-prints-the-lines-of-the-cases-in-the-order-of-the-tests.md)
 - [purba stops a test that runs past a time limit](decisions/purba-stops-a-test-that-runs-past-a-time-limit.md)
+- [When purba dies by SIGKILL, a guard process ends the run](decisions/when-purba-dies-by-sigkill-a-guard-process-ends-the-run.md)
 
 ### fixtures
 
@@ -214,6 +215,7 @@
 - [purba interrupts each case that still runs at a refused write](decisions/purba-interrupts-each-case-that-still-runs-at-a-refused-write.md)
 - [purba runs an async case on a loop of its own, in one task from its first input to its last undo](decisions/purba-runs-an-async-case-on-a-loop-of-its-own-in-one-task-from-its-first-input-to-its-last-undo.md)
 - [purba starts the next test when a case ends, and prints the lines of the cases in the order of the tests](decisions/purba-starts-the-next-test-when-a-case-ends-and-prints-the-lines-of-the-cases-in-the-order-of-the-tests.md)
+- [When purba dies by SIGKILL, a guard process ends the run](decisions/when-purba-dies-by-sigkill-a-guard-process-ends-the-run.md)
 
 ### errors
 

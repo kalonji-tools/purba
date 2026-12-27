@@ -1,0 +1,13 @@
+load at start: 6.36 5.09 2.91, 22 cores
+240 trivial tests in 4 modules, 5 runs each
+  off     median   3927.5 ms   min   3816.7   max  10964.1
+  poll    median   3785.8 ms   min   3719.8   max   6140.3
+  kernel  median   3853.4 ms   min   3826.2   max   4279.5
+  thread  median   3766.3 ms   min   3670.4   max  18002.8
+  guard   median   3867.7 ms   min   3691.0   max  11926.9
+1 trivial test, 15 runs each
+  off     median    161.4 ms   min     78.8   max    247.9
+  poll    median    124.6 ms   min     77.3   max    318.9
+  kernel  median    121.7 ms   min     76.8   max    369.4
+  thread  median    140.3 ms   min     73.1   max    321.7
+  guard   median    143.6 ms   min     68.0   max    263.8

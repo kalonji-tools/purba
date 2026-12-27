@@ -1,0 +1,2 @@
+20 runs that end by themselves: the last process of the run is gone at most 30 ms after purba, one pgrep included
+the guard's own memory, not shared with purba: at most 204 kB

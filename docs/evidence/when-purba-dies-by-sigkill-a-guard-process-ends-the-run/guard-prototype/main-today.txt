@@ -1,0 +1,42 @@
+== A: out=$(timeout -s KILL 2 <runner> test_slow.py), where the test takes 12 s
+  purba: the shell went on after 12.0 s
+  pytest: the shell went on after 2.0 s
+== B: SIGKILL to purba alone; the test takes 8 s, and its stock holds a row
+  processes under purba: 2 | rows: ['ada']
+  a second run, while the first test still runs:
+   | test_count.py::test_no_users failed
+   |     assert rows == ""
+   |       expected  ''
+   |       reading   'ada\n'
+   | 1 case: 1 failed
+   | rerun 1 failed: purba @.purba/failed.q
+  all gone after 6.0 s | finally: True | restored: True | next test ran: False | rows left: []
+== C: SIGKILL to purba, its zygote and the test's process at once
+  all gone after 0.02 s | finally: False | restored: False | next test ran: False | rows left: ['ada']
+  the next run:
+   | test_count.py::test_no_users failed
+   |     assert rows == ""
+   |       expected  ''
+   |       reading   'ada\n'
+   | 1 case: 1 failed
+   | rerun 1 failed: purba @.purba/failed.q
+== D: SIGKILL to purba alone, then SIGTERM to the test's process
+  all gone after 0.02 s | finally: True | restored: True | next test ran: False | rows left: []
+  the next run:
+   | test_count.py::test_no_users passed
+   | 1 case: 1 passed
+== D: SIGKILL to purba alone, then SIGINT to the test's process
+  all gone after None s | finally: False | restored: False | next test ran: False | rows left: ['ada']
+  the next run:
+   | test_count.py::test_no_users failed
+   |     assert rows == ""
+   |       expected  ''
+   |       reading   'ada\n'
+   | 1 case: 1 failed
+   | rerun 1 failed: purba @.purba/failed.q
+== E: SIGKILL to purba while the module loads for 8 s
+  processes: 1 | all gone after 5.98 s
+== F: the test holds a child; SIGKILL to purba, then SIGKILL to the test's process
+  run gone after 0.02 s | child alive: True
+== F: the test holds a child; SIGKILL to purba, then SIGTERM to the test's process
+  run gone after 0.06 s | child alive: True

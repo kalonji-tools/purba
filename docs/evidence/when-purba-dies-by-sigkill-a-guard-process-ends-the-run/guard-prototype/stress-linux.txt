@@ -1,0 +1,5 @@
+80 trials for each mode, linux; the run takes 1.44 s alone; grace 300 ms
+  off     purba had ended   1 | a process left after 1 s:  71 | else gone after p50 51 ms, max 84 ms
+  poll    purba had ended   0 | a process left after 1 s:   8 | else gone after p50 48 ms, max 355 ms
+  thread  purba had ended   0 | a process left after 1 s:   0 | else gone after p50 45 ms, max 338 ms
+  guard   purba had ended   0 | a process left after 1 s:   0 | else gone after p50 44 ms, max 74 ms
