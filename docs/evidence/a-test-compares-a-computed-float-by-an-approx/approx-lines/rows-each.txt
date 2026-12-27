@@ -1,0 +1,77 @@
+## test_bool_value.py
+    got = True
+    assert got == approx(True, abs=1e-9)
+## test_huge_int.py
+    got = 10**400
+    assert got == approx(1.0, abs=1e-9)
+## test_huge_int_rel.py
+    got = 0.3
+    assert got == approx(10**400, rel=1e-9)
+## test_inf.py
+    got = float("inf")
+    assert got == approx(1e400, abs=1e-9)
+## test_inf_rel.py
+    got = float("inf")
+    assert got == approx(1e400, rel=1e-9)
+## test_int_value.py
+    got = 3
+    assert got == approx(3, abs=1)
+## test_neg_tol.py
+    got = 0.3
+    assert got == approx(0.3, abs=-1.0)
+## test_one_vs_inf.py
+    got = 1.0
+    assert got == approx(1e400, rel=1e-9)
+## test_pow.py
+    got = 0.1 + 0.2
+    assert got == approx(0.3, abs=10**-9)
+## test_star.py
+    got = 0.3
+    assert got == approx(0.3, **{"abs": 1e-9})
+## test_starts.py
+    got = "0.3"
+    assert got.startswith(approx(0.3, abs=1e-9))
+## test_str_tol.py
+    got = 0.3
+    assert got == approx(0.3, abs="x")
+## test_str_value.py
+    got = "a"
+    assert got == approx("a", abs=1e-9)
+## test_zero_tol.py
+    got = 0.1 + 0.2
+    assert got == approx(0.3, abs=0)
+
+$ purba
+test_bool_value.py::test_it project error: [piece-arguments] the approx at line 6 takes a bool, and an approx takes one number
+test_star.py::test_it project error: [piece-arguments] the approx at line 6 unpacks its tolerance, and an approx names it, abs= or rel=
+test_str_value.py::test_it project error: [piece-arguments] the approx at line 6 takes a str, and an approx takes one number
+test_huge_int.py::test_it raised: OverflowError: int too large to convert to float
+test_huge_int_rel.py::test_it raised: OverflowError: int too large to convert to float
+test_inf.py::test_it passed
+test_inf_rel.py::test_it passed
+test_int_value.py::test_it passed
+test_neg_tol.py::test_it raised: ValueError: the tolerance of an approx is 0 or more
+test_one_vs_inf.py::test_it passed
+test_pow.py::test_it passed
+test_starts.py::test_it raised: TypeError: startswith first arg must be str or a tuple of str, not purba.approx
+test_str_tol.py::test_it raised: TypeError: must be real number, not str
+    while processing 'abs'
+test_zero_tol.py::test_it failed
+    assert got == approx(0.3, abs=0)
+      expected  0.3 ± 0.0e+00
+      reading   0.30000000000000004
+      why       5.55e-17 apart
+14 cases: 5 passed, 1 failed, 5 raised, 3 blocked; 3 project errors
+rerun 1 failed, 5 raised, 3 blocked: purba @.purba/failed.q
+exit 1
+
+$ python -I outside.py
+from purba import approx
+a = approx(0.3, abs=1e-9)
+print(a, 0.1 + 0.2 == a)
+try:
+    approx(0.3)
+except TypeError as error:
+    print(error)
+0.3 ± 1.0e-09 True
+an approx takes one tolerance, abs= or rel=

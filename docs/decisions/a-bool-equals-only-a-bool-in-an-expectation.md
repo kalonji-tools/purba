@@ -47,7 +47,7 @@ The rest compares as Python does.
 | `count != 1` | `True` | fails, as in Python | none |
 
 - **A failure that the rule decides shows a `why` line under its reading.** It won because it names where in a list the bool met another class. Inside a list, a tuple or a dict, the line starts with the place of the first item where a bool meets another class. Then it names the class of the reading at that place, and then the class of the expected value. It names an item of a dict by the key of the expected value.
-- **A failure that Python's own operator decides shows no `why` line.**
+- **A failure that Python's own operator decides shows no `why` line.** The one exception is an `approx`, whose line names the gap, as [a test compares a float that the code computed by an `approx` on that float, with the tolerance that the test names](a-test-compares-a-computed-float-by-an-approx.md#decision-outcome) says.
 - **`!=`, `<`, `in` and each other operator compare as Python does.**
 - **The check of an `all()` or an `any()` follows the rule for each item.** Its item lines show no `why`.
 

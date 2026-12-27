@@ -1,0 +1,49 @@
+## each
+from purba import approx
+
+
+def test_int_beside():
+    rows = [("work", 0.1 + 0.2, 1000001)]
+    assert rows == [("work", approx(0.3, rel=1e-5), 1000000)]
+
+
+def test_name_and_float():
+    rows = [("x", 0.3), ("b", 0.7)]
+    assert rows == [("a", approx(0.3, abs=1e-9)), ("b", approx(0.5, abs=1e-9))]
+$ purba
+test_c.py::test_int_beside failed
+    assert rows == [("work", approx(0.3, rel=1e-5), 1000000)]
+      expected  [('work', 0.3 ± 3.0e-06, 1000000)]
+      reading   [('work', 0.30000000000000004, 1000001)]
+test_c.py::test_name_and_float failed
+    assert rows == [("a", approx(0.3, abs=1e-9)), ("b", approx(0.5, abs=1e-9))]
+      expected  [('a', 0.3 ± 1.0e-09), ('b', 0.5 ± 1.0e-09)]
+      reading   [('x', 0.3), ('b', 0.7)]
+      why       [1][1]: 0.2 apart
+2 cases: 2 failed
+rerun 2 failed: purba @.purba/failed.q
+exit 1
+
+## whole
+from purba import approx
+
+
+def test_int_beside():
+    rows = [("work", 0.1 + 0.2, 1000001)]
+    assert rows == approx([("work", 0.3, 1000000)], rel=1e-5)
+
+
+def test_name_and_float():
+    rows = [("x", 0.3), ("b", 0.7)]
+    assert rows == approx([("a", 0.3), ("b", 0.5)], abs=1e-9)
+$ purba
+test_c.py::test_int_beside passed
+test_c.py::test_name_and_float failed
+    assert rows == approx([("a", 0.3), ("b", 0.5)], abs=1e-9)
+      expected  [('a', 0.3 ± 1.0e-09), ('b', 0.5 ± 1.0e-09)]
+      reading   [('x', 0.3), ('b', 0.7)]
+      why       [1][1]: 0.2 apart
+2 cases: 1 passed, 1 failed
+rerun 1 failed: purba @.purba/failed.q
+exit 1
+

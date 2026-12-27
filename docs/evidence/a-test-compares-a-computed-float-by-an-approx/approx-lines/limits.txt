@@ -1,0 +1,55 @@
+test_a1_decimal_int.py: got = Decimal('3.0');assert got == approx(3, abs=1e-9)
+test_a2_decimal_float.py: got = Decimal('3.0');assert got == approx(3.0, abs=1e-9)
+test_a3_all.py: got = [0.3, 0.4];assert all(item == approx(0.3, abs=1e-9) for item in got)
+test_a4_any.py: got = [0.4];assert any(item == approx(0.3, abs=1e-9) for item in got)
+test_b1_huge_int_abs.py: got = 10**400;assert got == approx(10**400, abs=1)
+test_b2_huge_int_rel.py: got = 10**400;assert got == approx(10**400, rel=1e-9)
+test_b3_huge_int_float.py: got = 10**400;assert got == approx(1.0, abs=1)
+test_c1_round_minus.py: got = 1234.5;assert round(got, -2) == 1200
+test_c2_round_word.py: got = 0.1 + 0.2;assert round(got, ndigits=1) == 0.3
+test_c3_round_zero.py: got = 1.2;assert round(got, 0) == 1.0
+test_c4_gap_input.py: got = value + 0.0;assert abs(got - want) < 1e-9;one = case(test_it, value=0.3, want=0.3)
+test_c5_round_input.py: got = value + 0.0;assert round(got, 9) == want;one = case(test_it, value=0.3, want=0.3)
+test_d1_set.py: got = value + 0.0;assert {got} == {want};one = case(test_it, value=0.3, want=approx(0.3, abs=1e-9))
+test_d2_key.py: got = value + 0.0;assert {got: 1} == {want: 1};one = case(test_it, value=0.3, want=approx(0.3, abs=1e-9))
+test_d3_not_equal.py: got = value + 0.0;assert got != want;one = case(test_it, value=0.3, want=approx(0.3, abs=1e-9))
+test_d4_less.py: got = value + 0.0;assert got < want;one = case(test_it, value=0.3, want=approx(0.3, abs=1e-9))
+test_d5_in.py: got = value + 0.0;assert got in [want];one = case(test_it, value=0.3, want=approx(0.3, abs=1e-9))
+test_d6_not_equal_list.py: got = value + 0.0;assert [got + 0.1] != [want];one = case(test_it, value=0.3, want=approx(0.3, abs=1e-9))
+test_e1_inputs_approx.py: got = value + 0.0;assert value == want;one = case(test_it, value=0.3, want=approx(0.3, abs=1e-9))
+test_e2_inputs_float.py: got = value + 0.0;assert value == want;one = case(test_it, value=0.3, want=0.3)
+
+$ purba
+test_c3_round_zero.py::test_it project error: [tolerance-by-hand] line 8 rounds its reading: write got == approx(1.0, abs=0.5)
+test_a1_decimal_int.py::test_it passed
+test_a2_decimal_float.py::test_it failed
+    assert got == approx(3.0, abs=1e-9)
+      expected  3.0 ± 1.0e-09
+      reading   Decimal('3.0')
+      why       a Decimal and a float do not subtract
+test_a3_all.py::test_it failed
+    assert all(item == approx(0.3, abs=1e-9) for item in got)
+      the first item that breaks  item == approx(0.3, abs=1e-9)
+      [1]  0.4
+test_a4_any.py::test_it failed
+    assert any(item == approx(0.3, abs=1e-9) for item in got)
+      none of 1 item holds  item == approx(0.3, abs=1e-9)
+      [0]  0.4
+test_b1_huge_int_abs.py::test_it passed
+test_b2_huge_int_rel.py::test_it raised: OverflowError: int too large to convert to float
+test_b3_huge_int_float.py::test_it raised: OverflowError: int too large to convert to float
+test_c1_round_minus.py::test_it passed
+test_c2_round_word.py::test_it passed
+test_c4_gap_input.py::test_it::one passed
+test_c5_round_input.py::test_it::one passed
+test_d1_set.py::test_it::one raised: TypeError: unhashable type: 'purba.approx'
+test_d2_key.py::test_it::one raised: TypeError: unhashable type: 'purba.approx'
+test_d3_not_equal.py::test_it::one raised: TypeError: only == takes an approx
+test_d4_less.py::test_it::one raised: TypeError: '<' not supported between instances of 'float' and 'purba.approx'
+test_d5_in.py::test_it::one passed
+test_d6_not_equal_list.py::test_it::one passed
+test_e1_inputs_approx.py::test_it::one passed
+test_e2_inputs_float.py::test_it::one project error: [immutable-input] line 8 reads value, a float that no act can change; read what the act made
+20 cases: 9 passed, 3 failed, 6 raised, 2 blocked; 2 project errors
+rerun 3 failed, 6 raised, 2 blocked: purba @.purba/failed.q
+exit 1

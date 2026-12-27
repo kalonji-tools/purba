@@ -1,0 +1,84 @@
+test_c_none.py::test_sum::tenths project error: [piece-arguments] the approx at line 12 takes no tolerance, and an approx takes one, abs= or rel=
+test_f_pytest.py::test_it project error: [foreign-framework] line 1 imports pytest, and a test module imports no other test framework; [computed-expected] line 6 computes approx(0.3, abs=1e-9), and an expected value is a literal
+test_l1_none.py::test_it project error: [piece-arguments] the approx at line 9 takes no tolerance, and an approx takes one, abs= or rel=
+test_l2_both.py::test_it project error: [piece-arguments] the approx at line 9 takes two tolerances, and an approx takes one, abs= or rel=
+test_l3_zero_rel.py::test_it project error: [piece-arguments] the approx at line 9 takes rel= for a 0, and only 0 is within a share of 0: give it abs=
+test_l4_in.py::test_it project error: [piece-arguments] line 9 compares to an approx by in, and only == takes an approx
+test_l4_lt.py::test_it project error: [piece-arguments] line 9 compares to an approx by <, and only == takes an approx
+test_l4_ne.py::test_it project error: [piece-arguments] line 9 compares to an approx by !=, and only == takes an approx
+test_l5_key.py::test_it project error: [piece-arguments] the approx at line 9 is a key of a dict, and a dict finds a key by its exact value
+test_l5_set.py::test_it project error: [piece-arguments] the approx at line 9 sits in a set, and a set finds an item by its exact value
+test_l6_gap.py::test_it project error: [tolerance-by-hand] line 9 checks a gap and hides the reading: write got == approx(0.3, abs=1e-9)
+test_l6_gap_flipped.py::test_it project error: [tolerance-by-hand] line 9 checks a gap and hides the reading: write got == approx(0.3, abs=1e-9)
+test_l7_round.py::test_it project error: [tolerance-by-hand] line 9 rounds its reading: write got == approx(0.3, abs=5e-10)
+test_l7_round2.py::test_it project error: [tolerance-by-hand] line 9 rounds its reading: write got == approx(0.3, abs=0.005)
+test_s_args.py::test_it project error: line 7 suppresses piece-arguments, and a suppression cannot help: purba reads no expectation of such a test; [piece-arguments] the approx at line 10 takes no tolerance, and an approx takes one, abs= or rel=
+test_x_name.py::test_it project error: [computed-expected] line 10 computes approx(want, abs=1e-9), and an expected value is a literal
+test_x_nested.py::test_it project error: [computed-expected] line 9 computes approx(approx(0.3, abs=1e-9), abs=1e-9), and an expected value is a literal
+test_x_unary.py::test_it project error: [computed-expected] line 9 computes -approx(0.3, abs=1e-9), and an expected value is a literal
+test_x_whole.py::test_it project error: [piece-arguments] the approx at line 9 takes a list, and an approx takes one number
+test_x_word.py::test_it project error: [piece-arguments] the approx at line 9 takes places=, and an approx takes one tolerance, abs= or rel=
+test_c_fail.py::test_sum::tenths failed
+    assert got == expect
+      expected  0.3 ± 1.0e-09
+      reading   0.4
+      why       0.1 apart
+test_c_ok.py::test_sum::tenths passed
+test_c_ok.py::test_sum::ones passed
+test_l10_decimal.py::test_it failed
+    assert got == approx(0.3, abs=1e-9)
+      expected  0.3 ± 1.0e-09
+      reading   Decimal('0.3')
+      why       a Decimal and a float do not subtract
+test_l8_apart.py::test_it failed
+    assert got == approx(0.3, abs=1e-9)
+      expected  0.3 ± 1.0e-09
+      reading   0.4
+      why       0.1 apart
+test_l8_left.py::test_it failed
+    assert approx(0.3, abs=1e-9) == got
+      expected  0.3 ± 1.0e-09
+      reading   0.4
+      why       0.1 apart
+test_l9_path.py::test_it failed
+    assert got == [[1, approx(0.3, abs=1e-9)]]
+      expected  [[1, 0.3 ± 1.0e-09]]
+      reading   [[1, 0.4]]
+      why       [0][1]: 0.1 apart
+test_l9_wrong_name.py::test_it failed
+    assert got == [['y', approx(0.3, abs=1e-9)]]
+      expected  [['y', 0.3 ± 1.0e-09]]
+      reading   [['x', 0.30000000000000004]]
+test_ok_all.py::test_it passed
+test_ok_alone.py::test_it passed
+test_ok_complex.py::test_it passed
+test_ok_deep.py::test_it passed
+test_ok_drift.py::test_it passed
+test_ok_fraction.py::test_it passed
+test_ok_gap_two_readings.py::test_it passed
+test_ok_int.py::test_it passed
+test_ok_left.py::test_it passed
+test_ok_negative.py::test_it passed
+test_ok_rel.py::test_it passed
+test_s_hand.py::test_it passed
+    ⚠ suppressed [tolerance-by-hand] line 10 checks a gap and hides the reading: write got == approx(0.3, abs=1e-9)
+      reason: the formula is the point
+test_x_bool.py::test_it failed
+    assert got == approx(1.0, abs=1e-9)
+      expected  1.0 ± 1.0e-09
+      reading   True
+      why       a bool is not a float
+test_x_nan.py::test_it failed
+    assert got == approx(0.3, abs=1e-9)
+      expected  0.3 ± 1.0e-09
+      reading   nan
+      why       nan apart
+test_x_negative_tol.py::test_it raised: ValueError: the tolerance of an approx is 0 or more
+test_x_none.py::test_it failed
+    assert got == approx(0.3, abs=1e-9)
+      expected  0.3 ± 1.0e-09
+      reading   None
+      why       a NoneType and a float do not subtract
+44 cases: 14 passed, 9 failed, 1 raised, 20 blocked; 20 project errors; 1 suppressed
+rerun 9 failed, 1 raised, 20 blocked: purba @.purba/failed.q
+exit 1
