@@ -2549,6 +2549,114 @@ fn an_expectation_that_reads_only_inputs_that_no_act_can_change_is_a_fault() {
     );
 }
 
+/// A module whose tests compare an input to an `approx`.
+const APPROX_INPUTS: &str = r"import purba as p
+from purba import approx
+
+OFFSET = 0.0
+
+
+def test_float(value=0.3, want=0.3):
+    assert value == want
+
+
+def test_given(value=0.3, want=approx(0.3, abs=1e-9)):
+    assert value == want
+
+
+def test_flipped(value=0.3, want=approx(0.3, abs=1e-9)):
+    assert want == value
+
+
+def test_int(value=3, want=approx(3, abs=1e-9)):
+    assert want == value
+
+
+def test_deep(value=(1, 0.3), want=(1, approx(0.3, abs=1e-9))):
+    assert value == want
+
+
+def test_written(value=0.3):
+    assert value == approx(0.3, abs=1e-9)
+
+
+def test_through_the_module(value=0.3):
+    assert value == p.approx(0.3, abs=1e-9)
+
+
+def test_act(value=0.3, want=approx(0.3, abs=1e-9)):
+    got = value + 0.0
+    assert got == want
+
+
+def test_name(value=0.3):
+    assert approx(0.3, abs=1e-9) == value + OFFSET
+
+
+def test_own(value=0.3):
+    approx = float
+    assert approx(value) == 0.3
+
+
+helpers = type(p)('helpers')
+helpers.approx = approx
+helpers.act = abs
+
+
+def test_helper(value=0.3):
+    assert helpers.act(value) == approx(0.3, abs=1e-9)
+";
+
+#[test]
+fn an_expectation_that_reads_only_inputs_is_a_fault_beside_an_approx_too() {
+    let tests = [
+        "test_float",
+        "test_given",
+        "test_flipped",
+        "test_int",
+        "test_deep",
+        "test_written",
+        "test_through_the_module",
+        "test_act",
+        "test_name",
+        "test_own",
+        "test_helper",
+    ];
+    let refused = |line, name, a| {
+        fault(
+            "immutable-input",
+            &format!(
+                "line {line} reads {name}, {a} that no act can change; read what the act made"
+            ),
+        )
+    };
+    Python::initialize();
+    Python::attach(kit_in_reach);
+    let seen: Vec<_> = faults(&NO_READER, APPROX_INPUTS, "test_approx_inputs.py", &tests)
+        .into_iter()
+        .map(|(form, _)| form)
+        .collect();
+    assert_eq!(
+        seen,
+        [
+            refused(8, "value", "a float"),
+            refused(12, "value", "a float"),
+            refused(16, "want", "a float"),
+            refused(20, "want", "an int"),
+            refused(24, "value", "a tuple"),
+            refused(28, "value", "a float"),
+            refused(32, "value", "a float"),
+            vec![],
+            vec![],
+            vec![],
+            vec![],
+        ],
+        "an approx counts as the number that it holds, and a name that holds the kit's approx \
+         or its module reads nothing; a name of the act, a name of the module, an own approx \
+         and another module that holds the kit's approx each free the expectation"
+    );
+}
+
 #[test]
 fn a_check_of_each_item_that_reads_no_item_is_a_fault_unless_it_is_an_any() {
     assert_eq!(

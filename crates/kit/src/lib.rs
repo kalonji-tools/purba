@@ -11,8 +11,10 @@ use pyo3::{
     wrap_pyfunction,
 };
 
+mod approx;
 mod expect;
 
+pub use approx::{Approx, holds_approx};
 pub use expect::{RAISES, WARNS, filters, piece, set_by_warns};
 
 /// The name of the module that a test imports the kit from.
@@ -29,6 +31,7 @@ pub fn add(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(case, module)?)?;
     module.add_function(wrap_pyfunction!(expect::raises, module)?)?;
     module.add_function(wrap_pyfunction!(expect::warns, module)?)?;
+    module.add_class::<Approx>()?;
     module.add_class::<expect::Caught>()?;
     module.add_class::<Samples>()?;
     module.add_class::<Checkpoints>()?;
@@ -82,14 +85,17 @@ fn refused(piece: &str, what: &str, value: &Bound<'_, PyAny>, wanted: &str) -> P
         .get_type()
         .name()
         .map_or_else(|_| "object".to_owned(), |name| name.to_string());
-    let article = if name.starts_with(['a', 'e', 'i', 'o', 'u', 'A', 'E', 'I', 'O', 'U']) {
-        "an"
-    } else {
-        "a"
-    };
     PyTypeError::new_err(format!(
-        "the {what} of {piece} is {article} {name}, not a {wanted}"
+        "the {what} of {piece} is {}, not a {wanted}",
+        article(&name)
     ))
+}
+
+/// `name` after its article: `an int`, `a bool`.
+#[must_use]
+pub fn article(name: &str) -> String {
+    let an = name.starts_with(['a', 'e', 'i', 'o', 'u', 'A', 'E', 'I', 'O', 'U']);
+    format!("{} {name}", if an { "an" } else { "a" })
 }
 
 /// What `skip_if` gives: the reason when its condition held. It holds no state

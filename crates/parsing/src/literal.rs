@@ -1,6 +1,6 @@
 //! The literals and the inputs of an expression.
 
-use ruff_python_ast::{Expr, Operator};
+use ruff_python_ast::{Expr, ExprCall, Operator};
 use ruff_text_size::{Ranged, TextSize};
 
 /// Whether `expr` is a literal.
@@ -10,7 +10,7 @@ use ruff_text_size::{Ranged, TextSize};
 /// or dict of these, where a dict may spread one with `**`.
 #[must_use]
 pub fn is_literal(expr: &Expr) -> bool {
-    inputs_of(expr, |_| false).is_some()
+    inputs_of(expr, |_| false, |_| false).is_some()
 }
 
 /// The inputs of `expr`, when it is a literal once each input counts as one.
@@ -18,10 +18,15 @@ pub fn is_literal(expr: &Expr) -> bool {
 /// An input is a name that `is_input` takes. It stands alone, or as an item, a
 /// key or a value of a list, a tuple, a set or a dict at any depth, or after
 /// `**` in a dict. A name that an operator takes, or that follows `*`, makes no
-/// literal. Each input comes once, in source order. `None` when `expr` is no
-/// such literal.
+/// literal. A call that `is_approx` takes counts as a literal where a name may
+/// stand and each of its values is a literal. Each input comes once, in source
+/// order. `None` when `expr` is no such literal.
 #[must_use]
-pub fn inputs_of(expr: &Expr, is_input: impl Fn(&str) -> bool) -> Option<Vec<&str>> {
+pub fn inputs_of(
+    expr: &Expr,
+    is_input: impl Fn(&str) -> bool,
+    is_approx: impl Fn(&ExprCall) -> bool,
+) -> Option<Vec<&str>> {
     // A walk that recurses once for each level of nesting overflows the stack
     // on an expression that nests deeper than the stack. Each pending value
     // carries whether an operator takes it.
@@ -42,6 +47,15 @@ pub fn inputs_of(expr: &Expr, is_input: impl Fn(&str) -> bool) -> Option<Vec<&st
                     .all(|part| part.elements.interpolations().next().is_none()) => {}
             Expr::Name(name) if !operand && is_input(name.id.as_str()) => {
                 inputs.push((name.start(), name.id.as_str()));
+            }
+            Expr::Call(call) if !operand && is_approx(call) => {
+                pending.extend(call.arguments.args.iter().map(|value| (value, true)));
+                pending.extend(
+                    call.arguments
+                        .keywords
+                        .iter()
+                        .map(|keyword| (&keyword.value, true)),
+                );
             }
             Expr::UnaryOp(operation) => pending.push((&operation.operand, true)),
             Expr::BinOp(operation) => {

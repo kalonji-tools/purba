@@ -1,6 +1,7 @@
 //! The judge of a reading: whether it held, and the words of a failure.
 
 use purba_errors::Shown;
+use purba_kit::{Approx, article};
 use purba_parsing::Reads;
 use pyo3::basic::CompareOp;
 use pyo3::types::{
@@ -28,40 +29,42 @@ fn holds(op: CmpOp, left: &Bound<'_, PyAny>, right: &Bound<'_, PyAny>) -> PyResu
     }
 }
 
-/// Where a bool met a value that is not a bool: the index or the key of each
-/// step down to the two items, then the expected item and the item of the
-/// reading.
-type Met<'py> = (Vec<Bound<'py, PyAny>>, Bound<'py, PyAny>, Bound<'py, PyAny>);
+/// The steps down to an item: the index or the key of each.
+type Path<'py> = Vec<Bound<'py, PyAny>>;
 
-/// Where a bool meets a value that is not a bool in `expected` and `reading`:
-/// the first such item, at any depth of a list, a tuple or a dict. It reads a
-/// dict by the keys of `expected`. It takes no `repr`, so that a reader ends
-/// with its verdict before any.
-fn bool_met<'py>(
+/// Where a bool met a value that is not a bool: the steps down to the two
+/// items, then the expected item and the item of the reading.
+type Met<'py> = (Path<'py>, Bound<'py, PyAny>, Bound<'py, PyAny>);
+
+/// The first item of `expected` that `look` gives something for beside the item
+/// of `reading` at its place, at any depth of a list, a tuple or a dict: the
+/// steps down to it, and what `look` gave. It reads a dict by the keys of
+/// `expected`.
+fn first_item<'py, T>(
     expected: &Bound<'py, PyAny>,
     reading: &Bound<'py, PyAny>,
-) -> PyResult<Option<Met<'py>>> {
-    let is_bool = |value: &Bound<'py, PyAny>| value.is_instance_of::<PyBool>();
-    if is_bool(expected) != is_bool(reading) {
-        return Ok(Some((Vec::new(), expected.clone(), reading.clone())));
+    look: &impl Fn(&Bound<'py, PyAny>, &Bound<'py, PyAny>) -> PyResult<Option<T>>,
+) -> PyResult<Option<(Path<'py>, T)>> {
+    if let Some(found) = look(expected, reading)? {
+        return Ok(Some((Vec::new(), found)));
     }
     let deeper = |step: Bound<'py, PyAny>,
                   expected: Bound<'py, PyAny>,
                   reading: Bound<'py, PyAny>|
-     -> PyResult<Option<Met<'py>>> {
+     -> PyResult<Option<(Path<'py>, T)>> {
         Ok(
-            bool_met(&expected, &reading)?.map(|(mut path, expected, reading)| {
+            first_item(&expected, &reading, look)?.map(|(mut path, found)| {
                 path.insert(0, step);
-                (path, expected, reading)
+                (path, found)
             }),
         )
     };
     if let (Ok(expected), Ok(reading)) = (expected.cast::<PyDict>(), reading.cast::<PyDict>()) {
         for (key, item) in expected.iter() {
             if let Some(other) = reading.get_item(&key)?
-                && let Some(met) = deeper(key, item, other)?
+                && let Some(found) = deeper(key, item, other)?
             {
-                return Ok(Some(met));
+                return Ok(Some(found));
             }
         }
         return Ok(None);
@@ -73,12 +76,39 @@ fn bool_met<'py>(
         for index in 0..expected.len()?.min(reading.len()?) {
             let step = index.into_pyobject(expected.py())?.into_any();
             let (item, other) = (expected.get_item(index)?, reading.get_item(index)?);
-            if let Some(met) = deeper(step, item, other)? {
-                return Ok(Some(met));
+            if let Some(found) = deeper(step, item, other)? {
+                return Ok(Some(found));
             }
         }
     }
     Ok(None)
+}
+
+/// Where a bool meets a value that is not a bool in `expected` and `reading`:
+/// the first such item, at any depth. It takes no `repr`, so that a reader ends
+/// with its verdict before any.
+fn bool_met<'py>(
+    expected: &Bound<'py, PyAny>,
+    reading: &Bound<'py, PyAny>,
+) -> PyResult<Option<Met<'py>>> {
+    let is_bool = |value: &Bound<'py, PyAny>| value.is_instance_of::<PyBool>();
+    let met = first_item(expected, reading, &|expected, reading| {
+        Ok((is_bool(expected) != is_bool(reading)).then(|| (expected.clone(), reading.clone())))
+    })?;
+    Ok(met.map(|(path, (expected, reading))| (path, expected, reading)))
+}
+
+/// The words of the first item of `reading` that an `approx` of `expected` does
+/// not equal, after the steps down to it. `None` when each `approx` equals its
+/// item, or when Python raised as it compared the two.
+fn too_far(expected: &Bound<'_, PyAny>, reading: &Bound<'_, PyAny>) -> Option<String> {
+    let look = |expected: &Bound<'_, PyAny>, reading: &Bound<'_, PyAny>| {
+        expected
+            .cast::<Approx>()
+            .map_or(Ok(None), |approx| approx.get().apart(reading))
+    };
+    let (path, words) = first_item(expected, reading, &look).ok()??;
+    Some(at(&path, &words))
 }
 
 /// Whether `value` and `right` hold by `op`, as Python's own operator decides,
@@ -169,12 +199,6 @@ fn class_text(kind: &Bound<'_, PyAny>) -> String {
         .unwrap_or_default()
 }
 
-/// `name` after its article: `an int`, `a bool`.
-pub fn article(name: &str) -> String {
-    let an = name.starts_with(['a', 'e', 'i', 'o', 'u', 'A', 'E', 'I', 'O', 'U']);
-    format!("{} {name}", if an { "an" } else { "a" })
-}
-
 /// The words of where a bool met a value that is not a bool: the `repr` of the
 /// index or the key of each step, then the class of the item of the reading,
 /// then the class of the expected item.
@@ -184,16 +208,21 @@ fn why((path, expected, reading): &Met<'_>) -> String {
         article(&class_of(reading)),
         article(&class_of(expected))
     );
+    at(path, &words)
+}
+
+/// `words` after the `repr` of the index or the key of each step of `path`.
+fn at(path: &[Bound<'_, PyAny>], words: &str) -> String {
     if path.is_empty() {
-        return words;
+        return words.to_owned();
     }
-    let mut at = String::new();
+    let mut steps = String::new();
     for step in path {
-        at.push('[');
-        at.push_str(&text_of(step).unwrap_or_else(|text| text));
-        at.push(']');
+        steps.push('[');
+        steps.push_str(&text_of(step).unwrap_or_else(|text| text));
+        steps.push(']');
     }
-    format!("{at}: {words}")
+    format!("{steps}: {words}")
 }
 
 /// What an expectation that checks `value`, and `other` when it hands one, by
@@ -256,7 +285,11 @@ fn shown(
     Some(Shown::Values {
         expected: rule(op, expected_left, expected_text.unwrap_or_else(|text| text)),
         reading: reading_text.unwrap_or_else(|text| text),
-        why: met.map(why),
+        why: match met {
+            Some(met) => Some(why(met)),
+            None if op == CmpOp::Eq => too_far(expected, reading),
+            None => None,
+        },
     })
 }
 

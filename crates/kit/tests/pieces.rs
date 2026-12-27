@@ -455,3 +455,120 @@ fn the_kit_names_the_piece_of_each_of_its_classes_and_of_no_other_class() {
         );
     });
 }
+
+/// What an `approx` does by hand: each row is a comparison or a call, and the
+/// text of what it gives or raises.
+const APPROX: &CStr = c"
+from decimal import Decimal
+from fractions import Fraction
+
+inf, nan = float('inf'), float('nan')
+
+def said(make):
+    try:
+        return repr(make())
+    except Exception as e:
+        return type(e).__name__ + ': ' + str(e)
+
+rows = '\\n'.join(said(make) for make in (
+    lambda: approx(0.3, abs=1e-9),
+    lambda: approx(0.7, rel=1e-6),
+    lambda: 0.1 + 0.2 == approx(0.3, abs=1e-9),
+    lambda: 0.3 == approx(0.3, abs=0),
+    lambda: 0.1 + 0.2 == approx(0.3, abs=0),
+    lambda: 2.0 == approx(1.0, abs=1),
+    lambda: 2.0 == approx(1.0, rel=0.5),
+    lambda: 1.5 == approx(1.0, rel=0.5),
+    lambda: -0.3 == approx(-0.3000001, rel=1e-3),
+    lambda: Fraction(3, 10) == approx(0.3, abs=1e-9),
+    lambda: 0.3 + 1j == approx(0.3 + 1j, abs=1e-9),
+    lambda: Decimal('3.0') == approx(3, abs=1e-9),
+    lambda: Decimal('3.0') == approx(3.0, abs=1e-9),
+    lambda: True == approx(1.0, abs=1e-9),
+    lambda: nan == approx(0.3, abs=1e-9),
+    lambda: Decimal('nan') == approx(3, abs=1e-9),
+    lambda: nan == approx(nan, abs=1e-9),
+    lambda: inf == approx(inf, rel=1e-9),
+    lambda: inf == approx(inf, abs=1e-9),
+    lambda: 1.0 == approx(inf, rel=1e-9),
+    lambda: -inf == approx(inf, rel=1e-9),
+    lambda: inf == approx(0.3, abs=1e-9),
+    lambda: inf == approx(0.3, abs=inf),
+    lambda: inf == approx(1e300, rel=1e10),
+    lambda: 10**400 == approx(10**400, abs=1),
+    lambda: 10**400 == approx(1, abs=1),
+    lambda: 10**400 == approx(1.0, abs=1),
+    lambda: 'a' == approx(0.3, abs=1e-9),
+    lambda: [0.1 + 0.2] == [approx(0.3, abs=1e-9)],
+    lambda: 0.4 != approx(0.3, abs=1e-9),
+    lambda: approx(0.3),
+    lambda: approx(0.3, abs=1e-9, rel=1e-9),
+    lambda: approx(0.3, abs=1 - 2),
+    lambda: approx(0.3, rel=nan),
+    lambda: approx('a' * 3, abs=1),
+    lambda: approx([0.3], abs=1),
+    lambda: approx(True, abs=1),
+    lambda: {approx(0.3, abs=1e-9)},
+))
+hashed = rows.rpartition('\\n')[2].partition(':')[0]
+rows = rows.rpartition('\\n')[0]
+";
+
+#[test]
+fn by_hand_an_approx_is_a_plain_object_that_equals_what_lies_within_its_tolerance() {
+    Python::initialize();
+    Python::attach(|py| {
+        let names = ran(py, APPROX);
+        assert_eq!(
+            text(&names, "rows").lines().collect::<Vec<_>>(),
+            [
+                "0.3 ± 1.0e-09",
+                "0.7 ± 7.0e-07",
+                "True",
+                "True",
+                "False",
+                "True",
+                "False",
+                "True",
+                "True",
+                "True",
+                "True",
+                "True",
+                "False",
+                "False",
+                "False",
+                "False",
+                "False",
+                "True",
+                "True",
+                "False",
+                "False",
+                "False",
+                "False",
+                "False",
+                "True",
+                "False",
+                "OverflowError: int too large to convert to float",
+                "False",
+                "True",
+                "TypeError: only == takes an approx",
+                "TypeError: an approx takes one tolerance, abs= or rel=",
+                "TypeError: an approx takes one tolerance, abs= or rel=",
+                "ValueError: the tolerance of an approx is 0 or more",
+                "ValueError: the tolerance of an approx is 0 or more",
+                "TypeError: an approx takes one number, and got a str",
+                "TypeError: an approx takes one number, and got a list",
+                "TypeError: an approx takes one number, and got a bool",
+            ],
+            "a gap equal to the tolerance holds, rel= is a share of the expected number, an \
+             infinity equals only itself, and nan, a bool, a str and a Decimal beside a float \
+             equal no approx; an int too large for a float raises beside one, != raises, and so \
+             does a call with no tolerance, two, one below 0 or nan, or a value that is no number"
+        );
+        assert_eq!(
+            text(&names, "hashed"),
+            "TypeError",
+            "no set and no dict finds an approx by its value"
+        );
+    });
+}

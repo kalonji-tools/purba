@@ -5,6 +5,7 @@
 use std::cell::OnceCell;
 use std::collections::hash_map::Entry;
 use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
 
 use ruff_python_ast::{
     Alias, Comprehension, ExceptHandler, Expr, ExprContext, Identifier, Parameters, Pattern, Stmt,
@@ -13,7 +14,7 @@ use ruff_python_ast::{
 use ruff_text_size::{Ranged, TextSize};
 
 use crate::walk::{Arms, Enter, Node, walk};
-use crate::{Module, Shape, blocks, ending, keyword, shape};
+use crate::{Lookup, Module, Shape, blocks, ending, keyword, shape};
 
 /// The facts of a module: its tests, its imports and the names it binds.
 /// They borrow the module, and drop before it.
@@ -22,7 +23,7 @@ pub struct Facts<'m> {
     statements: Vec<&'m Stmt>,
     defs: Vec<&'m StmtFunctionDef>,
     tests: Vec<Test<'m>>,
-    imports: HashMap<&'m str, String>,
+    imports: Rc<HashMap<&'m str, String>>,
     bindings: HashMap<&'m str, Vec<Binding>>,
 }
 
@@ -38,6 +39,8 @@ pub struct Test<'m> {
     pub defs: Vec<&'m StmtFunctionDef>,
     /// Where the first `def` of the name starts.
     pub first: TextSize,
+    /// The imports of the module.
+    imports: Rc<HashMap<&'m str, String>>,
     facts: OnceCell<TestFacts<'m>>,
 }
 
@@ -48,7 +51,9 @@ impl<'m> Test<'m> {
         self.facts.get_or_init(|| {
             self.defs
                 .last()
-                .map_or_else(TestFacts::default, |function| TestFacts::of(function))
+                .map_or_else(TestFacts::default, |function| {
+                    TestFacts::of(function, &self.imports)
+                })
         })
     }
 
@@ -79,16 +84,25 @@ pub struct TestFacts<'m> {
 }
 
 impl<'m> TestFacts<'m> {
-    fn of(function: &'m StmtFunctionDef) -> Self {
+    fn of(function: &'m StmtFunctionDef, imports: &HashMap<&'m str, String>) -> Self {
         let inputs = parameters(&function.parameters);
+        let locals = locals(function);
+        // A name that the module binds without an import is no `approx` of
+        // purba, and neither is a builtin.
+        let bound = HashSet::new();
+        let lookup = Lookup::new(&function.body, &locals, imports, &bound);
+        let is_input = |name: &str| inputs.contains(name);
         Self {
             ending: ending(&function.body)
                 .into_iter()
-                .map(|assert| (assert, shape(&assert.test, |name| inputs.contains(name))))
+                .map(|assert| {
+                    let is_approx = |call: &_| lookup.is_approx(call);
+                    (assert, shape(&assert.test, is_input, is_approx))
+                })
                 .collect(),
             parameters: inputs,
             bound: names_bound(&function.body),
-            locals: locals(function),
+            locals,
             statements: statements(&function.body),
         }
     }
@@ -176,9 +190,10 @@ impl<'m> Facts<'m> {
             statements: Vec::new(),
             defs: Vec::new(),
             tests: Vec::new(),
-            imports: HashMap::new(),
+            imports: Rc::default(),
             bindings: bindings(&module.syntax().body),
         };
+        let mut imports = HashMap::new();
         let mut candidates: Vec<(Place<'m>, &'m StmtFunctionDef)> = Vec::new();
         // A walk that recurses once for each level of nesting overflows the
         // stack on statements that nest deeper than the stack. Each statement
@@ -194,7 +209,7 @@ impl<'m> Facts<'m> {
             if matches!(place, Place::Top | Place::Under(_)) {
                 facts.statements.push(statement);
                 for import in origins(statement) {
-                    facts.imports.insert(import.name, import.origin);
+                    imports.insert(import.name, import.origin);
                 }
             }
             match statement {
@@ -229,7 +244,8 @@ impl<'m> Facts<'m> {
                 }
             }
         }
-        facts.tests = tests(candidates);
+        facts.imports = Rc::new(imports);
+        facts.tests = tests(candidates, &facts.imports);
         facts
     }
 
@@ -264,7 +280,7 @@ impl<'m> Facts<'m> {
     /// Where each name that an import at the module's level, or in a block
     /// there, binds comes from. The last import of a name wins.
     #[must_use]
-    pub const fn imports(&self) -> &HashMap<&'m str, String> {
+    pub fn imports(&self) -> &HashMap<&'m str, String> {
         &self.imports
     }
 
@@ -295,8 +311,12 @@ pub fn is_test_name(name: &str) -> bool {
     name.starts_with("test")
 }
 
-/// The tests among `candidates`, each `def` beside its place, in source order.
-fn tests<'m>(candidates: Vec<(Place<'m>, &'m StmtFunctionDef)>) -> Vec<Test<'m>> {
+/// The tests among `candidates`, each `def` beside its place, in source order,
+/// in a module with `imports`.
+fn tests<'m>(
+    candidates: Vec<(Place<'m>, &'m StmtFunctionDef)>,
+    imports: &Rc<HashMap<&'m str, String>>,
+) -> Vec<Test<'m>> {
     let top: HashSet<&str> = candidates
         .iter()
         .filter(|(place, _)| matches!(place, Place::Top))
@@ -332,6 +352,7 @@ fn tests<'m>(candidates: Vec<(Place<'m>, &'m StmtFunctionDef)>) -> Vec<Test<'m>>
                     under,
                     defs: vec![function],
                     first,
+                    imports: Rc::clone(imports),
                     facts: OnceCell::new(),
                 });
             }

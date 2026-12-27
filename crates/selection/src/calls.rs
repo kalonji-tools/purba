@@ -10,8 +10,8 @@ use purba_parsing::{Arms, Enter, Facts, Node, is_test_name, walk};
 use ruff_python_ast::{Expr, ExprCall, Stmt};
 use ruff_text_size::{Ranged, TextSize};
 
+use crate::Lookup;
 use crate::case::own_name;
-use crate::lookup::Lookup;
 use crate::strict_check::CASE_OF_ANOTHER_MODULE;
 
 /// A `case(…)` of a module, as selection reads it from the module's text.

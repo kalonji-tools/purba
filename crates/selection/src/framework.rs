@@ -6,7 +6,7 @@ use purba_parsing::{Arms, Enter, Facts, Node, is_test_name, walk};
 use ruff_python_ast::{Expr, Stmt};
 use ruff_text_size::{Ranged, TextSize};
 
-use super::lookup::Lookup;
+use super::Lookup;
 use crate::framework;
 
 /// The modules of another test framework: pytest, and the package that holds

@@ -2,14 +2,14 @@
 
 use std::collections::HashSet;
 
-use purba_parsing::{Module, Reads, Shape, TestFacts};
+use purba_parsing::{Module, Reads, Shape, TestFacts, inputs_of};
 use ruff_python_ast::{Expr, StmtFunctionDef};
 use ruff_text_size::{Ranged, TextSize};
 
 use crate::except::passing_excepts;
 use crate::framework::Outside;
 use crate::{Lookup, Reason, on_one_line};
-use crate::{expect, framework, patch};
+use crate::{approx, expect, framework, patch};
 
 /// Each name that `target`, the target of the `for` of an `all()` or an
 /// `any()`, binds.
@@ -30,7 +30,7 @@ fn bound_by(target: &Expr) -> Vec<&str> {
 
 /// What an expected side that is neither a literal nor an input is: a bare
 /// name by its name, and any other side by its text on one line.
-fn no_literal(side: &Expr, source: &str) -> String {
+pub fn no_literal(side: &Expr, source: &str) -> String {
     match side {
         Expr::Name(name) => format!("compares to the name {}", name.id),
         _ => format!("computes {}", on_one_line(&source[side.range()])),
@@ -57,7 +57,8 @@ pub fn faults_of<'a>(
     let line = |offset: TextSize| module.position(offset).line();
     let mut faults: Vec<(TextSize, Reason)> = Vec::new();
     let is_input = |name: &str| own.parameters.contains(name);
-    let valued = |side: &'a Expr| Some((side, purba_parsing::inputs_of(side, is_input)));
+    let is_approx = |call: &_| lookup.is_approx(call);
+    let valued = |side: &'a Expr| Some((side, inputs_of(side, is_input, is_approx)));
     for (assert, shape) in &own.ending {
         let start = assert.start();
         let (check, target) = match *shape {
@@ -72,6 +73,7 @@ pub fn faults_of<'a>(
                 continue;
             }
         };
+        faults.extend(approx::faults(check, start, lookup, module));
         // The expected side, and its inputs when it is an expected value.
         let expected = match check {
             purba_parsing::Check::Compare {

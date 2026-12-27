@@ -16,6 +16,7 @@ mod encoding;
 mod ending;
 mod facts;
 mod literal;
+mod lookup;
 mod shape;
 mod walk;
 
@@ -27,6 +28,7 @@ pub use facts::{
     Binding, Facts, Imported, Scope, Test, TestFacts, is_test_name, locals, origins, parameters,
 };
 pub use literal::{class_inputs, inputs_of, is_dotted_name, is_literal};
+pub use lookup::{Lookup, Origin};
 pub use shape::{Check, Reads, Shape, Side, shape};
 pub use walk::{Arms, Enter, Node, walk};
 

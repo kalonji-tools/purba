@@ -9,7 +9,7 @@ use purba_parsing::{Arms, Enter, Node, TestFacts, walk};
 use ruff_python_ast::{Expr, ExprCall, Stmt, StmtWith};
 use ruff_text_size::{Ranged, TextSize};
 
-use crate::lookup::Lookup;
+use crate::Lookup;
 use crate::strict_check::{
     self, Check, PIECE_ARGUMENTS, PIECE_HOLDS_TWO, PIECE_SHARES_WITH, WARNS_IN_RAISES,
 };

@@ -4,8 +4,8 @@ use purba_parsing::{Arms, Enter, Node, walk};
 use ruff_python_ast::{Arguments, Expr, ExprCall, ExprName, Stmt};
 use ruff_text_size::{Ranged, TextSize};
 
-use super::lookup::{Lookup, Origin};
 use super::on_one_line;
+use super::{Lookup, Origin};
 
 /// A fault that a patch or a mock with no spec gives.
 pub enum Fault {

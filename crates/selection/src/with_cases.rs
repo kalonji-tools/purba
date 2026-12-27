@@ -3,11 +3,12 @@
 use std::fmt;
 
 use purba_errors::Warning;
-use purba_parsing::{Module, is_dotted_name, is_literal};
+use purba_parsing::{Lookup, Module, inputs_of, is_dotted_name};
 use ruff_python_ast::comparable::ComparableExpr;
 use ruff_python_ast::{Expr, Parameters, StmtFunctionDef};
 use ruff_text_size::{Ranged, TextSize};
 
+use crate::approx;
 use crate::calls::Case;
 use crate::purba_comment::Suppression;
 use crate::suppress::suppress;
@@ -205,14 +206,16 @@ pub fn kept_defaults(
 /// Each case of `test`, whose `function` has `cases` in `module`: the cases
 /// that run, and each case that selection refuses, where it sits. `compared`
 /// holds each input that the test compares to, beside the line of that
-/// comparison and whether an `isinstance` takes it as its type. `suppressions`
-/// reach the test, and so each of its cases.
+/// comparison and whether an `isinstance` takes it as its type. `lookup` gives
+/// where a name of a case comes from. `suppressions` reach the test, and so
+/// each of its cases.
 pub fn each(
     test: &TestId,
     function: &StmtFunctionDef,
     cases: &[Case<'_>],
     compared: &[(usize, String, bool)],
     module: &Module,
+    lookup: &Lookup<'_, '_>,
     suppressions: &[Suppression],
 ) -> (Vec<TestId>, Vec<(TextSize, Refused)>) {
     let inputs = inputs(&function.parameters);
@@ -228,15 +231,10 @@ pub fn each(
                 let line = module.position(cases[at].call.start()).line();
                 (cases[at].name, line)
             });
-            let reasons = faults(
-                case,
-                &given[index],
-                &inputs,
-                function,
-                earlier,
-                compared,
-                module,
-            );
+            let given = &given[index];
+            let mut reasons = faults(case, given, &inputs, function, earlier, module);
+            let expected = of_expected(case, given, &inputs, compared, module, lookup);
+            reasons.extend(expected);
             suppress(reasons, suppressions)
         })
         .collect();
@@ -315,16 +313,15 @@ fn merge_each_check(judged: &mut [(Vec<Reason>, Vec<Warning>)]) {
 }
 
 /// Each fault of `case`, which gives `given` to the `inputs` of `function`,
-/// in the order of the rows of the table of a case's breaches, and then each
-/// fault of an expected value. `earlier` names the earlier case whose inputs
-/// it gives, beside its line.
+/// in the order of the rows of the table of a case's breaches, but for the
+/// faults of an expected value. `earlier` names the earlier case whose inputs it
+/// gives, beside its line.
 fn faults(
     case: &Case<'_>,
     given: &Given<'_>,
     inputs: &[Input<'_>],
     function: &StmtFunctionDef,
     earlier: Option<(&str, usize)>,
-    compared: &[(usize, String, bool)],
     module: &Module,
 ) -> Vec<Reason> {
     let name = || case.name.to_owned();
@@ -402,11 +399,39 @@ fn faults(
                 }),
         );
     }
+    reasons
+}
+
+/// Each fault of a value that `case` gives an input of `compared`, which `each`
+/// describes.
+fn of_expected(
+    case: &Case<'_>,
+    given: &Given<'_>,
+    inputs: &[Input<'_>],
+    compared: &[(usize, String, bool)],
+    module: &Module,
+    lookup: &Lookup<'_, '_>,
+) -> Vec<Reason> {
+    let mut reasons = Vec::new();
     let mut judged: Vec<&str> = Vec::new();
     for (line, input, class) in compared {
-        let taken: fn(&Expr) -> bool = if *class { is_dotted_name } else { is_literal };
+        let taken = |value: &Expr| {
+            if *class {
+                is_dotted_name(value)
+            } else {
+                inputs_of(value, |_| false, |call| lookup.is_approx(call)).is_some()
+            }
+        };
         match given.value(inputs, input) {
-            Some(value) if !taken(value) && !judged.contains(&input.as_str()) => {
+            Some(_) if judged.contains(&input.as_str()) => {}
+            Some(value) if taken(value) => {
+                let faults = approx::of_value(value, lookup, module);
+                if !faults.is_empty() {
+                    judged.push(input);
+                }
+                reasons.extend(faults);
+            }
+            Some(value) => {
                 judged.push(input);
                 let written = on_one_line(&module.source()[value.range()]);
                 let at = module.position(value.start()).line();
@@ -415,7 +440,12 @@ fn faults(
                 } else {
                     CaseFault::Given
                 };
-                reasons.push(Reason::Case(fault(name(), input.clone(), written, at)));
+                reasons.push(Reason::Case(fault(
+                    case.name.to_owned(),
+                    input.clone(),
+                    written,
+                    at,
+                )));
             }
             None if !given.unpacks() => reasons.push(if *class {
                 Reason::ClassInput(*line, input.clone())

@@ -1,6 +1,7 @@
 //! The objects of each hook, which record what each case did.
 
 use purba_errors::Shown;
+use purba_kit::{Approx, article, holds_approx};
 use pyo3::exceptions::{PyAssertionError, PyIndexError};
 use pyo3::types::{PyAnyMethods, PyBytes, PyFloat, PyInt, PyString, PyTuple, PyTupleMethods};
 use pyo3::{Bound, Py, PyAny, PyErr, PyResult, Python, pyclass, pymethods};
@@ -8,7 +9,7 @@ use std::collections::HashMap;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use crate::frame::{frame, in_cleanup, in_the_act, place, ran_in_the_act, reach};
-use crate::judge::{article, class_of, judge};
+use crate::judge::{class_of, judge};
 use crate::readers::{Alone, Ends, Readers, Stop, Verdict};
 use crate::rewrite::{Body, Expectation, Mark};
 use crate::{MISSED, RAN, READ};
@@ -29,14 +30,15 @@ fn is_iterator(value: &Bound<'_, PyAny>, file: &Bound<'_, PyAny>) -> bool {
 }
 
 /// Whether no act can change `value`: a str, bytes, an int, a float, a bool or
-/// `None`, or a tuple whose items are such values, at any depth. A subclass of
-/// these counts too.
+/// `None`, an `approx`, which holds one number, or a tuple whose items are such
+/// values, at any depth. A subclass of these counts too.
 fn fixed(value: &Bound<'_, PyAny>) -> bool {
     value.is_none()
         || value.is_instance_of::<PyString>()
         || value.is_instance_of::<PyBytes>()
         || value.is_instance_of::<PyInt>()
         || value.is_instance_of::<PyFloat>()
+        || value.is_instance_of::<Approx>()
         || value
             .cast::<PyTuple>()
             .is_ok_and(|tuple| tuple.iter().all(|item| fixed(&item)))
@@ -301,9 +303,10 @@ impl Read {
 
     /// Records a fault of the form when the expectation at `index` reads only
     /// inputs that no act can change, while a case runs: each input holds such
-    /// a value in the frame of the test, and each other name that it reads is
-    /// a builtin other than `open`, which neither the test nor its module
-    /// binds. The fault names the first input, and the class of its value.
+    /// a value in the frame of the test, and each other name that it reads
+    /// gives purba's `approx`, or is a builtin other than `open`, which neither
+    /// the test nor its module binds. The fault names the first input, and the
+    /// class of its value, which for an `approx` is the class of its number.
     ///
     /// # Errors
     ///
@@ -322,6 +325,13 @@ impl Read {
         let builtins = py.import("builtins")?;
         for name in &expectation.names {
             let name = name.as_str();
+            if locals
+                .get_item(name)
+                .or_else(|_| globals.get_item(name))
+                .is_ok_and(|held| holds_approx(&held))
+            {
+                continue;
+            }
             if name == "open"
                 || !builtins.hasattr(name)?
                 || locals.contains(name)?
@@ -334,7 +344,13 @@ impl Read {
         for input in &expectation.inputs {
             match locals.get_item(input.as_str()) {
                 Ok(value) if fixed(&value) => {
-                    first.get_or_insert_with(|| (input, class_of(&value)));
+                    first.get_or_insert_with(|| {
+                        let class = value.cast::<Approx>().map_or_else(
+                            |_| class_of(&value),
+                            |approx| class_of(approx.get().number(py)),
+                        );
+                        (input, class)
+                    });
                 }
                 _ => return Ok(()),
             }

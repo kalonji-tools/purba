@@ -7,10 +7,11 @@ use std::fmt;
 
 use purba_config::FromRoot;
 use purba_errors::Warning;
-use purba_parsing::Facts;
+use purba_parsing::{Facts, Lookup, Origin};
 use ruff_text_size::{Ranged, TextSize};
 
 mod aliases;
+mod approx;
 mod calls;
 mod case;
 mod def;
@@ -18,7 +19,6 @@ mod except;
 mod expect;
 mod framework;
 mod ledger;
-mod lookup;
 mod near;
 mod no_def;
 mod notice;
@@ -45,7 +45,7 @@ pub use calls::Stray;
 use def::{own_reasons, reasons_of};
 use framework::outside_tests;
 use ledger::Ledger;
-use lookup::{Lookup, Origin};
+
 pub use near::NameNear;
 use no_def::without_def;
 use notice::notices_of;
@@ -329,6 +329,9 @@ fn select_by(
     let sites = purba_comment::sites(facts, &test_defs);
     let imported = facts.imports();
     let outside = outside_tests(facts);
+    // What a `case(…)` reads, which sits at the module's level.
+    let no_locals = HashSet::new();
+    let in_cases = Lookup::new(&[], &no_locals, imported, &outside.bound);
     let cases = calls::read(path, facts);
     let mut tests = Vec::new();
     let mut refused = Vec::new();
@@ -382,8 +385,15 @@ fn select_by(
         match cases {
             None => tests.push(test),
             Some(cases) => {
-                let (run, stopped) =
-                    with_cases::each(&test, function, cases, &compared, module, &suppressions);
+                let (run, stopped) = with_cases::each(
+                    &test,
+                    function,
+                    cases,
+                    &compared,
+                    module,
+                    &in_cases,
+                    &suppressions,
+                );
                 tests.extend(run);
                 refused.extend(stopped);
             }

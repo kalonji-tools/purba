@@ -605,6 +605,31 @@ LINES
   [[ -z "${stderr}" ]]
 }
 
+@test "[tolerance-by-hand] is refused, and a suppression with a reason lets the test pass" {
+  cd "${BATS_TEST_DIRNAME}/strictness"
+
+  run -4 --separate-stderr purba test_tolerance_by_hand.py
+
+  local fix='checks a gap and hides the reading: write total == approx(0.3, abs=1e-9)'
+  local refused="[tolerance-by-hand] line 3 ${fix}"
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_tolerance_by_hand.py::test_refused project error: ${refused}
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]] || false
+
+  run -0 --separate-stderr purba test_tolerance_by_hand_suppressed.py
+
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_tolerance_by_hand_suppressed.py::test_suppressed passed
+    ⚠ suppressed [tolerance-by-hand] line 4 ${fix}
+      reason: this case shows the departure
+1 case: 1 passed; 1 suppressed
+LINES
+  [[ -z "${stderr}" ]]
+}
+
 @test "[piece-arguments] is refused, and a suppression of it cannot help" {
   cd "${BATS_TEST_DIRNAME}/strictness"
 

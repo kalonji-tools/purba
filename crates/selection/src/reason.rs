@@ -44,6 +44,9 @@ pub enum Reason {
     TypeAlone(usize, Option<String>, bool),
     /// A fault of a `raises` or a `warns` of the kit.
     Expect(expect::Fault),
+    /// A fault of an `approx`, or of a tolerance that the test checks by hand:
+    /// the check that gives it, and its words.
+    Approx(&'static Check, String),
     /// The defaults of a test with cases: the test, and each input with a
     /// default.
     DefaultWithCases(String, Vec<Kept>),
@@ -78,6 +81,7 @@ impl Reason {
             Self::Imported(..) => &strict_check::FOREIGN_FRAMEWORK,
             Self::TypeAlone(..) => &strict_check::TYPE_ALONE,
             Self::Expect(fault) => fault.check(),
+            Self::Approx(check, _) => check,
             Self::DefaultWithCases(..) => &strict_check::DEFAULT_WITH_CASES,
             Self::Case(fault) => return fault.check(),
             Self::Fault(_)
@@ -229,6 +233,7 @@ impl fmt::Display for Reason {
                 type_alone(formatter, *line, kind.as_deref(), *star)
             }
             Self::Expect(fault) => write!(formatter, "{fault}"),
+            Self::Approx(_, words) => write!(formatter, "{words}"),
             Self::DefaultWithCases(test, defaults) => kept_defaults(formatter, test, defaults),
             Self::Case(fault) => write!(formatter, "{fault}"),
         }

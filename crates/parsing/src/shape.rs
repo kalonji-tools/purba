@@ -1,8 +1,8 @@
 //! The shape of an assert: the check that its test makes.
 
-use ruff_python_ast::{CmpOp, Expr, UnaryOp};
+use ruff_python_ast::{CmpOp, Expr, ExprCall, UnaryOp};
 
-use crate::literal::{inputs_of, is_literal};
+use crate::literal::inputs_of;
 use crate::{Arms, Enter, Node, walk};
 
 /// One of the four reads that an expectation may take besides a comparison.
@@ -110,24 +110,31 @@ pub enum Shape<'a> {
 ///
 /// An input is a name that `is_input` takes, as [`inputs_of`] counts it. The
 /// inputs decide the expected side of a comparison where neither side is a
-/// literal.
+/// literal. A call of purba's `approx` is one that `is_approx` takes, and it
+/// counts as a literal there.
 #[must_use]
-pub fn shape(test: &Expr, is_input: impl Fn(&str) -> bool) -> Shape<'_> {
-    if let Some(check) = check(test, &is_input) {
+pub fn shape(
+    test: &Expr,
+    is_input: impl Fn(&str) -> bool,
+    is_approx: impl Fn(&ExprCall) -> bool,
+) -> Shape<'_> {
+    let expected = |left: &Expr, right: &Expr| expected(left, right, &is_input, &is_approx);
+    if let Some(check) = check(test, &expected) {
         return Shape::Check(check);
     }
-    each(test, &is_input).unwrap_or(Shape::Other)
+    each(test, &expected).unwrap_or(Shape::Other)
 }
 
-/// The check that `test` is, or `None`. `is_input` takes each input.
-fn check<'a>(test: &'a Expr, is_input: &impl Fn(&str) -> bool) -> Option<Check<'a>> {
+/// The check that `test` is, or `None`. `expected` gives the expected side of a
+/// comparison of two values.
+fn check<'a>(test: &'a Expr, expected: &impl Fn(&Expr, &Expr) -> Side) -> Option<Check<'a>> {
     match test {
         Expr::Compare(compare) => match (&*compare.ops, &*compare.operands) {
             ([op], [left, right]) => Some(Check::Compare {
                 op: *op,
                 left,
                 right,
-                expected: expected(left, right, is_input),
+                expected: expected(left, right),
             }),
             _ => None,
         },
@@ -140,9 +147,16 @@ fn check<'a>(test: &'a Expr, is_input: &impl Fn(&str) -> bool) -> Option<Check<'
 }
 
 /// The expected side of a comparison of `left` and `right`, as
-/// [`Check::Compare`] says, where `is_input` takes each input.
-fn expected(left: &Expr, right: &Expr, is_input: &impl Fn(&str) -> bool) -> Side {
-    let holds = |side| inputs_of(side, is_input).is_some();
+/// [`Check::Compare`] says, where `is_input` takes each input, and `is_approx`
+/// each call of purba's `approx`.
+fn expected(
+    left: &Expr,
+    right: &Expr,
+    is_input: impl Fn(&str) -> bool,
+    is_approx: impl Fn(&ExprCall) -> bool,
+) -> Side {
+    let is_literal = |side| inputs_of(side, |_| false, &is_approx).is_some();
+    let holds = |side| inputs_of(side, &is_input, &is_approx).is_some();
     if !is_literal(right) && (is_literal(left) || !holds(right) && holds(left)) {
         Side::Left
     } else {
@@ -193,7 +207,7 @@ fn holds_a_walrus(expr: &Expr) -> bool {
 }
 
 /// The `all()` or the `any()` that `test` is, as `shape` gives it, or `None`.
-fn each<'a>(test: &'a Expr, is_input: &impl Fn(&str) -> bool) -> Option<Shape<'a>> {
+fn each<'a>(test: &'a Expr, expected: &impl Fn(&Expr, &Expr) -> Side) -> Option<Shape<'a>> {
     let Expr::Call(call) = test else {
         return None;
     };
@@ -218,7 +232,7 @@ fn each<'a>(test: &'a Expr, is_input: &impl Fn(&str) -> bool) -> Option<Shape<'a
     match &*generator.generators {
         [one] if !one.ifs.is_empty() => other("with an if"),
         [_] if holds_a_walrus(&generator.elt) => other("with a :="),
-        [one] if !one.is_async => check(&generator.elt, is_input).map(|check| Shape::Each {
+        [one] if !one.is_async => check(&generator.elt, expected).map(|check| Shape::Each {
             any,
             check,
             item: &generator.elt,

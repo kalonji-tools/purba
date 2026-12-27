@@ -57,9 +57,10 @@ pub const PIECE_HOLDS_TWO: Check = check("piece-holds-two", Tier::Practice, Seen
 pub const PIECE_SHARES_WITH: Check = check("piece-shares-with", Tier::Practice, Seen::Selection);
 pub const PIECE_ARGUMENTS: Check = check("piece-arguments", Tier::NoExpectation, Seen::Selection);
 pub const WARNS_IN_RAISES: Check = check("warns-in-raises", Tier::Outcome, Seen::Selection);
+pub const TOLERANCE_BY_HAND: Check = check("tolerance-by-hand", Tier::Practice, Seen::Selection);
 
 /// Each strict check, once.
-const CHECKS: [Check; 36] = [
+const CHECKS: [Check; 37] = [
     FOREIGN_DECORATOR,
     FOREIGN_FRAMEWORK,
     NAME_BOUND_AGAIN,
@@ -89,6 +90,7 @@ const CHECKS: [Check; 36] = [
     PIECE_SHARES_WITH,
     PIECE_ARGUMENTS,
     WARNS_IN_RAISES,
+    TOLERANCE_BY_HAND,
     DEF_UNDER_BLOCK,
     NAME_WITHOUT_DEF,
     RETURNED_VALUE,

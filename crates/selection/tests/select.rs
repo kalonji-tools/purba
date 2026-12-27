@@ -4788,3 +4788,378 @@ fn a_suppression_of_piece_shares_with_leaves_each_other_fault_of_its_piece() {
         "each suppression suppresses a fault that its test breaks"
     );
 }
+
+/// The refused lines of a module whose test at line 6 states `expectation`.
+/// Its other names are an input, `value`, and a name of the act, `got`.
+fn approx_lines(name: &str, expectation: &str) -> Vec<String> {
+    let text = format!(
+        "import purba as p\nfrom purba import approx, approx as near\n\n\
+         def test_it(value=0.3):\n    got = [value]\n    assert {expectation}\n"
+    );
+    let (_, refused) = judged(&format!("test_approx_{name}.py"), &text);
+    refused
+}
+
+/// Checks that each expectation of `rows` gives its reasons, in one line. A row
+/// with no reason is legal. `name` names the module, and `why` the rule.
+fn each_gives(name: &str, rows: &[(&str, &[&str])], why: &str) {
+    for (at, (expectation, reasons)) in rows.iter().enumerate() {
+        let line = format!("test_m.py::test_it {}", reasons.join("; "));
+        let lines = if reasons.is_empty() {
+            vec![]
+        } else {
+            vec![line]
+        };
+        assert_eq!(
+            approx_lines(&format!("{name}_{at}"), expectation),
+            lines,
+            "{expectation}: {why}"
+        );
+    }
+}
+
+#[test]
+fn an_approx_takes_one_tolerance() {
+    let none = "[piece-arguments] the approx at line 6 takes no tolerance, and an approx takes \
+                one, abs= or rel=";
+    let zero = "[piece-arguments] the approx at line 6 takes rel= for a 0, and only 0 is within \
+                a share of 0: give it abs=";
+    each_gives(
+        "tolerance",
+        &[
+            ("got == approx(0.3)", &[none]),
+            (
+                "got == approx(0.3, abs=1, rel=1)",
+                &[
+                    "[piece-arguments] the approx at line 6 takes two tolerances, and an approx \
+                   takes one, abs= or rel=",
+                ],
+            ),
+            ("got == approx(0, rel=1)", &[zero]),
+            ("got == approx(-0.0, rel=1)", &[zero]),
+            ("got == approx(0j, rel=1)", &[zero]),
+            ("got == approx(0, abs=1)", &[]),
+            (
+                "got == approx(1, places=3)",
+                &[
+                    "[piece-arguments] the approx at line 6 takes places=, and an approx takes \
+                   one tolerance, abs= or rel=",
+                ],
+            ),
+            (
+                "got == approx(1, **{'abs': 1})",
+                &[
+                    "[piece-arguments] the approx at line 6 unpacks its tolerance, and an approx \
+                   names it, abs= or rel=",
+                ],
+            ),
+            (
+                "got == [\n        approx(1)]",
+                &[
+                    "[piece-arguments] the approx at line 7 takes no tolerance, and an approx \
+                   takes one, abs= or rel=",
+                ],
+            ),
+        ],
+        "an approx names one tolerance, and the line is that of the approx",
+    );
+}
+
+#[test]
+fn a_tolerance_is_an_int_or_a_float_of_0_or_more() {
+    let real = |what: &str| {
+        format!(
+            "[piece-arguments] the approx at line 6 takes {what}, and a tolerance is an int or \
+             a float"
+        )
+    };
+    let below = |what: &str| {
+        format!("[piece-arguments] the approx at line 6 takes {what}, and a tolerance is 0 or more")
+    };
+    each_gives(
+        "size",
+        &[
+            ("got == approx(1, rel='x')", &[&real("a str as rel=")]),
+            ("got == approx(1, abs=True)", &[&real("a bool as abs=")]),
+            ("got == approx(1, abs=1j)", &[&real("a complex as abs=")]),
+            ("got == approx(1, abs=None)", &[&real("None as abs=")]),
+            ("got == approx(1, abs=[1])", &[&real("a list as abs=")]),
+            ("got == approx(1, rel=-1e-9)", &[&below("rel=-1e-9")]),
+            ("got == approx(1, abs=-0.0)", &[]),
+            ("got == approx(1, abs=0)", &[]),
+            ("got == approx(1, abs=1 / 10**9)", &[]),
+            ("got == approx(1, abs=1 - 2)", &[]),
+        ],
+        "selection reads the sign and the class of a literal, and computes nothing",
+    );
+}
+
+#[test]
+fn an_approx_takes_one_number_that_is_a_literal() {
+    let number = |what: &str| {
+        format!(
+            "[piece-arguments] the approx at line 6 takes {what}, and an approx takes one number"
+        )
+    };
+    let count = |count: usize| {
+        format!(
+            "[piece-arguments] the approx at line 6 takes {count} values by position, and an \
+             approx takes one"
+        )
+    };
+    let computes = |text: &str| {
+        format!("[computed-expected] line 6 computes {text}, and an expected value is a literal")
+    };
+    each_gives(
+        "number",
+        &[
+            ("got == approx((1, 2), abs=1)", &[&number("a tuple")]),
+            ("got == approx('a', abs=1)", &[&number("a str")]),
+            ("got == approx(True, abs=1)", &[&number("a bool")]),
+            ("got == approx(None, abs=1)", &[&number("None")]),
+            ("got == approx(1, 2, abs=1)", &[&count(2)]),
+            ("got == approx(abs=1)", &[&count(0)]),
+            (
+                "got == approx(value, abs=1)",
+                &[&computes("approx(value, abs=1)")],
+            ),
+            (
+                "approx(got, abs=1) == 0.4",
+                &[&computes("approx(got, abs=1)")],
+            ),
+            (
+                "got == approx(1, abs=value)",
+                &[&computes("approx(1, abs=value)")],
+            ),
+            (
+                "got == -approx(1, abs=1)",
+                &[&computes("-approx(1, abs=1)")],
+            ),
+            (
+                "got == approx(approx(1, abs=1), abs=1)",
+                &[&computes("approx(approx(1, abs=1), abs=1)")],
+            ),
+            ("got == near(1, abs=1)", &[&computes("near(1, abs=1)")]),
+        ],
+        "the number and the tolerance of an approx are literals, on either side",
+    );
+}
+
+#[test]
+fn an_approx_stands_on_the_expected_side_of_an_equality() {
+    let only = |op: &str| {
+        format!(
+            "[piece-arguments] line 6 compares to an approx by {op}, and only == takes an approx"
+        )
+    };
+    let set = "[piece-arguments] the approx at line 6 sits in a set, and a set finds an item by \
+               its exact value";
+    let key = "[piece-arguments] the approx at line 6 is a key of a dict, and a dict finds a \
+               key by its exact value";
+    each_gives(
+        "place",
+        &[
+            ("got != approx(1, abs=1)", &[&only("!=")]),
+            ("got in [p.approx(1, abs=1)]", &[&only("in")]),
+            (
+                "all(item >= approx(1, abs=1) for item in got)",
+                &[&only(">=")],
+            ),
+            ("got == {'a': {approx(1, abs=1)}}", &[set]),
+            ("got == {(1, approx(1, abs=1)): 1}", &[key]),
+            (
+                "got == [approx(1), approx([], abs=1)]",
+                &[
+                    "[piece-arguments] the approx at line 6 takes no tolerance, and an approx \
+                     takes one, abs= or rel=",
+                    "[piece-arguments] the approx at line 6 takes a list, and an approx takes \
+                     one number",
+                ],
+            ),
+            ("got == [(1, approx(0.3, abs=1e-9))]", &[]),
+            ("got == {'a': p.approx(-0.3 + 1j, rel=1e-9)}", &[]),
+            ("all(approx(1, abs=1) == item for item in got)", &[]),
+        ],
+        "each fault of an approx, in source order, and each place that takes one",
+    );
+}
+
+#[test]
+fn an_approx_that_is_not_purbas_keeps_the_rules_of_any_other_call() {
+    let own = concat!(
+        "from purba import case\n\n\n",
+        "def approx(value, abs=0):\n    return value\n\n\n",
+        "def test_reading(value=0.3):\n    assert approx(value) == 0.3\n\n\n",
+        "def test_expected():\n    got = 0.3\n    assert got == approx(0.3, abs=1)\n\n\n",
+        "def test_given(expect):\n    got = 0.3\n    assert got == expect\n\n\n",
+        "own = case(test_given, expect=approx(0.3, abs=1))\n",
+        "\n\ndef test_flipped():\n    assert 0.3 == approx(0.3)\n\n\n",
+        "def test_to_an_input(want):\n    assert approx(0.3) == want\n\n\n",
+        "plain = case(test_to_an_input, want=0.3)\n",
+    );
+    assert_eq!(
+        judged("test_approx_own.py", own),
+        (
+            vec![
+                "test_m.py::test_reading".to_owned(),
+                "test_m.py::test_flipped".to_owned(),
+                "test_m.py::test_to_an_input::plain".to_owned(),
+            ],
+            vec![
+                "test_m.py::test_expected [computed-expected] line 14 computes approx(0.3, \
+                 abs=1), and an expected value is a literal"
+                    .to_owned(),
+                "test_m.py::test_given::own [computed-expected] own gives expect the value \
+                 approx(0.3, abs=1) (line 22), and an expected value is a literal"
+                    .to_owned(),
+            ]
+        ),
+        "a tester's own approx is a call like any other: a reading may hold it on either side, \
+         though it takes literals alone, and neither an expected value nor a case may"
+    );
+}
+
+#[test]
+fn an_approx_that_a_case_gives_is_judged_where_the_case_stands() {
+    let text = concat!(
+        "import purba as p\nfrom purba import approx, case\n\n\n",
+        "def test_sum(a, expect):\n    got = a + 0.0\n    assert got == expect\n\n\n",
+        "good = case(test_sum, a=0.3, expect=approx(0.3, abs=1e-9))\n",
+        "deep = case(test_sum, a=0.3, expect=[p.approx(0.3, rel=1e-9)])\n",
+        "bare = case(test_sum, a=0.3, expect=approx(0.3))\n",
+        "below = case(test_sum, a=0.3, expect=approx(0.3, abs=-1))\n",
+        "named = case(test_sum, a=0.3, expect=approx(TENTHS, abs=1))\n",
+        "\n\nTENTHS = 0.3\n",
+    );
+    let (tests, refused) = judged("test_approx_given.py", text);
+
+    assert_eq!(
+        tests,
+        ["test_m.py::test_sum::good", "test_m.py::test_sum::deep"],
+        "an approx of a literal is a literal that a case may give"
+    );
+    assert_eq!(
+        refused,
+        [
+            "test_m.py::test_sum::bare [piece-arguments] the approx at line 12 takes no \
+             tolerance, and an approx takes one, abs= or rel=",
+            "test_m.py::test_sum::below [piece-arguments] the approx at line 13 takes abs=-1, \
+             and a tolerance is 0 or more",
+            "test_m.py::test_sum::named [computed-expected] named gives expect the value \
+             approx(TENTHS, abs=1) (line 14), and an expected value is a literal",
+        ],
+        "each fault of a given approx names the line of the case"
+    );
+}
+
+#[test]
+fn a_gap_or_a_rounding_by_hand_refuses_its_test() {
+    let gap = |write: &str| {
+        format!("[tolerance-by-hand] line 6 checks a gap and hides the reading: write {write}")
+    };
+    let rounds =
+        |write: &str| format!("[tolerance-by-hand] line 6 rounds its reading: write {write}");
+    let near = gap("got == approx(0.3, abs=1e-9)");
+    each_gives(
+        "by_hand",
+        &[
+            ("abs(got - 0.3) < 1e-9", &[&near]),
+            ("abs(0.3 - got) <= 1e-9", &[&near]),
+            ("1e-9 > abs(got - 0.3)", &[&near]),
+            (
+                "1e-9 >= abs(got[0] - 0.3)",
+                &[&gap("got[0] == approx(0.3, abs=1e-9)")],
+            ),
+            (
+                "all(abs(item - 0.3) < 1 for item in got)",
+                &[&gap("item == approx(0.3, abs=1)")],
+            ),
+            (
+                "abs((got or value) - 0.3) < 1",
+                &[&gap("(got or value) == approx(0.3, abs=1)")],
+            ),
+            (
+                "round(got, 9) == 0.3",
+                &[&rounds("got == approx(0.3, abs=5e-10)")],
+            ),
+            (
+                "0.3 == round(got, 2)",
+                &[&rounds("got == approx(0.3, abs=0.005)")],
+            ),
+            (
+                "round(got, 0) == 1.0",
+                &[&rounds("got == approx(1.0, abs=0.5)")],
+            ),
+            (
+                "round(got, 3) == 0.3",
+                &[&rounds("got == approx(0.3, abs=0.0005)")],
+            ),
+            (
+                "round(got, 4) == 0.3",
+                &[&rounds("got == approx(0.3, abs=5e-05)")],
+            ),
+        ],
+        "a gap to a literal under a literal, or a rounding to a count of places, gives the \
+         approx to write",
+    );
+}
+
+#[test]
+fn a_size_a_gap_of_two_readings_and_another_rounding_stay_legal() {
+    // The first row is refused, so the check that the others pass exists.
+    let refused = "[tolerance-by-hand] line 6 checks a gap and hides the reading: write got == \
+                   approx(1, abs=1)";
+    // An input has no literal to write, and keeps the rule of any input.
+    let input = "[computed-expected] line 6 compares to the input value, and an expected value \
+                 is a literal";
+    each_gives(
+        "legal",
+        &[
+            ("abs(got - 1) < 1", &[refused]),
+            ("abs(got) < 0.5", &[]),
+            ("abs(got - got) < 0.5", &[]),
+            ("abs(got - value) < 0.5", &[]),
+            ("abs(got - 0.3) < value", &[input]),
+            ("abs(got + 0.3) < 0.5", &[]),
+            ("abs(got - 0.3) > 0.5", &[]),
+            ("round(got) == 3", &[]),
+            ("round(got, -2) == 1200", &[]),
+            ("round(got, ndigits=1) == 0.3", &[]),
+            ("round(got, 2) != 0.3", &[]),
+            ("round(got, 2) == value", &[input]),
+            ("round(got, 2) == True", &[]),
+            ("round(*got, 2) == 0.3", &[]),
+            ("abs(got - 0.3) < -1", &[]),
+            ("round(got, 2) == approx(0.3, abs=1e-9)", &[]),
+            ("got.round(2) == 0.3", &[]),
+        ],
+        "only a gap to a literal and a rounding to a count of places are a check by hand",
+    );
+}
+
+#[test]
+fn an_own_round_or_abs_checks_nothing_by_hand() {
+    let text = concat!(
+        "import math\n\n\n",
+        "def round(value, places):\n    return value\n\n\n",
+        "def abs(value):\n    return value\n\n\n",
+        "def test_round():\n    got = 0.3\n    assert round(got, 2) == 0.3\n\n\n",
+        "def test_abs():\n    got = 0.3\n    assert abs(got - 0.3) < 1\n\n\n",
+        "def test_fabs():\n    got = 0.3\n    assert math.fabs(got - 0.3) < 1\n",
+    );
+    assert_eq!(
+        judged("test_approx_own_round.py", text),
+        (
+            vec![
+                "test_m.py::test_round".to_owned(),
+                "test_m.py::test_abs".to_owned()
+            ],
+            vec![
+                "test_m.py::test_fabs [tolerance-by-hand] line 24 checks a gap and hides the \
+                 reading: write got == approx(0.3, abs=1)"
+                    .to_owned()
+            ]
+        ),
+        "only Python's own round, abs and math.fabs check a tolerance by hand"
+    );
+}

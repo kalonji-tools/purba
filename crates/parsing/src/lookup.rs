@@ -2,9 +2,10 @@
 
 use std::collections::{HashMap, HashSet};
 
-use ruff_python_ast::{Expr, Stmt};
+use ruff_python_ast::{Expr, ExprCall, Stmt};
 
-use purba_parsing::{Arms, Enter, Node, origins, walk};
+use crate::facts::origins;
+use crate::walk::{Arms, Enter, Node, walk};
 
 /// Where a name that a test reads comes from.
 #[derive(Debug, PartialEq, Eq)]
@@ -21,10 +22,11 @@ pub enum Origin<'l> {
     Builtin,
 }
 
-/// The names that one test can read: the imports in its body, the names its
-/// body binds, the imports of its module, and the names its module binds. A
-/// body's import is also one of its locals, and a module's import is also one
-/// of its names.
+/// The names that one test can read.
+///
+/// They are the imports in its body, the names its body binds, the imports of
+/// its module, and the names its module binds. A body's import is also one of
+/// its locals, and a module's import is also one of its names.
 pub struct Lookup<'a, 'b> {
     own: HashMap<&'a str, String>,
     locals: &'b HashSet<&'a str>,
@@ -55,6 +57,7 @@ impl<'a, 'b> Lookup<'a, 'b> {
     /// Else, a name that an import of the module binds comes from that import.
     /// Else, a name that the module binds is the module's own.
     /// Else, the name is a builtin.
+    #[must_use]
     pub fn origin(&self, name: &str) -> Origin<'_> {
         self.own.get(name).map_or_else(
             || {
@@ -98,6 +101,20 @@ impl<'a, 'b> Lookup<'a, 'b> {
             qualified.push_str(part);
         }
         Some(qualified)
+    }
+
+    /// Whether `call` calls purba's `approx`, by that name.
+    #[must_use]
+    pub fn is_approx(&self, call: &ExprCall) -> bool {
+        let named = match &*call.func {
+            Expr::Name(name) => name.id.as_str() == "approx",
+            Expr::Attribute(attribute) => attribute.attr.as_str() == "approx",
+            _ => false,
+        };
+        named
+            && self
+                .qualified(&call.func)
+                .is_some_and(|name| name == "purba.approx")
     }
 }
 
