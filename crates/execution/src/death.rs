@@ -187,7 +187,7 @@ fn register(page: &Page) {
 /// In the process that forked `pid`, once it reaped it.
 pub fn case_reaped(pid: i32) {
     for case in page().iter().flat_map(|page| &page.cases) {
-        drop(case.compare_exchange(pid, 0, SeqCst, SeqCst));
+        let _ = case.compare_exchange(pid, 0, SeqCst, SeqCst);
     }
 }
 
