@@ -140,6 +140,8 @@ pub fn hand<T: Clone + Display, B>(
     mut each: impl FnMut(Handed<T>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
     crate::attach(root, folder, |purba: &Purba<'_>| {
+        // PROTOTYPE (#1808): see `turn::second`. It covers each load too.
+        let _reading = crate::turn::Reading::start();
         let mut blocked = Vec::new();
         for (module, tests) in modules {
             if tests.is_empty() {
@@ -204,8 +206,6 @@ fn run<T: Clone + Display, B>(
     // reached the zygote. A stock that a case leaves blocks no test asked
     // before its outcome came.
     let n = crate::zygote::slots();
-    // PROTOTYPE (#1808): see `turn::second`.
-    let _reading = crate::turn::Reading::start();
     // PROTOTYPE: read, and so remove, the zygote's names of the stock tests at any N.
     let _ = zygote.takes_stock("");
     let ahead = std::env::var("PURBA_PROTO_AHEAD")

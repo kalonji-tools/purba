@@ -42,6 +42,8 @@ SCENARIOS = {
     "a test reads the hook, N=4": ("hook", 4, [], ""),
     "ctrl-c twice, a fork of a test lives on, N=4": ("forks", 4, [1.0, "\x03", SAID, 0.3, "\x03"], ""),
     "a breakpoint in the load, N=4": ("load", 4, [PROMPT, "p total\n", PROMPT, "c\n"], ""),
+    "ctrl-c twice in a load, N=1": ("loads", 1, [1.0, "\x03", SAID, 0.5, "\x03"], ""),
+    "ctrl-c twice in a load, N=4": ("loads", 4, [1.0, "\x03", SAID, 0.5, "\x03"], ""),
     "ctrl-c twice, 60 failures wait, N=4": ("many", 4, [2.0, "\x03", SAID, 0.3, "\x03"], ""),
     "ctrl-c twice, 60 failures wait, nobody reads stdout, N=4": ("many", 4, [2.0, "\x03", SAID, 0.3, "\x03"], "pipe"),
 }
