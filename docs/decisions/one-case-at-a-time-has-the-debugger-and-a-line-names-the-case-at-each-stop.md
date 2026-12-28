@@ -54,8 +54,8 @@ No build lands on today's execution.
 ```text
 test_twice.py::test_twice in the debugger
 before the first stop
-> test_twice.py(5)test_twice()
--> print("between the stops")
+> test_twice.py(4)test_twice()
+-> breakpoint()
 (Pdb) c
 between the stops
 test_twice.py::test_twice in the debugger

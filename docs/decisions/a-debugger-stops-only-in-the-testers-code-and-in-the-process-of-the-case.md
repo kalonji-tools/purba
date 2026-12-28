@@ -20,6 +20,10 @@ No record says where a debugger may stop.
 | debugpy, the debugger behind VS Code's Python debugging, puts a function of its own in the place of `os.fork`, and attaches to the child there | [the README of VS Code's Python Debugger, L3](https://github.com/microsoft/vscode-python-debugger/blob/9962c4c13403e9c3418258a6be6229d84fcc774d/README.md?plain=1#L3), and debugpy's `pydev_monkey.py` [L1735](https://github.com/microsoft/debugpy/blob/v1.8.23/src/debugpy/_vendored/pydevd/_pydev_bundle/pydev_monkey.py#L1735) and [L1665-L1670](https://github.com/microsoft/debugpy/blob/v1.8.23/src/debugpy/_vendored/pydevd/_pydev_bundle/pydev_monkey.py#L1665-L1670) |
 | purba forks with the function of the C library, so a breakpoint of debugpy in a test hangs the run | [issuecomment-8148433405.md L11, L15](../evidence/a-debugger-stops-only-in-the-testers-code-and-in-the-process-of-the-case/editor-spec/issuecomment-8148433405.md) |
 | purba holds the GIL while it waits for another process, and some runs then hang after a stop in the code of a module, though debugpy follows the fork | [issuecomment-8148433405.md L16-L18](../evidence/a-debugger-stops-only-in-the-testers-code-and-in-the-process-of-the-case/editor-spec/issuecomment-8148433405.md) |
+| `pdb` asks for each opcode of a function, and then calls `sys.settrace`; where another tool of `sys.monitoring` watches `PY_START` and `LINE` of the function, CPython 3.13 and 3.14 forget the request, and the first event is one line late | [issuecomment-8164080766.md L21-L22, L40, L75-L83](../evidence/a-debugger-stops-only-in-the-testers-code-and-in-the-process-of-the-case/first-stop-spec/issuecomment-8164080766.md) |
+| with a wheel of `c565c0bb`, the first `breakpoint()` of a case stops one line late on 3.13.13, and `pdb.Pdb().set_trace()` also on 3.14.4 and 3.14.10t | [issuecomment-8164080766.md L142-L149](../evidence/a-debugger-stops-only-in-the-testers-code-and-in-the-process-of-the-case/first-stop-spec/issuecomment-8164080766.md) |
+| where purba's own tool asks for each opcode, and turns each one off as it comes, `test_branch` of `tests/rules.bats` passes on CPython 3.14.4 and 3.14.10t, and purba must refuse it | [issuecomment-8164080766.md L162](../evidence/a-debugger-stops-only-in-the-testers-code-and-in-the-process-of-the-case/first-stop-spec/issuecomment-8164080766.md) |
+| 3.13.16 of 2026-10-01 was the last release of CPython 3.13 with bug fixes | [PEP 719, L82-L83](https://github.com/python/peps/blob/227e111a01246a83de569e0053ddfcf6a978c5e6/peps/pep-0719.rst?plain=1#L82-L83) |
 
 ## Considered Options
 
@@ -32,6 +36,8 @@ No record says where a debugger may stop.
 - **Call `os.fork` in every run.** It changes how each run forks, and only a run under a debugger gains from it.
 - **Refuse a run under a debugger.** A tester then cannot debug a test in an editor.
 - **Follow the debugger's fork into each test's process alone.** A breakpoint in the code of a module does not stop then, because the zygote loads the module.
+- **Ask for each opcode with purba's own tool, and turn each one off as it comes.** On 3.14, purba then accepts a branch that it must refuse. Nobody found out why.
+- **Wait until CPython keeps the request.** 3.13 gets no more bug fixes, so the first stop there stays one line late.
 
 ## Decision Outcome
 
@@ -52,6 +58,7 @@ The debugger is off by default, so new work of purba's needs no guard once the t
 
 - **A debugger is a method of a `bdb.Bdb` in `sys.settrace`, or the tool `sys.monitoring.DEBUGGER_ID`.** `pdb` uses these two. Each other tracer is off during purba's own work too. It stays in a process that reads an expectation alone, because the expectation can read it.
 - **`breakpoint()` does nothing there because purba puts a function of its own in `builtins.breakpoint`.** The function calls Python's own when the test set a hook, in `sys.breakpointhook` or by `PYTHONBREAKPOINT`, because an expectation can read what the hook gives.
+- **The first stop of a debugger in a test is at the same line as with no purba.** From 3.13 on, that is the line of the `breakpoint()`. purba's watch makes CPython forget that `pdb` asked for each opcode. So purba holds a second tool ID of `sys.monitoring` for a moment as it loads a module, which makes CPython keep the request.
 - **A debugger that the tester ends stays off, but where a downside says.**
 - **A debugger that replaces `os.fork` before purba starts follows purba into the zygote and into each test's process.** purba forks both through the function that the debugger put there. debugpy, the debugger behind VS Code's Python debugging, works so.
 - **While purba waits for another process, the threads of such a debugger run.** It then answers its editor, and tells it of each stop.
@@ -74,14 +81,19 @@ The debugger is off by default, so new work of purba's needs no guard once the t
 - **No test runs a debugger of an editor.** A stand-in that replaces `os.fork` takes its place, so a debugger that changes how it follows a fork breaks no test.
 - **purba's own process does not answer the editor while it waits for a zygote to end.** An `atexit` function of a module can make that wait long.
 - **purba also calls a function that replaced `os.fork` and is no debugger's.** purba cannot tell the two apart.
+- **The first stop can still be one line late if other tools hold each other tool ID as the module loads.** purba then finds no second one.
 
 ## Confirmation
 
 `mise run test:wheel` runs `tests/debugger.bats`.
 It checks the functions that a debugger sees, and the process of each, under `sys.settrace` and under `sys.monitoring`.
 It checks that `n` of `pdb` goes from line to line of a test, across an expectation.
+It checks that a `Pdb` of the test's own stops at the line of its call, also where other tools leave two tool IDs free.
+
 It checks that `breakpoint()` stops once in a case that a replay runs again, and once in an expectation that a process reads alone.
 It checks that a hook and a tracer of the test's own read the same in each expectation.
+It checks that a run goes on where other tools leave only the tool ID that purba watches with.
+It checks that a test finds each tool ID free but the one that purba watches with.
 
 In the later tests of that file, a stand-in replaces `os.fork`.
 They check that it follows each zygote and the case, but no replay, and no process that reads an expectation alone.
@@ -102,3 +114,4 @@ They check that purba does not call a function that a module puts in the place o
 - **[debugger-spec](../evidence/a-debugger-stops-only-in-the-testers-code-and-in-the-process-of-the-case/debugger-spec/).** The agent's spec on [`breakpoint()` in a test stops inside importlib on CPython 3.13.13](https://github.com/kalonji-tools/purba/issues/1877), as it read on 2026-12-28. Its probes type `n` and `s` at the prompts of `pdb`, on wheels of `533e3822` with and without the change.
 - **[debugger-functions](../evidence/a-debugger-stops-only-in-the-testers-code-and-in-the-process-of-the-case/debugger-functions/).** The agent's probe on the pull request [fix: keep the debugger in the tester's code](https://github.com/kalonji-tools/purba/pull/1890), as it read on 2026-12-28. It counts the functions that a debugger sees, on a wheel of `main` at `533e3822`.
 - **[editor-spec](../evidence/a-debugger-stops-only-in-the-testers-code-and-in-the-process-of-the-case/editor-spec/).** The agent's spec on [A breakpoint that an editor sets in a test hangs the run, since debugpy does not follow the fork of purba](https://github.com/kalonji-tools/purba/issues/1886), as it read on 2026-12-28. Some of its probes speak the protocol of an editor to debugpy, on wheels of `8126b019` with and without a trial of the change.
+- **[first-stop-spec](../evidence/a-debugger-stops-only-in-the-testers-code-and-in-the-process-of-the-case/first-stop-spec/).** The agent's spec on [On CPython 3.13, the first `breakpoint()` of a case shows the statement after it](https://github.com/kalonji-tools/purba/issues/1898), as it read on 2026-12-28. One probe reproduces the fault with no purba. Another reads the line of the first stop on wheels of `c565c0bb` with and without the change.
