@@ -1633,6 +1633,24 @@ LINES
   [[ ! -e thread ]]
 }
 
+@test "a Ctrl-C ends the wait for the busy worker of an executor, and purba dies by SIGINT" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import time' 'from concurrent.futures import ThreadPoolExecutor' \
+    'from pathlib import Path' 'POOLS = []' \
+    'def linger():' '    time.sleep(10)' '    Path("thread").touch()' \
+    'def test_one():' '    pool = ThreadPoolExecutor(1)' '    POOLS.append(pool)' \
+    '    pool.submit(linger)' '    Path("marker").touch()' '    assert 1 == 1' >test_worker.py
+
+  run -0 --separate-stderr interrupt test_worker.py 0
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_worker.py::test_one passed
+1 case: 1 passed
+LINES
+  [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
+  [[ ! -e thread ]]
+}
+
 @test "the error of a thread in the test that a Ctrl-C lands in prints after that test's line" {
   cd "${BATS_TEST_TMPDIR:?set by bats}"
   printf '%s\n' 'import threading, time' 'from pathlib import Path' \

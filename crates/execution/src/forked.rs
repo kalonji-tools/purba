@@ -325,7 +325,7 @@ fn live_as_child(
         send(&mut frames, &Message::Interrupted);
     }
     if matches!(way, Way::Test) {
-        interrupt::calling(py, || join(py, worker));
+        interrupt::calling(py, || drop(join(py, worker)));
         call_atexit(py, "_run_exitfuncs");
         send_threads(worker, &mut frames);
     }
@@ -346,20 +346,34 @@ fn silence() {
     }
 }
 
-/// Joins each thread other than the main one that is alive and is not a
-/// daemon, until an interrupt raises in a join.
-fn join(py: Python<'_>, worker: &Worker<'_>) {
-    let Ok(others) = worker.hook.get().others(py) else {
-        return;
-    };
-    for thread in others {
-        let thread = thread.bind(py);
-        let daemon = thread
-            .getattr("daemon")
-            .and_then(|daemon| daemon.is_truthy())
-            .unwrap_or(true);
-        if !daemon && thread.call_method0("join").is_err() {
-            return;
+/// Calls what `threading` holds for its shutdown, which stops the idle workers of
+/// each executor. Then joins each other thread that is not a daemon, until none is
+/// alive. An interrupt raises in a join, and ends the wait.
+///
+/// `_SHUTTING_DOWN` refuses an executor that a thread loads only now, since nothing
+/// would stop its workers.
+///
+/// This does not call `threading._shutdown`, since from 3.13 on that prints the
+/// traceback of an interrupt:
+/// <https://github.com/python/cpython/blob/v3.13.13/Modules/_threadmodule.c#L2365-L2371>
+fn join(py: Python<'_>, worker: &Worker<'_>) -> PyResult<()> {
+    let threading = py.import("threading")?;
+    threading.setattr("_SHUTTING_DOWN", true)?;
+    let calls = threading.getattr("_threading_atexits")?;
+    for call in calls.call_method0("__reversed__")?.try_iter()? {
+        call?.call0()?;
+    }
+    loop {
+        let mut joined = false;
+        for thread in worker.hook.get().others(py)? {
+            let thread = thread.bind(py);
+            if !thread.getattr("daemon")?.is_truthy()? {
+                thread.call_method0("join")?;
+                joined = true;
+            }
+        }
+        if !joined {
+            return Ok(());
         }
     }
 }

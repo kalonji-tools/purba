@@ -292,3 +292,81 @@ test_proxies.py::test_one passed
 1 case: 1 passed
 LINES
 }
+
+# The watchdog of `faulthandler` ends the test's process with no signal, since
+# `bats --jobs` ignores SIGALRM. The count of the threads shows that the worker
+# ended before the `atexit` function ran.
+@test "a test that leaves the worker of an executor idle ends" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import atexit' 'import faulthandler' 'import threading' \
+    'from concurrent.futures import ThreadPoolExecutor' 'from pathlib import Path' 'POOLS = []' \
+    'def ended():' '    Path("ended").write_text(str(threading.active_count()))' \
+    'def test_one():' '    faulthandler.dump_traceback_later(5, exit=True)' \
+    '    atexit.register(ended)' '    pool = ThreadPoolExecutor(1)' '    POOLS.append(pool)' \
+    '    got = pool.submit(int, "41").result()' '    assert got == 41' >test_pool.py
+
+  run -0 --separate-stderr purba test_pool.py
+
+  [[ "${output}" == $'test_pool.py::test_one passed\n1 case: 1 passed' ]] || false
+  [[ -z "${stderr}" ]] || false
+  [[ "$(<ended)" == 1 ]]
+}
+
+@test "a test that leaves a process executor and a thread executor open ends" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  # The timer stops both, so no worker process outlives a failed test.
+  printf '%s\n' 'import threading' \
+    'from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor' \
+    'from pathlib import Path' 'POOLS = []' \
+    'def stop():' '    Path("hung").touch()' '    [pool.shutdown() for pool in POOLS]' \
+    'def test_one():' '    POOLS.extend([ProcessPoolExecutor(1), ThreadPoolExecutor(1)])' \
+    '    got = [pool.submit(int, "41").result() for pool in POOLS]' \
+    '    timer = threading.Timer(5, stop)' '    timer.daemon = True' '    timer.start()' \
+    '    assert got == [41, 41]' >test_pool.py
+
+  run -0 --separate-stderr purba test_pool.py
+
+  [[ "${output}" == $'test_pool.py::test_one passed\n1 case: 1 passed' ]] || false
+  [[ ! -e hung ]]
+}
+
+# Python refuses that executor too, since nothing would stop its worker.
+@test "a thread that opens the first executor after the test returned charges the test" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import atexit' 'import faulthandler' 'import threading' 'import time' \
+    'from pathlib import Path' 'POOLS = []' \
+    'def late():' '    time.sleep(0.3)' '    from concurrent.futures import ThreadPoolExecutor' \
+    '    POOLS.append(ThreadPoolExecutor(1))' '    POOLS[0].submit(int, "41").result()' \
+    'def test_one():' '    faulthandler.dump_traceback_later(5, exit=True)' \
+    '    atexit.register(Path("ended").touch)' \
+    '    threading.Thread(target=late, name="late").start()' '    got = 41' \
+    '    assert got == 41' >test_first.py
+
+  run -4 --separate-stderr purba test_first.py
+
+  local raised="RuntimeError: can't register atexit after shutdown"
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_first.py::test_one passed
+test_first.py::test_one project error: thread late raised ${raised}
+1 case: 1 passed; 1 project error
+LINES
+  [[ -e ended ]]
+}
+
+@test "the error of a thread that a late thread starts charges the test, down a chain of three" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import threading' 'import time' \
+    'def last():' '    time.sleep(0.3)' '    raise ValueError("late")' \
+    'def middle():' '    time.sleep(0.3)' '    threading.Thread(target=last, name="last").start()' \
+    'def first():' '    time.sleep(0.3)' '    threading.Thread(target=middle).start()' \
+    'def test_one():' '    threading.Thread(target=first).start()' '    got = 41' \
+    '    assert got == 41' >test_late.py
+
+  run -4 --separate-stderr purba test_late.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_late.py::test_one passed
+test_late.py::test_one project error: thread last raised ValueError: late
+1 case: 1 passed; 1 project error
+LINES
+}
