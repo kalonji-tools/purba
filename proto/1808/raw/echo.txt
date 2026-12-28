@@ -1,8 +1,11 @@
 # echo.py, 2026-12-28, Linux, CPython 3.13.13, the wheel of main at b92a0915
-bash, 12 runs: {'echo on': 12}
-bash, in a wrapper, 12 runs: {'echo on': 7, 'echo off': 5}
-no shell, 18 runs: {'echo on': 11, 'echo off': 7}
-zsh, 6 runs: {'echo on': 6}
-zsh, in a wrapper, 12 runs: {'echo on': 10, 'no answer of stty': 2}
+no shell, 18 runs: {'echo on': 13, 'echo off': 5}
+zsh, 18 runs: {'echo on, typed text shows': 10, 'echo off, typed text does not show': 8}
+zsh, in a wrapper, 18 runs: {'echo on, typed text shows': 11, 'echo off, typed text does not show': 7}
+bash, 18 runs: {'echo on, typed text shows': 18}
+bash, in a wrapper, 18 runs: {'echo on, typed text shows': 12, 'echo off, typed text does not show': 6}
 # the wheel of the prototype at 9afe1174
 no shell, 18 runs: {'echo on': 18}
+zsh, 18 runs: {'echo on, typed text shows': 18}
+zsh, in a wrapper, 18 runs: {'echo on, typed text shows': 18}
+bash, in a wrapper, 18 runs: {'echo on, typed text shows': 18}

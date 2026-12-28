@@ -51,18 +51,23 @@ def one(purba: str, shell: str, wrapper: str) -> str:
 
     if shell:
         reads(1.5)
-        os.write(terminal, b"sh ./task\n" if wrapper else f"{purba} test_debugged.py\n".encode())
+        os.write(terminal, b"sh ./task\r" if wrapper else f"{purba} test_debugged.py\r".encode())
     reads(8, b"(Pdb) ")
+    if b"(Pdb) " not in text:
+        os.kill(pid, signal.SIGKILL)
+        os.waitpid(pid, 0)
+        return "no prompt came"
     for _ in range(2):
         reads(0.5)
         os.write(terminal, b"\x03")
     reads(0.7)
     if shell:
         text = b""
-        os.write(terminal, b"stty -a\n")
+        os.write(terminal, b"stty -a\r")
         reads(1)
         found = re.search(rb"[ -]echo\b", text)
         said = "no answer of stty" if not found else "echo off" if found[0].startswith(b"-") else "echo on"
+        said += ", typed text shows" if b"stty -a" in text else ", typed text does not show"
     else:
         said = "echo on" if termios.tcgetattr(terminal)[3] & termios.ECHO else "echo off"
     try:
