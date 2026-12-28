@@ -22,6 +22,7 @@ Each candidate but `all` refuses a library whose import raises, warns, writes, e
 | `build.sh <venv>` | builds the release wheel and installs it |
 | `python -I probe.py <purba> [scenario ...]` | runs each scenario under each candidate at N=1 and N=4, against the control |
 | `python -I alone.py <purba>` | says whether a test reads the same alone as beside another module |
+| `python -I draws.py <purba>` | says whether two modules behind one holder draw the same value from `random` |
 | `suites.py <purba> <suite> <root> <runs> <glob>...` | times the import lines of a real suite |
 | `nothing.sh <purba>` | times a run that shares nothing |
 | `python -I libraries.py <purba> <site-packages> <name>...` | says which libraries a holder shares |
