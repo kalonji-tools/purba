@@ -29,10 +29,11 @@ As the first rating ran: the same test files in `seeds/`, the same settings in `
 
 ## The probes
 
-Both run on the wheel of `357d2b6a`, and `<name>.out` holds the output of each.
+Each runs on the wheel of `357d2b6a`, and `<name>.out` holds the output of each.
 
 - `probes/again.sh` runs a test that reads the first name of a set of strings, with purba as it is, and started again with the seed of the run as `PYTHONHASHSEED` (`again.py`, a script around purba). Then it times both, 40 runs each, three times.
 - `probes/unrun.sh` runs a module that purba refuses, one that does not parse, and one that draws and raises as it loads.
+- `probes/given.sh` runs `probes/given/` under the seeds 81, 81 and 82: a seed that the module gives, one that a helper gives, one that a library gives as it loads, polars with and without a fixture that seeds it, and two cases that draw from a generator at the top of the module.
 
 ## Limits
 
