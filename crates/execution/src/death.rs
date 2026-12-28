@@ -114,6 +114,7 @@ pub fn ended(pid: i32) {
     } != 0
         && io::Error::last_os_error().kind() == io::ErrorKind::Interrupted
     {}
+    crate::turn::ended(pid); // PROTOTYPE (#1808)
     case_reaped(pid);
 }
 
@@ -128,7 +129,7 @@ fn page() -> Option<&'static Page> {
 
 /// In purba, before each fork of a zygote.
 pub fn start() {
-    let one = std::env::var("PURBA_PROTO_GROUP").is_ok_and(|group| group == "one");
+    let one = true; // PROTOTYPE (#1808): #1807 decided for one process group.
     ONE.store(one, SeqCst);
     if (mode() == Mode::Off && !one) || page().is_some() {
         return;

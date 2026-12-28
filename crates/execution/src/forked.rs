@@ -78,6 +78,7 @@ fn live_as_zygote(
     if load {
         let before = Held::now();
         let result = crate::death::loading(|| catch("execution", || worker.load(module))); // PROTOTYPE (#1874)
+        crate::held::take_back(py); // PROTOTYPE (#1808)
         let failed = result.is_err();
         send(
             &mut frames,
@@ -146,7 +147,6 @@ fn live_as_zygote(
     let mut fanned = false;
     let (mut dead, mut killed): (Option<Instant>, bool) = (None, false); // PROTOTYPE (#1874)
     let mut open = true;
-    let mut forked = Vec::new();
     let held = hold();
     let mut place = PLACE.lock().unwrap_or_else(PoisonError::into_inner).take();
     loop {
@@ -318,16 +318,6 @@ fn live_as_zygote(
                         libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL);
                     }
                 }
-                // PROTOTYPE: with cases side by side, stdout and stderr go to
-                // files that purba writes out whole, before the case's line.
-                if n > 1 {
-                    for (stream, fd) in [("out", 1), ("err", 2)] {
-                        if let Ok(file) = File::create(held_file(stream, pid())) {
-                            // SAFETY: `dup2` puts a live descriptor on 1 or 2.
-                            unsafe { libc::dup2(file.as_raw_fd(), fd) };
-                        }
-                    }
-                }
                 drop(tests);
                 drop(running);
                 let frames = slots.swap_remove(slot);
@@ -348,7 +338,6 @@ fn live_as_zygote(
                 // SAFETY: the kernel just opened `raw` for this process alone.
                 let pidfd = unsafe { OwnedFd::from_raw_fd(raw as libc::c_int) };
                 running[slot] = Some((pid, pidfd, Instant::now(), false));
-                forked.push(pid);
             }
             Err(error) => {
                 let refusal = match way {
@@ -363,23 +352,11 @@ fn live_as_zygote(
         }
     }
     restore(&held);
-    // PROTOTYPE: purba read each case before it closed the pipe of tests; the
-    // held files that are left belong to cases that an interrupt left unread.
-    for pid in forked {
-        for stream in ["out", "err"] {
-            drop(std::fs::remove_file(held_file(stream, pid)));
-        }
-    }
     end(py)
 }
 
 /// PROTOTYPE: the end of the pipe of places that the zygote writes.
 pub(crate) static PLACE: Mutex<Option<File>> = Mutex::new(None);
-
-/// PROTOTYPE: the file that holds what the case `pid` writes to `stream`.
-pub(crate) fn held_file(stream: &str, pid: libc::pid_t) -> PathBuf {
-    std::env::temp_dir().join(format!("purba-proto-{stream}-{pid}"))
-}
 
 /// PROTOTYPE: the file where the zygote `pid` names the tests that take a stock.
 pub(crate) fn stocks_file(pid: libc::pid_t) -> PathBuf {
@@ -524,9 +501,18 @@ fn live_as_child(
 ) -> ! {
     crate::death::in_child(); // PROTOTYPE (#1874)
     let own = pid();
+    // PROTOTYPE: a replay holds what it writes too, and purba drops it.
+    let made = crate::held::make(own);
+    crate::held::name(format!(
+        "{}::{function}{}",
+        children.module.path.display(),
+        named.map(|case| format!("::{case}")).unwrap_or_default()
+    ));
     send(&mut frames, &Message::Forked(own));
+    crate::held::hold(own, made);
     if let Way::Replay(_) = way {
-        silence();
+        crate::held::skip_breakpoints();
+        purba_kit::no_debugger(py);
         REPLAYS.hold(own, &frames);
     }
     *STARTED.lock().unwrap_or_else(PoisonError::into_inner) = Held::now();
@@ -538,7 +524,11 @@ fn live_as_child(
     };
     let result = catch("execution", || {
         if children.loads {
-            worker.load(children.module)?;
+            crate::held::apart(
+                own,
+                || worker.load(children.module),
+                |loaded| loaded.is_ok() && !interrupt::kept_now(),
+            )?;
             // The load in the first zygote already handed on the errors of these
             // threads.
             drop(worker.threads());
@@ -554,7 +544,11 @@ fn live_as_child(
                 met = step;
                 own
             }
-            Way::Replay(index) => worker.replay(function, named, index),
+            Way::Replay(index) => {
+                // The load can start a debugger of its own.
+                purba_kit::no_debugger(py);
+                worker.replay(function, named, index)
+            }
         }
     });
     if pid() != own {
@@ -587,18 +581,6 @@ fn live_as_child(
     send_kept(&mut frames);
     flush(py);
     exit(0)
-}
-
-/// Points stdout and stderr at `/dev/null`.
-fn silence() {
-    if let Ok(null) = File::options().write(true).open("/dev/null") {
-        use std::os::fd::AsRawFd;
-        for target in [libc::STDOUT_FILENO, libc::STDERR_FILENO] {
-            // SAFETY: both descriptors are open, and `dup2` only points
-            // `target` at the file of `null`.
-            unsafe { libc::dup2(null.as_raw_fd(), target) };
-        }
-    }
 }
 
 /// Joins each thread other than the main one that is alive and is not a
@@ -664,7 +646,8 @@ fn send(frames: &mut File, message: &Message) {
 fn call_atexit(py: Python<'_>, function: &str) {
     drop(
         py.import("atexit")
-            .and_then(|atexit| atexit.getattr(function)?.call0()),
+            .and_then(|atexit| atexit.getattr(function))
+            .and_then(|call| purba_kit::tester(py, || call.call0())),
     );
 }
 
@@ -762,6 +745,7 @@ fn read(py: Python<'_>, later: Range<usize>) -> Alone {
             Ok(Forked::Child) => {
                 restore(&held);
                 crate::death::in_reader(); // PROTOTYPE (#1874)
+                crate::held::drop_the_rest();
                 return Alone::Reader(index);
             }
             Ok(Forked::Parent(pid)) => pid,
@@ -1218,8 +1202,10 @@ impl<'py> Worker<'py> {
         let watched = loaded.watch(&READERS, || {
             let (called, inside) = interrupt::calling(py, || {
                 std::panic::catch_unwind(AssertUnwindSafe(|| {
-                    test.call(&inputs.args, Some(&inputs.kwargs))
-                        .and_then(|value| awaited(test.py(), value))
+                    purba_kit::tester(py, || {
+                        test.call(&inputs.args, Some(&inputs.kwargs))
+                            .and_then(|value| awaited(test.py(), value))
+                    })
                 }))
             });
             landed = inside;
@@ -1390,8 +1376,10 @@ impl<'py> Worker<'py> {
             REPLAYS.keep(stocks, self.folders);
             built.map(|inputs| {
                 loaded.replay(&REPLAYS, index, || {
-                    test.call(&inputs.args, Some(&inputs.kwargs))
-                        .and_then(|value| awaited(test.py(), value))
+                    purba_kit::tester(py, || {
+                        test.call(&inputs.args, Some(&inputs.kwargs))
+                            .and_then(|value| awaited(test.py(), value))
+                    })
                 })
             })
         });

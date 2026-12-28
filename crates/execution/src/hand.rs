@@ -57,6 +57,9 @@ impl<T> Test<T> {
 /// before its tests, the error of a thread, or an unreached test. Each test
 /// is the identity that its caller gave.
 pub enum Handed<T> {
+    /// PROTOTYPE: what the next test or the next stopped module wrote, and
+    /// whether it goes under the line, not before it.
+    Wrote(Vec<u8>, bool),
     /// A test that ran, beside its outcome, or the error that it gave in
     /// place of one, and what the suppressions of its case gave.
     Test(T, Result<Outcome, Error>, Suppressed),
@@ -145,14 +148,25 @@ pub fn hand<T: Clone + Display, B>(
             let path = module.path.clone();
             match purba.zygote(&module) {
                 Started::Loaded(mut zygote, threads) => {
+                    // PROTOTYPE: an interrupted load gives no line, so its text goes alone.
+                    if let Some(text) = zygote.wrote_as_it_loaded() {
+                        each(Handed::Wrote(text, false))?;
+                    }
                     run(&mut zygote, path, threads, tests, &mut blocked, &mut each)?;
                 }
-                Started::Stopped(Stop { error, threads }) => each(Handed::Stopped {
-                    path,
+                Started::Stopped(Stop {
                     error,
                     threads,
-                    tests: tests.into_iter().map(|test| test.id).collect(),
-                })?,
+                    text,
+                }) => {
+                    each(Handed::Wrote(text, true))?;
+                    each(Handed::Stopped {
+                        path,
+                        error,
+                        threads,
+                        tests: tests.into_iter().map(|test| test.id).collect(),
+                    })?;
+                }
                 Started::Unreached => {
                     for test in tests {
                         each(Handed::Unreached(test.id))?;
@@ -190,6 +204,8 @@ fn run<T: Clone + Display, B>(
     // reached the zygote. A stock that a case leaves blocks no test asked
     // before its outcome came.
     let n = crate::zygote::slots();
+    // PROTOTYPE (#1808): after a second interrupt, purba dies as this drops.
+    let _reading = crate::turn::Reading::start();
     // PROTOTYPE: read, and so remove, the zygote's names of the stock tests at any N.
     let _ = zygote.takes_stock("");
     let ahead = std::env::var("PURBA_PROTO_AHEAD")
@@ -240,14 +256,20 @@ fn run<T: Clone + Display, B>(
                 case: test.case.clone(),
             });
         }
-        match zygote.take(slot, asked, &test.function, &test.marks(blocked)) {
+        let gave = zygote.take(slot, asked, &test.function, &test.marks(blocked));
+        crate::turn::prints(); // PROTOTYPE (#1808)
+        match gave {
             Gave::Ran(Ran {
                 result,
                 suppressed,
                 threads,
                 changed,
+                text,
             }) => {
                 blocked.extend(changed.into_iter().map(|stock| stock.left_by(&test.id)));
+                if !text.is_empty() {
+                    each(Handed::Wrote(text, true))?;
+                }
                 each(Handed::Test(test.id.clone(), result, suppressed))?;
                 for thread in threads {
                     each(match thread {

@@ -404,6 +404,7 @@ fn hand(
 ) -> Result<(), Error> {
     let flow = purba_execution::hand(root, folder, modules, |handed| {
         match handed {
+            Handed::Wrote(text, under) => report.wrote(text, under),
             Handed::Test(test, result, suppressed) => {
                 reached.judge(&test, &suppressed);
                 report.case(

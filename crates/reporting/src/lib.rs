@@ -43,6 +43,8 @@ pub struct Report<W: Write> {
     out: W,
     tally: Tally,
     failures: Vec<String>,
+    /// PROTOTYPE: what goes under the next line of a case or of an error.
+    under: Vec<u8>,
 }
 
 impl<W: Write> Report<W> {
@@ -52,7 +54,51 @@ impl<W: Write> Report<W> {
             out,
             tally: Tally::default(),
             failures: Vec::new(),
+            under: Vec::new(),
         }
+    }
+
+    /// PROTOTYPE: writes `text` now, or keeps it for `under` the next line of
+    /// a case or of an error. Adds a newline after text that ends without one.
+    pub fn wrote(&mut self, mut text: Vec<u8>, under: bool) -> Result<(), Refused> {
+        // PROTOTYPE, round 3: a colour that the test leaves on ends with its text.
+        if text.contains(&b'\x1b') {
+            if text.last() == Some(&b'\n') {
+                text.pop();
+            }
+            text.extend_from_slice(b"\x1b[0m");
+        }
+        if text.last().is_some_and(|last| *last != b'\n') {
+            text.push(b'\n');
+        }
+        if under {
+            self.under = text;
+            return Ok(());
+        }
+        let written = self.out.write_all(&text);
+        self.flushed(written)
+    }
+
+    /// PROTOTYPE: writes what `wrote` kept, each line after four spaces, and
+    /// what follows a `\r` too.
+    fn write_under(&mut self) -> Result<(), Refused> {
+        let text = std::mem::take(&mut self.under);
+        let mut lines = Vec::with_capacity(text.len() + text.len() / 8);
+        // PROTOTYPE, #1810 round 4: `headed` names the text, and sets it in by two more.
+        let headed = true; // PROTOTYPE (#1808): the form that #1810 decided.
+        if headed && !text.is_empty() {
+            lines.extend_from_slice(b"    wrote:\n");
+        }
+        let mut starts = true;
+        for (index, byte) in text.iter().enumerate() {
+            if starts {
+                lines.extend_from_slice(if headed { b"      " } else { &b"    "[..] });
+            }
+            lines.push(*byte);
+            starts = *byte == b'\n' || (*byte == b'\r' && text.get(index + 1) != Some(&b'\n'));
+        }
+        let written = self.out.write_all(&lines);
+        self.flushed(written)
     }
 
     /// The id of each case that failed or raised so far, and of each blocked
@@ -96,7 +142,7 @@ impl<W: Write> Report<W> {
         for warning in selected.iter().chain(executed) {
             self.warned(warning)?;
         }
-        Ok(())
+        self.write_under()
     }
 
     /// Adds `test` to the tally, beside its outcome or its own error, and
@@ -120,7 +166,8 @@ impl<W: Write> Report<W> {
     pub fn error<S: Display>(&mut self, subject: &S, error: &Error) -> Result<(), Refused> {
         self.tally.add_error(error);
         let written = writeln!(self.out, "{subject} {}", Reason(error));
-        self.flushed(written)
+        self.flushed(written)?;
+        self.write_under()
     }
 
     /// Writes `words`, a notice of the run, as `⚠ <words>`, and flushes it. It

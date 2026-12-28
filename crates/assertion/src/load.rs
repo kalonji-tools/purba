@@ -351,7 +351,8 @@ fn run<'py>(
         .getattr("compile")?
         .call((text, path.as_os_str(), "exec"), Some(&keywords))?;
     check_locals(&code, shown)?;
-    builtins.getattr("exec")?.call1((&code, module.dict()))?;
+    let exec = builtins.getattr("exec")?;
+    purba_kit::tester(py, || exec.call1((&code, module.dict())))?;
     Ok(code)
 }
 

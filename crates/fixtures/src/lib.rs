@@ -294,9 +294,7 @@ fn build<'py>(
     let mut built = Vec::new();
     for takes in &order {
         let (args, kwargs) = arguments(takes, &built)?;
-        let value = takes
-            .function
-            .call(&args, Some(&kwargs))
+        let value = purba_kit::tester(test.py(), || takes.function.call(&args, Some(&kwargs)))
             .map_err(|err| raised(&named(&takes.function), &err, frame))?;
         if let Some(gave) = awaitable(&value) {
             let name = named(&takes.function);
@@ -1279,8 +1277,7 @@ impl Stocks {
         let class = stock.get_type();
         let name = purba_kit::qualname(class.as_any());
         let call = |method: &str, args: Bound<'py, PyTuple>| {
-            let value = stock
-                .call_method1(method, args)
+            let value = purba_kit::tester(stock.py(), || stock.call_method1(method, args))
                 .map_err(|err| raised(&format!("{name}.{method}"), &err, frame))?;
             awaitable(&value).map_or_else(
                 || Ok(value.clone()),
@@ -1412,7 +1409,8 @@ impl Undone {
         let class = stock.get_type();
         let name = purba_kit::qualname(class.as_any());
         let kept = (undoing.kept)();
-        let value = stock.call_method1(method, args).map_err(|err| {
+        let called = purba_kit::tester(stock.py(), || stock.call_method1(method, args));
+        let value = called.map_err(|err| {
             if err.is_instance_of::<PyKeyboardInterrupt>(stock.py()) && !kept && (undoing.kept)() {
                 return false;
             }

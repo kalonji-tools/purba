@@ -270,14 +270,14 @@ extern "C" fn native_handler(signum: libc::c_int) {
             crate::death::second(); // PROTOTYPE (#1807)
         }
         end_children();
-        set_action(signum, libc::SIG_DFL);
-        change_mask(libc::SIG_UNBLOCK, &[signum]);
-        // SAFETY: `raise` takes a signal number that the kernel sent. `exit`
-        // may not run in a signal handler, and `_exit` may.
-        unsafe {
-            libc::raise(signum);
-            libc::_exit(128 + signum)
+        // PROTOTYPE (#1808): purba's loop prints each case that started, then dies.
+        if crate::turn::second(signum) {
+            // SAFETY: `errno` is the address of this thread's `errno`.
+            unsafe { *errno = saved };
+            return;
         }
+        crate::held::dump();
+        end_by(signum);
     }
     // PROTOTYPE (#1807): the first process that an interrupt reaches signals the rest.
     if !crate::death::first(signum) && is_purba() {
@@ -298,6 +298,19 @@ extern "C" fn native_handler(signum: libc::c_int) {
     }
     // SAFETY: `errno` is the address of this thread's `errno`.
     unsafe { *errno = saved };
+}
+
+/// Ends this process by `signum`.
+pub fn end_by(signum: libc::c_int) -> ! {
+    crate::held::mend_the_terminal(); // PROTOTYPE (#1808)
+    set_action(signum, libc::SIG_DFL);
+    change_mask(libc::SIG_UNBLOCK, &[signum]);
+    // SAFETY: `raise` takes a signal number that the kernel sent. `exit`
+    // may not run in a signal handler, and `_exit` may.
+    unsafe {
+        libc::raise(signum);
+        libc::_exit(128 + signum)
+    }
 }
 
 /// Whether this process is purba, and not a zygote or a test's process.

@@ -71,6 +71,7 @@ impl Hook {
                 py.None().into_bound(py),
             )
         })();
+        crate::held::spoke();
         self.unraisable_default.call1(py, (args,))?;
         kept
     }

@@ -37,6 +37,17 @@ pub struct Zygote {
     /// Whether the line of the last case names the end of the module's
     /// process.
     named: bool,
+    held: Texts,
+}
+
+/// PROTOTYPE: what purba holds of what the zygote and its children write.
+#[derive(Default)]
+struct Texts {
+    load: Option<File>,
+    /// Whether CPython wrote a text of its own in the load.
+    spoke: bool,
+    case: Option<crate::held::Holding>,
+    replay: Option<crate::held::Holding>,
 }
 
 /// The end of the module's process, which a case met: its error, and whether
@@ -82,6 +93,8 @@ pub struct Ran {
     pub suppressed: Suppressed,
     pub threads: Vec<Thread>,
     pub changed: Vec<Changed>,
+    /// PROTOTYPE: what the case wrote, when purba shows it.
+    pub text: Vec<u8>,
 }
 
 /// What a test carries into its run.
@@ -155,6 +168,8 @@ pub struct Load {
 pub struct Stop {
     pub error: Error,
     pub threads: Vec<Error>,
+    /// PROTOTYPE: what the module wrote as it loaded.
+    pub text: Vec<u8>,
 }
 
 impl Purba<'_> {
@@ -183,6 +198,7 @@ impl Purba<'_> {
                 return Started::Stopped(Stop {
                     error,
                     threads: Vec::new(),
+                    text: Vec::new(),
                 });
             }
         };
@@ -192,20 +208,39 @@ impl Purba<'_> {
             reloads,
         } = zygote.loaded();
         if let Err(error) = result {
-            return Started::Stopped(Stop { error, threads });
+            zygote.wait();
+            let text = zygote.held.load.take().map(crate::held::text_of);
+            return Started::Stopped(Stop {
+                error,
+                threads,
+                text: text.unwrap_or_default(),
+            });
         }
         // Once an interrupt is kept, `run` asks no zygote, so the ended one serves.
         if !reloads || interrupt::kept(self.py) {
             return Started::Loaded(zygote, threads);
         }
+        let spoke = crate::held::take_spoke(zygote.pid);
+        let first = zygote.held.load.take();
         drop(zygote);
+        let stopped = |error, threads| {
+            Started::Stopped(Stop {
+                error,
+                threads,
+                text: Vec::new(),
+            })
+        };
         let mut zygote = match self.forked(module, false) {
             Ok(zygote) => zygote,
-            Err(error) => return Started::Stopped(Stop { error, threads }),
+            Err(error) => return stopped(error, threads),
         };
+        if spoke {
+            zygote.held.load = first;
+            zygote.held.spoke = true;
+        }
         match zygote.loaded().result {
             Ok(()) => Started::Loaded(zygote, threads),
-            Err(error) => Started::Stopped(Stop { error, threads }),
+            Err(error) => stopped(error, threads),
         }
     }
 
@@ -229,6 +264,10 @@ impl Purba<'_> {
             outs.push(frames_out);
         }
         let inherited = *INHERITED.get_or_init(hold);
+        // PROTOTYPE (#1808): the page of the terminal, and the file of the load.
+        let fds: Vec<_> = ins.iter().map(std::os::fd::AsRawFd::as_raw_fd).collect();
+        crate::turn::start(&fds);
+        let written = crate::held::for_load();
         // PROTOTYPE: the zygote writes one byte for each ask: the place of its child.
         let (placed_in, placed_out) = pipe().map_err(fork_error)?;
         match fork(self.py).map_err(fork_error)? {
@@ -238,6 +277,8 @@ impl Purba<'_> {
                     .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner) =
                     Some(File::from(placed_out));
+                // PROTOTYPE: before anything of the module runs.
+                crate::held::start(self.py, written);
                 forked::zygote(
                     self,
                     module,
@@ -262,10 +303,22 @@ impl Purba<'_> {
                     slot: 0,
                     reaped: None,
                     named: false,
+                    held: Texts {
+                        load: written,
+                        ..Texts::default()
+                    },
                 })
             }
         }
     }
+}
+
+/// PROTOTYPE: whether the outcome of a case counts against the run.
+fn counts(result: &Result<Outcome, Error>) -> bool {
+    !matches!(
+        result.as_ref().map(Outcome::kind),
+        Ok(crate::Kind::Passed | crate::Kind::KnownFailure { .. } | crate::Kind::Skipped { .. })
+    )
 }
 
 /// PROTOTYPE: whether purba runs a case again for the walk, and writes none of its output.
@@ -296,9 +349,6 @@ fn placed(index: usize) -> Option<usize> {
     Some(usize::from(read[index]))
 }
 
-/// PROTOTYPE: the pid of the case that purba reads now, with cases side by side.
-static FORKED: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(0);
-
 impl Zygote {
     /// PROTOTYPE: whether the test `function` takes a stock, as the zygote
     /// named after its load; true for each test when it named none.
@@ -319,6 +369,21 @@ impl Zygote {
             .as_ref()
             .and_then(|(_, names)| names.as_ref())
             .is_none_or(|names| names.iter().any(|name| name == function))
+    }
+
+    /// PROTOTYPE: what the module wrote as it loaded, when an interrupt landed
+    /// in the load, or CPython wrote in it.
+    pub(crate) fn wrote_as_it_loaded(&mut self) -> Option<Vec<u8>> {
+        let written = self.held.load.take()?;
+        if crate::interrupted() {
+            self.wait();
+            return Some(crate::held::text_of(written));
+        }
+        if self.held.spoke || crate::held::take_spoke(self.pid) {
+            return Some(crate::held::text_of(written));
+        }
+        crate::held::forget(&written);
+        None
     }
 
     /// Reads what the load gave. A zygote that loads nothing gives a load that
@@ -381,23 +446,25 @@ impl Zygote {
         loop {
             match self.next() {
                 Ok(Message::Kept(signum)) => interrupt::adopt(signum),
-                // PROTOTYPE: with cases side by side, purba forwards an
-                // interrupt to the zygote, which reaches each case.
-                Ok(Message::Forked(pid)) if slots() == 1 => interrupt::follow_test(pid),
                 Ok(Message::Forked(pid)) => {
-                    // PROTOTYPE: the case's own pid, not a replay's.
-                    let _ = FORKED.compare_exchange(
-                        0,
-                        pid,
-                        std::sync::atomic::Ordering::SeqCst,
-                        std::sync::atomic::Ordering::SeqCst,
-                    );
+                    if slots() == 1 {
+                        interrupt::follow_test(pid);
+                    }
+                    // PROTOTYPE: the first child of a run is the case.
+                    if self.held.case.is_none() {
+                        self.held.case = crate::held::Holding::open(pid);
+                        crate::turn::reads(pid);
+                    } else {
+                        self.held.replay = crate::held::Holding::open(pid);
+                    }
                 }
                 Ok(Message::TestThread(text)) => threads.push(running(Error::project(text))),
                 Ok(Message::LoadThread(text)) => {
                     threads.push(Thread::Load(Error::project(text)));
                 }
                 Ok(message) => return Ok(message),
+                // PROTOTYPE (#1808): the other pipes still hold the cases that ended.
+                Err(_) if crate::turn::killed() => return Err((None, 0)),
                 Err(unreadable) => {
                     interrupt::follow_test(0);
                     return Err((unreadable, self.abandon()));
@@ -495,7 +562,6 @@ impl Zygote {
             Asked::Sent(asked) => asked,
         };
         let _ = slot;
-        FORKED.store(0, std::sync::atomic::Ordering::SeqCst);
         let mut threads = Vec::new();
         let cased = match asked {
             Ok(index) => {
@@ -514,25 +580,8 @@ impl Zygote {
                 changed: Vec::new(),
             },
         };
-        // PROTOTYPE: with cases side by side, what the case wrote goes out
-        // whole, before its line.
-        if slots() > 1 {
-            let pid = FORKED.load(std::sync::atomic::Ordering::SeqCst);
-            let quiet = QUIET.load(std::sync::atomic::Ordering::SeqCst);
-            for (stream, mut to) in [
-                ("out", Box::new(io::stdout()) as Box<dyn io::Write>),
-                ("err", Box::new(io::stderr())),
-            ] {
-                let path = crate::forked::held_file(stream, pid);
-                if let Ok(text) = std::fs::read(&path)
-                    && !quiet
-                {
-                    drop(to.write_all(&text));
-                    drop(to.flush());
-                }
-                drop(std::fs::remove_file(path));
-            }
-        }
+        self.held.replay = None;
+        let written = self.held.case.take();
         match cased {
             Cased::Ran {
                 result,
@@ -541,11 +590,18 @@ impl Zygote {
                 changed,
             } => {
                 self.named = named;
+                // PROTOTYPE: only a case that counts against the run shows.
+                let shown = counts(&result)
+                    || !threads.is_empty()
+                    || crate::held::shows()
+                    || written.as_ref().is_some_and(crate::held::Holding::spoke);
+                let text = written.filter(|_| shown).map(crate::held::Holding::take);
                 Gave::Ran(Ran {
                     result,
                     suppressed,
                     threads,
                     changed,
+                    text: text.unwrap_or_default(),
                 })
             }
             Cased::Blocked(words) => {
@@ -593,7 +649,15 @@ impl Zygote {
             end,
             refusal: None,
         };
-        if !undo_raised && changed.is_empty() {
+        // PROTOTYPE (#1808): a second interrupt killed this case before its end,
+        // or before the replay that its outcome needs.
+        let killed = crate::turn::killed();
+        if killed && (case.end.is_err() || !case.later().is_empty()) {
+            case.landed = true;
+            case.end = Ok(0);
+            case.errors.clear();
+        }
+        if !killed && !undo_raised && changed.is_empty() {
             changed = self.replays(function, marks.case, &mut case, threads);
         }
         case.arrived = window.arrived();
@@ -1018,6 +1082,7 @@ mod tests {
             slot: 0,
             reaped: None,
             named: false,
+            held: Texts::default(),
         };
         (zygote, sent)
     }

@@ -9,6 +9,7 @@ use pyo3::types::{PyAnyMethods, PyDict, PyDictMethods, PyString, PyType, PyTypeM
 use pyo3::{Bound, Py, PyAny, PyResult, PyTypeInfo, Python, pyclass, pyfunction, pymethods};
 
 use crate::refused;
+use crate::{DebuggerOff, tester};
 
 /// The name of the piece that expects a raise.
 pub const RAISES: &str = "raises";
@@ -199,6 +200,7 @@ impl Raises {
         value: &Bound<'_, PyAny>,
         _traceback: &Bound<'_, PyAny>,
     ) -> PyResult<bool> {
+        let _off = DebuggerOff::new(value.py());
         let expects = &self.0;
         if value.is_none() {
             return Err(expects.failed("the statement did not raise it"));
@@ -206,7 +208,7 @@ impl Raises {
         if !value.is_instance(expects.kind.bind(value.py()))? {
             return Ok(false);
         }
-        let text = value.str()?;
+        let text = tester(value.py(), || value.str())?;
         if !expects.meets(&text)? {
             return Err(expects.failed(&format!("it raised {}", text.repr()?)));
         }
@@ -243,6 +245,7 @@ pub struct Warns {
 impl Warns {
     /// Records each warning of the block, of every category.
     fn __enter__(&self, py: Python<'_>) -> PyResult<Py<Caught>> {
+        let _off = DebuggerOff::new(py);
         let warnings = py.import("warnings")?;
         let record = PyDict::new(py);
         record.set_item("record", true)?;
@@ -275,6 +278,7 @@ impl Warns {
         _traceback: &Bound<'_, PyAny>,
     ) -> PyResult<bool> {
         let py = value.py();
+        let _off = DebuggerOff::new(py);
         let Some((catcher, seen)) = self
             .catcher
             .lock()
@@ -297,7 +301,7 @@ impl Warns {
                 .cast::<PyType>()?
                 .is_subclass(expects.kind.bind(py))?
             {
-                let text = message.str()?;
+                let text = tester(py, || message.str())?;
                 if value.is_none() {
                     said.push(text.repr()?.to_string());
                 }
