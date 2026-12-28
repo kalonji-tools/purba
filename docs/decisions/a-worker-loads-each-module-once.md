@@ -44,6 +44,7 @@ A worker does not load a module again after the module fails to load.
 Execution runs none of that module's tests.
 
 [Execution calls a test by its function's name, and reporting prints the identity it is given](execution-calls-a-test-by-its-functions-name.md#decision-outcome) holds why execution takes a function's name.
+[A holder loads the libraries at the top of a module](a-holder-loads-the-libraries-at-the-top-of-a-module.md#decision-outcome) holds which libraries load before the module does.
 
 **Downside:**
 

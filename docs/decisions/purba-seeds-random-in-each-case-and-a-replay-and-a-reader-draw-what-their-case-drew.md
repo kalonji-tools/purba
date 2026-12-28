@@ -50,6 +50,7 @@ No build lands on today's execution, and the talk of the shape of execution deci
 
 [Execution runs the modules of a run](execution-runs-the-modules-of-a-run.md#decision-outcome) holds the jobs of execution.
 [Each test runs in a process of its own](each-test-runs-in-a-process-of-its-own.md#decision-outcome) holds what else purba adds to a test.
+[A holder loads the libraries at the top of a module](a-holder-loads-the-libraries-at-the-top-of-a-module.md#decision-outcome) holds the seed of a library that a holder loads.
 
 **Downside:**
 

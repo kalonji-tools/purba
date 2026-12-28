@@ -1,0 +1,5 @@
+# load average before: 1.05 0.70 0.38
+networkx   267 modules, 617 imports, 0 names left out | off  21.64 s  own   3.01 s  first   6.64 s  lead   3.63 s  all   2.93 s | same screen: True, exit 0, last line: 267 cases: 267 passed | lead: 13 holders, 0 refused
+networkx   267 modules, 617 imports, 0 names left out | always   3.98 s | same screen: True, exit 0, last line: 267 cases: 267 passed | always: 63 holders, 0 refused
+pydantic   113 modules, 829 imports, 1 names left out | off   5.09 s  own   2.70 s  first   4.74 s  lead   2.79 s  all   1.23 s | same screen: True, exit 0, last line: 113 cases: 113 passed | lead: 29 holders, 0 refused
+pydantic   113 modules, 829 imports, 1 names left out | always   3.00 s | same screen: True, exit 0, last line: 113 cases: 113 passed | always: 80 holders, 0 refused

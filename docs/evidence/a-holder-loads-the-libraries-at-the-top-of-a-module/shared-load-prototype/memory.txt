@@ -1,0 +1,24 @@
+networkx   267 modules  off     peak   29 MB (29 to 29)  most processes   2
+networkx   267 modules  always  peak  190 MB (190 to 190)  most processes  64
+networkx   267 modules  early   peak   53 MB (53 to 53)  most processes   8
+networkx  same screen: True, exit [0]
+pydantic   113 modules  off     peak   23 MB (23 to 25)  most processes   2
+pydantic   113 modules  always  peak  508 MB (506 to 509)  most processes  82
+pydantic   113 modules  early   peak  164 MB (164 to 169)  most processes  29
+pydantic  same screen: True, exit [0]
+rich        63 modules  off     peak   19 MB (18 to 20)  most processes   2
+rich        63 modules  always  peak  306 MB (301 to 308)  most processes  62
+rich        63 modules  early   peak   35 MB (33 to 38)  most processes   7
+rich      same screen: True, exit [0]
+click       43 modules  off     peak   16 MB (16 to 17)  most processes   2
+click       43 modules  always  peak   76 MB (76 to 77)  most processes  18
+click       43 modules  early   peak   27 MB (25 to 29)  most processes   7
+click     same screen: True, exit [0]
+jinja2      22 modules  off     peak   22 MB (21 to 29)  most processes   6
+jinja2      22 modules  always  peak   91 MB (87 to 96)  most processes  22
+jinja2      22 modules  early   peak   37 MB (36 to 40)  most processes   8
+jinja2    same screen: True, exit [0]
+attrs       25 modules  off     peak   12 MB (12 to 15)  most processes   2
+attrs       25 modules  always  peak   48 MB (46 to 48)  most processes  19
+attrs       25 modules  early   peak   23 MB (21 to 25)  most processes   7
+attrs     same screen: True, exit [0]

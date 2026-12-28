@@ -355,20 +355,6 @@ owner-in-purba = 3
 unmeasured = []
 needs = 3
 
-[plan-as-graph.petgraph]
-version = "0.8.3"
-measured = "2026-11-14"
-blast-area = 1
-upkeep = 2
-maintainers = 1
-upstream-review = 3
-tests = 1
-unsafe = 3
-api-churn = 2
-owner-in-purba = 3
-unmeasured = []
-needs = 2
-
 [write-outcome-data.serde_json]
 version = "1.0.154"
 measured = "2026-11-14"

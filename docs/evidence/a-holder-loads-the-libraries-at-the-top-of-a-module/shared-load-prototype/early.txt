@@ -1,0 +1,12 @@
+networkx  always  least  3.77 s  median  3.80 s  of 3.77 3.80 3.81 3.80 3.81  load 1.9
+networkx  early   least  3.77 s  median  3.79 s  of 3.82 3.82 3.79 3.79 3.77  load 1.9
+pydantic  always  least  2.89 s  median  2.91 s  of 2.90 2.93 2.93 2.92 2.89 2.91 2.90  load 1.8
+pydantic  early   least  2.86 s  median  2.88 s  of 2.87 2.86 2.87 2.88 2.88 2.89 2.98  load 1.8
+rich      always  least  1.90 s  median  1.91 s  of 1.91 2.06 1.91 1.93 1.90  load 6.3
+rich      early   least  1.86 s  median  1.93 s  of 1.94 1.93 1.89 1.99 1.86  load 6.3
+click     always  least  0.73 s  median  0.75 s  of 0.77 0.75 0.73 0.73 0.76 0.74 0.77  load 2.1
+click     early   least  0.74 s  median  0.75 s  of 0.75 0.74 0.76 0.77 0.75 0.74 0.77  load 2.1
+jinja2    always  least  0.59 s  median  0.60 s  of 0.60 0.60 0.59 0.59 0.60 0.59 0.61  load 2.0
+jinja2    early   least  0.59 s  median  0.60 s  of 0.61 0.61 0.60 0.59 0.59 0.59 0.60  load 2.0
+attrs     always  least  0.44 s  median  0.45 s  of 0.46 0.45 0.44 0.44 0.44 0.47 0.48  load 1.9
+attrs     early   least  0.44 s  median  0.45 s  of 0.46 0.44 0.44 0.48 0.47 0.44 0.45  load 1.9

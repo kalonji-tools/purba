@@ -1,0 +1,4 @@
+a library that imports random        today     two modules draw the same value in 0 of 20 runs
+a library that imports random        a holder  two modules draw the same value in 20 of 20 runs
+a library that calls random.seed(0)  today     two modules draw the same value in 20 of 20 runs
+a library that calls random.seed(0)  a holder  two modules draw the same value in 20 of 20 runs

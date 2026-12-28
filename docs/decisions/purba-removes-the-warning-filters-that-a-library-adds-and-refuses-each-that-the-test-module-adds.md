@@ -95,6 +95,7 @@ The build may need another way.
 
 No command checks it yet.
 [What shape, design and architecture does execution take, once the open questions of this map are decided?](https://github.com/kalonji-tools/purba/issues/1785) decides which part holds it.
+[A holder loads the libraries at the top of a module](a-holder-loads-the-libraries-at-the-top-of-a-module.md#decision-outcome) holds which process loads a library before the module does.
 
 [Does a library that adds a warning filter as it loads, as numpy does, block each test that imports it?](https://github.com/kalonji-tools/purba/issues/1831) decided this record.
 [Do the candidates for a warning filter that a library or a test module adds hold?](https://github.com/kalonji-tools/purba/issues/1864) measured it.

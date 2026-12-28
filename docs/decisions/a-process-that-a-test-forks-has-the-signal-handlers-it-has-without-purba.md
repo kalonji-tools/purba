@@ -29,7 +29,7 @@ In the child, `signal.getsignal` names the signal handler itself, and no handler
 
 - **In the child of `os.fork`, each interrupt signal gets back the signal handler it had before purba gave it purba's.** A function that purba registers with `os.register_at_fork` gives it back.
 - **A signal handler that the test set for a signal before the fork stays in the child.** The test asked for it.
-- **The [zygote](../../CONTEXT.md#zygote) and each test's process keep purba's signal handlers.** purba forks them itself. Its at-fork function gives nothing back in a fork of purba's own.
+- **Each [holder](../../CONTEXT.md#holder), the [zygote](../../CONTEXT.md#zygote) and each test's process keep purba's signal handlers.** purba forks them itself. Its at-fork function gives nothing back in a fork of purba's own.
 
 **Downside:**
 

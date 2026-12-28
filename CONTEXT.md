@@ -132,11 +132,15 @@ A check that refuses a merge. A rule nothing refuses is a convention rather than
 
 ### Guard
 
-The process that purba forks before the first [zygote](#zygote) of a [run](#run), and that ends the other processes of the run when purba dies.
+The process that purba forks before the first [holder](#holder) and the first [zygote](#zygote) of a [run](#run), and that ends the other processes of the run when purba dies.
 
 ### Handler
 
 The [actor](#actor) that writes the instructions an agent acts on.
+
+### Holder
+
+A process that imports the libraries at the top of a module, and forks the [zygote](#zygote) of that module. It runs no [test](#test).
 
 ### Implementation plan
 
@@ -410,7 +414,7 @@ The [actor](#actor) that runs purba against its own code.
 
 ### Time limit
 
-How long one process of a [case](#case), or the load or the end of a module, may run before purba stops it. The [dial](#dial) `timeout` sets the limit.
+How long one process of a [case](#case), the import of a library in a [holder](#holder), or the load or the end of a module, may run before purba stops it. The [dial](#dial) `timeout` sets the limit.
 
 ### Toolsmith
 
@@ -442,4 +446,4 @@ The code in a [zygote](#zygote) that loads a module, and runs the steps of each 
 
 ### Zygote
 
-The process that purba forks for one module of a [run](#run). It loads the module once, and forks a process for each [test](#test) of that module. When that load leaves a Python thread alive, a file descriptor, a shared mapping or a process, purba forks a second zygote that loads nothing.
+The process that a [holder](#holder), or purba itself, forks for one module of a [run](#run). It loads the module once, and forks a process for each [test](#test) of that module. When that load leaves a Python thread alive, a file descriptor, a shared mapping or a process, a second zygote that loads nothing takes its place.

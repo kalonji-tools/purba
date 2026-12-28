@@ -40,7 +40,7 @@ A crash ends one test, and not the run.
 - **A process that the load leaves alive does the same.** [A load that leaves a process alive makes each test load its module, and the process is a breach of each case](a-load-that-leaves-a-process-alive-makes-each-test-load-its-module-and-the-process-is-a-breach-of-each-case.md#decision-outcome) holds why.
 - **A test whose process ends before its outcome has the outcome `raised`.** The line names the signal, `raised: its process died by SIGABRT`, or the exit code, `raised: its process exited 0 before its outcome`. A case that its time limit stopped is `timed out` instead, as [at its time limit, purba asks a case to stop, and kills it 10 s later](at-its-time-limit-purba-asks-a-case-to-stop-and-kills-it-10-s-later.md#decision-outcome) says.
 - **After its test returns, the test's process joins each thread that is not a daemon, then runs the test's `atexit` functions.** A daemon thread ends with the process. Before the join, execution checks each child of the test's process, as [purba ends each child that the process of a case leaves alive](purba-ends-each-child-that-the-process-of-a-case-leaves-alive.md#decision-outcome) says.
-- **Each process runs only the `atexit` functions that it registered.** So the functions that a load registered run once, at the end of the zygote, unless each test loads the module in its own process.
+- **Each process runs only the `atexit` functions that it registered.** So the functions that a load registered run once, at the end of the zygote, unless each test loads the module in its own process. A zygote that a [holder](../../CONTEXT.md#holder) forked is an exception, and also runs those that its libraries registered in the holder, as [a holder loads the libraries at the top of a module](a-holder-loads-the-libraries-at-the-top-of-a-module.md#decision-outcome) says.
 - **At its first [expectation](../../CONTEXT.md#expectation), the test's process forks once for each later expectation, one fork at a time, before any reading.** Each fork reads its one expectation alone, and ends by `_exit` with what it read as its exit code. No `finally` block, `atexit` function or join of a thread runs in it. The test's process then reads each expectation in order. After a first interrupt that raises `KeyboardInterrupt`, it forks no more, as [a first interrupt stops each case that runs, and a second one ends each process of the run](a-first-interrupt-stops-each-case-that-runs-and-a-second-one-ends-each-process-of-the-run.md#decision-outcome) says.
 
   An expectation whose two readings differ gives a project error. A fork whose reading reaches an assert ends at that assert, and gives a project error. An operating system that refuses the fork gives a project error too.
@@ -92,6 +92,7 @@ sequenceDiagram
   end
 ```
 
+The figure shows a module that needs no [holder](../../CONTEXT.md#holder). [A holder loads the libraries at the top of a module](a-holder-loads-the-libraries-at-the-top-of-a-module.md#decision-outcome) holds which process forks the zygote.
 [Each fact about a run is found once, by the part that sees it, and crosses as plain data](each-fact-is-found-once-by-the-part-that-sees-it.md#decision-outcome) holds why a child of the zygote sends facts, and purba decides.
 [A replay runs to the end of its test and undoes each stock, and what it leaves is a breach of its case](a-replay-runs-to-the-end-of-its-test-and-undoes-each-stock-and-what-it-leaves-is-a-breach-of-its-case.md#decision-outcome) holds how a replay ends, and what purba checks after it.
 
@@ -117,7 +118,6 @@ It checks that a Python thread alive at the first expectation gives a replay for
 It checks that a replay refuses an expectation whose value an earlier reading changed.
 The `wheel` job runs these checks on Linux and on macOS.
 
-[Can purba plan a run as Polars plans a lazy query, and reorganize its tests?](https://github.com/kalonji-tools/purba/issues/691) may replace it.
 [purba cancels and names each task that an async case leaves, and the case keeps its outcome](purba-cancels-and-names-each-task-that-an-async-case-leaves-and-the-case-keeps-its-outcome.md#decision-outcome) holds what purba does with a task that an async case leaves.
 
 [A worker loads each module once, and command hands each module once](a-worker-loads-each-module-once.md#decision-outcome) holds how often a module loads.

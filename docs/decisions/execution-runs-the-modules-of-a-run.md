@@ -39,7 +39,7 @@ The run of each module needs one owner.
 No part named dispatch exists.
 Execution runs the tests of each module in turn.
 A stock that a case left changed or unchecked blocks each later test that takes it, in its module and in each later one.
-The timeout of a test, the cases that run at once and the plan of a run belong to execution too.
+The timeout of a test and the cases that run at once belong to execution too.
 Each one needs the read of a frame, a pid or the way that execution forks.
 
 - **Command builds what each test carries.** It gives execution the name of the test's function, its suppressions, the reason of its known failure and the name of its case. It also says whether a suppression lets the module warn as it loads. Execution adds each stock that blocks the test. [Execution calls a test by its function's name](execution-calls-a-test-by-its-functions-name.md#decision-outcome) holds why the caller builds the input.
@@ -49,6 +49,7 @@ Each one needs the read of a frame, a pid or the way that execution forks.
 [purba can run the cases of a module side by side from the module's zygote, and runs the modules in turn](purba-can-run-the-cases-of-a-module-side-by-side-from-the-modules-zygote-and-runs-the-modules-in-turn.md#decision-outcome) holds what runs at once.
 [purba stops a test that runs past a time limit](purba-stops-a-test-that-runs-past-a-time-limit.md#decision-outcome) holds whether a test stops at a time limit.
 [purba seeds `random` in each case, and a replay and a reader draw what their case drew](purba-seeds-random-in-each-case-and-a-replay-and-a-reader-draw-what-their-case-drew.md#decision-outcome) holds whether purba seeds `random`.
+[purba makes no plan of a run](purba-makes-no-plan-of-a-run.md#decision-outcome) holds why execution has no plan of a run.
 
 **Downside:**
 

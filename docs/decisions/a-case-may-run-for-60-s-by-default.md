@@ -44,7 +44,7 @@ No build lands on today's execution.
 
 - **The default is 60 s.** The first two facts give the slowest tests of six real suites.
 - **Each process has a clock of its own.** One clock covers the inputs of a [case](../../CONTEXT.md#case), its test and its undo. Each [replay](../../CONTEXT.md#replay), and each fork that reads one expectation alone, has another.
-- **The load of a module has the same limit, and so has its end,** when Python runs the module's `atexit` functions.
+- **The load of a module has the same limit, and so has its end,** when Python runs the module's `atexit` functions. The import of each library in a [holder](../../CONTEXT.md#holder) has it too, as [a holder loads the libraries at the top of a module](a-holder-loads-the-libraries-at-the-top-of-a-module.md#decision-outcome) says.
 - **The name of the [dial](../../CONTEXT.md#dial) is `timeout`.** Its value is a whole number of seconds, 1 or more, with its unit. The space is optional: `60 s` and `60s` are one value. A bare number, `0` and another unit are errors. So no value turns the limit off.
 
   | order | where | example |
@@ -56,7 +56,7 @@ No build lands on today's execution.
 
   The highest of them that sets it wins, as [purba reads configuration from six levels, and the higher level overwrites the lower](purba-reads-configuration-from-six-levels.md#decision-outcome) says.
 - **The user's file and the system's file may not set it,** because it can change an outcome.
-- **The comment stands where a [known failure](../../CONTEXT.md#known-failure) stands.** It covers each case of its test, with its replays. It can raise the limit or lower it. Two such comments on one test are a [project error](../../CONTEXT.md#project-error). A load and an end take the limit of the run, because no comment stands above them. [A suppression is an outcome and not a switch](a-suppression-is-an-outcome-and-not-a-switch.md#decision-outcome) holds each fault of the comment.
+- **The comment stands where a [known failure](../../CONTEXT.md#known-failure) stands.** It covers each case of its test, with its replays. It can raise the limit or lower it. Two such comments on one test are a [project error](../../CONTEXT.md#project-error). A load, an end and an import in a holder take the limit of the run, because no comment stands above them. [A suppression is an outcome and not a switch](a-suppression-is-an-outcome-and-not-a-switch.md#decision-outcome) holds each fault of the comment.
 
 [At its time limit, purba asks a case to stop, and kills it 10 s later](at-its-time-limit-purba-asks-a-case-to-stop-and-kills-it-10-s-later.md#decision-outcome) says how purba stops a case, and what it prints.
 
