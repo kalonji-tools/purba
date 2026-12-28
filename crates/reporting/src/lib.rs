@@ -369,7 +369,21 @@ impl<W: Write> Report<W> {
     pub fn finish(mut self) -> Result<u8, Refused> {
         let written = writeln!(self.out, "{}", count_line(&self.tally));
         self.flushed(written)?;
+        self.seed_alone()?;
         Ok(exit_code(&self.tally))
+    }
+
+    /// PROTOTYPE (#1911): the line of the seed of a run that prints no `rerun` line.
+    fn seed_alone(&mut self) -> Result<(), Refused> {
+        let Some(seed) = SEED.get() else {
+            return Ok(());
+        };
+        let written = if says_words() {
+            writeln!(self.out, "{}", words(*seed))
+        } else {
+            writeln!(self.out, "seed {seed}")
+        };
+        self.flushed(written)
     }
 
     /// [`Report::finish`], then, after a failure, the line that names `file`,
@@ -394,11 +408,35 @@ impl<W: Write> Report<W> {
                     .filter(|&(count, _)| count > 0)
                     .map(|(count, outcome)| format!("{count} {outcome}"))
                     .collect();
-            let written = writeln!(self.out, "rerun {}: purba @{file}", counted.join(", "));
+            let flag = SEED.get().map(|seed| format!(" --seed {seed}"));
+            let written = writeln!(
+                self.out,
+                "rerun {}: purba @{file}{}",
+                counted.join(", "),
+                flag.unwrap_or_default()
+            );
             self.flushed(written)?;
+            if let Some(seed) = SEED.get().filter(|_| says_words()) {
+                let written = writeln!(self.out, "{}", words(*seed));
+                self.flushed(written)?;
+            }
+        } else if exit_code(&self.tally) != 0 {
+            self.seed_alone()?;
         }
         Ok(exit_code(&self.tally))
     }
+}
+
+/// PROTOTYPE (#1911): the seed of the run, once a module could load.
+pub static SEED: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
+
+/// PROTOTYPE (#1911): the form `flag and words`.
+fn says_words() -> bool {
+    std::env::var_os("PURBA_PROTO_WORDS").is_some()
+}
+
+fn words(seed: u64) -> String {
+    format!("--seed {seed} repeats the random values of this run")
 }
 
 /// The count of the run. It names every field of `Tally`, so that a new field

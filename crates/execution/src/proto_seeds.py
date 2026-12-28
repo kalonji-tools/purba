@@ -68,7 +68,7 @@ def gives(name, real, says):
     @functools.wraps(real)
     def seed(*args, **kwargs):
         if now["loads"] and not now["own"] and says(args, kwargs):
-            if GIVEN == "any" or sys._getframe(1).f_code.co_filename == now["file"]:
+            if GIVEN == "any" or (asked() if GIVEN == "asked" else sys._getframe(1).f_code.co_filename == now["file"]):
                 given.add(name)
         # A call with no value asks for a new seed, and `feed` answers it.
         if FEED and real.__name__ == "seed" and not now["own"] and not says(args, kwargs):
@@ -76,6 +76,18 @@ def gives(name, real, says):
         return real(*args, **kwargs)
 
     return seed
+
+
+def asked():
+    """Whether the test module's own code called for the seed, directly or via a helper, and no import did."""
+    frame = sys._getframe(2)
+    while frame is not None:
+        if frame.f_code.co_filename == now["file"]:
+            return True
+        if frame.f_code.co_filename.startswith("<frozen importlib"):
+            return False
+        frame = frame.f_back
+    return False
 
 
 def some(args, kwargs):

@@ -165,6 +165,8 @@ pub fn end_if_killed() {
     turn::end_if_killed();
 }
 
+pub use fork::{give_seed, run_seed};
+
 /// Whether purba's signal handler kept an interrupt.
 ///
 /// A signal that waits runs the signal handler before this check. Before Python

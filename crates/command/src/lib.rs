@@ -173,7 +173,7 @@ pub fn run(arguments: &[String], out: io::Result<impl Write>) -> Result<u8, Erro
     let folder = std::env::current_dir().map_err(Error::Folder)?;
     let variables: Vec<(OsString, OsString)> = std::env::vars_os().collect();
     run_with(
-        arguments,
+        &seeded(arguments)?,
         &folder,
         &variables,
         out,
@@ -255,6 +255,7 @@ pub fn run_with(
         &rewrite,
     )?;
     hand(&root, folder, modules, &mut reached, &mut report)?;
+    let _ = purba_reporting::SEED.set(purba_execution::run_seed()); // PROTOTYPE (#1911)
     for (path, error) in reached.unused() {
         report.error(&path.display(), &error)?;
     }
@@ -454,6 +455,31 @@ fn not_interrupted() -> Result<(), Error> {
     }
 }
 
+/// PROTOTYPE (#1911): takes `--seed N` or `--seed=N` out of `arguments`.
+fn seeded(arguments: &[String]) -> Result<Vec<String>, Error> {
+    let mut kept = Vec::new();
+    let mut rest = arguments.iter();
+    while let Some(argument) = rest.next() {
+        let given = if argument == "--seed" {
+            rest.next().map_or("nothing", String::as_str)
+        } else if let Some(given) = argument.strip_prefix("--seed=") {
+            given
+        } else {
+            kept.push(argument.clone());
+            continue;
+        };
+        let seed = given.parse().map_err(|_| {
+            Error::Environment(vec![format!(
+                "--seed must be a whole number from 0 to {}, not {given}: pass the seed that a \
+                 run printed, or no --seed for a new one",
+                u32::MAX
+            )])
+        })?;
+        purba_execution::give_seed(seed);
+    }
+    Ok(kept)
+}
+
 /// The query that `arguments` holds after the script's name, if any.
 fn typed(arguments: &[String]) -> Result<Option<String>, Error> {
     match arguments {
@@ -467,6 +493,13 @@ fn typed(arguments: &[String]) -> Result<Option<String>, Error> {
 /// or the words of each error of a dial, and then of each key that no dial
 /// owns.
 fn dials(settings: toml::Table) -> Result<purba_selection::Dials, Vec<String>> {
+    // PROTOTYPE (#1911)
+    if let Some(seed) = settings.get("seed") {
+        return Err(vec![format!(
+            "seed under [tool.purba] would give each run the same random values: remove it, and \
+             pass --seed {seed} to repeat one run"
+        )]);
+    }
     let mut gather = purba_config::Gather::new(purba_config::Project::new(settings));
     let dials = purba_selection::Dials {
         patterns: gather.take(&purba_selection::TEST_FILES),
