@@ -84,7 +84,7 @@ Each dial waits for the design of its part.
 | what | the design that decides it |
 |---|---|
 | a dial's name, type and meaning | the part that declares it: the cap in selection, the timeout, the count of cases at once and `pythonpath` in execution, the form of the output in reporting |
-| the form of a value in code | execution, with the timeout, through a blind rating |
+| the form of a value in code | [the record of `timeout`](a-case-may-run-for-60-s-by-default.md#decision-outcome), the first dial that code may set: a comment above the test |
 | the line that names a value's level | reporting, through a blind rating |
 
 **Downside:**

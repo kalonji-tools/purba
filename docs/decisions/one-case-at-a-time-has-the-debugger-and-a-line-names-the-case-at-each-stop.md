@@ -48,6 +48,7 @@ No build lands on today's execution.
 - **A case has the terminal from its first `breakpoint()` until it ends.** Another case that calls `breakpoint()` waits until no case has it.
 - **The other cases run on, and further tests start.** While a case has the terminal, purba prints no line of another case. When the case that has it ends, the lines that are ready print before the next prompt, in the order of the tests. [An interrupted run prints its count, and dies by the signal](an-interrupted-run-prints-its-count-and-dies-by-the-signal.md#decision-outcome) names the exception, an interrupt.
 - **At each `breakpoint()` and `pdb.set_trace()`, the line `<case> in the debugger` prints above the prompt, also at a second one in the same case.** It prints in the terminal, also when purba's stdout is a file. At the first stop, the line comes before what the case wrote. At a later stop, it comes after what the case wrote since its last stop. The line names no outcome, as an exception to [A tester reads a line for each case](a-tester-runs-purba-on-one-module-and-reads-one-line-for-each-test.md#decision-outcome).
+- **A case that calls the debugger has no time limit from then on, also while it waits for its turn,** as [at its time limit, purba asks a case to stop, and kills it 10 s later](at-its-time-limit-purba-asks-a-case-to-stop-and-kills-it-10-s-later.md#decision-outcome) says.
 - **One rule holds for each number of cases at once.**
 
 ```text
@@ -83,15 +84,12 @@ In a loop, the line at each stop only costs one more row.
 - **A `breakpoint()` that calls a hook of the test's own gets the line too, even when the hook starts no debugger.**
 - **A `breakpoint()` in a load that the zygote runs gets no line, because no case runs then.** Where each test loads the module again in its own process, the line prints for each test.
 - **A case that takes a stock waits until the case that has the debugger ends, as [a case that takes a stock runs alone](a-case-that-takes-a-stock-runs-alone.md#decision-outcome) asks.**
-- **This record does not say whether the time limit runs while a case has the debugger, or while a case waits for it.**
 - **No run took place on macOS, or on CPython 3.12 or 3.14.**
 
 ## Confirmation
 
 No command checks it yet.
 [What shape, design and architecture does execution take, once the open questions of this map are decided?](https://github.com/kalonji-tools/purba/issues/1785) decides which part holds it.
-[How long may a test run, who sets the limit, and what does purba print and undo when it stops a test?](https://github.com/kalonji-tools/purba/issues/1822) decides whether the time limit runs at the prompt.
-
 [What does the tester see of what tests write while cases run side by side?](https://github.com/kalonji-tools/purba/issues/1808) decided this record.
 
 ## Evidence

@@ -1,0 +1,239 @@
+## run 1, N=1
+[exit 4]
+test_polls.py::test_sync_sleeps timed out: 1 s
+    in test_sync_sleeps() at test_polls.py:10
+test_polls.py::test_async_blocks timed out: 1 s
+    in test_async_blocks() at test_polls.py:17
+test_polls.py::test_async_awaits timed out: 1 s
+    in test_async_awaits() at test_polls.py:24
+3 cases: 3 timed out
+rerun 3 timed out: purba @.purba/failed.q
+rows.txt after the run: ''
+
+## run 2, N=1
+[exit 4]
+test_polls.py::test_sync_sleeps timed out: 1 s
+    in test_sync_sleeps() at test_polls.py:10
+test_polls.py::test_async_blocks timed out: 1 s
+    in test_async_blocks() at test_polls.py:17
+test_polls.py::test_async_awaits timed out: 1 s
+    in test_async_awaits() at test_polls.py:24
+3 cases: 3 timed out
+rerun 3 timed out: purba @.purba/failed.q
+rows.txt after the run: ''
+
+## run 3, N=1
+[exit 4]
+test_polls.py::test_sync_sleeps timed out: 1 s
+    in test_sync_sleeps() at test_polls.py:10
+test_polls.py::test_async_blocks timed out: 1 s
+    in test_async_blocks() at test_polls.py:17
+test_polls.py::test_async_awaits timed out: 1 s
+    in test_async_awaits() at test_polls.py:24
+3 cases: 3 timed out
+rerun 3 timed out: purba @.purba/failed.q
+rows.txt after the run: ''
+
+## run 4, N=1
+[exit 4]
+test_polls.py::test_sync_sleeps timed out: 1 s
+    in test_sync_sleeps() at test_polls.py:10
+test_polls.py::test_async_blocks timed out: 1 s
+    in test_async_blocks() at test_polls.py:17
+test_polls.py::test_async_awaits timed out: 1 s
+    in test_async_awaits() at test_polls.py:24
+3 cases: 3 timed out
+rerun 3 timed out: purba @.purba/failed.q
+rows.txt after the run: ''
+
+## run 5, N=1
+[exit 4]
+test_polls.py::test_sync_sleeps timed out: 1 s
+    in test_sync_sleeps() at test_polls.py:10
+test_polls.py::test_async_blocks timed out: 1 s
+    in test_async_blocks() at test_polls.py:17
+test_polls.py::test_async_awaits timed out: 1 s
+    in test_async_awaits() at test_polls.py:24
+3 cases: 3 timed out
+rerun 3 timed out: purba @.purba/failed.q
+rows.txt after the run: ''
+
+## run 6, N=1
+[exit 4]
+test_polls.py::test_sync_sleeps timed out: 1 s
+    in test_sync_sleeps() at test_polls.py:10
+test_polls.py::test_async_blocks timed out: 1 s
+    in test_async_blocks() at test_polls.py:17
+test_polls.py::test_async_awaits timed out: 1 s
+    in test_async_awaits() at test_polls.py:24
+3 cases: 3 timed out
+rerun 3 timed out: purba @.purba/failed.q
+rows.txt after the run: ''
+
+## run 7, N=1
+[exit 4]
+test_polls.py::test_sync_sleeps timed out: 1 s
+    in test_sync_sleeps() at test_polls.py:10
+test_polls.py::test_async_blocks timed out: 1 s
+    in test_async_blocks() at test_polls.py:17
+test_polls.py::test_async_awaits timed out: 1 s
+    in test_async_awaits() at test_polls.py:24
+3 cases: 3 timed out
+rerun 3 timed out: purba @.purba/failed.q
+rows.txt after the run: ''
+
+## run 8, N=1
+[exit 4]
+test_polls.py::test_sync_sleeps timed out: 1 s
+    in test_sync_sleeps() at test_polls.py:10
+test_polls.py::test_async_blocks timed out: 1 s
+    in test_async_blocks() at test_polls.py:17
+test_polls.py::test_async_awaits timed out: 1 s
+    in test_async_awaits() at test_polls.py:24
+3 cases: 3 timed out
+rerun 3 timed out: purba @.purba/failed.q
+rows.txt after the run: ''
+
+## run 9, N=1
+[exit 4]
+test_polls.py::test_sync_sleeps timed out: 1 s
+    in test_sync_sleeps() at test_polls.py:10
+test_polls.py::test_async_blocks timed out: 1 s
+    in test_async_blocks() at test_polls.py:17
+test_polls.py::test_async_awaits timed out: 1 s
+    in test_async_awaits() at test_polls.py:24
+3 cases: 3 timed out
+rerun 3 timed out: purba @.purba/failed.q
+rows.txt after the run: ''
+
+## run 10, N=1
+[exit 4]
+test_polls.py::test_sync_sleeps timed out: 1 s
+    in test_sync_sleeps() at test_polls.py:10
+test_polls.py::test_async_blocks timed out: 1 s
+    in test_async_blocks() at test_polls.py:17
+test_polls.py::test_async_awaits timed out: 1 s
+    in test_async_awaits() at test_polls.py:24
+3 cases: 3 timed out
+rerun 3 timed out: purba @.purba/failed.q
+rows.txt after the run: ''
+
+## run 1, N=4
+[exit 4]
+test_polls.py::test_sync_sleeps timed out: 1 s
+    in test_sync_sleeps() at test_polls.py:10
+test_polls.py::test_async_blocks timed out: 1 s
+    in test_async_blocks() at test_polls.py:17
+test_polls.py::test_async_awaits timed out: 1 s
+    in test_async_awaits() at test_polls.py:24
+3 cases: 3 timed out
+rerun 3 timed out: purba @.purba/failed.q
+rows.txt after the run: ''
+
+## run 2, N=4
+[exit 4]
+test_polls.py::test_sync_sleeps timed out: 1 s
+    in test_sync_sleeps() at test_polls.py:10
+test_polls.py::test_async_blocks timed out: 1 s
+    in test_async_blocks() at test_polls.py:17
+test_polls.py::test_async_awaits timed out: 1 s
+    in test_async_awaits() at test_polls.py:24
+3 cases: 3 timed out
+rerun 3 timed out: purba @.purba/failed.q
+rows.txt after the run: ''
+
+## run 3, N=4
+[exit 4]
+test_polls.py::test_sync_sleeps timed out: 1 s
+    in test_sync_sleeps() at test_polls.py:10
+test_polls.py::test_async_blocks timed out: 1 s
+    in test_async_blocks() at test_polls.py:17
+test_polls.py::test_async_awaits timed out: 1 s
+    in test_async_awaits() at test_polls.py:24
+3 cases: 3 timed out
+rerun 3 timed out: purba @.purba/failed.q
+rows.txt after the run: ''
+
+## run 4, N=4
+[exit 4]
+test_polls.py::test_sync_sleeps timed out: 1 s
+    in test_sync_sleeps() at test_polls.py:10
+test_polls.py::test_async_blocks timed out: 1 s
+    in test_async_blocks() at test_polls.py:17
+test_polls.py::test_async_awaits timed out: 1 s
+    in test_async_awaits() at test_polls.py:24
+3 cases: 3 timed out
+rerun 3 timed out: purba @.purba/failed.q
+rows.txt after the run: ''
+
+## run 5, N=4
+[exit 4]
+test_polls.py::test_sync_sleeps timed out: 1 s
+    in test_sync_sleeps() at test_polls.py:10
+test_polls.py::test_async_blocks timed out: 1 s
+    in test_async_blocks() at test_polls.py:17
+test_polls.py::test_async_awaits timed out: 1 s
+    in test_async_awaits() at test_polls.py:24
+3 cases: 3 timed out
+rerun 3 timed out: purba @.purba/failed.q
+rows.txt after the run: ''
+
+## run 6, N=4
+[exit 4]
+test_polls.py::test_sync_sleeps timed out: 1 s
+    in test_sync_sleeps() at test_polls.py:10
+test_polls.py::test_async_blocks timed out: 1 s
+    in test_async_blocks() at test_polls.py:17
+test_polls.py::test_async_awaits timed out: 1 s
+    in test_async_awaits() at test_polls.py:24
+3 cases: 3 timed out
+rerun 3 timed out: purba @.purba/failed.q
+rows.txt after the run: ''
+
+## run 7, N=4
+[exit 4]
+test_polls.py::test_sync_sleeps timed out: 1 s
+    in test_sync_sleeps() at test_polls.py:10
+test_polls.py::test_async_blocks timed out: 1 s
+    in test_async_blocks() at test_polls.py:17
+test_polls.py::test_async_awaits timed out: 1 s
+    in test_async_awaits() at test_polls.py:24
+3 cases: 3 timed out
+rerun 3 timed out: purba @.purba/failed.q
+rows.txt after the run: ''
+
+## run 8, N=4
+[exit 4]
+test_polls.py::test_sync_sleeps timed out: 1 s
+    in test_sync_sleeps() at test_polls.py:10
+test_polls.py::test_async_blocks timed out: 1 s
+    in test_async_blocks() at test_polls.py:17
+test_polls.py::test_async_awaits timed out: 1 s
+    in test_async_awaits() at test_polls.py:24
+3 cases: 3 timed out
+rerun 3 timed out: purba @.purba/failed.q
+rows.txt after the run: ''
+
+## run 9, N=4
+[exit 4]
+test_polls.py::test_sync_sleeps timed out: 1 s
+    in test_sync_sleeps() at test_polls.py:10
+test_polls.py::test_async_blocks timed out: 1 s
+    in test_async_blocks() at test_polls.py:17
+test_polls.py::test_async_awaits timed out: 1 s
+    in test_async_awaits() at test_polls.py:24
+3 cases: 3 timed out
+rerun 3 timed out: purba @.purba/failed.q
+rows.txt after the run: ''
+
+## run 10, N=4
+[exit 4]
+test_polls.py::test_sync_sleeps timed out: 1 s
+    in test_sync_sleeps() at test_polls.py:10
+test_polls.py::test_async_blocks timed out: 1 s
+    in test_async_blocks() at test_polls.py:17
+test_polls.py::test_async_awaits timed out: 1 s
+    in test_async_awaits() at test_polls.py:24
+3 cases: 3 timed out
+rerun 3 timed out: purba @.purba/failed.q
+rows.txt after the run: ''

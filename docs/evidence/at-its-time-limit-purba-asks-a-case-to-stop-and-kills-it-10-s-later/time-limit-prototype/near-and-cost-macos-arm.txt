@@ -1,0 +1,7 @@
+run 1: 40 of 40 told; 10 passed, after at most 1061 ms; 30 timed out, after 1023 to 1072 ms; 0 stopped as they wrote their time
+run 2: 40 of 40 told; 12 passed, after at most 1046 ms; 28 timed out, after 1036 to 1094 ms; 0 stopped as they wrote their time
+run 3: 40 of 40 told; 11 passed, after at most 1041 ms; 29 timed out, after 1056 to 1087 ms; 0 stopped as they wrote their time
+no limit, N=1            median   3313 ms   from   2139 to   3995    3451 µs a case
+a limit of 60 s, N=1     median   3293 ms   from   2096 to   4004    3430 µs a case
+no limit, N=4            median   1284 ms   from   1149 to   1513    1337 µs a case
+a limit of 60 s, N=4     median   1312 ms   from   1171 to   1875    1366 µs a case

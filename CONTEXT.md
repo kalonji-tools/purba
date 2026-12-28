@@ -48,7 +48,7 @@ A score of each [form](#form) of a choice on each criterion, by raters who do no
 
 ### Blocked test
 
-A selected test that an error kept from running, or that gave a [project error](#project-error) as it ran, such as a case that checked nothing, so it has no [outcome](#outcome).
+A selected test that an error, or a [case](#case) that purba killed at its [time limit](#time-limit), kept from running, or that gave a [project error](#project-error) as it ran, such as a case that checked nothing, so it has no [outcome](#outcome).
 
 ### Candidate
 
@@ -230,7 +230,7 @@ The statement that a contributor has the right to submit a contribution. Only a 
 
 ### Outcome
 
-What a [run](#run) says about one [case](#case) that it reached and that no error blocked: passed, failed, raised, [known failure](#known-failure), skipped or interrupted. A case in which no [expectation](#expectation) and no [piece](#piece) in the test's body ran has no outcome, and gives a [project error](#project-error). A skipped case runs no expectation, and that gives no project error.
+What a [run](#run) says about one [case](#case) that it reached and that nothing blocked: passed, failed, raised, [known failure](#known-failure), timed out, skipped or interrupted. A case in which no [expectation](#expectation) and no [piece](#piece) in the test's body ran has no outcome, and gives a [project error](#project-error). A skipped case runs no expectation, and that gives no project error.
 
 ### Outside contribution
 
@@ -407,6 +407,10 @@ A `.py` file whose name matches a pattern of `test-files`. Without `test-files`,
 ### Tester
 
 The [actor](#actor) that runs purba against its own code.
+
+### Time limit
+
+How long one process of a [case](#case), or the load or the end of a module, may run before purba stops it. The [dial](#dial) `timeout` sets the limit.
 
 ### Toolsmith
 

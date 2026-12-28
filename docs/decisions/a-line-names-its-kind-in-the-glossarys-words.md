@@ -60,7 +60,7 @@ purba: internal error: <part>: <message>
 
   They follow the count, or the line that stopped the run. stdout holds neither line.
 - **purba keeps the text of Rust's own panic hook.** The hook writes the location of the panic, and how to get a backtrace, to stderr. None of its words is purba's. In a case, that text goes with the text of the case, on stdout, as [purba hides what a case wrote, unless the case counts against the run, CPython itself wrote in it, or `passed-output` is on](purba-hides-what-a-case-wrote-unless-the-case-counts-against-the-run.md#decision-outcome) says. [A panic inside a test gives that test an internal error](a-panic-inside-a-test-gives-that-test-an-internal-error.md#decision-outcome) wraps the hook.
-- **The count always names the [cases](../../CONTEXT.md#case), and names each other column only above 0.** When no semicolon follows the cases, no error happened. The columns keep their order: passed, skipped, failed, raised, known failures, interrupted, blocked and unreached, then a semicolon, project errors and internal errors. A second semicolon comes before the suppressed verdicts. A comma parts two columns on one side of the semicolon. An invocation error stops the run before the count.
+- **The count always names the [cases](../../CONTEXT.md#case), and names each other column only above 0.** When no semicolon follows the cases, no error happened. The columns keep their order: passed, skipped, failed, raised, known failures, timed out, interrupted, blocked and unreached, then a semicolon, project errors and internal errors. A second semicolon comes before the suppressed verdicts. A comma parts two columns on one side of the semicolon. An invocation error stops the run before the count.
 
 ```
 3 cases: 3 passed

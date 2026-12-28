@@ -38,7 +38,7 @@ No record gives a rule for which form is a piece.
 A new form then needs no rating to choose between the two.
 
 - **A form that Python runs is a piece, in its [slot](../../CONTEXT.md#slot).** `@purba.skip_if` is one: Python runs its condition when the module loads.
-- **A form that purba's Rust alone reads is a `# purba:` comment.** A suppression, a tag and a known failure are comments. A test imports nothing for a comment.
+- **A form that purba's Rust alone reads is a `# purba:` comment.** A suppression, a tag, a known failure and a `timeout` are comments. A test imports nothing for a comment.
 - **This rule chooses between a comment and a piece.** The [blind rating](a-form-that-a-tester-meets-is-rated-blind-before-it-is-decided.md#decision-outcome) of a new form rates its words and its lines.
 - **A `# purba:` comment is [public surface](../../CONTEXT.md#public-surface).** It joins the public surface through the issue that needs it.
 - **[Fit](../../CONTEXT.md#fit) judges each pair of forms, and a pair can hold a comment.** The issue of each form answers each row of the checklist in [the seam's record](the-rust-python-seam-is-a-kit-of-pieces-that-a-test-imports-and-that-fit-together.md#decision-outcome). The issue answers "none" to a row that a comment cannot meet, such as its type stub.

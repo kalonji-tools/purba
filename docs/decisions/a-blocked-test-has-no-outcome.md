@@ -36,6 +36,7 @@ A module that does not load blocks each of its tests, so one cause can count onc
 - **The count of cases holds every selected test.** A blocked test has a column of its own, so the columns add up to the count.
 - **The count of errors counts each cause once, separate from the count of cases.** An error that blocks no test counts too.
 - **A blocked test does not change the exit code.** The error that blocked it sets the code.
+- **A case that purba killed at its time limit blocks each later case of a stock that it had open, and gives no error.** Its outcome, `timed out`, sets the code. [At its time limit, purba asks a case to stop, and kills it 10 s later](at-its-time-limit-purba-asks-a-case-to-stop-and-kills-it-10-s-later.md#decision-outcome) holds the kill.
 
 Reporting chooses the words of this shape:
 

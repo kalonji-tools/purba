@@ -35,13 +35,13 @@ No build lands on today's execution, and the talk of the shape of execution deci
 
 **Downside:**
 
-- **A test that passes slowly can fail at the limit.** A judgement: [How long may a test run, who sets the limit, and what does purba print and undo when it stops a test?](https://github.com/kalonji-tools/purba/issues/1822) picks the default.
+- **A test that passes slowly can fail at the limit.** A judgement: [a case may run for 60 s by default](a-case-may-run-for-60-s-by-default.md#decision-outcome) sets the limit.
 - **A time limit that purba's process holds cannot end a process that outlives purba after SIGKILL.** A judgement: a dead purba runs no timer. The guard of [when purba dies by SIGKILL, a guard process ends the run](when-purba-dies-by-sigkill-a-guard-process-ends-the-run.md#decision-outcome) ends the zygote and the test's process instead.
 
 ## Confirmation
 
 No command checks it yet.
-[How long may a test run, who sets the limit, and what does purba print and undo when it stops a test?](https://github.com/kalonji-tools/purba/issues/1822) decides how.
+[At its time limit, purba asks a case to stop, and kills it 10 s later](at-its-time-limit-purba-asks-a-case-to-stop-and-kills-it-10-s-later.md#decision-outcome) says how purba stops a test.
 [What shape, design and architecture does execution take, once the open questions of this map are decided?](https://github.com/kalonji-tools/purba/issues/1785) decides which part holds it.
 [When purba dies by SIGKILL, a guard process ends the run](when-purba-dies-by-sigkill-a-guard-process-ends-the-run.md#decision-outcome) decides what ends a process that outlives purba.
 

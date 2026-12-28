@@ -62,7 +62,7 @@ flowchart TD
   invocation -- yes --> c3["3"]
   invocation -- no --> failed{"a case failed?"}
   failed -- yes --> c1["1"]
-  failed -- no --> raised{"a case raised or gave no outcome, or a part saw a project error, such as a case that checked nothing?"}
+  failed -- no --> raised{"a case raised, timed out or gave no outcome, or a part saw a project error, such as a case that checked nothing?"}
   raised -- yes --> c4["4"]
   raised -- no --> none{"no case ran?"}
   none -- yes --> c2["2"]
@@ -78,6 +78,8 @@ flowchart TD
 - **Command's argument parser returns each error, and never ends the process.** A parser that ends the process picks its own code. The Context shows one that picks 2, which means here that no case ran.
 - **An interrupted run dies by its signal, and takes none of the codes 0, 1, 2, 3, 4 and 125.** [An interrupted run prints its count, and dies by the signal](an-interrupted-run-prints-its-count-and-dies-by-the-signal.md#decision-outcome) holds how it ends.
 - **A test whose process exits before its outcome has the outcome `raised`.** [Each test runs in a process of its own](each-test-runs-in-a-process-of-its-own.md#decision-outcome), so a call to `os._exit`, `posix._exit`, `ctypes` or the C code of an extension ends only that process. A call from a thread, or one whose error the test catches, counts too. The line names the exit code, even when the code is 0. A load whose process exits fails that load, unless the first interrupt arrived as it loaded. A test that the first interrupt lands in has the outcome `interrupted` instead, as [An interrupted run prints its count, and dies by the signal](an-interrupted-run-prints-its-count-and-dies-by-the-signal.md#decision-outcome) says.
+
+  A case that its time limit stopped has the outcome `timed out` instead, as [at its time limit, purba asks a case to stop, and kills it 10 s later](at-its-time-limit-purba-asks-a-case-to-stop-and-kills-it-10-s-later.md#decision-outcome) says.
 
 [Reporting renders the exit code, and command returns it](reporting-renders-the-exit-code-and-command-returns-it.md#decision-outcome) holds which part renders the code.
 [A failure's kind is what the part that first sees it observes](a-failures-kind-is-what-the-part-that-first-sees-it-observes.md#decision-outcome) holds each kind of failure.

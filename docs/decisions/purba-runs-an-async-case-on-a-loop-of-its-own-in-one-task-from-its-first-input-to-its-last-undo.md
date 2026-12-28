@@ -35,7 +35,7 @@ No title on `main` says which loop and which task run an async test, an async fi
 - **A loop for each phase.** It failed the tests of a future, a `ContextVar` and the same task.
 - **Open the loop before execution first lists the descriptors of the case's process, so that a fork reads each later expectation.** Two later expectations that await gave `[readings-differ]`.
 - **Build each sync input before the loop opens.** It broke the order of the parameters.
-- **Raise from the handler, inside the loop.** A test that spins gave a different outcome from run to run.
+- **Only raise from the handler, inside the loop, and never cancel the task.** A test that spins gave a different outcome from run to run.
 - **Compile the module of the task in each case.** Each async case then takes longer.
 - **Refuse an async stock in a replay.** It refuses a right test. Its new line also needs a blind rating.
 - **`second-path` holds a coroutine that the test awaits, and one under `asyncio.run`, only.** A task that the test creates escapes `second-path`.
@@ -62,7 +62,7 @@ The build waits until a replay runs to the end of its test.
 - **The task runs each call of the case: each async input, each method of a stock, the test and each undo.** So the value of an async fixture stays on the loop and in the task of its test.
 - **The loop opens after execution first lists the descriptors of the case's process, so the case reads each later expectation by replay.** Execution lists them as the process starts, as [a case that holds a file descriptor it opened reads its later expectations by replay, L42 at `ed8820ae`](https://github.com/kalonji-tools/purba/blob/ed8820ae/docs/decisions/a-case-that-holds-a-file-descriptor-it-opened-reads-its-later-expectations-by-replay.md?plain=1#L42) says. A fork inside a running loop leaves the child with no running loop.
 - **The inputs build in the order of the test's parameters, inside the task.** [Fixtures undoes stocks in reverse order](fixtures-undoes-stocks-in-reverse-order-and-a-stocks-method-that-raises-is-a-project-error.md#decision-outcome) asks for that order. A sync fixture there sees the test's running loop.
-- **At a first interrupt and at the time limit, purba cancels the test's task.** When a stop lands between two calls, no later input starts, and the test does not start. Each undo still runs. A cancel gives each test the same outcome in each run.
+- **At a first interrupt and at the time limit, purba cancels the test's task.** At the time limit, it also raises in a task that holds the loop. When a stop lands between two calls, no later input starts, and the test does not start. Each undo still runs. A cancel gives each test the same outcome in each run.
 - **The zygote compiles purba's module of the task before it forks.** So no case compiles it again.
 - **purba refuses no async stock in a replay.** Under [A replay runs to the end of its test and undoes each stock](a-replay-runs-to-the-end-of-its-test-and-undoes-each-stock-and-what-it-leaves-is-a-breach-of-its-case.md#decision-outcome), a replay then awaits the async undo of a stock in the test's task (a judgement). The build waits for [A replay runs to the end of its test](https://github.com/kalonji-tools/purba/issues/1791).
 - **`second-path` holds each coroutine that the test runs: one that it awaits, one under `asyncio.run`, and one in a task that it creates.** A walk past the frames of asyncio alone still misses such a task.
@@ -89,7 +89,7 @@ tests/cashews/test_add_prefix.py::test_no_ping project error: RawBackend.sample 
 - **An async case reads each later expectation by replay, which runs the test again.**
 - **A test on uvloop or trio cannot be an `async def` test.**
 - **A sync test cannot name an async fixture, so the tester makes the test async.**
-- **An async test that awaits nothing, or that swallows the cancel, does not stop at a first interrupt.** A cancel lands only at an `await` (a judgement). At the time limit, only SIGKILL ended such a test, and a test that spins did not run its `finally`. A second interrupt still ends it, as [an interrupt stops the run, and a second one exits at once, L61 at `ed8820ae`](https://github.com/kalonji-tools/purba/blob/ed8820ae/docs/decisions/an-interrupt-stops-the-run-and-a-second-one-exits-at-once.md?plain=1#L61) says.
+- **An async test that awaits nothing, or that swallows the cancel, does not stop at a first interrupt.** A cancel lands only at an `await` (a judgement). At the time limit, SIGKILL ends a test that swallows the cancel and awaits again. It also ends most tests whose own body only computes in a loop, as [at its time limit, purba asks a case to stop, and kills it 10 s later](at-its-time-limit-purba-asks-a-case-to-stop-and-kills-it-10-s-later.md#decision-outcome) says. A second interrupt still ends such a test, as [an interrupt stops the run, and a second one exits at once, L61 at `ed8820ae`](https://github.com/kalonji-tools/purba/blob/ed8820ae/docs/decisions/an-interrupt-stops-the-run-and-a-second-one-exits-at-once.md?plain=1#L61) says.
 - **`second-path` for a task that the test creates is unbuilt, and its cost is unmeasured.** A judgement: a task must join the watch of the code that creates it. A task of an async fixture then stays out of the watch.
 
 ## Confirmation
@@ -98,7 +98,7 @@ No command checks it yet.
 [What shape, design and architecture does execution take, once the open questions of this map are decided?](https://github.com/kalonji-tools/purba/issues/1785) decides which part holds it.
 [A replay runs to the end of its test](https://github.com/kalonji-tools/purba/issues/1791) comes before the build.
 [purba cancels and names each task that an async case leaves, and the case keeps its outcome](purba-cancels-and-names-each-task-that-an-async-case-leaves-and-the-case-keeps-its-outcome.md#decision-outcome) holds what purba does with a task that the test leaves pending.
-[How long may a test run, who sets the limit, and what does purba print and undo when it stops a test?](https://github.com/kalonji-tools/purba/issues/1822) decides the limit and the lines of a stop, and may narrow which undo runs at the time limit.
+[At its time limit, purba asks a case to stop, and kills it 10 s later](at-its-time-limit-purba-asks-a-case-to-stop-and-kills-it-10-s-later.md#decision-outcome) holds the lines of a stop at the limit, and which undo runs then.
 
 [On which loop and in which task does purba run an async test and an async fixture?](https://github.com/kalonji-tools/purba/issues/1781) decided this record.
 

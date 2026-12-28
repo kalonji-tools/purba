@@ -36,7 +36,7 @@ Every test that can still run gives its outcome, and no test runs on a wrong inp
 | [invocation error](../../CONTEXT.md#invocation-error) | the run | a missing path, or a closed stdout that command sees at start |
 | [project error](../../CONTEXT.md#project-error) | the tests that depend on it | a module that does not load blocks its tests, and a test that purba refuses to call blocks only itself |
 | [internal error](../../CONTEXT.md#internal-error) | the work that depends on what failed | a panic inside a test stops that test, a panic in selection while it reads `test_b.py` stops the selection of `test_b.py`, so no test of it runs, and a panic in command or reporting stops the run |
-| [outcome](../../CONTEXT.md#outcome) | nothing | |
+| [outcome](../../CONTEXT.md#outcome) | nothing, unless purba killed the case [at its time limit](at-its-time-limit-purba-asks-a-case-to-stop-and-kills-it-10-s-later.md#decision-outcome) | a killed case blocks each later case of a stock that it had open |
 
 - **An error shows in the earliest part that can see it.** No part does work outside the selection only to see an error sooner.
 - **Before a part stops, it names every error that it finds.** Parsing is an exception: it names only one error in a file, as [parsing hands on no tree that ruff recovered](parsing-hands-on-no-tree-that-ruff-recovered.md#decision-outcome), [parsing refuses a module that opens a bracket inside 200 others](parsing-refuses-a-module-that-opens-a-bracket-inside-200-others.md#decision-outcome) and [parsing refuses a module whose chain of operators reaches 6,000](parsing-refuses-a-module-whose-chain-of-operators-reaches-6000.md#decision-outcome) say.

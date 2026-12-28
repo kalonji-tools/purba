@@ -1,0 +1,5 @@
+load average: 4,09, 4,58, 4,30
+no limit, N=1            median   5231 ms   from   4892 to   7677    5449 µs a case
+a limit of 60 s, N=1     median   5408 ms   from   5246 to   8371    5633 µs a case
+no limit, N=4            median   1323 ms   from   1308 to   1925    1379 µs a case
+a limit of 60 s, N=4     median   1371 ms   from   1352 to   1688    1428 µs a case

@@ -50,7 +50,7 @@ Up to four cases ran at once, unless a row gives another count.
 **Area:** execution, interrupt handling
 
 **A first interrupt stops each case that runs, and a second one ends each process of the run.**
-Else a case that hangs holds the run until a second interrupt.
+Else a case that hangs holds the run until its time limit or a second interrupt.
 No build lands on today's execution.
 
 - **The first process that an interrupt reaches signals each other process of the run, once.** So a test that interrupts itself stops the other cases too. A case signals the zygote and the other cases, and never purba. So purba still gets one copy of each Ctrl-C.

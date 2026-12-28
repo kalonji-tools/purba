@@ -1,0 +1,604 @@
+## a test, an await, an input and an undo hang, N=1
+[exit 4, 5.4 s]
+| test_waits.py::test_ends passed
+| test_waits.py::test_sleeps timed out: 1 s
+|     in test_sleeps() at test_waits.py:20
+|     wrote:
+|       the test wrote this
+|       undo: rows back to 0
+| test_waits.py::test_takes_the_rows_after_it passed
+| test_waits.py::test_awaits timed out: 1 s
+|     in test_awaits() at test_waits.py:32
+|     wrote:
+|       undo: rows back to 0
+| test_waits.py::test_input timed out: 1 s
+|     in slow_input() at own.py:54
+| test_waits.py::test_undo timed out: 1 s, and purba killed it
+|     in restore() at own.py:42
+| test_waits.py::test_ends_too passed
+| 7 cases: 3 passed, 4 timed out
+| rerun 4 timed out: purba @.purba/failed.q
+rows.txt after the run: ''
+
+## a test, an await, an input and an undo hang, N=4
+[exit 4, 5.4 s]
+| test_waits.py::test_ends passed
+| test_waits.py::test_sleeps timed out: 1 s
+|     in test_sleeps() at test_waits.py:20
+|     wrote:
+|       the test wrote this
+|       undo: rows back to 0
+| test_waits.py::test_takes_the_rows_after_it passed
+| test_waits.py::test_awaits timed out: 1 s
+|     in test_awaits() at test_waits.py:32
+|     wrote:
+|       undo: rows back to 0
+| test_waits.py::test_input timed out: 1 s
+|     in slow_input() at own.py:54
+| test_waits.py::test_undo timed out: 1 s, and purba killed it
+|     in restore() at own.py:42
+| test_waits.py::test_ends_too passed
+| 7 cases: 3 passed, 4 timed out
+| rerun 4 timed out: purba @.purba/failed.q
+rows.txt after the run: ''
+
+## tests that a soft stop does not end, N=1
+[exit 4, 10.5 s]
+| test_refuses.py::test_catches_exception timed out: 1 s
+|     in test_catches_exception() at test_refuses.py:13
+| test_refuses.py::test_catches_everything_and_ends timed out: 1 s
+|     in catches() at own.py:72
+| test_refuses.py::test_catches_everything_and_goes_on timed out: 1 s, and purba killed it
+|     in stubborn() at own.py:63
+| test_refuses.py::test_blocks_the_signal timed out: 1 s, and purba killed it
+| test_refuses.py::test_runs_c_code timed out: 1 s, and purba killed it
+|     in test_runs_c_code() at test_refuses.py:37
+| test_refuses.py::test_uses_the_signal_itself timed out: 1 s, and purba killed it
+| test_refuses.py::test_ends passed
+| 7 cases: 1 passed, 6 timed out
+| rerun 6 timed out: purba @.purba/failed.q
+
+## tests that a soft stop does not end, N=4
+[exit 4, 3.3 s]
+| test_refuses.py::test_catches_exception timed out: 1 s
+|     in test_catches_exception() at test_refuses.py:13
+| test_refuses.py::test_catches_everything_and_ends timed out: 1 s
+|     in catches() at own.py:72
+| test_refuses.py::test_catches_everything_and_goes_on timed out: 1 s, and purba killed it
+|     in stubborn() at own.py:63
+| test_refuses.py::test_blocks_the_signal timed out: 1 s, and purba killed it
+| test_refuses.py::test_runs_c_code timed out: 1 s, and purba killed it
+|     in test_runs_c_code() at test_refuses.py:37
+| test_refuses.py::test_uses_the_signal_itself timed out: 1 s, and purba killed it
+| test_refuses.py::test_ends passed
+| 7 cases: 1 passed, 6 timed out
+| rerun 6 timed out: purba @.purba/failed.q
+
+## async tests that a cancel alone does not end, N=1
+[exit 4, 8.5 s]
+| test_async.py::test_swallows_the_cancel timed out: 1 s, and purba killed it
+|     in test_swallows_the_cancel() at test_async.py:14
+| test_async.py::test_swallows_the_cancel_and_ends timed out: 1 s
+|     in test_swallows_the_cancel_and_ends() at test_async.py:24
+| test_async.py::test_never_awaits timed out: 1 s, and purba killed it
+|     in test_never_awaits() at test_async.py:31
+| test_async.py::test_another_task_never_awaits timed out: 1 s, and purba killed it
+|     in test_another_task_never_awaits() at test_async.py:44
+| test_async.py::test_waits_for_a_task timed out: 1 s
+|     in test_waits_for_a_task() at test_async.py:50
+| test_async.py::test_ends passed
+| 6 cases: 1 passed, 5 timed out
+| rerun 5 timed out: purba @.purba/failed.q
+rows.txt after the run: 'left by the async test\n'
+
+## async tests that a cancel alone does not end, N=4
+[exit 4, 5.3 s]
+| test_async.py::test_swallows_the_cancel timed out: 1 s, and purba killed it
+|     in test_swallows_the_cancel() at test_async.py:14
+| test_async.py::test_swallows_the_cancel_and_ends timed out: 1 s
+|     in test_swallows_the_cancel_and_ends() at test_async.py:24
+| test_async.py::test_never_awaits timed out: 1 s, and purba killed it
+|     in test_never_awaits() at test_async.py:31
+| test_async.py::test_another_task_never_awaits timed out: 1 s, and purba killed it
+|     in test_another_task_never_awaits() at test_async.py:44
+| test_async.py::test_waits_for_a_task timed out: 1 s
+|     in test_waits_for_a_task() at test_async.py:50
+| test_async.py::test_ends passed
+| 6 cases: 1 passed, 5 timed out
+| rerun 5 timed out: purba @.purba/failed.q
+rows.txt after the run: 'left by the async test\n'
+
+## async tests, with a raise in the task that holds the loop, N=1
+[exit 4, 6.4 s]
+| test_async.py::test_swallows_the_cancel timed out: 1 s, and purba killed it
+|     in test_swallows_the_cancel() at test_async.py:14
+| test_async.py::test_swallows_the_cancel_and_ends timed out: 1 s
+|     in test_swallows_the_cancel_and_ends() at test_async.py:24
+| test_async.py::test_never_awaits timed out: 1 s
+|     in test_never_awaits() at test_async.py:31
+| test_async.py::test_another_task_never_awaits timed out: 1 s
+|     in test_another_task_never_awaits() at test_async.py:44
+|     wrote:
+|       undo: rows back to 0
+| test_async.py::test_waits_for_a_task timed out: 1 s
+|     in test_waits_for_a_task() at test_async.py:50
+| test_async.py::test_ends passed
+| 6 cases: 1 passed, 5 timed out
+| rerun 5 timed out: purba @.purba/failed.q
+rows.txt after the run: ''
+
+## async tests, with a raise in the task that holds the loop, N=4
+[exit 4, 4.3 s]
+| test_async.py::test_swallows_the_cancel timed out: 1 s, and purba killed it
+|     in test_swallows_the_cancel() at test_async.py:14
+| test_async.py::test_swallows_the_cancel_and_ends timed out: 1 s
+|     in test_swallows_the_cancel_and_ends() at test_async.py:24
+| test_async.py::test_never_awaits timed out: 1 s
+|     in test_never_awaits() at test_async.py:31
+| test_async.py::test_another_task_never_awaits timed out: 1 s
+|     in test_another_task_never_awaits() at test_async.py:44
+|     wrote:
+|       undo: rows back to 0
+| test_async.py::test_waits_for_a_task timed out: 1 s
+|     in test_waits_for_a_task() at test_async.py:50
+| test_async.py::test_ends passed
+| 6 cases: 1 passed, 5 timed out
+| rerun 5 timed out: purba @.purba/failed.q
+rows.txt after the run: ''
+
+## a killed case leaves its stock changed, N=1
+[exit 4, 4.2 s]
+| test_leaves.py::test_changes_and_runs_c_code timed out: 1 s, and purba killed it
+|     in test_changes_and_runs_c_code() at test_leaves.py:13
+| test_leaves.py::test_takes_the_rows blocked: test_leaves.py::test_changes_and_runs_c_code left Rows unchecked
+| test_leaves.py::test_takes_nothing passed
+| test_leaves.py::test_undo_runs_c_code timed out: 1 s, and purba killed it
+|     in restore() at own.py:90
+| test_leaves.py::test_takes_the_stuck_rows blocked: test_leaves.py::test_undo_runs_c_code left StuckRows unchecked
+| 5 cases: 1 passed, 2 timed out, 2 blocked
+| rerun 2 timed out, 2 blocked: purba @.purba/failed.q
+rows.txt after the run: 'left by the killed case\n'
+
+## a killed case leaves its stock changed, N=4
+[exit 4, 4.2 s]
+| test_leaves.py::test_changes_and_runs_c_code timed out: 1 s, and purba killed it
+|     in test_changes_and_runs_c_code() at test_leaves.py:13
+| test_leaves.py::test_takes_the_rows blocked: test_leaves.py::test_changes_and_runs_c_code left Rows unchecked
+| test_leaves.py::test_takes_nothing passed
+| test_leaves.py::test_undo_runs_c_code timed out: 1 s, and purba killed it
+|     in restore() at own.py:90
+| test_leaves.py::test_takes_the_stuck_rows blocked: test_leaves.py::test_undo_runs_c_code left StuckRows unchecked
+| 5 cases: 1 passed, 2 timed out, 2 blocked
+| rerun 2 timed out, 2 blocked: purba @.purba/failed.q
+rows.txt after the run: 'left by the killed case\n'
+
+## tests that wait for a child, N=1
+[exit 4, 5.3 s]
+| test_children.py::test_run timed out: 1 s
+|     in test_run() at test_children.py:10
+| test_children.py::test_popen timed out: 1 s
+|     in test_popen() at test_children.py:15
+|     wrote:
+|       ~/.local/share/uv/python/cpython-3.14.4-linux-x86_64-gnu/lib/python3.14/subprocess.py:1139: ResourceWarning: subprocess 2258208 is still running
+|         _warn("subprocess %s is still running" % self.pid,
+|       ResourceWarning: Enable tracemalloc to get the object allocation traceback
+| test_children.py::test_popen_in_c_code timed out: 1 s, and purba killed it
+|     in test_popen_in_c_code() at test_children.py:21
+| test_children.py::test_forks timed out: 1 s
+|     in test_forks() at test_children.py:30
+|     ⚠ line 29 reads the private name _exit
+| 4 cases: 4 timed out
+| rerun 4 timed out: purba @.purba/failed.q
+left alive: python /tmp/claude-1822-25340d/venv-674631a7/bin/purba test_children.py
+left alive: sleep 302
+left alive: sleep 303
+
+## tests that wait for a child, N=4
+[exit 4, 2.2 s]
+| test_children.py::test_run timed out: 1 s
+|     in test_run() at test_children.py:10
+| test_children.py::test_popen timed out: 1 s
+|     in test_popen() at test_children.py:15
+|     wrote:
+|       ~/.local/share/uv/python/cpython-3.14.4-linux-x86_64-gnu/lib/python3.14/subprocess.py:1139: ResourceWarning: subprocess 2258163 is still running
+|         _warn("subprocess %s is still running" % self.pid,
+|       ResourceWarning: Enable tracemalloc to get the object allocation traceback
+| test_children.py::test_popen_in_c_code timed out: 1 s, and purba killed it
+|     in test_popen_in_c_code() at test_children.py:21
+| test_children.py::test_forks timed out: 1 s
+|     in test_forks() at test_children.py:30
+|     ⚠ line 29 reads the private name _exit
+| 4 cases: 4 timed out
+| rerun 4 timed out: purba @.purba/failed.q
+left alive: python /tmp/claude-1822-25340d/venv-674631a7/bin/purba test_children.py
+left alive: sleep 302
+left alive: sleep 303
+
+## a load hangs in Python, N=1
+[exit 4, 1.2 s]
+| test_load_waits.py project error: its load ran past 1 s
+|     in <module>() at test_load_waits.py:5
+| test_load_waits.py::test_never_runs blocked: test_load_waits.py did not load
+| test_other.py::test_of_another_module passed
+| 2 cases: 1 passed, 1 blocked; 1 project error
+| rerun 1 blocked: purba @.purba/failed.q
+
+## a load hangs in Python, N=4
+[exit 4, 1.3 s]
+| test_load_waits.py project error: its load ran past 1 s
+|     in <module>() at test_load_waits.py:5
+| test_load_waits.py::test_never_runs blocked: test_load_waits.py did not load
+| test_other.py::test_of_another_module passed
+| 2 cases: 1 passed, 1 blocked; 1 project error
+| rerun 1 blocked: purba @.purba/failed.q
+
+## a load hangs in C, N=1
+[exit 4, 2.4 s]
+| test_load_c.py project error: its load ran past 1 s, and purba killed it
+|     in <module>() at test_load_c.py:5
+| test_load_c.py::test_never_runs blocked: test_load_c.py did not load
+| test_other.py::test_of_another_module passed
+| 2 cases: 1 passed, 1 blocked; 1 project error
+| rerun 1 blocked: purba @.purba/failed.q
+
+## a load hangs in C, N=4
+[exit 4, 2.3 s]
+| test_load_c.py project error: its load ran past 1 s, and purba killed it
+|     in <module>() at test_load_c.py:5
+| test_load_c.py::test_never_runs blocked: test_load_c.py did not load
+| test_other.py::test_of_another_module passed
+| 2 cases: 1 passed, 1 blocked; 1 project error
+| rerun 1 blocked: purba @.purba/failed.q
+
+## a replay hangs, N=1
+[exit 4, 1.2 s]
+| test_replay.py::test_replays timed out: 1 s
+|     as purba read assert slow == 2 alone
+|     in __eq__() at test_replay.py:14
+| test_replay.py::test_ends passed
+| 2 cases: 1 passed, 1 timed out
+| rerun 1 timed out: purba @.purba/failed.q
+
+## a replay hangs, N=4
+[exit 4, 1.2 s]
+| test_replay.py::test_replays timed out: 1 s
+|     as purba read assert slow == 2 alone
+|     in __eq__() at test_replay.py:14
+| test_replay.py::test_ends passed
+| 2 cases: 1 passed, 1 timed out
+| rerun 1 timed out: purba @.purba/failed.q
+
+## a reader hangs, N=1
+[exit 4, 1.2 s]
+| test_reader.py::test_reads timed out: 1 s
+|     in test_reads() at test_reader.py:21
+| test_reader.py::test_ends passed
+| 2 cases: 1 passed, 1 timed out
+| rerun 1 timed out: purba @.purba/failed.q
+
+## a reader hangs, N=4
+[exit 4, 1.3 s]
+| test_reader.py::test_reads timed out: 1 s
+|     in test_reads() at test_reader.py:21
+| test_reader.py::test_ends passed
+| 2 cases: 1 passed, 1 timed out
+| rerun 1 timed out: purba @.purba/failed.q
+
+## a known failure hangs, N=1
+[exit 4, 1.3 s]
+| test_known.py::test_known_failure_hangs timed out: 1 s
+|     in test_known_failure_hangs() at test_known.py:6
+| test_known.py::test_ends passed
+| 2 cases: 1 passed, 1 timed out
+| rerun 1 timed out: purba @.purba/failed.q
+
+## a known failure hangs, N=4
+[exit 4, 1.2 s]
+| test_known.py::test_known_failure_hangs timed out: 1 s
+|     in test_known_failure_hangs() at test_known.py:6
+| test_known.py::test_ends passed
+| 2 cases: 1 passed, 1 timed out
+| rerun 1 timed out: purba @.purba/failed.q
+
+## the atexit function of a module hangs, N=1
+[exit 0, 1.3 s]
+| test_atexit.py::test_ends passed
+| purba: PROTOTYPE the end of a module ran past 1 s
+| test_other.py::test_of_another_module passed
+| 2 cases: 2 passed
+
+## the atexit function of a module hangs, N=4
+[exit 0, 1.2 s]
+| test_atexit.py::test_ends passed
+| purba: PROTOTYPE the end of a module ran past 1 s
+| test_other.py::test_of_another_module passed
+| 2 cases: 2 passed
+
+## Ctrl-Z for 3 s, then fg, N=1
+[exit 4, 4.4 s, stopped 1 time]
+| ^Ztest_naps.py::test_naps passed
+| test_naps.py::test_sleeps timed out: 1 s
+|     in test_sleeps() at test_naps.py:13
+| 2 cases: 1 passed, 1 timed out
+| rerun 1 timed out: purba @.purba/failed.q
+
+## Ctrl-Z for 3 s, then fg, N=4
+[exit 4, 4.1 s, stopped 1 time]
+| ^Ztest_naps.py::test_naps passed
+| test_naps.py::test_sleeps timed out: 1 s
+|     in test_sleeps() at test_naps.py:13
+| 2 cases: 1 passed, 1 timed out
+| rerun 1 timed out: purba @.purba/failed.q
+
+## the limit passes as an undo of 0.8 s runs, N=1
+[exit 4, 2.4 s]
+| test_undoes.py::test_ends_and_undoes_late timed out: 1 s
+|     in pause() at own.py:14
+|     wrote:
+|       undo: rows back to 0
+| test_undoes.py::test_takes_the_rows passed
+| 2 cases: 1 passed, 1 timed out
+| rerun 1 timed out: purba @.purba/failed.q
+rows.txt after the run: ''
+
+## the limit passes as an undo of 0.8 s runs, N=4
+[exit 4, 2.4 s]
+| test_undoes.py::test_ends_and_undoes_late timed out: 1 s
+|     in pause() at own.py:14
+|     wrote:
+|       undo: rows back to 0
+| test_undoes.py::test_takes_the_rows passed
+| 2 cases: 1 passed, 1 timed out
+| rerun 1 timed out: purba @.purba/failed.q
+rows.txt after the run: ''
+
+## the limit passes as an undo of 0.8 s runs, and cuts it, N=1
+[exit 4, 1.2 s]
+| test_undoes.py::test_ends_and_undoes_late timed out: 1 s
+|     in pause() at own.py:14
+| test_undoes.py::test_ends_and_undoes_late project error: LateRows.restore raised TimeLimit: the time limit stopped it
+|     raised in pause() at own.py:14
+| test_undoes.py::test_ends_and_undoes_late project error: [stock-left-changed] LateRows after restore at own.py:81
+|     expected  []
+|     reading   ['left by the first case']
+| test_undoes.py::test_takes_the_rows blocked: test_undoes.py::test_ends_and_undoes_late left LateRows changed
+| 2 cases: 1 timed out, 1 blocked; 2 project errors
+| rerun 1 timed out, 1 blocked: purba @.purba/failed.q
+rows.txt after the run: 'left by the first case\n'
+
+## the limit passes as an undo of 0.8 s runs, and cuts it, N=4
+[exit 4, 1.2 s]
+| test_undoes.py::test_ends_and_undoes_late timed out: 1 s
+|     in pause() at own.py:14
+| test_undoes.py::test_ends_and_undoes_late project error: LateRows.restore raised TimeLimit: the time limit stopped it
+|     raised in pause() at own.py:14
+| test_undoes.py::test_ends_and_undoes_late project error: [stock-left-changed] LateRows after restore at own.py:81
+|     expected  []
+|     reading   ['left by the first case']
+| test_undoes.py::test_takes_the_rows blocked: test_undoes.py::test_ends_and_undoes_late left LateRows changed
+| 2 cases: 1 timed out, 1 blocked; 2 project errors
+| rerun 1 timed out, 1 blocked: purba @.purba/failed.q
+rows.txt after the run: 'left by the first case\n'
+
+## an undo hangs, N=1
+[exit 4, 2.2 s]
+| test_undo_hangs.py::test_undo_hangs timed out: 1 s, and purba killed it
+|     in restore() at own.py:42
+| test_undo_hangs.py::test_takes_the_rows blocked: test_undo_hangs.py::test_undo_hangs left SlowRows unchecked
+| 2 cases: 1 timed out, 1 blocked
+| rerun 1 timed out, 1 blocked: purba @.purba/failed.q
+rows.txt after the run: ''
+
+## an undo hangs, N=4
+[exit 4, 2.2 s]
+| test_undo_hangs.py::test_undo_hangs timed out: 1 s, and purba killed it
+|     in restore() at own.py:42
+| test_undo_hangs.py::test_takes_the_rows blocked: test_undo_hangs.py::test_undo_hangs left SlowRows unchecked
+| 2 cases: 1 timed out, 1 blocked
+| rerun 1 timed out, 1 blocked: purba @.purba/failed.q
+rows.txt after the run: ''
+
+## an undo hangs, and the limit cuts it, N=1
+[exit 4, 2.2 s]
+| test_undo_hangs.py::test_undo_hangs timed out: 1 s
+|     in restore() at own.py:42
+| test_undo_hangs.py::test_undo_hangs project error: SlowRows.restore raised TimeLimit: the time limit stopped it
+|     raised in restore() at own.py:42
+| test_undo_hangs.py::test_takes_the_rows timed out: 1 s
+|     in restore() at own.py:42
+| test_undo_hangs.py::test_takes_the_rows project error: SlowRows.restore raised TimeLimit: the time limit stopped it
+|     raised in restore() at own.py:42
+| 2 cases: 2 timed out; 2 project errors
+| rerun 2 timed out: purba @.purba/failed.q
+rows.txt after the run: ''
+
+## an undo hangs, and the limit cuts it, N=4
+[exit 4, 2.2 s]
+| test_undo_hangs.py::test_undo_hangs timed out: 1 s
+|     in restore() at own.py:42
+| test_undo_hangs.py::test_undo_hangs project error: SlowRows.restore raised TimeLimit: the time limit stopped it
+|     raised in restore() at own.py:42
+| test_undo_hangs.py::test_takes_the_rows timed out: 1 s
+|     in restore() at own.py:42
+| test_undo_hangs.py::test_takes_the_rows project error: SlowRows.restore raised TimeLimit: the time limit stopped it
+|     raised in restore() at own.py:42
+| 2 cases: 2 timed out; 2 project errors
+| rerun 2 timed out: purba @.purba/failed.q
+rows.txt after the run: ''
+
+## Ctrl-C 0.5 s before the limit, then an undo of 0.8 s, N=1
+[exit -2, 1.5 s]
+| ^Cpurba: interrupt: SIGINT; a second interrupt exits at once
+| test_grace.py::test_undoes_late interrupted
+|     wrote:
+|       undo: rows back to 0
+| 2 cases: 1 interrupted, 1 unreached
+rows.txt after the run: ''
+
+## Ctrl-C 0.5 s before the limit, then an undo of 0.8 s, N=4
+[exit -2, 1.4 s]
+| ^Cpurba: interrupt: SIGINT; a second interrupt exits at once
+| test_grace.py::test_undoes_late interrupted
+|     wrote:
+|       undo: rows back to 0
+| 2 cases: 1 interrupted, 1 unreached
+rows.txt after the run: ''
+
+## Ctrl-C 0.5 s before the limit, then an undo of 0.8 s, cut, N=1
+[exit -2, 1.2 s]
+| ^Cpurba: interrupt: SIGINT; a second interrupt exits at once
+| test_grace.py::test_undoes_late interrupted
+| test_grace.py::test_undoes_late project error: LateRows.restore raised TimeLimit: the time limit stopped it
+|     raised in pause() at own.py:14
+| test_grace.py::test_undoes_late project error: [stock-left-changed] LateRows after restore at own.py:81
+|     expected  []
+|     reading   ['left by test_undoes_late']
+| 2 cases: 1 interrupted, 1 unreached; 2 project errors
+rows.txt after the run: 'left by test_undoes_late\n'
+
+## Ctrl-C 0.5 s before the limit, then an undo of 0.8 s, cut, N=4
+[exit -2, 1.1 s]
+| ^Cpurba: interrupt: SIGINT; a second interrupt exits at once
+| test_grace.py::test_undoes_late interrupted
+| test_grace.py::test_undoes_late project error: LateRows.restore raised TimeLimit: the time limit stopped it
+|     raised in pause() at own.py:14
+| test_grace.py::test_undoes_late project error: [stock-left-changed] LateRows after restore at own.py:81
+|     expected  []
+|     reading   ['left by test_undoes_late']
+| 2 cases: 1 interrupted, 1 unreached; 2 project errors
+rows.txt after the run: 'left by test_undoes_late\n'
+
+## Ctrl-C as the undo runs in the grace, N=1
+[exit -2, 1.6 s]
+| ^Cpurba: interrupt: SIGINT; a second interrupt exits at once
+| test_grace.py::test_undoes_late timed out: 1 s
+|     in test_undoes_late() at test_grace.py:13
+| test_grace.py::test_undoes_late project error: [stock-left-changed] LateRows after restore at own.py:81
+|     expected  []
+|     reading   ['left by test_undoes_late']
+| 2 cases: 1 timed out, 1 unreached; 1 project error
+rows.txt after the run: 'left by test_undoes_late\n'
+
+## Ctrl-C as the undo runs in the grace, N=4
+[exit -2, 1.6 s]
+| ^Cpurba: interrupt: SIGINT; a second interrupt exits at once
+| test_grace.py::test_undoes_late timed out: 1 s
+|     in test_undoes_late() at test_grace.py:13
+| test_grace.py::test_undoes_late project error: [stock-left-changed] LateRows after restore at own.py:81
+|     expected  []
+|     reading   ['left by test_undoes_late']
+| 2 cases: 1 timed out, 1 unreached; 1 project error
+rows.txt after the run: 'left by test_undoes_late\n'
+
+## Ctrl-C twice as the undo runs in the grace, N=1
+[exit -2, 1.6 s]
+| ^Cpurba: interrupt: SIGINT; a second interrupt exits at once
+| test_grace.py::test_undoes_late timed out: 1 s
+|     in test_undoes_late() at test_grace.py:13
+| test_grace.py::test_undoes_late project error: [stock-left-changed] LateRows after restore at own.py:81
+|     expected  []
+|     reading   ['left by test_undoes_late']
+| 2 cases: 1 timed out, 1 unreached; 1 project error
+rows.txt after the run: 'left by test_undoes_late\n'
+
+## Ctrl-C twice as the undo runs in the grace, N=4
+[exit -2, 1.7 s]
+| ^Cpurba: interrupt: SIGINT; a second interrupt exits at once
+| test_grace.py::test_undoes_late timed out: 1 s
+|     in test_undoes_late() at test_grace.py:13
+| test_grace.py::test_undoes_late project error: [stock-left-changed] LateRows after restore at own.py:81
+|     expected  []
+|     reading   ['left by test_undoes_late']
+| 2 cases: 1 timed out, 1 unreached; 1 project error
+rows.txt after the run: 'left by test_undoes_late\n'
+
+## Ctrl-C in the grace of a test in C, N=1
+[exit -2, 2.7 s]
+| ^Cpurba: interrupt: SIGINT; a second interrupt exits at once
+| test_leaves.py::test_changes_and_runs_c_code timed out: 1 s, and purba killed it
+|     in test_changes_and_runs_c_code() at test_leaves.py:13
+| 5 cases: 1 timed out, 4 unreached
+rows.txt after the run: 'left by the killed case\n'
+
+## Ctrl-C in the grace of a test in C, N=4
+[exit -2, 2.7 s]
+| ^Cpurba: interrupt: SIGINT; a second interrupt exits at once
+| test_leaves.py::test_changes_and_runs_c_code timed out: 1 s, and purba killed it
+|     in test_changes_and_runs_c_code() at test_leaves.py:13
+| 5 cases: 1 timed out, 4 unreached
+rows.txt after the run: 'left by the killed case\n'
+
+## Ctrl-C before the limit of a test in C, N=1
+[exit -2, 2.2 s]
+| ^Cpurba: interrupt: SIGINT; a second interrupt exits at once
+| test_leaves.py::test_changes_and_runs_c_code interrupted
+| 5 cases: 1 interrupted, 4 unreached
+rows.txt after the run: 'left by the killed case\n'
+
+## Ctrl-C before the limit of a test in C, N=4
+[exit -2, 2.2 s]
+| ^Cpurba: interrupt: SIGINT; a second interrupt exits at once
+| test_leaves.py::test_changes_and_runs_c_code interrupted
+| 5 cases: 1 interrupted, 4 unreached
+rows.txt after the run: 'left by the killed case\n'
+
+## Ctrl-C twice in the grace of a test in C, N=1
+[exit -2, 1.8 s]
+| ^Cpurba: interrupt: SIGINT; a second interrupt exits at once
+| ^C
+| test_leaves.py::test_changes_and_runs_c_code timed out: 1 s
+|     in test_changes_and_runs_c_code() at test_leaves.py:13
+| 5 cases: 1 timed out, 4 unreached
+rows.txt after the run: 'left by the killed case\n'
+
+## Ctrl-C twice in the grace of a test in C, N=4
+[exit -2, 1.8 s]
+| ^Cpurba: interrupt: SIGINT; a second interrupt exits at once
+| ^C
+| test_leaves.py::test_changes_and_runs_c_code timed out: 1 s
+|     in test_changes_and_runs_c_code() at test_leaves.py:13
+| 5 cases: 1 timed out, 4 unreached
+rows.txt after the run: 'left by the killed case\n'
+
+## two prompts past the limit, N=4
+[exit 4, 6.1 s]
+| test_prompts.py::test_first in the debugger
+| > test_prompts.py(8)test_first()
+| -> breakpoint()
+| (Pdb) p name
+| 'first'
+| (Pdb) c
+| test_prompts.py::test_first passed
+| test_prompts.py::test_second in the debugger
+| > test_prompts.py(14)test_second()
+| -> breakpoint()
+| (Pdb) p name
+| 'second'
+| (Pdb) c
+| test_prompts.py::test_second passed
+| test_prompts.py::test_sleeps timed out: 1 s
+|     in test_sleeps() at test_prompts.py:19
+| 3 cases: 2 passed, 1 timed out
+| rerun 1 timed out: purba @.purba/failed.q
+
+## two prompts past the limit, N=1
+[exit 4, 7.2 s]
+| test_prompts.py::test_first in the debugger
+| > test_prompts.py(8)test_first()
+| -> breakpoint()
+| (Pdb) p name
+| 'first'
+| (Pdb) c
+| test_prompts.py::test_first passed
+| test_prompts.py::test_second in the debugger
+| > test_prompts.py(14)test_second()
+| -> breakpoint()
+| (Pdb) p name
+| 'second'
+| (Pdb) c
+| test_prompts.py::test_second passed
+| test_prompts.py::test_sleeps timed out: 1 s
+|     in test_sleeps() at test_prompts.py:19
+| 3 cases: 2 passed, 1 timed out
+| rerun 1 timed out: purba @.purba/failed.q
+

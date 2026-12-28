@@ -1,0 +1,359 @@
+## run 1, N=1
+[exit 4]
+test_spins.py::test_sync_pass timed out: 1 s, and purba killed it
+    in test_sync_pass() at test_spins.py:13
+test_spins.py::test_sync_adds timed out: 1 s, and purba killed it
+    in test_sync_adds() at test_spins.py:20
+test_spins.py::test_sync_calls timed out: 1 s
+    in count_for_ever() at test_spins.py:27
+test_spins.py::test_async_pass timed out: 1 s, and purba killed it
+    in test_async_pass() at test_spins.py:37
+test_spins.py::test_async_adds timed out: 1 s, and purba killed it
+    in test_async_adds() at test_spins.py:45
+test_spins.py::test_async_calls timed out: 1 s
+    in count_for_ever() at test_spins.py:27
+6 cases: 6 timed out
+rerun 6 timed out: purba @.purba/failed.q
+rows.txt after the run: 'sync'
+
+## run 2, N=1
+[exit 4]
+test_spins.py::test_sync_pass timed out: 1 s, and purba killed it
+    in test_sync_pass() at test_spins.py:13
+test_spins.py::test_sync_adds timed out: 1 s, and purba killed it
+    in test_sync_adds() at test_spins.py:20
+test_spins.py::test_sync_calls timed out: 1 s
+    in count_for_ever() at test_spins.py:27
+test_spins.py::test_async_pass timed out: 1 s, and purba killed it
+    in test_async_pass() at test_spins.py:37
+test_spins.py::test_async_adds timed out: 1 s, and purba killed it
+    in test_async_adds() at test_spins.py:45
+test_spins.py::test_async_calls timed out: 1 s
+    in count_for_ever() at test_spins.py:27
+6 cases: 6 timed out
+rerun 6 timed out: purba @.purba/failed.q
+rows.txt after the run: 'sync'
+
+## run 3, N=1
+[exit 4]
+test_spins.py::test_sync_pass timed out: 1 s, and purba killed it
+    in test_sync_pass() at test_spins.py:13
+test_spins.py::test_sync_adds timed out: 1 s
+    in test_sync_adds() at test_spins.py:20
+test_spins.py::test_sync_calls timed out: 1 s
+    in count_for_ever() at test_spins.py:27
+test_spins.py::test_async_pass timed out: 1 s, and purba killed it
+    in test_async_pass() at test_spins.py:37
+test_spins.py::test_async_adds timed out: 1 s, and purba killed it
+    in test_async_adds() at test_spins.py:45
+test_spins.py::test_async_calls timed out: 1 s
+    in count_for_ever() at test_spins.py:27
+6 cases: 6 timed out
+rerun 6 timed out: purba @.purba/failed.q
+rows.txt after the run: 'sync'
+
+## run 4, N=1
+[exit 4]
+test_spins.py::test_sync_pass timed out: 1 s, and purba killed it
+    in test_sync_pass() at test_spins.py:13
+test_spins.py::test_sync_adds timed out: 1 s, and purba killed it
+    in test_sync_adds() at test_spins.py:20
+test_spins.py::test_sync_calls timed out: 1 s
+    in count_for_ever() at test_spins.py:27
+test_spins.py::test_async_pass timed out: 1 s, and purba killed it
+    in test_async_pass() at test_spins.py:37
+test_spins.py::test_async_adds timed out: 1 s, and purba killed it
+    in test_async_adds() at test_spins.py:45
+test_spins.py::test_async_calls timed out: 1 s
+    in count_for_ever() at test_spins.py:27
+6 cases: 6 timed out
+rerun 6 timed out: purba @.purba/failed.q
+rows.txt after the run: 'sync'
+
+## run 5, N=1
+[exit 4]
+test_spins.py::test_sync_pass timed out: 1 s, and purba killed it
+    in test_sync_pass() at test_spins.py:13
+test_spins.py::test_sync_adds timed out: 1 s, and purba killed it
+    in test_sync_adds() at test_spins.py:20
+test_spins.py::test_sync_calls timed out: 1 s
+    in count_for_ever() at test_spins.py:27
+test_spins.py::test_async_pass timed out: 1 s, and purba killed it
+    in test_async_pass() at test_spins.py:37
+test_spins.py::test_async_adds timed out: 1 s, and purba killed it
+    in test_async_adds() at test_spins.py:45
+test_spins.py::test_async_calls timed out: 1 s
+    in count_for_ever() at test_spins.py:27
+6 cases: 6 timed out
+rerun 6 timed out: purba @.purba/failed.q
+rows.txt after the run: 'sync'
+
+## run 6, N=1
+[exit 4]
+test_spins.py::test_sync_pass timed out: 1 s, and purba killed it
+    in test_sync_pass() at test_spins.py:13
+test_spins.py::test_sync_adds timed out: 1 s, and purba killed it
+    in test_sync_adds() at test_spins.py:20
+test_spins.py::test_sync_calls timed out: 1 s
+    in count_for_ever() at test_spins.py:27
+test_spins.py::test_async_pass timed out: 1 s, and purba killed it
+    in test_async_pass() at test_spins.py:37
+test_spins.py::test_async_adds timed out: 1 s, and purba killed it
+    in test_async_adds() at test_spins.py:45
+test_spins.py::test_async_calls timed out: 1 s
+    in count_for_ever() at test_spins.py:27
+6 cases: 6 timed out
+rerun 6 timed out: purba @.purba/failed.q
+rows.txt after the run: 'sync'
+
+## run 7, N=1
+[exit 4]
+test_spins.py::test_sync_pass timed out: 1 s, and purba killed it
+    in test_sync_pass() at test_spins.py:13
+test_spins.py::test_sync_adds timed out: 1 s, and purba killed it
+    in test_sync_adds() at test_spins.py:20
+test_spins.py::test_sync_calls timed out: 1 s
+    in count_for_ever() at test_spins.py:27
+test_spins.py::test_async_pass timed out: 1 s, and purba killed it
+    in test_async_pass() at test_spins.py:37
+test_spins.py::test_async_adds timed out: 1 s, and purba killed it
+    in test_async_adds() at test_spins.py:45
+test_spins.py::test_async_calls timed out: 1 s
+    in count_for_ever() at test_spins.py:27
+6 cases: 6 timed out
+rerun 6 timed out: purba @.purba/failed.q
+rows.txt after the run: 'sync'
+
+## run 8, N=1
+[exit 4]
+test_spins.py::test_sync_pass timed out: 1 s, and purba killed it
+    in test_sync_pass() at test_spins.py:13
+test_spins.py::test_sync_adds timed out: 1 s, and purba killed it
+    in test_sync_adds() at test_spins.py:20
+test_spins.py::test_sync_calls timed out: 1 s
+    in count_for_ever() at test_spins.py:27
+test_spins.py::test_async_pass timed out: 1 s, and purba killed it
+    in test_async_pass() at test_spins.py:37
+test_spins.py::test_async_adds timed out: 1 s, and purba killed it
+    in test_async_adds() at test_spins.py:45
+test_spins.py::test_async_calls timed out: 1 s
+    in count_for_ever() at test_spins.py:27
+6 cases: 6 timed out
+rerun 6 timed out: purba @.purba/failed.q
+rows.txt after the run: 'sync'
+
+## run 9, N=1
+[exit 4]
+test_spins.py::test_sync_pass timed out: 1 s, and purba killed it
+    in test_sync_pass() at test_spins.py:13
+test_spins.py::test_sync_adds timed out: 1 s, and purba killed it
+    in test_sync_adds() at test_spins.py:20
+test_spins.py::test_sync_calls timed out: 1 s
+    in count_for_ever() at test_spins.py:27
+test_spins.py::test_async_pass timed out: 1 s, and purba killed it
+    in test_async_pass() at test_spins.py:37
+test_spins.py::test_async_adds timed out: 1 s, and purba killed it
+    in test_async_adds() at test_spins.py:45
+test_spins.py::test_async_calls timed out: 1 s
+    in count_for_ever() at test_spins.py:27
+6 cases: 6 timed out
+rerun 6 timed out: purba @.purba/failed.q
+rows.txt after the run: 'sync'
+
+## run 10, N=1
+[exit 4]
+test_spins.py::test_sync_pass timed out: 1 s, and purba killed it
+    in test_sync_pass() at test_spins.py:13
+test_spins.py::test_sync_adds timed out: 1 s, and purba killed it
+    in test_sync_adds() at test_spins.py:20
+test_spins.py::test_sync_calls timed out: 1 s
+    in count_for_ever() at test_spins.py:27
+test_spins.py::test_async_pass timed out: 1 s, and purba killed it
+    in test_async_pass() at test_spins.py:37
+test_spins.py::test_async_adds timed out: 1 s, and purba killed it
+    in test_async_adds() at test_spins.py:45
+test_spins.py::test_async_calls timed out: 1 s
+    in count_for_ever() at test_spins.py:27
+6 cases: 6 timed out
+rerun 6 timed out: purba @.purba/failed.q
+rows.txt after the run: 'sync'
+
+## run 1, N=4
+[exit 4]
+test_spins.py::test_sync_pass timed out: 1 s, and purba killed it
+    in test_sync_pass() at test_spins.py:13
+test_spins.py::test_sync_adds timed out: 1 s, and purba killed it
+    in test_sync_adds() at test_spins.py:20
+test_spins.py::test_sync_calls timed out: 1 s
+    in count_for_ever() at test_spins.py:27
+test_spins.py::test_async_pass timed out: 1 s, and purba killed it
+    in test_async_pass() at test_spins.py:37
+test_spins.py::test_async_adds timed out: 1 s, and purba killed it
+    in test_async_adds() at test_spins.py:45
+test_spins.py::test_async_calls timed out: 1 s
+    in count_for_ever() at test_spins.py:27
+6 cases: 6 timed out
+rerun 6 timed out: purba @.purba/failed.q
+rows.txt after the run: 'sync'
+
+## run 2, N=4
+[exit 4]
+test_spins.py::test_sync_pass timed out: 1 s, and purba killed it
+    in test_sync_pass() at test_spins.py:13
+test_spins.py::test_sync_adds timed out: 1 s, and purba killed it
+    in test_sync_adds() at test_spins.py:20
+test_spins.py::test_sync_calls timed out: 1 s
+    in count_for_ever() at test_spins.py:27
+test_spins.py::test_async_pass timed out: 1 s, and purba killed it
+    in test_async_pass() at test_spins.py:37
+test_spins.py::test_async_adds timed out: 1 s, and purba killed it
+    in test_async_adds() at test_spins.py:45
+test_spins.py::test_async_calls timed out: 1 s
+    in count_for_ever() at test_spins.py:27
+6 cases: 6 timed out
+rerun 6 timed out: purba @.purba/failed.q
+rows.txt after the run: 'sync'
+
+## run 3, N=4
+[exit 4]
+test_spins.py::test_sync_pass timed out: 1 s, and purba killed it
+    in test_sync_pass() at test_spins.py:13
+test_spins.py::test_sync_adds timed out: 1 s, and purba killed it
+    in test_sync_adds() at test_spins.py:20
+test_spins.py::test_sync_calls timed out: 1 s
+    in count_for_ever() at test_spins.py:27
+test_spins.py::test_async_pass timed out: 1 s, and purba killed it
+    in test_async_pass() at test_spins.py:37
+test_spins.py::test_async_adds timed out: 1 s, and purba killed it
+    in test_async_adds() at test_spins.py:45
+test_spins.py::test_async_calls timed out: 1 s
+    in count_for_ever() at test_spins.py:27
+6 cases: 6 timed out
+rerun 6 timed out: purba @.purba/failed.q
+rows.txt after the run: 'sync'
+
+## run 4, N=4
+[exit 4]
+test_spins.py::test_sync_pass timed out: 1 s, and purba killed it
+    in test_sync_pass() at test_spins.py:13
+test_spins.py::test_sync_adds timed out: 1 s, and purba killed it
+    in test_sync_adds() at test_spins.py:20
+test_spins.py::test_sync_calls timed out: 1 s
+    in count_for_ever() at test_spins.py:27
+test_spins.py::test_async_pass timed out: 1 s, and purba killed it
+    in test_async_pass() at test_spins.py:37
+test_spins.py::test_async_adds timed out: 1 s, and purba killed it
+    in test_async_adds() at test_spins.py:45
+test_spins.py::test_async_calls timed out: 1 s
+    in count_for_ever() at test_spins.py:26
+6 cases: 6 timed out
+rerun 6 timed out: purba @.purba/failed.q
+rows.txt after the run: 'sync'
+
+## run 5, N=4
+[exit 4]
+test_spins.py::test_sync_pass timed out: 1 s, and purba killed it
+    in test_sync_pass() at test_spins.py:13
+test_spins.py::test_sync_adds timed out: 1 s, and purba killed it
+    in test_sync_adds() at test_spins.py:20
+test_spins.py::test_sync_calls timed out: 1 s
+    in count_for_ever() at test_spins.py:27
+test_spins.py::test_async_pass timed out: 1 s, and purba killed it
+    in test_async_pass() at test_spins.py:37
+test_spins.py::test_async_adds timed out: 1 s, and purba killed it
+    in test_async_adds() at test_spins.py:45
+test_spins.py::test_async_calls timed out: 1 s
+    in count_for_ever() at test_spins.py:27
+6 cases: 6 timed out
+rerun 6 timed out: purba @.purba/failed.q
+rows.txt after the run: 'sync'
+
+## run 6, N=4
+[exit 4]
+test_spins.py::test_sync_pass timed out: 1 s, and purba killed it
+    in test_sync_pass() at test_spins.py:13
+test_spins.py::test_sync_adds timed out: 1 s, and purba killed it
+    in test_sync_adds() at test_spins.py:20
+test_spins.py::test_sync_calls timed out: 1 s
+    in count_for_ever() at test_spins.py:27
+test_spins.py::test_async_pass timed out: 1 s, and purba killed it
+    in test_async_pass() at test_spins.py:37
+test_spins.py::test_async_adds timed out: 1 s, and purba killed it
+    in test_async_adds() at test_spins.py:45
+test_spins.py::test_async_calls timed out: 1 s
+    in count_for_ever() at test_spins.py:27
+6 cases: 6 timed out
+rerun 6 timed out: purba @.purba/failed.q
+rows.txt after the run: 'sync'
+
+## run 7, N=4
+[exit 4]
+test_spins.py::test_sync_pass timed out: 1 s, and purba killed it
+    in test_sync_pass() at test_spins.py:13
+test_spins.py::test_sync_adds timed out: 1 s, and purba killed it
+    in test_sync_adds() at test_spins.py:20
+test_spins.py::test_sync_calls timed out: 1 s
+    in count_for_ever() at test_spins.py:26
+test_spins.py::test_async_pass timed out: 1 s, and purba killed it
+    in test_async_pass() at test_spins.py:37
+test_spins.py::test_async_adds timed out: 1 s, and purba killed it
+    in test_async_adds() at test_spins.py:45
+test_spins.py::test_async_calls timed out: 1 s
+    in count_for_ever() at test_spins.py:27
+6 cases: 6 timed out
+rerun 6 timed out: purba @.purba/failed.q
+rows.txt after the run: 'sync'
+
+## run 8, N=4
+[exit 4]
+test_spins.py::test_sync_pass timed out: 1 s, and purba killed it
+    in test_sync_pass() at test_spins.py:13
+test_spins.py::test_sync_adds timed out: 1 s, and purba killed it
+    in test_sync_adds() at test_spins.py:20
+test_spins.py::test_sync_calls timed out: 1 s
+    in count_for_ever() at test_spins.py:26
+test_spins.py::test_async_pass timed out: 1 s, and purba killed it
+    in test_async_pass() at test_spins.py:37
+test_spins.py::test_async_adds timed out: 1 s, and purba killed it
+    in test_async_adds() at test_spins.py:45
+test_spins.py::test_async_calls timed out: 1 s
+    in count_for_ever() at test_spins.py:27
+6 cases: 6 timed out
+rerun 6 timed out: purba @.purba/failed.q
+rows.txt after the run: 'sync'
+
+## run 9, N=4
+[exit 4]
+test_spins.py::test_sync_pass timed out: 1 s, and purba killed it
+    in test_sync_pass() at test_spins.py:13
+test_spins.py::test_sync_adds timed out: 1 s, and purba killed it
+    in test_sync_adds() at test_spins.py:20
+test_spins.py::test_sync_calls timed out: 1 s
+    in count_for_ever() at test_spins.py:27
+test_spins.py::test_async_pass timed out: 1 s, and purba killed it
+    in test_async_pass() at test_spins.py:37
+test_spins.py::test_async_adds timed out: 1 s, and purba killed it
+    in test_async_adds() at test_spins.py:45
+test_spins.py::test_async_calls timed out: 1 s
+    in count_for_ever() at test_spins.py:27
+6 cases: 6 timed out
+rerun 6 timed out: purba @.purba/failed.q
+rows.txt after the run: 'sync'
+
+## run 10, N=4
+[exit 4]
+test_spins.py::test_sync_pass timed out: 1 s, and purba killed it
+    in test_sync_pass() at test_spins.py:13
+test_spins.py::test_sync_adds timed out: 1 s, and purba killed it
+    in test_sync_adds() at test_spins.py:20
+test_spins.py::test_sync_calls timed out: 1 s
+    in count_for_ever() at test_spins.py:27
+test_spins.py::test_async_pass timed out: 1 s, and purba killed it
+    in test_async_pass() at test_spins.py:37
+test_spins.py::test_async_adds timed out: 1 s, and purba killed it
+    in test_async_adds() at test_spins.py:45
+test_spins.py::test_async_calls timed out: 1 s
+    in count_for_ever() at test_spins.py:27
+6 cases: 6 timed out
+rerun 6 timed out: purba @.purba/failed.q
+rows.txt after the run: 'sync'

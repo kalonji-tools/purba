@@ -45,7 +45,7 @@ That is a judgement.
 On each file of the first rating, the raters scored both forms that hide the text of a pass above the form of `main`.
 No build lands on today's execution.
 
-- **purba shows what a case wrote when the case counts against the run. Such a case failed, raised or was interrupted, or it met a project error, also under a pass. A pass and a known failure show nothing.** An [internal error](../../CONTEXT.md#internal-error) counts against the run too. A skipped case hides what it wrote, as a pass does.
+- **purba shows what a case wrote when the case counts against the run. Such a case failed, raised, timed out or was interrupted, or it met a project error, also under a pass. A pass and a known failure show nothing.** An [internal error](../../CONTEXT.md#internal-error) counts against the run too. A skipped case hides what it wrote, as a pass does.
 - **A pass in which CPython itself wrote a warning or an exception that it ignores shows its whole text.**
 - **What a module prints as it loads shows when the load fails, or when CPython itself wrote in it.** It shows too when an interrupt lands in the load. With the item above, each text of CPython that three records name still shows.
 - **One [dial](../../CONTEXT.md#dial), `passed-output`, off by default, also shows the text of a case that purba would hide.** The name uses the word that purba prints for a pass.

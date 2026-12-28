@@ -1,0 +1,4 @@
+run 1: 40 of 40 told; 12 passed, after at most 1014 ms; 28 timed out, after 1005 to 1050 ms; 0 stopped as they wrote their time
+run 2: 40 of 40 told; 13 passed, after at most 1023 ms; 27 timed out, after 1006 to 1052 ms; 0 stopped as they wrote their time
+run 3: 40 of 40 told; 13 passed, after at most 1023 ms; 27 timed out, after 1008 to 1049 ms; 0 stopped as they wrote their time
+run 4: 40 of 40 told; 13 passed, after at most 1024 ms; 27 timed out, after 1007 to 1053 ms; 0 stopped as they wrote their time

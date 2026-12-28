@@ -73,6 +73,7 @@
 
 ### execution
 
+- [A case may run for 60 s by default](decisions/a-case-may-run-for-60-s-by-default.md)
 - [A case that holds a file descriptor it opened reads its later expectations by replay](decisions/a-case-that-holds-a-file-descriptor-it-opened-reads-its-later-expectations-by-replay.md)
 - [A case that holds a shared mapping it made reads its later expectations by replay](decisions/a-case-that-holds-a-shared-mapping-it-made-reads-its-later-expectations-by-replay.md)
 - [A case that takes a stock runs alone](decisions/a-case-that-takes-a-stock-runs-alone.md)
@@ -90,6 +91,7 @@
 - [A test's stdout and stderr are never a terminal, and its stdin is empty, until it calls the debugger](decisions/a-tests-stdout-and-stderr-are-never-a-terminal-and-its-stdin-is-empty.md)
 - [A warning that the test does not expect is a project error of its case](decisions/a-warning-that-the-test-does-not-expect-is-a-project-error-of-its-case.md)
 - [A worker loads each module once, and command hands each module once](decisions/a-worker-loads-each-module-once.md)
+- [At its time limit, purba asks a case to stop, and kills it 10 s later](decisions/at-its-time-limit-purba-asks-a-case-to-stop-and-kills-it-10-s-later.md)
 - [Each test runs in a process of its own](decisions/each-test-runs-in-a-process-of-its-own.md)
 - [Execution calls a test by its function's name, and reporting prints the identity it is given](decisions/execution-calls-a-test-by-its-functions-name.md)
 - [Execution refuses a fixture whose function yields](decisions/execution-refuses-a-fixture-whose-function-yields.md)
@@ -169,6 +171,7 @@
 - [A failed line quotes each expectation that did not hold, or else the last assert that did not hold, without its comments](decisions/a-failed-line-quotes-the-last-assert-that-did-not-hold-without-its-comments.md)
 - [A run exits 0 only when it checked something and every case passed or is a known failure](decisions/a-run-exits-0-only-when-it-checked-something-and-every-test-passed.md)
 - [A test that selection refuses prints before any test runs](decisions/a-test-that-selection-refuses-prints-before-any-test-runs.md)
+- [At its time limit, purba asks a case to stop, and kills it 10 s later](decisions/at-its-time-limit-purba-asks-a-case-to-stop-and-kills-it-10-s-later.md)
 - [Command hands reporting each line from before execution takes the module](decisions/command-hands-reporting-each-line-from-before-dispatch-takes-the-module.md)
 - [One case at a time has the debugger, and a line names the case at each stop](decisions/one-case-at-a-time-has-the-debugger-and-a-line-names-the-case-at-each-stop.md)
 - [purba hides what a case wrote, unless the case counts against the run, CPython itself wrote in it, or `passed-output` is on](decisions/purba-hides-what-a-case-wrote-unless-the-case-counts-against-the-run.md)
@@ -207,6 +210,7 @@
 
 ### configuration
 
+- [A case may run for 60 s by default](decisions/a-case-may-run-for-60-s-by-default.md)
 - [A folder of pythonpath that does not exist is a project error](decisions/a-folder-of-pythonpath-that-does-not-exist-is-a-project-error.md)
 - [purba hides what a case wrote, unless the case counts against the run, CPython itself wrote in it, or `passed-output` is on](decisions/purba-hides-what-a-case-wrote-unless-the-case-counts-against-the-run.md)
 - [purba names every name the fewest edits from an unknown word, within a third of it outside a query](decisions/purba-names-every-name-the-fewest-edits-from-an-unknown-word-within-a-third-of-it-outside-a-query.md)

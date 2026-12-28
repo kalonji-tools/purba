@@ -87,7 +87,7 @@ flowchart TD
   picked -- yes --> refused{"does selection refuse the test?"}
   refused -- yes --> refusedline["its refused line, before any test runs"]
   refused -- no --> run["the run"]
-  run -- "a case fails or raises, or an error blocks it" --> failed[".purba/failed.q"]
+  run -- "a case fails, raises or times out, or an error blocks it" --> failed[".purba/failed.q"]
   failed -. "purba @.purba/failed.q" .-> query
 ```
 
@@ -147,7 +147,7 @@ A query is the one way to name the tests of a run: `purba <query>`. No flag sele
 - **The project's file saves a query under a name in `[tool.purba.queries]`, as an [alias](../../CONTEXT.md#alias).** An alias takes an argument, as in Jujutsu and Mercurial: `"stable(x)" = "x & !tag(flaky)"`. purba reads a bare word as an alias first, and as an id only when no alias has that name.
 
   An alias that names itself, directly or through another alias, is a project error, because the project's file holds it. purba reads and checks each alias on each run, whether the query calls it or not. The name of an alias holds only letters, digits, `_` and `-`, and is never `name`, `path` or `tag`. An alias declares one parameter at most.
-- **A run in which a case fails or raises, or an error blocks a case, writes its failures as one query to `.purba/failed.q`.** The query holds the id of each case that failed or raised and of each blocked test, in the order of their lines. Below the count, the run prints `rerun 1 failed, 2 blocked: purba @.purba/failed.q`, in the words of the count. A run with no failure removes the file. An interrupted run, and a run that stops before the tests, leave the file as it was. `.purba/` holds a `.gitignore` of `*`.
+- **A run in which a case fails, raises or times out, or an error blocks a case, writes its failures as one query to `.purba/failed.q`.** The query holds the id of each case that failed, raised or timed out and of each blocked test, in the order of their lines. Below the count, the run prints `rerun 1 failed, 2 blocked: purba @.purba/failed.q`, in the words of the count. A run with no failure removes the file. An interrupted run, and a run that stops before the tests, leave the file as it was. `.purba/` holds a `.gitignore` of `*`.
 - **nextest and pytest keep such a record too.** purba differs from them in the form: its record is a query, which the tester can also type.
 - **`@<file>` names the query that a file holds, and a relative path starts at the root.** A file that purba cannot read is an invocation error that names the file. A file whose text holds `@` is an invocation error too. After a run with no failure, `purba @.purba/failed.q` gives the error of a file that purba cannot read. The query of an alias may hold `@`, and purba reads the file only when the query calls the alias.
 - **A run that cannot write or remove `.purba/failed.q` gives an invocation error.** The error takes the place of the count.
