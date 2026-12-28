@@ -1,0 +1,8 @@
+100 tests, numpy and Faker and factory_boy, N=1, main    least  1794 ms   median  2490 ms   most  3285 ms
+100 tests, numpy and Faker and factory_boy, N=1, seed    least  1829 ms   median  2569 ms   most  2932 ms
+100 tests, numpy and Faker and factory_boy, N=1, name    least  1914 ms   median  2481 ms   most  2980 ms
+100 tests, numpy and Faker and factory_boy, N=1, feed    least  1777 ms   median  2118 ms   most  2884 ms
+960 trivial tests, N=1, main                             least  2171 ms   median  2590 ms   most  9126 ms
+960 trivial tests, N=1, seed                             least  2270 ms   median  2549 ms   most  6303 ms
+960 trivial tests, N=1, name                             least  2248 ms   median  2763 ms   most  5763 ms
+960 trivial tests, N=1, feed                             least  2249 ms   median  2867 ms   most 12004 ms

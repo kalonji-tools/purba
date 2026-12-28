@@ -1,0 +1,36 @@
+## seed
+scipy.stats   norm.rvs()            replay yes   again NO
+pandas        DataFrame.sample()    replay yes   again NO
+scikit-learn  train_test_split()    replay yes   again NO
+networkx      gnp_random_graph()    replay yes   again yes
+numpy         SeedSequence()        replay NO    again NO
+polars        DataFrame.sample()    replay NO    again NO
+polars        Series.shuffle()      replay NO    again NO
+duckdb        random()              replay NO    again NO
+sqlite3       random()              replay NO    again NO
+secrets       token_hex()           replay NO    again NO
+uuid          uuid4()               replay NO    again NO
+## name
+scipy.stats   norm.rvs()            replay yes   again yes
+pandas        DataFrame.sample()    replay yes   again yes
+scikit-learn  train_test_split()    replay yes   again yes
+networkx      gnp_random_graph()    replay yes   again yes
+numpy         SeedSequence()        replay NO    again NO
+polars        DataFrame.sample()    replay NO    again NO
+polars        Series.shuffle()      replay NO    again NO
+duckdb        random()              replay NO    again NO
+sqlite3       random()              replay NO    again NO
+secrets       token_hex()           replay NO    again NO
+uuid          uuid4()               replay NO    again NO
+## feed
+scipy.stats   norm.rvs()            replay yes   again yes
+pandas        DataFrame.sample()    replay yes   again yes
+scikit-learn  train_test_split()    replay yes   again yes
+networkx      gnp_random_graph()    replay yes   again yes
+numpy         SeedSequence()        replay yes   again yes
+polars        DataFrame.sample()    replay NO    again NO
+polars        Series.shuffle()      replay NO    again NO
+duckdb        random()              replay NO    again NO
+sqlite3       random()              replay NO    again NO
+secrets       token_hex()           replay NO    again NO
+uuid          uuid4()               replay NO    again NO

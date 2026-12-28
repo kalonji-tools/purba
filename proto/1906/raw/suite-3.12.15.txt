@@ -1,0 +1,34 @@
+557 tests of tests/*.bats, wheel of ba286812, CPython 3.12.15. These fail under PURBA_PROTO_SEED=main and under feed alike:
+a Ctrl-C while purba looks a test up makes the test interrupted, and its call never starts
+a hook of a library that takes a replay that sent no verdict makes it a project error
+a hook of a library that waits for any child takes the reader, and it is a project error
+a hook of the module that takes a replay that sent no verdict makes it a project error
+a hook of the module that takes a test's process keeps the error it sent
+a hook of the module that takes a test's process leaves the case the facts it sent
+a hook of the module that takes a test's process with no facts gives a project error
+a hook of the module that waits for any child takes the reader, and it is a project error
+a late thread charges its test when unread code replaced threading.main_thread
+a line that a module prints as it loads prints once
+a load that an interrupt lands in keeps its thread's error, and forks no second zygote
+a module that catches the panic while it loads gets its internal error, and no test runs
+an exception of a thread that _thread starts prints a project error, and CPython's text
+an exception that a __del__ raises in a test gives no error, and CPython prints it
+an internal error keeps 125 and asks for a report when purba cannot write .purba/failed.q
+a panic stops only its test, each other test keeps its line, and the run exits 125
+a second Ctrl-C ends purba at once by SIGINT, even while a finally block runs C code
+a second Ctrl-C ends purba at once by SIGINT, when the first lands in a test's C code
+a SyntaxWarning never counts, as a helper compiles or as the test compiles a source
+a test that catches the panic still gets its internal error, and the next test its own
+a thread's exception in a test prints a project error, and the test keeps its outcome
+a thread's exception prints the suggestion, and no note
+a thread that is not a daemon and raises after its test returns charges that test
+a tuple assert in a helper keeps CPython's warning
+a warning after the undo does not count, and CPython shows it
+SIGINT and then SIGTERM make a second interrupt, and purba dies by SIGTERM
+SIGINT then SIGTERM end purba at once by SIGTERM, when the first lands in a test's C code
+the error of a thread in the test that a Ctrl-C lands in prints after that test's line
+the fault wheel names execution for purba's own PanicException that a test raises
+the fault wheel panics in the assert hook when PURBA_FAULT is assert
+the report of an internal error ignores a test that changed sys.abiflags
+the report of an internal error names the flag when sys.abiflags is missing
+with a suppressed tuple assert at a test's end, the asserts above it are the expectations

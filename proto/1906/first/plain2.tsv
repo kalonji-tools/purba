@@ -1,0 +1,20 @@
+case	random	0.789807
+case	numpy legacy	0.413645
+case	Faker shared	210269
+case	factory_boy	0.489117
+case	Random() at the top	0.329800
+case	Random(42) at the top	0.639427
+case	default_rng() at the top	0.806605
+case	Random() in the test	0.132512
+case	default_rng() in the test	0.820052
+case	uuid4()	caec8605
+replay	random	0.823758
+replay	numpy legacy	0.413645
+replay	Faker shared	559002
+replay	factory_boy	0.489117
+replay	Random() at the top	0.329800
+replay	Random(42) at the top	0.639427
+replay	default_rng() at the top	0.806605
+replay	Random() in the test	0.362422
+replay	default_rng() in the test	0.195233
+replay	uuid4()	4d45a554

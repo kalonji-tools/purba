@@ -1,0 +1,2 @@
+name: one case with numpy, Faker and factory_boy loaded: 52 us at least
+feed: one case with numpy, Faker and factory_boy loaded: 46 us at least

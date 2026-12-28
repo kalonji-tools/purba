@@ -1,0 +1,21 @@
+numpy asks for entropy by <bound method SystemRandom.getrandbits of <random.SystemRandom object at 0x38c2cb10>>
+case	random	0.820301
+case	numpy legacy	0.247478
+case	Faker shared	809615
+case	factory_boy	0.266414
+case	Random() at the top	0.105771
+case	Random(42) at the top	0.639427
+case	default_rng() at the top	0.706167
+case	Random() in the test	0.416122
+case	default_rng() in the test	0.314779
+case	uuid4()	538b3990
+replay	random	0.409563
+replay	numpy legacy	0.247478
+replay	Faker shared	809615
+replay	factory_boy	0.266414
+replay	Random() at the top	0.105771
+replay	Random(42) at the top	0.639427
+replay	default_rng() at the top	0.706167
+replay	Random() in the test	0.416122
+replay	default_rng() in the test	0.314779
+replay	uuid4()	1e720dd5
