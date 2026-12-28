@@ -60,12 +60,12 @@ test_a.py::test_three interrupted
 5 cases: 2 passed, 1 interrupted, 2 unreached
 ```
 
-- **After the count, purba dies by the first signal.** A shell sees 130 for SIGINT, 143 for SIGTERM and 129 for SIGHUP. The signal comes ahead of each code of [the exit-code record](a-run-exits-0-only-when-it-checked-something-and-every-test-passed.md#decision-outcome).
+- **After the count, purba prints the two lines of the seed of the run, and dies by the first signal.** [A run that fails prints the seed that repeats it](a-run-that-fails-prints-the-seed-that-repeats-it.md#decision-outcome) holds the two lines, and when they print. A shell sees 130 for SIGINT, 143 for SIGTERM and 129 for SIGHUP. The signal comes ahead of each code of [the exit-code record](a-run-exits-0-only-when-it-checked-something-and-every-test-passed.md#decision-outcome).
 - **An interrupt after the last test still ends the run by the signal.** The count names each case by its outcome.
 - **After an interrupt before selection finishes, purba prints no count.** It does not know the tests yet.
-- **At a second interrupt, purba prints the line of each case that started, then the count, and dies by that second signal.** A case that still ran is `interrupted`, or `timed out` when its time limit stopped it first, and a case that ended keeps its outcome. The lines keep the order of the tests. What a case wrote prints as it does after any run. The lines that purba already printed stay. One rule holds for each number of cases at once.
+- **At a second interrupt, purba prints the line of each started case, the count and the lines of the seed, and dies by that signal.** A case that still ran is `interrupted`, or `timed out` when its time limit stopped it first, and a case that ended keeps its outcome. The lines keep the order of the tests. What a case wrote prints as it does after any run. The lines that purba already printed stay. One rule holds for each number of cases at once.
 - **The line of a first interrupt and the lines of a second one print also while a case has the debugger.** [One case at a time has the debugger, and a line names the case at each stop](one-case-at-a-time-has-the-debugger-and-a-line-names-the-case-at-each-stop.md#decision-outcome) names this exception.
-- **A second interrupt in a load prints what the module wrote, and then the count.**
+- **A second interrupt in a load prints what the module wrote, and then the count and the lines of the seed.**
 - **After a second interrupt, purba dies after 1 s at most, even when nobody reads its stdout.** When the 1 s runs out, it prints no more lines and no count.
 - **A second signal that the parent's ignore or mask holds does not end purba.** Once Python finalizes, purba then dies by the first signal.
 

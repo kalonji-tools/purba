@@ -55,7 +55,7 @@ For one plain value, each surveyed tool overwrites in the same way.
 | 1 | code | beside a test, in a form that the person picks after a blind rating | each dial that its part opens to code |
 | 2 | the command line | a flag | each dial that the project's file does not keep |
 | 3 | the environment | a `PURBA_*` variable | each dial that the command line may set |
-| 4 | the project | `pyproject.toml`, under `[tool.purba]` | each dial |
+| 4 | the project | `pyproject.toml`, under `[tool.purba]` | each dial but [`random-seed`](a-run-that-fails-prints-the-seed-that-repeats-it.md#decision-outcome) |
 | 5 | the user | `$XDG_CONFIG_HOME/purba/purba.toml`, or `~/.config/purba/purba.toml` | each dial that changes no outcome |
 | 6 | the system | `/etc/purba/purba.toml` | each dial that changes no outcome |
 
@@ -83,7 +83,7 @@ Each dial waits for the design of its part.
 
 | what | the design that decides it |
 |---|---|
-| a dial's name, type and meaning | the part that declares it: the cap in selection, the timeout, the count of cases at once and `pythonpath` in execution, the form of the output in reporting |
+| a dial's name, type and meaning | the part that declares it: the cap in selection, the timeout, the count of cases at once, `random-seed` and `pythonpath` in execution, the form of the output in reporting |
 | the form of a value in code | [the record of `timeout`](a-case-may-run-for-60-s-by-default.md#decision-outcome), the first dial that code may set: a comment above the test |
 | the line that names a value's level | reporting, through a blind rating |
 

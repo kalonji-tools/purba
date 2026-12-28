@@ -84,7 +84,7 @@ A place that sets a [dial](#dial): code, the command line, the environment, the 
 
 ### Count
 
-What a [run](#run) met, in numbers: each [case](#case) once, by its [outcome](#outcome) or as a [blocked](#blocked-test) or [unreached test](#unreached-test), and each error once, by its [kind](#kind). Reporting prints it on stdout below each line of the run, save the line that reruns the failures, and renders the exit code from it.
+What a [run](#run) met, in numbers: each [case](#case) once, by its [outcome](#outcome) or as a [blocked](#blocked-test) or [unreached test](#unreached-test), and each error once, by its [kind](#kind). Reporting prints it on stdout below each line of the run, save the line that reruns the failures and the lines of the [random seed](#random-seed). It renders the exit code from the count.
 
 ### Daily check
 
@@ -304,6 +304,10 @@ The [location](#location) that holds the discussion of how a change was implemen
 
 The text that names the [tests](#test) of a [run](#run).
 
+### Random seed
+
+The number from which purba derives each seed that it gives in a [run](#run). The [dial](#dial) `random-seed` sets it, or else purba draws it.
+
 ### Reach
 
 The [locations](#location) a [record](#record) applies to. It names every location where a change makes the record apply, and a location with no path counts.
@@ -354,7 +358,7 @@ The folder where the path of each id starts.
 
 ### Run
 
-One start of purba, from the command it reads to the exit code it sets.
+What purba does from the command it reads to the exit code it sets.
 
 ### Shortlist
 

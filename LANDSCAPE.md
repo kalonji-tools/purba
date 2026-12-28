@@ -123,7 +123,7 @@ sequenceDiagram
   end
   Note over command: writes the failures to .purba/failed.q
   command ->> reporting: the end of the run
-  reporting ->> tester: the count, then the line that names .purba/failed.q
+  reporting ->> tester: the count, the line that names .purba/failed.q, then the line that says what the seed repeats
   reporting -->> command: exit code 1
   command -->> main: exit code 1
   main -->> tester: the process exits 1

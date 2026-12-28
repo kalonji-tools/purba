@@ -49,6 +49,7 @@ Each one needs the read of a frame, a pid or the way that execution forks.
 [purba can run the cases of a module side by side from the module's zygote, and runs the modules in turn](purba-can-run-the-cases-of-a-module-side-by-side-from-the-modules-zygote-and-runs-the-modules-in-turn.md#decision-outcome) holds what runs at once.
 [purba stops a test that runs past a time limit](purba-stops-a-test-that-runs-past-a-time-limit.md#decision-outcome) holds whether a test stops at a time limit.
 [purba seeds `random` in each case, and a replay and a reader draw what their case drew](purba-seeds-random-in-each-case-and-a-replay-and-a-reader-draw-what-their-case-drew.md#decision-outcome) holds whether purba seeds `random`.
+[purba seeds each generator that a test leaves unseeded](purba-seeds-each-generator-that-a-test-leaves-unseeded.md#decision-outcome) holds which other generators purba seeds.
 [purba makes no plan of a run](purba-makes-no-plan-of-a-run.md#decision-outcome) holds why execution has no plan of a run.
 
 **Downside:**

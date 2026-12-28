@@ -1,0 +1,12 @@
+CPython 3.12.15 numpy 2.5.5 polars 2.2.0
+test │ run 1, seed 81 │ run 2, seed 81 │ run 3, seed 82
+test_helper.py::test_draw │ 654 │ 654 │ 654
+test_inside.py::test_draw │ 941 │ 980 │ 327
+test_library.py::test_draw │ 476 │ 476 │ 601
+test_own.py::test_draw │ 654 │ 654 │ 654
+test_polars.py::test_bare │ 843 │ 733 │ 904
+test_polars.py::test_seeded::seeded │ 34 │ 34 │ 867
+test_top.py::test_numpy::numpy_one │ 263 │ 504 │ 372
+test_top.py::test_numpy::numpy_two │ 263 │ 504 │ 372
+test_top.py::test_python::python_one │ 8 │ 94 │ 137
+test_top.py::test_python::python_two │ 8 │ 94 │ 137

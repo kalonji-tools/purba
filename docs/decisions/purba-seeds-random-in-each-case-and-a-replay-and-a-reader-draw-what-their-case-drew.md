@@ -46,22 +46,25 @@ Before the zygote loads a module, purba seeds `random` from the seed of the run 
 A replay gets its case's seed.
 A reader keeps the state of its case's `random`.
 So each draws from `random` what its case drew.
+
+A seed that the module gives as it loads stays, in place of the seed of the case.
 No build lands on today's execution, and the talk of the shape of execution decides when the build lands.
 
+[purba seeds each generator that a test leaves unseeded](purba-seeds-each-generator-that-a-test-leaves-unseeded.md#decision-outcome) says which seed stays, and which other generators purba seeds.
+[A run that fails prints the seed that repeats it](a-run-that-fails-prints-the-seed-that-repeats-it.md#decision-outcome) says where the seed of the run comes from.
 [Execution runs the modules of a run](execution-runs-the-modules-of-a-run.md#decision-outcome) holds the jobs of execution.
 [Each test runs in a process of its own](each-test-runs-in-a-process-of-its-own.md#decision-outcome) holds what else purba adds to a test.
 [A holder loads the libraries at the top of a module](a-holder-loads-the-libraries-at-the-top-of-a-module.md#decision-outcome) holds the seed of a library that a holder loads.
 
 **Downside:**
 
-- **A replay and a reader still draw other values than their case from Faker's shared generator and from `uuid4`.** [Which generators does purba seed, where does the seed of a run come from, and what line prints it?](https://github.com/kalonji-tools/purba/issues/1835) and [What does purba do when a replay draws other values than its case, from a source that no seed reaches, such as `uuid4`?](https://github.com/kalonji-tools/purba/issues/1836) decide them.
-- **A generator that a module builds as it loads, such as `random.Random()`, draws other values in each run.**
+- **A replay and a reader still draw other values than their case from `uuid4`.** [What does purba do when a replay draws other values than its case, from a source that no seed reaches, such as `uuid4`?](https://github.com/kalonji-tools/purba/issues/1836) decides what purba does then.
+- **When two expectations of a test draw from `random`, the reader of the second one draws what the first one drew.** [purba seeds each generator that a test leaves unseeded](purba-seeds-each-generator-that-a-test-leaves-unseeded.md#context-and-problem-statement) holds the probe.
 - **purba imports `random` in each zygote, even for a module that does not import it.**
 
 ## Confirmation
 
 No command checks it yet.
-[Which generators does purba seed, where does the seed of a run come from, and what line prints it?](https://github.com/kalonji-tools/purba/issues/1835) decides the details.
 [What does purba do when a replay draws other values than its case, from a source that no seed reaches, such as `uuid4`?](https://github.com/kalonji-tools/purba/issues/1836) decides what purba does where no seed reaches.
 [What shape, design and architecture does execution take, once the open questions of this map are decided?](https://github.com/kalonji-tools/purba/issues/1785) decides which part holds it.
 

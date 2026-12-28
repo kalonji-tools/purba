@@ -63,7 +63,7 @@ No build lands on today's execution.
 - **No option turns the holder off.**
 - **An import hook is no reason to refuse.** `six` adds one, and boto3 imports its own copy of `six`.
 - **purba puts the warning filters back after each import.** [purba removes the warning filters that a library adds](purba-removes-the-warning-filters-that-a-library-adds-and-refuses-each-that-the-test-module-adds.md#decision-outcome) holds the rule.
-- **purba seeds `random` in the holder before each library loads, from the seed of the run and the library.** The zygote gets the seed of the run and its module before its load, as [the record of the seed](purba-seeds-random-in-each-case-and-a-replay-and-a-reader-draw-what-their-case-drew.md#decision-outcome) says.
+- **purba seeds `random` in the holder before each library loads, from the seed of the run and the library.** The zygote gets the seed of the run and its module before its load, as [the record of the seed](purba-seeds-random-in-each-case-and-a-replay-and-a-reader-draw-what-their-case-drew.md#decision-outcome) says. [purba seeds each generator that a test leaves unseeded](purba-seeds-each-generator-that-a-test-leaves-unseeded.md#decision-outcome) holds which other generators the seed reaches.
 
 | a holder refuses a library whose import | such as |
 |---|---|
@@ -92,7 +92,6 @@ No build lands on today's execution.
 
 No command checks it yet.
 [What shape, design and architecture does execution take, once the open questions of this map are decided?](https://github.com/kalonji-tools/purba/issues/1785) decides which part holds it.
-[Which generators does purba seed, where does the seed of a run come from, and what line prints it?](https://github.com/kalonji-tools/purba/issues/1835) decides which generators the seed reaches.
 [Does the zygote count the descriptor of `/dev/urandom` that Python keeps open when it has no `os.getrandom`?](https://github.com/kalonji-tools/purba/issues/1832) decides whether a holder shares a library that imports `random` on such a Python.
 
 [Can purba plan a run as Polars plans a lazy query, and reorganize its tests?](https://github.com/kalonji-tools/purba/issues/691) decided this record.
