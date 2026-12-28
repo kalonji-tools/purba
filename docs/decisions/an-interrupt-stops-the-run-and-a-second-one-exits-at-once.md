@@ -114,6 +114,12 @@ It checks that a second Ctrl-C in a test that catches the first leaves no proces
 It checks that a Ctrl-C that reaches a process of the run after purba forwarded it counts once.
 It checks that two signals that wait at once in a test's process count as one interrupt.
 
+`mise run test:wheel` also checks that an interrupt that reaches purba alone before the fork of a test makes that test `interrupted`.
+It checks the same for one that reaches purba alone as the zygote forks that test.
+It checks that one that reaches purba alone before the fork of a replay, or as the zygote forks it, stops the replay.
+It checks that a test that the first interrupt did not stop keeps its outcome through its replays.
+It checks that a second interrupt ends such a replay.
+
 `mise run test:wheel` also checks that a second interrupt ends purba at once when the first lands while a test runs C code.
 
 `mise run test:wheel` also checks that a first interrupt ends the fork that reads one expectation alone, and that the `finally` of the reading runs.
