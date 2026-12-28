@@ -623,6 +623,16 @@ fn arm(code: &Bound<'_, PyAny>) -> PyResult<bool> {
         return Ok(false);
     };
     let setter = setter(py)?;
+    // In a watched function, Python keeps the request of `pdb` for each opcode
+    // only if an event had two tools before, one of them with `INSTRUCTION` too:
+    // https://github.com/python/cpython/blob/v3.13.13/Python/instrumentation.c#L1732-L1740
+    let monitoring = py.import("sys")?.getattr("monitoring")?;
+    let instruction: u32 = monitoring
+        .getattr("events")?
+        .getattr("INSTRUCTION")?
+        .extract()?;
+    let take = |id: &u8| monitoring.call_method1("use_tool_id", (id, "purba"));
+    let second = (0..6).find(|id| py.version_info() >= (3, 13) && take(id).is_ok());
     let code_type = code.get_type();
     let mut waiting: Vec<Bound<'_, PyAny>> = Vec::new();
     for constant in code.getattr("co_consts")?.try_iter()? {
@@ -633,9 +643,16 @@ fn arm(code: &Bound<'_, PyAny>) -> PyResult<bool> {
             continue;
         }
         setter.call1((tool.id, &current, tool.events))?;
+        if let Some(second) = second {
+            setter.call1((second, &current, tool.events | instruction))?;
+            setter.call1((second, &current, 0))?;
+        }
         for constant in current.getattr("co_consts")?.try_iter()? {
             waiting.push(constant?);
         }
+    }
+    if let Some(second) = second {
+        monitoring.call_method1("free_tool_id", (second,))?;
     }
     Ok(true)
 }

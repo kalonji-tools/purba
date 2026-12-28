@@ -15,6 +15,8 @@ setup() {
   cp -R "${BATS_TEST_DIRNAME}/debugger/." "${BATS_TEST_TMPDIR:?set by bats}"
   cd "${BATS_TEST_TMPDIR}" || return
   export PYTHONPATH="${PWD}" PYTHONBREAKPOINT=debugger.stop
+  # `pdb` runs each line of a `.pdbrc` in the home folder.
+  export HOME="${BATS_TEST_TMPDIR}/home"
 }
 
 # Checks that a debugger of `sys.settrace` saw the functions of stdin in turn,
@@ -161,6 +163,13 @@ test_seen.py __str__ in the case
 SEEN
 }
 
+# Whether pdb of this Python stops at the line of the call that starts it.
+own_line() {
+  local purba
+  purba=$(command -v purba)
+  "${purba%/*}/python" -c 'import sys; sys.exit(sys.version_info < (3, 13))'
+}
+
 @test "n of pdb goes from line to line of the test, across an expectation" {
   unset PYTHONBREAKPOINT
   run -0 --separate-stderr purba test_pdb.py <<<$'n\nn\nn\nc'
@@ -169,13 +178,45 @@ SEEN
   stops=$(grep -oE '[^/ ]+\([0-9]+\)[a-z_]+\(\)' <<<"${output}")
   # Before 3.13, `breakpoint()` stops at the line after its own:
   # https://docs.python.org/3.14/library/pdb.html#pdb.set_trace
-  [[ "${stops}" == 'test_pdb.py(2)'* ]] || stops=$'test_pdb.py(2)test_pdb()\n'"${stops%$'\n'*}"
+  if ! own_line; then
+    stops=$'test_pdb.py(2)test_pdb()\n'"${stops%$'\n'*}"
+  fi
   diff -u - <(printf '%s\n' "${stops}") <<'STOPS'
 test_pdb.py(2)test_pdb()
 test_pdb.py(3)test_pdb()
 test_pdb.py(4)test_pdb()
 test_pdb.py(5)test_pdb()
 STOPS
+}
+
+@test "a Pdb of the test's own stops at the line of its call" {
+  unset PYTHONBREAKPOINT
+  run -0 --separate-stderr purba test_own_pdb.py <<<'c'
+
+  local line=7
+  if own_line; then line=6; fi
+  [[ "${output}" == *"test_own_pdb.py(${line})add()"* ]] || false
+}
+
+@test "a Pdb stops at the line of its call where other tools leave two tool ids free" {
+  unset PYTHONBREAKPOINT
+  run -0 --separate-stderr purba test_two_free.py <<<'c'
+
+  local line=11
+  if own_line; then line=10; fi
+  [[ "${output}" == *"test_two_free.py(${line})test_two_free()"* ]] || false
+}
+
+@test "a run goes on where other tools leave only the tool id that purba watches with" {
+  run -0 --separate-stderr purba test_one_free.py
+
+  [[ "${output}" == $'test_one_free.py::test_one_free passed\n1 case: 1 passed' ]] || false
+}
+
+@test "a test finds each tool id free but the one that purba watches with" {
+  run -0 --separate-stderr purba test_ids.py
+
+  [[ "${output}" == $'test_ids.py::test_ids passed\n1 case: 1 passed' ]] || false
 }
 
 @test "breakpoint() stops once, though a replay runs the test for each later expectation" {
