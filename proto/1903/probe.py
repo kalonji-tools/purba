@@ -180,7 +180,7 @@ def run(scenario, share, cases, told=False):
             "PURBA_PROTO_CASES": str(cases),
             "PURBA_PROTO_DEATH": "guard",
             "PURBA_PROTO_GRACE_MS": "500",
-            **{k: v for k, v in os.environ.items() if k == "PURBA_PROTO_RESEED"},
+            **{k: v for k, v in os.environ.items() if k in ("PURBA_PROTO_RESEED", "PURBA_PROTO_ALWAYS")},
         }
         if told:
             env["PURBA_PROTO_TOLD"] = "1"
