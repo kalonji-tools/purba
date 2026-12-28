@@ -42,7 +42,7 @@ No build lands on today's execution.
 
 - **A test that takes a stock still starts after each earlier case ends.** [A case that takes a stock runs alone](a-case-that-takes-a-stock-runs-alone.md#decision-outcome) holds that rule.
 - **No line says that purba waits for a case.** A case that hangs holds the line of each later case until the time limit stops the case that hangs. A folder with tests that hang gave the same output at N=1, N=4 and N=16 under a time limit. At N=1, a case that hangs holds the run in the same way.
-- **A second interrupt prints nothing more, as [an interrupted run prints its count, and dies by the signal](an-interrupted-run-prints-its-count-and-dies-by-the-signal.md#decision-outcome) says.** Where a case still runs, the second interrupt loses the line of each later case that ended. At N=1, no line waits, so it loses none.
+- **A second interrupt prints no line more, as [an interrupted run prints its count, and dies by the signal](an-interrupted-run-prints-its-count-and-dies-by-the-signal.md#decision-outcome) says.** Where a case still runs, the second interrupt loses the line of each later case that ended. At N=1, no line waits, so it loses none. purba writes only the text of the case that runs, as [purba hides what a case wrote, unless the case counts against the run, CPython itself wrote in it, or `passed-output` is on](purba-hides-what-a-case-wrote-unless-the-case-counts-against-the-run.md#decision-outcome) says.
 
 **Downside:**
 

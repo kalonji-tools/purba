@@ -1,0 +1,62 @@
+## indented | pipe kill | test_6b_hangs_at_load.py
+
+[exit -9] 1 of its 1 children were alive 0.5 s later, and this script ended them
+[left in the temp folder: nothing]
+## indented | pipe kill | test_6_hangs.py
+
+[exit -9] 2 of its 2 children were alive 0.5 s later, and this script ended them
+[left in the temp folder: nothing]
+## indented | pipe once | test_6b_hangs_at_load.py
+purba: interrupt: SIGINT; a second interrupt exits at once
+the module connects
+1 case: 1 unreached
+
+[exit -2] 
+[left in the temp folder: nothing]
+## indented | pipe once | test_6_hangs.py
+purba: interrupt: SIGINT; a second interrupt exits at once
+test_6_hangs.py::test_hangs interrupted
+    connecting
+    retry 1
+1 case: 1 interrupted
+
+[exit -2] 
+[left in the temp folder: nothing]
+## indented | pipe twice | test_6c_goes_on.py
+purba: interrupt: SIGINT; a second interrupt exits at once
+connecting
+the test takes the interrupt, and goes on
+
+[exit -2] 
+[left in the temp folder: nothing]
+## indented | terminal kill | test_6b_hangs_at_load.py
+
+[exit None, signal 9] 0 of its 1 children were alive 0.5 s later, and this script ended them
+[left in the temp folder: nothing]
+## indented | terminal kill | test_6_hangs.py
+
+[exit None, signal 9] 0 of its 2 children were alive 0.5 s later, and this script ended them
+[left in the temp folder: nothing]
+## indented | terminal once | test_6b_hangs_at_load.py
+^Cpurba: interrupt: SIGINT; a second interrupt exits at once
+the module connects
+1 case: 1 unreached
+
+[exit None, signal 2] 
+[left in the temp folder: nothing]
+## indented | terminal once | test_6_hangs.py
+^Cpurba: interrupt: SIGINT; a second interrupt exits at once
+test_6_hangs.py::test_hangs interrupted
+    connecting
+    retry 1
+1 case: 1 interrupted
+
+[exit None, signal 2] 
+[left in the temp folder: nothing]
+## indented | terminal twice | test_6c_goes_on.py
+^Cpurba: interrupt: SIGINT; a second interrupt exits at once
+^Cconnecting
+the test takes the interrupt, and goes on
+
+[exit None, signal 2] 
+[left in the temp folder: nothing]

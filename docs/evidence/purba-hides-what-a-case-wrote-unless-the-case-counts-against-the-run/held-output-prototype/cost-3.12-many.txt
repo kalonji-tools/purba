@@ -1,0 +1,6 @@
+load at the start (4.51953125, 10.4072265625, 12.94921875)
+main                     wall ms: least   843, median   849, most   869   CPU ms: least   838, median   844   60 cases: 60 passed
+main, on the prototype   wall ms: least   829, median   842, most   883   CPU ms: least   824, median   838   60 cases: 60 passed
+bare                     wall ms: least  1130, median  1182, most  1188   CPU ms: least  1124, median  1159   60 cases: 60 passed
+bare+pipe                wall ms: least  1167, median  1184, most  1190   CPU ms: least  1170, median  1187   60 cases: 60 passed
+load at the end (3.599609375, 9.8134765625, 12.69873046875)

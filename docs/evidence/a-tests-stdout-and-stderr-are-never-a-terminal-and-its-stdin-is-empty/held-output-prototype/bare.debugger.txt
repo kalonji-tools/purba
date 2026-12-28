@@ -1,0 +1,146 @@
+## bare | none | test_8a_breakpoint.py
+written before the debugger
+> /tmp/tmp.OH6MGvi40O/bare.debug.none.test_8a_breakpoint/test_8a_breakpoint.py(5)test_stops()
+-> print("written after the debugger")
+(Pdb) 
+test_8a_breakpoint.py::test_stops raised: BdbQuit:
+1 case: 1 raised
+rerun 1 raised: purba @.purba/failed.q
+[exit 4]
+## bare | none | test_8b_set_trace.py
+written before the debugger
+> /tmp/tmp.OH6MGvi40O/bare.debug.none.test_8b_set_trace/test_8b_set_trace.py(8)test_stops()
+-> print("written after the debugger")
+(Pdb) 
+test_8b_set_trace.py::test_stops raised: BdbQuit:
+1 case: 1 raised
+rerun 1 raised: purba @.purba/failed.q
+[exit 4]
+## bare | none | test_8c_replay.py
+> /tmp/tmp.OH6MGvi40O/bare.debug.none.test_8c_replay/test_8c_replay.py(8)test_stops()
+-> assert handle > 2
+(Pdb) 
+test_8c_replay.py::test_stops raised: BdbQuit:
+1 case: 1 raised
+rerun 1 raised: purba @.purba/failed.q
+[exit 4]
+## bare | none | test_8d_reader.py
+> /tmp/tmp.OH6MGvi40O/bare.debug.none.test_8d_reader/test_8d_reader.py(5)test_stops()
+-> assert n == 41
+(Pdb) 
+test_8d_reader.py::test_stops raised: BdbQuit:
+1 case: 1 raised
+rerun 1 raised: purba @.purba/failed.q
+[exit 4]
+## bare | none | test_8e_input.py
+a prompt: 
+test_8e_input.py::test_asks raised: EOFError: EOF when reading a line
+1 case: 1 raised
+rerun 1 raised: purba @.purba/failed.q
+[exit 4]
+## bare | terminal | test_8a_breakpoint.py
+written before the debugger
+> /tmp/tmp.OH6MGvi40O/bare.debug.terminal.test_8a_breakpoint/test_8a_breakpoint.py(5)test_stops()
+-> print("written after the debugger")
+(Pdb) p n
+41
+(Pdb) c
+written after the debugger
+test_8a_breakpoint.py::test_stops passed
+1 case: 1 passed
+[exit 0, signal None]
+## bare | terminal | test_8b_set_trace.py
+written before the debugger
+> /tmp/tmp.OH6MGvi40O/bare.debug.terminal.test_8b_set_trace/test_8b_set_trace.py(8)test_stops()
+-> print("written after the debugger")
+(Pdb) p n
+41
+(Pdb) c
+written after the debugger
+test_8b_set_trace.py::test_stops failed
+    assert n == 42
+      expected  42
+      reading   41
+1 case: 1 failed
+rerun 1 failed: purba @.purba/failed.q
+[exit 1, signal None]
+## bare | terminal | test_8c_replay.py
+> /tmp/tmp.OH6MGvi40O/bare.debug.terminal.test_8c_replay/test_8c_replay.py(8)test_stops()
+-> assert handle > 2
+(Pdb) p n
+41
+(Pdb) c
+test_8c_replay.py::test_stops passed
+1 case: 1 passed
+[exit 0, signal None]
+## bare | terminal | test_8d_reader.py
+> /tmp/tmp.OH6MGvi40O/bare.debug.terminal.test_8d_reader/test_8d_reader.py(5)test_stops()
+-> assert n == 41
+(Pdb) p n
+41
+(Pdb) c
+test_8d_reader.py::test_stops passed
+1 case: 1 passed
+[exit 0, signal None]
+## bare | terminal | test_8e_input.py
+a prompt: 
+test_8e_input.py::test_asks raised: EOFError: EOF when reading a line
+1 case: 1 raised
+rerun 1 raised: purba @.purba/failed.q
+p n
+[exit 4, signal None]
+## bare | to-a-file | test_8a_breakpoint.py
+written before the debugger
+> /tmp/tmp.OH6MGvi40O/bare.debug.to-a-file.test_8a_breakpoint/test_8a_breakpoint.py(5)test_stops()
+-> print("written after the debugger")
+(Pdb) p n
+41
+(Pdb) c
+written after the debugger
+[exit 0, signal None]
+--- the file:
+test_8a_breakpoint.py::test_stops passed
+1 case: 1 passed
+## bare | to-a-file | test_8b_set_trace.py
+written before the debugger
+> /tmp/tmp.OH6MGvi40O/bare.debug.to-a-file.test_8b_set_trace/test_8b_set_trace.py(8)test_stops()
+-> print("written after the debugger")
+(Pdb) p n
+41
+(Pdb) c
+written after the debugger
+[exit 1, signal None]
+--- the file:
+test_8b_set_trace.py::test_stops failed
+    assert n == 42
+      expected  42
+      reading   41
+1 case: 1 failed
+rerun 1 failed: purba @.purba/failed.q
+## bare | to-a-file | test_8c_replay.py
+> /tmp/tmp.OH6MGvi40O/bare.debug.to-a-file.test_8c_replay/test_8c_replay.py(8)test_stops()
+-> assert handle > 2
+(Pdb) p n
+41
+(Pdb) c
+[exit 0, signal None]
+--- the file:
+test_8c_replay.py::test_stops passed
+1 case: 1 passed
+## bare | to-a-file | test_8d_reader.py
+> /tmp/tmp.OH6MGvi40O/bare.debug.to-a-file.test_8d_reader/test_8d_reader.py(5)test_stops()
+-> assert n == 41
+(Pdb) p n
+41
+(Pdb) c
+[exit 0, signal None]
+--- the file:
+test_8d_reader.py::test_stops passed
+1 case: 1 passed
+## bare | to-a-file | test_8e_input.py
+[exit 4, signal None]
+--- the file:
+a prompt: 
+test_8e_input.py::test_asks raised: EOFError: EOF when reading a line
+1 case: 1 raised
+rerun 1 raised: purba @.purba/failed.q

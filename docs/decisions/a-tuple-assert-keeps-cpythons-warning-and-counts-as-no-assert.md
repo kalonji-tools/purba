@@ -36,7 +36,7 @@ With that suppression, the tuple assert counts as no assert that ran. The other 
 
 **Downside:**
 
-- **A test with a tuple assert above a statement that is not an assert prints `passed` when its expectations hold.** Only the warning on stderr shows the tuple.
+- **A test with a tuple assert above a statement that is not an assert prints `passed` when its expectations hold.** Only CPython's warning shows the tuple. It prints on stdout, in the text of the load, as [purba hides what a case wrote, unless the case counts against the run, CPython itself wrote in it, or `passed-output` is on](purba-hides-what-a-case-wrote-unless-the-case-counts-against-the-run.md#decision-outcome) says.
 - **When selection refuses every test of a module, the module never loads, and CPython never warns.** The refused line still names the tuple's line number.
 - **CPython 3.12 folds an expression such as `(1,) * 2` into a tuple, and the rewrite still removes its warning.** Assertion sees no tuple in that expression.
 

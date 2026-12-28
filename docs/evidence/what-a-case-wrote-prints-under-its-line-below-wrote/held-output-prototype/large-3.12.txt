@@ -1,0 +1,16 @@
+main: 0.4 s, largest process so far 18 MB
+      1000000 lines, then test_5b_large.py::test_large_passes passed
+      2000000 lines, then test_5b_large.py::test_large_fails failed
+      2000000 lines in all
+bare: 0.3 s, largest process so far 112 MB
+            0 lines, then test_5b_large.py::test_large_passes passed
+      1000000 lines, then test_5b_large.py::test_large_fails failed
+      1000000 lines in all
+indented: 0.5 s, largest process so far 211 MB
+            0 lines, then test_5b_large.py::test_large_passes passed
+            0 lines, then test_5b_large.py::test_large_fails failed
+      1000000 lines in all
+bare+pipe: 0.4 s, largest process so far 211 MB
+            0 lines, then test_5b_large.py::test_large_passes passed
+      1000000 lines, then test_5b_large.py::test_large_fails failed
+      1000000 lines in all

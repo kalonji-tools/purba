@@ -1,0 +1,144 @@
+## main | none | test_8a_breakpoint.py
+written before the debugger
+> /tmp/tmp.23RC25s2Jj/main.debug.none.test_8a_breakpoint/test_8a_breakpoint.py(5)test_stops()
+-> print("written after the debugger")
+(Pdb) 
+test_8a_breakpoint.py::test_stops raised: BdbQuit:
+1 case: 1 raised
+rerun 1 raised: purba @.purba/failed.q
+[exit 4]
+
+## main | none | test_8b_set_trace.py
+written before the debugger
+> /tmp/tmp.23RC25s2Jj/main.debug.none.test_8b_set_trace/test_8b_set_trace.py(8)test_stops()
+-> print("written after the debugger")
+(Pdb) 
+test_8b_set_trace.py::test_stops raised: BdbQuit:
+1 case: 1 raised
+rerun 1 raised: purba @.purba/failed.q
+[exit 4]
+
+## main | none | test_8c_replay.py
+> /tmp/tmp.23RC25s2Jj/main.debug.none.test_8c_replay/test_8c_replay.py(8)test_stops()
+-> assert handle > 2
+(Pdb) 
+test_8c_replay.py::test_stops raised: BdbQuit:
+1 case: 1 raised
+rerun 1 raised: purba @.purba/failed.q
+[exit 4]
+
+## main | none | test_8d_reader.py
+> /tmp/tmp.23RC25s2Jj/main.debug.none.test_8d_reader/test_8d_reader.py(5)test_stops()
+-> assert n == 41
+(Pdb) 
+test_8d_reader.py::test_stops raised: BdbQuit:
+1 case: 1 raised
+rerun 1 raised: purba @.purba/failed.q
+[exit 4]
+
+## main | none | test_8e_input.py
+a prompt: test_8e_input.py::test_asks raised: EOFError: EOF when reading a line
+1 case: 1 raised
+rerun 1 raised: purba @.purba/failed.q
+[exit 4]
+
+## main | terminal | test_8a_breakpoint.py
+written before the debugger
+> /tmp/tmp.23RC25s2Jj/main.debug.terminal.test_8a_breakpoint/test_8a_breakpoint.py(5)test_stops()
+-> print("written after the debugger")
+(Pdb) p n
+41
+(Pdb) c
+written after the debugger
+test_8a_breakpoint.py::test_stops passed
+1 case: 1 passed
+[exit 0, signal None]
+
+## main | terminal | test_8b_set_trace.py
+written before the debugger
+> /tmp/tmp.23RC25s2Jj/main.debug.terminal.test_8b_set_trace/test_8b_set_trace.py(8)test_stops()
+-> print("written after the debugger")
+(Pdb) p n
+41
+(Pdb) c
+written after the debugger
+test_8b_set_trace.py::test_stops failed
+    assert n == 42
+      expected  42
+      reading   41
+1 case: 1 failed
+rerun 1 failed: purba @.purba/failed.q
+[exit 1, signal None]
+
+## main | terminal | test_8c_replay.py
+> /tmp/tmp.23RC25s2Jj/main.debug.terminal.test_8c_replay/test_8c_replay.py(8)test_stops()
+-> assert handle > 2
+(Pdb) p n
+41
+(Pdb) c
+[!! no prompt and no end after 5 s; one Ctrl-C]
+[!! still alive 3 s after one Ctrl-C]
+[exit None, signal 1]
+
+## main | terminal | test_8d_reader.py
+> /tmp/tmp.23RC25s2Jj/main.debug.terminal.test_8d_reader/test_8d_reader.py(5)test_stops()
+-> assert n == 41
+(Pdb) p n
+41
+(Pdb) c
+test_8d_reader.py::test_stops passed
+1 case: 1 passed
+[exit 0, signal None]
+
+## main | terminal | test_8e_input.py
+a prompt: p n
+test_8e_input.py::test_asks passed
+1 case: 1 passed
+[exit 0, signal None]
+
+## main | to-a-file | test_8a_breakpoint.py
+[!! no prompt and no end after 5 s; one Ctrl-C]
+[!! still alive 3 s after one Ctrl-C]
+[exit None, signal 1]
+--- the file:
+written before the debugger
+> /tmp/tmp.23RC25s2Jj/main.debug.to-a-file.test_8a_breakpoint/test_8a_breakpoint.py(5)test_stops()
+-> print("written after the debugger")
+(Pdb) --KeyboardInterrupt--
+(Pdb) 
+## main | to-a-file | test_8b_set_trace.py
+[!! no prompt and no end after 5 s; one Ctrl-C]
+[!! still alive 3 s after one Ctrl-C]
+[exit None, signal 1]
+--- the file:
+written before the debugger
+> /tmp/tmp.23RC25s2Jj/main.debug.to-a-file.test_8b_set_trace/test_8b_set_trace.py(8)test_stops()
+-> print("written after the debugger")
+(Pdb) --KeyboardInterrupt--
+(Pdb) 
+## main | to-a-file | test_8c_replay.py
+[!! no prompt and no end after 5 s; one Ctrl-C]
+[!! still alive 3 s after one Ctrl-C]
+[exit None, signal 1]
+--- the file:
+> /tmp/tmp.23RC25s2Jj/main.debug.to-a-file.test_8c_replay/test_8c_replay.py(8)test_stops()
+-> assert handle > 2
+(Pdb) --KeyboardInterrupt--
+(Pdb) 
+## main | to-a-file | test_8d_reader.py
+[!! no prompt and no end after 5 s; one Ctrl-C]
+[!! still alive 3 s after one Ctrl-C]
+[exit None, signal 1]
+--- the file:
+> /tmp/tmp.23RC25s2Jj/main.debug.to-a-file.test_8d_reader/test_8d_reader.py(5)test_stops()
+-> assert n == 41
+(Pdb) --KeyboardInterrupt--
+(Pdb) 
+## main | to-a-file | test_8e_input.py
+[!! no prompt and no end after 5 s; one Ctrl-C]
+^Cpurba: interrupt: SIGINT; a second interrupt exits at once
+[exit None, signal 2]
+--- the file:
+a prompt: test_8e_input.py::test_asks interrupted
+1 case: 1 interrupted
+

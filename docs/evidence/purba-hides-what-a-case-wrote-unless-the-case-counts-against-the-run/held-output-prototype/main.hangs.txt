@@ -1,0 +1,72 @@
+## main | pipe kill | test_6b_hangs_at_load.py
+the module connects
+
+[exit -9] 1 of its 1 children were alive 0.5 s later, and this script ended them
+[left in the temp folder: nothing]
+
+## main | pipe kill | test_6_hangs.py
+connecting
+retry 1
+[exit -9] 2 of its 2 children were alive 0.5 s later, and this script ended them
+[left in the temp folder: nothing]
+
+## main | pipe once | test_6b_hangs_at_load.py
+the module connects
+purba: interrupt: SIGINT; a second interrupt exits at once
+1 case: 1 unreached
+
+[exit -2] 
+[left in the temp folder: nothing]
+
+## main | pipe once | test_6_hangs.py
+connecting
+retry 1purba: interrupt: SIGINT; a second interrupt exits at once
+test_6_hangs.py::test_hangs interrupted
+1 case: 1 interrupted
+
+[exit -2] 
+[left in the temp folder: nothing]
+
+## main | pipe twice | test_6c_goes_on.py
+purba: interrupt: SIGINT; a second interrupt exits at once
+
+[exit -2] 
+[left in the temp folder: nothing]
+
+## main | terminal kill | test_6b_hangs_at_load.py
+the module connects
+
+[exit None, signal 9] 0 of its 1 children were alive 0.5 s later, and this script ended them
+[left in the temp folder: nothing]
+
+## main | terminal kill | test_6_hangs.py
+connecting
+retry 1
+[exit None, signal 9] 0 of its 2 children were alive 0.5 s later, and this script ended them
+[left in the temp folder: nothing]
+
+## main | terminal once | test_6b_hangs_at_load.py
+the module connects
+^Cpurba: interrupt: SIGINT; a second interrupt exits at once
+1 case: 1 unreached
+
+[exit None, signal 2] 
+[left in the temp folder: nothing]
+
+## main | terminal once | test_6_hangs.py
+connecting
+retry 1^Cpurba: interrupt: SIGINT; a second interrupt exits at once
+test_6_hangs.py::test_hangs interrupted
+1 case: 1 interrupted
+
+[exit None, signal 2] 
+[left in the temp folder: nothing]
+
+## main | terminal twice | test_6c_goes_on.py
+connecting
+^Cpurba: interrupt: SIGINT; a second interrupt exits at once
+the test takes the interrupt, and goes on
+^C
+[exit None, signal 2] 
+[left in the temp folder: nothing]
+

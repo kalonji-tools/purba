@@ -65,7 +65,7 @@ The person picked it over a run that lets the warning pass, which prints nothing
 - **A replaced `warnings.showwarning` hides a warning from the check, and purba does not guard it.**
 - **A warning after the undo of the last stock does not count,** such as a `ResourceWarning` as the process exits.
 - **A warning that a `warns` sends on names the line of the `with`, and not the statement inside it.**
-- **A warning as the module compiles shows only on stderr, and fails no case,** such as the `SyntaxWarning` of an invalid escape like `"\d"`.
+- **A warning as the module compiles shows only in the text of the load, on stdout, and fails no case.** The `SyntaxWarning` of an invalid escape like `"\d"` is one. [purba hides what a case wrote, unless the case counts against the run, CPython itself wrote in it, or `passed-output` is on](purba-hides-what-a-case-wrote-unless-the-case-counts-against-the-run.md#decision-outcome) says when that text shows.
 - **A `SyntaxWarning` that CPython warns as it compiles shows only on the run that compiles its source.** A test that warns one by `compile()` gets no refusal for it either, and neither does a library that warns one by hand.
 
 ## Confirmation

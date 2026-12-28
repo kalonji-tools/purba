@@ -1,0 +1,3 @@
+3.12: test_9_place.py::test_width failed assert width == 80 expected 80 reading 132 
+3.13: test_9_place.py::test_width failed assert width == 80 expected 80 reading 132 
+3.14: test_9_place.py::test_width failed assert width == 80 expected 80 reading 132 

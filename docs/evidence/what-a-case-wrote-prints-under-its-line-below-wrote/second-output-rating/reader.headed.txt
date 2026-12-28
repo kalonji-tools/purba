@@ -1,0 +1,7 @@
+test_reader.py::test_reads_the_cents passed
+test_reader.py::test_reads_an_amount raised: KeyError: 'cents'
+    raised in read() at shop/reader.py:10
+    wrote:
+      reading row 8... 
+2 cases: 1 passed, 1 raised
+rerun 1 raised: purba @.purba/failed.q

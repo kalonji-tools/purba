@@ -1,0 +1,97 @@
+python 3.13.13
+## main test_12a_compile.py
+/tmp/tmp.WW6MzBU4ii/cases/test_12a_compile.py:14: SyntaxWarning: invalid escape sequence '\d'
+  pattern = "\d"
+/tmp/tmp.WW6MzBU4ii/cases/test_12a_compile.py:8: SyntaxWarning: assertion is always true, perhaps remove parentheses?
+  assert (1 == 2, "never checked")
+the module prints as it loads
+a pass that only prints
+test_12a_compile.py::test_a_tuple_assert_above_another_statement passed
+test_12a_compile.py::test_an_invalid_escape passed
+2 cases: 2 passed
+## exit 0
+## main test_12b_ignored.py
+a pass that only prints
+test_12b_ignored.py::test_a_pass_that_only_prints passed
+Exception ignored in: <function Handle.__del__ at 0x739f9cdf51c0>
+Traceback (most recent call last):
+  File "/tmp/tmp.WW6MzBU4ii/cases/test_12b_ignored.py", line 8, in __del__
+    raise RuntimeError("close failed")
+RuntimeError: close failed
+printed before the __del__
+test_12b_ignored.py::test_del_raises passed
+Exception ignored in atexit callback <function broken at 0x739f9cdf5120>:
+Traceback (most recent call last):
+  File "/tmp/tmp.WW6MzBU4ii/cases/test_12b_ignored.py", line 12, in broken
+    raise RuntimeError("atexit failed")
+RuntimeError: atexit failed
+test_12b_ignored.py::test_atexit_raises passed
+made.py:1: SyntaxWarning: assertion is always true, perhaps remove parentheses?
+test_12b_ignored.py::test_warns_as_it_compiles_a_string passed
+4 cases: 4 passed
+## exit 0
+## main test_12c_reloads.py
+/tmp/tmp.WW6MzBU4ii/cases/test_12c_reloads.py:10: SyntaxWarning: invalid escape sequence '\d'
+  pattern = "\d"
+/tmp/tmp.WW6MzBU4ii/cases/test_12c_reloads.py:10: SyntaxWarning: invalid escape sequence '\d'
+  pattern = "\d"
+test_12c_reloads.py::test_one passed
+/tmp/tmp.WW6MzBU4ii/cases/test_12c_reloads.py:10: SyntaxWarning: invalid escape sequence '\d'
+  pattern = "\d"
+test_12c_reloads.py::test_two passed
+2 cases: 2 passed
+## exit 0
+## bare test_12a_compile.py
+test_12a_compile.py::test_a_tuple_assert_above_another_statement passed
+test_12a_compile.py::test_an_invalid_escape passed
+2 cases: 2 passed
+## exit 0
+## bare test_12b_ignored.py
+test_12b_ignored.py::test_a_pass_that_only_prints passed
+test_12b_ignored.py::test_del_raises passed
+test_12b_ignored.py::test_atexit_raises passed
+test_12b_ignored.py::test_warns_as_it_compiles_a_string passed
+4 cases: 4 passed
+## exit 0
+## bare test_12c_reloads.py
+test_12c_reloads.py::test_one passed
+test_12c_reloads.py::test_two passed
+2 cases: 2 passed
+## exit 0
+## bare+cpython test_12a_compile.py
+/tmp/tmp.WW6MzBU4ii/cases/test_12a_compile.py:14: SyntaxWarning: invalid escape sequence '\d'
+  pattern = "\d"
+/tmp/tmp.WW6MzBU4ii/cases/test_12a_compile.py:8: SyntaxWarning: assertion is always true, perhaps remove parentheses?
+  assert (1 == 2, "never checked")
+the module prints as it loads
+test_12a_compile.py::test_a_tuple_assert_above_another_statement passed
+test_12a_compile.py::test_an_invalid_escape passed
+2 cases: 2 passed
+## exit 0
+## bare+cpython test_12b_ignored.py
+test_12b_ignored.py::test_a_pass_that_only_prints passed
+printed before the __del__
+Exception ignored in: <function Handle.__del__ at 0x770250c6bd80>
+Traceback (most recent call last):
+  File "/tmp/tmp.WW6MzBU4ii/cases/test_12b_ignored.py", line 8, in __del__
+    raise RuntimeError("close failed")
+RuntimeError: close failed
+test_12b_ignored.py::test_del_raises passed
+Exception ignored in atexit callback <function broken at 0x770250c6bce0>:
+Traceback (most recent call last):
+  File "/tmp/tmp.WW6MzBU4ii/cases/test_12b_ignored.py", line 12, in broken
+    raise RuntimeError("atexit failed")
+RuntimeError: atexit failed
+test_12b_ignored.py::test_atexit_raises passed
+made.py:1: SyntaxWarning: assertion is always true, perhaps remove parentheses?
+test_12b_ignored.py::test_warns_as_it_compiles_a_string passed
+4 cases: 4 passed
+## exit 0
+## bare+cpython test_12c_reloads.py
+/tmp/tmp.WW6MzBU4ii/cases/test_12c_reloads.py:10: SyntaxWarning: invalid escape sequence '\d'
+  pattern = "\d"
+test_12c_reloads.py::test_one passed
+test_12c_reloads.py::test_two passed
+2 cases: 2 passed
+## exit 0
+## left in the temp folder: 

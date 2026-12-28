@@ -62,7 +62,7 @@ flowchart LR
 - **A test that catches the panic runs on after it.** Its later code runs before it has its internal error.
 - **A hook that cannot be put back gives each later test of its module an internal error.** Each of those tests calls the hook.
 - **purba writes code around Rust's panic hook.** The wrap must call the hook it replaces, or the tester loses the text that [a line names its kind in the glossary's words](a-line-names-its-kind-in-the-glossarys-words.md#decision-outcome) keeps.
-- **stderr holds PyO3's banner and a Python traceback beside Rust's hook.** A panic that crosses a test's call prints both.
+- **PyO3's banner and a Python traceback stand beside the text of Rust's hook.** A panic that crosses a test's call prints both. All three go with the text of the case, on stdout, as [purba hides what a case wrote, unless the case counts against the run, CPython itself wrote in it, or `passed-output` is on](purba-hides-what-a-case-wrote-unless-the-case-counts-against-the-run.md#decision-outcome) says.
 
 ## Confirmation
 

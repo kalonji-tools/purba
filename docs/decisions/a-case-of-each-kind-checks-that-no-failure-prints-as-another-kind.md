@@ -16,7 +16,7 @@ It can also change into another kind in the line that reporting writes, or in th
 | clippy's `wildcard_enum_match_arm` refuses a `_` arm over three variants, and passes an `Err(error)` arm that takes every error | [issuecomment-6528571812.md L31-L42, L44](../evidence/a-case-of-each-kind-checks-that-no-failure-prints-as-another-kind/kind-gate-answers/issuecomment-6528571812.md) |
 | outside reporting, the word `failed` stands on 25 lines of 5 files in `crates/`, and one of those lines names a variable that prints nothing | [issuecomment-6528571812.md L47](../evidence/a-case-of-each-kind-checks-that-no-failure-prints-as-another-kind/kind-gate-answers/issuecomment-6528571812.md) |
 | the ruleset requires Build, and Build runs bats on Linux and macOS only | [`sign.yml`](https://github.com/kalonji-tools/purba/blob/77ed22a/.github/workflows/sign.yml#L26-L27), [`build.yml`](https://github.com/kalonji-tools/purba/blob/77ed22a/.github/workflows/build.yml#L160-L163) |
-| a panic that crosses a test's call prints Rust's hook, PyO3's banner and a Python traceback on stderr | [a panic inside a test gives that test an internal error](a-panic-inside-a-test-gives-that-test-an-internal-error.md#decision-outcome) |
+| a panic that crosses a test's call prints Rust's hook, PyO3's banner and a Python traceback on stderr | [a panic inside a test gives that test an internal error, L65 at `533e3822`](https://github.com/kalonji-tools/purba/blob/533e3822/docs/decisions/a-panic-inside-a-test-gives-that-test-an-internal-error.md?plain=1#L65) |
 
 ## Considered Options
 

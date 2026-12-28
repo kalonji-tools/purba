@@ -1,0 +1,10 @@
+test_handle.py::test_sends_a_word passed
+    wrote:
+      send to db-1 'hello'
+      Exception ignored in: <function Connection.__del__ at 0x7dbd603b5ee0>
+      Traceback (most recent call last):
+        File "/tmp/tmp.ytFlaVk9z8/shop/handle.py", line 12, in __del__
+          raise RuntimeError(f"the connection to {self.host} was never closed")
+      RuntimeError: the connection to db-1 was never closed
+test_handle.py::test_length_of_a_word passed
+2 cases: 2 passed

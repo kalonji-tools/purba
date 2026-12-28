@@ -1,0 +1,1 @@
+{"cases": 981, "passed": 956, "passed_that_write": 282, "to_stdout": 281, "to_stderr": 1, "lines": 848, "end_without_newline": 1, "not_passed": {"skipped": 25}, "failed_that_write": 0, "top": [["tests/test_columns.py::test_render", 91], ["tests/test_traceback.py::test_recursive", 65], ["tests/test_live.py::test_growing_display_autorefresh", 45]]}

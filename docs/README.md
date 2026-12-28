@@ -85,6 +85,7 @@
 - [A replay runs to the end of its test and undoes each stock, and what it leaves is a breach of its case](decisions/a-replay-runs-to-the-end-of-its-test-and-undoes-each-stock-and-what-it-leaves-is-a-breach-of-its-case.md)
 - [A test expects a raise by raises and a warning by warns](decisions/a-test-expects-a-raise-by-raises-and-a-warning-by-warns.md)
 - [A test names a module beside it only by its import line](decisions/a-test-names-a-module-beside-it-only-by-its-import-line.md)
+- [A test's stdout and stderr are never a terminal, and its stdin is empty, until it calls the debugger](decisions/a-tests-stdout-and-stderr-are-never-a-terminal-and-its-stdin-is-empty.md)
 - [A warning that the test does not expect is a project error of its case](decisions/a-warning-that-the-test-does-not-expect-is-a-project-error-of-its-case.md)
 - [A worker loads each module once, and command hands each module once](decisions/a-worker-loads-each-module-once.md)
 - [Each test runs in a process of its own](decisions/each-test-runs-in-a-process-of-its-own.md)
@@ -95,6 +96,7 @@
 - [purba can run the cases of a module side by side from the module's zygote, and runs the modules in turn](decisions/purba-can-run-the-cases-of-a-module-side-by-side-from-the-modules-zygote-and-runs-the-modules-in-turn.md)
 - [purba cancels and names each task that an async case leaves, and the case keeps its outcome](decisions/purba-cancels-and-names-each-task-that-an-async-case-leaves-and-the-case-keeps-its-outcome.md)
 - [purba ends each child that the process of a case leaves alive](decisions/purba-ends-each-child-that-the-process-of-a-case-leaves-alive.md)
+- [purba hides what a case wrote, unless the case counts against the run, CPython itself wrote in it, or `passed-output` is on](decisions/purba-hides-what-a-case-wrote-unless-the-case-counts-against-the-run.md)
 - [purba interrupts each case that still runs at a refused write](decisions/purba-interrupts-each-case-that-still-runs-at-a-refused-write.md)
 - [purba puts a case's temporary directory back after each fork that reads an expectation alone](decisions/purba-puts-a-cases-temporary-directory-back-after-each-fork-that-reads-an-expectation-alone.md)
 - [purba puts a test module's base folder first on sys.path](decisions/purba-puts-a-test-modules-base-folder-first-on-sys-path.md)
@@ -163,10 +165,12 @@
 - [A run exits 0 only when it checked something and every case passed or is a known failure](decisions/a-run-exits-0-only-when-it-checked-something-and-every-test-passed.md)
 - [A test that selection refuses prints before any test runs](decisions/a-test-that-selection-refuses-prints-before-any-test-runs.md)
 - [Command hands reporting each line from before execution takes the module](decisions/command-hands-reporting-each-line-from-before-dispatch-takes-the-module.md)
+- [purba hides what a case wrote, unless the case counts against the run, CPython itself wrote in it, or `passed-output` is on](decisions/purba-hides-what-a-case-wrote-unless-the-case-counts-against-the-run.md)
 - [Reporting renders the exit code, and command returns it](decisions/reporting-renders-the-exit-code-and-command-returns-it.md)
 - [Reporting writes each line as execution hands it the test](decisions/reporting-writes-each-line-as-dispatch-hands-it-the-test.md)
 - [The refusal of a check in the practice tier says where a test suppresses it](decisions/the-refusal-of-a-check-in-the-practice-tier-says-where-a-test-suppresses-it.md)
 - [The report names only the free-threaded flag](decisions/the-report-names-only-the-free-threaded-flag.md)
+- [What a case wrote prints under its line, below `wrote:` and after six spaces](decisions/what-a-case-wrote-prints-under-its-line-below-wrote.md)
 
 ### the Rust/Python seam
 
@@ -198,6 +202,7 @@
 ### configuration
 
 - [A folder of pythonpath that does not exist is a project error](decisions/a-folder-of-pythonpath-that-does-not-exist-is-a-project-error.md)
+- [purba hides what a case wrote, unless the case counts against the run, CPython itself wrote in it, or `passed-output` is on](decisions/purba-hides-what-a-case-wrote-unless-the-case-counts-against-the-run.md)
 - [purba names every name the fewest edits from an unknown word, within a third of it outside a query](decisions/purba-names-every-name-the-fewest-edits-from-an-unknown-word-within-a-third-of-it-outside-a-query.md)
 - [purba puts the folders of pythonpath after the base folder](decisions/purba-puts-the-folders-of-pythonpath-after-the-base-folder.md)
 - [purba reads configuration from six levels, and the higher level overwrites the lower](decisions/purba-reads-configuration-from-six-levels.md)

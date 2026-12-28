@@ -1,0 +1,193 @@
+python 3.12.15
+## test_10_replay_reads.py
+test_10_replay_reads.py::test_isatty passed
+test_10_replay_reads.py::test_kind_and_size_of_stdout passed
+2 cases: 2 passed
+## test_11_reading_prints.py
+test_11_reading_prints.py::test_reading_prints failed
+    assert n == 2
+      expected  2
+      reading   1
+    assert loud(n) == 3
+      expected  3
+      reading   1
+    assert loud(n) == 4
+      expected  4
+      reading   1
+    the test
+    loud(1) runs
+    loud(1) runs
+1 case: 1 failed
+rerun 1 failed: purba @.purba/failed.q
+## test_1_outcomes.py
+test_1_outcomes.py::test_passes passed
+test_1_outcomes.py::test_fails failed
+    assert n == 2
+      expected  2
+      reading   1
+    fails: one on stdout
+    fails: two on stderr
+    fails: three on stdout
+test_1_outcomes.py::test_raises raised: ValueError: invalid literal for int() with base 10: 'x'
+    raises: one on stdout
+    raises: two on stderr
+    raises: three on stdout
+test_1_outcomes.py::test_known_failure known failure: later
+test_1_outcomes.py::test_known_failure_passes failed: a known failure passed, so remove its mark
+    known failure passes: one on stdout
+    known failure passes: two on stderr
+    known failure passes: three on stdout
+test_1_outcomes.py::test_passes_beside_a_project_error passed
+    beside a project error: one on stdout
+    beside a project error: two on stderr
+    beside a project error: three on stdout
+    Exception in thread Thread-1 (int):
+    Traceback (most recent call last):
+      File "/home/snregales/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/threading.py", line 1075, in _bootstrap_inner
+        self.run()
+      File "/home/snregales/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/threading.py", line 1012, in run
+        self._target(*self._args, **self._kwargs)
+    ValueError: invalid literal for int() with base 10: 'x'
+test_1_outcomes.py::test_passes_beside_a_project_error project error: thread Thread-1 (int) raised ValueError: invalid literal for int() with base 10: 'x'
+6 cases: 2 passed, 2 failed, 1 raised, 1 known failure; 1 project error
+rerun 2 failed, 1 raised: purba @.purba/failed.q
+## test_2_text.py
+test_2_text.py::test_no_newline failed
+    assert n == 2
+      expected  2
+      reading   1
+    50%...
+test_2_text.py::test_forges_a_line failed
+    assert n == 2
+      expected  2
+      reading   1
+    test_2_text.py::test_ghost passed
+        n == 2
+          expected  2
+test_2_text.py::test_colour_left_on failed
+    assert n == 2
+      expected  2
+      reading   1
+    ^[[31mred, and never reset
+test_2_text.py::test_progress_bar failed
+    assert n == 2
+      expected  2
+      reading   1
+    ^M10%^M50%^M100%^Mtest_2_text.py::test_ghost passed
+test_2_text.py::test_not_utf8 failed
+    assert n == 2
+      expected  2
+      reading   1
+    cafM-i M-^?^@ end
+5 cases: 5 failed
+rerun 5 failed: purba @.purba/failed.q
+## test_3_writers.py
+test_3_writers.py::test_os_write failed
+    assert n == 2
+      expected  2
+      reading   1
+    python first
+    os.write second
+    python third
+test_3_writers.py::test_child_process failed
+    assert n == 2
+      expected  2
+      reading   1
+    before the child
+    child on stdout
+    child on stderr
+    after the child
+test_3_writers.py::test_child_truncates failed
+    assert n == 2
+      expected  2
+      reading   1
+    child by /dev/stdout
+    after the child
+test_3_writers.py::test_child_appends failed
+    assert n == 2
+      expected  2
+      reading   1
+    before the child
+    child by /dev/stdout
+    after the child
+test_3_writers.py::test_thread_after_the_return failed
+    assert n == 2
+      expected  2
+      reading   1
+    the thread, after the test returned
+test_3_writers.py::test_a_process_lives_on project error: [unexpected-warning] line 52 gave ResourceWarning: subprocess 3705116 is still running (/home/snregales/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/subprocess.py:1127), and a test expects a warning by warns
+    before the process
+    it lives
+test_3_writers.py::test_after_it failed
+    assert n == 2
+      expected  2
+      reading   1
+    the next case
+7 cases: 6 failed, 1 blocked; 1 project error
+rerun 6 failed, 1 blocked: purba @.purba/failed.q
+## test_4_around.py
+test_4_around.py::test_passes passed
+test_4_around.py::test_fails failed
+    assert n == 3
+      expected  3
+      reading   2
+    the fixture builds
+    the stock opens
+    the test
+    the undo of the stock
+    the atexit function
+2 cases: 1 passed, 1 failed
+rerun 1 failed: purba @.purba/failed.q
+## test_5_ends.py
+test_5_ends.py::test_os_exit raised: its process exited 3 before its outcome
+    M-bM-^ZM-  line 9 reads the private name _exit
+    a whole line
+test_5_ends.py::test_killed raised: its process died by SIGKILL
+    a whole line
+test_5_ends.py::test_stderr_part raised: its process exited 3 before its outcome
+    M-bM-^ZM-  line 20 reads the private name _exit
+3 cases: 3 raised
+rerun 3 raised: purba @.purba/failed.q
+## test_7a_load_passes.py
+test_7a_load_passes.py::test_passes passed
+test_7a_load_passes.py::test_fails failed
+    assert n == 2
+      expected  2
+      reading   1
+    the test
+2 cases: 1 passed, 1 failed
+rerun 1 failed: purba @.purba/failed.q
+## test_7b_load_raises.py
+test_7b_load_raises.py project error: ValueError: invalid literal for int() with base 10: 'x'
+    the module loads
+    the module's atexit function
+test_7b_load_raises.py::test_one blocked: test_7b_load_raises.py did not load
+test_7b_load_raises.py::test_two blocked: test_7b_load_raises.py did not load
+2 cases: 2 blocked; 1 project error
+rerun 2 blocked: purba @.purba/failed.q
+## test_7c_load_repeats.py
+test_7c_load_repeats.py::test_passes passed
+test_7c_load_repeats.py::test_fails failed
+    assert n == 2
+      expected  2
+      reading   1
+    the test
+2 cases: 1 passed, 1 failed
+rerun 1 failed: purba @.purba/failed.q
+## test_9_place.py
+test_9_place.py::test_stdout passed
+test_9_place.py::test_stderr passed
+test_9_place.py::test_stdin passed
+test_9_place.py::test_stdin_is_empty passed
+test_9_place.py::test_width passed
+test_9_place.py::test_line_buffering passed
+test_9_place.py::test_controlling_terminal passed
+test_9_place.py::test_other_descriptors passed
+test_9_place.py::test_environment failed
+    assert seen == {}
+      expected  {}
+      reading   {'TERM': 'xterm'}
+9 cases: 8 passed, 1 failed
+rerun 1 failed: purba @.purba/failed.q
+## left alive: 0
+## left in the temp folder: 
