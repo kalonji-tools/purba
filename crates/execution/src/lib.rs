@@ -154,6 +154,11 @@ pub fn set_hooks() -> pyo3::PyResult<()> {
     interrupt::install()
 }
 
+/// Says that the run ended, so that no timer of the run ends the process later.
+pub fn run_ended() {
+    interrupt::run_ended();
+}
+
 /// Whether purba's signal handler kept an interrupt.
 ///
 /// A signal that waits runs the signal handler before this check. Before Python

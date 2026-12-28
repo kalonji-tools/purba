@@ -78,6 +78,7 @@ fn main(py: Python<'_>) -> u8 {
         // `resume_unwind` started the panic.
         Err(payload) => internal(payload.as_ref()),
     };
+    purba_execution::run_ended();
     if code == 125 {
         ask_for_report(py);
     }

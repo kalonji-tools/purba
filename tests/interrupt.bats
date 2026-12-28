@@ -20,9 +20,10 @@ bats_require_minimum_version 1.5.0
 # exists, and half a second later, it sends the first signal to that group. It
 # sends each further signal one second after the one before. The signals are
 # SIGINT by default, or the names after <hold>, such as `INT TERM`. With
-# `none`, it sends no signal. With `ignored`, purba starts with SIGINT ignored,
-# and gets one SIGINT. With `masked` first, purba starts with SIGINT and the
-# signals named after it masked, and gets those signals, or no signal. With
+# `none`, it sends no signal. With `ignored` first, purba starts with the signal
+# named after it ignored, or else SIGINT, and gets that signal once. With
+# `masked` first, purba starts with SIGINT and the signals named after it
+# masked, and gets those signals, or no signal. With
 # `alone` first, each signal goes to purba alone, and not to its group. With
 # `forwarded`, purba gets one SIGINT alone, and 50 ms later each other process
 # of its group gets one, as a signal to the group can reach them after purba
@@ -31,7 +32,8 @@ bats_require_minimum_version 1.5.0
 # It reads stdout only <hold> seconds after the last signal. A pipe holds less
 # than a line of 300 KB, so purba waits in its write until then. It prints
 # purba's stdout and stderr, then a line on stderr that says how purba ended.
-# It kills purba when purba lives 30 seconds after that.
+# It kills purba when purba lives 30 seconds after that. The file `took` holds
+# the whole seconds from the first signal to the end of purba.
 interrupt() {
   local purba
   purba=$(command -v purba)
@@ -39,7 +41,9 @@ interrupt() {
 import os, signal, subprocess, sys, time
 
 purba, module, hold, *names = sys.argv[1:]
-ignored = names == ["ignored"]
+ignored = names[:1] == ["ignored"]
+if ignored:
+    names = names[1:]
 forwarded = names == ["forwarded"]
 alone = names[:1] == ["alone"]
 if alone:
@@ -47,12 +51,15 @@ if alone:
 masked = names[:1] == ["masked"]
 if masked:
     names = names[1:] or ["none"]
-if ignored or forwarded or not names:
+if forwarded or not names:
     names = ["INT"]
-disposition = signal.SIG_IGN if ignored else signal.SIG_DFL
 held = {signal.SIGINT} | {getattr(signal, "SIG" + name) for name in names if name != "none"}
 def start():
-    signal.signal(signal.SIGINT, disposition)
+    # `bats --jobs` ignores both.
+    for signum in (signal.SIGINT, signal.SIGALRM):
+        signal.signal(signum, signal.SIG_DFL)
+    if ignored:
+        signal.signal(getattr(signal, "SIG" + names[0]), signal.SIG_IGN)
     if masked:
         signal.pthread_sigmask(signal.SIG_BLOCK, held)
 child = subprocess.Popen(
@@ -69,7 +76,9 @@ if names != ["none"]:
             child.kill()
             sys.exit("the test never wrote the marker")
         time.sleep(0.01)
-    for wait, name in zip([0.5] + [1] * len(names), names):
+    time.sleep(0.5)
+    first = time.monotonic()
+    for wait, name in zip([0] + [1] * len(names), names):
         time.sleep(wait)
         send = os.kill if alone or forwarded else os.killpg
         send(child.pid, getattr(signal, "SIG" + name))
@@ -86,6 +95,9 @@ except subprocess.TimeoutExpired:
     os.killpg(child.pid, signal.SIGKILL)
     out, err = child.communicate()
     sys.stderr.write("purba lived 30 seconds after the last signal\n")
+if names != ["none"]:
+    with open("took", "w") as took:
+        took.write(str(int(time.monotonic() - first)))
 sys.stdout.write(out.decode())
 sys.stderr.write(err.decode())
 code = child.returncode
@@ -93,6 +105,16 @@ sys.stderr.write(
     f"purba ended by {signal.Signals(-code).name}\n" if code < 0 else f"purba exited {code}\n"
 )
 PY
+}
+
+# Runs `interrupt` on the module of the folder <folder>, side by side with the
+# rest of the test. The files `out` and `err` of the folder hold what it prints.
+# fd 3 is the one that bats waits on.
+beside() {
+  local folder=$1
+  shift
+  cp pyproject.toml "${folder}"
+  (cd "${folder}" && interrupt "$@" >out 2>err) 3>&- &
 }
 
 # The text of an exception of 300 KB, which a pipe cannot hold, and the line
@@ -1168,6 +1190,230 @@ LINES
   done
 }
 
+# A shell sends its jobs a SIGHUP when its terminal closes, and then the kernel
+# sends one.
+@test "two SIGHUPs of one closed terminal let the finally block of the test finish" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import time' 'from pathlib import Path' \
+    'def test_one():' '    try:' '        Path("marker").touch()' '        time.sleep(3)' \
+    '    finally:' '        time.sleep(2)' '        Path("finally").touch()' \
+    'def test_two():' '    Path("two").touch()' >test_closed.py
+
+  run -0 --separate-stderr interrupt test_closed.py 0 HUP HUP
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_closed.py::test_one interrupted
+2 cases: 1 interrupted, 1 unreached
+LINES
+  [[ "${stderr}" == "purba: interrupt: SIGHUP${SECOND}"$'\npurba ended by SIGHUP' ]] || false
+  [[ -e finally ]] || false
+  [[ ! -e two ]]
+}
+
+# A process that a kill ends can live on for a moment as it exits, so the check
+# waits up to two seconds.
+@test "10 seconds after a first SIGHUP, a load, a test, a cleanup and a zygote that still run end" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  mkdir load call cleanup zygote both
+  printf '%s\n' 'import os' 'from pathlib import Path' \
+    'Path("group").write_text(str(os.getpgrp()))' \
+    'Path("marker").touch()' 'sum(range(10**10))' \
+    'def test_one():' '    assert 1 == 1' >load/test_end.py
+  printf '%s\n' 'import os' 'from pathlib import Path' \
+    'def test_one():' '    Path("group").write_text(str(os.getpgrp()))' \
+    '    Path("marker").touch()' '    sum(range(10**10))' >call/test_end.py
+  printf '%s\n' 'import os, time' 'from pathlib import Path' \
+    'def test_one():' '    Path("group").write_text(str(os.getpgrp()))' \
+    '    try:' '        Path("marker").touch()' '        time.sleep(3)' \
+    '    finally:' '        time.sleep(13)' '        Path("finally").touch()' >cleanup/test_end.py
+  # purba learns of this first SIGHUP from the test's process alone.
+  printf '%s\n' 'import atexit, os, signal, time' 'from pathlib import Path' \
+    'Path("group").write_text(str(os.getpgrp()))' \
+    'def slow():' '    Path("marker").touch()' '    time.sleep(25)' \
+    'atexit.register(slow)' \
+    'def test_one():' '    atexit.unregister(slow)' \
+    '    os.kill(os.getpid(), signal.SIGHUP)' >zygote/test_end.py
+  # purba gets this SIGHUP itself, and 4 seconds later from the test's process.
+  printf '%s\n' 'import atexit, os, time' 'from pathlib import Path' \
+    'Path("group").write_text(str(os.getpgrp()))' \
+    'def slow():' '    time.sleep(25)' \
+    'atexit.register(slow)' \
+    'def test_one():' '    atexit.unregister(slow)' '    try:' \
+    '        Path("marker").touch()' '        time.sleep(3)' \
+    '    finally:' '        time.sleep(4)' >both/test_end.py
+
+  beside load test_end.py 0 HUP
+  beside call test_end.py 0 HUP HUP HUP
+  beside cleanup test_end.py 0 HUP
+  beside zygote test_end.py 0 HUP
+  beside both test_end.py 0 HUP
+  wait
+
+  for name in load call cleanup zygote both; do
+    cd "${BATS_TEST_TMPDIR}/${name}"
+    diff -u - err <<LINES
+purba: interrupt: SIGHUP${SECOND}
+purba ended by SIGHUP
+LINES
+    # The test of `zygote` sent its SIGHUP half a second before `took` starts.
+    case "${name}" in
+      zygote) [[ "$(<took)" =~ ^[89]$ ]] || false ;;
+      both) [[ "$(<took)" =~ ^1[01]$ ]] || false ;;
+      *) [[ ! -s out && "$(<took)" =~ ^1[01]$ ]] || false ;;
+    esac
+    local group tries=0
+    group=$(<group)
+    while pgrep -g "${group}" >/dev/null && ((tries++ < 20)); do
+      sleep 0.1
+    done
+    run -1 pgrep -g "${group}"
+  done
+  [[ ! -e "${BATS_TEST_TMPDIR}/cleanup/finally" ]]
+}
+
+@test "a program that calls purba's _main outlives the 10 seconds, and its next SIGHUP ends it" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  local python name
+  python=$(command -v purba)
+  python=${python%/*}/python
+  mkdir during after
+  cp pyproject.toml during
+  cp pyproject.toml after
+  printf '%s\n' 'import os, signal, time' \
+    'def test_one():' '    os.kill(int(os.environ["HOST"]), signal.SIGHUP)' \
+    '    time.sleep(3)' >during/test_host.py
+  printf '%s\n' 'def test_one():' '    assert 1 == 1' >after/test_host.py
+  printf '%s\n' 'import os, signal, sys, time' 'import purba' \
+    'signal.signal(signal.SIGALRM, lambda *_: print("its own alarm", flush=True))' \
+    'os.environ["HOST"] = str(os.getpid())' 'sys.argv = ["purba", "test_host.py"]' >during/host.py
+  cp during/host.py after
+  # The first interrupt stays, so the second run ends at once.
+  printf '%s\n' 'purba._main()' 'signal.alarm(1)' 'purba._main()' >>during/host.py
+  printf '%s\n' 'signal.alarm(3)' 'purba._main()' 'time.sleep(4)' \
+    'os.kill(os.getpid(), signal.SIGHUP)' >>after/host.py
+
+  for name in during after; do
+    printf '%s\n' 'time.sleep(11)' 'print("the program goes on", flush=True)' \
+      'os.kill(os.getpid(), signal.SIGHUP)' 'time.sleep(1)' \
+      'print("the next SIGHUP did not end it", flush=True)' >>"${name}/host.py"
+    (cd "${name}" && { "${python}" host.py >out 2>err || echo "exit $?" >>out; }) 3>&- &
+  done
+  wait
+
+  diff -u - during/out <<'LINES'
+test_host.py::test_one interrupted
+1 case: 1 interrupted
+its own alarm
+the program goes on
+exit 129
+LINES
+  diff -u - after/out <<'LINES'
+test_host.py::test_one passed
+1 case: 1 passed
+its own alarm
+the program goes on
+exit 129
+LINES
+  [[ "$(<during/err)" == "purba: interrupt: SIGHUP${SECOND}" ]] || false
+  [[ "$(<after/err)" == "purba: interrupt: SIGHUP${SECOND}" ]]
+}
+
+@test "two SIGHUPs in the second run of one program let the finally block of the test finish" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'def test_one():' '    assert 1 == 1' >test_first.py
+  printf '%s\n' 'import os, signal, time' 'from pathlib import Path' \
+    'HOST = int(os.environ["HOST"])' \
+    'def test_one():' '    try:' '        os.kill(HOST, signal.SIGHUP)' '        time.sleep(3)' \
+    '    finally:' '        os.kill(HOST, signal.SIGHUP)' '        time.sleep(1)' \
+    '        Path("finally").touch()' >test_second.py
+  printf '%s\n' 'import os, sys' 'import purba' 'os.environ["HOST"] = str(os.getpid())' \
+    'for module in ("test_first.py", "test_second.py"):' \
+    '    sys.argv = ["purba", module]' '    purba._main()' >host.py
+  local purba
+  purba=$(command -v purba)
+
+  run -129 --separate-stderr "${purba%/*}/python" host.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_first.py::test_one passed
+1 case: 1 passed
+test_second.py::test_one interrupted
+1 case: 1 interrupted
+LINES
+  [[ -e finally ]]
+}
+
+@test "each pair of interrupts but two SIGHUPs ends purba at once by the second" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  local pairs=(INT-INT INT-TERM INT-HUP TERM-INT TERM-TERM TERM-HUP HUP-INT HUP-TERM)
+  for pair in "${pairs[@]}"; do
+    mkdir "${pair}"
+    printf '%s\n' 'import time' 'from pathlib import Path' \
+      'def test_one():' '    try:' '        Path("marker").touch()' '        time.sleep(3)' \
+      '    finally:' '        time.sleep(5)' '        Path("finally").touch()' \
+      >"${pair}/test_pair.py"
+    beside "${pair}" test_pair.py 0 "${pair%-*}" "${pair#*-}"
+  done
+  wait
+
+  for pair in "${pairs[@]}"; do
+    diff -u - "${pair}/err" <<LINES
+purba: interrupt: SIG${pair%-*}${SECOND}
+purba ended by SIG${pair#*-}
+LINES
+    [[ ! -s "${pair}/out" ]] || false
+    [[ ! -e "${pair}/finally" ]] || false
+  done
+}
+
+@test "a finally block that takes 13 seconds after a Ctrl-C or a SIGTERM finishes" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  for name in INT TERM; do
+    mkdir "${name}"
+    printf '%s\n' 'import time' 'from pathlib import Path' \
+      'def test_one():' '    try:' '        Path("marker").touch()' '        time.sleep(3)' \
+      '    finally:' '        time.sleep(13)' '        Path("finally").touch()' \
+      >"${name}/test_slow.py"
+    beside "${name}" test_slow.py 0 "${name}"
+  done
+  wait
+
+  for name in INT TERM; do
+    diff -u - "${name}/err" <<LINES
+purba: interrupt: SIG${name}${SECOND}
+purba ended by SIG${name}
+LINES
+    [[ -e "${name}/finally" ]] || false
+  done
+}
+
+@test "a SIGHUP that the parent ignores, as nohup does, stays ignored" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import time' 'from pathlib import Path' \
+    'def test_one():' '    Path("marker").touch()' '    time.sleep(1)' \
+    '    assert 1 == 1' >test_nohup.py
+
+  run -0 --separate-stderr interrupt test_nohup.py 0 ignored HUP
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_nohup.py::test_one passed
+1 case: 1 passed
+LINES
+  [[ "${stderr}" == 'purba exited 0' ]]
+}
+
+@test "a test that its own alarm ends is raised by SIGALRM, and the next test runs" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import signal, time' \
+    'def test_one():' '    signal.alarm(1)' '    time.sleep(5)' \
+    'def test_two():' '    assert 1 == 1' >test_alarm.py
+
+  run -0 --separate-stderr interrupt test_alarm.py 0 none
+
+  [[ "${lines[0]}" == 'test_alarm.py::test_one raised: its process died by SIGALRM' ]] || false
+  [[ "${lines[1]}" == 'test_alarm.py::test_two passed' ]]
+}
+
 @test "a second Ctrl-C ends purba at once by SIGINT, even while a finally block runs C code" {
   cd "${BATS_TEST_TMPDIR:?set by bats}"
   printf '%s\n' 'import time' 'from pathlib import Path' \
@@ -1201,19 +1447,6 @@ LINES
     sleep 0.1
   done
   run -1 pgrep -g "${group}"
-}
-
-@test "SIGINT and then SIGTERM make a second interrupt, and purba dies by SIGTERM" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
-  printf '%s\n' 'import time' 'from pathlib import Path' \
-    'def test_one():' '    try:' '        Path("marker").touch()' '        time.sleep(3)' \
-    '    finally:' '        time.sleep(5)' '        Path("finally").touch()' >test_then_term.py
-
-  run -0 --separate-stderr interrupt test_then_term.py 0 INT TERM
-
-  [[ -z "${output}" ]] || false
-  [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGTERM' ]] || false
-  [[ ! -e finally ]]
 }
 
 @test "a second Ctrl-C ends purba at once by SIGINT, when the first lands in a test's C code" {

@@ -8,7 +8,9 @@
 //! of the C handler of `CPython`. As the first interrupt signal arrives, the
 //! native handler prints purba's interrupt line, even while purba or a test runs
 //! C code. purba forwards the signal to the test's process, or else to the
-//! zygote. A second interrupt signal ends purba at once.
+//! zygote. A second interrupt signal ends purba at once, but a SIGHUP after a
+//! SIGHUP does not. 10 seconds after a first SIGHUP, a run that still goes on
+//! ends as at a second interrupt signal.
 //! Once Python finalizes, purba dies by the interrupt that it kept, or else by
 //! the one that arrived.
 //!
@@ -44,6 +46,16 @@ static ADOPTED: AtomicBool = AtomicBool::new(false);
 
 /// Whether a handler printed purba's interrupt line.
 static PRINTED: AtomicBool = AtomicBool::new(false);
+
+/// Whether the run goes on: from `install` to `run_ended`.
+static RUNNING: AtomicBool = AtomicBool::new(false);
+
+/// Whether a first SIGHUP started purba's timer in this run.
+static TIMED: AtomicBool = AtomicBool::new(false);
+
+/// The handler that the operating system had for SIGALRM before purba's timer
+/// started.
+static BEFORE_ALARM: AtomicUsize = AtomicUsize::new(0);
 
 /// Whether a test's call or a load runs now.
 static CALLING: AtomicBool = AtomicBool::new(false);
@@ -104,12 +116,13 @@ impl SignalHandler {
     fn __call__(&self, py: Python<'_>, signum: i32, _frame: &Bound<'_, PyAny>) -> PyResult<()> {
         // A signal that only the C handler of `CPython` took is noted as
         // arrived here.
-        let _ = ARRIVED.compare_exchange(0, signum, Ordering::SeqCst, Ordering::SeqCst);
+        arrive(signum);
         if KEPT
             .compare_exchange(0, signum, Ordering::SeqCst, Ordering::SeqCst)
             .is_err()
             && !ADOPTED.swap(false, Ordering::SeqCst)
             && is_purba()
+            && !hung_up_again(signum)
         {
             // Two signals waited at once. Python took the second before the
             // native handler could see it, so that handler could not end purba.
@@ -208,7 +221,7 @@ fn action(signum: i32) -> libc::sighandler_t {
 /// signals that wait at once then reach it one after the other.
 fn set_action(signum: i32, handler: libc::sighandler_t) {
     // SAFETY: `sigemptyset` initializes the mask of `new`, and each number is one
-    // of `SIGNALS`, or a signal that the kernel sent.
+    // of `SIGNALS`, or SIGALRM.
     unsafe {
         let mut new = std::mem::zeroed::<libc::sigaction>();
         libc::sigemptyset(&raw mut new.sa_mask);
@@ -247,34 +260,23 @@ const fn interrupt_line(signum: i32) -> &'static [u8] {
 /// The C handler of `CPython` only marks the signal as waiting, and purba's
 /// signal handler runs at the next line of Python:
 /// <https://github.com/python/cpython/blob/v3.15.2/Modules/signalmodule.c#L338-L369>
-/// So a second interrupt ends purba at once. A zygote and a test's process
-/// ignore each interrupt after their first, since one Ctrl-C reaches them twice:
-/// from the group, and from purba. purba forwards each first interrupt to the
-/// test's process, or else to the zygote. A second interrupt ends those
-/// processes, then purba. The handler gives the interrupted code back its
-/// `errno`, as the C handler of `CPython` does.
+/// So a second interrupt ends purba at once, but for a SIGHUP after a SIGHUP. A
+/// zygote and a test's process ignore each interrupt after their first, since
+/// one Ctrl-C reaches them twice: from the group, and from purba. purba forwards
+/// each first interrupt to the test's process, or else to the zygote. A second
+/// interrupt ends those processes, then purba. The handler gives the interrupted
+/// code back its `errno`, as the C handler of `CPython` does.
 extern "C" fn native_handler(signum: libc::c_int) {
     let errno = errno();
     // SAFETY: `errno` is the address of this thread's `errno`.
     let saved = unsafe { *errno };
-    if ARRIVED
-        .compare_exchange(0, signum, Ordering::SeqCst, Ordering::SeqCst)
-        .is_err()
-    {
-        if !is_purba() {
+    if !arrive(signum) {
+        if !is_purba() || hung_up_again(signum) {
             // SAFETY: `errno` is the address of this thread's `errno`.
             unsafe { *errno = saved };
             return;
         }
-        end_children();
-        set_action(signum, libc::SIG_DFL);
-        change_mask(libc::SIG_UNBLOCK, &[signum]);
-        // SAFETY: `raise` takes a signal number that the kernel sent. `exit`
-        // may not run in a signal handler, and `_exit` may.
-        unsafe {
-            libc::raise(signum);
-            libc::_exit(128 + signum)
-        }
+        end_by(signum);
     }
     if is_purba() {
         forward(signum);
@@ -294,6 +296,63 @@ extern "C" fn native_handler(signum: libc::c_int) {
     }
     // SAFETY: `errno` is the address of this thread's `errno`.
     unsafe { *errno = saved };
+}
+
+/// The seconds that the run has to end after a first SIGHUP.
+const GRACE: libc::c_uint = 10;
+
+/// Notes `signum` as arrived when it is the first, and says whether it is. When
+/// it is a SIGHUP, the run then has `GRACE` seconds left. It calls only functions
+/// that a signal handler may call.
+fn arrive(signum: libc::c_int) -> bool {
+    let first = ARRIVED
+        .compare_exchange(0, signum, Ordering::SeqCst, Ordering::SeqCst)
+        .is_ok();
+    if first && signum == libc::SIGHUP && is_purba() && RUNNING.load(Ordering::SeqCst) {
+        BEFORE_ALARM.store(action(libc::SIGALRM), Ordering::SeqCst);
+        TIMED.store(true, Ordering::SeqCst);
+        let overdue = overdue as extern "C" fn(libc::c_int);
+        set_action(libc::SIGALRM, overdue as libc::sighandler_t);
+        // SAFETY: `alarm` takes any number of seconds.
+        unsafe { libc::alarm(GRACE) };
+    }
+    first
+}
+
+/// Stops the timer that a first SIGHUP started in this run, and gives SIGALRM
+/// back the handler that it had. A program that called `_main` can go on after
+/// the run, with an alarm of its own.
+pub fn run_ended() {
+    RUNNING.store(false, Ordering::SeqCst);
+    if TIMED.swap(false, Ordering::SeqCst) {
+        // SAFETY: `alarm` takes any number of seconds, and 0 stops the timer.
+        unsafe { libc::alarm(0) };
+        set_action(libc::SIGALRM, BEFORE_ALARM.load(Ordering::SeqCst));
+    }
+}
+
+/// Whether `signum` is a SIGHUP after a first SIGHUP, while the run goes on.
+fn hung_up_again(signum: libc::c_int) -> bool {
+    signum == libc::SIGHUP && first() == libc::SIGHUP && RUNNING.load(Ordering::SeqCst)
+}
+
+/// Runs in purba `GRACE` seconds after a first SIGHUP.
+extern "C" fn overdue(_: libc::c_int) {
+    end_by(libc::SIGHUP);
+}
+
+/// Ends the zygote and the test's process, and then purba by the signal
+/// `signum`. It calls only functions that a signal handler may call.
+fn end_by(signum: libc::c_int) -> ! {
+    end_children();
+    set_action(signum, libc::SIG_DFL);
+    change_mask(libc::SIG_UNBLOCK, &[signum]);
+    // SAFETY: `signum` is one of `SIGNALS`. `exit` may not run in a signal
+    // handler, and `_exit` may.
+    unsafe {
+        libc::raise(signum);
+        libc::_exit(128 + signum)
+    }
 }
 
 /// Whether this process is purba, and not a zygote or a test's process.
@@ -373,7 +432,7 @@ pub fn adopt(signum: i32) {
     if !SIGNALS.contains(&signum) {
         return;
     }
-    let _ = ARRIVED.compare_exchange(0, signum, Ordering::SeqCst, Ordering::SeqCst);
+    arrive(signum);
     if KEPT
         .compare_exchange(0, signum, Ordering::SeqCst, Ordering::SeqCst)
         .is_ok()
@@ -450,6 +509,7 @@ fn put_native_in_front(py: Python<'_>) {
 /// function.
 pub fn install() -> PyResult<()> {
     Python::initialize();
+    RUNNING.store(true, Ordering::SeqCst);
     let _ = PURBA.compare_exchange(0, crate::fork::pid(), Ordering::SeqCst, Ordering::SeqCst);
     Python::attach(|py| {
         let signal = py.import("_signal")?;
