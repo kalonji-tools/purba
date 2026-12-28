@@ -133,6 +133,16 @@ It checks that one that reaches purba alone before the fork of a replay, or as t
 It checks that a test that the first interrupt did not stop keeps its outcome through its replays.
 It checks that a second interrupt ends such a replay.
 
+`mise run test:wheel` also checks that no module loads, and no fixture or test starts, when an interrupt lands as purba prepares it.
+It checks that an interrupt that lands as a replay looks its case up stops the replay.
+It checks that purba undoes the stock that it built for a test when an interrupt lands just before the test's call.
+It checks that, after a fixture catches the interrupt, no later fixture starts.
+It checks that a replay whose fixture catches the interrupt does not start its call.
+
+`mise run test:wheel` also checks that an interrupt that reaches purba alone before the fork of the zygote, or as purba forks it, stops the load.
+It checks that an interrupt that ends the load as purba forks the zygote gives no error.
+It checks that purba waits for a thread of a test that an interrupt stopped.
+
 `mise run test:wheel` also checks that a second interrupt ends purba at once when the first lands while a test runs C code.
 
 `mise run test:wheel` also checks that a first interrupt ends the fork that reads one expectation alone, and that the `finally` of the reading runs.
