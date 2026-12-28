@@ -21,10 +21,12 @@ Each candidate but `all` refuses a library whose import raises, warns, writes, e
 |---|---|
 | `build.sh <venv>` | builds the release wheel and installs it |
 | `python -I probe.py <purba> [scenario ...]` | runs each scenario under each candidate at N=1 and N=4, against the control |
+| `python -I alone.py <purba>` | says whether a test reads the same alone as beside another module |
 | `suites.py <purba> <suite> <root> <runs> <glob>...` | times the import lines of a real suite |
 | `nothing.sh <purba>` | times a run that shares nothing |
 | `python -I libraries.py <purba> <site-packages> <name>...` | says which libraries a holder shares |
 | `loads.py`, `loads_by_text.py` | the first measure, which imitates purba's fork and runs no purba |
 
-`raw/` holds the output of 2026-12-28, of a wheel built from `e6bff653`. Linux ran CPython 3.12.15, and `macos-*.txt` comes from the runners of GitHub with CPython 3.13.
+`raw/` holds the output of 2026-12-28, of a wheel built from `e6bff653`. The suites, `alone.txt` and `one-module.txt` ran later that day, with `PURBA_PROTO_ALWAYS` added. Linux ran CPython 3.12.15, and `macos-*.txt` comes from the runners of GitHub with CPython 3.13.
+`PURBA_PROTO_ALWAYS=1`, or `always` in `suites.py`, is `lead` that loads a library in a holder also when one module alone imports it.
 `PURBA_PROTO_FILTERS=1` shares a library that changes the warning filters. purba still blocks a module that imports one, with sharing or without.

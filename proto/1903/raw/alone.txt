@@ -1,0 +1,9 @@
+pid      today                       alone 'the zygote'   beside 'the zygote'   same
+pid      when two modules import it  alone 'the zygote'   beside 'a holder'     DIFFERS
+pid      always                      alone 'a holder'     beside 'a holder'     same
+caller   today                       alone 'test_1'       beside 'test_1'       same
+caller   when two modules import it  alone 'test_1'       beside ''             DIFFERS
+caller   always                      alone ''             beside ''             same
+modules  today                       alone 95             beside 95             same
+modules  when two modules import it  alone 95             beside 49             DIFFERS
+modules  always                      alone 49             beside 49             same

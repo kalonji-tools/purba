@@ -19,6 +19,8 @@
 //! `PURBA_PROTO_TOLD=1` writes each holder and each refusal to stderr.
 //! `PURBA_PROTO_FILTERS=1` shares a library that changes the warning filters, and
 //! puts the filters back after its import, as the record of a library's filter asks.
+//! `PURBA_PROTO_ALWAYS=1` loads what a module may share in a holder, also when no
+//! other module imports it, so that a module alone reads what it reads in a run of many.
 //! `PURBA_PROTO_BASE=1` puts a module's folder first on `sys.path`.
 #![allow(clippy::all, clippy::pedantic, clippy::nursery, clippy::restriction)]
 
@@ -260,6 +262,9 @@ fn holder(purba: &Purba<'_>) -> Option<(RawFd, usize)> {
             .map(|later| common(&path, &plan.path(later)))
             .filter(|length| *length > 0)
             .collect();
+        if std::env::var_os("PURBA_PROTO_ALWAYS").is_some() && !path.is_empty() {
+            lengths.push(path.len());
+        }
         lengths.sort_unstable();
         lengths.dedup();
         let missing = lengths

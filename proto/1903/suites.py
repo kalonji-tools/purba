@@ -20,7 +20,7 @@ from pathlib import Path
 purba, suite, root, runs, *globs = sys.argv[1:]
 root, runs = Path(root), int(runs)
 files = sorted({p for g in globs for p in root.glob(g)})
-SHARES = os.environ.get("SHARES", "off own first lead all").split()
+SHARES = os.environ.get("SHARES", "off own first lead always all").split()
 FRAMEWORKS = {"pytest", "_pytest", "__future__"}
 
 
@@ -64,18 +64,18 @@ with tempfile.TemporaryDirectory(prefix="purba-1903-") as home:
                 kept += 1
         body.append("\n\ndef test_a() -> None:\n    got = 1\n    assert got == 1")
         (home / f"test_{number:03}.py").write_text("\n".join(body) + "\n")
-    row, screens = [], set()
-    for share in SHARES:
-        took = []
-        for _ in range(1 if share == "off" and suite == "networkx" else runs):
+    # Each round runs every way once, so that other work on the machine slows them alike.
+    took, screens = {share: [] for share in SHARES}, set()
+    for _ in range(runs):
+        for share in SHARES:
+            env = {**os.environ, "PURBA_PROTO_SHARE": "lead" if share == "always" else share}
+            if share == "always":
+                env["PURBA_PROTO_ALWAYS"] = "1"
             start = time.perf_counter()
-            done = subprocess.run(
-                [purba, "."], cwd=home, capture_output=True, text=True,
-                env={**os.environ, "PURBA_PROTO_SHARE": share},
-            )
-            took.append(time.perf_counter() - start)
-        screens.add((done.returncode, done.stdout))
-        row.append(statistics.median(took))
+            done = subprocess.run([purba, "."], cwd=home, capture_output=True, text=True, env=env)
+            took[share].append(time.perf_counter() - start)
+            screens.add((done.returncode, done.stdout))
+    row = [statistics.median(took[share]) for share in SHARES]
     told = subprocess.run(
         [purba, "."], cwd=home, capture_output=True, text=True,
         env={**os.environ, "PURBA_PROTO_SHARE": "lead", "PURBA_PROTO_TOLD": "1"},
