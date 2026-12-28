@@ -34,6 +34,7 @@ No record says what each part puts back, in what order, or how long purba's sign
 
 - **Each part leaves the process as a normal end leaves it.** Nothing that a part changes outlives the process. The zygote's `sys.modules` keeps each module that assertion loaded. Execution keeps its hooks.
 - **purba's signal handlers stay until finalization gives each signal its default action.** They stay after a normal end too. A signal that comes later ends purba, unless the parent's ignore or mask holds it. [An interrupt stops the run, and a second one exits at once](an-interrupt-stops-the-run-and-a-second-one-exits-at-once.md#decision-outcome) says when purba gives back the parent's ignore and mask.
+- **A second interrupt is an exception for the settings of the terminal.** [An interrupt stops the run, and a second one exits at once](an-interrupt-stops-the-run-and-a-second-one-exits-at-once.md#decision-outcome) says when purba puts them back.
 - **The errors of the threads that the interrupted test left alive still print.** They print after the line of the test.
 
 After an interrupt while one test runs, the run ends in this order:

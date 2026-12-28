@@ -24,6 +24,11 @@ No record says what an interrupt stops, what a second one does, or which signals
 | with no deadline, and where no shell started purba, a test that waits at `pdb` lives on after its terminal closed, in 3 of 3 runs, and so does a test in C code | [issuecomment-8139963689.md L22](../evidence/an-interrupt-stops-the-run-and-a-second-one-exits-at-once/closed-terminal-probe/issuecomment-8139963689.md), [issuecomment-8140737710.md L69-L71](../evidence/an-interrupt-stops-the-run-and-a-second-one-exits-at-once/closed-terminal-probe/issuecomment-8140737710.md) |
 | at its prompt, CPython looks for a signal only when `select` fails with `EINTR`, and with libedit, a closed terminal there reads as ready with 0 bytes, without end | [CPython's `readline.c`](https://github.com/python/cpython/blob/v3.14.4/Modules/readline.c#L1480-L1492), [issuecomment-8140829488.md L82-L95](../evidence/an-interrupt-stops-the-run-and-a-second-one-exits-at-once/closed-prompt-probe/issuecomment-8140829488.md) |
 | after its terminal closed, a plain Python at a prompt lives on with a whole core in 9 of 9 runs with libedit, and ends at once in 6 of 6 runs with GNU readline | [issuecomment-8140244529.md L89-L103](../evidence/an-interrupt-stops-the-run-and-a-second-one-exits-at-once/closed-prompt-probe/issuecomment-8140244529.md) |
+| the prompt of `pdb` turns the echo off while it reads a line, in 162 of 162 runs with libedit | [issuecomment-8163971946.md L41-L51](../evidence/an-interrupt-stops-the-run-and-a-second-one-exits-at-once/terminal-settings-probe/issuecomment-8163971946.md) |
+| the prompt of CPython changes the settings of the terminal only where stdin and stdout are both terminals | [CPython's `myreadline.c`](https://github.com/python/cpython/blob/v3.14.4/Parser/myreadline.c#L399-L400) |
+| the kernel sends SIGTTOU to a background process that changes the settings of its terminal | [POSIX, `tcsetattr`](https://pubs.opengroup.org/onlinepubs/9699919799/functions/tcsetattr.html) |
+| a program that starts in the background finds the echo off at the prompt of zsh | [issuecomment-8163659293.md L23](../evidence/an-interrupt-stops-the-run-and-a-second-one-exits-at-once/terminal-settings-probe/issuecomment-8163659293.md) |
+| in `purba \| less`, a purba that puts back the settings that it found leaves the echo off after `less` ends, in 3 of 3 runs | [issuecomment-8163659293.md L15-L17](../evidence/an-interrupt-stops-the-run-and-a-second-one-exits-at-once/terminal-settings-probe/issuecomment-8163659293.md) |
 
 ## Considered Options
 
@@ -70,6 +75,7 @@ No record says what an interrupt stops, what a second one does, or which signals
 - **The first process that an interrupt reaches signals each other process of the run but purba, once.** An interrupt that another process sends to purba alone reaches each test that runs too. At a first interrupt, no process signals the one that holds a `Shared` stock, unless its `start` or its `fingerprint` runs, as [the cases of a run can share one stock](the-cases-of-a-run-can-share-one-stock.md#decision-outcome) says.
 - **purba alone judges the second interrupt.** It gets one copy of each Ctrl-C, and each process that the first process signals can get two. Those processes ignore each interrupt after their first.
 - **A second interrupt ends each process of the run, and then it ends purba.** No process of the run outlives it.
+- **A second interrupt gives the terminal back the settings that purba found as it started.** The prompt of `pdb` turns the echo off while it reads a line, and a killed process cannot turn it on again. purba does this only in the foreground of the terminal, since the kernel stops a background process that changes the settings. This is an exception to [an interrupt puts back no more than a normal end does](an-interrupt-puts-back-no-more-than-a-normal-end-does.md#decision-outcome).
 - **purba takes as its own the first interrupt that a holder, a zygote, a test's process or a replay kept.** It also takes as its own an interrupt that stopped the run, even if no process passed it on. A mask of the parent's can hold the signal from purba alone. A holder, a zygote, a test's process or a replay that an interrupt signal ends does not end purba. purba dies by a signal only when it takes an interrupt as its own.
 
 [A KeyboardInterrupt that no signal caused is the test's own raise](a-keyboardinterrupt-that-no-signal-caused-is-the-tests-own-raise.md#decision-outcome) says when a `KeyboardInterrupt` does not stop the run.
@@ -81,6 +87,10 @@ The guard of [when purba dies by SIGKILL, a guard process ends the run](when-pur
 **Downside:**
 
 - **A second interrupt leaves built what the skipped cleanup would tear down.**
+- **A purba that starts in the background does not give the terminal back its settings, even if it comes to the foreground later.** The settings that it finds as it starts can be those of the shell's own prompt.
+- **purba puts back no setting of a terminal that is not both its stdin and its stdout.** The prompt of `pdb` changes none there. A test that turns the echo off itself can leave it off.
+- **purba also puts back settings that another program changed just before purba started.** The echo is then off after a second interrupt, if that program turned it off.
+- **When a program calls `_main` twice, a second interrupt gives the terminal the settings that the first run found.** A setting that the program changed between the runs is then lost.
 - **A Ctrl-C during a test that installed its own signal handler, in Python or below it, does not stop that test.** The test's signal handler takes it, as the test asked. A test that registers `faulthandler` for SIGINT can then pass. The run stops when the test returns.
 - **A Ctrl-C during a test that called `signal.siginterrupt` with `False` waits until the system call that it lands in returns.** That flag holds for the call, as the test asked.
 - **When a test's mask, and not the parent's, holds a Ctrl-C until the call returns, the run stops only then.** The test keeps its outcome, and is not `interrupted`.
@@ -175,6 +185,12 @@ It checks that a test prints a project error when Python cannot list the threads
 It checks that a value whose `__iter__` raises is no iterator.
 It checks that a `with` item whose class raises as purba looks up its entry runs as Python runs it.
 
+`mise run test:wheel` also checks that a second interrupt at the prompt of `pdb` puts the settings of the terminal back.
+It checks that a first interrupt keeps the settings that a test gave the terminal.
+It checks that a second interrupt ends a purba that moved to the background, and changes no setting of the terminal.
+It checks that a purba that started in the background changes no setting at a second interrupt.
+It checks the same for a purba whose stdout is no terminal.
+
 ## Evidence
 
 - **[signal-delivery-study](../evidence/an-interrupt-stops-the-run-and-a-second-one-exits-at-once/signal-delivery-study/).** A study of how a Ctrl-C or other signal reaches a test that purba runs from Rust. It read the CPython and PyO3 sources, and sent signals to a purba wheel on CPython 3.12 and 3.14. Its Windows part rests on documents and source alone.
@@ -183,3 +199,4 @@ It checks that a `with` item whose class raises as purba looks up its entry runs
 - **[interrupt-handling-today](../evidence/an-interrupt-stops-the-run-and-a-second-one-exits-at-once/interrupt-handling-today/).** The agent's probe on [Wayfinder: purba's interrupt handling, stopping the run and tearing down what it built](https://github.com/kalonji-tools/purba/issues/765), as it read on 2026-11-04. On a wheel built from `79288dc`, it sends SIGINT and SIGTERM to purba's process group. It shows the stdout and the exit code of each run. A second table shows what a process can do against SIGTERM and against SIGKILL.
 - **[closed-terminal-probe](../evidence/an-interrupt-stops-the-run-and-a-second-one-exits-at-once/closed-terminal-probe/).** The agent's probe on the pull request [fix: end the run once when its terminal closes](https://github.com/kalonji-tools/purba/pull/1893), as it read on 2026-12-28. It closes a real terminal under purba, with and without a shell, on wheels of `b92a0915` and of `d8cdf74a`. It shows how long each run lives, whether the `finally` of the test ends, and the signals that `strace` saw. A second comment repeats the runs on a wheel of `8f0849d5`, with a longer test in C code.
 - **[closed-prompt-probe](../evidence/an-interrupt-stops-the-run-and-a-second-one-exits-at-once/closed-prompt-probe/).** The agent's probe on the pull request [fix: end the run once when its terminal closes](https://github.com/kalonji-tools/purba/pull/1893), as it read on 2026-12-28. Its last part closes a real terminal under a plain Python that waits at `input()`, with no purba. It ran three times on each of three Pythons with libedit and two with GNU readline. A second comment shows the same prompt under `strace`.
+- **[terminal-settings-probe](../evidence/an-interrupt-stops-the-run-and-a-second-one-exits-at-once/terminal-settings-probe/).** The agent's probe on the pull request [fix: put the terminal back at a second interrupt](https://github.com/kalonji-tools/purba/pull/1938), as it read on 2026-12-28. It runs purba into the real `less`, and reads the settings of the terminal at the prompt of zsh. A second comment shows the echo at the prompt of `pdb` before and after two interrupts. The first comment also runs the five tests on two wheels of purba's code and on four mutants.
