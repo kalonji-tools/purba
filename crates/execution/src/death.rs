@@ -235,6 +235,15 @@ pub fn in_zygote() {
     }
 }
 
+/// PROTOTYPE (#1903): in a holder, once it imported its libraries: it waits for
+/// purba from now on, and an interrupt has nothing to stop in it.
+pub fn out_of_zygote() {
+    if let Some(page) = page() {
+        let own = crate::fork::pid();
+        let _ = page.zygote.compare_exchange(own, 0, SeqCst, SeqCst);
+    }
+}
+
 /// In a test's process or a replay, before anything else.
 pub fn in_child() {
     if let Some(page) = page() {

@@ -28,6 +28,8 @@ use crate::{Error, Module, Outcome, Purba, Suppressed, interrupt, outcome};
 /// purba waits for it.
 pub struct Zygote {
     pid: libc::pid_t,
+    /// PROTOTYPE (#1903): gives the wait status, when a holder forked the zygote.
+    status: Option<File>,
     tests: Option<File>,
     // PROTOTYPE (#1802): one pipe of frames for each slot; `slot` names the one read now.
     frames: Vec<File>,
@@ -192,6 +194,16 @@ impl Purba<'_> {
         if interrupt::kept(self.py) {
             return Started::Unreached;
         }
+        crate::death::start(); // PROTOTYPE (#1874)
+        // PROTOTYPE (#1903): a holder starts before the pipes of the module open. Else it
+        // keeps their ends, and the zygote never reads the end of its asks.
+        crate::turn::start(&[]);
+        INHERITED.get_or_init(hold);
+        crate::holder::ready(self);
+        // An interrupt can land in a shared import, and the module's own load would run it again.
+        if interrupt::kept(self.py) {
+            return Started::Unreached;
+        }
         let mut zygote = match self.forked(module, true) {
             Ok(zygote) => zygote,
             Err(error) => {
@@ -253,7 +265,6 @@ impl Purba<'_> {
     /// A project error when the operating system refused a pipe or the fork.
     fn forked(&self, module: &Module, load: bool) -> Result<Zygote, Error> {
         let fork_error = |error: io::Error| Error::project(format!("purba cannot fork: {error}"));
-        crate::death::start(); // PROTOTYPE (#1874)
         let (tests_in, tests_out) = pipe().map_err(fork_error)?;
         let mut ins = Vec::new();
         let mut outs = Vec::new();
@@ -270,24 +281,49 @@ impl Purba<'_> {
         let written = crate::held::for_load();
         // PROTOTYPE: the zygote writes one byte for each ask: the place of its child.
         let (placed_in, placed_out) = pipe().map_err(fork_error)?;
-        match fork(self.py).map_err(fork_error)? {
-            Forked::Child => {
-                drop(placed_in);
-                *forked::PLACE
-                    .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner) =
-                    Some(File::from(placed_out));
-                // PROTOTYPE: before anything of the module runs.
-                crate::held::start(self.py, written);
-                forked::zygote(
-                    self,
-                    module,
-                    load,
-                    &inherited,
-                    (tests_in, tests_out),
-                    (ins, outs),
-                )
+        // PROTOTYPE (#1903): a holder that has libraries of the module forks its zygote.
+        let raw = |fd: &OwnedFd| std::os::fd::AsRawFd::as_raw_fd(fd);
+        let ends = crate::holder::Ends {
+            tests: raw(&tests_in),
+            placed: raw(&placed_out),
+            written: written.as_ref().map(std::os::fd::AsRawFd::as_raw_fd),
+            outs: outs.iter().map(raw).collect(),
+        };
+        let mut status = None;
+        let forked = match crate::holder::zygote(self, load, &ends) {
+            Some((pid, ends)) => {
+                drop((tests_in, outs));
+                status = Some(ends);
+                Forked::Parent(pid)
             }
+            None => match fork(self.py).map_err(fork_error)? {
+                Forked::Child => {
+                    crate::holder::stop();
+                    drop(placed_in);
+                    *forked::PLACE
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner) =
+                        Some(File::from(placed_out));
+                    // PROTOTYPE: before anything of the module runs.
+                    crate::held::start(self.py, written);
+                    forked::zygote(
+                        self,
+                        module,
+                        load,
+                        true,
+                        &inherited,
+                        (tests_in, Some(tests_out)),
+                        (ins, outs),
+                    )
+                }
+                parent @ Forked::Parent(_) => {
+                    drop((tests_in, outs));
+                    parent
+                }
+            },
+        };
+        match forked {
+            Forked::Child => unreachable!("PROTOTYPE: the child lives above"),
             Forked::Parent(pid) => {
                 drop(placed_out);
                 *PLACED
@@ -298,6 +334,7 @@ impl Purba<'_> {
                 interrupt::follow_zygote(pid);
                 Ok(Zygote {
                     pid,
+                    status,
                     tests: Some(File::from(tests_out)),
                     frames: ins.into_iter().map(File::from).collect(),
                     slot: 0,
@@ -855,7 +892,10 @@ impl Zygote {
             return status;
         }
         // Only a pid that is no child, as a stand-in zygote of the tests has, fails the wait.
-        let status = wait(self.pid).unwrap_or(0);
+        let status = match self.status.take() {
+            Some(ends) => crate::holder::status(ends), // PROTOTYPE (#1903)
+            None => wait(self.pid).unwrap_or(0),
+        };
         self.reaped = Some(status);
         interrupt::follow_zygote(0);
         crate::death::reaped(); // PROTOTYPE (#1874)
@@ -918,6 +958,11 @@ const REAPED: &str = "[reaped] a wait in the module took the test's process that
 /// POSIX leaves to each system:
 /// <https://pubs.opengroup.org/onlinepubs/9799919799/functions/exec.html>
 static INHERITED: OnceLock<libc::sigaction> = OnceLock::new();
+
+/// PROTOTYPE (#1903): the same, for a zygote that a holder forks.
+pub(crate) fn inherited() -> libc::sigaction {
+    *INHERITED.get_or_init(hold)
+}
 
 #[cfg(test)]
 #[expect(
@@ -1077,6 +1122,7 @@ mod tests {
         let zygote = Zygote {
             // No child has this pid, so a wait for it returns at once.
             pid: libc::pid_t::MAX,
+            status: None,
             tests: Some(File::from(tests_out)),
             frames: vec![File::from(frames_in)],
             slot: 0,

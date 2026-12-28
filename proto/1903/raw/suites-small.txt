@@ -1,0 +1,4 @@
+click       43 modules, 187 imports, 0 names left out | off   2.26 s  own   1.32 s  first   1.87 s  lead   1.37 s  all   0.60 s | same screen: True, exit 0, last line: 43 cases: 43 passed | lead: 4 holders, 0 refused
+jinja2      22 modules, 167 imports, 0 names left out | off   1.77 s  own   0.97 s  first   1.46 s  lead   1.02 s  all   0.63 s | same screen: True, exit 0, last line: 22 cases: 22 passed | lead: 6 holders, 0 refused
+attrs       25 modules, 102 imports, 2 names left out | off   1.29 s  own   0.82 s  first   1.16 s  lead   0.81 s  all   0.63 s | same screen: True, exit 0, last line: 25 cases: 25 passed | lead: 6 holders, 0 refused
+rich        63 modules, 266 imports, 0 names left out | off   3.94 s  own   2.41 s  first   3.53 s  lead   3.10 s  all   1.44 s | same screen: True, exit 0, last line: 63 cases: 63 passed | lead: 5 holders, 0 refused

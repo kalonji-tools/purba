@@ -36,10 +36,16 @@ pub fn zygote(
     purba: &Purba<'_>,
     module: &Module,
     load: bool,
+    // PROTOTYPE (#1903): false in a zygote of a holder, whose libraries registered theirs.
+    clears_atexit: bool,
     inherited: &libc::sigaction,
-    (tests_in, tests_out): (OwnedFd, OwnedFd),
+    (tests_in, tests_out): (OwnedFd, Option<OwnedFd>),
     (frames_in, frames_out): (Vec<OwnedFd>, Vec<OwnedFd>),
 ) -> ! {
+    if clears_atexit {
+        call_atexit(purba.py, "_clear");
+    }
+    crate::holder::base(purba.py, module, &purba.folders.root);
     restore(inherited);
     drop((tests_out, frames_in));
     crate::death::in_zygote(); // PROTOTYPE (#1874)
@@ -74,7 +80,6 @@ fn live_as_zygote(
     let py = worker.py;
     // PROTOTYPE (#1802): the load speaks on the first slot's pipe.
     let mut frames = slots.remove(0);
-    call_atexit(py, "_clear");
     if load {
         let before = Held::now();
         let result = crate::death::loading(|| catch("execution", || worker.load(module))); // PROTOTYPE (#1874)
@@ -420,7 +425,7 @@ struct Children<'m> {
 
 /// Whether a Python thread other than the main one is alive, as the hook that
 /// purba took sees.
-fn threaded(py: Python<'_>) -> bool {
+pub(crate) fn threaded(py: Python<'_>) -> bool {
     thread::taken(py)
         .and_then(|hook| hook.get().others(py).ok())
         .is_some_and(|others| !others.is_empty())
@@ -436,14 +441,14 @@ fn shares(py: Python<'_>, before: &Held) -> bool {
 
 /// What a process holds that each process it forks shares: its file
 /// descriptors and its shared mappings. A list is `None` when it did not read.
-struct Held {
+pub(crate) struct Held {
     descriptors: Option<Vec<descriptors::Descriptor>>,
     mappings: Option<Vec<mappings::Mapping>>,
 }
 
 impl Held {
     /// What this process holds now.
-    fn now() -> Self {
+    pub(crate) fn now() -> Self {
         Self {
             descriptors: descriptors::listed(),
             mappings: mappings::listed(),
@@ -451,7 +456,7 @@ impl Held {
     }
 
     /// Whether `now` holds a descriptor or a mapping that `self` lacks.
-    fn grew(&self, now: &Self) -> bool {
+    pub(crate) fn grew(&self, now: &Self) -> bool {
         grew(self.descriptors.as_deref(), now.descriptors.as_deref())
             || grew(self.mappings.as_deref(), now.mappings.as_deref())
     }
@@ -643,7 +648,7 @@ fn send(frames: &mut File, message: &Message) {
 }
 
 /// Calls `function` of the module `atexit`. Its error has no test to charge.
-fn call_atexit(py: Python<'_>, function: &str) {
+pub(crate) fn call_atexit(py: Python<'_>, function: &str) {
     drop(
         py.import("atexit")
             .and_then(|atexit| atexit.getattr(function))

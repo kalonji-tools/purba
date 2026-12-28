@@ -1,0 +1,2 @@
+pydantic   113 modules, 829 imports, 1 names left out | off   9.12 s  own   5.00 s  first   8.55 s  lead   5.08 s  all   2.30 s | same screen: True, exit 0, last line: 113 cases: 113 passed | lead: 29 holders, 0 refused
+networkx   267 modules, 617 imports, 0 names left out | own   5.78 s  first  12.25 s  lead   6.92 s  all   6.40 s | same screen: True, exit 0, last line: 267 cases: 267 passed | lead: 13 holders, 0 refused

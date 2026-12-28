@@ -1,0 +1,588 @@
+scenario           N  own      first    lead     all        (against the run that shares nothing)
+submodule          1  same     same     same     DIFFERS 
+submodule          4  same     same     same     DIFFERS 
+environment        1  DIFFERS  same     same     DIFFERS 
+environment        4  DIFFERS  same     same     DIFFERS 
+path               1  DIFFERS  same     same     DIFFERS 
+path               4  DIFFERS  same     same     DIFFERS 
+order              1  DIFFERS  same     same     DIFFERS 
+order              4  DIFFERS  same     same     DIFFERS 
+thread             1  same     same     same     DIFFERS 
+thread             4  same     same     same     DIFFERS 
+file               1  same     same     same     DIFFERS 
+file               4  same     same     same     DIFFERS 
+mapping            1  same     same     same     same    
+mapping            4  same     same     same     same    
+process            1  same     same     same     DIFFERS 
+process            4  same     same     same     DIFFERS 
+atexit             1  same     same     same     same    
+atexit             4  same     same     same     same    
+filter             1  same     same     same     DIFFERS 
+filter             4  same     same     same     DIFFERS 
+signal             1  same     same     same     same    
+signal             4  same     same     same     same    
+seed               1  same     same     same     same    
+seed               4  same     same     same     same    
+warns              1  same     same     same     DIFFERS 
+warns              4  same     same     same     DIFFERS 
+hook               1  same     same     same     same    
+hook               4  same     same     same     same    
+raises             1  same     same     same     same    
+raises             4  same     same     same     same    
+prints             1  same     same     same     same    
+prints             4  same     same     same     same    
+exits              1  same     same     same     same    
+exits              4  same     same     same     same    
+pid                1  DIFFERS  DIFFERS  DIFFERS  DIFFERS 
+pid                4  DIFFERS  DIFFERS  DIFFERS  DIFFERS 
+caller             1  DIFFERS  DIFFERS  DIFFERS  DIFFERS 
+caller             4  DIFFERS  DIFFERS  DIFFERS  DIFFERS 
+modules            1  DIFFERS  DIFFERS  DIFFERS  DIFFERS 
+modules            4  DIFFERS  DIFFERS  DIFFERS  DIFFERS 
+changes            1  same     same     same     same    
+changes            4  same     same     same     same    
+loads              1  DIFFERS  DIFFERS  DIFFERS  DIFFERS 
+loads              4  DIFFERS  DIFFERS  DIFFERS  DIFFERS 
+beside             1  same     same     same     DIFFERS 
+beside             4  same     same     same     DIFFERS 
+interrupt-import   1  same     same     same     same    
+interrupt-import   4  same     same     same     same    
+interrupt-group    1  same     same     same     same    
+interrupt-group    4  same     same     same     same    
+interrupt-test     1  same     same     same     same    
+interrupt-test     4  same     same     same     same    
+kill-import        1  same     same     same     same    
+kill-import        4  same     same     same     same    
+kill-test          1  same     same     same     same    
+kill-test          4  same     same     same     same    
+
+=== what purba shared, N=1
+submodule          own    holds tree.leaf; holds tree
+submodule          first  holds tree.leaf; holds tree
+submodule          lead   holds tree.leaf; holds tree
+environment        own    holds mode; holds mode os
+environment        first  holds os
+environment        lead   nothing
+path               own    holds sys pathlib vers
+path               first  holds sys pathlib
+path               lead   nothing
+order              own    holds one two reg
+order              first  holds one two reg
+order              lead   holds one two reg
+thread             own    refuses lthread: it leaves a thread
+thread             first  refuses lthread: it leaves a thread
+thread             lead   refuses lthread: it leaves a thread
+file               own    refuses lfile: it leaves a file descriptor or a shared mapping
+file               first  refuses lfile: it leaves a file descriptor or a shared mapping
+file               lead   refuses lfile: it leaves a file descriptor or a shared mapping
+mapping            own    refuses lmap: it leaves a file descriptor or a shared mapping
+mapping            first  refuses lmap: it leaves a file descriptor or a shared mapping
+mapping            lead   refuses lmap: it leaves a file descriptor or a shared mapping
+process            own    refuses lproc: it leaves a process
+process            first  refuses lproc: it leaves a process
+process            lead   refuses lproc: it leaves a process
+atexit             own    holds latexit
+atexit             first  holds latexit
+atexit             lead   holds latexit
+filter             own    refuses lfilter: it changes the warning filters
+filter             first  refuses lfilter: it changes the warning filters
+filter             lead   refuses lfilter: it changes the warning filters
+signal             own    refuses lsignal: it changes a signal handler; holds signal
+signal             first  refuses lsignal: it changes a signal handler
+signal             lead   refuses lsignal: it changes a signal handler
+seed               own    holds lseed random
+seed               first  holds lseed random
+seed               lead   holds lseed
+warns              own    refuses lwarns: it warns
+warns              first  refuses lwarns: it warns
+warns              lead   refuses lwarns: it warns
+hook               own    refuses lhook: it changes a hook of sys
+hook               first  refuses lhook: it changes a hook of sys
+hook               lead   refuses lhook: it changes a hook of sys
+raises             own    refuses lraises: it raises ValueError: no
+raises             first  refuses lraises: it raises ValueError: no
+raises             lead   refuses lraises: it raises ValueError: no
+prints             own    refuses lprints: it writes
+prints             first  refuses lprints: it writes
+prints             lead   refuses lprints: it writes
+exits              own    refuses lexits: its import ended the process
+exits              first  refuses lexits: its import ended the process
+exits              lead   refuses lexits: its import ended the process
+pid                own    holds os lpid
+pid                first  holds os lpid
+pid                lead   holds lpid
+caller             own    holds lcaller
+caller             first  holds lcaller
+caller             lead   holds lcaller
+modules            own    holds lmodules
+modules            first  holds lmodules
+modules            lead   holds lmodules
+changes            own    holds reg
+changes            first  holds reg
+changes            lead   holds reg
+loads              own    holds lloads
+loads              first  holds lloads
+loads              lead   holds lloads
+beside             own    holds helper
+beside             first  holds helper
+beside             lead   holds helper
+interrupt-import   own    refuses lhangs: an interrupt landed in its import
+interrupt-import   first  refuses lhangs: an interrupt landed in its import
+interrupt-import   lead   refuses lhangs: an interrupt landed in its import
+interrupt-group    own    refuses lhangs: an interrupt landed in its import
+interrupt-group    first  refuses lhangs: an interrupt landed in its import
+interrupt-group    lead   refuses lhangs: an interrupt landed in its import
+interrupt-test     own    holds time reg
+interrupt-test     first  holds time reg
+interrupt-test     lead   holds reg
+kill-import        own    nothing
+kill-import        first  nothing
+kill-import        lead   nothing
+kill-test          own    holds time reg
+kill-test          first  holds time reg
+kill-test          lead   holds reg
+
+=== the screen of the control, N=1
+--- submodule: exit 4, log 0, left []
+test_1.py::test_a passed
+test_2.py::test_a raised: AttributeError: module 'tree' has no attribute 'leaf'
+test_3.py::test_a passed
+test_4.py::test_a passed
+4 cases: 3 passed, 1 raised
+rerun 1 raised: purba @.purba/failed.q
+--- environment: exit 0, log 0, left []
+test_1.py::test_a passed
+test_2.py::test_a passed
+test_3.py::test_a passed
+3 cases: 3 passed
+--- path: exit 0, log 0, left []
+test_1.py::test_a passed
+test_2.py::test_a passed
+2 cases: 2 passed
+--- order: exit 0, log 0, left []
+test_1.py::test_a passed
+test_2.py::test_a passed
+test_3.py::test_a passed
+3 cases: 3 passed
+--- thread: exit 0, log 0, left []
+test_1.py::test_a passed
+test_1.py::test_b passed
+test_2.py::test_a passed
+test_2.py::test_b passed
+4 cases: 4 passed
+--- file: exit 0, log 0, left []
+test_1.py::test_a passed
+test_1.py::test_b passed
+test_2.py::test_a passed
+test_2.py::test_b passed
+4 cases: 4 passed
+--- mapping: exit 0, log 0, left []
+test_1.py::test_a passed
+test_1.py::test_b passed
+test_2.py::test_a passed
+test_2.py::test_b passed
+4 cases: 4 passed
+--- process: exit 1, log 0, left ['sleep', 'sleep']
+test_1.py::test_a failed
+    assert got is None
+      expected  is None
+      reading   0
+test_1.py::test_b failed
+    assert got is None
+      expected  is None
+      reading   0
+test_2.py::test_a failed
+    assert got is None
+      expected  is None
+      reading   0
+test_2.py::test_b failed
+    assert got is None
+      expected  is None
+      reading   0
+4 cases: 4 failed
+rerun 4 failed: purba @.purba/failed.q
+--- atexit: exit 0, log 2 bye, left []
+test_1.py::test_a passed
+test_1.py::test_b passed
+test_2.py::test_a passed
+test_2.py::test_b passed
+4 cases: 4 passed
+--- filter: exit 4, log 0, left []
+test_1.py project error: [hook-replaced] the module replaced the warning filters as it loaded, and a test keeps the filters that the run began with
+test_1.py::test_a blocked: test_1.py did not load
+test_1.py::test_b blocked: test_1.py did not load
+test_2.py project error: [hook-replaced] the module replaced the warning filters as it loaded, and a test keeps the filters that the run began with
+test_2.py::test_a blocked: test_2.py did not load
+test_2.py::test_b blocked: test_2.py did not load
+4 cases: 4 blocked; 2 project errors
+rerun 4 blocked: purba @.purba/failed.q
+--- signal: exit 0, log 0, left []
+test_1.py::test_a passed
+test_1.py::test_b passed
+test_2.py::test_a passed
+test_2.py::test_b passed
+4 cases: 4 passed
+--- seed: exit 0, log 0, left []
+test_1.py::test_a passed
+test_1.py::test_b passed
+test_2.py::test_a passed
+test_2.py::test_b passed
+4 cases: 4 passed
+--- warns: exit 4, log 0, left []
+test_1.py project error: [unexpected-warning] importing the file gave DeprecationWarning: old (<home>/libs/lwarns.py:2)
+test_1.py::test_a blocked: test_1.py did not load
+test_1.py::test_b blocked: test_1.py did not load
+test_2.py project error: [unexpected-warning] importing the file gave DeprecationWarning: old (<home>/libs/lwarns.py:2)
+test_2.py::test_a blocked: test_2.py did not load
+test_2.py::test_b blocked: test_2.py did not load
+4 cases: 4 blocked; 2 project errors
+rerun 4 blocked: purba @.purba/failed.q
+--- hook: exit 0, log 0, left []
+test_1.py::test_a passed
+test_1.py::test_b passed
+test_2.py::test_a passed
+test_2.py::test_b passed
+4 cases: 4 passed
+--- raises: exit 4, log 0, left []
+test_1.py project error: ValueError: no
+test_1.py::test_a blocked: test_1.py did not load
+test_1.py::test_b blocked: test_1.py did not load
+test_2.py project error: ValueError: no
+test_2.py::test_a blocked: test_2.py did not load
+test_2.py::test_b blocked: test_2.py did not load
+test_3.py::test_a passed
+5 cases: 1 passed, 4 blocked; 2 project errors
+rerun 4 blocked: purba @.purba/failed.q
+--- prints: exit 0, log 0, left []
+test_1.py::test_a passed
+test_1.py::test_b passed
+test_2.py::test_a passed
+test_2.py::test_b passed
+4 cases: 4 passed
+--- exits: exit 4, log 0, left []
+test_1.py project error: its process exited 3 before its load ended
+test_1.py::test_a blocked: test_1.py did not load
+test_1.py::test_b blocked: test_1.py did not load
+test_2.py project error: its process exited 3 before its load ended
+test_2.py::test_a blocked: test_2.py did not load
+test_2.py::test_b blocked: test_2.py did not load
+4 cases: 4 blocked; 2 project errors
+rerun 4 blocked: purba @.purba/failed.q
+--- pid: exit 0, log 0, left []
+test_1.py::test_a passed
+test_1.py::test_b passed
+test_2.py::test_a passed
+test_2.py::test_b passed
+4 cases: 4 passed
+--- caller: exit 0, log 0, left []
+test_1.py::test_a passed
+test_1.py::test_b passed
+test_2.py::test_a passed
+test_2.py::test_b passed
+4 cases: 4 passed
+--- modules: exit 1, log 0, left []
+test_1.py::test_a failed
+    assert got == 0
+      expected  0
+      reading   95
+test_1.py::test_b failed
+    assert got == 0
+      expected  0
+      reading   95
+test_2.py::test_a failed
+    assert got == 0
+      expected  0
+      reading   95
+test_2.py::test_b failed
+    assert got == 0
+      expected  0
+      reading   95
+4 cases: 4 failed
+rerun 4 failed: purba @.purba/failed.q
+--- changes: exit 0, log 0, left []
+test_1.py::test_a passed
+test_2.py::test_a passed
+test_3.py::test_a passed
+3 cases: 3 passed
+--- loads: exit 0, log 2 load, left []
+test_1.py::test_a passed
+test_1.py::test_b passed
+test_2.py::test_a passed
+test_2.py::test_b passed
+4 cases: 4 passed
+--- beside: exit 0, log 0, left []
+east/test_east.py::test_a passed
+south/test_s1.py::test_a passed
+south/test_s2.py::test_a passed
+west/test_west.py::test_a passed
+4 cases: 4 passed
+--- interrupt-import: exit -2, log 0, left []
+purba: interrupt: SIGINT; a second interrupt exits at once
+4 cases: 4 unreached
+--- interrupt-group: exit -2, log 0, left []
+purba: interrupt: SIGINT; a second interrupt exits at once
+4 cases: 4 unreached
+--- interrupt-test: exit -2, log 0, left []
+purba: interrupt: SIGINT; a second interrupt exits at once
+test_1.py::test_a interrupted
+2 cases: 1 interrupted, 1 unreached
+--- kill-import: exit -9, log 0, left []
+
+--- kill-test: exit -9, log 0, left []
+
+
+=== each difference
+--- submodule N=1 all: screen, code
+  control: "test_1.py::test_a passed\ntest_2.py::test_a raised: AttributeError: module 'tree' has no attribute 'leaf'\ntest_3.py::test_a passed\ntest_4.py::test_a passed\n4 cases: 3 passed, 1 raised\nrerun 1 raised: purba @.purba/failed.q\n"
+  all    : 'test_1.py::test_a passed\ntest_2.py::test_a passed\ntest_3.py::test_a passed\ntest_4.py::test_a passed\n4 cases: 4 passed\n'
+  control: 4
+  all    : 0
+--- submodule N=4 all: screen, code
+  control: "test_1.py::test_a passed\ntest_2.py::test_a raised: AttributeError: module 'tree' has no attribute 'leaf'\ntest_3.py::test_a passed\ntest_4.py::test_a passed\n4 cases: 3 passed, 1 raised\nrerun 1 raised: purba @.purba/failed.q\n"
+  all    : 'test_1.py::test_a passed\ntest_2.py::test_a passed\ntest_3.py::test_a passed\ntest_4.py::test_a passed\n4 cases: 4 passed\n'
+  control: 4
+  all    : 0
+--- environment N=1 own: screen, code
+  control: 'test_1.py::test_a passed\ntest_2.py::test_a passed\ntest_3.py::test_a passed\n3 cases: 3 passed\n'
+  own    : "test_1.py::test_a failed\n    assert got == 'fast'\n      expected  'fast'\n      reading   'plain'\ntest_2.py::test_a passed\ntest_3.py::test_a failed\n    assert got == 'fast'\n      expected  'fast'\n      reading   'plain'\n3 cases: 1 passed, 2 failed\nrerun 2 failed: purba @.purba/failed.q\n"
+  control: 0
+  own    : 1
+--- environment N=1 all: screen, code
+  control: 'test_1.py::test_a passed\ntest_2.py::test_a passed\ntest_3.py::test_a passed\n3 cases: 3 passed\n'
+  all    : "test_1.py::test_a failed\n    assert got == 'fast'\n      expected  'fast'\n      reading   'plain'\ntest_2.py::test_a passed\ntest_3.py::test_a failed\n    assert got == 'fast'\n      expected  'fast'\n      reading   'plain'\n3 cases: 1 passed, 2 failed\nrerun 2 failed: purba @.purba/failed.q\n"
+  control: 0
+  all    : 1
+--- environment N=4 own: screen, code
+  control: 'test_1.py::test_a passed\ntest_2.py::test_a passed\ntest_3.py::test_a passed\n3 cases: 3 passed\n'
+  own    : "test_1.py::test_a failed\n    assert got == 'fast'\n      expected  'fast'\n      reading   'plain'\ntest_2.py::test_a passed\ntest_3.py::test_a failed\n    assert got == 'fast'\n      expected  'fast'\n      reading   'plain'\n3 cases: 1 passed, 2 failed\nrerun 2 failed: purba @.purba/failed.q\n"
+  control: 0
+  own    : 1
+--- environment N=4 all: screen, code
+  control: 'test_1.py::test_a passed\ntest_2.py::test_a passed\ntest_3.py::test_a passed\n3 cases: 3 passed\n'
+  all    : "test_1.py::test_a failed\n    assert got == 'fast'\n      expected  'fast'\n      reading   'plain'\ntest_2.py::test_a passed\ntest_3.py::test_a failed\n    assert got == 'fast'\n      expected  'fast'\n      reading   'plain'\n3 cases: 1 passed, 2 failed\nrerun 2 failed: purba @.purba/failed.q\n"
+  control: 0
+  all    : 1
+--- path N=1 own: screen, code
+  control: 'test_1.py::test_a passed\ntest_2.py::test_a passed\n2 cases: 2 passed\n'
+  own    : 'test_1.py::test_a failed\n    assert got == 2\n      expected  2\n      reading   1\ntest_2.py::test_a failed\n    assert got == 2\n      expected  2\n      reading   1\n2 cases: 2 failed\nrerun 2 failed: purba @.purba/failed.q\n'
+  control: 0
+  own    : 1
+--- path N=1 all: screen, code
+  control: 'test_1.py::test_a passed\ntest_2.py::test_a passed\n2 cases: 2 passed\n'
+  all    : 'test_1.py::test_a failed\n    assert got == 2\n      expected  2\n      reading   1\ntest_2.py::test_a failed\n    assert got == 2\n      expected  2\n      reading   1\n2 cases: 2 failed\nrerun 2 failed: purba @.purba/failed.q\n'
+  control: 0
+  all    : 1
+--- path N=4 own: screen, code
+  control: 'test_1.py::test_a passed\ntest_2.py::test_a passed\n2 cases: 2 passed\n'
+  own    : 'test_1.py::test_a failed\n    assert got == 2\n      expected  2\n      reading   1\ntest_2.py::test_a failed\n    assert got == 2\n      expected  2\n      reading   1\n2 cases: 2 failed\nrerun 2 failed: purba @.purba/failed.q\n'
+  control: 0
+  own    : 1
+--- path N=4 all: screen, code
+  control: 'test_1.py::test_a passed\ntest_2.py::test_a passed\n2 cases: 2 passed\n'
+  all    : 'test_1.py::test_a failed\n    assert got == 2\n      expected  2\n      reading   1\ntest_2.py::test_a failed\n    assert got == 2\n      expected  2\n      reading   1\n2 cases: 2 failed\nrerun 2 failed: purba @.purba/failed.q\n'
+  control: 0
+  all    : 1
+--- order N=1 own: screen, code
+  control: 'test_1.py::test_a passed\ntest_2.py::test_a passed\ntest_3.py::test_a passed\n3 cases: 3 passed\n'
+  own    : "test_1.py::test_a passed\ntest_2.py::test_a failed\n    assert got == ['two', 'one']\n      expected  ['two', 'one']\n      reading   ['one', 'two']\ntest_3.py::test_a passed\n3 cases: 2 passed, 1 failed\nrerun 1 failed: purba @.purba/failed.q\n"
+  control: 0
+  own    : 1
+--- order N=1 all: screen, code
+  control: 'test_1.py::test_a passed\ntest_2.py::test_a passed\ntest_3.py::test_a passed\n3 cases: 3 passed\n'
+  all    : "test_1.py::test_a passed\ntest_2.py::test_a failed\n    assert got == ['two', 'one']\n      expected  ['two', 'one']\n      reading   ['one', 'two']\ntest_3.py::test_a passed\n3 cases: 2 passed, 1 failed\nrerun 1 failed: purba @.purba/failed.q\n"
+  control: 0
+  all    : 1
+--- order N=4 own: screen, code
+  control: 'test_1.py::test_a passed\ntest_2.py::test_a passed\ntest_3.py::test_a passed\n3 cases: 3 passed\n'
+  own    : "test_1.py::test_a passed\ntest_2.py::test_a failed\n    assert got == ['two', 'one']\n      expected  ['two', 'one']\n      reading   ['one', 'two']\ntest_3.py::test_a passed\n3 cases: 2 passed, 1 failed\nrerun 1 failed: purba @.purba/failed.q\n"
+  control: 0
+  own    : 1
+--- order N=4 all: screen, code
+  control: 'test_1.py::test_a passed\ntest_2.py::test_a passed\ntest_3.py::test_a passed\n3 cases: 3 passed\n'
+  all    : "test_1.py::test_a passed\ntest_2.py::test_a failed\n    assert got == ['two', 'one']\n      expected  ['two', 'one']\n      reading   ['one', 'two']\ntest_3.py::test_a passed\n3 cases: 2 passed, 1 failed\nrerun 1 failed: purba @.purba/failed.q\n"
+  control: 0
+  all    : 1
+--- thread N=1 all: screen, code
+  control: 'test_1.py::test_a passed\ntest_1.py::test_b passed\ntest_2.py::test_a passed\ntest_2.py::test_b passed\n4 cases: 4 passed\n'
+  all    : 'test_1.py::test_a failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_1.py::test_b failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_2.py::test_a failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_2.py::test_b failed\n    assert got is True\n      expected  is True\n      reading   False\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q\n'
+  control: 0
+  all    : 1
+--- thread N=4 all: screen, code
+  control: 'test_1.py::test_a passed\ntest_1.py::test_b passed\ntest_2.py::test_a passed\ntest_2.py::test_b passed\n4 cases: 4 passed\n'
+  all    : 'test_1.py::test_a failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_1.py::test_b failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_2.py::test_a failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_2.py::test_b failed\n    assert got is True\n      expected  is True\n      reading   False\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q\n'
+  control: 0
+  all    : 1
+--- file N=1 all: screen, code
+  control: 'test_1.py::test_a passed\ntest_1.py::test_b passed\ntest_2.py::test_a passed\ntest_2.py::test_b passed\n4 cases: 4 passed\n'
+  all    : "test_1.py::test_a passed\ntest_1.py::test_b failed\n    assert got == 'first\\n'\n      expected  'first\\n'\n      reading   ''\ntest_2.py::test_a failed\n    assert got == 'first\\n'\n      expected  'first\\n'\n      reading   ''\ntest_2.py::test_b failed\n    assert got == 'first\\n'\n      expected  'first\\n'\n      reading   ''\n4 cases: 1 passed, 3 failed\nrerun 3 failed: purba @.purba/failed.q\n"
+  control: 0
+  all    : 1
+--- file N=4 all: screen, code
+  control: 'test_1.py::test_a passed\ntest_1.py::test_b passed\ntest_2.py::test_a passed\ntest_2.py::test_b passed\n4 cases: 4 passed\n'
+  all    : "test_1.py::test_a passed\ntest_1.py::test_b failed\n    assert got == 'first\\n'\n      expected  'first\\n'\n      reading   ''\ntest_2.py::test_a failed\n    assert got == 'first\\n'\n      expected  'first\\n'\n      reading   ''\ntest_2.py::test_b failed\n    assert got == 'first\\n'\n      expected  'first\\n'\n      reading   ''\n4 cases: 1 passed, 3 failed\nrerun 3 failed: purba @.purba/failed.q\n"
+  control: 0
+  all    : 1
+--- process N=1 all: left
+  control: ['sleep', 'sleep']
+  all    : ['sleep']
+--- process N=4 all: left
+  control: ['sleep', 'sleep']
+  all    : ['sleep']
+--- filter N=1 all: screen, code
+  control: 'test_1.py project error: [hook-replaced] the module replaced the warning filters as it loaded, and a test keeps the filters that the run began with\ntest_1.py::test_a blocked: test_1.py did not load\ntest_1.py::test_b blocked: test_1.py did not load\ntest_2.py project error: [hook-replaced] the module replaced the warning filters as it loaded, and a test keeps the filters that the run began with\ntest_2.py::test_a blocked: test_2.py did not load\ntest_2.py::test_b blocked: test_2.py did not load\n4 cases: 4 blocked; 2 project errors\nrerun 4 blocked: purba @.purba/failed.q\n'
+  all    : 'test_1.py::test_a passed\ntest_1.py::test_b passed\ntest_2.py::test_a passed\ntest_2.py::test_b passed\n4 cases: 4 passed\n'
+  control: 4
+  all    : 0
+--- filter N=4 all: screen, code
+  control: 'test_1.py project error: [hook-replaced] the module replaced the warning filters as it loaded, and a test keeps the filters that the run began with\ntest_1.py::test_a blocked: test_1.py did not load\ntest_1.py::test_b blocked: test_1.py did not load\ntest_2.py project error: [hook-replaced] the module replaced the warning filters as it loaded, and a test keeps the filters that the run began with\ntest_2.py::test_a blocked: test_2.py did not load\ntest_2.py::test_b blocked: test_2.py did not load\n4 cases: 4 blocked; 2 project errors\nrerun 4 blocked: purba @.purba/failed.q\n'
+  all    : 'test_1.py::test_a passed\ntest_1.py::test_b passed\ntest_2.py::test_a passed\ntest_2.py::test_b passed\n4 cases: 4 passed\n'
+  control: 4
+  all    : 0
+--- warns N=1 all: screen, code
+  control: 'test_1.py project error: [unexpected-warning] importing the file gave DeprecationWarning: old (<home>/libs/lwarns.py:2)\ntest_1.py::test_a blocked: test_1.py did not load\ntest_1.py::test_b blocked: test_1.py did not load\ntest_2.py project error: [unexpected-warning] importing the file gave DeprecationWarning: old (<home>/libs/lwarns.py:2)\ntest_2.py::test_a blocked: test_2.py did not load\ntest_2.py::test_b blocked: test_2.py did not load\n4 cases: 4 blocked; 2 project errors\nrerun 4 blocked: purba @.purba/failed.q\n'
+  all    : 'test_1.py::test_a passed\ntest_1.py::test_b passed\ntest_2.py::test_a passed\ntest_2.py::test_b passed\n4 cases: 4 passed\n'
+  control: 4
+  all    : 0
+--- warns N=4 all: screen, code
+  control: 'test_1.py project error: [unexpected-warning] importing the file gave DeprecationWarning: old (<home>/libs/lwarns.py:2)\ntest_1.py::test_a blocked: test_1.py did not load\ntest_1.py::test_b blocked: test_1.py did not load\ntest_2.py project error: [unexpected-warning] importing the file gave DeprecationWarning: old (<home>/libs/lwarns.py:2)\ntest_2.py::test_a blocked: test_2.py did not load\ntest_2.py::test_b blocked: test_2.py did not load\n4 cases: 4 blocked; 2 project errors\nrerun 4 blocked: purba @.purba/failed.q\n'
+  all    : 'test_1.py::test_a passed\ntest_1.py::test_b passed\ntest_2.py::test_a passed\ntest_2.py::test_b passed\n4 cases: 4 passed\n'
+  control: 4
+  all    : 0
+--- pid N=1 own: screen, code
+  control: 'test_1.py::test_a passed\ntest_1.py::test_b passed\ntest_2.py::test_a passed\ntest_2.py::test_b passed\n4 cases: 4 passed\n'
+  own    : 'test_1.py::test_a failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_1.py::test_b failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_2.py::test_a failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_2.py::test_b failed\n    assert got is True\n      expected  is True\n      reading   False\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q\n'
+  control: 0
+  own    : 1
+--- pid N=1 first: screen, code
+  control: 'test_1.py::test_a passed\ntest_1.py::test_b passed\ntest_2.py::test_a passed\ntest_2.py::test_b passed\n4 cases: 4 passed\n'
+  first  : 'test_1.py::test_a failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_1.py::test_b failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_2.py::test_a failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_2.py::test_b failed\n    assert got is True\n      expected  is True\n      reading   False\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q\n'
+  control: 0
+  first  : 1
+--- pid N=1 lead: screen, code
+  control: 'test_1.py::test_a passed\ntest_1.py::test_b passed\ntest_2.py::test_a passed\ntest_2.py::test_b passed\n4 cases: 4 passed\n'
+  lead   : 'test_1.py::test_a failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_1.py::test_b failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_2.py::test_a failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_2.py::test_b failed\n    assert got is True\n      expected  is True\n      reading   False\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q\n'
+  control: 0
+  lead   : 1
+--- pid N=1 all: screen, code
+  control: 'test_1.py::test_a passed\ntest_1.py::test_b passed\ntest_2.py::test_a passed\ntest_2.py::test_b passed\n4 cases: 4 passed\n'
+  all    : 'test_1.py::test_a failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_1.py::test_b failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_2.py::test_a failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_2.py::test_b failed\n    assert got is True\n      expected  is True\n      reading   False\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q\n'
+  control: 0
+  all    : 1
+--- pid N=4 own: screen, code
+  control: 'test_1.py::test_a passed\ntest_1.py::test_b passed\ntest_2.py::test_a passed\ntest_2.py::test_b passed\n4 cases: 4 passed\n'
+  own    : 'test_1.py::test_a failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_1.py::test_b failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_2.py::test_a failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_2.py::test_b failed\n    assert got is True\n      expected  is True\n      reading   False\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q\n'
+  control: 0
+  own    : 1
+--- pid N=4 first: screen, code
+  control: 'test_1.py::test_a passed\ntest_1.py::test_b passed\ntest_2.py::test_a passed\ntest_2.py::test_b passed\n4 cases: 4 passed\n'
+  first  : 'test_1.py::test_a failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_1.py::test_b failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_2.py::test_a failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_2.py::test_b failed\n    assert got is True\n      expected  is True\n      reading   False\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q\n'
+  control: 0
+  first  : 1
+--- pid N=4 lead: screen, code
+  control: 'test_1.py::test_a passed\ntest_1.py::test_b passed\ntest_2.py::test_a passed\ntest_2.py::test_b passed\n4 cases: 4 passed\n'
+  lead   : 'test_1.py::test_a failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_1.py::test_b failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_2.py::test_a failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_2.py::test_b failed\n    assert got is True\n      expected  is True\n      reading   False\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q\n'
+  control: 0
+  lead   : 1
+--- pid N=4 all: screen, code
+  control: 'test_1.py::test_a passed\ntest_1.py::test_b passed\ntest_2.py::test_a passed\ntest_2.py::test_b passed\n4 cases: 4 passed\n'
+  all    : 'test_1.py::test_a failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_1.py::test_b failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_2.py::test_a failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_2.py::test_b failed\n    assert got is True\n      expected  is True\n      reading   False\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q\n'
+  control: 0
+  all    : 1
+--- caller N=1 own: screen, code
+  control: 'test_1.py::test_a passed\ntest_1.py::test_b passed\ntest_2.py::test_a passed\ntest_2.py::test_b passed\n4 cases: 4 passed\n'
+  own    : "test_1.py::test_a failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\ntest_1.py::test_b failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\ntest_2.py::test_a failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\ntest_2.py::test_b failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q\n"
+  control: 0
+  own    : 1
+--- caller N=1 first: screen, code
+  control: 'test_1.py::test_a passed\ntest_1.py::test_b passed\ntest_2.py::test_a passed\ntest_2.py::test_b passed\n4 cases: 4 passed\n'
+  first  : "test_1.py::test_a failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\ntest_1.py::test_b failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\ntest_2.py::test_a failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\ntest_2.py::test_b failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q\n"
+  control: 0
+  first  : 1
+--- caller N=1 lead: screen, code
+  control: 'test_1.py::test_a passed\ntest_1.py::test_b passed\ntest_2.py::test_a passed\ntest_2.py::test_b passed\n4 cases: 4 passed\n'
+  lead   : "test_1.py::test_a failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\ntest_1.py::test_b failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\ntest_2.py::test_a failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\ntest_2.py::test_b failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q\n"
+  control: 0
+  lead   : 1
+--- caller N=1 all: screen, code
+  control: 'test_1.py::test_a passed\ntest_1.py::test_b passed\ntest_2.py::test_a passed\ntest_2.py::test_b passed\n4 cases: 4 passed\n'
+  all    : "test_1.py::test_a failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\ntest_1.py::test_b failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\ntest_2.py::test_a failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\ntest_2.py::test_b failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q\n"
+  control: 0
+  all    : 1
+--- caller N=4 own: screen, code
+  control: 'test_1.py::test_a passed\ntest_1.py::test_b passed\ntest_2.py::test_a passed\ntest_2.py::test_b passed\n4 cases: 4 passed\n'
+  own    : "test_1.py::test_a failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\ntest_1.py::test_b failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\ntest_2.py::test_a failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\ntest_2.py::test_b failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q\n"
+  control: 0
+  own    : 1
+--- caller N=4 first: screen, code
+  control: 'test_1.py::test_a passed\ntest_1.py::test_b passed\ntest_2.py::test_a passed\ntest_2.py::test_b passed\n4 cases: 4 passed\n'
+  first  : "test_1.py::test_a failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\ntest_1.py::test_b failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\ntest_2.py::test_a failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\ntest_2.py::test_b failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q\n"
+  control: 0
+  first  : 1
+--- caller N=4 lead: screen, code
+  control: 'test_1.py::test_a passed\ntest_1.py::test_b passed\ntest_2.py::test_a passed\ntest_2.py::test_b passed\n4 cases: 4 passed\n'
+  lead   : "test_1.py::test_a failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\ntest_1.py::test_b failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\ntest_2.py::test_a failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\ntest_2.py::test_b failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q\n"
+  control: 0
+  lead   : 1
+--- caller N=4 all: screen, code
+  control: 'test_1.py::test_a passed\ntest_1.py::test_b passed\ntest_2.py::test_a passed\ntest_2.py::test_b passed\n4 cases: 4 passed\n'
+  all    : "test_1.py::test_a failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\ntest_1.py::test_b failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\ntest_2.py::test_a failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\ntest_2.py::test_b failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q\n"
+  control: 0
+  all    : 1
+--- modules N=1 own: screen
+  control: 'test_1.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   95\ntest_1.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   95\ntest_2.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   95\ntest_2.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   95\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q\n'
+  own    : 'test_1.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   49\ntest_1.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   49\ntest_2.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   49\ntest_2.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   49\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q\n'
+--- modules N=1 first: screen
+  control: 'test_1.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   95\ntest_1.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   95\ntest_2.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   95\ntest_2.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   95\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q\n'
+  first  : 'test_1.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   49\ntest_1.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   49\ntest_2.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   49\ntest_2.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   49\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q\n'
+--- modules N=1 lead: screen
+  control: 'test_1.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   95\ntest_1.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   95\ntest_2.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   95\ntest_2.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   95\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q\n'
+  lead   : 'test_1.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   49\ntest_1.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   49\ntest_2.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   49\ntest_2.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   49\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q\n'
+--- modules N=1 all: screen
+  control: 'test_1.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   95\ntest_1.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   95\ntest_2.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   95\ntest_2.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   95\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q\n'
+  all    : 'test_1.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   49\ntest_1.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   49\ntest_2.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   49\ntest_2.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   49\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q\n'
+--- modules N=4 own: screen
+  control: 'test_1.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   95\ntest_1.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   95\ntest_2.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   95\ntest_2.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   95\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q\n'
+  own    : 'test_1.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   49\ntest_1.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   49\ntest_2.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   49\ntest_2.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   49\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q\n'
+--- modules N=4 first: screen
+  control: 'test_1.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   95\ntest_1.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   95\ntest_2.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   95\ntest_2.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   95\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q\n'
+  first  : 'test_1.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   49\ntest_1.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   49\ntest_2.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   49\ntest_2.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   49\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q\n'
+--- modules N=4 lead: screen
+  control: 'test_1.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   95\ntest_1.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   95\ntest_2.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   95\ntest_2.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   95\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q\n'
+  lead   : 'test_1.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   49\ntest_1.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   49\ntest_2.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   49\ntest_2.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   49\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q\n'
+--- modules N=4 all: screen
+  control: 'test_1.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   95\ntest_1.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   95\ntest_2.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   95\ntest_2.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   95\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q\n'
+  all    : 'test_1.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   49\ntest_1.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   49\ntest_2.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   49\ntest_2.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   49\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q\n'
+--- loads N=1 own: log
+  control: '2 load'
+  own    : '1 load'
+--- loads N=1 first: log
+  control: '2 load'
+  first  : '1 load'
+--- loads N=1 lead: log
+  control: '2 load'
+  lead   : '1 load'
+--- loads N=1 all: log
+  control: '2 load'
+  all    : '1 load'
+--- loads N=4 own: log
+  control: '2 load'
+  own    : '1 load'
+--- loads N=4 first: log
+  control: '2 load'
+  first  : '1 load'
+--- loads N=4 lead: log
+  control: '2 load'
+  lead   : '1 load'
+--- loads N=4 all: log
+  control: '2 load'
+  all    : '1 load'
+--- beside N=1 all: screen, code
+  control: 'east/test_east.py::test_a passed\nsouth/test_s1.py::test_a passed\nsouth/test_s2.py::test_a passed\nwest/test_west.py::test_a passed\n4 cases: 4 passed\n'
+  all    : "east/test_east.py::test_a failed\n    assert got == 'east'\n      expected  'east'\n      reading   'library'\nsouth/test_s1.py::test_a passed\nsouth/test_s2.py::test_a passed\nwest/test_west.py::test_a failed\n    assert got == 'west'\n      expected  'west'\n      reading   'library'\n4 cases: 2 passed, 2 failed\nrerun 2 failed: purba @.purba/failed.q\n"
+  control: 0
+  all    : 1
+--- beside N=4 all: screen, code
+  control: 'east/test_east.py::test_a passed\nsouth/test_s1.py::test_a passed\nsouth/test_s2.py::test_a passed\nwest/test_west.py::test_a passed\n4 cases: 4 passed\n'
+  all    : "east/test_east.py::test_a failed\n    assert got == 'east'\n      expected  'east'\n      reading   'library'\nsouth/test_s1.py::test_a passed\nsouth/test_s2.py::test_a passed\nwest/test_west.py::test_a failed\n    assert got == 'west'\n      expected  'west'\n      reading   'library'\n4 cases: 2 passed, 2 failed\nrerun 2 failed: purba @.purba/failed.q\n"
+  control: 0
+  all    : 1

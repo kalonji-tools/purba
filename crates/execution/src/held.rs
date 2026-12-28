@@ -250,6 +250,16 @@ fn empty_stdin() {
     }
 }
 
+/// PROTOTYPE (#1903): in a holder, before it imports a library: the same, with
+/// no hook, since each zygote takes the hooks itself.
+pub fn point_away(written: Option<&File>) {
+    OWNER.store(0, SeqCst);
+    empty_stdin();
+    if let Some(written) = written {
+        point(written, &[1, 2]);
+    }
+}
+
 /// In a new zygote, before anything of the module runs: points the descriptor
 /// 0 at `/dev/null`, and 1 and 2 at `load`.
 pub fn start(py: Python<'_>, load: Option<File>) {

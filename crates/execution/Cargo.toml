@@ -15,6 +15,8 @@ purba-errors = { path = "../errors" }
 purba-fixtures = { path = "../fixtures" }
 purba-kit = { path = "../kit" }
 pyo3.workspace = true
+ruff_python_ast.workspace = true
+ruff_python_parser.workspace = true
 
 [lints]
 workspace = true

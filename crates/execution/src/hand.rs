@@ -143,12 +143,17 @@ pub fn hand<T: Clone + Display, B>(
         // PROTOTYPE (#1808): see `turn::second`. It covers each load too.
         let _reading = crate::turn::Reading::start();
         let mut blocked = Vec::new();
-        for (module, tests) in modules {
-            if tests.is_empty() {
-                continue;
-            }
+        // PROTOTYPE (#1903): a holder outlives a load, so the modules live as long as the run.
+        let (modules, tests): (Vec<Module>, Vec<Vec<Test<T>>>) = modules
+            .into_iter()
+            .filter(|(_, tests)| !tests.is_empty())
+            .unzip();
+        crate::holder::start(purba.py, root, &modules);
+        let _holders = crate::holder::Holders;
+        for (index, (module, tests)) in modules.iter().zip(tests).enumerate() {
+            crate::holder::at(index);
             let path = module.path.clone();
-            match purba.zygote(&module) {
+            match purba.zygote(module) {
                 Started::Loaded(mut zygote, threads) => {
                     // PROTOTYPE: an interrupted load gives no line, so its text goes alone.
                     if let Some(text) = zygote.wrote_as_it_loaded() {

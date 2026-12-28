@@ -1,0 +1,12 @@
+{"suite": "click", "modules": 43, "loaded": 43, "failed": {}, "own_s": 1.241, "own_runs": [1.241, 1.187, 1.247], "shared_s": 0.302, "shared_runs": [0.256, 0.252, 0.256], "once_s": 0.047, "shared_modules": 76, "shared_not_imported": 2}
+{"suite": "jinja2", "modules": 22, "loaded": 22, "failed": {}, "own_s": 1.152, "own_runs": [1.152, 1.175, 1.112], "shared_s": 0.27, "shared_runs": [0.109, 0.106, 0.111], "once_s": 0.162, "shared_modules": 164, "shared_not_imported": 0}
+{"suite": "attrs", "modules": 25, "loaded": 25, "failed": {}, "own_s": 1.23, "own_runs": [1.235, 1.182, 1.23], "shared_s": 0.346, "shared_runs": [0.246, 0.247, 0.249], "once_s": 0.099, "shared_modules": 136, "shared_not_imported": 3}
+{"suite": "rich", "modules": 63, "loaded": 63, "failed": {}, "own_s": 2.36, "own_runs": [2.36, 2.313, 2.391], "shared_s": 0.413, "shared_runs": [0.318, 0.315, 0.316], "once_s": 0.097, "shared_modules": 208, "shared_not_imported": 0}
+{"suite": "pydantic", "modules": 113, "loaded": 112, "failed": {"tests/types/test_frozendict.py": "Skipped: The `frozendict` builtin type is only available in Python 3.15+"}, "own_s": 9.696, "own_runs": [9.809, 9.696, 9.664], "shared_s": 1.455, "shared_runs": [1.173, 1.193, 1.174], "once_s": 0.282, "shared_modules": 300, "shared_not_imported": 0}
+{"suite": "networkx", "modules": 267, "loaded": 263, "failed": {"networkx/algorithms/tests/test_polynomials.py": "Skipped: could not import 'sympy': No module named 'sympy'", "networkx/drawing/tests/test_agraph.py": "Skipped: could not import 'pygraphviz': No module named 'pygraphviz'", "networkx/drawing/tests/test_image_comparison_pylab_mpl.py": "Skipped: could not import 'pytest_mpl': No module named 'pytest_mpl'", "networkx/drawing/tests/test_pydot.py": "Skipped: could not import 'pydot': No module named 'pydot'"}, "own_s": 30.212, "own_runs": [30.212, 30.097, 30.298], "shared_s": 2.594, "shared_runs": [2.21, 2.247, 2.303], "once_s": 0.347, "shared_modules": 795, "shared_not_imported": 0}
+{"suite": "click", "by_text_s": 0.261, "once_s": 0.03, "names": 27}
+{"suite": "jinja2", "by_text_s": 0.262, "once_s": 0.156, "names": 22}
+{"suite": "attrs", "by_text_s": 0.327, "once_s": 0.089, "names": 18}
+{"suite": "rich", "by_text_s": 0.55, "once_s": 0.071, "names": 39}
+{"suite": "pydantic", "by_text_s": 1.607, "once_s": 0.115, "names": 73}
+{"suite": "networkx", "by_text_s": 5.754, "once_s": 0.043, "names": 34}

@@ -1,0 +1,36 @@
+# PROTOTYPE (#1903), throwaway: a shared load on macOS. It runs on this branch alone.
+name: proto-1903
+on:
+  push:
+    branches: [proto/1903-shared-loads]
+permissions:
+  contents: read
+concurrency:
+  group: proto-1903
+  cancel-in-progress: true
+jobs:
+  macos:
+    name: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26-intel, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.9.14
+          cache_max_age_days: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Build
+        run: |
+          sw_vers
+          mise exec -- maturin build --release --quiet
+          python -m venv "$RUNNER_TEMP/v"
+          "$RUNNER_TEMP/v/bin/python" -m pip install -q --no-index --find-links target/wheels purba
+      - name: Scenarios
+        run: PROBE_JOBS=3 PROBE_SCALE=3 SHARES="first lead" "$RUNNER_TEMP/v/bin/python" -I proto/1903/probe.py "$RUNNER_TEMP/v/bin/purba"

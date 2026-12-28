@@ -564,6 +564,8 @@ dependencies = [
  "purba-fixtures",
  "purba-kit",
  "pyo3",
+ "ruff_python_ast",
+ "ruff_python_parser",
 ]
 
 [[package]]
