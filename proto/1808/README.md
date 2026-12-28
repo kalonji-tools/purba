@@ -13,6 +13,9 @@ It stands on `proto/1807-interrupt-each-case`, with the held output of `proto/18
 `python -I probe.py <purba>` runs each scenario in a terminal of its own. Linux only.
 `raw/run-1.txt` to `run-4.txt` hold its output on 2026-12-28, with CPython 3.13.13 and the wheel of `9afe1174`.
 `raw/after-the-rating-1.txt` to `-3.txt` hold its output with the wheel of `f547501e`, which names each stop and prints the count.
+`raw/with-the-load-1.txt` to `-3.txt` hold its output with the wheel of `bad622bc`, which also prints the count at a second interrupt in a load.
+
+In an empty folder that holds `test_next.py` and a `pyproject.toml` with `[tool.purba]`, `python -I next_test.py <purba>` shows which tests ran while one case has the prompt (`raw/next_test.txt`).
 
 `python -I held_ctrl_c.py <purba, or python> <gap> <runs>` types at the prompt, and sends Ctrl-C after `<gap>` seconds.
 With no gap, the prompt can hold the Ctrl-C back until the next Enter. Python alone does it too (`raw/held_ctrl_c.txt`).

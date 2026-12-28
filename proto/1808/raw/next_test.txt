@@ -1,0 +1,35 @@
+# next_test.py, 2026-12-28, Linux, CPython 3.13.13, the wheel of bad622bc
+== N=1
+while the prompt waits: ['stops']
+test_next.py::test_stops in the debugger
+> test_next.py(13)test_stops()
+-> assert got == 1
+(Pdb) c
+test_next.py::test_stops passed
+test_next.py::test_two passed
+test_next.py::test_three passed
+test_next.py::test_four passed
+test_next.py::test_five failed
+    assert got == 2
+      expected  2
+      reading   1
+5 cases: 4 passed, 1 failed
+rerun 1 failed: purba @.purba/failed.q
+
+== N=2
+while the prompt waits: ['stops', 'two', 'three', 'four', 'five']
+test_next.py::test_stops in the debugger
+> test_next.py(13)test_stops()
+-> assert got == 1
+(Pdb) c
+test_next.py::test_stops passed
+test_next.py::test_two passed
+test_next.py::test_three passed
+test_next.py::test_four passed
+test_next.py::test_five failed
+    assert got == 2
+      expected  2
+      reading   1
+5 cases: 4 passed, 1 failed
+rerun 1 failed: purba @.purba/failed.q
+
