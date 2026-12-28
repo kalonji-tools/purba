@@ -32,6 +32,6 @@ It stands on `proto/1903-shared-loads` at `d4852eb0`, with the changes of `proto
 In the output of `probe.py`, `replay` says whether a replay or a reader drew what the case drew. `again` compares a second run with the same seed, `alone` a run of that test alone, and `other seed` a run with another seed.
 
 `raw/` holds the output of 2026-12-28, of a wheel built from `ba286812`. Linux ran CPython 3.12.15, 3.13.13, 3.14.4 and free-threaded 3.14.10. `probe-own-*.txt` ran with `PURBA_PROTO_GIVEN=own`.
-`probe-macos-intel.txt` comes from the `macos-26-intel` runner of GitHub, with CPython 3.13.17.
+`probe-macos-intel.txt` and `probe-macos-arm.txt` come from the runners `macos-26-intel` and `macos-latest` of GitHub, with CPython 3.13.17. `drew-*.txt` holds the lines of `PURBA_PROTO_DREW`.
 
 On CPython 3.14.4 and free-threaded 3.14.10 of uv, `import _ctypes` leaves a file descriptor on the interpreter's own file, and numpy imports it. So purba loads such a module again in each test's process, and in the control a generator at the top of the module then differs in a replay. `first/ctypes_descriptor.py` prints the descriptor.

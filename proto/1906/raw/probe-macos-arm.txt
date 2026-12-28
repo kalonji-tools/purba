@@ -1,0 +1,295 @@
+## seed N=1
+
+who draws                         what                          replay  again   alone   other seed  
+bakery                            model_bakery                  yes     NO              other
+child 1                           random                        NO      NO              other
+child 1                           Faker                         NO      NO              other
+child 1                           numpy's np.random             NO      NO              other
+child 1                           Random() in the child         NO      NO              other
+child 2                           random                        NO      NO              other
+child 2                           Faker                         NO      NO              other
+child 2                           numpy's np.random             NO      NO              other
+child 2                           Random() in the child         NO      NO              other
+a thread                          random                        yes     yes             other
+a thread                          Random() in the thread        NO      NO              other
+an async test                     random                        yes     yes             other
+an async test                     Random() in the test          NO      NO              other
+test_draws first                  random                        yes     yes             other
+test_draws first                  numpy's np.random             yes     NO              other
+test_draws first                  Faker                         NO      NO              other
+test_draws first                  factory_boy                   yes     NO              other
+test_draws first                  Random() at the top           yes     NO              other
+test_draws first                  Random(42) at the top         yes     yes             SAME
+test_draws first                  default_rng() at the top      yes     NO              other
+test_draws first                  RandomState() at the top      yes     NO              other
+test_draws first                  a draw of random at the top   yes     yes             other
+test_draws first                  a draw of numpy at the top    yes     NO              other
+test_draws first                  Random() in a fixture         NO      NO              other
+test_draws first                  Random() in the test          NO      NO              other
+test_draws first                  default_rng() in the test     NO      NO              other
+test_draws first                  Faker() in the test           NO      NO              other
+test_draws first                  uuid4()                       NO      NO              other
+test_draws second                 random                        yes     yes     yes     other
+test_draws second                 numpy's np.random             yes     NO      NO      other
+test_draws second                 Faker                         NO      NO      NO      other
+test_draws second                 factory_boy                   yes     NO      NO      other
+test_draws second                 Random() at the top           yes     NO      NO      other
+test_draws second                 Random(42) at the top         yes     yes     yes     SAME
+test_draws second                 default_rng() at the top      yes     NO      NO      other
+test_draws second                 RandomState() at the top      yes     NO      NO      other
+test_draws second                 a draw of random at the top   yes     yes     yes     other
+test_draws second                 a draw of numpy at the top    yes     NO      NO      other
+test_draws second                 Random() in a fixture         NO      NO      NO      other
+test_draws second                 Random() in the test          NO      NO      NO      other
+test_draws second                 default_rng() in the test     NO      NO      NO      other
+test_draws second                 Faker() in the test           NO      NO      NO      other
+test_draws second                 uuid4()                       NO      NO      NO      other
+given inside                      random                        yes     yes             SAME
+given inside                      numpy's np.random             yes     yes             SAME
+given inside                      Faker                         yes     yes             SAME
+given at the top                  random                        yes     yes             other
+given at the top                  numpy's np.random             yes     yes             SAME
+given at the top                  factory_boy                   yes     yes             SAME
+given at the top                  Faker                         yes     yes             SAME
+Hypothesis                        its examples                  NO      NO              other
+first import in the test          numpy's np.random             NO      NO              other
+first import in the test          default_rng() in the test     NO      NO              other
+first import in the test          Faker                         NO      NO              other
+a library calls random.seed(0)    random                        yes     yes             other
+a temporary file                  its name                      NO      NO              other
+reader                            random                        yes     yes             other
+reader                            numpy's np.random             NO      NO              other
+reader                            Faker                         NO      NO              other
+reader                            Random() at the top           yes     NO              other
+reader                            Random() in the test          NO      NO              other
+reader                            default_rng() in the test     NO      NO              other
+random.seed() in the test         random                        NO      NO              other
+np.random.seed() in the test      numpy's np.random             NO      NO              other
+two cases draw the same from: numpy's np.random, factory_boy, Random() at the top, Random(42) at the top, default_rng() at the top, RandomState() at the top, a draw of random at the top, a draw of numpy at the top
+two modules draw the same from: Random(42) at the top
+not passed:
+  none
+
+## seed N=1 holder
+
+each row as seed N=1
+two cases draw the same from: numpy's np.random, factory_boy, Random() at the top, Random(42) at the top, default_rng() at the top, RandomState() at the top, a draw of random at the top, a draw of numpy at the top
+two modules draw the same from: factory_boy, Random(42) at the top
+not passed:
+  none
+
+## seed N=4
+
+each row as seed N=1
+two cases draw the same from: numpy's np.random, factory_boy, Random() at the top, Random(42) at the top, default_rng() at the top, RandomState() at the top, a draw of random at the top, a draw of numpy at the top
+two modules draw the same from: Random(42) at the top
+not passed:
+  none
+
+## seed N=4 holder
+
+each row as seed N=1
+two cases draw the same from: numpy's np.random, factory_boy, Random() at the top, Random(42) at the top, default_rng() at the top, RandomState() at the top, a draw of random at the top, a draw of numpy at the top
+two modules draw the same from: factory_boy, Random(42) at the top
+not passed:
+  none
+
+## name N=1
+
+who draws                         what                          replay  again   alone   other seed  
+bakery                            model_bakery                  yes     yes             other
+child 1                           random                        NO      NO              other
+child 1                           Faker                         NO      NO              other
+child 1                           numpy's np.random             yes     yes             other
+child 1                           Random() in the child         NO      NO              other
+child 2                           random                        NO      NO              other
+child 2                           Faker                         NO      NO              other
+child 2                           numpy's np.random             yes     yes             other
+child 2                           Random() in the child         NO      NO              other
+a thread                          random                        yes     yes             other
+a thread                          Random() in the thread        NO      NO              other
+an async test                     random                        yes     yes             other
+an async test                     Random() in the test          NO      NO              other
+test_draws first                  random                        yes     yes             other
+test_draws first                  numpy's np.random             yes     yes             other
+test_draws first                  Faker                         yes     yes             other
+test_draws first                  factory_boy                   yes     yes             other
+test_draws first                  Random() at the top           yes     NO              other
+test_draws first                  Random(42) at the top         yes     yes             SAME
+test_draws first                  default_rng() at the top      yes     NO              other
+test_draws first                  RandomState() at the top      yes     NO              other
+test_draws first                  a draw of random at the top   yes     yes             other
+test_draws first                  a draw of numpy at the top    yes     yes             other
+test_draws first                  Random() in a fixture         NO      NO              other
+test_draws first                  Random() in the test          NO      NO              other
+test_draws first                  default_rng() in the test     NO      NO              other
+test_draws first                  Faker() in the test           yes     yes             other
+test_draws first                  uuid4()                       NO      NO              other
+test_draws second                 random                        yes     yes     yes     other
+test_draws second                 numpy's np.random             yes     yes     yes     other
+test_draws second                 Faker                         yes     yes     yes     other
+test_draws second                 factory_boy                   yes     yes     yes     other
+test_draws second                 Random() at the top           yes     NO      NO      other
+test_draws second                 Random(42) at the top         yes     yes     yes     SAME
+test_draws second                 default_rng() at the top      yes     NO      NO      other
+test_draws second                 RandomState() at the top      yes     NO      NO      other
+test_draws second                 a draw of random at the top   yes     yes     yes     other
+test_draws second                 a draw of numpy at the top    yes     yes     yes     other
+test_draws second                 Random() in a fixture         NO      NO      NO      other
+test_draws second                 Random() in the test          NO      NO      NO      other
+test_draws second                 default_rng() in the test     NO      NO      NO      other
+test_draws second                 Faker() in the test           yes     yes     yes     other
+test_draws second                 uuid4()                       NO      NO      NO      other
+given inside                      random                        yes     yes             SAME
+given inside                      numpy's np.random             yes     yes             SAME
+given inside                      Faker                         yes     yes             SAME
+given at the top                  random                        yes     yes             SAME
+given at the top                  numpy's np.random             yes     yes             SAME
+given at the top                  factory_boy                   yes     yes             SAME
+given at the top                  Faker                         yes     yes             SAME
+Hypothesis                        its examples                  NO      NO              other
+first import in the test          numpy's np.random             yes     yes             other
+first import in the test          default_rng() in the test     NO      NO              other
+first import in the test          Faker                         yes     yes             other
+a library calls random.seed(0)    random                        yes     yes             SAME
+a temporary file                  its name                      NO      NO              other
+reader                            random                        yes     yes             other
+reader                            numpy's np.random             yes     yes             other
+reader                            Faker                         yes     yes             other
+reader                            Random() at the top           yes     NO              other
+reader                            Random() in the test          NO      NO              other
+reader                            default_rng() in the test     NO      NO              other
+random.seed() in the test         random                        NO      NO              other
+np.random.seed() in the test      numpy's np.random             NO      NO              other
+two cases draw the same from: Random() at the top, Random(42) at the top, default_rng() at the top, RandomState() at the top, a draw of random at the top, a draw of numpy at the top
+two modules draw the same from: Random(42) at the top
+not passed:
+  none
+
+## name N=1 holder
+
+as name N=1, but:
+who draws                         what                          replay  again   alone   other seed  
+a library calls random.seed(0)    random                        yes     yes             other
+two cases draw the same from: Random() at the top, Random(42) at the top, default_rng() at the top, RandomState() at the top, a draw of random at the top, a draw of numpy at the top
+two modules draw the same from: Random(42) at the top
+not passed:
+  none
+
+## name N=4
+
+each row as name N=1
+two cases draw the same from: Random() at the top, Random(42) at the top, default_rng() at the top, RandomState() at the top, a draw of random at the top, a draw of numpy at the top
+two modules draw the same from: Random(42) at the top
+not passed:
+  none
+
+## name N=4 holder
+
+as name N=1, but:
+who draws                         what                          replay  again   alone   other seed  
+a library calls random.seed(0)    random                        yes     yes             other
+two cases draw the same from: Random() at the top, Random(42) at the top, default_rng() at the top, RandomState() at the top, a draw of random at the top, a draw of numpy at the top
+two modules draw the same from: Random(42) at the top
+not passed:
+  none
+
+## feed N=1
+
+who draws                         what                          replay  again   alone   other seed  
+bakery                            model_bakery                  yes     yes             other
+child 1                           random                        yes     yes             other
+child 1                           Faker                         yes     yes             other
+child 1                           numpy's np.random             yes     yes             other
+child 1                           Random() in the child         yes     yes             other
+child 2                           random                        yes     yes             other
+child 2                           Faker                         yes     yes             other
+child 2                           numpy's np.random             yes     yes             other
+child 2                           Random() in the child         yes     yes             other
+a thread                          random                        yes     yes             other
+a thread                          Random() in the thread        yes     yes             other
+an async test                     random                        yes     yes             other
+an async test                     Random() in the test          yes     yes             other
+test_draws first                  random                        yes     yes             other
+test_draws first                  numpy's np.random             yes     yes             other
+test_draws first                  Faker                         yes     yes             other
+test_draws first                  factory_boy                   yes     yes             other
+test_draws first                  Random() at the top           yes     yes             other
+test_draws first                  Random(42) at the top         yes     yes             SAME
+test_draws first                  default_rng() at the top      yes     yes             other
+test_draws first                  RandomState() at the top      yes     yes             other
+test_draws first                  a draw of random at the top   yes     yes             other
+test_draws first                  a draw of numpy at the top    yes     yes             other
+test_draws first                  Random() in a fixture         yes     yes             other
+test_draws first                  Random() in the test          yes     yes             other
+test_draws first                  default_rng() in the test     yes     yes             other
+test_draws first                  Faker() in the test           yes     yes             other
+test_draws first                  uuid4()                       NO      NO              other
+test_draws second                 random                        yes     yes     yes     other
+test_draws second                 numpy's np.random             yes     yes     yes     other
+test_draws second                 Faker                         yes     yes     yes     other
+test_draws second                 factory_boy                   yes     yes     yes     other
+test_draws second                 Random() at the top           yes     yes     yes     other
+test_draws second                 Random(42) at the top         yes     yes     yes     SAME
+test_draws second                 default_rng() at the top      yes     yes     yes     other
+test_draws second                 RandomState() at the top      yes     yes     yes     other
+test_draws second                 a draw of random at the top   yes     yes     yes     other
+test_draws second                 a draw of numpy at the top    yes     yes     yes     other
+test_draws second                 Random() in a fixture         yes     yes     yes     other
+test_draws second                 Random() in the test          yes     yes     yes     other
+test_draws second                 default_rng() in the test     yes     yes     yes     other
+test_draws second                 Faker() in the test           yes     yes     yes     other
+test_draws second                 uuid4()                       NO      NO      NO      other
+given inside                      random                        yes     yes             SAME
+given inside                      numpy's np.random             yes     yes             SAME
+given inside                      Faker                         yes     yes             SAME
+given at the top                  random                        yes     yes             SAME
+given at the top                  numpy's np.random             yes     yes             SAME
+given at the top                  factory_boy                   yes     yes             SAME
+given at the top                  Faker                         yes     yes             SAME
+Hypothesis                        its examples                  yes     yes             other
+first import in the test          numpy's np.random             yes     yes             other
+first import in the test          default_rng() in the test     yes     yes             other
+first import in the test          Faker                         yes     yes             other
+a library calls random.seed(0)    random                        yes     yes             SAME
+a temporary file                  its name                      NO      yes             other
+reader                            random                        yes     yes             other
+reader                            numpy's np.random             yes     yes             other
+reader                            Faker                         yes     yes             other
+reader                            Random() at the top           yes     yes             other
+reader                            Random() in the test          yes     yes             other
+reader                            default_rng() in the test     NO      yes             other
+random.seed() in the test         random                        yes     yes             other
+np.random.seed() in the test      numpy's np.random             yes     yes             other
+two cases draw the same from: Random(42) at the top, default_rng() at the top, RandomState() at the top, a draw of random at the top, a draw of numpy at the top
+two modules draw the same from: Random(42) at the top
+not passed:
+  none
+
+## feed N=1 holder
+
+as feed N=1, but:
+who draws                         what                          replay  again   alone   other seed  
+a library calls random.seed(0)    random                        yes     yes             other
+two cases draw the same from: Random(42) at the top, default_rng() at the top, RandomState() at the top, a draw of random at the top, a draw of numpy at the top
+two modules draw the same from: Random(42) at the top
+not passed:
+  none
+
+## feed N=4
+
+each row as feed N=1
+two cases draw the same from: Random(42) at the top, default_rng() at the top, RandomState() at the top, a draw of random at the top, a draw of numpy at the top
+two modules draw the same from: Random(42) at the top
+not passed:
+  none
+
+## feed N=4 holder
+
+as feed N=1, but:
+who draws                         what                          replay  again   alone   other seed  
+a library calls random.seed(0)    random                        yes     yes             other
+two cases draw the same from: Random(42) at the top, default_rng() at the top, RandomState() at the top, a draw of random at the top, a draw of numpy at the top
+two modules draw the same from: Random(42) at the top
+not passed:
+  none

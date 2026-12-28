@@ -1,0 +1,48 @@
+## name N=1
+case test_bakery 	model_bakery
+case test_children 	nothing
+case test_thread 	random
+case test_async 	random
+case test_draws first	factory_boy, faker, numpy, random
+case test_draws second	factory_boy, faker, numpy, random
+case test_given_inside 	faker, numpy, random
+case test_given_top 	factory_boy, faker, numpy, random
+case test_hypothesis 	nothing
+case test_imports_inside 	faker, numpy
+case test_library_seeds 	random
+case test_a_subclass_with_its_own_seed 	nothing
+case test_a_subclass_with_its_own_random 	nothing
+case test_system_random 	nothing
+case test_a_copy_draws_what_the_first_draws 	nothing
+case test_the_signature 	nothing
+case test_a_wrong_seed_raises 	nothing
+case test_draws first	factory_boy, faker, numpy, random
+case test_draws second	factory_boy, faker, numpy, random
+case test_draws_nothing 	nothing
+case test_temporary_file 	nothing
+case test_reader 	faker, numpy, random
+case test_seeds_again 	numpy, random
+## feed N=1
+case test_bakery 	a generator that the load built
+case test_children 	nothing
+case test_thread 	random, 1 generators with no seed
+case test_async 	random, 1 generators with no seed
+case test_draws first	numpy, random, a generator that the load built, 3 generators with no seed
+case test_draws second	numpy, random, a generator that the load built, 3 generators with no seed
+case test_given_inside 	numpy, random
+case test_given_top 	numpy, random
+case test_hypothesis 	1 generators with no seed
+case test_imports_inside 	numpy, 2 generators with no seed
+case test_library_seeds 	random
+case test_a_subclass_with_its_own_seed 	1 generators with no seed
+case test_a_subclass_with_its_own_random 	nothing
+case test_system_random 	nothing
+case test_a_copy_draws_what_the_first_draws 	3 generators with no seed
+case test_the_signature 	nothing
+case test_a_wrong_seed_raises 	nothing
+case test_draws first	numpy, random, a generator that the load built, 3 generators with no seed
+case test_draws second	numpy, random, a generator that the load built, 3 generators with no seed
+case test_draws_nothing 	nothing
+case test_temporary_file 	2 generators with no seed
+case test_reader 	numpy, random, a generator that the load built, 2 generators with no seed
+case test_seeds_again 	numpy, random, 2 generators with no seed
