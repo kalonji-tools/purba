@@ -1,0 +1,8 @@
+# PURBA_PROTO_FILTERS=1 purba .
+# ten modules, each with `import numpy`, `import pandas` and one trivial test; the wheel of e6bff653, N=1
+off 3358 ms | 10 cases: 10 blocked; 10 project errors
+lead 555 ms | 10 cases: 10 passed
+off 3249 ms | 10 cases: 10 blocked; 10 project errors
+lead 523 ms | 10 cases: 10 passed
+off 2871 ms | 10 cases: 10 blocked; 10 project errors
+lead 435 ms | 10 cases: 10 passed
