@@ -1,0 +1,4 @@
+$ PURBA_RANDOM_SEED=abc purba
+purba: invocation error: PURBA_RANDOM_SEED must be a whole number from 0 to 4294967295, not abc: set the seed that a run
+ printed, or unset it for a new one
+[exit 3 after 0 s]

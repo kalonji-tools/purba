@@ -1,0 +1,17 @@
+collected 1 item
+
+ FAIL   test_each_word_has_a_capital   41.3ms
+      ┌ /tmp/claude-rate-1913/rater1/W/test_label.py:6
+      │
+      │  assert text == "Blue Shirt"
+      │
+      │  - left:  'Blue shirt'
+      │  + right: 'Blue Shirt'
+      │                 ^
+      │
+      └
+
+════════════════════════════════════════════════════════════════════════════════════════════════════
+  1 failed
+════════════════════════════════════════════════════════════════════════════════════════════════════
+[exit 1 after 0 s]

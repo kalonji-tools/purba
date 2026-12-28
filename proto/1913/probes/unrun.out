@@ -1,0 +1,26 @@
+$ purba test_refused.py
+test_refused.py::test_a project error: [computed-expected] line 4 compares to the name other, and an expected value is a literal
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 3890641654
+--random-seed 3890641654 repeats any random values of this run
+[exit 4]
+$ purba test_syntax.py
+test_syntax.py project error: SyntaxError: Expected `:`, found newline
+0 cases; 1 project error
+rerun: purba test_syntax.py --random-seed 3679233628
+--random-seed 3679233628 repeats any random values of this run
+[exit 4]
+$ purba test_load.py --random-seed 81
+test_load.py project error: RuntimeError: price 318
+test_load.py::test_a blocked: test_load.py did not load
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+[exit 4]
+$ purba test_load.py --random-seed 81
+test_load.py project error: RuntimeError: price 318
+test_load.py::test_a blocked: test_load.py did not load
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+[exit 4]

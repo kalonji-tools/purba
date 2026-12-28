@@ -1,0 +1,23 @@
+================================================= test session starts ==================================================
+platform linux -- Python 3.12.15, pytest-9.2.0, pluggy-1.7.0
+Using --randomly-seed=3842682946
+rootdir: /tmp/claude-rate-1913/rater1/X
+configfile: pyproject.toml
+plugins: randomly-5.1.0
+collected 1 item
+
+test_basket.py F                                                                                                 [100%]
+
+======================================================= FAILURES =======================================================
+_____________________________________________ test_total_counts_each_price _____________________________________________
+
+    def test_total_counts_each_price() -> None:
+        missing = sum(PRICES) - total(PRICES)
+>       assert missing == 0
+E       assert 81 == 0
+
+test_basket.py:10: AssertionError
+=============================================== short test summary info ================================================
+FAILED test_basket.py::test_total_counts_each_price - assert 81 == 0
+================================================== 1 failed in 0.05s ===================================================
+[exit 1 after 1 s]

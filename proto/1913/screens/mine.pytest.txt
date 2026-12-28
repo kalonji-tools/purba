@@ -1,0 +1,26 @@
+================================================= test session starts ==================================================
+platform linux -- Python 3.12.15, pytest-9.2.0, pluggy-1.7.0
+Using --randomly-seed=2670528496
+rootdir: /tmp/claude-rate-1913/rater1/X
+configfile: pyproject.toml
+plugins: randomly-5.1.0
+collected 2 items
+
+test_mine.py .F                                                                                                  [100%]
+
+======================================================= FAILURES =======================================================
+___________________________________________ test_hand_goes_from_low_to_high ____________________________________________
+
+    def test_hand_goes_from_low_to_high() -> None:
+        drops = [(a, b) for a, b in pairwise(deal(3)) if int(a) > int(b)]
+>       assert drops == []
+E       AssertionError: assert [('10', '7')] == []
+E
+E         Left contains one more item: ('10', '7')
+E         Use -v to get more diff
+
+test_mine.py:13: AssertionError
+=============================================== short test summary info ================================================
+FAILED test_mine.py::test_hand_goes_from_low_to_high - AssertionError: assert [('10', '7')] == []
+============================================= 1 failed, 1 passed in 0.03s ==============================================
+[exit 1 after 0 s]

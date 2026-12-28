@@ -1,0 +1,25 @@
+as it is, --random-seed 81:
+      reading   'Cas'
+      reading   'Dee'
+      reading   'Eve'
+      reading   'Dee'
+      reading   'Fay'
+      reading   'Fay'
+started again, --random-seed 81:
+      reading   'Dee'
+      reading   'Dee'
+      reading   'Dee'
+      reading   'Dee'
+      reading   'Dee'
+      reading   'Dee'
+no seed given │ then the printed command:
+      reading   'Ann' │       reading   'Ann' │ @.purba/failed.q --random-seed 3122589534
+      reading   'Eve' │       reading   'Eve' │ @.purba/failed.q --random-seed 2932901166
+      reading   'Cas' │       reading   'Cas' │ @.purba/failed.q --random-seed 3460648639
+      reading   'Ann' │       reading   'Ann' │ @.purba/failed.q --random-seed 4053212030
+45747 us  once
+63369 us  started again
+48757 us  once
+57109 us  started again
+48508 us  once
+61041 us  started again

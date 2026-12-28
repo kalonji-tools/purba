@@ -1,0 +1,23 @@
+================================================= test session starts ==================================================
+platform linux -- Python 3.12.15, pytest-9.2.0, pluggy-1.7.0
+Using --randomly-seed=3596869558
+rootdir: /tmp/claude-rate-1913/rater1/X
+configfile: pyproject.toml
+plugins: randomly-5.1.0
+collected 1 item
+
+test_till.py F                                                                                                   [100%]
+
+======================================================= FAILURES =======================================================
+________________________________________________ test_discount_is_small ________________________________________________
+
+    def test_discount_is_small() -> None:
+        price = discount(100)
+>       assert price > 98
+E       assert 93 > 98
+
+test_till.py:6: AssertionError
+=============================================== short test summary info ================================================
+FAILED test_till.py::test_discount_is_small - assert 93 > 98
+================================================== 1 failed in 0.08s ===================================================
+[exit 1 after 1 s]

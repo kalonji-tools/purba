@@ -1,0 +1,10 @@
+test_queue.py::test_ann_is_first failed
+    assert who == "Ann"
+      expected  'Ann'
+      reading   'Fay'
+^Cpurba: interrupt: SIGINT; a second interrupt exits at once
+test_queue.py::test_one_is_served_in_a_minute interrupted
+3 cases: 1 failed, 1 interrupted, 1 unreached
+rerun: purba test_queue.py --random-seed 331355014
+--random-seed 331355014 repeats any random values of this run
+[ended by SIGINT after 3 s]

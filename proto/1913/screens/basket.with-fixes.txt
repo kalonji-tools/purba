@@ -1,0 +1,8 @@
+test_basket.py::test_total_counts_each_price failed
+    assert missing == 0
+      expected  0
+      reading   159
+1 case: 1 failed
+rerun 1 failed: purba @.purba/failed.q --random-seed 2685474659
+--random-seed 2685474659 repeats any random values of this run
+[exit 1 after 0 s]

@@ -1,0 +1,3 @@
+rater1 W X Y Z L1 L2 L3 = oxitest pytest with-fixes as-picked wrong-variable wrong-flag project-seed
+rater2 W X Y Z L1 L2 L3 = with-fixes as-picked pytest oxitest wrong-variable wrong-flag project-seed
+rater3 W X Y Z L1 L2 L3 = pytest as-picked with-fixes oxitest project-seed wrong-variable wrong-flag

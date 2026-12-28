@@ -1,0 +1,9 @@
+test_mine.py::test_hand_has_five_cards passed
+test_mine.py::test_hand_goes_from_low_to_high failed
+    assert drops == []
+      expected  []
+      reading   [('13', '6')]
+2 cases: 1 passed, 1 failed
+rerun 1 failed: purba @.purba/failed.q --random-seed 2223388428
+--random-seed 2223388428 repeats any random values of this run
+[exit 1 after 0 s]
