@@ -33,7 +33,7 @@ Each runs on the wheel of `357d2b6a`, and `<name>.out` holds the output of each.
 
 - `probes/again.sh` runs a test that reads the first name of a set of strings, with purba as it is, and started again with the seed of the run as `PYTHONHASHSEED` (`again.py`, a script around purba). Then it times both, 40 runs each, three times.
 - `probes/unrun.sh` runs a module that purba refuses, one that does not parse, and one that draws and raises as it loads.
-- `probes/given.sh` runs `probes/given/` under the seeds 81, 81 and 82: a seed that the module gives, one that a helper gives, one that a library gives as it loads, polars with and without a fixture that seeds it, and two cases that draw from a generator at the top of the module.
+- `probes/given.sh` runs `probes/given/` under the seeds 81, 81 and 82: a seed that the module gives, one that a helper gives, one that a library gives as it loads, polars with and without a fixture that seeds it, two cases that draw from a generator at the top of the module, and a `default_rng()` in the test. `given-own.out` keeps only a seed that the module gives directly, `given-any.out` keeps each seed of a load, and `given-name.out` seeds each library by its name.
 
 ## Limits
 
