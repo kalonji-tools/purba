@@ -2233,3 +2233,167 @@ PY
 
   [[ "${output}" == $'test_entry.py::test_one passed\n1 case: 1 passed' ]]
 }
+
+# Runs `purba test_file.py` in a terminal of its own. The leader of the session
+# plays the shell. Once the file `marker` exists, it sends purba alone <signals>
+# SIGTERMs, one second apart. A Ctrl-C also reaches the prompt of `pdb`, which can
+# then turn the echo on before purba kills it. At that prompt, the helper makes
+# the marker once the echo is off. <place> is one of these:
+#
+#   foreground     purba has the foreground of the terminal.
+#   to-background  purba starts in the foreground. Before the signals, the shell
+#                  takes the foreground back, and turns the echo off, as a line
+#                  editor does.
+#   to-foreground  the shell turns the echo off, and starts purba in the
+#                  background. Before the signals, it turns the echo on, and gives
+#                  purba the foreground.
+#   piped          purba has the foreground, and its stdout is no terminal. The
+#                  shell turns the echo off before purba starts, as `less` does
+#                  when it reads that stdout, and on before the signals.
+#
+# It prints how purba ended, and whether the terminal then has the settings that
+# it had before purba, or that the shell last gave it. `PENDIN` is no setting:
+# macOS turns it on when a program turns `ICANON` on.
+# https://github.com/apple-oss-distributions/xnu/blob/f6217f89/bsd/kern/tty.c#L1358-L1361
+in_terminal() {
+  local purba
+  purba=$(command -v purba)
+  "${purba%/*}/python" - "${purba}" "$@" <<'PY'
+import os, pty, select, signal, sys, termios, time
+
+purba, place, signals = sys.argv[1:]
+said, say = os.pipe()
+shell, terminal = pty.fork()
+
+def settings():
+    now = termios.tcgetattr(0)
+    now[3] &= ~termios.PENDIN
+    return now
+
+def echo(on):
+    now = settings()
+    now[3] = now[3] | termios.ECHO if on else now[3] & ~termios.ECHO
+    termios.tcsetattr(0, termios.TCSANOW, now)
+
+def play_the_shell():
+    signal.signal(signal.SIGTTOU, signal.SIG_IGN)
+    if place in ("to-foreground", "piped"):
+        echo(False)
+    before = settings()
+    go, start = os.pipe()
+    child = os.fork()
+    if child == 0:
+        os.setpgid(0, 0)
+        os.read(go, 1)
+        signal.signal(signal.SIGTTOU, signal.SIG_DFL)
+        if place == "piped":
+            os.dup2(os.open(os.devnull, os.O_WRONLY), 1)
+        os.execv(purba, [purba, "test_file.py"])
+    os.setpgid(child, child)
+    if place != "to-foreground":
+        os.tcsetpgrp(0, child)
+    os.write(start, b"1")
+    deadline = time.monotonic() + 30
+    while not os.path.exists("marker"):
+        if time.monotonic() > deadline:
+            os.killpg(child, signal.SIGKILL)
+            return "never made the marker\n"
+        time.sleep(0.01)
+    if place == "to-background":
+        os.tcsetpgrp(0, os.getpgrp())
+        echo(False)
+        before = settings()
+    if place in ("to-foreground", "piped"):
+        echo(True)
+        before = settings()
+        os.tcsetpgrp(0, child)
+    for sent in range(int(signals)):
+        time.sleep(1 if sent else 0)
+        os.kill(child, signal.SIGTERM)
+    for _ in range(1000):
+        ended, status = os.waitpid(child, os.WNOHANG | os.WUNTRACED)
+        if ended:
+            break
+        time.sleep(0.01)
+    if ended and os.WIFSIGNALED(status):
+        how = "ended by " + signal.Signals(os.WTERMSIG(status)).name
+    elif ended and os.WIFEXITED(status):
+        how = f"exited {os.WEXITSTATUS(status)}"
+    else:
+        how = "lived 10 seconds after the last signal"
+        if ended:
+            how = "stopped by " + signal.Signals(os.WSTOPSIG(status)).name
+        os.killpg(child, signal.SIGKILL)
+    return f"{how}\n{'the same' if settings() == before else 'other'} settings\n"
+
+if shell == 0:
+    try:
+        os.write(say, f"purba {play_the_shell()}".encode())
+    finally:
+        os._exit(0)
+
+os.close(say)
+text = b""
+while not select.select([said], [], [], 0)[0]:
+    if select.select([terminal], [], [], 0.01)[0]:
+        try:
+            text += os.read(terminal, 65536)
+        except OSError:
+            break  # the shell ended, and closed the terminal
+    if b"(Pdb) " in text and not termios.tcgetattr(terminal)[3] & termios.ECHO:
+        open("marker", "w").close()
+sys.stdout.write(os.read(said, 4096).decode() or f"the terminal showed {text!r}\n")
+PY
+}
+
+@test "a second interrupt at the prompt of pdb puts the settings of the terminal back" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'def test_stops():' '    total = 41' '    breakpoint()' \
+    '    assert total == 41' >test_file.py
+
+  run -0 in_terminal foreground 2
+
+  diff -u <(printf '%s\n' 'purba ended by SIGTERM' 'the same settings') <(echo "${output}")
+}
+
+@test "a first interrupt keeps the settings that a test gave the terminal" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import os' 'import termios' 'import time' '' '' 'def test_sleeps():' \
+    '    now = termios.tcgetattr(0)' '    now[3] &= ~termios.ECHO' \
+    '    termios.tcsetattr(0, termios.TCSANOW, now)' "    open('marker', 'w').close()" \
+    '    time.sleep(60)' >test_file.py
+
+  run -0 in_terminal foreground 1
+
+  diff -u <(printf '%s\n' 'purba ended by SIGTERM' 'other settings') <(echo "${output}")
+}
+
+@test "a second interrupt ends a purba that moved to the background, and changes no setting" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import time' '' '' 'def test_sleeps():' "    open('marker', 'w').close()" \
+    '    try:' '        time.sleep(60)' '    finally:' '        time.sleep(60)' >test_file.py
+
+  run -0 in_terminal to-background 2
+
+  diff -u <(printf '%s\n' 'purba ended by SIGTERM' 'the same settings') <(echo "${output}")
+}
+
+@test "a purba that started in the background changes no setting at a second interrupt" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import time' '' '' 'def test_sleeps():' "    open('marker', 'w').close()" \
+    '    try:' '        time.sleep(60)' '    finally:' '        time.sleep(60)' >test_file.py
+
+  run -0 in_terminal to-foreground 2
+
+  diff -u <(printf '%s\n' 'purba ended by SIGTERM' 'the same settings') <(echo "${output}")
+}
+
+@test "a purba whose stdout is no terminal changes no setting at a second interrupt" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import time' '' '' 'def test_sleeps():' "    open('marker', 'w').close()" \
+    '    try:' '        time.sleep(60)' '    finally:' '        time.sleep(60)' >test_file.py
+
+  run -0 in_terminal piped 2
+
+  diff -u <(printf '%s\n' 'purba ended by SIGTERM' 'the same settings') <(echo "${output}")
+}

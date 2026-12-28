@@ -26,7 +26,7 @@
 
 use std::io::{self, Write};
 use std::sync::atomic::{AtomicBool, AtomicI32, AtomicUsize, Ordering};
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Mutex, OnceLock, PoisonError};
 
 use pyo3::exceptions::PyKeyboardInterrupt;
 use pyo3::sync::PyOnceLock;
@@ -108,6 +108,9 @@ static TEST: AtomicI32 = AtomicI32::new(0);
 /// The pid of the reader that runs now, the process that reads one expectation
 /// alone, or 0. purba and the test's process each keep it.
 static READER: AtomicI32 = AtomicI32::new(0);
+
+/// The settings of the terminal on stdin as purba started in its foreground.
+static TERMINAL: OnceLock<libc::termios> = OnceLock::new();
 
 /// The interrupt signals.
 const SIGNALS: [libc::c_int; 3] = [libc::SIGINT, libc::SIGTERM, libc::SIGHUP];
@@ -348,8 +351,8 @@ extern "C" fn overdue(_: libc::c_int) {
     end_by(libc::SIGHUP);
 }
 
-/// Ends the test's process, the zygote and the reader, and then purba by the
-/// signal `signum`. It calls only functions that a signal handler may call.
+/// Calls `end_children`, and then ends purba by the signal `signum`. It calls only
+/// functions that a signal handler may call.
 fn end_by(signum: libc::c_int) -> ! {
     end_children();
     set_action(signum, libc::SIG_DFL);
@@ -386,14 +389,52 @@ fn forward(signum: libc::c_int) {
 }
 
 /// Kills the test's process, the zygote and the reader that run now. The
-/// test's process goes first, so that it forks no further reader.
+/// test's process goes first, so that it forks no further reader. If it killed
+/// one, this function also puts back the settings of the terminal.
 fn end_children() {
+    let mut killed = false;
     for child in [&TEST, &ZYGOTE, &READER] {
         let pid = child.load(Ordering::SeqCst);
         if pid > 0 {
             // SAFETY: `kill` takes a pid that purba forked.
             unsafe { libc::kill(pid, libc::SIGKILL) };
+            killed = true;
         }
+    }
+    if killed {
+        put_back_terminal();
+    }
+}
+
+/// Whether purba is in the foreground of the terminal on stdin.
+fn in_foreground() -> bool {
+    // SAFETY: both calls only read, and a signal handler may call them.
+    unsafe { libc::tcgetpgrp(libc::STDIN_FILENO) == libc::getpgrp() }
+}
+
+/// Keeps the settings of the terminal for `put_back_terminal`, if purba is in the
+/// foreground and its stdout is a terminal too.
+fn keep_terminal() {
+    // SAFETY: `tcgetattr` writes only to `settings`, which `zeroed` initialized.
+    unsafe {
+        let mut settings = std::mem::zeroed::<libc::termios>();
+        if in_foreground()
+            && libc::isatty(libc::STDOUT_FILENO) == 1
+            && libc::tcgetattr(libc::STDIN_FILENO, &raw mut settings) == 0
+        {
+            let _ = TERMINAL.set(settings);
+        }
+    }
+}
+
+/// Gives the terminal back the settings that `keep_terminal` kept, if purba is in
+/// the foreground. It calls only functions that a signal handler may call.
+fn put_back_terminal() {
+    if let Some(settings) = TERMINAL.get()
+        && in_foreground()
+    {
+        // SAFETY: `tcsetattr` only reads `settings`.
+        unsafe { libc::tcsetattr(libc::STDIN_FILENO, libc::TCSANOW, settings) };
     }
 }
 
@@ -565,6 +606,7 @@ fn put_native_in_front(py: Python<'_>) {
 pub fn install() -> PyResult<()> {
     Python::initialize();
     RUNNING.store(true, Ordering::SeqCst);
+    keep_terminal();
     let _ = PURBA.compare_exchange(0, crate::fork::pid(), Ordering::SeqCst, Ordering::SeqCst);
     Python::attach(|py| {
         let signal = py.import("_signal")?;
