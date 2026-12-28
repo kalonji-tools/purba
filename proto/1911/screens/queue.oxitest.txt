@@ -1,0 +1,22 @@
+collected 3 items
+
+  1/3  ⢿  test_one_is_served_in_a_minute
+ FAIL   test_ann_is_first              23.3ms
+      ┌ /tmp/claude-rate-1911/rater1/Z/test_queue.py:6
+      │
+      │  assert who == "Ann"
+      │
+      │  - left:  'Eve'
+      │  + right: 'Ann'
+      │            ^
+      │
+      └
+ ERROR  test_one_is_served_in_a_minute 2861.5ms
+      └ /tmp/claude-rate-1911/rater1/Z/test_queue.py::test_one_is_served_in_a_minute — KeyboardInterrupt:
+
+════════════════════════════════════════════════════════════════════════════════════════════════════
+  1 failed · 1 error · 1 passed
+════════════════════════════════════════════════════════════════════════════════════════════════════
+  tip   1 assertions without messages  (--tips to expand)
+════════════════════════════════════════════════════════════════════════════════════════════════════
+[exit 1 after 3 s]

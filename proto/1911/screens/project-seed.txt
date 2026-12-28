@@ -1,0 +1,4 @@
+pyproject.toml project error: seed under [tool.purba] would give each run the same random values: remove it, and pass --
+seed 81 to repeat one run
+0 cases; 1 project error
+[exit 4 after 0 s]

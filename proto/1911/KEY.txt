@@ -1,0 +1,3 @@
+rater1 W X Y Z N1 N2 N3 N4 L1 L2 L3 = flag-and-words flag-only pytest oxitest seed randomly-seed random-seed hypothesis-seed pytest-wrong-seed project-seed wrong-seed
+rater2 W X Y Z N1 N2 N3 N4 L1 L2 L3 = flag-and-words flag-only pytest oxitest seed randomly-seed random-seed hypothesis-seed pytest-wrong-seed project-seed wrong-seed
+rater3 W X Y Z N1 N2 N3 N4 L1 L2 L3 = flag-and-words oxitest pytest flag-only random-seed seed hypothesis-seed randomly-seed project-seed pytest-wrong-seed wrong-seed

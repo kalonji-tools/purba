@@ -1,0 +1,28 @@
+================================================= test session starts ==================================================
+platform linux -- Python 3.12.15, pytest-9.2.0, pluggy-1.7.0
+Using --randomly-seed=1331174546
+rootdir: /tmp/claude-rate-1911/rater1/Y
+configfile: pyproject.toml
+plugins: randomly-5.1.0
+collected 1 item
+
+test_label.py F                                                                                                  [100%]
+
+======================================================= FAILURES =======================================================
+_____________________________________________ test_each_word_has_a_capital _____________________________________________
+
+    def test_each_word_has_a_capital() -> None:
+        text = label("blue shirt")
+>       assert text == "Blue Shirt"
+E       AssertionError: assert 'Blue shirt' == 'Blue Shirt'
+E
+E         - Blue Shirt
+E         ?      ^
+E         + Blue shirt
+E         ?      ^
+
+test_label.py:6: AssertionError
+=============================================== short test summary info ================================================
+FAILED test_label.py::test_each_word_has_a_capital - AssertionError: assert 'Blue shirt' == 'Blue Shirt'
+================================================== 1 failed in 0.03s ===================================================
+[exit 1 after 0 s]

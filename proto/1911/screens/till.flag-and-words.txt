@@ -1,0 +1,8 @@
+test_till.py::test_discount_is_small failed
+    assert price > 98
+      expected  > 98
+      reading   97
+1 case: 1 failed
+rerun 1 failed: purba @.purba/failed.q --seed 2502375085
+--seed 2502375085 repeats the random values of this run
+[exit 1 after 0 s]

@@ -1,0 +1,22 @@
+Step 1 guesses, written before MEANING.md was opened.
+
+N1  --seed 81 / PURBA_SEED=81
+    Sets the start value of the random generators that the run uses, so that a run can be
+    repeated. 81 is an arbitrary whole number: the same number gives the same random values.
+    Not sure: the name does not say random. "seed" could also mean seed data (a database fixture),
+    or the seed of a shuffled test order.
+
+N2  --randomly-seed 81 / PYTEST_ADDOPTS="--randomly-seed 81"
+    Seed of something called "randomly" (reads as a plugin name). Seeds the random values
+    and probably also the order of the tests. 81 is an arbitrary whole number; same number, same run.
+    "randomly seed 81" can be read as an instruction: seed in a random way, 81 times or tests.
+
+N3  --random-seed 81 / PURBA_RANDOM_SEED=81
+    Sets the seed of the random numbers that tests draw. 81 is an arbitrary whole number;
+    same number, same random values. Small doubt: could be read as "use a random seed" (a flag),
+    but the number after it removes that reading. Could also cover the test order.
+
+N4  --hypothesis-seed 81 / PYTEST_ADDOPTS="--hypothesis-seed 81"
+    Sets the seed for the Hypothesis library only (generated examples of property tests).
+    81 is an arbitrary whole number; same number, same examples. I would not expect it to
+    change plain random.random() calls in a test.

@@ -1,0 +1,9 @@
+test_mine.py::test_all_staff_work_in_a_week passed
+test_mine.py::test_nobody_works_two_days_in_a_row failed
+    assert twice == []
+      expected  []
+      reading   ['Gus', 'Kim']
+2 cases: 1 passed, 1 failed
+rerun 1 failed: purba @.purba/failed.q --seed 2542590640
+--seed 2542590640 repeats the random values of this run
+[exit 1 after 0 s]

@@ -1,0 +1,29 @@
+================================================= test session starts ==================================================
+platform linux -- Python 3.12.15, pytest-9.2.0, pluggy-1.7.0
+Using --randomly-seed=488273525
+rootdir: /tmp/claude-rate-1911/rater1/Y
+configfile: pyproject.toml
+plugins: randomly-5.1.0
+collected 3 items
+
+test_queue.py F^C
+
+======================================================= FAILURES =======================================================
+__________________________________________________ test_ann_is_first ___________________________________________________
+
+    def test_ann_is_first() -> None:
+        who = first()
+>       assert who == "Ann"
+E       AssertionError: assert 'Eve' == 'Ann'
+E
+E         - Ann
+E         + Eve
+
+test_queue.py:6: AssertionError
+=============================================== short test summary info ================================================
+FAILED test_queue.py::test_ann_is_first - AssertionError: assert 'Eve' == 'Ann'
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! KeyboardInterrupt !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+/tmp/claude-rate-1911/rater1/Y/shop/queue.py:14: KeyboardInterrupt
+(to show a full traceback on KeyboardInterrupt use --full-trace)
+================================================== 1 failed in 2.81s ===================================================
+[exit 2 after 3 s]

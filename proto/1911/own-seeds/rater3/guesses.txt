@@ -1,0 +1,19 @@
+Guesses written before MEANING.md was opened.
+
+N1  --random-seed / PURBA_RANDOM_SEED
+  Does: sets the start value of the random number generator (Python's `random`) before the tests run, so each run draws the same values.
+  Number: any whole number; the same number gives the same draws. 81 itself has no meaning (not a count).
+  Unsure: one seed for the whole run, or one derived per test; whether numpy is covered.
+
+N2  --seed / PURBA_SEED
+  Does: probably the same, a random seed. "seed" alone does not say of what: could be the test order (shuffle) or the drawn values, or (weakly) seed data for a database.
+  Number: any whole number, repeated to repeat a run.
+
+N3  --hypothesis-seed
+  Does: sets the seed for the Hypothesis library's generated examples only. I would not expect it to touch random.random() in a plain test.
+  Number: any whole number that makes Hypothesis generate the same examples again.
+
+N4  --randomly-seed
+  Does: sets the seed of a plugin called "randomly": I would guess it shuffles the test order, and maybe also seeds the random draws.
+  Number: any whole number; the same number gives the same order / draws.
+  "randomly" is an adverb, so the name reads oddly: "seed randomly" could mean "pick a seed at random", the opposite of fixing it.
