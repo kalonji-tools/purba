@@ -49,7 +49,7 @@ As an exception to it, the text of a case that calls the debugger shows in the t
 - **`input()` raises `EOFError`.** On `main`, it waits for the tester.
 - **A test can still tell where purba runs.** It can open `/dev/tty`, and read `COLUMNS` and `TERM`.
 - **What a case writes after `breakpoint()` goes to the terminal, and purba holds none of it.** Where the stdout of purba is a file, the file holds neither that text nor what the case wrote before the call.
-- **On CPython 3.13.13, `breakpoint()` stops inside `importlib` and not in the test, on `main` and in the prototype.** [`breakpoint()` in a test stops inside importlib on CPython 3.13.13](https://github.com/kalonji-tools/purba/issues/1877) holds that fault.
+- **On CPython 3.13.13, `breakpoint()` stops inside `importlib` and not in the test, in the prototype.** [A debugger stops only in the tester's code, and in the process of the case](a-debugger-stops-only-in-the-testers-code-and-in-the-process-of-the-case.md#decision-outcome) ended that fault on `main`.
 - **This record does not say what `breakpoint()` does while several cases run.**
 - **No probe ran on macOS.**
 

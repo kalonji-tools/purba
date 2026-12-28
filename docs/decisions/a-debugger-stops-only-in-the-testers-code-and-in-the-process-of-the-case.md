@@ -1,0 +1,72 @@
+# A debugger stops only in the tester's code, and in the process of the case
+
+## Context and Problem Statement
+
+purba runs Python code of its own in the process of a [case](../../CONTEXT.md#case), between two statements of the test and after it.
+It also forks that process to read an [expectation](../../CONTEXT.md#expectation) alone.
+A debugger that the tester starts is on in each of these places.
+No record says where it may stop.
+
+| fact | source |
+|---|---|
+| on CPython 3.13, `breakpoint()` in a test stops in `has_location()`, a function of Python's own, because purba asks for a name of `warnings` that Python has from 3.14 on | [issuecomment-8132867587.md L9-L17](../evidence/a-debugger-stops-only-in-the-testers-code-and-in-the-process-of-the-case/debugger-spec/issuecomment-8132867587.md) |
+| on 3.12 and 3.13, `n` past the first expectation prompts in a fork, and what the tester changes there is lost | [issuecomment-8132867587.md L21](../evidence/a-debugger-stops-only-in-the-testers-code-and-in-the-process-of-the-case/debugger-spec/issuecomment-8132867587.md) |
+| a [replay](../../CONTEXT.md#replay) reaches the same `breakpoint()`, and waits at a prompt that nobody sees | [issuecomment-8132867587.md L68](../evidence/a-debugger-stops-only-in-the-testers-code-and-in-the-process-of-the-case/debugger-spec/issuecomment-8132867587.md) |
+| a debugger also sees purba's own work in `raises`, in `warns`, and after a test that raises | [issuecomment-8133157460.md L12-L15, L22-L27](../evidence/a-debugger-stops-only-in-the-testers-code-and-in-the-process-of-the-case/debugger-functions/issuecomment-8133157460.md) |
+| `pdb` watches through `sys.settrace` before 3.14, and `breakpoint()` through `sys.monitoring` from 3.14 on | [CPython's `pdb.rst`](https://github.com/python/cpython/blob/v3.14.4/Doc/library/pdb.rst?plain=1#L244-L256), and [issuecomment-8132867587.md L37](../evidence/a-debugger-stops-only-in-the-testers-code-and-in-the-process-of-the-case/debugger-spec/issuecomment-8132867587.md) |
+| from 3.14 on, `pdb` also asks for events of one code object at a time | [CPython's `bdb.py`](https://github.com/python/cpython/blob/v3.14.4/Lib/bdb.py#L118) |
+
+## Considered Options
+
+- **Read the filters of `warnings` with no Python code, and change nothing else.** It mends the stop in `has_location()` alone. The prompts in forks stay.
+- **Suspend the debugger with `PyThreadState_EnterTracing`.** It is outside the stable ABI, which purba's wheel promises.
+- **Turn the debugger off at each place where a debugger saw purba's own work.** Each new place that runs Python code after a test needs a guard of its own. A place with no guard stops the tester in purba's work.
+- **Put a hook of purba's in `sys.breakpointhook` in each process that reads an expectation alone.** An expectation that reads the hook then reads another value alone, and purba blocks a right test.
+- **Set `PYTHONBREAKPOINT` to `0` there.** A Python that the test starts inherits it, and so purba blocks a right test. `python -E` does not read it.
+
+## Decision Outcome
+
+**Reach:** `crates/**` `tests/**`
+
+**Area:** execution, assertion, fixtures
+
+**A debugger that a tester starts stops only in the tester's code, and in the process of the case.**
+The debugger is off by default, so new work of purba's needs no guard once the tester's code returns.
+
+| when | the debugger |
+|---|---|
+| purba calls the tester's code: the load of the module, a fixture, a method of a [stock](../../CONTEXT.md#stock), the test, an `atexit` function, the `__str__` that `match=` reads | on, as the tester last left it |
+| that code returns to purba | off |
+| the tester's code calls purba: the check after a statement, the check before an expectation, `raises`, `warns` | off until purba returns |
+| an expectation runs the tester's code, or purba shows the `__repr__` of a failed one | on |
+| a process that reads an expectation alone, and a replay | off until the process ends, and `breakpoint()` does nothing |
+
+- **A debugger is a method of a `bdb.Bdb` in `sys.settrace`, or the tool `sys.monitoring.DEBUGGER_ID`.** `pdb` uses these two. Each other tracer is off during purba's own work too. It stays in a process that reads an expectation alone, because the expectation can read it.
+- **`breakpoint()` does nothing there because purba puts a function of its own in `builtins.breakpoint`.** The function calls Python's own when the test set a hook, in `sys.breakpointhook` or by `PYTHONBREAKPOINT`, because an expectation can read what the hook gives.
+- **A debugger that the tester ends stays off, but where a downside says.**
+
+[Each test runs in a process of its own](each-test-runs-in-a-process-of-its-own.md#decision-outcome) says when purba reads an expectation alone, and when it replays.
+
+**Downside:**
+
+- **`pdb.set_trace()` still stops in a replay, at a prompt that nobody sees, and in a process that reads an expectation alone.** So does a direct call of `sys.breakpointhook()`, and a `breakpoint` that the tester's code kept under another name. A hook that the tester set still runs in both. A debugger that is neither of the two stops there too. [A test's stdout and stderr are never a terminal, and its stdin is empty, until it calls the debugger](a-tests-stdout-and-stderr-are-never-a-terminal-and-its-stdin-is-empty.md#decision-outcome) decides that `pdb.set_trace()` does not stop in a replay, and no build lands it yet.
+- **purba can block a right test that reads `builtins.breakpoint` itself.** Its expectation then reads purba's function alone, and Python's own in the case. Fewer tests read this name than `sys.breakpointhook`.
+- **The debugger is off in other code of the tester that purba calls in its own work.** Examples are the text of an exception that a test raised, and the compare of two fingerprints. A debugger that ends there comes back. A `breakpoint()` there still stops, and `n` then goes on into purba's work.
+- **A debugger that uses `sys.monitoring` can miss a stop in another thread.** The events of a tool belong to the process, so they are off in each thread while purba does its own work.
+- **A debugger that runs in a thread sees purba write the error that the thread raises.** The events of a tool belong to the process, so a guard there would race with the ones of the test's own thread.
+- **A debugger with another tool ID still sees purba's own work.** So does a debugger that adds events of one code object, if purba runs that code.
+- **`n` after the test can go on into Python's own shutdown.** The `atexit` function of a module such as `logging` runs there, with no purba too. `pdb` imports that module from 3.14 on.
+- **Each new place where the tester's code calls purba needs a guard of its own.**
+
+## Confirmation
+
+`mise run test:wheel` runs `tests/debugger.bats`.
+It checks the functions that a debugger sees, and the process of each, under `sys.settrace` and under `sys.monitoring`.
+It checks that `n` of `pdb` goes from line to line of a test, across an expectation.
+It checks that `breakpoint()` stops once in a case that a replay runs again, and once in an expectation that a process reads alone.
+It checks that a hook and a tracer of the test's own read the same in each expectation.
+
+## Evidence
+
+- **[debugger-spec](../evidence/a-debugger-stops-only-in-the-testers-code-and-in-the-process-of-the-case/debugger-spec/).** The agent's spec on [`breakpoint()` in a test stops inside importlib on CPython 3.13.13](https://github.com/kalonji-tools/purba/issues/1877), as it read on 2026-12-28. Its probes type `n` and `s` at the prompts of `pdb`, on wheels of `533e3822` with and without the change.
+- **[debugger-functions](../evidence/a-debugger-stops-only-in-the-testers-code-and-in-the-process-of-the-case/debugger-functions/).** The agent's probe on the pull request [fix: keep the debugger in the tester's code](https://github.com/kalonji-tools/purba/pull/1890), as it read on 2026-12-28. It counts the functions that a debugger sees, on a wheel of `main` at `533e3822`.

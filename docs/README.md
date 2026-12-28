@@ -76,6 +76,7 @@
 - [A case that holds a file descriptor it opened reads its later expectations by replay](decisions/a-case-that-holds-a-file-descriptor-it-opened-reads-its-later-expectations-by-replay.md)
 - [A case that holds a shared mapping it made reads its later expectations by replay](decisions/a-case-that-holds-a-shared-mapping-it-made-reads-its-later-expectations-by-replay.md)
 - [A case that takes a stock runs alone](decisions/a-case-that-takes-a-stock-runs-alone.md)
+- [A debugger stops only in the tester's code, and in the process of the case](decisions/a-debugger-stops-only-in-the-testers-code-and-in-the-process-of-the-case.md)
 - [A failed expectation shows its expected value and its reading](decisions/a-failed-expectation-shows-its-expected-value-and-its-reading.md)
 - [A failed line quotes each expectation that did not hold, or else the last assert that did not hold, without its comments](decisions/a-failed-line-quotes-the-last-assert-that-did-not-hold-without-its-comments.md)
 - [A known failure is an outcome, and fails its case once each expectation holds](decisions/a-known-failure-is-an-outcome-and-fails-its-case-once-each-expectation-holds.md)
@@ -115,6 +116,7 @@
 
 - [A case picks a fixture, sets a fixture's parameter, and nests `use` to reach a deeper one](decisions/a-case-picks-a-fixture-sets-a-fixtures-parameter-and-nests-use-to-reach-a-deeper-one.md)
 - [A case sits in the module of its test](decisions/a-case-sits-in-the-module-of-its-test.md)
+- [A debugger stops only in the tester's code, and in the process of the case](decisions/a-debugger-stops-only-in-the-testers-code-and-in-the-process-of-the-case.md)
 - [A module resets at its top, and purba has no `@before` and neither calls nor refuses `setup_module` or `setup_function`](decisions/a-module-resets-at-its-top-and-purba-has-no-before-and-neither-calls-nor-refuses-setup-module-or-setup-function.md)
 - [A replay runs to the end of its test and undoes each stock, and what it leaves is a breach of its case](decisions/a-replay-runs-to-the-end-of-its-test-and-undoes-each-stock-and-what-it-leaves-is-a-breach-of-its-case.md)
 - [A test with no `case(…)` names the fixture of each input](decisions/a-test-names-the-fixture-of-each-input.md)
@@ -135,6 +137,7 @@
 - [A bool equals only a bool in an expectation](decisions/a-bool-equals-only-a-bool-in-an-expectation.md)
 - [A case that holds a file descriptor it opened reads its later expectations by replay](decisions/a-case-that-holds-a-file-descriptor-it-opened-reads-its-later-expectations-by-replay.md)
 - [A case that holds a shared mapping it made reads its later expectations by replay](decisions/a-case-that-holds-a-shared-mapping-it-made-reads-its-later-expectations-by-replay.md)
+- [A debugger stops only in the tester's code, and in the process of the case](decisions/a-debugger-stops-only-in-the-testers-code-and-in-the-process-of-the-case.md)
 - [A failed expectation shows its expected value and its reading](decisions/a-failed-expectation-shows-its-expected-value-and-its-reading.md)
 - [A failed line quotes each expectation that did not hold, or else the last assert that did not hold, without its comments](decisions/a-failed-line-quotes-the-last-assert-that-did-not-hold-without-its-comments.md)
 - [A line of a breach starts with its test, and a replay names its expectation on the row under it](decisions/a-line-of-a-breach-starts-with-its-test-and-a-replay-names-its-expectation-on-the-row-under-it.md)
