@@ -45,7 +45,7 @@ That is a judgement.
 Else the test runs on, and a second run can fail on the stock that the test changed.
 No build lands on today's execution.
 
-- **The test's process gets SIGTERM, and SIGKILL after a grace.** So the undo of its stocks runs.
+- **The test's process gets SIGTERM, and SIGKILL after a grace.** So the undo of its stocks runs. The undo of one that sits on a `Shared` stock fails, as [the cases of a run can share one stock](the-cases-of-a-run-can-share-one-stock.md#decision-outcome) says.
 - **Linux and macOS get the same promise.** The guard ended the run in each scenario on both.
 - **A guard process sees that purba died.** purba forks it before the first [holder](../../CONTEXT.md#holder) and the first zygote. It runs beside them, so it also ends a load that hangs.
 - **The grace is 10 s.** cargo-nextest, Buildkite and `docker stop` give a process the same time.
@@ -81,7 +81,7 @@ The guard works in this way:
 
 - **It runs no Python, and blocks each signal that it can.** So a Ctrl-C does not end it.
 - **It reads a pipe whose write end only purba holds.** This pipe ends only when purba ends. The pipe of test names cannot show that purba ended, because purba closes it as each module ends ([`zygote.rs` L641-L644 at `70e222b2`](https://github.com/kalonji-tools/purba/blob/70e222b2/crates/execution/src/zygote.rs#L641-L644)).
-- **It holds the pid of each holder, the zygote, each test's process, each [replay](../../CONTEXT.md#replay) and each fork that reads one expectation alone.** When purba ended and none of them is alive, it ends at once.
+- **It holds the pid of each holder, the zygote, each test's process, each [replay](../../CONTEXT.md#replay) and each fork that reads one expectation alone.** It holds the pid of each process that holds a `Shared` stock too, as [the cases of a run can share one stock](the-cases-of-a-run-can-share-one-stock.md#decision-outcome) says. When purba ended and none of them is alive, it ends at once.
 - **When purba ended, the guard sends each of them SIGTERM, which each takes as a first interrupt.** [An interrupt stops the run, and a second one exits at once](an-interrupt-stops-the-run-and-a-second-one-exits-at-once.md#decision-outcome) says what a first interrupt does. After 10 s, the guard sends SIGKILL to each one still alive.
 - **Once it saw a process end, it sends that pid no signal again.** The operating system can give that pid to another process.
 

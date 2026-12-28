@@ -1,0 +1,7 @@
+tests/activesoup/test_forms.py::test_form_submission_includes_form_fields_which_arent_specified passed
+tests/activesoup/test_forms.py::test_unspecified_fields_can_be_suppressed_on_form_submission passed
+tests/activesoup/test_forms.py::test_can_submit_form_without_explicit_method passed
+tests/activesoup/test_forms.py::test_can_submit_form_without_explicit_action passed
+tests/activesoup/test_forms.py::test_submits_checked_checkboxes_and_selected_radios passed
+5 cases: 5 passed
+exit 0

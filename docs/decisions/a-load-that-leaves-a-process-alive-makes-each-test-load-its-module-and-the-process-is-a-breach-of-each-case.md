@@ -61,12 +61,12 @@ No build lands on today's execution.
 - **After a load that fails, the first zygote ends each child of the load before it ends, and prints no line.** The run already fails on the load. In a later run whose load succeeds, each case gets the line above.
 - **Execution charges each case for the helpers of `multiprocessing` that its load starts under `forkserver` or `spawn`.** [The record of a child left alive, L85 at `f6947c74`](https://github.com/kalonji-tools/purba/blob/f6947c74/docs/decisions/purba-ends-each-child-that-the-process-of-a-case-leaves-alive.md?plain=1#L85) charges a case for them in the same way. A tester suppresses `process-left-alive` with a reason.
 - **A test owns the process that its own load started.** So its `poll()`, `terminate()` and `os.kill` reach no other case.
-- **A test that needs a server gets it from a `Samples` stock, as on `main`.** `sample` starts the server in each case, and `discard` stops it, as [fixtures undoes only a stock, even after a first interrupt, L45 at `f6947c74`](https://github.com/kalonji-tools/purba/blob/f6947c74/docs/decisions/fixtures-undoes-only-a-stock-even-after-a-first-interrupt.md?plain=1#L45) says.
+- **A test that needs a server gets it from a `Samples` or a `Shared` stock.** `sample` starts the server in each case, and `discard` stops it, as [fixtures undoes only a stock, even after a first interrupt, L45 at `f6947c74`](https://github.com/kalonji-tools/purba/blob/f6947c74/docs/decisions/fixtures-undoes-only-a-stock-even-after-a-first-interrupt.md?plain=1#L45) says. A `Shared` stock starts one server for the run, as [the cases of a run can share one stock](the-cases-of-a-run-can-share-one-stock.md#decision-outcome) says.
 
 **Downside:**
 
 - **Each case of such a module loads the module and starts its process again.** The module's body and its `atexit` functions run once more than its tests and their replays. [L99 of each test runs in a process of its own](https://github.com/kalonji-tools/purba/blob/f6947c74/docs/decisions/each-test-runs-in-a-process-of-its-own.md?plain=1#L99) says the same for a load that leaves a thread alive.
-- **A test that needs a server starts one in each case, and each case pays for the start.**
+- **A test that gets its server from a `Samples` stock starts one in each case, and each case pays for the start.**
 - **The line has no line number, and says nothing of what to change.** It calls a `multiprocessing.Process` only "a fork of the case's process". No line says that each case starts its own process.
 - **After a load that fails, the first zygote ends each child of the load, and no line says so.**
 - **The helpers of `multiprocessing` under `forkserver` or `spawn` give each case a breach, unless a tester suppresses it with a reason.**
@@ -79,7 +79,6 @@ No build lands on today's execution.
 
 No command checks it yet.
 [What shape, design and architecture does execution take, once the open questions of this map are decided?](https://github.com/kalonji-tools/purba/issues/1785) decides which part holds it.
-[Does purba let the cases of a run share one stock, such as a server?](https://github.com/kalonji-tools/purba/issues/1841) asks whether many cases may share one server.
 [A replay runs to the end of its test](https://github.com/kalonji-tools/purba/issues/1791) builds the rest of the replay that the Downside names.
 
 [Does purba see a process that a module's load leaves alive?](https://github.com/kalonji-tools/purba/issues/1784) decided this record.

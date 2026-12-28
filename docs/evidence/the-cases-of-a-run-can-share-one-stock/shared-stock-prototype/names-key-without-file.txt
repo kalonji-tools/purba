@@ -1,0 +1,15 @@
+### q3_same_name  PURBA_PROTO_STOCK=run PURBA_PROTO_KEY=name
+t/a/test_x.py::test_reads passed
+t/b/test_x.py::test_reads passed
+2 cases: 2 passed
+[exit 0; servers: 1 started, 1 ended by ['SIGTERM']; alive after: none; left in TMPDIR: none]
+N=4: the same screen
+
+### q3_two_names  PURBA_PROTO_STOCK=run PURBA_PROTO_KEY=name
+t/test_a.py::test_reads passed
+t/test_b.py::test_reads project error: the import of helpers raised ModuleNotFoundError: No module named 'helpers'
+2 cases: 1 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+[exit 4; servers: 1 started, 1 ended by ['SIGTERM']; alive after: none; left in TMPDIR: none]
+N=4: the same screen
+

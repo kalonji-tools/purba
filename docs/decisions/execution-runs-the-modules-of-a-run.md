@@ -38,7 +38,8 @@ The run of each module needs one owner.
 **Execution runs the modules of a run.**
 No part named dispatch exists.
 Execution runs the tests of each module in turn.
-A stock that a case left changed or unchecked blocks each later test that takes it, in its module and in each later one.
+A stock that a case left changed or unchecked blocks each later test that takes it, in its module and in each later one. A `Shared` stock is an exception, as [the cases of a run can share one stock](the-cases-of-a-run-can-share-one-stock.md#decision-outcome) says.
+
 The timeout of a test and the cases that run at once belong to execution too.
 Each one needs the read of a frame, a pid or the way that execution forks.
 

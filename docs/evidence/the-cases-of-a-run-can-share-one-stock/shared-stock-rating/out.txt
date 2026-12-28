@@ -1,0 +1,108 @@
+## N=1, an-earlier-case-did-it
+tests/test_web.py project error: [stock-left-changed] Web after tests/test_web.py::test_slow, which alone leaves it as it was: an earlier test changed it late
+    expected  '0'
+    reading   '1'
+4 cases: 4 passed; 1 project error
+exit 4
+## N=1, an-earlier-case-did-it-between-two-cases
+tests/test_web.py project error: [stock-left-changed] Web before the next case that takes it: an earlier test changed it late
+    expected  '0'
+    reading   '1'
+4 cases: 4 passed; 1 project error
+exit 4
+## N=1, a-restore-that-did-nothing
+tests/test_web.py::test_adds project error: [stock-left-changed] Undone after restore at tests/test_web.py:37
+    expected  '0'
+    reading   '1'
+tests/test_web.py::test_adds project error: [stock-left-changed] Web after the case: give test_adds a stock of its own on Web, which undoes the change
+    expected  '0'
+    reading   '1'
+3 cases: 3 passed; 2 project errors
+exit 4
+## N=1, it-lands-between-two-cases
+tests/test_web.py::test_adds_late project error: [stock-left-changed] Web before the next case that takes it: let test_adds_late wait for the change
+    expected  '0'
+    reading   '1'
+3 cases: 3 passed; 1 project error
+exit 4
+## N=1, the-case-before-did-it
+tests/test_web.py::test_adds_late project error: [stock-left-changed] Web after the case, late: tests/test_web.py::test_slow alone leaves it as it was: let test_adds_late wait for the change
+    expected  '0'
+    reading   '1'
+3 cases: 3 passed; 1 project error
+exit 4
+## N=1, the-case-before-sits-in-another-module
+tests/test_b.py project error: [stock-left-changed] Web after tests/test_b.py::test_slow, which alone leaves it as it was: an earlier test changed it late
+    expected  '0'
+    reading   '1'
+3 cases: 3 passed; 1 project error
+exit 4
+## N=1, the-case-itself-did-it
+tests/test_web.py::test_adds project error: [stock-left-changed] Web after the case: give test_adds a stock of its own on Web, which undoes the change
+    expected  '0'
+    reading   '1'
+3 cases: 3 passed; 1 project error
+exit 4
+## N=1, two-late-changes
+tests/test_web.py::test_adds_late project error: [stock-left-changed] Web after the case, late: tests/test_web.py::test_slow alone leaves it as it was: let test_adds_late wait for the change
+    expected  '0'
+    reading   '1'
+tests/test_web.py::test_adds_late_too project error: [stock-left-changed] Web after the case, late: tests/test_web.py::test_slow_too alone leaves it as it was: let test_adds_late_too wait for the change
+    expected  '0'
+    reading   '1'
+5 cases: 5 passed; 2 project errors
+exit 4
+## N=4, an-earlier-case-did-it
+tests/test_web.py project error: [stock-left-changed] Web after tests/test_web.py::test_slow, which alone leaves it as it was: an earlier test changed it late
+    expected  '0'
+    reading   '1'
+4 cases: 4 passed; 1 project error
+exit 4
+## N=4, an-earlier-case-did-it-between-two-cases
+tests/test_web.py project error: [stock-left-changed] Web before the next case that takes it: an earlier test changed it late
+    expected  '0'
+    reading   '1'
+4 cases: 4 passed; 1 project error
+exit 4
+## N=4, a-restore-that-did-nothing
+tests/test_web.py::test_adds project error: [stock-left-changed] Undone after restore at tests/test_web.py:37
+    expected  '0'
+    reading   '1'
+tests/test_web.py::test_adds project error: [stock-left-changed] Web after the case: give test_adds a stock of its own on Web, which undoes the change
+    expected  '0'
+    reading   '1'
+3 cases: 3 passed; 2 project errors
+exit 4
+## N=4, it-lands-between-two-cases
+tests/test_web.py::test_adds_late project error: [stock-left-changed] Web before the next case that takes it: let test_adds_late wait for the change
+    expected  '0'
+    reading   '1'
+3 cases: 3 passed; 1 project error
+exit 4
+## N=4, the-case-before-did-it
+tests/test_web.py::test_adds_late project error: [stock-left-changed] Web after the case, late: tests/test_web.py::test_slow alone leaves it as it was: let test_adds_late wait for the change
+    expected  '0'
+    reading   '1'
+3 cases: 3 passed; 1 project error
+exit 4
+## N=4, the-case-before-sits-in-another-module
+tests/test_b.py project error: [stock-left-changed] Web after tests/test_b.py::test_slow, which alone leaves it as it was: an earlier test changed it late
+    expected  '0'
+    reading   '1'
+3 cases: 3 passed; 1 project error
+exit 4
+## N=4, the-case-itself-did-it
+tests/test_web.py::test_adds project error: [stock-left-changed] Web after the case: give test_adds a stock of its own on Web, which undoes the change
+    expected  '0'
+    reading   '1'
+3 cases: 3 passed; 1 project error
+exit 4
+## N=4, two-late-changes
+tests/test_web.py::test_adds_late project error: [stock-left-changed] Web after the case, late: tests/test_web.py::test_slow alone leaves it as it was: let test_adds_late wait for the change
+    expected  '0'
+    reading   '1'
+tests/test_web.py::test_adds_late_too project error: [stock-left-changed] Web after the case, late: tests/test_web.py::test_slow_too alone leaves it as it was: let test_adds_late_too wait for the change
+    expected  '0'
+    reading   '1'
+5 cases: 5 passed; 2 project errors
+exit 4

@@ -1,0 +1,34 @@
+postgres (PostgreSQL) 17.12
+Redis server v=8.8.6
+load before 2.8 3.1 2.7 | rounds 5 | cores 22
+pg     5 cases  purba  one for each none     N=1 import  median    338 ms  (329-353)  servers 0
+pg     5 cases  purba  one for each run      N=1 import  median   1232 ms  (1218-1328)  servers 1
+pg     5 cases  purba  one for each run      N=1 zygote  median   1123 ms  (1113-1134)  servers 1
+pg     5 cases  purba  one for each run      N=4 import  median   1254 ms  (1243-1257)  servers 1
+pg     5 cases  purba  one for each module   N=1 import  median   2037 ms  (2004-2182)  servers 2
+pg     5 cases  purba  one for each case     N=1 import  median   3442 ms  (3386-3494)  servers 5
+pg     5 cases  pytest one for each none     N=1         median    324 ms  (316-326)  servers 0
+pg     5 cases  pytest one for each session  N=1         median    973 ms  (955-1022)  servers 1
+pg     5 cases  pytest one for each module   N=1         median   1584 ms  (1541-1600)  servers 2
+pg     5 cases  pytest one for each function N=1         median   3405 ms  (3333-3467)  servers 5
+redis 10 cases  purba  one for each none     N=1 import  median    365 ms  (332-371)  servers 0
+redis 10 cases  purba  one for each run      N=1 import  median    715 ms  (714-732)  servers 1
+redis 10 cases  purba  one for each run      N=1 zygote  median    601 ms  (594-612)  servers 1
+redis 10 cases  purba  one for each run      N=4 import  median    714 ms  (705-730)  servers 1
+redis 10 cases  purba  one for each module   N=1 import  median    989 ms  (892-1062)  servers 2
+redis 10 cases  purba  one for each case     N=1 import  median   1560 ms  (1540-1568)  servers 10
+redis 10 cases  pytest one for each none     N=1         median    323 ms  (320-374)  servers 0
+redis 10 cases  pytest one for each session  N=1         median    453 ms  (452-481)  servers 1
+redis 10 cases  pytest one for each module   N=1         median    585 ms  (561-601)  servers 2
+redis 10 cases  pytest one for each function N=1         median   1506 ms  (1491-1660)  servers 10
+http  10 cases  purba  one for each none     N=1 import  median    187 ms  (161-207)  servers 0
+http  10 cases  purba  one for each run      N=1 import  median    522 ms  (489-533)  servers 1
+http  10 cases  purba  one for each run      N=1 zygote  median    488 ms  (426-502)  servers 1
+http  10 cases  purba  one for each run      N=4 import  median    486 ms  (483-539)  servers 1
+http  10 cases  purba  one for each module   N=1 import  median    626 ms  (601-636)  servers 2
+http  10 cases  purba  one for each case     N=1 import  median    907 ms  (899-909)  servers 10
+http  10 cases  pytest one for each none     N=1         median    238 ms  (225-240)  servers 0
+http  10 cases  pytest one for each session  N=1         median    317 ms  (311-324)  servers 1
+http  10 cases  pytest one for each module   N=1         median    388 ms  (364-397)  servers 2
+http  10 cases  pytest one for each function N=1         median    908 ms  (872-926)  servers 10
+load after 1.7 2.5 2.5

@@ -418,7 +418,7 @@ The [actor](#actor) that runs purba against its own code.
 
 ### Time limit
 
-How long one process of a [case](#case), the import of a library in a [holder](#holder), or the load or the end of a module, may run before purba stops it. The [dial](#dial) `timeout` sets the limit.
+How long one process of a [case](#case), one call of a [stock](#stock) that cases share, the import of a library in a [holder](#holder), or the load or the end of a module, may run before purba stops it. The [dial](#dial) `timeout` sets the limit.
 
 ### Toolsmith
 

@@ -60,7 +60,7 @@ No build lands on today's execution.
 
 - **purba asks first, so the undo of the case runs.** In a sync test, the ask raises an exception that `except Exception` does not catch. In an async test, it cancels the test's task. When a task holds the loop, as `time.sleep` does, the ask raises in that task too.
 - **The ask never cuts an undo that already runs.** The undo has the 10 s to end.
-- **A process still alive 10 s after the ask gets SIGKILL.** No dial sets the 10 s. [The guard](when-purba-dies-by-sigkill-a-guard-process-ends-the-run.md#decision-outcome) gives 10 s too. purba then blocks each later case of a stock that the killed case had open.
+- **A process still alive 10 s after the ask gets SIGKILL.** No dial sets the 10 s. [The guard](when-purba-dies-by-sigkill-a-guard-process-ends-the-run.md#decision-outcome) gives 10 s too. purba then blocks each later case of a stock that the killed case had open. A `Shared` stock is an exception, as [the cases of a run can share one stock](the-cases-of-a-run-can-share-one-stock.md#decision-outcome) says.
 - **The case has the [outcome](../../CONTEXT.md#outcome) `timed out`, whatever it does after the ask.** So a test that catches the ask and passes is `timed out`, and so is a [known failure](../../CONTEXT.md#known-failure). The run goes on. It exits 4 unless a case failed. It names the case in its rerun.
 - **A [replay](../../CONTEXT.md#replay), or a fork that reads one expectation alone, that runs past its limit makes its case `timed out`.** The first row names the expectation.
 - **A load or an end past the limit is a [project error](../../CONTEXT.md#project-error) of the module.** Such a load blocks each test of the module.

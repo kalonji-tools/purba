@@ -1,0 +1,4 @@
+group of the owner: own; SIGKILL to purba in a stop of 2 s, with the guard's grace at 1 s; 6 runs:
+      6 ended by no signal; alive after: none
+group of the owner: one; SIGKILL to purba in a stop of 2 s, with the guard's grace at 1 s; 6 runs:
+      6 ended by no signal; alive after: ['python']

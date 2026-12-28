@@ -44,7 +44,7 @@ No build lands on today's execution.
 
 - **The default is 60 s.** The first two facts give the slowest tests of six real suites.
 - **Each process has a clock of its own.** One clock covers the inputs of a [case](../../CONTEXT.md#case), its test and its undo. Each [replay](../../CONTEXT.md#replay), and each fork that reads one expectation alone, has another.
-- **The load of a module has the same limit, and so has its end,** when Python runs the module's `atexit` functions. The import of each library in a [holder](../../CONTEXT.md#holder) has it too, as [a holder loads the libraries at the top of a module](a-holder-loads-the-libraries-at-the-top-of-a-module.md#decision-outcome) says.
+- **The load of a module has the same limit, and so has its end,** when Python runs the module's `atexit` functions. The import of each library in a [holder](../../CONTEXT.md#holder) has it too, as [a holder loads the libraries at the top of a module](a-holder-loads-the-libraries-at-the-top-of-a-module.md#decision-outcome) says. Each call of a `Shared` stock takes the limit of the run, as [the cases of a run can share one stock](the-cases-of-a-run-can-share-one-stock.md#decision-outcome) says.
 - **The name of the [dial](../../CONTEXT.md#dial) is `timeout`.** Its value is a whole number of seconds, 1 or more, with its unit. The space is optional: `60 s` and `60s` are one value. A bare number, `0` and another unit are errors. So no value turns the limit off.
 
   | order | where | example |

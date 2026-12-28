@@ -29,14 +29,14 @@ A module that does not load blocks each of its tests, so one cause can count onc
 
 **A blocked test has no outcome.**
 
-- **A test that an error outside the test blocks prints as [blocked](../../CONTEXT.md#blocked-test), and names what blocked it.** Selection already knows each test that the error cost, except a test whose case takes a stock that an earlier case changed or left unchecked. [purba checks a stock's undo, gives each case a temporary directory of its own, and watches the tree](purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md#decision-outcome) holds the changed stock, and [fixtures undoes stocks in reverse order, and a stock's method that raises is a project error](fixtures-undoes-stocks-in-reverse-order-and-a-stocks-method-that-raises-is-a-project-error.md#decision-outcome) holds the stock left unchecked.
+- **A test that an error outside the test blocks prints as [blocked](../../CONTEXT.md#blocked-test), and names what blocked it.** Selection already knows each test that the error cost, except a test whose case takes a stock that an earlier case changed or left unchecked. [purba checks a stock's undo, gives each case a temporary directory of its own, and watches the tree](purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md#decision-outcome) holds the changed stock, and [fixtures undoes stocks in reverse order, and a stock's method that raises is a project error](fixtures-undoes-stocks-in-reverse-order-and-a-stocks-method-that-raises-is-a-project-error.md#decision-outcome) holds the stock left unchecked. A `Shared` stock that did not start for an earlier case blocks each later case that takes it, as [the cases of a run can share one stock](the-cases-of-a-run-can-share-one-stock.md#decision-outcome) says.
 - **A test whose own error blocks it prints that error, and counts as blocked.** Its line says that the fix is in the test.
 - **The error shows once.**
 - **The rule holds for every error that blocks a test, whatever its kind.**
 - **The count of cases holds every selected test.** A blocked test has a column of its own, so the columns add up to the count.
 - **The count of errors counts each cause once, separate from the count of cases.** An error that blocks no test counts too.
 - **A blocked test does not change the exit code.** The error that blocked it sets the code.
-- **A case that purba killed at its time limit blocks each later case of a stock that it had open, and gives no error.** Its outcome, `timed out`, sets the code. [At its time limit, purba asks a case to stop, and kills it 10 s later](at-its-time-limit-purba-asks-a-case-to-stop-and-kills-it-10-s-later.md#decision-outcome) holds the kill.
+- **A case that purba killed at its time limit blocks each later case of a stock that it had open, and gives no error.** Its outcome, `timed out`, sets the code. [At its time limit, purba asks a case to stop, and kills it 10 s later](at-its-time-limit-purba-asks-a-case-to-stop-and-kills-it-10-s-later.md#decision-outcome) holds the kill. A `Shared` stock is an exception, as [the cases of a run can share one stock](the-cases-of-a-run-can-share-one-stock.md#decision-outcome) says.
 
 Reporting chooses the words of this shape:
 

@@ -1,0 +1,50 @@
+### q3_made_in_a_function  PURBA_PROTO_STOCK=run
+t/test_made.py::test_reads project error: made.<locals>.Server, which the cases of a run share, is a class that a function makes: move it to the top of a module
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+[exit 4; servers: 0 started, 0 ended by no signal; alive after: none; left in TMPDIR: none]
+N=4: the same screen
+
+### q3_one_import  PURBA_PROTO_STOCK=run
+t/test_a.py::test_reads passed
+t/test_b.py::test_reads passed
+2 cases: 2 passed
+[exit 0; servers: 1 started, 1 ended by ['SIGTERM']; alive after: none; left in TMPDIR: none]
+N=4: the same screen
+
+### q3_patched  PURBA_PROTO_STOCK=run
+t/test_a.py::test_reads passed
+t/test_b.py::test_reads passed
+t/test_b.py::test_greeting passed
+3 cases: 3 passed
+[exit 0; servers: 1 started, 1 ended by ['SIGTERM']; alive after: none; left in TMPDIR: none]
+N=4: the same screen
+
+### q3_same_name  PURBA_PROTO_STOCK=run
+t/a/test_x.py::test_reads passed
+t/b/test_x.py::test_reads passed
+2 cases: 2 passed
+[exit 0; servers: 2 started, 2 ended by ['SIGTERM']; alive after: none; left in TMPDIR: none]
+N=4: the same screen
+
+### q3_state  PURBA_PROTO_STOCK=run
+t/test_a.py::test_a passed
+t/test_b.py::test_b passed
+2 cases: 2 passed
+[exit 0; servers: 1 started, 1 ended by ['SIGTERM']; alive after: none; left in TMPDIR: none]
+N=4: the same screen
+
+### q3_thread  PURBA_PROTO_STOCK=run
+t/test_thread.py::test_one passed
+t/test_thread.py::test_two passed
+2 cases: 2 passed
+[exit 0; servers: 1 started, 1 ended by ['SIGTERM']; alive after: none; left in TMPDIR: none]
+N=4: the same screen
+
+### q3_two_names  PURBA_PROTO_STOCK=run
+t/test_a.py::test_reads passed
+t/test_b.py::test_reads passed
+2 cases: 2 passed
+[exit 0; servers: 1 started, 1 ended by ['SIGTERM']; alive after: none; left in TMPDIR: none]
+N=4: the same screen
+

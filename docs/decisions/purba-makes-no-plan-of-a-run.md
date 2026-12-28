@@ -30,7 +30,7 @@ It won because each rewrite that a plan could make has a record or an open issue
 |---|---|
 | run many tests in one process | [each test runs in a process of its own](each-test-runs-in-a-process-of-its-own.md#decision-outcome) |
 | run the tests in another order | [purba starts the next test when a case ends, and prints the lines in the order of the tests](purba-starts-the-next-test-when-a-case-ends-and-prints-the-lines-of-the-cases-in-the-order-of-the-tests.md#decision-outcome) |
-| build an input once for many tests | [Does purba let the cases of a run share one stock, such as a server?](https://github.com/kalonji-tools/purba/issues/1841) |
+| build an input once for many tests | [the cases of a run can share one stock](the-cases-of-a-run-can-share-one-stock.md#decision-outcome) |
 | load a library once for many modules | [a holder loads the libraries at the top of a module](a-holder-loads-the-libraries-at-the-top-of-a-module.md#decision-outcome) |
 
 **Downside:**

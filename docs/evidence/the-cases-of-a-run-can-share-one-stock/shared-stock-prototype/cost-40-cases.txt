@@ -1,0 +1,14 @@
+load before 1.7 2.4 2.5 | rounds 3 | cores 22
+redis 40 cases  purba  one for each none     N=1 import  median    497 ms  (494-512)  servers 0
+redis 40 cases  purba  one for each run      N=1 import  median   1335 ms  (1334-1433)  servers 1
+redis 40 cases  purba  one for each run      N=1 zygote  median   1110 ms  (1103-1315)  servers 1
+redis 40 cases  purba  one for each run      N=4 import  median   1331 ms  (1232-1340)  servers 1
+redis 40 cases  purba  one for each module   N=1 import  median   1624 ms  (1517-1632)  servers 2
+redis 40 cases  purba  one for each case     N=1 import  median   5394 ms  (5357-5428)  servers 40
+redis 40 cases  pytest one for each none     N=1         median    346 ms  (341-356)  servers 0
+redis 40 cases  pytest one for each session  N=1         median    478 ms  (447-492)  servers 1
+redis 40 cases  pytest one for each module   N=1         median    566 ms  (564-589)  servers 2
+redis 40 cases  pytest one for each function N=1         median   5038 ms  (5023-5046)  servers 40
+load after 1.5 2.3 2.5
+
+The same 40 cases, one stock for the run, where no case reads the server itself (3 runs): 1010 ms, 1020 ms, 1020 ms

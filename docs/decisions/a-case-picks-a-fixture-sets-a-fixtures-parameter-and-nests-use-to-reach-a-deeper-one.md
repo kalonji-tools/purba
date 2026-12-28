@@ -162,7 +162,7 @@ Selection refuses each of its breaches as it reads the parse of the module.
 Execution refuses each of its own in the process of the case, before it calls any fixture of the case.
 Selection imports no test file, so it cannot learn which fixture a `use(…)` names.
 
-A suppression of `stock-parameter-set` lets each case of its test run with the value that the case sets.
+A suppression of `stock-parameter-set` lets each case of its test run with the value that the case sets. It does so for no `Shared` stock, as [the cases of a run can share one stock](the-cases-of-a-run-can-share-one-stock.md#decision-outcome) says.
 [A suppression is an outcome and not a switch](a-suppression-is-an-outcome-and-not-a-switch.md#decision-outcome) holds the tier of each name.
 [A test with cases has no default and no duplicate case](a-test-with-cases-has-no-default-and-no-duplicate-case.md#decision-outcome) says what selection refuses of a test with cases.
 [A case sits in the module of its test](a-case-sits-in-the-module-of-its-test.md#decision-outcome) says how selection tells a case of a fixture from a case of a test of another module.

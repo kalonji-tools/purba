@@ -42,7 +42,7 @@ def test_get(url: Url = use(Server)) -> None: ...
 ```
 
 - **The fixture of an input that is not a stock has no step after its case.** The state of that input lives in the process of the case, or in the temporary directory of the case. The process ends, and purba removes the directory. The reset of loguru changes the logger in memory, so fixtures needs no step for it. The database file of flaskr sits in the directory, so fixtures needs no step for its removal.
-- **The fixture of a stock has a step after its case.** `Samples` gives it `discard`, and `Checkpoints` gives it `restore`. A fixture that starts a server is the fixture of a `Samples` stock. `sample` starts the server for each case, and `discard` stops it.
+- **The fixture of a stock has a step after its case.** `Samples` gives it `discard`, and `Checkpoints` gives it `restore`. A fixture that starts a server is the fixture of a `Samples` or a `Shared` stock. In a `Samples` stock, `sample` starts the server for each case, and `discard` stops it. [The cases of a run can share one stock](the-cases-of-a-run-can-share-one-stock.md#decision-outcome) says when a `Shared` stock starts and stops.
 - **A first interrupt in a case still undoes each stock, and checks each `restore`, as a normal end does.** In the process of the case, the end goes in this order:
   1. Python unwinds the test, so its `finally` runs.
   2. Fixtures discards or restores each stock, and takes the fingerprint after each `restore`.

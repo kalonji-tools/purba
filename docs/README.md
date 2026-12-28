@@ -121,6 +121,7 @@
 - [purba seeds `random` in each case, and a replay and a reader draw what their case drew](decisions/purba-seeds-random-in-each-case-and-a-replay-and-a-reader-draw-what-their-case-drew.md)
 - [purba starts the next test when a case ends, and prints the lines of the cases in the order of the tests](decisions/purba-starts-the-next-test-when-a-case-ends-and-prints-the-lines-of-the-cases-in-the-order-of-the-tests.md)
 - [purba stops a test that runs past a time limit](decisions/purba-stops-a-test-that-runs-past-a-time-limit.md)
+- [The cases of a run can share one stock](decisions/the-cases-of-a-run-can-share-one-stock.md)
 - [When purba dies by SIGKILL, a guard process ends the run](decisions/when-purba-dies-by-sigkill-a-guard-process-ends-the-run.md)
 
 ### fixtures
@@ -142,6 +143,7 @@
 - [purba names every name the fewest edits from an unknown word, within a third of it outside a query](decisions/purba-names-every-name-the-fewest-edits-from-an-unknown-word-within-a-third-of-it-outside-a-query.md)
 - [purba runs an async case on a loop of its own, in one task from its first input to its last undo](decisions/purba-runs-an-async-case-on-a-loop-of-its-own-in-one-task-from-its-first-input-to-its-last-undo.md)
 - [purba runs an async test, and designs it before version 1](decisions/purba-runs-an-async-test-and-designs-it-before-version-1.md)
+- [The cases of a run can share one stock](decisions/the-cases-of-a-run-can-share-one-stock.md)
 
 ### assertion
 

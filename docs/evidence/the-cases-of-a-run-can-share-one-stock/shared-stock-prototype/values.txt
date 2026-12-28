@@ -1,0 +1,46 @@
+### q2_values  PURBA_PROTO_STOCK=run
+t/test_values.py::test_text passed
+t/test_values.py::test_pathof passed
+t/test_values.py::test_record passed
+t/test_values.py::test_ownrecord passed
+t/test_values.py::test_pid passed
+t/test_values.py::test_lazy raised: TypeError: 'object' object cannot be interpreted as an integer
+    raised in asked() at t/test_values.py:23
+    wrote:
+      VENV/bin/purba:10: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=6, laddr=('0.0.0.0', 0)>
+        sys.exit(_main())
+      ResourceWarning: Enable tracemalloc to get the object allocation traceback
+t/test_values.py::test_descriptor failed
+    assert reading is True
+      expected  is True
+      reading   False
+t/test_values.py::test_process project error: Process.start gave a Popen, which cannot reach the process of a case: TypeError: cannot pickle '_thread.lock' object; give an address, and let each case connect
+t/test_values.py::test_socket project error: Socket.start gave a socket, which cannot reach the process of a case: TypeError: cannot pickle 'socket' object; give an address, and let each case connect
+    wrote:
+      Socket wrote:
+      VENV/bin/purba:10: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=6, laddr=('127.0.0.1', N), raddr=('127.0.0.1', N)>
+        sys.exit(_main())
+      ResourceWarning: Enable tracemalloc to get the object allocation traceback
+t/test_values.py::test_redis project error: Redis.start gave a Redis, which cannot reach the process of a case: TypeError: cannot pickle '_thread.lock' object; give an address, and let each case connect
+t/test_values.py::test_openfile project error: OpenFile.start gave a TextIOWrapper, which cannot reach the process of a case: TypeError: cannot pickle 'TextIOWrapper' instances; give an address, and let each case connect
+    wrote:
+      OpenFile wrote:
+      VENV/bin/purba:10: ResourceWarning: unclosed file <_io.TextIOWrapper name='RUN/t/test_values.py' mode='r' encoding='UTF-8'>
+        sys.exit(_main())
+      ResourceWarning: Enable tracemalloc to get the object allocation traceback
+t/test_values.py::test_function project error: Function.start gave a function, which cannot reach the process of a case: AttributeError: Can't get local object 'Function.gives.<locals>.<lambda>'; give an address, and let each case connect
+t/test_values.py::test_cycle project error: Cycle.start gave a generator, which cannot reach the process of a case: TypeError: cannot pickle 'generator' object; give an address, and let each case connect
+t/test_values.py::test_rows project error: Rows.start gave a Connection, which cannot reach the process of a case: TypeError: cannot pickle 'sqlite3.Connection' object; give an address, and let each case connect
+t/test_values.py::test_thread passed
+t/test_values.py::test_threadserver project error: ThreadServer.start gave a ThreadingHTTPServer, which cannot reach the process of a case: TypeError: cannot pickle '_thread.lock' object; give an address, and let each case connect
+    wrote:
+      ThreadServer wrote:
+      VENV/bin/purba:10: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=0, laddr=('127.0.0.1', N)>
+        sys.exit(_main())
+      ResourceWarning: Enable tracemalloc to get the object allocation traceback
+t/test_values.py::test_forked passed
+17 cases: 7 passed, 1 failed, 1 raised, 8 blocked; 8 project errors
+rerun 1 failed, 1 raised, 8 blocked: purba @.purba/failed.q
+[exit 1; servers: 17 started, 17 ended by ['SIGTERM']; alive after: none; left in TMPDIR: none]
+N=4: the same screen
+

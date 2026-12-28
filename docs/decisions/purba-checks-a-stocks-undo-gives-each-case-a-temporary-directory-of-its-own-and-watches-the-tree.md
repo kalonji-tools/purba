@@ -70,6 +70,12 @@ class Checkpoints[T, M]:
     @abstractmethod
     def restore(self, value: T, mark: M, /) -> None: ...
 
+class Shared[T]:
+    @abstractmethod
+    def start(self) -> T: ...
+    @abstractmethod
+    def stop(self, value: T, /) -> None: ...
+
 class Fingerprints[T]:
     @abstractmethod
     def fingerprint(self, value: T, /) -> object: ...
@@ -83,11 +89,11 @@ class Fingerprints[T]:
 - **Execution refuses a stock with a method that is an `async def`, an async generator function or a generator function.** It refuses the stock before fixtures builds the first input of the case. It also refuses the case when a method gives a coroutine or an async generator as fixtures builds the stock. Where `discard`, `restore` or the fingerprint after `restore` gives one, its line is a project error beside the outcome. A fingerprint that gives one leaves its stock unchecked, as one that raises does.
 
   The refusal of an `async` method lifts when purba runs an async test, as [the refusal of an async fixture](execution-refuses-an-async-fixture-until-purba-runs-an-async-test.md#decision-outcome) does. The refusal of a method that yields stays, since `discard` and `restore` undo the stock.
-- **Each refusal of a broken stock names each of its faults, where each sits, and what to change.** A stock that subclasses both or neither of `Samples` and `Checkpoints` has that fault alone. Each other stock has its faults in this order: no `Fingerprints`, each lacked method of its bases, then each method that is `async` or yields. A raise of `inspect` as it reads a method ends the faults. No rating scored that judgement. The faults join by `; `, as the faults of a case do.
+- **Each refusal of a broken stock names each of its faults, where each sits, and what to change.** A stock that subclasses more than one, or none, of `Samples`, `Checkpoints` and `Shared` has that fault alone. Each other stock has its faults in this order: no `Fingerprints`, each lacked method of its bases, then each method that is `async` or yields. A raise of `inspect` as it reads a method ends the faults. No rating scored that judgement. The faults join by `; `, as the faults of a case do.
 
   The line names the line of the stock's `class`, of an `async` method's `def`, or of a method's first `yield`. A rename names the line of the `def` that it renames. So a stock that spells `discard` as `discad` gives `App at tests/test_blog.py:22 lacks discard of Samples: rename discad at tests/test_blog.py:39 to discard`.
 
-  A stock of both bases with a method of one base alone gets `drop <base>, as <stock> has no method of it`. Any other stock of both bases gets `drop one of them`. A stock of neither gets `add Samples or Checkpoints`. A stock with no `Fingerprints` gets `add Fingerprints`, and also `and def fingerprint(self, value, /)` when the class has no `fingerprint`.
+  A stock of two bases with a method of one base alone gets `drop <base>, as <stock> has no method of it`. Any other stock of two bases gets `drop one of them`. A stock of all three gets `drop two of them`, which no rater saw. A stock of none of the three gets `add Samples, Checkpoints or Shared`. A stock with no `Fingerprints` gets `add Fingerprints`, and also `and def fingerprint(self, value, /)` when the class has no `fingerprint`.
 
   A lacked method gets `rename <name> at <line> to <method>`. `<name>` is each function near the method among the functions of the class's own body, as [purba names every name the fewest edits from an unknown word](purba-names-every-name-the-fewest-edits-from-an-unknown-word-within-a-third-of-it-outside-a-query.md#decision-outcome) finds it. The search skips each function that has the name of a method of a base. Where it finds none, the way out is `add def` with the parameters of the lacked method.
 
@@ -115,20 +121,27 @@ classDiagram
     checkpoint(value) mark
     restore(value, mark)
   }
+  class Shared {
+    start() value
+    stop(value)
+  }
   Fingerprints <|-- Stock : always
-  Samples <|-- Stock : one of the two
-  Checkpoints <|-- Stock : one of the two
-  note for Fingerprints "taken as a Checkpoints stock opens, before and after each reading, and after restore"
+  Samples <|-- Stock : one of the three
+  Checkpoints <|-- Stock : one of the three
+  Shared <|-- Stock : one of the three
+  note for Fingerprints "taken as a Checkpoints stock opens, before and after each reading, and after restore, and before and after each case of a Shared stock"
   note for Samples "a new value for each case, discarded after it, not compared after it"
   note for Checkpoints "opened and marked before the case, restored after it, then compared"
+  note for Shared "started once, compared after each case, stopped at the end of the run"
 ```
 
-- **The fixture of a stock is a class that subclasses `Fingerprints`, and one of `Samples` and `Checkpoints`.** `Samples` gives a new value for each case, and discards the value after the case. `Checkpoints` marks the value before the case, and restores the value after the case. `Fingerprints` reads what the stock holds.
+- **The fixture of a stock is a class that subclasses `Fingerprints`, and one of `Samples`, `Checkpoints` and `Shared`.** `Samples` gives a new value for each case, and discards the value after the case. `Checkpoints` marks the value before the case, and restores the value after the case. `Shared` starts one value for the cases of the run, and stops it at the end. `Fingerprints` reads what the stock holds.
 - **purba takes the fingerprint of a `Checkpoints` stock as the case opens the stock, and again after `restore`.** Two fingerprints that differ are a breach of the case.
 - **The breach names the case, where `restore` sits in the source, and the two fingerprints, as a failed `==` shows its two values.** Only the fingerprint can say what changed. The fingerprints sit under the line of the breach, each on a line of its own. `expected` is the fingerprint as the case opened the stock, and `reading` is the fingerprint after `restore`. The person picked this layout after a blind rating, in [issuecomment-7734639349.md L3, L8-L10](../evidence/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree/stock-lines-rating/issuecomment-7734639349.md).
 - **purba blocks a later case that takes the changed stock, directly, through the default of a fixture, or through another stock.** The line of the blocked case names the case that changed the stock, as [a blocked test has no outcome](a-blocked-test-has-no-outcome.md#decision-outcome) asks. A case that does not take that stock runs.
 - **After the case, purba compares no fingerprint of a `Samples` stock, so a `Samples` stock blocks no case.** Each case gets a value of its own.
-- **purba takes the fingerprint of each stock before and after each reading.** A reading that changed a stock is a breach of its case, as two readings that differ are.
+- **A case that changed a `Shared` stock blocks no later case, unless a new start gives another fingerprint.** [The cases of a run can share one stock](the-cases-of-a-run-can-share-one-stock.md#decision-outcome) says when purba takes its fingerprint, and whom the line of a late change names.
+- **purba takes the fingerprint of each `Samples` and each `Checkpoints` stock before and after each reading.** A reading that changed a stock is a breach of its case, as two readings that differ are.
 - **Each case gets a temporary directory of its own.** `TMPDIR` and `tempfile` point to the directory. purba removes the directory after the case. A directory that purba cannot remove stays, and is a breach of its case.
 - **purba walks the whole tree of the folder where the run starts, before and after each case.** The walk records the path, the size and the time of the last change of each file. A file that a case made or changed is a breach of the case.
 - **purba names a file that a case left, and keeps the file.** The line lists the fixtures that the case took, as a hint. The cases after that case still run, because purba cannot tell which later case reads the file.
@@ -157,11 +170,11 @@ sequenceDiagram
 
 | a breach | the part that sees it | what the breach costs | its name |
 |---|---|---|---|
-| the fixture of a stock subclasses both or neither of `Samples` and `Checkpoints` | execution, before the first input of the case builds | a project error of each test that takes the stock | none, and no bracket |
+| the fixture of a stock subclasses more than one, or none, of `Samples`, `Checkpoints` and `Shared` | execution, before the first input of the case builds | a project error of each test that takes the stock | none, and no bracket |
 | the fixture of a stock subclasses no `Fingerprints` | execution, before the first input of the case builds | the same | `stock-without-fingerprints` |
 | the stock lacks a method of its base | execution, before the first input of the case builds | the same | none, and no bracket |
 | a method of the stock is `async` or yields | execution, before the first input of the case builds | a project error of the case | none, and no bracket |
-| a reading changed a stock | execution | a project error in place of the outcome, as `readings-differ` is | `stock-changed-in-reading` |
+| a reading changed a `Samples` or a `Checkpoints` stock | execution | a project error in place of the outcome, as `readings-differ` is | `stock-changed-in-reading` |
 | the fingerprint after `restore` differs from the fingerprint that purba took as the case opened the stock | fixtures | a project error of the case, which keeps its outcome | `stock-left-changed` |
 | purba cannot remove the temporary directory of the case | execution | the same | `temporary-directory-left` |
 | the case made or changed a file in the tree | execution | the same | `file-left-in-tree` |
@@ -172,6 +185,8 @@ sequenceDiagram
 [Fixtures undoes only a stock, even after a first interrupt](fixtures-undoes-only-a-stock-even-after-a-first-interrupt.md#decision-outcome) holds what fixtures runs after a case, and after an interrupt.
 [A replay runs to the end of its test and undoes each stock, and what it leaves is a breach of its case](a-replay-runs-to-the-end-of-its-test-and-undoes-each-stock-and-what-it-leaves-is-a-breach-of-its-case.md#decision-outcome) holds what a replay builds, undoes and checks.
 [Fixtures undoes stocks in reverse order, and a stock's method that raises is a project error](fixtures-undoes-stocks-in-reverse-order-and-a-stocks-method-that-raises-is-a-project-error.md#decision-outcome) holds what purba does when a method of a stock raises, and the order of the undo.
+
+[The cases of a run can share one stock](the-cases-of-a-run-can-share-one-stock.md#decision-outcome) holds each other breach of a `Shared` stock.
 
 **Downside:**
 

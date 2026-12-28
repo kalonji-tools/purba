@@ -1,0 +1,67 @@
+### s02_change  PURBA_PROTO_STOCK=run PURBA_PROTO_NEW=trust
+t/test_change.py::test_before passed
+t/test_change.py::test_changes passed
+t/test_change.py::test_changes project error: [stock-left-changed] Server after the case; t/test_change.py::test_before took it before, and can have changed it late
+    expected  '0'
+    reading   '1'
+t/test_change.py::test_after passed
+t/test_change.py::test_last passed
+4 cases: 4 passed; 1 project error
+[exit 4; servers: 2 started, 2 ended by ['SIGTERM']; alive after: none; left in TMPDIR: none]
+N=4: the same screen
+
+### s02_late  PURBA_PROTO_STOCK=run PURBA_PROTO_NEW=trust
+t/test_late.py::test_before passed
+t/test_late.py::test_late passed
+t/test_late.py::test_innocent passed
+t/test_late.py::test_innocent project error: [stock-left-changed] Server after the case; t/test_late.py::test_late took it before, and can have changed it late
+    expected  '0'
+    reading   '1'
+t/test_late.py::test_last passed
+4 cases: 4 passed; 1 project error
+[exit 4; servers: 2 started, 2 ended by ['SIGTERM']; alive after: none; left in TMPDIR: none]
+N=4: the same screen
+
+### s02_late_between  PURBA_PROTO_STOCK=run PURBA_PROTO_NEW=trust
+t/test_late_between.py::test_before passed
+t/test_late_between.py::test_late passed
+t/test_late_between.py::test_plain passed
+t/test_late_between.py::test_late project error: [stock-left-changed] Server before the next case that takes it
+    expected  '0'
+    reading   '1'
+t/test_late_between.py::test_last passed
+4 cases: 4 passed; 1 project error
+[exit 4; servers: 2 started, 2 ended by ['SIGTERM']; alive after: none; left in TMPDIR: none]
+N=4: the same screen
+
+### s02_kept_on_disk  PURBA_PROTO_STOCK=run PURBA_PROTO_NEW=trust
+t/test_kept.py::test_changes passed
+t/test_kept.py::test_changes project error: [stock-left-changed] Kept after the case
+    expected  []
+    reading   ['row']
+t/test_kept.py::test_after failed
+    assert rows == []
+      expected  []
+      reading   ['row']
+t/test_kept.py::test_last failed
+    assert rows == []
+      expected  []
+      reading   ['row']
+3 cases: 1 passed, 2 failed; 1 project error
+rerun 2 failed: purba @.purba/failed.q
+[exit 1; servers: 0 started, 0 ended by no signal; alive after: none; left in TMPDIR: none]
+N=4: the same screen
+
+### s09_differs  PURBA_PROTO_STOCK=run PURBA_PROTO_NEW=trust
+t/test_differs.py::test_one passed
+t/test_differs.py::test_one project error: [stock-left-changed] Own after the case
+    expected  NANOSECONDS
+    reading   NANOSECONDS
+t/test_differs.py::test_two passed
+t/test_differs.py::test_two project error: [stock-left-changed] Own after the case; t/test_differs.py::test_one took it before, and can have changed it late
+    expected  NANOSECONDS
+    reading   NANOSECONDS
+2 cases: 2 passed; 2 project errors
+[exit 4; servers: 2 started, 2 ended by ['SIGTERM']; alive after: none; left in TMPDIR: none]
+N=4: the same screen
+

@@ -1,0 +1,89 @@
+### s05_slow_undo  PURBA_PROTO_STOCK=run PURBA_PROTO_GRACE_MS=3000 signal group:INT:1.2
+purba: interrupt: SIGINT; a second interrupt exits at once
+t/test_slow_undo.py::test_slow interrupted
+    wrote:
+      Server wrote:
+      srv: /get
+      srv: /get
+      srv: /inc
+      srv: /get
+      srv: /dec
+      srv: /get
+      srv: /get
+1 case: 1 interrupted
+[log: the undo of the case worked]
+[exit -2, 1.1 s after the last signal; servers: 1 started, 1 ended by ['SIGTERM']; alive after: none; left in TMPDIR: none]
+N=4: the same screen
+
+### s05_own_session  PURBA_PROTO_STOCK=run signal group:INT:1.2
+t/test_own_session.py::test_one passed
+purba: interrupt: SIGINT; a second interrupt exits at once
+1 case: 1 passed
+[exit -2, 1.1 s after the last signal; servers: 1 started, 1 ended by ['SIGTERM']; alive after: none; left in TMPDIR: none]
+N=4: the same screen
+
+### s05_slow_undo  PURBA_PROTO_STOCK=run PURBA_PROTO_GROUP_OF_OWNER=one PURBA_PROTO_GRACE_MS=3000 signal group:INT:1.2
+purba: interrupt: SIGINT; a second interrupt exits at once
+t/test_slow_undo.py::test_slow interrupted
+    wrote:
+      Server wrote:
+      srv: /get
+      srv: /get
+      srv: /inc
+t/test_slow_undo.py::test_slow project error: SlowRow.restore raised URLError: <urlopen error [Errno 111] Connection refused>
+    raised in get() at scenarios/lib/stocks.py:8
+t/test_slow_undo.py::test_slow project error: SlowRow.fingerprint raised URLError: <urlopen error [Errno 111] Connection refused> after restore
+    raised in get() at scenarios/lib/stocks.py:8
+1 case: 1 interrupted; 2 project errors
+[log: the undo of the case failed: <urlopen error [Errno 111] Connection refused>]
+[exit -2, 1.1 s after the last signal; servers: 1 started, 1 ended by ['SIGINT']; alive after: none; left in TMPDIR: none]
+N=4: the same screen
+
+### s05_slow_undo  PURBA_PROTO_STOCK=run PURBA_PROTO_GRACE_MS=3000 signal group:INT:1.2,group:INT:1.6
+purba: interrupt: SIGINT; a second interrupt exits at once
+t/test_slow_undo.py::test_slow interrupted
+    wrote:
+      Server wrote:
+      srv: /get
+      srv: /get
+      srv: /inc
+1 case: 1 interrupted
+[exit -2, 0.0 s after the last signal; servers: 1 started, 0 ended by no signal; alive after: none; left in TMPDIR: none]
+N=4: the same screen
+
+### s05_own_session  PURBA_PROTO_STOCK=run signal group:INT:1.2,group:INT:1.6
+t/test_own_session.py::test_one passed
+purba: interrupt: SIGINT; a second interrupt exits at once
+1 case: 1 passed
+[exit -2, 0.0 s after the last signal; servers: 1 started, 0 ended by no signal; alive after: ['python']; left in TMPDIR: none]
+N=4: the same screen
+
+### s05_slow_undo  PURBA_PROTO_STOCK=run PURBA_PROTO_GROUP_OF_OWNER=one PURBA_PROTO_GRACE_MS=3000 signal group:INT:1.2,group:INT:1.6
+purba: interrupt: SIGINT; a second interrupt exits at once
+t/test_slow_undo.py::test_slow interrupted
+    wrote:
+      Server wrote:
+      srv: /get
+      srv: /get
+      srv: /inc
+1 case: 1 interrupted
+[exit -2, 0.0 s after the last signal; servers: 1 started, 1 ended by ['SIGINT']; alive after: none; left in TMPDIR: none]
+N=4: the same screen
+
+### s05_slow_undo  PURBA_PROTO_STOCK=run PURBA_PROTO_GRACE_MS=3000 signal purba:KILL:1.2
+
+[log: the undo of the case failed: <urlopen error [Errno 111] Connection refused>]
+[exit -9, 0.0 s after the last signal; servers: 1 started, 1 ended by ['SIGTERM']; alive after: none; left in TMPDIR: none]
+N=4: the same screen
+
+### s05_own_session  PURBA_PROTO_STOCK=run signal purba:KILL:1.2
+t/test_own_session.py::test_one passed
+[exit -9, 0.0 s after the last signal; servers: 1 started, 0 ended by no signal; alive after: ['python']; left in TMPDIR: none]
+N=4: the same screen
+
+### s05_slow_undo  PURBA_PROTO_STOCK=run PURBA_PROTO_GROUP_OF_OWNER=one PURBA_PROTO_GRACE_MS=3000 signal purba:KILL:1.2
+
+[log: the undo of the case failed: <urlopen error [Errno 111] Connection refused>]
+[exit -9, 0.0 s after the last signal; servers: 1 started, 1 ended by ['SIGTERM']; alive after: none; left in TMPDIR: none]
+N=4: the same screen
+
