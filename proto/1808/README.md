@@ -15,6 +15,7 @@ It stands on `proto/1807-interrupt-each-case`, with the held output of `proto/18
 `raw/after-the-rating-1.txt` to `-3.txt` hold its output with the wheel of `f547501e`, which names each stop and prints the count.
 `raw/with-the-load-1.txt` to `-3.txt` hold its output with the wheel of `bad622bc`, which also prints the count at a second interrupt in a load.
 `raw/set_trace.txt` holds one scenario more, with the same wheel.
+`raw/ownload.txt` holds two scenarios more, with the same wheel: a `breakpoint()` in a load that each test repeats. Three runs gave the same screens.
 
 In an empty folder that holds `test_next.py` and a `pyproject.toml` with `[tool.purba]`, `python -I next_test.py <purba>` shows which tests ran while one case has the prompt (`raw/next_test.txt`).
 
