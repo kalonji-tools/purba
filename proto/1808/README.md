@@ -13,6 +13,7 @@ It stands on `proto/1807-interrupt-each-case`, with the held output of `proto/18
 `python -I probe.py <purba>` runs each scenario in a terminal of its own. Linux only.
 `raw/run-1.txt` to `run-4.txt` hold its output on 2026-12-28, with CPython 3.13.13 and the wheel of `9afe1174`.
 
-`python -I lost_ctrl_c.py <purba> <module> <cases at once> <gap>` types at the prompt, and then sends Ctrl-C after `<gap>` seconds.
-With no gap, 2 of 8 runs lost the Ctrl-C on `main` at `b92a0915`, and 1 of 8 at 4 cases on the prototype.
-With 0.3 s, none of 8 did on either.
+`python -I held_ctrl_c.py <purba, or python> <gap> <runs>` types at the prompt, and sends Ctrl-C after `<gap>` seconds.
+With no gap, the prompt can hold the Ctrl-C back until the next Enter. Python alone does it too (`raw/held_ctrl_c.txt`).
+
+`python -I echo.py <purba> <runs> [shell [wrapper]]` sends Ctrl-C twice at the prompt, and reads whether the terminal still shows what is typed (`raw/echo.txt`).

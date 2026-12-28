@@ -1,0 +1,13 @@
+# held_ctrl_c.py, 30 runs each, 12 at once, 2026-12-28, Linux, CPython 3.13.13; main is b92a0915, the prototype is 9afe1174
+main, no gap
+     21 a new prompt at once; purba printed its interrupt line
+      9 no prompt, and Enter gives one; `KeyboardInterrupt` shows; purba printed its interrupt line
+main, 0.3 s
+     29 a new prompt at once; purba printed its interrupt line
+      1 a new prompt at once; purba printed no interrupt line
+prototype, no gap
+     15 a new prompt at once; purba printed its interrupt line
+     15 no prompt, and Enter gives one; `KeyboardInterrupt` shows; purba printed its interrupt line
+python alone, no gap
+     27 a new prompt at once
+      3 no prompt, and Enter gives one; `KeyboardInterrupt` shows
