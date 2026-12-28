@@ -63,7 +63,7 @@ No build lands on today's execution.
 - **No option turns the holder off.**
 - **An import hook is no reason to refuse.** `six` adds one, and boto3 imports its own copy of `six`.
 - **purba puts the warning filters back after each import.** [purba removes the warning filters that a library adds](purba-removes-the-warning-filters-that-a-library-adds-and-refuses-each-that-the-test-module-adds.md#decision-outcome) holds the rule.
-- **purba seeds `random` in the holder before each library loads, from the seed of the run and the library.** The zygote gets the seed of the run and its module before its load, as [the record of the seed](purba-seeds-random-in-each-case-and-a-replay-and-a-reader-draw-what-their-case-drew.md#decision-outcome) says. [purba seeds each generator that a test leaves unseeded](purba-seeds-each-generator-that-a-test-leaves-unseeded.md#decision-outcome) holds which other generators the seed reaches.
+- **purba seeds `random` in the holder before each library loads, from the seed of the run and the library.** It does so before the holder lists its descriptors, because on Linux a CPython without `os.getrandom` keeps `/dev/urandom` open after `import random`. So the holder shares a library that imports `random`. [A load that leaves a file descriptor or a shared mapping makes each test load its module](a-load-that-leaves-a-file-descriptor-or-a-shared-mapping-makes-each-test-load-its-module.md#context-and-problem-statement) holds the probe. The zygote gets the seed of the run and its module before its load, as [the record of the seed](purba-seeds-random-in-each-case-and-a-replay-and-a-reader-draw-what-their-case-drew.md#decision-outcome) says. [purba seeds each generator that a test leaves unseeded](purba-seeds-each-generator-that-a-test-leaves-unseeded.md#decision-outcome) holds which other generators the seed reaches.
 
 | a holder refuses a library whose import | such as |
 |---|---|
@@ -86,13 +86,12 @@ No build lands on today's execution.
 - **A `random.seed(0)` that a library calls as it loads does not reach the top of the module.** Each case gets its own seed, with a holder and without one.
 - **A judgement: a library in a holder does not see a file in the base folder that hides a module which the library imports.** No run showed it.
 - **A run with holders needs more memory than a run on `main`'s way.** pydantic's modules took 164 MB in place of 23 MB. No run measured it on macOS, or with several cases at a time.
-- **No run took a whole real suite, a time limit, free-threaded CPython, the seeds above, or a holder for a lone module on macOS.**
+- **No run took a whole real suite, a time limit, free-threaded CPython, or a holder for a lone module on macOS.**
 
 ## Confirmation
 
 No command checks it yet.
 [What shape, design and architecture does execution take, once the open questions of this map are decided?](https://github.com/kalonji-tools/purba/issues/1785) decides which part holds it.
-[Does the zygote count the descriptor of `/dev/urandom` that Python keeps open when it has no `os.getrandom`?](https://github.com/kalonji-tools/purba/issues/1832) decides whether a holder shares a library that imports `random` on such a Python.
 
 [Can purba plan a run as Polars plans a lazy query, and reorganize its tests?](https://github.com/kalonji-tools/purba/issues/691) decided this record.
 [purba makes no plan of a run](purba-makes-no-plan-of-a-run.md#decision-outcome) holds its other answer.

@@ -43,6 +43,9 @@ Only seed repeats a run from a given seed.
 
 purba seeds `random` in each case, from the seed of the run, the module, the test and the case, before the case builds its inputs.
 Before the zygote loads a module, purba seeds `random` from the seed of the run and the module.
+It does so before the zygote takes its first list of descriptors.
+purba also seeds `random` in the second [zygote](../../CONTEXT.md#zygote), which loads nothing.
+
 A replay gets its case's seed.
 A reader keeps the state of its case's `random`.
 So each draws from `random` what its case drew.
@@ -55,6 +58,7 @@ No build lands on today's execution, and the talk of the shape of execution deci
 [Execution runs the modules of a run](execution-runs-the-modules-of-a-run.md#decision-outcome) holds the jobs of execution.
 [Each test runs in a process of its own](each-test-runs-in-a-process-of-its-own.md#decision-outcome) holds what else purba adds to a test.
 [A holder loads the libraries at the top of a module](a-holder-loads-the-libraries-at-the-top-of-a-module.md#decision-outcome) holds the seed of a library that a holder loads.
+[A load that leaves a file descriptor or a shared mapping makes each test load its module](a-load-that-leaves-a-file-descriptor-or-a-shared-mapping-makes-each-test-load-its-module.md#decision-outcome) says why the seed comes before the first list.
 
 **Downside:**
 
