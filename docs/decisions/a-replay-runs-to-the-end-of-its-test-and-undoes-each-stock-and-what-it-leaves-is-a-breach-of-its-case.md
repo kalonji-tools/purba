@@ -57,13 +57,13 @@ sequenceDiagram
   participant tree as the tree where the run starts
   participant case as the case's process
   participant replay as a replay of a later expectation
-  purba->>tree: walk 1
+  purba->>tree: walk 1, unless the walk after the previous case still holds
   purba->>case: a temporary directory of its own
   case->>case: build each stock, run the test, undo each stock
   case->>purba: the facts of the case
   purba->>case: remove its directory
   purba->>tree: walk 2
-  Note right of tree: a file made or changed is a breach of the case, and asks for no replay
+  Note right of tree: a file made, changed or removed is a breach of the case, and asks for no replay
   loop each expectation after the first
     purba->>replay: a temporary directory of its own
     replay->>replay: build each stock again, and run the act again
@@ -74,7 +74,7 @@ sequenceDiagram
     purba->>replay: remove its directory
   end
   purba->>tree: walk 3
-  Note right of tree: a file made or changed is a breach of the case
+  Note right of tree: a file made, changed or removed is a breach of the case
 ```
 
 - **A replay builds each stock again.** A replay is a fork of the zygote, so the values of the case's process are gone. It opens and marks each `Checkpoints` stock, samples each `Samples` stock, and runs the act of the test again. It takes a `Shared` stock that its case took, as [the cases of a run can share one stock](the-cases-of-a-run-can-share-one-stock.md#decision-outcome) says.
@@ -85,7 +85,7 @@ sequenceDiagram
 - **purba compares the fingerprint after the replay's `restore` with the one that it took as the replay opened the stock.** Two that differ are a `stock-left-changed` breach of the case, which keeps its outcome. purba blocks each later case that takes the stock.
 - **Each replay gets a temporary directory of its own.** `TMPDIR` and `tempfile` point to it. purba removes the directory of the case before the first replay, and the directory of each replay as that replay ends. A directory that purba cannot remove is a `temporary-directory-left` breach of the case. When it is the directory of the case, purba asks for no replay.
 - **A child that the replay's process leaves alive is a `process-left-alive` breach of the case.** purba ends it, as it ends each child that the case's process leaves.
-- **purba walks the tree before the case, after the case's process, and after the last replay.** A file that the case's process made or changed is a `file-left-in-tree` breach of the case, and purba asks for no replay. A file that the walk after the last replay finds is a `file-left-in-tree` breach of the case too.
+- **purba walks the tree after the case's process, and after the last replay.** [purba checks a stock's undo, gives each case a temporary directory of its own, and watches the tree](purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md#decision-outcome) says which walk is the one before the case. A file that the case's process made, changed or removed is a `file-left-in-tree` breach of the case, and purba asks for no replay. A file that a replay made, changed or removed is a `file-left-in-tree` breach of the case too.
 - **A suppressed breach asks for each replay.** A case with a suppressed check gets the outcome that it would get without that check. purba never shows `unknown` as clean.
 - **The line of a breach in a replay names the case and the expectation that the replay read.** Only the walk after the last replay sees a file that a replay left, so its line names the case alone. [A line of a breach starts with its test, and a replay names its expectation on the row under it](a-line-of-a-breach-starts-with-its-test-and-a-replay-names-its-expectation-on-the-row-under-it.md#decision-outcome) gives its layout.
 - **purba asks for no replay of a case whose own undo left a stock changed.** Its breach is an error of the case. A replay would open the changed stock, and its reading could differ from the reading in order for that reason alone.
@@ -100,12 +100,12 @@ sequenceDiagram
 
 - **Each replay runs the act on the stock again.** It adds an open, a mark, a `restore` and their fingerprints.
 - **A case whose undo left a stock changed reads its later expectations in order only.**
-- **A case whose process left a file in the tree, or its own temporary directory, reads its later expectations in order only.**
+- **A case whose process made, changed or removed a file in the tree, or left its temporary directory, reads its later expectations in order only.**
 - **Under a suppression, the replays run on the file that the case left.**
 - **After a replay that leaves a changed stock, a temporary directory or a process, purba reads each later expectation in order only.**
 - **A replay runs the rest of its test, its `with` exit, the join of each thread that is not a daemon, and its `atexit` functions.** Past its reading, it takes as long as the case's process. Nobody measured that time.
 - **Each replay makes and removes a temporary directory.**
-- **purba walks the tree three times for a case with replays, and not twice.**
+- **purba walks the tree once more for a case with replays.**
 - **Only the walk after the last replay sees a file that only a replay leaves.** The later replays run on it, and the line cannot say which replay left it.
 - **Until a replay runs to the end of its test, it undoes each stock at its expectation, as its process ends.** The test's `with` is still open then. A `restore` that needs that `with` closed can wait, and raise.
 
