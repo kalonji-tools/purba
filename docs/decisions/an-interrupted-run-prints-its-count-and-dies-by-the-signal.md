@@ -19,6 +19,13 @@ No record says what an interrupted run prints, or which code it exits.
 | cargo-nextest counts the tests that an interrupt kept from running: `2/3 tests were not run due to interrupt` | [interrupt-runners.md L89 at f5a97741](../evidence/an-interrupted-run-prints-its-count-and-dies-by-the-signal/runner-interrupt-survey/interrupt-runners.md) |
 | pytest prints no count after a second Ctrl-C | [interrupt-runners.md L109 at f5a97741](../evidence/an-interrupted-run-prints-its-count-and-dies-by-the-signal/runner-interrupt-survey/interrupt-runners.md) |
 | GitHub Actions sends the step's entry process SIGINT, then SIGTERM 7.5 s later | [interrupt-runners.md L168 at f5a97741](../evidence/an-interrupted-run-prints-its-count-and-dies-by-the-signal/runner-interrupt-survey/interrupt-runners.md) |
+| in the prototype, a second Ctrl-C prints the line of each case that started, and the count, with four cases at once and with one | [`with-the-load-1.txt` L148-L182 at `42cbe9fd`](../evidence/an-interrupted-run-prints-its-count-and-dies-by-the-signal/second-interrupt-prototype/with-the-load-1.txt#L148-L182) |
+| in the prototype, a second Ctrl-C in the load of a module prints what the module wrote, and then the count | [`with-the-load-1.txt` L315-L330 at `42cbe9fd`](../evidence/an-interrupted-run-prints-its-count-and-dies-by-the-signal/second-interrupt-prototype/with-the-load-1.txt#L315-L330) |
+| in the prototype, purba ends 0.03 s after the second Ctrl-C where 60 failures of 10 kB each wait for their line; when nobody reads its stdout, it ends after 1.00 s | [`with-the-load-1.txt` L331-L363 at `42cbe9fd`](../evidence/an-interrupted-run-prints-its-count-and-dies-by-the-signal/second-interrupt-prototype/with-the-load-1.txt#L331-L363) |
+| in a first rating, on what the line tells, as a mean of three raters where 5 is best, the lines of each case that started scored 4.33 with four cases at once and 3.67 with one; only the text of the case that runs 2.00; oxitest 3.33; pytest 2.00 | [`means.txt` L26-L30 at `6503b6f6`](../evidence/an-interrupted-run-prints-its-count-and-dies-by-the-signal/first-prompt-rating/means.txt#L26-L30) |
+| in a second rating, these lines and the count scored 5.00 with four cases at once and 4.67 with one; the lines with no count 4.00 and 3.00; oxitest 2.67; pytest 2.00 | [`means.txt` L14-L19 at `10a77ec3`](../evidence/an-interrupted-run-prints-its-count-and-dies-by-the-signal/second-prompt-rating/means.txt#L14-L19) |
+| each rater of the first rating says that the text alone never names the test that hung | [issuecomment-8139963899.md L37](../evidence/an-interrupted-run-prints-its-count-and-dies-by-the-signal/first-prompt-rating/issuecomment-8139963899.md) |
+| each rater of the second rating says that with no count, the screen does not say whether the list is complete | [issuecomment-8140570583.md L37](../evidence/an-interrupted-run-prints-its-count-and-dies-by-the-signal/second-prompt-rating/issuecomment-8140570583.md) |
 
 ## Considered Options
 
@@ -26,6 +33,8 @@ No record says what an interrupted run prints, or which code it exits.
 - **An interrupted run exits 2, as pytest's does.** purba's 2 means `unknown`.
 - **A test that catches the `KeyboardInterrupt` keeps its own outcome, as today.** The interrupt cut its body, so a pass checked less than it claims.
 - **A test that the run never reached counts as `not run`.** purba does not run a blocked test either.
+- **A second interrupt prints only the text of the case that runs.** The text does not name the test that hung.
+- **A second interrupt prints the line of each case that started, and no count.** The screen then does not say whether the list is complete.
 
 ## Decision Outcome
 
@@ -52,13 +61,17 @@ test_a.py::test_three interrupted
 - **After the count, purba dies by the first signal.** A shell sees 130 for SIGINT, 143 for SIGTERM and 129 for SIGHUP. The signal comes ahead of each code of [the exit-code record](a-run-exits-0-only-when-it-checked-something-and-every-test-passed.md#decision-outcome).
 - **An interrupt after the last test still ends the run by the signal.** The count names each case by its outcome.
 - **After an interrupt before selection finishes, purba prints no count.** It does not know the tests yet.
-- **A second interrupt prints no line more, and purba dies by that second signal.** purba first writes the text of the case that runs, as [purba hides what a case wrote, unless the case counts against the run, CPython itself wrote in it, or `passed-output` is on](purba-hides-what-a-case-wrote-unless-the-case-counts-against-the-run.md#decision-outcome) says. The lines already written stay. A second signal that the parent's ignore or mask holds does not end purba. purba then dies by the first signal after Python finalizes.
+- **At a second interrupt, purba prints the line of each case that started, then the count, and dies by that second signal.** A case that still ran is `interrupted`, and a case that ended keeps its outcome. The lines keep the order of the tests. What a case wrote prints as it does after any run. The lines that purba already printed stay. One rule holds for each number of cases at once.
+- **The line of a first interrupt and the lines of a second one print also while a case has the debugger.** [One case at a time has the debugger, and a line names the case at each stop](one-case-at-a-time-has-the-debugger-and-a-line-names-the-case-at-each-stop.md#decision-outcome) names this exception.
+- **A second interrupt in a load prints what the module wrote, and then the count.**
+- **After a second interrupt, purba dies after 1 s at most, even when nobody reads its stdout.** When the 1 s runs out, it prints no more lines and no count.
+- **A second signal that the parent's ignore or mask holds does not end purba.** Once Python finalizes, purba then dies by the first signal.
 
 **Downside:**
 
 - **Python's `subprocess` reports an interrupted run as minus the signal, such as -2, and not as 130.** An integrator that reads `returncode` sees a negative number.
 - **The tester cannot read the name of an unreached test.** The count says how many.
-- **A second interrupt leaves no count.**
+- **After a second interrupt, the lines and the count can stop short after 1 s.**
 - **An interrupt after the last test turns a run that passed into a failure.** A CI that cancels as the run ends fails it.
 
 ## Confirmation
@@ -70,8 +83,16 @@ It checks that a second interrupt ends purba at once by that interrupt's signal,
 It checks that SIGTERM and SIGHUP do what SIGINT does.
 It checks that a Ctrl-C ends the wait for a thread that a test left alive, and lets a test's `atexit` function finish.
 
+No command checks the lines and the count that a second interrupt prints, because no build lands them yet. `mise run test:wheel` still checks that a second interrupt prints nothing more.
+[What shape, design and architecture does execution take, once the open questions of this map are decided?](https://github.com/kalonji-tools/purba/issues/1785) decides which part prints them.
+[What does the tester see of what tests write while cases run side by side?](https://github.com/kalonji-tools/purba/issues/1808) decided that a second interrupt prints those lines and the count.
+
 ## Evidence
 
 - **[signal-delivery-study](../evidence/an-interrupted-run-prints-its-count-and-dies-by-the-signal/signal-delivery-study/).** A study of how a Ctrl-C or other signal reaches a test that purba runs from Rust. It read the CPython and PyO3 sources, and sent signals to a purba wheel on CPython 3.12 and 3.14. Its Windows part rests on documents and source alone.
 - **[runner-interrupt-survey](../evidence/an-interrupted-run-prints-its-count-and-dies-by-the-signal/runner-interrupt-survey/).** A survey of what thirteen test runners do on a first and a second Ctrl-C, on SIGTERM and on SIGHUP. It read each runner's source at its newest release tag, and signalled a probe suite under each runner.
 - **[interrupt-handling-today](../evidence/an-interrupted-run-prints-its-count-and-dies-by-the-signal/interrupt-handling-today/).** The agent's probe on [Wayfinder: purba's interrupt handling, stopping the run and tearing down what it built](https://github.com/kalonji-tools/purba/issues/765), as it read on 2026-11-04. On a wheel built from `79288dc`, it sends SIGINT and SIGTERM to purba's process group. It shows the stdout and the exit code of each run. A second table shows what a process can do against SIGTERM and against SIGKILL.
+- **[second-interrupt-prototype](../evidence/an-interrupted-run-prints-its-count-and-dies-by-the-signal/second-interrupt-prototype/).** One run of the probe of the branch `proto/1808-prompt-turns`, on a wheel of `bad622bc`, on Linux with CPython 3.13.13. `README.md` says how the prototype works, and names `raw/` for the `.txt` file beside it.
+- **[first-prompt-rating](../evidence/an-interrupted-run-prints-its-count-and-dies-by-the-signal/first-prompt-rating/).** The agent's findings on [How do raters who know nothing of the design score the line that names the case at the prompt of the debugger, and the lines that a second Ctrl-C prints?](https://github.com/kalonji-tools/purba/issues/1895), as they read on 2026-12-28. The means of that blind rating come from the branch `proto/1895-prompt-rating`. `README.md` says how three raters of one model scored the screens, and names the limits.
+- **[second-prompt-rating](../evidence/an-interrupted-run-prints-its-count-and-dies-by-the-signal/second-prompt-rating/).** The agent's findings on [How do raters who know nothing of the design score a line that names the case at each `breakpoint()`, and a count after a second Ctrl-C?](https://github.com/kalonji-tools/purba/issues/1896), as they read on 2026-12-28. The means of that blind rating come from the same branch. `README.md` says how three new raters of one model scored the screens, and names the limits.
+- **[second-interrupt-decision](../evidence/an-interrupted-run-prints-its-count-and-dies-by-the-signal/second-interrupt-decision/).** The agent's spec on [What does the tester see of what tests write while cases run side by side?](https://github.com/kalonji-tools/purba/issues/1808), as it read on 2026-12-28. Its second part holds what a second interrupt prints. The person agreed to it. Its last line is a later mark, which links the post pass that found wrong sentences in it.

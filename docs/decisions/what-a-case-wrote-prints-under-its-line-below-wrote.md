@@ -49,7 +49,7 @@ test_reader.py::test_reads_an_amount raised: KeyError: 'cents'
 - **The text comes last, after each other line of the case.** The line of a project error of the case prints before it.
 - **purba adds a newline when the text ends without one.** Else purba's next line stands on the same row.
 - **The text of a load that fails prints in the same form, under the line of the module.**
-- **A text that has no line of a case or a module prints alone, with no `wrote:` and no spaces.** It is the text of a load that passed and in which CPython wrote, or of a load that an interrupt ended. It is also the text that a second interrupt writes.
+- **A text that has no line of a case or a module prints alone, with no `wrote:` and no spaces.** It is the text of a load that passed and in which CPython wrote, or of a load that an interrupt ended.
 
 This form scored below pytest on each file of the second rating.
 [A blind rating shows each form's strong and weak points on the criteria its spec names, and ranks no form](a-blind-rating-shows-each-forms-strong-and-weak-points-on-the-criteria-its-spec-names-and-ranks-no-form.md#decision-outcome) asks an answer to say why it picks such a form.

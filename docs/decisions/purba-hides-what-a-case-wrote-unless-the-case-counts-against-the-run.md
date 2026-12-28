@@ -50,7 +50,7 @@ No build lands on today's execution.
 - **What a module prints as it loads shows when the load fails, or when CPython itself wrote in it.** It shows too when an interrupt lands in the load. With the item above, each text of CPython that three records name still shows.
 - **One [dial](../../CONTEXT.md#dial), `passed-output`, off by default, also shows the text of a case that purba would hide.** The name uses the word that purba prints for a pass.
 - **A test that hangs shows its text when it ends, by an interrupt or by the time limit. A SIGKILL to purba loses it.** One rule then holds for each count of cases at once. [purba stops a test that runs past a time limit](purba-stops-a-test-that-runs-past-a-time-limit.md#decision-outcome) holds the limit.
-- **At a second interrupt, purba writes the text of the case that runs, and then dies.** purba prints no line more. The lines that it holds for later cases stay lost, as [purba starts the next test when a case ends, and prints the lines of the cases in the order of the tests](purba-starts-the-next-test-when-a-case-ends-and-prints-the-lines-of-the-cases-in-the-order-of-the-tests.md#decision-outcome) says.
+- **At a second interrupt, purba applies the same rules to the text of each case that started, and then dies.** [An interrupted run prints its count, and dies by the signal](an-interrupted-run-prints-its-count-and-dies-by-the-signal.md#decision-outcome) says which lines it prints.
 - **purba holds stdout and stderr together, in their order, and prints both on stdout.** Into a pipe, `main` changes that order.
 - **What purba reads again, in a [replay](../../CONTEXT.md#replay) or in an expectation that it reads alone, prints nothing.** The case already wrote that text once.
 - **The text of a panic of purba in a case goes with the text of that case.** So it moves from stderr to stdout.
@@ -75,8 +75,7 @@ It also names an exception: once a case calls the debugger, its text shows in th
 
 - **A test that hangs shows nothing until it ends.**
 - **A SIGKILL to purba loses the text of the case that runs.**
-- **At a second interrupt, purba may not exit at once.** It writes the text first, and a write can block. That is a judgement. [An interrupt stops the run, and a second one exits at once](an-interrupt-stops-the-run-and-a-second-one-exits-at-once.md#decision-outcome) names this exception.
-- **This record does not say whose text a second interrupt writes when several cases run.**
+- **At a second interrupt, purba can take up to 1 s to exit.** It writes the text first, and a write can block. [An interrupted run prints its count, and dies by the signal](an-interrupted-run-prints-its-count-and-dies-by-the-signal.md#decision-outcome) sets that limit.
 - **A pass hides a warning that the test itself logs.**
 - **`passed-output` does not show what a module prints as its load passes.** It shows only the text of a case.
 - **A child of the test that runs `echo … > /dev/stdout` empties the file that holds the text.** In the prototype, a file held it.
@@ -90,7 +89,6 @@ It also names an exception: once a case calls the debugger, its text shows in th
 
 No command checks it yet.
 [What shape, design and architecture does execution take, once the open questions of this map are decided?](https://github.com/kalonji-tools/purba/issues/1785) decides which part holds the text.
-[What does the tester see of what tests write while cases run side by side?](https://github.com/kalonji-tools/purba/issues/1808) decides whose text a second interrupt writes when several cases run.
 
 [Does purba hide what a passing test writes?](https://github.com/kalonji-tools/purba/issues/1810) decided this record.
 [Do the candidates for what a test writes and reads hold?](https://github.com/kalonji-tools/purba/issues/1878) measured what purba hides, and what that costs.

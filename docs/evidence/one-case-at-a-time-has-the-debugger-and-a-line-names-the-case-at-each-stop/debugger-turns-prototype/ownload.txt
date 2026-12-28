@@ -1,0 +1,34 @@
+## a breakpoint in a load that each test repeats, N=1
+[exit 0, 0.01 s after the last key; 0 processes left; the terminal is as before]
+| > test_ownload.py(6)<module>()
+| -> breakpoint()
+| (Pdb) c
+| test_ownload.py::test_total in the debugger
+| > test_ownload.py(6)<module>()
+| -> breakpoint()
+| (Pdb) c
+| test_ownload.py::test_total passed
+| test_ownload.py::test_total_again in the debugger
+| > test_ownload.py(6)<module>()
+| -> breakpoint()
+| (Pdb) c
+| test_ownload.py::test_total_again passed
+| 2 cases: 2 passed
+
+## a breakpoint in a load that each test repeats, N=4
+[exit 0, 0.01 s after the last key; 0 processes left; the terminal is as before]
+| > test_ownload.py(6)<module>()
+| -> breakpoint()
+| (Pdb) c
+| test_ownload.py::test_total in the debugger
+| > test_ownload.py(6)<module>()
+| -> breakpoint()
+| (Pdb) c
+| test_ownload.py::test_total passed
+| test_ownload.py::test_total_again in the debugger
+| > test_ownload.py(6)<module>()
+| -> breakpoint()
+| (Pdb) c
+| test_ownload.py::test_total_again passed
+| 2 cases: 2 passed
+

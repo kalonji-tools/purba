@@ -1,0 +1,15 @@
+## one test stops twice with pdb.set_trace(), N=4
+[exit 0, 0.01 s after the last key; 0 processes left; the terminal is as before]
+| test_trace.py::test_traced in the debugger
+| traced writes
+| > test_trace.py(8)test_traced()
+| -> print("between")
+| (Pdb) c
+| between
+| test_trace.py::test_traced in the debugger
+| > test_trace.py(9)test_traced()
+| -> pdb.set_trace()
+| (Pdb) c
+| test_trace.py::test_traced passed
+| 1 case: 1 passed
+

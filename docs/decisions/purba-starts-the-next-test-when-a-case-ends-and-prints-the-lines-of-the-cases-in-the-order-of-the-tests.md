@@ -19,14 +19,12 @@ That is a judgement.
 | a case that takes a stock starts once each earlier case ends | [the record of a case that takes a stock, L46 at `cad75910`](https://github.com/kalonji-tools/purba/blob/cad75910/docs/decisions/a-case-that-takes-a-stock-runs-alone.md?plain=1#L46) |
 | an answer that picks a form of the report of a run owes a blind rating | [a form that a tester meets is rated blind before it is decided, L34 at `cad75910`](https://github.com/kalonji-tools/purba/blob/cad75910/docs/decisions/a-form-that-a-tester-meets-is-rated-blind-before-it-is-decided.md?plain=1#L34) |
 | purba stops a test that runs past a time limit; without one, a test that hangs while nobody sends an interrupt keeps the run alive | [the record of the time limit, L32-L33 at `cad75910`](https://github.com/kalonji-tools/purba/blob/cad75910/docs/decisions/purba-stops-a-test-that-runs-past-a-time-limit.md?plain=1#L32-L33) |
-| a second interrupt prints nothing more, and the lines already written stay | [the record of an interrupted run, L55 at `cad75910`](https://github.com/kalonji-tools/purba/blob/cad75910/docs/decisions/an-interrupted-run-prints-its-count-and-dies-by-the-signal.md?plain=1#L55) |
 
 ## Considered Options
 
 - **Test k starts when test k−N ends, as on the side-by-side prototype.** A slow test holds back each test that waits for it.
 - **The lines print as the cases end.** No line waits, but the order changes from run to run. The screen at N=4 then differs from the screen at N=1. That order is a form of the report, which a blind rating scores first.
 - **A line says that purba waits for a case, such as `purba: waiting on test_0 (12 s), 300 cases ended`.** It is a new form, which a blind rating scores first. The screen at N=4 then differs from the screen at N=1.
-- **A second interrupt prints the lines that purba holds, and then purba dies.** A write can block, so the second interrupt may not exit at once. That is a judgement. The lines are a new form, which a blind rating scores first.
 
 ## Decision Outcome
 
@@ -42,15 +40,16 @@ No build lands on today's execution.
 
 - **A test that takes a stock still starts after each earlier case ends.** [A case that takes a stock runs alone](a-case-that-takes-a-stock-runs-alone.md#decision-outcome) holds that rule.
 - **No line says that purba waits for a case.** A case that hangs holds the line of each later case until the time limit stops the case that hangs. A folder with tests that hang gave the same output at N=1, N=4 and N=16 under a time limit. At N=1, a case that hangs holds the run in the same way.
-- **A second interrupt prints no line more, as [an interrupted run prints its count, and dies by the signal](an-interrupted-run-prints-its-count-and-dies-by-the-signal.md#decision-outcome) says.** Where a case still runs, the second interrupt loses the line of each later case that ended. At N=1, no line waits, so it loses none. purba writes only the text of the case that runs, as [purba hides what a case wrote, unless the case counts against the run, CPython itself wrote in it, or `passed-output` is on](purba-hides-what-a-case-wrote-unless-the-case-counts-against-the-run.md#decision-outcome) says.
+- **A second interrupt prints the lines that wait, as [an interrupted run prints its count, and dies by the signal](an-interrupted-run-prints-its-count-and-dies-by-the-signal.md#decision-outcome) says.**
+
+[One case at a time has the debugger, and a line names the case at each stop](one-case-at-a-time-has-the-debugger-and-a-line-names-the-case-at-each-stop.md#decision-outcome) says when purba holds each line back.
 
 **Downside:**
 
 - **A case that runs long holds the line of each later case, though the later case ended.** The screen stays still until the long case ends.
-- **A second interrupt, or a death of purba, loses the line of each later case that ended while a case still ran.**
+- **A SIGKILL to purba loses the line of each later case that ended while a case still ran.**
 - **purba holds the outcome of each later case that ended while a case still runs.** In the prototype, purba asks the zygote for no more than a set count of tests ahead ([`README.md` L16, L23 at `e169c440`](../evidence/purba-starts-the-next-test-when-a-case-ends-and-prints-the-lines-of-the-cases-in-the-order-of-the-tests/joint-prototype/README.md)). The build decides how far ahead purba asks.
 - **The times at N=4 of the two ways to start the next test come from two wheels.** The row of the sum rests on no wheel.
-- **No probe ran a second interrupt while a line waited.** The item on it is a judgement.
 
 ## Confirmation
 

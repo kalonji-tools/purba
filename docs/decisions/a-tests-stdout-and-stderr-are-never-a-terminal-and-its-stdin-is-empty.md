@@ -38,7 +38,7 @@ No build lands on today's execution.
 
 - **A test's stdout and stderr are never a terminal, wherever purba runs.** So a case and its replay read the same.
 - **A test's stdin is always empty.** So no test waits for a tester who does not know of it.
-- **`breakpoint()` and `pdb.set_trace()` give the case its terminal back, until the case ends. A replay does not stop there.** purba first shows in the terminal what the case wrote so far, so the order holds. Without a terminal, purba has none to give back.
+- **`breakpoint()` and `pdb.set_trace()` give the case its terminal back, until the case ends. A replay does not stop there.** Before the prompt, purba shows in the terminal what the case wrote so far, so the order holds. Without a terminal, purba has none to give back. [One case at a time has the debugger, and a line names the case at each stop](one-case-at-a-time-has-the-debugger-and-a-line-names-the-case-at-each-stop.md#decision-outcome) says whose turn it is, and which line comes first.
 
 [purba hides what a case wrote, unless the case counts against the run, CPython itself wrote in it, or `passed-output` is on](purba-hides-what-a-case-wrote-unless-the-case-counts-against-the-run.md#decision-outcome) says what purba shows of the text.
 As an exception to it, the text of a case that calls the debugger shows in the terminal, under a pass too.
@@ -50,14 +50,12 @@ As an exception to it, the text of a case that calls the debugger shows in the t
 - **A test can still tell where purba runs.** It can open `/dev/tty`, and read `COLUMNS` and `TERM`.
 - **What a case writes after `breakpoint()` goes to the terminal, and purba holds none of it.** Where the stdout of purba is a file, the file holds neither that text nor what the case wrote before the call.
 - **On CPython 3.13.13, `breakpoint()` stops inside `importlib` and not in the test, in the prototype.** [A debugger stops only in the tester's code, and in the process of the case](a-debugger-stops-only-in-the-testers-code-and-in-the-process-of-the-case.md#decision-outcome) ended that fault on `main`.
-- **This record does not say what `breakpoint()` does while several cases run.**
 - **No probe ran on macOS.**
 
 ## Confirmation
 
 No command checks it yet.
 [What shape, design and architecture does execution take, once the open questions of this map are decided?](https://github.com/kalonji-tools/purba/issues/1785) decides which part gives a test its streams.
-[What does the tester see of what tests write while cases run side by side?](https://github.com/kalonji-tools/purba/issues/1808) decides what `breakpoint()` does while several cases run.
 
 [Does purba hide what a passing test writes?](https://github.com/kalonji-tools/purba/issues/1810) decided this record.
 [Do the candidates for what a test writes and reads hold?](https://github.com/kalonji-tools/purba/issues/1878) measured what a test reads.
