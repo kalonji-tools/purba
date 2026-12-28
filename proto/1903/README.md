@@ -23,7 +23,8 @@ Each candidate but `all` refuses a library whose import raises, warns, writes, e
 | `python -I probe.py <purba> [scenario ...]` | runs each scenario under each candidate at N=1 and N=4, against the control |
 | `suites.py <purba> <suite> <root> <runs> <glob>...` | times the import lines of a real suite |
 | `nothing.sh <purba>` | times a run that shares nothing |
+| `python -I libraries.py <purba> <site-packages> <name>...` | says which libraries a holder shares |
 | `loads.py`, `loads_by_text.py` | the first measure, which imitates purba's fork and runs no purba |
 
-`raw/` holds the output of 2026-12-28 on Linux, with CPython 3.12.15, but for `macos-*.txt`.
-`raw/suites-networkx-off.txt` comes from the wheel before `lead`, whose control runs the same code.
+`raw/` holds the output of 2026-12-28, of a wheel built from `e6bff653`. Linux ran CPython 3.12.15, and `macos-*.txt` comes from the runners of GitHub with CPython 3.13.
+`PURBA_PROTO_FILTERS=1` shares a library that changes the warning filters. purba still blocks a module that imports one, with sharing or without.

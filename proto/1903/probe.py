@@ -15,6 +15,9 @@ import tempfile
 import time
 from pathlib import Path
 
+# A shell that starts this in the background ignores SIGINT, and purba would inherit that.
+signal.signal(signal.SIGINT, signal.default_int_handler)
+
 PURBA = str(Path(sys.argv[1]).absolute())
 ONLY = sys.argv[2:]
 SHARES = os.environ.get("SHARES", "own first lead all").split()

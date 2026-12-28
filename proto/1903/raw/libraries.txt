@@ -1,0 +1,39 @@
+# as built
+numpy          refused screen same  exit 4  it changes the warning filters  test_1.py project error: [hook-replaced] the module replaced the warning filters as it loaded, and a test keep
+pandas         refused screen same  exit 4  it changes the warning filters  test_1.py project error: [hook-replaced] the module replaced the warning filters as it loaded, and a test keep
+scipy          refused screen same  exit 4  it changes the warning filters  test_1.py project error: [hook-replaced] the module replaced the warning filters as it loaded, and a test keep
+matplotlib     refused screen same  exit 4  it changes the warning filters  test_1.py project error: [hook-replaced] the module replaced the warning filters as it loaded, and a test keep
+matplotlib.pyplot refused screen same  exit 4  it changes the warning filters  test_1.py project error: [hook-replaced] the module replaced the warning filters as it loaded, and a test keep
+requests       refused screen same  exit 4  it changes the warning filters  test_1.py project error: [hook-replaced] the module replaced the warning filters as it loaded, and a test keep
+httpx          shared  screen same  exit 0
+aiohttp        shared  screen same  exit 0
+sqlalchemy     shared  screen same  exit 0
+django         shared  screen same  exit 0
+flask          shared  screen same  exit 0
+fastapi        shared  screen same  exit 0
+pydantic       shared  screen same  exit 0
+attrs          shared  screen same  exit 0
+click          shared  screen same  exit 0
+rich           shared  screen same  exit 0
+jinja2         shared  screen same  exit 0
+yaml           shared  screen same  exit 0
+lxml.etree     shared  screen same  exit 0
+PIL.Image      shared  screen same  exit 0
+cryptography.fernet shared  screen same  exit 0
+boto3          refused screen same  exit 4  it changes the warning filters  test_1.py project error: [hook-replaced] the module replaced the warning filters as it loaded, and a test keep
+redis          shared  screen same  exit 0
+celery         shared  screen same  exit 0
+hypothesis     shared  screen same  exit 0
+networkx       shared  screen same  exit 0
+sklearn        refused screen same  exit 4  it changes the warning filters  test_1.py project error: [hook-replaced] the module replaced the warning filters as it loaded, and a test keep
+19 of 27 shared
+# PURBA_PROTO_FILTERS=1
+numpy          shared  screen DIFFERS  exit 4    test_1.py project error: [hook-replaced] the module replaced the warning filters as it loaded, and a test keep
+pandas         shared  screen DIFFERS  exit 4    test_1.py project error: [hook-replaced] the module replaced the warning filters as it loaded, and a test keep
+scipy          shared  screen DIFFERS  exit 4    test_1.py project error: [hook-replaced] the module replaced the warning filters as it loaded, and a test keep
+matplotlib     shared  screen DIFFERS  exit 4    test_1.py project error: [hook-replaced] the module replaced the warning filters as it loaded, and a test keep
+matplotlib.pyplot shared  screen DIFFERS  exit 4    test_1.py project error: [hook-replaced] the module replaced the warning filters as it loaded, and a test keep
+requests       shared  screen DIFFERS  exit 4    test_1.py project error: [hook-replaced] the module replaced the warning filters as it loaded, and a test keep
+boto3          shared  screen DIFFERS  exit 4    test_1.py project error: [hook-replaced] the module replaced the warning filters as it loaded, and a test keep
+sklearn        refused screen same  exit 4  it changes the environment  test_1.py project error: [hook-replaced] the module replaced the warning filters as it loaded, and a test keep
+7 of 8 shared

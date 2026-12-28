@@ -27,6 +27,8 @@ warns              1  same     same     same     DIFFERS
 warns              4  same     same     same     DIFFERS 
 hook               1  same     same     same     same    
 hook               4  same     same     same     same    
+finder             1  same     same     same     same    
+finder             4  same     same     same     same    
 raises             1  same     same     same     same    
 raises             4  same     same     same     same    
 prints             1  same     same     same     same    
@@ -99,6 +101,9 @@ warns              lead   refuses lwarns: it warns
 hook               own    refuses lhook: it changes a hook of sys
 hook               first  refuses lhook: it changes a hook of sys
 hook               lead   refuses lhook: it changes a hook of sys
+finder             own    holds sys lfinder
+finder             first  holds sys lfinder
+finder             lead   holds lfinder
 raises             own    refuses lraises: it raises ValueError: no
 raises             first  refuses lraises: it raises ValueError: no
 raises             lead   refuses lraises: it raises ValueError: no
@@ -238,6 +243,12 @@ test_2.py::test_b blocked: test_2.py did not load
 4 cases: 4 blocked; 2 project errors
 rerun 4 blocked: purba @.purba/failed.q
 --- hook: exit 0, log 0, left []
+test_1.py::test_a passed
+test_1.py::test_b passed
+test_2.py::test_a passed
+test_2.py::test_b passed
+4 cases: 4 passed
+--- finder: exit 0, log 0, left []
 test_1.py::test_a passed
 test_1.py::test_b passed
 test_2.py::test_a passed

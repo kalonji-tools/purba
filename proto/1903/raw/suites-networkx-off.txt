@@ -1,1 +1,0 @@
-networkx   267 modules, 617 imports, 0 names left out | off  38.97 s  own   5.70 s  first  12.19 s  all   5.41 s | same screen: True, exit 0, last line: 267 cases: 267 passed | first: 34 holders, 0 refused
