@@ -1,6 +1,6 @@
-//! The frame that crosses a pipe between purba, a zygote and a test's process:
-//! a tag of one byte, the length of the text in 4 bytes, and the text in UTF-8.
-//! Each frame holds one message.
+//! The frame that crosses a pipe between purba, a zygote, a test's process and a
+//! reader: a tag of one byte, the length of the text in 4 bytes, and the text in
+//! UTF-8. Each frame holds one message.
 
 use std::fmt::Display;
 use std::io::{self, ErrorKind, Read, Write};
@@ -54,8 +54,8 @@ fn read(from: &mut impl Read) -> io::Result<Option<(u8, String)>> {
         .map_err(|error| io::Error::new(ErrorKind::InvalidData, error))
 }
 
-/// Each message that crosses a pipe between purba, a zygote and a test's
-/// process. Each one is one frame: the tag of its kind, then each of its
+/// Each message that crosses a pipe between purba, a zygote, a test's process
+/// and a reader. Each one is one frame: the tag of its kind, then each of its
 /// fields, as `Puts` writes it. A field holds any text, a NUL too.
 #[derive(Debug)]
 pub enum Message {
@@ -86,6 +86,9 @@ pub enum Message {
     Loaded,
     /// The test's process started: its pid.
     Forked(libc::pid_t),
+    /// A process that reads one expectation alone started: its pid. Or it
+    /// ended: 0.
+    Reader(libc::pid_t),
     /// The facts of the case, from which purba decides its outcome.
     Facts(Box<Facts>),
     /// The first interrupt landed in the test's step. It comes after the
@@ -133,6 +136,7 @@ mod tag {
     pub const RELOADS: u8 = b't';
     pub const LOADED: u8 = b'l';
     pub const FORKED: u8 = b'c';
+    pub const READER: u8 = b'o';
     pub const FACTS: u8 = b'a';
     pub const INTERRUPTED: u8 = b'i';
     pub const PROJECT: u8 = b'e';
@@ -211,6 +215,10 @@ impl Message {
             Self::Forked(pid) => {
                 puts.number(pid);
                 tag::FORKED
+            }
+            Self::Reader(pid) => {
+                puts.number(pid);
+                tag::READER
             }
             Self::Facts(facts) => {
                 puts.facts(facts);
@@ -304,6 +312,7 @@ impl Message {
             tag::RELOADS => Self::Reloads,
             tag::LOADED => Self::Loaded,
             tag::FORKED => Self::Forked(fields.number()?),
+            tag::READER => Self::Reader(fields.number()?),
             tag::FACTS => Self::Facts(Box::new(fields.facts()?)),
             tag::INTERRUPTED => Self::Interrupted,
             tag::PROJECT => {
@@ -758,6 +767,7 @@ pub mod tests {
             Message::Reloads,
             Message::Loaded,
             Message::Forked(4321),
+            Message::Reader(4322),
             Message::Facts(Box::new(Facts {
                 form: vec![
                     (text("iterator-read"), text("words")),
@@ -940,7 +950,7 @@ pub mod tests {
     }
 
     /// The number of arms of `variant`, one for each variant of `Message`.
-    const VARIANTS: usize = 19;
+    const VARIANTS: usize = 20;
 
     /// The name of the variant of `message`. A variant that this match lacks
     /// fails to compile. The count above it must then grow, and
@@ -953,6 +963,7 @@ pub mod tests {
             Message::Reloads => "Reloads",
             Message::Loaded => "Loaded",
             Message::Forked(_) => "Forked",
+            Message::Reader(_) => "Reader",
             Message::Facts(_) => "Facts",
             Message::Interrupted => "Interrupted",
             Message::Error(_) => "Error",

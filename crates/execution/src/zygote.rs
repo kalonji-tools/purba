@@ -286,11 +286,11 @@ impl Zygote {
 
     /// Reads the next message that is the caller's own. On the way, it takes
     /// each message that every caller takes alike. They are an interrupt that
-    /// a child kept, the pid of a test's process that the zygote forked, and
-    /// the error of a thread. The error of a thread goes into `threads`, as the
-    /// `Thread` of its step. A test's thread gets `running`, the step that runs:
-    /// the load as the zygote loads, and the test in a case. A load's thread
-    /// gets the load.
+    /// a child kept, the pid of a test's process that the zygote forked, the pid
+    /// of a reader, and the error of a thread. The error of a thread goes into
+    /// `threads`, as the `Thread` of its step. A test's thread gets `running`, the
+    /// step that runs: the load as the zygote loads, and the test in a case. A
+    /// load's thread gets the load.
     ///
     /// When no message comes, it calls `abandon`. It then gives the error of
     /// the frame and the wait status. The error is `None` when the pipe ended
@@ -304,6 +304,7 @@ impl Zygote {
             match self.next() {
                 Ok(Message::Kept(signum)) => interrupt::adopt(signum),
                 Ok(Message::Forked(pid)) => interrupt::follow_test(pid),
+                Ok(Message::Reader(pid)) => interrupt::follow_reader(pid),
                 Ok(Message::TestThread(text)) => threads.push(running(Error::project(text))),
                 Ok(Message::LoadThread(text)) => {
                     threads.push(Thread::Load(Error::project(text)));
@@ -317,10 +318,10 @@ impl Zygote {
         }
     }
 
-    /// Reads the next message from the zygote, a test's process or a replay.
-    /// Gives an error when no message comes: the internal error of a frame that
-    /// holds no message, or `None` when the pipe ended or failed. Either way, the
-    /// reader then calls `abandon`, since no frame after it can be trusted.
+    /// Reads the next message from the zygote, a test's process, a reader or a
+    /// replay. Gives an error when no message comes: the internal error of a frame
+    /// that holds no message, or `None` when the pipe ended or failed. Either way,
+    /// the caller then calls `abandon`, since no frame after it can be trusted.
     fn next(&mut self) -> Result<Message, Option<Error>> {
         match Message::read(&mut self.frames) {
             Ok(Some(read)) => read.map_err(Some),

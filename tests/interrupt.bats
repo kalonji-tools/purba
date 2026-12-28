@@ -33,7 +33,8 @@ bats_require_minimum_version 1.5.0
 # than a line of 300 KB, so purba waits in its write until then. It prints
 # purba's stdout and stderr, then a line on stderr that says how purba ended.
 # It kills purba when purba lives 30 seconds after that. The file `took` holds
-# the whole seconds from the first signal to the end of purba.
+# the whole seconds from the first signal until purba ended and no process holds
+# its stdout or stderr.
 interrupt() {
   local purba
   purba=$(command -v purba)
@@ -1212,9 +1213,9 @@ LINES
 
 # A process that a kill ends can live on for a moment as it exits, so the check
 # waits up to two seconds.
-@test "10 seconds after a first SIGHUP, a load, a test, a cleanup and a zygote that still run end" {
+@test "10 seconds after a first SIGHUP, each process of the run that still runs ends" {
   cd "${BATS_TEST_TMPDIR:?set by bats}"
-  mkdir load call cleanup zygote both
+  mkdir load call cleanup reading zygote both
   printf '%s\n' 'import os' 'from pathlib import Path' \
     'Path("group").write_text(str(os.getpgrp()))' \
     'Path("marker").touch()' 'sum(range(10**10))' \
@@ -1226,6 +1227,12 @@ LINES
     'def test_one():' '    Path("group").write_text(str(os.getpgrp()))' \
     '    try:' '        Path("marker").touch()' '        time.sleep(3)' \
     '    finally:' '        time.sleep(13)' '        Path("finally").touch()' >cleanup/test_end.py
+  printf '%s\n' 'import os, time' 'from pathlib import Path' \
+    'class Slow:' '    def __eq__(self, other):' '        try:' \
+    '            Path("marker").touch()' '            time.sleep(16)' \
+    '        except KeyboardInterrupt:' '            time.sleep(16)' '        return True' \
+    'def test_one():' '    Path("group").write_text(str(os.getpgrp()))' \
+    '    n, slow = 1, Slow()' '    assert n == 1' '    assert slow == 2' >reading/test_end.py
   # purba learns of this first SIGHUP from the test's process alone.
   printf '%s\n' 'import atexit, os, signal, time' 'from pathlib import Path' \
     'Path("group").write_text(str(os.getpgrp()))' \
@@ -1245,11 +1252,12 @@ LINES
   beside load test_end.py 0 HUP
   beside call test_end.py 0 HUP HUP HUP
   beside cleanup test_end.py 0 HUP
+  beside reading test_end.py 0 HUP
   beside zygote test_end.py 0 HUP
   beside both test_end.py 0 HUP
   wait
 
-  for name in load call cleanup zygote both; do
+  for name in load call cleanup reading zygote both; do
     cd "${BATS_TEST_TMPDIR}/${name}"
     diff -u - err <<LINES
 purba: interrupt: SIGHUP${SECOND}
@@ -1428,25 +1436,139 @@ LINES
   [[ ! -e finally ]]
 }
 
-# A process that a kill ends can live on for a moment as it exits, so the check
-# waits up to two seconds. A test's process that outlived purba would sleep on
-# for five.
+# A test's process that outlived purba would hold stdout until ten seconds after
+# the first signal.
 @test "a second Ctrl-C in a test that catches the first leaves no process of the run alive" {
   cd "${BATS_TEST_TMPDIR:?set by bats}"
-  printf '%s\n' 'import os, time' 'from pathlib import Path' \
-    'def test_one():' '    Path("group").write_text(str(os.getpgrp()))' \
-    '    Path("marker").touch()' '    try:' '        time.sleep(5)' \
-    '    except KeyboardInterrupt:' '        time.sleep(5)' >test_stubborn.py
+  printf '%s\n' 'import time' 'from pathlib import Path' \
+    'def test_one():' '    Path("marker").touch()' '    try:' '        time.sleep(10)' \
+    '    except KeyboardInterrupt:' '        time.sleep(10)' >test_stubborn.py
 
   run -0 --separate-stderr interrupt test_stubborn.py 0 INT INT
 
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
-  local group tries=0
-  group=$(<group)
-  while pgrep -g "${group}" >/dev/null && ((tries++ < 20)); do
-    sleep 0.1
+  (($(<took) < 5))
+}
+
+# Prints the start of a module whose class `Slow` leaves a file for each
+# reading: `alone-2` in a fork that reads `slow == 2` alone, or `case-2` in the
+# test's process. The arguments are the lines that `__eq__` then runs.
+slow() {
+  printf '%s\n' 'import os, time' 'from pathlib import Path' 'CASE = []' \
+    'class Slow:' '    def __eq__(self, other):' \
+    '        where = "case" if os.getpid() in CASE else "alone"' \
+    '        Path(f"{where}-{other}").touch()' "$@" '        return True'
+}
+
+@test "a first interrupt ends the reading of an expectation alone, and starts no other" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  mkdir group-INT alone-INT alone-TERM
+  {
+    slow '        Path("marker").touch()' '        try:' '            time.sleep(10)' \
+      '        finally:' '            Path("finally").touch()'
+    printf '%s\n' 'def test_one():' '    CASE.append(os.getpid())' '    n, slow = 1, Slow()' \
+      '    assert n == 1' '    assert slow == 2' '    assert slow == 3' \
+      'def test_two():' '    Path("two").touch()'
+  } >group-INT/test_alone.py
+  cp group-INT/test_alone.py alone-INT
+  cp group-INT/test_alone.py alone-TERM
+
+  beside group-INT test_alone.py 0 INT
+  beside alone-INT test_alone.py 0 alone INT
+  beside alone-TERM test_alone.py 0 alone TERM
+  wait
+
+  for name in group-INT alone-INT alone-TERM; do
+    cd "${BATS_TEST_TMPDIR}/${name}"
+    diff -u - out <<'LINES'
+test_alone.py::test_one interrupted
+2 cases: 1 interrupted, 1 unreached
+LINES
+    diff -u - err <<LINES
+purba: interrupt: SIG${name#*-}${SECOND}
+purba ended by SIG${name#*-}
+LINES
+    [[ -e alone-2 && -e finally && ! -e alone-3 && ! -e two ]] || false
+    (($(<took) < 5)) || false
   done
-  run -1 pgrep -g "${group}"
+}
+
+@test "a first interrupt that the test catches starts no later reading of an expectation alone" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  mkdir reading body
+  {
+    slow '        try:' '            Path("marker").touch()' '            time.sleep(3)' \
+      '        except KeyboardInterrupt:' '            Path("caught").touch()'
+    printf '%s\n' 'def test_one():' '    CASE.append(os.getpid())' '    n, slow = 1, Slow()' \
+      '    assert n == 1' '    assert slow == 2' '    assert slow == 3'
+  } >reading/test_goes_on.py
+  {
+    slow
+    printf '%s\n' 'def test_one():' '    CASE.append(os.getpid())' '    n, slow = 1, Slow()' \
+      '    try:' '        Path("marker").touch()' '        time.sleep(3)' \
+      '    except KeyboardInterrupt:' '        Path("caught").touch()' \
+      '    assert n == 1' '    assert slow == 2' '    assert slow == 3'
+  } >body/test_goes_on.py
+
+  beside reading test_goes_on.py 0
+  beside body test_goes_on.py 0
+  wait
+
+  for name in reading body; do
+    diff -u - "${name}/out" <<'LINES'
+test_goes_on.py::test_one interrupted
+1 case: 1 interrupted
+LINES
+    [[ -e "${name}/caught" && ! -e "${name}/alone-3" ]] || false
+  done
+  [[ -e reading/alone-2 && ! -e body/alone-2 && -e body/case-3 ]]
+}
+
+@test "a second Ctrl-C ends the reading of an expectation alone that catches the first" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  {
+    slow '        try:' '            Path("marker").touch()' '            time.sleep(10)' \
+      '        except KeyboardInterrupt:' '            Path("caught").touch()' \
+      '            time.sleep(10)'
+    printf '%s\n' 'def test_one():' '    CASE.append(os.getpid())' '    n, slow = 1, Slow()' \
+      '    assert n == 1' '    assert slow == 2'
+  } >test_caught.py
+
+  run -0 --separate-stderr interrupt test_caught.py 0 INT INT
+
+  [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
+  [[ -e alone-2 && -e caught ]] || false
+  (($(<took) < 5))
+}
+
+# The signal lands while a fork reads `slow == 2` alone. Python calls the test's
+# signal handler when the test's process goes on, after both forks.
+@test "a test with its own signal handler gets an interrupt sent to purba alone once" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import signal, time' 'from pathlib import Path' \
+    'def log(name):' '    with Path("log").open("a") as log:' '        log.write(name + "\n")' \
+    'class Slow:' '    def __eq__(self, other):' '        Path("marker").touch()' \
+    '        time.sleep(1)' '        log(f"read {other}")' '        return True' \
+    'def test_one():' \
+    '    signal.signal(signal.SIGINT, lambda signum, frame: log("handled"))' \
+    '    n, slow = 1, Slow()' '    assert n == 1' '    assert slow == 2' '    assert slow == 3' \
+    'def test_two():' '    Path("two").touch()' >test_own_alone.py
+
+  run -0 --separate-stderr interrupt test_own_alone.py 0 alone INT
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_own_alone.py::test_one passed
+2 cases: 1 passed, 1 unreached
+LINES
+  [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
+  [[ ! -e two ]] || false
+  diff -u - log <<'LINES'
+read 2
+read 3
+handled
+read 2
+read 3
+LINES
 }
 
 @test "a second Ctrl-C ends purba at once by SIGINT, when the first lands in a test's C code" {

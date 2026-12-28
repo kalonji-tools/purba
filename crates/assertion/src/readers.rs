@@ -16,8 +16,9 @@ pub enum Verdict {
 /// What the first expectation of a case learns from its process.
 ///
 /// This process is the reader of the expectation at an index; or it gives the
-/// verdict of each reader that it forked, and why it forked no more, when it
-/// stopped; or it leaves each later expectation to a replay.
+/// verdict of each reader that it forked, and why it forked no more, when
+/// something other than an interrupt stopped it; or it leaves each later
+/// expectation to a replay.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Alone {
     Reader(usize),

@@ -255,6 +255,8 @@ fn live_as_child(
         silence();
         purba_kit::no_debugger(py);
         REPLAYS.hold(own, &frames);
+    } else {
+        READERS.hold(own, &frames);
     }
     *STARTED.lock().unwrap_or_else(PoisonError::into_inner) = Held::now();
     call_atexit(py, "_clear");
@@ -439,9 +441,32 @@ fn replaced(py: Python<'_>) -> Option<purba_assertion::Replaced> {
 /// alone. A reader ends with its verdict as its exit code. The steps of a case
 /// also ask here what it replaced, and the first expectation stops the watch
 /// of its paths.
-struct Forks;
+struct Forks {
+    frames: Mutex<Option<(libc::pid_t, File)>>,
+}
 
-static READERS: Forks = Forks;
+static READERS: Forks = Forks {
+    frames: Mutex::new(None),
+};
+
+impl Forks {
+    /// Holds a copy of the pipe of frames of the test's process `pid`.
+    fn hold(&self, pid: libc::pid_t, frames: &File) {
+        if let Ok(copy) = frames.try_clone() {
+            *self.frames.lock().unwrap_or_else(PoisonError::into_inner) = Some((pid, copy));
+        }
+    }
+
+    /// Tells purba the pid of the reader that runs now, or 0 once that reader
+    /// ended. `case` is the pid of the test's process. A process that the test
+    /// forks tells nothing.
+    fn tell(&self, case: libc::pid_t, reader: libc::pid_t) {
+        let mut held = self.frames.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some((_, frames)) = held.as_mut().filter(|(pid, _)| *pid == case) {
+            send(frames, &Message::Reader(reader));
+        }
+    }
+}
 
 const HOLDS: libc::c_int = 0;
 const FAILS: libc::c_int = 1;
@@ -480,14 +505,25 @@ impl Readers for Forks {
 /// Forks a reader for each expectation in `later`, one at a time, and waits
 /// for each. Gives [`Alone::Reader`] in a reader. In the process that forked
 /// them, it gives the verdict of each, and why it forked no more: a refused
-/// fork, or a reader that another wait took.
+/// fork, or a reader that another wait took. After a first interrupt that the
+/// test's own signal handler did not take, it forks no more.
 fn read(py: Python<'_>, later: Range<usize>) -> Alone {
+    let case = pid();
     let mut verdicts = Vec::new();
     for index in later {
+        if interrupt::first() != 0 {
+            break;
+        }
         let held = hold();
         let pid = match fork(py) {
             Ok(Forked::Child) => {
                 restore(&held);
+                // Python's hooks drop an interrupt that arrived during the fork,
+                // and this process ignores each later one.
+                if interrupt::first() != 0 {
+                    exit(RAISES);
+                }
+                READERS.tell(case, pid());
                 return Alone::Reader(index);
             }
             Ok(Forked::Parent(pid)) => pid,
@@ -497,7 +533,10 @@ fn read(py: Python<'_>, later: Range<usize>) -> Alone {
                 return Alone::Read(verdicts, Some(refused));
             }
         };
+        interrupt::follow_reader(pid);
         let waited = wait(pid);
+        interrupt::follow_reader(0);
+        READERS.tell(case, 0);
         restore(&held);
         match waited {
             Ok(status) => verdicts.push((index, verdict(status))),
@@ -1243,6 +1282,8 @@ fn record<'r>(
 
 #[cfg(test)]
 mod tests {
+    use std::fs::File;
+    use std::os::fd::OwnedFd;
     use std::sync::PoisonError;
 
     use purba_assertion::{Alone, Ends, Readers, Verdict};
@@ -1250,19 +1291,51 @@ mod tests {
 
     use super::{Held, READERS, STARTED, grew, read};
     use crate::descriptors::Descriptor;
+    use crate::fork::pid;
+    use crate::frame::Message;
+    use crate::interrupt;
     use crate::mappings::Mapping;
 
+    // One test checks the verdict and the pid, since the tests of this crate
+    // share the pid that `interrupt` keeps, and can run at once.
     #[test]
-    fn the_process_that_forks_a_reader_gets_the_verdict_that_the_reader_ends_with() {
+    fn the_process_that_forks_a_reader_gets_its_verdict_and_forgets_its_pid() {
+        let (mut told, frames) = std::io::pipe().expect("a pipe opens");
+        READERS.hold(pid(), &File::from(OwnedFd::from(frames)));
         Python::initialize();
         let alone = Python::attach(|py| match read(py, 1..2) {
             Alone::Reader(_) => READERS.end(Verdict::Fails),
             alone => alone,
         });
+        // The pipe ends once no process holds its write end.
+        drop(
+            READERS
+                .frames
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .take(),
+        );
+        let mut pids = Vec::new();
+        while let Some(message) = Message::read(&mut told).expect("the pipe gives each frame") {
+            match message {
+                Ok(Message::Reader(pid)) => pids.push(pid),
+                other => panic!("purba hears of nothing but the reader: {other:?}"),
+            }
+        }
+
         assert_eq!(
             alone,
             Alone::Read(vec![(1, Verdict::Fails)], None),
             "the process that forked the reader gets the reader's verdict"
+        );
+        assert!(
+            matches!(pids[..], [reader, 0] if reader > 0),
+            "purba hears the pid of the reader, then 0 once it ended: {pids:?}"
+        );
+        assert_eq!(
+            interrupt::reader(),
+            0,
+            "the process that forked the reader forgets its pid once it ended"
         );
     }
 

@@ -8,14 +8,15 @@
 //! of the C handler of `CPython`. As the first interrupt signal arrives, the
 //! native handler prints purba's interrupt line, even while purba or a test runs
 //! C code. purba forwards the signal to the test's process, or else to the
-//! zygote. A second interrupt signal ends purba at once, but a SIGHUP after a
-//! SIGHUP does not. 10 seconds after a first SIGHUP, a run that still goes on
-//! ends as at a second interrupt signal.
+//! zygote. The test's process forwards it to its reader. A second interrupt
+//! signal ends purba at once, but a SIGHUP after a SIGHUP does not. 10 seconds
+//! after a first SIGHUP, a run that still goes on ends as at a second interrupt
+//! signal.
 //! Once Python finalizes, purba dies by the interrupt that it kept, or else by
 //! the one that arrived.
 //!
-//! A zygote and a test's process inherit purba's signal handlers. They print no
-//! line, and they ignore each interrupt after their first.
+//! A zygote, a test's process and a reader inherit purba's signal handlers. They
+//! print no line, and they ignore each interrupt after their first.
 //!
 //! `docs/decisions/a-process-that-a-test-forks-has-the-signal-handlers-it-has-without-purba.md`
 //! says what a process that a test forks gets for a signal.
@@ -99,6 +100,10 @@ static ZYGOTE: AtomicI32 = AtomicI32::new(0);
 
 /// The pid of the test's process that runs now, or 0.
 static TEST: AtomicI32 = AtomicI32::new(0);
+
+/// The pid of the reader that runs now, the process that reads one expectation
+/// alone, or 0. purba and the test's process each keep it.
+static READER: AtomicI32 = AtomicI32::new(0);
 
 /// The interrupt signals.
 const SIGNALS: [libc::c_int; 3] = [libc::SIGINT, libc::SIGTERM, libc::SIGHUP];
@@ -261,11 +266,11 @@ const fn interrupt_line(signum: i32) -> &'static [u8] {
 /// signal handler runs at the next line of Python:
 /// <https://github.com/python/cpython/blob/v3.15.2/Modules/signalmodule.c#L338-L369>
 /// So a second interrupt ends purba at once, but for a SIGHUP after a SIGHUP. A
-/// zygote and a test's process ignore each interrupt after their first, since
-/// one Ctrl-C reaches them twice: from the group, and from purba. purba forwards
-/// each first interrupt to the test's process, or else to the zygote. A second
-/// interrupt ends those processes, then purba. The handler gives the interrupted
-/// code back its `errno`, as the C handler of `CPython` does.
+/// zygote, a test's process and a reader ignore each interrupt after their
+/// first, since one Ctrl-C reaches them twice: from the group, and from the
+/// process that forwards it, as `forward` says. A second interrupt ends those
+/// processes, then purba. The handler gives the interrupted code back its
+/// `errno`, as the C handler of `CPython` does.
 extern "C" fn native_handler(signum: libc::c_int) {
     let errno = errno();
     // SAFETY: `errno` is the address of this thread's `errno`.
@@ -278,9 +283,7 @@ extern "C" fn native_handler(signum: libc::c_int) {
         }
         end_by(signum);
     }
-    if is_purba() {
-        forward(signum);
-    }
+    forward(signum);
     if is_purba() && !PRINTED.swap(true, Ordering::SeqCst) {
         let line = interrupt_line(signum);
         // SAFETY: `write` reads `line.len()` bytes of `line`. stderr may refuse
@@ -341,8 +344,8 @@ extern "C" fn overdue(_: libc::c_int) {
     end_by(libc::SIGHUP);
 }
 
-/// Ends the zygote and the test's process, and then purba by the signal
-/// `signum`. It calls only functions that a signal handler may call.
+/// Ends the test's process, the zygote and the reader, and then purba by the
+/// signal `signum`. It calls only functions that a signal handler may call.
 fn end_by(signum: libc::c_int) -> ! {
     end_children();
     set_action(signum, libc::SIG_DFL);
@@ -360,11 +363,16 @@ fn is_purba() -> bool {
     PURBA.load(Ordering::SeqCst) == crate::fork::pid()
 }
 
-/// Sends `signum` to the test's process that runs now, or else to the zygote.
+/// Sends `signum` from purba to the test's process that runs now, or else to
+/// the zygote. The test's process sends it to its reader.
 fn forward(signum: libc::c_int) {
-    let pid = match TEST.load(Ordering::SeqCst) {
-        0 => ZYGOTE.load(Ordering::SeqCst),
-        test => test,
+    let pid = if is_purba() {
+        match TEST.load(Ordering::SeqCst) {
+            0 => ZYGOTE.load(Ordering::SeqCst),
+            test => test,
+        }
+    } else {
+        READER.load(Ordering::SeqCst)
     };
     if pid > 0 {
         // SAFETY: `kill` takes a pid that purba forked, and a signal that the
@@ -373,9 +381,10 @@ fn forward(signum: libc::c_int) {
     }
 }
 
-/// Kills the test's process and the zygote that run now.
+/// Kills the test's process, the zygote and the reader that run now. The
+/// test's process goes first, so that it forks no further reader.
 fn end_children() {
-    for child in [&TEST, &ZYGOTE] {
+    for child in [&TEST, &ZYGOTE, &READER] {
         let pid = child.load(Ordering::SeqCst);
         if pid > 0 {
             // SAFETY: `kill` takes a pid that purba forked.
@@ -452,9 +461,28 @@ pub fn follow_zygote(pid: libc::pid_t) {
     ZYGOTE.store(pid, Ordering::SeqCst);
 }
 
-/// Keeps `pid` as the test's process that runs now, or 0 once it ended.
+/// Keeps `pid` as the test's process that runs now, or 0 once it ended. A
+/// test's process that starts has no reader yet, and one that ended has none.
 pub fn follow_test(pid: libc::pid_t) {
     TEST.store(pid, Ordering::SeqCst);
+    READER.store(0, Ordering::SeqCst);
+}
+
+/// Keeps `pid` as the reader that runs now, or 0 once it ended. In the test's
+/// process, a first interrupt that arrived before this call found no reader to
+/// go to, so the reader gets it here.
+pub fn follow_reader(pid: libc::pid_t) {
+    READER.store(pid, Ordering::SeqCst);
+    let signum = ARRIVED.load(Ordering::SeqCst);
+    if signum != 0 && !is_purba() {
+        forward(signum);
+    }
+}
+
+/// The pid that `follow_reader` keeps.
+#[cfg(test)]
+pub fn reader() -> libc::pid_t {
+    READER.load(Ordering::SeqCst)
 }
 
 /// The address of this thread's `errno`.
