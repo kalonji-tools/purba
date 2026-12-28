@@ -85,7 +85,7 @@ The guard works in this way:
 
 **Downside:**
 
-- **Each run has one process more, with memory of its own.** When a run ends by itself, the guard outlives purba for a moment. It does so after a second interrupt too, as an exception to [an interrupt stops the run, and a second one exits at once](an-interrupt-stops-the-run-and-a-second-one-exits-at-once.md#decision-outcome). That is a judgement.
+- **Each run has one process more, with memory of its own.** When a run ends by itself, the guard outlives purba for a moment. It does so after a second interrupt too, as an exception to [an interrupt stops the run, and a second one exits at once](an-interrupt-stops-the-run-and-a-second-one-exits-at-once.md#decision-outcome) and to [a first interrupt stops each case that runs, and a second one ends each process of the run](a-first-interrupt-stops-each-case-that-runs-and-a-second-one-ends-each-process-of-the-run.md#decision-outcome). That is a judgement.
 - **A test that hangs in C code, or that blocks SIGTERM, lives up to 10 s more, and then its stock stays changed.** The next run can fail on it.
 - **After the guard's SIGKILL, each child of the test lives on, and the case's temporary directory stays.**
 - **The case's temporary directory may stay after SIGTERM too.** [Fixtures undoes only a stock, even after a first interrupt](fixtures-undoes-only-a-stock-even-after-a-first-interrupt.md#decision-outcome) says that purba removes the directory once the case's process ends. A judgement: a dead purba removes nothing, so the directory stays.

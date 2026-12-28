@@ -41,7 +41,7 @@ No build lands on today's execution.
 
 No command checks it yet.
 [What shape, design and architecture does execution take, once the open questions of this map are decided?](https://github.com/kalonji-tools/purba/issues/1785) decides which part holds it.
-[Which cases does an interrupt reach while cases run side by side?](https://github.com/kalonji-tools/purba/issues/1807) decides how a first interrupt reaches each case, and this record follows it.
+[A first interrupt stops each case that runs, and a second one ends each process of the run](a-first-interrupt-stops-each-case-that-runs-and-a-second-one-ends-each-process-of-the-run.md#decision-outcome) says how a first interrupt reaches each case, and this record follows it.
 
 [Which test starts when a case ends, and in which order do the lines of the cases print?](https://github.com/kalonji-tools/purba/issues/1809) decided this record.
 

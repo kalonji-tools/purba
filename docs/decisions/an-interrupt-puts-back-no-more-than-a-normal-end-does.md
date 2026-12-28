@@ -36,7 +36,7 @@ No record says what each part puts back, in what order, or how long purba's sign
 - **purba's signal handlers stay until finalization gives each signal its default action.** They stay after a normal end too. A signal that comes later ends purba, unless the parent's ignore or mask holds it. [An interrupt stops the run, and a second one exits at once](an-interrupt-stops-the-run-and-a-second-one-exits-at-once.md#decision-outcome) says when purba gives back the parent's ignore and mask.
 - **The errors of the threads that the interrupted test left alive still print.** They print after the line of the test.
 
-After an interrupt in a test, the run ends in this order:
+After an interrupt while one test runs, the run ends in this order:
 
 ```mermaid
 flowchart TD
@@ -48,11 +48,11 @@ flowchart TD
   P2 -- "finalizes: flushes sys.stdout" --> X([purba dies by the signal])
 ```
 
-Each test after the interrupted one is an [unreached test](../../CONTEXT.md#unreached-test).
+Each test that never started because of the interrupt is an [unreached test](../../CONTEXT.md#unreached-test).
 [Fixtures undoes only a stock, even after a first interrupt](fixtures-undoes-only-a-stock-even-after-a-first-interrupt.md#decision-outcome) says what fixtures undoes after an interrupt in a case.
 
 - **A first interrupt while a test's process joins its threads ends only that wait.** That process then runs the test's `atexit` functions, and ends. Then purba prints the count, and dies by the signal. [An interrupt stops the run, and a second one exits at once](an-interrupt-stops-the-run-and-a-second-one-exits-at-once.md#decision-outcome) says what a second one does.
-- **A first interrupt that the parent's mask holds arrives only in a zygote, a test's process or a replay that unmasks it.** That process writes to purba the interrupt that it kept. purba takes it as its own. purba then prints its interrupt line, and dies by the signal. A process that gives the signal its default action dies before it writes, as [the interrupt record's Downside](an-interrupt-stops-the-run-and-a-second-one-exits-at-once.md#decision-outcome) says. When nothing unmasks it, or when the parent's ignore holds it, purba exits with the code of its count.
+- **A first interrupt that the parent's mask holds arrives only in a process of the run that unmasks it.** A zygote, a test's process or a replay then writes to purba the interrupt that it kept. purba takes it as its own, prints its interrupt line, and dies by the signal. It does so too when only a fork that reads one expectation alone unmasks it, as [a first interrupt stops each case that runs, and a second one ends each process of the run](a-first-interrupt-stops-each-case-that-runs-and-a-second-one-ends-each-process-of-the-run.md#decision-outcome) says. A process that gives the signal its default action dies before it writes, as [the interrupt record's Downside](an-interrupt-stops-the-run-and-a-second-one-exits-at-once.md#decision-outcome) says. When nothing unmasks it, or when the parent's ignore holds it, purba exits with the code of its count.
 
 **Downside:**
 

@@ -78,6 +78,7 @@
 - [A case that takes a stock runs alone](decisions/a-case-that-takes-a-stock-runs-alone.md)
 - [A failed expectation shows its expected value and its reading](decisions/a-failed-expectation-shows-its-expected-value-and-its-reading.md)
 - [A failed line quotes each expectation that did not hold, or else the last assert that did not hold, without its comments](decisions/a-failed-line-quotes-the-last-assert-that-did-not-hold-without-its-comments.md)
+- [A first interrupt stops each case that runs, and a second one ends each process of the run](decisions/a-first-interrupt-stops-each-case-that-runs-and-a-second-one-ends-each-process-of-the-run.md)
 - [A known failure is an outcome, and fails its case once each expectation holds](decisions/a-known-failure-is-an-outcome-and-fails-its-case-once-each-expectation-holds.md)
 - [A load that leaves a file descriptor or a shared mapping makes each test load its module](decisions/a-load-that-leaves-a-file-descriptor-or-a-shared-mapping-makes-each-test-load-its-module.md)
 - [A load that leaves a process alive makes each test load its module, and the process is a breach of each case](decisions/a-load-that-leaves-a-process-alive-makes-each-test-load-its-module-and-the-process-is-a-breach-of-each-case.md)
@@ -210,6 +211,7 @@
 
 ### interrupt handling
 
+- [A first interrupt stops each case that runs, and a second one ends each process of the run](decisions/a-first-interrupt-stops-each-case-that-runs-and-a-second-one-ends-each-process-of-the-run.md)
 - [A KeyboardInterrupt that no signal caused is the test's own raise](decisions/a-keyboardinterrupt-that-no-signal-caused-is-the-tests-own-raise.md)
 - [A process that a test forks has the signal handlers it has without purba](decisions/a-process-that-a-test-forks-has-the-signal-handlers-it-has-without-purba.md)
 - [An interrupt puts back no more than a normal end does](decisions/an-interrupt-puts-back-no-more-than-a-normal-end-does.md)

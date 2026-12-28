@@ -49,22 +49,23 @@ No record says what an interrupt stops, what a second one does, or which signals
 **An [interrupt](../../CONTEXT.md#interrupt) stops the run, and a second one exits at once.**
 
 - **The first interrupt stops the run wherever it lands.** No test or module carries it. No test starts after it, and no module loads. It is no [kind of failure](a-failures-kind-is-what-the-part-that-first-sees-it-observes.md#decision-outcome).
-- **The test that runs stops at once, unless its own signal handler, flag or mask holds the interrupt back.** Python unwinds it, so its `finally` runs.
+- **Each test that runs stops at once, unless its own signal handler, flag or mask holds the interrupt back.** Python unwinds it, so its `finally` runs.
 - **SIGTERM and SIGHUP do what SIGINT does.** A CI cancel and a closed terminal each get the cleanup.
 - **After each call and each load, each interrupt signal gets back the ignore and the mask that the parent gave it.**
 - **The run stops even when a test catches the `KeyboardInterrupt`.** It stops when the test returns.
 - **What a test's call or a module's load gives an interrupt signal lives only for that call or load.** This holds in Python and below it, and for the mask of the thread that runs the tests. When the call or the load returns, purba gives each interrupt signal back purba's signal handler, or the ignore that the parent gave it. purba's signal handler or the parent's ignore replaces each signal handler, ignore or flag that the operating system holds for the signal. purba then masks again each interrupt signal that the parent masks, and unmasks the rest. Then purba puts its native handler again in front of each interrupt signal that has purba's signal handler.
 - **A second interrupt skips the cleanup left, and exits at once.** A cleanup that hangs cannot trap the tester, except in each case that the Downside list below names. Any two interrupts count, so SIGINT and then SIGTERM make a second. purba's native handler takes each interrupt signal as it arrives, and ends the process at the second. So the second ends purba even while purba or a test runs C code.
-- **The [zygote](../../CONTEXT.md#zygote), each test's process and each [replay](../../CONTEXT.md#replay) stay in purba's process group.** A Ctrl-C reaches purba, the zygote, and the test's process or the replay at once.
-- **purba forwards each first interrupt to the test's process or the replay, or else to the zygote.** An interrupt that another process sends to purba alone reaches the test too.
-- **purba alone judges the second interrupt.** It gets one copy of each Ctrl-C, and the process that purba forwards to gets two. Those processes ignore each interrupt after their first.
-- **A second interrupt ends the zygote and the test's process or the replay, and then it ends purba.** No process of the run outlives it.
-- **purba takes as its own the first interrupt that a zygote, a test's process or a replay kept.** A mask of the parent's can hold the signal from purba alone. A zygote, a test's process or a replay that an interrupt signal ends does not end purba. purba dies by a signal only when it takes an interrupt as its own.
+- **The [zygote](../../CONTEXT.md#zygote), each test's process, each [replay](../../CONTEXT.md#replay) and each fork that reads one expectation alone stay in purba's process group.** A Ctrl-C reaches purba and each of them at once.
+- **The first process that an interrupt reaches signals each other process of the run but purba, once.** An interrupt that another process sends to purba alone reaches each test that runs too.
+- **purba alone judges the second interrupt.** It gets one copy of each Ctrl-C, and each process that the first process signals can get two. Those processes ignore each interrupt after their first.
+- **A second interrupt ends each process of the run, and then it ends purba.** No process of the run outlives it.
+- **purba takes as its own the first interrupt that a zygote, a test's process or a replay kept.** It also takes as its own an interrupt that stopped the run, even if no process passed it on. A mask of the parent's can hold the signal from purba alone. A zygote, a test's process or a replay that an interrupt signal ends does not end purba. purba dies by a signal only when it takes an interrupt as its own.
 
 [A KeyboardInterrupt that no signal caused is the test's own raise](a-keyboardinterrupt-that-no-signal-caused-is-the-tests-own-raise.md#decision-outcome) says when a `KeyboardInterrupt` does not stop the run.
 [An interrupt puts back no more than a normal end does](an-interrupt-puts-back-no-more-than-a-normal-end-does.md#decision-outcome) says what each part puts back.
 [A process that a test forks has the signal handlers it has without purba](a-process-that-a-test-forks-has-the-signal-handlers-it-has-without-purba.md#decision-outcome) says what a process that a test forks gets for a signal.
 The guard of [when purba dies by SIGKILL, a guard process ends the run](when-purba-dies-by-sigkill-a-guard-process-ends-the-run.md#decision-outcome) is an exception to the rule that no process of the run outlives a second interrupt. That it outlives purba then is a judgement.
+[A first interrupt stops each case that runs, and a second one ends each process of the run](a-first-interrupt-stops-each-case-that-runs-and-a-second-one-ends-each-process-of-the-run.md#decision-outcome) says how an interrupt reaches each case while cases run side by side, and which process signals nobody.
 
 **Downside:**
 
@@ -77,10 +78,10 @@ The guard of [when purba dies by SIGKILL, a guard process ends the run](when-pur
 - **A second interrupt that lands while a case runs may not exit at once.** purba writes the text of that case before it dies, and a write can block. That is a judgement. [purba hides what a case wrote, unless the case counts against the run, CPython itself wrote in it, or `passed-output` is on](purba-hides-what-a-case-wrote-unless-the-case-counts-against-the-run.md#decision-outcome) holds this exception.
 - **Two interrupts that a test's process sends itself count as one.** Only purba judges a second.
 - **A second interrupt that reaches the test's process alone, and not purba, does not end it.** A Ctrl-C and an interrupt sent to purba both reach purba.
-- **No process of the run keeps an interrupt that the parent's mask holds when it reaches only a fork that reads one expectation alone.** It reaches only that fork when a process sends it to that fork's pid alone. That fork ends with its exit code, and sends purba no interrupt that it kept. Its reading raises. So the case gives two readings that differ. The test's process keeps a Ctrl-C, because a Ctrl-C reaches it too.
+- **When only a fork that reads one expectation alone unmasks an interrupt that the parent's mask holds, its test is not `interrupted`.** The test gets the line that its readings give. The run still stops, and purba dies by the signal.
 - **A CI that sends purba SIGINT and then SIGTERM ends the cleanup at the SIGTERM.** GitHub does so when purba is the step's entry process. The time before its SIGKILL goes unused.
 - **A C extension that gives an interrupt signal a signal handler when a test module imports it loses that signal handler before the first test.** One that a test imports in its call loses it when the call returns.
-- **A test that installs its own signal handler for an interrupt signal can get one Ctrl-C twice.** The terminal sends one, and purba forwards one.
+- **A test that installs its own signal handler for an interrupt signal can get one Ctrl-C twice.** The terminal sends one, and the first process that the Ctrl-C reaches sends one.
 
 ## Confirmation
 

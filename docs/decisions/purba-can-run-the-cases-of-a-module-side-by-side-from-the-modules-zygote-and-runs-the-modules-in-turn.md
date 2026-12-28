@@ -51,7 +51,7 @@ The records and the issues below decide what changes when cases run side by side
 - [purba starts the next test when a case ends, and prints the lines of the cases in the order of the tests](purba-starts-the-next-test-when-a-case-ends-and-prints-the-lines-of-the-cases-in-the-order-of-the-tests.md#decision-outcome)
 - [purba interrupts each case that still runs at a refused write](purba-interrupts-each-case-that-still-runs-at-a-refused-write.md#decision-outcome)
 - [Which case does the walk of the tree charge with a file that changed while cases ran side by side?](https://github.com/kalonji-tools/purba/issues/1806)
-- [Which cases does an interrupt reach while cases run side by side?](https://github.com/kalonji-tools/purba/issues/1807)
+- [A first interrupt stops each case that runs, and a second one ends each process of the run](a-first-interrupt-stops-each-case-that-runs-and-a-second-one-ends-each-process-of-the-run.md#decision-outcome)
 - [What does the tester see of what tests write while cases run side by side?](https://github.com/kalonji-tools/purba/issues/1808)
 
 A replay needs a pipe of its own ([issuecomment-8066871512.md L3](../evidence/purba-can-run-the-cases-of-a-module-side-by-side-from-the-modules-zygote-and-runs-the-modules-in-turn/side-by-side-prototype/issuecomment-8066871512.md)).
