@@ -1,6 +1,7 @@
 import bdb
 import os
 import sys
+import time
 from pathlib import Path
 from types import CodeType, FrameType
 
@@ -69,3 +70,14 @@ def end() -> None:
 
 def stop() -> None:
     note("stopped")
+
+
+def answers(count: int) -> list[str]:
+    """Asks the threads of `follower`, and gives the answers: `count`, or those of a second."""
+    Path("asked").touch()
+    end = time.monotonic() + 1
+    while len(got := sorted(str(path) for path in Path().glob("* answers"))) < count:
+        if time.monotonic() > end:
+            break
+        time.sleep(0.01)
+    return got

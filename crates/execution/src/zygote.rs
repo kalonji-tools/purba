@@ -17,7 +17,7 @@ use purba_assertion::Verdict;
 use purba_fixtures::Changed;
 
 use crate::facts::{Called, Facts};
-use crate::fork::{Forked, fork, gone, hold, lost, wait};
+use crate::fork::{Forked, fork_followed, gone, hold, lost, wait, waiting};
 use crate::forked;
 use crate::frame::Message;
 use crate::interrupt::Window;
@@ -188,7 +188,7 @@ impl Purba<'_> {
             result,
             threads,
             reloads,
-        } = zygote.loaded();
+        } = self.loaded(&mut zygote);
         if let Err(error) = result {
             return Started::Stopped(Stop { error, threads });
         }
@@ -201,10 +201,15 @@ impl Purba<'_> {
             Ok(zygote) => zygote,
             Err(error) => return Started::Stopped(Stop { error, threads }),
         };
-        match zygote.loaded().result {
+        match self.loaded(&mut zygote).result {
             Ok(()) => Started::Loaded(zygote, threads),
             Err(error) => Started::Stopped(Stop { error, threads }),
         }
+    }
+
+    /// Waits for `zygote` to load, and gives what the load gave.
+    fn loaded(&self, zygote: &mut Zygote) -> Load {
+        waiting(self.py, || zygote.loaded())
     }
 
     /// Forks a zygote for `module`. With `load`, the zygote loads the module
@@ -213,13 +218,14 @@ impl Purba<'_> {
     ///
     /// # Errors
     ///
-    /// A project error when the operating system refused a pipe or the fork.
+    /// A project error when the operating system refused a pipe or the fork, or when
+    /// a debugger raised as it forked.
     fn forked(&self, module: &Module, load: bool) -> Result<Zygote, Error> {
         let fork_error = |error: io::Error| Error::project(format!("purba cannot fork: {error}"));
         let (tests_in, tests_out) = pipe().map_err(fork_error)?;
         let (frames_in, frames_out) = pipe().map_err(fork_error)?;
         let inherited = *INHERITED.get_or_init(hold);
-        match fork(self.py).map_err(fork_error)? {
+        match fork_followed(self.py).map_err(fork_error)? {
             Forked::Child => forked::zygote(
                 self,
                 module,
@@ -547,6 +553,9 @@ impl Zygote {
     ) -> Vec<Changed> {
         let later = case.later();
         let window = Window::open();
+        if window.opened_late() {
+            interrupt::meet();
+        }
         let mut alone = Vec::new();
         let mut refusal = None;
         let mut changed = Vec::new();
@@ -612,6 +621,7 @@ impl Zygote {
             function: function.to_owned(),
             case: named.map(ToOwned::to_owned),
             index,
+            met: interrupt::met(),
         };
         if let Err(status) = self.ask(&replay) {
             return (Ok(Err(Refusal::End(status))), false, Vec::new());

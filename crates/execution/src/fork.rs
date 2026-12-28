@@ -2,16 +2,18 @@
 //! reader. Python's hooks run around it, as they run around `os.fork`, but
 //! purba's signal handlers stay in the child.
 //!
-//! `zygote.rs`, `forked.rs`, `interrupt.rs` and `order.rs` also call here: to
-//! flush Python's buffers before a process ends, to hold `SIGCHLD` around a
-//! fork, to wait for the child, to name how the child ended, and to give the
-//! pid of the process.
+//! `zygote.rs`, `forked.rs`, `interrupt.rs`, `order.rs` and `hand.rs` also call
+//! here: to flush Python's buffers before a process ends, to hold `SIGCHLD`
+//! around a fork, to wait for the child, to let a debugger answer during a wait,
+//! to name how the child ended, and to give the pid of the process.
 
 use std::io::{self, ErrorKind};
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use pyo3::Python;
+use pyo3::exceptions::PyDeprecationWarning;
+use pyo3::sync::PyOnceLock;
 use pyo3::types::PyAnyMethods;
+use pyo3::{Py, PyAny, PyResult, Python};
 
 /// Whether purba's own fork runs now. The child inherits it until the hooks
 /// that run after the fork return.
@@ -54,6 +56,71 @@ pub fn fork(py: Python<'_>) -> io::Result<Forked> {
     } else {
         Ok(Forked::Parent(pid))
     }
+}
+
+/// What a debugger put in the place of `os.fork` before purba's first fork, or
+/// `None` when `os.fork` was Python's own then.
+static FOLLOWING: PyOnceLock<Option<Py<PyAny>>> = PyOnceLock::new();
+
+/// The `os.fork` of a debugger that follows each process that it forks.
+fn following(py: Python<'_>) -> Option<&'static Py<PyAny>> {
+    FOLLOWING
+        .get_or_try_init(py, || -> PyResult<_> {
+            let fork = py.import("os")?.getattr("fork")?;
+            let own = py.import("posix")?.getattr("fork")?;
+            Ok((!fork.is(&own)).then(|| fork.unbind()))
+        })
+        .ok()?
+        .as_ref()
+}
+
+/// Runs `work`, which waits for another process. The threads of a debugger that
+/// follows purba's forks run in the meantime, so that it still answers.
+pub fn waiting<R: Send>(py: Python<'_>, work: impl FnOnce() -> R + Send) -> R {
+    if following(py).is_some() {
+        py.detach(work)
+    } else {
+        work()
+    }
+}
+
+/// Forks as [`fork`] does, but through the `os.fork` of a debugger, if one
+/// follows, so that it attaches to the child.
+///
+/// # Errors
+///
+/// The operating system refused the fork, or the debugger raised in this process.
+pub fn fork_followed(py: Python<'_>) -> io::Result<Forked> {
+    let Some(following) = following(py) else {
+        return fork(py);
+    };
+    let parent = pid();
+    flush(py);
+    OWN.store(true, Ordering::SeqCst);
+    let forked = quiet(py, || following.call0(py)).and_then(|pid| pid.extract(py));
+    OWN.store(false, Ordering::SeqCst);
+    // A debugger that cannot attach raises in the child too, so what it gave
+    // does not say which side this is.
+    if pid() != parent {
+        return Ok(Forked::Child);
+    }
+    forked.map(Forked::Parent).map_err(io::Error::other)
+}
+
+/// Runs `fork` with no `DeprecationWarning`. `os.fork` warns of the threads of
+/// the debugger, which are no threads of the tester:
+/// <https://docs.python.org/3.14/library/os.html#os.fork>
+fn quiet(py: Python<'_>, fork: impl FnOnce() -> PyResult<Py<PyAny>>) -> PyResult<Py<PyAny>> {
+    let warnings = py.import("warnings")?;
+    let held = warnings.call_method0("catch_warnings")?;
+    held.call_method0("__enter__")?;
+    let ignored = warnings.call_method1(
+        "simplefilter",
+        ("ignore", py.get_type::<PyDeprecationWarning>()),
+    );
+    let forked = ignored.and_then(|_| fork());
+    held.call_method1("__exit__", (py.None(), py.None(), py.None()))?;
+    forked
 }
 
 /// Whether purba's own fork runs now.

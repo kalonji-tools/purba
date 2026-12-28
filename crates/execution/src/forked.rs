@@ -20,7 +20,7 @@ use purba_errors::{Shown, catch, panic};
 use purba_fixtures::Changed;
 
 use crate::facts::{Called, Expectation, Facts};
-use crate::fork::{Forked, flush, fork, hold, pid, restore, wait};
+use crate::fork::{Forked, flush, fork, fork_followed, hold, pid, restore, wait, waiting};
 use crate::frame::Message;
 use crate::step::{Gives, Met};
 use crate::{
@@ -95,7 +95,7 @@ fn live_as_zygote(
         module,
         loads: !load,
     };
-    while let Ok(Some(Ok(message))) = Message::read(&mut tests) {
+    while let Ok(Some(Ok(message))) = waiting(py, || Message::read(&mut tests)) {
         let (function, named, way, blocked, suppressed) = match message {
             Message::Test {
                 function,
@@ -107,11 +107,21 @@ fn live_as_zygote(
                 function,
                 case,
                 index,
-            } => (function, case, Way::Replay(index), Vec::new(), Vec::new()),
+                met,
+            } => {
+                if met {
+                    interrupt::meet();
+                }
+                (function, case, Way::Replay(index), Vec::new(), Vec::new())
+            }
             _ => break,
         };
         let held = hold();
-        match fork(py) {
+        let forked = match way {
+            Way::Test => fork_followed(py),
+            Way::Replay(_) => fork(py),
+        };
+        match forked {
             Ok(Forked::Child) => {
                 restore(&held);
                 drop(tests);
@@ -125,7 +135,7 @@ fn live_as_zygote(
                 )
             }
             Ok(Forked::Parent(pid)) => {
-                let waited = wait(pid);
+                let waited = waiting(py, || wait(pid));
                 restore(&held);
                 match waited {
                     Ok(status) => send(&mut frames, &Message::Ended(status)),
@@ -271,10 +281,12 @@ fn live_as_child(
             // The load in the first zygote already handed on the errors of these
             // threads.
             drop(worker.threads());
-            if interrupt::kept_now() {
-                met.interrupted = true;
-                return Ok(());
-            }
+        }
+        // An interrupt can land before this: in the zygote as it forks, or in a debugger
+        // that follows the fork, which runs Python here.
+        if interrupt::came(py) {
+            met.interrupted = true;
+            return Ok(());
         }
         match way {
             Way::Test => {
@@ -534,7 +546,7 @@ fn read(py: Python<'_>, later: Range<usize>) -> Alone {
             }
         };
         interrupt::follow_reader(pid);
-        let waited = wait(pid);
+        let waited = waiting(py, || wait(pid));
         interrupt::follow_reader(0);
         READERS.tell(case, 0);
         restore(&held);
@@ -748,7 +760,7 @@ impl<'py> Worker<'py> {
         let window = self.open();
         let py = self.py;
         let folders = self.folders;
-        let (own, interrupted) = if window.interrupt.kept() {
+        let (own, interrupted) = if interrupt::came(py) {
             (Ok(None), true)
         } else {
             let recorder = warning::recorder(py);

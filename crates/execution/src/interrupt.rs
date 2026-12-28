@@ -91,6 +91,10 @@ struct Functions {
 
 static FUNCTIONS: PyOnceLock<Functions> = PyOnceLock::new();
 
+/// Whether the case that runs met the first interrupt before its replays, as
+/// `meet` says. purba and the zygote each keep it, and a replay inherits it.
+static MET: AtomicBool = AtomicBool::new(false);
+
 /// The pid of purba, which `install` keeps. A zygote and a test's process
 /// inherit it, so each knows that it is not purba.
 static PURBA: AtomicI32 = AtomicI32::new(0);
@@ -433,6 +437,11 @@ impl Window {
     pub fn arrived(&self) -> bool {
         self.first == 0 && first() != 0
     }
+
+    /// Whether the first interrupt arrived before the window opened.
+    pub const fn opened_late(&self) -> bool {
+        self.first != 0
+    }
 }
 
 /// Takes `signum`, the first interrupt of a zygote or of a test's process, as
@@ -462,10 +471,28 @@ pub fn follow_zygote(pid: libc::pid_t) {
 }
 
 /// Keeps `pid` as the test's process that runs now, or 0 once it ended. A
-/// test's process that starts has no reader yet, and one that ended has none.
+/// test's process that starts has no reader yet, and one that ended has none. A
+/// first interrupt that arrived before this call went to the zygote, so the
+/// test's process gets it here. A replay does not, when its case met it.
 pub fn follow_test(pid: libc::pid_t) {
     TEST.store(pid, Ordering::SeqCst);
     READER.store(0, Ordering::SeqCst);
+    let signum = ARRIVED.load(Ordering::SeqCst);
+    if signum != 0 && pid != 0 && !met() {
+        forward(signum);
+    }
+}
+
+/// Notes that the case met the first interrupt before its replays. The case
+/// keeps its outcome, so no replay gets that interrupt or stops for it. The run
+/// then ends, so no later test sees the note.
+pub fn meet() {
+    MET.store(true, Ordering::SeqCst);
+}
+
+/// Whether `meet` noted that the case met the first interrupt.
+pub fn met() -> bool {
+    MET.load(Ordering::SeqCst)
 }
 
 /// Keeps `pid` as the reader that runs now, or 0 once it ended. In the test's
@@ -637,6 +664,14 @@ pub fn kept(py: Python<'_>) -> bool {
     // has no test to charge, so `kept` drops it.
     drop(py.check_signals());
     kept_now()
+}
+
+/// Whether a first interrupt came to this process, or to the one that forked it,
+/// even if no signal handler kept it. Python's hooks drop a signal that waits
+/// during a fork, and the child then ignores each later one. An interrupt that
+/// the case met before its replays does not count.
+pub fn came(py: Python<'_>) -> bool {
+    (kept(py) || first() != 0) && !met()
 }
 
 /// Whether the signal handler kept a signal. It runs no Python, so a signal

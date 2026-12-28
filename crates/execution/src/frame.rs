@@ -70,11 +70,13 @@ pub enum Message {
         suppressed: Vec<String>,
     },
     /// purba asks for a replay of the test `function`, of its `case`, that
-    /// reads the expectation at `index` alone.
+    /// reads the expectation at `index` alone. `met` says whether the first
+    /// interrupt came before the replays of that case.
     Replay {
         function: String,
         case: Option<String>,
         index: usize,
+        met: bool,
     },
     /// The load ended, and the zygote forks each test from now on.
     Ready,
@@ -203,10 +205,12 @@ impl Message {
                 function,
                 case,
                 index,
+                met,
             } => {
                 puts.text(function);
                 puts.optional(case.as_deref());
                 puts.number(index);
+                puts.flag(*met);
                 tag::REPLAY
             }
             Self::Ready => tag::READY,
@@ -307,6 +311,7 @@ impl Message {
                 function: fields.text()?,
                 case: fields.optional()?.pop(),
                 index: fields.number()?,
+                met: fields.flag()?,
             },
             tag::READY => Self::Ready,
             tag::RELOADS => Self::Reloads,
@@ -757,11 +762,13 @@ pub mod tests {
                 function: text("test_one"),
                 case: Some(text("few")),
                 index: 2,
+                met: true,
             },
             Message::Replay {
                 function: text("test_one"),
                 case: None,
                 index: 2,
+                met: false,
             },
             Message::Ready,
             Message::Reloads,

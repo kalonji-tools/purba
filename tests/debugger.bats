@@ -216,3 +216,166 @@ SEEN
 
   [[ "${output}" == *'6 cases: 6 passed' ]] || false
 }
+
+# What purba prints when the debugger of `follower` refuses a fork.
+REFUSAL='project error: purba cannot fork: BlockingIOError: '
+
+# Puts the debugger of `follower` in each Python that starts, before purba runs.
+follow() {
+  export PYTHONPATH="${PYTHONPATH}:${PWD}/follower"
+}
+
+@test "a debugger that replaces os.fork follows the zygote and the case, and no reader" {
+  follow
+  run -0 --separate-stderr purba test_alone.py
+
+  [[ -z "${stderr}" ]] || false
+  diff -u - seen <<'SEEN'
+follows the zygote
+follows the case
+stopped in the case
+SEEN
+}
+
+@test "a debugger that replaces os.fork follows no replay" {
+  follow
+  run -0 --separate-stderr purba test_replay.py
+
+  [[ -z "${stderr}" ]] || false
+  diff -u - seen <<'SEEN'
+follows the zygote
+follows the case
+stopped in the case
+SEEN
+}
+
+@test "a debugger that replaces os.fork answers in each process while a test runs" {
+  follow
+  run -0 --separate-stderr purba test_answers.py
+
+  [[ "${output}" == $'test_answers.py::test_answers passed\n1 case: 1 passed' ]] || false
+}
+
+@test "a debugger that refuses the fork of the zygote gives the module a project error" {
+  follow
+  REFUSED=zygote run -4 --separate-stderr purba test_alone.py
+
+  [[ "${output}" == "test_alone.py ${REFUSAL}"* ]] || false
+}
+
+@test "a debugger that refuses the fork of the case gives the test a project error" {
+  follow
+  REFUSED=case run -4 --separate-stderr purba test_alone.py
+
+  [[ "${output}" == "test_alone.py::test_alone ${REFUSAL}"* ]] || false
+}
+
+@test "a debugger that replaces os.fork answers in purba and the zygote while a module loads" {
+  follow
+  run -0 --separate-stderr purba test_answers_load.py
+
+  [[ "${output}" == *'1 case: 1 passed' ]] || false
+}
+
+@test "a debugger that replaces os.fork answers in the zygote while it waits for a test" {
+  follow
+  # purba waits in its write of the long line, so the zygote waits for purba,
+  # until `cat` reads.
+  purba test_long.py | {
+    read -rN 1 _
+    touch asked
+    for _ in {1..100}; do
+      [[ -e 'zygote answers' ]] && break
+      sleep 0.01
+    done
+    ls >answered
+    cat >/dev/null
+  } || true
+
+  grep -x 'zygote answers' answered
+}
+
+@test "a debugger that replaces os.fork follows each zygote of a module that loads twice" {
+  follow
+  run -0 --separate-stderr purba test_again.py
+
+  diff -u - seen <<'SEEN'
+follows the zygote
+stopped elsewhere
+follows the zygote
+follows the case
+stopped elsewhere
+stopped in the case
+SEEN
+}
+
+@test "an os.fork that a module replaces does not fork the case" {
+  run -0 --separate-stderr purba test_replaces.py
+
+  [[ "${output}" == *'1 case: 1 passed' ]] || false
+}
+
+@test "a SIGTERM as a module loads ends the run by SIGTERM, though a debugger replaces os.fork" {
+  follow
+  run -143 --separate-stderr purba test_term.py
+}
+
+@test "a line that a module prints prints once, though a debugger replaces os.fork" {
+  follow
+  run -0 --separate-stderr purba test_prints.py
+
+  [[ "${output}" == $'loaded\ntest_prints.py::test_prints passed\n1 case: 1 passed' ]] || false
+}
+
+@test "a test records its DeprecationWarning, though a debugger replaces os.fork" {
+  follow
+  run -0 --separate-stderr purba test_deprecated.py
+
+  [[ "${output}" == *'1 case: 1 passed' ]] || false
+}
+
+@test "a debugger that fails in the zygote or in the case stops neither" {
+  follow
+  local child
+  for child in zygote case; do
+    LOST="${child}" run -0 --separate-stderr purba 'test_starts.py::test_fixture'
+
+    [[ "${output}" == $'test_starts.py::test_fixture passed\n1 case: 1 passed' ]] || false
+  done
+}
+
+@test "a debugger that replaces os.fork answers in the case while a process reads alone" {
+  follow
+  run -0 --separate-stderr purba test_answers_alone.py
+
+  [[ "${output}" == *'1 case: 1 passed' ]] || false
+}
+
+@test "a SIGTERM as a debugger attaches to the zygote stops the load" {
+  follow
+  STRUCK=zygote run -143 --separate-stderr purba test_prints.py
+
+  [[ "${output}" == '1 case: 1 unreached' ]] || false
+}
+
+@test "a SIGTERM as a debugger attaches to the case stops the test" {
+  follow
+  STRUCK=case run -143 --separate-stderr purba test_alone.py
+
+  diff -u - seen <<'SEEN'
+follows the zygote
+follows the case
+SEEN
+}
+
+@test "a SIGTERM as a debugger attaches to the case stops the load of the case" {
+  follow
+  STRUCK=case run -143 --separate-stderr purba test_again.py
+
+  diff -u - seen <<'SEEN'
+follows the zygote
+stopped elsewhere
+follows the zygote
+follows the case
+SEEN
+}

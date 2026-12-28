@@ -8,10 +8,13 @@ use std::fmt::Display;
 use std::ops::ControlFlow;
 use std::path::Path;
 
+use pyo3::Python;
+
 use purba_config::FromRoot;
 use purba_errors::{Error, Outcome, Suppressed};
 use purba_fixtures::Changed;
 
+use crate::fork::waiting;
 use crate::{End, Gave, Marks, Module, Purba, Ran, Started, Stop, Thread, Zygote};
 
 /// A selected test, as its caller hands it: its identity, which comes back
@@ -145,7 +148,15 @@ pub fn hand<T: Clone + Display, B>(
             let path = module.path.clone();
             match purba.zygote(&module) {
                 Started::Loaded(mut zygote, threads) => {
-                    run(&mut zygote, path, threads, tests, &mut blocked, &mut each)?;
+                    run(
+                        purba.py,
+                        &mut zygote,
+                        path,
+                        threads,
+                        tests,
+                        &mut blocked,
+                        &mut each,
+                    )?;
                 }
                 Started::Stopped(Stop { error, threads }) => each(Handed::Stopped {
                     path,
@@ -175,6 +186,7 @@ pub fn hand<T: Clone + Display, B>(
     reason = "hand is the one call of another part for a run, and it steps each zygote"
 )]
 fn run<T: Clone + Display, B>(
+    py: Python<'_>,
     zygote: &mut Zygote,
     path: FromRoot,
     threads: Vec<Error>,
@@ -187,7 +199,8 @@ fn run<T: Clone + Display, B>(
     }
     let mut tests = tests.into_iter();
     while let Some(test) = tests.next() {
-        match zygote.run(&test.function, &test.marks(blocked)) {
+        let (function, marks) = (test.function.as_str(), test.marks(blocked));
+        match waiting(py, || zygote.run(function, &marks)) {
             Gave::Ran(Ran {
                 result,
                 suppressed,

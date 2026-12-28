@@ -1755,3 +1755,171 @@ test_fork_own_handler.py::test_own_handler passed
 LINES
   [[ -z "${stderr}" ]]
 }
+
+@test "an interrupt that reaches purba alone as it forks a test makes the test interrupted" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import os' 'import signal' 'import time' 'from pathlib import Path' \
+    'PURBA, ZYGOTE = os.getppid(), os.getpid()' \
+    'def interrupt():' '    if os.getppid() == ZYGOTE:' \
+    '        os.kill(PURBA, signal.SIGTERM)' '        time.sleep(0.3)' \
+    'os.register_at_fork(after_in_child=interrupt)' \
+    'def test_one():' '    time.sleep(1)' '    Path("ended").touch()' '    assert 1 == 1' \
+    'def test_two():' '    assert 1 == 1' >test_fork.py
+
+  run -143 --separate-stderr purba test_fork.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_fork.py::test_one interrupted
+2 cases: 1 interrupted, 1 unreached
+LINES
+  [[ ! -e ended ]] || false
+}
+
+@test "an interrupt that reaches purba alone before the fork of a test makes the test interrupted" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  # Each hook is a C function, so no line of Python runs between the interrupt and the fork.
+  printf '%s\n' 'import os' 'import signal' 'import time' 'from functools import partial' \
+    'from pathlib import Path' \
+    'os.register_at_fork(before=partial(sum, range(20_000_000)))' \
+    'os.register_at_fork(before=partial(os.kill, os.getppid(), signal.SIGTERM))' \
+    'def test_one():' '    time.sleep(1)' '    Path("ended").touch()' '    assert 1 == 1' \
+    'def test_two():' '    assert 1 == 1' >test_fork.py
+
+  run -143 --separate-stderr purba test_fork.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_fork.py::test_one interrupted
+2 cases: 1 interrupted, 1 unreached
+LINES
+  [[ ! -e ended ]] || false
+}
+
+@test "an interrupt that reaches purba alone as it forks a replay stops the replay" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import os' 'import signal' 'import time' 'from pathlib import Path' \
+    'PURBA, ZYGOTE = os.getppid(), os.getpid()' \
+    'def interrupt():' '    if os.getppid() == ZYGOTE and Path("held").exists():' \
+    '        os.kill(PURBA, signal.SIGTERM)' '        time.sleep(0.3)' \
+    'os.register_at_fork(after_in_child=interrupt)' \
+    'def test_one():' '    replayed = Path("held").exists()' '    held = open("held", "w")' \
+    '    time.sleep(replayed)' '    Path(f"ended {replayed}").touch()' \
+    '    assert 1 == 1' '    assert held.name == "held"' >test_fork.py
+
+  run -143 --separate-stderr purba test_fork.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_fork.py::test_one interrupted
+1 case: 1 interrupted
+LINES
+  [[ -e 'ended False' ]] || false
+  [[ ! -e 'ended True' ]] || false
+}
+
+@test "a test keeps its outcome when a Ctrl-C lands after its call and before its replays" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  # The thread that is alive makes a replay read the second expectation.
+  printf '%s\n' 'import threading' 'import time' 'from pathlib import Path' \
+    'def late():' '    Path("marker").touch()' '    time.sleep(10)' \
+    'def test_one():' '    left = threading.Thread(target=late, name="left")' '    left.start()' \
+    '    assert left.name == "left"' '    assert left.daemon is False' \
+    'def test_two():' '    assert 1 == 1' >test_join.py
+
+  run -0 --separate-stderr interrupt test_join.py 0
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_join.py::test_one passed
+2 cases: 1 passed, 1 unreached
+LINES
+  [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
+}
+
+# Writes `test_own.py`, whose test takes the signal <name> with its own signal
+# handler. The descriptor that the test holds makes a replay read each later
+# expectation. Only the case sleeps, so a late signal still comes before the
+# replays. The line <first> comes first in the module.
+own_handler() {
+  printf '%s\n' "$2" 'import signal' 'import time' 'from pathlib import Path' \
+    'def test_one():' '    replayed = Path("marker").exists()' '    held = open("/dev/null")' \
+    "    signal.signal(signal.$1, lambda *_: None)" \
+    '    Path("marker").touch()' '    time.sleep(2 * (not replayed))' \
+    '    assert held.name == "/dev/null"' '    assert held.mode == "r"' \
+    '    assert held.close() is None' \
+    'def test_two():' '    assert 1 == 1' >test_own.py
+}
+
+@test "a test with its own signal handler keeps its outcome through its replays" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  own_handler SIGTERM ''
+
+  run -0 --separate-stderr interrupt test_own.py 0 alone TERM
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_own.py::test_one passed
+2 cases: 1 passed, 1 unreached
+LINES
+}
+
+@test "a test with its own signal handler keeps its outcome, though each replay loads its module" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  own_handler SIGINT 'KEPT = open("/dev/null")'
+
+  run -0 --separate-stderr interrupt test_own.py 0
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_own.py::test_one passed
+2 cases: 1 passed, 1 unreached
+LINES
+}
+
+@test "a test with its own signal handler keeps its outcome, though each fork runs Python" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  # `logging` registers a hook in Python that runs before each fork.
+  own_handler SIGINT 'import logging'
+
+  run -0 --separate-stderr interrupt test_own.py 0
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_own.py::test_one passed
+2 cases: 1 passed, 1 unreached
+LINES
+}
+
+@test "an interrupt that reaches purba alone before the fork of a replay stops the replay" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  # Each hook is a C function. The fork of the test sends signal 0, which does nothing.
+  printf '%s\n' 'import os' 'import signal' 'import time' 'from functools import partial' \
+    'from itertools import repeat' 'from pathlib import Path' \
+    'os.register_at_fork(before=partial(sum, range(20_000_000)))' \
+    'KILLS = map(os.kill, repeat(os.getppid()), [0, signal.SIGTERM])' \
+    'os.register_at_fork(before=partial(next, KILLS, None))' \
+    'def test_one():' '    replayed = Path("held").exists()' '    held = open("held", "w")' \
+    '    time.sleep(replayed)' '    Path(f"ended {replayed}").touch()' \
+    '    assert 1 == 1' '    assert held.name == "held"' >test_fork.py
+
+  run -143 --separate-stderr purba test_fork.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_fork.py::test_one interrupted
+1 case: 1 interrupted
+LINES
+  [[ -e 'ended False' ]] || false
+  [[ ! -e 'ended True' ]] || false
+}
+
+@test "a second interrupt ends the replay of a test that met the first" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import signal' 'import time' 'from pathlib import Path' \
+    'def test_one():' '    replayed = Path("marker").exists()' '    held = open("/dev/null")' \
+    '    signal.signal(signal.SIGINT, lambda *_: None)' \
+    '    Path("marker").touch()' '    time.sleep([1, 2][replayed])' \
+    '    Path(f"ended {replayed}").touch()' \
+    '    assert 1 == 1' '    assert held.name == "/dev/null"' >test_second.py
+
+  run -0 --separate-stderr interrupt test_second.py 0 alone INT INT
+  # A replay that outlives purba would write its file by then.
+  sleep 2
+
+  [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
+  [[ -e 'ended False' ]] || false
+  [[ ! -e 'ended True' ]] || false
+}
