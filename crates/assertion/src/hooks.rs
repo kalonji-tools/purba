@@ -2,7 +2,7 @@
 
 use purba_errors::Shown;
 use purba_kit::{Approx, DebuggerOff, article, holds_approx};
-use pyo3::exceptions::{PyAssertionError, PyIndexError};
+use pyo3::exceptions::{PyAssertionError, PyException, PyIndexError};
 use pyo3::types::{PyAnyMethods, PyBytes, PyFloat, PyInt, PyString, PyTuple, PyTupleMethods};
 use pyo3::{Bound, Py, PyAny, PyErr, PyResult, Python, pyclass, pymethods};
 use std::collections::HashMap;
@@ -21,12 +21,21 @@ fn fault() {
 
 /// Whether `value` is an iterator that one reading empties: its type has
 /// `__next__`, `iter(value)` is `value`, and it is no `file`, an `io.IOBase`.
-fn is_iterator(value: &Bound<'_, PyAny>, file: &Bound<'_, PyAny>) -> bool {
-    value.get_type().hasattr("__next__").unwrap_or(false)
-        && !value.is_instance(file).unwrap_or(true)
-        && value
-            .try_iter()
-            .is_ok_and(|iterator| iterator.as_any().is(value))
+///
+/// # Errors
+///
+/// A signal handler raised, or Python raised as it looked up `__next__` or the
+/// class of `value`. An `Exception` of `iter(value)` is no error, since such a
+/// value gives no iterator.
+fn is_iterator(value: &Bound<'_, PyAny>, file: &Bound<'_, PyAny>) -> PyResult<bool> {
+    if !value.get_type().hasattr("__next__")? || value.is_instance(file)? {
+        return Ok(false);
+    }
+    match value.try_iter() {
+        Ok(iterator) => Ok(iterator.as_any().is(value)),
+        Err(err) if err.is_instance_of::<PyException>(value.py()) => Ok(false),
+        Err(err) => Err(err),
+    }
 }
 
 /// Whether no act can change `value`: a str, bytes, an int, a float, a bool or
@@ -163,8 +172,8 @@ impl Ran {
 /// shows, the verdict of each that a reader read alone, why no later reader was
 /// forked when the fork failed or a wait of the test took a reader, and each
 /// later expectation that a replay must read alone, since a thread was alive at
-/// the first expectation, or the case's process held a file descriptor that it
-/// opened or a shared mapping that it made.
+/// the first expectation or Python could not list the threads, or the case's
+/// process held a file descriptor that it opened or a shared mapping that it made.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Readings {
     pub in_order: Vec<(usize, bool)>,
@@ -275,7 +284,7 @@ impl Read {
     ///
     /// # Errors
     ///
-    /// The error of reading the frame of the test.
+    /// The error of reading the frame of the test, or of [`is_iterator`].
     fn iterators(&self, py: Python<'_>, index: usize) -> PyResult<()> {
         let (names, line) = match self.expectations.get(index) {
             Some(expectation) if !expectation.names.is_empty() && self.state().ends.is_some() => {
@@ -285,11 +294,13 @@ impl Read {
         };
         let locals = frame(py)?.getattr("f_locals")?;
         let file = py.import("io")?.getattr("IOBase")?;
-        if let Some(name) = names.iter().find(|name| {
-            locals
-                .get_item(name.as_str())
-                .is_ok_and(|value| is_iterator(&value, &file))
-        }) {
+        for name in names {
+            let Ok(value) = locals.get_item(name.as_str()) else {
+                continue;
+            };
+            if !is_iterator(&value, &file)? {
+                continue;
+            }
             self.fault(
                 "iterator-read",
                 format!(
@@ -297,6 +308,7 @@ impl Read {
                      make it a list in the act"
                 ),
             );
+            break;
         }
         Ok(())
     }
@@ -375,7 +387,8 @@ impl Read {
     ///
     /// # Errors
     ///
-    /// `IndexError` when no expectation has `index`.
+    /// `IndexError` when no expectation has `index`, or the error of
+    /// [`Readers::alone`].
     fn forks(&self, py: Python<'_>, index: usize) -> PyResult<bool> {
         let test = self.known(index)?.test.clone();
         let mut state = self.state();
@@ -392,7 +405,16 @@ impl Read {
         // A child of the fork inherits each lock, so none is held across it.
         drop(state);
         let later = index + 1..test.end;
-        match readers.alone(py, later.clone()) {
+        // The case can catch a raise here, and no later call asks again. A replay
+        // then reads each later expectation.
+        let alone = match readers.alone(py, later.clone()) {
+            Ok(alone) => alone,
+            Err(err) => {
+                self.state().readings.replay = later.collect();
+                return Err(err);
+            }
+        };
+        match alone {
             Alone::Reader(reader) => {
                 self.state().reader = Some(reader);
                 return Ok(false);
@@ -428,7 +450,8 @@ impl Read {
     ///
     /// # Errors
     ///
-    /// `IndexError` when no expectation has `index`.
+    /// `IndexError` when no expectation has `index`, or the error of
+    /// [`Readers::alone`], or of the read of a value that the expectation names.
     fn reads(&self, py: Python<'_>, index: usize) -> PyResult<bool> {
         let (in_a_piece, first) = {
             let state = self.state();
@@ -538,23 +561,34 @@ impl Read {
 
     /// Runs after each statement of a test before its first expectation, at
     /// `line`.
-    fn step(&self, py: Python<'_>, line: usize) {
+    ///
+    /// # Errors
+    ///
+    /// A signal handler raised in it, or Python could not compare the warning
+    /// filters. The raise belongs to the test.
+    fn step(&self, py: Python<'_>, line: usize) -> PyResult<()> {
         self.after_a_piece(line);
-        self.kept(py, line);
+        self.kept(py, line)
     }
 
     /// Records what the case replaced before its first expectation as the fault
     /// of the form, at `line`, and the process puts back a hook that it replaced.
-    fn kept(&self, py: Python<'_>, line: usize) {
+    ///
+    /// # Errors
+    ///
+    /// A signal handler raised in it, or Python could not compare the warning
+    /// filters.
+    fn kept(&self, py: Python<'_>, line: usize) -> PyResult<()> {
         let readers = {
             let state = self.state();
             if state.started {
-                return;
+                return Ok(());
             }
             state.readers
         };
         let _off = DebuggerOff::new(py);
-        if let Some(replaced) = readers.and_then(|readers| readers.replaced(py)) {
+        let replaced = readers.map_or(Ok(None), |readers| readers.replaced(py))?;
+        if let Some(replaced) = replaced {
             self.fault(
                 "hook-replaced",
                 format!(
@@ -564,6 +598,7 @@ impl Read {
                 ),
             );
         }
+        Ok(())
     }
 
     /// Records a fault of the form when the statement at `line` runs after a
@@ -588,12 +623,23 @@ impl Read {
     }
 
     /// Wraps `manager`, an item of the `with` at `line`, so that the case sees
-    /// its entry and its cleanup. A `manager` whose type lacks `__enter__` or
-    /// `__exit__` stays as it is, so that Python refuses it in its own words.
+    /// its entry and its cleanup. A `manager` whose type gives no `__enter__` or
+    /// no `__exit__` stays as it is, so that Python runs it, or refuses it in its
+    /// own words.
+    ///
+    /// # Errors
+    ///
+    /// A raise that is no `Exception`, such as an interrupt, as Python looked up
+    /// either name.
     fn wrap(slf: &Bound<'_, Self>, line: usize, manager: Bound<'_, PyAny>) -> PyResult<Py<PyAny>> {
         let py = slf.py();
         let kind = manager.get_type();
-        let (Ok(enter), Ok(exit)) = (kind.getattr("__enter__"), kind.getattr("__exit__")) else {
+        let named = |name: &str| match kind.getattr(name) {
+            Ok(found) => Ok(Some(found)),
+            Err(err) if err.is_instance_of::<PyException>(py) => Ok(None),
+            Err(err) => Err(err),
+        };
+        let (Some(enter), Some(exit)) = (named("__enter__")?, named("__exit__")?) else {
             return Ok(manager.unbind());
         };
         let piece = purba_kit::piece(&kind);
@@ -662,6 +708,7 @@ impl With {
         let read = self.read.get();
         // A reading that raised ends here, inside the `with` that holds it.
         read.state().reading = false;
+        let mut kept = Ok(());
         if self.piece.is_some() {
             {
                 let mut state = read.state();
@@ -669,9 +716,12 @@ impl With {
             }
             // No step follows a statement that raises, or an assert, inside a
             // piece, and its cleanup puts back the filters that it set.
-            read.kept(py, self.line);
+            kept = read.kept(py, self.line);
         }
-        let result = match self.exit.call1(py, (&self.manager, kind, value, traceback)) {
+        let left = self.exit.call1(py, (&self.manager, kind, value, traceback));
+        // The cleanup ran, so a raise of a signal handler can now end the case.
+        kept?;
+        let result = match left {
             // A piece that fails ends the case, with its words as a line that missed.
             Err(err) if self.piece.is_some() && err.is_instance_of::<PyAssertionError>(py) => {
                 let words = err.value(py).str()?.to_string();

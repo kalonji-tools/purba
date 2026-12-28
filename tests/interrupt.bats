@@ -1941,3 +1941,295 @@ LINES
   [[ -e 'ended False' ]] || false
   [[ ! -e 'ended True' ]] || false
 }
+
+# Writes `struck.py`. After `strike()`, the process that next looks up the
+# warning filters sends itself <signal>, once. purba looks them up after each
+# statement before the first expectation, as a piece ends, and after a load, so
+# the signal lands in purba's call.
+struck() {
+  cat >struck.py <<PY
+import signal
+import types
+import warnings
+from pathlib import Path
+
+
+class Struck(types.ModuleType):
+    def __getattribute__(self, name: str) -> object:
+        if name in {"filters", "_get_filters"} and not Path("struck").exists():
+            Path("struck").touch()
+            signal.raise_signal(signal.$1)
+        return super().__getattribute__(name)
+
+
+def strike() -> None:
+    warnings.__class__ = Struck
+PY
+}
+
+@test "a Ctrl-C that lands while purba compares the warning filters stops the test" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  struck SIGINT
+  printf '%s\n' 'from pathlib import Path' 'from struck import strike' \
+    'def test_one():' '    n = 1' '    strike()' '    Path("ran on").touch()' '    assert n == 1' \
+    >test_filters.py
+
+  PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_filters.py 0 none
+
+  [[ "${output}" == $'test_filters.py::test_one interrupted\n1 case: 1 interrupted' ]] || false
+  [[ ! -e "ran on" ]]
+}
+
+@test "a raise of the test's own signal handler as purba compares the filters reaches it" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  struck SIGUSR1
+  printf '%s\n' 'import signal' 'from pathlib import Path' 'from struck import strike' \
+    'def late(*_):' '    raise TimeoutError("late")' \
+    'def test_one():' '    n = 1' '    signal.signal(signal.SIGUSR1, late)' '    strike()' \
+    '    Path("ran on").touch()' '    assert n == 1' >test_filters.py
+
+  PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_filters.py 0 none
+
+  [[ "${output}" == *'test_filters.py::test_one raised: TimeoutError: late'* ]] || false
+  [[ ! -e "ran on" ]]
+}
+
+@test "a Ctrl-C that lands while purba lists the threads stops the test" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import signal' 'import threading' 'from pathlib import Path' \
+    'class Lock:' \
+    '    def __enter__(self):' '        signal.raise_signal(signal.SIGINT)' '        str(1)' \
+    '    def __exit__(self, *_):' '        pass' \
+    'class Rows:' '    def __eq__(self, other):' \
+    '        Path("read").touch()' '        return True' \
+    'def test_one():' '    rows = Rows()' '    vars(threading)["_active_limbo_lock"] = Lock()' \
+    '    assert rows == 1' \
+    'def test_two():' '    n = 1' '    assert n == 1' >test_threads.py
+
+  run -0 --separate-stderr interrupt test_threads.py 0 none
+
+  [[ ! -e read ]] || false
+  [[ "${output}" == $'test_threads.py::test_one interrupted\n2 cases: 1 interrupted, 1 unreached' ]]
+}
+
+@test "a Ctrl-C that lands while purba asks whether a value is an iterator stops the test" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import signal' 'from pathlib import Path' \
+    'class Rows:' \
+    '    def __iter__(self):' '        signal.raise_signal(signal.SIGINT)' '        str(1)' \
+    '        return self' \
+    '    def __next__(self):' '        raise StopIteration' \
+    '    def __eq__(self, other):' '        Path("read").touch()' '        return True' \
+    'def test_one():' '    rows = Rows()' '    assert rows == 1' >test_iterator.py
+
+  run -0 --separate-stderr interrupt test_iterator.py 0 none
+
+  [[ "${output}" == $'test_iterator.py::test_one interrupted\n1 case: 1 interrupted' ]] || false
+  [[ ! -e read ]]
+}
+
+@test "a Ctrl-C that lands as a raises ends stops the test" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  struck SIGINT
+  printf '%s\n' 'from pathlib import Path' 'from purba import raises' 'from struck import strike' \
+    'def refuse():' '    strike()' '    raise ValueError("no")' \
+    'def test_one():' '    with raises(ValueError) as caught:' '        refuse()' \
+    '    Path("ran on").touch()' '    assert str(caught.value) == "no"' >test_raises.py
+
+  PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_raises.py 0 none
+
+  [[ "${output}" == $'test_raises.py::test_one interrupted\n1 case: 1 interrupted' ]] || false
+  [[ ! -e "ran on" ]]
+}
+
+@test "a raise of a test's signal handler as a warns ends reaches it after the cleanup" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  struck SIGUSR1
+  printf '%s\n' 'import signal' 'import warnings' 'from pathlib import Path' \
+    'from purba import warns' 'from struck import strike' \
+    'def late(*_):' '    raise TimeoutError("late")' \
+    'def heed():' '    strike()' '    raise ValueError("no")' \
+    'def test_one():' '    signal.signal(signal.SIGUSR1, late)' \
+    '    before = warnings.filters' '    try:' \
+    '        with warns(DeprecationWarning) as caught:' '            heed()' \
+    '    finally:' '        Path(f"back {warnings.filters is before}").touch()' \
+    '    assert str(caught.value) == "old"' >test_warns.py
+
+  PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_warns.py 0 none
+
+  [[ "${output}" == *'test_warns.py::test_one raised: TimeoutError: late'* ]] || false
+  [[ -e "back True" ]]
+}
+
+@test "a raise of the test's own signal handler as a raises fails reaches the test" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  struck SIGUSR1
+  printf '%s\n' 'import signal' 'from purba import raises' 'from struck import strike' \
+    'def late(*_):' '    raise TimeoutError("late")' \
+    'def refuse():' '    strike()' '    raise ValueError("no")' \
+    'def test_one():' '    signal.signal(signal.SIGUSR1, late)' \
+    '    with raises(ValueError, match="yes") as caught:' '        refuse()' \
+    '    assert str(caught.value) == "yes"' >test_match.py
+
+  PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_match.py 0 none
+
+  [[ "${output}" == *'test_match.py::test_one raised: TimeoutError: late'* ]]
+}
+
+@test "a Ctrl-C that lands while purba asks a class for a name stops the test" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import signal' 'from pathlib import Path' \
+    'class Meta(type):' '    def __getattr__(cls, name):' '        if name == "__next__":' \
+    '            signal.raise_signal(signal.SIGINT)' '            str(1)' \
+    '        raise AttributeError(name)' \
+    'class Rows(metaclass=Meta):' \
+    '    def __eq__(self, other):' '        Path("read").touch()' '        return True' \
+    'def test_one():' '    rows = Rows()' '    assert rows == 1' >test_meta.py
+
+  run -0 --separate-stderr interrupt test_meta.py 0 none
+
+  [[ "${output}" == $'test_meta.py::test_one interrupted\n1 case: 1 interrupted' ]] || false
+  [[ ! -e read ]]
+}
+
+@test "a Ctrl-C that lands while purba asks for the class of a value stops the test" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import signal' 'from pathlib import Path' \
+    'class Rows:' \
+    '    @property' '    def __class__(self):' '        signal.raise_signal(signal.SIGINT)' \
+    '        str(1)' '        return Rows' \
+    '    def __iter__(self):' '        return self' \
+    '    def __next__(self):' '        raise StopIteration' \
+    '    def __eq__(self, other):' '        Path("read").touch()' '        return True' \
+    'def test_one():' '    rows = Rows()' '    assert rows == 1' >test_class.py
+
+  run -0 --separate-stderr interrupt test_class.py 0 none
+
+  [[ "${output}" == $'test_class.py::test_one interrupted\n1 case: 1 interrupted' ]] || false
+  [[ ! -e read ]]
+}
+
+@test "a warning filter whose comparison raises gives its raise to the test" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import warnings' \
+    'class Filter:' '    def __eq__(self, other):' '        raise LookupError("no order")' \
+    'def swap(filters):' '    filters[0] = Filter()' \
+    'def test_one():' '    n = 1' '    swap(warnings.filters)' '    assert n == 1' >test_filter.py
+
+  run -0 --separate-stderr interrupt test_filter.py 0 none
+
+  [[ "${output}" == *'test_filter.py::test_one raised: LookupError: no order'* ]]
+}
+
+@test "a raise of a module's own signal handler as purba compares the filters ends its load" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  struck SIGUSR1
+  printf '%s\n' 'import signal' 'from struck import strike' \
+    'def late(*_):' '    raise TimeoutError("late")' \
+    'signal.signal(signal.SIGUSR1, late)' 'strike()' \
+    'def test_one():' '    n = 1' '    assert n == 1' >test_load.py
+
+  PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_load.py 0 none
+
+  [[ "${output}" == *'test_load.py project error: TimeoutError: late'* ]]
+}
+
+@test "a module whose threads do not list after its load loads again for each test" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import os' 'import threading' 'from pathlib import Path' \
+    'with Path("loads").open("a") as loads:' '    print(os.getpid(), file=loads)' \
+    'FIRST = Path("loads").read_text().split()[0]' \
+    'class Lock:' \
+    '    def __enter__(self):' '        if str(os.getpid()) == FIRST:' \
+    '            raise RuntimeError("no list")' \
+    '    def __exit__(self, *_):' '        pass' \
+    'vars(threading)["_active_limbo_lock"] = Lock()' \
+    'def test_one():' '    n = 1' '    assert n == 1' \
+    'def test_two():' '    n = 1' '    assert n == 1' >test_l.py
+
+  run -0 --separate-stderr interrupt test_l.py 0 none
+
+  local loads
+  loads=$(wc -l <loads)
+  [[ "${loads}" -eq 3 ]] || false
+  [[ "${output}" == $'test_l.py::test_one passed\ntest_l.py::test_two passed\n2 cases: 2 passed' ]]
+}
+
+@test "a value whose __iter__ raises is no iterator, and its expectation is read" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'class Rows:' \
+    '    def __iter__(self):' '        raise TypeError("closed")' \
+    '    def __next__(self):' '        raise StopIteration' \
+    '    def __eq__(self, other):' '        return True' \
+    'def test_one():' '    rows = Rows()' '    assert rows == 1' >test_closed.py
+
+  run -0 --separate-stderr interrupt test_closed.py 0 none
+
+  [[ "${output}" == $'test_closed.py::test_one passed\n1 case: 1 passed' ]]
+}
+
+@test "a caught raise as purba lists the threads leaves each later expectation read alone" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import signal' 'import threading' 'from contextlib import suppress' \
+    'def late(*_):' '    raise TimeoutError("late")' \
+    'class Lock:' \
+    '    def __enter__(self):' '        signal.raise_signal(signal.SIGUSR1)' '        str(1)' \
+    '    def __exit__(self, *_):' '        pass' \
+    'def test_one():' '    rows = [1]' '    signal.signal(signal.SIGUSR1, late)' \
+    '    vars(threading)["_active_limbo_lock"] = Lock()' \
+    '    with suppress(TimeoutError):' '        assert rows == [1]' \
+    '    assert rows.pop() == 1' '    assert rows == []' >test_caught.py
+
+  run -0 --separate-stderr interrupt test_caught.py 0 none
+
+  [[ "${output}" == *'test_caught.py::test_one project error: [readings-differ]'*'rows == []'* ]]
+}
+
+@test "a test whose threads do not list as purba joins them prints a project error" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import threading' 'import time' \
+    'class Lock:' '    def __enter__(self):' '        raise RuntimeError("no list")' \
+    '    def __exit__(self, *_):' '        pass' \
+    'class Breaks:' '    def __enter__(self):' '        return self' \
+    '    def __exit__(self, *_):' '        vars(threading)["_active_limbo_lock"] = Lock()' \
+    'def fail():' '    time.sleep(0.3)' '    raise ValueError("lost")' \
+    'def test_one():' '    n = 1' '    with Breaks():' \
+    '        threading.Thread(target=fail, name="T").start()' '        assert n == 1' >test_join.py
+
+  run -0 --separate-stderr interrupt test_join.py 0 none
+
+  [[ "${output}" == *'test_join.py::test_one project error: '*'RuntimeError: no list'* ]]
+}
+
+@test "a Ctrl-C that lands while purba asks the class of a with item for its entry stops the test" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import signal' 'from pathlib import Path' \
+    'class Meta(type):' '    def __getattribute__(cls, name):' \
+    '        if name == "__enter__" and not Path("asked").exists():' \
+    '            Path("asked").touch()' '            signal.raise_signal(signal.SIGINT)' \
+    '            str(1)' '        return super().__getattribute__(name)' \
+    'class Box(metaclass=Meta):' '    def __enter__(self):' '        return self' \
+    '    def __exit__(self, *_):' '        pass' \
+    'def test_one():' '    n = 1' '    with Box():' '        Path("ran on").touch()' \
+    '    assert n == 1' >test_with.py
+
+  run -0 --separate-stderr interrupt test_with.py 0 none
+
+  [[ "${output}" == $'test_with.py::test_one interrupted\n1 case: 1 interrupted' ]] || false
+  [[ -e asked ]] || false
+  [[ ! -e "ran on" ]]
+}
+
+@test "a with item whose class raises as purba looks up its entry runs as in Python" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'class Entry:' '    def __get__(self, held, owner):' \
+    '        if held is None:' '            raise TypeError("instance only")' \
+    '        return lambda: held' \
+    'class Box:' '    __enter__ = Entry()' '    def __exit__(self, *_):' '        pass' \
+    'def test_one():' '    rows = []' '    with Box():' '        rows.append(1)' \
+    '    assert rows == [1]' >test_entry.py
+
+  run -0 --separate-stderr interrupt test_entry.py 0 none
+
+  [[ "${output}" == $'test_entry.py::test_one passed\n1 case: 1 passed' ]]
+}

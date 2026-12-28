@@ -58,6 +58,7 @@ No record says what an interrupt stops, what a second one does, or which signals
 
 - **The first interrupt stops the run wherever it lands.** No test or module carries it. No test starts after it, and no module loads. It is no [kind of failure](a-failures-kind-is-what-the-part-that-first-sees-it-observes.md#decision-outcome).
 - **Each test that runs stops at once, unless its own signal handler, flag or mask holds the interrupt back.** Python unwinds it, so its `finally` runs.
+- **A raise of a signal handler inside purba's own code reaches the test that runs.** This holds for purba's signal handler, and for one that the test installed.
 - **SIGTERM and SIGHUP do what SIGINT does.** A CI cancel and a closed terminal each get the cleanup.
 - **One closed terminal is one interrupt.** purba can get two SIGHUPs from it: the shell sends one, and the kernel sends one. So while the run goes on, a SIGHUP after a first SIGHUP is no second interrupt.
 - **A first SIGHUP gives the run a deadline of 10 s.** The 10 s start when purba gets that SIGHUP, or takes it as its own. At the deadline, purba does what a second interrupt does. Nobody can press Ctrl-C in a closed terminal. A test that is stuck in C code may never end by itself. [The guard](when-purba-dies-by-sigkill-a-guard-process-ends-the-run.md#decision-outcome) gives a process the same time.
@@ -99,6 +100,8 @@ The guard of [when purba dies by SIGKILL, a guard process ends the run](when-pur
 - **A program that sets an alarm and then calls `_main` loses that alarm when a SIGHUP comes during the run.** A process has only one timer for `alarm`.
 - **A C extension that gives an interrupt signal a signal handler when a test module imports it loses that signal handler before the first test.** One that a test imports in its call loses it when the call returns.
 - **A test that installs its own signal handler for an interrupt signal can get one Ctrl-C twice.** The terminal sends one, and the first process that the Ctrl-C reaches sends one.
+- **purba loses an `Exception` of a test's own signal handler in two calls that run the tester's code.** One is the `__iter__` of a value, and one looks up the entry or the exit of a `with` item. purba cannot tell it from an `Exception` of that code.
+- **purba also loses a raise of a signal handler in at least four other calls inside a test.** One takes the `repr` of a value for a failed expectation, and one words how far off an `approx` is. One looks up the `__func__` of a callable, and one checks the two hooks that purba took. A Ctrl-C there still stops the run, but the test runs on.
 
 ## Confirmation
 
@@ -157,6 +160,20 @@ It checks that the parent's ignore comes back after a test gives SIGINT its defa
 `mise run test:wheel` also checks that a test or a load that its own interrupt signal ends does not end purba, and that the run goes on.
 It checks the same for an interrupt signal that the parent's mask holds, in a test or a load that unmasks it and sets `SIG_DFL`.
 It checks the same for a SIGINT that the parent's ignore holds, in a test or a load that sets `SIG_DFL`.
+
+`mise run test:wheel` also checks that a Ctrl-C stops the test when it lands while purba compares the warning filters, or lists the threads.
+It checks the same while purba asks whether a value is an iterator, and for the class of the value.
+It checks the same as a `raises` ends, and while purba looks up the entry of a `with` item.
+It checks that a raise of the test's own signal handler reaches the test while purba compares the filters, and as a `raises` fails.
+It checks that a raise of that signal handler as a `warns` ends reaches the test after the cleanup of the `warns`.
+It checks that a raise of a module's own signal handler as purba compares the filters ends the load.
+
+`mise run test:wheel` also checks that a warning filter whose comparison raises gives that raise to the test.
+It checks that a module loads again for each test when Python cannot list the threads after the load.
+It checks that a caught raise from the list of the threads leaves each later expectation read alone.
+It checks that a test prints a project error when Python cannot list the threads that purba joins.
+It checks that a value whose `__iter__` raises is no iterator.
+It checks that a `with` item whose class raises as purba looks up its entry runs as Python runs it.
 
 ## Evidence
 

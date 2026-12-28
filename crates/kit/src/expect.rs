@@ -41,16 +41,21 @@ static OWNED: Mutex<Vec<Py<PyAny>>> = Mutex::new(Vec::new());
 /// as it was. `warnings._get_filters` gives the filters of the context:
 /// <https://github.com/python/cpython/blob/v3.14.0/Lib/_py_warnings.py>
 /// <https://docs.python.org/3.14/library/warnings.html#concurrent-safety-of-context-managers>
-/// Before 3.14 no such function exists, and `warnings.filters` is the list.
+/// Before 3.14 no such function exists, and `warnings.filters` is the list. This
+/// asks the version, since 3.13 runs Python to word the error of a name that a
+/// module lacks, and a signal handler can raise there.
 ///
 /// # Errors
 ///
-/// Python holds no module `warnings`, or it holds neither.
+/// Python holds no module `warnings`, or the module lacks the name of this version,
+/// or a signal handler raised.
 pub fn filters(py: Python<'_>) -> PyResult<Bound<'_, PyAny>> {
     let warnings = py.import("warnings")?;
-    warnings
-        .getattr("_get_filters")
-        .map_or_else(|_| warnings.getattr("filters"), |get| get.call0())
+    if py.version_info() >= (3, 14) {
+        warnings.call_method0("_get_filters")
+    } else {
+        warnings.getattr("filters")
+    }
 }
 
 /// Whether `filters` are those that the innermost open `warns` set inside its

@@ -85,7 +85,8 @@ fn live_as_zygote(
             send(&mut frames, &Message::Ready);
             end(py);
         }
-        if shares(py, &before) {
+        // When Python cannot list the threads, a fork cannot stand for this process.
+        if shares(py, &before).unwrap_or(true) {
             send(&mut frames, &Message::Reloads);
             end(py);
         }
@@ -180,18 +181,16 @@ struct Children<'m> {
 
 /// Whether a Python thread other than the main one is alive, as the hook that
 /// purba took sees.
-fn threaded(py: Python<'_>) -> bool {
-    thread::taken(py)
-        .and_then(|hook| hook.get().others(py).ok())
-        .is_some_and(|others| !others.is_empty())
+fn threaded(py: Python<'_>) -> PyResult<bool> {
+    thread::taken(py).map_or(Ok(false), |hook| Ok(!hook.get().others(py)?.is_empty()))
 }
 
 /// Whether a process that this one forks cannot stand for it: a Python thread
 /// other than the main one is alive, and a fork keeps only the thread that
 /// called it; or this one holds a file descriptor or a shared mapping that
 /// `before` lacks, and a fork shares it.
-fn shares(py: Python<'_>, before: &Held) -> bool {
-    threaded(py) || before.grew(&Held::now())
+fn shares(py: Python<'_>, before: &Held) -> PyResult<bool> {
+    Ok(threaded(py)? || before.grew(&Held::now()))
 }
 
 /// What a process holds that each process it forks shares: its file
@@ -325,7 +324,16 @@ fn live_as_child(
         send(&mut frames, &Message::Interrupted);
     }
     if matches!(way, Way::Test) {
-        interrupt::calling(py, || drop(join(py, worker)));
+        let (joined, landed) = interrupt::calling(py, || join(py, worker));
+        if let Ok(Some(err)) = joined
+            && !landed
+        {
+            let words = format!(
+                "purba cannot list the threads of the test: {}",
+                purba_kit::told(&err).text
+            );
+            send(&mut frames, &Message::TestThread(words));
+        }
         call_atexit(py, "_run_exitfuncs");
         send_threads(worker, &mut frames);
     }
@@ -348,7 +356,8 @@ fn silence() {
 
 /// Calls what `threading` holds for its shutdown, which stops the idle workers of
 /// each executor. Then joins each other thread that is not a daemon, until none is
-/// alive. An interrupt raises in a join, and ends the wait.
+/// alive. An interrupt raises in a join, and ends the wait. Gives what Python raised
+/// when it could not list the threads, since a thread can then run on.
 ///
 /// `_SHUTTING_DOWN` refuses an executor that a thread loads only now, since nothing
 /// would stop its workers.
@@ -356,7 +365,7 @@ fn silence() {
 /// This does not call `threading._shutdown`, since from 3.13 on that prints the
 /// traceback of an interrupt:
 /// <https://github.com/python/cpython/blob/v3.13.13/Modules/_threadmodule.c#L2365-L2371>
-fn join(py: Python<'_>, worker: &Worker<'_>) -> PyResult<()> {
+fn join(py: Python<'_>, worker: &Worker<'_>) -> PyResult<Option<PyErr>> {
     let threading = py.import("threading")?;
     threading.setattr("_SHUTTING_DOWN", true)?;
     let calls = threading.getattr("_threading_atexits")?;
@@ -365,7 +374,11 @@ fn join(py: Python<'_>, worker: &Worker<'_>) -> PyResult<()> {
     }
     loop {
         let mut joined = false;
-        for thread in worker.hook.get().others(py)? {
+        let threads = match worker.hook.get().others(py) {
+            Ok(threads) => threads,
+            Err(err) => return Ok(Some(err)),
+        };
+        for thread in threads {
             let thread = thread.bind(py);
             if !thread.getattr("daemon")?.is_truthy()? {
                 thread.call_method0("join")?;
@@ -373,7 +386,7 @@ fn join(py: Python<'_>, worker: &Worker<'_>) -> PyResult<()> {
             }
         }
         if !joined {
-            return Ok(());
+            return Ok(None);
         }
     }
 }
@@ -458,8 +471,8 @@ fn reaped(error: &io::Error) -> bool {
 /// Names what a case replaced since the filters were last held: a hook of the
 /// process or the warning filters, as the hook names them, or else the events
 /// of the watch of the paths. Gives `None` when it replaced none.
-fn replaced(py: Python<'_>) -> Option<purba_assertion::Replaced> {
-    thread::replaced(py).or_else(paths::replaced)
+fn replaced(py: Python<'_>) -> PyResult<Option<purba_assertion::Replaced>> {
+    Ok(thread::replaced(py)?.or_else(paths::replaced))
 }
 
 /// The readers of a case: a process that the case's process forks for each
@@ -515,15 +528,15 @@ impl Ends for Forks {
 }
 
 impl Readers for Forks {
-    fn alone(&self, py: Python<'_>, later: Range<usize>) -> Alone {
+    fn alone(&self, py: Python<'_>, later: Range<usize>) -> PyResult<Alone> {
         paths::stop();
-        if shares(py, &STARTED.lock().unwrap_or_else(PoisonError::into_inner)) {
-            return Alone::Replay;
+        if shares(py, &STARTED.lock().unwrap_or_else(PoisonError::into_inner))? {
+            return Ok(Alone::Replay);
         }
-        read(py, later)
+        Ok(read(py, later))
     }
 
-    fn replaced(&self, py: Python<'_>) -> Option<Replaced> {
+    fn replaced(&self, py: Python<'_>) -> PyResult<Option<Replaced>> {
         replaced(py)
     }
 }
@@ -786,7 +799,7 @@ impl<'py> Worker<'py> {
                     let shown = module.path.as_path();
                     let loaded = purba_assertion::load_shown(py, &read, shown, &module.rewrite)
                         .map_err(|err| error(&err))?;
-                    if let Some(replaced) = thread::replaced(py) {
+                    if let Some(replaced) = thread::replaced(py).map_err(|err| error(&err))? {
                         return Err(Error::project(format!(
                             "[hook-replaced] the module replaced {} as it loaded, and {}",
                             replaced.what(),
@@ -974,8 +987,9 @@ impl<'py> Worker<'py> {
     /// through.
     /// Gives the facts of the case, or `None` when the first interrupt landed
     /// before the call. When a thread was alive at the first expectation, or
-    /// the case held a file descriptor that it opened or a shared mapping that
-    /// it made, the facts hold each later expectation for a replay.
+    /// Python could not list the threads, or the case held a file descriptor
+    /// that it opened or a shared mapping that it made, the facts hold each
+    /// later expectation for a replay.
     fn call(
         &self,
         window: &Window,
@@ -1373,10 +1387,12 @@ mod tests {
             descriptors: Some(Vec::new()),
             mappings: Some(Vec::new()),
         };
-        let alone = Python::attach(|py| match READERS.alone(py, 1..3) {
-            Alone::Reader(_) => READERS.end(Verdict::Raises),
-            alone => alone,
-        });
+        let alone = Python::attach(
+            |py| match READERS.alone(py, 1..3).expect("the threads list") {
+                Alone::Reader(_) => READERS.end(Verdict::Raises),
+                alone => alone,
+            },
+        );
         assert_eq!(
             alone,
             Alone::Replay,

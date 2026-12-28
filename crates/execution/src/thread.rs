@@ -123,18 +123,11 @@ impl Hook {
     ///
     /// # Errors
     ///
-    /// `threading.main_thread` raised.
-    ///
-    /// # Panics
-    ///
-    /// `threading.enumerate` did not give a list.
+    /// `threading.main_thread` or `threading.enumerate` raised, or a signal
+    /// handler raised inside one of them.
     pub fn others(&self, py: Python<'_>) -> PyResult<Vec<Py<PyAny>>> {
         let main = self.main_thread.call0(py)?;
-        let alive = self
-            .enumerate
-            .call0(py)
-            .and_then(|threads| threads.extract::<Vec<Py<PyAny>>>(py))
-            .expect("threading.enumerate gives a list of threads");
+        let alive: Vec<Py<PyAny>> = self.enumerate.call0(py)?.extract(py)?;
         Ok(alive
             .into_iter()
             .filter(|thread| !thread.is(&main))
@@ -177,10 +170,16 @@ pub fn taken(py: Python<'_>) -> Option<&'static Py<Hook>> {
 /// but the hook, which [`hooks_replaced`] puts back, or else the warning
 /// filters, when they differ from those held, or hold them in another order.
 /// Gives `None` when neither changed.
-pub fn replaced(py: Python<'_>) -> Option<Replaced> {
-    hooks_replaced(py)
-        .map(Replaced::Hook)
-        .or_else(|| filters_differ(py).then_some(Replaced::Filters))
+///
+/// # Errors
+///
+/// A signal handler raised while Python compared the filters, or Python could
+/// not compare them.
+pub fn replaced(py: Python<'_>) -> PyResult<Option<Replaced>> {
+    if let Some(hook) = hooks_replaced(py) {
+        return Ok(Some(Replaced::Hook(hook)));
+    }
+    Ok(filters_differ(py)?.then_some(Replaced::Filters))
 }
 
 /// The warning filters that a case or a load began with: a copy of
@@ -200,18 +199,17 @@ pub fn hold_filters(py: Python<'_>) {
 /// Whether `warnings.filters` differs from the filters held, by a filter or by
 /// their order. No filters held is no difference, and neither are the filters
 /// that an open `warns` set.
-fn filters_differ(py: Python<'_>) -> bool {
+fn filters_differ(py: Python<'_>) -> PyResult<bool> {
     let held = FILTERS
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
         .as_ref()
         .map(|held| held.clone_ref(py));
     let Some(held) = held else {
-        return false;
+        return Ok(false);
     };
-    purba_kit::filters(py)
-        .and_then(|filters| Ok(!filters.eq(held.bind(py))? && !purba_kit::set_by_warns(&filters)?))
-        .is_ok_and(|differ| differ)
+    let filters = purba_kit::filters(py)?;
+    Ok(!filters.eq(held.bind(py))? && !purba_kit::set_by_warns(&filters)?)
 }
 
 /// Puts the hook back in each place of `threading.excepthook` and

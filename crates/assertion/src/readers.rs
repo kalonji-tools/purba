@@ -1,6 +1,6 @@
 //! What a case's expectations need from the process that reads them.
 
-use pyo3::Python;
+use pyo3::{PyResult, Python};
 use std::ops::Range;
 
 /// What a reading of one expectation gave: it held, it did not hold, it
@@ -64,13 +64,23 @@ pub trait Readers: Ends {
     /// is alive, and a fork keeps only the thread that called it; or the
     /// case's process holds a file descriptor or a shared mapping of memory
     /// that it did not hold as it started, and a fork shares it.
-    fn alone(&self, py: Python<'_>, later: Range<usize>) -> Alone;
+    ///
+    /// # Errors
+    ///
+    /// Python could not list the threads, or a signal handler raised as it listed
+    /// them.
+    fn alone(&self, py: Python<'_>, later: Range<usize>) -> PyResult<Alone>;
 
     /// Names what the case replaced: a hook of the process, which it puts back,
     /// the warning filters, or the events of the watch of the paths. Gives
     /// `None` when the case replaced none.
-    fn replaced(&self, _py: Python<'_>) -> Option<Replaced> {
-        None
+    ///
+    /// # Errors
+    ///
+    /// Python could not compare the warning filters, or a signal handler raised as
+    /// it compared them.
+    fn replaced(&self, _py: Python<'_>) -> PyResult<Option<Replaced>> {
+        Ok(None)
     }
 }
 

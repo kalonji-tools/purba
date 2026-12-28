@@ -2,9 +2,9 @@ use purba_assertion::{
     Alone, Ends, Readers, Readings, Replaced, Rewrite, Stop, Swallowed, Try, Verdict, Watched,
 };
 use purba_errors::Shown;
-use pyo3::Python;
 use pyo3::exceptions::{PyImportError, PyIndexError, PyNameError, PySystemExit};
 use pyo3::types::{PyAnyMethods, PyModule, PyModuleMethods};
+use pyo3::{PyResult, Python};
 use std::fs;
 use std::ops::Range;
 use std::path::{Path, PathBuf};
@@ -667,8 +667,8 @@ impl Ends for NoReader {
 }
 
 impl Readers for NoReader {
-    fn alone(&self, _py: Python<'_>, _later: Range<usize>) -> Alone {
-        Alone::Replay
+    fn alone(&self, _py: Python<'_>, _later: Range<usize>) -> PyResult<Alone> {
+        Ok(Alone::Replay)
     }
 }
 
@@ -684,8 +684,11 @@ impl Ends for Failing {
 }
 
 impl Readers for Failing {
-    fn alone(&self, _py: Python<'_>, later: Range<usize>) -> Alone {
-        Alone::Read(later.map(|index| (index, Verdict::Fails)).collect(), None)
+    fn alone(&self, _py: Python<'_>, later: Range<usize>) -> PyResult<Alone> {
+        Ok(Alone::Read(
+            later.map(|index| (index, Verdict::Fails)).collect(),
+            None,
+        ))
     }
 }
 
@@ -765,11 +768,11 @@ impl Ends for Refusing {
 }
 
 impl Readers for Refusing {
-    fn alone(&self, _py: Python<'_>, _later: Range<usize>) -> Alone {
-        Alone::Read(
+    fn alone(&self, _py: Python<'_>, _later: Range<usize>) -> PyResult<Alone> {
+        Ok(Alone::Read(
             Vec::new(),
             Some(Stop::Refused("no process left".to_owned())),
-        )
+        ))
     }
 }
 
@@ -2697,12 +2700,12 @@ impl Ends for Replacing {
 }
 
 impl Readers for Replacing {
-    fn alone(&self, _py: Python<'_>, _later: Range<usize>) -> Alone {
-        Alone::Replay
+    fn alone(&self, _py: Python<'_>, _later: Range<usize>) -> PyResult<Alone> {
+        Ok(Alone::Replay)
     }
 
-    fn replaced(&self, _py: Python<'_>) -> Option<Replaced> {
-        Some(Replaced::Hook("sys.excepthook"))
+    fn replaced(&self, _py: Python<'_>) -> PyResult<Option<Replaced>> {
+        Ok(Some(Replaced::Hook("sys.excepthook")))
     }
 }
 

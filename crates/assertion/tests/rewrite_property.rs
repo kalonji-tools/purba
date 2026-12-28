@@ -302,8 +302,8 @@ impl purba_assertion::Readers for NoReader {
         &self,
         _py: pyo3::Python<'_>,
         _later: std::ops::Range<usize>,
-    ) -> purba_assertion::Alone {
-        purba_assertion::Alone::Replay
+    ) -> pyo3::PyResult<purba_assertion::Alone> {
+        Ok(purba_assertion::Alone::Replay)
     }
 }
 
