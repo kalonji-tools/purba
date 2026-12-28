@@ -3,6 +3,7 @@
 
 use std::sync::{Mutex, PoisonError};
 
+use crate::filters;
 use purba_assertion::Replaced;
 use pyo3::exceptions::PySystemExit;
 use pyo3::sync::PyOnceLock;
@@ -179,9 +180,36 @@ pub fn taken(py: Python<'_>) -> Option<&'static Py<Hook>> {
 /// filters, when they differ from those held, or hold them in another order.
 /// Gives `None` when neither changed.
 pub fn replaced(py: Python<'_>) -> Option<Replaced> {
-    hooks_replaced(py)
-        .map(Replaced::Hook)
-        .or_else(|| filters_differ(py).then_some(Replaced::Filters))
+    hooks_replaced(py).map(Replaced::Hook).or_else(|| {
+        let refuses = filters::mode() == filters::Mode::Main || filters::calls_refuse();
+        if refuses {
+            return filters_differ(py).then_some(Replaced::Filters);
+        }
+        settle(py);
+        None
+    })
+}
+
+/// PROTOTYPE of #1864: puts the filters back to those held, or to those of the
+/// innermost open `warns`. Gives whether code edited the list with no function
+/// of `warnings`, and notes the line that did.
+pub fn settle(py: Python<'_>) -> bool {
+    if filters::mode() == filters::Mode::Main || filters::calls_refuse() {
+        return false;
+    }
+    let called = filters::called();
+    let held = purba_kit::proto_owned(py).or_else(|| {
+        FILTERS
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .as_ref()
+            .map(|held| held.clone_ref(py))
+    });
+    let edited = held.is_some_and(|held| filters::put_back(py, held.bind(py))) && !called;
+    if edited {
+        filters::note_edit(py);
+    }
+    edited
 }
 
 /// The warning filters that a case or a load began with: a copy of

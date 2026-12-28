@@ -21,6 +21,7 @@ use purba_errors::{Shown, catch, panic};
 use purba_fixtures::Changed;
 
 use crate::facts::{Called, Expectation, Facts};
+use crate::filters;
 use crate::fork::{Forked, flush, fork, hold, pid, restore, wait};
 use crate::frame::Message;
 use crate::step::{Gives, Met};
@@ -80,6 +81,11 @@ fn live_as_zygote(
     let py = worker.py;
     // PROTOTYPE (#1802): the load speaks on the first slot's pipe.
     let mut frames = slots.remove(0);
+    crate::seeds::load(
+        py,
+        &module.path.as_path().display().to_string(),
+        Some(&module.path.at(&worker.folders.root).to_string_lossy()),
+    );
     if load {
         let before = Held::now();
         let result = crate::death::loading(|| catch("execution", || worker.load(module))); // PROTOTYPE (#1874)
@@ -574,6 +580,8 @@ fn live_as_child(
                 return Ok(());
             }
         }
+        let path = children.module.path.as_path().display().to_string();
+        crate::seeds::case(py, &format!("{path} {function} {}", named.unwrap_or("")));
         match way {
             Way::Test => {
                 let (gathered, own, step) = worker.gather(function, named, blocked, suppressed);
@@ -588,6 +596,14 @@ fn live_as_child(
             }
         }
     });
+    if pid() == own {
+        let ran = if matches!(way, Way::Test) {
+            "case"
+        } else {
+            "replay"
+        };
+        crate::seeds::told(py, &format!("{ran} {function} {}", named.unwrap_or("")));
+    }
     if pid() != own {
         exit(0);
     }
@@ -762,6 +778,10 @@ impl Readers for Forks {
 
     fn replaced(&self, py: Python<'_>) -> Option<Replaced> {
         replaced(py)
+    }
+
+    fn settle(&self, py: Python<'_>) {
+        thread::settle(py);
     }
 }
 
@@ -1012,12 +1032,20 @@ impl<'py> Worker<'py> {
             let recorder = warning::recorder(py);
             warning::show_every_warning(py);
             thread::hold_filters(py);
+            filters::install(py, &read.to_string_lossy());
             recorder.set(warning::Stage::Load(read.to_string_lossy().into_owned()));
             let (own, landed) = interrupt::calling(py, || {
                 let loaded = paths::load(py, || {
                     let shown = module.path.as_path();
                     let loaded = purba_assertion::load_shown(py, &read, shown, &module.rewrite)
                         .map_err(|err| error(&err))?;
+                    if thread::settle(py) || filters::own().is_some() {
+                        return Err(Error::project(
+                            "[hook-replaced] the module replaced the warning filters as it \
+                             loaded, and a test keeps the filters that the run began with"
+                                .to_owned(),
+                        ));
+                    }
                     if let Some(replaced) = thread::replaced(py) {
                         return Err(Error::project(format!(
                             "[hook-replaced] the module replaced {} as it loaded, and {}",
@@ -1223,13 +1251,20 @@ impl<'py> Worker<'py> {
         };
         let recorder = warning::recorder(py);
         recorder.set(warning::Stage::Build);
+        if filters::mode() != filters::Mode::Main {
+            thread::hold_filters(py);
+        }
         let (inputs, stocks) = match self.build(window, &test, named, blocked, suppressed) {
             ControlFlow::Continue(built) => built,
             ControlFlow::Break(given) => return given,
         };
         let tested = loaded.test(function);
         let before = tested.first_expectation().unwrap_or(usize::MAX);
-        thread::hold_filters(py);
+        if filters::mode() == filters::Mode::Main {
+            thread::hold_filters(py);
+        } else {
+            thread::settle(py);
+        }
         let code = test.getattr("__code__").ok();
         recorder.set(warning::Stage::Call(
             code.as_ref().map(|code| code.clone().unbind()),
@@ -1250,7 +1285,9 @@ impl<'py> Worker<'py> {
         });
         let path = watch.finish(py);
         recorder.set(warning::Stage::Undo);
+        thread::settle(py);
         landed |= self.undo(stocks);
+        let own = filters::own();
         let warned = said(self.folders, &recorder.take());
         let Watched {
             result,
@@ -1287,6 +1324,16 @@ impl<'py> Worker<'py> {
                 .map(|(check, words)| (check.to_owned(), words))
                 .collect()
         };
+        let mut form = form;
+        if let Some(line) = own {
+            form.push((
+                "hook-replaced",
+                format!(
+                    "line {line} replaced the warning filters, and a test keeps the filters \
+                     that the run began with"
+                ),
+            ));
+        }
         let facts = Facts {
             form: owned(inputs.suppressed.into_iter().chain(form).collect()),
             called,

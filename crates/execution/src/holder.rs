@@ -403,6 +403,8 @@ fn live(
     forked::call_atexit(py, "_clear");
     for name in libs {
         drop(writeln!(reply, "at\t{name}"));
+        // PROTOTYPE (#1906): a library draws from the seed of the run and its name.
+        crate::seeds::load(py, name, None);
         if let Err(why) = import(py, name, written.as_ref())
             && !all
         {
@@ -413,6 +415,14 @@ fn live(
             ));
             end_children();
             unsafe { libc::_exit(0) };
+        }
+        for held in [
+            "numpy.random",
+            "faker.generator",
+            "factory.random",
+            "model_bakery.random_gen",
+        ] {
+            crate::seeds::loaded(py, held);
         }
     }
     crate::death::out_of_zygote();

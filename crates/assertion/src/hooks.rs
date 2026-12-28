@@ -474,6 +474,10 @@ impl Read {
             _ => self.mismatched(index),
         };
         let judged = judge(check, value, other.as_ref());
+        let readers = self.state().readers;
+        if let Some(readers) = readers {
+            readers.settle(value.py());
+        }
         if let Ok(Some(judged)) = &judged
             && let Some(words) = judged.no_item()
         {
@@ -633,6 +637,10 @@ impl With {
             .map_err(|err| self.keep(py, err, "entry"))?;
         if self.piece.is_some() {
             self.read.get().state().in_pieces += 1;
+        }
+        let readers = self.read.get().state().readers;
+        if let Some(readers) = readers {
+            readers.settle(py);
         }
         Ok(entered)
     }

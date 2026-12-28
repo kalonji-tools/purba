@@ -251,7 +251,10 @@ impl Warns {
         record.set_item("record", true)?;
         let catcher = warnings.call_method("catch_warnings", (), Some(&record))?;
         let seen = catcher.call_method0("__enter__")?;
-        warnings.call_method1("simplefilter", ("always",))?;
+        OURS.store(true, std::sync::atomic::Ordering::Relaxed);
+        let always = warnings.call_method1("simplefilter", ("always",));
+        OURS.store(false, std::sync::atomic::Ordering::Relaxed);
+        always?;
         let owned = filters(py)?.call_method0("copy")?.unbind();
         OWNED
             .lock()
@@ -370,4 +373,23 @@ fn namespace_of<'py>(filename: &Bound<'py, PyAny>) -> PyResult<Option<Bound<'py,
         }
     }
     Ok(None)
+}
+
+/// PROTOTYPE of #1864: whether purba itself calls `warnings` now.
+static OURS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// PROTOTYPE of #1864: whether purba itself calls `warnings` now.
+#[must_use]
+pub fn proto_ours() -> bool {
+    OURS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// PROTOTYPE of #1864: the filters that the innermost open `warns` set.
+#[must_use]
+pub fn proto_owned(py: Python<'_>) -> Option<Py<PyAny>> {
+    OWNED
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .last()
+        .map(|owned| owned.clone_ref(py))
 }

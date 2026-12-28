@@ -71,6 +71,9 @@ pub trait Readers: Ends {
     fn replaced(&self, _py: Python<'_>) -> Option<Replaced> {
         None
     }
+
+    /// PROTOTYPE of #1864: puts the warning filters back at a boundary.
+    fn settle(&self, _py: Python<'_>) {}
 }
 
 /// What a case or a module replaced that a test keeps: the first hook of the
