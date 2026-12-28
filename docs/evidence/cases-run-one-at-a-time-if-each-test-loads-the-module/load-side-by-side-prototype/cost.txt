@@ -1,0 +1,10 @@
+2026-12-28T16:41:16Z · 22 cores · load 3.84
+none   one    median   164 ms  (164 164 164 170 172 )  20 cases: 20 passed
+none   alone  median   105 ms  (98 100 105 107 115 )  20 cases: 20 passed
+none   side   median   108 ms  (103 108 108 113 114 )  20 cases: 20 passed
+loop   one    median  1160 ms  (1136 1142 1160 1164 1206 )  20 cases: 20 passed
+loop   alone  median  1173 ms  (1138 1149 1173 1191 1208 )  20 cases: 20 passed
+loop   side   median   364 ms  (337 342 364 385 448 )  20 cases: 20 passed
+heavy  one    median  5445 ms  (5391 5427 5445 5485 5495 )  20 cases: 20 passed
+heavy  alone  median  5437 ms  (5422 5433 5437 5444 5455 )  20 cases: 20 passed
+heavy  side   median  1572 ms  (1564 1571 1572 1581 1584 )  20 cases: 20 passed

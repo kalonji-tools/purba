@@ -1,0 +1,29 @@
+test_load.py::test_1 failed
+    assert got == "mine 1\n"
+      expected  'mine 1\n'
+      reading   'mine 4\n'
+test_load.py::test_2 failed
+    assert got == "mine 2\n"
+      expected  'mine 2\n'
+      reading   'mine 4\n'
+test_load.py::test_3 failed
+    assert got == "mine 3\n"
+      expected  'mine 3\n'
+      reading   'mine 4\n'
+test_load.py::test_4 passed
+test_load.py::test_5 failed
+    assert got == "mine 5\n"
+      expected  'mine 5\n'
+      reading   'mine 8\n'
+test_load.py::test_6 failed
+    assert got == "mine 6\n"
+      expected  'mine 6\n'
+      reading   'mine 8\n'
+test_load.py::test_7 failed
+    assert got == "mine 7\n"
+      expected  'mine 7\n'
+      reading   'mine 8\n'
+test_load.py::test_8 passed
+8 cases: 2 passed, 6 failed
+rerun 6 failed: purba @.purba/failed.q
+exit 1

@@ -1,0 +1,15 @@
+of the modules that loaded: /dev/urandom | anything else
+== alone
+attrs     7bfc49e9 Python 3.13.13: 26 of 26 loaded, 22 | 0
+click     cf19179e Python 3.13.13: 43 of 43 loaded, 32 | 0
+jinja2    15206881 Python 3.13.13: 24 of 24 loaded, 22 | 0
+networkx  49ca2290 Python 3.13.13: 264 of 268 loaded, 264 | 0
+pydantic  1642a816 Python 3.13.13: 190 of 252 loaded, 182 | 0
+rich      6ac483cb Python 3.13.13: 63 of 63 loaded, 56 | 0
+== pytest-first
+attrs     7bfc49e9 Python 3.13.13: 26 of 26 loaded, 0 | 0
+click     cf19179e Python 3.13.13: 43 of 43 loaded, 0 | 0
+jinja2    15206881 Python 3.13.13: 24 of 24 loaded, 0 | 0
+networkx  49ca2290 Python 3.13.13: 264 of 268 loaded, 0 | 0
+pydantic  1642a816 Python 3.13.13: 190 of 252 loaded, 0 | 0
+rich      6ac483cb Python 3.13.13: 63 of 63 loaded, 0 | 0

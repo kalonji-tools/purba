@@ -1,0 +1,14 @@
+test_load.py::test_1 passed
+test_load.py::test_2 passed
+test_load.py::test_3 passed
+test_load.py::test_4 passed
+test_load.py::test_5 passed
+test_load.py::test_6 passed
+test_load.py::test_7 failed
+    assert got == 20000
+      expected  20000
+      reading   11635
+test_load.py::test_8 passed
+8 cases: 7 passed, 1 failed
+rerun 1 failed: purba @.purba/failed.q
+exit 1

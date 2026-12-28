@@ -1,0 +1,10 @@
+2026-12-28T16:53:19Z · 22 cores · load 4.16
+3.12.15  one     1 loads  median  1170 ms  (1166 1170 1170 1177 1185 ) 20 cases: 20 passed
+3.12.15  alone   1 loads  median   342 ms  (337 341 342 342 343 ) 20 cases: 20 passed
+3.12.15  side    1 loads  median   341 ms  (339 340 341 341 349 ) 20 cases: 20 passed
+3.13.13  one    21 loads  median  1704 ms  (1688 1688 1704 1718 1726 ) 20 cases: 20 passed
+3.13.13  alone  21 loads  median  1701 ms  (1695 1696 1701 1709 1710 ) 20 cases: 20 passed
+3.13.13  side   21 loads  median   459 ms  (452 458 459 465 468 ) 20 cases: 20 passed
+3.14.4   one    21 loads  median  1665 ms  (1664 1665 1665 1681 1692 ) 20 cases: 20 passed
+3.14.4   alone  21 loads  median  1690 ms  (1665 1666 1690 1697 1701 ) 20 cases: 20 passed
+3.14.4   side   21 loads  median   460 ms  (449 460 460 464 464 ) 20 cases: 20 passed

@@ -1,0 +1,95 @@
+Python 3.12.15 (main, Oct 14 2026, 01:05:27) [Clang 23.1.3 ]
+== thread-memory · one · loads 6×9 
+      6 8 cases: 8 passed
+== thread-memory · alone · loads 6×9 
+      6 8 cases: 8 passed
+== thread-memory · side · loads 6×9 
+      6 8 cases: 8 passed
+== thread-server · one · loads 6×9 
+      6 8 cases: 8 passed
+== thread-server · alone · loads 6×9 
+      6 8 cases: 8 passed
+== thread-server · side · loads 6×9 
+      6 8 cases: 2 passed, 6 blocked; 6 project errors
+== thread-file · one · loads 6×9 
+      6 8 cases: 8 passed
+== thread-file · alone · loads 6×9 
+      6 8 cases: 8 passed
+== thread-file · side · loads 6×9 
+      5 8 cases: 8 failed
+      1 8 cases: 4 passed, 4 failed
+== file-read · one · loads 6×9 
+      6 8 cases: 8 passed
+== file-read · alone · loads 6×9 
+      6 8 cases: 8 passed
+== file-read · side · loads 6×9 
+      6 8 cases: 8 passed
+== file-log · one · loads 6×9 
+      6 8 cases: 8 passed
+== file-log · alone · loads 6×9 
+      6 8 cases: 8 passed
+== file-log · side · loads 6×9 
+      6 8 cases: 2 passed, 6 failed
+== file-sqlite · one · loads 6×9 
+      6 8 cases: 8 passed
+== file-sqlite · alone · loads 6×9 
+      6 8 cases: 8 passed
+== file-sqlite · side · loads 6×9 
+      3 8 cases: 3 passed, 5 failed
+      2 8 cases: 4 passed, 4 failed
+      1 8 cases: 3 passed, 4 failed, 1 raised
+== file-flock · one · loads 6×9 
+      6 8 cases: 8 passed
+== file-flock · alone · loads 6×9 
+      6 8 cases: 8 passed
+== file-flock · side · loads 6×9 
+      6 8 cases: 1 passed, 7 blocked; 7 project errors
+== file-temp · one · loads 6×9 
+      6 8 cases: 8 passed
+== file-temp · alone · loads 6×9 
+      6 8 cases: 8 passed
+== file-temp · side · loads 6×9 
+      6 8 cases: 8 passed
+== file-loop · one · loads 6×9 
+      6 8 cases: 8 passed
+== file-loop · alone · loads 6×9 
+      6 8 cases: 8 passed
+== file-loop · side · loads 6×9 
+      6 8 cases: 8 passed
+== file-port · one · loads 6×9 
+      6 8 cases: 8 passed
+== file-port · alone · loads 6×9 
+      6 8 cases: 8 passed
+== file-port · side · loads 6×9 
+      6 8 cases: 1 passed, 7 blocked; 7 project errors
+== map-anon · one · loads 6×9 
+      6 8 cases: 8 passed
+== map-anon · alone · loads 6×9 
+      6 8 cases: 8 passed
+== map-anon · side · loads 6×9 
+      6 8 cases: 8 passed
+== map-file · one · loads 6×9 
+      6 8 cases: 8 passed
+== map-file · alone · loads 6×9 
+      6 8 cases: 8 passed
+== map-file · side · loads 6×9 
+      6 8 cases: 8 failed
+== map-lock · one · loads 6×9 
+      6 8 cases: 8 passed
+== map-lock · alone · loads 6×9 
+      6 8 cases: 8 passed
+== map-lock · side · loads 6×9 
+      6 8 cases: 8 passed
+== loop-and-rewrite · one · loads 6×9 
+      6 8 cases: 8 passed
+== loop-and-rewrite · alone · loads 6×9 
+      6 8 cases: 8 passed
+== loop-and-rewrite · side · loads 6×9 
+      5 8 cases: 8 passed
+      1 8 cases: 7 passed, 1 failed
+== port-replay · one · loads 6×17 
+      6 8 cases: 8 passed
+== port-replay · alone · loads 6×17 
+      6 8 cases: 8 passed
+== port-replay · side · loads 4×10 2×11 
+      6 8 cases: 1 passed, 7 blocked; 7 project errors

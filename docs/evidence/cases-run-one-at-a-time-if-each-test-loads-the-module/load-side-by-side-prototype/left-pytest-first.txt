@@ -1,0 +1,676 @@
+attrs {"file": "tests/test_cmp.py", "fds": [], "maps": [], "threads": [], "children": 0}
+attrs {"file": "tests/test_config.py", "fds": [], "maps": [], "threads": [], "children": 0}
+attrs {"file": "tests/test_annotations.py", "fds": [], "maps": [], "threads": [], "children": 0}
+attrs {"file": "tests/test_converters.py", "fds": [], "maps": [], "threads": [], "children": 0}
+attrs {"file": "tests/test_compat.py", "fds": [], "maps": [], "threads": [], "children": 0}
+attrs {"file": "tests/test_abc.py", "fds": [], "maps": [], "threads": [], "children": 0}
+attrs {"file": "bench/test_benchmarks.py", "fds": [], "maps": [], "threads": [], "children": 0}
+attrs {"file": "tests/test_3rd_party.py", "fds": [], "maps": [], "threads": [], "children": 0}
+attrs {"file": "tests/test_forward_references.py", "fds": [], "maps": [], "threads": [], "children": 0}
+attrs {"file": "tests/test_filters.py", "fds": [], "maps": [], "threads": [], "children": 0}
+attrs {"file": "tests/test_import.py", "fds": [], "maps": [], "threads": [], "children": 0}
+attrs {"file": "tests/test_hooks.py", "fds": [], "maps": [], "threads": [], "children": 0}
+attrs {"file": "tests/test_funcs.py", "fds": [], "maps": [], "threads": [], "children": 0}
+attrs {"file": "tests/test_init_subclass.py", "fds": [], "maps": [], "threads": [], "children": 0}
+attrs {"file": "tests/test_dunders.py", "fds": [], "maps": [], "threads": [], "children": 0}
+attrs {"file": "tests/test_packaging.py", "fds": [], "maps": [], "threads": [], "children": 0}
+attrs {"file": "tests/test_functional.py", "fds": [], "maps": [], "threads": [], "children": 0}
+attrs {"file": "tests/test_pattern_matching.py", "fds": [], "maps": [], "threads": [], "children": 0}
+attrs {"file": "tests/test_next_gen.py", "fds": [], "maps": [], "threads": [], "children": 0}
+attrs {"file": "tests/test_setattr.py", "fds": [], "maps": [], "threads": [], "children": 0}
+attrs {"file": "tests/test_make.py", "fds": [], "maps": [], "threads": [], "children": 0}
+attrs {"file": "tests/test_pyright.py", "fds": [], "maps": [], "threads": [], "children": 0}
+attrs {"file": "tests/test_validators.py", "fds": [], "maps": [], "threads": [], "children": 0}
+attrs {"file": "tests/test_slots.py", "fds": [], "maps": [], "threads": [], "children": 0}
+attrs {"file": "tests/test_utils.py", "fds": [], "maps": [], "threads": [], "children": 0}
+attrs {"file": "tests/test_version_info.py", "fds": [], "maps": [], "threads": [], "children": 0}
+click {"file": "tests/test_basic.py", "fds": [], "maps": [], "threads": [], "children": 0}
+click {"file": "tests/test_abort_interrupt.py", "fds": [], "maps": [], "threads": [], "children": 0}
+click {"file": "tests/test_chain.py", "fds": [], "maps": [], "threads": [], "children": 0}
+click {"file": "tests/test_arguments.py", "fds": [], "maps": [], "threads": [], "children": 0}
+click {"file": "tests/test_commands.py", "fds": [], "maps": [], "threads": [], "children": 0}
+click {"file": "tests/test_command_decorators.py", "fds": [], "maps": [], "threads": [], "children": 0}
+click {"file": "tests/test_context.py", "fds": [], "maps": [], "threads": [], "children": 0}
+click {"file": "tests/test_compat.py", "fds": [], "maps": [], "threads": [], "children": 0}
+click {"file": "tests/test_defaults.py", "fds": [], "maps": [], "threads": [], "children": 0}
+click {"file": "tests/test_custom_classes.py", "fds": [], "maps": [], "threads": [], "children": 0}
+click {"file": "tests/test_formatting.py", "fds": [], "maps": [], "threads": [], "children": 0}
+click {"file": "tests/test_info_dict.py", "fds": [], "maps": [], "threads": [], "children": 0}
+click {"file": "tests/test_imports.py", "fds": [], "maps": [], "threads": [], "children": 0}
+click {"file": "tests/test_exceptions/test_FileError.py", "fds": [], "maps": [], "threads": [], "children": 0}
+click {"file": "tests/test_normalization.py", "fds": [], "maps": [], "threads": [], "children": 0}
+click {"file": "tests/test_deprecations.py", "fds": [], "maps": [], "threads": [], "children": 0}
+click {"file": "tests/test_options.py", "fds": [], "maps": [], "threads": [], "children": 0}
+click {"file": "tests/test_stream_lifecycle.py", "fds": [], "maps": [], "threads": [], "children": 0}
+click {"file": "tests/test_parser.py", "fds": [], "maps": [], "threads": [], "children": 0}
+click {"file": "tests/test_shell_completion.py", "fds": [], "maps": [], "threads": [], "children": 0}
+click {"file": "tests/test_testing.py", "fds": [], "maps": [], "threads": [], "children": 0}
+click {"file": "tests/test_types/test_convert_type.py", "fds": [], "maps": [], "threads": [], "children": 0}
+click {"file": "tests/test_termui.py", "fds": [], "maps": [], "threads": [], "children": 0}
+click {"file": "tests/test_types/test_Choice.py", "fds": [], "maps": [], "threads": [], "children": 0}
+click {"file": "tests/test_types/test_File.py", "fds": [], "maps": [], "threads": [], "children": 0}
+click {"file": "tests/test_types/test_FloatRange.py", "fds": [], "maps": [], "threads": [], "children": 0}
+click {"file": "tests/test_types/test_Path.py", "fds": [], "maps": [], "threads": [], "children": 0}
+click {"file": "tests/test_types/test_IntRange.py", "fds": [], "maps": [], "threads": [], "children": 0}
+click {"file": "tests/test_types/test_ParamType.py", "fds": [], "maps": [], "threads": [], "children": 0}
+click {"file": "tests/test_types/test_FuncParamType.py", "fds": [], "maps": [], "threads": [], "children": 0}
+click {"file": "tests/test_utils/test_confirm.py", "fds": [], "maps": [], "threads": [], "children": 0}
+click {"file": "tests/test_utils/test__detect_program_name.py", "fds": [], "maps": [], "threads": [], "children": 0}
+click {"file": "tests/test_utils/test_echo.py", "fds": [], "maps": [], "threads": [], "children": 0}
+click {"file": "tests/test_utils/test_KeepOpenFile.py", "fds": [], "maps": [], "threads": [], "children": 0}
+click {"file": "tests/test_utils/test__expand_args.py", "fds": [], "maps": [], "threads": [], "children": 0}
+click {"file": "tests/test_utils/test_echo_via_pager.py", "fds": [], "maps": [], "threads": [], "children": 0}
+click {"file": "tests/test_utils/test_make_default_short_help.py", "fds": [], "maps": [], "threads": [], "children": 0}
+click {"file": "tests/test_utils/test_format_filename.py", "fds": [], "maps": [], "threads": [], "children": 0}
+click {"file": "tests/test_utils/test_open_file.py", "fds": [], "maps": [], "threads": [], "children": 0}
+click {"file": "tests/test_utils/test_LazyFile.py", "fds": [], "maps": [], "threads": [], "children": 0}
+click {"file": "tests/test_utils/test_prompt.py", "fds": [], "maps": [], "threads": [], "children": 0}
+click {"file": "tests/test_utils/test_sentinel.py", "fds": [], "maps": [], "threads": [], "children": 0}
+click {"file": "tests/test_utils/test_style.py", "fds": [], "maps": [], "threads": [], "children": 0}
+jinja2 {"file": "tests/test_api.py", "fds": [], "maps": [], "threads": [], "children": 0}
+jinja2 {"file": "examples/basic/test_loop_filter.py", "fds": [], "maps": [], "threads": [], "children": 0}
+jinja2 {"file": "examples/basic/test_filter_and_linestatements.py", "fds": [], "maps": [], "threads": [], "children": 0}
+jinja2 {"file": "tests/test_bytecode_cache.py", "fds": [], "maps": [], "threads": [], "children": 0}
+jinja2 {"file": "tests/test_compile.py", "fds": [], "maps": [], "threads": [], "children": 0}
+jinja2 {"file": "tests/test_core_tags.py", "fds": [], "maps": [], "threads": [], "children": 0}
+jinja2 {"file": "tests/test_async.py", "fds": [], "maps": [], "threads": [], "children": 0}
+jinja2 {"file": "tests/test_debug.py", "fds": [], "maps": [], "threads": [], "children": 0}
+jinja2 {"file": "tests/test_filters.py", "fds": [], "maps": [], "threads": [], "children": 0}
+jinja2 {"file": "tests/test_async_filters.py", "fds": [], "maps": [], "threads": [], "children": 0}
+jinja2 {"file": "tests/test_idtracking.py", "fds": [], "maps": [], "threads": [], "children": 0}
+jinja2 {"file": "tests/test_ext.py", "fds": [], "maps": [], "threads": [], "children": 0}
+jinja2 {"file": "tests/test_imports.py", "fds": [], "maps": [], "threads": [], "children": 0}
+jinja2 {"file": "tests/test_inheritance.py", "fds": [], "maps": [], "threads": [], "children": 0}
+jinja2 {"file": "tests/test_lexnparse.py", "fds": [], "maps": [], "threads": [], "children": 0}
+jinja2 {"file": "tests/test_loader.py", "fds": [], "maps": [], "threads": [], "children": 0}
+jinja2 {"file": "tests/test_pickle.py", "fds": [], "maps": [], "threads": [], "children": 0}
+jinja2 {"file": "tests/test_nativetypes.py", "fds": [], "maps": [], "threads": [], "children": 0}
+jinja2 {"file": "tests/test_regression.py", "fds": [], "maps": [], "threads": [], "children": 0}
+jinja2 {"file": "tests/test_nodes.py", "fds": [], "maps": [], "threads": [], "children": 0}
+jinja2 {"file": "tests/test_runtime.py", "fds": [], "maps": [], "threads": [], "children": 0}
+jinja2 {"file": "tests/test_security.py", "fds": [], "maps": [], "threads": [], "children": 0}
+jinja2 {"file": "tests/test_tests.py", "fds": [], "maps": [], "threads": [], "children": 0}
+jinja2 {"file": "tests/test_utils.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/approximation/tests/test_clique.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/approximation/tests/test_approx_clust_coeff.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/approximation/tests/test_density.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/approximation/tests/test_distance_measures.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/approximation/tests/test_connectivity.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/approximation/tests/test_dominating_set.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/approximation/tests/test_kcomponents.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/approximation/tests/test_matching.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/approximation/tests/test_maxcut.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/approximation/tests/test_traveling_salesman.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/approximation/tests/test_ramsey.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/approximation/tests/test_steinertree.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/approximation/tests/test_treewidth.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/approximation/tests/test_vertex_cover.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/assortativity/tests/base_test.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/assortativity/tests/test_connectivity.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/assortativity/tests/test_pairs.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/assortativity/tests/test_neighbor_degree.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/bipartite/tests/test_basic.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/assortativity/tests/test_mixing.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/assortativity/tests/test_correlation.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/bipartite/tests/test_cluster.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/bipartite/tests/test_centrality.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/bipartite/tests/test_community.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/bipartite/tests/test_covering.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/bipartite/tests/test_edgelist.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/bipartite/tests/test_extendability.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/bipartite/tests/test_matching.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/bipartite/tests/test_generators.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/bipartite/tests/test_project.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/bipartite/tests/test_link_analysis.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/bipartite/tests/test_redundancy.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/bipartite/tests/test_matrix.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/centrality/tests/test_betweenness_centrality.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/centrality/tests/test_betweenness_centrality_subset.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/centrality/tests/test_closeness_centrality.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/bipartite/tests/test_spectral_bipartivity.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/centrality/tests/test_current_flow_betweenness_centrality.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/centrality/tests/test_current_flow_closeness.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/centrality/tests/test_current_flow_betweenness_centrality_subset.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/centrality/tests/test_degree_centrality.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/centrality/tests/test_dispersion.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/centrality/tests/test_katz_centrality.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/centrality/tests/test_harmonic_centrality.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/centrality/tests/test_laplacian_centrality.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/centrality/tests/test_eigenvector_centrality.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/centrality/tests/test_percolation_centrality.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/centrality/tests/test_load_centrality.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/centrality/tests/test_reaching.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/centrality/tests/test_voterank.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/centrality/tests/test_second_order_centrality.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/community/tests/test_asyn_fluid.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/coloring/tests/test_coloring.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/centrality/tests/test_trophic.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/centrality/tests/test_group.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/community/tests/test_bipartitions.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/centrality/tests/test_subgraph.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/community/tests/test_centrality.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/community/tests/test_kclique.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/community/tests/test_local.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/community/tests/test_lukes.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/community/tests/test_label_propagation.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/community/tests/test_divisive.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/community/tests/test_leiden.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/community/tests/test_louvain.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/community/tests/test_modularity_max.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/community/tests/test_utils.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/components/tests/test_connected.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/community/tests/test_quality.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/components/tests/test_attracting.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/components/tests/test_biconnected.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/components/tests/test_weakly_connected.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/components/tests/test_semiconnected.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/components/tests/test_strongly_connected.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/connectivity/tests/test_connectivity.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/connectivity/tests/test_cuts.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/connectivity/tests/test_edge_kcomponents.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/connectivity/tests/test_disjoint_paths.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/connectivity/tests/test_edge_augmentation.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/connectivity/tests/test_kcomponents.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/connectivity/tests/test_kcutsets.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/flow/tests/test_maxflow_large_graph.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/connectivity/tests/test_stoer_wagner.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/flow/tests/test_gomory_hu.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/flow/tests/test_maxflow.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/flow/tests/test_mincost.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/flow/tests/test_networksimplex.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/isomorphism/tests/test_common.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/isomorphism/tests/test_isomorphism.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/isomorphism/tests/test_isomorphvf2.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/isomorphism/tests/test_match_helpers.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/isomorphism/tests/test_ismags.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/isomorphism/tests/test_temporalisomorphvf2.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/isomorphism/tests/test_tree_isomorphism.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/isomorphism/tests/test_vf2pp_helpers.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/isomorphism/tests/test_vf2pp.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/isomorphism/tests/test_vf2userfunc.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/operators/tests/test_all.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/operators/tests/test_binary.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/link_analysis/tests/test_hits.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/minors/tests/test_contraction.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/operators/tests/test_product.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/shortest_paths/tests/test_astar.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/link_analysis/tests/test_pagerank.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/operators/tests/test_unary.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/shortest_paths/tests/test_dense_numpy.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/shortest_paths/tests/test_generic.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/shortest_paths/tests/test_dense.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/shortest_paths/tests/test_weighted.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_boundary.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/shortest_paths/tests/test_unweighted.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_broadcasting.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_asteroidal.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_bridges.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_chains.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_cluster.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_clique.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_chordal.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_covering.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_distance_measures.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_cuts.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_cycles.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_communicability.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_dag.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_core.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_distance_regular.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_dominating.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_d_separation.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_dominance.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_efficiency.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_euler.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_hybrid.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_graph_hashing.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_isolate.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_graphical.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_link_prediction.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_mis.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_hierarchy.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_matching.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_lowest_common_ancestors.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_max_weight_clique.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_node_classification.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_moral.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_non_randomness.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_perfect_graph.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_planar_drawing.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_planarity.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_polynomials.py", "raised": "Skipped: could not import 'sympy': No module named 'sympy'", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_reciprocity.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_richclub.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_regular.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_similarity.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_sparsifiers.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_smallworld.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_smetric.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_simple_paths.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_summarization.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_structuralholes.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_time_dependent.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_threshold.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_tournament.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_swap.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_triads.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_vitality.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/traversal/tests/test_beamsearch.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_wiener.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/traversal/tests/test_bfs.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_walks.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tests/test_voronoi.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/traversal/tests/test_edgedfs.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/traversal/tests/test_dfs.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/traversal/tests/test_edgebfs.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tree/tests/test_decomposition.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tree/tests/test_coding.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tree/tests/test_branchings.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tree/tests/test_mst.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tree/tests/test_distance_measures.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tree/tests/test_operations.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/classes/tests/test_digraph_historical.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/algorithms/tree/tests/test_recognition.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/classes/tests/test_coreviews.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/classes/tests/test_digraph.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/classes/tests/test_function.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/classes/tests/test_filters.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/classes/tests/test_graph_historical.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/classes/tests/test_graph.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/classes/tests/test_multidigraph.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/classes/tests/test_graphviews.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/classes/tests/test_reportviews.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/classes/tests/test_special.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/classes/tests/test_multigraph.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/classes/tests/test_subgraphviews.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/drawing/tests/test_image_comparison_pylab_mpl.py", "raised": "Skipped: could not import 'pytest_mpl': No module named 'pytest_mpl'", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/drawing/tests/test_latex.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/drawing/tests/test_agraph.py", "raised": "Skipped: could not import 'pygraphviz': No module named 'pygraphviz'", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/generators/tests/test_atlas.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/drawing/tests/test_pydot.py", "raised": "Skipped: could not import 'pydot': No module named 'pydot'", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/drawing/tests/test_layout.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/generators/tests/test_cographs.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/generators/tests/test_classic.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/generators/tests/test_community.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/generators/tests/test_degree_seq.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/generators/tests/test_ego.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/generators/tests/test_directed.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/generators/tests/test_expanders.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/generators/tests/test_duplication.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/generators/tests/test_harary_graph.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/generators/tests/test_geometric.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/generators/tests/test_intersection.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/drawing/tests/test_pylab.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/generators/tests/test_interval_graph.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/generators/tests/test_lattice.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/generators/tests/test_internet_as_graphs.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/generators/tests/test_joint_degree_seq.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/generators/tests/test_mycielski.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/generators/tests/test_random_clustered.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/generators/tests/test_nonisomorphic_trees.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/generators/tests/test_random_graphs.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/generators/tests/test_line.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/generators/tests/test_stochastic.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/generators/tests/test_small.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/generators/tests/test_trees.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/generators/tests/test_sudoku.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/generators/tests/test_spectral_graph_forge.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/generators/tests/test_triads.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/generators/tests/test_time_series.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/linalg/tests/test_algebraic_connectivity.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/linalg/tests/test_attrmatrix.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/linalg/tests/test_bethehessian.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/readwrite/json_graph/tests/test_cytoscape.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/linalg/tests/test_graphmatrix.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/linalg/tests/test_laplacian.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/linalg/tests/test_spectrum.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/linalg/tests/test_modularity.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/readwrite/json_graph/tests/test_adjacency.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/readwrite/json_graph/tests/test_node_link.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/readwrite/json_graph/tests/test_tree.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/readwrite/tests/test_edgelist.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/readwrite/tests/test_adjlist.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/readwrite/tests/test_gml.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/readwrite/tests/test_graph6.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/readwrite/tests/test_leda.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/readwrite/tests/test_gexf.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/readwrite/tests/test_graphml.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/readwrite/tests/test_pajek.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/readwrite/tests/test_text.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/readwrite/tests/test_sparse6.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/tests/test_exceptions.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/readwrite/tests/test_p2g.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/tests/test_all_random_functions.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/tests/test_convert_scipy.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/tests/test_convert_numpy.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/tests/test_convert.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/tests/test_convert_pandas.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/tests/test_import.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/tests/test_lazy_imports.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/tests/test_relabel.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/tests/test_removed_functions_exception_messages.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/utils/tests/test_decorators.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/utils/tests/test_config.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/utils/tests/test_heaps.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/utils/tests/test_misc.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/utils/tests/test__init.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/utils/tests/test_backends.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/utils/tests/test_random_sequence.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/utils/tests/test_mapped_queue.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/utils/tests/test_rcm.py", "fds": [], "maps": [], "threads": [], "children": 0}
+networkx {"file": "networkx/utils/tests/test_unionfind.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/benchmarks/test_serialization_micro.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/benchmarks/test_nested_benchmark.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/benchmarks/test_complete_benchmark.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/serializers/test_bytes.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/benchmarks/test_micro_benchmarks.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/serializers/test_any.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/serializers/test_datetime.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/serializers/test_complex.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/serializers/test_dataclasses.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/serializers/test_core_schema_as_ser_schema.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/serializers/test_definitions.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/serializers/test_counter.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/serializers/test_decimal.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/serializers/test_definitions_recursive.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/serializers/test_deque.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/serializers/test_enum.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/serializers/test_format.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/serializers/test_frozendict.py", "raised": "Skipped: The `frozendict` builtin type is only available in Python 3.15+", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/serializers/test_dict.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/serializers/test_functions.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/serializers/test_infer.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/serializers/test_generator.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/serializers/test_literal.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/serializers/test_json.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/serializers/test_json_or_python.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/serializers/test_missing_sentinel.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/serializers/test_list_tuple.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/serializers/test_model_root.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/serializers/test_model.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/serializers/test_none.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/serializers/test_nullable.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/serializers/test_ordered_dict.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/serializers/test_pickling.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/serializers/test_other.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/serializers/test_serialize_as_any.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/serializers/test_set_frozenset.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/serializers/test_simple.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/serializers/test_string.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/serializers/test_timedelta.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/serializers/test_typed_dict.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/serializers/test_union.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/serializers/test_url.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/test_build.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/serializers/test_uuid.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/test_custom_errors.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/test_config.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/test_hypothesis.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/test_garbage_collection.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/test_errors.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/test_isinstance.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/test_json.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/test_docstrings.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/test_misc.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/test_prebuilt.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/test_typing.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/test_schema_functions.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/test_tzinfo.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/arguments_v3/test_alias.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/arguments_v3/test_build_errors.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/arguments_v3/test_extra.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/arguments_v3/test_keyword_only.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/arguments_v3/test_positional_only.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/arguments_v3/test_general.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/arguments_v3/test_positional_or_keyword.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/arguments_v3/test_var_kwargs_uniform.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_bool.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/arguments_v3/test_var_kwargs_unpacked_typed_dict.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/arguments_v3/test_var_args.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_bytes.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_arguments.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_callable.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_allow_partial.py", "raised": "ModuleNotFoundError: No module named 'inline_snapshot'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_call.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_complex.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_chain.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_counter.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_dataclasses.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_custom_error.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_date.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_decimal.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_definitions.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_dict.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_datetime.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_definitions_recursive.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_enums.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_float.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_deque.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_frozendict.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_frozenset.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_generator.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_int.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_function.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_is_instance.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_json_or_python.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_is_subclass.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_json.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_list.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_missing_sentinel.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_literal.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_lax_or_strict.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_model_init.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_model.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_model_root.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_model_fields.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_none.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_nullable.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_pickling.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_ordered_dict.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_set.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_string.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_timedelta.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_tagged_union.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_time.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_tuple.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_typed_dict.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_union.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_url.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/benchmarks/library_startup/test_library_startup.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_uuid.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "pydantic-core/tests/validators/test_with_default.py", "raised": "ModuleNotFoundError: No module named 'hypothesis'", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/benchmarks/test_attribute_access.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/benchmarks/test_imports.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/benchmarks/test_discriminated_unions.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/benchmarks/test_fastapi_startup_generics.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/benchmarks/test_fastapi_startup_simple.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/benchmarks/test_json_escapes.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/benchmarks/test_model_extra_validation.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/benchmarks/test_isinstance.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/benchmarks/test_model_schema_generation.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/benchmarks/test_model_eq.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/benchmarks/test_model_schema_generation_recursive.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/benchmarks/test_model_serialization.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/benchmarks/test_north_star.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/benchmarks/test_model_validation.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/mypy/test_mypy.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/plugin/test_plugin.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/benchmarks/test_validators_build.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/benchmarks/test_regex.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_abc.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_allow_partial.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_annotation_fast_path.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_callable.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_aliases.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_assert_in_validators.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_annotated.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_color.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_computed_fields.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_config.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_dataclasses.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_construction.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_create_model.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_decorators.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_datetime.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_deferred_annotations.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_deprecated.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_deprecated_fields.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_docs_extraction.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_dunder_all.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_deprecated_validate_arguments.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_errors.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_edge_cases.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_exports.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_experimental_arguments_schema.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_forward_ref.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_fields.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_internal.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_freethreaded.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_generics.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_docs.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_lazy_imports.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_json_schema.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_migration.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_main.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_missing_sentinel.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_meta.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_json.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_model_signature.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_model_validator.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_networks.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_parse.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_networks_ipaddress.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_pipeline.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_rich_repr.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_plugin_loader.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_plugins.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_pickle.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_root_model.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_private_attributes.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_schema_gather.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_strict.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_serialize_as_any.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_structural_pattern_matching.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_titles.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_tools.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_serialize.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_type_alias_type.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_type_adapter.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_type_hints.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_types_self.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_types_payment_card_number.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_types_typeddict.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_typing.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_types.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_v1.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_validation_context.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_validate_call.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_warnings.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_validators_dataclass.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_version.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_validators.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/test_utils.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/types/test_bytes.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/types/test_bool.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/types/test_complex.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/types/test_date.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/types/test_counter.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/types/test_decimal.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/types/test_datetime.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/types/test_defaultdict.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/types/test_ellipsis.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/types/test_fixed_schema_handlers.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/types/test_deque.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/types/test_enum.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/types/test_dict.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/types/test_float.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/types/test_fraction.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/types/test_frozendict.py", "raised": "Skipped: The `frozendict` builtin type is only available in Python 3.15+", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/types/test_frozenset.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/types/test_int.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/types/test_literal.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/types/test_list.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/types/test_iterable.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/types/test_mapping.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/types/test_namedtuple.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/types/test_model.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/types/test_path.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/types/test_ordered_dict.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/types/test_pattern.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/types/test_scalar_schema_copy.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/types/test_none.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/types/test_set.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/types/test_scalar_schema_fast_paths.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/types/test_str.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/types/test_timedelta.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/types/test_sequence.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/types/test_uuid.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/types/test_tuple.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/types/test_time.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/types/unions/test_direct_schema.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_align.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/types/unions/test_union.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_block_bar.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_bar.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/types/test_zoneinfo.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_ansi.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_cells.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_box.py", "fds": [], "maps": [], "threads": [], "children": 0}
+pydantic {"file": "tests/types/unions/test_discriminated_union.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_card.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_color_triplet.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_color.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_columns_align.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_columns.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_constrain.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_containers.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_control.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_console.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_emoji.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_filesize.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_file_proxy.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_getfileno.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_highlighter.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_json.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_inspect.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_jupyter.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_layout.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_live.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_live_render.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_log.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_logging.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_markup.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_markdown_no_hyperlinks.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_markdown.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_null_file.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_measure.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_padding.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_palette.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_pick.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_protocol.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_panel.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_pretty.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_ratio.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_progress.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_rule.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_prompt.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_rule_in_table.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_repr.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_screen.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_rich_print.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_stack.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_segment.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_style.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_spinner.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_status.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_syntax.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_styled.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_table.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_theme.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_tools.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_text.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_tree.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_unicode_data.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_traceback.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_windows_renderer.py", "fds": [], "maps": [], "threads": [], "children": 0}
+rich {"file": "tests/test_win32_console.py", "fds": [], "maps": [], "threads": [], "children": 0}

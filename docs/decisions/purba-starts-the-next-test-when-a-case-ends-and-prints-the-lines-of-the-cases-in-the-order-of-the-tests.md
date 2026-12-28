@@ -39,7 +39,7 @@ With the lines in the order of the tests, a run at N=4 gave the screen of N=1.
 No build lands on today's execution.
 
 - **A test that takes a stock still starts after each earlier case ends.** [A case that takes a stock runs alone](a-case-that-takes-a-stock-runs-alone.md#decision-outcome) holds that rule.
-- **After a load that leaves a process alive, each case starts after the case before it, and each replay of that case, ends.** [Cases run one at a time if a load leaves a process alive](cases-run-one-at-a-time-if-a-load-leaves-a-process-alive.md#decision-outcome) holds that rule.
+- **After a load that makes each test load the module, each case starts after the case before it, and each replay of that case, ends.** [Cases run one at a time if each test loads the module](cases-run-one-at-a-time-if-each-test-loads-the-module.md#decision-outcome) holds that rule.
 - **No line says that purba waits for a case.** A case that hangs holds the line of each later case until the time limit stops the case that hangs. A folder with tests that hang gave the same output at N=1, N=4 and N=16 under a time limit. At N=1, a case that hangs holds the run in the same way.
 - **A second interrupt prints the lines that wait, as [an interrupted run prints its count, and dies by the signal](an-interrupted-run-prints-its-count-and-dies-by-the-signal.md#decision-outcome) says.**
 
