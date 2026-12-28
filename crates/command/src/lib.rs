@@ -263,7 +263,9 @@ pub fn run_with(
     }
     // An interrupted run leaves the failures of the run before it.
     if purba_execution::interrupted() {
-        return Ok(report.finish()?);
+        let finished = report.finish();
+        purba_execution::end_if_killed(); // PROTOTYPE (#1808)
+        return Ok(finished?);
     }
     record(&root, report.failures(), report.stopped_code())?;
     Ok(report.finish_with_rerun(FAILED)?)

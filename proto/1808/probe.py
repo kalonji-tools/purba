@@ -29,6 +29,7 @@ SCENARIOS = {
     "two breakpoints, N=4": ("turns", 4, [PROMPT, 1.0, "p name\n", PROMPT, "c\n", PROMPT, "p name\n", PROMPT, "c\n"], ""),
     "two breakpoints, N=16": ("turns", 16, [PROMPT, 1.0, "p name\n", PROMPT, "c\n", PROMPT, "p name\n", PROMPT, "c\n"], ""),
     "two cases of one test, N=4": ("sampled", 4, [PROMPT, "p text\n", PROMPT, "c\n", PROMPT, "p text\n", PROMPT, "c\n"], ""),
+    "one test stops twice, N=4": ("twice", 4, [PROMPT, "p total\n", PROMPT, "c\n", PROMPT, "p total\n", PROMPT, "c\n"], ""),
     "two cases of one test, N=1": ("sampled", 1, [PROMPT, "p text\n", PROMPT, "c\n", PROMPT, "p text\n", PROMPT, "c\n"], ""),
     "ctrl-c twice, N=4": ("hangs", 4, [1.0, "\x03", SAID, 0.5, "\x03"], ""),
     "ctrl-c twice, N=1": ("hangs", 1, [1.0, "\x03", SAID, 0.5, "\x03"], ""),

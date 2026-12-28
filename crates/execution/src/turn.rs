@@ -152,8 +152,16 @@ extern "C" fn late(_: i32) {
     crate::interrupt::end_by(SECOND.load(SeqCst));
 }
 
-/// Lives while purba reads the cases of a module. Its end is purba's end, once
-/// a second interrupt came.
+/// Ends purba by the second interrupt's signal, if one came. purba calls it once
+/// its count printed.
+pub fn end_if_killed() {
+    if killed() {
+        crate::interrupt::end_by(SECOND.load(SeqCst));
+    }
+}
+
+/// Lives while purba reads the cases of a module. From its end on, purba prints
+/// what is left of the report, and a third interrupt ends it at once.
 pub struct Reading;
 
 impl Reading {
@@ -166,8 +174,5 @@ impl Reading {
 impl Drop for Reading {
     fn drop(&mut self) {
         READS.store(false, SeqCst);
-        if killed() {
-            crate::interrupt::end_by(SECOND.load(SeqCst));
-        }
     }
 }

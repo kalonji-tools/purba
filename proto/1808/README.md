@@ -5,8 +5,8 @@ It stands on `proto/1807-interrupt-each-case`, with the held output of `proto/18
 
 - One case at a time has the terminal. A case at `breakpoint()` waits until no other case has it and purba has no line ready to print. It keeps the terminal until it ends.
 - Meanwhile the other cases run, and purba prints no line.
-- A line above the prompt names the case. `PURBA_PROTO_NAMES` sets its words, where `{}` is the case.
-- At a second interrupt, purba kills each process of the run, prints the line of each case that started, in the order of the tests, and dies by that signal. An alarm ends it after 1 s.
+- A line above the prompt names the case, at each `breakpoint()`. `PURBA_PROTO_NAMES` sets its words, where `{}` is the case.
+- At a second interrupt, purba kills each process of the run, prints the line of each case that started, in the order of the tests, prints the count, and dies by that signal. An alarm ends it after 1 s.
 
 `crates/execution/src/turn.rs` holds the turns and the second interrupt, and `held.rs` holds the text and the prompt.
 

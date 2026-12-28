@@ -204,7 +204,7 @@ fn run<T: Clone + Display, B>(
     // reached the zygote. A stock that a case leaves blocks no test asked
     // before its outcome came.
     let n = crate::zygote::slots();
-    // PROTOTYPE (#1808): after a second interrupt, purba dies as this drops.
+    // PROTOTYPE (#1808): see `turn::second`.
     let _reading = crate::turn::Reading::start();
     // PROTOTYPE: read, and so remove, the zygote's names of the stock tests at any N.
     let _ = zygote.takes_stock("");

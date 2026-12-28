@@ -35,7 +35,8 @@ fn settings() -> &'static Settings {
         shows: std::env::var("PURBA_PROTO_SHOW").is_ok_and(|shows| shows == "1"),
         folder: std::env::temp_dir(),
         terminal: unsafe { libc::isatty(0) } == 1,
-        names: std::env::var("PURBA_PROTO_NAMES").unwrap_or_else(|_| "{} stops".to_owned()),
+        names: std::env::var("PURBA_PROTO_NAMES")
+            .unwrap_or_else(|_| "{} in the debugger".to_owned()),
     })
 }
 
@@ -352,12 +353,17 @@ fn hook(py: Python<'_>) -> PyResult<()> {
 /// names the case there, and shows what it wrote so far. Does nothing when
 /// purba's stdin is no terminal.
 fn give(py: Python<'_>) -> PyResult<()> {
-    if !settings().terminal || GIVEN.load(SeqCst) {
+    if !settings().terminal {
         return Ok(());
     }
     let Ok(mut tty) = OpenOptions::new().read(true).write(true).open("/dev/tty") else {
         return Ok(());
     };
+    if GIVEN.load(SeqCst) {
+        crate::fork::flush(py);
+        name_the_case(&mut tty);
+        return Ok(());
+    }
     let owner = OWNER.load(SeqCst);
     if owner > 0 {
         crate::turn::take(py, owner)?;
@@ -377,6 +383,13 @@ fn give(py: Python<'_>) -> PyResult<()> {
         drop(held.set_len(0));
     }
     point(&tty, &[0, 1, 2]);
+    name_the_case(&mut tty);
+    drop(tty.write_all(&wrote));
+    Ok(())
+}
+
+/// Writes the line that names this process's case, if it runs one.
+fn name_the_case(tty: &mut File) {
     let names = &settings().names;
     if let Ok(name) = NAME.lock()
         && !names.is_empty()
@@ -384,6 +397,4 @@ fn give(py: Python<'_>) -> PyResult<()> {
     {
         drop(writeln!(tty, "{}", names.replace("{}", &name)));
     }
-    drop(tty.write_all(&wrote));
-    Ok(())
 }

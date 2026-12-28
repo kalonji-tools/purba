@@ -157,6 +157,11 @@ pub fn set_hooks() -> pyo3::PyResult<()> {
     interrupt::install()
 }
 
+/// PROTOTYPE (#1808): ends purba by the second interrupt's signal, if one came.
+pub fn end_if_killed() {
+    turn::end_if_killed();
+}
+
 /// Whether purba's signal handler kept an interrupt.
 ///
 /// A signal that waits runs the signal handler before this check. Before Python
