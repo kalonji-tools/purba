@@ -23,3 +23,7 @@ In an empty folder that holds `test_next.py` and a `pyproject.toml` with `[tool.
 With no gap, the prompt can hold the Ctrl-C back until the next Enter. Python alone does it too (`raw/held_ctrl_c.txt`).
 
 `python -I echo.py <purba> <runs> [shell [wrapper]]` sends Ctrl-C twice at the prompt, and reads whether the terminal still shows what is typed (`raw/echo.txt`).
+
+`python -I closed.py <purba>` sends a first Ctrl-C or SIGTERM, and then closes the terminal. It prints how purba died, and what a file as stdout holds.
+`raw/closed-1.txt` to `-3.txt` hold its output with the wheel of `b76817f3`, whose code is that of `bad622bc`.
+Where the terminal is purba's stdout, this prototype dies by the first signal, and the record asks for the second. With `prompt` at N=1, the first interrupt already ends the run.

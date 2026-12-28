@@ -1,0 +1,90 @@
+hangs N=1, ctrl-c, then the terminal closes, stdout the terminal: exit -2, 0.01 s, 0 left
+hangs N=1, ctrl-c, then the terminal closes, stdout a file: exit -1, 0.01 s, 0 left
+    | test_hangs.py::test_a interrupted
+    |     wrote:
+    |       a waits for a lock
+    |       a holds the first interrupt back
+    | 7 cases: 1 interrupted, 6 unreached
+hangs N=1, sigterm, then the terminal closes, stdout the terminal: exit -15, 0.01 s, 0 left
+hangs N=1, sigterm, then the terminal closes, stdout a file: exit -1, 0.01 s, 0 left
+    | test_hangs.py::test_a interrupted
+    |     wrote:
+    |       a waits for a lock
+    |       a holds the first interrupt back
+    | 7 cases: 1 interrupted, 6 unreached
+hangs N=4, ctrl-c, then the terminal closes, stdout the terminal: exit -2, 0.02 s, 0 left
+hangs N=4, ctrl-c, then the terminal closes, stdout a file: exit -1, 0.01 s, 0 left
+    | test_hangs.py::test_a interrupted
+    |     wrote:
+    |       a waits for a lock
+    |       a holds the first interrupt back
+    | test_hangs.py::test_b failed
+    |     assert got == 2
+    |       expected  2
+    |       reading   1
+    |     wrote:
+    |       b writes
+    | test_hangs.py::test_c passed
+    | test_hangs.py::test_d interrupted
+    |     wrote:
+    |       d waits for a lock
+    |       d holds the first interrupt back
+    | test_hangs.py::test_e interrupted
+    | test_hangs.py::test_f interrupted
+    |     wrote:
+    |       f waits for a lock
+    |       f holds the first interrupt back
+    | 7 cases: 1 passed, 1 failed, 4 interrupted, 1 unreached
+hangs N=4, sigterm, then the terminal closes, stdout the terminal: exit -15, 0.02 s, 0 left
+hangs N=4, sigterm, then the terminal closes, stdout a file: exit -1, 0.01 s, 0 left
+    | test_hangs.py::test_a interrupted
+    |     wrote:
+    |       a waits for a lock
+    |       a holds the first interrupt back
+    | test_hangs.py::test_b failed
+    |     assert got == 2
+    |       expected  2
+    |       reading   1
+    |     wrote:
+    |       b writes
+    | test_hangs.py::test_c passed
+    | test_hangs.py::test_d interrupted
+    |     wrote:
+    |       d waits for a lock
+    |       d holds the first interrupt back
+    | test_hangs.py::test_e interrupted
+    | test_hangs.py::test_f interrupted
+    |     wrote:
+    |       f waits for a lock
+    |       f holds the first interrupt back
+    | 7 cases: 1 passed, 1 failed, 4 interrupted, 1 unreached
+prompt N=1, ctrl-c, then the terminal closes, stdout the terminal: exit -2, 0.00 s, 0 left
+prompt N=1, ctrl-c, then the terminal closes, stdout a file: exit -2, 0.00 s, 0 left
+    | test_prompt.py::test_long interrupted
+    |     wrote:
+    |       long writes
+    | 4 cases: 1 interrupted, 3 unreached
+prompt N=1, sigterm, then the terminal closes, stdout the terminal: exit -15, 0.00 s, 0 left
+prompt N=1, sigterm, then the terminal closes, stdout a file: exit -15, 0.00 s, 0 left
+    | test_prompt.py::test_long interrupted
+    |     wrote:
+    |       long writes
+    | 4 cases: 1 interrupted, 3 unreached
+prompt N=4, ctrl-c, then the terminal closes, stdout the terminal: exit -2, 0.02 s, 0 left
+prompt N=4, ctrl-c, then the terminal closes, stdout a file: exit -1, 0.01 s, 0 left
+    | test_prompt.py::test_long interrupted
+    |     wrote:
+    |       long writes
+    | test_prompt.py::test_debugged interrupted
+    | test_prompt.py::test_waits interrupted
+    | test_prompt.py::test_done passed
+    | 4 cases: 1 passed, 3 interrupted
+prompt N=4, sigterm, then the terminal closes, stdout the terminal: exit -15, 0.02 s, 0 left
+prompt N=4, sigterm, then the terminal closes, stdout a file: exit -1, 0.01 s, 0 left
+    | test_prompt.py::test_long interrupted
+    |     wrote:
+    |       long writes
+    | test_prompt.py::test_debugged interrupted
+    | test_prompt.py::test_waits interrupted
+    | test_prompt.py::test_done passed
+    | 4 cases: 1 passed, 3 interrupted
