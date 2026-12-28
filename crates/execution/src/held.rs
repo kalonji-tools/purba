@@ -297,6 +297,10 @@ pub fn apart<R>(own: libc::pid_t, load: impl FnOnce() -> R, passed: impl Fn(&R) 
     given
 }
 
+/// Whether `breakpoint()` runs now. It calls `pdb.set_trace`, which may not name
+/// the case again.
+static INSIDE: AtomicBool = AtomicBool::new(false);
+
 /// Takes the place of `builtins.breakpoint` and of `pdb.set_trace`. Python runs
 /// it with no frame of its own, so `pdb` stops in the frame of the test.
 /// `sys.breakpointhook` stays, since an expectation can read it.
@@ -316,6 +320,9 @@ impl Debugger {
         args: &Bound<'_, PyTuple>,
         kwargs: Option<&Bound<'_, PyDict>>,
     ) -> PyResult<Py<PyAny>> {
+        if INSIDE.load(SeqCst) {
+            return self.real.call(py, args, kwargs);
+        }
         let variable = std::env::var("PYTHONBREAKPOINT").unwrap_or_default();
         if SKIPS.load(SeqCst) {
             let sys = py.import("sys")?;
@@ -328,7 +335,10 @@ impl Debugger {
         } else if !(self.named && variable == "0") {
             give(py)?;
         }
-        self.real.call(py, args, kwargs)
+        INSIDE.store(true, SeqCst);
+        let called = self.real.call(py, args, kwargs);
+        INSIDE.store(false, SeqCst);
+        called
     }
 }
 
