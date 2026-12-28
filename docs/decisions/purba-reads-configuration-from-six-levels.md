@@ -59,7 +59,7 @@ For one plain value, each surveyed tool overwrites in the same way.
 | 5 | the user | `$XDG_CONFIG_HOME/purba/purba.toml`, or `~/.config/purba/purba.toml` | each dial that changes no outcome |
 | 6 | the system | `/etc/purba/purba.toml` | each dial that changes no outcome |
 
-- **A value states a fact about the project, tightens a check, or changes behaviour that no check reads.** No value loosens a check. A key that would loosen a check is an error.
+- **A value states a fact about the project, tightens a check, or changes behaviour that no check reads.** No value loosens a check, except the count of cases at once, as [purba is always strict](purba-is-always-strict.md#decision-outcome) says. Any other key that would loosen a check is an error.
 - **A timeout states how long a test may run, which is a fact about the project.** So a longer timeout in code loosens no check.
 - **The cap on suppressed verdicts keeps its own rule: the lower value applies.** [A suppression is an outcome and not a switch](a-suppression-is-an-outcome-and-not-a-switch.md#decision-outcome) holds it.
 - **The user's file and the system's file set only a dial that changes no outcome.** A dial in such a file that changes an outcome is an error. So a file on one machine changes no outcome.

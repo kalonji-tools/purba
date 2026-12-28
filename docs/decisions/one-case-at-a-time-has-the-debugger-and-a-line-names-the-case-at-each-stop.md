@@ -85,6 +85,7 @@ In a loop, the line at each stop only costs one more row.
 - **A `breakpoint()` in a load that the zygote runs gets no line, because no case runs then.** Where each test loads the module again in its own process, the line prints for each test.
 - **A case that takes a stock waits until the case that has the debugger ends, as [a case that takes a stock runs alone](a-case-that-takes-a-stock-runs-alone.md#decision-outcome) asks.**
 - **After a load that makes each test load the module, each later case also waits until the case with the debugger ends, as [cases run one at a time if each test loads the module](cases-run-one-at-a-time-if-each-test-loads-the-module.md#decision-outcome) asks.**
+- **A test that a suppression of `file-changed-in-tree` sits above also waits until the case that has the debugger ends, as [side by side, purba charges no case with a changed file](side-by-side-purba-charges-no-case-with-a-changed-file.md#decision-outcome) asks.**
 - **No run took place on macOS, or on CPython 3.12 or 3.14.**
 
 ## Confirmation

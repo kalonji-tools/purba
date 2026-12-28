@@ -1,0 +1,18 @@
+appends to a file
+   run at 4: 8 cases: 8 passed; the walk names: test_acts, test_quiet_4, test_quiet_5, test_quiet_6
+   run at 1: 8 cases: 8 passed; the walk names: test_acts
+makes a file, and writes it again each time
+   run at 4: 8 cases: 8 passed; the walk names: test_acts, test_quiet_4, test_quiet_5, test_quiet_6
+   run at 1: 8 cases: 8 passed; the walk names: test_acts
+makes a file only when it is not there
+   run at 4: 8 cases: 8 passed; the walk names: test_acts, test_quiet_4, test_quiet_5, test_quiet_6
+   run at 1: 8 cases: 8 passed; the walk names: test_acts
+makes a folder, and raises when it is there
+   run at 4: 8 cases: 8 passed; the walk names: test_acts, test_quiet_4, test_quiet_5, test_quiet_6
+   run at 1: 8 cases: 8 passed; the walk names: test_acts
+removes a file, and raises when it is not there
+   run at 4: 8 cases: 8 passed; the walk names: test_acts, test_quiet_4, test_quiet_5, test_quiet_6
+   run at 1: 8 cases: 8 passed; the walk names: test_acts
+removes a file if it is there
+   run at 4: 8 cases: 8 passed; the walk names: test_acts, test_quiet_4, test_quiet_5, test_quiet_6
+   run at 1: 8 cases: 8 passed; the walk names: test_acts

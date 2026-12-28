@@ -121,6 +121,7 @@
 - [purba seeds `random` in each case, and a replay and a reader draw what their case drew](decisions/purba-seeds-random-in-each-case-and-a-replay-and-a-reader-draw-what-their-case-drew.md)
 - [purba starts the next test when a case ends, and prints the lines of the cases in the order of the tests](decisions/purba-starts-the-next-test-when-a-case-ends-and-prints-the-lines-of-the-cases-in-the-order-of-the-tests.md)
 - [purba stops a test that runs past a time limit](decisions/purba-stops-a-test-that-runs-past-a-time-limit.md)
+- [Side by side, purba charges no case with a changed file](decisions/side-by-side-purba-charges-no-case-with-a-changed-file.md)
 - [The cases of a run can share one stock](decisions/the-cases-of-a-run-can-share-one-stock.md)
 - [When purba dies by SIGKILL, a guard process ends the run](decisions/when-purba-dies-by-sigkill-a-guard-process-ends-the-run.md)
 

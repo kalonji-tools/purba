@@ -64,7 +64,7 @@ def test_format() -> None: ...
 - **A reset that raises stops the load of its module.** The module gives one [project error](../../CONTEXT.md#project-error), and each of its tests prints as blocked. [A load that raised names the top-level line where it stopped, and the frame that raised](a-load-that-raised-names-the-top-level-line-where-it-stopped-and-the-frame-that-raised.md#decision-outcome) holds what the project error names.
 - **Only a comment, or the fork of each case, tells a reader that the one call covers each case.**
 - **The line of a test that needed `setup_module` or `setup_function` does not say that purba did not call it.**
-- **A `teardown_function` that a suite from pytest keeps does not run, and no line says so.** The watch of the tree names a case that leaves a file, as [purba checks a stock's undo, gives each case a temporary directory of its own, and watches the tree](purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md#decision-outcome) says.
+- **A `teardown_function` that a suite from pytest keeps does not run, and no line says so.** With one case at a time, the watch of the tree names a case that leaves a file, as [purba checks a stock's undo, gives each case a temporary directory of its own, and watches the tree](purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md#decision-outcome) says.
 
 ## Confirmation
 

@@ -62,7 +62,7 @@ It undoes a write by Python, by C code or by a child process that ended.
 **Downside:**
 
 - **Each fork costs a copy of the directory.** Execution copies a large file that the act wrote once before the first fork, and again after each fork. No probe measured the copy.
-- **A file that a fork writes outside the case's temporary directory still reaches the reading in order.** In the tree, the walk after the case finds it as `file-left-in-tree`, unless it sits in a folder that the walk passes by. Elsewhere, nothing sees it.
+- **A file that a fork writes outside the case's temporary directory still reaches the reading in order.** In the tree, the next walk finds it as `file-changed-in-tree`, unless it sits in a folder that the walk passes by. Elsewhere, nothing sees it.
 - **A path that the module builds from `tempfile` as the zygote loads it points outside the case's directory.**
 - **A descriptor of a folder in the directory, held across the first expectation, reaches a removed folder after each put-back.** No probe measured it.
 - **No probe ran the rule, and no probe read a file in the temporary directory of a case.** The column of the directory put back is unmeasured. The column of a fork rests on a file in `/tmp`, which the case and its forks share too.

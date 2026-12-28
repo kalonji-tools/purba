@@ -39,7 +39,7 @@ The definition keeps out what a part owns, and what has no design of its own.
 |---|---|
 | the Rust/Python seam | parsing, execution, fixtures, kit and assertion each hold a live Python object |
 | strictness | each part that makes or shows an outcome must refuse to show as passed what was not checked |
-| configuration | the part that reads a value owns what it means, and every reader follows one rule: a value states a fact about the project, tightens a check, or changes behaviour that no check reads, and never loosens a check |
+| configuration | the part that reads a value owns what it means, and every reader follows one rule: a value states a fact about the project, tightens a check, or changes behaviour that no check reads, and never loosens a check, except the count of cases at once, as [purba is always strict](purba-is-always-strict.md#decision-outcome) says |
 | interrupt handling | each part that holds a test while it runs must stop the test, and each part that holds what was built for it must tear that down |
 | errors | every part can fail, and each failure is a test's outcome, an invocation error, a project error or an internal error |
 

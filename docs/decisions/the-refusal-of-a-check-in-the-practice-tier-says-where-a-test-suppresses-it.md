@@ -44,6 +44,7 @@ test_same.py::test_add::pos project error: [same-inputs] pos gives the inputs of
 - **Reporting indents the line by four spaces,** as it indents the line under a `raised` line in [a tester reads a line for each case](a-tester-runs-purba-on-one-module-and-reads-one-line-for-each-test.md#decision-outcome).
 - **A refusal that names several checks of the practice tier gets one line for each, in the order of the refusal.** A check that the refusal names twice gets one line. One suppression covers both, as [a suppression is an outcome and not a switch](a-suppression-is-an-outcome-and-not-a-switch.md#decision-outcome) says.
 - **Only a check of the practice tier gets a line.** A check outside that tier, a name in no tier such as `[unnamed-path]`, and a reason of the refusal with no name each get none.
+- **Under the line of a file that changed while cases ran side by side, no line says where a test suppresses the check.** purba cannot say above which test the suppression goes, as [Side by side, purba charges no case with a changed file](side-by-side-purba-charges-no-case-with-a-changed-file.md#decision-outcome) says.
 - **The lines sit directly under the refusal, above each warning of a suppressed verdict.**
 
 **Downside:**

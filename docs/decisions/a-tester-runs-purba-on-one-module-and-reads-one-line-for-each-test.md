@@ -85,6 +85,7 @@ tests/test_a.py::test_three project error: [no-expectation] no expectation state
 rerun 1 failed, 1 blocked: purba @.purba/failed.q
 ```
 
+- **The line of a file that changed while cases ran side by side prints below the lines of those cases.** [Side by side, purba charges no case with a changed file](side-by-side-purba-charges-no-case-with-a-changed-file.md#decision-outcome) holds that rule.
 - **Each line holds the path from the [root](../../CONTEXT.md#root), then `::` and the test function's name.** A case of a test with cases adds `::` and [the name that binds it](an-id-spells-a-case-by-the-name-that-binds-it.md#decision-outcome). The line then names the case's outcome, `blocked`, or the kind of its error. A test in a class names each class on the way before its function, and a `::` comes before each class.
 
   The line of a module or of a folder holds its path, then the kind of its error. The line of a `pyproject.toml` holds its path from the working folder, then the kind of its error. The line of a thread that a module's load left alive holds that module's path, then the kind of its error. The line of a function whose name is near `test` holds its file's path, then `::`, its name, and the kind of its error.
