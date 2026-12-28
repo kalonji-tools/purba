@@ -40,6 +40,7 @@ LIBS = {
     "lseed.py": "import random\nrandom.seed(0)\n",
     "lwarns.py": "import warnings\nwarnings.warn('old', DeprecationWarning)\n",
     "lhook.py": "import sys\nsys.excepthook = lambda *a: None\n",
+    "lfinder.py": "import sys\n\nclass Finder:\n    def find_spec(self, name, path, target=None):\n        return None\n\nsys.meta_path.append(Finder())\n",
     "lraises.py": "raise ValueError('no')\n",
     "lprints.py": "print('hello from the import')\n",
     "lpid.py": "import os\nPID = os.getpid()\n",
@@ -96,6 +97,7 @@ SCENARIOS = {
     "seed": twice("import lseed\nimport random\n\nDRAWN = random.random()", "DRAWN", "0.8444218515250481"),
     "warns": twice("import lwarns", "lwarns.__name__", "'lwarns'"),
     "hook": twice("import lhook", "lhook.__name__", "'lhook'"),
+    "finder": twice("import sys\n\nimport lfinder", "type(sys.meta_path[-1]).__name__", "'Finder'"),
     "raises": {
         **twice("import lraises", "lraises.__name__", "'lraises'"),
         "test_3.py": "try:\n    import lraises\nexcept ValueError:\n    lraises = None\n" + test("lraises", "None"),

@@ -17,6 +17,8 @@
 //! Each but `all` refuses a library whose import leaves what a fork does not
 //! carry, or what purba reads before a load. Each module then loads it itself.
 //! `PURBA_PROTO_TOLD=1` writes each holder and each refusal to stderr.
+//! `PURBA_PROTO_FILTERS=1` shares a library that changes the warning filters, and
+//! puts the filters back after its import, as the record of a library's filter asks.
 //! `PURBA_PROTO_BASE=1` puts a module's folder first on `sys.path`.
 #![allow(clippy::all, clippy::pedantic, clippy::nursery, clippy::restriction)]
 
@@ -328,10 +330,10 @@ fn create(
     drop((far, reply));
     let mut said = String::new();
     drop(read.read_to_string(&mut said));
-    if said.ends_with("ok\n") {
+    let last = said.lines().last().unwrap_or_default();
+    if last == "ok" {
         return Ok(near.into_raw_fd());
     }
-    let last = said.lines().last().unwrap_or_default();
     Err(match last.split_once('\t') {
         Some(("at", name)) => Some((name.to_owned(), "its import ended the process".to_owned())),
         Some((name, why)) => Some((name.to_owned(), why.to_owned())),
@@ -499,7 +501,7 @@ fn fork_as_is(py: Python<'_>) -> io::Result<Forked> {
 
 const LOOK: &str = r#"
 def look():
-    import sys, os, threading, _signal, builtins, _thread
+    import sys, os, threading, _signal
     handlers = []
     for number in range(1, _signal.NSIG):
         try:
@@ -507,7 +509,6 @@ def look():
         except ValueError:
             pass
     return {
-        "an import hook": (list(sys.meta_path), list(sys.path_hooks), builtins.__import__),
         "sys.path": list(sys.path),
         "a hook of sys": (sys.excepthook, sys.unraisablehook, sys.displayhook, sys.breakpointhook),
         "threading.excepthook": threading.excepthook,
@@ -519,14 +520,14 @@ def look():
         "the current folder": os.getcwd(),
     }
 
-def bring(name):
+def bring(name, puts_back):
     import warnings
     before = look()
     with warnings.catch_warnings(record=True) as warned:
         warnings.simplefilter("always")
         filters = list(warnings.filters)
         __import__(name)
-        if list(warnings.filters) != filters:
+        if list(warnings.filters) != filters and not puts_back:
             return "it changes the warning filters"
         if warned:
             return "it warns"
@@ -552,7 +553,8 @@ fn import(py: Python<'_>, name: &str, written: Option<&File>) -> Result<(), Stri
         bring.unbind()
     });
     let before = forked::Held::now();
-    let (result, landed) = interrupt::calling(py, || bring.bind(py).call1((name,)));
+    let puts_back = std::env::var_os("PURBA_PROTO_FILTERS").is_some();
+    let (result, landed) = interrupt::calling(py, || bring.bind(py).call1((name, puts_back)));
     if landed {
         return Err("an interrupt landed in its import".to_owned());
     }

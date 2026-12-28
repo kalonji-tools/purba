@@ -319,6 +319,7 @@ fn live_as_zygote(
                     if !crate::death::one() {
                         libc::setpgid(0, 0);
                     }
+                    #[cfg(target_os = "linux")]
                     if !crate::death::one() && std::env::var_os("PURBA_PROTO_NO_KERNEL").is_none() {
                         libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL);
                     }
@@ -337,12 +338,7 @@ fn live_as_zygote(
                 )
             }
             Ok(Forked::Parent(pid)) => {
-                // SAFETY: `pidfd_open` only opens a descriptor of the child `pid`.
-                let raw = unsafe { libc::syscall(libc::SYS_pidfd_open, pid, 0) };
-                assert!(raw >= 0, "PROTOTYPE: pidfd_open failed");
-                // SAFETY: the kernel just opened `raw` for this process alone.
-                let pidfd = unsafe { OwnedFd::from_raw_fd(raw as libc::c_int) };
-                running[slot] = Some((pid, pidfd, Instant::now(), false));
+                running[slot] = Some((pid, end_of(pid), Instant::now(), false));
             }
             Err(error) => {
                 let refusal = match way {
@@ -358,6 +354,42 @@ fn live_as_zygote(
     }
     restore(&held);
     end(py)
+}
+
+/// PROTOTYPE: a descriptor that polls readable once the child `pid` ended.
+#[cfg(target_os = "linux")]
+fn end_of(pid: libc::pid_t) -> OwnedFd {
+    // SAFETY: `pidfd_open` only opens a descriptor of the child `pid`.
+    let raw = unsafe { libc::syscall(libc::SYS_pidfd_open, pid, 0) };
+    assert!(raw >= 0, "PROTOTYPE: pidfd_open failed");
+    // SAFETY: the kernel just opened `raw` for this process alone.
+    unsafe { OwnedFd::from_raw_fd(raw as libc::c_int) }
+}
+
+/// PROTOTYPE (#1897): macOS has no pidfd, so a kqueue watches the child.
+#[cfg(target_os = "macos")]
+fn end_of(pid: libc::pid_t) -> OwnedFd {
+    // SAFETY: each event is a live value, and the kernel opens `raw` for this
+    // process alone.
+    unsafe {
+        let raw = libc::kqueue();
+        assert!(raw >= 0, "PROTOTYPE: kqueue failed");
+        let mut event: libc::kevent = std::mem::zeroed();
+        event.ident = pid as libc::uintptr_t;
+        event.filter = libc::EVFILT_PROC;
+        event.flags = libc::EV_ADD;
+        event.fflags = libc::NOTE_EXIT;
+        if libc::kevent(raw, &event, 1, std::ptr::null_mut(), 0, std::ptr::null()) != 0 {
+            // The child ended already, so the queue holds an event at once.
+            event.filter = libc::EVFILT_USER;
+            event.fflags = 0;
+            libc::kevent(raw, &event, 1, std::ptr::null_mut(), 0, std::ptr::null());
+            event.flags = 0;
+            event.fflags = libc::NOTE_TRIGGER;
+            libc::kevent(raw, &event, 1, std::ptr::null_mut(), 0, std::ptr::null());
+        }
+        OwnedFd::from_raw_fd(raw)
+    }
 }
 
 /// PROTOTYPE: the end of the pipe of places that the zygote writes.

@@ -15,7 +15,7 @@ A holder is a process that imports libraries and runs no test. purba asks it for
 | `lead` | as `first`, but an import of the standard library is not shared by its name, and splits nothing |
 | `all` | each library that two modules import. It refuses none |
 
-Each candidate but `all` refuses a library whose import raises, warns, writes, ends the process, or leaves a thread, a descriptor, a shared mapping, a process, a signal handler, a hook, a warning filter or a changed environment. Each module then loads that library itself.
+Each candidate but `all` refuses a library whose import raises, warns, writes, ends the process, or leaves a thread, a descriptor, a shared mapping, a process, a signal handler, a hook of `sys`, a warning filter or a changed environment. Each module then loads that library itself.
 
 | command | what it does |
 |---|---|
