@@ -1,12 +1,12 @@
-# PROTOTYPE (#1903), throwaway: a shared load on macOS. It runs on this branch alone.
-name: proto-1903
+# PROTOTYPE (#1906), throwaway: the seeds on macOS. It runs on this branch alone.
+name: proto-1906
 on:
   push:
-    branches: [proto/1903-shared-loads]
+    branches: [proto/1906-seeded-generators]
 permissions:
   contents: read
 concurrency:
-  group: proto-1903
+  group: proto-1906
   cancel-in-progress: true
 jobs:
   macos:
@@ -32,5 +32,6 @@ jobs:
           mise exec -- maturin build --release --quiet
           python -m venv "$RUNNER_TEMP/v"
           "$RUNNER_TEMP/v/bin/python" -m pip install -q --no-index --find-links target/wheels purba
+          "$RUNNER_TEMP/v/bin/python" -m pip install -q numpy==2.5.5 faker==40.83.0 factory_boy==3.3.3 model_bakery==1.26.0 django==6.1.4 hypothesis==6.179.0
       - name: Scenarios
-        run: PROBE_JOBS=3 PROBE_SCALE=3 SHARES="first lead" "$RUNNER_TEMP/v/bin/python" -I proto/1903/probe.py "$RUNNER_TEMP/v/bin/purba"
+        run: '"$RUNNER_TEMP/v/bin/python" -I proto/1906/probe.py "$RUNNER_TEMP/v/bin/purba" raw'
