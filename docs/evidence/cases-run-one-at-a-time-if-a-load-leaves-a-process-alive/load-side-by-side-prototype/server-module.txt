@@ -1,0 +1,14 @@
+import socket, subprocess, sys, time, urllib.request
+@PORT@
+with open("loads.txt", "a") as said:
+    said.write("load\n")
+P = subprocess.Popen([sys.executable, "@OUT@/counter.py", str(PORT)],
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+for _ in range(200):
+    try:
+        socket.create_connection(("127.0.0.1", PORT), 0.1).close(); break
+    except OSError:
+        time.sleep(0.02)
+def hit():
+    with urllib.request.urlopen(f"http://127.0.0.1:{PORT}/", timeout=2) as page:
+        return int(page.read())

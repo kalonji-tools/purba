@@ -1,0 +1,46 @@
+Python 3.14.4 (main, Apr 14 2026, 14:26:14) [Clang 22.1.3 ]
+== fixed-port · one
+      6 8 cases: 8 passed; 8 project errors
+== fixed-port · alone
+      6 8 cases: 8 passed; 8 project errors
+== fixed-port · side
+      2 8 cases: 2 passed, 6 failed; 2 project errors
+      2 8 cases: 2 passed, 4 failed, 2 raised; 2 project errors
+      1 8 cases: 2 passed, 5 failed, 1 raised; 3 project errors
+      1 8 cases: 2 passed, 3 failed, 3 raised; 2 project errors
+== free-port · one
+      6 8 cases: 8 passed; 8 project errors
+== free-port · alone
+      6 8 cases: 8 passed; 8 project errors
+== free-port · side
+      6 8 cases: 8 passed; 8 project errors
+== replay-port · one
+      6 8 cases: 8 passed; 8 project errors
+      6 17 loads of the module in the run
+== replay-port · alone
+      6 8 cases: 8 passed; 8 project errors
+      6 17 loads of the module in the run
+== replay-port · side
+      1 8 cases: 2 passed, 6 blocked; 8 project errors
+      1 8 cases: 2 passed, 3 raised, 3 blocked; 6 project errors
+      1 8 cases: 2 passed, 1 raised, 5 blocked; 8 project errors
+      1 8 cases: 1 raised, 7 blocked; 9 project errors
+      1 8 cases: 1 passed, 7 blocked; 9 project errors
+      1 8 cases: 1 passed, 2 raised, 5 blocked; 6 project errors
+      1 14 loads of the module in the run
+      1 15 loads of the module in the run
+      2 16 loads of the module in the run
+      2 17 loads of the module in the run
+== fixed-file · one
+      6 8 cases: 8 passed; 8 project errors
+== fixed-file · alone
+      6 8 cases: 8 passed; 8 project errors
+== fixed-file · side
+      4 8 cases: 8 failed; 8 project errors
+      2 8 cases: 4 passed, 4 failed; 8 project errors
+== mp-lock · one
+      6 8 cases: 8 passed; 8 project errors
+== mp-lock · alone
+      6 8 cases: 8 passed; 8 project errors
+== mp-lock · side
+      6 8 cases: 8 passed; 8 project errors

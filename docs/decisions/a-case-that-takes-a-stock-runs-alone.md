@@ -59,13 +59,13 @@ The build decides each of these.
 - **A test whose `Samples` stock gives a new value in each case still runs alone.** That is a judgement.
 - **The walk names a test, not a case.** A case that gives the stock's parameter a value of its own still runs alone ([`0fead672.diff` L131-L132](../evidence/a-case-that-takes-a-stock-runs-alone/joint-prototype/0fead672.diff)).
 - **No line tells the tester why a raised count saved less time.**
-- **No probe ran a module that a load sends to a zygote that loads nothing.** The prototype writes the list of the tests that take a stock only in the first zygote. With no list, it runs each test alone ([`0fead672.diff` L26-L28, L100-L101](../evidence/a-case-that-takes-a-stock-runs-alone/joint-prototype/0fead672.diff)).
+- **No probe ran a test that takes a stock in a module that a load sends to a zygote that loads nothing.** The prototype writes the list of the tests that take a stock only in the first zygote. With no list, it runs each test alone ([`0fead672.diff` L26-L28, L100-L101](../evidence/a-case-that-takes-a-stock-runs-alone/joint-prototype/0fead672.diff)).
 
 ## Confirmation
 
 No command checks it yet.
 [What shape, design and architecture does execution take, once the open questions of this map are decided?](https://github.com/kalonji-tools/purba/issues/1785) decides which part holds it.
-[May the cases of a module whose load leaves a process alive run side by side?](https://github.com/kalonji-tools/purba/issues/1843) and [May the cases of a module whose load leaves a thread, a file descriptor or a shared mapping run side by side?](https://github.com/kalonji-tools/purba/issues/1857) decide whether the cases of a module that a load sends to a zygote that loads nothing run side by side. The item on such a module under Decision Outcome holds only where those cases run side by side.
+After a load that leaves a process alive, the cases of its module run one at a time, as [cases run one at a time if a load leaves a process alive](cases-run-one-at-a-time-if-a-load-leaves-a-process-alive.md#decision-outcome) says. [May the cases of a module whose load leaves a thread, a file descriptor or a shared mapping run side by side?](https://github.com/kalonji-tools/purba/issues/1857) decides whether the cases run side by side after any other load that sends a module to a zygote that loads nothing. The item on such a module under Decision Outcome holds only where the cases of that module run side by side.
 [purba runs one case of a module at a time, unless a flag, a variable or the project raises `cases-at-once`](purba-runs-one-case-of-a-module-at-a-time-unless-a-flag-a-variable-or-the-project-raises-cases-at-once.md#decision-outcome) leans on this record, where a test that cannot run beside another takes a stock.
 
 [Which cases may run beside a case that takes a stock?](https://github.com/kalonji-tools/purba/issues/1805) decided this record.

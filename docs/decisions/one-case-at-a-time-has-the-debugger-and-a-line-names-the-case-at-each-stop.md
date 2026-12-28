@@ -84,6 +84,7 @@ In a loop, the line at each stop only costs one more row.
 - **A `breakpoint()` that calls a hook of the test's own gets the line too, even when the hook starts no debugger.**
 - **A `breakpoint()` in a load that the zygote runs gets no line, because no case runs then.** Where each test loads the module again in its own process, the line prints for each test.
 - **A case that takes a stock waits until the case that has the debugger ends, as [a case that takes a stock runs alone](a-case-that-takes-a-stock-runs-alone.md#decision-outcome) asks.**
+- **After a load that leaves a process alive, each later case also waits until the case with the debugger ends, as [cases run one at a time if a load leaves a process alive](cases-run-one-at-a-time-if-a-load-leaves-a-process-alive.md#decision-outcome) asks.**
 - **No run took place on macOS, or on CPython 3.12 or 3.14.**
 
 ## Confirmation

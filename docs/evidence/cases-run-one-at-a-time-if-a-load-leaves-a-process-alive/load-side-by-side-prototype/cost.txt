@@ -1,0 +1,7 @@
+2026-12-28T14:46:42Z · 22 cores · load 5.04
+server  3.12.15  alone  3863 3991 4405  ms   20 cases: 20 passed; 20 project errors
+lock    3.14.4   alone  5073 5152 5171  ms   20 cases: 20 passed; 20 project errors
+server  3.12.15  side   1190 1196 1199  ms   20 cases: 20 passed; 20 project errors
+lock    3.14.4   side   1533 1537 1613  ms   20 cases: 20 passed; 20 project errors
+server  3.12.15  one    3886  ms   20 cases: 20 passed; 20 project errors
+lock    3.14.4   one    4990  ms   20 cases: 20 passed; 20 project errors

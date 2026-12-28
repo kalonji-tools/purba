@@ -94,6 +94,7 @@
 - [A warning that the test does not expect is a project error of its case](decisions/a-warning-that-the-test-does-not-expect-is-a-project-error-of-its-case.md)
 - [A worker loads each module once, and command hands each module once](decisions/a-worker-loads-each-module-once.md)
 - [At its time limit, purba asks a case to stop, and kills it 10 s later](decisions/at-its-time-limit-purba-asks-a-case-to-stop-and-kills-it-10-s-later.md)
+- [Cases run one at a time if a load leaves a process alive](decisions/cases-run-one-at-a-time-if-a-load-leaves-a-process-alive.md)
 - [Each test runs in a process of its own](decisions/each-test-runs-in-a-process-of-its-own.md)
 - [Execution calls a test by its function's name, and reporting prints the identity it is given](decisions/execution-calls-a-test-by-its-functions-name.md)
 - [Execution refuses a fixture whose function yields](decisions/execution-refuses-a-fixture-whose-function-yields.md)

@@ -1,0 +1,29 @@
+test_load.py::test_1 failed
+    assert got == 1
+      expected  1
+      reading   4
+test_load.py::test_2 failed
+    assert got == 1
+      expected  1
+      reading   3
+test_load.py::test_3 passed
+test_load.py::test_3 project error: [process-left-alive] the case left a process alive (pid 1837955: /tmp/claude-1843-25340d/venv-3.12.15/bin/python /tmp/claude-1843-25340d/runs-all-venv-3.12.15/counter.py 21013), which is ended
+test_load.py::test_4 failed
+    assert got == 1
+      expected  1
+      reading   2
+test_load.py::test_5 failed
+    assert got == 1
+      expected  1
+      reading   6
+test_load.py::test_6 raised: ConnectionResetError: [Errno 104] Connection reset by peer
+    raised in hit() at test_load.py:13
+test_load.py::test_7 failed
+    assert got == 1
+      expected  1
+      reading   5
+test_load.py::test_8 passed
+test_load.py::test_8 project error: [process-left-alive] the case left a process alive (pid 1837990: /tmp/claude-1843-25340d/venv-3.12.15/bin/python /tmp/claude-1843-25340d/runs-all-venv-3.12.15/counter.py 21013), which is ended
+8 cases: 2 passed, 5 failed, 1 raised; 2 project errors
+rerun 5 failed, 1 raised: purba @.purba/failed.q
+exit 1
