@@ -1,0 +1,347 @@
+## one breakpoint, N=4
+[exit 1, 0.99 s after the last key; 0 processes left; the terminal is as before]
+| test_one.py::test_debugged in the debugger
+| debugged writes before the prompt
+| > test_one.py(15)test_debugged()
+| -> print("debugged writes after the prompt")
+| (Pdb) p total
+| 41
+| (Pdb) c
+| debugged writes after the prompt
+| test_one.py::test_slow passed
+| test_one.py::test_debugged passed
+| test_one.py::test_fails failed
+|     assert total == 42
+|       expected  42
+|       reading   41
+|     wrote:
+|       fails writes
+| test_one.py::test_passes passed
+| 4 cases: 3 passed, 1 failed
+| rerun 1 failed: purba @.purba/failed.q
+
+## one breakpoint, N=1
+[exit 1, 0.01 s after the last key; 0 processes left; the terminal is as before]
+| test_one.py::test_slow passed
+| test_one.py::test_debugged in the debugger
+| debugged writes before the prompt
+| > test_one.py(15)test_debugged()
+| -> print("debugged writes after the prompt")
+| (Pdb) p total
+| 41
+| (Pdb) c
+| debugged writes after the prompt
+| test_one.py::test_debugged passed
+| test_one.py::test_fails failed
+|     assert total == 42
+|       expected  42
+|       reading   41
+|     wrote:
+|       fails writes
+| test_one.py::test_passes passed
+| 4 cases: 3 passed, 1 failed
+| rerun 1 failed: purba @.purba/failed.q
+
+## two breakpoints, N=4
+[exit 1, 0.01 s after the last key; 0 processes left; the terminal is as before]
+| test_turns.py::test_first in the debugger
+| > test_turns.py(12)test_first()
+| -> assert name == "first"
+| (Pdb) p name
+| 'first'
+| (Pdb) c
+| test_turns.py::test_quick passed
+| test_turns.py::test_first passed
+| test_turns.py::test_fails failed
+|     assert got == 2
+|       expected  2
+|       reading   1
+| test_turns.py::test_second in the debugger
+| > test_turns.py(25)test_second()
+| -> assert name == "second"
+| (Pdb) p name
+| 'second'
+| (Pdb) c
+| test_turns.py::test_second passed
+| 4 cases: 3 passed, 1 failed
+| rerun 1 failed: purba @.purba/failed.q
+
+## two breakpoints, N=16
+[exit 1, 0.01 s after the last key; 0 processes left; the terminal is as before]
+| test_turns.py::test_first in the debugger
+| > test_turns.py(12)test_first()
+| -> assert name == "first"
+| (Pdb) p name
+| 'first'
+| (Pdb) c
+| test_turns.py::test_quick passed
+| test_turns.py::test_first passed
+| test_turns.py::test_fails failed
+|     assert got == 2
+|       expected  2
+|       reading   1
+| test_turns.py::test_second in the debugger
+| > test_turns.py(25)test_second()
+| -> assert name == "second"
+| (Pdb) p name
+| 'second'
+| (Pdb) c
+| test_turns.py::test_second passed
+| 4 cases: 3 passed, 1 failed
+| rerun 1 failed: purba @.purba/failed.q
+
+## two cases of one test, N=4
+[exit 0, 0.01 s after the last key; 0 processes left; the terminal is as before]
+| test_sampled.py::test_price::low in the debugger
+| > test_sampled.py(7)test_price()
+| -> assert text == want
+| (Pdb) p text
+| '0.05'
+| (Pdb) c
+| test_sampled.py::test_price::low passed
+| test_sampled.py::test_price::high in the debugger
+| > test_sampled.py(7)test_price()
+| -> assert text == want
+| (Pdb) p text
+| '5.00'
+| (Pdb) c
+| test_sampled.py::test_price::high passed
+| 2 cases: 2 passed
+
+## one test stops twice, N=4
+[exit 0, 0.01 s after the last key; 0 processes left; the terminal is as before]
+| test_twice.py::test_twice in the debugger
+| before the first stop
+| > test_twice.py(5)test_twice()
+| -> print("between the stops")
+| (Pdb) p total
+| 41
+| (Pdb) c
+| between the stops
+| test_twice.py::test_twice in the debugger
+| > test_twice.py(6)test_twice()
+| -> breakpoint()
+| (Pdb) p total
+| 41
+| (Pdb) c
+| test_twice.py::test_twice passed
+| 1 case: 1 passed
+
+## two cases of one test, N=1
+[exit 0, 0.01 s after the last key; 0 processes left; the terminal is as before]
+| test_sampled.py::test_price::low in the debugger
+| > test_sampled.py(7)test_price()
+| -> assert text == want
+| (Pdb) p text
+| '0.05'
+| (Pdb) c
+| test_sampled.py::test_price::low passed
+| test_sampled.py::test_price::high in the debugger
+| > test_sampled.py(7)test_price()
+| -> assert text == want
+| (Pdb) p text
+| '5.00'
+| (Pdb) c
+| test_sampled.py::test_price::high passed
+| 2 cases: 2 passed
+
+## ctrl-c twice, N=4
+[exit -2, 0.00 s after the last key; 0 processes left; the terminal is as before]
+| ^Cpurba: interrupt: SIGINT; a second interrupt exits at once
+| ^C
+| test_hangs.py::test_a interrupted
+|     wrote:
+|       a waits for a lock
+|       a holds the first interrupt back
+| test_hangs.py::test_b failed
+|     assert got == 2
+|       expected  2
+|       reading   1
+|     wrote:
+|       b writes
+| test_hangs.py::test_c passed
+| test_hangs.py::test_d interrupted
+|     wrote:
+|       d waits for a lock
+|       d holds the first interrupt back
+| test_hangs.py::test_e interrupted
+| test_hangs.py::test_f interrupted
+|     wrote:
+|       f waits for a lock
+|       f holds the first interrupt back
+| 7 cases: 1 passed, 1 failed, 4 interrupted, 1 unreached
+
+## ctrl-c twice, N=1
+[exit -2, 0.00 s after the last key; 0 processes left; the terminal is as before]
+| ^Cpurba: interrupt: SIGINT; a second interrupt exits at once
+| ^C
+| test_hangs.py::test_a interrupted
+|     wrote:
+|       a waits for a lock
+|       a holds the first interrupt back
+| 7 cases: 1 interrupted, 6 unreached
+
+## ctrl-c at the prompt, N=4
+[exit -2, 0.01 s after the last key; 0 processes left; the terminal is as before]
+| test_prompt.py::test_debugged in the debugger
+| > test_prompt.py(14)test_debugged()
+| -> assert total == 41
+| (Pdb) p topurba: interrupt: SIGINT; a second interrupt exits at once
+| --KeyboardInterrupt--
+| (Pdb) p total
+| 41
+| (Pdb) c
+| test_prompt.py::test_long interrupted
+|     wrote:
+|       long writes
+| test_prompt.py::test_debugged interrupted
+| test_prompt.py::test_waits interrupted
+| test_prompt.py::test_done passed
+| 4 cases: 1 passed, 3 interrupted
+
+## ctrl-c twice at the prompt, N=4
+[exit -2, 0.00 s after the last key; 0 processes left; the terminal is as before]
+| test_prompt.py::test_debugged in the debugger
+| > test_prompt.py(14)test_debugged()
+| -> assert total == 41
+| (Pdb) purba: interrupt: SIGINT; a second interrupt exits at once
+| --KeyboardInterrupt--
+| (Pdb) 
+| test_prompt.py::test_long interrupted
+|     wrote:
+|       long writes
+| test_prompt.py::test_debugged interrupted
+| test_prompt.py::test_waits interrupted
+| test_prompt.py::test_done passed
+| 4 cases: 1 passed, 3 interrupted
+
+## ctrl-c twice at the prompt, N=1
+[exit -2, 0.00 s after the last key; 0 processes left; the terminal is as before]
+| test_sampled.py::test_price::low in the debugger
+| > test_sampled.py(7)test_price()
+| -> assert text == want
+| (Pdb) purba: interrupt: SIGINT; a second interrupt exits at once
+| --KeyboardInterrupt--
+| (Pdb) 
+| test_sampled.py::test_price::low interrupted
+| 2 cases: 1 interrupted, 1 unreached
+
+## a breakpoint before a replay, N=4
+[exit 0, 0.01 s after the last key; 0 processes left; the terminal is as before]
+| test_replay.py::test_replayed in the debugger
+| > test_replay.py(7)test_replayed()
+| -> assert held > 2
+| (Pdb) p total
+| *** NameError: name 'total' is not defined
+| (Pdb) c
+| test_replay.py::test_replayed passed
+| test_replay.py::test_other passed
+| 2 cases: 2 passed
+
+## no terminal, N=4
+[exit 1, 0.53 s after the last key; 0 processes left; the terminal is as before]
+| test_turns.py::test_quick passed
+| test_turns.py::test_first raised: BdbQuit:
+|     wrote:
+|       > test_turns.py(12)test_first()
+|       -> assert name == "first"
+|       (Pdb) 
+| test_turns.py::test_fails failed
+|     assert got == 2
+|       expected  2
+|       reading   1
+| test_turns.py::test_second raised: BdbQuit:
+|     wrote:
+|       > test_turns.py(25)test_second()
+|       -> assert name == "second"
+|       (Pdb) 
+| 4 cases: 1 passed, 1 failed, 2 raised
+| rerun 1 failed, 2 raised: purba @.purba/failed.q
+
+## stdout is a file, N=4
+[exit 1, 1.00 s after the last key; 0 processes left; the terminal is as before]
+| test_one.py::test_debugged in the debugger
+| debugged writes before the prompt
+| > test_one.py(15)test_debugged()
+| -> print("debugged writes after the prompt")
+| (Pdb) p total
+| 41
+| (Pdb) c
+| debugged writes after the prompt
+| -- shown.txt
+| test_one.py::test_slow passed
+| test_one.py::test_debugged passed
+| test_one.py::test_fails failed
+|     assert total == 42
+|       expected  42
+|       reading   41
+|     wrote:
+|       fails writes
+| test_one.py::test_passes passed
+| 4 cases: 3 passed, 1 failed
+| rerun 1 failed: purba @.purba/failed.q
+
+## a test reads the hook, N=4
+[exit 0, 0.04 s after the last key; 0 processes left; the terminal is as before]
+| test_hook.py::test_own_hook in the debugger
+| test_hook.py::test_reads_the_hook passed
+| test_hook.py::test_own_hook passed
+| 2 cases: 2 passed
+
+## ctrl-c twice, a fork of a test lives on, N=4
+[exit -2, 0.00 s after the last key; 1 processes left; the terminal is as before]
+| ^Cpurba: interrupt: SIGINT; a second interrupt exits at once
+| ^C
+| test_forks.py::test_forks interrupted
+|     wrote:
+|       forks writes
+| test_forks.py::test_fails failed
+|     assert got == 2
+|       expected  2
+|       reading   1
+| 2 cases: 1 failed, 1 interrupted
+
+## a breakpoint in the load, N=4
+[exit 0, 0.01 s after the last key; 0 processes left; the terminal is as before]
+| load writes
+| > test_load.py(3)<module>()
+| -> breakpoint()
+| (Pdb) p total
+| 41
+| (Pdb) c
+| test_load.py::test_after passed
+| 1 case: 1 passed
+
+## ctrl-c twice, 60 failures wait, N=4
+[exit -2, 0.02 s after the last key; 0 processes left; the terminal is as before]
+| ^Cpurba: interrupt: SIGINT; a second interrupt exits at once
+| ^C
+| test_many.py::test_hangs interrupted
+| test_many.py::test_many::n1 failed
+|     assert got == 0
+|       expected  0
+|       reading   2
+|     wrote:
+|       <10000 x>
+| test_many.py::test_many::n2 failed
+|     assert got == 0
+|       expected  0
+| … 340 lines …
+|     assert got == 0
+|       expected  0
+|       reading   118
+|     wrote:
+|       <10000 x>
+| test_many.py::test_many::n60 failed
+|     assert got == 0
+|       expected  0
+|       reading   120
+|     wrote:
+|       <10000 x>
+| 61 cases: 60 failed, 1 interrupted
+
+## ctrl-c twice, 60 failures wait, nobody reads stdout, N=4
+[exit -2, 1.00 s after the last key; 0 processes left; the terminal is as before]
+| ^Cpurba: interrupt: SIGINT; a second interrupt exits at once
+| ^C
+
