@@ -455,28 +455,51 @@ fn not_interrupted() -> Result<(), Error> {
     }
 }
 
-/// PROTOTYPE (#1911): takes `--seed N` or `--seed=N` out of `arguments`.
+/// PROTOTYPE (#1913): takes `--random-seed N` or `--random-seed=N` out of
+/// `arguments`, and else reads `PURBA_RANDOM_SEED`.
 fn seeded(arguments: &[String]) -> Result<Vec<String>, Error> {
+    let read = |given: &str, name: &str, then: &str| {
+        given.parse().map_err(|_| {
+            Error::Environment(vec![format!(
+                "{name} must be a whole number from 0 to {}, not {given}: {then}",
+                u32::MAX
+            )])
+        })
+    };
     let mut kept = Vec::new();
+    let mut seed = None;
     let mut rest = arguments.iter();
     while let Some(argument) = rest.next() {
-        let given = if argument == "--seed" {
+        let given = if argument == "--random-seed" {
             rest.next().map_or("nothing", String::as_str)
-        } else if let Some(given) = argument.strip_prefix("--seed=") {
+        } else if let Some(given) = argument.strip_prefix("--random-seed=") {
             given
         } else {
             kept.push(argument.clone());
             continue;
         };
-        let seed = given.parse().map_err(|_| {
-            Error::Environment(vec![format!(
-                "--seed must be a whole number from 0 to {}, not {given}: pass the seed that a \
-                 run printed, or no --seed for a new one",
-                u32::MAX
-            )])
-        })?;
+        let then = "pass the seed that a run printed, or no --random-seed for a new one";
+        seed = Some(read(given, "--random-seed", then)?);
+    }
+    if seed.is_none()
+        && let Ok(given) = std::env::var("PURBA_RANDOM_SEED")
+        && !given.is_empty()
+    {
+        let then = "set the seed that a run printed, or unset it for a new one";
+        seed = Some(read(&given, "PURBA_RANDOM_SEED", then)?);
+    }
+    if let Some(seed) = seed {
         purba_execution::give_seed(seed);
     }
+    let query = kept.iter().skip(1).map(|query| {
+        let safe = |letter: char| letter.is_alphanumeric() || "_-./:@".contains(letter);
+        if query.chars().all(safe) {
+            format!(" {query}")
+        } else {
+            format!(" '{query}'")
+        }
+    });
+    let _ = purba_reporting::COMMAND.set(format!("purba{}", query.collect::<String>()));
     Ok(kept)
 }
 
@@ -494,10 +517,10 @@ fn typed(arguments: &[String]) -> Result<Option<String>, Error> {
 /// owns.
 fn dials(settings: toml::Table) -> Result<purba_selection::Dials, Vec<String>> {
     // PROTOTYPE (#1911)
-    if let Some(seed) = settings.get("seed") {
+    if let Some(seed) = settings.get("random-seed") {
         return Err(vec![format!(
-            "seed under [tool.purba] would give each run the same random values: remove it, and \
-             pass --seed {seed} to repeat one run"
+            "random-seed under [tool.purba] would give each run the same random values: remove \
+             it, and pass --random-seed {seed} to repeat one run"
         )]);
     }
     let mut gather = purba_config::Gather::new(purba_config::Project::new(settings));

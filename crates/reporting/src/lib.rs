@@ -378,11 +378,9 @@ impl<W: Write> Report<W> {
         let Some(seed) = SEED.get() else {
             return Ok(());
         };
-        let written = if says_words() {
-            writeln!(self.out, "{}", words(*seed))
-        } else {
-            writeln!(self.out, "seed {seed}")
-        };
+        let command = COMMAND.get().filter(|_| fixed());
+        let command = command.map(|command| format!("rerun: {command} --random-seed {seed}\n"));
+        let written = writeln!(self.out, "{}{}", command.unwrap_or_default(), words(*seed));
         self.flushed(written)
     }
 
@@ -408,7 +406,7 @@ impl<W: Write> Report<W> {
                     .filter(|&(count, _)| count > 0)
                     .map(|(count, outcome)| format!("{count} {outcome}"))
                     .collect();
-            let flag = SEED.get().map(|seed| format!(" --seed {seed}"));
+            let flag = SEED.get().map(|seed| format!(" --random-seed {seed}"));
             let written = writeln!(
                 self.out,
                 "rerun {}: purba @{file}{}",
@@ -416,7 +414,7 @@ impl<W: Write> Report<W> {
                 flag.unwrap_or_default()
             );
             self.flushed(written)?;
-            if let Some(seed) = SEED.get().filter(|_| says_words()) {
+            if let Some(seed) = SEED.get() {
                 let written = writeln!(self.out, "{}", words(*seed));
                 self.flushed(written)?;
             }
@@ -430,13 +428,17 @@ impl<W: Write> Report<W> {
 /// PROTOTYPE (#1911): the seed of the run, once a module could load.
 pub static SEED: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
 
-/// PROTOTYPE (#1911): the form `flag and words`.
-fn says_words() -> bool {
-    std::env::var_os("PURBA_PROTO_WORDS").is_some()
+/// PROTOTYPE (#1913): the command that the tester typed, without a seed.
+pub static COMMAND: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+
+/// PROTOTYPE (#1913): the form `with fixes`.
+fn fixed() -> bool {
+    std::env::var_os("PURBA_PROTO_FIXES").is_some()
 }
 
 fn words(seed: u64) -> String {
-    format!("--seed {seed} repeats the random values of this run")
+    let which = if fixed() { "any" } else { "the" };
+    format!("--random-seed {seed} repeats {which} random values of this run")
 }
 
 /// The count of the run. It names every field of `Tally`, so that a new field
