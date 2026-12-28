@@ -787,45 +787,40 @@ impl<'py> Worker<'py> {
         let window = self.open();
         let py = self.py;
         let folders = self.folders;
-        let (own, interrupted) = if interrupt::came(py) {
-            (Ok(None), true)
-        } else {
-            let recorder = warning::recorder(py);
-            warning::show_every_warning(py);
-            thread::hold_filters(py);
-            recorder.set(warning::Stage::Load(read.to_string_lossy().into_owned()));
-            let (own, landed) = interrupt::calling(py, || {
-                let loaded = paths::load(py, || {
-                    let shown = module.path.as_path();
-                    let loaded = purba_assertion::load_shown(py, &read, shown, &module.rewrite)
-                        .map_err(|err| error(&err))?;
-                    if let Some(replaced) = thread::replaced(py).map_err(|err| error(&err))? {
-                        return Err(Error::project(format!(
-                            "[hook-replaced] the module replaced {} as it loaded, and {}",
-                            replaced.what(),
-                            replaced.rule()
-                        )));
-                    }
-                    Ok(loaded)
-                })?;
-                let warned: Vec<String> = said(folders, &recorder.take())
-                    .into_iter()
-                    .map(|(_, words)| words)
-                    .collect();
-                if !warned.is_empty() && !module.suppressing_load_warnings {
+        let recorder = warning::recorder(py);
+        warning::show_every_warning(py);
+        thread::hold_filters(py);
+        recorder.set(warning::Stage::Load(read.to_string_lossy().into_owned()));
+        let (own, interrupted) = interrupt::starting(py, || {
+            let loaded = paths::load(py, || {
+                let shown = module.path.as_path();
+                let loaded = purba_assertion::load_shown(py, &read, shown, &module.rewrite)
+                    .map_err(|err| error(&err))?;
+                if let Some(replaced) = thread::replaced(py).map_err(|err| error(&err))? {
                     return Err(Error::project(format!(
-                        "[unexpected-warning] {}",
-                        warned.join("; ")
+                        "[hook-replaced] the module replaced {} as it loaded, and {}",
+                        replaced.what(),
+                        replaced.rule()
                     )));
                 }
-                Ok((loaded, warned))
-            });
-            // A load that raised leaves its warnings kept.
-            drop(recorder.take());
-            (own.map(Some), landed)
-        };
+                Ok(loaded)
+            })?;
+            let warned: Vec<String> = said(folders, &recorder.take())
+                .into_iter()
+                .map(|(_, words)| words)
+                .collect();
+            if !warned.is_empty() && !module.suppressing_load_warnings {
+                return Err(Error::project(format!(
+                    "[unexpected-warning] {}",
+                    warned.join("; ")
+                )));
+            }
+            Ok((loaded, warned))
+        });
+        // A load that raised leaves its warnings kept.
+        drop(recorder.take());
         let met = self.close(&window, Step::Load, interrupted);
-        let (kept, result) = match step::decide(own, met) {
+        let (kept, result) = match step::decide(own.transpose(), met) {
             Ok(Gives::Own(Some((loaded, warned)))) => {
                 self.warned_as_it_loaded = warned;
                 (Some(loaded), Ok(()))
@@ -1019,7 +1014,7 @@ impl<'py> Worker<'py> {
         let watch = paths::Watch::start(py, code.as_ref(), before);
         let mut landed = false;
         let watched = loaded.watch(&READERS, || {
-            let (called, inside) = interrupt::calling(py, || {
+            let (called, inside) = interrupt::starting(py, || {
                 std::panic::catch_unwind(AssertUnwindSafe(|| {
                     purba_kit::tester(py, || test.call(&inputs.args, Some(&inputs.kwargs)))
                 }))
@@ -1043,8 +1038,9 @@ impl<'py> Worker<'py> {
             ended,
         } = watched;
         let result = match result {
-            Ok(Ok(called)) => called.map(drop),
-            Ok(Err(payload)) => {
+            Ok(None) => return (Ok(None), landed),
+            Ok(Some(Ok(called))) => called.map(drop),
+            Ok(Some(Err(payload))) => {
                 return (Err(caught(payload.as_ref())), landed);
             }
             Err(err) => Err(err),
@@ -1106,10 +1102,13 @@ impl<'py> Worker<'py> {
         };
         let undoing = self.undoing();
         let suppressed: Vec<&str> = suppressed.iter().map(String::as_str).collect();
-        let ((built, stocks), _) = interrupt::calling(self.py, || {
+        let (started, _) = interrupt::starting(self.py, || {
             let case = case.as_ref().map(|(name, object)| (*name, object));
             purba_fixtures::inputs(test, case, blocked, &suppressed, &undoing)
         });
+        let Some((built, stocks)) = started else {
+            return ControlFlow::Break((Ok(None), true));
+        };
         let given = if window.interrupt.kept() {
             (Ok(None), true)
         } else {
@@ -1166,8 +1165,8 @@ impl<'py> Worker<'py> {
     /// the expectation at `index`. It builds the stocks again, and `REPLAYS`
     /// keeps them. At that expectation, `REPLAYS` undoes them, sends the
     /// verdict and ends the process. It returns when the call returned before
-    /// it reached that expectation, or when the first interrupt landed as the
-    /// inputs built.
+    /// it reached that expectation, or when the first interrupt landed before
+    /// the call.
     ///
     /// # Errors
     ///
@@ -1183,29 +1182,32 @@ impl<'py> Worker<'py> {
             .map_err(|err| error(&err))?;
         let case = self.case(named)?;
         let undoing = self.undoing();
-        let (built, landed) = interrupt::calling(py, || {
+        let (started, landed) = interrupt::starting(py, || {
             let case = case.as_ref().map(|(name, object)| (*name, object));
             // The case that a replay repeats ran with each fault that a
             // suppression let through, so the replay lets each through too.
             let (built, stocks) =
                 purba_fixtures::inputs(&test, case, &[], &purba_fixtures::SUPPRESSIBLE, &undoing);
             REPLAYS.keep(stocks, self.folders);
-            built.map(|inputs| {
-                loaded.replay(&REPLAYS, index, || {
+            let inputs = built?;
+            // A fixture can catch the interrupt.
+            if !interrupt::came(py) {
+                drop(loaded.replay(&REPLAYS, index, || {
                     purba_kit::tester(py, || test.call(&inputs.args, Some(&inputs.kwargs)))
-                })
-            })
+                }));
+            }
+            Ok(())
         });
-        match built {
-            Ok(_) => Ok(()),
-            Err(_) if landed => Ok(()),
-            Err(purba_fixtures::Unbuilt::Raised(words, frame)) => {
+        match started {
+            None | Some(Ok(())) => Ok(()),
+            Some(Err(_)) if landed => Ok(()),
+            Some(Err(purba_fixtures::Unbuilt::Raised(words, frame))) => {
                 Err(Error::project(words).raised_in(frame))
             }
             // A replay gives fixtures no blocked stock, so no `Blocked` comes back.
-            Err(
+            Some(Err(
                 purba_fixtures::Unbuilt::Refused(words) | purba_fixtures::Unbuilt::Blocked(words),
-            ) => Err(Error::project(words)),
+            )) => Err(Error::project(words)),
         }
     }
 }

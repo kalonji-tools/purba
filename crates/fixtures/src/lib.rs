@@ -219,7 +219,9 @@ type Settings<'py> = Vec<Setting<'py>>;
 /// a fixture does not take, or key of a stock that no suppression reaches. Or
 /// they name a fixture or a method of a stock that raised, beside the line of
 /// its frame, or that gave a coroutine or an async generator. Or they block
-/// the case, since it takes a stock of `blocked`.
+/// the case, since it takes a stock of `blocked`. Or they name the
+/// `KeyboardInterrupt` of an interrupt that landed in the build, after which no
+/// later fixture starts.
 pub fn inputs<'py>(
     test: &Bound<'py, PyAny>,
     case: Option<(&str, &Bound<'py, PyAny>)>,
@@ -228,8 +230,7 @@ pub fn inputs<'py>(
     undoing: &Undoing<'_>,
 ) -> (Result<Inputs<'py>, Unbuilt>, Stocks) {
     let mut stocks = Stocks::default();
-    let (shown, frame) = (&*undoing.shown, &*undoing.frame);
-    let built = build(test, case, blocked, suppressed, shown, frame, &mut stocks);
+    let built = build(test, case, blocked, suppressed, undoing, &mut stocks);
     (built, stocks)
 }
 
@@ -238,10 +239,12 @@ fn build<'py>(
     case: Option<(&str, &Bound<'py, PyAny>)>,
     blocked: &[Changed],
     suppressed: &[&str],
-    shown: &dyn Fn(&str) -> String,
-    frame: &dyn Fn(&PyErr) -> Option<String>,
+    undoing: &Undoing<'_>,
     stocks: &mut Stocks,
 ) -> Result<Inputs<'py>, Unbuilt> {
+    let (shown, frame) = (&*undoing.shown, &*undoing.frame);
+    // A replay can start with an interrupt that its case met. That one stops nothing.
+    let met = (undoing.kept)();
     let py = test.py();
     let signature = py
         .import(intern!(py, "inspect"))?
@@ -293,6 +296,10 @@ fn build<'py>(
     }
     let mut built = Vec::new();
     for takes in &order {
+        // The fixture before this one can catch the interrupt.
+        if !met && (undoing.kept)() {
+            return Err(PyKeyboardInterrupt::new_err(()).into());
+        }
         let (args, kwargs) = arguments(takes, &built)?;
         let value = purba_kit::tester(test.py(), || takes.function.call(&args, Some(&kwargs)))
             .map_err(|err| raised(&named(&takes.function), &err, frame))?;

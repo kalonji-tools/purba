@@ -506,9 +506,15 @@ pub fn adopt(signum: i32) {
     }
 }
 
-/// Keeps `pid` as the zygote that runs now, or 0 once it ended.
+/// Keeps `pid` as the zygote that runs now, or 0 once it ended. A first interrupt
+/// that arrived before this call found no zygote to go to, so the zygote gets it
+/// here.
 pub fn follow_zygote(pid: libc::pid_t) {
     ZYGOTE.store(pid, Ordering::SeqCst);
+    let signum = ARRIVED.load(Ordering::SeqCst);
+    if signum != 0 && pid != 0 {
+        forward(signum);
+    }
 }
 
 /// Keeps `pid` as the test's process that runs now, or 0 once it ended. A
@@ -741,6 +747,17 @@ pub fn calling<R>(py: Python<'_>, work: impl FnOnce() -> R) -> (R, bool) {
     drop(close);
     put_back(py);
     (result, landed)
+}
+
+/// Runs `work` as `calling` does, unless a first interrupt `came` before it. The
+/// signal handler raises nothing outside a call, so an interrupt that lands as
+/// purba prepares the work stops nothing by itself. Gives no result then, and
+/// says that the interrupt landed.
+pub fn starting<R>(py: Python<'_>, work: impl FnOnce() -> R) -> (Option<R>, bool) {
+    // Inside the call, so an interrupt after this check raises, and stops the work.
+    let (result, landed) = calling(py, || (!came(py)).then(work));
+    let stopped = result.is_none();
+    (result, landed || stopped)
 }
 
 /// Gives purba's signal handler back to each signal that `install` gave it, and

@@ -253,15 +253,14 @@ impl Zygote {
     /// returned.
     ///
     /// A zygote that ends before its load ends gives a project error that names
-    /// the signal or the exit code, unless the first interrupt arrived as it
-    /// loaded.
+    /// the signal or the exit code, unless a first interrupt arrived. That one can
+    /// arrive before this call, as purba forks the zygote.
     pub(crate) fn loaded(&mut self) -> Load {
         let mut load = Load {
             result: Ok(()),
             threads: Vec::new(),
             reloads: false,
         };
-        let window = Window::open();
         let mut threads = Vec::new();
         let end = loop {
             match self.own(Thread::Load, &mut threads) {
@@ -283,7 +282,7 @@ impl Zygote {
         if let Some((unreadable, status)) = end {
             if let Some(error) = unreadable {
                 load.result = Err(error);
-            } else if load.result.is_ok() && !window.arrived() {
+            } else if load.result.is_ok() && interrupt::first() == 0 {
                 load.result = Err(Error::project(lost(status, "its load ended")));
             }
         }

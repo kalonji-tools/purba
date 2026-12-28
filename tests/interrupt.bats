@@ -1902,6 +1902,30 @@ test_own.py::test_one passed
 LINES
 }
 
+@test "a test with its own signal handler keeps its outcome, though each replay builds its inputs" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  # The hook of `logging` runs Python before each fork, so the zygote keeps the interrupt.
+  printf '%s\n' 'import logging' 'import signal' 'import time' 'from pathlib import Path' \
+    'from purba import use' \
+    'def one() -> int:' '    return 1' 'def two() -> int:' \
+    '    Path(f"built {Path("marker").exists()}").touch()' '    return 2' \
+    'def test_one(n: int = use(one), m: int = use(two)):' \
+    '    replayed = Path("marker").exists()' '    held = open("/dev/null")' \
+    '    signal.signal(signal.SIGINT, lambda *_: None)' \
+    '    Path("marker").touch()' '    time.sleep(2 * (not replayed))' \
+    '    got = n + m' '    assert got == 3' '    assert held.name == "/dev/null"' \
+    '    assert held.close() is None' \
+    'def test_two():' '    assert 1 == 1' >test_own.py
+
+  run -0 --separate-stderr interrupt test_own.py 0
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_own.py::test_one passed
+2 cases: 1 passed, 1 unreached
+LINES
+  [[ -e 'built True' ]] || false
+}
+
 @test "an interrupt that reaches purba alone before the fork of a replay stops the replay" {
   cd "${BATS_TEST_TMPDIR:?set by bats}"
   # Each hook is a C function. The fork of the test sends signal 0, which does nothing.
@@ -1922,6 +1946,242 @@ test_fork.py::test_one interrupted
 LINES
   [[ -e 'ended False' ]] || false
   [[ ! -e 'ended True' ]] || false
+}
+
+@test "an interrupt that reaches purba alone as it forks the zygote stops the load" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  # The hook is a C function that runs in purba, before purba keeps the pid of the zygote.
+  printf '%s\n' 'import os' 'import signal' 'from functools import partial' \
+    'os.register_at_fork(after_in_parent=partial(os.kill, os.getpid(), signal.SIGTERM))' \
+    >sitecustomize.py
+  printf '%s\n' 'import time' 'from pathlib import Path' 'time.sleep(1)' \
+    'Path("loaded").touch()' 'def test_one():' '    assert 1 == 1' >test_load.py
+
+  PYTHONPATH="${PWD}" run -143 --separate-stderr purba test_load.py
+
+  [[ "${output}" == '1 case: 1 unreached' ]] || false
+  [[ ! -e loaded ]] || false
+}
+
+# Writes `struck.py`. `strike(<module>, <name>)` makes the process that next looks
+# <name> up in <module> send itself SIGTERM, once. The file `struck` then exists. With
+# `armed`, it does so only once the file <armed> exists.
+strike_at() {
+  cat >struck.py <<'PY'
+import os
+import signal
+import types
+from pathlib import Path
+
+
+def strike(module: types.ModuleType, struck: str, *, armed: str = ".") -> None:
+    class Struck(types.ModuleType):
+        def __getattribute__(self, name: str) -> object:
+            if name == struck and Path(armed).exists() and not Path("struck").exists():
+                Path("struck").touch()
+                os.kill(os.getpid(), signal.SIGTERM)
+            return super().__getattribute__(name)
+
+    module.__class__ = Struck
+PY
+}
+
+@test "an interrupt that lands as purba prepares a load stops the load" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  # purba calls `warnings.simplefilter` in the zygote just before it runs the module.
+  printf '%s\n' 'import os' 'import signal' 'import warnings' \
+    'PURBA, FILTER = os.getpid(), warnings.simplefilter' \
+    'def struck(*args, **kwargs):' '    FILTER(*args, **kwargs)' \
+    '    if os.getpid() != PURBA:' '        os.kill(os.getpid(), signal.SIGTERM)' \
+    'warnings.simplefilter = struck' >sitecustomize.py
+  printf '%s\n' 'from pathlib import Path' 'Path("loaded").touch()' \
+    'def test_one():' '    assert 1 == 1' >test_load.py
+
+  PYTHONPATH="${PWD}" run -143 --separate-stderr purba test_load.py
+
+  [[ "${output}" == '1 case: 1 unreached' ]] || false
+  [[ ! -e loaded ]] || false
+}
+
+@test "an interrupt that lands as purba looks a case up starts no fixture" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  strike_at
+  printf '%s\n' 'import sys' 'from pathlib import Path' 'from purba import case, use' \
+    'from struck import strike' 'strike(sys.modules[__name__], "first")' \
+    'def one() -> int:' '    Path("built").touch()' '    return 1' \
+    'def test_one(n: int):' '    got = n + 1' '    assert got == 2' \
+    'first = case(test_one, n=use(one))' \
+    'def test_two():' '    assert 1 == 1' >test_build.py
+
+  PYTHONPATH="${PWD}" run -143 --separate-stderr purba test_build.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_build.py::test_one::first interrupted
+2 cases: 1 interrupted, 1 unreached
+LINES
+  [[ -e struck ]] || false
+  [[ ! -e built ]] || false
+}
+
+@test "an interrupt that lands between the inputs and the call undoes a stock, and starts no call" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  strike_at
+  # purba calls `sys.monitoring.restart_events` once the inputs are built.
+  printf '%s\n' 'import sys' 'from pathlib import Path' \
+    'from purba import Fingerprints, Samples, use' 'from struck import strike' \
+    'strike(sys.monitoring, "restart_events")' \
+    'class Box(Samples[int], Fingerprints[int]):' \
+    '    def sample(self) -> int:' '        return 1' \
+    '    def fingerprint(self, value: int, /) -> object:' '        return value' \
+    '    def discard(self, value: int, /) -> None:' '        Path("discarded").touch()' \
+    'def test_one(box: int = use(Box)):' '    Path("called").touch()' '    assert 1 == 1' \
+    'def test_two():' '    assert 1 == 1' >test_call.py
+
+  PYTHONPATH="${PWD}" run -143 --separate-stderr purba test_call.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_call.py::test_one interrupted
+2 cases: 1 interrupted, 1 unreached
+LINES
+  [[ -e struck ]] || false
+  [[ -e discarded ]] || false
+  [[ ! -e called ]] || false
+}
+
+@test "an interrupt that lands as a replay looks its case up stops the replay" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  strike_at
+  printf '%s\n' 'import sys' 'from pathlib import Path' 'from purba import case, use' \
+    'from struck import strike' 'strike(sys.modules[__name__], "first", armed="held")' \
+    'def one() -> int:' '    Path(f"built {Path("held").exists()}").touch()' '    return 1' \
+    'def test_one(n: int):' '    replayed = Path("held").exists()' '    held = open("held", "w")' \
+    '    Path(f"ended {replayed}").touch()' \
+    '    got = n + 1' '    assert got == 2' '    assert held.name == "held"' \
+    '    assert held.close() is None' 'first = case(test_one, n=use(one))' \
+    >test_replay.py
+
+  PYTHONPATH="${PWD}" run -143 --separate-stderr purba test_replay.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_replay.py::test_one::first interrupted
+1 case: 1 interrupted
+LINES
+  [[ -e struck ]] || false
+  [[ -e 'ended False' ]] || false
+  [[ ! -e 'built True' ]] || false
+  [[ ! -e 'ended True' ]] || false
+}
+
+@test "an interrupt that ends the load just after purba forks the zygote gives no project error" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  # The hook runs in purba, before purba keeps the pid of the zygote. The module loads meanwhile.
+  printf '%s\n' 'import os' 'import signal' 'import time' 'PURBA = os.getpid()' \
+    'def late() -> None:' '    if os.getpid() == PURBA:' '        time.sleep(0.5)' \
+    '        os.kill(PURBA, signal.SIGTERM)' \
+    'os.register_at_fork(after_in_parent=late)' >sitecustomize.py
+  printf '%s\n' 'import signal' 'import time' \
+    'signal.signal(signal.SIGTERM, signal.SIG_DFL)' 'time.sleep(2)' \
+    'def test_one():' '    assert 1 == 1' >test_ends.py
+
+  PYTHONPATH="${PWD}" run -143 --separate-stderr purba test_ends.py
+
+  [[ "${output}" == '1 case: 1 unreached' ]] || false
+}
+
+@test "an interrupt that reaches purba before the fork of the zygote stops the load" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  # `os.kill` runs Python's signal handler before it returns, and C's `kill` does not.
+  printf '%s\n' 'import ctypes' 'import os' 'import signal' 'from functools import partial' \
+    'KILL = partial(ctypes.CDLL(None).kill, os.getpid(), int(signal.SIGTERM))' \
+    'os.register_at_fork(before=KILL)' >sitecustomize.py
+  printf '%s\n' 'import time' 'from pathlib import Path' 'time.sleep(1)' \
+    'Path("loaded").touch()' 'def test_one():' '    assert 1 == 1' >test_load.py
+
+  PYTHONPATH="${PWD}" run -143 --separate-stderr purba test_load.py
+
+  [[ "${output}" == '1 case: 1 unreached' ]] || false
+  [[ ! -e loaded ]] || false
+}
+
+@test "an interrupt that lands as a test's process prepares its load stops that load" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  # The open file makes the test's process load the module again.
+  printf '%s\n' 'import os' 'import signal' 'import warnings' 'from pathlib import Path' \
+    'FILTER = warnings.simplefilter' \
+    'def struck(*args, **kwargs):' '    FILTER(*args, **kwargs)' \
+    '    if Path("first").exists() and not Path("struck").exists():' \
+    '        Path("struck").touch()' '        os.kill(os.getpid(), signal.SIGTERM)' \
+    'warnings.simplefilter = struck' >sitecustomize.py
+  printf '%s\n' 'from pathlib import Path' 'KEPT = open("/dev/null")' \
+    'Path("second" if Path("first").exists() else "first").touch()' \
+    'def test_one():' '    assert 1 == 1' >test_again.py
+
+  PYTHONPATH="${PWD}" run -143 --separate-stderr purba test_again.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_again.py::test_one interrupted
+1 case: 1 interrupted
+LINES
+  [[ -e struck ]] || false
+  [[ ! -e second ]] || false
+}
+
+@test "after an interrupt that a fixture catches, no later fixture starts" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import os' 'import signal' 'from pathlib import Path' 'from purba import use' \
+    'def one() -> int:' '    try:' '        os.kill(os.getpid(), signal.SIGTERM)' \
+    '    except KeyboardInterrupt:' '        Path("caught").touch()' '    return 1' \
+    'def two() -> int:' '    Path("later").touch()' '    return 2' \
+    'def test_one(n: int = use(one), m: int = use(two)):' '    got = n + m' \
+    '    assert got == 3' >test_later.py
+
+  run -143 --separate-stderr purba test_later.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_later.py::test_one interrupted
+1 case: 1 interrupted
+LINES
+  [[ -e caught ]] || false
+  [[ ! -e later ]] || false
+}
+
+@test "an interrupt that a fixture of a replay catches starts no call of the replay" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import os' 'import signal' 'from pathlib import Path' 'from purba import use' \
+    'def one() -> int:' '    if Path("held").exists():' '        try:' \
+    '            os.kill(os.getpid(), signal.SIGTERM)' '        except KeyboardInterrupt:' \
+    '            Path("caught").touch()' '    return 1' \
+    'def test_one(n: int = use(one)):' '    replayed = Path("held").exists()' \
+    '    held = open("held", "w")' '    Path(f"ended {replayed}").touch()' \
+    '    got = n + 1' '    assert got == 2' '    assert held.name == "held"' \
+    '    assert held.close() is None' >test_replay.py
+
+  run -143 --separate-stderr purba test_replay.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_replay.py::test_one interrupted
+1 case: 1 interrupted
+LINES
+  [[ -e caught ]] || false
+  [[ -e 'ended False' ]] || false
+  [[ ! -e 'ended True' ]] || false
+}
+
+@test "purba waits for a thread of a test that an interrupt stopped" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import os' 'import signal' 'import threading' 'import time' \
+    'from pathlib import Path' \
+    'def late() -> None:' '    time.sleep(1)' '    Path("thread").touch()' \
+    'def test_one():' '    threading.Thread(target=late).start()' \
+    '    os.kill(os.getpid(), signal.SIGTERM)' '    assert 1 == 1' >test_thread.py
+
+  run -143 --separate-stderr purba test_thread.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_thread.py::test_one interrupted
+1 case: 1 interrupted
+LINES
+  [[ -e thread ]] || false
 }
 
 @test "a second interrupt ends the replay of a test that met the first" {
