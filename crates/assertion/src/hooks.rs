@@ -1,7 +1,7 @@
 //! The objects of each hook, which record what each case did.
 
 use purba_errors::Shown;
-use purba_kit::{Approx, article, holds_approx};
+use purba_kit::{Approx, DebuggerOff, article, holds_approx};
 use pyo3::exceptions::{PyAssertionError, PyIndexError};
 use pyo3::types::{PyAnyMethods, PyBytes, PyFloat, PyInt, PyString, PyTuple, PyTupleMethods};
 use pyo3::{Bound, Py, PyAny, PyErr, PyResult, Python, pyclass, pymethods};
@@ -444,12 +444,16 @@ impl Read {
             self.state().act = Some(index);
             return Ok(true);
         }
+        let _off = DebuggerOff::new(py);
         let reads = self.forks(py, index)?;
         if reads {
             self.iterators(py, index)?;
             self.immutables(py, index)?;
         }
         self.state().reading = reads;
+        if self.state().reader.is_some() {
+            purba_kit::no_debugger(py);
+        }
         Ok(reads)
     }
 
@@ -549,6 +553,7 @@ impl Read {
             }
             state.readers
         };
+        let _off = DebuggerOff::new(py);
         if let Some(replaced) = readers.and_then(|readers| readers.replaced(py)) {
             self.fault(
                 "hook-replaced",

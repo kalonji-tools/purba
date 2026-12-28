@@ -253,6 +253,7 @@ fn live_as_child(
     send(&mut frames, &Message::Forked(own));
     if let Way::Replay(_) = way {
         silence();
+        purba_kit::no_debugger(py);
         REPLAYS.hold(own, &frames);
     }
     *STARTED.lock().unwrap_or_else(PoisonError::into_inner) = Held::now();
@@ -280,7 +281,11 @@ fn live_as_child(
                 met = step;
                 own
             }
-            Way::Replay(index) => worker.replay(function, named, index),
+            Way::Replay(index) => {
+                // The load can start a debugger of its own.
+                purba_kit::no_debugger(py);
+                worker.replay(function, named, index)
+            }
         }
     });
     if pid() != own {
@@ -390,7 +395,8 @@ fn send(frames: &mut File, message: &Message) {
 fn call_atexit(py: Python<'_>, function: &str) {
     drop(
         py.import("atexit")
-            .and_then(|atexit| atexit.getattr(function)?.call0()),
+            .and_then(|atexit| atexit.getattr(function))
+            .and_then(|call| purba_kit::tester(py, || call.call0())),
     );
 }
 
@@ -936,7 +942,7 @@ impl<'py> Worker<'py> {
         let watched = loaded.watch(&READERS, || {
             let (called, inside) = interrupt::calling(py, || {
                 std::panic::catch_unwind(AssertUnwindSafe(|| {
-                    test.call(&inputs.args, Some(&inputs.kwargs))
+                    purba_kit::tester(py, || test.call(&inputs.args, Some(&inputs.kwargs)))
                 }))
             });
             landed = inside;
@@ -1107,7 +1113,7 @@ impl<'py> Worker<'py> {
             REPLAYS.keep(stocks, self.folders);
             built.map(|inputs| {
                 loaded.replay(&REPLAYS, index, || {
-                    test.call(&inputs.args, Some(&inputs.kwargs))
+                    purba_kit::tester(py, || test.call(&inputs.args, Some(&inputs.kwargs)))
                 })
             })
         });

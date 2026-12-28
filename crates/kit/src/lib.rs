@@ -12,9 +12,11 @@ use pyo3::{
 };
 
 mod approx;
+mod debugger;
 mod expect;
 
 pub use approx::{Approx, holds_approx};
+pub use debugger::{DebuggerOff, no_debugger, tester};
 pub use expect::{RAISES, WARNS, filters, piece, set_by_warns};
 
 /// The name of the module that a test imports the kit from.
