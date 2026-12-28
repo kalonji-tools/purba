@@ -200,6 +200,13 @@ pub fn take_back(py: Python<'_>) {
 /// How the terminal was as purba started, when its stdin is one.
 static TERMINAL: OnceLock<libc::termios> = OnceLock::new();
 
+/// In purba's native handler: ends the row that holds `^C` or a prompt.
+pub fn new_row() {
+    if TERMINAL.get().is_some() {
+        unsafe { libc::write(2, b"\n".as_ptr().cast(), 1) };
+    }
+}
+
 /// In purba, as an interrupt ends it: `pdb` can leave the terminal with no echo.
 pub fn mend_the_terminal() {
     if let Some(was) = TERMINAL.get() {

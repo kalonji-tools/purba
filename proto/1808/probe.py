@@ -32,7 +32,7 @@ SCENARIOS = {
     "two cases of one test, N=1": ("sampled", 1, [PROMPT, "p text\n", PROMPT, "c\n", PROMPT, "p text\n", PROMPT, "c\n"], ""),
     "ctrl-c twice, N=4": ("hangs", 4, [1.0, "\x03", SAID, 0.5, "\x03"], ""),
     "ctrl-c twice, N=1": ("hangs", 1, [1.0, "\x03", SAID, 0.5, "\x03"], ""),
-    "ctrl-c at the prompt, N=4": ("prompt", 4, [PROMPT, 0.7, "p to", "\x03", SAID, PROMPT, "p total\n", PROMPT, "c\n"], ""),
+    "ctrl-c at the prompt, N=4": ("prompt", 4, [PROMPT, 0.7, "p to", 0.3, "\x03", SAID, PROMPT, "p total\n", PROMPT, "c\n"], ""),
     "ctrl-c twice at the prompt, N=4": ("prompt", 4, [PROMPT, 0.7, "\x03", SAID, PROMPT, "\x03"], ""),
     "ctrl-c twice at the prompt, N=1": ("sampled", 1, [PROMPT, 0.7, "\x03", SAID, PROMPT, "\x03"], ""),
     "a breakpoint before a replay, N=4": ("replay", 4, [PROMPT, "p total\n", PROMPT, "c\n"], ""),
@@ -42,6 +42,7 @@ SCENARIOS = {
     "ctrl-c twice, a fork of a test lives on, N=4": ("forks", 4, [1.0, "\x03", SAID, 0.3, "\x03"], ""),
     "a breakpoint in the load, N=4": ("load", 4, [PROMPT, "p total\n", PROMPT, "c\n"], ""),
     "ctrl-c twice, 60 failures wait, N=4": ("many", 4, [2.0, "\x03", SAID, 0.3, "\x03"], ""),
+    "ctrl-c twice, 60 failures wait, nobody reads stdout, N=4": ("many", 4, [2.0, "\x03", SAID, 0.3, "\x03"], "pipe"),
 }
 
 
@@ -56,12 +57,15 @@ def run(purba: str, name: str) -> str:
     (folder / "pyproject.toml").write_text("[tool.purba]\n")
     for source in (f"test_{module}.py", "own.py"):
         (folder / source).write_text((HERE / source).read_text())
+    unread = os.pipe()  # this process keeps its other end open, and never reads it
     pid, terminal = pty.fork()
     if pid == 0:
         os.chdir(folder)
         signal.signal(signal.SIGINT, signal.SIG_DFL)  # a shell ignores SIGINT for a job it starts with `&`
         if streams == "none":
             os.dup2(os.open("/dev/null", os.O_RDONLY), 0)
+        if streams == "pipe":
+            os.dup2(unread[1], 1)
         if streams == "file":
             os.dup2(os.open("shown.txt", os.O_CREAT | os.O_WRONLY), 1)
         os.environ.update(PURBA_PROTO_CASES=str(cases), PYTHONPATH=str(folder), PYTHONDONTWRITEBYTECODE="1", TERM="dumb")

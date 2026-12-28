@@ -144,6 +144,7 @@ pub fn second(signum: i32) -> bool {
         );
         libc::alarm(1);
     }
+    crate::held::new_row();
     true
 }
 
