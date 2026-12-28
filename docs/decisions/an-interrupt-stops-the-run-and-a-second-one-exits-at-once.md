@@ -116,8 +116,15 @@ It checks that two signals that wait at once in a test's process count as one in
 
 `mise run test:wheel` also checks that a second interrupt ends purba at once when the first lands while a test runs C code.
 
+`mise run test:wheel` also checks that a first interrupt ends the fork that reads one expectation alone, and that the `finally` of the reading runs.
+It checks the same for a SIGINT and a SIGTERM that another process sends to purba alone.
+It checks that, after a first interrupt that raises `KeyboardInterrupt`, no other such fork starts, even when the test catches it.
+It checks that a second Ctrl-C ends such a fork that catches the first.
+It checks that a test with its own signal handler gets only one copy of a SIGINT that another process sends to purba alone.
+
 `mise run test:wheel` also checks that two SIGHUPs count as one interrupt, and that the `finally` of the test ends.
 It checks that the deadline ends a load, a test, a cleanup and a zygote, and leaves no process of the run alive.
+It checks that the deadline ends a fork that reads one expectation alone.
 It checks that the deadline starts when purba takes as its own a SIGHUP that a test sent itself.
 
 `mise run test:wheel` also checks that a program that calls `_main` outlives the deadline, and that its next SIGHUP ends it.
