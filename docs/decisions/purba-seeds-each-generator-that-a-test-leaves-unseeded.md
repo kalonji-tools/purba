@@ -65,7 +65,7 @@ No build lands on today's execution.
 
 **Downside:**
 
-- **No seed reaches `uuid4()`, `secrets`, polars, duckdb or sqlite3's `random()`.**
+- **No seed reaches `uuid4()`, `secrets`, polars, duckdb or sqlite3's `random()`.** [A test that does not repeat is a breach of its case](a-test-that-does-not-repeat-is-a-breach-of-its-case.md#decision-outcome) says what purba does there.
 - **Two cases of a test draw the same from a `default_rng()` at the top of the module.**
 - **When two expectations of a test each draw, the fork that reads the second one alone can draw another value than the case.** From the same generator, it draws what the first one drew.
 - **A release of numpy can remove `randbits`.** purba puts a function in its place, and in the place of `random.Random.seed`. `randbits` is a private name of numpy.
@@ -82,7 +82,6 @@ No build lands on today's execution.
 
 No command checks it yet.
 [What shape, design and architecture does execution take, once the open questions of this map are decided?](https://github.com/kalonji-tools/purba/issues/1785) decides which part holds the seeds.
-[What does purba do when a replay draws other values than its case, from a source that no seed reaches, such as `uuid4`?](https://github.com/kalonji-tools/purba/issues/1836) decides what purba does where no seed reaches.
 
 [Which generators does purba seed, where does the seed of a run come from, and what line prints it?](https://github.com/kalonji-tools/purba/issues/1835) decided this record.
 

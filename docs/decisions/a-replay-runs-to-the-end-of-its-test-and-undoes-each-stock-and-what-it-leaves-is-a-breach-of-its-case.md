@@ -32,7 +32,7 @@ No record says what a replay builds, undoes and checks, or how it ends.
 ## Considered Options
 
 - **purba trusts the replay's undo.** A later case that reads the change fails, and its line names the later case, and not the case that changed the stock.
-- **A replay reuses the case's temporary directory, which purba removes after the last replay.** The replay's act meets the files of the case. An `open(…, "x")` raises, and the case gets `readings-differ`.
+- **A replay reuses the case's temporary directory, which purba removes after the last replay.** The replay's act meets the files of the case. An `open(…, "x")` raises, and the case gets `not-repeatable`.
 - **A replay writes into the `TMPDIR` of the run.** Its files stay there, and no walk sees them.
 - **A replay ends at its reading, and purba walks the tree after each replay.** purba would charge the case with a file that the `with` exit removes, since that exit does not run in such a replay.
 - **purba walks the tree after the case's process only.** A file that a replay leaves stays in the tree, and no line names it.
@@ -78,7 +78,7 @@ sequenceDiagram
 ```
 
 - **A replay builds each stock again.** A replay is a fork of the zygote, so the values of the case's process are gone. It opens and marks each `Checkpoints` stock, samples each `Samples` stock, and runs the act of the test again.
-- **A replay reads its one expectation, passes by each other one, and runs to the end of its test.** So the `with` exit of the test runs before the undo, as in the case's process. A `restore` under a `with` that still holds the stock can wait, and raise.
+- **A replay reads its one expectation, passes by each other one, and runs to the end of its test.** So the `with` exit of the test runs before the undo, as in the case's process. A `restore` under a `with` that still holds the stock can wait, and raise. A replay that finds the cause of two readings that differ can also read the expectations before its own, as [a test that does not repeat is a breach of its case](a-test-that-does-not-repeat-is-a-breach-of-its-case.md#decision-outcome) says.
 - **A replay whose reading reaches an assert runs on to the end of its test.** It records `assert-in-reading`, as the case's own process does, so its undo and its checks still run.
 - **A replay ends the way the case's process ends.** Fixtures restores each `Checkpoints` stock and discards each `Samples` stock. Execution then lists each child of the replay's process. The replay joins each thread that is not a daemon, runs its `atexit` functions, and ends.
 - **purba takes the fingerprint of each stock before and after the replay's reading, as it does for each reading.** A reading of a replay that changed a stock is a breach of the case.

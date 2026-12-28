@@ -1,0 +1,9 @@
+     40 changes_thread_local acts  k=0  exit 4  the expectation
+     40 changes_thread_local again k=3  exit 4  the expectation
+     38 race_no_local   acts  k=0  exit 0  agree, passed
+     20 race_no_local   acts  k=0  exit 1  agree, failed
+     42 race_no_local   acts  k=0  exit 4  the expectation
+     31 race_no_local   again k=3  exit 0  agree, passed
+     27 race_no_local   again k=3  exit 1  agree, failed
+     22 race_no_local   again k=3  exit 1  the run, keeps failed
+     20 race_no_local   again k=3  exit 4  the run, keeps passed

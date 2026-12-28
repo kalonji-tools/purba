@@ -1,0 +1,5 @@
+test_guests.py::test_the_first_guest_is_the_only_one passed
+test_guests.py::test_the_first_guest_is_the_only_one project error: [not-repeatable] assert book.count == 1 holds, and r
+eads 2 when purba runs the test again: look for a random value, a clock, a race or what the first run left behind
+1 case: 1 passed; 1 project error
+[exit 4]

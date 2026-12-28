@@ -58,14 +58,13 @@ No build lands on today's execution, and the talk of the shape of execution deci
 
 **Downside:**
 
-- **A replay and a reader still draw other values than their case from `uuid4`.** [What does purba do when a replay draws other values than its case, from a source that no seed reaches, such as `uuid4`?](https://github.com/kalonji-tools/purba/issues/1836) decides what purba does then.
+- **A replay and a reader still draw other values than their case from `uuid4`.** [A test that does not repeat is a breach of its case](a-test-that-does-not-repeat-is-a-breach-of-its-case.md#decision-outcome) says what purba does then.
 - **When two expectations of a test draw from `random`, the reader of the second one draws what the first one drew.** [purba seeds each generator that a test leaves unseeded](purba-seeds-each-generator-that-a-test-leaves-unseeded.md#context-and-problem-statement) holds the probe.
 - **purba imports `random` in each zygote, even for a module that does not import it.**
 
 ## Confirmation
 
 No command checks it yet.
-[What does purba do when a replay draws other values than its case, from a source that no seed reaches, such as `uuid4`?](https://github.com/kalonji-tools/purba/issues/1836) decides what purba does where no seed reaches.
 [What shape, design and architecture does execution take, once the open questions of this map are decided?](https://github.com/kalonji-tools/purba/issues/1785) decides which part holds it.
 
 [Does purba seed `random` in each case?](https://github.com/kalonji-tools/purba/issues/1783) decided this record.

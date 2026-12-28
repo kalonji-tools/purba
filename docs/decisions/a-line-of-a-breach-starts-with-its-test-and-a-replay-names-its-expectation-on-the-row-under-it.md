@@ -45,7 +45,7 @@ The raters marked down a count of refused, which only the prototype printed.
 They also missed the checks that held, which `main` leaves out when a build stops in a replay.
 
 - **Each line of a breach starts with its test, as `<test> project error: <reason>`.** Where the case keeps its outcome, the line sits under the line of the case. A search for the test finds each line of its breaches.
-- **The row under a line that a replay gives names the expectation that the replay read:** `as purba read <expectation> alone`. Only the line that says where a test suppresses a check of the [practice tier](../../CONTEXT.md#practice-tier) sits above it. Each other row of the line follows it.
+- **The row under a line that a replay gives names the expectation that the replay read:** `as purba read <expectation> alone`. Only the line that says where a test suppresses a check of the [practice tier](../../CONTEXT.md#practice-tier) sits above it. Each other row of the line follows it. The line of [a test that does not repeat](a-test-that-does-not-repeat-is-a-breach-of-its-case.md#decision-outcome) names its expectation itself, and gets no such row.
 - **The processes that a case leaves alive share one line, and "; " joins them.** One process keeps the words that an earlier rating scored, in [issuecomment-7675066128.md L3, L13, L19](../evidence/a-line-of-a-breach-starts-with-its-test-and-a-replay-names-its-expectation-on-the-row-under-it/case-name-line-rating/issuecomment-7675066128.md). Several take the words that the rating of this layout scored, in [issuecomment-7881323476.md L5, L13](../evidence/a-line-of-a-breach-starts-with-its-test-and-a-replay-names-its-expectation-on-the-row-under-it/breach-layout-rating-resolution/issuecomment-7881323476.md). A process that the case's load leaves alive takes the words of the load, as [a load that leaves a process alive makes each test load its module, and the process is a breach of each case](a-load-that-leaves-a-process-alive-makes-each-test-load-its-module-and-the-process-is-a-breach-of-each-case.md#decision-outcome) says. The line is one breach of the case, as [the record of a child left alive](purba-ends-each-child-that-the-process-of-a-case-leaves-alive.md#decision-outcome) says.
 - **The line names its kind after the test,** as `<test> project error: [process-left-alive] …`.
 - **The line of a case that a stock blocks names the case that left the stock, and no replay.**
@@ -76,6 +76,7 @@ tests/test_blog.py::test_index project error: [process-left-alive] the case left
 - **A search for `project error` misses the expectation that a replay read,** which sits on the row under the line.
 - **A case that leaves many processes alive gives one long line.**
 - **The row of a replay's expectation is the second row under a check of the practice tier, and the first under any other line.**
+- **No record says what the row reads for a replay that read the expectations before its own.** `alone` is false for such a replay, which [a test that does not repeat is a breach of its case](a-test-that-does-not-repeat-is-a-breach-of-its-case.md#decision-outcome) adds.
 - **No rating scored the line that says where a test suppresses a check beside a line of a breach.** Its place above the row of a replay's expectation, and under a line that joins processes, is a judgement.
 
 ## Confirmation

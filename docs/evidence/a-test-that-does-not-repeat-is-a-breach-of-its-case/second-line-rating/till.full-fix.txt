@@ -1,0 +1,7 @@
+test_till.py::test_a_new_till_is_open_and_empty passed
+test_till.py::test_a_new_till_is_open_and_empty project error: [not-repeatable] assert till.money == 0 holds, and raises
+ FileExistsError when purba runs the test again
+    FileExistsError: [Errno 17] File exists: '/tmp/tmp.gonGY6wJtD/till.lock'
+    raised in __init__() at shop/till.py:12
+1 case: 1 passed; 1 project error
+[exit 4]

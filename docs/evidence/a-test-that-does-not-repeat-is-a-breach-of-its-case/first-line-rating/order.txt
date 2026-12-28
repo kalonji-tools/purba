@@ -1,0 +1,24 @@
+== eight jobs at once
+    106 parcel swap no-difference
+     94 parcel swap the-run
+    109 parcel turn no-difference
+     91 parcel turn the-run
+     88 receipt swap no-difference
+    112 receipt swap the-run
+     95 receipt turn no-difference
+      4 receipt turn the-expectation
+    101 receipt turn the-run
+     80 tickets swap the-expectation
+     80 tickets turn the-expectation
+     77 visit swap no-difference
+      4 visit swap the-expectation
+    119 visit swap the-run
+     56 visit turn no-difference
+     24 visit turn the-expectation
+    120 visit turn the-run
+== one job, nothing beside it
+     26 visit swap no-difference
+    104 visit swap the-run
+     26 visit turn no-difference
+     31 visit turn the-expectation
+     73 visit turn the-run

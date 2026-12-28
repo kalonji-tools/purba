@@ -26,7 +26,7 @@ Each case gets a temporary directory of its own, as [purba checks a stock's undo
 
 ## Considered Options
 
-- **The fork ends before it opens a file to write, and the case reads each later expectation by replay.** A hook of Python's audit events sees an `open` by Python. It sees no `open` for a write of `sqlite3` or of a child process. Each later expectation then costs a replay. A replay meets a file outside its own temporary directory after the case wrote it, and can get a false `readings-differ` there.
+- **The fork ends before it opens a file to write, and the case reads each later expectation by replay.** A hook of Python's audit events sees an `open` by Python. It sees no `open` for a write of `sqlite3` or of a child process. Each later expectation then costs a replay. A replay meets a file outside its own temporary directory after the case wrote it, and the case can get `not-repeatable` there.
 - **Leave it, and say so in a Downside.** A right test fails with readings that look like a fault of the code.
 - **After each fork, move the directory aside, and put a copy at its path.** A working directory inside the directory moves with it. So a case whose working directory sits inside its temporary directory reads the fork's write by a relative path. The directory that moves aside is one more to remove after each fork.
 - **Empty the directory, copy the first copy back into it, and do not change the working directory.** A working directory in a folder of the directory is gone when execution empties the directory. Its `getcwd()` raises `FileNotFoundError`, and a relative path finds nothing.

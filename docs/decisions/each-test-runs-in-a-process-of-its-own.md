@@ -43,7 +43,7 @@ A crash ends one test, and not the run.
 - **Each process runs only the `atexit` functions that it registered.** So the functions that a load registered run once, at the end of the zygote, unless each test loads the module in its own process. A zygote that a [holder](../../CONTEXT.md#holder) forked is an exception, and also runs those that its libraries registered in the holder, as [a holder loads the libraries at the top of a module](a-holder-loads-the-libraries-at-the-top-of-a-module.md#decision-outcome) says.
 - **At its first [expectation](../../CONTEXT.md#expectation), the test's process forks once for each later expectation, one fork at a time, before any reading.** Each fork reads its one expectation alone, and ends by `_exit` with what it read as its exit code. No `finally` block, `atexit` function or join of a thread runs in it. The test's process then reads each expectation in order. After a first interrupt that raises `KeyboardInterrupt`, it forks no more, as [a first interrupt stops each case that runs, and a second one ends each process of the run](a-first-interrupt-stops-each-case-that-runs-and-a-second-one-ends-each-process-of-the-run.md#decision-outcome) says.
 
-  An expectation whose two readings differ gives a project error. A fork whose reading reaches an assert ends at that assert, and gives a project error. An operating system that refuses the fork gives a project error too.
+  An expectation whose two readings differ gives a project error. [A test that does not repeat is a breach of its case](a-test-that-does-not-repeat-is-a-breach-of-its-case.md#decision-outcome) says how purba finds the cause, and when the case keeps its outcome. A fork whose reading reaches an assert ends at that assert, and gives a project error. An operating system that refuses the fork gives a project error too.
 - **When a Python thread is alive at the first expectation, the test's process forks none, since a fork keeps only the thread that called it.** The zygote then forks a [replay](../../CONTEXT.md#replay) for each later expectation. It forks them one at a time, after the test's process ends. It forks none when the case met an error other than a thread's, or when an interrupt landed in the test's step. It also forks none when the module's process ended before the test's process did.
 
   A replay starts as a test's process does. It sends purba a frame of what it read, and of each error of its own. It also sends a frame of the first interrupt that it kept. It sends no error of a thread, since the case already sent each one.
@@ -82,6 +82,15 @@ sequenceDiagram
     opt a Python thread alive, a file descriptor that the case opened, a shared mapping that it made, or a temporary directory that execution cannot copy, at the first expectation
       loop each expectation after the first
         purba->>zygote: a replay of the test, for that expectation
+        zygote->>replay: fork
+        replay->>purba: what it read, as a frame
+        replay->>zygote: ends
+        zygote->>purba: how the replay ended
+      end
+    end
+    opt the two readings of an expectation differ
+      loop up to 6 times, until a reading differs from the earlier one of its kind
+        purba->>zygote: a replay of the test, for that expectation, in order or alone
         zygote->>replay: fork
         replay->>purba: what it read, as a frame
         replay->>zygote: ends

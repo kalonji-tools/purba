@@ -342,7 +342,7 @@ A change that restores what a [record](#record), a [design spec](#design-spec) o
 
 ### Replay
 
-A process that the [zygote](#zygote) forks to run a [test](#test) again, and to read one [expectation](#expectation) alone.
+A process that the [zygote](#zygote) forks to run a [test](#test) again, and to read one [expectation](#expectation) alone, or after the ones before it.
 
 ### Reviewer
 

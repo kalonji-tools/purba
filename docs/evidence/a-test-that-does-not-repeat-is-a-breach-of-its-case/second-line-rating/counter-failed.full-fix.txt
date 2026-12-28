@@ -1,0 +1,9 @@
+test_counter.py::test_two_doors_count_two_visitors failed
+    assert counter.value == 2
+      expected  2
+      reading   1
+test_counter.py::test_two_doors_count_two_visitors project error: [not-repeatable] assert counter.value == 2 does not ho
+ld, and holds when purba runs the test again: look for a random value, a clock, a race or what the first run left behind
+1 case: 1 failed; 1 project error
+rerun 1 failed: purba @.purba/failed.q
+[exit 1]

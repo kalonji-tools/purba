@@ -1,0 +1,6 @@
+    191 no difference
+    108 [not-repeatable] assert draw() == 0 does not hold, and holds when purba runs the test again: look for a random value, a clock, a race or what the first run left behind
+     28 [not-repeatable] assert draw() == 0 holds, and does not hold when purba runs the test again: look for a random value, a clock, a race or what the first run left behind
+     71 [not-repeatable] assert draw() == 0 holds, and reads 1 when purba runs the test again: look for a random value, a clock, a race or what the first run left behind
+      1 [readings-differ] assert draw() == 0 holds after the expectations before it, and not when read alone
+      1 [readings-differ] assert draw() == 0 holds when read alone, and not after the expectations before it

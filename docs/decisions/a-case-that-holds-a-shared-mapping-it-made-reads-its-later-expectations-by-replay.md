@@ -23,7 +23,7 @@ So a fork that reads an expectation alone can write what the reading in order th
 
 ## Considered Options
 
-- **The forks read their expectations alone after the reading in order.** It reaches a file that a reading writes by its name too. It gives a false `readings-differ` when only the second expectation writes. It changes the order that [each test runs in a process of its own](each-test-runs-in-a-process-of-its-own.md#decision-outcome) decides.
+- **The forks read their expectations alone after the reading in order.** It reaches a file that a reading writes by its name too. It gives a false `not-repeatable` when only the second expectation writes. It changes the order that [each test runs in a process of its own](each-test-runs-in-a-process-of-its-own.md#decision-outcome) decides.
 - **Refuse a reading that changes a shared mapping, as a reading that changes a stock is a breach.** It refuses a right test whose second expectation alone writes. Its new line owes [a blind rating](a-form-that-a-tester-meets-is-rated-blind-before-it-is-decided.md#decision-outcome). [purba checks a stock's undo, gives each case a temporary directory of its own, and watches the tree](purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md#decision-outcome) holds the rule of a stock.
 - **Leave it, and say so in a Downside.** A right test fails with readings that look like a fault of the code.
 

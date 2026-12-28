@@ -1,0 +1,8 @@
+an expectation is the cause, rows: main 2, k=3 8
+a uuid4 is the cause, main: 40 runs left 2 rows
+a uuid4 is the cause, again: 20 runs left 2 rows
+a uuid4 is the cause, again: 11 runs left 3 rows
+a uuid4 is the cause, again: 5 runs left 4 rows
+a uuid4 is the cause, again: 1 runs left 5 rows
+a uuid4 is the cause, again: 1 runs left 6 rows
+a uuid4 is the cause, again: 2 runs left 8 rows

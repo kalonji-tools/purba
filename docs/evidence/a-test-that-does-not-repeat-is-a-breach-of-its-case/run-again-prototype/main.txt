@@ -1,0 +1,24 @@
+== test_uuid_act.py, 40 runs
+     12 test_uuid_act.py::test_draw passed
+     11 test_uuid_act.py::test_draw project error: [readings-differ] assert got == 0 holds when read alone, and not after the expectations before it
+      9 test_uuid_act.py::test_draw failed
+      8 test_uuid_act.py::test_draw project error: [readings-differ] assert got == 0 holds after the expectations before it, and not when read alone
+== test_uuid_reading.py, 40 runs
+     10 test_uuid_reading.py::test_draw project error: [readings-differ] assert draw() == 0 holds when read alone, and not after the expectations before it
+     10 test_uuid_reading.py::test_draw project error: [readings-differ] assert draw() == 0 holds after the expectations before it, and not when read alone
+     10 test_uuid_reading.py::test_draw passed
+     10 test_uuid_reading.py::test_draw failed
+== test_clock.py, 40 runs
+     13 test_clock.py::test_draw passed
+     12 test_clock.py::test_draw failed
+     10 test_clock.py::test_draw project error: [readings-differ] assert got == 0 holds after the expectations before it, and not when read alone
+      5 test_clock.py::test_draw project error: [readings-differ] assert got == 0 holds when read alone, and not after the expectations before it
+== test_race.py, 40 runs
+     11 test_race.py::test_two_threads_add failed
+     10 test_race.py::test_two_threads_add project error: [readings-differ] assert counter.value == 2 holds when read alone, and not after the expectations before it
+     10 test_race.py::test_two_threads_add project error: [readings-differ] assert counter.value == 2 holds after the expectations before it, and not when read alone
+      9 test_race.py::test_two_threads_add passed
+== test_second_run.py, 40 runs
+     40 test_second_run.py::test_takes_the_lock project error: [readings-differ] assert size == 0 holds after the expectations before it, and raises when read alone
+== test_changes.py, 40 runs
+     40 test_changes.py::test_ticks project error: [readings-differ] assert shelf.tick() == 2 holds after the expectations before it, and not when read alone

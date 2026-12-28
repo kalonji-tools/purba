@@ -1,0 +1,7 @@
+act 1 ms, k=1: 34.4 ms 36.5 ms 44.5 ms 45.4 ms 47.1 ms 
+act 1 ms, k=2: 66.2 ms 70.2 ms 76.1 ms 83.4 ms 84.7 ms 
+act 1 ms, k=3: 102.2 ms 111.0 ms 123.9 ms 130.0 ms 139.8 ms 
+act 200 ms, k=1: 430.7 ms 432.3 ms 435.0 ms 437.7 ms 438.6 ms 
+act 200 ms, k=2: 845.4 ms 847.4 ms 851.5 ms 859.2 ms 861.0 ms 
+act 200 ms, k=3: 1273.3 ms 1275.7 ms 1276.0 ms 1276.1 ms 1279.6 ms 
+200 tests, none differs, ms: off 2868 3051 2694 3324 3491 | again 3112 2754 2665 3386 3589 

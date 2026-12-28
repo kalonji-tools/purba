@@ -161,7 +161,7 @@ sequenceDiagram
 | the fixture of a stock subclasses no `Fingerprints` | execution, before the first input of the case builds | the same | `stock-without-fingerprints` |
 | the stock lacks a method of its base | execution, before the first input of the case builds | the same | none, and no bracket |
 | a method of the stock is `async` or yields | execution, before the first input of the case builds | a project error of the case | none, and no bracket |
-| a reading changed a stock | execution | a project error in place of the outcome, as two readings that differ give | `stock-changed-in-reading` |
+| a reading changed a stock | execution | a project error in place of the outcome, as `readings-differ` is | `stock-changed-in-reading` |
 | the fingerprint after `restore` differs from the fingerprint that purba took as the case opened the stock | fixtures | a project error of the case, which keeps its outcome | `stock-left-changed` |
 | purba cannot remove the temporary directory of the case | execution | the same | `temporary-directory-left` |
 | the case made or changed a file in the tree | execution | the same | `file-left-in-tree` |
