@@ -19,6 +19,11 @@ No record says what an interrupt stops, what a second one does, or which signals
 | macOS keeps one sender for each process, and records none for a signal that arrives while the handler masks it | [XNU's `kern_sig.c`](https://github.com/apple-oss-distributions/xnu/blob/xnu-12377.121.6/bsd/kern/kern_sig.c#L2253-L2256), [L2338-L2346](https://github.com/apple-oss-distributions/xnu/blob/xnu-12377.121.6/bsd/kern/kern_sig.c#L2338-L2346) |
 | on `macos-latest`, a child that told purba's copy apart from a second interrupt by its sender took one Ctrl-C as two in 60 of 60 rounds | [0_probe (macos-latest).txt L127 in run 43694218096, job 132751084290](../evidence/an-interrupt-stops-the-run-and-a-second-one-exits-at-once/interrupt-forwarding-on-macos/0_probe%20%28macos-latest%29.txt#L127) |
 | cargo-nextest, the JVM and RSpec handle SIGHUP as they handle SIGTERM | [interrupt-runners.md L125-L138 at f5a97741](../evidence/an-interrupt-stops-the-run-and-a-second-one-exits-at-once/runner-interrupt-survey/interrupt-runners.md) |
+| when a terminal closes and bash started purba, purba gets two SIGHUPs: bash sends one, and then the kernel sends one | [issuecomment-8139963689.md L39-L51](../evidence/an-interrupt-stops-the-run-and-a-second-one-exits-at-once/closed-terminal-probe/issuecomment-8139963689.md) |
+| where each of the two counts as an interrupt, a `finally` of 1 s ends in 0 of 6 runs from bash and zsh | [issuecomment-8139963689.md L26-L27](../evidence/an-interrupt-stops-the-run-and-a-second-one-exits-at-once/closed-terminal-probe/issuecomment-8139963689.md) |
+| with no deadline, and where no shell started purba, a test that waits at `pdb` lives on after its terminal closed, in 3 of 3 runs, and so does a test in C code | [issuecomment-8139963689.md L22](../evidence/an-interrupt-stops-the-run-and-a-second-one-exits-at-once/closed-terminal-probe/issuecomment-8139963689.md), [issuecomment-8140737710.md L69-L71](../evidence/an-interrupt-stops-the-run-and-a-second-one-exits-at-once/closed-terminal-probe/issuecomment-8140737710.md) |
+| at its prompt, CPython looks for a signal only when `select` fails with `EINTR`, and with libedit, a closed terminal there reads as ready with 0 bytes, without end | [CPython's `readline.c`](https://github.com/python/cpython/blob/v3.14.4/Modules/readline.c#L1480-L1492), [issuecomment-8140829488.md L82-L95](../evidence/an-interrupt-stops-the-run-and-a-second-one-exits-at-once/closed-prompt-probe/issuecomment-8140829488.md) |
+| after its terminal closed, a plain Python at a prompt lives on with a whole core in 9 of 9 runs with libedit, and ends at once in 6 of 6 runs with GNU readline | [issuecomment-8140244529.md L89-L103](../evidence/an-interrupt-stops-the-run-and-a-second-one-exits-at-once/closed-prompt-probe/issuecomment-8140244529.md) |
 
 ## Considered Options
 
@@ -38,6 +43,9 @@ No record says what an interrupt stops, what a second one does, or which signals
 - **A zygote or a test's process judges its own second interrupt.** One Ctrl-C reaches it twice, so it must count purba's copies on a page that purba shares with it. purba already judges each second interrupt itself.
 - **purba forwards SIGUSR2, which the terminal never sends.** A test that uses SIGUSR2 then takes purba's copy.
 - **purba forwards no interrupt to the test's process.** An interrupt that another process sends to purba alone then misses the test.
+- **A SIGHUP after a SIGHUP is a second interrupt.** A terminal that closes under bash or zsh then cuts the cleanup.
+- **The first SIGHUP exits at once.** No `finally` runs then.
+- **A deadline of 1 s after a first SIGHUP.** It cuts a slow undo.
 - **An `_Avoid_` line for `cancel` and `abort`.** `typos` rewrites each word in every tracked file. GitHub reads `cancel-in-progress` as a key.
 
 ## Decision Outcome
@@ -51,10 +59,12 @@ No record says what an interrupt stops, what a second one does, or which signals
 - **The first interrupt stops the run wherever it lands.** No test or module carries it. No test starts after it, and no module loads. It is no [kind of failure](a-failures-kind-is-what-the-part-that-first-sees-it-observes.md#decision-outcome).
 - **Each test that runs stops at once, unless its own signal handler, flag or mask holds the interrupt back.** Python unwinds it, so its `finally` runs.
 - **SIGTERM and SIGHUP do what SIGINT does.** A CI cancel and a closed terminal each get the cleanup.
+- **One closed terminal is one interrupt.** purba can get two SIGHUPs from it: the shell sends one, and the kernel sends one. So while the run goes on, a SIGHUP after a first SIGHUP is no second interrupt.
+- **A first SIGHUP gives the run a deadline of 10 s.** The 10 s start when purba gets that SIGHUP, or takes it as its own. At the deadline, purba does what a second interrupt does. Nobody can press Ctrl-C in a closed terminal. A test that is stuck in C code may never end by itself. [The guard](when-purba-dies-by-sigkill-a-guard-process-ends-the-run.md#decision-outcome) gives a process the same time.
 - **After each call and each load, each interrupt signal gets back the ignore and the mask that the parent gave it.**
 - **The run stops even when a test catches the `KeyboardInterrupt`.** It stops when the test returns.
 - **What a test's call or a module's load gives an interrupt signal lives only for that call or load.** This holds in Python and below it, and for the mask of the thread that runs the tests. When the call or the load returns, purba gives each interrupt signal back purba's signal handler, or the ignore that the parent gave it. purba's signal handler or the parent's ignore replaces each signal handler, ignore or flag that the operating system holds for the signal. purba then masks again each interrupt signal that the parent masks, and unmasks the rest. Then purba puts its native handler again in front of each interrupt signal that has purba's signal handler.
-- **A second interrupt skips the cleanup left, and exits at once.** A cleanup that hangs cannot trap the tester, except in each case that the Downside list below names. Any two interrupts count, so SIGINT and then SIGTERM make a second. purba's native handler takes each interrupt signal as it arrives, and ends the process at the second. So the second ends purba even while purba or a test runs C code.
+- **A second interrupt skips the cleanup left, and exits at once.** A cleanup that hangs cannot trap the tester, except in each case that the Downside list below names. Any two interrupts count, but for a SIGHUP after a SIGHUP. So SIGINT and then SIGTERM make a second. purba's native handler takes each interrupt signal as it arrives, and ends the process at the second. So the second ends purba even while purba or a test runs C code.
 - **The [zygote](../../CONTEXT.md#zygote), each test's process, each [replay](../../CONTEXT.md#replay) and each fork that reads one expectation alone stay in purba's process group.** A Ctrl-C reaches purba and each of them at once.
 - **The first process that an interrupt reaches signals each other process of the run but purba, once.** An interrupt that another process sends to purba alone reaches each test that runs too.
 - **purba alone judges the second interrupt.** It gets one copy of each Ctrl-C, and each process that the first process signals can get two. Those processes ignore each interrupt after their first.
@@ -80,6 +90,13 @@ The guard of [when purba dies by SIGKILL, a guard process ends the run](when-pur
 - **A second interrupt that reaches the test's process alone, and not purba, does not end it.** A Ctrl-C and an interrupt sent to purba both reach purba.
 - **When only a fork that reads one expectation alone unmasks an interrupt that the parent's mask holds, its test is not `interrupted`.** The test gets the line that its readings give. The run still stops, and purba dies by the signal.
 - **A CI that sends purba SIGINT and then SIGTERM ends the cleanup at the SIGTERM.** GitHub does so when purba is the step's entry process. The time before its SIGKILL goes unused.
+- **purba cuts an undo that still runs at the deadline.** So a stock that the test changed can stay changed.
+- **When a terminal closes at the prompt of `pdb`, the `finally` of the test may not run.** With libedit, CPython's prompt never gets back to Python. The test's process then takes a whole core until the deadline.
+- **Two SIGHUPs that no closed terminal caused do not exit at once.** The run goes on until its cleanup ends, or until the deadline. SIGINT or SIGTERM after a SIGHUP ends the run at once.
+- **SIGINT and SIGTERM give the run no deadline.** A test that is stuck in C code lives on after one of them.
+- **Where purba's parent masks SIGALRM, the deadline never comes.** purba counts the 10 s with `alarm`.
+- **A SIGHUP that reaches only the test's process gives that test no deadline.** purba learns of it when that process ends.
+- **A program that sets an alarm and then calls `_main` loses that alarm when a SIGHUP comes during the run.** A process has only one timer for `alarm`.
 - **A C extension that gives an interrupt signal a signal handler when a test module imports it loses that signal handler before the first test.** One that a test imports in its call loses it when the call returns.
 - **A test that installs its own signal handler for an interrupt signal can get one Ctrl-C twice.** The terminal sends one, and the first process that the Ctrl-C reaches sends one.
 
@@ -98,7 +115,20 @@ It checks that a Ctrl-C that reaches a process of the run after purba forwarded 
 It checks that two signals that wait at once in a test's process count as one interrupt.
 
 `mise run test:wheel` also checks that a second interrupt ends purba at once when the first lands while a test runs C code.
-It checks that SIGINT and then SIGTERM end purba at once by SIGTERM.
+
+`mise run test:wheel` also checks that two SIGHUPs count as one interrupt, and that the `finally` of the test ends.
+It checks that the deadline ends a load, a test, a cleanup and a zygote, and leaves no process of the run alive.
+It checks that the deadline starts when purba takes as its own a SIGHUP that a test sent itself.
+
+`mise run test:wheel` also checks that a program that calls `_main` outlives the deadline, and that its next SIGHUP ends it.
+It checks that this program keeps its own signal handler for SIGALRM.
+It checks that it keeps an alarm that it sets after a SIGHUP, or before a run with no SIGHUP.
+It checks that its second run counts two SIGHUPs as one interrupt.
+
+`mise run test:wheel` also checks that each other pair of interrupts ends purba at once by the second.
+It checks that a cleanup of 13 s ends after a Ctrl-C and after a SIGTERM.
+It checks that a SIGHUP that the parent ignores stays ignored.
+It checks that a test's own `alarm` still ends that test.
 
 `mise run test:wheel` also checks that a signal handler of a test or a module lives only for its call or its load.
 It checks that a signal handler of a test lives only for its call, even when the test patches `signal.signal`, `_signal.signal` and `_signal.getsignal`.
@@ -121,3 +151,5 @@ It checks the same for a SIGINT that the parent's ignore holds, in a test or a l
 - **[runner-interrupt-survey](../evidence/an-interrupt-stops-the-run-and-a-second-one-exits-at-once/runner-interrupt-survey/).** A survey of what thirteen test runners do on a first and a second Ctrl-C, on SIGTERM and on SIGHUP. It read each runner's source at its newest release tag, and signalled a probe suite under each runner.
 - **[interrupt-forwarding-on-macos](../evidence/an-interrupt-stops-the-run-and-a-second-one-exits-at-once/interrupt-forwarding-on-macos/).** The log of the `probe (macos-latest)` job of run 43694218096. The job ran `forward.c` for 60 rounds in each of five modes, and counted each interrupt that the child missed or took twice.
 - **[interrupt-handling-today](../evidence/an-interrupt-stops-the-run-and-a-second-one-exits-at-once/interrupt-handling-today/).** The agent's probe on [Wayfinder: purba's interrupt handling, stopping the run and tearing down what it built](https://github.com/kalonji-tools/purba/issues/765), as it read on 2026-11-04. On a wheel built from `79288dc`, it sends SIGINT and SIGTERM to purba's process group. It shows the stdout and the exit code of each run. A second table shows what a process can do against SIGTERM and against SIGKILL.
+- **[closed-terminal-probe](../evidence/an-interrupt-stops-the-run-and-a-second-one-exits-at-once/closed-terminal-probe/).** The agent's probe on the pull request [fix: end the run once when its terminal closes](https://github.com/kalonji-tools/purba/pull/1893), as it read on 2026-12-28. It closes a real terminal under purba, with and without a shell, on wheels of `b92a0915` and of `d8cdf74a`. It shows how long each run lives, whether the `finally` of the test ends, and the signals that `strace` saw. A second comment repeats the runs on a wheel of `8f0849d5`, with a longer test in C code.
+- **[closed-prompt-probe](../evidence/an-interrupt-stops-the-run-and-a-second-one-exits-at-once/closed-prompt-probe/).** The agent's probe on the pull request [fix: end the run once when its terminal closes](https://github.com/kalonji-tools/purba/pull/1893), as it read on 2026-12-28. Its last part closes a real terminal under a plain Python that waits at `input()`, with no purba. It ran three times on each of three Pythons with libedit and two with GNU readline. A second comment shows the same prompt under `strace`.
