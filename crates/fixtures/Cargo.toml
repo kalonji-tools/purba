@@ -11,6 +11,7 @@ publish.workspace = true
 purba-errors = { path = "../errors" }
 purba-kit = { path = "../kit" }
 pyo3.workspace = true
+serde.workspace = true
 
 [lints]
 workspace = true

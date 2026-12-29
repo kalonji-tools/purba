@@ -6,6 +6,7 @@ use ruff_python_ast::{
     CmpOp, ExceptHandler, Expr, ExprContext, Stmt, StmtAssert, StmtFunctionDef, StmtTry, StmtWith,
 };
 use ruff_text_size::{Ranged, TextRange, TextSize};
+use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::iter;
 use std::ops::{Range, RangeInclusive};
@@ -71,7 +72,7 @@ pub struct Tested {
 /// A `try` of a test: its lines, and the lines of its `except` when it is a
 /// `try` of one path, which holds one simple statement and one
 /// `except SomeError:`, with no `else` and no `finally`.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Try {
     pub lines: RangeInclusive<usize>,
     pub except: Option<RangeInclusive<usize>>,

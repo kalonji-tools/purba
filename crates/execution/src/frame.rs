@@ -1,63 +1,19 @@
 //! The frame that crosses a pipe between purba, a zygote, a test's process and a
-//! reader: a tag of one byte, the length of the text in 4 bytes, and the text in
-//! UTF-8. Each frame holds one message.
+//! reader: the length of a message in 4 bytes, and the message, as postcard
+//! writes it.
 
-use std::fmt::Display;
 use std::io::{self, ErrorKind, Read, Write};
-use std::str::FromStr;
 
-use purba_assertion::{Swallowed, Try, Verdict};
-use purba_errors::Shown;
+use purba_assertion::Verdict;
 use purba_fixtures::Changed;
+use serde::{Deserialize, Serialize};
 
-use crate::facts::{Called, Expectation, Facts, How, PathFault};
+use crate::facts::Facts;
 use crate::{Error, internal, panic};
 
-/// Writes one frame of `tag` and `text`.
-///
-/// # Errors
-///
-/// The pipe refused the write, or `text` is longer than 4 bytes can say.
-fn write(to: &mut impl Write, tag: u8, text: &str) -> io::Result<()> {
-    let length = u32::try_from(text.len()).map_err(io::Error::other)?;
-    let mut frame = Vec::with_capacity(5 + text.len());
-    frame.push(tag);
-    frame.extend(length.to_be_bytes());
-    frame.extend(text.as_bytes());
-    to.write_all(&frame)
-}
-
-/// Reads one frame: its tag and its text. Gives `None` when the pipe ends before
-/// a frame starts.
-///
-/// # Errors
-///
-/// `UnexpectedEof` when the pipe ends inside a frame, `InvalidData` when the
-/// text is not UTF-8, or the error of the read.
-fn read(from: &mut impl Read) -> io::Result<Option<(u8, String)>> {
-    let mut tag = [0; 1];
-    loop {
-        match from.read(&mut tag) {
-            Ok(0) => return Ok(None),
-            Ok(_) => break,
-            Err(error) if error.kind() == ErrorKind::Interrupted => {}
-            Err(error) => return Err(error),
-        }
-    }
-    let mut length = [0; 4];
-    from.read_exact(&mut length)?;
-    let length = usize::try_from(u32::from_be_bytes(length)).map_err(io::Error::other)?;
-    let mut text = vec![0; length];
-    from.read_exact(&mut text)?;
-    String::from_utf8(text)
-        .map(|text| Some((tag[0], text)))
-        .map_err(|error| io::Error::new(ErrorKind::InvalidData, error))
-}
-
 /// Each message that crosses a pipe between purba, a zygote, a test's process
-/// and a reader. Each one is one frame: the tag of its kind, then each of its
-/// fields, as `Puts` writes it. A field holds any text, a NUL too.
-#[derive(Debug)]
+/// and a reader. Each one is one frame.
+#[derive(Debug, Serialize, Deserialize)]
 pub enum Message {
     /// purba names the test to run: the name of its function, the name of its
     /// case, if it has one, and each stock that an earlier case left changed
@@ -99,7 +55,7 @@ pub enum Message {
     /// The error in place of the result of a load, or an error that a case
     /// met: the step's own error, or a panic that the hook noted. A case can
     /// send both.
-    Error(Error),
+    Error(#[serde(with = "error")] Error),
     /// The error of a thread that the test left, as text.
     TestThread(String),
     /// The error of a thread that the load left, as text.
@@ -130,582 +86,104 @@ pub enum Message {
     Ended(libc::c_int),
 }
 
-/// The tag of each kind of message.
-mod tag {
-    pub const TEST: u8 = b'n';
-    pub const REPLAY: u8 = b'y';
-    pub const READY: u8 = b'g';
-    pub const RELOADS: u8 = b't';
-    pub const LOADED: u8 = b'l';
-    pub const FORKED: u8 = b'c';
-    pub const READER: u8 = b'o';
-    pub const FACTS: u8 = b'a';
-    pub const INTERRUPTED: u8 = b'i';
-    pub const PROJECT: u8 = b'e';
-    pub const INTERNAL: u8 = b'x';
-    pub const TEST_THREAD: u8 = b'h';
-    pub const LOAD_THREAD: u8 = b'H';
-    pub const BESIDE: u8 = b'b';
-    pub const UNDO_RAISED: u8 = b'z';
-    pub const CHANGED: u8 = b'd';
-    pub const KEPT: u8 = b'k';
-    pub const VERDICT: u8 = b'v';
-    pub const REFUSED: u8 = b'r';
-    pub const TAKEN: u8 = b'u';
-    pub const ENDED: u8 = b'w';
-}
+/// How an error crosses: as its parts. `Error` derives no serde, so only a call of
+/// `internal` builds an internal error.
+mod error {
+    use purba_errors::ErrorKind;
+    use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-/// The code of each value of a field that holds one of a few, by the type of
-/// the field.
-mod code {
-    pub mod verdict {
-        pub const HOLDS: &str = "h";
-        pub const FAILS: &str = "f";
-        pub const RAISES: &str = "r";
-        pub const REFUSED: &str = "x";
+    use crate::{Error, internal, panic};
+
+    #[derive(Serialize, Deserialize)]
+    enum Parts {
+        Project { text: String, frame: Option<String> },
+        Internal { part: String, message: String },
     }
 
-    pub mod how {
-        pub const DID_NOT_RUN: &str = "n";
-        pub const ONE_WAY: &str = "o";
+    pub fn serialize<S: Serializer>(error: &Error, to: S) -> Result<S::Ok, S::Error> {
+        // An error's `Display` is the text of a project error, and the message
+        // of an internal error.
+        let text = error.to_string();
+        match error.kind() {
+            ErrorKind::Project => Parts::Project {
+                text,
+                frame: error.frame().map(str::to_owned),
+            },
+            ErrorKind::Internal { part } => Parts::Internal {
+                part: part.to_owned(),
+                message: text,
+            },
+        }
+        .serialize(to)
     }
 
-    pub mod called {
-        pub const RETURNED: &str = "0";
-        pub const RAISED: &str = "1";
-        pub const SKIPPED: &str = "2";
-        pub const BLOCKED: &str = "3";
-    }
-
-    pub mod shown {
-        pub const VALUES: &str = "1";
-        pub const ITEMS: &str = "2";
-        pub const NOTES: &str = "3";
+    pub fn deserialize<'de, D: Deserializer<'de>>(from: D) -> Result<Error, D::Error> {
+        Ok(match Parts::deserialize(from)? {
+            Parts::Project { text, frame } => Error::project(text).raised_in(frame),
+            Parts::Internal { part, message } => internal(panic::Caught { part, message }),
+        })
     }
 }
 
 impl Message {
     /// Writes the message as one frame.
+    ///
+    /// # Errors
+    ///
+    /// The pipe refused the write, or the message is longer than 4 bytes can
+    /// say.
     pub fn write(&self, to: &mut impl Write) -> io::Result<()> {
-        let mut puts = Puts(String::new());
-        let tag = match self {
-            Self::Test {
-                function,
-                case,
-                blocked,
-                suppressed,
-            } => {
-                puts.text(function);
-                puts.optional(case.as_deref());
-                puts.list(blocked, Puts::changed);
-                puts.list(suppressed, |puts, check| puts.text(check));
-                tag::TEST
-            }
-            Self::Replay {
-                function,
-                case,
-                index,
-                met,
-            } => {
-                puts.text(function);
-                puts.optional(case.as_deref());
-                puts.number(index);
-                puts.flag(*met);
-                tag::REPLAY
-            }
-            Self::Ready => tag::READY,
-            Self::Reloads => tag::RELOADS,
-            Self::Loaded => tag::LOADED,
-            Self::Forked(pid) => {
-                puts.number(pid);
-                tag::FORKED
-            }
-            Self::Reader(pid) => {
-                puts.number(pid);
-                tag::READER
-            }
-            Self::Facts(facts) => {
-                puts.facts(facts);
-                tag::FACTS
-            }
-            Self::Interrupted => tag::INTERRUPTED,
-            // An error's `Display` is the text of a project error, and the
-            // message of an internal error.
-            Self::Error(error) => match error.kind() {
-                purba_errors::ErrorKind::Project => {
-                    puts.text(&error.to_string());
-                    puts.optional(error.frame());
-                    tag::PROJECT
-                }
-                purba_errors::ErrorKind::Internal { part } => {
-                    puts.text(part);
-                    puts.text(&error.to_string());
-                    tag::INTERNAL
-                }
-            },
-            Self::TestThread(error) => {
-                puts.text(error);
-                tag::TEST_THREAD
-            }
-            Self::LoadThread(error) => {
-                puts.text(error);
-                tag::LOAD_THREAD
-            }
-            Self::Beside { words, frame } => {
-                puts.text(words);
-                puts.optional(frame.as_deref());
-                tag::BESIDE
-            }
-            Self::UndoRaised => tag::UNDO_RAISED,
-            Self::Changed(changed) => {
-                puts.changed(changed);
-                tag::CHANGED
-            }
-            Self::Kept(signum) => {
-                puts.number(signum);
-                tag::KEPT
-            }
-            Self::Verdict(verdict) => {
-                puts.verdict(*verdict);
-                tag::VERDICT
-            }
-            Self::Refused(words) => {
-                puts.text(words);
-                tag::REFUSED
-            }
-            Self::Taken => tag::TAKEN,
-            Self::Ended(status) => {
-                puts.number(status);
-                tag::ENDED
-            }
-        };
-        write(to, tag, &puts.0)
+        let message = postcard::to_allocvec(self).map_err(io::Error::other)?;
+        let length = u32::try_from(message.len()).map_err(io::Error::other)?;
+        to.write_all(&[&length.to_be_bytes(), message.as_slice()].concat())
     }
 
     /// Reads one message. Gives `None` when the pipe ends before a frame
     /// starts. A frame that holds no message gives an internal error of
     /// execution in its place.
+    ///
+    /// # Errors
+    ///
+    /// `UnexpectedEof` when the pipe ends inside a frame, or the error of the
+    /// read.
     pub fn read(from: &mut impl Read) -> io::Result<Option<Result<Self, Error>>> {
-        Ok(read(from)?.map(|(tag, text)| {
-            Self::of(tag, &text).ok_or_else(|| {
-                internal(panic::Caught {
-                    part: "execution".to_owned(),
-                    message: format!("the frame {:?} holds no message", char::from(tag)),
-                })
-            })
-        }))
-    }
-
-    /// The message that the frame of `tag` and `text` holds, or `None` when it
-    /// holds none.
-    fn of(tag: u8, text: &str) -> Option<Self> {
-        let mut fields = Fields(text);
-        let message = match tag {
-            tag::TEST => Self::Test {
-                function: fields.text()?,
-                case: fields.optional()?.pop(),
-                blocked: fields.list(Fields::changed)?,
-                suppressed: fields.list(Fields::text)?,
-            },
-            tag::REPLAY => Self::Replay {
-                function: fields.text()?,
-                case: fields.optional()?.pop(),
-                index: fields.number()?,
-                met: fields.flag()?,
-            },
-            tag::READY => Self::Ready,
-            tag::RELOADS => Self::Reloads,
-            tag::LOADED => Self::Loaded,
-            tag::FORKED => Self::Forked(fields.number()?),
-            tag::READER => Self::Reader(fields.number()?),
-            tag::FACTS => Self::Facts(Box::new(fields.facts()?)),
-            tag::INTERRUPTED => Self::Interrupted,
-            tag::PROJECT => {
-                Self::Error(Error::project(fields.text()?).raised_in(fields.optional()?.pop()))
-            }
-            tag::INTERNAL => Self::Error(internal(panic::Caught {
-                part: fields.text()?,
-                message: fields.text()?,
-            })),
-            tag::TEST_THREAD => Self::TestThread(fields.text()?),
-            tag::LOAD_THREAD => Self::LoadThread(fields.text()?),
-            tag::BESIDE => Self::Beside {
-                words: fields.text()?,
-                frame: fields.optional()?.pop(),
-            },
-            tag::UNDO_RAISED => Self::UndoRaised,
-            tag::CHANGED => Self::Changed(fields.changed()?),
-            tag::KEPT => Self::Kept(fields.number()?),
-            tag::VERDICT => Self::Verdict(fields.verdict()?),
-            tag::REFUSED => Self::Refused(fields.text()?),
-            tag::TAKEN => Self::Taken,
-            tag::ENDED => Self::Ended(fields.number()?),
-            _ => return None,
+        let mut length = Vec::new();
+        from.by_ref().take(4).read_to_end(&mut length)?;
+        if length.is_empty() {
+            return Ok(None);
+        }
+        let length: [u8; 4] = length.try_into().map_err(|_| ErrorKind::UnexpectedEof)?;
+        let length = usize::try_from(u32::from_be_bytes(length)).map_err(io::Error::other)?;
+        let mut frame = vec![0; length];
+        from.read_exact(&mut frame)?;
+        // postcard gives the bytes after the message, and does not refuse them.
+        let why = match postcard::take_from_bytes(&frame) {
+            Ok((message, [])) => return Ok(Some(Ok(message))),
+            Ok((_, left)) => format!("bytes left after it: {}", left.len()),
+            Err(error) => error.to_string(),
         };
-        fields.0.is_empty().then_some(message)
-    }
-}
-
-/// The fields of a frame that are left to read.
-struct Fields<'a>(&'a str);
-
-impl Fields<'_> {
-    /// Takes the next field, which `Puts::text` wrote.
-    fn text(&mut self) -> Option<String> {
-        let (length, rest) = self.0.split_once('\0')?;
-        let length: usize = length.parse().ok()?;
-        let field = rest.get(..length)?;
-        self.0 = &rest[length..];
-        Some(field.to_owned())
-    }
-
-    /// Takes the next field as a number.
-    fn number<N: FromStr>(&mut self) -> Option<N> {
-        self.text()?.parse().ok()
-    }
-
-    /// Takes the next field as a verdict, which `Puts::verdict` wrote.
-    fn verdict(&mut self) -> Option<Verdict> {
-        Some(match self.text()?.as_str() {
-            code::verdict::HOLDS => Verdict::Holds,
-            code::verdict::FAILS => Verdict::Fails,
-            code::verdict::RAISES => Verdict::Raises,
-            code::verdict::REFUSED => Verdict::Refused,
-            _ => return None,
-        })
-    }
-
-    /// Takes the next field as a flag, which `Puts::flag` wrote as `1` or `0`.
-    fn flag(&mut self) -> Option<bool> {
-        match self.text()?.as_str() {
-            "1" => Some(true),
-            "0" => Some(false),
-            _ => None,
-        }
-    }
-
-    /// Takes a count, then that many items, each of which `item` takes.
-    fn list<I>(&mut self, mut item: impl FnMut(&mut Self) -> Option<I>) -> Option<Vec<I>> {
-        let count: usize = self.number()?;
-        (0..count).map(|_| item(self)).collect()
-    }
-
-    /// Takes an option, which `Puts::optional` wrote as a list of no field or
-    /// one.
-    /// Gives the list, which `pop` turns into the option.
-    fn optional(&mut self) -> Option<Vec<String>> {
-        let list = self.list(Self::text)?;
-        (list.len() <= 1).then_some(list)
-    }
-
-    /// Takes a stock that a case left changed or unchecked, which
-    /// `Puts::changed` wrote.
-    fn changed(&mut self) -> Option<Changed> {
-        Some(Changed {
-            key: self.text()?,
-            name: self.text()?,
-            unchecked: self.flag()?,
-            case: self.text()?,
-        })
-    }
-
-    /// Takes the facts of a case, which `Puts::facts` wrote.
-    fn facts(&mut self) -> Option<Facts> {
-        let pair = |fields: &mut Self| Some((fields.text()?, fields.text()?));
-        Some(Facts {
-            form: self.list(pair)?,
-            called: match self.text()?.as_str() {
-                code::called::RETURNED => Called::Returned,
-                code::called::RAISED => Called::Raised {
-                    exception: self.text()?,
-                    notes: self.list(Self::text)?,
-                    whence: self.optional()?.pop(),
-                    assertion: self.flag()?,
-                },
-                code::called::SKIPPED => Called::Skipped(self.text()?),
-                code::called::BLOCKED => Called::Blocked(self.text()?),
-                _ => return None,
-            },
-            with: self.optional()?.pop(),
-            mark: if self.flag()? {
-                Some((self.text()?, self.flag()?))
-            } else {
-                None
-            },
-            path: self.list(Self::path_fault)?,
-            swallowed: self.list(|fields| {
-                Some(Swallowed {
-                    with: fields.number()?,
-                    skipped: fields.number()?,
-                    last: fields.number()?,
-                    piece: fields.flag()?,
-                })
-            })?,
-            tries: self.list(|fields| {
-                Some(Try {
-                    lines: fields.number()?..=fields.number()?,
-                    except: if fields.flag()? {
-                        Some(fields.number()?..=fields.number()?)
-                    } else {
-                        None
-                    },
-                })
-            })?,
-            refused: self.optional()?.pop(),
-            expectations: self.list(|fields| {
-                Some(Expectation {
-                    index: fields.number()?,
-                    text: fields.text()?,
-                    in_order: fields.list(Self::flag)?.pop(),
-                    shown: fields.list(Self::shown)?.pop(),
-                    alone: fields.list(Self::verdict)?.pop(),
-                    replay: fields.flag()?,
-                })
-            })?,
-            missed: self.list(Self::text)?,
-            stated: self.flag()?,
-            pieces: self.number()?,
-            loaded: self.list(Self::text)?,
-            warned: self.list(|fields| Some((fields.number()?, fields.text()?)))?,
-        })
-    }
-
-    /// Takes a fault of a path, which `Puts::path_fault` wrote.
-    fn path_fault(&mut self) -> Option<PathFault> {
-        Some(PathFault {
-            line: self.number()?,
-            reached: if self.flag()? {
-                Some((self.number()?, self.text()?))
-            } else {
-                None
-            },
-            how: match self.text()?.as_str() {
-                code::how::DID_NOT_RUN => How::DidNotRun,
-                code::how::ONE_WAY => How::OneWay,
-                _ => return None,
-            },
-        })
-    }
-
-    /// Takes what an expectation that did not hold shows.
-    fn shown(&mut self) -> Option<Shown> {
-        Some(match self.text()?.as_str() {
-            code::shown::VALUES => Shown::Values {
-                expected: self.text()?,
-                reading: self.text()?,
-                why: self.optional()?.pop(),
-            },
-            code::shown::ITEMS => Shown::Items {
-                heading: self.text()?,
-                items: self.list(Self::text)?,
-            },
-            code::shown::NOTES => Shown::Notes(self.list(Self::text)?),
-            _ => return None,
-        })
-    }
-}
-
-/// The fields of a frame that are written so far. Each method writes what the
-/// method of [`Fields`] of the same name takes.
-struct Puts(String);
-
-impl Puts {
-    /// Puts `field` after its length in bytes and a NUL, so that a field holds
-    /// any text, a NUL too.
-    fn text(&mut self, field: &str) {
-        self.0.push_str(&field.len().to_string());
-        self.0.push('\0');
-        self.0.push_str(field);
-    }
-
-    /// Puts `number` as a field.
-    fn number(&mut self, number: impl Display) {
-        self.text(&number.to_string());
-    }
-
-    /// Puts `verdict` as a field.
-    fn verdict(&mut self, verdict: Verdict) {
-        self.text(match verdict {
-            Verdict::Holds => code::verdict::HOLDS,
-            Verdict::Fails => code::verdict::FAILS,
-            Verdict::Raises => code::verdict::RAISES,
-            Verdict::Refused => code::verdict::REFUSED,
-        });
-    }
-
-    /// Puts `set` as `1` or `0`.
-    fn flag(&mut self, set: bool) {
-        self.text(if set { "1" } else { "0" });
-    }
-
-    /// Puts the count of `items`, then each item, which `item` puts.
-    fn list<I>(&mut self, items: &[I], mut item: impl FnMut(&mut Self, &I)) {
-        self.number(items.len());
-        for each in items {
-            item(self, each);
-        }
-    }
-
-    /// Puts `value` as a list of no field or one.
-    fn optional(&mut self, value: Option<&str>) {
-        self.list(value.as_slice(), |puts, value| puts.text(value));
-    }
-
-    /// Puts a stock that a case left changed or unchecked.
-    fn changed(&mut self, changed: &Changed) {
-        self.text(&changed.key);
-        self.text(&changed.name);
-        self.flag(changed.unchecked);
-        self.text(&changed.case);
-    }
-
-    /// Puts the facts of a case.
-    fn facts(&mut self, facts: &Facts) {
-        self.list(&facts.form, |puts, (first, second)| {
-            puts.text(first);
-            puts.text(second);
-        });
-        match &facts.called {
-            Called::Returned => self.text(code::called::RETURNED),
-            Called::Raised {
-                exception,
-                notes,
-                whence,
-                assertion,
-            } => {
-                self.text(code::called::RAISED);
-                self.text(exception);
-                self.list(notes, |puts, note| puts.text(note));
-                self.optional(whence.as_deref());
-                self.flag(*assertion);
-            }
-            Called::Skipped(reason) => {
-                self.text(code::called::SKIPPED);
-                self.text(reason);
-            }
-            Called::Blocked(words) => {
-                self.text(code::called::BLOCKED);
-                self.text(words);
-            }
-        }
-        self.optional(facts.with.as_deref());
-        self.flag(facts.mark.is_some());
-        if let Some((assert, held)) = &facts.mark {
-            self.text(assert);
-            self.flag(*held);
-        }
-        self.list(&facts.path, Self::path_fault);
-        self.list(&facts.swallowed, |puts, swallow| {
-            puts.number(swallow.with);
-            puts.number(swallow.skipped);
-            puts.number(swallow.last);
-            puts.flag(swallow.piece);
-        });
-        self.list(&facts.tries, |puts, attempt| {
-            puts.number(attempt.lines.start());
-            puts.number(attempt.lines.end());
-            puts.flag(attempt.except.is_some());
-            if let Some(except) = &attempt.except {
-                puts.number(except.start());
-                puts.number(except.end());
-            }
-        });
-        self.optional(facts.refused.as_deref());
-        self.list(&facts.expectations, |puts, expectation| {
-            puts.number(expectation.index);
-            puts.text(&expectation.text);
-            puts.list(expectation.in_order.as_slice(), |puts, held| {
-                puts.flag(*held);
-            });
-            puts.list(expectation.shown.as_slice(), Self::shown);
-            puts.list(expectation.alone.as_slice(), |puts, verdict| {
-                puts.verdict(*verdict);
-            });
-            puts.flag(expectation.replay);
-        });
-        self.list(&facts.missed, |puts, words| puts.text(words));
-        self.flag(facts.stated);
-        self.number(facts.pieces);
-        self.list(&facts.loaded, |puts, words| puts.text(words));
-        self.list(&facts.warned, |puts, (line, words)| {
-            puts.number(line);
-            puts.text(words);
-        });
-    }
-
-    /// Puts a fault of a path.
-    fn path_fault(&mut self, fault: &PathFault) {
-        self.number(fault.line);
-        self.flag(fault.reached.is_some());
-        if let Some((at, name)) = &fault.reached {
-            self.number(at);
-            self.text(name);
-        }
-        self.text(match fault.how {
-            How::DidNotRun => code::how::DID_NOT_RUN,
-            How::OneWay => code::how::ONE_WAY,
-        });
-    }
-
-    /// Puts what an expectation that did not hold shows.
-    fn shown(&mut self, shown: &Shown) {
-        match shown {
-            Shown::Values {
-                expected,
-                reading,
-                why,
-            } => {
-                self.text(code::shown::VALUES);
-                self.text(expected);
-                self.text(reading);
-                self.optional(why.as_deref());
-            }
-            Shown::Items { heading, items } => {
-                self.text(code::shown::ITEMS);
-                self.text(heading);
-                self.list(items, |puts, item| puts.text(item));
-            }
-            Shown::Notes(notes) => {
-                self.text(code::shown::NOTES);
-                self.list(notes, |puts, note| puts.text(note));
-            }
-        }
+        Ok(Some(Err(internal(panic::Caught {
+            part: "execution".to_owned(),
+            message: format!("a frame holds no message: {why}"),
+        }))))
     }
 }
 
 #[cfg(test)]
 pub mod tests {
     use super::*;
-
-    #[test]
-    fn a_frame_reads_back_as_its_tag_and_its_text() {
-        let mut pipe = Vec::new();
-        write(&mut pipe, b'r', "ValueError: é").expect("a Vec takes the write");
-        write(&mut pipe, b'p', "").expect("a Vec takes the write");
-        let mut from = pipe.as_slice();
-        assert_eq!(
-            read(&mut from).expect("a whole frame reads"),
-            Some((b'r', "ValueError: é".to_owned())),
-            "the first frame, with text that is not ASCII"
-        );
-        assert_eq!(
-            read(&mut from).expect("a whole frame reads"),
-            Some((b'p', String::new())),
-            "the second frame, with no text"
-        );
-        assert_eq!(
-            read(&mut from).expect("the end reads"),
-            None,
-            "the pipe ends between frames"
-        );
-    }
+    use crate::facts::{Called, Expectation, How, PathFault};
+    use purba_assertion::{Swallowed, Try};
+    use purba_errors::Shown;
 
     #[test]
     fn a_frame_shorter_than_its_length_is_an_unexpected_end() {
         let mut pipe = Vec::new();
-        write(&mut pipe, b'r', "ValueError: boom").expect("a Vec takes the write");
+        Message::Refused("é".to_owned())
+            .write(&mut pipe)
+            .expect("a Vec takes the write");
         for cut in 1..pipe.len() {
-            let error = read(&mut &pipe[..cut]).expect_err("a cut frame does not read");
+            let error = Message::read(&mut &pipe[..cut]).expect_err("a cut frame does not read");
             assert_eq!(
                 error.kind(),
                 ErrorKind::UnexpectedEof,
@@ -1017,53 +495,73 @@ pub mod tests {
         assert_eq!(names.len(), VARIANTS, "each variant is sent: {names:?}");
     }
 
-    /// The internal error of a frame of `tag` that holds no message.
-    fn no_message(tag: char) -> Error {
-        internal(panic::Caught {
-            part: "execution".to_owned(),
-            message: format!("the frame {tag:?} holds no message"),
-        })
+    /// The frame of `body`.
+    fn framed(body: &[u8]) -> Vec<u8> {
+        let length = u32::try_from(body.len()).expect("a short body");
+        [&length.to_be_bytes(), body].concat()
     }
 
     /// The bytes of a frame that holds no message, and the internal error that
     /// it reads as.
     pub fn holding_no_message() -> (Vec<u8>, Error) {
-        let mut pipe = Vec::new();
-        write(&mut pipe, tag::ENDED, "1\0x").expect("a Vec takes the write");
-        (pipe, no_message(char::from(tag::ENDED)))
+        let pipe = framed(b"?");
+        let error = Message::read(&mut pipe.as_slice())
+            .expect("a whole frame reads")
+            .expect("a frame is left")
+            .expect_err("the frame holds no message");
+        (pipe, error)
     }
 
     #[test]
     fn a_frame_that_holds_no_message_reads_as_an_internal_error() {
-        let frames: [(u8, &str, &str); 8] = [
-            (tag::FACTS, "9\0cut", "a field longer than the frame"),
-            (b'?', "", "a tag of no message"),
-            (tag::FORKED, "1\0x", "a pid that is no number"),
-            (tag::REPLAY, "1\0a", "a replay with one of its two fields"),
-            (tag::ENDED, "1\0x", "a wait status that is no number"),
-            (tag::KEPT, "1\0x", "a signal that is no number"),
-            (tag::READY, "1\0x", "a field left over"),
+        let kind = |message: Message| {
+            let mut pipe = Vec::new();
+            message.write(&mut pipe).expect("a Vec takes the write");
+            pipe[4]
+        };
+        let refused = kind(Message::Refused(String::new()));
+        let forked = kind(Message::Forked(0));
+        let ready = kind(Message::Ready);
+        let replay = kind(Message::Replay {
+            function: String::new(),
+            case: None,
+            index: 0,
+            met: false,
+        });
+        let frames: [(&[u8], &str); 8] = [
+            (&[], "no byte"),
+            (b"?", "a kind of no message"),
             (
-                tag::FACTS,
-                "1\x0001\x002",
-                "a flag of the facts that is neither 0 nor 1",
+                &[refused, 9, b'c', b'u', b't'],
+                "a text longer than the frame",
             ),
+            (&[refused, 1, 0xff], "a text that is not UTF-8"),
+            (&[forked, 0xff, 0xff, 0xff, 0xff, 0xff], "a pid too large"),
+            (&[replay, 1, b'a'], "a replay with one of its four fields"),
+            (
+                &[replay, 1, b'a', 0, 0, 2],
+                "a flag that is neither 0 nor 1",
+            ),
+            (&[ready, 0], "a byte left over"),
         ];
-        let mut pipe = Vec::new();
-        for (tag, text, _) in frames {
-            write(&mut pipe, tag, text).expect("a Vec takes the write");
-        }
+        let pipe: Vec<u8> = frames.iter().flat_map(|(body, _)| framed(body)).collect();
         let mut from = pipe.as_slice();
-        for (tag, _, what) in frames {
-            let read = Message::read(&mut from)
+        for (_, what) in frames {
+            let error = Message::read(&mut from)
                 .expect("a whole frame reads")
-                .expect("a frame is left");
-            assert_eq!(
-                read.map_err(|error| format!("{error:?}"))
-                    .map(|message| format!("{message:?}")),
-                Err(format!("{:?}", no_message(char::from(tag)))),
-                "{what}"
+                .expect("a frame is left")
+                .expect_err(what);
+            assert!(
+                error
+                    .line()
+                    .starts_with("internal error: execution: a frame holds no message: "),
+                "{what}: {}",
+                error.line()
             );
         }
+        assert!(
+            Message::read(&mut from).expect("the end reads").is_none(),
+            "each frame is read whole, so the next one starts where it ends"
+        );
     }
 }

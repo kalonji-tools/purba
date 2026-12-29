@@ -7,6 +7,7 @@ use pyo3::call::PyCallArgs;
 use pyo3::exceptions::PyKeyboardInterrupt;
 use pyo3::types::{PyAnyMethods, PyDict, PyDictMethods, PyTuple, PyTupleMethods};
 use pyo3::{Bound, Py, PyAny, PyErr, PyResult, Python, intern};
+use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
 /// The checks of the practice tier that fixtures sees before it calls any
@@ -90,7 +91,7 @@ pub struct Undone {
 /// the key that the walk of a later case reads, `<file>:<qualified name>` of
 /// its class, the name of its class, and the case that left it. The undo
 /// leaves the case empty, and [`Changed::left_by`] writes it.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Changed {
     pub key: String,
     pub name: String,

@@ -1,11 +1,12 @@
 //! What a case's expectations need from the process that reads them.
 
 use pyo3::{PyResult, Python};
+use serde::{Deserialize, Serialize};
 use std::ops::Range;
 
 /// What a reading of one expectation gave: it held, it did not hold, it
 /// raised, or an assert ran inside it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Verdict {
     Holds,
     Fails,

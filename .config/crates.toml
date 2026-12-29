@@ -81,9 +81,9 @@ relief = 2
 [serde]
 version = "1.0.229"
 owners = ["dtolnay (user)", "github:serde-rs:publish (team)"]
-judged = "2026-11-14"
-scored = "https://github.com/kalonji-tools/purba/issues/960#issuecomment-6874866548"
-blast-area = 2
+judged = "2026-12-29"
+scored = "https://github.com/kalonji-tools/purba/issues/1954#issuecomment-8187271532"
+blast-area = 3
 upkeep = 1
 maintainers = 1
 upstream-review = 3
@@ -91,7 +91,7 @@ tests = 1
 unsafe = 3
 api-churn = 1
 owner-in-purba = 3
-relief = 2
+relief = 3
 
 [libc]
 version = "0.2.189"
@@ -224,6 +224,21 @@ maintainers = 3
 upstream-review = 3
 tests = 1
 unsafe = 3
+api-churn = 1
+owner-in-purba = 3
+relief = 2
+
+[postcard]
+version = "1.2.0"
+owners = ["jamesmunns (user)"]
+judged = "2026-12-29"
+scored = "https://github.com/kalonji-tools/purba/issues/1954#issuecomment-8187271532"
+blast-area = 1
+upkeep = 1
+maintainers = 3
+upstream-review = 3
+tests = 2
+unsafe = 2
 api-churn = 1
 owner-in-purba = 3
 relief = 2

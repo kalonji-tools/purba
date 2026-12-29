@@ -5,6 +5,7 @@ use purba_kit::{Approx, DebuggerOff, article, holds_approx, own, plain};
 use pyo3::exceptions::{PyAssertionError, PyAttributeError, PyIndexError};
 use pyo3::types::{PyAnyMethods, PyBytes, PyFloat, PyInt, PyString, PyTuple, PyTupleMethods};
 use pyo3::{Bound, Py, PyAny, PyErr, PyResult, Python, pyclass, pymethods};
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
@@ -204,7 +205,7 @@ pub struct State {
 }
 
 /// A `with` that swallowed a raise, and the lines that the raise skipped.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Swallowed {
     /// The line of the `with`.
     pub with: usize,

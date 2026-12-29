@@ -9,12 +9,14 @@ publish.workspace = true
 
 [dependencies]
 libc = "0.2.189"
+postcard = { version = "1.2.0", default-features = false, features = ["alloc"] }
 purba-assertion = { path = "../assertion" }
 purba-config = { path = "../config" }
 purba-errors = { path = "../errors" }
 purba-fixtures = { path = "../fixtures" }
 purba-kit = { path = "../kit" }
 pyo3.workspace = true
+serde.workspace = true
 
 [lints]
 workspace = true

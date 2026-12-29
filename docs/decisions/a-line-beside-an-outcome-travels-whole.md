@@ -14,11 +14,15 @@ No title on `main` says in what form such a line crosses.
 | purba's process turns the error of an undo into the error of a thread, and records decide at least five more lines that nothing builds | [`issuecomment-8163126728.md` L72-L74](../evidence/a-line-beside-an-outcome-travels-whole/jobs-review/issuecomment-8163126728.md) |
 | 9 of those 26 commits changed `frame.rs`, which writes and reads each frame by hand | [`issuecomment-8181019507.md` L335-L360](../evidence/a-line-beside-an-outcome-travels-whole/shape-decision/issuecomment-8181019507.md) |
 | `frame.rs` holds 546 lines of code at `dc065418` | `git show dc065418:crates/execution/src/frame.rs`, piped into `awk '/#\[cfg\(test\)\]/{exit} !/^[[:space:]]*(\/\/\|$)/'` and `wc -l` |
+| `postcard` writes the facts of a case that passed in 38 bytes, `rmp-serde` in 54 and `serde_json` in 290 | [`issuecomment-8187271532.md` L28](../evidence/a-line-beside-an-outcome-travels-whole/frame-bytes-spec/issuecomment-8187271532.md) |
+| `postcard` had 930,030 downloads a day and `rmp-serde` 454,815, and the repository of `rmp-serde` had its last commit on 2025-12-23 | [`issuecomment-8187271532.md` L25-L26](../evidence/a-line-beside-an-outcome-travels-whole/frame-bytes-spec/issuecomment-8187271532.md) |
 
 ## Considered Options
 
 - **A field of the case's facts for each line, as on `main`.** A new fact changes three jobs. Records decide at least five more lines, and each one costs that change.
 - **Execution writes and reads each frame by hand, as on `main`.** An author then keeps the code of each frame in `frame.rs` by hand. About a third of the commits in the table changed that file.
+- **`serde_json` writes the bytes of a frame.** It scored relief 2, and would join. The architect said: "I prefer not to use json for this section of the system". It writes the facts of a case that passed in 290 bytes, and `postcard` in 38.
+- **`rmp-serde` writes the bytes of a frame.** It scored relief 2, and would join. It had half the downloads of `postcard`, and its repository had no commit in the year before.
 
 ## Decision Outcome
 
@@ -33,7 +37,8 @@ One kind of frame carries each such line.
 - **A line says whether it ends the replays.** The module that finds the fault knows whether purba can still trust a [replay](../../CONTEXT.md#replay) after it.
 - **The module `outcome` reads such a line only to apply a [suppression](../../CONTEXT.md#suppression), and to see whether it ends the replays.** So a new line changes the module that finds it, and the list of the checks that a suppression reaches.
 - **The error of a thread and the error of an undo are such lines too.** On `main`, purba's process turns the error of an undo into the error of a thread.
-- **serde derives the code that writes and reads a frame.** The build picks the crate that writes the bytes of a frame, from the shortlist of `hand-outcome` in `.config/shortlists.toml`.
+- **serde derives the code that writes and reads a frame, and `postcard` writes its bytes.** `postcard` ignores the bytes left after a message, so `frame` refuses them.
+- **An error crosses as its parts, and `Error` derives no serde.** So a part that reads an internal error does not compile.
 
 [Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) names the modules.
 [The outcome asks for the next reading](the-outcome-asks-for-the-next-reading.md#decision-outcome) holds the other rules that end the replays.
@@ -43,15 +48,26 @@ One kind of frame carries each such line.
 
 - **purba links one more crate.**
 - **The types of assertion and of fixtures that a frame carries derive serde too.** They are `Verdict`, `Try`, `Swallowed` and `Changed`.
+- **One person publishes `postcard`, and its next version, 2.0, is a release candidate.** Only `frame` calls it.
+- **`postcard` writes the kind of a message as [a number](https://postcard.jamesmunns.com/wire-format.html).** So a damaged frame can read as another message.
 
 ## Confirmation
 
-No command checks it yet.
-[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds it.
+`mise run test:rust` runs two tests in `crates/execution/src/frame.rs`:
+
+- `each_message_reads_back_as_itself` writes each message as a frame, and reads it back as itself.
+- `a_frame_that_holds_no_message_reads_as_an_internal_error` reads a frame with a byte left over, and seven more that hold no message.
+
+No command refuses code that writes or reads a frame by hand, or an `Error` that derives serde. The reviewer looks for each.
+
+No command checks yet that one kind of frame carries each line beside an outcome.
+[Each line beside an outcome crosses in one kind of frame](https://github.com/kalonji-tools/purba/issues/1955) builds it.
 
 [What shape, design and architecture does execution take, once the open questions of this map are decided?](https://github.com/kalonji-tools/purba/issues/1785) decided this record.
+[serde derives how execution writes and reads each frame](https://github.com/kalonji-tools/purba/issues/1954) picked `postcard`.
 
 ## Evidence
 
 - **[jobs-review](../evidence/a-line-beside-an-outcome-travels-whole/jobs-review/).** The agent's answer on [Where does each job of execution on `main` reach into another, and what has that cost?](https://github.com/kalonji-tools/purba/issues/1827), as it read on 2026-12-29. It reads the source at `c565c0bb`, the commits and the diffs of the prototypes. Nothing ran for it.
 - **[shape-decision](../evidence/a-line-beside-an-outcome-travels-whole/shape-decision/).** The agent's spec on [What shape, design and architecture does execution take, once the open questions of this map are decided?](https://github.com/kalonji-tools/purba/issues/1785), as it read on 2026-12-29. A script in it lists the commits, with the jobs that each one changed.
+- **[frame-bytes-spec](../evidence/a-line-beside-an-outcome-travels-whole/frame-bytes-spec/).** The agent's spec on [serde derives how execution writes and reads each frame](https://github.com/kalonji-tools/purba/issues/1954), as it read on 2026-12-29. It measures three crates on a trial of this change, on a clone of `e197d628`.

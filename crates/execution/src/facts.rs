@@ -2,9 +2,10 @@
 
 use purba_assertion::{Swallowed, Try, Verdict};
 use purba_errors::Shown;
+use serde::{Deserialize, Serialize};
 
 /// How a line of a path failed.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum How {
     /// The line did not run.
     DidNotRun,
@@ -16,7 +17,7 @@ pub enum How {
 /// the line and the name of the code that the test reached from it, when that
 /// code is not the test's own. `how` says how the line of the fault failed: the
 /// reached line when there is one, or else the line of the test.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PathFault {
     pub line: usize,
     pub reached: Option<(usize, String)>,
@@ -24,7 +25,7 @@ pub struct PathFault {
 }
 
 /// What the call of a test gave.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Called {
     /// The call returned.
     #[default]
@@ -63,7 +64,7 @@ pub enum Called {
 /// that a suppression of the module let through, and the words of each
 /// distinct warning of the case in turn, each beside the line that it sorts
 /// at.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Facts {
     pub form: Vec<(String, String)>,
     pub called: Called,
@@ -84,7 +85,7 @@ pub struct Facts {
 /// One expectation of a case: its index in the module and its text, whether
 /// it held when the case read it in order, what it shows when it did not hold,
 /// its verdict when read alone, and whether a replay must read it alone.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Expectation {
     pub index: usize,
     pub text: String,
