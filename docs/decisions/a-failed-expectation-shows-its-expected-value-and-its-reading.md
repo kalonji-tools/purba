@@ -20,7 +20,7 @@ No flag sets how much of a value shows.
 
 ## Decision Outcome
 
-**Reach:** `/CONTEXT.md` `crates/parsing/src/shape.rs` `crates/parsing/src/literal.rs` `crates/selection/src/rules.rs` `crates/selection/src/reason.rs` `crates/assertion/src/rewrite.rs` `crates/assertion/src/judge.rs` `crates/assertion/src/hooks.rs` `crates/execution/src/lib.rs` `crates/execution/src/forked.rs` `crates/errors/src/lib.rs` `crates/execution/src/frame.rs` `crates/execution/src/facts.rs` `crates/execution/src/order.rs` `crates/reporting/src/lib.rs` `crates/assertion/tests/load.rs` `crates/assertion/tests/rewrite.rs` `crates/assertion/tests/rewrite_property.rs` `crates/execution/tests/run.rs` `crates/errors/tests/tally.rs` `crates/execution/tests/hand.rs` `tests/kinds.bats` `tests/skeleton.bats` `tests/iterable.bats`
+**Reach:** `/CONTEXT.md` `crates/parsing/src/shape.rs` `crates/parsing/src/literal.rs` `crates/selection/src/rules.rs` `crates/selection/src/reason.rs` `crates/assertion/src/rewrite.rs` `crates/assertion/src/judge.rs` `crates/assertion/src/hooks.rs` `crates/kit/src/raise.rs` `crates/execution/src/lib.rs` `crates/execution/src/forked.rs` `crates/errors/src/lib.rs` `crates/execution/src/frame.rs` `crates/execution/src/facts.rs` `crates/execution/src/order.rs` `crates/reporting/src/lib.rs` `crates/assertion/tests/load.rs` `crates/assertion/tests/rewrite.rs` `crates/assertion/tests/rewrite_property.rs` `crates/execution/tests/run.rs` `crates/errors/tests/tally.rs` `crates/execution/tests/hand.rs` `tests/kinds.bats` `tests/skeleton.bats` `tests/iterable.bats` `tests/interrupt.bats`
 
 **Area:** assertion, execution, parsing, reporting
 
@@ -48,9 +48,9 @@ Each takes a line of its own, two spaces in from the quote of its expectation.
   | `got.startswith("ann")`, `got.endswith("lee")` | `to start with 'ann'`, `to end with 'lee'` |
 
 - **A value shows whole, at any length.** No cut drops the item that broke the check.
-- **A `repr` that raises leaves the case failed.** Its line reads `(repr raised ValueError: no repr)`.
+- **A `repr` that raises an `Exception` of its own leaves the case failed.** Its line reads `(repr raised ValueError: no repr)`. Any other raise there, such as a `SystemExit` or one of a signal handler, ends the test. [An interrupt stops the run, and a second one exits at once](an-interrupt-stops-the-run-and-a-second-one-exits-at-once.md#decision-outcome) names the signal handlers whose raise purba loses there.
 - **A failed `all()` stops at the first item that breaks its check, as Python's own `all()` does.** It shows that item under a heading. A failed `any()` shows a heading, then a line for each item. Each line holds the index, then the text and the value of what the check reads, then the target and the item: `[2]  len(c)  1     c  'e'`. When the check reads the item itself, the line holds the item once: `[0]  '/usr/share'`. The heading reads `the first item that breaks  len(c) == 2`, or `none of 2 items holds  p == "/opt"` for an `any()`.
-- **A failed marked assert, and a `with` whose entry or cleanup raised, show no reading.**
+- **A failed marked assert, a `with` whose entry or cleanup raised, and an expectation that a raise ended show no reading.**
 
 ```
 test_reading.py::test_contains failed
@@ -98,6 +98,11 @@ It checks that reporting prints the two lines under each quote that shows a read
 `mise run test:wheel` checks that purba prints the two lines under each expectation that did not hold, in a module whose tests each fail.
 It checks that the run exits 1.
 `tests/iterable.bats` checks the lines of a failed `all()` and a failed `any()`.
+
+`tests/interrupt.bats` checks that a `SystemExit` of a `repr` ends the test.
+It checks the same for a raise of a signal handler as purba takes the words of an expectation.
+It checks that a test that catches such a raise stays failed.
+It checks that purba shows the text that a `repr` gave, and runs no `__str__` of that text.
 
 [A failed expectation shows its reading](https://github.com/kalonji-tools/purba/issues/1024) built it.
 

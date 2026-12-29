@@ -29,6 +29,7 @@ No record says what an interrupt stops, what a second one does, or which signals
 | the kernel sends SIGTTOU to a background process that changes the settings of its terminal | [POSIX, `tcsetattr`](https://pubs.opengroup.org/onlinepubs/9699919799/functions/tcsetattr.html) |
 | a program that starts in the background finds the echo off at the prompt of zsh | [issuecomment-8163659293.md L23](../evidence/an-interrupt-stops-the-run-and-a-second-one-exits-at-once/terminal-settings-probe/issuecomment-8163659293.md) |
 | in `purba \| less`, a purba that puts back the settings that it found leaves the echo off after `less` ends, in 3 of 3 runs | [issuecomment-8163659293.md L15-L17](../evidence/an-interrupt-stops-the-run-and-a-second-one-exits-at-once/terminal-settings-probe/issuecomment-8163659293.md) |
+| Python calls a signal handler with the number of the signal and the frame that it interrupted | [CPython's `signalmodule.c`](https://github.com/python/cpython/blob/v3.13.13/Modules/signalmodule.c#L1849-L1858) |
 
 ## Considered Options
 
@@ -63,7 +64,7 @@ No record says what an interrupt stops, what a second one does, or which signals
 
 - **The first interrupt stops the run wherever it lands.** No test or module carries it. No test starts after it, and no module loads. It is no [kind of failure](a-failures-kind-is-what-the-part-that-first-sees-it-observes.md#decision-outcome).
 - **Each test that runs stops at once, unless its own signal handler, flag or mask holds the interrupt back.** Python unwinds it, so its `finally` runs.
-- **A raise of a signal handler inside purba's own code reaches the test that runs.** This holds for purba's signal handler, and for one that the test installed.
+- **A raise of a signal handler inside purba's own code reaches the test that runs.** This holds for purba's signal handler, and for one that the test installed. Where purba runs the tester's code, such as a `__repr__`, it knows such a raise by the traceback. Python hands a signal handler the number of the signal and the frame that it interrupted. purba also knows a function or a method that deleted one of the two, while it handles the signal.
 - **SIGTERM and SIGHUP do what SIGINT does.** A CI cancel and a closed terminal each get the cleanup.
 - **One closed terminal is one interrupt.** purba can get two SIGHUPs from it: the shell sends one, and the kernel sends one. So while the run goes on, a SIGHUP after a first SIGHUP is no second interrupt.
 - **A first SIGHUP gives the run a deadline of 10 s.** The 10 s start when purba gets that SIGHUP, or takes it as its own. At the deadline, purba does what a second interrupt does. Nobody can press Ctrl-C in a closed terminal. A test that is stuck in C code may never end by itself. [The guard](when-purba-dies-by-sigkill-a-guard-process-ends-the-run.md#decision-outcome) gives a process the same time.
@@ -110,8 +111,8 @@ The guard of [when purba dies by SIGKILL, a guard process ends the run](when-pur
 - **A program that sets an alarm and then calls `_main` loses that alarm when a SIGHUP comes during the run.** A process has only one timer for `alarm`.
 - **A C extension that gives an interrupt signal a signal handler when a test module imports it loses that signal handler before the first test.** One that a test imports in its call loses it when the call returns.
 - **A test that installs its own signal handler for an interrupt signal can get one Ctrl-C twice.** The terminal sends one, and the first process that the Ctrl-C reaches sends one.
-- **purba loses an `Exception` of a test's own signal handler in two calls that run the tester's code.** One is the `__iter__` of a value, and one looks up the entry or the exit of a `with` item. purba cannot tell it from an `Exception` of that code.
-- **purba also loses a raise of a signal handler in at least four other calls inside a test.** One takes the `repr` of a value for a failed expectation, and one words how far off an `approx` is. One looks up the `__func__` of a callable, and one checks the two hooks that purba took. A Ctrl-C there still stops the run, but the test runs on.
+- **Where purba runs the tester's code, it can lose an `Exception` of a signal handler.** It loses one of a signal handler that is C code. It also loses one of a signal handler that deletes or replaces what Python handed it. A function or a method that only deletes it, or replaces only the number, keeps its raise while it handles the signal. purba reads a lost raise as one of the tester's code.
+- **Where purba runs the tester's code, it can take an `Exception` of that code for one of a signal handler.** It does so when the arguments of a helper hold a whole number, and next the frame of its caller. It does so when that code calls a function that handles a signal and deletes what it took. It does so when that code shares a decorator with a signal handler, and the wrapper deletes what it took. It does so when that code raises again an exception that a signal handler raised. The test then gets the raise, also in a call where such an `Exception` fails no test.
 
 ## Confirmation
 
@@ -187,6 +188,13 @@ It checks the same as a `raises` ends, and while purba looks up the entry of a `
 It checks that a raise of the test's own signal handler reaches the test while purba compares the filters, and as a `raises` fails.
 It checks that a raise of that signal handler as a `warns` ends reaches the test after the cleanup of the `warns`.
 It checks that a raise of a module's own signal handler as purba compares the filters ends the load.
+
+`mise run test:wheel` also checks that a raise of a signal handler reaches the test where purba runs the tester's code.
+It checks this for a signal handler that is an object, a method or a `partial`.
+It checks this for a function that deletes what Python handed it.
+It checks that an `Exception` of the tester's own code there keeps its meaning, also when that code shares a decorator with a signal handler.
+It checks that purba runs no `__import__` of the test for `threading` while it checks `threading.excepthook` and `sys.unraisablehook`.
+It checks that purba runs no `__eq__` of an object that a test puts in the place of `sys.unraisablehook`.
 
 `mise run test:wheel` also checks that a warning filter whose comparison raises gives that raise to the test.
 It checks that a module loads again for each test when Python cannot list the threads after the load.
