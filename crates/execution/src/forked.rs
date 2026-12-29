@@ -355,9 +355,10 @@ fn silence() {
 }
 
 /// Calls what `threading` holds for its shutdown, which stops the idle workers of
-/// each executor. Then joins each other thread that is not a daemon, until none is
-/// alive. An interrupt raises in a join, and ends the wait. Gives what Python raised
-/// when it could not list the threads, since a thread can then run on.
+/// each executor. Then marks the main thread as done, and joins each other thread
+/// that is not a daemon, until none is alive. An interrupt raises in a join, and
+/// ends the wait. Gives what Python raised when it could not list the threads, since
+/// a thread can then run on.
 ///
 /// `_SHUTTING_DOWN` refuses an executor that a thread loads only now, since nothing
 /// would stop its workers.
@@ -372,6 +373,7 @@ fn join(py: Python<'_>, worker: &Worker<'_>) -> PyResult<Option<PyErr>> {
     for call in calls.call_method0("__reversed__")?.try_iter()? {
         call?.call0()?;
     }
+    worker.hook.get().end_main(py)?;
     loop {
         let mut joined = false;
         let threads = match worker.hook.get().others(py) {

@@ -133,6 +133,41 @@ impl Hook {
             .filter(|thread| !thread.is(&main))
             .collect())
     }
+
+    /// Marks the main thread as done, as `threading._shutdown` does, so a thread
+    /// that waits for it goes on. The place of the mark differs between 3.12, 3.13
+    /// and 3.14:
+    /// <https://github.com/python/cpython/blob/v3.14.4/Lib/threading.py#L1579-L1580>
+    /// <https://github.com/python/cpython/blob/v3.13.13/Lib/threading.py#L1539-L1540>
+    /// <https://github.com/python/cpython/blob/v3.12.15/Lib/threading.py#L1597-L1604>
+    ///
+    /// On 3.12, each waiting thread takes the lock, and `_stop` asserts that nobody
+    /// holds it. So this does the work of `_stop` first, and releases the lock last.
+    /// The lock is `None` once the test called `threading._shutdown` itself:
+    /// <https://github.com/python/cpython/blob/v3.12.15/Lib/threading.py#L1098-L1102>
+    ///
+    /// # Errors
+    ///
+    /// `threading.main_thread` raised, or a signal handler raised inside a call.
+    pub fn end_main(&self, py: Python<'_>) -> PyResult<()> {
+        let main = self.main_thread.bind(py).call0()?;
+        for place in ["_os_thread_handle", "_handle"] {
+            if let Ok(mark) = main
+                .getattr(place)
+                .and_then(|handle| handle.getattr("_set_done"))
+            {
+                return mark.call0().map(drop);
+            }
+        }
+        if let Ok(lock) = main.getattr("_tstate_lock")
+            && !lock.is_none()
+        {
+            main.setattr("_is_stopped", true)?;
+            main.setattr("_tstate_lock", py.None())?;
+            lock.call_method0("release")?;
+        }
+        Ok(())
+    }
 }
 
 static HOOK: PyOnceLock<Py<Hook>> = PyOnceLock::new();

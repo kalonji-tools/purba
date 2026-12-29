@@ -370,3 +370,160 @@ test_late.py::test_one project error: thread last raised ValueError: late
 1 case: 1 passed; 1 project error
 LINES
 }
+
+@test "a test that leaves a thread which waits for the main thread ends" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import faulthandler' 'import threading' 'import time' \
+    'def poll():' '    while threading.main_thread().is_alive():' '        time.sleep(0.05)' \
+    'def replace():' '    threading.main_thread = lambda: None' \
+    'def test_joins():' '    faulthandler.dump_traceback_later(5, exit=True)' \
+    '    threading.Thread(target=threading.main_thread().join).start()' \
+    '    got = 41' '    assert got == 41' \
+    'def test_polls():' '    faulthandler.dump_traceback_later(5, exit=True)' \
+    '    threading.Thread(target=poll).start()' '    got = 42' '    assert got == 42' \
+    'def test_replaces():' '    faulthandler.dump_traceback_later(5, exit=True)' \
+    '    threading.Thread(target=threading.main_thread().join).start()' '    replace()' \
+    '    got = 43' '    assert got == 43' >test_waits.py
+
+  run -0 --separate-stderr purba test_waits.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_waits.py::test_joins passed
+test_waits.py::test_polls passed
+test_waits.py::test_replaces passed
+3 cases: 3 passed
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "the error of a thread that waited for the main thread charges the test" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import faulthandler' 'import threading' \
+    'def late():' '    threading.main_thread().join()' '    raise ValueError("late")' \
+    'def test_one():' '    faulthandler.dump_traceback_later(5, exit=True)' \
+    '    threading.Thread(target=late, name="late").start()' '    got = 41' \
+    '    assert got == 41' >test_late.py
+
+  run -4 --separate-stderr purba test_late.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_late.py::test_one passed
+test_late.py::test_one project error: thread late raised ValueError: late
+1 case: 1 passed; 1 project error
+LINES
+}
+
+# On 3.12, the call leaves no lock of the main thread that purba could release.
+@test "the error of a thread charges the test after the test shuts threading down itself" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import threading' 'import time' \
+    'def late():' '    time.sleep(0.3)' '    raise ValueError("late")' \
+    'def test_one():' '    threading._shutdown()' \
+    '    threading.Thread(target=late, name="late").start()' '    got = 41' \
+    '    assert got == 41' >test_late.py
+
+  run -4 --separate-stderr purba test_late.py
+
+  [[ "${output}" == *'project error: thread late raised ValueError: late'* ]]
+}
+
+@test "a thread that a module starts and that waits for the main thread holds no test" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import faulthandler' 'import threading' \
+    'threading.Thread(target=threading.main_thread().join).start()' \
+    'def test_one():' '    faulthandler.dump_traceback_later(5, exit=True)' \
+    '    got = 41' '    assert got == 41' \
+    'def test_two():' '    faulthandler.dump_traceback_later(5, exit=True)' \
+    '    got = 42' '    assert got == 42' >test_loads.py
+
+  run -0 --separate-stderr purba test_loads.py
+
+  [[ "${output}" == *$'\n2 cases: 2 passed' ]] || false
+  [[ -z "${stderr}" ]]
+}
+
+@test "the error of a daemon thread that waited for the main thread charges the test" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import faulthandler' 'import threading' \
+    'def late():' '    threading.main_thread().join()' '    raise ValueError("late")' \
+    'def test_one():' '    faulthandler.dump_traceback_later(5, exit=True)' \
+    '    waits = threading.Thread(target=late, name="late", daemon=True)' '    waits.start()' \
+    '    threading.Thread(target=waits.join).start()' '    got = 41' \
+    '    assert got == 41' >test_daemon.py
+
+  run -4 --separate-stderr purba test_daemon.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_daemon.py::test_one passed
+test_daemon.py::test_one project error: thread late raised ValueError: late
+1 case: 1 passed; 1 project error
+LINES
+}
+
+@test "the main thread is done in an atexit function of a test that leaves no thread" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import atexit' 'import threading' 'from pathlib import Path' \
+    'def ended():' '    Path("ended").write_text(str(threading.main_thread().is_alive()))' \
+    'def test_one():' '    atexit.register(ended)' '    got = 41' \
+    '    assert got == 41' >test_done.py
+
+  run -0 --separate-stderr purba test_done.py
+
+  [[ "$(<ended)" == False ]]
+}
+
+@test "the main thread is alive for a worker of an executor that outlives the test" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import threading' 'import time' \
+    'from concurrent.futures import ThreadPoolExecutor' 'from pathlib import Path' 'POOLS = []' \
+    'def busy():' '    time.sleep(0.3)' \
+    '    Path("ended").write_text(str(threading.main_thread().is_alive()))' \
+    'def test_one():' '    POOLS.append(ThreadPoolExecutor(1))' '    POOLS[0].submit(busy)' \
+    '    got = 41' '    assert got == 41' >test_busy.py
+
+  run -0 --separate-stderr purba test_busy.py
+
+  [[ "$(<ended)" == True ]]
+}
+
+# On 3.12, the main thread and each waiting thread meet at one lock. `_stop` asserts
+# that nobody holds it, so each thread holds it longer than `_stop` waits here.
+@test "two threads that wait for the main thread at once add no error, and hide none" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import faulthandler' 'import linecache' 'import sys' 'import threading' \
+    'import time' 'def hold(frame, event, _arg):' \
+    '    line = linecache.getline(frame.f_code.co_filename, frame.f_lineno).strip()' \
+    '    if event == "line" and line == "lock.release()":' '        time.sleep(0.4)' \
+    '    return hold' \
+    'def wait():' '    sys.settrace(hold)' '    threading.main_thread().join()' \
+    'def late():' '    time.sleep(1)' '    raise ValueError("late")' \
+    'def slow_stop():' '    main = threading.main_thread()' \
+    '    stop = getattr(main, "_stop", None)' '    main._stop = lambda: (time.sleep(0.1), stop())' \
+    'def test_one():' '    faulthandler.dump_traceback_later(5, exit=True)' '    slow_stop()' \
+    '    threading.Thread(target=wait).start()' '    threading.Thread(target=wait).start()' \
+    '    threading.Thread(target=late, name="late").start()' \
+    '    got = 41' '    assert got == 41' >test_two.py
+
+  run -4 --separate-stderr purba test_two.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_two.py::test_one passed
+test_two.py::test_one project error: thread late raised ValueError: late
+1 case: 1 passed; 1 project error
+LINES
+}
+
+# A later version of Python can rename `_set_done`.
+@test "the error of a thread charges the test when purba finds no way to mark the main thread" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import threading' 'import time' \
+    'def late():' '    time.sleep(0.3)' '    raise ValueError("late")' \
+    'def test_one():' '    main = threading.main_thread()' \
+    '    main._os_thread_handle = main._handle = object()' '    main._tstate_lock = None' \
+    '    threading.Thread(target=late, name="late").start()' '    got = 41' \
+    '    assert got == 41' >test_late.py
+
+  run -4 --separate-stderr purba test_late.py
+
+  [[ "${output}" == *'project error: thread late raised ValueError: late'* ]]
+}
