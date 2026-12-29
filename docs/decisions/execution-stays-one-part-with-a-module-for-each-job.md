@@ -47,7 +47,7 @@ The table holds the first criterion of each round, and one more criterion for th
 
 ## Decision Outcome
 
-**Reach:** `crates/**`
+**Reach:** `crates/**` `/.cargo/clippy.toml`
 
 **Area:** execution, configuration, reporting
 
@@ -91,15 +91,18 @@ These records hold the rest of the shape:
 - **Execution stays the largest part.** It held about a third of the crates' source.
 - **The commits that support this decision are older than the new shape, so they can stop supporting it.** [A line beside an outcome travels whole](a-line-beside-an-outcome-travels-whole.md#decision-outcome) lets a new line change fewer files. [Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) asks again, once two builds land, whether the decision of an outcome leaves execution.
 - **Execution hands on the text of each pass, also when the run never prints it.** What that costs is unmeasured.
-- **No gate keeps a job in its module.** The reviewer does.
+- **A gate keeps only the forks, the signals to another process and the waits in their module.** The reviewer keeps each other job in its module.
 - **A build writes two tests of execution again, because each one needs a step that becomes private.** The count is a judgement, from the table of the tests in [fold-decision](#evidence).
 - **A test of the whole run reaches a moment in the middle of a run less easily than a test that takes each step.**
 - **The raters are weak evidence.** They are three agents of one model. Each one recognised purba, and had notes about it in its context. Small programs stood in for execution.
 
 ## Confirmation
 
-No command checks it yet.
-[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds it.
+`mise run lint:rust` runs clippy over each target. It refuses a fork, a signal to another process or a wait outside the module `process`, by the functions of `libc` that `.cargo/clippy.toml` lists.
+It misses a function that the list omits, and a call under its own `#[expect]`. The reviewer looks for both.
+
+No command checks the place of another job yet.
+[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds the rest.
 Once the steps are private, the compiler refuses a call of `Purba::zygote` or `Zygote::run` outside the crate.
 
 [What shape, design and architecture does execution take, once the open questions of this map are decided?](https://github.com/kalonji-tools/purba/issues/1785) decided this record.
