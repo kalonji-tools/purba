@@ -216,6 +216,7 @@ sequenceDiagram
 - **The line of a file that a case left names the fixtures that the case took, and not the fixture that wrote the file.** Side by side, the line names no fixture.
 - **A file that a case left stays, so a later case may read it.**
 - **A later run does not know that a stock changed.** purba takes the first fingerprint of that run from the changed stock.
+- **Where one test module drops a stock's module as it loads, and another keeps it, a change in one blocks no case of the other.** With the module gone from `sys.modules`, purba finds no file for the class in the first, so it takes the one stock for two. Where both drop theirs, a change to one stock still blocks the cases of another with the same class name and module name.
 - **Each base is frozen, and holds no field.**
 - **The kit's message for a method that a stock lacks differs from the message of `abc`.**
 - **A type checker passes a stock that lacks a method, and only purba refuses it.**
@@ -234,6 +235,13 @@ It checks that a `restore` that leaves a stock changed is `stock-left-changed`.
 It checks that the two fingerprints sit under its line, each on a line of its own.
 It checks that the change blocks each later case that takes the stock: directly, through a fixture, through another stock, and in a later module.
 It checks that a case that does not take the stock runs, and that a blocked case builds no stock.
+
+It checks that the change blocks a later case that takes the stock under another module name, or through another path to its module.
+It checks that a stock left changed blocks a later case when an input of the first case drops the stock's module from `sys.modules`.
+It checks that a stock left unchecked blocks a later case when the call of the first case drops that module.
+It checks that the change blocks no case of another stock when the two classes share one name, and their two files share another.
+It checks the same for two classes of one name in one file, such as `One.Rows` and `Two.Rows`.
+It checks the same for two classes of one name whose modules do not exist.
 
 It checks each refusal of a broken stock, before any fixture runs, with its location and its way out.
 It checks that a broken stock names each of its faults, joined by `; `, each with its exact way out.
