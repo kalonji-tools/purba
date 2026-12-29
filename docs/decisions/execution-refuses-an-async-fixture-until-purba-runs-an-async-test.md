@@ -17,7 +17,7 @@ No record says whether purba builds an async fixture.
 ## Considered Options
 
 - **Build an async fixture on a loop of its own, which closes after the build.** A value bound to that loop fails in a test that runs its own loop. The build also breaks the invariant that an async fixture stays on its loop.
-- **Build an async fixture on a loop that opens with the case and stays open.** The test's own `asyncio.run` makes a new loop, and the value fails on it. No design of execution picks that loop yet.
+- **Build an async fixture on a loop that opens with the case and stays open.** The test's own `asyncio.run` makes a new loop, and the value fails on it.
 - **Selection refuses an `async def` fixture of the test's module.** Selection imports no test file, so it cannot learn which fixture a `use(…)` names.
 - **Execution checks the fixture alone.** A sync fixture that gives a coroutine passes, when the input has no type or the type `object`.
 - **Execution checks the value alone.** Fixtures builds the inputs of the async fixture first, so it builds a stock that the fixture names for a case that execution then refuses.
@@ -30,8 +30,9 @@ No record says whether purba builds an async fixture.
 
 **Execution refuses an async fixture until purba runs an async test.**
 No loop and no task run an async fixture yet.
-When the design of execution says how purba runs an async test, it picks them, and lifts this refusal.
-[purba runs an async test, and designs it before version 1](purba-runs-an-async-test-and-designs-it-before-version-1.md#decision-outcome) holds that purba runs one.
+[purba runs an async case on a loop of its own, in one task from its first input to its last undo](purba-runs-an-async-case-on-a-loop-of-its-own-in-one-task-from-its-first-input-to-its-last-undo.md#decision-outcome) picks the loop and the task.
+Its build lifts this refusal only where an async test reaches an `async def` fixture that does not yield.
+[purba runs an async test, and designs it before version 1](purba-runs-an-async-test-and-designs-it-before-version-1.md#decision-outcome) holds that purba runs an async test.
 
 ```python
 async def pool() -> Pool:

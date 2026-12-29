@@ -2,7 +2,7 @@
 
 ## Context and Problem Statement
 
-[Execution refuses an async fixture until purba runs an async test](execution-refuses-an-async-fixture-until-purba-runs-an-async-test.md#decision-outcome) waits for the design of execution to say how purba runs an async test.
+[Execution refuses an async fixture until purba runs an async test, L33 at `32cee0eb`](https://github.com/kalonji-tools/purba/blob/32cee0eb/docs/decisions/execution-refuses-an-async-fixture-until-purba-runs-an-async-test.md?plain=1#L33) waited for the design of execution to say how purba runs an async test.
 
 | fact | source |
 |---|---|
