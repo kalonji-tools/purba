@@ -98,7 +98,8 @@ impl Quote {
     }
 }
 
-/// What an expectation that did not hold shows, or a `with` that raised.
+/// What an expectation that did not hold, or whose raise a `with` swallowed, or the
+/// raise of a cleanup in its place, shows, or a `with` that raised.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Shown {
     /// A check of one value: its expected value and its reading. Each is the
@@ -114,7 +115,10 @@ pub enum Shown {
     /// An `all()` or an `any()`: a heading, and a line for each item that a
     /// failure names.
     Items { heading: String, items: Vec<String> },
-    /// The `with` that raised: each line of each note of its exception.
+    /// The `with` that raised: each line of each note of its exception. An
+    /// expectation whose raise a `with` swallowed, or the raise of a cleanup in its
+    /// place: its own raise, each raise of a cleanup that took its place, and the
+    /// `with`. Under each raise stand its notes and the place that raised it.
     Notes(Vec<String>),
 }
 

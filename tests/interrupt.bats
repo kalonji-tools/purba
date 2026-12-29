@@ -185,6 +185,23 @@ LINES
   [[ ! -e two ]]
 }
 
+@test "a Ctrl-C while purba calls __str__ still undoes the stock of the case" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cp "${BATS_TEST_DIRNAME}/stock/test_raise_text.py" test_text.py
+  printf '%s\n' 'import time' 'class Slow(Sold):' '    def __str__(self):' \
+    '        Path("marker").touch()' '        time.sleep(2)' '        return super().__str__()' \
+    'Sold = Slow' >>test_text.py
+
+  run -0 --separate-stderr interrupt test_text.py 0
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_text.py::test_text raised: Slow: the rows are tea, milk
+2 cases: 1 raised, 1 unreached
+LINES
+  [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
+  [[ -e rows.txt && ! -s rows.txt ]]
+}
+
 @test "a Ctrl-C in a test's call makes the test interrupted, and its finally block runs" {
   cd "${BATS_TEST_TMPDIR:?set by bats}"
   printf '%s\n' 'import time' 'from pathlib import Path' \
@@ -3695,7 +3712,19 @@ PY
 
   PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_caught.py 0 none
 
-  [[ "${output}" == *$'\n3 cases: 3 failed'* ]]
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_caught.py::test_repr failed
+    assert shown == 1
+test_caught.py::test_approx failed
+    assert number == approx(1.0, abs=0.1)
+test_caught.py::test_iter failed
+    assert rows != 1
+      raised TimeoutError: late
+      raised in late() at sites.py:9
+      the with at line 29 swallowed it
+3 cases: 3 failed
+rerun 3 failed: purba @.purba/failed.q
+LINES
 }
 
 @test "purba runs no __eq__ of an object that took the place of its hook" {

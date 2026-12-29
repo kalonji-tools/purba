@@ -120,8 +120,9 @@ pub struct Facts {
 }
 
 /// One expectation of a case: its index in the module and its text, whether
-/// it held when the case read it in order, what it shows when it did not hold,
-/// its verdict when read alone, and whether a replay must read it alone.
+/// it held when the case read it in order, what it shows when it did not hold
+/// or a `with` swallowed its raise or the raise of a cleanup in its place, its
+/// verdict when read alone, and whether a replay must read it alone.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Expectation {
     pub index: usize,

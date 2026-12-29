@@ -43,6 +43,13 @@ def test_raises_in_order():
     assert check_raises() is True
 
 
+def test_raises_in_a_with():
+    threading.Thread(target=threading.Event().wait, daemon=True).start()
+    with contextlib.suppress(ValueError):
+        assert seen.append(1) is None
+        assert check_raises() is True
+
+
 def test_swallowed():
     threading.Thread(target=threading.Event().wait, daemon=True).start()
     with contextlib.suppress(ValueError):

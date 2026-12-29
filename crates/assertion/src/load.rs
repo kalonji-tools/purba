@@ -7,7 +7,7 @@ use std::panic::{self, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use crate::hooks::{Ran, Read, Readings, State, Swallowed};
+use crate::hooks::{Ran, Read, Readings, State, Swallowed, Unread};
 use crate::readers::{Ends, Readers, Verdict};
 use crate::rewrite::{Expectation, Rewrite, Tested, Try};
 use crate::{ENTERS, MISSED, RAN, READ, READS, STEP, WITH};
@@ -88,6 +88,8 @@ pub struct Watched<'a, T> {
     pub pieces: usize,
     /// The `AssertionError` of a piece that failed, which ended the call.
     pub ended: Option<Py<PyAny>>,
+    /// Each [`Unread`], in the order they came.
+    pub unread: Vec<Unread>,
 }
 
 impl<'py> Loaded<'py> {
@@ -173,7 +175,7 @@ impl<'py> Loaded<'py> {
         }
         let mark = ran
             .take()
-            .and_then(|(index, held)| Some((ran.marks.get(index)?.text.as_str(), held)));
+            .and_then(|(index, held)| Some((read.marks.get(index)?.text.as_str(), held)));
         Watched {
             result,
             mark,
@@ -184,6 +186,7 @@ impl<'py> Loaded<'py> {
             missed: state.missed,
             pieces: state.pieces.len(),
             ended: state.ended,
+            unread: state.unread,
         }
     }
 }
@@ -240,11 +243,10 @@ fn bind(
 /// 1. names the module after the file of `path`, without `.py`, refuses the
 ///    name when `sys.modules` holds it, and sets the module's `__file__` to
 ///    `path`;
-/// 2. gives it `_purba_ran`, which holds the text and the line of each assert
-///    of `rewrite` at the index that its mark records, and `_purba_read`,
-///    `_purba_reads`, `_purba_step`, `_purba_with` and `_purba_missed`, the
-///    hooks of its expectations and of its tests, and `_purba_enters`, the
-///    hook of each other `with`;
+/// 2. gives it `_purba_ran`, the hook of each assert of `rewrite`, by the index
+///    that its mark records, and `_purba_read`, `_purba_reads`, `_purba_step`,
+///    `_purba_with` and `_purba_missed`, the hooks of its expectations and of
+///    its tests, and `_purba_enters`, the hook of each other `with`;
 /// 3. puts it in `sys.modules` under that name;
 /// 4. compiles the text, checks that no function holds a name of a hook as a
 ///    local name, and runs it in the module's namespace;
@@ -290,21 +292,22 @@ pub fn load_shown<'py>(
     }
     let module = PyModule::new(py, &name)?;
     module.setattr("__file__", path.as_os_str())?;
+    let file = path.as_os_str().into_pyobject(py)?.into_any();
     let read = Bound::new(
         py,
         Read {
             expectations: rewrite.expectations.clone(),
             bodies: rewrite.bodies.clone(),
             missed: rewrite.missed.clone(),
+            marks: rewrite.marks.clone(),
+            file: file.unbind(),
             state: Mutex::new(State::default()),
         },
     )?;
     let ran = Bound::new(
         py,
         Ran {
-            marks: rewrite.marks.clone(),
             read: read.clone().unbind(),
-            file: path.as_os_str().into_pyobject(py)?.into_any().unbind(),
             kept: Mutex::new(None),
         },
     )?;

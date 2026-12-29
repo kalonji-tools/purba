@@ -7,9 +7,12 @@ use pyo3::types::{PyAnyMethods, PyBytes, PyFloat, PyInt, PyString, PyTuple, PyTu
 use pyo3::{Bound, Py, PyAny, PyErr, PyResult, Python, pyclass, pymethods};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use std::ops::Range;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use crate::frame::{frame, in_cleanup, in_the_act, place, ran_in_the_act, reach};
+use crate::frame::{
+    frame, in_cleanup, in_the_act, place, raised_in_the_act, ran_in_the_act, reach,
+};
 use crate::judge::{class_of, judge};
 use crate::readers::{Alone, Ends, Readers, Stop, Verdict};
 use crate::rewrite::{Body, Expectation, Mark};
@@ -56,16 +59,14 @@ fn fixed(value: &Bound<'_, PyAny>) -> bool {
             .is_ok_and(|tuple| tuple.iter().all(|item| fixed(&item)))
 }
 
-/// The text of each marked assert of one loaded module, and the index of the
-/// last one that did not hold, or else of the last one that ran, beside
-/// whether it held. It also holds the line of each, and the hook of the
-/// expectations, which says whether a case runs before its first expectation
-/// or inside a reading, and the file of the module.
+/// The index of the last marked assert of one loaded module that did not hold,
+/// or else of the last one that ran, beside whether it held. It also holds the
+/// hook of the expectations, which holds each marked assert and the file of the
+/// module, and says whether a case runs before its first expectation or inside
+/// a reading.
 #[pyclass(frozen)]
 pub struct Ran {
-    pub marks: Vec<Mark>,
     pub read: Py<Read>,
-    pub file: Py<PyAny>,
     pub kept: Mutex<Option<(usize, bool)>>,
 }
 
@@ -90,14 +91,14 @@ impl Ran {
     /// In a build with the feature `fault`, when `PURBA_FAULT` is `assert`.
     fn __call__(&self, index: usize, value: &Bound<'_, PyAny>) -> PyResult<bool> {
         fault();
-        let Some(mark) = self.marks.get(index) else {
+        let read = self.read.get();
+        let Some(mark) = read.marks.get(index) else {
             return Err(PyIndexError::new_err(format!(
                 "{RAN}({index}): the module has {} marked asserts",
-                self.marks.len()
+                read.marks.len()
             )));
         };
         let py = value.py();
-        let read = self.read.get();
         let line = mark.line;
         if read.inside_a_reading() {
             if let Some(ends) = read.reader() {
@@ -107,13 +108,13 @@ impl Ran {
                 "assert-in-reading",
                 format!(
                     "{} asserts inside a reading, and only an expectation asserts",
-                    place(py, line, self.file.bind(py))?
+                    place(py, line, read.file.bind(py))?
                 ),
             );
         } else if read.before_the_first_expectation() && !in_cleanup(py)? {
             read.fault(
                 "assert-before-expectation",
-                in_the_act(py, line, self.file.bind(py))?,
+                in_the_act(py, line, read.file.bind(py))?,
             );
         }
         let held = value.is_truthy()?;
@@ -147,7 +148,7 @@ impl Ran {
         } else {
             return Ok(manager);
         };
-        if let Some((reaches, name)) = reach(py, self.file.bind(py))? {
+        if let Some((reaches, name)) = reach(py, read.file.bind(py))? {
             read.fault(
                 check,
                 format!(
@@ -171,12 +172,13 @@ impl Ran {
 
 /// What the expectations of one case gave.
 ///
-/// The verdict of each that the case read in order, what each that did not hold
-/// shows, the verdict of each that a reader read alone, why no later reader was
-/// forked when the fork failed or a wait of the test took a reader, and each
-/// later expectation that a replay must read alone, since a thread was alive at
-/// the first expectation or Python could not list the threads, or the case's
-/// process held a file descriptor that it opened or a shared mapping that it made.
+/// The verdict of each that the case read in order, with `false` for each whose
+/// raise a `with` swallowed, or the raise of a cleanup in its place, what each that
+/// did not hold shows, the verdict of each that a reader read alone, why no later
+/// reader was forked when the fork failed or a wait of the test took a reader, and
+/// each later expectation that a replay must read alone, since a thread was alive at
+/// the first expectation or Python could not list the threads, or the case's process
+/// held a file descriptor that it opened or a shared mapping that it made.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Readings {
     pub in_order: Vec<(usize, bool)>,
@@ -193,9 +195,13 @@ pub struct State {
     pub reader: Option<usize>,
     pub started: bool,
     pub reading: bool,
+    /// The expectation that this process began to read, and has no verdict of.
+    pub open: Option<usize>,
+    pub unread: Vec<Unread>,
     pub readings: Readings,
     pub form: Vec<(&'static str, String)>,
     pub raised: Vec<(Py<PyAny>, String)>,
+    pub cleanups: Vec<Cleanup>,
     pub swallowed: Vec<Swallowed>,
     pub missed: Vec<String>,
     pub pieces: Vec<(&'static str, usize)>,
@@ -204,12 +210,47 @@ pub struct State {
     pub ended: Option<Py<PyAny>>,
 }
 
+/// An expectation whose raise a `with` swallowed, or the raise of a cleanup in its
+/// place.
+pub struct Unread {
+    /// The index of the expectation.
+    pub index: usize,
+    /// The line of that `with`.
+    pub with: usize,
+    /// The raise of the expectation.
+    pub raise: PyErr,
+    /// Each raise of a cleanup that took the place of `raise`, in the order they
+    /// raised, beside the text that names its `with`.
+    pub cleanups: Vec<(PyErr, String)>,
+}
+
+/// How the body of a `with` was left: by `raise`, or with no raise. With no raise,
+/// `raise` is the raise of the cleanup itself.
+pub struct Left {
+    raise: PyErr,
+    /// What [`Unread::cleanups`] holds.
+    cleanups: Vec<(PyErr, String)>,
+    /// The last line that the body reached. A line that a `finally` or an `except`
+    /// ran after the raise does not count.
+    reached: usize,
+    /// The words of the assert in the act that the raise ended.
+    act: Option<String>,
+}
+
+/// The raise of the cleanup of a `with`, and how the body of that `with` was left.
+/// The traceback of the raise names a line of the header.
+pub struct Cleanup {
+    raise: Py<PyAny>,
+    header: Range<usize>,
+    left: Left,
+}
+
 /// A `with` that swallowed a raise, and the lines that the raise skipped.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Swallowed {
     /// The line of the `with`.
     pub with: usize,
-    /// The first line of its body after the line that raised.
+    /// The first line of its body after the last one that the body reached.
     pub skipped: usize,
     /// The last line of its body.
     pub last: usize,
@@ -220,12 +261,14 @@ pub struct Swallowed {
 
 /// The hook of the expectations of one loaded module. It holds each
 /// expectation, and the body of each `with` of a test, under the line of the
-/// `with`.
+/// `with`. It also holds each marked assert, and the file of the module.
 #[pyclass(frozen)]
 pub struct Read {
     pub expectations: Vec<Expectation>,
     pub bodies: HashMap<usize, Body>,
     pub missed: Vec<String>,
+    pub marks: Vec<Mark>,
+    pub file: Py<PyAny>,
     pub state: Mutex<State>,
 }
 
@@ -270,6 +313,27 @@ impl Read {
             ends.end(Verdict::Raises);
         }
         panic!("{READ}({index}): the values do not match the check of the expectation");
+    }
+
+    /// Records the expectation that `raise` ended before its verdict, when it sits
+    /// in the `with` at `line`, which swallowed `raise`, or the last of `cleanups` in
+    /// its place.
+    fn unread(&self, line: usize, raise: PyErr, cleanups: Vec<(PyErr, String)>) {
+        let mut state = self.state();
+        if let Some(index) = state.open
+            && let Some(expectation) = self.expectations.get(index)
+            && let Some(body) = self.bodies.get(&line)
+            && (line..=body.last).contains(&expectation.line)
+        {
+            state.open = None;
+            state.readings.in_order.push((index, false));
+            state.unread.push(Unread {
+                index,
+                with: line,
+                raise,
+                cleanups,
+            });
+        }
     }
 
     /// Records `text` as a fault of the form, by the name of its `check`, unless
@@ -465,21 +529,17 @@ impl Read {
         if in_a_piece {
             if first {
                 let line = self.known(index)?.line;
-                self.fault("assert-before-expectation", ran_in_the_act(line));
+                self.fault("assert-before-expectation", ran_in_the_act(line, None));
             }
             self.state().act = Some(index);
             return Ok(true);
         }
         let _off = DebuggerOff::new(py);
+        self.state().open = Some(index);
         let reads = self.forks(py, index)?;
-        if reads
-            && let Err(err) = self
-                .iterators(py, index)
-                .and_then(|()| self.immutables(py, index))
-        {
-            // The case can catch the raise, and nothing then read the expectation.
-            self.state().readings.in_order.push((index, false));
-            return Err(err);
+        if reads {
+            self.iterators(py, index)?;
+            self.immutables(py, index)?;
         }
         self.state().reading = reads;
         if self.state().reader.is_some() {
@@ -543,7 +603,11 @@ impl Read {
             self.mismatched(index)
         };
         // The case can catch a raise of the words, and the verdict stands.
-        self.state().readings.in_order.push((index, judged.held));
+        {
+            let mut state = self.state();
+            state.open = None;
+            state.readings.in_order.push((index, judged.held));
+        }
         if !judged.held
             && let Some(shown) = judged.shown()?
         {
@@ -664,10 +728,17 @@ impl Read {
     }
 }
 
+/// The text that names the `with` at `line`, whose `what` raised. Execution adds the
+/// text of the raise.
+fn raised_by(what: &str, line: usize) -> String {
+    format!("the {what} of the with at line {line} raised")
+}
+
 /// An item of a `with` of a test, which enters and leaves its manager. It keeps
 /// a raise of the entry or of the cleanup, with the line of the `with`, and a
-/// raise that the cleanup swallowed. Of a piece of the kit, it keeps the words
-/// of its `AssertionError` as a line that missed, and the piece when it held.
+/// raise that the cleanup swallowed. Beside a raise of the cleanup, it keeps how
+/// the body was left. Of a piece of the kit, it keeps the words of its
+/// `AssertionError` as a line that missed, and the piece when it held.
 #[pyclass(frozen)]
 pub struct With {
     manager: Py<PyAny>,
@@ -680,12 +751,98 @@ pub struct With {
 
 impl With {
     /// Keeps `err`, which the `what` of the `with` raised, and gives it back.
-    /// Execution adds the text of `err` to the words that it keeps.
     fn keep(&self, py: Python<'_>, err: PyErr, what: &str) -> PyErr {
-        let text = format!("the {what} of the with at line {} raised", self.line);
+        let text = raised_by(what, self.line);
         let value = err.value(py).clone().into_any().unbind();
         self.read.get().state().raised.push((value, text));
         err
+    }
+
+    /// How `value`, with `traceback`, left the body of this `with`. The raise of a
+    /// cleanup in the body stands for the raise that left the body of that cleanup's
+    /// `with`.
+    ///
+    /// # Errors
+    ///
+    /// The error of reading `traceback`.
+    fn left(&self, value: &Bound<'_, PyAny>, traceback: &Bound<'_, PyAny>) -> PyResult<Left> {
+        let py = value.py();
+        let read = self.read.get();
+        let act = if read.before_the_first_expectation() {
+            raised_in_the_act(traceback, &read.marks, read.file.bind(py))?
+        } else {
+            None
+        };
+        let raised = traceback.getattr("tb_lineno")?.extract()?;
+        let replaced = read
+            .state()
+            .cleanups
+            .iter()
+            .rev()
+            .find(|cleanup| cleanup.header.contains(&raised) && cleanup.raise.bind(py).is(value))
+            .map(|Cleanup { left, .. }| Left {
+                raise: left.raise.clone_ref(py),
+                cleanups: left
+                    .cleanups
+                    .iter()
+                    .map(|(err, text)| (err.clone_ref(py), text.clone()))
+                    .collect(),
+                reached: left.reached,
+                act: left.act.clone(),
+            });
+        Ok(match replaced {
+            Some(left) => Left {
+                act: left.act.or(act),
+                ..left
+            },
+            None => Left {
+                raise: PyErr::from_value(value.clone()),
+                cleanups: Vec::new(),
+                reached: raised,
+                act,
+            },
+        })
+    }
+
+    /// Keeps how the body of this `with` was left, as its cleanup raised `err`.
+    ///
+    /// # Errors
+    ///
+    /// The error of [`Self::left`].
+    fn cleanup_raised(
+        &self,
+        py: Python<'_>,
+        err: &PyErr,
+        value: &Bound<'_, PyAny>,
+        traceback: &Bound<'_, PyAny>,
+    ) -> PyResult<()> {
+        let read = self.read.get();
+        let Some(body) = read.bodies.get(&self.line) else {
+            return Ok(());
+        };
+        let left = if traceback.is_none() {
+            Left {
+                raise: err.clone_ref(py),
+                cleanups: Vec::new(),
+                reached: body.last,
+                act: None,
+            }
+        } else {
+            let mut left = self.left(value, traceback)?;
+            // A cleanup that raised the same exception again took no place.
+            if !err.value(py).is(value) {
+                let text = raised_by("cleanup", self.line);
+                left.cleanups.push((err.clone_ref(py), text));
+            }
+            left
+        };
+        let first = body.starts.first().copied().unwrap_or_default();
+        read.state().cleanups.push(Cleanup {
+            raise: err.value(py).clone().into_any().unbind(),
+            header: self.line..first.max(self.line + 1),
+            left,
+        });
+        Ok(())
     }
 }
 
@@ -726,6 +883,9 @@ impl With {
         let left = self.exit.call1(py, (&self.manager, kind, value, traceback));
         // The cleanup ran, so a raise of a signal handler can now end the case.
         kept?;
+        if let Err(err) = &left {
+            self.cleanup_raised(py, err, value, traceback)?;
+        }
         let result = match left {
             // A piece that fails ends the case, with its words as a line that missed.
             Err(err) if self.piece.is_some() && err.is_instance_of::<PyAssertionError>(py) => {
@@ -747,9 +907,13 @@ impl With {
             read.state().pieces.push((piece, self.line));
         }
         if swallowed {
-            let raised: usize = traceback.getattr("tb_lineno")?.extract()?;
+            let left = self.left(value, traceback)?;
+            if let Some(words) = left.act {
+                read.fault("assert-before-expectation", words);
+            }
+            read.unread(self.line, left.raise, left.cleanups);
             if let Some(body) = read.bodies.get(&self.line)
-                && let Some(&skipped) = body.starts.iter().find(|start| **start > raised)
+                && let Some(&skipped) = body.starts.iter().find(|start| **start > left.reached)
             {
                 read.state().swallowed.push(Swallowed {
                     with: self.line,

@@ -567,11 +567,12 @@ LINES
 test_alone.py::test_raised ${refused} assert check() is True ${alone}
 test_alone.py::test_unreached ${refused} assert check() is True ${alone}
 test_alone.py::test_raises_in_order ${refused} assert check_raises() is True ${alone}
+test_alone.py::test_raises_in_a_with ${refused} assert check_raises() is True ${alone}
 test_alone.py::test_swallowed ${refused} assert check() is True ${alone}
 test_alone.py::test_differs ${refused} assert check() is True ${alone}
 test_alone.py::test_suppressed ${refused} assert check() is True ${alone}
-6 cases: 6 blocked; 6 project errors
-rerun 6 blocked: purba @.purba/failed.q
+7 cases: 7 blocked; 7 project errors
+rerun 7 blocked: purba @.purba/failed.q
 LINES
     [[ -z "${stderr}" ]]
   done

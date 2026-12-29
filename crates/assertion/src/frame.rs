@@ -3,6 +3,8 @@
 use pyo3::types::PyAnyMethods;
 use pyo3::{Bound, PyAny, PyResult, Python};
 
+use crate::rewrite::Mark;
+
 /// Where the assert at `line` runs. It is `line N` when the innermost frame
 /// is the test's own frame. Else it is `line T reaches line N of F, which`.
 /// `T` is the line that the test runs, and `F` names the function of the
@@ -18,20 +20,56 @@ pub fn place(py: Python<'_>, line: usize, file: &Bound<'_, PyAny>) -> PyResult<S
 /// The words of an assert at `line` that ran in the act, where `file` is the
 /// module's file, at the place that [`place`] names.
 pub fn in_the_act(py: Python<'_>, line: usize, file: &Bound<'_, PyAny>) -> PyResult<String> {
-    Ok(match reach(py, file)? {
-        None => ran_in_the_act(line),
-        Some((reaches, name)) => format!(
-            "line {reaches} reaches line {line} of {name}, which ran an assert in the act; {ACT}"
-        ),
-    })
+    Ok(ran_in_the_act(line, reach(py, file)?))
 }
 
 /// The rule that an assert in the act breaks.
 const ACT: &str = "one test checks one state; check this state in a test of its own";
 
-/// The words of an assert at `line` of the test's own body that ran in the act.
-pub fn ran_in_the_act(line: usize) -> String {
-    format!("line {line}: an assert ran in the act; {ACT}")
+/// The words of an assert at `line` that ran in the act: of the test's own
+/// body, or of the function that `helper` names after the line of the test.
+pub fn ran_in_the_act(line: usize, helper: Option<(usize, String)>) -> String {
+    match helper {
+        None => format!("line {line}: an assert ran in the act; {ACT}"),
+        Some((reaches, name)) => format!(
+            "line {reaches} reaches line {line} of {name}, which ran an assert in the act; {ACT}"
+        ),
+    }
+}
+
+/// The words of the assert of `marks` that a raise ended in the act, or `None`
+/// when it ended none, or one in the cleanup of a `with`. `traceback` is that
+/// of the raise, from the frame of the test in, and `file` is the module's
+/// file. It finds the assert by its line, so a statement that raised on the
+/// line of an assert counts as that assert.
+pub fn raised_in_the_act(
+    traceback: &Bound<'_, PyAny>,
+    marks: &[Mark],
+    file: &Bound<'_, PyAny>,
+) -> PyResult<Option<String>> {
+    let mut reaches = None;
+    let mut at = traceback.clone();
+    while !at.is_none() {
+        // CPython gives `None` where the code of a frame has no line.
+        let line: Option<usize> = at.getattr("tb_lineno")?.extract()?;
+        let code = at.getattr("tb_frame")?.getattr("f_code")?;
+        let name: String = code.getattr("co_name")?.extract()?;
+        if name == "__exit__" {
+            break;
+        }
+        if code.getattr("co_filename")?.eq(file)?
+            && let Some(line) = line
+            && let Some(mark) = marks
+                .iter()
+                .find(|mark| (mark.line..=mark.last).contains(&line))
+        {
+            let helper = reaches.map(|reaches| (reaches, name));
+            return Ok(Some(ran_in_the_act(mark.line, helper)));
+        }
+        reaches = reaches.or(line);
+        at = at.getattr("tb_next")?;
+    }
+    Ok(None)
 }
 
 /// The line that the test runs and the function of the innermost frame, or

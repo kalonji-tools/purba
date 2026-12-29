@@ -296,8 +296,9 @@ pub struct Decided {
 ///    when a wait took the process that read one alone before its reading, or
 ///    when the module's process ended before a replay sent its reading;
 /// 8. `failed` when a `try` of one path missed, a piece failed, or an
-///    expectation did not hold, then a project error when no expectation and
-///    no piece ran, then `passed`;
+///    expectation did not hold or a `with` swallowed its raise or the raise of a
+///    cleanup in its place, then a project error when no expectation and no piece
+///    ran, then `passed`;
 /// 9. with no facts: a project error when the module's process ended, then
 ///    `interrupted` when an interrupt arrived, then `raised` that names the
 ///    signal or the exit code of the test's process.
@@ -491,8 +492,9 @@ fn above_the_refusal(
 
 /// The outcome of a case from the readings of its expectations in order and
 /// each `try` of one path that missed: `failed`, with each missed `try` and
-/// failed piece, then each expectation that did not hold, a project error
-/// when no expectation and no piece ran, or else `passed`.
+/// failed piece, then each expectation that did not hold or whose raise a
+/// `with` swallowed, or the raise of a cleanup in its place, a project error when no
+/// expectation and no piece ran, or else `passed`.
 fn of_the_readings(facts: &Facts) -> Result<Kind, Error> {
     let failed: Vec<Quote> = facts
         .missed
@@ -502,7 +504,10 @@ fn of_the_readings(facts: &Facts) -> Result<Kind, Error> {
             facts
                 .expectations
                 .iter()
-                .filter(|expectation| expectation.in_order == Some(false))
+                .filter(|expectation| {
+                    // A swallowed raise shows, and gives no reading in order.
+                    expectation.in_order == Some(false) || expectation.shown.is_some()
+                })
                 .map(|failed| Quote {
                     assert: failed.text.clone(),
                     shown: failed.shown.clone(),

@@ -38,11 +38,12 @@ pub struct Rewrite {
 }
 
 /// An assert that the rewrite marks: its text, without its comments and line
-/// continuations, and its line.
+/// continuations, and its first and last line.
 #[derive(Clone, Debug)]
 pub struct Mark {
     pub(crate) text: String,
     pub(crate) line: usize,
+    pub(crate) last: usize,
 }
 
 /// An expectation: its text, without its comments and line continuations, how
@@ -485,6 +486,7 @@ pub fn rewrite(facts: &Facts<'_>, tests: &[&str]) -> Rewrite {
             .map(|assert| Mark {
                 text: without_trivia(module, assert.range()),
                 line: line(assert.start()),
+                last: line(assert.end()),
             })
             .collect(),
         expectations,

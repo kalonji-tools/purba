@@ -15,7 +15,7 @@ mod load;
 mod readers;
 mod rewrite;
 
-pub use hooks::{Readings, Swallowed};
+pub use hooks::{Readings, Swallowed, Unread};
 pub use load::{Loaded, LoadedTest, Watched, load, load_shown};
 pub use readers::{Alone, Ends, Readers, Replaced, Stop, Verdict};
 pub use rewrite::{Rewrite, Try, rewrite};

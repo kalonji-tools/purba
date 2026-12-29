@@ -4,6 +4,7 @@
 
 use std::cell::RefCell;
 use std::fs::File;
+use std::iter;
 use std::ops::{ControlFlow, Range};
 use std::os::fd::OwnedFd;
 use std::panic::AssertUnwindSafe;
@@ -14,7 +15,9 @@ use pyo3::exceptions::PyAssertionError;
 use pyo3::types::PyAnyMethods;
 use pyo3::{Bound, Py, PyAny, PyErr, PyResult, Python};
 
-use purba_assertion::{Alone, Ends, Loaded, Readers, Readings, Replaced, Stop, Verdict, Watched};
+use purba_assertion::{
+    Alone, Ends, Loaded, Readers, Readings, Replaced, Stop, Unread, Verdict, Watched,
+};
 use purba_errors::{Shown, catch, panic};
 use purba_fixtures::Changed;
 
@@ -957,7 +960,8 @@ impl<'py> Worker<'py> {
     /// give a project error. A stock of `blocked` gives facts that hold the
     /// words that block the test. Each fault of fixtures that a check of
     /// `suppressed` names goes into the facts as a fault of the form. After
-    /// the call, or after a build that stopped, it undoes each stock that
+    /// the call, it writes the text of each raise and lets go of the raise. Then, or
+    /// after a build that stopped, it undoes each stock that
     /// fixtures built. Also says whether the first interrupt landed in the
     /// step. Each warning of the build, the call or the undo counts, and the
     /// facts hold its words, with those of the load that a suppression let
@@ -1005,9 +1009,6 @@ impl<'py> Worker<'py> {
             Ok(called)
         });
         let path = watch.finish(py);
-        recorder.set(warning::Stage::Undo);
-        landed |= self.undo(stocks);
-        let warned = said(self.folders, &recorder.take());
         let Watched {
             result,
             mark,
@@ -1018,16 +1019,30 @@ impl<'py> Worker<'py> {
             missed,
             pieces,
             ended,
+            unread,
         } = watched;
-        let result = match result {
-            Ok(None) => return (Ok(None), landed),
-            Ok(Some(Ok(called))) => called.map(drop),
-            Ok(Some(Err(payload))) => {
-                return (Err(caught(payload.as_ref())), landed);
-            }
-            Err(err) => Err(err),
+        // The text of a raise runs its own `__str__`, whose warning is not the test's.
+        recorder.set(warning::Stage::Off);
+        let lost: Vec<_> = unread
+            .iter()
+            .map(|lost| (lost.index, swallowed_by(py, self.folders, lost, &test)))
+            .collect();
+        let (err, stopped) = match &result {
+            Ok(None) => (None, Some(Ok(None))),
+            Ok(Some(Ok(called))) => (called.as_ref().err(), None),
+            Ok(Some(Err(payload))) => (None, Some(Err(caught(payload.as_ref())))),
+            Err(err) => (Some(err), None),
         };
-        let (called, with) = gave(py, self.folders, result, &raised, ended.as_ref(), &test);
+        let (called, with) = gave(py, self.folders, err, &raised, ended.as_ref(), &test);
+        // A file that the frames of a raise left open still warns.
+        recorder.set(warning::Stage::Call(None));
+        drop((result, unread, raised, ended));
+        recorder.set(warning::Stage::Undo);
+        landed |= self.undo(stocks);
+        let warned = said(self.folders, &recorder.take());
+        if let Some(given) = stopped {
+            return (given, landed);
+        }
         let Readings {
             in_order,
             shown,
@@ -1035,7 +1050,7 @@ impl<'py> Worker<'py> {
             refused,
             replay,
         } = readings;
-        let expectations = expectations(in_order, shown, alone, replay, |index| {
+        let expectations = expectations(in_order, shown, lost, alone, replay, |index| {
             tested.text(index).to_owned()
         });
         let owned = |faults: Vec<(&'static str, String)>| {
@@ -1222,23 +1237,22 @@ fn said(folders: &whence::Folders, warned: &[warning::Warned]) -> Vec<(usize, St
     said
 }
 
-/// What the call of `test` gave as its `result`, and the text of the `with`
-/// whose entry or cleanup raised what it raised, when one of `raised` did. The
-/// raise of a piece that failed, `ended`, ends the call as a return would, since
-/// the words of the piece are among the lines that missed.
+/// What the call of `test` gave, which raised `err` or returned, and the text of
+/// the `with` whose entry or cleanup raised what it raised, when one of `raised`
+/// did. The raise of a piece that failed, `ended`, ends the call as a return
+/// would, since the words of the piece are among the lines that missed.
 fn gave(
     py: Python<'_>,
     folders: &whence::Folders,
-    result: PyResult<()>,
+    err: Option<&PyErr>,
     raised: &[(Py<PyAny>, String)],
     ended: Option<&Py<PyAny>>,
     test: &Bound<'_, PyAny>,
 ) -> (Called, Option<String>) {
-    let err = match result {
-        Err(err) if !ended.is_some_and(|ended| ended.bind(py).is(err.value(py))) => err,
+    let err = match err {
+        Some(err) if !ended.is_some_and(|ended| ended.bind(py).is(err.value(py))) => err,
         _ => return (Called::Returned, None),
     };
-    let err = &err;
     let value = err.value(py);
     let told = purba_kit::told(err);
     let with = raised
@@ -1254,12 +1268,36 @@ fn gave(
     (called, with)
 }
 
+/// The rows of `lost`, an expectation of `test`, as [`Shown::Notes`] names them.
+fn swallowed_by(
+    py: Python<'_>,
+    folders: &whence::Folders,
+    lost: &Unread,
+    test: &Bound<'_, PyAny>,
+) -> Shown {
+    let rows = |words: &str, err: &PyErr| {
+        let told = purba_kit::told(err);
+        iter::once(format!("{words} {}", told.text))
+            .chain(told.notes)
+            .chain(whence::of(py, folders, err, Some(test)))
+    };
+    Shown::Notes(
+        rows("raised", &lost.raise)
+            .chain(lost.cleanups.iter().flat_map(|(err, text)| rows(text, err)))
+            .chain([format!("the with at line {} swallowed it", lost.with)])
+            .collect(),
+    )
+}
+
 /// One record of each expectation that the readings name, with the text that
 /// `text` gives for its index: first each read in order, in the order read,
 /// then each other that a reader read alone or that a replay must read alone.
+/// `lost` holds what each expectation shows whose raise a `with` swallowed, or the
+/// raise of a cleanup in its place.
 fn expectations(
     in_order: Vec<(usize, bool)>,
     shown: Vec<(usize, Shown)>,
+    lost: Vec<(usize, Shown)>,
     alone: Vec<(usize, Verdict)>,
     replay: Vec<usize>,
     text: impl Fn(usize) -> String,
@@ -1270,6 +1308,12 @@ fn expectations(
     }
     for (index, shown) in shown {
         record(&mut records, index, &text).shown = Some(shown);
+    }
+    for (index, shown) in lost {
+        let lost = record(&mut records, index, &text);
+        // It has no reading in order, so none differs from the one alone.
+        lost.in_order = None;
+        lost.shown = Some(shown);
     }
     for (index, verdict) in alone {
         record(&mut records, index, &text).alone = Some(verdict);

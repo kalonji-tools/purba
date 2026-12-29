@@ -3,9 +3,10 @@
 #
 # A warning that no warns expects, in the modules of tests/unexpected_warning: as a
 # fixture builds, in the undo of a stock, in the act, as the module loads, from
-# another file, and after the undo. A file that a test leaves open warns too, and
-# a SyntaxWarning never counts. Each case matches the exit code and stdout, and
-# stderr unless a warning shows there.
+# another file, and after the undo. A file that a test leaves open warns too, but not
+# beside a raise that ends the call, unless a failed raises gave that raise. A
+# SyntaxWarning never counts. Each case matches the exit code and stdout, and stderr
+# unless a warning shows there.
 #
 # bash 3.2 on macOS fails a test at a `[[ ]]` only on its last line, so `run -N`
 # checks each exit code, and `|| false` ends each other check.
@@ -130,6 +131,36 @@ LINES
   call+=" gave ResourceWarning: unclosed file <_io.TextIOWrapper name='data.txt'"
   [[ "${lines[0]}" == "${call}"*'> ('*'), and a test expects a warning by warns' ]] || false
   diff -u - <(printf '%s\n' "${lines[@]:1}") <<'LINES' || false
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a file that a raise left open as it ended the call prints no warning beside the case" {
+  cd "${BATS_TEST_DIRNAME}/unexpected_warning"
+
+  run -1 --separate-stderr purba test_raise_leaks.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_raise_leaks.py::test_the_call raised: ValueError: closed
+    raised in lend() at test_raise_leaks.py:6
+test_raise_leaks.py::test_a_cleanup failed
+    the cleanup of the with at line 24 raised KeyError: 'cleanup'
+2 cases: 1 failed, 1 raised
+rerun 1 failed, 1 raised: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a file that the raise of a failed raises left open is the call's, also in a known failure" {
+  cd "${BATS_TEST_DIRNAME}/unexpected_warning"
+
+  run -4 --separate-stderr purba test_failed_raises.py
+
+  local call='test_failed_raises.py::test_known project error: [unexpected-warning] the call of'
+  [[ "${lines[0]}" == "${call} the test gave ResourceWarning: unclosed file "* ]] || false
+  diff -u - <(printf '%s\n' "${lines[@]:1}") <<'LINES'
 1 case: 1 blocked; 1 project error
 rerun 1 blocked: purba @.purba/failed.q
 LINES

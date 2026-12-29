@@ -41,6 +41,18 @@ LINES
   [[ -z "${stderr}" ]]
 }
 
+@test "the text of a raise reads a stock as the test left it, and the undo then puts it back" {
+  run -4 --separate-stderr purba test_raise_text.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_raise_text.py::test_text raised: Sold: the rows are tea, milk
+test_raise_text.py::test_later passed
+2 cases: 1 passed, 1 raised
+rerun 1 raised: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
 @test "a stock left changed is a project error of its case, and blocks each later case of it" {
   run -4 --separate-stderr purba 'test_leak.py | test_through.py | test_twin.py'
 
