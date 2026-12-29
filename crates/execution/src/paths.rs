@@ -267,21 +267,24 @@ const RESUMES: u32 = 0x20 | 0x80 | 0x100 | 0x200;
 /// Whether `callable` calls `code` by name: it is the function of `code`, a
 /// bound method of it, or a class whose `__init__` or `__new__` it is, which a
 /// call of the class runs.
+///
+/// # Errors
+///
+/// A raise that belongs to the test, as [`purba_kit::own`] says.
 fn by_name(callable: &Bound<'_, PyAny>, code: &Bound<'_, PyAny>) -> PyResult<bool> {
+    fn look<'py>(from: &Bound<'py, PyAny>, name: &str) -> PyResult<PyResult<Bound<'py, PyAny>>> {
+        purba_kit::own(from.py(), from.getattr(name))
+    }
     let runs = |function: &Bound<'_, PyAny>| -> PyResult<bool> {
-        let function = function
-            .getattr("__func__")
-            .unwrap_or_else(|_| function.clone());
-        Ok(function
-            .getattr("__code__")
-            .is_ok_and(|function_code| function_code.is(code)))
+        let function = look(function, "__func__")?.unwrap_or_else(|_| function.clone());
+        Ok(look(&function, "__code__")?.is_ok_and(|function_code| function_code.is(code)))
     };
     if runs(callable)? {
         return Ok(true);
     }
     if callable.is_instance_of::<PyType>() {
         for name in ["__init__", "__new__"] {
-            if let Ok(method) = callable.getattr(name)
+            if let Ok(method) = look(callable, name)?
                 && runs(&method)?
             {
                 return Ok(true);

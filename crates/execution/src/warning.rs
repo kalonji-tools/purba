@@ -2,6 +2,7 @@
 
 use std::sync::{Mutex, PoisonError};
 
+use purba_kit::plain;
 use pyo3::exceptions::PySyntaxWarning;
 use pyo3::sync::PyOnceLock;
 use pyo3::types::{PyAnyMethods, PyType, PyTypeMethods};
@@ -89,15 +90,12 @@ impl Recorder {
         let Some(at) = at else {
             return self.shown.call1(py, (warning,)).map(drop);
         };
+        let text = |of: &Bound<'_, PyAny>| of.str().map(|text| plain(&text));
         let kept = Warned {
             at,
-            category: warning
-                .getattr("category")?
-                .getattr("__name__")?
-                .str()?
-                .to_string(),
-            message: warning.getattr("message")?.str()?.to_string(),
-            file: warning.getattr("filename")?.str()?.to_string(),
+            category: text(&warning.getattr("category")?.getattr("__name__")?)?,
+            message: text(&warning.getattr("message")?)?,
+            file: text(&warning.getattr("filename")?)?,
             line: warning.getattr("lineno")?.extract()?,
         };
         self.kept

@@ -1,7 +1,7 @@
 //! The judge of a reading: whether it held, and the words of a failure.
 
 use purba_errors::Shown;
-use purba_kit::{Approx, article};
+use purba_kit::{Approx, article, own, plain, said};
 use purba_parsing::Reads;
 use pyo3::basic::CompareOp;
 use pyo3::types::{
@@ -100,15 +100,17 @@ fn bool_met<'py>(
 
 /// The words of the first item of `reading` that an `approx` of `expected` does
 /// not equal, after the steps down to it. `None` when each `approx` equals its
-/// item, or when Python raised as it compared the two.
-fn too_far(expected: &Bound<'_, PyAny>, reading: &Bound<'_, PyAny>) -> Option<String> {
+/// item, or when the code of an item raised as Python compared the two.
+fn too_far(expected: &Bound<'_, PyAny>, reading: &Bound<'_, PyAny>) -> PyResult<Option<String>> {
     let look = |expected: &Bound<'_, PyAny>, reading: &Bound<'_, PyAny>| {
         expected
             .cast::<Approx>()
             .map_or(Ok(None), |approx| approx.get().apart(reading))
     };
-    let (path, words) = first_item(expected, reading, &look).ok()??;
-    Some(at(&path, &words))
+    match own(expected.py(), first_item(expected, reading, &look))? {
+        Ok(Some((path, words))) => at(&path, &words).map(Some),
+        Ok(None) | Err(_) => Ok(None),
+    }
 }
 
 /// Whether `value` and `right` hold by `op`, as Python's own operator decides,
@@ -170,39 +172,49 @@ fn held<'py>(
 }
 
 /// The `repr` of `value`, or the words of its raise.
-fn text_of(value: &Bound<'_, PyAny>) -> Result<String, String> {
-    value
-        .repr()
-        .map(|text| text.to_string())
-        .map_err(|err| format!("(repr raised {err})"))
+///
+/// # Errors
+///
+/// A raise that belongs to the test, as [`own`] says. Each function below that
+/// takes a `repr` gives the same.
+fn repr_of(value: &Bound<'_, PyAny>) -> PyResult<Result<String, String>> {
+    let py = value.py();
+    Ok(match own(py, value.repr())? {
+        Ok(text) => Ok(plain(&text)),
+        Err(err) => Err(format!("(repr raised {})", said(py, &err)?)),
+    })
+}
+
+/// The text of [`repr_of`], whichever it gives.
+fn text_of(value: &Bound<'_, PyAny>) -> PyResult<String> {
+    repr_of(value).map(|text| text.unwrap_or_else(|words| words))
 }
 
 /// The name of the class of `value`.
 pub fn class_of(value: &Bound<'_, PyAny>) -> String {
-    value
-        .get_type()
-        .name()
-        .map_or_default(|name| name.to_string())
+    value.get_type().name().map_or_default(|name| plain(&name))
 }
 
 /// The type of an `isinstance` that holds an input, as its failed line names
 /// it: a class by its `__qualname__`, a tuple by its items, and any other
 /// value, such as a union, by `str()`.
-fn class_text(kind: &Bound<'_, PyAny>) -> String {
+fn class_text(kind: &Bound<'_, PyAny>) -> PyResult<String> {
     if let Ok(tuple) = kind.cast::<PyTuple>() {
-        let items: Vec<String> = tuple.iter().map(|item| class_text(&item)).collect();
-        return format!("({})", items.join(", "));
+        let items: PyResult<Vec<String>> = tuple.iter().map(|item| class_text(&item)).collect();
+        return Ok(format!("({})", items?.join(", ")));
     }
-    kind.getattr("__qualname__")
-        .and_then(|name| name.extract::<String>())
-        .or_else(|_| kind.str().map(|text| text.to_string()))
-        .unwrap_or_default()
+    let py = kind.py();
+    let name = own(py, kind.getattr("__qualname__"))?.and_then(|name| name.extract());
+    if let Ok(name) = name {
+        return Ok(name);
+    }
+    Ok(own(py, kind.str())?.map_or_default(|text| plain(&text)))
 }
 
 /// The words of where a bool met a value that is not a bool: the `repr` of the
 /// index or the key of each step, then the class of the item of the reading,
 /// then the class of the expected item.
-fn why((path, expected, reading): &Met<'_>) -> String {
+fn why((path, expected, reading): &Met<'_>) -> PyResult<String> {
     let words = format!(
         "{} is not {}",
         article(&class_of(reading)),
@@ -212,17 +224,17 @@ fn why((path, expected, reading): &Met<'_>) -> String {
 }
 
 /// `words` after the `repr` of the index or the key of each step of `path`.
-fn at(path: &[Bound<'_, PyAny>], words: &str) -> String {
+fn at(path: &[Bound<'_, PyAny>], words: &str) -> PyResult<String> {
     if path.is_empty() {
-        return words.to_owned();
+        return Ok(words.to_owned());
     }
     let mut steps = String::new();
     for step in path {
         steps.push('[');
-        steps.push_str(&text_of(step).unwrap_or_else(|text| text));
+        steps.push_str(&text_of(step)?);
         steps.push(']');
     }
-    format!("{steps}: {words}")
+    Ok(format!("{steps}: {words}"))
 }
 
 /// What an expectation that checks `value`, and `other` when it hands one, by
@@ -233,46 +245,42 @@ fn shown(
     value: &Bound<'_, PyAny>,
     other: Option<&Bound<'_, PyAny>>,
     met: Option<&Met<'_>>,
-) -> Option<Shown> {
+) -> PyResult<Option<Shown>> {
     let (op, expected_left, right) = match (check, other) {
         (Check::Compare { op, expected_left }, Some(right)) => (*op, *expected_left, right),
         (Check::Read { read, kind }, other) => {
-            let argument = || {
-                other.map_or_else(String::new, |other| {
-                    text_of(other).unwrap_or_else(|text| text)
-                })
-            };
-            let reading = text_of(value).unwrap_or_else(|text| text);
+            let argument = || other.map_or_else(|| Ok(String::new()), text_of);
+            let reading = text_of(value)?;
             let (expected, reading) = match read {
                 Reads::Not => ("empty or false".to_owned(), reading),
                 Reads::Instance => (
                     format!(
                         "an instance of {}",
                         if kind.is_empty() {
-                            other.map_or_else(String::new, class_text)
+                            other.map_or_else(|| Ok(String::new()), class_text)?
                         } else {
                             kind.clone()
                         }
                     ),
                     format!("{reading} ({})", class_of(value)),
                 ),
-                Reads::Start => (format!("to start with {}", argument()), reading),
-                Reads::End => (format!("to end with {}", argument()), reading),
+                Reads::Start => (format!("to start with {}", argument()?), reading),
+                Reads::End => (format!("to end with {}", argument()?), reading),
             };
-            return Some(Shown::Values {
+            return Ok(Some(Shown::Values {
                 expected,
                 reading,
                 why: None,
-            });
+            }));
         }
-        (Check::Compare { .. }, None) | (Check::Each(_), _) => return None,
+        (Check::Compare { .. }, None) | (Check::Each(_), _) => return Ok(None),
     };
     let (expected, reading) = if expected_left {
         (value, right)
     } else {
         (right, value)
     };
-    let (mut expected_text, mut reading_text) = (text_of(expected), text_of(reading));
+    let (mut expected_text, mut reading_text) = (repr_of(expected)?, repr_of(reading)?);
     if let (Ok(expected_text), Ok(reading_text)) = (&mut expected_text, &mut reading_text)
         && expected_text == reading_text
     {
@@ -282,15 +290,15 @@ fn shown(
             text.push(')');
         }
     }
-    Some(Shown::Values {
+    Ok(Some(Shown::Values {
         expected: rule(op, expected_left, expected_text.unwrap_or_else(|text| text)),
         reading: reading_text.unwrap_or_else(|text| text),
         why: match met {
-            Some(met) => Some(why(met)),
-            None if op == CmpOp::Eq => too_far(expected, reading),
+            Some(met) => Some(why(met)?),
+            None if op == CmpOp::Eq => too_far(expected, reading)?,
             None => None,
         },
-    })
+    }))
 }
 
 /// One item of an `all()` or an `any()`: its index, whether it holds the
@@ -345,7 +353,7 @@ fn read_each<'py>(
 /// What a failed `all()` or `any()` of `items` shows from its `rows`, after it
 /// read `total` items: a heading, then a line for the first item that breaks
 /// the check of an `all()`, or for each item of an `any()`.
-fn shown_items(items: &Items, rows: &[Row<'_>], total: usize) -> Shown {
+fn shown_items(items: &Items, rows: &[Row<'_>], total: usize) -> PyResult<Shown> {
     let heading = if items.any {
         let noun = if total == 1 { "item" } else { "items" };
         format!("none of {total} {noun} holds  {}", items.label)
@@ -355,23 +363,23 @@ fn shown_items(items: &Items, rows: &[Row<'_>], total: usize) -> Shown {
     let lines = rows
         .iter()
         .map(|(index, _, item, value)| {
-            let item = text_of(item).unwrap_or_else(|text| text);
-            if items.bare {
+            let item = text_of(item)?;
+            Ok(if items.bare {
                 format!("[{index}]  {item}")
             } else {
                 format!(
                     "[{index}]  {}  {}     {}  {item}",
                     items.side,
-                    text_of(value).unwrap_or_else(|text| text),
+                    text_of(value)?,
                     items.target
                 )
-            }
+            })
         })
-        .collect();
-    Shown::Items {
+        .collect::<PyResult<_>>()?;
+    Ok(Shown::Items {
         heading,
         items: lines,
-    }
+    })
 }
 
 /// What the words of a failed reading need: the check of one value, or of
@@ -401,15 +409,20 @@ pub struct Judged<'a, 'py> {
 impl Judged<'_, '_> {
     /// What the reading shows when it fails. An expectation of no check shows
     /// nothing.
-    pub fn shown(&self) -> Option<Shown> {
+    ///
+    /// # Errors
+    ///
+    /// A raise that belongs to the test, as [`own`] says.
+    pub fn shown(&self) -> PyResult<Option<Shown>> {
         match &self.words {
+            Words::Values { check: None, .. } => Ok(None),
             Words::Values {
-                check,
+                check: Some(check),
                 value,
                 other,
                 met,
-            } => shown((*check)?, value, *other, met.as_ref()),
-            Words::Items { items, rows, read } => Some(shown_items(items, rows, *read)),
+            } => shown(check, value, *other, met.as_ref()),
+            Words::Items { items, rows, read } => shown_items(items, rows, *read).map(Some),
         }
     }
 

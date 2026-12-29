@@ -9,7 +9,7 @@ use pyo3::types::{PyAnyMethods, PyDict, PyDictMethods, PyString, PyType, PyTypeM
 use pyo3::{Bound, Py, PyAny, PyResult, PyTypeInfo, Python, pyclass, pyfunction, pymethods};
 
 use crate::refused;
-use crate::{DebuggerOff, tester};
+use crate::{DebuggerOff, own, plain, tester};
 
 /// The name of the piece that expects a raise.
 pub const RAISES: &str = "raises";
@@ -126,10 +126,13 @@ impl Expects {
         let words = match &pattern {
             Some(pattern) => format!(
                 "the {piece} at line {line} expects {} matching {}",
-                kind.name()?,
-                pattern.repr()?
+                plain(&kind.name()?),
+                plain(&pattern.repr()?)
             ),
-            None => format!("the {piece} at line {line} expects {}", kind.name()?),
+            None => format!(
+                "the {piece} at line {line} expects {}",
+                plain(&kind.name()?)
+            ),
         };
         Ok(Self {
             kind: kind.clone().unbind(),
@@ -215,7 +218,7 @@ impl Raises {
         }
         let text = tester(value.py(), || value.str())?;
         if !expects.meets(&text)? {
-            return Err(expects.failed(&format!("it raised {}", text.repr()?)));
+            return Err(expects.failed(&format!("it raised {}", plain(&text.repr()?))));
         }
         expects.keep(value.clone());
         Ok(true)
@@ -308,7 +311,7 @@ impl Warns {
             {
                 let text = tester(py, || message.str())?;
                 if value.is_none() {
-                    said.push(text.repr()?.to_string());
+                    said.push(plain(&text.repr()?));
                 }
                 if expects.meets(&text)? {
                     if value.is_none() {
@@ -361,8 +364,7 @@ impl Warns {
 fn namespace_of<'py>(filename: &Bound<'py, PyAny>) -> PyResult<Option<Bound<'py, PyDict>>> {
     let modules = filename.py().import("sys")?.getattr("modules")?;
     for module in modules.cast::<PyDict>()?.values() {
-        let Some(namespace) = module
-            .getattr("__dict__")
+        let Some(namespace) = own(module.py(), module.getattr("__dict__"))?
             .ok()
             .and_then(|namespace| namespace.cast_into::<PyDict>().ok())
         else {

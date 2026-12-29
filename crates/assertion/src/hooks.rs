@@ -1,8 +1,8 @@
 //! The objects of each hook, which record what each case did.
 
 use purba_errors::Shown;
-use purba_kit::{Approx, DebuggerOff, article, holds_approx};
-use pyo3::exceptions::{PyAssertionError, PyException, PyIndexError};
+use purba_kit::{Approx, DebuggerOff, article, holds_approx, own, plain};
+use pyo3::exceptions::{PyAssertionError, PyAttributeError, PyIndexError};
 use pyo3::types::{PyAnyMethods, PyBytes, PyFloat, PyInt, PyString, PyTuple, PyTupleMethods};
 use pyo3::{Bound, Py, PyAny, PyErr, PyResult, Python, pyclass, pymethods};
 use std::collections::HashMap;
@@ -28,14 +28,16 @@ fn fault() {
 /// class of `value`. An `Exception` of `iter(value)` is no error, since such a
 /// value gives no iterator.
 fn is_iterator(value: &Bound<'_, PyAny>, file: &Bound<'_, PyAny>) -> PyResult<bool> {
-    if !value.get_type().hasattr("__next__")? || value.is_instance(file)? {
+    let py = value.py();
+    // `hasattr` also drops an `AttributeError` of a signal handler.
+    match own(py, value.get_type().getattr("__next__"))? {
+        Err(err) if err.is_instance_of::<PyAttributeError>(py) => return Ok(false),
+        looked => drop(looked?),
+    }
+    if value.is_instance(file)? {
         return Ok(false);
     }
-    match value.try_iter() {
-        Ok(iterator) => Ok(iterator.as_any().is(value)),
-        Err(err) if err.is_instance_of::<PyException>(value.py()) => Ok(false),
-        Err(err) => Err(err),
-    }
+    Ok(own(py, value.try_iter())?.is_ok_and(|iterator| iterator.as_any().is(value)))
 }
 
 /// Whether no act can change `value`: a str, bytes, an int, a float, a bool or
@@ -469,9 +471,14 @@ impl Read {
         }
         let _off = DebuggerOff::new(py);
         let reads = self.forks(py, index)?;
-        if reads {
-            self.iterators(py, index)?;
-            self.immutables(py, index)?;
+        if reads
+            && let Err(err) = self
+                .iterators(py, index)
+                .and_then(|()| self.immutables(py, index))
+        {
+            // The case can catch the raise, and nothing then read the expectation.
+            self.state().readings.in_order.push((index, false));
+            return Err(err);
         }
         self.state().reading = reads;
         if self.state().reader.is_some() {
@@ -534,12 +541,13 @@ impl Read {
         let Some(judged) = judged? else {
             self.mismatched(index)
         };
+        // The case can catch a raise of the words, and the verdict stands.
+        self.state().readings.in_order.push((index, judged.held));
         if !judged.held
-            && let Some(shown) = judged.shown()
+            && let Some(shown) = judged.shown()?
         {
             self.state().readings.shown.push((index, shown));
         }
-        self.state().readings.in_order.push((index, judged.held));
         Ok(())
     }
 
@@ -629,17 +637,13 @@ impl Read {
     ///
     /// # Errors
     ///
-    /// A raise that is no `Exception`, such as an interrupt, as Python looked up
+    /// A raise that belongs to the test, as [`own`] says, as Python looked up
     /// either name.
     fn wrap(slf: &Bound<'_, Self>, line: usize, manager: Bound<'_, PyAny>) -> PyResult<Py<PyAny>> {
         let py = slf.py();
         let kind = manager.get_type();
-        let named = |name: &str| match kind.getattr(name) {
-            Ok(found) => Ok(Some(found)),
-            Err(err) if err.is_instance_of::<PyException>(py) => Ok(None),
-            Err(err) => Err(err),
-        };
-        let (Some(enter), Some(exit)) = (named("__enter__")?, named("__exit__")?) else {
+        let named = |name: &str| own(py, kind.getattr(name));
+        let (Ok(enter), Ok(exit)) = (named("__enter__")?, named("__exit__")?) else {
             return Ok(manager.unbind());
         };
         let piece = purba_kit::piece(&kind);
@@ -724,7 +728,7 @@ impl With {
         let result = match left {
             // A piece that fails ends the case, with its words as a line that missed.
             Err(err) if self.piece.is_some() && err.is_instance_of::<PyAssertionError>(py) => {
-                let words = err.value(py).str()?.to_string();
+                let words = plain(&err.value(py).str()?);
                 let ended = err.value(py).clone().into_any().unbind();
                 {
                     let mut state = read.state();

@@ -14,10 +14,12 @@ use pyo3::{
 mod approx;
 mod debugger;
 mod expect;
+mod raise;
 
 pub use approx::{Approx, holds_approx};
 pub use debugger::{DebuggerOff, no_debugger, tester};
 pub use expect::{RAISES, WARNS, filters, piece, set_by_warns};
+pub use raise::{own, plain, said};
 
 /// The name of the module that a test imports the kit from.
 pub const MODULE: &str = "purba";
@@ -86,7 +88,7 @@ fn refused(piece: &str, what: &str, value: &Bound<'_, PyAny>, wanted: &str) -> P
     let name = value
         .get_type()
         .name()
-        .map_or_else(|_| "object".to_owned(), |name| name.to_string());
+        .map_or_else(|_| "object".to_owned(), |name| plain(&name));
     PyTypeError::new_err(format!(
         "the {what} of {piece} is {}, not a {wanted}",
         article(&name)
@@ -282,7 +284,8 @@ macro_rules! base {
             ///
             /// # Errors
             ///
-            /// `TypeError` when `class` lacks a method of one of its bases.
+            /// `TypeError` when `class` lacks a method of one of its bases, or a
+            /// raise that belongs to the test, as [`own`] says.
             #[new]
             #[classmethod]
             // Fixtures reads the parameters of a stock with no `__init__` of
@@ -293,7 +296,7 @@ macro_rules! base {
                 _args: &Bound<'_, PyTuple>,
                 _kwargs: Option<&Bound<'_, PyDict>>,
             ) -> PyResult<Self> {
-                match lacks(class) {
+                match lacks(class)? {
                     Some((base, method)) => Err(PyTypeError::new_err(format!(
                         "{} lacks {method} of {base}",
                         qualname(class)
@@ -365,10 +368,17 @@ pub fn is_method(name: &str) -> bool {
 
 /// The base and the method of the first method that a stock of `class` lacks,
 /// in the order of the bases.
-fn lacks(class: &Bound<'_, PyType>) -> Option<(&'static str, &'static str)> {
-    methods(class)
-        .into_iter()
-        .find(|(_, method)| !class.hasattr(*method).unwrap_or(false))
+///
+/// # Errors
+///
+/// A raise that belongs to the test, as [`own`] says.
+fn lacks(class: &Bound<'_, PyType>) -> PyResult<Option<(&'static str, &'static str)>> {
+    for (base, method) in methods(class) {
+        if own(class.py(), class.getattr(method))?.is_err() {
+            return Ok(Some((base, method)));
+        }
+    }
+    Ok(None)
 }
 
 /// What breaks a stock, in the order that [`stock`] checks it.
@@ -395,13 +405,17 @@ pub enum Broken {
     Unread(String),
 }
 
-/// The `__qualname__` of `class`, or else its text.
+/// The `__qualname__` of `class`, or else its text. A class gives it without the
+/// code of its metaclass.
 #[must_use]
 pub fn qualname(class: &Bound<'_, PyAny>) -> String {
     class
-        .getattr(intern!(class.py(), "__qualname__"))
-        .and_then(|name| name.extract())
-        .unwrap_or_else(|_| class.to_string())
+        .cast::<PyType>()
+        .map_or_else(
+            |_| Ok(class.getattr("__qualname__")?.cast_into::<PyString>()?),
+            PyTypeMethods::qualname,
+        )
+        .map_or_else(|_| class.to_string(), |name| plain(&name))
 }
 
 /// What purba prints of an exception: its text with Python's suggestion, and

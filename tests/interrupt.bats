@@ -2657,3 +2657,992 @@ PY
 
   diff -u <(printf '%s\n' 'purba ended by SIGTERM' 'the same settings') <(echo "${output}")
 }
+
+# Writes `sites.py`, whose objects send the test's process <signal> as purba runs
+# their code inside a test's call. `arm()` gives SIGUSR1 a signal handler that
+# raises. `Next()` makes the file `ran on` when the test goes on after its raise.
+# It does so only in the test's own process, since purba also reads each later
+# expectation alone in a fork.
+sites() {
+  cat >sites.py <<PY
+import os
+import signal
+from pathlib import Path
+
+HOME = []
+
+
+def late(*_):
+    raise TimeoutError("late")
+
+
+def arm():
+    HOME.append(os.getpid())
+    signal.signal(signal.SIGUSR1, late)
+
+
+def strike():
+    if os.getpid() in HOME:
+        signal.raise_signal(signal.$1)
+        str(1)
+
+
+class Next:
+    def __eq__(self, other):
+        if os.getpid() in HOME:
+            Path("ran on").touch()
+        return True
+
+
+class Shown:
+    def __eq__(self, other):
+        return False
+
+    def __repr__(self):
+        strike()
+        return "Shown()"
+
+
+class Apart(float):
+    def __sub__(self, other):
+        return self
+
+    def __abs__(self):
+        return self
+
+    def __format__(self, spec):
+        strike()
+        return "4"
+
+
+class Meta(type):
+    def __getattribute__(cls, name):
+        if name == "__qualname__":
+            strike()
+        return super().__getattribute__(name)
+
+
+class Kind(metaclass=Meta):
+    pass
+
+
+class Rows:
+    def __iter__(self):
+        strike()
+        return self
+
+    def __next__(self):
+        raise StopIteration
+
+    def __eq__(self, other):
+        return True
+
+
+class Entry:
+    def __get__(self, held, owner):
+        if held is None:
+            strike()
+        return lambda *_: held
+
+
+class Box:
+    __enter__ = Entry()
+
+    def __exit__(self, *_):
+        pass
+PY
+  cat >test_sites.py <<'PY'
+from pathlib import Path
+
+from purba import approx, case
+from sites import Apart, Box, Kind, Next, Rows, Shown, arm, strike
+
+
+class Called:
+    def __init__(self, asked):
+        self.asked = asked
+
+    def __call__(self):
+        return 1
+
+    def __getattr__(self, name):
+        if name == self.asked:
+            strike()
+        raise AttributeError(name)
+
+
+def test_repr():
+    shown = Shown()
+    after = Next()
+    arm()
+    assert shown == 1
+    assert after == 1
+
+
+def test_approx():
+    number = Apart(5.0)
+    after = Next()
+    arm()
+    assert number == approx(1.0, abs=0.1)
+    assert after == 1
+
+
+def test_func():
+    called = Called("__func__")
+    arm()
+    got = called()
+    Path("ran on").touch()
+    assert got == 1
+
+
+def test_code():
+    called = Called("__code__")
+    arm()
+    got = called()
+    Path("ran on").touch()
+    assert got == 1
+
+
+def test_iter():
+    rows = Rows()
+    after = Next()
+    arm()
+    assert rows == 1
+    assert after == 1
+
+
+def test_with():
+    after = Next()
+    arm()
+    with Box():
+        Path("ran on").touch()
+    assert after == 1
+
+
+def test_class(kind: type) -> None:
+    number = 1
+    after = Next()
+    arm()
+    assert isinstance(number, kind)
+    assert after == 1
+
+
+one = case(test_class, kind=Kind)
+PY
+}
+
+@test "a Ctrl-C that lands as purba runs the code of a test's value stops the test" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  sites SIGINT
+
+  local site said=""
+  for site in repr approx func code class; do
+    rm -f "ran on"
+    PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt "test_sites.py::test_${site}" 0 none
+    said+="${site}: ${lines[0]##* }"
+    if [[ -e "ran on" ]]; then
+      said+=", and it ran on"
+    fi
+    said+=$'\n'
+  done
+
+  diff -u - <(printf '%s' "${said}") <<'LINES'
+repr: interrupted
+approx: interrupted
+func: interrupted
+code: interrupted
+class: interrupted
+LINES
+}
+
+@test "a raise of the test's own signal handler as purba runs the code of its value reaches it" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  sites SIGUSR1
+
+  PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_sites.py 0 none
+
+  local lines
+  lines=$(grep '^test_sites\.py::\|^[0-9]' <<<"${output}")
+  diff -u - <(printf '%s\n' "${lines}") <<'LINES' || false
+test_sites.py::test_repr raised: TimeoutError: late
+test_sites.py::test_approx raised: TimeoutError: late
+test_sites.py::test_func raised: TimeoutError: late
+test_sites.py::test_code raised: TimeoutError: late
+test_sites.py::test_iter raised: TimeoutError: late
+test_sites.py::test_with raised: TimeoutError: late
+test_sites.py::test_class::one raised: TimeoutError: late
+7 cases: 7 raised
+LINES
+  [[ ! -e "ran on" ]]
+}
+
+@test "a raise of the test's own signal handler in the words of each expectation reaches it" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  sites SIGUSR1
+  cat >test_words.py <<'PY'
+from sites import Shown, arm, strike
+
+
+class Refused(ValueError):
+    def __str__(self):
+        strike()
+        return "no"
+
+
+class Raises(Shown):
+    def __repr__(self):
+        raise Refused
+
+
+class Row:
+    def __init__(self):
+        self.held = Shown()
+
+
+def test_not():
+    shown = Shown()
+    arm()
+    assert not shown
+
+
+def test_isinstance():
+    shown = Shown()
+    arm()
+    assert isinstance(shown, int)
+
+
+def test_all():
+    rows = [Shown()]
+    arm()
+    assert all(row == 1 for row in rows)
+
+
+def test_any():
+    rows = [Row()]
+    arm()
+    assert any(row.held == 1 for row in rows)
+
+
+def test_message():
+    shown = Raises()
+    arm()
+    assert shown == 1
+PY
+
+  PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_words.py 0 none
+
+  local lines
+  lines=$(grep '^test_words\.py::\|^[0-9]' <<<"${output}")
+  diff -u - <(printf '%s\n' "${lines}") <<'LINES'
+test_words.py::test_not raised: TimeoutError: late
+test_words.py::test_isinstance raised: TimeoutError: late
+test_words.py::test_all raised: TimeoutError: late
+test_words.py::test_any raised: TimeoutError: late
+test_words.py::test_message raised: TimeoutError: late
+5 cases: 5 raised
+LINES
+}
+
+@test "a raise of the test's own signal handler as purba looks up a name of a class reaches it" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  sites SIGUSR1
+  cat >test_names.py <<'PY'
+import signal
+from pathlib import Path
+
+from purba import Fingerprints, Samples
+from sites import Entry, arm, strike
+
+
+class Box:
+    __exit__ = Entry()
+
+    def __enter__(self):
+        return self
+
+
+class Made(type):
+    def __getattribute__(cls, name):
+        if name == "__init__":
+            strike()
+        return super().__getattribute__(name)
+
+
+class Row(metaclass=Made):
+    def __init__(self):
+        self.n = 1
+
+
+class Taken(type):
+    def __getattribute__(cls, name):
+        if name == "sample":
+            strike()
+        return super().__getattribute__(name)
+
+
+class Stock(Samples, Fingerprints, metaclass=Taken):
+    def sample(self):
+        return 1
+
+    def discard(self, value):
+        pass
+
+    def fingerprint(self, value):
+        return value
+
+
+class Kept:
+    __next__ = Entry()
+
+
+def gone(*_):
+    raise AttributeError("late")
+
+
+def test_exit():
+    n = 1
+    arm()
+    with Box():
+        Path("ran on").touch()
+    assert n == 1
+
+
+def test_init():
+    arm()
+    row = Row()
+    Path("ran on").touch()
+    assert row.n == 1
+
+
+def test_stock():
+    arm()
+    stock = Stock()
+    assert stock.sample() == 1
+
+
+def test_next():
+    kept = Kept()
+    arm()
+    signal.signal(signal.SIGUSR1, gone)
+    assert kept != 1
+PY
+
+  PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_names.py 0 none
+
+  local lines
+  lines=$(grep '^test_names\.py::\|^[0-9]' <<<"${output}")
+  # Python can add a suggestion to an `AttributeError`.
+  lines=${lines/. Did you mean: *\?/}
+  diff -u - <(printf '%s\n' "${lines}") <<'LINES' || false
+test_names.py::test_exit raised: TimeoutError: late
+test_names.py::test_init raised: TimeoutError: late
+test_names.py::test_stock raised: TimeoutError: late
+test_names.py::test_next raised: AttributeError: late
+4 cases: 4 raised
+LINES
+  [[ ! -e "ran on" ]]
+}
+
+@test "a TypeError of the test's own signal handler as purba subtracts for an approx reaches it" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  sites SIGUSR1
+  printf '%s\n' 'import signal' 'from purba import approx' 'from sites import arm, strike' \
+    'def wrong(*_):' '    raise TypeError("late")' \
+    'class Number(float):' '    def __sub__(self, other):' '        strike()' '        return 4.0' \
+    'def test_one():' '    number = Number(5.0)' '    arm()' \
+    '    signal.signal(signal.SIGUSR1, wrong)' \
+    '    assert number == approx(1.0, abs=0.1)' >test_subtracts.py
+
+  PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_subtracts.py 0 none
+
+  [[ "${output}" == *'test_subtracts.py::test_one raised: TypeError: late'* ]]
+}
+
+# `waits(<text>)` is a callable in C alone. It gives <text>, and leaves SIGUSR1
+# waiting, once. No line of Python runs before it returns, so the signal handler
+# runs at the next call that asks for one, such as `str()`.
+@test "a signal that waits as purba takes a text gives its raise to the test" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  sites SIGUSR1
+  cat >waits.py <<'PY'
+import _thread
+import signal
+from collections import defaultdict
+from functools import partial
+
+
+def waits(text):
+    sent = defaultdict(partial(_thread.interrupt_main, signal.SIGUSR1))
+    return staticmethod(partial(f"{text}{{x.__class__.__name__}}".format_map, sent))
+PY
+  cat >test_waits.py <<'PY'
+import warnings
+
+from purba import raises, warns
+from sites import arm
+from waits import waits
+
+
+class Shown:
+    __repr__ = waits("Shown ")
+
+    def __eq__(self, other):
+        return False
+
+
+class Warned(str):
+    __repr__ = waits("Warned ")
+
+
+class Raised(str):
+    __repr__ = waits("Raised ")
+
+
+class Old(DeprecationWarning):
+    def __str__(self):
+        return Warned("old")
+
+
+class Late(DeprecationWarning):
+    def __str__(self):
+        Late.__str__ = waits("late ")
+        return "late"
+
+
+class Refused(Exception):
+    def __str__(self):
+        return Raised("no")
+
+
+def heed(warning):
+    warnings.warn(warning)
+
+
+def refuse():
+    raise Refused
+
+
+def test_repr():
+    shown = Shown()
+    arm()
+    assert shown == 1
+
+
+def test_warns():
+    arm()
+    with warns(DeprecationWarning, match="new") as caught:
+        heed(Old())
+    assert str(caught.value) == "new"
+
+
+def test_warning():
+    n = 1
+    arm()
+    heed(Late())
+    assert n == 1
+
+
+def test_raises():
+    arm()
+    with raises(Refused, match="yes") as caught:
+        refuse()
+    assert str(caught.value) == "yes"
+PY
+
+  PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_waits.py 0 none
+
+  local lines
+  lines=$(grep '^test_waits\.py::\|^[0-9]\|cleanup' <<<"${output}")
+  diff -u - <(printf '%s\n' "${lines}") <<'LINES'
+test_waits.py::test_repr raised: TimeoutError: late
+test_waits.py::test_warns failed
+    the cleanup of the with at line 55 raised TimeoutError: late
+test_waits.py::test_warning raised: TimeoutError: late
+test_waits.py::test_raises raised: TimeoutError: late
+4 cases: 1 failed, 3 raised
+LINES
+}
+
+@test "a raise of the test's own signal handler as a warns looks for its module reaches the test" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  sites SIGUSR1
+  cat >test_lazy.py <<'PY'
+import sys
+import types
+import warnings
+
+from purba import warns
+from sites import arm, strike
+
+
+class Lazy(types.ModuleType):
+    def __getattribute__(self, name):
+        if name == "__dict__":
+            strike()
+        return super().__getattribute__(name)
+
+
+def put(modules):
+    modules["site"] = Lazy("site")
+
+
+def heed():
+    warnings.warn("old", DeprecationWarning)
+    warnings.warn("new", UserWarning)
+
+
+def test_one():
+    put(sys.modules)
+    arm()
+    with warns(DeprecationWarning) as caught:
+        heed()
+    assert str(caught.value) == "old"
+PY
+
+  PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_lazy.py 0 none
+
+  [[ "${output}" == *'the cleanup of the with at line '*' raised TimeoutError: late'* ]]
+}
+
+@test "purba runs no __import__ of the test as it checks its hooks, or looks for its approx" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cat >test_import.py <<'PY'
+import builtins
+import sys
+from pathlib import Path
+
+from purba import case
+
+REAL = builtins.__import__
+
+
+def swap(space):
+    def asks(name, *rest, **more):
+        at = sys._getframe(1).f_code
+        if at is test_one.__code__ and name in {"purba", "threading"}:
+            Path("asked").touch()
+        return REAL(name, *rest, **more)
+
+    space["__import__"] = asks
+
+
+def total(rows):
+    return sum(rows)
+
+
+def test_one(rows: list[int]) -> None:
+    swap(vars(builtins))
+    assert total(rows) == 1
+
+
+one = case(test_one, rows=[1])
+PY
+
+  run -0 --separate-stderr interrupt test_import.py 0 none
+
+  [[ "${output}" == $'test_import.py::test_one::one passed\n1 case: 1 passed' ]] || false
+  [[ ! -e asked ]]
+}
+
+@test "purba knows the raise of a signal handler of each shape" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  sites SIGUSR1
+  cat >test_shapes.py <<'PY'
+import functools
+import signal
+
+from sites import Shown, arm
+
+
+def late(said, signum, frame):
+    raise TimeoutError(said)
+
+
+def more(signum, frame, said="a default"):
+    raise TimeoutError(said)
+
+
+def named(signum, frame):
+    signum = signal.Signals(signum).name
+    raise TimeoutError(signum)
+
+
+def deletes(signum, frame):
+    del signum, frame
+    raise TimeoutError("no argument")
+
+
+class Late:
+    def __call__(self, signum, frame):
+        raise TimeoutError("an object")
+
+    def method(self, signum, frame):
+        raise TimeoutError("a method")
+
+
+def test_object():
+    shown = Shown()
+    arm()
+    signal.signal(signal.SIGUSR1, Late())
+    assert shown == 1
+
+
+def test_method():
+    shown = Shown()
+    arm()
+    signal.signal(signal.SIGUSR1, Late().method)
+    assert shown == 1
+
+
+def test_partial():
+    shown = Shown()
+    arm()
+    signal.signal(signal.SIGUSR1, functools.partial(late, "a partial"))
+    assert shown == 1
+
+
+def test_calls():
+    shown = Shown()
+    arm()
+    signal.signal(signal.SIGUSR1, lambda signum, frame: late("a call", None, None))
+    assert shown == 1
+
+
+def test_more():
+    shown = Shown()
+    arm()
+    signal.signal(signal.SIGUSR1, more)
+    assert shown == 1
+
+
+def test_named():
+    shown = Shown()
+    arm()
+    signal.signal(signal.SIGUSR1, named)
+    assert shown == 1
+
+
+def test_deletes():
+    shown = Shown()
+    arm()
+    signal.signal(signal.SIGUSR1, deletes)
+    assert shown == 1
+PY
+
+  PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_shapes.py 0 none
+
+  local lines
+  lines=$(grep '^test_shapes\.py::\|^[0-9]' <<<"${output}")
+  diff -u - <(printf '%s\n' "${lines}") <<'LINES'
+test_shapes.py::test_object raised: TimeoutError: an object
+test_shapes.py::test_method raised: TimeoutError: a method
+test_shapes.py::test_partial raised: TimeoutError: a partial
+test_shapes.py::test_calls raised: TimeoutError: a call
+test_shapes.py::test_more raised: TimeoutError: a default
+test_shapes.py::test_named raised: TimeoutError: SIGUSR1
+test_shapes.py::test_deletes raised: TimeoutError: no argument
+7 cases: 7 raised
+LINES
+}
+
+@test "a repr that raises itself leaves its case failed, though its helper takes a frame" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cat >test_own.py <<'PY'
+import sys
+
+
+def blame(frame):
+    raise ValueError(frame.f_code.co_name)
+
+
+def before(line, frame):
+    raise ValueError(f"line {line}")
+
+
+def after(frame, line):
+    raise ValueError(f"after line {line}")
+
+
+class Shown:
+    def __init__(self, tell):
+        self.tell = tell
+
+    def __eq__(self, other):
+        return False
+
+    def __repr__(self):
+        return self.tell()
+
+
+def test_frame():
+    shown = Shown(lambda: blame(sys._getframe()))
+    assert shown == 1
+
+
+def test_other_frame():
+    shown = Shown(lambda: before(7, sys._getframe(1)))
+    assert shown == 1
+
+
+def test_frame_first():
+    shown = Shown(lambda: after(sys._getframe(), 7))
+    assert shown == 1
+PY
+
+  run -0 --separate-stderr interrupt test_own.py 0 none
+
+  local lines
+  lines=$(grep 'reading\|^[0-9]' <<<"${output}")
+  diff -u - <(printf '%s\n' "${lines}") <<'LINES'
+      reading   (repr raised ValueError: <lambda>)
+      reading   (repr raised ValueError: line 7)
+      reading   (repr raised ValueError: after line 7)
+3 cases: 3 failed
+LINES
+}
+
+@test "a raise of the tester's own code in each call of purba keeps the meaning that it has" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cat >test_meaning.py <<'PY'
+import signal
+import sys
+
+
+def logged(function):
+    def wrapper(*args):
+        return function(*args)
+
+    return wrapper
+
+
+def listed(function):
+    def wrapper(*args):
+        args = list(args)
+        return function(*args)
+
+    return wrapper
+
+
+@logged
+def blame(frame):
+    raise ValueError(frame.f_code.co_name)
+
+
+class Called:
+    def __init__(self, asked):
+        self.asked = asked
+
+    def __call__(self):
+        return 1
+
+    def __getattr__(self, name):
+        if name == self.asked:
+            raise ValueError("closed")
+        raise AttributeError(name)
+
+
+class Rows(list):
+    def __eq__(self, other):
+        return False
+
+    def __getitem__(self, index):
+        raise ValueError("closed")
+
+
+class Refused(Exception):
+    def __str__(self):
+        raise ValueError("closed")
+
+
+class Shown:
+    def __repr__(self):
+        raise Refused
+
+
+class Asked:
+    @logged
+    def __iter__(self):
+        raise ValueError("closed")
+
+    def __next__(self):
+        raise StopIteration
+
+
+class Listed(Asked):
+    @listed
+    def __iter__(self):
+        raise ValueError("closed")
+
+
+class Blamed:
+    def __repr__(self):
+        return blame(sys._getframe())
+
+
+class Named(type):
+    def __getattribute__(cls, name):
+        if name == "__qualname__":
+            raise ValueError("closed")
+        return super().__getattribute__(name)
+
+
+class Odd(Exception, metaclass=Named):
+    pass
+
+
+class Oddly:
+    def __repr__(self):
+        raise Odd("no")
+
+
+def test_func():
+    called = Called("__func__")
+    got = called()
+    assert got == 1
+
+
+def test_code():
+    called = Called("__code__")
+    got = called()
+    assert got == 1
+
+
+def test_item():
+    rows = Rows([1])
+    assert rows == [1]
+
+
+def test_message():
+    shown = Shown()
+    assert shown == 1
+
+
+def test_name():
+    shown = Oddly()
+    assert shown == 1
+
+
+def test_shared():
+    asked = Asked()
+    signal.signal(signal.SIGUSR1, logged(print))
+    assert asked != 1
+
+
+def test_listed():
+    asked = Listed()
+    signal.signal(signal.SIGUSR1, listed(print))
+    assert asked != 1
+
+
+def test_frame():
+    shown = Blamed()
+    signal.signal(signal.SIGUSR1, logged(print))
+    assert shown == 1
+PY
+
+  run -0 --separate-stderr interrupt test_meaning.py 0 none
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_meaning.py::test_func passed
+test_meaning.py::test_code passed
+test_meaning.py::test_item failed
+    assert rows == [1]
+      expected  [1] (list)
+      reading   [1] (Rows)
+test_meaning.py::test_message failed
+    assert shown == 1
+      expected  1
+      reading   (repr raised Refused: <exception str() failed>)
+test_meaning.py::test_name failed
+    assert shown == 1
+      expected  1
+      reading   (repr raised Odd: no)
+test_meaning.py::test_shared passed
+test_meaning.py::test_listed passed
+test_meaning.py::test_frame failed
+    assert shown == 1
+      expected  1
+      reading   (repr raised ValueError: __repr__)
+8 cases: 4 passed, 4 failed
+rerun 4 failed: purba @.purba/failed.q
+LINES
+}
+
+@test "a SystemExit that a repr raises ends the test" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'class Shown:' '    def __eq__(self, other):' '        return False' \
+    '    def __repr__(self):' '        raise SystemExit(3)' \
+    'def test_one():' '    shown = Shown()' '    assert shown == 1' >test_exit.py
+
+  run -0 --separate-stderr interrupt test_exit.py 0 none
+
+  [[ "${output}" == *'test_exit.py::test_one raised: SystemExit: 3'* ]]
+}
+
+@test "a test that catches a raise inside a call of purba for a false expectation stays failed" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  sites SIGUSR1
+  cat >test_caught.py <<'PY'
+from contextlib import suppress
+
+from purba import approx
+from sites import Apart, Rows, Shown, arm
+
+
+def test_repr():
+    shown = Shown()
+    n = 1
+    arm()
+    with suppress(TimeoutError):
+        assert shown == 1
+    assert n == 1
+
+
+def test_approx():
+    number = Apart(5.0)
+    n = 1
+    arm()
+    with suppress(TimeoutError):
+        assert number == approx(1.0, abs=0.1)
+    assert n == 1
+
+
+def test_iter():
+    rows = Rows()
+    n = 1
+    arm()
+    with suppress(TimeoutError):
+        assert rows != 1
+    assert n == 1
+PY
+
+  PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_caught.py 0 none
+
+  [[ "${output}" == *$'\n3 cases: 3 failed'* ]]
+}
+
+@test "purba runs no __eq__ of an object that took the place of its hook" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import sys' 'from pathlib import Path' \
+    'class Hook:' '    def __call__(self, args):' '        pass' \
+    '    def __eq__(self, other):' '        Path("asked").touch()' '        return True' \
+    'def swap(space):' '    space["unraisablehook"] = Hook()' \
+    'def test_one():' '    n = 1' '    swap(vars(sys))' '    assert n == 1' >test_hook.py
+
+  run -0 --separate-stderr interrupt test_hook.py 0 none
+
+  [[ "${output}" == *'test_hook.py::test_one project error: [hook-replaced]'* ]] || false
+  [[ ! -e asked ]]
+}
+
+@test "purba shows the text that a repr gave, and runs no __str__ of it" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'class Text(str):' '    def __str__(self):' '        return "other"' \
+    'class Shown:' '    def __eq__(self, other):' '        return False' \
+    '    def __repr__(self):' '        return Text("Shown()")' \
+    'def test_one():' '    shown = Shown()' '    assert shown == 1' >test_text.py
+
+  run -0 --separate-stderr interrupt test_text.py 0 none
+
+  [[ "${output}" == *'reading   Shown()'* ]]
+}

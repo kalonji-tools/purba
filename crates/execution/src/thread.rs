@@ -6,7 +6,7 @@ use std::sync::{Mutex, PoisonError};
 use purba_assertion::Replaced;
 use pyo3::exceptions::PySystemExit;
 use pyo3::sync::PyOnceLock;
-use pyo3::types::PyAnyMethods;
+use pyo3::types::{PyAnyMethods, PyModule};
 use pyo3::{Bound, Py, PyAny, PyErr, PyResult, Python, pyclass, pymethods};
 
 /// An exception that a thread raised: the thread, when Python gives one, and
@@ -170,12 +170,23 @@ impl Hook {
     }
 }
 
-static HOOK: PyOnceLock<Py<Hook>> = PyOnceLock::new();
+/// The hook, the object that `sys.unraisablehook` holds for it, and the modules
+/// `threading` and `sys`, since an `import` of them can run a
+/// `builtins.__import__` of the test.
+struct Taken {
+    hook: Py<Hook>,
+    unraisable: Py<PyAny>,
+    threading: Py<PyModule>,
+    sys: Py<PyModule>,
+}
+
+/// The hook, once it took its two places.
+static HOOK: PyOnceLock<Taken> = PyOnceLock::new();
 
 /// The hook, which takes the place of `threading.excepthook` and
 /// `sys.unraisablehook` once per process.
 pub fn hook(py: Python<'_>) -> PyResult<&'static Py<Hook>> {
-    HOOK.get_or_try_init(py, || {
+    let taken = HOOK.get_or_try_init(py, || {
         let threading = py.import("threading")?;
         let sys = py.import("sys")?;
         let hook = Py::new(
@@ -188,16 +199,23 @@ pub fn hook(py: Python<'_>) -> PyResult<&'static Py<Hook>> {
                 raised: Mutex::new(Vec::new()),
             },
         )?;
+        let unraisable = hook.getattr(py, "unraisable")?;
         threading.setattr("excepthook", &hook)?;
-        sys.setattr("unraisablehook", hook.getattr(py, "unraisable")?)?;
-        Ok(hook)
-    })
+        sys.setattr("unraisablehook", &unraisable)?;
+        Ok::<_, PyErr>(Taken {
+            hook,
+            unraisable,
+            threading: threading.unbind(),
+            sys: sys.unbind(),
+        })
+    })?;
+    Ok(&taken.hook)
 }
 
 /// The hook, once `hook` gave it, in this process or in a process that this
 /// process forked from. Gives `None` before that.
 pub fn taken(py: Python<'_>) -> Option<&'static Py<Hook>> {
-    HOOK.get(py)
+    HOOK.get(py).map(|taken| &taken.hook)
 }
 
 /// Names what the process replaced since the filters were last held: the first
@@ -250,11 +268,16 @@ fn filters_differ(py: Python<'_>) -> PyResult<bool> {
 /// Puts the hook back in each place of `threading.excepthook` and
 /// `sys.unraisablehook` that holds anything else, and names the first such
 /// place. Gives `None` when both hold the hook, or before the hook takes them.
+/// It asks which object each place holds, and never `==`, which can run the
+/// tester's code.
 fn hooks_replaced(py: Python<'_>) -> Option<&'static str> {
-    let hook = HOOK.get(py)?;
-    let threading = py.import("threading").ok()?;
-    let sys = py.import("sys").ok()?;
-    let unraisable = hook.getattr(py, "unraisable").ok()?;
+    let Taken {
+        hook,
+        unraisable,
+        threading,
+        sys,
+    } = HOOK.get(py)?;
+    let (threading, sys) = (threading.bind(py), sys.bind(py));
     let mut first = if threading
         .getattr("excepthook")
         .is_ok_and(|held| held.is(hook))
@@ -266,10 +289,9 @@ fn hooks_replaced(py: Python<'_>) -> Option<&'static str> {
     };
     if !sys
         .getattr("unraisablehook")
-        .and_then(|held| held.eq(&unraisable))
-        .unwrap_or(false)
+        .is_ok_and(|held| held.is(unraisable))
     {
-        drop(sys.setattr("unraisablehook", &unraisable));
+        drop(sys.setattr("unraisablehook", unraisable));
         first.get_or_insert("sys.unraisablehook");
     }
     first

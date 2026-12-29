@@ -4,11 +4,12 @@
 
 use pyo3::exceptions::{PyTypeError, PyValueError};
 use pyo3::types::{
-    PyAnyMethods, PyBool, PyComplex, PyFloat, PyInt, PyStringMethods, PyTypeMethods,
+    PyAnyMethods, PyBool, PyComplex, PyFloat, PyInt, PyModule, PyModuleMethods, PyStringMethods,
+    PyTypeMethods,
 };
 use pyo3::{Bound, Py, PyAny, PyResult, PyTypeInfo, Python, pyclass, pymethods};
 
-use crate::{MODULE, article};
+use crate::{MODULE, article, own, plain};
 
 /// How far a reading may be from the number.
 #[derive(Clone, Copy)]
@@ -17,6 +18,14 @@ enum Tolerance {
     Abs(f64),
     /// This share of the number.
     Rel(f64),
+}
+
+/// What lies between a number and a reading that is not near it.
+enum Gap<'py> {
+    /// This far.
+    Of(Bound<'py, PyAny>),
+    /// The two have no gap, for the reason that the words give.
+    Unlike(String),
 }
 
 /// `purba.approx(number, /, *, abs=…)`, or `rel=…`: an expected number, and how
@@ -68,8 +77,10 @@ impl Approx {
         }
     }
 
+    /// It takes no words of the gap, since a signal handler can raise there, and
+    /// this raise must not hide that the two differ.
     fn __eq__(&self, other: &Bound<'_, PyAny>) -> PyResult<bool> {
-        Ok(self.apart(other)?.is_none())
+        Ok(self.gap(other)?.is_none())
     }
 
     /// # Errors
@@ -86,11 +97,8 @@ impl Approx {
 
     fn __repr__(&self, py: Python<'_>) -> PyResult<String> {
         let reach = PyFloat::new(py, self.reach(py)?);
-        Ok(format!(
-            "{} ± {}",
-            self.number(py).repr()?.to_str()?,
-            reach.call_method1("__format__", (".1e",))?
-        ))
+        let reach: String = reach.call_method1("__format__", (".1e",))?.extract()?;
+        Ok(format!("{} ± {reach}", self.number(py).repr()?.to_str()?))
     }
 }
 
@@ -109,24 +117,29 @@ impl Approx {
         }
     }
 
-    /// The words of a `reading` that is too far from the number, or `None` when
-    /// it lies within the tolerance.
+    /// The gap between the number and a `reading` that is too far from it, or
+    /// `None` when it lies within the tolerance.
     ///
     /// # Errors
     ///
-    /// Python raised as it compared the two, such as an `OverflowError` for an
-    /// int too large for a float.
-    pub fn apart(&self, reading: &Bound<'_, PyAny>) -> PyResult<Option<String>> {
+    /// A signal handler raised, or Python raised as it compared the two, such as
+    /// an `OverflowError` for an int too large for a float.
+    fn gap<'py>(&self, reading: &Bound<'py, PyAny>) -> PyResult<Option<Gap<'py>>> {
         let py = reading.py();
         let number = self.number(py);
         if reading.is_instance_of::<PyBool>() {
-            return Ok(Some(format!("a bool is not {}", class(number)?)));
+            return Ok(Some(Gap::Unlike(format!(
+                "a bool is not {}",
+                class(number)?
+            ))));
         }
-        let gap = match reading.sub(number) {
+        let gap = match own(py, reading.sub(number))? {
             Ok(gap) => gap.abs()?,
             Err(err) if err.is_instance_of::<PyTypeError>(py) => {
                 let (reading, number) = (class(reading)?, class(number)?);
-                return Ok(Some(format!("{reading} and {number} do not subtract")));
+                return Ok(Some(Gap::Unlike(format!(
+                    "{reading} and {number} do not subtract"
+                ))));
             }
             Err(err) => return Err(err),
         };
@@ -134,25 +147,45 @@ impl Approx {
         // when Python orders it, and only nan differs from itself.
         let near = reading.eq(number)?
             || gap.eq(&gap)? && gap.lt(f64::INFINITY)? && gap.le(self.reach(py)?)?;
-        if near {
-            return Ok(None);
-        }
+        Ok((!near).then_some(Gap::Of(gap)))
+    }
+
+    /// The words of a `reading` that is too far from the number, or `None` when
+    /// it lies within the tolerance.
+    ///
+    /// # Errors
+    ///
+    /// A signal handler raised, or Python raised as it compared the two, such as
+    /// an `OverflowError` for an int too large for a float.
+    pub fn apart(&self, reading: &Bound<'_, PyAny>) -> PyResult<Option<String>> {
+        let py = reading.py();
+        let gap = match self.gap(reading)? {
+            Some(Gap::Of(gap)) => gap,
+            Some(Gap::Unlike(words)) => return Ok(Some(words)),
+            None => return Ok(None),
+        };
         // Python formats no int that is too large for a float as `.3g`.
-        Ok(Some(gap.call_method1("__format__", (".3g",)).map_or_else(
+        let shown = gap.call_method1("__format__", (".3g",));
+        let shown = own(py, shown.and_then(|gap| gap.extract::<String>()))?;
+        Ok(Some(shown.map_or_else(
             |_| "too far apart to show".to_owned(),
             |gap| format!("{gap} apart"),
         )))
     }
 }
 
-/// Whether `value` is the piece `approx`, or the module `purba` that holds it.
+/// Whether `value` is the piece `approx`, or the module `purba` that holds it. An
+/// `import` here would run a `builtins.__import__` of the test, so this asks a
+/// module for its name.
 #[must_use]
 pub fn holds_approx(value: &Bound<'_, PyAny>) -> bool {
-    let py = value.py();
-    value.is(Approx::type_object(py)) || py.import(MODULE).is_ok_and(|purba| value.is(&purba))
+    value.is(Approx::type_object(value.py()))
+        || value
+            .cast::<PyModule>()
+            .is_ok_and(|module| module.name().is_ok_and(|name| plain(&name) == MODULE))
 }
 
 /// The name of the class of `value`, after its article: `an int`.
 fn class(value: &Bound<'_, PyAny>) -> PyResult<String> {
-    Ok(article(&value.get_type().name()?.to_string()))
+    Ok(article(&plain(&value.get_type().name()?)))
 }
