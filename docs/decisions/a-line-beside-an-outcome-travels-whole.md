@@ -22,7 +22,7 @@ No title on `main` says in what form such a line crosses.
 
 ## Considered Options
 
-- **A field of the case's facts for each line, as on `main`.** A new fact changes three jobs. Records decide at least five more lines, and each one costs that change.
+- **A field of the case's facts for each line.** A new fact changes three jobs. Records decide at least five more lines, and each one costs that change.
 - **Execution writes and reads each frame by hand, as at `dc065418`.** An author then keeps the code of each frame in `frame.rs` by hand. About a third of the commits in the table changed that file.
 - **`serde_json` writes the bytes of a frame.** It scored relief 2, and would join. The architect said: "I prefer not to use json for this section of the system". It writes more bytes than `postcard` does for the facts of a case that passed.
 - **`rmp-serde` writes the bytes of a frame.** It scored relief 2, and would join. It had about half the downloads of `postcard`. Its repository had no commit after 2025-12-23.
@@ -39,7 +39,7 @@ One kind of frame carries each such line.
 
 - **A line says whether it ends the replays.** The module that finds the fault knows whether purba can still trust a [replay](../../CONTEXT.md#replay) after it.
 - **The module `outcome` reads such a line only to apply a [suppression](../../CONTEXT.md#suppression), and to see whether it ends the replays.** So a new line changes the module that finds it, and the list of the checks that a suppression reaches.
-- **The error of a thread and the error of an undo are such lines too.** On `main`, purba's process turns the error of an undo into the error of a thread.
+- **The error of a thread and the error of an undo are such lines too.**
 - **serde derives the code that writes and reads a frame, and `postcard` writes its bytes.** `postcard` ignores the bytes left after a message, so `frame` refuses them.
 - **An error crosses as its parts, and `Error` derives no serde.** So code that asks serde for an `Error` does not compile.
 
@@ -62,10 +62,17 @@ One kind of frame carries each such line.
 - `each_message_reads_back_as_itself` writes each message as a frame, and reads it back as itself.
 - `a_frame_that_holds_no_message_reads_as_an_internal_error` reads a frame with a byte left over, and other frames that hold no message.
 
+It also runs these tests in `crates/execution/src/zygote.rs`:
+
+- `a_line_says_itself_whether_purba_asks_for_a_replay_after_it` sends a line that ends the replays, and one that does not.
+- `a_replay_keeps_what_each_line_charges_and_names_its_expectation_under_it` sends a line that charges the test, and one that charges the module.
+
 No command refuses code that writes or reads a frame by hand, or an `Error` that derives serde. The reviewer looks for each.
 
-No command checks yet that one kind of frame carries each line beside an outcome.
-[Each line beside an outcome crosses in one kind of frame](https://github.com/kalonji-tools/purba/issues/1955) builds it.
+No command refuses a second kind of frame for such a line. The reviewer looks for one.
+
+No command checks yet that a suppression reaches such a line, because no line has a check that one reaches.
+[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) says which build does it.
 
 [What shape, design and architecture does execution take, once the open questions of this map are decided?](https://github.com/kalonji-tools/purba/issues/1785) decided this record.
 [serde derives how execution writes and reads each frame](https://github.com/kalonji-tools/purba/issues/1954) picked `postcard`.
