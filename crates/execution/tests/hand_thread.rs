@@ -41,8 +41,8 @@ fn hand_hands_on_a_threads_error_after_the_load_or_the_test_that_took_it() {
                     .map(|outcome| outcome.kind().clone())
                     .map_err(|err| err.to_string()),
             ),
-            Handed::TestThread(test, err) => Seen::Thread(Ok(test.0), err.to_string()),
-            Handed::LoadThread(path, err) => {
+            Handed::TestLine(test, err) => Seen::Thread(Ok(test.0), err.to_string()),
+            Handed::ModuleLine(path, err) => {
                 Seen::Thread(Err(path.as_path().to_path_buf()), err.to_string())
             }
             Handed::Stopped { .. }

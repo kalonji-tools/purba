@@ -36,7 +36,7 @@ fn hand_hands_on_each_test_after_an_interrupt_in_a_load_as_unreached() {
         seen.push(match handed {
             Handed::Test(test, _, _) => Seen::Test(test.0),
             Handed::Stopped { .. } | Handed::Ended { .. } | Handed::Blocked(..) => Seen::Stopped,
-            Handed::TestThread(..) | Handed::LoadThread(..) => Seen::Thread,
+            Handed::TestLine(..) | Handed::ModuleLine(..) => Seen::Thread,
             Handed::Unreached(test) => Seen::Unreached(test.0),
         });
         ControlFlow::Continue(())

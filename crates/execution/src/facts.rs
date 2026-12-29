@@ -1,8 +1,45 @@
-//! Each fact of a case that the order reads, with no Python in it.
+//! Each fact of a case that the order reads, and each line beside an outcome,
+//! with no Python in them.
 
 use purba_assertion::{Swallowed, Try, Verdict};
-use purba_errors::Shown;
+use purba_errors::{Error, Shown};
 use serde::{Deserialize, Serialize};
+
+/// The step that a line or a thread charges: the load, for its module, or the
+/// test that a test's process ran, for its case.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Step {
+    Load,
+    Test,
+}
+
+/// A line beside the outcome of a case, or beside a load, as the code that
+/// finds its fault gives it. The decision:
+/// `docs/decisions/a-line-beside-an-outcome-travels-whole.md`
+#[derive(Debug, Serialize, Deserialize)]
+pub struct Line {
+    /// The check that names the fault, if one does.
+    pub check: Option<String>,
+    pub words: String,
+    /// The rows under the line, if it has any.
+    pub rows: Option<String>,
+    pub charges: Step,
+    /// Whether purba asks for no replay of the case after this line.
+    pub ends_replays: bool,
+}
+
+impl Line {
+    /// The project error that a tester reads as this line: its check in
+    /// brackets, then its words, with its rows under them.
+    #[must_use]
+    pub fn error(self) -> Error {
+        let words = match self.check {
+            Some(check) => format!("[{check}] {}", self.words),
+            None => self.words,
+        };
+        Error::project(words).raised_in(self.rows)
+    }
+}
 
 /// How a line of a path failed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

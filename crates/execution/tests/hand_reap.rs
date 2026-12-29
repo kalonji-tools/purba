@@ -55,7 +55,7 @@ fn hand_leaves_no_child_on_each_way_out_of_a_module() {
         "a break at a test leaves no child, alive or unreaped",
     );
     assert_eq!(
-        handed(|handed| matches!(handed, Handed::LoadThread(..))),
+        handed(|handed| matches!(handed, Handed::ModuleLine(..))),
         (ControlFlow::Break(()), NO_CHILD),
         "a break at the error of a load's thread leaves no child, alive or unreaped",
     );

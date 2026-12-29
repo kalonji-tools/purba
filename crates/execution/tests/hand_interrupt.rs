@@ -44,8 +44,8 @@ fn hand_hands_on_each_test_after_an_interrupt_as_unreached() {
             Handed::Unreached(test) => Seen::Unreached(test.0),
             Handed::Stopped { .. }
             | Handed::Ended { .. }
-            | Handed::TestThread(..)
-            | Handed::LoadThread(..)
+            | Handed::TestLine(..)
+            | Handed::ModuleLine(..)
             | Handed::Blocked(..) => Seen::Other,
         });
         ControlFlow::Continue(())

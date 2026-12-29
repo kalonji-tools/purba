@@ -8,7 +8,7 @@ use purba_assertion::Verdict;
 use purba_fixtures::Changed;
 use serde::{Deserialize, Serialize};
 
-use crate::facts::Facts;
+use crate::facts::{Facts, Line};
 use crate::{Error, internal, panic};
 
 /// Each message that crosses a pipe between purba, a zygote, a test's process
@@ -56,20 +56,8 @@ pub enum Message {
     /// met: the step's own error, or a panic that the hook noted. A case can
     /// send both.
     Error(#[serde(with = "error")] Error),
-    /// The error of a thread that the test left, as text.
-    TestThread(String),
-    /// The error of a thread that the load left, as text.
-    LoadThread(String),
-    /// A project error beside the outcome of the test, from the undo of its
-    /// stocks: its words, and the lines under it: the line of the frame that
-    /// raised it, if one did, or the two fingerprints of a stock left changed.
-    Beside {
-        words: String,
-        frame: Option<String>,
-    },
-    /// The undo of the test's process or of a replay gave a project error.
-    /// purba asks for no replay of the case, or no later replay.
-    UndoRaised,
+    /// A line beside the outcome of the test, or beside a load.
+    Beside(Line),
     /// A stock that the undo of the test's process or of a replay left changed
     /// or unchecked.
     Changed(Changed),
@@ -171,7 +159,7 @@ impl Message {
 #[cfg(test)]
 pub mod tests {
     use super::*;
-    use crate::facts::{Called, Expectation, How, PathFault};
+    use crate::facts::{Called, Expectation, How, PathFault, Step};
     use purba_assertion::{Swallowed, Try};
     use purba_errors::Shown;
 
@@ -282,13 +270,20 @@ pub mod tests {
                 part: text("assertion"),
                 message: text("a panic"),
             })),
-            Message::TestThread(text("thread A raised ValueError")),
-            Message::LoadThread(text("thread L raised ValueError")),
-            Message::Beside {
-                words: text("Users.restore raised OSError"),
-                frame: Some(text("raised in restore() at stocks.py:31")),
-            },
-            Message::UndoRaised,
+            Message::Beside(Line {
+                check: None,
+                words: text("thread L raised ValueError"),
+                rows: None,
+                charges: Step::Load,
+                ends_replays: false,
+            }),
+            Message::Beside(Line {
+                check: Some(text("stock-left-changed")),
+                words: text("Users after restore"),
+                rows: Some(text("expected  1")),
+                charges: Step::Test,
+                ends_replays: true,
+            }),
             Message::Changed(Changed {
                 key: text("stocks:Users"),
                 name: text("Users"),
@@ -434,7 +429,7 @@ pub mod tests {
     }
 
     /// The number of arms of `variant`, one for each variant of `Message`.
-    const VARIANTS: usize = 20;
+    const VARIANTS: usize = 17;
 
     /// The name of the variant of `message`. A variant that this match lacks
     /// fails to compile. The count above it must then grow, and
@@ -451,10 +446,7 @@ pub mod tests {
             Message::Facts(_) => "Facts",
             Message::Interrupted => "Interrupted",
             Message::Error(_) => "Error",
-            Message::TestThread(_) => "TestThread",
-            Message::LoadThread(_) => "LoadThread",
-            Message::Beside { .. } => "Beside",
-            Message::UndoRaised => "UndoRaised",
+            Message::Beside(_) => "Beside",
             Message::Changed(_) => "Changed",
             Message::Kept(_) => "Kept",
             Message::Verdict(_) => "Verdict",

@@ -193,6 +193,26 @@ act
 LINES
 }
 
+@test "a thread that raised still leaves each later expectation to a replay" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import threading' '' '' 'def boom():' '    raise ValueError("boom")' '' '' \
+    'def test_one():' '    raising = threading.Thread(target=boom, name="T")' \
+    '    raising.start()' '    raising.join()' \
+    '    threading.Thread(target=threading.Event().wait, daemon=True).start()' '    seen = []' \
+    '    assert seen.append(1) is None' '    assert seen == [1]' >test_raised.py
+
+  run -4 --separate-stderr purba test_raised.py
+
+  local after='holds after the expectations before it, and not when read alone'
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_raised.py::test_one project error: [readings-differ] assert seen == [1] ${after}
+test_raised.py::test_one project error: thread T raised ValueError: boom
+1 case: 1 blocked; 2 project errors
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ "${stderr}" == *"Traceback"*"ValueError: boom"* ]]
+}
+
 @test "a file that two expectations read is read alone by a replay, which refuses the second" {
   cd "${BATS_TEST_TMPDIR:?set by bats}"
   printf 'a\nb\n' >data.txt

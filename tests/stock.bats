@@ -520,6 +520,92 @@ LINES
   [[ -z "${stderr}" ]]
 }
 
+@test "a line of an undo ends the replays, before or after the line of a thread" {
+  run -4 --separate-stderr purba test_undo_beside_thread.py
+
+  local module='test_undo_beside_thread.py'
+  local boom='thread T raised ValueError: boom'
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+${module}::test_undo_first passed
+${module}::test_undo_first project error: Held.discard raised RuntimeError: still in use
+    raised in discard() at stocks.py:96
+${module}::test_undo_first project error: ${boom}
+${module}::test_thread_first passed
+${module}::test_thread_first project error: ${boom}
+${module}::test_thread_first project error: Once.discard raised OSError: still open
+    as purba read assert got > 3 alone
+    raised in discard() at ${module}:23
+2 cases: 2 passed; 4 project errors
+LINES
+  # The case of Held alone. Then the case of Once, and the replay of `got > 3`,
+  # whose discard raises. No replay reads `got < 5`.
+  diff -u - log.txt <<'LINES'
+Held.sample
+Held.discard held
+Once.sample
+Once.discard
+Once.sample
+Once.discard
+LINES
+  [[ "${stderr}" == *"Traceback"*"ValueError: boom"* ]]
+}
+
+@test "a case whose undo gives a coroutine gets no replay" {
+  run -4 --separate-stderr purba test_undo_coroutine.py
+
+  local lazy='Lazy.discard at test_undo_coroutine.py:16 gave a coroutine, and purba runs no async'
+  lazy+=' method yet: make discard do its work with no coroutine'
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_undo_coroutine.py::test_lazy passed
+test_undo_coroutine.py::test_lazy project error: ${lazy}
+1 case: 1 passed; 1 project error
+LINES
+  diff -u - log.txt <<'LINES'
+Lazy.sample
+Lazy.discard
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a case whose process dies after its undo raised keeps the line, and gets no replay" {
+  run -4 --separate-stderr purba test_undo_dies.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_undo_dies.py::test_dies passed
+test_undo_dies.py::test_dies project error: Held.discard raised RuntimeError: still in use
+    raised in discard() at stocks.py:96
+1 case: 1 passed; 1 project error
+LINES
+  diff -u - log.txt <<'LINES'
+Held.sample
+Held.discard held
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "the undo of a case whose build stops prints its line, and blocks a later case" {
+  run -4 --separate-stderr purba test_undo_build.py
+
+  local blind="Blind.fingerprint raised KeyError: 'rows' after restore"
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_undo_build.py::test_stops project error: Late.sample raised OSError: down
+    raised in sample() at test_undo_build.py:10
+test_undo_build.py::test_stops project error: ${blind}
+    raised in fingerprint() at stocks.py:122
+test_undo_build.py::test_later blocked: test_undo_build.py::test_stops left Blind unchecked
+2 cases: 2 blocked; 2 project errors
+rerun 2 blocked: purba @.purba/failed.q
+LINES
+  diff -u - log.txt <<'LINES'
+Blind.open
+Blind.fingerprint
+Late.sample
+Blind.restore
+Blind.fingerprint
+LINES
+  [[ -z "${stderr}" ]]
+}
+
 @test "a KeyboardInterrupt that an undo raises with no signal is a raise of the undo" {
   run -4 --separate-stderr purba test_undo_ctrl.py
 

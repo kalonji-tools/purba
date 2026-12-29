@@ -19,7 +19,7 @@ use purba_assertion::{Alone, Ends, Loaded, Readers, Readings, Replaced, Stop, Ve
 use purba_errors::{Shown, catch, panic};
 use purba_fixtures::Changed;
 
-use crate::facts::{Called, Expectation, Facts};
+use crate::facts::{Called, Expectation, Facts, Line, Step};
 use crate::fork::{Forked, flush, fork, fork_followed, hold, pid, restore, wait, waiting};
 use crate::frame::Message;
 use crate::step::{Gives, Met};
@@ -239,11 +239,11 @@ type Asked<'a> = (&'a str, Option<&'a str>, &'a [Changed], &'a [String]);
 /// A test's process runs the test `function`, as its case `named` gives its
 /// inputs when it has one, and which a stock of `blocked` can block. Fixtures
 /// lets through each fault of a check of `suppressed`. It sends
-/// each thing that its step met: its facts, each error and each changed or
+/// each thing that its step met: its facts, each line and each changed or
 /// unchecked stock of the undo of its stocks, its own error, a panic that the
 /// hook noted, and whether the first interrupt landed in the step. It decides
 /// nothing from them. It then joins its threads, runs its `atexit` functions,
-/// and sends the error of each thread.
+/// and sends the line of each thread that raised.
 ///
 /// A replay runs the test again, and reads only the expectation at its index.
 /// It ends at that expectation, and `REPLAYS` undoes its stocks. It sends what
@@ -332,7 +332,10 @@ fn live_as_child(
                 "purba cannot list the threads of the test: {}",
                 purba_kit::told(&err).text
             );
-            send(&mut frames, &Message::TestThread(words));
+            send(
+                &mut frames,
+                &Message::Beside(of_a_thread(words, Step::Test)),
+            );
         }
         call_atexit(py, "_run_exitfuncs");
         send_threads(worker, &mut frames);
@@ -401,28 +404,40 @@ fn send_kept(frames: &mut File) {
     }
 }
 
-/// Writes what an undo gave: whether it gave a project error, then the line of
-/// each, and each stock that it left changed or unchecked.
+/// Writes what an undo gave: a line for each project error, and each stock that
+/// it left changed or unchecked. Each line ends the replays, since a replay
+/// would open a stock that the undo did not put back.
 fn send_undone(frames: &mut File, undone: purba_fixtures::Undone) {
-    if !undone.errors.is_empty() {
-        send(frames, &Message::UndoRaised);
-    }
-    for (words, frame) in undone.errors {
-        send(frames, &Message::Beside { words, frame });
+    for (check, words, rows) in undone.errors {
+        let line = Line {
+            check: check.map(str::to_owned),
+            words,
+            rows,
+            charges: Step::Test,
+            ends_replays: true,
+        };
+        send(frames, &Message::Beside(line));
     }
     for changed in undone.changed {
         send(frames, &Message::Changed(changed));
     }
 }
 
-/// Writes the error of each thread that the worker took.
+/// Writes the line of each thread's exception that the worker took.
 fn send_threads(worker: &Worker<'_>, frames: &mut File) {
-    for (step, error) in worker.threads() {
-        let message = match step {
-            Step::Load => Message::LoadThread(error.to_string()),
-            Step::Test => Message::TestThread(error.to_string()),
-        };
-        send(frames, &message);
+    for line in worker.threads() {
+        send(frames, &Message::Beside(line));
+    }
+}
+
+/// The line of `words` about a thread, which charges `step`.
+const fn of_a_thread(words: String, step: Step) -> Line {
+    Line {
+        check: None,
+        words,
+        rows: None,
+        charges: step,
+        ends_replays: false,
     }
 }
 
@@ -677,15 +692,6 @@ const fn verdict(status: libc::c_int) -> Verdict {
     }
 }
 
-/// The step that a thread's exception charges: the load of the module, or the
-/// test that a test's process ran. It is the step that left the thread alive,
-/// or else the step that ran last.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Step {
-    Load,
-    Test,
-}
-
 /// Loads a module in a zygote, and runs a test in each child of the zygote.
 ///
 /// It loads at most one module, the one of its process, and keeps it and its
@@ -886,10 +892,10 @@ impl<'py> Worker<'py> {
     }
 
     /// Takes each exception that a thread raised since the last take, in the
-    /// order threads raised them, as a project error with its step. A thread
-    /// with no step charges the load or the test that ran last. Before any
-    /// load or test, it takes nothing.
-    fn threads(&self) -> Vec<(Step, Error)> {
+    /// order threads raised them, as a line that charges the step that left the
+    /// thread alive. A thread with no step charges the load or the test that
+    /// ran last. Before any load or test, it takes nothing.
+    fn threads(&self) -> Vec<Line> {
         let Some(last) = self.last else {
             return Vec::new();
         };
@@ -907,7 +913,7 @@ impl<'py> Worker<'py> {
                             .map(|&(_, step)| step)
                     })
                     .unwrap_or(last);
-                (step, Error::project(raised.text))
+                of_a_thread(raised.text, step)
             })
             .collect()
     }

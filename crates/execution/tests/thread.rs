@@ -11,7 +11,7 @@ use std::path::PathBuf;
 
 use common::module;
 use purba_errors::Kind;
-use purba_execution::{Gave, Marks, Purba, Started, Thread};
+use purba_execution::{Gave, Line, Marks, Purba, Started};
 
 /// The owner of a thread, as `hand` pairs the step that execution charges:
 /// the test, by the name of its function, or a load, by the path of its module.
@@ -29,13 +29,14 @@ fn load(path: &str) -> Owned {
     Owned::Load(PathBuf::from(path))
 }
 
-/// The owner of `thread`, beside its error, when `function` ran in the module
-/// at `path`.
-fn owned(thread: Thread, function: &'static str, path: &str) -> (Owned, String) {
-    match thread {
-        Thread::Test(error) => (test(function), without_ident(error.to_string())),
-        Thread::Load(error) => (load(path), without_ident(error.to_string())),
-    }
+/// The owner of `line`, beside its error, when `function` ran in the module at
+/// `path`.
+fn owned(line: Line, function: &'static str, path: &str) -> (Owned, String) {
+    let owner = match line.charges {
+        purba_execution::Step::Test => test(function),
+        purba_execution::Step::Load => load(path),
+    };
+    (owner, without_ident(line.error().to_string()))
 }
 
 /// The outcome or the error of a load or a test, and the error of each thread
@@ -144,9 +145,9 @@ fn through(path: &str, source: &str, functions: &[&'static str]) -> Vec<Step> {
                 ran.result
                     .map(|outcome| Some(outcome.kind().clone()))
                     .map_err(|error| error.to_string()),
-                ran.threads
+                ran.lines
                     .into_iter()
-                    .map(|thread| owned(thread, function, path))
+                    .map(|line| owned(line, function, path))
                     .collect(),
             ));
         }

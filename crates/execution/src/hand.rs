@@ -1,8 +1,9 @@
 //! The run of each module: asks for a loaded zygote for each module, and runs
 //! each selected test in a process that the zygote forks. It hands on what each
 //! test's process gives, each module that stopped before its tests, the tests
-//! that the end of their module's process blocked, and the error of a thread.
-//! It also hands on each test that an interrupt left unreached.
+//! that the end of their module's process blocked, and each line beside an
+//! outcome or a load. It also hands on each test that an interrupt left
+//! unreached.
 
 use std::fmt::Display;
 use std::ops::ControlFlow;
@@ -15,7 +16,7 @@ use purba_errors::{Error, Outcome, Suppressed};
 use purba_fixtures::Changed;
 
 use crate::fork::waiting;
-use crate::{End, Gave, Marks, Module, Purba, Ran, Started, Stop, Thread, Zygote};
+use crate::{End, Gave, Marks, Module, Purba, Ran, Started, Step, Stop, Zygote};
 
 /// A selected test, as its caller hands it: its identity, which comes back
 /// beside what the test gave, the name of its function, and what it carries
@@ -57,8 +58,8 @@ impl<T> Test<T> {
 }
 
 /// What `hand` hands on: a test with what it gave, a module that stopped
-/// before its tests, the error of a thread, or an unreached test. Each test
-/// is the identity that its caller gave.
+/// before its tests, a line beside an outcome or a load, or an unreached test.
+/// Each test is the identity that its caller gave.
 pub enum Handed<T> {
     /// A test that ran, beside its outcome, or the error that it gave in
     /// place of one, and what the suppressions of its case gave.
@@ -81,12 +82,12 @@ pub enum Handed<T> {
         named: bool,
         tests: Vec<T>,
     },
-    /// The error of a thread's exception that charges a test, beside the test.
-    /// It blocks no test.
-    TestThread(T, Error),
-    /// The error of a thread's exception that charges the load of a module,
-    /// beside the module's path. It blocks no test.
-    LoadThread(FromRoot, Error),
+    /// A line beside an outcome that charges a test, beside the test. It blocks
+    /// no test.
+    TestLine(T, Error),
+    /// A line beside an outcome or a load that charges a module, beside the
+    /// module's path. It blocks no test.
+    ModuleLine(FromRoot, Error),
     /// A test that the run never reached, because an interrupt stopped the run.
     Unreached(T),
     /// A test that takes a stock that an earlier case left changed or
@@ -114,9 +115,9 @@ pub enum Handed<T> {
 /// tests left once, with that end, and no test left runs. See
 /// [`Zygote::run`].
 ///
-/// After each load and each test, `each` takes the error of each thread that
-/// the load or the test's process took, beside the test or the module that it
-/// charges. After a load, they come before the first test.
+/// After each load and each test, `each` takes each line beside it, with the
+/// test or the module that the line charges. After a load, they come before
+/// the first test.
 ///
 /// Before each load and each test, `hand` asks whether purba's signal handler
 /// kept an interrupt. Once it did, `each` takes each test left, of each module
@@ -195,7 +196,7 @@ fn run<T: Clone + Display, B>(
     each: &mut impl FnMut(Handed<T>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
     for error in threads {
-        each(Handed::LoadThread(path.clone(), error))?;
+        each(Handed::ModuleLine(path.clone(), error))?;
     }
     let mut tests = tests.into_iter();
     while let Some(test) = tests.next() {
@@ -204,15 +205,15 @@ fn run<T: Clone + Display, B>(
             Gave::Ran(Ran {
                 result,
                 suppressed,
-                threads,
+                lines,
                 changed,
             }) => {
                 blocked.extend(changed.into_iter().map(|stock| stock.left_by(&test.id)));
                 each(Handed::Test(test.id.clone(), result, suppressed))?;
-                for thread in threads {
-                    each(match thread {
-                        Thread::Test(error) => Handed::TestThread(test.id.clone(), error),
-                        Thread::Load(error) => Handed::LoadThread(path.clone(), error),
+                for line in lines {
+                    each(match line.charges {
+                        Step::Test => Handed::TestLine(test.id.clone(), line.error()),
+                        Step::Load => Handed::ModuleLine(path.clone(), line.error()),
                     })?;
                 }
             }

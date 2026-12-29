@@ -61,7 +61,7 @@ fn seen(module: WithTests<Named>) -> Vec<String> {
                 error.line(),
                 tests.iter().map(|test| test.0).collect::<Vec<_>>(),
             ),
-            Handed::TestThread(_, err) | Handed::LoadThread(_, err) => {
+            Handed::TestLine(_, err) | Handed::ModuleLine(_, err) => {
                 format!("thread {}", err.line())
             }
             Handed::Unreached(test) => format!("unreached {}", test.0),

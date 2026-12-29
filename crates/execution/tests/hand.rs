@@ -59,7 +59,7 @@ fn seen(module: WithTests<Named>) -> Vec<Seen> {
                 named,
                 tests.iter().map(|test| test.0).collect(),
             ),
-            Handed::TestThread(_, err) | Handed::LoadThread(_, err) => Seen::Thread(err.line()),
+            Handed::TestLine(_, err) | Handed::ModuleLine(_, err) => Seen::Thread(err.line()),
             Handed::Unreached(test) => Seen::Unreached(test.0),
             Handed::Blocked(test, words) => Seen::Blocked(test.0, words),
         });

@@ -2474,7 +2474,10 @@ PY
 
   run -0 --separate-stderr interrupt test_caught.py 0 none
 
-  [[ "${output}" == *'test_caught.py::test_one project error: [readings-differ]'*'rows == []'* ]]
+  local differs='test_caught.py::test_one project error: [readings-differ]'
+  [[ "${output}" == *"${differs}"*'rows == []'* ]] || false
+  local list='purba cannot list the threads of the test: TimeoutError: late'
+  [[ "${output}" == *"test_caught.py::test_one project error: ${list}"* ]]
 }
 
 @test "a test whose threads do not list as purba joins them prints a project error" {
@@ -2490,7 +2493,8 @@ PY
 
   run -0 --separate-stderr interrupt test_join.py 0 none
 
-  [[ "${output}" == *'test_join.py::test_one project error: '*'RuntimeError: no list'* ]]
+  local list='purba cannot list the threads of the test: RuntimeError: no list'
+  [[ "${output}" == *"test_join.py::test_one project error: ${list}"* ]]
 }
 
 @test "a Ctrl-C that lands while purba asks the class of a with item for its entry stops the test" {

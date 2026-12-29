@@ -278,7 +278,8 @@ fn a_stock_that_restore_leaves_changed_names_the_file_of_restore_by_the_value() 
         assert_eq!(
             undone.errors,
             [(
-                "[stock-left-changed] Leaky after restore at shown/cases.py:41".to_owned(),
+                Some("stock-left-changed"),
+                "Leaky after restore at shown/cases.py:41".to_owned(),
                 Some("expected  []\nreading   ['left']".to_owned())
             )],
             "the line of the changed stock shows the file of restore by the value's shown"

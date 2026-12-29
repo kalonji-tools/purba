@@ -74,14 +74,14 @@ struct Stock {
 
 /// What the undo of the stocks of a case gives.
 ///
-/// It holds the words of each project error beside the case's outcome, beside
-/// the lines under it: each line of each note of the exception, then the line
-/// of the frame that raised it, if one did, or the two fingerprints of a stock
-/// left changed. It also holds each stock that the undo left changed or
-/// unchecked.
+/// It holds each project error beside the case's outcome: the check that names
+/// it, if one does, its words, and the lines under it: each line of each note
+/// of the exception, then the line of the frame that raised it, if one did, or
+/// the two fingerprints of a stock left changed. It also holds each stock that
+/// the undo left changed or unchecked.
 #[derive(Default)]
 pub struct Undone {
-    pub errors: Vec<(String, Option<String>)>,
+    pub errors: Vec<(Option<&'static str>, String, Option<String>)>,
     pub changed: Vec<Changed>,
 }
 
@@ -1362,8 +1362,9 @@ impl Stocks {
             // name the raise once a tester meets one.
             if second.ne(first).unwrap_or(true) {
                 undone.errors.push((
+                    Some("stock-left-changed"),
                     format!(
-                        "[stock-left-changed] {name} after {RESTORE}{}",
+                        "{name} after {RESTORE}{}",
                         method_at(class.as_any(), RESTORE, &*undoing.shown)
                     ),
                     Some(format!(
@@ -1414,13 +1415,13 @@ impl Undone {
             let told = purba_kit::told(&err);
             let words = format!("{name}.{method} raised {}{after}", told.text.trim_end());
             let under = purba_kit::under(&told.notes, (undoing.frame)(&err));
-            self.errors.push((words, under));
+            self.errors.push((None, words, under));
             true
         })?;
         if let Some(gave) = awaitable(&value) {
             let at = method_at(class.as_any(), method, &*undoing.shown);
             self.errors
-                .push((gave_words(&name, method, &at, gave, after), None));
+                .push((None, gave_words(&name, method, &at, gave, after), None));
             return Err(true);
         }
         Ok(value)
