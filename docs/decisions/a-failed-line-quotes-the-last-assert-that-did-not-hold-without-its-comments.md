@@ -29,7 +29,7 @@ Each quote takes a line of its own, without its comments and line continuations.
 purba reads every expectation, so the tester sees each one that a fix must reach.
 A cleanup assert that holds leaves the failure on the assert that found it.
 A `with` whose entry or cleanup raised what ends the call fails the case, and its line names the `with` and what it raised.
-The hook keeps no traceback, so no new Python object crosses the seam.
+The hook of a marked assert keeps no traceback, so it hands execution no Python object.
 
 - **An expectation that did not hold fails the case after the test returns.** purba reads each later expectation too, and quotes each one that did not hold.
 - **A `try` of one path whose statement did not raise comes before each expectation.** Its quote reads `the try at line 38 expects ValueError, and the statement did not raise it`.
