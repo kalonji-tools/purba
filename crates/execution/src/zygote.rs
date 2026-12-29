@@ -708,6 +708,8 @@ mod tests {
     use super::*;
 
     use std::io::Write;
+    use std::net::Shutdown;
+    use std::os::unix::net::UnixStream;
     use std::sync::mpsc;
     use std::time::Duration;
 
@@ -735,9 +737,9 @@ mod tests {
     struct Ran {
         /// The outcome, or the `Debug` text of the error.
         outcome: Result<Kind, String>,
-        /// Hears when the sender of the frames ends, and holds the pipe of
-        /// frames that it hands over.
-        sent: mpsc::Receiver<Option<File>>,
+        /// Hears when the sender of the frames ends, and holds each end that
+        /// it hands over.
+        sent: mpsc::Receiver<Option<[File; 2]>>,
         /// Lets the `Zygote` drop.
         release: mpsc::Sender<()>,
     }
@@ -757,7 +759,7 @@ mod tests {
     /// Runs the case `test_one` on `frames`, as `Zygote::run` reads them.
     ///
     /// A thread stands in for the zygote and the test's process. It writes
-    /// each frame, then holds the pipe of frames open until the pipe of test
+    /// each frame, then holds the pipe of frames open until the socket of test
     /// names closes, as a zygote does. The `Zygote` lives on after the run, as
     /// `hand` keeps it for the next test, until `release` drops. A run that
     /// waits for a frame that does not come fails the case after 10 seconds.
@@ -785,40 +787,45 @@ mod tests {
         }
     }
 
-    /// When the stand-in for the zygote and the test's process ends, as its
-    /// pipes show it.
+    /// When the stand-in for the zygote and the test's process ends, as the
+    /// `Zygote` sees it.
     enum Ends {
-        /// Never: it holds the pipe of frames open until the pipe of test
+        /// Never: it holds the pipe of frames open until the socket of test
         /// names closes, as a zygote does.
         Never,
-        /// Before the ask for a replay: it reads the ask for the case, closes
-        /// the pipe of test names, writes each frame, and hands the pipe of
-        /// frames to the receiver, which holds it open, as a process that the
-        /// test forked can. The ask for a replay then fails, and a read for a
-        /// frame waits.
+        /// Before the ask for a replay: it reads the ask for the case, shuts the
+        /// socket of test names down, and writes each frame. It hands its end of
+        /// the socket and of the pipe to the receiver, which holds both open, as
+        /// a process that another test of this crate forked can. The ask for a
+        /// replay then fails, and a read for a frame waits.
         BeforeTheReplay,
         /// After its frames: it closes the pipe of frames after the last
-        /// frame, and reads each ask until the pipe of test names closes. A
+        /// frame, and reads each ask until the socket of test names closes. A
         /// read for a frame of the replay then finds the end.
         AfterItsFrames,
-        /// Before the ask for the case: it closes both pipes, and writes no
-        /// frame, as a zygote that died between two tests does. Once the
-        /// receiver hears it end, the ask for the case fails.
+        /// Before the ask for the case, as a zygote that died between two tests
+        /// does: it shuts the socket down, writes no frame, and hands both ends
+        /// over, as `BeforeTheReplay` does. Once the receiver hears it end, the ask
+        /// for the case fails.
         BeforeTheAsk,
     }
 
     /// A `Zygote` of the module `test_one.py` that reads `frames`, and a
-    /// receiver that hears when their sender ends, and holds the pipe of
-    /// frames that it hands over.
+    /// receiver that hears when their sender ends, and holds each end that it
+    /// hands over.
     ///
     /// A thread stands in for the zygote and the test's process. It writes
     /// each frame, and ends as `ends` says.
-    fn zygote_on(frames: Vec<Vec<u8>>, ends: Ends) -> (Zygote, mpsc::Receiver<Option<File>>) {
+    fn zygote_on(frames: Vec<Vec<u8>>, ends: Ends) -> (Zygote, mpsc::Receiver<Option<[File; 2]>>) {
         let (frames_in, frames_out) = pipe().expect("a pipe opens");
-        let (tests_in, tests_out) = pipe().expect("a pipe opens");
+        // A pipe takes an ask while any process holds a copy of its read end. A
+        // socket that is shut down for writing takes none:
+        // <https://pubs.opengroup.org/onlinepubs/9799919799/functions/write.html>
+        let (tests_in, tests_out) = UnixStream::pair().expect("a pair of sockets opens");
+        let asking = tests_out.try_clone().expect("the socket gives a copy");
         let (sender_done, sent) = mpsc::channel();
         std::thread::spawn(move || {
-            let mut asks = File::from(tests_in);
+            let mut asks = File::from(OwnedFd::from(tests_in));
             let mut sending = File::from(frames_out);
             let mut write_each = || {
                 for frame in &frames {
@@ -829,6 +836,7 @@ mod tests {
             };
             let held = match ends {
                 Ends::Never => {
+                    drop(asking);
                     write_each();
                     drop(io::copy(&mut asks, &mut io::sink()));
                     drop(sending);
@@ -836,20 +844,24 @@ mod tests {
                 }
                 Ends::BeforeTheReplay => {
                     drop(Message::read(&mut asks));
-                    drop(asks);
+                    asking
+                        .shutdown(Shutdown::Write)
+                        .expect("the socket shuts down");
                     write_each();
-                    Some(sending)
+                    Some([asks, sending])
                 }
                 Ends::AfterItsFrames => {
+                    drop(asking);
                     write_each();
                     drop(sending);
                     drop(io::copy(&mut asks, &mut io::sink()));
                     None
                 }
                 Ends::BeforeTheAsk => {
-                    drop(asks);
-                    drop(sending);
-                    None
+                    asking
+                        .shutdown(Shutdown::Write)
+                        .expect("the socket shuts down");
+                    Some([asks, sending])
                 }
             };
             sender_done.send(held).ok();
@@ -857,7 +869,7 @@ mod tests {
         let zygote = Zygote {
             // No child has this pid, so a wait for it returns at once.
             pid: libc::pid_t::MAX,
-            tests: Some(File::from(tests_out)),
+            tests: Some(File::from(OwnedFd::from(tests_out))),
             frames: File::from(frames_in),
             reaped: None,
             named: false,
@@ -1362,7 +1374,7 @@ mod tests {
     /// Runs the case `test_one` on the stand-in `zygote`, whose receiver it
     /// holds, and gives what `run_to_the_end` gives.
     fn to_the_end(
-        (mut zygote, _sent): (Zygote, mpsc::Receiver<Option<File>>),
+        (mut zygote, _sent): (Zygote, mpsc::Receiver<Option<[File; 2]>>),
     ) -> (Result<Kind, String>, Option<(String, bool)>) {
         let (done, ran) = mpsc::channel();
         std::thread::spawn(move || {
@@ -1437,8 +1449,9 @@ mod tests {
     #[test]
     fn a_module_process_that_no_longer_reads_the_ask_of_a_test_gives_an_end_that_the_case_named() {
         let (zygote, sent) = zygote_on(Vec::new(), Ends::BeforeTheAsk);
-        sent.recv_timeout(Duration::from_secs(10))
-            .expect("the stand-in closes its pipes");
+        let _held = sent
+            .recv_timeout(Duration::from_secs(10))
+            .expect("the stand-in ends");
         assert_eq!(
             to_the_end((zygote, sent)),
             (the_end(), Some((format!("project error: {ENDED}"), true))),
