@@ -112,6 +112,62 @@ rerun 1 blocked: purba @.purba/failed.q
 LINES
 }
 
+@test "after a refused fork, the next test still ignores SIGCHLD as its module does" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  # The hook runs in the zygote after the refused fork, and removes the file that refuses the next.
+  printf '%s\n' 'import ctypes' 'import os' 'import signal' 'from pathlib import Path' '' \
+    'libc = ctypes.CDLL(None)' 'signal.signal(signal.SIGCHLD, signal.SIG_IGN)' \
+    'Path("refuse").touch()' \
+    'os.register_at_fork(after_in_parent=lambda: Path("refuse").unlink(missing_ok=True))' '' '' \
+    'def handler():' '    action = ctypes.create_string_buffer(256)' \
+    '    libc.sigaction(signal.SIGCHLD, None, action)' \
+    '    return ctypes.c_void_p.from_buffer(action).value' '' '' \
+    'def test_refused():' '    assert 1 == 1' '' '' \
+    'def test_next():' '    assert handler() == 1' >test_arm.py
+
+  run -4 --separate-stderr refusing
+  check <<LINES
+test_arm.py::test_refused project error: purba cannot fork: ${EAGAIN}
+test_arm.py::test_next passed
+2 cases: 1 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+}
+
+@test "a refused fork names its own error, and not that of a hook after it" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  # The hook makes a call of the system fail, and raises nothing.
+  printf '%s\n' 'import os' \
+    'os.register_at_fork(after_in_parent=lambda: os.path.exists("absent"))' \
+    'open("refuse", "w").close()' 'def test_one():' '    assert 1 == 1' >test_arm.py
+
+  run -4 --separate-stderr refusing
+  check <<LINES
+test_arm.py::test_one project error: purba cannot fork: ${EAGAIN}
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+}
+
+@test "after a refused fork, a child that the test forks has the handlers it has without purba" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  # The test forks as its process ends, after purba's refused fork of a reader.
+  printf '%s\n' 'import atexit' 'import os' 'import signal' 'from pathlib import Path' '' '' \
+    'def forks():' '    Path("refuse").unlink()' '    child = os.fork()' '    if child == 0:' \
+    '        Path("handler").write_text(repr(signal.getsignal(signal.SIGTERM)))' \
+    '        os._exit(0)' '    os.waitpid(child, 0)' '' '' \
+    'def test_one():' '    atexit.register(forks)' '    Path("refuse").touch()' \
+    '    assert 1 == 2' '    assert 2 == 2' >test_arm.py
+
+  run -4 --separate-stderr refusing
+  check <<LINES
+test_arm.py::test_one project error: purba cannot fork to read an expectation alone: ${EAGAIN}
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  diff -u - handler < <(printf '<Handlers.SIG_DFL: 0>')
+}
+
 @test "a refused fork of a replay, while a thread is alive, is a project error" {
   cd "${BATS_TEST_TMPDIR:?set by bats}"
   printf '%s\n' 'import threading' 'def test_one():' \

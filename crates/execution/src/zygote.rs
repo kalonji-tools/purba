@@ -11,23 +11,22 @@
 use std::fs::File;
 use std::io::{self, ErrorKind};
 use std::os::fd::OwnedFd;
-use std::sync::OnceLock;
 
 use purba_assertion::Verdict;
 use purba_fixtures::Changed;
 
 use crate::facts::{Called, Facts, Line};
-use crate::fork::{Forked, fork_followed, gone, hold, lost, wait, waiting};
 use crate::forked;
 use crate::frame::Message;
 use crate::interrupt::Window;
 use crate::order::{Case, Decided, Refusal};
-use crate::{Error, Module, Outcome, Purba, Suppressed, interrupt, outcome};
+use crate::process::{Child, Forked, Role, fork, gone, lost, waiting};
+use crate::{Error, Module, Outcome, Purba, Suppressed, interrupt, outcome, process};
 
 /// A zygote that purba forked, seen from purba. A dropped zygote ends, and
 /// purba waits for it.
 pub struct Zygote {
-    pid: libc::pid_t,
+    child: Child,
     tests: Option<File>,
     frames: File,
     /// The wait status of the zygote, once purba reaped it.
@@ -215,26 +214,21 @@ impl Purba<'_> {
         let fork_error = |error: io::Error| Error::project(format!("purba cannot fork: {error}"));
         let (tests_in, tests_out) = pipe().map_err(fork_error)?;
         let (frames_in, frames_out) = pipe().map_err(fork_error)?;
-        let inherited = *INHERITED.get_or_init(hold);
-        match fork_followed(self.py).map_err(fork_error)? {
+        match fork(self.py, Role::Zygote).map_err(fork_error)? {
             Forked::Child => forked::zygote(
                 self,
                 module,
                 load,
-                &inherited,
                 (tests_in, tests_out),
                 (frames_in, frames_out),
             ),
-            Forked::Parent(pid) => {
-                interrupt::follow_zygote(pid);
-                Ok(Zygote {
-                    pid,
-                    tests: Some(File::from(tests_out)),
-                    frames: File::from(frames_in),
-                    reaped: None,
-                    named: false,
-                })
-            }
+            Forked::Parent(child) => Ok(Zygote {
+                child,
+                tests: Some(File::from(tests_out)),
+                frames: File::from(frames_in),
+                reaped: None,
+                named: false,
+            }),
         }
     }
 }
@@ -288,11 +282,11 @@ impl Zygote {
         loop {
             match self.next() {
                 Ok(Message::Kept(signum)) => interrupt::adopt(signum),
-                Ok(Message::Forked(pid)) => interrupt::follow_test(pid),
-                Ok(Message::Reader(pid)) => interrupt::follow_reader(pid),
+                Ok(Message::Forked(pid)) => process::follow_test(pid),
+                Ok(Message::Reader(pid)) => process::follow_reader(pid),
                 Ok(message) => return Ok(message),
                 Err(unreadable) => {
-                    interrupt::follow_test(0);
+                    process::follow_test(0);
                     return Err((unreadable, self.abandon()));
                 }
             }
@@ -479,7 +473,7 @@ impl Zygote {
         sent.end = loop {
             match self.own() {
                 Ok(Message::Ended(status)) => {
-                    interrupt::follow_test(0);
+                    process::follow_test(0);
                     break Ok(status);
                 }
                 Ok(Message::Facts(found)) => sent.facts = Some(*found),
@@ -631,10 +625,9 @@ impl Zygote {
         if let Some(status) = self.reaped {
             return status;
         }
-        // Only a pid that is no child, as a stand-in zygote of the tests has, fails the wait.
-        let status = wait(self.pid).unwrap_or(0);
+        // A wait that fails gives no status, as for the stand-in zygote of a test.
+        let status = self.child.wait().unwrap_or(0);
         self.reaped = Some(status);
-        interrupt::follow_zygote(0);
         status
     }
 }
@@ -666,13 +659,6 @@ fn pipe() -> io::Result<(OwnedFd, OwnedFd)> {
 /// the process sent its facts or an error.
 const REAPED: &str = "[reaped] a wait in the module took the test's process that purba forked; \
                       leave purba's children unwaited";
-
-/// The action of `SIGCHLD` that purba's own process started with, which each
-/// zygote puts back. purba's own process keeps the default from its first
-/// zygote on, since Linux keeps an ignored `SIGCHLD` across `exec`, which
-/// POSIX leaves to each system:
-/// <https://pubs.opengroup.org/onlinepubs/9799919799/functions/exec.html>
-static INHERITED: OnceLock<libc::sigaction> = OnceLock::new();
 
 #[cfg(test)]
 #[expect(
@@ -842,8 +828,7 @@ mod tests {
             sender_done.send(held).ok();
         });
         let zygote = Zygote {
-            // No child has this pid, so a wait for it returns at once.
-            pid: libc::pid_t::MAX,
+            child: Child::none(),
             tests: Some(File::from(OwnedFd::from(tests_out))),
             frames: File::from(frames_in),
             reaped: None,

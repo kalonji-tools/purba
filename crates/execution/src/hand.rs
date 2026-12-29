@@ -15,7 +15,7 @@ use purba_config::FromRoot;
 use purba_errors::{Error, Outcome, Suppressed};
 use purba_fixtures::Changed;
 
-use crate::fork::waiting;
+use crate::process::waiting;
 use crate::{End, Gave, Marks, Module, Purba, Ran, Started, Step, Stop, Zygote};
 
 /// A selected test, as its caller hands it: its identity, which comes back

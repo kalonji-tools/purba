@@ -4,7 +4,6 @@
 
 use std::cell::RefCell;
 use std::fs::File;
-use std::io;
 use std::ops::{ControlFlow, Range};
 use std::os::fd::OwnedFd;
 use std::panic::AssertUnwindSafe;
@@ -20,8 +19,8 @@ use purba_errors::{Shown, catch, panic};
 use purba_fixtures::Changed;
 
 use crate::facts::{Called, Expectation, Facts, Line, Step};
-use crate::fork::{Forked, flush, fork, fork_followed, hold, pid, restore, wait, waiting};
 use crate::frame::Message;
+use crate::process::{Forked, Role, flush, fork, pid, waiting};
 use crate::step::{Gives, Met};
 use crate::{
     Error, Module, Purba, caught, descriptors, error, interrupt, mappings, paths, step, thread,
@@ -35,11 +34,9 @@ pub fn zygote(
     purba: &Purba<'_>,
     module: &Module,
     load: bool,
-    inherited: &libc::sigaction,
     (tests_in, tests_out): (OwnedFd, OwnedFd),
     (frames_in, frames_out): (OwnedFd, OwnedFd),
 ) -> ! {
-    restore(inherited);
     drop((tests_out, frames_in));
     // The life of the child unwinds a panic before it reaches this frame, so
     // the error goes on a copy of the pipe.
@@ -117,14 +114,12 @@ fn live_as_zygote(
             }
             _ => break,
         };
-        let held = hold();
-        let forked = match way {
-            Way::Test => fork_followed(py),
-            Way::Replay(_) => fork(py),
+        let role = match way {
+            Way::Test => Role::Test,
+            Way::Replay(_) => Role::Replay,
         };
-        match forked {
+        match fork(py, role) {
             Ok(Forked::Child) => {
-                restore(&held);
                 drop(tests);
                 live_as_child(
                     py,
@@ -135,20 +130,14 @@ fn live_as_zygote(
                     frames,
                 )
             }
-            Ok(Forked::Parent(pid)) => {
-                let waited = waiting(py, || wait(pid));
-                restore(&held);
-                match waited {
-                    Ok(status) => send(&mut frames, &Message::Ended(status)),
-                    Err(error) if reaped(&error) => {
-                        send(&mut frames, &Message::Taken);
-                        send(&mut frames, &Message::Ended(0));
-                    }
-                    Err(error) => panic!("purba cannot wait for its child {pid}: {error}"),
+            Ok(Forked::Parent(child)) => {
+                let status = waiting(py, || child.wait());
+                if status.is_none() {
+                    send(&mut frames, &Message::Taken);
                 }
+                send(&mut frames, &Message::Ended(status.unwrap_or(0)));
             }
             Err(error) => {
-                restore(&held);
                 let refusal = match way {
                     Way::Replay(_) => Message::Refused(format!("{CANNOT_READ}: {error}")),
                     Way::Test => {
@@ -479,12 +468,6 @@ static STARTED: Mutex<Held> = Mutex::new(Held {
     mappings: None,
 });
 
-/// Whether another wait took the child: a wait of the test, or of its module,
-/// that waits for any child.
-fn reaped(error: &io::Error) -> bool {
-    error.raw_os_error() == Some(libc::ECHILD)
-}
-
 /// Names what a case replaced since the filters were last held: a hook of the
 /// process or the warning filters, as the hook names them, or else the events
 /// of the watch of the paths. Gives `None` when it replaced none.
@@ -570,10 +553,8 @@ fn read(py: Python<'_>, later: Range<usize>) -> Alone {
         if interrupt::first() != 0 {
             break;
         }
-        let held = hold();
-        let pid = match fork(py) {
+        let reader = match fork(py, Role::Reader) {
             Ok(Forked::Child) => {
-                restore(&held);
                 // Python's hooks drop an interrupt that arrived during the fork,
                 // and this process ignores each later one.
                 if interrupt::first() != 0 {
@@ -582,25 +563,18 @@ fn read(py: Python<'_>, later: Range<usize>) -> Alone {
                 READERS.tell(case, pid());
                 return Alone::Reader(index);
             }
-            Ok(Forked::Parent(pid)) => pid,
+            Ok(Forked::Parent(reader)) => reader,
             Err(error) => {
-                restore(&held);
                 let refused = Stop::Refused(format!("{CANNOT_READ}: {error}"));
                 return Alone::Read(verdicts, Some(refused));
             }
         };
-        interrupt::follow_reader(pid);
-        let waited = waiting(py, || wait(pid));
-        interrupt::follow_reader(0);
+        let status = waiting(py, || reader.wait());
         READERS.tell(case, 0);
-        restore(&held);
-        match waited {
-            Ok(status) => verdicts.push((index, verdict(status))),
-            Err(error) if reaped(&error) => {
-                return Alone::Read(verdicts, Some(Stop::Reaped(index)));
-            }
-            Err(error) => panic!("purba cannot wait for the reader {pid}: {error}"),
-        }
+        let Some(status) = status else {
+            return Alone::Read(verdicts, Some(Stop::Reaped(index)));
+        };
+        verdicts.push((index, verdict(status)));
     }
     Alone::Read(verdicts, None)
 }
@@ -1336,18 +1310,17 @@ mod tests {
     use std::os::fd::OwnedFd;
     use std::sync::PoisonError;
 
-    use purba_assertion::{Alone, Ends, Readers, Verdict};
+    use purba_assertion::{Alone, Ends, Readers, Stop, Verdict};
     use pyo3::Python;
 
     use super::{Held, READERS, STARTED, grew, read};
     use crate::descriptors::Descriptor;
-    use crate::fork::pid;
     use crate::frame::Message;
-    use crate::interrupt;
     use crate::mappings::Mapping;
+    use crate::process::{self, pid};
 
     // One test checks the verdict and the pid, since the tests of this crate
-    // share the pid that `interrupt` keeps, and can run at once.
+    // share the pid that `process` keeps, and can run at once.
     #[test]
     fn the_process_that_forks_a_reader_gets_its_verdict_and_forgets_its_pid() {
         let (mut told, frames) = std::io::pipe().expect("a pipe opens");
@@ -1356,6 +1329,16 @@ mod tests {
         let alone = Python::attach(|py| match read(py, 1..2) {
             Alone::Reader(_) => READERS.end(Verdict::Fails),
             alone => alone,
+        });
+        let taken = Python::attach(|py| {
+            let hook = c"import os
+left = [1]
+os.register_at_fork(after_in_parent=lambda: left and left.pop() and os.waitpid(-1, 0))";
+            py.run(hook, None, None).expect("the hook registers");
+            match read(py, 2..3) {
+                Alone::Reader(_) => READERS.end(Verdict::Fails),
+                alone => alone,
+            }
         });
         // The pipe ends once no process holds its write end.
         drop(
@@ -1378,12 +1361,17 @@ mod tests {
             Alone::Read(vec![(1, Verdict::Fails)], None),
             "the process that forked the reader gets the reader's verdict"
         );
+        assert_eq!(
+            taken,
+            Alone::Read(Vec::new(), Some(Stop::Reaped(2))),
+            "a wait in a hook took the second reader"
+        );
         assert!(
-            matches!(pids[..], [reader, 0] if reader > 0),
-            "purba hears the pid of the reader, then 0 once it ended: {pids:?}"
+            matches!(pids[..], [reader, 0, taken, 0] if reader > 0 && taken > 0),
+            "purba hears the pid of each reader, then 0 once it ended: {pids:?}"
         );
         assert_eq!(
-            interrupt::reader(),
+            process::reader(),
             0,
             "the process that forked the reader forgets its pid once it ended"
         );

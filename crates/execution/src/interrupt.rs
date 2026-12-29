@@ -33,6 +33,8 @@ use pyo3::sync::PyOnceLock;
 use pyo3::types::{PyAnyMethods, PyCFunction, PyDict, PyDictMethods};
 use pyo3::{Bound, Py, PyAny, PyResult, Python, pyclass, pymethods};
 
+use crate::process::{self, forward, is_purba};
+
 /// The number of the first signal that the signal handler took, or 0.
 static KEPT: AtomicI32 = AtomicI32::new(0);
 
@@ -94,20 +96,6 @@ static FUNCTIONS: PyOnceLock<Functions> = PyOnceLock::new();
 /// Whether the case that runs met the first interrupt before its replays, as
 /// `meet` says. purba and the zygote each keep it, and a replay inherits it.
 static MET: AtomicBool = AtomicBool::new(false);
-
-/// The pid of purba, which `install` keeps. A zygote and a test's process
-/// inherit it, so each knows that it is not purba.
-static PURBA: AtomicI32 = AtomicI32::new(0);
-
-/// The pid of the zygote that runs now, or 0.
-static ZYGOTE: AtomicI32 = AtomicI32::new(0);
-
-/// The pid of the test's process that runs now, or 0.
-static TEST: AtomicI32 = AtomicI32::new(0);
-
-/// The pid of the reader that runs now, the process that reads one expectation
-/// alone, or 0. purba and the test's process each keep it.
-static READER: AtomicI32 = AtomicI32::new(0);
 
 /// The settings of the terminal on stdin as purba started in its foreground.
 static TERMINAL: OnceLock<libc::termios> = OnceLock::new();
@@ -365,43 +353,10 @@ fn end_by(signum: libc::c_int) -> ! {
     }
 }
 
-/// Whether this process is purba, and not a zygote or a test's process.
-fn is_purba() -> bool {
-    PURBA.load(Ordering::SeqCst) == crate::fork::pid()
-}
-
-/// Sends `signum` from purba to the test's process that runs now, or else to
-/// the zygote. The test's process sends it to its reader.
-fn forward(signum: libc::c_int) {
-    let pid = if is_purba() {
-        match TEST.load(Ordering::SeqCst) {
-            0 => ZYGOTE.load(Ordering::SeqCst),
-            test => test,
-        }
-    } else {
-        READER.load(Ordering::SeqCst)
-    };
-    if pid > 0 {
-        // SAFETY: `kill` takes a pid that purba forked, and a signal that the
-        // kernel sent.
-        unsafe { libc::kill(pid, signum) };
-    }
-}
-
-/// Kills the test's process, the zygote and the reader that run now. The
-/// test's process goes first, so that it forks no further reader. If it killed
-/// one, this function also puts back the settings of the terminal.
+/// Calls `kill_each`, and puts back the settings of the terminal if it killed a
+/// process.
 fn end_children() {
-    let mut killed = false;
-    for child in [&TEST, &ZYGOTE, &READER] {
-        let pid = child.load(Ordering::SeqCst);
-        if pid > 0 {
-            // SAFETY: `kill` takes a pid that purba forked.
-            unsafe { libc::kill(pid, libc::SIGKILL) };
-            killed = true;
-        }
-    }
-    if killed {
+    if process::kill_each() {
         put_back_terminal();
     }
 }
@@ -506,28 +461,9 @@ pub fn adopt(signum: i32) {
     }
 }
 
-/// Keeps `pid` as the zygote that runs now, or 0 once it ended. A first interrupt
-/// that arrived before this call found no zygote to go to, so the zygote gets it
-/// here.
-pub fn follow_zygote(pid: libc::pid_t) {
-    ZYGOTE.store(pid, Ordering::SeqCst);
-    let signum = ARRIVED.load(Ordering::SeqCst);
-    if signum != 0 && pid != 0 {
-        forward(signum);
-    }
-}
-
-/// Keeps `pid` as the test's process that runs now, or 0 once it ended. A
-/// test's process that starts has no reader yet, and one that ended has none. A
-/// first interrupt that arrived before this call went to the zygote, so the
-/// test's process gets it here. A replay does not, when its case met it.
-pub fn follow_test(pid: libc::pid_t) {
-    TEST.store(pid, Ordering::SeqCst);
-    READER.store(0, Ordering::SeqCst);
-    let signum = ARRIVED.load(Ordering::SeqCst);
-    if signum != 0 && pid != 0 && !met() {
-        forward(signum);
-    }
+/// The first interrupt signal that arrived, or 0.
+pub fn arrived() -> i32 {
+    ARRIVED.load(Ordering::SeqCst)
 }
 
 /// Notes that the case met the first interrupt before its replays. The case
@@ -540,23 +476,6 @@ pub fn meet() {
 /// Whether `meet` noted that the case met the first interrupt.
 pub fn met() -> bool {
     MET.load(Ordering::SeqCst)
-}
-
-/// Keeps `pid` as the reader that runs now, or 0 once it ended. In the test's
-/// process, a first interrupt that arrived before this call found no reader to
-/// go to, so the reader gets it here.
-pub fn follow_reader(pid: libc::pid_t) {
-    READER.store(pid, Ordering::SeqCst);
-    let signum = ARRIVED.load(Ordering::SeqCst);
-    if signum != 0 && !is_purba() {
-        forward(signum);
-    }
-}
-
-/// The pid that `follow_reader` keeps.
-#[cfg(test)]
-pub fn reader() -> libc::pid_t {
-    READER.load(Ordering::SeqCst)
 }
 
 /// The address of this thread's `errno`.
@@ -613,7 +532,7 @@ pub fn install() -> PyResult<()> {
     Python::initialize();
     RUNNING.store(true, Ordering::SeqCst);
     keep_terminal();
-    let _ = PURBA.compare_exchange(0, crate::fork::pid(), Ordering::SeqCst, Ordering::SeqCst);
+    process::keep_purba();
     Python::attach(|py| {
         let signal = py.import("_signal")?;
         let handler = SIGNAL_HANDLER.get_or_try_init(py, || {
@@ -681,7 +600,7 @@ pub fn install() -> PyResult<()> {
 /// to give back, and keeps purba's. A zygote and a test's process, which purba
 /// forks itself, keep purba's signal handlers.
 fn give_back_in_child(py: Python<'_>) -> PyResult<()> {
-    if crate::fork::own() {
+    if process::own() {
         return Ok(());
     }
     let (Some(handler), Some(functions)) = (SIGNAL_HANDLER.get(py), FUNCTIONS.get(py)) else {

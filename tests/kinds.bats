@@ -639,6 +639,71 @@ LINES
   [[ -z "${stderr}" ]]
 }
 
+@test "a module that ignores SIGCHLD as it loads still ignores it in a replay and each later test" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  # The descriptor that the test opens makes a replay read its second expectation.
+  printf '%s\n' 'import ctypes' 'import os' 'import signal' '' 'libc = ctypes.CDLL(None)' \
+    'signal.signal(signal.SIGCHLD, signal.SIG_IGN)' '' '' \
+    'def handler():' '    action = ctypes.create_string_buffer(256)' \
+    '    libc.sigaction(signal.SIGCHLD, None, action)' \
+    '    return ctypes.c_void_p.from_buffer(action).value' '' '' \
+    'def test_keeps_its_setting():' '    os.open(os.devnull, os.O_RDONLY)' \
+    '    got = handler()' '    assert got == 1' '    assert handler() == 1' '' '' \
+    'def test_next():' '    assert handler() == 1' >test_setting.py
+
+  run -0 --separate-stderr purba test_setting.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_setting.py::test_keeps_its_setting passed
+test_setting.py::test_next passed
+2 cases: 2 passed
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a replay with no verdict, in a module that ignores SIGCHLD, reads as in one that does not" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  # The test's process writes the flag, so only the replay ends itself before its verdict.
+  printf '%s\n' 'import os' 'import signal' 'signal.signal(signal.SIGCHLD, signal.SIG_IGN)' \
+    '' '' 'def test_replayed():' '    replay = os.path.exists("flag")' \
+    '    open("flag", "w").close()' '    held = os.open(os.devnull, os.O_RDONLY)' \
+    '    os.kill(os.getpid(), [0, signal.SIGKILL][replay])' \
+    '    assert held > 0' '    assert held > 1' >test_ends.py
+
+  run -4 --separate-stderr purba test_ends.py
+
+  local differ='holds after the expectations before it, and raises when read alone'
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_ends.py::test_replayed project error: [readings-differ] assert held > 1 ${differ}
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "after a wait of the module takes a test's process, the next test still ignores SIGCHLD" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import ctypes' 'import os' 'import signal' '' 'libc = ctypes.CDLL(None)' \
+    'signal.signal(signal.SIGCHLD, signal.SIG_IGN)' 'forks = []' '' '' \
+    'def handler():' '    action = ctypes.create_string_buffer(256)' \
+    '    libc.sigaction(signal.SIGCHLD, None, action)' \
+    '    return ctypes.c_void_p.from_buffer(action).value' '' '' \
+    'def reap_the_first_fork():' '    forks.append(1)' '    if len(forks) == 1:' \
+    '        os.waitpid(-1, 0)' '' '' \
+    'os.register_at_fork(after_in_parent=reap_the_first_fork)' '' '' \
+    'def test_taken():' '    assert 1 == 1' '' '' \
+    'def test_next():' '    assert handler() == 1' >test_taken.py
+
+  run -0 --separate-stderr purba test_taken.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_taken.py::test_taken passed
+test_taken.py::test_next passed
+2 cases: 2 passed
+LINES
+  [[ -z "${stderr}" ]]
+}
+
 @test "a run that starts with SIGCHLD ignored still ignores it in each test's process" {
   cd "${BATS_TEST_TMPDIR:?set by bats}"
   printf '%s\n' 'import ctypes' 'import signal' '' 'libc = ctypes.CDLL(None)' '' '' \
@@ -646,12 +711,14 @@ LINES
     '    libc.sigaction(signal.SIGCHLD, None, action)' \
     '    return ctypes.c_void_p.from_buffer(action).value' '' '' \
     'def test_inherits():' '    got = handler()' '    assert got == 1' >test_run_ignores.py
+  cp test_run_ignores.py test_second_module.py
 
-  run -0 --separate-stderr ignoring_sigchld purba test_run_ignores.py
+  run -0 --separate-stderr ignoring_sigchld purba
 
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_run_ignores.py::test_inherits passed
-1 case: 1 passed
+test_second_module.py::test_inherits passed
+2 cases: 2 passed
 LINES
   [[ -z "${stderr}" ]]
 }

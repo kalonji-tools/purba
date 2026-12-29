@@ -76,3 +76,35 @@ reason = "only execution steps a run; call `purba_execution::hand`"
 [[disallowed-methods]]
 path = "purba_execution::zygote::Zygote::run"
 reason = "only execution steps a run; call `purba_execution::hand`"
+
+# Functions of `libc` that fork, signal another process or wait for one.
+#
+#   the decision:  docs/decisions/execution-stays-one-part-with-a-module-for-each-job.md
+
+[[disallowed-methods]]
+path = "libc::fork"
+reason = "only the module `process` of purba-execution forks"
+
+[[disallowed-methods]]
+path = "libc::kill"
+reason = "only the module `process` of purba-execution signals another process"
+
+[[disallowed-methods]]
+path = "libc::killpg"
+reason = "only the module `process` of purba-execution signals another process"
+
+[[disallowed-methods]]
+path = "libc::wait"
+reason = "only the module `process` of purba-execution waits for a process"
+
+[[disallowed-methods]]
+path = "libc::wait4"
+reason = "only the module `process` of purba-execution waits for a process"
+
+[[disallowed-methods]]
+path = "libc::waitid"
+reason = "only the module `process` of purba-execution waits for a process"
+
+[[disallowed-methods]]
+path = "libc::waitpid"
+reason = "only the module `process` of purba-execution waits for a process"

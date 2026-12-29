@@ -10,7 +10,7 @@ use purba_assertion::Verdict;
 use purba_errors::Shown;
 
 use crate::facts::{Called, Facts, How};
-use crate::fork::{gone, lost};
+use crate::process::{gone, lost};
 use crate::{Error, ErrorKind, Kind, Quote, SUPPRESSIBLE, Suppressed, Warning};
 
 /// What a case met: its facts, and what the test's process and purba's

@@ -25,6 +25,10 @@ const NO_CHILD: (i32, Option<i32>) = (-1, Some(libc::ECHILD));
 
 /// Hands the module, and breaks at the first thing that `stop` picks. Gives
 /// the flow that `hand` returns, and what `waitpid` gives right after it.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the test asks whether `hand` left a process that nothing waited for"
+)]
 fn handed(stop: fn(&Handed<Named>) -> bool) -> (ControlFlow<()>, (i32, Option<i32>)) {
     let flow = hand_common::hand(
         vec![module("test_thread.py", TEST_THREAD, &["test_one"])],

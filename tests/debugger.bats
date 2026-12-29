@@ -356,6 +356,56 @@ SEEN
   [[ "${output}" == *'1 case: 1 passed' ]] || false
 }
 
+@test "an os.fork that forks nothing gives a project error" {
+  mkdir forks_nothing
+  printf '%s\n' 'import os' 'os.fork = lambda: 0' >forks_nothing/sitecustomize.py
+  printf '%s\n' 'def test_one():' '    assert 1 == 2' >test_unforked.py
+
+  PYTHONPATH="${PWD}/forks_nothing" run -4 --separate-stderr purba test_unforked.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_unforked.py project error: its process exited 0 before its load ended
+test_unforked.py::test_one blocked: test_unforked.py did not load
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+}
+
+@test "an os.fork that forks the zygote alone gives each test a project error" {
+  mkdir forks_once
+  printf '%s\n' 'import os' 'forks = [os.fork]' \
+    'os.fork = lambda: forks.pop()() if forks else 0' >forks_once/sitecustomize.py
+  printf '%s\n' 'def test_one():' '    assert 1 == 2' 'def test_two():' '    assert 1 == 1' \
+    >test_unforked.py
+
+  PYTHONPATH="${PWD}/forks_once" run -4 --separate-stderr purba test_unforked.py
+
+  local reaped="project error: [reaped] a wait in the module took the test's process"
+  reaped+=" that purba forked; leave purba's children unwaited"
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_unforked.py::test_one ${reaped}
+test_unforked.py::test_two ${reaped}
+2 cases: 2 blocked; 2 project errors
+rerun 2 blocked: purba @.purba/failed.q
+LINES
+}
+
+@test "an os.fork that gives 0 for a zygote that runs changes no line" {
+  mkdir gives_0
+  # The first call is purba's own fork, of the zygote.
+  printf '%s\n' 'import os' 'fork, calls = os.fork, []' 'def gives():' '    calls.append(1)' \
+    '    child = fork()' '    return child if calls[1:] else 0' 'os.fork = gives' \
+    >gives_0/sitecustomize.py
+  printf '%s\n' 'def test_one():' '    assert 1 == 2' 'def test_two():' '    assert 1 == 1' \
+    >test_unnamed.py
+  run -1 --separate-stderr purba test_unnamed.py
+  local plain=${output}
+
+  PYTHONPATH="${PWD}/gives_0" run -1 --separate-stderr purba test_unnamed.py
+
+  diff -u <(printf '%s\n' "${plain}") <(printf '%s\n' "${output}")
+}
+
 @test "a SIGTERM as a module loads ends the run by SIGTERM, though a debugger replaces os.fork" {
   follow
   run -143 --separate-stderr purba test_term.py

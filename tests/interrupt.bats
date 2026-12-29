@@ -1995,6 +1995,47 @@ LINES
   [[ ! -e loaded ]] || false
 }
 
+@test "an interrupt that reaches purba alone stops the load after a module whose process died" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  # The parent of the test is the zygote, and the parent of a load is purba.
+  printf '%s\n' 'import os' 'import signal' 'def test_one():' \
+    '    os.kill(os.getppid(), signal.SIGKILL)' '    assert 1 == 1' >test_dies.py
+  printf '%s\n' 'import os' 'import signal' 'import time' 'from pathlib import Path' \
+    'os.kill(os.getppid(), signal.SIGTERM)' 'time.sleep(1)' 'Path("loaded").touch()' \
+    'def test_one():' '    assert 1 == 1' >test_load.py
+
+  run -143 --separate-stderr purba
+
+  [[ "${output}" == *'1 unreached'* ]] || false
+  [[ ! -e loaded ]] || false
+}
+
+@test "a test that ran purba itself still gets one interrupt from a signal that reaches it twice" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  mkdir inner
+  cp pyproject.toml inner
+  printf '%s\n' 'def test_one():' '    assert 1 == 1' >inner/test_inner.py
+  # A module of its own calls purba, since a test that reads `purba._main` gets a notice.
+  printf '%s\n' 'import os' 'import sys' 'import purba' 'def run():' '    os.chdir("inner")' \
+    '    sys.argv[1:] = ["test_inner.py"]' '    code = purba._main()' '    os.chdir("..")' \
+    '    return code' >nested.py
+  printf '%s\n' 'import os' 'import signal' 'import time' 'from pathlib import Path' \
+    'import nested' 'def test_one():' '    code = nested.run()' '    try:' \
+    '        os.kill(os.getpid(), signal.SIGTERM)' '        time.sleep(5)' '    finally:' \
+    '        os.kill(os.getpid(), signal.SIGTERM)' '        time.sleep(0.2)' \
+    '        Path("finished").touch()' '    assert code == 0' >test_outer.py
+
+  PYTHONPATH="${PWD}" run -143 --separate-stderr purba test_outer.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_inner.py::test_one passed
+1 case: 1 passed
+test_outer.py::test_one interrupted
+1 case: 1 interrupted
+LINES
+  [[ -e finished ]] || false
+}
+
 # Writes `struck.py`. `strike(<module>, <name>)` makes the process that next looks
 # <name> up in <module> send itself SIGTERM, once. The file `struck` then exists. With
 # `armed`, it does so only once the file <armed> exists.
