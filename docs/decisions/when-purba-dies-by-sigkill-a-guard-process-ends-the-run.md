@@ -79,7 +79,7 @@ sequenceDiagram
 
 The guard works in this way:
 
-- **It runs no Python, and blocks each signal that it can.** So a Ctrl-C does not end it.
+- **It runs no Python, and blocks each signal that it can block, except SIGTSTP.** So a Ctrl-C does not end it. A Ctrl-Z stops it and its clock with the rest of the run.
 - **It reads a pipe whose write end only purba holds.** This pipe ends only when purba ends. The pipe of test names cannot show that purba ended, because purba closes it as each module ends ([`zygote.rs` L641-L644 at `70e222b2`](https://github.com/kalonji-tools/purba/blob/70e222b2/crates/execution/src/zygote.rs#L641-L644)).
 - **It holds the pid of each holder, the zygote, each test's process, each [replay](../../CONTEXT.md#replay) and each fork that reads one expectation alone.** It holds the pid of each process that holds a `Shared` stock too, as [the cases of a run can share one stock](the-cases-of-a-run-can-share-one-stock.md#decision-outcome) says. When purba ended and none of them is alive, it ends at once.
 - **When purba ended, the guard sends each of them SIGTERM, which each takes as a first interrupt.** [An interrupt stops the run, and a second one exits at once](an-interrupt-stops-the-run-and-a-second-one-exits-at-once.md#decision-outcome) says what a first interrupt does. After 10 s, the guard sends SIGKILL to each one still alive.
@@ -93,7 +93,7 @@ The guard works in this way:
 - **A test that hangs in C code, or that blocks SIGTERM, lives up to 10 s more, and then its stock stays changed.** The next run can fail on it.
 - **After the guard's SIGKILL, each child of the test lives on, and the case's temporary directory stays.**
 - **The case's temporary directory may stay after SIGTERM too.** [Fixtures undoes only a stock, even after a first interrupt](fixtures-undoes-only-a-stock-even-after-a-first-interrupt.md#decision-outcome) says that purba removes the directory once the case's process ends. A judgement: a dead purba removes nothing, so the directory stays.
-- **Without its guard, a run whose purba dies by SIGKILL leaves its processes alive, as on `main`.** The operating system can refuse the guard, and something can kill it. No line says that the run has no guard. No run killed the guard, and no run killed purba after a refused guard. So it is a judgement that the processes then stay alive.
+- **Without its guard, a run whose purba dies by SIGKILL leaves its processes alive, as on `main`.** The operating system can refuse the guard, and something can kill it. No line says that the run has no guard. No run looked at what stays alive when purba dies after its guard. So it is a judgement that the processes then stay alive.
 - **The guard can signal a process that is not of the run.** Between the end of a process and the guard's next look at its pid, the operating system can give that pid to another process. That is a judgement.
 - **No run used a grace of 10 s.** Each run of the prototype used a shorter one.
 - **No run tested that the guard sends no signal to the pid of an ended process.** After the grace, the guard of the prototype sends SIGKILL to each pid that it holds, even one whose process ended ([`death.rs` L114-L122 at 9a95e4ba](../evidence/when-purba-dies-by-sigkill-a-guard-process-ends-the-run/guard-prototype/death.rs#L114-L122)).
@@ -101,7 +101,9 @@ The guard works in this way:
 ## Confirmation
 
 No command checks it yet.
-[What shape, design and architecture does execution take, once the open questions of this map are decided?](https://github.com/kalonji-tools/purba/issues/1785) decides which part holds the guard.
+[Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) puts the guard in the module `process` of execution.
+[purba waits in one loop, and the guard holds the clock](purba-waits-in-one-loop-and-the-guard-holds-the-clock.md#decision-outcome) gives the guard a second job.
+[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds the guard.
 [Each case gets a temporary directory of its own, and each fork that reads an expectation alone puts it back](https://github.com/kalonji-tools/purba/issues/1788) picks which process removes the directory.
 
 [Do the zygote and the test's process end when purba dies by SIGKILL?](https://github.com/kalonji-tools/purba/issues/1821) decided this record.

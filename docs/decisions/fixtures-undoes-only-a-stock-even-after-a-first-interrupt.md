@@ -73,7 +73,7 @@ It checks that after a first interrupt in a replay, fixtures still undoes each s
 It checks that a first interrupt in a `restore` stops that `restore` alone, while its fingerprint and each other undo still run.
 It checks in `tests/stock.bats` that a `Samples` stock discards its value.
 
-The design in depth of execution builds the check of each child that the process of a case leaves alive.
+[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds the check of each child that the process of a case leaves alive.
 
 ## Evidence
 

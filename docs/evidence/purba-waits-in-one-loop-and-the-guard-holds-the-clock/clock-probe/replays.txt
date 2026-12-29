@@ -1,0 +1,9 @@
+10:20:50 up 13 days, 18:53,  1 user,  load average: 2,67, 1,97, 1,77
+replays=False first=0.05 s N=1: median 2360 ms, 2349 to 2362; ['40 cases: 40 passed exit 0']
+replays=False first=0.05 s N=4: median 621 ms, 608 to 622; ['40 cases: 40 passed exit 0']
+replays=False first=1.0 s N=1: median 3302 ms, 3295 to 3318; ['40 cases: 40 passed exit 0']
+replays=False first=1.0 s N=4: median 1061 ms, 1057 to 1066; ['40 cases: 40 passed exit 0']
+replays=True  first=0.05 s N=1: median 4408 ms, 4377 to 4442; ['40 cases: 40 passed exit 0']
+replays=True  first=0.05 s N=4: median 2737 ms, 2735 to 2742; ['40 cases: 40 passed exit 0']
+replays=True  first=1.0 s N=1: median 5359 ms, 5347 to 5370; ['40 cases: 40 passed exit 0']
+replays=True  first=1.0 s N=4: median 3185 ms, 3160 to 3191; ['40 cases: 40 passed exit 0']

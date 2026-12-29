@@ -95,7 +95,7 @@ def test_get(port: int = use(server)) -> None: ...     # keeps its outcome, and 
 ## Confirmation
 
 No command checks this record yet.
-The design in depth of execution, which [the landscape](../../LANDSCAPE.md#the-order-of-design) ranks, builds it.
+[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds it.
 
 ## Evidence
 

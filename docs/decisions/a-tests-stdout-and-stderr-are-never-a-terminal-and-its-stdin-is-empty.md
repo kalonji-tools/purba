@@ -38,7 +38,7 @@ No build lands on today's execution.
 
 - **A test's stdout and stderr are never a terminal, wherever purba runs.** So a case and its replay read the same.
 - **A test's stdin is always empty.** So no test waits for a tester who does not know of it.
-- **`breakpoint()` and `pdb.set_trace()` give the case its terminal back, until the case ends. A replay does not stop there.** Before the prompt, purba shows in the terminal what the case wrote so far, so the order holds. Without a terminal, purba has none to give back. [One case at a time has the debugger, and a line names the case at each stop](one-case-at-a-time-has-the-debugger-and-a-line-names-the-case-at-each-stop.md#decision-outcome) says whose turn it is, and which line comes first.
+- **`breakpoint()` and `pdb.set_trace()` give the case its terminal back, until the case ends. Neither a replay nor a process that reads an expectation alone stops there.** Before the prompt, purba shows in the terminal what the case wrote so far, so the order holds. Without a terminal, purba has none to give back. [One case at a time has the debugger, and a line names the case at each stop](one-case-at-a-time-has-the-debugger-and-a-line-names-the-case-at-each-stop.md#decision-outcome) says whose turn it is, and which line comes first.
 
 [purba hides what a case wrote, unless the case counts against the run, CPython itself wrote in it, or `passed-output` is on](purba-hides-what-a-case-wrote-unless-the-case-counts-against-the-run.md#decision-outcome) says what purba shows of the text.
 As an exception to it, the text of a case that calls the debugger shows in the terminal, under a pass too.
@@ -55,9 +55,11 @@ As an exception to it, the text of a case that calls the debugger shows in the t
 ## Confirmation
 
 No command checks it yet.
-[What shape, design and architecture does execution take, once the open questions of this map are decided?](https://github.com/kalonji-tools/purba/issues/1785) decides which part gives a test its streams.
+[Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) puts the streams of a test in the module `process` of execution.
+[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds them.
 
 [Does purba hide what a passing test writes?](https://github.com/kalonji-tools/purba/issues/1810) decided this record.
+[What shape, design and architecture does execution take, once the open questions of this map are decided?](https://github.com/kalonji-tools/purba/issues/1785) decided that `pdb.set_trace()` does not stop in a process that reads an expectation alone.
 [Do the candidates for what a test writes and reads hold?](https://github.com/kalonji-tools/purba/issues/1878) measured what a test reads.
 
 ## Evidence

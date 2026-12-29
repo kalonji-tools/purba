@@ -206,8 +206,7 @@ It checks the words of each line. It also checks the line of a cycle that a key 
 `tests/use_refused.bats` checks that execution refuses a fixture that yields or is async.
 It checks the refusal of a value by position in a `use(…)`, and of a key that a fixture does not take.
 
-The build of fixtures and the design in depth of execution build the rest.
-[The landscape](../../LANDSCAPE.md#the-order-of-design) ranks execution.
+The build of fixtures and [Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) build the rest.
 [A test with no `case(…)` names the fixture of each input](a-test-names-the-fixture-of-each-input.md#decision-outcome) says how a test names its inputs.
 
 [A stand-in enters a test as an argument, so selection refuses a patch and a mock with no spec](a-stand-in-enters-a-test-as-an-argument.md#decision-outcome) says which patches selection refuses.

@@ -55,7 +55,6 @@ No title on `main` says which loop and which task run an async test, an async fi
 One loop for each case gave the same screen at each number of cases side by side that the prototype ran.
 Only one task for all calls of a case passed the tests of a future, a `ContextVar` and the same task.
 No build lands on today's execution.
-The talk of the shape of execution decides when the build lands.
 The build waits until a replay runs to the end of its test.
 
 - **The first call of the case opens the loop.** The loop closes after the last undo and the check of the tasks that the case left. A task that does not end after the check cancels it keeps the loop open until the case's process exits, as [purba cancels and names each task that an async case leaves, and the case keeps its outcome](purba-cancels-and-names-each-task-that-an-async-case-leaves-and-the-case-keeps-its-outcome.md#decision-outcome) says. A loop that the zygote holds goes through a fork with its pending task.
@@ -95,7 +94,8 @@ tests/cashews/test_add_prefix.py::test_no_ping project error: RawBackend.sample 
 ## Confirmation
 
 No command checks it yet.
-[What shape, design and architecture does execution take, once the open questions of this map are decided?](https://github.com/kalonji-tools/purba/issues/1785) decides which part holds it.
+[Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) puts it in the module `worker` of execution.
+[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds it.
 [A replay runs to the end of its test](https://github.com/kalonji-tools/purba/issues/1791) comes before the build.
 [purba cancels and names each task that an async case leaves, and the case keeps its outcome](purba-cancels-and-names-each-task-that-an-async-case-leaves-and-the-case-keeps-its-outcome.md#decision-outcome) holds what purba does with a task that the test leaves pending.
 [At its time limit, purba asks a case to stop, and kills it 10 s later](at-its-time-limit-purba-asks-a-case-to-stop-and-kills-it-10-s-later.md#decision-outcome) holds the lines of a stop at the limit, and which undo runs then.

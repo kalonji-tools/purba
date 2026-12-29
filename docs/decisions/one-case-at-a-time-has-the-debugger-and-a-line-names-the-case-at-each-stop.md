@@ -91,7 +91,8 @@ In a loop, the line at each stop only costs one more row.
 ## Confirmation
 
 No command checks it yet.
-[What shape, design and architecture does execution take, once the open questions of this map are decided?](https://github.com/kalonji-tools/purba/issues/1785) decides which part holds it.
+[Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) puts it in the module `run` of execution.
+[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds it.
 [What does the tester see of what tests write while cases run side by side?](https://github.com/kalonji-tools/purba/issues/1808) decided this record.
 
 ## Evidence

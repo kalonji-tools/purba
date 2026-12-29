@@ -132,7 +132,7 @@ A check that refuses a merge. A rule nothing refuses is a convention rather than
 
 ### Guard
 
-The process that purba forks before the first [holder](#holder) and the first [zygote](#zygote) of a [run](#run), and that ends the other processes of the run when purba dies.
+The process that purba forks before the first [holder](#holder) and the first [zygote](#zygote) of a [run](#run). It ends the other processes of the run when purba dies, and stops each [case](#case) at its [time limit](#time-limit).
 
 ### Handler
 

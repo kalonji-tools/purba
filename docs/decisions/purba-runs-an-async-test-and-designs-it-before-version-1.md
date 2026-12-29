@@ -32,7 +32,7 @@
 **purba runs an `async def` test.**
 Async is part of core Python, and purba never loads a plugin, so no other tool can run one inside purba.
 The design comes before version 1, so the one talk of the shape of execution carries it.
-No build lands on today's execution, and that talk decides when the build lands.
+No build lands on today's execution.
 
 **Downside:**
 
@@ -43,7 +43,8 @@ No build lands on today's execution, and that talk decides when the build lands.
 
 No command checks it yet.
 [purba runs an async case on a loop of its own, in one task from its first input to its last undo](purba-runs-an-async-case-on-a-loop-of-its-own-in-one-task-from-its-first-input-to-its-last-undo.md#decision-outcome) decides how.
-[What shape, design and architecture does execution take, once the open questions of this map are decided?](https://github.com/kalonji-tools/purba/issues/1785) decides which part holds it.
+[Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) puts it in the module `worker` of execution.
+[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds it.
 
 [Does purba run an async test?](https://github.com/kalonji-tools/purba/issues/1814) decided this record.
 

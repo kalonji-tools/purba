@@ -86,7 +86,8 @@ They are the key of a case, the key of a `use(…)` and the method of a stock.
 `mise run lint:wiring` refuses a concern's crate that uses a part.
 
 The site of a folder of `pythonpath`, which [a folder of pythonpath that does not exist is a project error](a-folder-of-pythonpath-that-does-not-exist-is-a-project-error.md#decision-outcome) adds, does not exist yet.
-[What shape, design and architecture does execution take, once the open questions of this map are decided?](https://github.com/kalonji-tools/purba/issues/1785) decides which part holds it.
+[Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) gives the dial `pythonpath` to assertion.
+[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds that site.
 
 [Which rule finds the name nearest to a word that purba does not know, when two names are as near?](https://github.com/kalonji-tools/purba/issues/1685) decided this record.
 [How do compilers, command-line tools and test runners find the name nearest to an unknown word, and how do they break a tie?](https://github.com/kalonji-tools/purba/issues/1731) found the ten finders.

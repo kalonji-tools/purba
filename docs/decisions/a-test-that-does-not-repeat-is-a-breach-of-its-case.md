@@ -121,7 +121,9 @@ No build lands on today's execution.
 ## Confirmation
 
 No command checks it yet.
-[What shape, design and architecture does execution take, once the open questions of this map are decided?](https://github.com/kalonji-tools/purba/issues/1785) decides which part finds the cause.
+[Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) puts the extra runs in the module `outcome` of execution.
+[The outcome asks for the next reading](the-outcome-asks-for-the-next-reading.md#decision-outcome) says how that module asks for each one.
+[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds those runs.
 
 [What does purba do when a replay draws other values than its case, from a source that no seed reaches, such as `uuid4`?](https://github.com/kalonji-tools/purba/issues/1836) decided this record.
 

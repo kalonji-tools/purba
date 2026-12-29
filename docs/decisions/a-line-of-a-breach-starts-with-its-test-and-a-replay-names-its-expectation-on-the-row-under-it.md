@@ -87,7 +87,7 @@ It checks that the line of a blocked case names the case that left the stock.
 It checks that each line of a replay names its expectation on the row under it.
 It checks a build that stops, a `restore` that raised and a stock left changed.
 
-The design in depth of execution builds the line of a process left alive, with the check of a child.
+[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds the line of a process left alive, with the check of a child.
 Reporting's design in depth builds the line that says where a test suppresses a check.
 
 [What layout do the lines of a breach take: in a replay, of a stock's method that raised, and of a process left alive?](https://github.com/kalonji-tools/purba/issues/1606) decided the layout.

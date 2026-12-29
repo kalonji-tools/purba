@@ -259,7 +259,7 @@ It checks that such a method is a project error beside the outcome as the stock 
 It checks that a fingerprint after `restore` that gives one blocks the later case of the stock.
 It checks `stock-parameter-set` in a typed default, in the default of a fixture, by position, and in a case.
 
-The design in depth of execution builds the fingerprints around a reading, the temporary directory of each case and the walk of the tree.
+[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds the fingerprints around a reading, the temporary directory of each case and the walk of the tree.
 
 ## Evidence
 

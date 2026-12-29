@@ -73,7 +73,8 @@ Two of the raters also name its labelled blocks of that text, and `wrote:` is a 
 ## Confirmation
 
 No command checks it yet.
-[What shape, design and architecture does execution take, once the open questions of this map are decided?](https://github.com/kalonji-tools/purba/issues/1785) decides which part holds the text.
+[Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) lets reporting print the text.
+[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds what this record decides.
 
 [Does purba hide what a passing test writes?](https://github.com/kalonji-tools/purba/issues/1810) decided this record.
 [Do the candidates for what a test writes and reads hold?](https://github.com/kalonji-tools/purba/issues/1878) built the forms.

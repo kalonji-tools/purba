@@ -135,7 +135,7 @@ That check applies to an undo the rule of [a `KeyboardInterrupt` that no signal 
 It checks that a first interrupt in a `restore` or a `discard` stops that method alone.
 It checks that after a first interrupt in the test's call, a `KeyboardInterrupt` that a `restore` raises itself is a raise of the undo.
 
-The design in depth of execution builds the project error of a fingerprint that raises at a reading.
+[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds the project error of a fingerprint that raises at a reading.
 [A line of a breach starts with its test, and a replay names its expectation on the row under it](a-line-of-a-breach-starts-with-its-test-and-a-replay-names-its-expectation-on-the-row-under-it.md#decision-outcome) gives the lines of a replay.
 
 ## Evidence

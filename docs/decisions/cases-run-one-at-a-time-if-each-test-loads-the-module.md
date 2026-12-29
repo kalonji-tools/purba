@@ -54,7 +54,9 @@ One at a time, each run of each scenario gave the outcomes of N=1.
 ## Confirmation
 
 No command checks it yet.
-[What shape, design and architecture does execution take, once the open questions of this map are decided?](https://github.com/kalonji-tools/purba/issues/1785) decides which part holds it.
+[Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) puts it in the module `run` of execution.
+[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds it.
+
 [A case that takes a stock runs alone](a-case-that-takes-a-stock-runs-alone.md#decision-outcome) leans on this record for a module that each test loads.
 [Each test runs in a process of its own](each-test-runs-in-a-process-of-its-own.md#decision-outcome) holds why a Python thread makes each test load the module.
 [A load that leaves a process alive makes each test load its module, and the process is a breach of each case](a-load-that-leaves-a-process-alive-makes-each-test-load-its-module-and-the-process-is-a-breach-of-each-case.md#decision-outcome) holds why a process does.

@@ -117,7 +117,7 @@ It checks that a stock that a replay leaves changed blocks each later case of th
 It checks that purba then asks for no later replay.
 It checks both for the undo after a build that stops in a replay.
 
-The design in depth of execution builds the rest of the replay.
+[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds the rest of the replay.
 It runs the replay to the end of its test, and builds the temporary directory of each replay and the walk of the tree.
 It also ends each child that a replay leaves alive.
 

@@ -1,0 +1,18 @@
+stuck, clock in the guard, run 1: after 4 s the hung test lived 1.0 s, at the end it lived 1.0 s; test_fails_0 failed, test_fails_1 timed out, test_fails_2 timed out, test_hangs timed out
+stuck, clock in the guard, run 2: after 4 s the hung test lived 1.0 s, at the end it lived 1.0 s; test_fails_0 failed, test_fails_1 timed out, test_fails_2 timed out, test_hangs timed out
+stuck, clock in the guard, run 3: after 4 s the hung test lived 1.0 s, at the end it lived 1.0 s; test_fails_0 failed, test_fails_1 timed out, test_fails_2 timed out, test_hangs timed out
+stuck, clock in the guard, still, run 1: after 4 s the hung test lived 1.0 s, at the end it lived 1.0 s; test_fails_0 failed, test_fails_1 failed, test_fails_2 failed, test_hangs timed out
+stuck, clock in the guard, still, run 2: after 4 s the hung test lived 1.0 s, at the end it lived 1.0 s; test_fails_0 failed, test_fails_1 failed, test_fails_2 failed, test_hangs timed out
+stuck, clock in the guard, still, run 3: after 4 s the hung test lived 1.0 s, at the end it lived 1.0 s; test_fails_0 failed, test_fails_1 failed, test_fails_2 failed, test_hangs timed out
+stuck, clock in purba, run 1: after 4 s the hung test still runs, at the end it lived 5.0 s; test_fails_0 failed, test_fails_1 failed, test_fails_2 failed, test_hangs timed out
+stuck, clock in purba, run 2: after 4 s the hung test still runs, at the end it lived 5.0 s; test_fails_0 failed, test_fails_1 failed, test_fails_2 failed, test_hangs timed out
+stuck, clock in purba, run 3: after 4 s the hung test still runs, at the end it lived 5.0 s; test_fails_0 failed, test_fails_1 failed, test_fails_2 failed, test_hangs timed out
+alone, clock in the guard, run 1: 4 s after the kill of the guard, the hung test still runs
+alone, clock in the guard, run 2: 4 s after the kill of the guard, the hung test still runs
+alone, clock in the guard, run 3: 4 s after the kill of the guard, the hung test still runs
+alone, clock in the guard, still, run 1: 4 s after the kill of the guard, the hung test still runs
+alone, clock in the guard, still, run 2: 4 s after the kill of the guard, the hung test still runs
+alone, clock in the guard, still, run 3: 4 s after the kill of the guard, the hung test still runs
+alone, clock in purba, run 1: 4 s after the kill of the guard, the hung test lived 1.1 s
+alone, clock in purba, run 2: 4 s after the kill of the guard, the hung test lived 1.1 s
+alone, clock in purba, run 3: 4 s after the kill of the guard, the hung test lived 1.1 s

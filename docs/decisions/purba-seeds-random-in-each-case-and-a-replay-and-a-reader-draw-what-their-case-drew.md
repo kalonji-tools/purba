@@ -51,7 +51,7 @@ A reader keeps the state of its case's `random`.
 So each draws from `random` what its case drew.
 
 A seed that the module gives as it loads stays, in place of the seed of the case.
-No build lands on today's execution, and the talk of the shape of execution decides when the build lands.
+No build lands on today's execution.
 
 [purba seeds each generator that a test leaves unseeded](purba-seeds-each-generator-that-a-test-leaves-unseeded.md#decision-outcome) says which seed stays, and which other generators purba seeds.
 [A run that fails prints the seed that repeats it](a-run-that-fails-prints-the-seed-that-repeats-it.md#decision-outcome) says where the seed of the run comes from.
@@ -69,7 +69,8 @@ No build lands on today's execution, and the talk of the shape of execution deci
 ## Confirmation
 
 No command checks it yet.
-[What shape, design and architecture does execution take, once the open questions of this map are decided?](https://github.com/kalonji-tools/purba/issues/1785) decides which part holds it.
+[Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) puts it in the module `worker` of execution.
+[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds it.
 
 [Does purba seed `random` in each case?](https://github.com/kalonji-tools/purba/issues/1783) decided this record.
 

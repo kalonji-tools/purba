@@ -99,7 +99,8 @@ No build lands on today's execution.
 ## Confirmation
 
 No command checks it yet.
-[What shape, design and architecture does execution take, once the open questions of this map are decided?](https://github.com/kalonji-tools/purba/issues/1785) decides which part holds it.
+[Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) puts it in the module `watch` of execution.
+[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds it.
 
 [What does purba do with a task that a test started and did not await?](https://github.com/kalonji-tools/purba/issues/693) decided this record.
 [How do raters who know nothing of the design score a line that names the coroutine of a task that a case left, beside a line that names where the task started?](https://github.com/kalonji-tools/purba/issues/1845) and [How do raters who know nothing of the design score a line that says a task the test left was pending at the end of the case, beside one that says it was pending when the test returned?](https://github.com/kalonji-tools/purba/issues/1848) measured it.

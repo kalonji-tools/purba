@@ -96,7 +96,9 @@ On a CPython that has `os.getrandom`, a run where the system refuses the syscall
 No command checks yet that purba makes the callback of `ctypes` before the first list.
 Where libffi opens its file, a module that makes a callback as it loads shows that order.
 Its body runs once when purba makes its callback first, and once more for each test when purba does not.
-[What shape, design and architecture does execution take, once the open questions of this map are decided?](https://github.com/kalonji-tools/purba/issues/1785) decides when the seed and the callback are built.
+
+[Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) puts the load and the seeds in the module `worker` of execution.
+[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds the seeds and the callback.
 
 [A file that a test module opens as it loads reaches each test of the module](https://github.com/kalonji-tools/purba/issues/1617) and [A shared mmap that a test module makes as it loads reaches each test of the module](https://github.com/kalonji-tools/purba/issues/1624) decided the rule.
 [Does the zygote count the descriptor of `/dev/urandom` that Python keeps open when it has no `os.getrandom`?](https://github.com/kalonji-tools/purba/issues/1832) decided that the descriptor of `/dev/urandom` counts.

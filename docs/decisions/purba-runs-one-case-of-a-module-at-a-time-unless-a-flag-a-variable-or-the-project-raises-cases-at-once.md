@@ -99,7 +99,8 @@ The highest level that sets the count wins, in the order of [purba reads configu
 ## Confirmation
 
 No command checks it yet.
-[What shape, design and architecture does execution take, once the open questions of this map are decided?](https://github.com/kalonji-tools/purba/issues/1785) decides which part holds it.
+[Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) puts it in the module `run` of execution, and gives the dial `cases-at-once` to execution.
+[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds what this record decides.
 The item on a stock under Decision Outcome leans on [a case that takes a stock runs alone](a-case-that-takes-a-stock-runs-alone.md#decision-outcome).
 
 [How many cases of a module does purba run at once by default, and what raises the count?](https://github.com/kalonji-tools/purba/issues/1804) decided this record.

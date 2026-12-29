@@ -63,7 +63,7 @@ tests/loguru/test_add_option_format.py::test_format blocked: tests/loguru/test_a
 ## Confirmation
 
 No command checks this record yet.
-The design in depth of execution, which [the landscape](../../LANDSCAPE.md#the-order-of-design) ranks, builds it.
+[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds it.
 
 [A module resets at its top, and purba has no `@before` and neither calls nor refuses `setup_module` or `setup_function`](a-module-resets-at-its-top-and-purba-has-no-before-and-neither-calls-nor-refuses-setup-module-or-setup-function.md#decision-outcome) says that a reset that raises stops the load of its module.
 

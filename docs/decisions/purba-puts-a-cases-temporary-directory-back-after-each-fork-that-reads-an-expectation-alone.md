@@ -70,7 +70,7 @@ It undoes a write by Python, by C code or by a child process that ended.
 ## Confirmation
 
 No check runs it yet.
-The design in depth of execution builds it, with the temporary directory of each case.
+[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds it, with the temporary directory of each case.
 `mise run test:wheel` will check each row of the table.
 
 [A reading that writes a file by its name fails a right test](https://github.com/kalonji-tools/purba/issues/1622) decided the rule.
