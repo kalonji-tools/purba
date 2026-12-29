@@ -86,8 +86,8 @@ pub enum Message {
     Ended(libc::c_int),
 }
 
-/// How an error crosses: as its parts. `Error` derives no serde, so only a call of
-/// `internal` builds an internal error.
+/// How an error crosses. The decision:
+/// `docs/decisions/a-line-beside-an-outcome-travels-whole.md`
 mod error {
     use purba_errors::ErrorKind;
     use serde::{Deserialize, Deserializer, Serialize, Serializer};
@@ -156,7 +156,6 @@ impl Message {
         let length = usize::try_from(u32::from_be_bytes(length)).map_err(io::Error::other)?;
         let mut frame = vec![0; length];
         from.read_exact(&mut frame)?;
-        // postcard gives the bytes after the message, and does not refuse them.
         let why = match postcard::take_from_bytes(&frame) {
             Ok((message, [])) => return Ok(Some(Ok(message))),
             Ok((_, left)) => format!("bytes left after it: {}", left.len()),
@@ -495,7 +494,6 @@ pub mod tests {
         assert_eq!(names.len(), VARIANTS, "each variant is sent: {names:?}");
     }
 
-    /// The frame of `body`.
     fn framed(body: &[u8]) -> Vec<u8> {
         let length = u32::try_from(body.len()).expect("a short body");
         [&length.to_be_bytes(), body].concat()
