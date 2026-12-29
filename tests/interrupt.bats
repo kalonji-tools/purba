@@ -25,9 +25,11 @@ bats_require_minimum_version 1.5.0
 # `masked` first, purba starts with SIGINT and the signals named after it
 # masked, and gets those signals, or no signal. With
 # `alone` first, each signal goes to purba alone, and not to its group. With
-# `forwarded`, purba gets one SIGINT alone, and 50 ms later each other process
-# of its group gets one, as a signal to the group can reach them after purba
-# forwards its own.
+# `forwarded`, purba gets one SIGINT alone. 50 ms after purba prints its
+# interrupt line, which it does once it forwarded that signal, each other
+# process of its group gets one, as a signal to the group can reach them late.
+# The file `sent` then exists. When no other process is there, it kills purba and
+# exits 1.
 #
 # It reads stdout only <hold> seconds after the last signal. A pipe holds less
 # than a line of 300 KB, so purba waits in its write until then. It prints
@@ -39,7 +41,7 @@ interrupt() {
   local purba
   purba=$(command -v purba)
   "${purba%/*}/python" - "${purba}" "$@" <<'PY'
-import os, signal, subprocess, sys, time
+import os, select, signal, subprocess, sys, time
 
 purba, module, hold, *names = sys.argv[1:]
 ignored = names[:1] == ["ignored"]
@@ -84,11 +86,16 @@ if names != ["none"]:
         send = os.kill if alone or forwarded else os.killpg
         send(child.pid, getattr(signal, "SIG" + name))
         if forwarded:
+            select.select([child.stderr], [], [], 30)
             time.sleep(0.05)
             group = subprocess.run(["pgrep", "-g", str(child.pid)], capture_output=True, text=True)
-            for pid in map(int, group.stdout.split()):
-                if pid != child.pid:
-                    os.kill(pid, signal.SIGINT)
+            late = {int(pid) for pid in group.stdout.split()} - {child.pid}
+            if not late:
+                child.kill()
+                sys.exit("no process of the run was there for the late SIGINT")
+            for pid in late:
+                os.kill(pid, signal.SIGINT)
+            open("sent", "w").close()
 time.sleep(float(hold))
 try:
     out, err = child.communicate(timeout=30)
@@ -472,15 +479,23 @@ Server.discard url
 LINES
 }
 
+# Prints the start of a module whose `late()` waits for the file `sent` of
+# `interrupt`, 30 seconds at most, and then makes the file `finally`.
+late() {
+  printf '%s\n' 'import time' 'from pathlib import Path' \
+    'def late():' '    end = time.monotonic() + 30' \
+    '    while not Path("sent").exists() and time.monotonic() < end:' \
+    '        time.sleep(0.01)' '    Path("finally").touch()'
+}
+
 @test "a Ctrl-C that reaches a process of the run after purba forwarded it counts once" {
   cd "${BATS_TEST_TMPDIR:?set by bats}"
-  printf '%s\n' 'import time' 'from pathlib import Path' \
-    'def test_one():' '    try:' '        Path("marker").touch()' '        time.sleep(3)' \
-    '    finally:' '        time.sleep(0.5)' '        Path("finally").touch()' \
-    'def test_two():' '    Path("two").touch()' >test_running.py
-  printf '%s\n' 'from pathlib import Path' \
-    'def test_one():' '    Path("marker").touch()' '    raise Exception("x" * 300000)' \
-    'def test_two():' '    Path("two").touch()' >test_idle.py
+  {
+    late
+    printf '%s\n' 'def test_one():' '    try:' '        Path("marker").touch()' \
+      '        time.sleep(3)' '    finally:' '        late()' \
+      'def test_two():' '    Path("two").touch()'
+  } >test_running.py
 
   run -0 --separate-stderr interrupt test_running.py 0 forwarded
 
@@ -489,17 +504,34 @@ test_running.py::test_one interrupted
 2 cases: 1 interrupted, 1 unreached
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
-  [[ -e finally ]] || false
+  [[ -e finally && ! -e two ]]
+}
 
-  rm marker
-  run -0 --separate-stderr interrupt test_idle.py 2 forwarded
+@test "a late Ctrl-C cuts off neither a load nor the reading of an expectation alone" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  mkdir load reader
+  {
+    late
+    printf '%s\n' 'try:' '    Path("marker").touch()' '    time.sleep(3)' 'finally:' '    late()' \
+      'def test_one():' '    assert 1 == 1'
+  } >load/test_late.py
+  {
+    late
+    slow '        try:' '            Path("marker").touch()' '            time.sleep(3)' \
+      '        finally:' '            late()'
+    printf '%s\n' 'def test_one():' '    CASE.append(os.getpid())' '    n, slow = 1, Slow()' \
+      '    assert n == 1' '    assert slow == 2'
+  } >reader/test_late.py
 
-  diff -u - <(printf '%s\n' "${output}") <<LINES
-test_idle.py::test_one raised: Exception: ${XS}
-2 cases: 1 raised, 1 unreached
-LINES
-  [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
-  [[ ! -e two ]]
+  beside load test_late.py 0 forwarded
+  beside reader test_late.py 0 forwarded
+  wait
+
+  diff -u - load/out <<<'1 case: 1 unreached'
+  diff -u - load/err <<<"${SIGINT_LINE}"$'\npurba ended by SIGINT'
+  diff -u - reader/out <<<$'test_late.py::test_one interrupted\n1 case: 1 interrupted'
+  diff -u - reader/err <<<"${SIGINT_LINE}"$'\npurba ended by SIGINT'
+  [[ -e load/finally && -e reader/finally && -e reader/alone-2 ]]
 }
 
 @test "a Ctrl-C while a module loads leaves each test unreached, and purba dies by SIGINT" {
