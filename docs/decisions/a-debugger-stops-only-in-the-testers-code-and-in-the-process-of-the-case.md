@@ -23,6 +23,7 @@ No record says where a debugger may stop.
 | `pdb` asks for each opcode of a function, and then calls `sys.settrace`; where another tool of `sys.monitoring` watches `PY_START` and `LINE` of the function, CPython 3.13 and 3.14 forget the request, and the first event is one line late | [issuecomment-8164080766.md L21-L22, L40, L75-L83](../evidence/a-debugger-stops-only-in-the-testers-code-and-in-the-process-of-the-case/first-stop-spec/issuecomment-8164080766.md) |
 | with a wheel of `c565c0bb`, the first `breakpoint()` of a case stops one line late on 3.13.13, and `pdb.Pdb().set_trace()` also on 3.14.4 and 3.14.10t | [issuecomment-8164080766.md L142-L149](../evidence/a-debugger-stops-only-in-the-testers-code-and-in-the-process-of-the-case/first-stop-spec/issuecomment-8164080766.md) |
 | where purba's own tool asks for each opcode, and turns each one off as it comes, `test_branch` of `tests/rules.bats` passes on CPython 3.14.4 and 3.14.10t, and purba must refuse it | [issuecomment-8164080766.md L162](../evidence/a-debugger-stops-only-in-the-testers-code-and-in-the-process-of-the-case/first-stop-spec/issuecomment-8164080766.md) |
+| debugpy drops the events of a thread that is done, so it stops nowhere in an `atexit` function of a test | [each test runs in a process of its own](each-test-runs-in-a-process-of-its-own.md#context-and-problem-statement) |
 | 3.13.16 of 2026-10-01 was the last release of CPython 3.13 with bug fixes | [PEP 719, L82-L83](https://github.com/python/peps/blob/227e111a01246a83de569e0053ddfcf6a978c5e6/peps/pep-0719.rst?plain=1#L82-L83) |
 
 ## Considered Options
@@ -80,6 +81,7 @@ The debugger is off by default, so new work of purba's needs no guard once the t
 - **A debugger that follows a fork in another way does not follow purba.** Its breakpoint in a test can still hang the run.
 - **No test runs a debugger of an editor.** A stand-in that replaces `os.fork` takes its place, so a debugger that changes how it follows a fork breaks no test.
 - **purba's own process does not answer the editor while it waits for a zygote to end.** An `atexit` function of a module can make that wait long.
+- **debugpy stops nowhere in an `atexit` function of a test, with no purba too.** The main thread is done by then, as [each test runs in a process of its own](each-test-runs-in-a-process-of-its-own.md#decision-outcome) says. `pdb` still stops at a `breakpoint()` there.
 - **purba also calls a function that replaced `os.fork` and is no debugger's.** purba cannot tell the two apart.
 - **The first stop can still be one line late if other tools hold each other tool ID as the module loads.** purba then finds no second one.
 
