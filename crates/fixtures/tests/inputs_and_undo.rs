@@ -290,7 +290,7 @@ fn a_stock_that_restore_leaves_changed_names_the_file_of_restore_by_the_value() 
             .collect();
         assert_eq!(
             changed,
-            [("leaky:Leaky", false)],
+            [("cases.py:Leaky", false)],
             "the undo leaves Leaky changed, and checked"
         );
     });

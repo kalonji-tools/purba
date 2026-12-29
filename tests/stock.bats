@@ -826,3 +826,114 @@ LINES
 
   [[ "${output}" == *'error[invalid-parameter-default]'* ]]
 }
+
+@test "a stock left changed blocks no stock of its name in another file of that name" {
+  PYTHONPATH=.:pack run -4 --separate-stderr purba 'same/test_base.py | test_base.py'
+
+  local changed='[stock-left-changed] Rows after restore at stocks.py:61'
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+same/test_base.py::test_leaves passed
+same/test_base.py::test_leaves project error: ${changed}
+    expected  []
+    reading   ['a']
+test_base.py::test_own passed
+2 cases: 2 passed; 1 project error
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a stock left changed blocks a case that imports its file under another name" {
+  PYTHONPATH=.:pack run -4 --separate-stderr purba 'test_name_long.py | test_name_short.py'
+
+  local changed='[stock-left-changed] Kept after restore at stocks.py:61'
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_name_long.py::test_long passed
+test_name_long.py::test_long project error: ${changed}
+    expected  []
+    reading   ['a']
+test_name_short.py::test_short blocked: test_name_long.py::test_long left Kept changed
+2 cases: 1 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a stock left changed blocks a case that reaches its file by another path" {
+  ln -s pack linked
+  PYTHONPATH=.:pack run -4 --separate-stderr purba 'test_name_dotted.py | test_name_short.py'
+
+  local changed='[stock-left-changed] Kept after restore at stocks.py:61'
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_name_dotted.py::test_dotted passed
+test_name_dotted.py::test_dotted project error: ${changed}
+    expected  []
+    reading   ['a']
+test_name_short.py::test_short blocked: test_name_dotted.py::test_dotted left Kept changed
+2 cases: 1 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a stock left changed blocks a later case, also when an input before it dropped its module" {
+  PYTHONPATH=.:pack run -4 --separate-stderr purba test_name_early.py
+
+  local changed='[stock-left-changed] Kept after restore at stocks.py:61'
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_name_early.py::test_forgets passed
+test_name_early.py::test_forgets project error: ${changed}
+    expected  []
+    reading   ['kept']
+test_name_early.py::test_later blocked: test_name_early.py::test_forgets left Kept changed
+2 cases: 1 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a stock left unchecked blocks a later case, also when its case dropped its module" {
+  PYTHONPATH=.:pack run -4 --separate-stderr purba test_name_unread.py
+
+  local raised="Unread.fingerprint raised KeyError: 'rows' after restore"
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_name_unread.py::test_forgets passed
+test_name_unread.py::test_forgets project error: ${raised}
+    raised in fingerprint() at stocks.py:122
+test_name_unread.py::test_later blocked: test_name_unread.py::test_forgets left Unread unchecked
+2 cases: 1 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a stock left changed, whose module has no file, blocks each later case of it alone" {
+  PYTHONPATH=.:pack run -4 --separate-stderr purba test_name_bare.py
+
+  local changed='[stock-left-changed] Bare after restore at stocks.py:61'
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_name_bare.py::test_leaves passed
+test_name_bare.py::test_leaves project error: ${changed}
+    expected  []
+    reading   ['a']
+test_name_bare.py::test_later blocked: test_name_bare.py::test_leaves left Bare changed
+test_name_bare.py::test_other passed
+3 cases: 2 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a stock left changed blocks no stock of its name in another class of its file" {
+  PYTHONPATH=.:pack run -4 --separate-stderr purba test_name_nested.py
+
+  local changed='[stock-left-changed] One.Rows after restore at stocks.py:61'
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_name_nested.py::test_leaves passed
+test_name_nested.py::test_leaves project error: ${changed}
+    expected  []
+    reading   ['a']
+test_name_nested.py::test_other passed
+2 cases: 2 passed; 1 project error
+LINES
+  [[ -z "${stderr}" ]]
+}

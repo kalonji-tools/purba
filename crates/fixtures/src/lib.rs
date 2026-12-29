@@ -7,6 +7,7 @@ use pyo3::call::PyCallArgs;
 use pyo3::exceptions::PyKeyboardInterrupt;
 use pyo3::types::{PyAnyMethods, PyDict, PyDictMethods, PyTuple, PyTupleMethods};
 use pyo3::{Bound, Py, PyAny, PyErr, PyResult, Python, intern};
+use std::path::PathBuf;
 
 /// The checks of the practice tier that fixtures sees before it calls any
 /// fixture. A suppression of one lets the case run with its values.
@@ -62,9 +63,10 @@ struct Stock {
     object: Py<PyAny>,
     /// The value that `sample` or `open` gave.
     value: Py<PyAny>,
-    /// The mark of a `Checkpoints` stock, and the fingerprint that fixtures
-    /// took as the case opened it. A `Samples` stock has neither.
-    mark: Option<(Py<PyAny>, Py<PyAny>)>,
+    /// The mark of a `Checkpoints` stock, the fingerprint that fixtures took as
+    /// the case opened it, and its key from the walk, since an input or the
+    /// case can drop the module of its class. A `Samples` stock has none of them.
+    mark: Option<(Py<PyAny>, Py<PyAny>, String)>,
     /// The pid of the process that built it.
     pid: u32,
 }
@@ -85,7 +87,7 @@ pub struct Undone {
 /// A stock that the undo of a case left changed, or unchecked.
 ///
 /// A stock is unchecked when its fingerprint after `restore` raised. It holds
-/// the key that the walk of a later case reads, `<module>:<qualified name>` of
+/// the key that the walk of a later case reads, `<file>:<qualified name>` of
 /// its class, the name of its class, and the case that left it. The undo
 /// leaves the case empty, and [`Changed::left_by`] writes it.
 #[derive(Debug, Clone)]
@@ -137,9 +139,9 @@ struct Takes<'py> {
     by_place: Vec<(String, Taken<'py>)>,
     /// The name of each parameter that it takes by name, and its value.
     by_name: Vec<(String, Taken<'py>)>,
-    /// The base of the stock that the function builds, when it is the class
-    /// of a stock.
-    stock: Option<Base>,
+    /// The base and the key of the stock that the function builds, when it is
+    /// the class of a stock.
+    stock: Option<(Base, String)>,
     /// How a line names the fixture: the input that reaches it, and each
     /// fixture on the way, as `the fixture of db through app`.
     of: String,
@@ -305,8 +307,8 @@ fn build<'py>(
                 takes.of
             )));
         }
-        let value = match takes.stock {
-            Some(base) => stocks.open(&value, base, shown, frame)?,
+        let value = match &takes.stock {
+            Some((base, key)) => stocks.open(&value, *base, key, shown, frame)?,
             None => value,
         };
         built.push((takes.function.clone(), value));
@@ -1066,14 +1068,15 @@ fn def_place(function: &Bound<'_, PyAny>) -> Option<(String, usize)> {
 /// on `path`, a `fixture` that is not callable, and a broken stock. The line of
 /// a cycle names where the `use(…)` of each step sits, and the line of a broken
 /// stock where its fault sits, as `shown` shows each file. A stock of `blocked`
-/// blocks the case. Gives the base of `fixture` when it is the class of a stock.
+/// blocks the case. Gives the base and the key of `fixture` when it is the class
+/// of a stock.
 fn stops<'py>(
     blocked: &[Changed],
     fixture: &Bound<'py, PyAny>,
     at: &At,
     path: &[(Bound<'py, PyAny>, At)],
     shown: &dyn Fn(&str) -> String,
-) -> Result<Option<Base>, Unbuilt> {
+) -> Result<Option<(Base, String)>, Unbuilt> {
     if let Some(start) = path.iter().position(|(on, _)| on.is(fixture)) {
         let steps: Vec<String> = path[start + 1..]
             .iter()
@@ -1094,15 +1097,16 @@ fn stops<'py>(
     {
         return Err(err.into());
     }
-    let stock = purba_kit::stock(fixture)
-        .map_err(|broken| Unbuilt::Refused(broken_words(fixture, &broken, shown)))?;
-    if stock.is_some() {
-        let key = key(fixture);
-        if let Some(changed) = blocked.iter().find(|changed| changed.key == key) {
-            return Err(Unbuilt::Blocked(changed.blocks()));
-        }
+    let Some(base) = purba_kit::stock(fixture)
+        .map_err(|broken| Unbuilt::Refused(broken_words(fixture, &broken, shown)))?
+    else {
+        return Ok(None);
+    };
+    let key = key(fixture);
+    if let Some(changed) = blocked.iter().find(|changed| changed.key == key) {
+        return Err(Unbuilt::Blocked(changed.blocks()));
     }
-    Ok(stock)
+    Ok(Some((base, key)))
 }
 
 /// What `function` takes from fixtures, read by `signature`. A parameter that
@@ -1219,23 +1223,41 @@ fn named(function: &Bound<'_, PyAny>) -> String {
         .unwrap_or_else(|_| function.to_string())
 }
 
-/// The key of the class of a stock: `<module>:<qualified name>`.
+/// The key of the class of a stock: `<file>:<qualified name>`. The file is the
+/// `__file__` of its module, after each symbolic link resolves, or as it is when
+/// the path does not resolve. A class whose module has no `__file__`, or is not
+/// in `sys.modules`, gets the name of the module in place of the file.
+///
+/// It reads `__file__` itself, since `inspect.getfile` runs Python code, where
+/// a raise of a signal handler could land.
 fn key(class: &Bound<'_, PyAny>) -> String {
+    let py = class.py();
     let module: String = class
-        .getattr(intern!(class.py(), "__module__"))
+        .getattr(intern!(py, "__module__"))
         .and_then(|module| module.extract())
         .unwrap_or_default();
-    format!("{module}:{}", purba_kit::qualname(class))
+    let file: PyResult<PathBuf> = py
+        .import(intern!(py, "sys"))
+        .and_then(|sys| sys.getattr(intern!(py, "modules")))
+        .and_then(|modules| modules.get_item(&module))
+        .and_then(|module| module.getattr(intern!(py, "__file__")))
+        .and_then(|file| file.extract());
+    let place = file.map_or(module, |file| {
+        let real = file.canonicalize().unwrap_or(file);
+        real.display().to_string()
+    });
+    format!("{place}:{}", purba_kit::qualname(class))
 }
 
 impl Stocks {
-    /// Keeps `stock`, the object of the stock of `base`, and gives its value.
-    /// `shown` gives the name of a file as a line shows it, and `frame` the
-    /// line of the frame that a raise came from.
+    /// Keeps `stock`, the object of the stock of `base` whose key is `key`, and
+    /// gives its value. `shown` gives the name of a file as a line shows it, and
+    /// `frame` the line of the frame that a raise came from.
     fn open<'py>(
         &mut self,
         stock: &Bound<'py, PyAny>,
         base: Base,
+        key: &str,
         shown: &dyn Fn(&str) -> String,
         frame: &dyn Fn(&PyErr) -> Option<String>,
     ) -> Result<Bound<'py, PyAny>, Unbuilt> {
@@ -1259,7 +1281,8 @@ impl Stocks {
                 let value = call(OPEN, PyTuple::empty(py))?;
                 let first = call(FINGERPRINT, PyTuple::new(py, [&value])?)?;
                 let mark = call(CHECKPOINT, PyTuple::new(py, [&value])?)?;
-                (value, Some((mark.unbind(), first.unbind())))
+                let key = key.to_owned();
+                (value, Some((mark.unbind(), first.unbind(), key)))
             }
         };
         self.0.push(Stock {
@@ -1301,7 +1324,7 @@ impl Stocks {
             let value = value.bind(py);
             let class = stock.get_type();
             let name = purba_kit::qualname(class.as_any());
-            let Some((mark, first)) = mark else {
+            let Some((mark, first, key)) = mark else {
                 let _ = undone.call(stock, DISCARD, (value,), "", undoing);
                 continue;
             };
@@ -1317,7 +1340,7 @@ impl Stocks {
                 Err(kept) => {
                     if kept {
                         undone.changed.push(Changed {
-                            key: key(class.as_any()),
+                            key,
                             name,
                             unchecked: true,
                             case: String::new(),
@@ -1342,7 +1365,7 @@ impl Stocks {
                     )),
                 ));
                 undone.changed.push(Changed {
-                    key: key(class.as_any()),
+                    key,
                     name,
                     unchecked: false,
                     case: String::new(),
