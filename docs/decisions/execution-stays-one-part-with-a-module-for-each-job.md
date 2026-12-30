@@ -29,9 +29,9 @@ The table holds the first criterion of each round, and one more criterion for th
 | | a module takes the name of its process | 3.00 (3 3 3) |
 | | the files of `dc065418` | 2.67 (2 3 3) |
 | how surely a test shows the behaviour that its name says | a test calls the whole run | 4.33 (4 5 4) |
-| | a test takes each step itself, as on `main` | 2.67 (3 2 3) |
+| | a test takes each step itself, as at `dc065418` | 2.67 (3 2 3) |
 | how easily a test reaches a moment in the middle of a run | a test calls the whole run | 2.67 (3 3 2) |
-| | a test takes each step itself, as on `main` | 5.00 (5 5 5) |
+| | a test takes each step itself, as at `dc065418` | 5.00 (5 5 5) |
 
 ## Considered Options
 
@@ -43,7 +43,7 @@ The table holds the first criterion of each round, and one more criterion for th
 - **A list holds each check of the watch, and each check says which steps it covers.** One list has one order, so an order that differs for one step does not fit it.
 - **Fixtures holds the task of an async case, as in the prototype.** Fixtures then calls the test.
 - **Execution hides the text of a pass, so it owns `passed-output`.** Execution and reporting then both say which outcomes count against the run, so a new kind of outcome changes both parts.
-- **The steps of a zygote stay public, as on `main`.** A test that steps the zygote takes the place of the run, so it misses what the run itself does wrong.
+- **The steps of a zygote stay public, as at `dc065418`.** A test that steps the zygote takes the place of the run, so it misses what the run itself does wrong.
 
 ## Decision Outcome
 
@@ -66,7 +66,7 @@ Each job sits in one module, so a change to a job starts there.
 - **One module owns each process of a run.** `process` holds the only list of pids. It forks, signals and ends each holder, the zygote and each test's process. It does the same for each process that reads an expectation alone, and for each process that holds a `Shared` stock. It forks the guard, and holds the code that the guard runs.
 - **The watch orders its own calls.** The [worker](../../CONTEXT.md#worker) makes one call around each step of a case. So a new check that needs only these steps changes no line of the worker.
 - **The worker holds the task of an async case.** Fixtures gives it each input and each undo as a step. So a sync case and an async case take one path, and fixtures never calls the test.
-- **The tests of execution call `hand`.** `Purba::zygote` and `Zygote::run` become private. `attach` stays public, for a test that runs Python before a run.
+- **The tests of execution call `hand`.** `Purba::zygote` and `Zygote::run` are private. `attach` stays public, for a test that runs Python in purba's own process with no run.
 - **The part that uses the value of a dial owns the dial.** So `cases-at-once`, `timeout` and `random-seed` belong to execution, `pythonpath` belongs to assertion, and `passed-output` belongs to reporting.
 - **Execution hands on what each case and each load wrote, and reporting says whether it prints.** For each text, execution also says whether CPython itself wrote in it. So no other part says which outcomes count against the run.
 
@@ -92,7 +92,6 @@ These records hold the rest of the shape:
 - **The commits that support this decision are older than the new shape, so they can stop supporting it.** [A line beside an outcome travels whole](a-line-beside-an-outcome-travels-whole.md#decision-outcome) lets a new line change fewer files. [Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) asks again, once two builds land, whether the decision of an outcome leaves execution.
 - **Execution hands on the text of each pass, also when the run never prints it.** What that costs is unmeasured.
 - **A gate keeps only the forks, the signals to another process and the waits in their module.** The reviewer keeps each other job in its module.
-- **A build writes two tests of execution again, because each one needs a step that becomes private.** The count is a judgement, from the table of the tests in [fold-decision](#evidence).
 - **A test of the whole run reaches a moment in the middle of a run less easily than a test that takes each step.**
 - **The raters are weak evidence.** They are three agents of one model. Each one recognised purba, and had notes about it in its context. Small programs stood in for execution.
 
@@ -106,7 +105,7 @@ It accepts a step that the worker runs with no call of the watch. The reviewer l
 
 No command checks the place of another job yet.
 [Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds the rest.
-Once the steps are private, the compiler refuses a call of `Purba::zygote` or `Zygote::run` outside the crate.
+The compiler refuses a call of `Purba::zygote` or `Zygote::run` outside the crate.
 
 [What shape, design and architecture does execution take, once the open questions of this map are decided?](https://github.com/kalonji-tools/purba/issues/1785) decided this record.
 [Where does each job of execution on `main` reach into another, and what has that cost?](https://github.com/kalonji-tools/purba/issues/1827) measured `main`.

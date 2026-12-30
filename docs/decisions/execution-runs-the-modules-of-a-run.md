@@ -44,8 +44,8 @@ The timeout of a test and the cases that run at once belong to execution too.
 Each one needs the read of a frame, a pid or the way that execution forks.
 
 - **Command builds what each test carries.** It gives execution the name of the test's function, its suppressions, the reason of its known failure and the name of its case. It also says whether a suppression lets the module warn as it loads. Execution adds each stock that blocks the test. [Execution calls a test by its function's name](execution-calls-a-test-by-its-functions-name.md#decision-outcome) holds why the caller builds the input.
-- **`hand` is the one call that another part makes for a run.** The tests of execution call it too. `attach` stays public, for a test that runs Python before a run. Clippy refuses a call of `attach` outside execution. Each call inside execution carries an `#[expect]` with its reason.
-- **`Purba::zygote` and `Zygote::run` become private to execution, and no build lands that yet.** On `main`, both are public, so that the tests of execution reach each step. The same lint and the same `#[expect]` guard them. [Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) holds why they become private.
+- **`hand` is the one call that another part makes for a run.** The tests of execution call it too. `attach` stays public, for a test that runs Python in purba's own process with no run. Clippy refuses a call of `attach` outside execution. Each call inside execution carries an `#[expect]` with its reason.
+- **`Purba::zygote` and `Zygote::run` are private to execution.** [Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) holds why.
 
 [purba divides by responsibility and not by language](purba-divides-by-responsibility-and-not-by-language.md#decision-outcome) names the parts.
 [purba can run the cases of a module side by side from the module's zygote, and runs the modules in turn](purba-can-run-the-cases-of-a-module-side-by-side-from-the-modules-zygote-and-runs-the-modules-in-turn.md#decision-outcome) holds what runs at once.
@@ -57,17 +57,16 @@ Each one needs the read of a frame, a pid or the way that execution forks.
 **Downside:**
 
 - **Execution grows by the loop over the modules.**
-- **A part can still call `attach` under its own `#[expect]`.** On `main`, it can call `Purba::zygote` and `Zygote::run` in the same way. The reviewer reads each `#[expect]`.
-- **Each test file of execution that calls `attach` carries an `#[expect]`.** On `main`, each test file that calls `Purba::zygote` or `Zygote::run` carries one too.
+- **A part can still call `attach` under its own `#[expect]`.** The reviewer reads each `#[expect]`.
+- **Each test file of execution that calls `attach` carries an `#[expect]`.**
 - **A panic in the code of the loop names execution, where it named dispatch.**
 
 ## Confirmation
 
-`mise run lint:rust` runs clippy over each target, and refuses a call of `attach`, `Purba::zygote` or `Zygote::run` outside execution.
-Once `Purba::zygote` and `Zygote::run` are private, the compiler refuses that call of them.
-[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) makes them private.
+`mise run lint:rust` runs clippy over each target, and refuses a call of `attach` outside execution.
+The compiler refuses a call of `Purba::zygote` or `Zygote::run` there.
 `mise run lint:wiring` refuses a crate that the landscape does not name.
-The tests of `hand` live in `crates/execution/tests/`, in each file whose name starts with `hand`.
+The tests of `hand` live in `crates/execution/tests/`.
 
 [What does dispatch own, now that execution holds the worker protocol and no timeout exists?](https://github.com/kalonji-tools/purba/issues/1686) decided this record.
 [What shape, design and architecture does execution take, once the open questions of this map are decided?](https://github.com/kalonji-tools/purba/issues/1785) decided which steps become private.
