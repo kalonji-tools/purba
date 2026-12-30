@@ -42,7 +42,8 @@ test_replay.py::test_replayed failed
       expected  2
       reading   1
 1 case: 1 failed
-rerun 1 failed: purba @.purba/failed.q
+rerun 1 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -58,7 +59,8 @@ test_replay_raise.py::test_replayed project error: flaky raised ConnectionError:
     as purba read assert got == 2 alone
     raised in flaky() at test_replay_raise.py:10
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
   [[ -e built ]]
@@ -75,7 +77,8 @@ test_replay_bare.py::test_replayed project error: stop raised KeyboardInterrupt:
     as purba read assert got == 2 alone
     raised in stop() at test_replay_bare.py:10
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
   [[ -e built ]]
@@ -93,7 +96,8 @@ LINES
 test_replay_coroutine.py::test_replayed project error: ${lazy}
     as purba read assert got == 2 alone
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
   [[ -e built ]]
@@ -109,7 +113,8 @@ test_raise.py::test_join project error: db raised ConnectionError: no
     raised in db() at test_raise.py:7
 test_raise.py::test_other passed
 2 cases: 1 passed, 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
   [[ ! -e called ]]
@@ -125,7 +130,8 @@ test_bare.py::test_stopped project error: stop raised KeyboardInterrupt:
     raised in stop() at test_bare.py:5
 test_bare.py::test_other passed
 2 cases: 1 passed, 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -154,7 +160,8 @@ test_no_default.py::test_unannotated project error: ${unannotated}
 test_no_default.py::test_other passed
 test_no_default.py::test_builtin project error: ${builtin}
 5 cases: 1 passed, 4 blocked; 4 project errors
-rerun 4 blocked: purba @.purba/failed.q
+rerun 4 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -173,7 +180,8 @@ test_cycle.py::test_lead_in project error: ${db}
 test_cycle.py::test_self project error: ${me}
 test_cycle.py::test_other passed
 4 cases: 1 passed, 3 blocked; 3 project errors
-rerun 3 blocked: purba @.purba/failed.q
+rerun 3 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -189,7 +197,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES
 test_cycle_case.py::test_login::looped project error: ${cycle}
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -203,7 +212,8 @@ LINES
 test_raise_inner.py::test_join project error: db raised ConnectionError: no
     raised in connect() at test_raise_inner.py:5
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -230,7 +240,8 @@ test_written.py::test_listed project error: ${listed}
 test_written.py::test_opened project error: ${opened}
 test_written.py::test_located project error: ${located}
 3 cases: 3 blocked; 3 project errors
-rerun 3 blocked: purba @.purba/failed.q
+rerun 3 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -253,7 +264,8 @@ deep/test_far.py::test_broken project error: broken raised ConnectionError: far
     raised in broken() at deep/far.py:13
 deep/test_far.py::test_wide project error: the parameter url of wide at deep/far.py:16 ${words}
 4 cases: 4 blocked; 4 project errors
-rerun 4 blocked: purba @.purba/failed.q
+rerun 4 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -267,7 +279,8 @@ LINES
 test_not_callable.py::test_join project error: TypeError: 'int' object is not callable
 test_not_callable.py::test_other passed
 2 cases: 1 passed, 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }

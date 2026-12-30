@@ -101,6 +101,18 @@ pub fn reach(root: &Path, query: Option<&Query>, dials: &Dials) -> Result<Reache
     Ok(reached)
 }
 
+/// The path of each file of `@` that `query` reads, once its aliases expand.
+#[must_use]
+pub fn files_read(query: &Query, dials: &Dials) -> Vec<String> {
+    let mut files = Vec::new();
+    // `reach` gives the error of a query that does not expand.
+    drop(query.expand(&dials.aliases, |path| {
+        files.push(path.to_owned());
+        Ok("a.py".to_owned())
+    }));
+    files
+}
+
 /// Stage one for `query`, whose aliases and files of `@` expanded.
 ///
 /// # Errors

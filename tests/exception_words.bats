@@ -30,7 +30,8 @@ test_build.py::test_stock project error: Rack.sample raised ${shelf}
     and no more
     raised in sample() at test_build.py:20
 2 cases: 2 blocked; 2 project errors
-rerun 2 blocked: purba @.purba/failed.q
+rerun 2 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -43,7 +44,8 @@ test_load.py project error: NameError: name 'counts' is not defined. Did you mea
     the module keeps a count
 test_load.py::test_total blocked: test_load.py did not load
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -57,7 +59,8 @@ test_act.py::test_stack raised: ValueError: no shelf
     a shelf holds ten books
     raised in stack() at test_act.py:4
 2 cases: 2 raised
-rerun 2 raised: purba @.purba/failed.q
+rerun 2 raised: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -75,7 +78,8 @@ test_with.py::test_gate failed
     the cleanup of the with at line 38 raised ${gate}
       a gate keeps a count
 2 cases: 2 failed
-rerun 2 failed: purba @.purba/failed.q
+rerun 2 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -94,6 +98,8 @@ test_undo.py::test_lamp project error: Lamp.fingerprint raised ${shelf} after re
     a lamp counts after restore
     raised in fingerprint() at test_undo.py:43
 2 cases: 2 passed; 2 project errors
+rerun 2 project errors: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -106,6 +112,8 @@ LINES
 test_thread.py::test_thread passed
 test_thread.py::test_thread project error: thread T raised ${counts}
 1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == *"a thread keeps its own count"* ]] || false
 }
@@ -130,7 +138,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES
 ${lines}
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -142,7 +151,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES
 test_stock_class.py::test_rack project error: ${names}
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }

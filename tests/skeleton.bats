@@ -26,7 +26,8 @@ test_a.py::test_two failed
       reading   1
 test_a.py::test_three project error: [no-expectation] no expectation stated
 3 cases: 1 passed, 1 failed, 1 blocked; 1 project error
-rerun 1 failed, 1 blocked: purba @.purba/failed.q
+rerun 1 failed, 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ ! -e "${PURBA_SENTINEL}" ]]
 }
@@ -73,6 +74,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_bom_latin1.py project error: SyntaxError: encoding problem: latin-1 with BOM
 0 cases; 1 project error
+rerun 1 project error: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -86,6 +88,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_foobar.py project error: SyntaxError: unknown encoding: foobar
 0 cases; 1 project error
+rerun 1 project error: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -99,7 +102,9 @@ LINES
 
   run -4 --separate-stderr purba test_comment.py
 
-  diff -u <(printf '%s\n' "${error}" '0 cases; 1 project error') <(printf '%s\n' "${output}")
+  local rerun='rerun 1 project error: purba @.purba/failed.q'
+  diff -u <(printf '%s\n' "${error}" '0 cases; 1 project error' "${rerun}") \
+    <(printf '%s\n' "${output}")
   [[ -z "${stderr}" ]]
 }
 
@@ -119,7 +124,8 @@ test_a.py::test_two failed
       reading   1
 test_a.py::test_three project error: [no-expectation] no expectation stated
 3 cases: 1 passed, 1 failed, 1 blocked; 1 project error
-rerun 1 failed, 1 blocked: purba @.purba/failed.q
+rerun 1 failed, 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -139,7 +145,8 @@ test_abort.py::test_one passed
 test_abort.py::test_two raised: its process died by SIGABRT
 test_abort.py::test_three passed
 3 cases: 2 passed, 1 raised
-rerun 1 raised: purba @.purba/failed.q
+rerun 1 raised: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
 }
 
@@ -213,7 +220,8 @@ LINES
 test_rules.py::test_x project error: ${one}; ${literal}
 test_rules.py::test_y passed
 2 cases: 1 passed, 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -230,7 +238,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES
 test_empty.py::test_empty project error: [assert-before-expectation] line 2: ${asserts}
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -247,7 +256,8 @@ LINES
 test_refused.py::test_a project error: purba cannot run an async test yet
 test_refused.py::test_d passed
 2 cases: 1 passed, 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -270,7 +280,8 @@ test_nested.py::test_inside_if project error: ${under} \`if\`, ${unseen}
 test_nested.py::test_inside_try project error: ${under} \`try\`, ${unseen}
 test_nested.py::test_top passed
 3 cases: 1 passed, 2 blocked; 2 project errors
-rerun 2 blocked: purba @.purba/failed.q
+rerun 2 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -296,7 +307,8 @@ test_mixed.py::TestGroup::test_fixture ${method}; ${fixture}, ${unseen}
 test_mixed.py::FakeClient::test_connection ${method}
 test_mixed.py::test_plain passed
 4 cases: 1 passed, 3 blocked; 3 project errors
-rerun 3 blocked: purba @.purba/failed.q
+rerun 3 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -320,7 +332,8 @@ test_nodef.py::test_alias project error: [name-without-def] line 8 binds test_al
 test_nodef.py::test_join project error: [name-without-def] line 9 binds test_join ${unseen}
 test_nodef.py::test_real passed
 4 cases: 1 passed, 3 blocked; 3 project errors
-rerun 3 blocked: purba @.purba/failed.q
+rerun 3 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -357,7 +370,8 @@ test_load.py project error: ValueError: x
 test_load.py::test_one blocked: test_load.py did not load
 test_load.py::test_two blocked: test_load.py did not load
 2 cases: 2 blocked; 1 project error
-rerun 2 blocked: purba @.purba/failed.q
+rerun 2 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -409,6 +423,8 @@ LINES
 test_thread.py::test_thread passed
 test_thread.py::test_thread project error: thread T raised ZeroDivisionError: division by zero
 1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == *"Traceback"*"ZeroDivisionError: division by zero"* ]] || false
 }
@@ -429,6 +445,8 @@ test_late.py::test_a passed
 test_late.py::test_a project error: thread T raised ValueError: late
 test_late.py::test_b passed
 2 cases: 2 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
 }
 
@@ -447,6 +465,8 @@ LINES
 test_late.py::test_a passed
 test_late.py::test_a project error: thread T raised ValueError: late
 1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
 }
 
@@ -503,6 +523,8 @@ raw_thread() {
 test_raw.py::test_one passed
 test_raw.py::test_one project error: thread <id> raised ValueError: from a raw thread
 1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   local ignored='Exception ignored in thread started by'
   [[ "${stderr}" == *"${ignored}"*"ValueError: from a raw thread"* ]] || false
@@ -517,7 +539,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_raw.py::test_one raised: its process exited 3 before its outcome
 1 case: 1 raised
-rerun 1 raised: purba @.purba/failed.q
+rerun 1 raised: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
 }
 
@@ -549,6 +572,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_paren.py project error: SyntaxError: Expected a parameter or the end of the parameter list
 0 cases; 1 project error
+rerun 1 project error: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -565,6 +589,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_deep.py project error: SyntaxError: too many nested parentheses
 0 cases; 1 project error
+rerun 1 project error: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -580,6 +605,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_neg.py project error: MemoryError: Parser stack overflowed - Python source too complex to parse
 0 cases; 1 project error
+rerun 1 project error: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -595,6 +621,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_neg.py project error: SyntaxError: Invalid assignment target
 0 cases; 1 project error
+rerun 1 project error: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -698,6 +725,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_tabs.py project error: SyntaxError: unindent does not match any outer indentation level
 0 cases; 1 project error
+rerun 1 project error: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }

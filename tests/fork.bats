@@ -80,7 +80,11 @@ LINES
 
   # purba dies by SIGINT, so `refusing` exits 254.
   run -254 --separate-stderr refusing
-  [[ "${output}" == '2 cases: 2 unreached' ]] || false
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+2 cases: 2 unreached
+rerun: purba test_arm.py --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
   [[ "${stderr}" == 'purba: interrupt: SIGINT; a second interrupt exits at once' ]]
 }
 
@@ -96,6 +100,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
 test_arm.py project error: thread L raised ZeroDivisionError: division by zero
 2 cases: 2 unreached; 1 project error
+rerun: purba test_arm.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == *$'\npurba: interrupt: SIGINT; a second interrupt exits at once' ]]
 }
@@ -108,7 +114,8 @@ LINES
   check <<LINES
 test_arm.py::test_one project error: purba cannot fork: ${EAGAIN}
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
 }
 
@@ -130,7 +137,8 @@ LINES
 test_arm.py::test_refused project error: purba cannot fork: ${EAGAIN}
 test_arm.py::test_next passed
 2 cases: 1 passed, 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
 }
 
@@ -145,7 +153,8 @@ LINES
   check <<LINES
 test_arm.py::test_one project error: purba cannot fork: ${EAGAIN}
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
 }
 
@@ -163,7 +172,8 @@ LINES
   check <<LINES
 test_arm.py::test_one project error: purba cannot fork to read an expectation alone: ${EAGAIN}
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   diff -u - handler < <(printf '<Handlers.SIG_DFL: 0>')
 }
@@ -178,7 +188,8 @@ LINES
   check <<LINES
 test_arm.py::test_one project error: purba cannot fork to read an expectation alone: ${EAGAIN}
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
 }
 
@@ -194,7 +205,8 @@ LINES
 test_arm.py::test_one raised: ValueError: boom
     raised in boom() at test_arm.py:3
 1 case: 1 raised
-rerun 1 raised: purba @.purba/failed.q
+rerun 1 raised: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
 }
 
@@ -207,7 +219,8 @@ LINES
   check <<LINES
 test_arm.py::test_one project error: purba cannot fork to read an expectation alone: ${EAGAIN}
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
 }
 
@@ -229,6 +242,7 @@ test_arm.py::test_plain failed
       expected  2
       reading   1
 2 cases: 2 failed
-rerun 2 failed: purba @.purba/failed.q
+rerun 2 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
 }

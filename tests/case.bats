@@ -61,7 +61,8 @@ test_fail.py::test_add::wrong failed
       expected  3
       reading   2
 2 cases: 1 passed, 1 failed
-rerun 1 failed: purba @.purba/failed.q
+rerun 1 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
 
@@ -73,7 +74,8 @@ test_fail.py::test_add::wrong failed
       expected  3
       reading   2
 1 case: 1 failed
-rerun 1 failed: purba @.purba/failed.q
+rerun 1 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -90,7 +92,8 @@ test_replay.py::test_replayed::again failed
       expected  2
       reading   1
 2 cases: 1 passed, 1 failed
-rerun 1 failed: purba @.purba/failed.q
+rerun 1 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -123,7 +126,8 @@ LINES
 ${few}${tail}
 ${solo}${tail}
 2 cases: 2 blocked; 2 project errors
-rerun 2 blocked: purba @.purba/failed.q
+rerun 2 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
   [[ ! -e called ]]
@@ -148,6 +152,8 @@ test_unnamed.py project error: a case of test_plain at line 31 ${tail}
 test_unnamed.py::test_join::named passed
 test_unnamed.py::test_plain passed
 2 cases: 2 passed; 7 project errors
+rerun 7 project errors: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -172,7 +178,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_guard.py::test_join::ann project error: ann is no case(…) of test_join
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -249,7 +256,8 @@ test_known.py::test_act::big passed
 ${act}
 ${reason}
 4 cases: 2 passed, 1 failed, 1 known failure; 2 suppressed
-rerun 1 failed: purba @.purba/failed.q
+rerun 1 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -269,7 +277,7 @@ LINES
 ${bare}
 ${nameless}
 1 case: 1 blocked; 2 project errors
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked, 1 project error: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -348,7 +356,8 @@ LINES
 ${big}
 test_test_name.py::test_join::test_big passed
 2 cases: 1 passed, 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -415,7 +424,8 @@ test_inside.py::test_twice::twice failed
       expected  {'ann': 1}
       reading   {'ann': 2}
 8 cases: 7 passed, 1 failed
-rerun 1 failed: purba @.purba/failed.q
+rerun 1 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -431,7 +441,8 @@ test_input_left.py::test_left::left failed
       expected  'ann'
       reading   'ANN'
 1 case: 1 failed
-rerun 1 failed: purba @.purba/failed.q
+rerun 1 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -448,7 +459,8 @@ test_type.py::test_kind::total failed
       expected  an instance of Order
       reading   3 (int)
 2 cases: 1 passed, 1 failed
-rerun 1 failed: purba @.purba/failed.q
+rerun 1 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }

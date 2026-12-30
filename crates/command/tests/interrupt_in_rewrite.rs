@@ -23,17 +23,18 @@ fn an_interrupt_in_the_rewrite_leaves_each_test_unreached() {
         .expect("the test writes the file of an earlier run");
     let argv = ["purba".to_owned()];
     let mut out = Vec::new();
-    let result = purba_command::run_with(&argv, &root, &[], Ok(&mut out), |facts, tests| {
-        Python::attach(|py| {
-            py.run(
-                c"import signal\nsignal.raise_signal(signal.SIGINT)",
-                None,
-                None,
-            )
-        })
-        .expect("purba's signal handler raises nothing outside a call");
-        purba_assertion::rewrite(facts, tests)
-    });
+    let result =
+        purba_command::run_with(&argv, &root, &[], Some(81), Ok(&mut out), |facts, tests| {
+            Python::attach(|py| {
+                py.run(
+                    c"import signal\nsignal.raise_signal(signal.SIGINT)",
+                    None,
+                    None,
+                )
+            })
+            .expect("purba's signal handler raises nothing outside a call");
+            purba_assertion::rewrite(facts, tests)
+        });
     let stdout = String::from_utf8(out).expect("reporting writes UTF-8");
     assert!(
         result.is_ok(),

@@ -69,11 +69,52 @@ impl<T> Variable<T> {
     }
 }
 
+/// A setting that a part declares on the level of the command line, and on
+/// that of the environment below it: the name of its flag, the function of the
+/// part that reads a value, and its variable.
+pub struct Flag<T> {
+    name: &'static str,
+    read: fn(Option<&str>) -> Result<T, Vec<String>>,
+    variable: Variable<T>,
+}
+
+impl<T> Flag<T> {
+    /// The dial of the flag `name`, whose value `read` reads, and which takes the
+    /// value of `variable` when the tester types no flag. `read` gives the words
+    /// of each error of a value it refuses. It gets `None` for a flag with no
+    /// value.
+    pub const fn new(
+        name: &'static str,
+        read: fn(Option<&str>) -> Result<T, Vec<String>>,
+        variable: Variable<T>,
+    ) -> Self {
+        Self {
+            name,
+            read,
+            variable,
+        }
+    }
+
+    /// The name of the flag, such as `--workers`.
+    #[must_use]
+    pub const fn name(&self) -> &'static str {
+        self.name
+    }
+
+    /// The variable of the environment below the flag.
+    #[must_use]
+    pub const fn variable(&self) -> &Variable<T> {
+        &self.variable
+    }
+}
+
 /// The level that a value came from.
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 pub enum Level {
     /// No level sets the dial, so it takes its default.
     Default,
+    /// A flag of the command line.
+    CommandLine,
     /// A `PURBA_*` variable of the environment.
     Environment,
     /// The project's file, under `[tool.purba]`.
@@ -139,6 +180,71 @@ impl Environment {
                 ))
             })
             .collect()
+    }
+}
+
+/// The level of the command line: each flag that the tester typed.
+#[derive(Debug, Clone, Default)]
+pub struct CommandLine {
+    flags: Vec<(&'static str, Option<String>)>,
+}
+
+impl CommandLine {
+    /// Reads each flag of `names` in `arguments`, with its value from after a
+    /// `=` or from the next argument. Gives the level, and each other argument
+    /// in turn.
+    #[must_use]
+    pub fn new(arguments: &[String], names: &[&'static str]) -> (Self, Vec<String>) {
+        let (mut flags, mut rest) = (Vec::new(), Vec::new());
+        let mut arguments = arguments.iter();
+        while let Some(argument) = arguments.next() {
+            let (typed, value) = match argument.split_once('=') {
+                Some((typed, value)) => (typed, Some(value.to_owned())),
+                None => (argument.as_str(), None),
+            };
+            match names.iter().find(|&&name| name == typed) {
+                Some(name) => flags.push((*name, value.or_else(|| arguments.next().cloned()))),
+                None => rest.push(argument.clone()),
+            }
+        }
+        (Self { flags }, rest)
+    }
+
+    /// Whether the tester typed one flag twice.
+    #[must_use]
+    pub fn repeats(&self) -> bool {
+        let mut names: Vec<_> = self.flags.iter().map(|(name, _)| name).collect();
+        names.sort_unstable();
+        names.windows(2).any(|pair| pair[0] == pair[1])
+    }
+
+    /// The value of `flag`, or else of its variable in `environment`, and its
+    /// level.
+    ///
+    /// # Errors
+    ///
+    /// The words of each error of the value that the command line sets, and
+    /// then of the one that the environment sets.
+    pub fn resolve<T>(
+        &self,
+        flag: &Flag<T>,
+        environment: &Environment,
+    ) -> Result<Resolved<T>, Vec<String>> {
+        let below = environment.resolve(&flag.variable);
+        let Some((_, value)) = self.flags.iter().find(|(name, _)| *name == flag.name) else {
+            return below;
+        };
+        match ((flag.read)(value.as_deref()), below) {
+            (Ok(value), Ok(_)) => Ok(Resolved {
+                value,
+                level: Level::CommandLine,
+            }),
+            (Ok(_), Err(words)) => Err(words),
+            (Err(mut words), below) => {
+                words.extend(below.err().unwrap_or_default());
+                Err(words)
+            }
+        }
     }
 }
 

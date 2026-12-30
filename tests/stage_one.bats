@@ -384,6 +384,8 @@ LINES
 tests/test_b.py project error: SyntaxError: Expected a parameter or the end of the parameter list
 tests/test_a.py::test_add passed
 1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -403,7 +405,8 @@ LINES
     'tests/test_b.py project error: RuntimeError: boom' \
     'tests/test_b.py::test_b blocked: tests/test_b.py did not load' \
     '2 cases: 1 passed, 1 blocked; 1 project error' \
-    'rerun 1 blocked: purba @.purba/failed.q' | LC_ALL=C sort)
+    'rerun 1 blocked: purba @.purba/failed.q --random-seed 81' \
+    '--random-seed 81 repeats any random values of this run' | LC_ALL=C sort)
   actual=$(printf '%s\n' "${output}" | LC_ALL=C sort)
   diff -u - <(printf '%s\n' "${actual}") <<<"${expected}"
   [[ -z "${stderr}" ]]
@@ -422,10 +425,11 @@ LINES
 
   run -4 --separate-stderr purba
 
-  [[ "${#lines[@]}" == 3 ]] || false
+  [[ "${#lines[@]}" == 5 ]] || false
   [[ "${lines[0]}" == "tests/test_b.py project error: "* ]] || false
   [[ "${lines[1]}" == "tests/test_a.py::test_add passed" ]] || false
   [[ "${lines[2]}" == "1 case: 1 passed; 1 project error" ]] || false
+  [[ "${lines[3]}" == "rerun 1 project error: purba @.purba/failed.q --random-seed 81" ]] || false
   [[ -z "${stderr}" ]]
 }
 
@@ -447,6 +451,8 @@ LINES
 secret project error: Permission denied (os error 13)
 tests/test_a.py::test_add passed
 1 case: 1 passed; 1 project error
+rerun: purba --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -464,7 +470,8 @@ LINES
 tests/test_b.py::test_b project error: purba cannot run an async test yet
 tests/test_a.py::test_add passed
 2 cases: 1 passed, 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -484,7 +491,8 @@ LINES
   expected=$(printf '%s\n' "${error}" \
     'tests/test_x.py::test_x blocked: tests/test_x.py did not load' \
     '1 case: 1 blocked; 1 project error' \
-    'rerun 1 blocked: purba @.purba/failed.q')
+    'rerun 1 blocked: purba @.purba/failed.q --random-seed 81' \
+    '--random-seed 81 repeats any random values of this run')
   diff -u - <(printf '%s\n' "${output}") <<<"${expected}"
   [[ -z "${stderr}" ]]
 }
@@ -674,6 +682,7 @@ LINES
 
   run -3 --separate-stderr purba test_a.py test_b.py
 
-  [[ "${stderr}" == "purba: invocation error: usage: purba [<query>]" ]] || false
+  local usage='purba: invocation error: usage: purba [--random-seed <number>] [<query>]'
+  [[ "${stderr}" == "${usage}" ]] || false
   [[ -z "${output}" ]]
 }

@@ -118,7 +118,8 @@ pub enum Handed<T> {
 /// Runs each of its tests, in order, in a process that the zygote forks.
 ///
 /// The path of each module starts at `root`. `folder` is the folder that the
-/// run started in. See [`attach`](crate::attach).
+/// run started in. See [`attach`](crate::attach). `seed` is the seed of the run,
+/// which each generator that a test leaves unseeded follows.
 ///
 /// The zygote loads the module once. When the load leaves a Python thread or a
 /// process alive, a file descriptor or a shared mapping, each test's process loads the
@@ -128,7 +129,7 @@ pub enum Handed<T> {
 /// the error of each thread that its load took, and its tests, and no test of
 /// it runs. A module stops when purba cannot fork its zygote, when its load fails, or
 /// when its zygote ends before it is ready. Once `each` breaks, nothing further runs,
-/// and `hand` returns the break.
+/// and `hand` returns the break. Else it returns whether the code of a module ran.
 ///
 /// When the module's process ends after a test of it ran, `each` takes the
 /// tests left once, with that end, and no test left runs.
@@ -155,17 +156,19 @@ pub enum Handed<T> {
 pub fn hand<T: Clone + Display, B>(
     root: &Path,
     folder: &Path,
+    seed: u32,
     modules: Vec<(Module, Vec<Test<T>>)>,
     mut each: impl FnMut(Handed<T>) -> ControlFlow<B>,
-) -> ControlFlow<B> {
-    crate::attach(root, folder, |purba: &Purba<'_>| {
+) -> ControlFlow<B, bool> {
+    crate::attach(root, folder, seed, |purba: &Purba<'_>| {
+        let mut ran = false;
         let mut blocked = Vec::new();
         for (module, tests) in modules {
             if tests.is_empty() {
                 continue;
             }
             let path = module.path.clone();
-            match purba.zygote(&module) {
+            match purba.zygote(&module, &mut ran) {
                 Started::Loaded(mut zygote, threads) => {
                     run(
                         purba.py,
@@ -190,7 +193,7 @@ pub fn hand<T: Clone + Display, B>(
                 }
             }
         }
-        ControlFlow::Continue(())
+        ControlFlow::Continue(ran)
     })
 }
 
@@ -347,11 +350,12 @@ pub struct Marks<'a> {
     pub blocked: &'a [Changed],
 }
 
-/// What the load of a zygote gave: its result, the error of each thread that
-/// the load left, and whether each test's process loads the module again: a
-/// thread or a process alive after the load, or a file descriptor or a shared
-/// mapping that the load left.
+/// What the load of a zygote gave: whether the code of the module ran, its
+/// result, the error of each thread that the load left, and whether each test's
+/// process loads the module again: a thread or a process alive after the load,
+/// or a file descriptor or a shared mapping that the load left.
 struct Load {
+    ran: bool,
     result: Result<(), Error>,
     threads: Vec<Error>,
     reloads: bool,
@@ -379,8 +383,9 @@ impl Purba<'_> {
     /// gives the zygote that ended.
     ///
     /// The module stops when purba cannot fork a zygote, when the load fails, or
-    /// when a zygote ends before it is ready.
-    fn zygote(&self, module: &Module) -> Started {
+    /// when a zygote ends before it is ready. `ran` turns true once the code of the
+    /// module ran.
+    fn zygote(&self, module: &Module, ran: &mut bool) -> Started {
         if interrupt::kept(self.py) {
             return Started::Unreached;
         }
@@ -394,10 +399,12 @@ impl Purba<'_> {
             }
         };
         let Load {
+            ran: started,
             result,
             threads,
             reloads,
         } = self.loaded(&mut zygote);
+        *ran |= started;
         if let Err(error) = result {
             return Started::Stopped(Stop { error, threads });
         }
@@ -572,6 +579,7 @@ impl Zygote {
     /// the signal or the exit code, unless a first interrupt arrived.
     fn loaded(&mut self) -> Load {
         let mut load = Load {
+            ran: false,
             result: Ok(()),
             threads: Vec::new(),
             reloads: false,
@@ -583,6 +591,7 @@ impl Zygote {
                     load.reloads = true;
                     return Some(());
                 }
+                Event::Frame(Message::Starts) => load.ran = true,
                 Event::Frame(Message::Loaded) => load.result = Ok(()),
                 Event::Frame(Message::Error(error)) => load.result = Err(error),
                 Event::Frame(Message::Beside(line)) => load.threads.push(line.error()),

@@ -45,7 +45,8 @@ test_strict.py::test_filters project error: ${filters}
 test_strict.py::test_callback passed
 test_strict.py::test_act_assert project error: ${act}
 10 cases: 4 passed, 2 failed, 4 blocked; 4 project errors
-rerun 2 failed, 4 blocked: purba @.purba/failed.q
+rerun 2 failed, 4 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }

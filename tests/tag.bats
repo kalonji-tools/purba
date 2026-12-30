@@ -95,7 +95,8 @@ tests/test_a.py::test_slow passed
 tests/test_a.py::test_net passed
 tests/test_a.py::test_plain passed
 4 cases: 3 passed, 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -116,7 +117,8 @@ tests/test_a.py::test_slow passed
 tests/test_a.py::test_net passed
 tests/test_a.py::test_plain passed
 4 cases: 3 passed, 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -148,7 +150,8 @@ tests/test_a.py::test_slow passed
 tests/test_a.py::test_net passed
 tests/test_a.py::test_plain passed
 4 cases: 3 passed, 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -169,6 +172,8 @@ tests/test_b.py::test_b passed
 tests/test_b.py project error: line 1 suppresses computed-expected, which test_b does not break
 pyproject.toml project error: no test carries the tag "flaky" of [tool.purba.tags]
 4 cases: 4 passed; 2 project errors
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
 

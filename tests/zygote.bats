@@ -42,7 +42,8 @@ LINES
 test_exit.py::test_one raised: its process exited 0 before its outcome
 test_exit.py::test_two passed
 2 cases: 1 passed, 1 raised
-rerun 1 raised: purba @.purba/failed.q
+rerun 1 raised: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
 }
 
@@ -189,7 +190,8 @@ test_kill.py project error: the module's process died by SIGKILL
 test_kill.py::test_two blocked: the module's process died by SIGKILL
 test_kill.py::test_three blocked: the module's process died by SIGKILL
 3 cases: 1 raised, 2 blocked; 1 project error
-rerun 1 raised, 2 blocked: purba @.purba/failed.q
+rerun 1 raised, 2 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
 }
 
@@ -211,7 +213,8 @@ LINES
 test_late.py::test_one project error: the module's process died by SIGKILL
 test_late.py::test_two blocked: the module's process died by SIGKILL
 2 cases: 2 blocked; 1 project error
-rerun 2 blocked: purba @.purba/failed.q
+rerun 2 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
 }
 
@@ -235,7 +238,8 @@ test_hold.py::test_one passed
 test_hold.py project error: the module's process died by SIGKILL
 test_hold.py::test_two blocked: the module's process died by SIGKILL
 2 cases: 1 passed, 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
 }
 
@@ -307,7 +311,8 @@ test_held.py::test_one passed
 test_held.py project error: the module's process died by SIGKILL
 test_held.py::test_two blocked: the module's process died by SIGKILL
 2 cases: 1 passed, 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
 }
 
@@ -352,7 +357,8 @@ test_fork.py::test_one passed
 test_fork.py project error: the module's process died by SIGKILL
 test_fork.py::test_two blocked: the module's process died by SIGKILL
 2 cases: 1 passed, 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   done
 }
@@ -392,7 +398,8 @@ LINES
 test_held.py::test_one passed
 test_held.py::test_two project error: the module's process exited 3
 2 cases: 1 passed, 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
 }
 
@@ -407,7 +414,8 @@ LINES
 test_held.py project error: its process exited 3 before its load ended
 test_held.py::test_one blocked: test_held.py did not load
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
 }
 
@@ -422,7 +430,8 @@ LINES
 test_held.py project error: its process exited 3 before its load ended
 test_held.py::test_one blocked: test_held.py did not load
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
 }
 
@@ -438,7 +447,8 @@ LINES
 test_closes.py project error: its process exited 3 before its load ended
 test_closes.py::test_one blocked: test_closes.py did not load
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
 }
 
@@ -512,7 +522,8 @@ LINES
 test_reload.py::test_one project error: ValueError: the second load
     as purba read assert 2 == 2 alone
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
 }
 
@@ -591,6 +602,8 @@ LINES
 test_first.py::test_one passed
 test_first.py::test_one project error: thread late raised ${raised}
 1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -e ended ]]
 }
@@ -610,6 +623,8 @@ LINES
 test_late.py::test_one passed
 test_late.py::test_one project error: thread last raised ValueError: late
 1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
 }
 
@@ -652,6 +667,8 @@ LINES
 test_late.py::test_one passed
 test_late.py::test_one project error: thread late raised ValueError: late
 1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
 }
 
@@ -672,6 +689,8 @@ LINES
 test_early.py::test_one passed
 test_early.py::test_one project error: thread early raised ValueError: early
 1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
 }
 
@@ -690,6 +709,8 @@ LINES
 test_ends.py::test_one passed
 test_ends.py::test_one project error: thread late raised ValueError: late
 1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
 }
 
@@ -709,7 +730,8 @@ test_stopped.py::test_one project error: lend raised ValueError: closed
     raised in lend() at test_stopped.py:9
 test_stopped.py::test_one project error: thread late raised ValueError: late
 1 case: 1 blocked; 2 project errors
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked, 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
 }
 
@@ -731,7 +753,8 @@ LINES
 test_second_load.py::test_one project error: ValueError: closed
 test_second_load.py project error: thread late raised ValueError: late
 1 case: 1 blocked; 2 project errors
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked, 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
 }
 
@@ -779,6 +802,8 @@ LINES
 test_daemon.py::test_one passed
 test_daemon.py::test_one project error: thread late raised ValueError: late
 1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
 }
 
@@ -832,6 +857,8 @@ LINES
 test_two.py::test_one passed
 test_two.py::test_one project error: thread late raised ValueError: late
 1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
 }
 

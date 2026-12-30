@@ -41,7 +41,8 @@ test_iterable.py::test_generator_raises raised: ValueError: boom
 test_iterable.py::test_parse_raises raised: ValueError: invalid literal for int() with base 10: 'x'
     raised in parse() at test_iterable.py:7
 8 cases: 1 passed, 2 failed, 2 raised, 3 blocked; 3 project errors
-rerun 2 failed, 2 raised, 3 blocked: purba @.purba/failed.q
+rerun 2 failed, 2 raised, 3 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -57,7 +58,8 @@ LINES
 ${raised}
     raised in parse() at test_chdir.py:5
 1 case: 1 raised
-rerun 1 raised: purba @.purba/failed.q
+rerun 1 raised: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -75,7 +77,8 @@ sub/test_whence.py::test_relative raised: ValueError: x
 sub/test_whence.py::test_moved raised: ValueError: x
     raised in boom() at sub/helper.py:2
 3 cases: 3 raised
-rerun 3 raised: purba @.purba/failed.q
+rerun 3 raised: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -96,7 +99,8 @@ sub/test_whence.py::test_relative raised: ValueError: x
 sub/test_whence.py::test_moved raised: ValueError: x
     raised in boom() at helper.py:2
 3 cases: 3 raised
-rerun 3 raised: purba @.purba/failed.q
+rerun 3 raised: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }

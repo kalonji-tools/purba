@@ -22,7 +22,8 @@ warning='purba: warning: Python runs with -O, so an assert outside a test module
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_helper.py::test_helper project error: ${refusal}
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${warning}" ]]
 }
@@ -38,7 +39,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_helper.py::test_helper project error: ${refusal}
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${warning}" ]]
 }

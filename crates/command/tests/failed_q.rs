@@ -63,6 +63,7 @@ fn run_set(
         &argv,
         folder,
         variables,
+        Some(81),
         Ok(&mut out),
         purba_assertion::rewrite,
     );
@@ -87,25 +88,18 @@ fn line_of(ids: &[&str]) -> String {
     format!("{}\n", purba_selection::any_of(&ids))
 }
 
-/// Whether the last line of `stdout` names the file of the failures. Its words
-/// are reporting's, so a test of command reads only the path that command
-/// hands it.
+/// Whether a line of `stdout` names the file of the failures. Its words are
+/// reporting's, so a test of command reads only the path that command hands it.
 fn names_the_file(stdout: &str) -> bool {
-    stdout
-        .lines()
-        .last()
-        .is_some_and(|line| line.ends_with(".purba/failed.q"))
+    stdout.lines().any(|line| line.contains("@.purba/failed.q"))
 }
 
 #[test]
-fn a_run_with_a_failure_writes_its_id_to_purba_failed_q_and_names_the_file_last() {
+fn a_run_with_a_failure_writes_its_id_to_purba_failed_q_and_names_the_file() {
     let root = project("written", &[("tests/test_a.py", ONE_FAILS)]);
     let (result, stdout) = run(&root, None);
     assert!(matches!(result, Ok(1)), "a failed case exits 1: {result:?}");
-    assert!(
-        names_the_file(&stdout),
-        "the last line names the file: {stdout}"
-    );
+    assert!(names_the_file(&stdout), "a line names the file: {stdout}");
     assert_eq!(
         read(&root.join(".purba/failed.q")),
         line_of(&["tests/test_a.py::test_sub"]),
@@ -219,11 +213,15 @@ fn a_run_with_a_failure_that_cannot_write_the_file_is_an_error_and_prints_no_cou
         words.starts_with("cannot write .purba/failed.q: "),
         "the error names the file: {words}"
     );
-    let last = stdout.lines().rfind(|line| !line.starts_with(' '));
+    let lines: Vec<&str> = stdout
+        .lines()
+        .filter(|line| !line.starts_with(' '))
+        .skip_while(|line| !line.starts_with("tests/test_a.py::test_sub "))
+        .skip(1)
+        .collect();
     assert!(
-        last.is_some_and(|line| line.starts_with("tests/test_a.py::test_sub ")),
-        "the line of the last test ends stdout, and the error takes the place of the count: \
-         {stdout}"
+        !lines.is_empty() && lines.iter().all(|line| line.contains("--random-seed 81")),
+        "each line after that of the last test names the seed, so none is a count: {lines:?}"
     );
 }
 
@@ -235,13 +233,14 @@ fn an_internal_error_keeps_its_exit_code_when_the_file_cannot_be_written() {
     );
     let argv = ["purba".to_owned()];
     let mut out = Vec::new();
-    let result = purba_command::run_with(&argv, &root, &[], Ok(&mut out), |facts, tests| {
-        assert!(
-            !tests.contains(&"test_sub"),
-            "the rewrite of tests/test_a.py panics"
-        );
-        purba_assertion::rewrite(facts, tests)
-    });
+    let result =
+        purba_command::run_with(&argv, &root, &[], Some(81), Ok(&mut out), |facts, tests| {
+            assert!(
+                !tests.contains(&"test_sub"),
+                "the rewrite of tests/test_a.py panics"
+            );
+            purba_assertion::rewrite(facts, tests)
+        });
     assert!(
         matches!(result, Err(Error::Unwritten { code: 125, .. })),
         "the internal error of the rewrite blocks both tests, and outweighs the invocation \
@@ -350,6 +349,6 @@ fn a_test_that_selection_refuses_goes_in_the_file_and_its_rerun_refuses_it_again
     );
     assert!(
         names_the_file(&stdout),
-        "the refused test is blocked again, so the last line names the file: {stdout}"
+        "the refused test is blocked again, so a line names the file: {stdout}"
     );
 }

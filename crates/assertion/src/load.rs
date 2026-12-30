@@ -264,10 +264,11 @@ fn bind(
 ///
 /// A panic of step 4 or 5 goes on after step 6.
 pub fn load<'py>(py: Python<'py>, path: &Path, rewrite: &Rewrite) -> PyResult<Loaded<'py>> {
-    load_shown(py, path, path, rewrite)
+    load_shown(py, path, path, rewrite, || ())
 }
 
-/// [`load`], where each error names the module by `shown` in place of `path`.
+/// [`load`], where each error names the module by `shown` in place of `path`. It
+/// calls `starts` just before it runs the text.
 ///
 /// # Errors
 ///
@@ -281,6 +282,7 @@ pub fn load_shown<'py>(
     path: &Path,
     shown: &Path,
     rewrite: &Rewrite,
+    starts: impl FnOnce(),
 ) -> PyResult<Loaded<'py>> {
     let text = rewrite.text.as_str();
     let name = path.file_stem().unwrap_or_default().to_string_lossy();
@@ -315,7 +317,7 @@ pub fn load_shown<'py>(
     let before = modules.get_item(&*name).ok();
     modules.set_item(&*name, &module)?;
     let ran_body = panic::catch_unwind(AssertUnwindSafe(|| {
-        let code = run(py, (path, shown), text, &module)?;
+        let code = run(py, (path, shown), text, &module, starts)?;
         check(&module, &ran, &read, shown).map(|()| code)
     }));
     if !matches!(ran_body, Ok(Ok(_))) {
@@ -339,13 +341,15 @@ pub fn load_shown<'py>(
     })
 }
 
-/// Compiles `text` as the file at `path`, runs it in the namespace of
-/// `module`, and gives its code. An error names the module by `shown`.
+/// Compiles `text` as the file at `path`, calls `starts`, runs the text in the
+/// namespace of `module`, and gives its code. An error names the module by
+/// `shown`.
 fn run<'py>(
     py: Python<'py>,
     (path, shown): (&Path, &Path),
     text: &str,
     module: &Bound<'py, PyModule>,
+    starts: impl FnOnce(),
 ) -> PyResult<Bound<'py, PyAny>> {
     let builtins = py.import("builtins")?;
     let keywords = PyDict::new(py);
@@ -355,6 +359,9 @@ fn run<'py>(
         .call((text, path.as_os_str(), "exec"), Some(&keywords))?;
     check_locals(&code, shown)?;
     let exec = builtins.getattr("exec")?;
+    // An interrupt that landed in `compile` raises here, before the module starts.
+    py.check_signals()?;
+    starts();
     purba_kit::tester(py, || exec.call1((&code, module.dict())))?;
     Ok(code)
 }

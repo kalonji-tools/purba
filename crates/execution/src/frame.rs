@@ -34,6 +34,8 @@ pub enum Message {
         index: usize,
         met: bool,
     },
+    /// The code of the module runs from now on.
+    Starts,
     /// The load ended, and the zygote forks each test from now on.
     Ready,
     /// A thread or a process is alive after the load, or the load left a file
@@ -287,6 +289,7 @@ pub mod tests {
                 index: 2,
                 met: false,
             },
+            Message::Starts,
             Message::Ready,
             Message::Reloads,
             Message::Loaded,
@@ -482,7 +485,7 @@ pub mod tests {
     }
 
     /// The number of arms of `variant`, one for each variant of `Message`.
-    const VARIANTS: usize = 18;
+    const VARIANTS: usize = 19;
 
     /// The name of the variant of `message`. A variant that this match lacks
     /// fails to compile. The count above it must then grow, and
@@ -491,6 +494,7 @@ pub mod tests {
         match message {
             Message::Test { .. } => "Test",
             Message::Replay { .. } => "Replay",
+            Message::Starts => "Starts",
             Message::Ready => "Ready",
             Message::Reloads => "Reloads",
             Message::Loaded => "Loaded",

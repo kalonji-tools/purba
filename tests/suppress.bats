@@ -49,7 +49,8 @@ test_suppress.py::test_subset passed
     ${subset}
       reason: a subset reads best as one call
 5 cases: 3 passed, 1 failed, 1 blocked; 1 project error; 5 suppressed
-rerun 1 failed, 1 blocked: purba @.purba/failed.q
+rerun 1 failed, 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -131,7 +132,8 @@ ${module} line 1 suppresses computed-expected, which no test of the module break
 ${module} line 4 suppresses not-one-comparison, which test_renamed does not break
 ${module} line 10 suppresses swallowed-raise, which test_failed does not break
 3 cases: 1 passed, 1 failed, 1 raised; 3 project errors
-rerun 1 failed, 1 raised: purba @.purba/failed.q
+rerun 1 failed, 1 raised, 3 project errors: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -152,7 +154,8 @@ ${module} line 4 suppresses not-one-comparison, which test_kept does not break
 ${module} line 10 suppresses not-one-comparison, which test_twice does not break
 ${module} line 16 suppresses not-one-comparison, which line 10 already suppresses for test_twice
 2 cases: 1 passed, 1 blocked; 5 project errors
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked, 4 project errors: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -165,6 +168,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES
 test_no_test.py project error: line 1 suppresses not-one-comparison in a module with no test
 0 cases; 1 project error
+rerun 1 project error: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -183,7 +187,8 @@ test_judged.py::test_reads passed
       reason: one test computes its expected value
 test_judged.py::test_plain passed
 3 cases: 2 passed, 1 blocked; 1 project error; 1 suppressed
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }

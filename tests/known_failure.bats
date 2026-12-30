@@ -52,7 +52,8 @@ LINES
 test_k.py::test_ambiguous failed: a known failure passed, so remove its mark
 test_k.py::test_plain passed
 2 cases: 1 passed, 1 failed
-rerun 1 failed: purba @.purba/failed.q
+rerun 1 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -66,7 +67,8 @@ LINES
 test_k.py::test_ambiguous raised: KeyError: 'k'
 test_k.py::test_plain passed
 2 cases: 1 passed, 1 raised
-rerun 1 raised: purba @.purba/failed.q
+rerun 1 raised: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -82,7 +84,8 @@ LINES
 ${refused}
 test_k.py::test_plain passed
 2 cases: 1 passed, 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -135,7 +138,8 @@ LINES
 test_k.py::test_ambiguous failed: a known failure passed, so remove its mark
 test_k.py::test_plain passed
 2 cases: 1 passed, 1 failed
-rerun 1 failed: purba @.purba/failed.q
+rerun 1 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }

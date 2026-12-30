@@ -42,7 +42,8 @@ test_yield.py::test_counted project error: ${counted}
 test_yield.py::test_opened passed
 test_yield.py::test_numbers passed
 8 cases: 2 passed, 6 blocked; 6 project errors
-rerun 6 blocked: purba @.purba/failed.q
+rerun 6 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -72,7 +73,8 @@ test_async.py::test_stream project error: ${stream}
 test_async.py::test_sized project error: ${sized}
 test_async.py::test_sized_lazy project error: ${sized_lazy}
 6 cases: 6 blocked; 6 project errors
-rerun 6 blocked: purba @.purba/failed.q
+rerun 6 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   # The stock built before lazy undoes, and boom, after lazy, never runs.
   diff -u - log.txt <<'LINES' || false
@@ -116,7 +118,8 @@ test_stock_coroutine.py::test_open project error: ${open}
 test_stock_coroutine.py::test_first project error: ${first}
 test_stock_coroutine.py::test_checkpoint project error: ${mark}
 9 cases: 3 passed, 6 blocked; 8 project errors
-rerun 6 blocked: purba @.purba/failed.q
+rerun 6 blocked, 3 project errors: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   # Kept undoes before Lazy refuses its case, and after Leaky gives a coroutine.
   diff -u - log.txt <<'LINES' || false
@@ -140,7 +143,8 @@ test_by_place.py::test_more project error: ${two/2 values/3 values} (line 31)
 test_by_place.py::test_other project error: ${one} (shelves.py:8)
 test_by_place.py::test_member::emma project error: ${one} (line 46)
 5 cases: 5 blocked; 5 project errors
-rerun 5 blocked: purba @.purba/failed.q
+rerun 5 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -180,7 +184,8 @@ test_by_place_suppressed.py::test_member::ulysses passed
 ${each}
 test_by_place_suppressed.py::test_member::dune passed
 7 cases: 6 passed, 1 failed; 6 suppressed
-rerun 1 failed: purba @.purba/failed.q
+rerun 1 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -207,7 +212,8 @@ test_by_place_both.py::test_raises raised: ${raised}
       reason: the act raises after the build
 test_by_place_both.py::test_blocked::typo project error: ${typo}
 3 cases: 1 passed, 1 raised, 1 blocked; 1 project error; 3 suppressed
-rerun 1 raised, 1 blocked: purba @.purba/failed.q
+rerun 1 raised, 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -220,6 +226,8 @@ LINES
 test_by_place_unused.py::test_keyed passed
 test_by_place_unused.py project error: ${unused}
 1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -253,7 +261,8 @@ test_key.py::test_cutoff project error: ${cutoff}
 test_key.py::test_below project error: ${below}
 test_key.py::test_tie project error: ${tie}
 8 cases: 1 passed, 7 blocked; 7 project errors
-rerun 7 blocked: purba @.purba/failed.q
+rerun 7 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -273,7 +282,8 @@ test_stock_parameter.py::test_fixture project error: ${set} (line 9)${way}
 test_stock_parameter.py::test_case::big project error: ${set} (line 33)${way}
 test_stock_parameter.py::test_two project error: ${two}
 5 cases: 5 blocked; 5 project errors
-rerun 5 blocked: purba @.purba/failed.q
+rerun 5 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
 
@@ -291,6 +301,8 @@ ${reason}
 test_stock_parameter_suppressed.py::test_plain passed
 test_stock_parameter_suppressed.py project error: ${unused}
 3 cases: 3 passed; 1 project error; 2 suppressed
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -320,7 +332,8 @@ LINES
 test_joined.py::test_joined project error: ${line}
 test_joined.py::test_stop project error: ${stop}
 2 cases: 2 blocked; 2 project errors
-rerun 2 blocked: purba @.purba/failed.q
+rerun 2 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }

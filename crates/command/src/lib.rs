@@ -5,13 +5,15 @@
 use std::ffi::{OsStr, OsString};
 use std::fmt;
 use std::fs;
+use std::hash::{BuildHasher, Hasher, RandomState};
 use std::io::{self, Write};
 use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
 
-use purba_config::{FromRoot, Walk};
-use purba_execution::{Handed, Module, Test};
-use purba_selection::{Reached, Selected, Stop, TestId, Unnamed, Unparsed};
+use purba_config::{CommandLine, FromRoot, Walk};
+use purba_execution::{Handed, Module, RANDOM_SEED, Test};
+use purba_reporting::Rerun;
+use purba_selection::{Query, Reached, Selected, Stop, TestId, Unnamed, Unparsed};
 
 /// Each module of a run, beside the tests that execution runs in it.
 type ToRun = Vec<(Module, Vec<Test<TestId>>)>;
@@ -19,14 +21,17 @@ type ToRun = Vec<(Module, Vec<Test<TestId>>)>;
 /// Why a run did not finish.
 #[derive(Debug)]
 pub enum Error {
-    /// The arguments are more than one query.
+    /// The arguments are more than one query, or name one flag twice.
     Usage,
     /// The query does not parse, its aliases do not expand, or a file of `@`
     /// cannot be read or holds no query.
     Query(Unparsed),
-    /// The words of each error of the `PURBA_*` variables, sorted by the name
-    /// of the variable.
+    /// The words of each error of the flags and of the `PURBA_*` variables,
+    /// sorted by the name of each.
     Environment(Vec<String>),
+    /// The tester gave a seed, and the query reads `.purba/failed.q`, which a
+    /// run with another seed wrote.
+    Replaced { holds: u32, given: u32 },
     /// The working folder cannot be read.
     Folder(io::Error),
     /// No `pyproject.toml` on the walk up from the working folder holds
@@ -53,6 +58,10 @@ pub enum Error {
 /// The file of the failures of the last run, from the root.
 const FAILED: &str = ".purba/failed.q";
 
+/// The seed of the run that wrote [`FAILED`], if it had one. Below it stands the
+/// seed of each interrupted run that read that file under a seed of its own.
+const SEEDS: &str = ".purba/failed.seed";
+
 /// Where the walk up from the working folder says to add `[tool.purba]`, by
 /// its path from the working folder.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -73,7 +82,17 @@ impl From<purba_reporting::Refused> for Error {
 impl fmt::Display for Error {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Usage => write!(formatter, "usage: purba [<query>]"),
+            Self::Usage => write!(
+                formatter,
+                "usage: purba [{} <number>] [<query>]",
+                RANDOM_SEED.name()
+            ),
+            Self::Replaced { holds, given } => write!(
+                formatter,
+                "{FAILED} holds the failures of another run, with --random-seed {holds}, not \
+                 {given}: pass --random-seed {holds} to run those, or give the id of a test in \
+                 place of @{FAILED} to keep {given}"
+            ),
             Self::Query(why) => write!(formatter, "{why}"),
             Self::Environment(lines) => write!(formatter, "{}", lines.join("; ")),
             Self::Folder(error) => write!(formatter, "cannot read the working folder: {error}"),
@@ -117,8 +136,8 @@ impl Error {
     }
 
     /// The lines that purba writes to stderr for the error, each as an
-    /// invocation error: one for each error of the `PURBA_*` variables, none
-    /// after an interrupt, and one otherwise.
+    /// invocation error: one for each error of the flags and of the `PURBA_*`
+    /// variables, none after an interrupt, and one otherwise.
     #[must_use]
     pub fn lines(&self) -> Vec<String> {
         let line = |words: &dyn fmt::Display| format!("purba: invocation error: {words}");
@@ -130,12 +149,54 @@ impl Error {
     }
 }
 
+/// What purba starts itself again with, so that the order of a set follows the
+/// seed of the run.
+#[derive(Debug, PartialEq, Eq)]
+pub struct SecondStart {
+    /// `PYTHONHASHSEED`, by which Python orders a set of strings.
+    pub hash_seed: u32,
+    /// The seed that purba drew, where the tester gave none.
+    pub drawn: Option<u32>,
+}
+
+/// The second start of the run of `arguments` under `variables`.
+///
+/// Gives `None` where `PYTHONHASHSEED` already fixes the order of a set, and
+/// where [`run`] refuses a flag or a variable.
+/// <https://docs.python.org/3.12/using/cmdline.html#envvar-PYTHONHASHSEED>
+#[must_use]
+pub fn second_start(
+    arguments: &[String],
+    variables: &[(OsString, OsString)],
+) -> Option<SecondStart> {
+    let fixed = variables
+        .iter()
+        .any(|(name, value)| name == "PYTHONHASHSEED" && !value.is_empty() && value != "random");
+    if fixed {
+        return None;
+    }
+    let given = given(arguments, variables).ok()?.seed;
+    let drawn = given.is_none().then(draw);
+    Some(SecondStart {
+        hash_seed: given.or(drawn)?,
+        drawn,
+    })
+}
+
+/// A new seed. Rust takes the keys of a hasher from the operating system:
+/// <https://github.com/rust-lang/rust/blob/69d1f356e/library/std/src/hash/random.rs#L67-L75>
+fn draw() -> u32 {
+    let [a, b, c, d, ..] = RandomState::new().build_hasher().finish().to_le_bytes();
+    u32::from_le_bytes([a, b, c, d])
+}
+
 /// Runs the tests that the query of `arguments` names, and returns the exit
 /// code that reporting renders.
 ///
 /// With no query, it runs each test file under the root. `arguments` is
 /// `sys.argv`, so it starts with the name of the script. The working folder is
-/// the folder of the process.
+/// the folder of the process. `drawn` is the seed that the first start of purba
+/// drew, if any.
 ///
 /// The line of each error found before the run, such as a folder that stage
 /// one cannot read, a module that does not parse or a test that selection
@@ -146,13 +207,16 @@ impl Error {
 /// Each stops the run. In the order the run meets them:
 ///
 /// - The working folder cannot be read.
-/// - The arguments are more than one query.
+/// - The arguments are more than one query, or name one flag twice.
 /// - The query does not parse.
-/// - A `PURBA_*` variable is near `PURBA_IMPLICIT_ROOT`, or
-///   `PURBA_IMPLICIT_ROOT` holds a value other than `1`, `0` or nothing.
+/// - A `PURBA_*` variable is near one that purba reads, or
+///   `PURBA_IMPLICIT_ROOT` holds a value other than `1`, `0` or nothing, or
+///   `--random-seed` or `PURBA_RANDOM_SEED` gives no seed.
 /// - `out` is an error.
 /// - No `pyproject.toml` on the walk up from the working folder holds
 ///   `[tool.purba]`, and `PURBA_IMPLICIT_ROOT` is not `1`.
+/// - The query reads `.purba/failed.q`, and a run with another seed than the one
+///   that the tester gives wrote it.
 /// - A call of the query names no alias, hands an alias the wrong count of
 ///   arguments, or nests deeper than 255 levels as the aliases expand.
 /// - A file of `@` cannot be read from the root, its text does not parse, or
@@ -164,18 +228,24 @@ impl Error {
 /// - After the last test, `.purba/failed.q` cannot be written or removed.
 ///
 /// Only a refused write and the last error come once the tests start, and no
-/// test runs after a refused write. The last error prints no count.
+/// test runs after a refused write. The last error prints no count, but the
+/// command that repeats the run.
 ///
 /// # Panics
 ///
 /// In a build with the feature `fault`, when `PURBA_FAULT` is `command`.
-pub fn run(arguments: &[String], out: io::Result<impl Write>) -> Result<u8, Error> {
+pub fn run(
+    arguments: &[String],
+    drawn: Option<u32>,
+    out: io::Result<impl Write>,
+) -> Result<u8, Error> {
     let folder = std::env::current_dir().map_err(Error::Folder)?;
     let variables: Vec<(OsString, OsString)> = std::env::vars_os().collect();
     run_with(
         arguments,
         &folder,
         &variables,
+        drawn,
         out,
         purba_assertion::rewrite,
     )
@@ -198,6 +268,7 @@ pub fn run_with(
     arguments: &[String],
     folder: &Path,
     variables: &[(OsString, OsString)],
+    drawn: Option<u32>,
     out: io::Result<impl Write>,
     rewrite: impl Fn(&purba_parsing::Facts<'_>, &[&str]) -> purba_assertion::Rewrite,
 ) -> Result<u8, Error> {
@@ -206,12 +277,13 @@ pub fn run_with(
     {
         panic!("PURBA_FAULT=command");
     }
-    let query = typed(arguments)?
-        .as_deref()
-        .map(purba_selection::query)
-        .transpose()
-        .map_err(Error::Query)?;
-    let implicit = implicit_root(variables)?;
+    let Given {
+        typed,
+        query,
+        implicit,
+        seed: given,
+    } = given(arguments, variables)?;
+    let seed = given.or(drawn).unwrap_or_else(draw);
     let out = out.map_err(Error::Write)?;
     let mut report = purba_reporting::Report::new(out);
     // An implicit root has no project's file, so its table of dials is empty
@@ -241,6 +313,17 @@ pub fn run_with(
         Ok(dials) => dials,
         Err(errors) => return refused(&file, errors, report),
     };
+    let reruns = query.as_ref().is_some_and(|query| {
+        purba_selection::files_read(query, &dials)
+            .iter()
+            .any(|file| is_failed(&root, file))
+    });
+    let seeds = if reruns { seeds(&root) } else { Vec::new() };
+    if let (Some(given), Some(&holds)) = (given, seeds.first())
+        && !seeds.contains(&given)
+    {
+        return Err(Error::Replaced { holds, given });
+    }
     let mut reached = match purba_selection::reach(&root, query.as_ref(), &dials) {
         Ok(reached) => reached,
         Err(Stop::Query(why)) => return Err(Error::Query(why)),
@@ -254,43 +337,108 @@ pub fn run_with(
         &mut report,
         &rewrite,
     )?;
-    hand(&root, folder, modules, &mut reached, &mut report)?;
+    let ran = hand(&root, folder, seed, modules, &mut reached, &mut report)?;
     for (path, error) in reached.unused() {
-        report.error(&path.display(), &error)?;
+        report.error_beside(&path.display(), &path.display(), &error)?;
     }
     for error in reached.unused_tags() {
         report.error(&file.display(), &error)?;
     }
+    let typed = typed.as_deref().map_or_default(quoted);
+    let mut rerun = Rerun {
+        file: Some(FAILED),
+        typed: &typed,
+        seed: ran.then_some(seed),
+    };
     // An interrupted run leaves the failures of the run before it.
     if purba_execution::interrupted() {
-        return Ok(report.finish()?);
+        if ran && !seeds.is_empty() && !seeds.contains(&seed) {
+            // The command that this run prints reads the file under this seed.
+            // Where the file takes no write, purba refuses that command, and
+            // its line says how to go on.
+            drop(add_seed(&root, seed));
+        }
+        rerun.file = None;
+        return Ok(report.finish_with_rerun(&rerun)?);
     }
-    record(&root, report.failures(), report.stopped_code())?;
-    Ok(report.finish_with_rerun(FAILED)?)
+    if let Err(error) = record(&root, report.failures(), rerun.seed, report.stopped_code()) {
+        report.rerun_typed(&rerun)?;
+        return Err(error);
+    }
+    Ok(report.finish_with_rerun(&rerun)?)
 }
 
-/// Writes `failures` under `root` as one query to `.purba/failed.q`, beside a
-/// `.gitignore` of `*`, or removes the file when there is no failure. `code`
-/// is the exit code of a run that the error of either stops.
+/// Whether `file`, a path from `root`, is `.purba/failed.q`.
+fn is_failed(root: &Path, file: &str) -> bool {
+    let real = |path: &str| root.join(path).canonicalize().ok();
+    real(file).is_some_and(|file| Some(file) == real(FAILED))
+}
+
+/// The seeds of the failures under `root`, first that of the run that wrote
+/// them. Gives none where that run had no seed, or a tester wrote the file.
+fn seeds(root: &Path) -> Vec<u32> {
+    fs::read_to_string(root.join(SEEDS))
+        .unwrap_or_default()
+        .lines()
+        .filter_map(|line| line.parse().ok())
+        .collect()
+}
+
+/// Adds `seed` to the seeds of the failures under `root`.
 ///
 /// # Errors
 ///
-/// The file, or its folder, cannot be written or removed.
-fn record(root: &Path, failures: &[String], code: u8) -> Result<(), Error> {
-    let file = root.join(FAILED);
+/// The file cannot be written.
+fn add_seed(root: &Path, seed: u32) -> io::Result<()> {
+    let mut file = fs::OpenOptions::new().append(true).open(root.join(SEEDS))?;
+    writeln!(file, "{seed}")
+}
+
+/// `argument` as a shell reads it back. The characters that need no quotes are
+/// those of Python's `shlex.quote`:
+/// <https://github.com/python/cpython/blob/v3.14.4/Lib/shlex.py#L320-L337>
+fn quoted(argument: &str) -> String {
+    let plain = |c: char| c.is_ascii_alphanumeric() || "@%+=:,./-_".contains(c);
+    if !argument.is_empty() && argument.chars().all(plain) {
+        argument.to_owned()
+    } else {
+        format!("'{}'", argument.replace('\'', r"'\''"))
+    }
+}
+
+/// Writes `failures` under `root` as one query to `.purba/failed.q`, beside a
+/// `.gitignore` of `*`, and the `seed` of the run beside it, or removes both
+/// files when there is no failure. `code` is the exit code of a run that the
+/// error of either stops.
+///
+/// The old seed goes first and the new one comes last, so a run that ends in
+/// between leaves failures with no seed, which purba runs under each seed.
+///
+/// # Errors
+///
+/// A file, or its folder, cannot be written or removed.
+fn record(root: &Path, failures: &[String], seed: Option<u32>, code: u8) -> Result<(), Error> {
+    let (file, seeds) = (root.join(FAILED), root.join(SEEDS));
     if failures.is_empty() {
-        return match fs::remove_file(&file) {
-            Err(error) if error.kind() != io::ErrorKind::NotFound => {
-                Err(Error::Unremoved { error, code })
-            }
-            _ => Ok(()),
-        };
+        return remove(&seeds)
+            .and_then(|()| remove(&file))
+            .map_err(|error| Error::Unremoved { error, code });
     }
     let folder = root.join(".purba");
     fs::create_dir_all(&folder)
         .and_then(|()| fs::write(folder.join(".gitignore"), "*\n"))
+        .and_then(|()| remove(&seeds))
         .and_then(|()| fs::write(&file, format!("{}\n", purba_selection::any_of(failures))))
+        .and_then(|()| seed.map_or(Ok(()), |seed| fs::write(&seeds, format!("{seed}\n"))))
         .map_err(|error| Error::Unwritten { error, code })
+}
+
+/// Removes `file`, if it is there.
+fn remove(file: &Path) -> io::Result<()> {
+    match fs::remove_file(file) {
+        Err(error) if error.kind() != io::ErrorKind::NotFound => Err(error),
+        _ => Ok(()),
+    }
 }
 
 /// Takes each test file that the query of `reached` reaches in turn, by its
@@ -340,7 +488,7 @@ fn before_the_run(
         let shown = path.display();
         let (selected, rewritten) = match stage {
             Before::Stopped(error) => {
-                report.error(&shown, &error)?;
+                report.error_beside(&shown, &shown, &error)?;
                 continue;
             }
             Before::Selected(selected, rewritten) => (*selected, rewritten),
@@ -364,13 +512,15 @@ fn before_the_run(
                     )?;
                 }
                 purba_selection::Before::NameNear(near) => {
-                    report.error(
+                    report.error_beside(
                         &format_args!("{}::{}", near.path().display(), near.name()),
+                        &near.path().display(),
                         &near.error(),
                     )?;
                 }
                 purba_selection::Before::Stray(stray) => {
-                    report.error(&stray.path().display(), &stray.error())?;
+                    let path = stray.path().display();
+                    report.error_beside(&path, &path, &stray.error())?;
                 }
             }
         }
@@ -389,8 +539,9 @@ fn before_the_run(
 
 /// Hands each of `modules` to execution in one call, and reports what
 /// execution hands on. The path of each module starts at `root`, and `folder`
-/// is the folder that the run started in. `reached` judges the suppressions of
-/// each test that ran.
+/// is the folder that the run started in. `seed` is the seed of the run.
+/// `reached` judges the suppressions of each test that ran. Gives whether the
+/// code of a module ran.
 ///
 /// # Errors
 ///
@@ -398,11 +549,12 @@ fn before_the_run(
 fn hand(
     root: &Path,
     folder: &Path,
+    seed: u32,
     modules: ToRun,
     reached: &mut Reached,
     report: &mut purba_reporting::Report<impl Write>,
-) -> Result<(), Error> {
-    let flow = purba_execution::hand(root, folder, modules, |handed| {
+) -> Result<bool, Error> {
+    let flow = purba_execution::hand(root, folder, seed, modules, |handed| {
         match handed {
             Handed::Test(test, result, suppressed) => {
                 reached.judge(&test, &suppressed);
@@ -426,8 +578,10 @@ fn hand(
                 named,
                 tests,
             } => report.ended(&path.display(), &error, named, &tests),
-            Handed::ModuleLine(path, error) => report.error(&path.display(), &error),
-            Handed::TestLine(test, error) => report.error(&test, &error),
+            Handed::ModuleLine(path, error) => {
+                report.error_beside(&path.display(), &path.display(), &error)
+            }
+            Handed::TestLine(test, error) => report.error_beside(&test, &test, &error),
             Handed::Blocked(test, words) => report.blocked(&test, words),
             Handed::Unreached(_) => {
                 report.unreached();
@@ -438,7 +592,7 @@ fn hand(
     });
     match flow {
         ControlFlow::Break(refused) => Err(refused.into()),
-        ControlFlow::Continue(()) => Ok(()),
+        ControlFlow::Continue(ran) => Ok(ran),
     }
 }
 
@@ -451,13 +605,53 @@ fn not_interrupted() -> Result<(), Error> {
     }
 }
 
-/// The query that `arguments` holds after the script's name, if any.
-fn typed(arguments: &[String]) -> Result<Option<String>, Error> {
-    match arguments {
-        [] | [_] => Ok(None),
-        [_, argument] => Ok(Some(argument.clone())),
-        _ => Err(Error::Usage),
+/// What the command line and the environment give a run.
+#[derive(Debug)]
+struct Given {
+    /// The query as the tester typed it, and its parse.
+    typed: Option<String>,
+    query: Option<Query>,
+    /// Whether a root may be implicit.
+    implicit: bool,
+    /// The seed that the tester gives.
+    seed: Option<u32>,
+}
+
+/// What `arguments`, after the script's name, and `variables` give.
+///
+/// # Errors
+///
+/// [`Error::Usage`], [`Error::Query`], or [`Error::Environment`] with the words
+/// of each value that a flag or a variable refuses, and of each `PURBA_*`
+/// variable near one that purba reads.
+fn given(arguments: &[String], variables: &[(OsString, OsString)]) -> Result<Given, Error> {
+    let arguments = arguments.get(1..).unwrap_or_default();
+    let (line, mut queries) = CommandLine::new(arguments, &[RANDOM_SEED.name()]);
+    if line.repeats() || queries.len() > 1 {
+        return Err(Error::Usage);
     }
+    let typed = queries.pop();
+    let query = typed
+        .as_deref()
+        .map(purba_selection::query)
+        .transpose()
+        .map_err(Error::Query)?;
+    let environment = purba_config::Environment::new(variables.iter().cloned());
+    let mut errors = environment.near(&[IMPLICIT_ROOT.name(), RANDOM_SEED.variable().name()]);
+    let mut refuse = |mut words: Vec<String>| errors.append(&mut words);
+    let implicit = environment.resolve(&IMPLICIT_ROOT).map_err(&mut refuse);
+    let seed = line.resolve(&RANDOM_SEED, &environment).map_err(refuse);
+    if let (Ok(implicit), Ok(seed), true) = (implicit, seed, errors.is_empty()) {
+        return Ok(Given {
+            typed,
+            query,
+            implicit: implicit.value,
+            seed: seed.value,
+        });
+    }
+    // Each line starts with the name of its flag or of its variable.
+    errors.sort();
+    Err(Error::Environment(errors))
 }
 
 /// The dials of selection that the table `settings` under `[tool.purba]` sets,
@@ -471,6 +665,7 @@ fn dials(settings: toml::Table) -> Result<purba_selection::Dials, Vec<String>> {
         platform: gather.take(&purba_selection::PLATFORM),
         tags: gather.take(&purba_selection::TAGS),
     };
+    gather.take(&purba_execution::NO_RANDOM_SEED);
     gather.finish(dials)
 }
 
@@ -567,31 +762,6 @@ fn read_implicit_root(value: &OsStr) -> Result<bool, Vec<String>> {
             "PURBA_IMPLICIT_ROOT is {}; set 1 or 0",
             value.display()
         )]),
-    }
-}
-
-/// Whether `variables` turn the steps of `PURBA_IMPLICIT_ROOT` on.
-///
-/// # Errors
-///
-/// [`Error::Environment`], with the words of each `PURBA_*` variable near
-/// `PURBA_IMPLICIT_ROOT` and of a value that it refuses.
-fn implicit_root(variables: &[(OsString, OsString)]) -> Result<bool, Error> {
-    let environment = purba_config::Environment::new(variables.iter().cloned());
-    let mut errors = environment.near(&[IMPLICIT_ROOT.name()]);
-    let implicit = match environment.resolve(&IMPLICIT_ROOT) {
-        Ok(resolved) => resolved.value,
-        Err(words) => {
-            errors.extend(words);
-            false
-        }
-    };
-    if errors.is_empty() {
-        Ok(implicit)
-    } else {
-        // Each line starts with the name of its variable.
-        errors.sort();
-        Err(Error::Environment(errors))
     }
 }
 
@@ -724,7 +894,20 @@ mod tests {
     fn query_of(arguments: &[&str]) -> Result<Option<String>, String> {
         let mut argv = vec!["purba".to_owned()];
         argv.extend(arguments.iter().map(|&argument| argument.to_owned()));
-        typed(&argv).map_err(|error| error.to_string())
+        match given(&argv, &[]) {
+            Ok(given) => Ok(given.typed),
+            Err(error) => Err(error.to_string()),
+        }
+    }
+
+    fn start_of(arguments: &[&str], variables: &[(&str, &str)]) -> Option<SecondStart> {
+        let mut argv = vec!["purba".to_owned()];
+        argv.extend(arguments.iter().map(|&argument| argument.to_owned()));
+        let variables: Vec<_> = variables
+            .iter()
+            .map(|(name, value)| (OsString::from(name), OsString::from(value)))
+            .collect();
+        second_start(&argv, &variables)
     }
 
     #[test]
@@ -749,9 +932,69 @@ mod tests {
 
     #[test]
     fn two_or_more_arguments_are_the_usage_error() {
-        let usage = Err("usage: purba [<query>]".to_owned());
+        let usage = Err("usage: purba [--random-seed <number>] [<query>]".to_owned());
         assert_eq!(query_of(&["a.py", "b.py"]), usage, "two arguments");
         assert_eq!(query_of(&["a", "b", "c"]), usage, "three arguments");
+        assert_eq!(
+            query_of(&["--random-seed", "81", "--random-seed=81"]),
+            usage,
+            "one flag twice"
+        );
+    }
+
+    #[test]
+    fn a_second_start_takes_the_seed_of_the_run() {
+        let given = SecondStart {
+            hash_seed: 81,
+            drawn: None,
+        };
+        assert_eq!(
+            start_of(&["--random-seed", "81"], &[]).as_ref(),
+            Some(&given),
+            "the flag gives the seed"
+        );
+        assert_eq!(
+            start_of(&[], &[("PURBA_RANDOM_SEED", "81")]).as_ref(),
+            Some(&given),
+            "the variable gives the seed"
+        );
+        for set in ["", "random"] {
+            let start =
+                start_of(&[], &[("PYTHONHASHSEED", set)]).expect("Python draws the order of a set");
+            assert_eq!(
+                start.drawn,
+                Some(start.hash_seed),
+                "the second start learns the seed that this one drew"
+            );
+        }
+    }
+
+    #[test]
+    fn a_fixed_order_and_a_wrong_seed_need_no_second_start() {
+        assert_eq!(
+            start_of(&[], &[("PYTHONHASHSEED", "0")]),
+            None,
+            "the tester fixed the order of a set"
+        );
+        assert_eq!(
+            start_of(&["--random-seed", "abc"], &[]),
+            None,
+            "purba refuses the seed, so it runs nothing"
+        );
+    }
+
+    #[test]
+    fn a_shell_reads_a_quoted_argument_back() {
+        for (argument, shell) in [
+            ("tests/test_a.py::test_one", "tests/test_a.py::test_one"),
+            ("@.purba/failed.q", "@.purba/failed.q"),
+            ("", "''"),
+            ("name(sub)", "'name(sub)'"),
+            ("it's", r"'it'\''s'"),
+            ("é", "'é'"),
+        ] {
+            assert_eq!(quoted(argument), shell, "the argument {argument:?}");
+        }
     }
 
     #[test]
@@ -768,6 +1011,14 @@ mod tests {
                 Error::Environment(vec!["a".to_owned(), "b".to_owned()]),
                 3,
                 2,
+            ),
+            (
+                Error::Replaced {
+                    holds: 97,
+                    given: 81,
+                },
+                3,
+                1,
             ),
             (Error::Folder(refused()), 3, 1),
             (Error::NoRoot(Place::Folder(PathBuf::from("."))), 3, 1),

@@ -30,7 +30,8 @@ test_stages.py::test_act project error: [unexpected-warning] line 41 gave \
 DeprecationWarning: old (test_stages.py:26)${rule}
 test_stages.py::test_quiet passed
 4 cases: 1 passed, 3 blocked; 3 project errors
-rerun 3 blocked: purba @.purba/failed.q
+rerun 3 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   )
 
@@ -74,7 +75,8 @@ test_fixtures.py::test_built project error: [unexpected-warning] line 59 of Serv
 UserWarning: starts (test_fixtures.py:59); line 62 of Server.sample gave \
 DeprecationWarning: old (test_fixtures.py:62)
 5 cases: 5 blocked; 5 project errors
-rerun 5 blocked: purba @.purba/failed.q
+rerun 5 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -89,7 +91,8 @@ LINES
 test_dataclass.py::test_built project error: [unexpected-warning] Drawer gave \
 UserWarning: starts (test_dataclass.py:12)
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -104,7 +107,8 @@ test_load.py project error: [unexpected-warning] importing the file gave UserWar
 (test_load.py:3)
 test_load.py::test_one blocked: test_load.py did not load
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   )
 
@@ -166,7 +170,8 @@ test_load_test_suppressed.py project error: [unexpected-warning] importing the f
 UserWarning: loud (test_load_test_suppressed.py:3)
 test_load_test_suppressed.py::test_one blocked: test_load_test_suppressed.py did not load
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
 
@@ -177,7 +182,8 @@ test_load_other_check.py project error: [unexpected-warning] importing the file 
 UserWarning: loud (test_load_other_check.py:4)
 test_load_other_check.py::test_one blocked: test_load_other_check.py did not load
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -198,7 +204,8 @@ LINES
   [[ "${lines[0]}" == "${call}"*'> ('*'), and a test expects a warning by warns' ]] || false
   diff -u - <(printf '%s\n' "${lines[@]:1}") <<'LINES' || false
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -214,7 +221,8 @@ test_raise_leaks.py::test_the_call raised: ValueError: closed
 test_raise_leaks.py::test_a_cleanup failed
     the cleanup of the with at line 24 raised KeyError: 'cleanup'
 2 cases: 1 failed, 1 raised
-rerun 1 failed, 1 raised: purba @.purba/failed.q
+rerun 1 failed, 1 raised: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -249,7 +257,8 @@ LINES
 test_loud_raise.py::test_one raised: Loud: closed
     raised in lend() at test_loud_raise.py:11
 1 case: 1 raised
-rerun 1 raised: purba @.purba/failed.q
+rerun 1 raised: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == *'UserWarning: the text ran'* ]]
 }
@@ -263,7 +272,8 @@ LINES
   [[ "${lines[0]}" == "${call} the test gave ResourceWarning: unclosed file "* ]] || false
   diff -u - <(printf '%s\n' "${lines[@]:1}") <<'LINES'
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -279,7 +289,8 @@ loud (store/shop.py:5), and a test expects a warning by warns
 test_places.py::test_caller project error: [unexpected-warning] line 10 gave \
 DeprecationWarning: old (test_places.py:10), and a test expects a warning by warns
 2 cases: 2 blocked; 2 project errors
-rerun 2 blocked: purba @.purba/failed.q
+rerun 2 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -312,7 +323,8 @@ late=('import atexit' 'import warnings' 'from purba import use' '' ''
 test_load_raised.py project error: ValueError: closed
 test_load_raised.py::test_one blocked: test_load_raised.py did not load
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == *'test_load_raised.py:7: UserWarning: late'* ]]
 }
@@ -330,7 +342,8 @@ LINES
 test_build_raised.py::test_one project error: lend raised ValueError: closed
     raised in lend() at test_build_raised.py:12
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == *'test_build_raised.py:7: UserWarning: late'* ]]
 }

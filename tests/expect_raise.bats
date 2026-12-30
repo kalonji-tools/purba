@@ -37,7 +37,8 @@ test_expect_raise.py::test_suppressed passed
     ⚠ suppressed [type-alone] line 82 ${closed}
       reason: the type is the whole contract of lend
 8 cases: 2 passed, 1 failed, 5 blocked; 5 project errors; 1 suppressed
-rerun 1 failed, 5 blocked: purba @.purba/failed.q
+rerun 1 failed, 5 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -62,7 +63,8 @@ test_raises.py::test_other_type raised: Closed: the library is closed
 test_raises.py::test_after project error: [act-after-piece] line 47 ran after the raises \
 at line 45, and a raises or a warns ends the act
 7 cases: 2 passed, 2 failed, 1 raised, 2 blocked; 2 project errors
-rerun 2 failed, 1 raised, 2 blocked: purba @.purba/failed.q
+rerun 2 failed, 1 raised, 2 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -94,7 +96,8 @@ test_assert_in_raises.py::test_suppressed passed
 test_assert_in_raises.py::test_piece_fails project error: \
 [assert-before-expectation] line 36: ${act} of its own
 3 cases: 1 passed, 2 blocked; 2 project errors; 1 suppressed
-rerun 2 blocked: purba @.purba/failed.q
+rerun 2 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -112,7 +115,8 @@ test_suppressed_in_raises.py::test_read_alone project error: \
     ⚠ suppressed [assert-before-expectation] line 28: ${act} of its own
       reason: the act checks what lend gives
 1 case: 1 blocked; 1 project error; 1 suppressed
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -141,7 +145,8 @@ LINES
 test_hook_in_raises.py::test_hook_in_raises project error: [hook-replaced] line 18 \
 replaced sys.unraisablehook, and a test keeps purba's hooks
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }

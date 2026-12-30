@@ -54,7 +54,7 @@ use pick::{TestNames, names_of, picked};
 pub use platform::{PLATFORM, Platform};
 pub use purba_comment::Suppression;
 pub use query::{Aliases, Query, Unparsed, any_of, query};
-pub use reach::{Dials, Reached, Stop, reach};
+pub use reach::{Dials, Reached, Stop, files_read, reach};
 use reason::{Kept, Reason};
 use rules::faults_of;
 pub use stage_one::{NoTestFile, TestFiles, test_files};
