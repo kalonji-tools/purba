@@ -80,7 +80,7 @@ flowchart TD
   assertion -- "the piece that a class is, and an approx, for its number and the words of a gap" --> kit
   execution -- "the inputs a test names" --> fixtures
   execution -- "a rewritten module" --> assertion
-  execution -- "a test, for the reason that skip_if set on it, an exception, for what purba prints of it, and the warning filters, for whether a warns set them" --> kit
+  execution -- "a test, for the reason that skip_if set on it, an exception, for what purba prints of it, and the warning filters, which it also writes, for whether a warns set them" --> kit
   fixtures -- "a default, for the fixture that use() names, a case(), for its values, a stock, for its base, its faults and the name of each method, an exception, for what purba prints of it, and a class, for its name" --> kit
 ```
 
