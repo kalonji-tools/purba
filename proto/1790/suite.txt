@@ -1,0 +1,40 @@
+Each test of tests/*.bats but fault.bats, on the wheel of `main` at 460cee34 and on the wheel of this prototype.
+Linux, CPython 3.14.4, 2026-12-30. The prototype ran under names-the-moment and names-the-reading.
+
+main:       884 of 886 pass. The two others fail on both wheels:
+  kinds.bats: a panic stops only its test, each other test keeps its line, and the run exits 125 (it needs the wheel of the feature `fault`)
+  zygote.bats: a test that leaves a process executor and a thread executor open ends
+prototype:  859 of 886 pass. The 25 that fail here alone are below.
+
+The five tests of seed.bats that count the variables named PURBA_* ran again without the two switches of this prototype, and pass on both.
+One test of test_files.bats ran by its name on both, since the script that splits the suite passes it by.
+
+What each of the 25 adds to its log:
+  stock.bats, debugger.bats and interrupt.bats: only lines of a fingerprint.
+  use_refused.bats: Twice.fingerprint gives a coroutine from its second call on, and that call now comes before a reading. So the case is blocked, and passed on main.
+
+debugger.bats: a debugger sees nothing of a raises, but the text that match= reads
+debugger.bats: a debugger sees nothing of a warns, but the text that match= reads
+debugger.bats: a debugger sees the repr that a failed expectation shows, and nothing of purba
+debugger.bats: a debugger sees the test, its stock and its atexit function, and nothing of purba
+debugger.bats: a debugger that a stock starts sees each later method of the stock
+interrupt.bats: a Ctrl-C in a discard stops it alone, and each other undo still runs
+interrupt.bats: a Ctrl-C in a replay still undoes each stock that the replay built
+interrupt.bats: a Ctrl-C in a restore stops it alone, and its fingerprint and each other undo still run
+stock.bats: a case builds each stock in order, undoes each in reverse order, and passes
+stock.bats: a case whose undo raised gets no replay
+stock.bats: a discard that raises is a project error beside the outcome, and blocks no case
+stock.bats: a fingerprint that raises after restore blocks each later case of its stock
+stock.bats: a KeyboardInterrupt that an undo raises with no signal is a raise of the undo
+stock.bats: a replay builds each stock again, and takes the fingerprint after restore
+stock.bats: a replay whose undo raises keeps its verdict, names its expectation, and stops the replays
+stock.bats: a restore that raises and leaves its stock changed blocks each later case of it
+stock.bats: a restore that raises is a project error beside the outcome, and each other stock undoes
+stock.bats: a restore that raises, then a fingerprint that raises, gives both lines and the block
+stock.bats: a stock left changed is a project error of its case, and blocks each later case of it
+stock.bats: a stock that a replay leaves changed blocks each later case of it, and no replay follows
+stock.bats: a stock whose sample raises only in a replay names its expectation, and no replay follows
+stock.bats: the child of a fork that returns from a test undoes no stock of its case
+stock.bats: the undo of a replay whose act raises names its expectation, and blocks a later case
+stock.bats: the undo of a replay whose build stops names its expectation, and blocks a later case
+use_refused.bats: a method of a stock that gives a coroutine refuses its case, or is an error beside it

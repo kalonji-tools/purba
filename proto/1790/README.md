@@ -65,3 +65,7 @@ pytest 9.2.0 and oxitest 4.0.0, with `--serial`, stand beside them. Each rater g
 | pytest, oxitest | 1.00 | 1.33 | 1.33 | 1.22 |
 
 The raters are one model. The screens name purba, pytest and oxitest, and each rater said that its context held notes about purba, so the letters hid little.
+
+## The probes
+
+`scenarios/run.sh <venv>` runs purba on each module of `scenarios/`, and `main.txt` and `prototype.txt` hold what the two wheels print. `cost/cost.sh <venv of main> <venv of the prototype>` wrote `cost/result.txt`. `suite.txt` holds the tests of `main` that fail on the prototype.

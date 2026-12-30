@@ -1,0 +1,95 @@
+== test_breach.py
+test_breach.py::test_one_expectation passed
+test_breach.py::test_first_of_two project error: [readings-differ] assert len(jobs.items()) == 1 holds after the expectations before it, and not when read alone
+test_breach.py::test_second_of_two failed
+    assert len(jobs.items()) == 1
+      expected  1
+      reading   0
+    assert jobs.pop() == "mail"
+      expected  'mail'
+      reading   None
+test_breach.py::test_second_of_two project error: [not-repeatable] assert jobs.pop() == "mail" does not hold, and holds when purba runs the test again: look for a random value, a clock, a race or what the first run left behind
+test_breach.py::test_a_change_that_repeats_to_nothing passed
+test_breach.py::test_a_shared_table passed
+test_breach.py::test_an_open_connection passed
+test_breach.py::test_a_reading_that_fails failed
+    assert jobs.pop() == "bill"
+      expected  'bill'
+      reading   'mail'
+test_breach.py::test_a_reading_that_raises raised: TypeError: string indices must be integers, not 'str'
+8 cases: 4 passed, 2 failed, 1 raised, 1 blocked; 2 project errors
+exit 1
+users.count: 2 calls
+== test_raises.py
+test_raises.py::test_before passed
+test_raises.py::test_after passed
+test_raises.py::test_after_the_second passed
+test_raises.py::test_coroutine passed
+4 cases: 4 passed
+exit 0
+== test_replay.py
+test_replay.py::test_only_a_replay_changes_it passed
+test_replay.py::test_only_an_extra_run_changes_it passed
+test_replay.py::test_only_an_extra_run_changes_it project error: [not-repeatable] assert odd(jobs, run) == True holds, and does not hold when purba reads it again: look for a random value, a clock, a race or what the first run left behind
+test_replay.py::test_later passed
+3 cases: 3 passed; 1 project error
+exit 4
+== test_right.py
+test_right.py::test_reads_only passed
+test_right.py::test_an_open_connection passed
+test_right.py::test_a_with_that_writes_as_it_ends passed
+test_right.py::test_in_the_temporary_directory passed
+4 cases: 4 passed
+exit 0
+users.count: 2 calls
+== test_odd.py
+test_odd.py::test_a_live_fingerprint passed
+test_odd.py::test_a_copied_fingerprint passed
+test_odd.py::test_a_copied_fingerprint_second passed
+test_odd.py::test_a_fingerprint_that_never_repeats passed
+test_odd.py::test_a_fingerprint_that_asserts passed
+test_odd.py::test_a_fingerprint_that_asserts_then_a_raise raised: IndexError: list index out of range
+test_odd.py::test_a_fingerprint_that_warns passed
+test_odd.py::test_a_writer_beside_the_reading project error: [unexpected-warning] the call of the test gave ResourceWarning: subprocess 3139208 is still running (HOME/.local/share/uv/python/cpython-3.14.4-linux-x86_64-gnu/lib/python3.14/subprocess.py:1139), and a test expects a warning by warns
+test_odd.py::test_a_writer_beside_the_reading project error: [process-left-alive] the case left a process alive (pid 3139208: VENV/bin/python -c import sys,time,json for n in range(400): open(sys.argv[1], 'w').write(json.dumps([n])) time.sleep(0.001) ../jobs-3139203-1126506970956079.json), which is ended
+test_odd.py::test_a_fork project error: [second-path] line 117 went one way only, and the lines before the first expectation take one path
+9 cases: 6 passed, 1 raised, 2 blocked; 3 project errors
+exit 4
+== test_edges.py
+test_edges.py::test_an_earlier_fault project error: [assert-before-expectation] line 58 reaches line 52 of helper, which ran an assert in the act; one test checks one state; check this state in a test of its own
+test_edges.py::test_two_stocks passed
+test_edges.py::test_compare_raises passed
+test_edges.py::test_restore_forgets passed
+test_edges.py::test_restore_forgets project error: [stock-left-changed] Kept after restore at test_edges.py:17
+    expected  ''
+    reading   'x'
+test_edges.py::test_later blocked: test_edges.py::test_restore_forgets left Kept changed
+5 cases: 3 passed, 2 blocked; 2 project errors
+exit 4
+== test_suppressed.py
+test_suppressed.py::test_one project error: line 5 suppresses stock-changed-in-reading, which is no strict check
+1 case: 1 blocked; 1 project error
+exit 4
+== test_stopped.py
+purba: interrupt: SIGINT; a second interrupt exits at once
+test_stopped.py::test_stops interrupted
+2 cases: 1 interrupted, 1 unreached
+exit 130
+== test_count_1.py
+test_count_1.py::test_1 passed
+1 case: 1 passed
+exit 0
+== test_count_2.py
+test_count_2.py::test_2 passed
+1 case: 1 passed
+exit 0
+== test_count_5.py
+test_count_5.py::test_5 passed
+1 case: 1 passed
+exit 0
+== test_stops.py
+test_stops.py::test_forks project error: [readings-differ] assert jobs.items() == [] holds after the expectations before it, and not when read alone
+test_stops.py::test_replays project error: [readings-differ] assert db.execute("select count(*) from users").fetchone() == (0,) holds after the expectations before it, and not when read alone
+2 cases: 2 blocked; 2 project errors
+exit 4
+acts.count: 16 calls

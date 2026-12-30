@@ -1,0 +1,143 @@
+== test_breach.py
+test_breach.py::test_one_expectation project error: [stock-changed-in-reading] the stock Jobs changed while purba read assert jobs.pop() == "mail"; change it in the act, and assert the result
+    before  ['mail']
+    after   []
+test_breach.py::test_first_of_two project error: [stock-changed-in-reading] the stock Jobs changed while purba read assert jobs.pop() == "mail"; change it in the act, and assert the result
+    before  ['mail', 'bill']
+    after   ['bill']
+test_breach.py::test_second_of_two project error: [stock-changed-in-reading] the stock Jobs changed while purba read assert jobs.pop() == "mail"; change it in the act, and assert the result
+    before  ['mail']
+    after   []
+test_breach.py::test_a_change_that_repeats_to_nothing project error: [stock-changed-in-reading] the stock Jobs changed while purba read assert jobs.clear() == 0; change it in the act, and assert the result
+    before  ['mail']
+    after   []
+test_breach.py::test_a_shared_table project error: [stock-changed-in-reading] the stock Users changed while purba read assert take(db, "ann") == 1; change it in the act, and assert the result
+    before  ['ann']
+    after   []
+test_breach.py::test_an_open_connection project error: [stock-changed-in-reading] the stock Held changed while purba read assert db.execute("delete from users where name = 'ann'").rowcount == 1; change it in the act, and assert the result
+    before  [('ann',)]
+    after   []
+test_breach.py::test_a_reading_that_fails project error: [stock-changed-in-reading] the stock Jobs changed while purba read assert jobs.pop() == "bill"; change it in the act, and assert the result
+    before  ['mail']
+    after   []
+test_breach.py::test_a_reading_that_raises raised: TypeError: string indices must be integers, not 'str'
+8 cases: 1 raised, 7 blocked; 7 project errors
+exit 4
+jobs.count: 13 calls
+users.count: 4 calls
+== test_raises.py
+test_raises.py::test_before project error: Late.fingerprint raised KeyError: 'rows'
+    before purba read assert late.read_text() == "{}"
+    raised in fingerprint() at test_raises.py:20
+test_raises.py::test_after project error: Late.fingerprint raised KeyError: 'rows'
+    after purba read assert drop(late) == True
+    raised in fingerprint() at test_raises.py:20
+test_raises.py::test_after_the_second project error: Late.fingerprint raised KeyError: 'rows'
+    after purba read assert drop(late) == True
+    raised in fingerprint() at test_raises.py:20
+test_raises.py::test_coroutine project error: Coro.fingerprint at test_raises.py:56 gave a coroutine, and purba runs no async method yet: make fingerprint return the value
+    before purba read assert two == [1, 1]
+4 cases: 4 blocked; 4 project errors
+exit 4
+== test_replay.py
+test_replay.py::test_only_a_replay_changes_it project error: [stock-changed-in-reading] the stock Held changed while purba read assert drop(db, run) == True; change it in the act, and assert the result
+    as purba ran the test again, for assert drop(db, run) == True alone
+    before  [('ann',)]
+    after   []
+test_replay.py::test_only_an_extra_run_changes_it project error: [stock-changed-in-reading] the stock Jobs changed while purba read assert odd(jobs, run) == True; change it in the act, and assert the result
+    as purba ran the test again, up to assert odd(jobs, run) == True
+    before  ['mail']
+    after   []
+test_replay.py::test_later passed
+3 cases: 1 passed, 2 blocked; 2 project errors
+exit 4
+jobs.count: 12 calls
+== test_right.py
+test_right.py::test_reads_only passed
+test_right.py::test_an_open_connection passed
+test_right.py::test_a_with_that_writes_as_it_ends passed
+test_right.py::test_in_the_temporary_directory passed
+4 cases: 4 passed
+exit 0
+jobs.count: 16 calls
+users.count: 12 calls
+== test_odd.py
+test_odd.py::test_a_live_fingerprint passed
+test_odd.py::test_a_copied_fingerprint project error: [stock-changed-in-reading] the stock Copied changed while purba read assert items.pop() == 1; change it in the act, and assert the result
+    before  [1]
+    after   []
+test_odd.py::test_a_copied_fingerprint_second project error: [stock-changed-in-reading] the stock Copied changed while purba read assert items.pop() == 1; change it in the act, and assert the result
+    before  [1]
+    after   []
+test_odd.py::test_a_fingerprint_that_never_repeats project error: [stock-changed-in-reading] the stock Clock changed while purba read assert items == [1]; change it in the act, and assert the result
+    before  1126506847760741
+    after   1126506847770524
+test_odd.py::test_a_fingerprint_that_asserts passed
+test_odd.py::test_a_fingerprint_that_asserts_then_a_raise raised: IndexError: list index out of range
+test_odd.py::test_a_fingerprint_that_warns project error: [unexpected-warning] line 95 gave DeprecationWarning: old (test_odd.py:88), and a test expects a warning by warns
+test_odd.py::test_a_writer_beside_the_reading project error: [stock-changed-in-reading] the stock Jobs changed while purba read assert writer.poll() == None; change it in the act, and assert the result
+    before  [168]
+    after   [169]
+test_odd.py::test_a_writer_beside_the_reading project error: [process-left-alive] the case left a process alive (pid 3139176: VENV/bin/python -c import sys,time,json for n in range(400): open(sys.argv[1], 'w').write(json.dumps([n])) time.sleep(0.001) ../jobs-3139172-1126506897881781.json), which is ended
+test_odd.py::test_a_fork project error: [second-path] line 117 went one way only, and the lines before the first expectation take one path
+9 cases: 2 passed, 1 raised, 6 blocked; 7 project errors
+exit 4
+jobs.count: 8 calls
+== test_edges.py
+test_edges.py::test_an_earlier_fault project error: [stock-changed-in-reading] the stock Jobs changed while purba read assert jobs.pop() == "mail"; change it in the act, and assert the result
+    before  ['mail']
+    after   []
+test_edges.py::test_two_stocks project error: [stock-changed-in-reading] the stock Jobs changed while purba read assert both(one, two) == 1; change it in the act, and assert the result
+    before  ['mail']
+    after   []
+test_edges.py::test_compare_raises project error: [stock-changed-in-reading] the stock Ambiguous changed while purba read assert len(two) == 2; change it in the act, and assert the result
+    before  <test_edges.Odd object at 0x7cb7861f2120>
+    after   <test_edges.Odd object at 0x7cb7861be850>
+test_edges.py::test_restore_forgets project error: [stock-changed-in-reading] the stock Kept changed while purba read assert write(kept) == 1; change it in the act, and assert the result
+    before  ''
+    after   'x'
+test_edges.py::test_restore_forgets project error: [stock-left-changed] Kept after restore at test_edges.py:17
+    expected  ''
+    reading   'x'
+test_edges.py::test_later blocked: test_edges.py::test_restore_forgets left Kept changed
+5 cases: 5 blocked; 5 project errors
+exit 4
+jobs.count: 4 calls
+== test_suppressed.py
+test_suppressed.py::test_one project error: line 5 suppresses stock-changed-in-reading, which is no strict check
+1 case: 1 blocked; 1 project error
+exit 4
+== test_stopped.py
+purba: interrupt: SIGINT; a second interrupt exits at once
+test_stopped.py::test_stops interrupted
+test_stopped.py::test_stops project error: [stock-left-changed] Slow after restore at test_stopped.py:19
+    expected  '0'
+    reading   '1'
+2 cases: 1 interrupted, 1 unreached; 1 project error
+exit 130
+== test_count_1.py
+test_count_1.py::test_1 passed
+1 case: 1 passed
+exit 0
+jobs.count: 2 calls
+== test_count_2.py
+test_count_2.py::test_2 passed
+1 case: 1 passed
+exit 0
+jobs.count: 6 calls
+== test_count_5.py
+test_count_5.py::test_5 passed
+1 case: 1 passed
+exit 0
+jobs.count: 18 calls
+== test_stops.py
+test_stops.py::test_forks project error: [stock-changed-in-reading] the stock Jobs changed while purba read assert jobs.pop() == "mail"; change it in the act, and assert the result
+    before  ['mail']
+    after   []
+test_stops.py::test_replays project error: [stock-changed-in-reading] the stock Held changed while purba read assert db.execute("delete from users").rowcount == 1; change it in the act, and assert the result
+    before  [('ann',)]
+    after   []
+2 cases: 2 blocked; 2 project errors
+exit 4
+acts.count: 2 calls
+jobs.count: 6 calls

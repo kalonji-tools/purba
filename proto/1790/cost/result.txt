@@ -1,0 +1,7 @@
+load average: 3,61, 6,98, 9,04
+number  1 expectations: main 11.2 ms a case, prototype 11.3 ms, +0.1 ms
+number  5 expectations: main 19.9 ms a case, prototype 20.1 ms, +0.2 ms
+hash    1 expectations: main 15.5 ms a case, prototype 16.5 ms, +1.0 ms
+hash    5 expectations: main 22.1 ms a case, prototype 37.1 ms, +15.0 ms
+rows    1 expectations: main 14.2 ms a case, prototype 14.6 ms, +0.4 ms
+rows    5 expectations: main 21.3 ms a case, prototype 33.7 ms, +12.5 ms
