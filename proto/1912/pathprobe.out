@@ -1,0 +1,28 @@
+# both are broken
+$ purba 'tests/test_shelf.py::test_a_lent_book_is_out | tests/test_new.py'
+tests/test_new.py project error: SyntaxError: Expected a parameter or the end of the parameter list
+tests/test_shelf.py::test_a_lent_book_is_out passed
+tests/test_shelf.py::test_a_lent_book_is_out project error: Open.discard raised RuntimeError: dictionary changed size during iteration
+    raised in close() at shop/shelf.py:14
+1 case: 1 passed; 2 project errors
+rerun 1 project error: purba @.purba/failed.q --random-seed 1393914887
+--random-seed 1393914887 repeats any random values of this run
+[exit 4]
+# shop/ is mended, the file is not
+$ purba 'tests/test_shelf.py::test_a_lent_book_is_out | tests/test_new.py'
+tests/test_new.py project error: SyntaxError: Expected a parameter or the end of the parameter list
+tests/test_shelf.py::test_a_lent_book_is_out passed
+1 case: 1 passed; 1 project error
+rerun: purba 'tests/test_shelf.py::test_a_lent_book_is_out | tests/test_new.py' --random-seed 2994951189
+--random-seed 2994951189 repeats any random values of this run
+[exit 4]
+$ purba 'tests/test_shelf.py::test_a_lent_book_is_out'
+tests/test_shelf.py::test_a_lent_book_is_out passed
+1 case: 1 passed
+[exit 0]
+# both are mended
+$ purba 'tests/test_shelf.py::test_a_lent_book_is_out | tests/test_new.py'
+tests/test_new.py::test_new passed
+tests/test_shelf.py::test_a_lent_book_is_out passed
+2 cases: 2 passed
+[exit 0]
