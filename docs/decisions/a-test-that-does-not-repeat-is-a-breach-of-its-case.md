@@ -59,7 +59,6 @@ A score compares only with the scores of its own rating.
 
 **A test that gives another [reading](../../CONTEXT.md#reading) when purba runs it again keeps its outcome, and a line under it names the breach `[not-repeatable]`.**
 The line hides no failure, and blames no expectation.
-No build lands on today's execution.
 
 - **When the two readings of an expectation differ, purba runs the test up to 6 more times to find the cause.** It does so for the first such expectation of the [case](../../CONTEXT.md#case). Each extra run is a [replay](../../CONTEXT.md#replay). It reads the expectation alone, or in order, which is after the ones before it:
 
@@ -120,10 +119,13 @@ No build lands on today's execution.
 
 ## Confirmation
 
-No command checks it yet.
+`mise run test:wheel` checks in `tests/not_repeatable.bats` the line under a case that passed and under one that failed, and the exit code of each.
+It also checks there an extra run that reads otherwise, raises, reaches an assert, cannot build a stock or leaves a stock changed.
+`mise run test:rust` checks in `crates/execution/src/outcome.rs` which run purba asks for next, and what each other end of an extra run gives. No test there starts a process.
+
 [Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) puts the extra runs in the module `outcome` of execution.
 [The outcome asks for the next reading](the-outcome-asks-for-the-next-reading.md#decision-outcome) says how that module asks for each one.
-[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds those runs.
+Reporting's design in depth builds the line that says where a test suppresses a check.
 
 [What does purba do when a replay draws other values than its case, from a source that no seed reaches, such as `uuid4`?](https://github.com/kalonji-tools/purba/issues/1836) decided this record.
 

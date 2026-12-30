@@ -60,7 +60,7 @@ Each job sits in one module, so a change to a job starts there.
 | `process` | each fork, pid, signal and wait | the guard with its clock, the holder, the streams of a test |
 | `worker` | the seeds, the load, the inputs, the call, the undo, the reader and the replay | the task of an async case, the temporary directory |
 | `watch` | the paths, the threads, the children, the file descriptors, the mappings, the warnings and the hooks | the tasks, the filters of a library |
-| `outcome` | the next reading, the order that decides, the suppressions, the known failure | the extra runs of `not-repeatable`, `timed out` |
+| `outcome` | the next reading, the extra runs of `not-repeatable`, the order that decides, the suppressions, the known failure | `timed out` |
 | `frame` | each message between two processes | |
 
 - **One module owns each process of a run.** `process` holds the only list of pids. It forks, signals and ends each holder, the zygote and each test's process. It does the same for each process that reads an expectation alone, and for each process that holds a `Shared` stock. It forks the guard, and holds the code that the guard runs.

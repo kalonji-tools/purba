@@ -24,7 +24,7 @@ No flag sets how much of a value shows.
 
 ## Decision Outcome
 
-**Reach:** `/CONTEXT.md` `crates/parsing/src/shape.rs` `crates/parsing/src/literal.rs` `crates/selection/src/rules.rs` `crates/selection/src/reason.rs` `crates/assertion/src/rewrite.rs` `crates/assertion/src/judge.rs` `crates/assertion/src/hooks.rs` `crates/kit/src/raise.rs` `crates/execution/src/lib.rs` `crates/execution/src/worker.rs` `crates/errors/src/lib.rs` `crates/execution/src/frame.rs` `crates/execution/src/facts.rs` `crates/execution/src/outcome.rs` `crates/reporting/src/lib.rs` `crates/assertion/tests/load.rs` `crates/assertion/tests/rewrite.rs` `crates/assertion/tests/rewrite_property.rs` `crates/execution/tests/run.rs` `crates/errors/tests/tally.rs` `crates/execution/tests/hand.rs` `tests/kinds.bats` `tests/skeleton.bats` `tests/iterable.bats` `tests/interrupt.bats` `tests/swallowed_expectation.bats`
+**Reach:** `/CONTEXT.md` `crates/parsing/src/shape.rs` `crates/parsing/src/literal.rs` `crates/selection/src/rules.rs` `crates/selection/src/reason.rs` `crates/assertion/src/rewrite.rs` `crates/assertion/src/judge.rs` `crates/assertion/src/hooks.rs` `crates/kit/src/raise.rs` `crates/execution/src/lib.rs` `crates/execution/src/worker.rs` `crates/errors/src/lib.rs` `crates/execution/src/frame.rs` `crates/execution/src/facts.rs` `crates/execution/src/outcome.rs` `crates/reporting/src/lib.rs` `crates/assertion/tests/load.rs` `crates/assertion/tests/rewrite.rs` `crates/assertion/tests/rewrite_property.rs` `crates/execution/tests/run.rs` `crates/errors/tests/tally.rs` `crates/execution/tests/hand.rs` `tests/kinds.bats` `tests/skeleton.bats` `tests/iterable.bats` `tests/interrupt.bats` `tests/swallowed_expectation.bats` `tests/not_repeatable.bats`
 
 **Area:** assertion, execution, parsing, reporting
 
@@ -36,7 +36,7 @@ Each takes a line of its own, two spaces in from the quote of its expectation.
 - **The expected value of a comparison is the side that is a literal.** An [`approx`](a-test-compares-a-computed-float-by-an-approx.md#decision-outcome) of a literal counts as one. When both sides are literals, it is the right side. Where neither is a literal, it is the side that holds an input of the test, alone or [inside a list, a tuple, a set or a dict](an-input-may-sit-inside-the-expected-list-tuple-set-or-dict.md#decision-outcome). When both sides hold one, it is the right side.
 - **Python's own operator compares the two sides.** Assertion hands the hook each side. The hook compares them by the operator of the expectation, so each verdict is the one that Python gives. The one exception is an `==` where a bool meets a value that is not a bool, which [a bool equals only a bool in an expectation](a-bool-equals-only-a-bool-in-an-expectation.md#decision-outcome) fails.
 - **Each of the four other forms of an expectation names its expected value in words.** Assertion hands the hook the reading, and the type or the argument. Python decides each, by `not`, `isinstance`, `startswith` or `endswith`. A type that holds an input names the class that the case gives, as [`isinstance` takes a class by its name, and `startswith` and `endswith` take an expected value](isinstance-takes-a-class-by-its-name-and-startswith-and-endswith-take-an-expected-value.md#decision-outcome) says.
-- **Each value shows as its `repr`, taken at the check, and only when the check fails.** A process that reads the expectation alone ends with its verdict before any `repr`.
+- **Each value shows as its `repr`, taken at the check, and only when the check fails.** A process that the test's own process forks to read the expectation alone ends with its verdict before any `repr`. A [replay](../../CONTEXT.md#replay) whose expectation did not hold takes each `repr` that its failure shows, because [the line of a test that does not repeat](a-test-that-does-not-repeat-is-a-breach-of-its-case.md#decision-outcome) quotes a reading.
 - **When the two texts of a comparison are the same, each also shows the name of its class.** The reading of `isinstance` always shows its class, as `1 (int)`. Otherwise no type shows.
 - **The `expected` line names the rule of the operator, from the side of the reading.**
 
@@ -106,6 +106,8 @@ It checks that the run exits 1.
 `tests/iterable.bats` checks the lines of a failed `all()` and a failed `any()`.
 `tests/swallowed_expectation.bats` checks the rows of an expectation whose raise a `with` swallowed.
 It checks the rows of each cleanup that raised in the place of that raise.
+
+`tests/not_repeatable.bats` checks that a fork that reads an expectation alone takes no `repr`.
 
 `tests/interrupt.bats` checks that a `SystemExit` of a `repr` ends the test.
 It checks the same for a raise of a signal handler as purba takes the words of an expectation.
