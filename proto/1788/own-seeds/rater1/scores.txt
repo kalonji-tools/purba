@@ -1,0 +1,7 @@
+Criterion 8 (1-5)
+  vault-S export-S report-S report-A ledger-A mine-S mine-A
+U 1 1 1 1 1 1 1   "1 passed"
+V 2 2 2 2 2 2 2   S: "purba cannot remove the temporary directory of the case" / A: "purba cannot put the case's temporary directory back after it read assert ..."
+W 1 1 1 1 1 1 1   "1 passed in 0.01s"
+X 3 3 3 3 3 3 3   S: "the case left vault/key in its temporary directory" / A: "assert ... changed the case's temporary directory"; no next step
+Y 4 3 3 4 4 4 4   S: "let the test make it removable before it ends" (export, report: root's file, the user cannot) / A: "change it in the act"

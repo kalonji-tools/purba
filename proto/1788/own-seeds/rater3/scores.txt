@@ -1,0 +1,6 @@
+criterion 8 | vault STAYS | export STAYS | report STAYS | report ASSERT | ledger ASSERT | mine STAYS | mine ASSERT
+U | 1 | 1 | 1 | 1 | 1 | 1 | 1   evidence: "1 passed", nothing else
+V | 4 | 3 | 3 | 3 | 3 | 4 | 3   evidence: "the case left"; "let the test make it removable"; "assert ... changed"; no next step on ASSERT
+W | 2 | 2 | 2 | 4 | 4 | 2 | 4   evidence: "purba cannot remove"; "change it in the act"
+X | 1 | 1 | 1 | 1 | 1 | 1 | 1   evidence: "1 passed", "assertions without messages"
+Y | 3 | 3 | 3 | 2 | 2 | 3 | 2   evidence: "the case left"; "purba cannot put ... back"

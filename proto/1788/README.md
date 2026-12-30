@@ -41,3 +41,37 @@ pytest 9.2.0 and oxitest 4.0.0, with `--serial`, stand beside them. Each rater g
 ## The files
 
 `blind.sh` builds the folders and draws the letters, which `KEY.txt` holds. `RATER_PROMPT.md` is the prompt. `bin/docker` is the stand-in for the container. `screens.sh` prints each screen of purba into `screens/`. `means.sh` reads `ratings/`. Each ran on Linux with CPython 3.14.4.
+
+## The scores
+
+`means.sh` prints these means. The three raters gave each form the same score on each file, though each of them saw the words and the names in other pairs.
+
+| what stays | vault | export | report | mine |
+|---|---|---|---|---|
+| `way-out` | 4 | 3 | 3 | 4 |
+| `the-case-left` | 3 | 3 | 3 | 3 |
+| `cannot-remove` | 2 | 2 | 2 | 2 |
+| pytest, oxitest | 1 | 1 | 1 | 1 |
+
+| a put-back that fails | report | ledger | mine |
+|---|---|---|---|
+| `reading-not-undone` | 4 | 4 | 4 |
+| `changed-in-reading` | 3 | 3 | 3 |
+| `not-put-back` | 2 | 2 | 2 |
+| pytest, oxitest | 1 | 1 | 1 |
+
+All three raters report these faults in the forms that lead:
+
+- `way-out` names the file that stays, and the lock is on its folder. A `chmod` on the file changed nothing.
+- `way-out` says "before it ends". A line after the last assert blocks the test with `[assert-before-expectation]`, so the change has to come before the asserts.
+- `way-out` asks to make the file removable, which a user cannot do to a file of root. Removing it through the container worked.
+- The name `[reading-not-undone]` tells little without its sentence. The sentence of `changed-in-reading` states the cause more clearly, and has no next step.
+
+## The limits
+
+- The raters are one model, and the contexts they start in hold notes on purba. The screens name their runner.
+- `bin/docker` leaves files that the user of the test can still unlock. The prompt tells the raters to treat them as files of root.
+- No rater ran a suite of a real project, and the kit has no port of loguru.
+- Nothing ran on macOS.
+
+`ratings/` holds each report word for word, and `own-seeds/` holds each rater's notes and own tests.

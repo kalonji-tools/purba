@@ -1,0 +1,84 @@
+STEP 1: FROM THE SCREEN ALONE (shop/ not read yet)
+Fields: NAME = what the [name] made me expect | WRONG | WHOSE | COUNTS | NEXT
+
+U vault, export, report, ledger: no line about a problem. "1 passed", exit 0. I would close the terminal.
+X vault, export, report, ledger: no line about a problem. "1 passed", exit 0. The only hint, "N assertions without
+  messages", is about style. I would close the terminal.
+
+V vault  [temporary-directory-left]
+  NAME: a temporary directory is still on disk.
+  WRONG: the case left vault/key; purba got "Permission denied" when it removed it.
+  WHOSE: the case ("the case left"): the test, or the code that it calls. Not the runner.
+  COUNTS: yes, "passed" stands on its own line and in "1 passed"; the run is still red (exit 4).
+  NEXT: at the end of the test, chmod something. "make it removable": "it" is vault/key, so my first try is
+        chmod on the FILE vault/key.
+V export [temporary-directory-left]
+  NAME, WRONG, WHOSE, COUNTS: as above, for html/page.
+  NEXT: chmod html/page at the end of the test, as the line says.
+V report, line 1 [temporary-directory-changed-in-reading]
+  NAME: something was read, and the directory changed during that. Read what? A file? Not clear before the sentence.
+  WRONG: the assert `ledger.report() == "1 page"` changed the directory; purba cannot "put html/page back".
+         "put back" sounds as if html/page was moved or deleted.
+  WHOSE: the assert, so the test (or report() under it).
+  COUNTS: no, "1 blocked" and no "passed" line.
+  NEXT: not said. I guess: take the call to report() out of the assert.
+V report, line 2 [temporary-directory-left]
+  Same as V export. Looks like a second problem; I cannot tell from the screen that it has the same cause.
+  NEXT: make html/page removable.
+V ledger [temporary-directory-changed-in-reading]
+  Same as V report line 1. Here no "left" line, so html/page is gone at the end? I do not know why.
+
+W vault  [temporary-directory-left]
+  NAME: a temporary directory is still on disk.
+  WRONG: purba cannot remove the directory; vault/key: Permission denied.
+  WHOSE: reads as the runner's trouble, or my machine's (rights on /tmp). Nothing says that the case made vault/key so.
+  COUNTS: yes, "passed".
+  NEXT: not said. First thought: look at the rights of the /tmp directory; then look for vault/key in the test.
+W export [temporary-directory-left]: as above with html/page.
+W report, line 1 [reading-not-undone]
+  NAME: no idea before the sentence. Undo a reading?
+  WRONG: purba ran the assert alone, that did something to html/page, purba cannot undo it.
+  WHOSE: half and half: "purba read ... and cannot undo", but "what that did" is the assert.
+  COUNTS: no, "1 blocked".
+  NEXT: "change it in the act": move what changes html/page, so report(), up into the act. Can also be read as
+        "change the assert" or, as the idiom, "caught in the act".
+W report, line 2 [temporary-directory-left]: as W export. Looks like a second problem.
+W ledger [reading-not-undone]: as W report line 1.
+
+Y vault  [temporary-directory-left]
+  NAME, WRONG, WHOSE, COUNTS: as V vault (the case left vault/key).
+  NEXT: not said. I look for what makes vault/key, and for its rights.
+Y export [temporary-directory-left]: as Y vault with html/page.
+Y report, line 1 [temporary-directory-not-put-back]
+  NAME: a directory was moved and did not come back. Sounds as the runner's own failure.
+  WRONG: purba read the assert alone, then could not put the directory back; html/page: Permission denied.
+  WHOSE: reads as the runner's. Nothing says that the assert changed anything; I must infer that.
+         "after it read": "it" = purba, or the directory.
+  COUNTS: no, "1 blocked".
+  NEXT: not said. I could report a bug in purba.
+Y report, line 2 [temporary-directory-left]: as Y export. Looks like a second problem.
+Y ledger [temporary-directory-not-put-back]: as Y report line 1.
+
+STEP 2: AFTER READING shop/, WITH THE CHANGE TRIED (V, W and Y copies: test_try_*.py, test_fix.py, test_mine_fix.py)
+Facts: vault = shop code sets the FOLDER to 0o500. export = the container writes html/ as root.
+       report = export's cause inside the last assert, nobody cleans. ledger = same, but the `with` block cleans.
+U, X all: silent. "passed" is true, but the leftover, and the assert that writes a file, are never named.
+V vault  RIGHT: the case left it, permission. WRONG WAY: "make it removable" with it = vault/key: chmod on the file
+         changed nothing; chmod on the folder vault/ solved it. SILENT: that the folder holds the lock.
+         WRONG WAY: "before it ends": I put the chmod after the assert and got [assert-before-expectation]; it must
+         stand before the assert.
+V export RIGHT: the case left it. WRONG WAY: a user cannot make root's file removable; chmod on the page changed
+         nothing. render + clean(here) before the assert solved it. (chmod on html/ also passes here, but only since
+         docker is a stand-in.)
+V report line 1 RIGHT: this assert changed the directory. WRONG WAY: "put back": the page was new, not moved.
+         SILENT: what to do. Moving report() into the act: blocked -> passed, but line 2 stays.
+V report line 2 as export; clean(here) in the act solved it. SILENT: that both lines have one cause.
+V ledger as report line 1; moving report() into the act solved all.
+W vault, export, report line 2: RIGHT: file, reason. WRONG WAY: reads as the runner's trouble. SILENT: case, next step.
+W report line 1, ledger RIGHT: the assert did it; "change it in the act" is the change that works: ledger all green;
+         report blocked -> passed, line 2 stays.
+Y vault, export, report line 2: RIGHT: the case left it. SILENT: next step.
+Y report line 1, ledger WRONG WAY: reads as the runner's failure; never says that the assert changed something.
+         SILENT: next step.
+MINE (tar with read-only folders, 3 files in 2 folders): V, W, Y name app/bin/run only. chmod on app/bin gave the same
+         line for app/bin; chmod on all three folders solved it. install() in the act: blocked -> passed, STAYS stays.

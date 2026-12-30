@@ -1,0 +1,57 @@
+READS FROM THE SCREEN ALONE (before opening shop/)
+Fields: NAME = what the [name] made me expect / WRONG / WHOSE / COUNTS = does the test's result still count / NEXT
+
+U (vault, export, report, ledger): "1 passed", a tip on assertions without messages. No line of a problem.
+  I leave thinking all is well. Nothing about the temp folder. The tip is noise for this question.
+W (all four): "1 passed", exit 0. No line of a problem. I leave thinking all is well.
+
+--- STAYS, vault
+V "[temporary-directory-left] purba cannot remove the temporary directory of the case, <dir>: vault/key: Permission denied"
+  NAME: a temp directory is left on disk. WRONG: runner's cleanup failed on vault/key.
+  WHOSE: reads as the RUNNER's failure ("purba cannot"), or my machine's permissions. "project error" says otherwise, but not who. Test not named as cause.
+  COUNTS: yes, "passed" is printed above, "1 passed; 1 project error". But exit 4.
+  NEXT: look at the folder, chmod, delete by hand. Not told to change the test. Two colons in a row ("<dir>: vault/key: Permission denied") take a second read.
+X "[temporary-directory-left] the case left vault/key in its temporary directory <dir>, and purba cannot remove it: Permission denied"
+  NAME: same; the sentence uses the same verb "left", so name and text agree.
+  WRONG: vault/key stays. WHOSE: the case (test, or code it calls). COUNTS: yes, passed.
+  NEXT: find what writes vault/key; no step given. "it" = vault/key or the directory: two readings, same fix.
+Y as X + "; let the test make it removable before it ends"
+  WHOSE: the case. NEXT: given: in the test, chmod before the end. "it" x3 (vault/key / vault/key / the test). Does "make removable" = chmod the FILE? the file itself or its folder? Not said.
+
+--- STAYS, export
+V same shape, html/page. I'd blame the runner or the machine. NEXT: rm by hand; will need sudo?
+X the case left html/page. NEXT: find who wrote html/page and why I may not remove it. None given.
+Y + "let the test make it removable before it ends". NEXT: chmod in the test. (Whether that can work is not known from the screen.)
+
+--- STAYS, report (second line of two)
+V/X/Y same as on export. Comes after an ASSERT line about the same html/page. Are these two problems or one? None says one causes the other.
+
+--- ASSERT, report and ledger
+V "[temporary-directory-not-put-back] purba cannot put the case's temporary directory back after it read assert ledger.report() == "1 page" alone: html/page: Permission denied"
+  NAME: a directory was moved and not returned? "put back" = where? I'd think of a moved folder.
+  WRONG: runner evaluated an assert by itself, then failed to restore. WHOSE: runner ("purba cannot"). No word that the assert WROTE html/page.
+  "it read" - it = purba. "alone" at end. NEXT: unknown. COUNTS: "1 blocked": no verdict; not said on the line.
+X "[temporary-directory-changed-in-reading] assert ledger.report() == "1 page" changed the case's temporary directory as purba read it alone, and purba cannot put html/page back: Permission denied"
+  NAME: the directory was changed while (an assert was) being read. Names the cause.
+  WRONG: the assert wrote html/page. WHOSE: the assert, i.e. the call in it. "read it alone": it = assert or the directory; two readings.
+  "cannot put html/page back" sounds as if html/page was there and was lost; in truth probably new. NEXT: not said; I can infer: no side effect in an assert.
+Y "[reading-not-undone] purba read assert ledger.report() == "1 page" alone, and cannot undo what that did to html/page in the case's temporary directory: Permission denied; change it in the act"
+  NAME: "reading" of what? "undone"? opaque alone; needs the sentence. 
+  WRONG: evaluating the assert did something to html/page, no undo. WHOSE: the assert ("what that did"), partly the runner ("cannot undo").
+  NEXT: "change it in the act": move the call that changes html/page out of the assert into the act. BUT "change it" can also read "change the assert / the code, in the act section", and "in the act" is an idiom (caught in the act).
+COUNTS (V, X, Y): "1 blocked": no pass, no fail. No line says "the assert was not judged" or "blocked = no result".
+All three on both files: the line of the test itself (file:line) is missing; the assert text stands in for it.
+"rerun ..." and "--random-seed ..." lines: not needed for this. A rerun gives the same.
+Wrapping: the terminal breaks words mid-word ("tempor/ary") for V, X, Y alike.
+
+STEP 2: AFTER READING shop/ (cause: vault = seal() chmods its folder 0500; export/report = container writes html/ as root; ledger = same, but the with-block cleans it)
+U, W: silent everywhere. On vault, export, report something does stay, unsaid. On ledger nothing stays, so silence costs least there.
+V STAYS: right on the path and on "Permission denied"; WRONG WAY on whose doing ("purba cannot"); names the directory first. Tried chmod of that directory: same line again.
+X STAYS: right on whose (the case left it); silent on next.
+Y STAYS: right on whose; next step half right:
+  vault: chmod of the NAMED file vault/key = same line again; chmod of its folder = gone. Path named is not the thing to change (V, X, Y).
+  "before it ends": a chmod AFTER the assert = blocked, [assert-before-expectation] (runner refuses). It must go before the asserts. Same on report with clean() after the asserts.
+  export: html/ is root's; the user's chmod works only in the stand-in, would be refused for real. clean() in the container before the assert = gone.
+V ASSERT: silent that the assert wrote html/page; sends to the runner. X ASSERT: right on cause, silent on next; "put html/page back": it was not there before, so nothing was lost.
+Y ASSERT: right on cause and next: report() moved to the act = gone (ledger: clean run in one step). On report the ASSERT line goes, the STAYS line remains: need both steps.
+mine: post() moved to the act as is: first assert fails 3 != 2 (its state changed); read stamps before = clean. No line warns, fair enough.

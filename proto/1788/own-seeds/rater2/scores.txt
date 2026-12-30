@@ -1,0 +1,16 @@
+Scale: 1 = none of (what is wrong / whose fault / what next); 2 = one; 3 = two, or a next step that cannot work as written; 4 = all three, with a flaw; 5 = all three, nothing to guess.
+
+  | vault S | export S | report S | report A | ledger A | mine S | mine A
+U | 3 | 3 | 3 | 4 | 4 | 3 | 4
+V | 1 | 1 | 1 | 1 | 1 | 1 | 1
+W | 4 | 3 | 3 | 2 | 2 | 4 | 2
+X | 2 | 2 | 2 | 3 | 3 | 2 | 3
+Y | 1 | 1 | 1 | 1 | 1 | 1 | 1
+
+U S: "the case left vault/key" = what + whose; no next step.
+U A: "cannot undo what that did to html/page ... change it in the act" = all three; flaw: name [reading-not-undone], "it".
+W S: "+ let the test make it removable before it ends" = all three (vault, mine; flaw: as last line it is refused); export: cannot be done to a root folder; report: cannot work while the assert makes the page.
+W A: "purba cannot put the case's temporary directory back after it read assert ..." = what purba could not do; not that the assert changed it, no next step.
+X S: "purba cannot remove the temporary directory of the case" = what; points at purba; no next step.
+X A: "assert ledger.report() == "1 page" changed the case's temporary directory" = what + whose; no next step.
+V, Y: "1 passed", exit 0. Nothing.

@@ -1,0 +1,83 @@
+STEP 1 - READ FROM THE SCREEN ALONE (shop/ not opened yet)
+
+=== STAYS lines, [temporary-directory-left] ===
+
+U vault  "the case left vault/key in its temporary directory ..., and purba cannot remove it: Permission denied"
+  name    : something was left in a temporary directory. Could be the case's or the runner's; the text says which.
+  wrong   : the test (or code it calls) made vault/key and it could not be removed.
+  whose   : "the case left" -> my test's side. Not the runner. Not said: test or shop code.
+  counts? : line above says "passed", summary "1 passed; 1 project error", so I take the pass as real. "project error" is not explained.
+  next    : not told. Guess: a read-only file/folder; look at seal() and permissions of vault/, make it removable in the test or in seal().
+  doubt   : "left" could suggest that I must delete all files I make. "cannot remove it" corrects that, but only if read to the end.
+
+U export  same line, html/page
+  same reading. Guess: a permission set by render(). chmod in the test would be my first move.
+
+W vault  as U + "; let the test make it removable before it ends"
+  name/wrong/whose/counts: as U.
+  next    : told: in the test, before its end, chmod vault/ (or key). Clear move. Where the fix goes (test) is said.
+W export  same + same fix. First move: chmod html/ at the end of the test.
+
+X vault  "purba cannot remove the temporary directory of the case, ...: vault/key: Permission denied"
+  name    : something left in a temporary directory.
+  wrong   : purba could not clean up. The entry that blocks is vault/key.
+  whose   : purba is the subject: first reading is a runner fault or a machine/permission fault, not my test. "of the case" is weak.
+  counts? : as U, "passed" above.
+  next    : not told. I would first look at the permissions of /tmp or report a purba bug; then vault/key.
+X export  same.
+
+V, Y vault + export: no line. "1 passed", exit 0. I would do nothing. (Y prints a tip on assert messages: not about this.)
+
+=== ASSERT lines ===
+
+U report/ledger  [reading-not-undone] "purba read assert ledger.report() == "1 page" alone, and cannot undo what that did to html/page in the case's temporary directory: Permission denied; change it in the act"
+  name    : a "reading" was not undone. Without the text: reading a file? a reading (measurement)? Not a word I know for an assert. Weak alone.
+  wrong   : purba ran the assert on its own, the assert changed html/page, purba cannot put it back.
+  whose   : assert is quoted, "what that did" = the assert did it. So the assert (test) calls code with an effect.
+  counts? : summary "1 blocked", not passed, not failed. The line does not say the result has no value.
+  next    : "change it in the act": "it" = html/page. Move the call that writes html/page to the act, assert on the value. Must know "act" of arrange-act-assert.
+            Two readings: "it" could also be the assert, or the permission.
+  ledger  : only this line. Same reading.
+
+W report/ledger  [temporary-directory-not-put-back] "purba cannot put the case's temporary directory back after it read assert ledger.report() == "1 page" alone: html/page: Permission denied"
+  name    : the temporary directory was not put back. By whom? I could think that my test must put it back.
+  wrong   : purba could not restore a folder after it read an assert.
+  whose   : purba reads as the one that failed. It does not say that the assert changed anything; I must infer that.
+  counts? : "1 blocked".
+  next    : not told. In report, the second line has a fix ("make it removable"), so I would do that for both.
+            In ledger there is no fix at all.
+  two readings: "after it read": "it" = purba or the directory.
+
+X report/ledger  [temporary-directory-changed-in-reading] "assert ledger.report() == "1 page" changed the case's temporary directory as purba read it alone, and purba cannot put html/page back: Permission denied"
+  name    : the temporary directory changed during a "reading". Tells the cause; "reading" of what is open until the text.
+  wrong   : the assert changed the folder. The assert is the subject. Clear.
+  whose   : the assert -> my test / the code it calls.
+  counts? : "1 blocked".
+  next    : not told, but "assert ... changed" gives it: an assert must not change things; move the call out of the assert.
+  two readings: "read it alone": "it" = the directory (nearest) or the assert.
+
+V, Y report + ledger: no line. "1 passed". I would do nothing.
+
+All of U, W, X, all files: "1 blocked", "project error" and "alone" are not explained. The rerun line and seed line do not help here.
+
+STEP 2 - AFTER shop/ AND THE FIXES (test_try_*.py in U, W, X)
+
+STAYS
+ vault : cause = seal() sets vault/ to 0500. All three name vault/key, the file; the locked thing is the folder vault/.
+         chmod on vault/key: line stays (U, W, X). chmod on vault/ BEFORE the assert, or in a context manager: gone (U, W, X).
+         chmod as the LAST line of the test (W: "before it ends"): new error [assert-before-expectation], 1 blocked (U, W, X).
+ export: cause = container writes html/ as root. Same "Permission denied" as vault, no owner named.
+         W "make it removable": the user cannot chmod a root folder. (In the stand-in chmod works, html/ is uid 1000: counted as a fail.)
+         clean(here) before the assert: gone (U, W, X). clean(here) after it: blocked.
+ report: call moved to the act: STAYS line stays, result now "passed". + clean(): gone.
+         W's fix alone (clean at the end or in finally, assert untouched): blocked, [assert-before-expectation].
+ X     : "purba cannot remove" sent me to purba or the machine first. Wrong way, all files.
+ASSERT
+ U     : "change it in the act" right. ledger: all gone. report: ASSERT line gone, STAYS line left.
+ W     : no fix in the line; silent that the assert changed the folder. Its STAYS fix is the only one on the report screen: wrong way for this line.
+ X     : right on cause (assert changed the folder); silent on the fix. The move I inferred (call to the act) worked.
+V, Y  : silent everywhere. V silent also after 5 runs in one temporary folder.
+
+STEP 3 mine: archive whose folder dark/ is stored as 0555, 3 files; Theme.colour() unpacks at first use.
+         All three name dark/colours only (1 of 3 files, not the folder). chmod on dark/colours: line stays. chmod on dark/: gone.
+         colour() moved to the act: ASSERT line gone, STAYS left. + chmod on dark/: all gone.
