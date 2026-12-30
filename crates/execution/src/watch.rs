@@ -352,6 +352,12 @@ pub fn calls(py: Python<'_>, name: String, function: &Bound<'_, PyAny>) -> PyRes
                 .is_ok_and(|file| !file.starts_with('<'))
         });
     filters::calls(py, code.as_ref())?;
+    let taken = name.rsplit_once('.').map_or(name.as_str(), |(stock, _)| stock).to_owned();
+    let mut took = TOOK.lock().unwrap_or_else(PoisonError::into_inner);
+    if !took.contains(&taken) {
+        took.push(taken);
+    }
+    drop(took);
     warning::recorder(py).calls(name, code.map(Bound::unbind));
     Ok(())
 }
@@ -372,6 +378,13 @@ pub fn passed(py: Python<'_>, line: usize) -> PyResult<Option<String>> {
 /// handler ends nothing.
 pub fn put_filters_back(py: Python<'_>) {
     drop(filters::put_back(py));
+}
+
+/// PROTOTYPE: each fixture that fixtures called, in order.
+static TOOK: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+pub fn took() -> Vec<String> {
+    std::mem::take(&mut *TOOK.lock().unwrap_or_else(PoisonError::into_inner))
 }
 
 /// The line of `words` about a thread, which charges `step`.

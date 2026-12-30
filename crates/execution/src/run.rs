@@ -38,6 +38,10 @@ use crate::process::{Child, Forked, Role, Wake, fork, gone, lost, waiting, wake}
 use crate::worker;
 use crate::{Module, Purba, interrupt, outcome, process};
 
+mod tree;
+
+use tree::Tree;
+
 /// A selected test, as its caller hands it: its identity, which comes back
 /// beside what the test gave, the name of its function, and what it carries
 /// into its run beside each stock that blocks it.
@@ -173,6 +177,7 @@ pub fn hand<T: Clone + Display, B>(
                 Started::Loaded(mut zygote, threads) => {
                     run(
                         purba.py,
+                        folder,
                         &mut zygote,
                         path,
                         threads,
@@ -206,6 +211,7 @@ pub fn hand<T: Clone + Display, B>(
 /// leaves changed or unchecked, which names that test.
 fn run<T: Clone + Display, B>(
     py: Python<'_>,
+    folder: &Path,
     zygote: &mut Zygote,
     path: FromRoot,
     threads: Vec<Error>,
@@ -217,6 +223,7 @@ fn run<T: Clone + Display, B>(
         each(Handed::ModuleLine(path.clone(), error))?;
     }
     let mut tests = tests.into_iter();
+    zygote.tree = Some(Tree::walked(folder));
     while let Some(test) = tests.next() {
         let (function, marks) = (test.function.as_str(), test.marks(blocked));
         match waiting(py, || zygote.run(function, &marks)) {
@@ -277,6 +284,7 @@ struct Zygote {
     /// Whether the line of the last case names the end of the module's
     /// process.
     named: bool,
+    tree: Option<Tree>,
 }
 
 /// What purba waits for in a zygote. The first of them to come ends the wait.
@@ -477,6 +485,7 @@ impl Zygote {
             ended: None,
             interrupted: false,
             named: false,
+            tree: None,
         }
     }
 
@@ -650,6 +659,7 @@ impl Zygote {
             reading: None,
             sent: Sent::nothing(Ok(0)),
             changed: Vec::new(),
+            took: Vec::new(),
         };
         self.until(|zygote, event| case.takes(zygote, event))
     }
@@ -687,6 +697,7 @@ struct Case<'a> {
     sent: Sent,
     /// Each stock that the undo of a process of the case left changed or unchecked.
     changed: Vec<Changed>,
+    took: Vec<String>,
 }
 
 impl Case<'_> {
@@ -698,6 +709,13 @@ impl Case<'_> {
             Event::Frame(Message::Found(found)) => sent.found = Some(found),
             Event::Frame(Message::Refused(words)) => sent.refused = Some(words),
             Event::Frame(Message::Taken) => sent.taken = true,
+            Event::Frame(Message::Took(names)) => self.took = names,
+            Event::Frame(Message::Loaded) => {
+                if let Some(tree) = zygote.tree.as_mut() {
+                    tree.again();
+                }
+                zygote.ask(&Message::Go);
+            }
             Event::Frame(Message::Interrupted) => sent.landed = true,
             Event::Frame(Message::Error(error)) => sent.errors.push(error),
             Event::Frame(Message::Beside(line)) => sent.lines.push(line),
@@ -723,6 +741,11 @@ impl Case<'_> {
     /// ran ended. Gives what the test gave when the outcome needs none.
     fn next(&mut self, zygote: &mut Zygote) -> Option<Gave> {
         let sent = std::mem::replace(&mut self.sent, Sent::nothing(Ok(0)));
+        let replayed = self.reading.is_some();
+        let changed = match zygote.tree.as_mut() {
+            Some(tree) if !replayed => tree.changed(),
+            _ => None,
+        };
         let next = if let Some(reading) = self.reading.take() {
             let sent = with_row(sent, &reading.text, reading.reads);
             reading.gave(sent)
@@ -738,6 +761,11 @@ impl Case<'_> {
             if zygote.interrupted {
                 interrupt::meet();
             }
+            let mut sent = sent;
+            sent.lines.extend(changed.map(|line| Line {
+                rows: (!self.took.is_empty()).then(|| format!("the case took {}", self.took.join(", "))),
+                ..line
+            }));
             outcome::first(sent, self.marks)
         };
         match next {
@@ -753,6 +781,9 @@ impl Case<'_> {
                 None
             }
             Next::Decided(decided) => {
+                if replayed && let Some(tree) = zygote.tree.as_mut() {
+                    tree.again();
+                }
                 zygote.named = decided.ended;
                 Some(Gave::Ran(Ran {
                     result: decided.own.map(crate::outcome),

@@ -76,6 +76,10 @@ pub enum Message {
     /// A wait of the module took the test's process or the replay, so purba
     /// keeps the facts or the verdict that the child sent before it.
     Taken,
+    /// PROTOTYPE: each fixture that the case took.
+    Took(Vec<String>),
+    /// PROTOTYPE: purba walked the tree after the load in the test's process.
+    Go,
     /// The test's process or the replay ended: its wait status.
     Ended(libc::c_int),
 }

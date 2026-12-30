@@ -61,7 +61,7 @@ pub const TOLERANCE_BY_HAND: Check = check("tolerance-by-hand", Tier::Practice, 
 pub const NOT_REPEATABLE: Check = check("not-repeatable", Tier::Practice, Seen::Run);
 
 /// Each strict check, once.
-const CHECKS: [Check; 39] = [
+const CHECKS: [Check; 40] = [
     FOREIGN_DECORATOR,
     FOREIGN_FRAMEWORK,
     NAME_BOUND_AGAIN,
@@ -88,6 +88,7 @@ const CHECKS: [Check; 39] = [
     check("piece-in-helper", Tier::Practice, Seen::Run),
     check("piece-in-reading", Tier::Outcome, Seen::Run),
     check("process-left-alive", Tier::Practice, Seen::Run),
+    check("file-changed-in-tree", Tier::Practice, Seen::Run),
     NOT_REPEATABLE,
     PIECE_HOLDS_TWO,
     PIECE_SHARES_WITH,

@@ -110,6 +110,7 @@ fn live_as_zygote(
     };
     while let Ok(Some(Ok(message))) = waiting(py, || Message::read(&mut tests)) {
         let (function, named, way, blocked, suppressed) = match message {
+            Message::Go => continue,
             Message::Test {
                 function,
                 case,
@@ -137,14 +138,13 @@ fn live_as_zygote(
         };
         match fork(py, role, || send(&mut frames, &Message::Forking)) {
             Ok(Forked::Child) => {
-                drop(tests);
                 live_as_child(
                     py,
                     &mut worker,
                     &children,
                     (&function, named.as_deref(), &blocked, &suppressed),
                     way,
-                    frames,
+                    (tests, frames),
                 )
             }
             Ok(Forked::Parent(child)) => {
@@ -216,7 +216,7 @@ fn live_as_child(
     children: &Children<'_>,
     (function, named, blocked, suppressed): Asked<'_>,
     way: Way,
-    mut frames: File,
+    (mut tests, mut frames): (File, File),
 ) -> ! {
     let own = pid();
     send(&mut frames, &Message::Forked(own));
@@ -236,7 +236,12 @@ fn live_as_child(
     };
     let result = catch("execution", || {
         if children.loads {
-            worker.load(children.module, || ())?;
+            let loaded = worker.load(children.module, || ());
+            if matches!(way, Way::Test) {
+                send(&mut frames, &Message::Loaded);
+                drop(waiting(py, || Message::read(&mut tests)));
+            }
+            loaded?;
             // The load in the first zygote already handed on the errors of these
             // threads.
             drop(worker.watch.lines());
@@ -276,6 +281,9 @@ fn live_as_child(
         Way::Test => worker.watch.children(),
         Way::Replay(..) => None,
     };
+    if matches!(way, Way::Test) {
+        send(&mut frames, &Message::Took(watch::took()));
+    }
     if let Some(facts) = facts {
         send(&mut frames, &Message::Facts(Box::new(facts)));
     }
