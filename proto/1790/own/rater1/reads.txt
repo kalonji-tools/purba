@@ -1,0 +1,84 @@
+STEP 1 - READS FROM THE SCREEN ALONE (test files read; shop/, stocks.py, conftest.py not read yet)
+Fields: WHAT / WHEN / WHOSE / COUNTS? / NEXT
+
+== orders (CHANGED) ==
+U  no problem line. ". [100%] 1 passed". WHAT nothing. COUNTS yes, pass. NEXT nothing.
+Y  no problem line. "1 passed", "tip 1 assertions without messages". The tip is style, not about the value. NEXT nothing.
+V  "reading assert orders.next() == "tea" changed the stock OrdersDb: a check reads what the act made, and changes nothing"
+   WHAT the assert changed the OrdersDb. WHEN while the assert was read. WHOSE the assert, so orders.next().
+   COUNTS no: "1 case: 1 blocked". NEXT the rule is stated, the action is not: I must infer "move orders.next() out of the
+   assert". I do not see what changed.
+W  "assert orders.next() == "tea" changed the stock OrdersDb as purba read it; make that change in the act"
+   + before [('tea',), ('milk',)] / after [('milk',)]
+   WHAT next() removed the tea row. WHEN during the assert. WHOSE the assert -> orders.next(). COUNTS no, blocked.
+   NEXT first = orders.next() above the assert, then assert first == "tea". "it" could be the assert or the stock.
+X  "the stock OrdersDb changed while purba read assert orders.next() == "tea"; change it in the act, and assert the result"
+   + same rows. WHAT the tea row went. WHEN during the assert. WHOSE not said; the rows + next() make it clear.
+   COUNTS no, blocked. NEXT same as W, and "assert the result" says the second half also. "it" could be the stock or the
+   assert ("change the assert").
+
+== site (CHANGED) ==
+U, Y  "1 passed". Nothing.
+V  "reading assert site.page("about") == "We sell tea" changed the stock SiteFile: a check reads ... changes nothing"
+   WHAT something in the SiteFile. WHEN at the 2nd assert, not the 1st (it is quoted). WHOSE site.page(). NEXT open page().
+   A page getter that writes: I cannot guess what.
+W  same assert quoted + before 'views': {'about': 0} / after 'views': {'about': 1}
+   WHAT a view counter. WHOSE the assert -> page(). NEXT text = site.page("about") in the act, or page() must not count.
+   I have to find the one changed number in two long rows, easy here, no mark on it.
+X  same rows; "changed while purba read"; "change it in the act, and assert the result" -> same next step, more explicit.
+
+== feed (CHANGED) ==
+U, Y  "1 passed". Nothing.
+V  "reading assert feed.title() == "Tea News" changed the stock FeedFile" -> WHOSE title(). NEXT open title(), move it to act.
+   The "with publisher(feed):" in the test makes me doubt, but the line says flatly the reading did it.
+W  "assert feed.title() == "Tea News" changed the stock FeedFile as purba read it; make that change in the act" + 1 / 47
+   WHOSE the line says the assert. 1 -> 47 is odd for one title() call; publisher(feed) may write by itself. The line and the
+   rows disagree. NEXT by the line: move title() to the act. By the rows: look at publisher().
+X  "the stock FeedFile changed while purba read assert ..."; + 1 / 47
+   WHOSE not said, only the time. With 47 I suspect publisher(). NEXT "change it in the act" - but I did not change it.
+   Head right, tail assumes that I made the change.
+   1 and 47 have no name: of what? (a count, an id, a size)
+
+== ledger (RAISED) ==
+U, Y  "1 passed". Nothing.
+V  "LedgerFile.fingerprint raised FileNotFoundError: ... 'data/ledger.txt' after purba read assert ledger.archive() == "2 sales""
+   + "raised in fingerprint() at stocks.py:61"
+   WHAT the file is gone when fingerprint looks. WHEN after the assert. WHOSE raised by the class; archive() likely moved the
+   file, "after" is the only hint. COUNTS no, blocked. NEXT stocks.py:61, then archive(). "after purba read" is glued to the
+   file name: "No such file: 'data/ledger.txt' after purba read assert" runs together.
+W  same words, "after purba read assert ..." on its own row. Time stands out. Same reading.
+X  "after purba read assert ledger.archive() == "2 sales", LedgerFile.fingerprint raised FileNotFoundError ..."
+   Time first, then who, then error: reads as cause -> effect. Best hint at archive(). But the name breaks "L|edgerFile".
+   None says what to do, nor whether the assert was true.
+
+== till (RAISED) ==
+U, Y  "1 passed". Nothing.
+V  "TillFile.fingerprint raised KeyError: 'coins' before purba read assert till.state() == "closed"" + stocks.py:72
+   WHAT key 'coins' missing. WHEN before the assert, so after or during the act (add, close) or at the start?
+   WHOSE class raised; close() of the act probably dropped the key, or fingerprint is wrong. The assert is not to blame.
+   COUNTS no, blocked. NEXT stocks.py:72, then close().
+W  same, with "before purba read assert ..." on its own row: clear that the assert is innocent.
+X  "before purba read assert till.state() == "closed", TillFile.fingerprint raised KeyError: 'coins'": same; the assert comes
+   first on the line, so the eye lands on the assert, which is innocent.
+
+STEP 2 - AGAINST THE CODE (shop/, stocks.py, conftest.py) AND THE FIX TRIED
+orders  cause: next() deletes the row. V, W right about who; X silent about who, right about when. Fix: first = orders.next() in
+        the act -> passed in V, W, X. V silent on what changed. U, Y silent on all.
+site    cause: page() adds 1 to views. V, W right; X right, no who. Fix: text = site.page() in the act -> passed in V, W, X.
+        All silent that page() in shop/ can be what needs the fix.
+feed    cause: the process of publisher() writes x's; title() only sleeps 0.05 s. V, W WRONG: "assert feed.title() ... changed the
+        stock". X right ("changed while"). The fix the line asks (title() to the act, inside with): W blocked again in 1 of 25
+        runs - a race, not a cure. X's "change it in the act" sends to the same fix. Assert after the with block: passed.
+        fingerprint is a length: 1 and 47 are characters; no line says so.
+ledger  cause: archive() renames the file; fingerprint reads it with no guard. V, W, X right on class, file:line, time. Fix by the
+        line's hint (archive() to the act): STILL blocked in V, W, X, now "before purba read assert count". Fix of fingerprint
+        only: becomes a CHANGED line. Both: passed. No line says that both are needed.
+till    cause: close() replaces the state, 'coins' goes; fingerprint wants the key. V, W, X right: "before", stocks.py:72. Fix of
+        fingerprint: passed in V, W, X. No line names the act (close()).
+
+STEP 3 - MINE
+test_the_cheapest_dish: cheapest() sorts the list in place, 2nd assert. V, W right on who; X on when. cheapest() in the act: passed.
+test_the_last_note: last() closes the file; fingerprint calls text(), which raises. All say "raised in text() at shop/diary.py:12":
+        true, but text() is innocent, and the line of the fingerprint in stocks_mine.py is not shown. last() in the act: still blocked.
+        Fix of shop/ (min(), no close): both passed (W).
+Extra: with a FALSE assert ("soup"; "2 sales" after one sale), V, W, X print the same lines: none says that the assert was false.

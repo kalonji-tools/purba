@@ -1,0 +1,65 @@
+STEP 1 - read from the screen alone (shop/, stocks.py, conftest.py NOT yet read)
+
+U orders  "assert orders.next() == "tea" changed the stock OrdersDb as purba read it; make that change in the act" + before/after rows
+  what: calling next() inside the assert took ('tea',) out of the stock.   when: during the read of the assert.
+  whose: the assert (subject of the sentence); really the call orders.next() in it. "it" = the stock or the assert? unclear.
+  result: 1 blocked, project error, so no pass/fail given. Not told if tea==tea was true.
+  next: call next() in the act: first = orders.next(); assert first == "tea".
+U site    same form, long rows: {'title':..., 'views': {'about': 0}} -> 1
+  what: page() counts a view. I find it by eye at the end of an 80-char dict. whose: the assert / page().
+  next: page = site.page("about") in the act; assert page == "We sell tea". Title assert is not at fault.
+U feed    before 1 / after 46
+  what: a number jumped 1 -> 46 while feed.title() was read. title() looks blameless; 45 changes in one read is odd.
+  whose: line says the assert did it. The `with publisher(feed)` makes me doubt that. No help from the line.
+  next: line says "make that change in the act" -> title = feed.title() before the assert. I would do that first.
+U ledger  "after purba read assert ledger.archive() == "2 sales", LedgerFile.fingerprint raised FileNotFoundError ... 'data/ledger.txt'"
+  what: fingerprint could not open the file after the assert was read. archive() probably moved the file.
+  whose: fingerprint raised; the assert's archive() is the likely cause (word "after"). Result: blocked.
+  next: open stocks.py:61. Then either archive in the act, or make fingerprint accept a missing file.
+U till    "before purba read assert till.state() == "closed", TillFile.fingerprint raised KeyError: 'coins'"
+  what: fingerprint needs 'coins', gone already before the assert. whose: the act (till.close()) or fingerprint. Not the assert.
+  next: open stocks.py:72.
+
+X orders  "the stock OrdersDb changed while purba read assert ...; change it in the act, and assert the result" + rows
+  what/when: as U. whose: says only "while", blames nobody. Next: clear, two steps: change in act, assert the result.
+X site    as U site; same rows.
+X feed    "the stock FeedFile changed while purba read assert feed.title()": "while" leaves room for something else (publisher).
+  But "change it in the act" still sends me to move title(). I doubt more than with U.
+X ledger  "LedgerFile.fingerprint raised FileNotFoundError ... 'data/ledger.txt' after purba read assert ..."
+  as U; who raised comes first. The path and the word "after" run together.
+X till    "TillFile.fingerprint raised KeyError: 'coins' before purba read assert till.state() == "closed"" as U.
+
+Y orders  "reading assert ... changed the stock OrdersDb: a check reads what the act made, and changes nothing" NO rows
+  what: the assert changed the stock; not told what changed. whose: "reading assert": the assert.
+  next: a rule, not an order; I must work out "move next() to the act".
+Y site    what changed? not told. page() changing a site is a surprise; I must open shop/site.py to learn that it is views.
+Y feed    line says reading title() changed the feed. No 1 -> 46, so no hint of another writer. I would move title() / look in title().
+Y ledger  "LedgerFile.fingerprint raised FileNotFoundError..." / row "after purba read assert ledger.archive()" / row "raised in ... stocks.py:61"
+  one fact for each row: what, when, where. Easiest of the three to read. next: stocks.py:61, and archive().
+Y till    same form, "before purba read assert till.state()". next: stocks.py:72; act (close()) is what ran before.
+
+U X Y all: "1 case: 1 blocked; 1 project error" = no verdict, exit 4. "blocked" is not explained; I take it as "does not count".
+  "rerun 1 blocked: purba @.purba/failed.q --random-seed N" + "--random-seed N repeats any random values": no use here.
+
+V all five: "1 passed". Nothing says a problem. Result counts. Next: nothing.
+W all five: "1 passed" + "tip 1 assertions without messages". Nothing of the change. Result counts. Tip points at an unrelated matter.
+
+STEP 2 - after reading shop/ and stocks.py / conftest.py; fixes tried in U, X and Y (test_fix_*.py, stocks_fix.py)
+orders  RIGHT in U X Y: next() deletes the row. next() moved to the act: passed in U X Y. Y silent on what changed.
+site    RIGHT in U X Y: page() adds a view. page() moved to the act: passed in U X Y. Y silent on views.
+feed    the writer is the process that publisher() starts; title() only sleeps 50 ms and reads a name.
+        U, Y WRONG on the culprit ("assert ... changed the stock"). X RIGHT ("while"). All three WRONG on the way out:
+        title() moved to the act, assert kept in the block, still reports CHANGED at times, over 20 runs each:
+          one assert: U 0, X 2, Y 1.  three asserts: U 6, X 10, Y 6.  (difference between letters = chance of timing)
+        assert after the block: 0 of 20 in each. No line names that way out.
+ledger  archive() renames the file. RIGHT on when and who. SILENT that two changes are needed:
+        archive() in the act only: still RAISED, now "before". fingerprint fixed only: now CHANGED. both: passed. (U X Y)
+till    close() writes a state with no 'coins'. RIGHT: "before" clears the assert. SILENT that the act did it.
+        state() moved to the act: still RAISED. fingerprint fixed: passed. (U X Y)
+V, W    silent on all five; the result is "1 passed".
+extra   assert orders.next() == "milk" (wrong AND changes the stock): U X Y print only CHANGED and hide that it is false;
+        V, W print 'tea' against 'milk'.
+
+STEP 3 - test_mine.py
+basket  cheapest() sorts the caller's list in place. In the act: passed. cheapest() with min(): passed. (U X Y)
+receipt text() closes the file; fingerprint calls tell(). In the act: still RAISED, "before". fingerprint by path: passed.

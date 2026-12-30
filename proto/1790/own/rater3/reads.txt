@@ -1,0 +1,75 @@
+READS, from the screens alone (before shop/, stocks.py, conftest.py were opened)
+Columns: WHAT | WHEN | WHOSE | COUNTS? | NEXT
+
+== U ==
+orders  "the stock OrdersDb changed while purba read assert orders.next() == "tea"; change it in the act, and assert the result"
+        before [('tea',), ('milk',)] / after [('milk',)]
+  WHAT  the orders lost 'tea'. next() takes the order out. Clear from the rows.
+  WHEN  during the one assert.
+  WHOSE line says "changed while", so not firmly the assert; the rows make next() the likely one.
+  COUNTS no: "project error", "1 blocked". It does not say whether next() == "tea" was true.
+  NEXT  move next() to the act: first = orders.next(); assert first == "tea". "assert the result" says exactly that.
+site    same line, rows: 'views': {'about': 0} -> 1
+  WHAT  reading a page counts a view. I must find the 0/1 in a long row, but it is at the end.
+  WHEN  the second assert (named). WHOSE: site.page(), or the stock that counts views at all.
+  NEXT  text = site.page("about") in the act, assert text.
+feed    same line, rows: before 1 / after 47
+  WHAT  a number went 1 -> 47. No name for the number. Not the title, I think.
+  WHEN  "while purba read assert": the test has `with publisher(feed)`, so another thing may run at the same time.
+        "changed while" leaves room for that; the second half ("change it in the act") does not.
+  WHOSE open: publisher or feed.title(). NEXT: line says take title() to the act; I doubt it. 46 steps in one read is not a read.
+ledger  "LedgerFile.fingerprint raised FileNotFoundError ... 'data/ledger.txt'", row "after purba read assert ledger.archive() == "2 sales"", row "raised in fingerprint() at stocks.py:61"
+  WHAT  fingerprint could not find its file. WHEN after the assert. WHOSE: class in stocks.py is named first; the "after" row hints that archive() took the file away.
+  NEXT  open stocks.py:61; think about archive() moving the file. No advice printed.
+till    "TillFile.fingerprint raised KeyError: 'coins'", row "before purba read assert till.state() == "closed""
+  WHAT  fingerprint asks for a key 'coins' that is gone. WHEN before the assert, so the act (add/close) did it, or fingerprint was always wrong.
+  WHOSE stocks.py:72 or close(). NEXT open stocks.py:72. No advice printed.
+
+== V ==
+orders  "reading assert orders.next() == "tea" changed the stock OrdersDb: a check reads what the act made, and changes nothing"
+  WHAT  the assert changed the stock; not what changed. WHEN in the assert. WHOSE the assert, said flat.
+  COUNTS no (blocked). NEXT a rule, not a step: I must work out "take next() out of the assert". No rows.
+site    same. WHAT: page() changed something; what? not told. I would have to print the site to see it. NEXT: open shop/site.py.
+feed    same. "reading assert feed.title() changed the stock FeedFile": blames title(). I would open title() and look for a write.
+ledger  "after purba read assert ledger.archive() == "2 sales", LedgerFile.fingerprint raised FileNotFoundError ... 'data/ledger.txt'"
+  WHAT/WHEN/WHOSE as U, but the time comes first, so I read it as "archive(), then no file". Name breaks at the edge: "L / edgerFile".
+till    "before purba read assert till.state() == "closed", TillFile.fingerprint raised KeyError: 'coins'" as U, time first.
+
+== W ==
+all five: ". [100%]", "1 passed". No line tells of a problem. I would go on, and trust the test.
+
+== X ==
+all five: "1 passed", "tip 1 assertions without messages". No line tells of a problem. The tip is about something else. I would go on.
+
+== Y ==
+orders  "assert orders.next() == "tea" changed the stock OrdersDb as purba read it; make that change in the act"
+        before / after rows as U.
+  WHAT  tea is gone. WHEN in the assert. WHOSE the assert, said flat. NEXT move next() to the act. "purba read it": it = the assert or the stock? both can be read.
+site    same, views 0 -> 1. NEXT "make that change in the act": call page() in the act. Does not say to assert the result.
+feed    same, 1 -> 48. Blames title() flat. Rows (47 steps) make me doubt the line. NEXT as told: title() to the act.
+ledger  "LedgerFile.fingerprint raised FileNotFoundError: ... 'data/ledger.txt' after purba read assert ledger.archive() == "2 sales"": one sentence; the time runs on behind the error's own text.
+till    "TillFile.fingerprint raised KeyError: 'coins' before purba read assert till.state() == "closed"" as U in one sentence.
+
+U, V, Y, all five: "1 blocked" + "[exit 4]": the test's result does not count. No screen says if the assert itself held.
+U, V, Y, all five: "rerun 1 blocked: purba @.purba/failed.q ..." reruns; "repeats any random values" is no help: no random values here.
+
+STEP 2, after reading shop/, stocks.py and conftest.py, and trying the changes
+orders  U, V, Y right: next() deletes the row it returns. U and Y rows show it; V silent on what.
+        next() moved to the act, result asserted: passes in U, V, Y.
+        Y "make that change in the act" does not say the assert must change too; U "and assert the result" does.
+site    U, V, Y right: page() adds 1 to views. All silent that the code (a read that writes) may be the fault, not the test.
+        page() moved to the act: passes in U, V, Y.
+feed    title() only sleeps; the publisher process writes. U "changed while" is right; V "reading assert ... changed" and Y "assert ... changed" are false.
+        All three pieces of advice send me wrong. title() moved to the act, assert still inside `with publisher`:
+        not fixed, only rare: tripped 6 of 85 runs in U, 6 of 60 in V, 1 of 60 in Y (chance, not the runner).
+        When it trips, V and Y say that `assert title == "Tea News"`, two strings, changed the stock.
+        Assert after the `with` block: passes. No line names this change.
+ledger  archive() renames the file, and fingerprint reads it. "after" is right in U, V, Y. Silent that archive() did it.
+        archive() to the act only: still raises, now "before" (U, V, Y). fingerprint made safe only: then the CHANGED line. Both: passes.
+till    close() drops 'coins', state() is innocent. "before" and stocks.py:72 are right. Silent that this was fingerprint's first call.
+        fingerprint returns the whole file: passes in U, V, Y.
+mine 1  best() sorts in place. U, Y rows show the new order; V silent. best() to the act: passes.
+mine 2  fingerprint closes the file itself. stocks.py:99 is right; "after purba read assert journal.last" points at an innocent assert.
+        journal.last to the act: still raises. fingerprint without `with`: passes.
+false   an assert that is false AND changes the stock (orders.next() == "milk"): U, V, Y say only "changed", never that it was false.
+W, X    silent on all. orders, site, ledger, mine 1: a defect is hidden. feed, till, mine 2: "passed" is a fair result there.

@@ -1,0 +1,18 @@
+criterion 8     orders(C) site(C) feed(C) ledger(R) till(R) mine(C) mine(R)
+U               1         1       1       1         1       1       1
+V               3         3       2       3         4       3       2
+W               5         5       2       4         4       5       3
+X               4         4       3       4         3       4       3
+Y               1         1       1       1         1       1       1
+
+Evidence
+U  all: "1 passed" / "2 passed", exit 0.
+Y  all: "1 passed" / "2 passed", exit 0; "tip 1 assertions without messages" is about something else.
+V  orders, site, mine(C): "reading assert ... changed the stock": who and when, right; no rows; "a check reads what the act made,
+   and changes nothing" is a rule, not a step. feed: the same words are false, and nothing on the screen lets me find that out.
+   ledger: "'data/ledger.txt' after purba read assert" runs together. till: reads as one plain sentence, right place.
+   mine(R): "closed file. after purba read" + "raised in text() at shop/diary.py:12".
+W  orders, site, mine(C): who + rows + "make that change in the act". feed: "assert feed.title() ... changed the stock" false; 1/47
+   is the only clue. ledger, till: "after|before purba read assert ..." on its own row. mine(R): same, but points at text().
+X  orders, site, mine(C): "changed while purba read": when, not who; rows; "and assert the result" is the full step. feed: "changed
+   while" true, step wrong. ledger: time first = cause then effect. till: starts with the innocent assert. mine(R): text().

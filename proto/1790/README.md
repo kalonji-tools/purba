@@ -45,3 +45,23 @@ pytest 9.2.0 and oxitest 4.0.0, with `--serial`, stand beside them. Each rater g
 ## The files
 
 `blind.sh` builds the folders and draws the letters, which `KEY.txt` holds. `RATER_PROMPT.md` is the prompt. `ported/make.sh` writes the ports to pytest and to oxitest from `seeds/`. `screens.sh` prints each screen of purba into `screens/`. `means.sh` reads `ratings/`. Each ran on Linux with CPython 3.14.4.
+
+## The scores
+
+`means.sh` prints these means, and `means.txt` holds the score of each rater. `ratings/` holds each report, and `own/` the notes and the tests that each rater wrote. A round compares only with itself.
+
+| a reading that changed a stock | orders | site | feed | mine | all |
+|---|---|---|---|---|---|
+| `names-the-moment` | 4.67 | 4.00 | 3.00 | 4.00 | 3.92 |
+| `names-the-reading` | 4.33 | 4.33 | 2.00 | 4.33 | 3.75 |
+| `states-the-rule` | 3.00 | 2.33 | 1.33 | 2.33 | 2.25 |
+| pytest, oxitest | 1.00 | 1.00 | 1.33 | 1.00 | 1.08 |
+
+| a fingerprint that raised | ledger | till | mine | all |
+|---|---|---|---|---|
+| `names-the-reading` | 4.00 | 4.00 | 3.33 | 3.78 |
+| `names-the-moment` | 4.00 | 3.00 | 3.00 | 3.33 |
+| `states-the-rule` | 3.00 | 3.67 | 2.33 | 3.00 |
+| pytest, oxitest | 1.00 | 1.33 | 1.33 | 1.22 |
+
+The raters are one model. The screens name purba, pytest and oxitest, and each rater said that its context held notes about purba, so the letters hid little.
