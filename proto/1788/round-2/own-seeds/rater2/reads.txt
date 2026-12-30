@@ -1,0 +1,60 @@
+READS FROM THE SCREEN ALONE (written before shop/ was opened)
+E = what the name in [ ] made me expect; W = what went wrong; D = whose doing; R = does the result count; N = my next step
+
+U vault   [temporary-directory-left] "the case left vault/key ... purba cannot remove it: Permission denied; remove it in the act, or unlock its folder there"
+  E: something was left over in the temporary directory. Right at once.
+  W: vault/key still there; the runner's cleanup got Permission denied.
+  D: the case (test + code). "unlock its folder" hints that the FOLDER vault/ is locked, not the file: good hint.
+  R: "passed" + "1 passed; 1 project error" + exit 4: the assert holds, the run is not green.
+  N: in the test, before the assert, remove vault/key or chmod the vault folder. "there" = in the act. "act" is a term (act/assert) I must know.
+W vault   [temporary-directory-left] same start; "let the test make it removable before it ends"
+  E, W, D, R: same as U.
+  N: make it removable, somewhere in the test, before its end. HOW is not said: chmod key? chmod vault? "it" = vault/key, so I would chmod the file first.
+V vault   nothing. "1 passed". Would do nothing.
+X vault   nothing. "1 passed"; a tip on assert messages, unrelated. Would do nothing.
+
+U export  [temporary-directory-left] html/page; "remove it in the act, or unlock its folder there"
+  E: left over. W: html/page cannot be removed. D: the case. R: passed, run not green.
+  N: first thought: chmod html (unlock its folder). Second: remove it in the act. The line does not say WHO owns it.
+W export  same start; "let the test make it removable before it ends"
+  N: open: chmod, chown, or let the tool that made it clean up. No first step named.
+V, X export: nothing.
+
+U report  line 1 [reading-not-undone] "purba read assert ledger.report() == "1 page" alone, and cannot undo what that did to html/page in the case's temporary directory: Permission denied; change it in the act"
+  E: "reading"? Of a file? Not undone? The name alone tells me nothing; I need the sentence.
+  W: the runner evaluates an assert by itself; that assert wrote html/page; the runner cannot roll it back.
+  D: the assert has a side effect (test + code); the runner's own way of working makes it a problem.
+  R: "1 blocked": no verdict. The word blocked is only in the count, not tied to the line.
+  N: "change it in the act": "it" = html/page? or the assert? Two readings: (a) make the change to html/page in the act, i.e. call report() before the asserts; (b) edit the assert. I take (a).
+U report  line 2 [temporary-directory-left] as export. Same file, so one cause, two lines. N: do both.
+W report  line 1 [temporary-directory-changed-in-reading] "assert ledger.report() == "1 page" changed the case's temporary directory as purba read it alone, and purba cannot put html/page back: Permission denied; make that change in the act"
+  E: the temporary directory changed while something was read. Good half: what changed. "in reading" still needs the sentence.
+  W: the ASSERT is the subject: it changed the directory. Clear.
+  D: the assert, stated outright. "read it alone": "it" could be the directory or the assert, a short stumble.
+  R: "1 blocked", as U.
+  N: "make that change in the act": that change = what report() does; so call report() before the asserts. One reading only.
+W report  line 2 as W export.
+V, X report: nothing.
+
+U ledger  [reading-not-undone] only. N: move report() out of the assert, to before the asserts. Nothing says that the file is NOT left at the end; only the absence of line 2 does.
+W ledger  [temporary-directory-changed-in-reading] only. N: same move, reached faster.
+V, X ledger: nothing.
+
+ALL U/W: "project error" does not say whose; the wrap at 120 cuts words (a|ct, cas|e). The two --random-seed lines are of no use here.
+
+AFTER shop/ WAS OPENED (each change tried in U and W, in trial files since removed)
+vault   Cause: seal() sets the folder vault/ to 0500.
+  U: right: "unlock its folder there" = box.chmod(0o700) in the act -> green. Wrong way: "remove it in the act" = (box/"key").unlink() -> PermissionError, test raised, same line again.
+  W: silent on how. chmod of key itself ("make it removable") -> same line again. chmod of the folder AFTER the assert ("before it ends") -> [assert-before-expectation], blocked. chmod of the folder before the assert -> green.
+export  Cause: the container writes html/ as root.
+  U: right: "remove it in the act" = clean(here) before the assert -> green. Wrong way: unlink() -> PermissionError; "unlock its folder" is not possible for a root-owned folder (it goes green here only because docker is a stand-in).
+  W: clean(here) after the assert ("before it ends") -> [assert-before-expectation], blocked; before the assert -> green.
+  Both silent on the owner of the file.
+report  Cause: the second assert calls render().
+  Both: report() moved before the asserts -> assert line gone, verdict back, STAYS line still there; plus clean(here) in the act -> green. Both lines were needed.
+ledger  Cause: as report, but the with block cleans up at the end.
+  Both: report() moved before the asserts -> green.
+plain file written by an assert (extra trial): passes on U and W with no line. So a change in an assert is allowed; only one that cannot be undone is an error.
+mine    Cause: read-only folder modes that come out of an archive, two folders deep.
+  U and W name only tools/version; after chmod of tools/, the line comes back for tools/bin/saw; chmod of both -> green.
+V, X: silent everywhere. V: after 5 runs in one temp folder it had removed the oldest locked folders itself and kept 3; X kept each one.

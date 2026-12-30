@@ -1,0 +1,50 @@
+STEP 1. Reads from the screens alone (before shop/ was opened).
+
+U, all four files: no line tells of a problem. "1 passed", exit 0. Only extra: "tip 1 assertions without messages (--tips to expand)".
+  Expect: nothing wrong. Result counts. Next: nothing (perhaps add assert messages, which is not the matter).
+V, all four files: no line tells of a problem. "1 passed", exit 0. Next: nothing.
+
+W vault  [temporary-directory-left]
+  "the case left vault/key in its temporary directory ..., and purba cannot remove it: Permission denied; let the test make it removable before it ends"
+  name made me expect: a temp folder is still on disk.
+  what went wrong: file vault/key could not be deleted. whose: "the case" left it = test or code under test; the header "project error" says "ours, not the runner's".
+  result counts: yes, "passed" is on the line above and "1 passed" in the total; but exit 4.
+  next: a chmod somewhere before the test ends. On what (the file or the folder)? Not said. Where? "the test ... before it ends" = last lines of the test, or a finally.
+X vault  [temporary-directory-left]
+  same up to ";" then "remove it in the act, or unlock its folder there"
+  name, wrong, whose, counts: the same as W.
+  next: two things: delete vault/key in the act, or chmod the FOLDER vault/. "act" = the middle of arrange/act/assert; a tester who does not know the word has to guess. "its folder": vault/, or the temporary directory? Reads two ways.
+W export [temporary-directory-left]: html/page. Same words. next: chmod html/page in the test. Nothing on who owns it.
+X export [temporary-directory-left]: html/page. next: remove it in the act, or chmod html/.
+W report, line 1 [reading-not-undone]
+  "purba read assert ledger.report() == "1 page" alone, and cannot undo what that did to html/page in the case's temporary directory: Permission denied; change it in the act"
+  name made me expect: nothing I know. "reading" of what? Not undone by whom? Only the sentence helps.
+  what went wrong: the second assert's call wrote html/page; the runner wants to undo it, and cannot. whose: "what that did" = the assert's call, so the test's form or the code; "cannot undo" sounds like the runner's own trouble.
+  counts: no "passed" line; the total says "1 blocked". The line does not say that the verdict is absent, nor why.
+  next: "change it in the act": change WHAT? "it" = html/page, or the assert? I guess: call report() before the asserts and assert on the value.
+W report, line 2 [temporary-directory-left]: html/page. next: chmod in the test. Is it the same cause as line 1? Not said; the same path hints at it.
+X report, line 1 [temporary-directory-changed-in-reading]
+  "assert ledger.report() == "1 page" changed the case's temporary directory as purba read it alone, and purba cannot put html/page back: Permission denied; make that change in the act"
+  name made me expect: the temp folder changed at a time when it should only be read. Near to right.
+  whose: the assert is the subject: "assert ... changed": the test's assert, or the code that it calls.
+  counts: "1 blocked" only in the total.
+  next: "make that change in the act": move the call report() out of the assert. "as purba read it alone": "it" = the assert or the directory? two ways. "put back" html/page: sounds as if html/page had been there before; it may be new.
+X report, line 2 [temporary-directory-left]: as X export.
+W ledger [reading-not-undone]: as W report line 1; no STAYS line, so something cleaned up at the end. next: call report() before the asserts.
+X ledger [temporary-directory-changed-in-reading]: as X report line 1. next: `text = ledger.report()` before the asserts.
+
+STEP 2. After reading shop/, with the changes tried (files W/test_try_*.py and X/test_try_*.py).
+
+U, V: silent on every cause (folder at 0500, page owned by root, write inside an assert). U leaves tmpXXXX/vault/key on disk for each run; V leaves pytest-N folders. No line sent me the wrong way, none sent me anywhere.
+
+W STAYS vault. Right: path, "Permission denied", "the case left". Silent: that the lock is on vault/ and not on key; who made it. Wrong way: "before it ends" -> chmod after the assert, or in a finally: v_end_unlock_folder, v_finally = "[assert-before-expectation] line 12: an assert ran in the act", 1 blocked. A passed test turned into a blocked one. Same chmod before the assert: passed, exit 0. chmod of the named file (v_end_chmod_file): line stays.
+X STAYS vault. Right: "in the act" and "unlock its folder": v_act_unlock_folder passed, exit 0. Wrong way: the first advice, "remove it in the act", as an unlink of vault/key raises PermissionError (v_act_remove_file). "its folder" read as the temporary directory: no change (v_act_unlock_tmp).
+W STAYS export. Silent: root owns it. Wrong way: a user cannot "make it removable"; only the container can remove it. clean(here) at the end: blocked. clean(here) in the act: passed.
+X STAYS export. Right: "remove it in the act" with clean(here): passed. Wrong way: "unlock its folder" cannot work on root's html/ (the stand-in lets chmod through; not counted). Silent: root owns it, so a plain rm fails too.
+W/X ASSERT report. Moving the call before the asserts (r_act_value) removes the ASSERT line in both; the STAYS line stays until clean(here) is added in the act (r_act_value_clean: passed). Neither line says that the two have one cause.
+W/X ASSERT ledger. Moving the call (l_act_value): passed in both. Neither line says that no assert got a verdict: with total() == 8, which is false, both print the same line, 1 blocked (p_false_first).
+X ASSERT name: an assert that changes the directory in a way that can be undone passes with no line (p_plain_write), so the change by itself is not the error; the name says that it is. W's name states the real condition, "not undone", but not of what.
+
+STEP 3. test_mine.py + shop/theme.py: an archive whose folder entries are 0555 is unpacked. Test 1 in the act, test 2 in the second assert.
+Both letters name one entry only, theme/img/logo. Unlock theme/img -> line names theme/img; unlock theme too -> names theme/css/site.css; unlock all three -> passed. X's "unlock its folder" is right at each step; W's "make it removable" on theme/img, already 0755, is not.
+ASSERT: front.style() moved to the act: the line goes, the STAYS line stays; plus unlock of the three: passed.

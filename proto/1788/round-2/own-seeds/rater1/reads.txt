@@ -1,0 +1,59 @@
+READS (written from the screens + test files, before opening shop/)
+
+vault / U  [temporary-directory-left] ... "remove it in the act, or unlock its folder there"
+  name: a temp dir was left behind. (Could also read: the runner forgot to clean up.)
+  wrong: file vault/key stays, runner gets Permission denied.
+  whose: "the case left" -> test, or what it calls (seal). Line does not name the code under test.
+  result counts? yes: "passed" on its own line + "1 case: 1 passed; 1 project error". But exit 4.
+  next: in the test act, chmod the folder `vault` or delete. "unlock its folder" points at a folder mode, a strong clue.
+vault / X  same line, "let the test make it removable before it ends"
+  name/wrong/whose/counts: same. Fault: "let the test" = the test must act.
+  next: something before the test ends; what "make it removable" is (chmod? of what?) is left to me.
+vault / V  "1 passed", tip on messages. Nothing on a leftover. Next: nothing.
+vault / W  "1 passed in 0.01s". Nothing. Next: nothing.
+
+export / U  left html/page; "remove it in the act, or unlock its folder there"
+  Same expectation. I expect a chmod of html/ to do it, as in vault.
+export / X  left html/page; "let the test make it removable before it ends"
+  I expect: same kind of cause as vault; find what makes it unremovable. No false promise of a chmod.
+export / V, W  passed, silent.
+
+report / U line 1  [temporary-directory-changed-in-reading] assert ledger.report() == "1 page" changed the case's temp dir
+      as purba read it alone, and purba cannot put html/page back; make that change in the act
+  name: something altered the temp dir while "reading". Reading what? Only the text says: the assert.
+  whose: the assert, i.e. ledger.report() has a side effect. Clear subject: "assert ... changed".
+  counts? "1 blocked" = no verdict; the line does not say so itself.
+  next: call ledger.report() before the asserts, keep the value, assert on the value.
+report / U line 2  left html/page; "remove it in the act, or unlock" - same path as line 1; is it one problem or two? Not said.
+report / X line 1  [reading-not-undone] purba read assert ... alone, and cannot undo what that did to html/page in the
+      case's temp dir: Permission denied; change it in the act
+  name: a reading was not undone; sounds like a runner failure (purba could not do its job).
+  wrong: the same. "what that did to" is vague: created? changed?
+  whose: purba is the subject of both verbs; reads first as the runner's limit, then the assert's.
+  next: "change it in the act": it = html/page? or the assert? Two readings. I guess: call report() in the act.
+report / X line 2  as vault X.
+report / V, W  passed, silent.
+
+ledger / U  one line, as report line 1. No "left" line: so nothing stays? Something cleaned up (the with block?). Not said.
+  counts? 1 blocked. next: report() in the act, inside the with.
+ledger / X  one line, as report line 1. Same.
+ledger / V, W  passed, silent.
+Footer U/X: "rerun 1 blocked, 1 project error" on report, while the count says 2 project errors.
+
+AFTER READING shop/ AND TRYING THE CHANGE (try files: U/test_try_*.py, X/test_try_*.py)
+vault: cause = seal() chmods the box 0500, on purpose. U "unlock its folder there" RIGHT, exact: box.chmod(0o700) in the act -> gone.
+  U "remove it in the act" alone would fail (needs the unlock first). X "make it removable before it ends" RIGHT but vague: chmod of
+  the file only -> line stays; chmod after the assert (a fair reading of "before it ends") -> [assert-before-expectation], blocked.
+  chmod in a `with` that ends after the assert -> passes, so X's "before it ends" is true and wider than U's "in the act".
+  Both silent: seal() is the code that did it. V, W silent, folder stays, test green.
+export: cause = the container writes html/ as root. U "unlock its folder there" WRONG WAY: the user cannot chmod root's folder (the
+  stand-in lets it through, the brief says not to count that). U "remove it in the act": right with clean(here); with
+  shutil.rmtree -> PermissionError. X "make it removable": no false chmod, but no lead either. Both silent on the owner (root).
+report ASSERT: cause = report() renders in the assert. U, X RIGHT: page = ledger.report() in the act -> ASSERT line gone,
+  STAYS line remains (same html/page) until clean(here) as well. Neither says that two changes are needed.
+ledger ASSERT: report() moved into the act, inside the with -> passes, exit 0, both U and X. 
+plain file written by an assert (test_probe.py::test_note_in_assert) -> passes under U and X: a change in a reading is no
+  error by itself; only the failed undo is. So U's name says too much, X's name says just the error.
+U "put html/page back": nothing was there before, so "back" is wrong for a file that the assert MADE. X "undo what that did to" covers it.
+mine: cause = close() sets the cache folder to mode 000, nobody can list it. U "unlock it there" (not "its folder") RIGHT, exact.
+  X same words as always. chmod in the act -> passes. ASSERT line: close() into the act -> ASSERT line gone, STAYS line remains.

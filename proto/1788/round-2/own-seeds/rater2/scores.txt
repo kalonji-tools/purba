@@ -1,0 +1,11 @@
+Criterion 8  | vault STAYS | export STAYS | report STAYS | report ASSERT | ledger ASSERT | mine STAYS | mine ASSERT
+U            | 4 | 4 | 4 | 3 | 3 | 4 | 3
+V            | 1 | 1 | 1 | 1 | 1 | 1 | 1
+W            | 3 | 3 | 3 | 4 | 4 | 3 | 4
+X            | 1 | 1 | 1 | 1 | 1 | 1 | 1
+Evidence
+U STAYS   "remove it in the act, or unlock its folder there": right place, two concrete steps, one of the two fails on each cause.
+U ASSERT  "[reading-not-undone]" says nothing alone; "change it in the act" has two readings.
+W STAYS   "let the test make it removable before it ends": no step named; "before it ends" led to a change after the assert, which was refused.
+W ASSERT  "assert ledger.report() == "1 page" changed the case's temporary directory"; "make that change in the act": culprit and step clear; "put html/page back" is loose, the file was new.
+V, X      "1 passed": the screen says that all is well.

@@ -1,0 +1,5 @@
+criterion 8 | vault S | export S | report S | report A | ledger A | mine S | mine A
+U | 5 | 3 | 3 | 4 | 4 | 5 | 4
+V | 1 | 1 | 1 | 1 | 1 | 1 | 1
+W | 1 | 1 | 1 | 1 | 1 | 1 | 1
+X | 4 | 3 | 3 | 4 | 4 | 4 | 4

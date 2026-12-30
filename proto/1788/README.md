@@ -75,3 +75,33 @@ All three raters report these faults in the forms that lead:
 - Nothing ran on macOS.
 
 `ratings/` holds each report word for word, and `own-seeds/` holds each rater's notes and own tests.
+
+## The second round
+
+The faults above led to two rewritten lines. Three fresh raters scored them beside the two leaders, with pytest and oxitest. [`round-2/`](round-2) holds the prompt, the letters, the reports, and each rater's notes and own tests.
+
+| form | the line |
+|---|---|
+| `fix-in-the-act` | the words of `the-case-left`, and then `; remove it in the act, or unlock its folder there`. It says `unlock it there` when what stays is itself the locked folder. |
+| `cause-and-step` | the name and the words of `changed-in-reading`, and then `; make that change in the act` |
+
+`means.sh round-2` prints these means. pytest and oxitest have 1 everywhere.
+
+| what stays | vault | export | report | mine |
+|---|---|---|---|---|
+| `fix-in-the-act` | 4.33 | 3.33 | 3.33 | 4.00 |
+| `way-out` | 3.33 | 2.67 | 2.67 | 3.00 |
+
+| a put-back that fails | report | ledger | mine |
+|---|---|---|---|
+| `cause-and-step` | 4.00 | 4.00 | 4.00 |
+| `reading-not-undone` | 3.33 | 3.33 | 3.33 |
+
+No rater gave a rewritten line a lower score than its leader on any file. These faults stay in the rewritten lines:
+
+- `fix-in-the-act` gives two steps, and each cause needs the other one. A user cannot unlock a folder of root, and cannot remove a file from a locked folder. The line does not say who owns the file.
+- `fix-in-the-act` names one entry, also when more of them stay.
+- `cause-and-step` says "cannot put html/page back", which sounds as if the file was there before the reading.
+- The name `temporary-directory-changed-in-reading` says more than the error. A reading may change the directory, as long as purba can undo it.
+
+The limits of the first round hold here too.

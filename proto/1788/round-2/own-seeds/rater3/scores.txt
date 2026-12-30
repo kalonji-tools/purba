@@ -1,0 +1,5 @@
+criterion 8 | vault STAYS | export STAYS | report STAYS | report ASSERT | ledger ASSERT | mine STAYS | mine ASSERT
+U | 1 | 1 | 1 | 1 | 1 | 1 | 1   "1 passed", exit 0, no line
+V | 1 | 1 | 1 | 1 | 1 | 1 | 1   "1 passed", exit 0, no line
+W | 3 | 2 | 2 | 3 | 3 | 2 | 3   STAYS "let the test make it removable before it ends"; ASSERT "[reading-not-undone] ... change it in the act"
+X | 4 | 3 | 3 | 4 | 4 | 3 | 4   STAYS "remove it in the act, or unlock its folder there"; ASSERT "[temporary-directory-changed-in-reading] ... make that change in the act"
