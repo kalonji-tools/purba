@@ -72,3 +72,25 @@ All three also missed the line of the code that wrote the file, or said that no 
 | `put-back-first` | `delete it, then write it in a temporary directory` | `put it back, then change a copy in a temporary directory` | `put it back, then remove a copy in a temporary directory` |
 
 Two things differ from round 1. `test_drafts.py` removes a file. And each rater runs each file two times in one folder, since round 1 found that the second run meets what the first one left.
+
+### The scores of round 2
+
+A round compares only with itself. Each cell is the mean, then each rater's score, as [`round-2/means.txt`](round-2/means.txt) holds them. [`round-2/ratings/`](round-2/ratings) holds each report word for word, and `round-2/own/` the notes and the test of each rater.
+
+| form | report | settings | orders | thumbs | drafts | mine |
+|---|---|---|---|---|---|---|
+| `put-back-first` | 4.00 (4 4 4) | 4.67 (5 5 4) | 4.00 (4 4 4) | 4.00 (4 4 4) | 4.00 (4 4 4) | 4.00 (4 4 4) |
+| `temporary-only` | 3.33 (3 3 4) | 3.33 (3 4 3) | 3.00 (3 3 3) | 3.33 (3 3 4) | 3.00 (3 3 3) | 3.00 (3 3 3) |
+| `says-way-out` | 3.00 (3 3 3) | 2.33 (2 3 2) | 3.00 (3 3 3) | 3.33 (3 3 4) | 2.00 (2 2 2) | 3.00 (3 3 3) |
+| pytest | 1.00 (1 1 1) | 1.33 (1 2 1) | 2.00 (2 2 2) | 1.00 (1 1 1) | 2.00 (2 2 2) | 1.00 (1 1 1) |
+| oxitest | 1.00 (1 1 1) | 1.33 (1 2 1) | 2.00 (2 2 2) | 1.00 (1 1 1) | 2.00 (2 2 2) | 1.00 (1 1 1) |
+
+What the raters say of `put-back-first`:
+
+- **It is the only form that repairs the folder.** On settings, `put it back` also turned the test green that the first run broke.
+- **On a second run, `put it back` is wrong for a file that the first run left.** All three say so. The file should be deleted, and purba cannot tell it from a file of the project.
+- **`put it back, then …` has two readings:** the tester does it now by hand, or the test does it each time. All three saw both in this form, and rater 1 tried the second for a made file: the same line came again.
+
+All three also missed the line of the code that wrote the file. No form of this round prints it.
+
+**Limits.** The screens and the imports name pytest, oxitest and purba, so only the three forms of purba are blind. The session of rater 3 had notes about purba that name this check. The three raters are one model with one prompt.

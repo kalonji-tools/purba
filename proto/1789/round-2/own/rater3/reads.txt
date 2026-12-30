@@ -1,0 +1,51 @@
+READS, from the screens alone (shop/ not opened yet). r1 = first run, r2 = same file again in same folder.
+Fields: NAME = what [ ] made me expect | WRONG | WHOSE | COUNTS = does the test's result still count | NEXT
+
+== common to U, W, Y: name [file-changed-in-tree]
+NAME: a file in "the tree" changed. Tree = project folder? git tree? directory tree? I guess the project folder. For a MADE or REMOVED file
+ "changed" is loose; the text after it corrects that. Prefix "project error": reads as "my project is misconfigured" or "not the test's fault".
+COUNTS: "passed" on its own row, and "2 passed; 1 project error" -> the pass stands, but the run is red (exit 4). Nothing says so in words.
+"the case": I take it as the test, not the function that did the write. No line or function is named for the write (orders r2 does name one).
+
+== report
+U r1 "the case made sales.csv: write it in a temporary directory, or remove it in the act" + "the case took sales, report"
+ WRONG: a run leaves sales.csv behind. WHOSE: test by grammar ("the case"); the "took" row makes me suspect a fixture, `report`.
+ NEXT: tmp dir, or delete at the end of ... "the act"? the call in the test? `remove it in the act` is also an idiom (caught in the act). Two ways out, not one.
+U r2 "changed sales.csv: change a copy in a temporary directory, or put it back in the act"
+ WRONG: now says changed, as if sales.csv were a project file. It is my leftover from r1. NEXT: would copy a leftover: wrong way. Nothing said to delete it.
+W r1 "made sales.csv: write it in a temporary directory" + took row. One fix, plain. NEXT: tmp dir in fixture `report`. Silent about the leftover.
+W r2 "changed sales.csv: change a copy in a temporary directory". As U r2: advice is for a real project file; I would hunt for an original.
+Y r1 "made sales.csv: delete it, then write it in a temporary directory" + took row. NEXT: rm sales.csv now, then fix the fixture.
+ Two readings: (a) I delete the leftover now; (b) the test should delete it and then write it. (a) after a second look.
+Y r2 "changed sales.csv: put it back, then change a copy in a temporary directory". "put it back": to what? It is a leftover. Wrong way, but only if I skipped r1's "delete it".
+V, X: "2 passed", both runs. Silent. Nothing to read. V's tip is about assert messages: not the problem.
+
+== settings
+U r1 "changed settings.toml: change a copy in a temporary directory, or put it back in the act". On the switch test. No "took" row -> no fixture, so test body or code it calls.
+ WHOSE: test calls switch(); the code writes the real settings. NEXT: copy, or restore in the test.
+W r1 same without "or put it back in the act". Y r1 "put it back, then change a copy in a temporary directory" -> restore settings.toml NOW, then fix.
+U/W/Y r2: "test_the_theme_is_light_at_first failed / expected 'light' / reading 'dark'". On its own I'd blame theme(). The project error 2 rows down, naming settings.toml, gives the cause
+ away, but no screen joins the two; it is printed for the switch test, below. In r2 the switch "changed" it again though it was dark->dark (?).
+ COUNTS: the fail is not a real fail of theme(). Not said. NEXT: U: change/put back in the act -> still red, file is dark now. W: same. Y: "put it back" fixes the red one.
+V r1 silent; r2 " FAIL test_the_theme_is_light_at_first ... left 'dark' right 'light'". I'd blame theme(), or the assert. No file named.
+X r1 silent; r2 "assert 'dark' == 'light'". Same as V.
+
+== orders
+U r1 "made done/order-1.json, and removed inbox/order-1.json: do this in a temporary directory, or put each file back in the act". A move. NEXT: tmp dir, or move back.
+W r1 "...: do this in a temporary directory". Y r1 "...: undo this, then do it in a temporary directory" -> move the file back now, then fix.
+U/W/Y r2 "raised: FileNotFoundError ... 'inbox/order-1.json' -> 'done/order-1.json' / raised in send() at shop/orders.py:6". No project error at all in r2.
+ On its own: send() is broken or the input is missing. The r1 line is needed to see it. exit 4 for a raise.
+V, X r1 silent; r2 the same exception with the call in the test and in shop. I'd open orders.py, look for a missing input, maybe in git status.
+
+== thumbs
+U r1 "made cache/thumb-00.txt, ... and 37 more: write them in a temporary directory, or remove them in the act". 40 = draw(40). Clear.
+ r2 "changed cache/... and 37 more: change copies in a temporary directory, or put them back in the act". They are leftovers; "copies" of leftovers is odd.
+W r1/r2 the same with one way out. Y r1 "delete them, then write them in a temporary directory"; r2 "put them back, then change copies ...": put back to what?
+ Could be a deliberate cache: nothing on any screen says how to say "this one is meant".
+V, X: "1 passed" twice, silent.
+
+== drafts
+U r1 "the case removed drafts/old.txt" and it stops. No advice at all, the only one of its lines without. WRONG: clear. NEXT: my own guess. And this is the case where data is lost.
+W r1 "removed drafts/old.txt: remove a copy in a temporary directory". Y r1 "put it back, then remove a copy in a temporary directory".
+U/W/Y r2 "raised: FileNotFoundError ... 'drafts/old.txt' / raised in discard() at shop/drafts.py:7". Nothing ties it to r1.
+V, X r1 silent; r2 FileNotFoundError with trace.

@@ -1,0 +1,66 @@
+READS FROM THE SCREEN ALONE (written before shop/ was opened)
+Fields: name = what the name in [ ] made me expect | wrong = what went wrong | whose = whose doing | counts = does the test's result still count | next = what I would do next
+
+Common to U, V, W: the name is [file-changed-in-tree]. "tree" = the project's folder (or a git work tree: do untracked files count? or a syntax tree?). "changed" = the content of a file that was there is now other. On "made" and "removed" lines the name is loose: a new file is not a changed file.
+Common to U, V, W: "passed" stands on its own line first, then "project error" for the same test, then "2 passed; 1 project error" and exit 4. So the result counts, and the run is still red. "project" reads as "the project's set-up is wrong", which is not where the fault is: the line then says "the case".
+
+== test_report.py
+U run 1 | name: a tracked file has new content | wrong: the test left a new file sales.csv in the project folder | whose: "the case"; row under it "the case took sales, report" makes me suspect the report fixture, or the shop code it calls | counts: yes, "passed" | next: delete sales.csv by hand, then send the report to a temporary directory. Second reading: the test should delete the file and then write it.
+U run 2 | wrong: "changed sales.csv" - reads as if sales.csv belongs to the project | whose: same | counts: yes | next: "put it back" - to what? The file is a left-over of run 1. Would send me to look for an original (git checkout) that does not exist.
+V run 1 | wrong: same as U | whose: same | counts: yes | next: write in a temporary directory, OR remove it "in the act". "the act" = the test body's call? I take it: the test cleans up itself. Not told to delete the one lying there now.
+V run 2 | next: change a copy in a temporary directory, or put it back in the act. A copy of a file that should not be there at all: wrong advice for a left-over.
+W run 1 | next: write it in a temporary directory. One step, clear. Not told that sales.csv still lies there.
+W run 2 | next: change a copy in a temporary directory. Wrong advice for a left-over: I would copy sales.csv first.
+X run 1, 2 | nothing on the file. "2 passed", and a tip on assertion messages. I would do nothing.
+Y run 1, 2 | nothing on the file. "2 passed". I would do nothing.
+
+== test_settings.py
+U run 1 | name: fits well | wrong: test_a_switch changed the project's settings.toml | whose: this test, by the call it makes; no fixture row, so no fixture | counts: yes | next: restore settings.toml, then let the test work on a copy
+U run 2, failed line | wrong: theme reads 'dark', wanted 'light' | whose: from the assert alone the code or the test; with the project-error line below it, the other test | counts: a real fail of that test, but caused by the file | next: "put it back" on the last line is just the needed step
+U run 2, project error | same as run 1; this time "changed" though dark was written over dark (seen from the screen: it said 'dark' at the start) | next: put it back = to light. The line helps the failed test above.
+V run 1 | next: change a copy, or put it back in the act. I would do one of both; not told that settings.toml is dark NOW.
+V run 2, failed + project error | same; "put it back in the act" - if I do only that, the test would put back 'dark', and the first test stays red. Not told.
+W run 1 | next: change a copy in a temporary directory. Not told to restore.
+W run 2, failed + project error | cause can be guessed from the two lines; not told to restore.
+X run 1 | nothing. X run 2, FAIL line | wrong: got 'dark', wanted 'light' | whose: looks like the code under test (theme()) | next: read theme(), then look at why it was green one minute ago. No link with test_a_switch.
+Y run 1 | nothing. Y run 2, F line | same as X: whose = looks like the code; no link with the other test.
+
+== test_orders.py
+U run 1 | name: loose, no file changed, one moved | wrong: the test moved inbox/order-1.json to done/ in the project's folder | whose: the test, by its call | counts: yes | next: "undo this" = move it back, then work in a temporary directory. "this" is clear.
+V run 1 | next: do this in a temporary directory, or put each file back in the act. "put each file back" for a made file = remove it? A little loose.
+W run 1 | next: do this in a temporary directory. "this" = the made and removed. Short, clear, no word on moving it back.
+U, V, W run 2, raised line | wrong: inbox/order-1.json is not there | whose: "raised in send() at shop/orders.py:6" points at the code; true cause (the last run) not said, and no [file-changed-in-tree] line this time | counts: "raised", no verdict on the code | next: without run 1's screen, look at the code. With U's run 1 ("undo this") I would have had the file back.
+X run 1 | nothing. X run 2, ERROR | same error, with trace: test line 5, orders.py:6. Head line names pathlib/__init__.py:1076, noise. whose: looks like the code or a missing data file.
+Y run 1 | nothing. Y run 2, F | same error, with 20 lines of pathlib source. whose: same.
+
+== test_thumbs.py
+U run 1 | wrong: the test made 40 files in cache/ (3 named "and 37 more") | whose: the test's call | counts: yes | next: delete them, then write them in a temporary directory. Good: 40 left-overs, told to clear them.
+U run 2 | "changed ... put them back" - they are left-overs of run 1; there is no original to put back. Wrong way.
+V run 1 | next: write in a temporary directory, or remove them in the act. Not told to clear the 40 now.
+V run 2 | "change copies ..., or put them back in the act" - copies of left-overs: wrong way.
+W run 1 | next: write them in a temporary directory. Not told to clear.
+W run 2 | "change copies in a temporary directory": wrong way, same reason.
+X, Y run 1, 2 | nothing.
+
+== test_drafts.py
+U run 1 | name: loose, a file was removed | wrong: the test removed drafts/old.txt from the project | whose: the test's call | counts: yes | next: put it back, then remove a copy in a temporary directory. Clear on both steps.
+V run 1 | wrong: same | next: NOTHING printed. The line ends at the file's name. I would have to know what to do; can also be read as a plain note, as the test's name is "a discarded draft is gone".
+W run 1 | next: remove a copy in a temporary directory. Clear on the test; not told that the file is gone now and the next run will break.
+U, V, W run 2, raised line | drafts/old.txt not there; "raised in discard() at shop/drafts.py:7" points at the code; the last run is not named. Without run 1's screen I would look at the code.
+X run 1 nothing; run 2 ERROR with trace, same reading. Y run 1 nothing; run 2 F with trace, same reading.
+
+== test_mine.py (own test: a log rotation, one file made and one changed)
+U run 1 | made log/shop.1.log, changed log/shop.log | next: "undo this, then do it in a temporary directory" | run 2: "put them back" - the first log is already written over
+V run 1 | "do this in a temporary directory, or put each file back in the act" | W run 1 | "do this in a temporary directory" | X, Y | nothing, both runs
+
+AFTER shop/ WAS READ, AND THE CHANGES TRIED (extra files test_try_*.py)
+Right (U, V, W): the file, the verb and the test named are true on every line. The writer is shop/ code, called by the test (or by the report fixture); the line says only "the case".
+Work on a copy or in a temporary directory: the line is gone on all six files (U, V, W).
+V "or put it back in the act", settings: old text written back in the test -> the same line again, word for word (V/test_try_settings_act.py). Gone only with shutil.copy2 (the file's time is put back too). WRONG WAY. Same on drafts when the file is written again.
+V "or remove it in the act" (report, thumbs) and "put each file back in the act" (orders, mine): works.
+U second reading "delete it, then write it" in the test: the same line again (U/test_try_report.py, first test).
+W followed to the letter, drafts: test works on a copy, old.txt not put back -> FileNotFoundError, as before. SILENT on the step that was needed. V the same.
+W followed to the letter, settings: first test stays red ('dark'), and no line names settings.toml any more. V the same. U's "put it back" -> green.
+U, V, W run 2 on report and thumbs: "changed" is said of left-overs of run 1; "put it back" / "a copy" is wrong for them, "delete" was right. The text in the files is the same as before, so "changed" is true of the time only.
+U, V, W orders and drafts: the "rerun 1 project error" line, typed as printed, gives FileNotFoundError and no longer the [file-changed-in-tree] line. After "undo this" it gives the line again.
+X, Y: silent on run 1 everywhere. Run 2 blames theme(), send(), discard() for what the last run left. Silent on report, thumbs, mine.

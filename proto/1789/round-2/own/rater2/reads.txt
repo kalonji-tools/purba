@@ -1,0 +1,97 @@
+READS, FROM THE SCREEN ALONE (written before shop/ was opened)
+Fields: NAME = what [ ] made me expect; WRONG; WHOSE; COUNTS = does the result still count; NEXT.
+
+=== report ===
+U run 1  "[file-changed-in-tree] the case made sales.csv: delete it, then write it in a temporary directory" + "the case took sales, report"
+  NAME   an existing file was edited in "the tree". Which tree? source tree, git tree, syntax tree. The line says "made", not "changed".
+  WRONG  the run left a new file sales.csv in the project.
+  WHOSE  line says "the case". Row "took sales, report" points at a fixture; name `report` is the likely maker. Not said that it IS the fixture.
+  COUNTS "passed" and "2 passed; 1 project error": yes, but exit 4. Not said in words.
+  NEXT   delete sales.csv by hand, then make the write go to a temporary directory. First step clear. HOW to get one: silent.
+U run 2  "the case changed sales.csv: put it back, then change a copy in a temporary directory"
+  WRONG  sales.csv, which run 1 made, was rewritten.
+  NEXT   "put it back" = restore the old content. But the old content is run 1's rubbish: I should delete it. Misleads, if run 2 is the first screen I see.
+V run 1  "the case made sales.csv: write it in a temporary directory"
+  NEXT   one act: move the write. Does not say that the file is still there now, nor that I must delete it.
+V run 2  "the case changed sales.csv: change a copy in a temporary directory"
+  NEXT   reads as: sales.csv is a project file, copy it first. In fact there should be no such file. Weak.
+W run 1  "write it in a temporary directory, or remove it in the act"
+  NEXT   two ways out. "in the act": the part of the test that calls the code? or "caught in the act"? Not defined on the screen. Not said that a file is left now.
+W run 2  "change a copy in a temporary directory, or put it back in the act"
+  NEXT   as V, plus "put it back in the act": back to what? Would keep a stray file for ever.
+X both   nothing. "2 passed", exit 0. I would go home.
+Y both   nothing. "2 passed", exit 0. "tip 2 assertions without messages": not about this.
+
+=== settings ===
+U run 1  "the case changed settings.toml: put it back, then change a copy in a temporary directory"
+  NAME   fits exactly: a file, changed, in the project.
+  WRONG  the switch test wrote to the real settings.toml.
+  WHOSE  the case test_a_switch_gives_the_new_theme (no fixture row, so the test or the code it calls).
+  COUNTS passed; yes.
+  NEXT   restore settings.toml (git checkout), then make the test use a copy.
+U run 2  theme test "failed expected 'light' reading 'dark'"; and the same line for the switch test
+  WRONG  settings.toml is dark at start. The other case's line, two rows below, tells me why, if I read on. "put it back" repairs the failed test as well.
+  WHOSE  the failed test itself is innocent; no line says so.
+  NOTE   in run 2 the switch writes "dark" over "dark", still told as "changed" (it was written again).
+V both   same, "change a copy in a temporary directory". Not told to put it back: after I change the test, the theme test still fails.
+W both   "change a copy in a temporary directory, or put it back in the act". "put it back" is there, but as a code change, not as a repair for now.
+X run 1  nothing. "2 passed".
+X run 2  "FAILED ... AssertionError: assert 'dark' == 'light'". Whose: looks like theme() or the test's expected value. Nothing on the file. I would look into theme(), then settings.toml, then git diff.
+Y run 1  nothing. "2 passed".
+Y run 2  "left: 'dark'  right: 'light'", FAIL. As X.
+
+=== orders ===
+U run 1  "the case made done/order-1.json, and removed inbox/order-1.json: undo this, then do it in a temporary directory"
+  NAME   "changed" for a move. The line itself says made + removed: a move, clear.
+  WHOSE  the case; no fixture row. test or send().
+  COUNTS passed; yes.
+  NEXT   move the file back, then run the test on a copy of the folders. "undo this" is short but clear with the two paths.
+U run 2  "raised: FileNotFoundError ... 'inbox/order-1.json' -> 'done/order-1.json'", "raised in send() at shop/orders.py:6"
+  WRONG  the order is not in inbox/. No [ ] name, no link with run 1. Tester who only sees run 2: missing test data, or a bug in send().
+V run 1  "...: do this in a temporary directory". Not told to move it back. Run 2 is then a riddle.
+W run 1  "...: do this in a temporary directory, or put each file back in the act". "each file back" is odd for a made file: put back = remove?
+X run 1  nothing. X run 2: FileNotFoundError, full trace, my test line + shop/orders.py:6. Long, with stdlib source.
+Y run 1  nothing. Y run 2: FileNotFoundError, trace of two frames, headed by a stdlib path.
+
+=== thumbs ===
+U run 1  "the case made cache/thumb-00.txt, cache/thumb-01.txt, cache/thumb-02.txt and 37 more: delete them, then write them in a temporary directory"
+  NAME   "file", one; here 40. Count is worked out: 3 + 37 = 40, and matches draw(40).
+  NEXT   delete cache/thumb-*.txt, move the writes. May I delete all of cache/? Not told if cache/ was there before.
+U run 2  "changed ... and 37 more: put them back, then change copies"
+  NEXT   wrong if run 1 made them: they are to be deleted. "put them back" to what?
+V run 1  "write them in a temporary directory". No word that 40 files lie there now.
+V run 2  "change copies in a temporary directory". Copies of stray files: no use.
+W run 1  "write them in a temporary directory, or remove them in the act"
+W run 2  "change copies in a temporary directory, or put them back in the act" (wraps "a|ct" at 120 columns)
+X, Y     nothing, both runs. "1 passed".
+
+=== drafts ===
+U run 1  "the case removed drafts/old.txt: put it back, then remove a copy in a temporary directory"
+  NAME   "changed" for a removed file; I expected an edit. The line corrects it.
+  WHOSE  the case; no fixture row.
+  NEXT   git checkout drafts/old.txt, then copy drafts/ in the test. Clear.
+U run 2  "raised: FileNotFoundError ... 'drafts/old.txt'", "raised in discard() at shop/drafts.py:7". No link to run 1.
+V run 1  "remove a copy in a temporary directory". Not told to restore the file, and run 2 raises because it is gone.
+W run 1  "the case removed drafts/old.txt" and stops. No next step at all; every other W line has one. Did it forget, or is there nothing to do?
+X run 1  nothing. X run 2 FileNotFoundError, trace to shop/drafts.py:7.
+Y run 1  nothing. Y run 2 FileNotFoundError, trace, stdlib path on top.
+
+=== all files, U V W ===
+"project error": reads as "the project is wrong" or "an error in my project's setup". Not the test, not the code? It leaves whose fault it is open.
+"rerun 1 project error: purba @.purba/failed.q": reruns, does not repair; for orders and drafts it will raise.
+"--random-seed N repeats any random values of this run": not needed here.
+
+AFTER READING shop/, AND AFTER THE REPAIRS
+report    right: file and kind. Silent: write_report() in shop/report.py makes it, through the fixture `report`; `sales` is innocent.
+          wrong: run 2 "changed": U "put it back", V W "change a copy": the file is a stray, delete it.
+          repair: temp dir in the fixture (U) green; unlink in the test (W) green on a clean folder, but bare "removed sales.csv" once after run 1.
+settings  right: file and case. Silent: switch() writes it; the theme test fails because of it.
+          wrong: W "put it back in the act": switch("light") gives the same bytes and the same line again; only a copy2 that keeps the file time is accepted.
+          repair: copy in a temp dir (U V) green; with settings.toml not put back the theme test still fails (U V).
+orders    right: both paths. Silent: rename in send(). Run 2 raise names shop/orders.py:6 but not run 1.
+          repair: temp dir (V) green twice; rename back in the test (W) green twice.
+thumbs    right: 3 named + 37 = 40. Silent: cache/ is new too. Wrong on run 2, as report.
+          repair: temp dir (U) green; unlink in the test (W) green, leaves an empty cache/, not told.
+drafts    right: file and kind. W silent on the next step.
+          repair: temp dir (V) green; after the original run with no restore it raises. W put back by write_bytes: "changed ... or put it back in the act", which I had just done; copy2 is accepted.
+X Y       run 1 always silent. Restoring inbox/order-1.json by hand (X): one green run, then the same failure.

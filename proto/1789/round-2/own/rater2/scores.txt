@@ -1,0 +1,34 @@
+Criterion 8, both screens of each file. Columns: report settings orders thumbs drafts mine
+Scale I used: 5 cause, owner and a next step that worked when followed; 4 one gap or one wrong word on run 2;
+3 cause and owner, next step half told or partly wrong; 2 only a late symptom, or a cause with no next step; 1 nothing.
+
+U 4 5 4 4 4 4
+V 3 4 3 3 3 3
+W 3 3 3 3 2 3
+X 1 2 2 1 2 1
+Y 1 2 2 1 2 1
+
+report    U "delete it, then write it in a temporary directory"; run 2 "put it back" is wrong for a stray file.
+          V "write it in a temporary directory": sales.csv stays, unsaid; run 2 "change a copy" of a stray.
+          W "or remove it in the act" works, but in the folder of run 1 it gives "the case removed sales.csv" and no step.
+          X "2 passed"  Y "2 passed"
+settings  U "put it back, then change a copy": also repairs the failed theme test of run 2.
+          V "change a copy": followed, and the theme test still failed ('dark').
+          W "or put it back in the act": followed with switch("light"), and the same line came back.
+          X "assert 'dark' == 'light'"  Y "left: 'dark'": blame lands on the innocent test.
+orders    U "undo this, then do it in a temporary directory"; run 2 raises, no link to run 1.
+          V "do this in a temporary directory": no word that the order is still in done/.
+          W "or put each file back in the act": works with a rename; same silence as V.
+          X, Y run 1 "1 passed"; run 2 FileNotFoundError with shop/orders.py:6.
+thumbs    U "delete them, then write them"; run 2 "put them back" is wrong.
+          V "write them in a temporary directory": 40 files stay, unsaid.
+          W "or remove them in the act"; run 2 "put them back in the act" is wrong for strays.
+          X, Y "1 passed".
+drafts    U "put it back, then remove a copy in a temporary directory"; run 2 raises, no link.
+          V "remove a copy": followed without a restore, it raised FileNotFoundError.
+          W "the case removed drafts/old.txt" and stops: no next step.
+          X, Y run 1 "1 passed"; run 2 FileNotFoundError with shop/drafts.py:7.
+mine      U "undo this, then do it"; run 2 "put them back" covers shop.log.1, a stray of run 1.
+          V "do this in a temporary directory"; run 2 "change copies".
+          W "do this ..., or put each file back in the act".
+          X, Y "1 passed".

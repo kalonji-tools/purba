@@ -1,0 +1,30 @@
+criterion 8, 1-5
+        report settings orders thumbs drafts mine
+U       3      2        3      4      2      3
+V       1      1        2      1      2      1
+W       4      3        3      4      3      3
+X       1      1        2      1      2      1
+Y       4      4        4      4      4      4
+
+Evidence
+U report   "or remove it in the act": works, but the write is in a fixture and "the act" is not explained; r2 "change a copy" of a leftover
+U settings "or put it back in the act": tried, same bytes written back, the same line came again
+U orders   "or put each file back in the act": rename back works; r2 only "raised", no word on r1's move
+U thumbs   "write them in a temporary directory, or remove them in the act": both sound in r1
+U drafts   "the case removed drafts/old.txt" and nothing after it
+U mine     "do this in a temporary directory, or put each file back in the act": move back works; r2 cannot be put back
+W report   "write it in a temporary directory": one fix, works; leftover sales.csv not mentioned
+W settings "change a copy in a temporary directory": works on a fresh copy; in the same folder the theme test stays red
+W orders   "do this in a temporary directory": same: still raises in the same folder
+W thumbs   "write them in a temporary directory"
+W drafts   "remove a copy in a temporary directory": right fix, silent that old.txt is gone now
+W mine     "do this in a temporary directory": right fix, silent that the log must be put back now
+Y report   "delete it, then write it in a temporary directory"; r2 "put it back" has no meaning for a leftover
+Y settings "put it back, then change a copy in a temporary directory": followed, both tests green in the same folder
+Y orders   "undo this, then do it in a temporary directory"
+Y thumbs   "delete them, then write them in a temporary directory"; r2 "put them back" as report
+Y drafts   "put it back, then remove a copy in a temporary directory": followed, green
+Y mine     "undo this, then do it in a temporary directory"
+V, X report/thumbs/mine  "2 passed" / "1 passed" twice: silent
+V, X settings  r1 silent; r2 names the wrong test, 'dark' vs 'light'; changing the assert broke the fresh copy
+V, X orders/drafts  r1 silent; r2 FileNotFoundError with the line in shop/, no cause

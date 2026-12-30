@@ -1,0 +1,29 @@
+criterion 8 | report settings orders thumbs drafts mine
+U | 4 5 4 4 4 4
+V | 3 2 3 3 2 3
+W | 3 3 3 3 3 3
+X | 1 1 2 1 2 1
+Y | 1 1 2 1 2 1
+
+Evidence
+U report 4: "delete it, then write it in a temporary directory" right; run 2 "put it back" wrong for a left-over
+U settings 5: "put it back, then change a copy" - both steps needed, both told; run 2 too, under the red test
+U orders 4: "undo this, then do it in a temporary directory"; run 2 only "raised: FileNotFoundError"
+U thumbs 4: "delete them, then write them"; run 2 "put them back" wrong
+U drafts 4: "put it back, then remove a copy"; run 2 only "raised"
+U mine 4: "undo this, then do it"; run 2 "put them back", the old log is lost
+V report 3: "or remove it in the act" works; left-over not told; run 2 "change a copy" wrong
+V settings 2: "or put it back in the act" gives the same line again; dark file not told
+V orders 3: "or put each file back in the act" works; moving it back now not told
+V thumbs 3: "or remove them in the act" works; run 2 wrong
+V drafts 2: line ends at "removed drafts/old.txt", no next step
+V mine 3: "or put each file back in the act" works; no word on the state now
+W report 3: "write it in a temporary directory" right; left-over silent; run 2 "change a copy" wrong
+W settings 3: "change a copy in a temporary directory" right; dark file silent, first test stays red
+W orders 3: "do this in a temporary directory" right; moved order silent
+W thumbs 3: "write them in a temporary directory" right; 40 left-overs silent; run 2 wrong
+W drafts 3: "remove a copy in a temporary directory" right; removed file silent, next run raises
+W mine 3: "do this in a temporary directory" right; state silent
+X report/thumbs/mine 1, Y the same: "passed", both runs
+X settings 1, Y the same: run 2 'dark' == 'light', blames theme()
+X orders/drafts 2, Y the same: run 2 names the missing file and the shop/ line, not the cause
