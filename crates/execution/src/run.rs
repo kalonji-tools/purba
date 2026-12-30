@@ -4,8 +4,8 @@
 //! to purba as frames, on one pipe. The code that runs in those processes is in
 //! `worker.rs`.
 //!
-//! When a Python thread other than the main one is alive after the load, or the
-//! load left a file descriptor or a shared mapping that the zygote did not hold
+//! When a Python thread other than the main one, or a process, is alive after the load,
+//! or the load left a file descriptor or a shared mapping that the zygote did not hold
 //! before it, the zygote forks no test. purba then forks a zygote that loads
 //! nothing, and each test's process loads the module before its test.
 //!
@@ -120,8 +120,8 @@ pub enum Handed<T> {
 /// The path of each module starts at `root`. `folder` is the folder that the
 /// run started in. See [`attach`](crate::attach).
 ///
-/// The zygote loads the module once. When the load leaves a Python thread
-/// alive, a file descriptor or a shared mapping, each test's process loads the
+/// The zygote loads the module once. When the load leaves a Python thread or a
+/// process alive, a file descriptor or a shared mapping, each test's process loads the
 /// module again. `each` takes what each test's process gives.
 ///
 /// When a module stops before its tests, `each` takes it once, with its error,
@@ -349,8 +349,8 @@ pub struct Marks<'a> {
 
 /// What the load of a zygote gave: its result, the error of each thread that
 /// the load left, and whether each test's process loads the module again: a
-/// thread alive after the load, or a file descriptor or a shared mapping that
-/// the load left.
+/// thread or a process alive after the load, or a file descriptor or a shared
+/// mapping that the load left.
 struct Load {
     result: Result<(), Error>,
     threads: Vec<Error>,
@@ -371,8 +371,8 @@ impl Purba<'_> {
     /// stopped the module, or `Unreached` when purba's signal handler kept an
     /// interrupt before the fork.
     ///
-    /// The zygote loads the module. When a Python thread is alive after the
-    /// load, or the load left a file descriptor or a shared mapping, that
+    /// The zygote loads the module. When a Python thread or a process is alive after
+    /// the load, or the load left a file descriptor or a shared mapping, that
     /// zygote ends. A zygote that loads nothing then forks the processes. Each
     /// of them loads the module again before its test. When purba's signal
     /// handler kept an interrupt in the load, no zygote forks again, and it
@@ -448,8 +448,9 @@ impl Purba<'_> {
 }
 
 /// How often, in milliseconds, purba looks whether the test's process still runs,
-/// once the zygote that forked it ended. purba did not fork that process, so nothing
-/// wakes purba at its end while another process holds its pipe.
+/// once the zygote that forked it ended. A purba that did not adopt that process, as on
+/// macOS and in the process of a test, does not wake at its end while another process
+/// holds its pipe.
 const LOOK: libc::c_int = 50;
 
 impl Zygote {
@@ -507,6 +508,8 @@ impl Zygote {
                 Some(message) => return Event::Frame(message),
                 None => {
                     self.reaped = self.reaped.or_else(|| self.child.ended());
+                    #[cfg(target_os = "linux")]
+                    process::clear(crate::watch::adopted());
                     // This comes before the read, so that the read finds each byte that
                     // a process wrote before its end.
                     let last = self.reaped.filter(|_| {

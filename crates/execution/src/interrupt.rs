@@ -323,6 +323,8 @@ fn arrive(signum: libc::c_int) -> bool {
 /// the run, with an alarm of its own.
 pub fn run_ended() {
     RUNNING.store(false, Ordering::SeqCst);
+    #[cfg(target_os = "linux")]
+    process::run_ended();
     if TIMED.swap(false, Ordering::SeqCst) {
         // SAFETY: `alarm` takes any number of seconds, and 0 stops the timer.
         unsafe { libc::alarm(0) };

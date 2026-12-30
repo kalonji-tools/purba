@@ -251,12 +251,18 @@ impl Suppressing<'_> {
     /// Gives `words`, a fault of `check`, back as a clause of a project error,
     /// or turns it into a warning when a suppression reaches `check`.
     fn clause(&mut self, check: &str, words: &str) -> Option<String> {
+        (!self.reaches(check, words)).then(|| format!("[{check}] {words}"))
+    }
+
+    /// Whether a suppression reaches `check`. Then `words`, a fault of it, turn
+    /// into a warning.
+    fn reaches(&mut self, check: &str, words: &str) -> bool {
         let Some((_, reason)) = self
             .suppressions
             .iter()
             .find(|(named, _)| *named == check && SUPPRESSIBLE.contains(named))
         else {
-            return Some(format!("[{check}] {words}"));
+            return false;
         };
         match self
             .warnings
@@ -273,7 +279,7 @@ impl Suppressing<'_> {
                 reason: (*reason).to_owned(),
             }),
         }
-        None
+        true
     }
 }
 
@@ -284,7 +290,7 @@ const ONE_PATH: &str =
 /// The rule that a fault of a path breaks.
 const RULE: &str = "the lines before the first expectation take one path";
 
-/// The rule that a warning of the case breaks.
+/// The rule that a warning of the test's call breaks.
 const WARNS: &str = "a test expects a warning by warns";
 
 /// The faults of the paths of a case and its warnings, each beside the name of
@@ -295,7 +301,9 @@ const WARNS: &str = "a test expects a warning by warns";
 /// A fault of a line that a `with` skipped, or of a line in the `except` of a
 /// `try` of one path, is no fault, unless the test reached other code from that
 /// line. The warnings of the load are one fault, first. The warnings of the
-/// case are one fault, which ends with its rule, at the line of the first.
+/// case are one fault, at the line of the first. The rule follows the last one
+/// that the call of the test led to, since `warns` reaches no fixture: the build
+/// sorts at 0, and the undo at `usize::MAX`.
 fn path_faults(facts: &Facts) -> Vec<(&'static str, String, bool)> {
     let in_another_try = |lines: RangeInclusive<usize>| {
         facts.tries.iter().any(|attempt| {
@@ -368,18 +376,23 @@ fn path_faults(facts: &Facts) -> Vec<(&'static str, String, bool)> {
             )
         }))
         .chain(facts.warned.first().map(|&(line, _)| {
-            let warnings: Vec<&str> = facts
+            let last = facts
                 .warned
                 .iter()
-                .map(|(_, words)| words.as_str())
+                .rposition(|&(line, _)| line != 0 && line != usize::MAX);
+            let warnings: Vec<String> = facts
+                .warned
+                .iter()
+                .enumerate()
+                .map(|(at, (_, words))| {
+                    if last == Some(at) {
+                        format!("{words}, and {WARNS}")
+                    } else {
+                        words.clone()
+                    }
+                })
                 .collect();
-            (
-                line,
-                None,
-                format!("{}, and {WARNS}", warnings.join("; ")),
-                "unexpected-warning",
-                false,
-            )
+            (line, None, warnings.join("; "), "unexpected-warning", false)
         }))
         .collect();
     faults.sort();
@@ -454,11 +467,12 @@ pub struct Decided {
 /// steps 3 to 8, since its call never ran.
 ///
 /// A fault of a check that a suppression reaches gives a warning in place of
-/// its project error, and the case goes on to the next of these. Each project
-/// error of a strict check names its check in brackets before the words of
-/// each fault. The order judges each suppression of a check that execution
-/// sees only when it reaches step 5. Under step 0, 1 or 2, it still reads the
-/// facts for their warnings.
+/// its project error, and the case goes on to the next of these. When a
+/// suppression reaches the check of a line beside the outcome, a warning takes
+/// the place of that line. Each project error of a strict check names its check
+/// in brackets before the words of each fault. The order judges each suppression
+/// of a check that execution sees only when it reaches step 5. Under step 0, 1 or
+/// 2, it still reads the facts for their warnings.
 fn order(mut case: Case, suppressions: &[(&str, &str)]) -> Decided {
     if case.errors.is_empty()
         && !case.landed
@@ -514,6 +528,11 @@ fn order(mut case: Case, suppressions: &[(&str, &str)]) -> Decided {
             }
         }
     };
+    case.lines.retain(|line| {
+        line.check
+            .as_deref()
+            .is_none_or(|check| !suppressing.reaches(check, &line.words))
+    });
     Decided {
         own,
         suppressed: Suppressed {
@@ -697,7 +716,7 @@ mod tests {
     use purba_assertion::{Swallowed, Try};
 
     use super::*;
-    use crate::facts::{Expectation, PathFault};
+    use crate::facts::{Expectation, PathFault, Step};
 
     /// The line that `order` gives for `facts` with no suppression, as text a
     /// row can compare.
@@ -1880,6 +1899,85 @@ mod tests {
         ];
         for (row, facts, suppressions, gives) in rows {
             assert_eq!(warned(&facts, suppressions), gives, "{row}");
+        }
+    }
+
+    #[test]
+    fn a_suppression_reaches_a_line_beside_the_outcome() {
+        let left = "the case left a process alive (pid 7: sleep 20), which is ended";
+        let reason: &[(&str, &str)] = &[("process-left-alive", "the driver stays up")];
+        let called = |called| Facts {
+            called,
+            expectations: vec![read(1, true)],
+            stated: true,
+            ..Facts::default()
+        };
+        // Each row: the check of the line, the facts, the suppressions, the
+        // lines that stay, and the warnings.
+        for (row, check, facts, suppressions, lines, warnings) in [
+            (
+                "a line whose check no suppression names stays a project error",
+                Some("process-left-alive"),
+                called(Called::Returned),
+                &[][..],
+                vec![format!("project error: [process-left-alive] {left}")],
+                vec![],
+            ),
+            (
+                "a suppression of its check turns the line into a warning",
+                Some("process-left-alive"),
+                called(Called::Returned),
+                reason,
+                vec![],
+                vec![format!("[process-left-alive] {left}")],
+            ),
+            (
+                "so it does beside a raise, where the order judges no suppression",
+                Some("process-left-alive"),
+                called(raised("ValueError: v")),
+                reason,
+                vec![],
+                vec![format!("[process-left-alive] {left}")],
+            ),
+            (
+                "a line with no check stays",
+                None,
+                called(Called::Returned),
+                reason,
+                vec![format!("project error: {left}")],
+                vec![],
+            ),
+            (
+                "a line of a check that no suppression reaches stays",
+                Some("stock-left-changed"),
+                called(Called::Returned),
+                &[("stock-left-changed", "the stock is slow")],
+                vec![format!("project error: [stock-left-changed] {left}")],
+                vec![],
+            ),
+        ] {
+            let mut case = Case::of(facts);
+            case.lines.push(crate::facts::Line {
+                check: check.map(str::to_owned),
+                words: left.to_owned(),
+                rows: None,
+                charges: Step::Test,
+                ends_replays: false,
+            });
+            let decided = order(case, suppressions);
+            let stays: Vec<String> = decided
+                .lines
+                .into_iter()
+                .map(|line| line.error().line())
+                .collect();
+            let gives: Vec<String> = decided
+                .suppressed
+                .warnings
+                .iter()
+                .map(|warning| format!("[{}] {}", warning.check, warning.words))
+                .collect();
+
+            assert_eq!((stays, gives), (lines, warnings), "{row}");
         }
     }
 

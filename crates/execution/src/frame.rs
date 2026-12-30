@@ -36,9 +36,9 @@ pub enum Message {
     },
     /// The load ended, and the zygote forks each test from now on.
     Ready,
-    /// A thread is alive after the load, or the load left a file descriptor or
-    /// a shared mapping, so each test's process loads the module again, and the
-    /// zygote ends.
+    /// A thread or a process is alive after the load, or the load left a file
+    /// descriptor or a shared mapping, so each test's process loads the module again,
+    /// and the zygote ends.
     Reloads,
     /// The load returned, and kept its module or met an interrupt.
     Loaded,

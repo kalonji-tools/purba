@@ -22,10 +22,10 @@ bats_require_minimum_version 1.5.0
   local figure
   figure=$(
     cat <<LINES
-test_stages.py::test_fixture project error: [unexpected-warning] the build of its inputs gave \
-UserWarning: made (test_stages.py:7)${rule}
-test_stages.py::test_undo project error: [unexpected-warning] the undo of its stocks gave \
-UserWarning: put back (test_stages.py:19)${rule}
+test_stages.py::test_fixture project error: [unexpected-warning] line 7 of made gave \
+UserWarning: made (test_stages.py:7)
+test_stages.py::test_undo project error: [unexpected-warning] line 19 of Drawer.restore gave \
+UserWarning: put back (test_stages.py:19)
 test_stages.py::test_act project error: [unexpected-warning] line 41 gave \
 DeprecationWarning: old (test_stages.py:26)${rule}
 test_stages.py::test_quiet passed
@@ -47,6 +47,50 @@ LINES
   run -4 --separate-stderr env PYTHONWARNINGS=ignore purba test_stages.py
 
   diff -u - <(printf '%s\n' "${output}") <<<"${figure}" || false
+  [[ -z "${stderr}" ]]
+}
+
+# A file that a fixture leaves open warns once the fixture returned, so no line of
+# the fixture runs. The place is then a frame of purba, which depends on the install.
+@test "a warning of a fixture names the fixture and its line, and gets no rule of a test" {
+  cd "${BATS_TEST_DIRNAME}/unexpected_warning"
+
+  run -4 --separate-stderr purba test_fixtures.py
+
+  local thrown='line 25 of Drawer.discard gave UserWarning: thrown away (test_fixtures.py:25)'
+  local shown
+  shown=$(sed -E 's/> \([^ ]*:[0-9]+\)$/> (…)/' <<<"${output}")
+  diff -u - <(printf '%s\n' "${shown}") <<LINES || false
+test_fixtures.py::test_inner project error: [unexpected-warning] line 7 of shelf gave \
+UserWarning: inner (test_fixtures.py:7)
+test_fixtures.py::test_no_line project error: [unexpected-warning] leaves_open gave \
+ResourceWarning: unclosed file <_io.TextIOWrapper name='pyproject.toml' mode='r' \
+encoding='utf-8'> (…)
+test_fixtures.py::test_stock project error: [unexpected-warning] ${thrown}
+test_fixtures.py::test_each project error: [unexpected-warning] line 7 of shelf gave \
+UserWarning: inner (test_fixtures.py:7); line 53 gave UserWarning: loud (test_fixtures.py:32), \
+and a test expects a warning by warns; ${thrown}
+test_fixtures.py::test_built project error: [unexpected-warning] line 59 of Server gave \
+UserWarning: starts (test_fixtures.py:59); line 62 of Server.sample gave \
+DeprecationWarning: old (test_fixtures.py:62)
+5 cases: 5 blocked; 5 project errors
+rerun 5 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+# `dataclass` writes the `__init__`, so no line of the file is a line of it.
+@test "a warning as a stock that is a dataclass starts names the stock, and no line" {
+  cd "${BATS_TEST_DIRNAME}/unexpected_warning"
+
+  run -4 --separate-stderr purba test_dataclass.py
+
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_dataclass.py::test_built project error: [unexpected-warning] Drawer gave \
+UserWarning: starts (test_dataclass.py:12)
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
   [[ -z "${stderr}" ]]
 }
 
