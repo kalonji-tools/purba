@@ -11,6 +11,7 @@ use std::panic::AssertUnwindSafe;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
 
+mod around;
 pub mod directory;
 mod seeds;
 
@@ -234,6 +235,7 @@ fn live_as_child(
     } else {
         READERS.hold(own, &frames, directory);
     }
+    around::hold(own, &frames);
     watch::start();
     call_atexit(py, "_clear");
     let mut facts = None;
@@ -453,6 +455,8 @@ const HOLDS: libc::c_int = 0;
 const FAILS: libc::c_int = 1;
 const RAISES: libc::c_int = 2;
 const REFUSED: libc::c_int = 3;
+/// The reader sent the error in place of the outcome of the case.
+const SENT: libc::c_int = 4;
 
 /// The refusal of a fork of a reader or of a replay, before the operating
 /// system's error.
@@ -460,6 +464,9 @@ const CANNOT_READ: &str = "purba cannot fork to read an expectation alone";
 
 impl Ends for Forks {
     fn end(&self, reached: &Reached<'_, '_>) -> ! {
+        if around::refused() {
+            exit(SENT);
+        }
         exit(match reached.verdict() {
             Verdict::Holds => HOLDS,
             Verdict::Fails => FAILS,
@@ -470,6 +477,14 @@ impl Ends for Forks {
 
     fn passed(&self, py: Python<'_>, line: usize) -> PyResult<Option<String>> {
         watch::passed(py, line)
+    }
+
+    fn before(&self, py: Python<'_>, text: &str) -> PyResult<()> {
+        around::before(py, text)
+    }
+
+    fn after(&self, py: Python<'_>, text: &str) -> PyResult<()> {
+        around::after(py, text)
     }
 }
 
@@ -525,6 +540,7 @@ fn read(py: Python<'_>, later: Range<usize>, first: Option<&First>) -> Alone {
                     exit(RAISES);
                 }
                 READERS.tell(case, pid());
+                around::reader();
                 return Alone::Reader(index);
             }
             Ok(Forked::Parent(reader)) => reader,
@@ -540,6 +556,10 @@ fn read(py: Python<'_>, later: Range<usize>, first: Option<&First>) -> Alone {
             return Alone::Read(verdicts, Some(Stop::Reaped(index)));
         };
         verdicts.push((index, verdict(status)));
+        if libc::WIFEXITED(status) && libc::WEXITSTATUS(status) == SENT {
+            around::reader_refused();
+            break;
+        }
         if let Err(words) = back {
             *READERS
                 .not_back
@@ -656,7 +676,10 @@ impl Ends for Replays {
             && replay == own
         {
             // The undo can change a value that the words show.
-            let (found, undone) = Python::attach(|py| (self.found(py, reached), self.undo(py)));
+            let (found, undone) = Python::attach(|py| {
+                around::let_go();
+                (self.found(py, reached), self.undo(py))
+            });
             send_undone(&mut frames, undone);
             send(&mut frames, &Message::Found(found));
             send_kept(&mut frames);
@@ -667,6 +690,14 @@ impl Ends for Replays {
 
     fn passed(&self, py: Python<'_>, line: usize) -> PyResult<Option<String>> {
         watch::passed(py, line)
+    }
+
+    fn before(&self, py: Python<'_>, text: &str) -> PyResult<()> {
+        around::before(py, text)
+    }
+
+    fn after(&self, py: Python<'_>, text: &str) -> PyResult<()> {
+        around::after(py, text)
     }
 }
 
@@ -903,6 +934,7 @@ impl<'py> Worker<'py> {
             ControlFlow::Break(given) => return given,
         };
         case.keeps(inputs.suppressed);
+        around::keep(stocks.watched(py), self.folders);
         let call = CaseStep::Call {
             test: &test,
             before: tested.first_expectation().unwrap_or(usize::MAX),
@@ -948,6 +980,7 @@ impl<'py> Worker<'py> {
             (lost, called, with, stopped)
         });
         case.around(CaseStep::LetGo, || drop((result, unread, raised, ended)));
+        around::let_go();
         landed |= case.around(CaseStep::Undo, || self.undo(stocks));
         if let Some(given) = stopped {
             return (given, landed);
@@ -1096,6 +1129,7 @@ impl<'py> Worker<'py> {
             // suppression let through, so the replay lets each through too.
             let (built, stocks) =
                 purba_fixtures::inputs(&test, case, &[], &purba_fixtures::SUPPRESSIBLE, &undoing);
+            around::keep(stocks.watched(py), self.folders);
             REPLAYS.keep(&test, stocks, self.folders);
             let inputs = built?;
             watch::put_filters_back(py);

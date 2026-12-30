@@ -573,10 +573,14 @@ impl Read {
             self.iterators(py, index)?;
             self.immutables(py, index)?;
         }
-        self.state().reading = reads;
         if self.state().reader.is_some() {
             purba_kit::no_debugger(py);
         }
+        let ends = self.state().ends;
+        if reads && let Some(ends) = ends {
+            ends.before(py, &self.known(index)?.text)?;
+        }
+        self.state().reading = reads;
         Ok(reads)
     }
 
@@ -617,13 +621,17 @@ impl Read {
         {
             self.fault("no-item", words.to_owned());
         }
-        let ends = {
+        let (ends, own) = {
             let mut state = self.state();
             state.reading = false;
             let act = state.act.take() == Some(index);
-            state.ends.filter(|_| state.reader == Some(index) && !act)
+            (state.ends.filter(|_| !act), state.reader == Some(index))
         };
         if let Some(ends) = ends {
+            let _off = DebuggerOff::new(value.py());
+            ends.after(value.py(), &self.known(index)?.text)?;
+        }
+        if let Some(ends) = ends.filter(|_| own) {
             ends.end(&match &judged {
                 Ok(Some(judged)) if judged.held => Reached::Holds,
                 Ok(Some(judged)) => Reached::Fails(judged),

@@ -87,6 +87,24 @@ pub trait Ends: Sync {
     ///
     /// A signal handler raised, or Python could not compare the warning filters.
     fn passed(&self, py: Python<'_>, line: usize) -> PyResult<Option<String>>;
+
+    /// Says that this process reads the expectation `text` next.
+    ///
+    /// # Errors
+    ///
+    /// The first interrupt landed in it.
+    fn before(&self, _py: Python<'_>, _text: &str) -> PyResult<()> {
+        Ok(())
+    }
+
+    /// Says that this process has the verdict of its reading of `text`.
+    ///
+    /// # Errors
+    ///
+    /// The first interrupt landed in it.
+    fn after(&self, _py: Python<'_>, _text: &str) -> PyResult<()> {
+        Ok(())
+    }
 }
 
 /// What the expectations and the steps of one case need from the process that

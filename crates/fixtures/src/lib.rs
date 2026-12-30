@@ -1397,6 +1397,82 @@ impl Stocks {
     }
 }
 
+/// Each stock of a case, whose fingerprint purba takes around a reading.
+pub struct Watched(Vec<(Py<PyAny>, Py<PyAny>)>);
+
+impl Stocks {
+    /// The object and the value of each stock, in the order of its build.
+    #[must_use]
+    pub fn watched(&self, py: Python<'_>) -> Watched {
+        Watched(
+            self.0
+                .iter()
+                .map(|stock| (stock.object.clone_ref(py), stock.value.clone_ref(py)))
+                .collect(),
+        )
+    }
+}
+
+impl Watched {
+    #[must_use]
+    pub fn clone_ref(&self, py: Python<'_>) -> Self {
+        Self(
+            self.0
+                .iter()
+                .map(|(object, value)| (object.clone_ref(py), value.clone_ref(py)))
+                .collect(),
+        )
+    }
+
+    /// The fingerprint of each stock now.
+    ///
+    /// # Errors
+    ///
+    /// The words of the first that raised, or gave a coroutine, and the rows under
+    /// them. `None` when the first interrupt landed in one.
+    pub fn prints(
+        &self,
+        py: Python<'_>,
+        undoing: &Undoing<'_>,
+    ) -> Result<Vec<Py<PyAny>>, Option<(String, Option<String>)>> {
+        let mut undone = Undone::default();
+        let mut prints = Vec::new();
+        for (object, value) in &self.0 {
+            let args = (value.bind(py),);
+            let Ok(print) = undone.call(object.bind(py), FINGERPRINT, args, "", undoing) else {
+                return Err(undone.errors.pop().map(|(_, words, rows)| (words, rows)));
+            };
+            prints.push(print.unbind());
+        }
+        Ok(prints)
+    }
+
+    /// The name of the first stock whose fingerprint in `after` differs from the one
+    /// in `before`, and the text of both.
+    #[must_use]
+    pub fn changed(
+        &self,
+        py: Python<'_>,
+        before: &[Py<PyAny>],
+        after: &[Py<PyAny>],
+    ) -> Option<(String, String, String)> {
+        let pairs = before.iter().zip(after);
+        self.0
+            .iter()
+            .zip(pairs)
+            .find_map(|((object, _), (before, after))| {
+                let (before, after) = (before.bind(py), after.bind(py));
+                after.ne(before).unwrap_or(true).then(|| {
+                    (
+                        purba_kit::qualname(object.bind(py).get_type().as_any()),
+                        one_line(&repr_of(before)),
+                        one_line(&repr_of(after)),
+                    )
+                })
+            })
+    }
+}
+
 impl Undone {
     /// Calls `method` of `stock` with `args`, and gives what it returned. When
     /// it raises, it keeps the words `<name>.<method> raised <exception>`,
