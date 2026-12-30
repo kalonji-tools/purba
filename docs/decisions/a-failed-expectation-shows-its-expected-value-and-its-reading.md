@@ -24,7 +24,7 @@ No flag sets how much of a value shows.
 
 ## Decision Outcome
 
-**Reach:** `/CONTEXT.md` `crates/parsing/src/shape.rs` `crates/parsing/src/literal.rs` `crates/selection/src/rules.rs` `crates/selection/src/reason.rs` `crates/assertion/src/rewrite.rs` `crates/assertion/src/judge.rs` `crates/assertion/src/hooks.rs` `crates/kit/src/raise.rs` `crates/execution/src/lib.rs` `crates/execution/src/forked.rs` `crates/errors/src/lib.rs` `crates/execution/src/frame.rs` `crates/execution/src/facts.rs` `crates/execution/src/order.rs` `crates/reporting/src/lib.rs` `crates/assertion/tests/load.rs` `crates/assertion/tests/rewrite.rs` `crates/assertion/tests/rewrite_property.rs` `crates/execution/tests/run.rs` `crates/errors/tests/tally.rs` `crates/execution/tests/hand.rs` `tests/kinds.bats` `tests/skeleton.bats` `tests/iterable.bats` `tests/interrupt.bats` `tests/swallowed_expectation.bats`
+**Reach:** `/CONTEXT.md` `crates/parsing/src/shape.rs` `crates/parsing/src/literal.rs` `crates/selection/src/rules.rs` `crates/selection/src/reason.rs` `crates/assertion/src/rewrite.rs` `crates/assertion/src/judge.rs` `crates/assertion/src/hooks.rs` `crates/kit/src/raise.rs` `crates/execution/src/lib.rs` `crates/execution/src/forked.rs` `crates/errors/src/lib.rs` `crates/execution/src/frame.rs` `crates/execution/src/facts.rs` `crates/execution/src/outcome.rs` `crates/reporting/src/lib.rs` `crates/assertion/tests/load.rs` `crates/assertion/tests/rewrite.rs` `crates/assertion/tests/rewrite_property.rs` `crates/execution/tests/run.rs` `crates/errors/tests/tally.rs` `crates/execution/tests/hand.rs` `tests/kinds.bats` `tests/skeleton.bats` `tests/iterable.bats` `tests/interrupt.bats` `tests/swallowed_expectation.bats`
 
 **Area:** assertion, execution, parsing, reporting
 

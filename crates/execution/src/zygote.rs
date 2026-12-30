@@ -12,14 +12,13 @@ use std::fs::File;
 use std::io::{self, ErrorKind};
 use std::os::fd::OwnedFd;
 
-use purba_assertion::Verdict;
 use purba_fixtures::Changed;
 
 use crate::facts::{Called, Facts, Line};
 use crate::forked;
 use crate::frame::Message;
 use crate::interrupt::Window;
-use crate::order::{Case, Decided, Refusal};
+use crate::outcome::{Next, Sent};
 use crate::process::{Child, Forked, Role, fork, gone, lost, waiting};
 use crate::{Error, Module, Outcome, Purba, Suppressed, interrupt, outcome, process};
 
@@ -93,38 +92,6 @@ pub struct Marks<'a> {
     pub known_failure: Option<&'a str>,
     pub case: Option<&'a str>,
     pub blocked: &'a [Changed],
-}
-
-/// What a child of the zygote sent, up to its end: the facts of a test, the
-/// verdict of a replay, the zygote's refusal to fork it or its word that a wait
-/// of the module took it, each error that it sent or that a frame held, and
-/// whether the first interrupt landed in its step, each line beside the
-/// outcome, and each stock that its undo left changed or unchecked.
-/// Its end is the wait status of the child, or the wait status of the module's
-/// process, which ended first.
-struct Sent {
-    facts: Option<Facts>,
-    verdict: Option<Verdict>,
-    refused: Option<String>,
-    taken: bool,
-    errors: Vec<Error>,
-    landed: bool,
-    lines: Vec<Line>,
-    changed: Vec<Changed>,
-    end: Result<libc::c_int, libc::c_int>,
-}
-
-/// What `case` gives: what the test that ran gave, or the words that blocked
-/// it.
-enum Cased {
-    Ran {
-        result: Result<Outcome, Error>,
-        suppressed: Suppressed,
-        named: bool,
-        lines: Vec<Line>,
-        changed: Vec<Changed>,
-    },
-    Blocked(String),
 }
 
 /// What the load of a zygote gave: its result, the error of each thread that
@@ -314,22 +281,8 @@ impl Zygote {
     }
 
     /// Asks the zygote to fork a process for the test `function`, which
-    /// carries `marks`. Reads the facts of its case, and each line beside its
-    /// outcome. When the facts name later expectations, and no line ends the
-    /// replays, it asks for a replay of each. It then decides the outcome and
-    /// the warnings of the case in one order, with the readings alone that a
-    /// test's process that forked its readers would have. The known failure
-    /// then turns a case that failed or passed.
-    ///
-    /// The process can give `Interrupted` or an error in place of the outcome.
-    /// A case with no outcome gives a project error when the module's process
-    /// ended, else `Interrupted` when the first interrupt arrived as it ran,
-    /// else `Raised`, which names the signal or the exit code of the test's
-    /// process.
-    ///
-    /// When the module's process ends before each replay sent its reading, the
-    /// case gets its end as a refusal, as when the zygote cannot fork a
-    /// replay.
+    /// carries `marks`. Then asks for each replay that the outcome of its case
+    /// needs, until that outcome is decided.
     ///
     /// It runs no test when purba's signal handler kept an interrupt, and
     /// gives `Unreached`. Else, once the module's process ended, it runs no
@@ -358,92 +311,46 @@ impl Zygote {
                 .map(|(check, _)| (*check).to_owned())
                 .collect(),
         };
-        let cased = match self.ask(&test) {
-            Ok(()) => self.case(function, marks),
-            Err(status) => Cased::Ran {
-                result: Err(Error::project(gone(status))),
-                suppressed: Suppressed::default(),
-                named: true,
-                lines: Vec::new(),
-                changed: Vec::new(),
-            },
-        };
-        match cased {
-            Cased::Ran {
-                result,
-                suppressed,
-                named,
-                lines,
-                changed,
-            } => {
-                self.named = named;
-                Gave::Ran(Ran {
-                    result,
-                    suppressed,
-                    lines,
-                    changed,
-                })
-            }
-            Cased::Blocked(words) => {
-                self.named = false;
-                Gave::Blocked(words)
-            }
-        }
-    }
-
-    /// Reads the case of the test `function`, which the zygote forked, and
-    /// asks for its replays. Gives what `order` decides from all that the case
-    /// met: the outcome or what takes its place, what the suppressions of the
-    /// case gave, whether the end of the module's process took the place of
-    /// the outcome, each line beside the outcome, and each stock that its undo
-    /// or the undo of a replay left changed or unchecked. A case with a line
-    /// that ends the replays gets no replay. Gives the words that blocked a test,
-    /// which never ran.
-    fn case(&mut self, function: &str, marks: &Marks<'_>) -> Cased {
+        let mut changed = Vec::new();
+        let asked = self.ask(&test);
         let window = Window::open();
-        let Sent {
-            facts,
-            taken,
-            mut errors,
-            landed,
-            mut lines,
-            mut changed,
-            end,
-            ..
-        } = self.sent();
+        let sent = self.sent(asked, &mut changed);
         if let Some(Facts {
             called: Called::Blocked(words),
             ..
-        }) = facts
+        }) = sent.facts
         {
-            return Cased::Blocked(words);
+            self.named = false;
+            return Gave::Blocked(words);
         }
-        if facts.is_none() && errors.is_empty() && taken {
-            errors.push(Error::project(REAPED.to_owned()));
+        let mut next = outcome::first(sent, window.arrived(), marks);
+        let window = Window::open();
+        if window.opened_late() {
+            interrupt::meet();
         }
-        let mut case = Case {
-            facts,
-            errors,
-            landed,
-            arrived: false,
-            end,
-            refusal: None,
-        };
-        if !end_the_replays(&lines) {
-            changed.extend(self.replays(function, marks.case, &mut case, &mut lines));
-        }
-        case.arrived = window.arrived();
-        let Decided {
-            own,
-            suppressed,
-            ended,
-        } = crate::order::order(case, &marks.suppressions);
-        Cased::Ran {
-            result: crate::order::marked(own, marks.known_failure).map(outcome),
-            suppressed,
-            named: ended,
-            lines,
-            changed,
+        loop {
+            match next {
+                Next::Read(reading) => {
+                    let mut sent = self.replay(
+                        function,
+                        marks.case,
+                        reading.index,
+                        &reading.text,
+                        &mut changed,
+                    );
+                    sent.landed = window.arrived();
+                    next = reading.gave(sent);
+                }
+                Next::Decided(decided) => {
+                    self.named = decided.ended;
+                    return Gave::Ran(Ran {
+                        result: decided.own.map(crate::outcome),
+                        suppressed: decided.suppressed,
+                        lines: decided.lines,
+                        changed,
+                    });
+                }
+            }
         }
     }
 
@@ -457,19 +364,14 @@ impl Zygote {
         asked.map_err(|_| self.wait())
     }
 
-    /// Reads what a child of the zygote sends, until it ends.
-    fn sent(&mut self) -> Sent {
-        let mut sent = Sent {
-            facts: None,
-            verdict: None,
-            refused: None,
-            taken: false,
-            errors: Vec::new(),
-            landed: false,
-            lines: Vec::new(),
-            changed: Vec::new(),
-            end: Ok(0),
-        };
+    /// Reads what a child of the zygote sends, until it ends. When the zygote
+    /// took no ask, as `asked` says, no child sends anything. `changed` gains
+    /// each stock that the undo of the child left changed or unchecked.
+    fn sent(&mut self, asked: Result<(), libc::c_int>, changed: &mut Vec<Changed>) -> Sent {
+        let mut sent = Sent::nothing(asked.map(|()| 0));
+        if sent.end.is_err() {
+            return sent;
+        }
         sent.end = loop {
             match self.own() {
                 Ok(Message::Ended(status)) => {
@@ -483,7 +385,7 @@ impl Zygote {
                 Ok(Message::Interrupted) => sent.landed = true,
                 Ok(Message::Error(error)) => sent.errors.push(error),
                 Ok(Message::Beside(line)) => sent.lines.push(line),
-                Ok(Message::Changed(changed)) => sent.changed.push(changed),
+                Ok(Message::Changed(stock)) => changed.push(stock),
                 Ok(_) => {}
                 Err((unreadable, status)) => {
                     sent.errors.extend(unreadable);
@@ -494,83 +396,8 @@ impl Zygote {
         sent
     }
 
-    /// Asks the zygote for a replay of `function` for each of `case.later()`,
-    /// in order, and puts each verdict in the record of its expectation. When
-    /// the zygote cannot fork a replay, the module's process ends before a
-    /// replay sent its reading, or a wait of the module took a replay that sent
-    /// no verdict, it puts the refusal in the case and asks for no later
-    /// replay, as a test's process does when it cannot fork a reader.
-    /// When a replay sends an error or a frame holds no message, it adds the
-    /// error to the case. When an interrupt lands during the replays, the case
-    /// has `landed`. Either of these two keeps no verdict, and asks for no
-    /// later replay. A replay with a line that ends the replays keeps its
-    /// verdict, and asks for no later replay. Each error and each line that a
-    /// replay gives names the expectation that it read, on the row under it.
-    /// `lines` gains each such line.
-    /// Gives each stock that the undo of a replay left changed or unchecked.
-    fn replays(
-        &mut self,
-        function: &str,
-        named: Option<&str>,
-        case: &mut Case,
-        lines: &mut Vec<Line>,
-    ) -> Vec<Changed> {
-        let later = case.later();
-        let window = Window::open();
-        if window.opened_late() {
-            interrupt::meet();
-        }
-        let mut alone = Vec::new();
-        let mut refusal = None;
-        let mut changed = Vec::new();
-        for (index, text) in later {
-            let (replayed, left) = self.replay(function, named, index, &text, lines);
-            changed.extend(left);
-            let replayed = match replayed {
-                Ok(replayed) => replayed,
-                Err(error) => {
-                    case.errors.push(error);
-                    return changed;
-                }
-            };
-            if window.arrived() {
-                case.landed = true;
-                return changed;
-            }
-            match replayed {
-                Ok(verdict) => alone.push((index, verdict)),
-                Err(refused) => {
-                    refusal = Some(refused);
-                    break;
-                }
-            }
-            if end_the_replays(lines) {
-                break;
-            }
-        }
-        if let Some(facts) = case.facts.as_mut() {
-            for (index, verdict) in alone {
-                if let Some(owed) = facts
-                    .expectations
-                    .iter_mut()
-                    .find(|owed| owed.index == index)
-                {
-                    owed.alone = Some(verdict);
-                }
-            }
-        }
-        case.refusal = refusal;
-        changed
-    }
-
-    /// Asks the zygote for one replay of `function` that reads the expectation
-    /// at `index` alone, and gives its verdict, or a refusal: the zygote could
-    /// not fork it, the module's process ended before its verdict came, or a
-    /// wait of the module took it before its verdict came. A replay that ends
-    /// with no verdict gives `Raises`. In place of these, it gives the error
-    /// that the replay sent, or the error of a frame that holds no message.
-    /// Also gives each stock that its undo left changed or unchecked, and adds
-    /// each line that the replay sent to `lines`. The error and each line get a
+    /// Asks the zygote for a replay of `function` that reads the expectation at
+    /// `index` alone, and gives what it sent. Each error and each line gets a
     /// row that names the expectation by its `text`.
     fn replay(
         &mut self,
@@ -578,44 +405,35 @@ impl Zygote {
         named: Option<&str>,
         index: usize,
         text: &str,
-        lines: &mut Vec<Line>,
-    ) -> (Result<Result<Verdict, Refusal>, Error>, Vec<Changed>) {
-        let row = format!("as purba read {text} alone");
-        let replay = Message::Replay {
+        changed: &mut Vec<Changed>,
+    ) -> Sent {
+        let asked = self.ask(&Message::Replay {
             function: function.to_owned(),
             case: named.map(ToOwned::to_owned),
             index,
             met: interrupt::met(),
-        };
-        if let Err(status) = self.ask(&replay) {
-            return (Ok(Err(Refusal::End(status))), Vec::new());
+        });
+        let row = format!("as purba read {text} alone");
+        let sent = self.sent(asked, changed);
+        Sent {
+            errors: sent
+                .errors
+                .into_iter()
+                .map(|error| {
+                    let rows = under(&row, error.frame());
+                    error.raised_in(Some(rows))
+                })
+                .collect(),
+            lines: sent
+                .lines
+                .into_iter()
+                .map(|line| Line {
+                    rows: Some(under(&row, line.rows.as_deref())),
+                    ..line
+                })
+                .collect(),
+            ..sent
         }
-        let Sent {
-            verdict,
-            refused,
-            taken,
-            mut errors,
-            lines: beside,
-            changed,
-            end,
-            ..
-        } = self.sent();
-        lines.extend(beside.into_iter().map(|line| Line {
-            rows: Some(under(&row, line.rows.as_deref())),
-            ..line
-        }));
-        if let Some(error) = errors.pop() {
-            let rows = under(&row, error.frame());
-            return (Err(error.raised_in(Some(rows))), changed);
-        }
-        let replayed = match (taken, refused, verdict, end) {
-            (true, _, Some(verdict), _) | (false, None, Some(verdict), _) => Ok(verdict),
-            (true, _, None, _) => Err(Refusal::Taken(text.to_owned())),
-            (false, Some(refused), _, _) => Err(Refusal::Fork(refused)),
-            (false, None, None, Ok(_)) => Ok(Verdict::Raises),
-            (false, None, None, Err(status)) => Err(Refusal::End(status)),
-        };
-        (Ok(replayed), changed)
     }
 
     /// Closes the pipe of test names, and waits for the zygote to end. Gives
@@ -639,11 +457,6 @@ impl Drop for Zygote {
     }
 }
 
-/// Whether one of `lines` says that purba asks for no replay after it.
-fn end_the_replays(lines: &[Line]) -> bool {
-    lines.iter().any(|line| line.ends_replays)
-}
-
 /// `rows`, with `row` above them.
 fn under(row: &str, rows: Option<&str>) -> String {
     rows.map_or_else(|| row.to_owned(), |rows| format!("{row}\n{rows}"))
@@ -654,11 +467,6 @@ fn pipe() -> io::Result<(OwnedFd, OwnedFd)> {
     let (read, write) = io::pipe()?;
     Ok((read.into(), write.into()))
 }
-
-/// The project error of a test whose process a wait of its module took before
-/// the process sent its facts or an error.
-const REAPED: &str = "[reaped] a wait in the module took the test's process that purba forked; \
-                      leave purba's children unwaited";
 
 #[cfg(test)]
 #[expect(
@@ -674,8 +482,10 @@ mod tests {
     use std::sync::mpsc;
     use std::time::Duration;
 
+    use purba_assertion::Verdict;
+
     use crate::Kind;
-    use crate::facts::{Expectation, Step};
+    use crate::facts::{Expectation, How, PathFault, Step};
     use crate::frame::tests::holding_no_message;
 
     #[test]
@@ -837,26 +647,6 @@ mod tests {
         (zygote, sent)
     }
 
-    /// Replays the expectation at index 1 of `test_one` on `frames`. It gives
-    /// the `Debug` text of the verdict or the error, beside each line. A replay
-    /// that waits for a frame that does not come fails the case after 10
-    /// seconds.
-    fn replay_on(frames: Vec<Vec<u8>>) -> (Result<String, String>, Vec<Line>) {
-        let (mut zygote, _sent) = zygote_on(frames, Ends::Never);
-        let (done, replayed) = mpsc::channel();
-        std::thread::spawn(move || {
-            let mut lines = Vec::new();
-            let (replayed, _) = zygote.replay("test_one", None, 1, "assert x == 1", &mut lines);
-            let verdict = replayed
-                .map(|verdict| format!("{:?}", verdict.map_err(|refused| refused.words())))
-                .map_err(|error| format!("{error:?}"));
-            drop(done.send((verdict, lines)));
-        });
-        replayed
-            .recv_timeout(Duration::from_secs(10))
-            .expect("the replay returns without a frame that does not come")
-    }
-
     /// A line with no check that charges `charges`, with `rows` under it.
     fn line(rows: Option<&str>, charges: Step) -> Line {
         Line {
@@ -868,22 +658,37 @@ mod tests {
         }
     }
 
+    /// What a replay that reads the expectation at index 1 of `test_one` sends on
+    /// `frames`. One that waits for a frame that does not come fails the case after
+    /// 10 seconds.
+    fn replay_on(frames: Vec<Vec<u8>>) -> Sent {
+        let (mut zygote, _sent) = zygote_on(frames, Ends::Never);
+        let (done, replayed) = mpsc::channel();
+        std::thread::spawn(move || {
+            let sent = zygote.replay("test_one", None, 1, "assert x == 1", &mut Vec::new());
+            drop(done.send(sent));
+        });
+        replayed
+            .recv_timeout(Duration::from_secs(10))
+            .expect("the replay returns without a frame that does not come")
+    }
+
     #[test]
     fn a_replay_keeps_what_each_line_charges_and_names_its_expectation_under_it() {
-        let frames = vec![
+        let sent = replay_on(vec![
             frame_of(&Message::Forked(0)),
             frame_of(&Message::Beside(line(Some("a row"), Step::Test))),
             frame_of(&Message::Beside(line(None, Step::Load))),
             frame_of(&Message::Verdict(Verdict::Holds)),
             frame_of(&Message::Ended(0)),
-        ];
-        let (verdict, lines) = replay_on(frames);
+        ]);
         assert_eq!(
-            verdict,
-            Ok(format!("{:?}", Ok::<_, String>(Verdict::Holds))),
+            sent.verdict,
+            Some(Verdict::Holds),
             "a replay that sends that its expectation holds reads that it holds"
         );
-        let lines: Vec<_> = lines
+        let lines: Vec<_> = sent
+            .lines
             .into_iter()
             .map(|line| (line.charges, line.rows))
             .collect();
@@ -965,14 +770,23 @@ mod tests {
     #[test]
     fn a_frame_that_holds_no_message_ends_the_replay_with_its_error() {
         let (no_message, error) = holding_no_message();
-        let (verdict, lines) = replay_on(vec![no_message]);
+        let sent = replay_on(vec![no_message]);
+        let errors: Vec<_> = sent
+            .errors
+            .iter()
+            .map(|error| format!("{error:?}"))
+            .collect();
         assert_eq!(
-            verdict,
-            Err(rowed(error)),
+            (sent.verdict, errors),
+            (None, vec![rowed(error)]),
             "the internal error, under the row of its expectation, takes the place of the \
              verdict, as it does for a case"
         );
-        assert!(lines.is_empty(), "the replay sent no line: {lines:?}");
+        assert!(
+            sent.lines.is_empty(),
+            "the replay sent no line: {:?}",
+            sent.lines
+        );
     }
 
     /// The bytes of the frame of `message`.
@@ -1099,9 +913,14 @@ mod tests {
     /// The line that `order` gives for `facts`, when a test's process with no
     /// thread alive sent them, as `Ran::outcome` holds it.
     fn forked(facts: &Facts) -> Result<Kind, String> {
-        crate::order::order(Case::of(facts.clone()), &[])
-            .own
-            .map_err(|error| format!("{error:?}"))
+        let sent = Sent {
+            facts: Some(facts.clone()),
+            ..Sent::nothing(Ok(0))
+        };
+        match outcome::first(sent, false, &Marks::default()) {
+            Next::Decided(decided) => decided.own.map_err(|error| format!("{error:?}")),
+            Next::Read(reading) => panic!("no reading is left to a replay: {reading:?}"),
+        }
     }
 
     /// The facts of a case whose call raised after its first expectation held.
@@ -1378,15 +1197,15 @@ mod tests {
 
     #[test]
     fn a_replay_that_ends_with_no_verdict_reads_as_one_that_raised() {
-        let (verdict, _) = replay_on(vec![
-            frame_of(&Message::Forked(0)),
-            frame_of(&Message::Ended(0)),
-        ]);
+        let error = "[readings-differ] assert x == 1 holds after the expectations before it, and \
+                     raises when read alone";
+        let ran = run_on(replay_of([]));
         assert_eq!(
-            verdict,
-            Ok(format!("{:?}", Ok::<_, String>(Verdict::Raises))),
+            ran.outcome,
+            Err(format!("{:?}", Error::project(error.to_owned()))),
             "a replay that exits 0 with no verdict did not read its expectation"
         );
+        drop(ran.release);
     }
 
     /// Runs the case `test_one` on `frames`, from a stand-in that ends after
@@ -1610,5 +1429,384 @@ mod tests {
              order gives, and is no refusal of the zygote"
         );
         drop(ran.release);
+    }
+
+    /// What `Zygote::run` gives for the case `test_one`, which carries `marks`,
+    /// on `frames`.
+    fn ran_on(frames: Vec<Vec<u8>>, marks: Marks<'static>) -> super::Ran {
+        let (mut zygote, _sent) = zygote_on(frames, Ends::Never);
+        let (done, ran) = mpsc::channel();
+        std::thread::spawn(move || {
+            let Gave::Ran(ran) = zygote.run("test_one", &marks) else {
+                panic!("the test runs");
+            };
+            drop(done.send(ran));
+        });
+        ran.recv_timeout(Duration::from_secs(10))
+            .expect("the run returns without a frame that does not come")
+    }
+
+    /// The frames of a case whose two expectations held in order, and of the
+    /// replay of the second one, which sends `messages`.
+    fn replay_of(messages: impl IntoIterator<Item = Message>) -> Vec<Vec<u8>> {
+        let sent = Facts {
+            expectations: vec![held_at(0), owed(held_at(1))],
+            ..held()
+        };
+        case(sent)
+            .into_iter()
+            .chain([frame_of(&Message::Forked(0))])
+            .chain(messages.into_iter().map(|message| frame_of(&message)))
+            .chain([frame_of(&Message::Ended(0))])
+            .collect()
+    }
+
+    #[test]
+    fn a_replay_that_a_wait_took_after_its_verdict_keeps_it() {
+        let ran = run_on(replay_of([
+            Message::Verdict(Verdict::Holds),
+            Message::Taken,
+        ]));
+        assert_eq!(
+            ran.outcome,
+            Ok(Kind::Passed),
+            "the verdict came before the wait took the replay, so the wait lost nothing"
+        );
+        drop(ran.release);
+    }
+
+    #[test]
+    fn a_replay_that_a_wait_took_keeps_each_verdict_before_it() {
+        let sent = Facts {
+            expectations: vec![held_at(0), owed(held_at(1)), owed(held_at(2))],
+            ..held()
+        };
+        let taken = [Message::Forked(0), Message::Taken, Message::Ended(0)];
+        let frames = case(sent)
+            .into_iter()
+            .chain(replayed(Verdict::Refused))
+            .chain(taken.iter().map(frame_of))
+            .collect();
+        let ran = run_on(frames);
+        let without_the_wait = Facts {
+            expectations: vec![
+                held_at(0),
+                Expectation {
+                    alone: Some(Verdict::Refused),
+                    ..held_at(1)
+                },
+                held_at(2),
+            ],
+            ..held()
+        };
+        assert_eq!(
+            ran.outcome,
+            forked(&without_the_wait),
+            "an assert that the replay before the wait reached beats the wait, as it beats a \
+             refused fork"
+        );
+        drop(ran.release);
+    }
+
+    #[test]
+    fn a_refused_fork_or_a_wait_decides_only_when_no_verdict_before_it_does() {
+        let ended = Message::Ended(0);
+        let taken = "[reaped] a wait in the module took the process that purba forked to read \
+                     assert x == 2 alone; leave purba's children unwaited";
+        let differs = "[readings-differ] assert x == 1 holds after the expectations before it, \
+                       and not when read alone";
+        for (first, second, gives, why) in [
+            (
+                vec![Message::Verdict(Verdict::Holds)],
+                Message::Refused(REFUSAL.to_owned()),
+                REFUSAL,
+                "no replay read the third expectation",
+            ),
+            (
+                vec![Message::Verdict(Verdict::Holds), Message::Taken],
+                Message::Taken,
+                taken,
+                "a wait took both replays, and only the first sent its verdict",
+            ),
+            (
+                vec![Message::Verdict(Verdict::Fails)],
+                Message::Taken,
+                differs,
+                "the first replay differs from the reading in order, which beats the wait",
+            ),
+        ] {
+            let replays = first.iter().chain([&ended, &second, &ended]).map(frame_of);
+            let ran = run_on(case(two_owed()).into_iter().chain(replays).collect());
+            assert_eq!(
+                ran.outcome,
+                Err(format!("{:?}", Error::project(gives.to_owned()))),
+                "{why}"
+            );
+            drop(ran.release);
+        }
+    }
+
+    #[test]
+    fn a_replay_that_sends_two_errors_gives_the_last() {
+        let error = |words: &str| Error::project(words.to_owned());
+        let ran = run_on(replay_of([
+            Message::Error(error("the first")),
+            Message::Error(error("the last")),
+        ]));
+        assert_eq!(
+            ran.outcome,
+            Err(rowed(error("the last"))),
+            "the last error that a replay sent takes the place of the outcome"
+        );
+        drop(ran.release);
+    }
+
+    #[test]
+    fn a_line_of_a_replay_comes_beside_the_outcome_of_its_case() {
+        let frames = replay_of([
+            Message::Beside(line(None, Step::Test)),
+            Message::Verdict(Verdict::Holds),
+        ]);
+        let words: Vec<_> = ran_on(frames, Marks::default())
+            .lines
+            .into_iter()
+            .map(|line| line.words)
+            .collect();
+        assert_eq!(
+            words,
+            ["a fault"],
+            "the line that the replay sent is a line of its case"
+        );
+    }
+
+    #[test]
+    fn a_replay_that_sends_an_error_drops_each_verdict_before_it() {
+        let sent = Facts {
+            path: vec![PathFault {
+                line: 3,
+                reached: None,
+                how: How::DidNotRun,
+            }],
+            expectations: vec![held_at(0), owed(held_at(1)), owed(held_at(2))],
+            ..held()
+        };
+        let frames = case(sent)
+            .into_iter()
+            .chain(replayed(Verdict::Refused))
+            .chain(replay_with(Error::project("no load".to_owned())))
+            .collect();
+        let marks = Marks {
+            suppressions: vec![("second-path", "a reason")],
+            ..Marks::default()
+        };
+        let checks: Vec<_> = ran_on(frames, marks)
+            .suppressed
+            .warnings
+            .into_iter()
+            .map(|warning| warning.check)
+            .collect();
+        assert_eq!(
+            checks,
+            ["second-path"],
+            "an assert that the first replay reached hides no warning, once the error of the \
+             second one decides the case"
+        );
+    }
+
+    #[test]
+    fn a_wait_that_took_the_tests_process_counts_only_when_it_sent_nothing() {
+        let error = || Error::project("test_one.py did not load".to_owned());
+        let reaped = "[reaped] a wait in the module took the test's process that purba forked; \
+                      leave purba's children unwaited";
+        for (sent, gives, why) in [
+            (
+                None,
+                Err(format!("{:?}", Error::project(reaped.to_owned()))),
+                "a process that sent nothing leaves only the wait to name",
+            ),
+            (
+                Some(Message::Error(error())),
+                Err(format!("{:?}", error())),
+                "the error that the process sent names its own fault",
+            ),
+            (
+                Some(passed()),
+                Ok(Kind::Passed),
+                "the facts came before the wait took the process, so the wait lost nothing",
+            ),
+        ] {
+            let frames = sent
+                .iter()
+                .chain([&Message::Taken, &Message::Ended(0)])
+                .map(frame_of)
+                .collect();
+            let ran = run_on(frames);
+            assert_eq!(ran.outcome, gives, "{why}");
+            drop(ran.release);
+        }
+    }
+
+    /// The facts of a case whose three expectations held in order, and whose
+    /// last two a replay must read alone.
+    fn two_owed() -> Facts {
+        Facts {
+            expectations: vec![held_at(0), owed(held_at(1)), owed(held_at(2))],
+            ..held_three()
+        }
+    }
+
+    #[test]
+    fn a_module_process_that_ends_after_a_verdict_is_a_refusal_only_when_an_expectation_is_left() {
+        let ending = |facts| {
+            let verdict = frame_of(&Message::Verdict(Verdict::Holds));
+            run_to_the_end(case(facts).into_iter().chain([verdict]).collect())
+        };
+        let one_owed = Facts {
+            expectations: vec![held_at(0), owed(held_at(1))],
+            ..held()
+        };
+        let end = format!("project error: {ENDED}");
+        assert_eq!(
+            ending(one_owed),
+            (Ok(Kind::Passed), Some((end.clone(), false))),
+            "each verdict came, so the end is a line of its own"
+        );
+        assert_eq!(
+            ending(two_owed()),
+            (the_end(), Some((end, true))),
+            "no replay read the third expectation, so the case does not pass"
+        );
+    }
+
+    #[test]
+    fn an_error_of_a_replay_beats_its_verdict_and_a_wait_that_took_it() {
+        let error = || Error::project("no load".to_owned());
+        for (messages, why) in [
+            (
+                [Message::Verdict(Verdict::Holds), Message::Error(error())],
+                "the error comes after a verdict",
+            ),
+            (
+                [Message::Error(error()), Message::Taken],
+                "the error names its own fault, and the wait lost nothing",
+            ),
+        ] {
+            let ran = run_on(replay_of(messages));
+            assert_eq!(ran.outcome, Err(rowed(error())), "{why}");
+            drop(ran.release);
+        }
+    }
+
+    #[test]
+    fn no_replay_follows_an_error_a_refused_fork_or_a_wait_of_a_replay() {
+        let error = || Error::project("no load".to_owned());
+        let taken = "[reaped] a wait in the module took the process that purba forked to read \
+                     assert x == 1 alone; leave purba's children unwaited";
+        for (sent, gives) in [
+            (Message::Error(error()), rowed(error())),
+            (
+                Message::Refused(REFUSAL.to_owned()),
+                format!("{:?}", Error::project(REFUSAL.to_owned())),
+            ),
+            (
+                Message::Taken,
+                format!("{:?}", Error::project(taken.to_owned())),
+            ),
+        ] {
+            let replay = [frame_of(&sent), frame_of(&Message::Ended(0))];
+            let ran = run_on(case(two_owed()).into_iter().chain(replay).collect());
+            assert_eq!(
+                ran.outcome,
+                Err(gives),
+                "purba waits for no replay of the third expectation"
+            );
+            drop(ran.release);
+        }
+    }
+
+    #[test]
+    fn a_replay_follows_a_verdict_that_differs_from_the_reading_in_order() {
+        for verdict in [Verdict::Fails, Verdict::Raises] {
+            let frames = case(two_owed())
+                .into_iter()
+                .chain(replayed(verdict))
+                .chain(replayed(Verdict::Refused))
+                .collect();
+            let refused = Facts {
+                expectations: vec![
+                    held_at(0),
+                    held_at(1),
+                    Expectation {
+                        alone: Some(Verdict::Refused),
+                        ..held_at(2)
+                    },
+                ],
+                ..held_three()
+            };
+            let ran = run_on(frames);
+            assert_eq!(
+                ran.outcome,
+                forked(&refused),
+                "an assert that the second replay reached beats the first one, which gave \
+                 {verdict:?}"
+            );
+            drop(ran.release);
+        }
+    }
+
+    #[test]
+    fn a_known_failure_turns_the_outcome_after_a_replay() {
+        let marks = Marks {
+            known_failure: Some("a reason"),
+            ..Marks::default()
+        };
+        let ran = ran_on(replay_of([Message::Verdict(Verdict::Holds)]), marks);
+        assert_eq!(
+            outcome_of(Gave::Ran(ran)),
+            Ok(Kind::KnownFailurePassed),
+            "the mark turns a case that passed, also when a replay read its expectation"
+        );
+    }
+
+    #[test]
+    fn no_replay_follows_an_error_or_an_interrupt_of_the_case() {
+        let error = || Error::project("no load".to_owned());
+        for (sent, gives) in [
+            (Message::Error(error()), Err(format!("{:?}", error()))),
+            (Message::Interrupted, Ok(Kind::Interrupted)),
+        ] {
+            let [facts, ended] = case(two_owed());
+            let ran = run_on(vec![facts, frame_of(&sent), ended]);
+            assert_eq!(ran.outcome, gives, "purba waits for no replay");
+            drop(ran.release);
+        }
+    }
+
+    #[test]
+    fn a_wait_that_took_the_tests_process_beats_the_end_of_the_modules_process() {
+        let reaped = "[reaped] a wait in the module took the test's process that purba forked; \
+                      leave purba's children unwaited";
+        assert_eq!(
+            run_to_the_end(vec![frame_of(&Message::Taken)]),
+            (
+                Err(format!("{:?}", Error::project(reaped.to_owned()))),
+                Some((format!("project error: {ENDED}"), false))
+            ),
+            "the case's line is the wait, so the end is a line of its own"
+        );
+    }
+
+    #[test]
+    fn the_end_of_the_modules_process_is_a_refusal_after_a_line_that_ends_the_replays() {
+        let ends = Line {
+            ends_replays: true,
+            ..line(None, Step::Test)
+        };
+        let [facts, _] = case(two_owed());
+        assert_eq!(
+            run_to_the_end(vec![facts, frame_of(&Message::Beside(ends))]),
+            (the_end(), Some((format!("project error: {ENDED}"), true))),
+            "no replay read the later expectations"
+        );
     }
 }

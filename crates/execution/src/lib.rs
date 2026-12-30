@@ -11,7 +11,7 @@ mod frame;
 mod hand;
 mod interrupt;
 mod mappings;
-mod order;
+mod outcome;
 mod paths;
 mod process;
 mod step;

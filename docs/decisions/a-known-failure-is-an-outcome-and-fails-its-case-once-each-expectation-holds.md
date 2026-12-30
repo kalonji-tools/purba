@@ -65,7 +65,7 @@ These tests check each line above:
 |---|---|
 | `crates/selection/tests/known_failure.rs` | the comment, its reason, each of its faults, and the comment beside `skip_if` |
 | `crates/execution/tests/hand.rs` | each kind of failed case, a case that passed, and a raise, under the mark |
-| `crates/execution/src/order.rs` | the outcomes that the mark turns, and those it leaves |
+| `crates/execution/src/outcome.rs` | the outcomes that the mark turns, and those it leaves |
 | `crates/execution/tests/interrupt_term.rs` | an interrupt that wins over the mark |
 | `crates/reporting/src/lib.rs` | the lines, the count, the exit code and the rerun |
 | `tests/known_failure.bats` | each line on the installed wheel, and the comment beside `skip_if` |

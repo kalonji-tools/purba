@@ -1,46 +1,164 @@
-//! The order that decides the outcome of a case from all that the case met:
-//! the facts that its run gathered, and what the test's process, its replays
-//! and purba's process saw besides them. It reads no Python, so the process of the test
-//! gathers the facts, and purba decides the outcome once it has read each
-//! expectation alone.
+//! The outcome of a case, and each reading that purba needs before it. From
+//! what a child of the zygote sent, [`first`] and [`Reading::gave`] name the
+//! next expectation that a replay reads alone, or give the outcome. This module
+//! reads no Python and starts no process, so its caller makes each reading.
 
 use std::ops::RangeInclusive;
 
 use purba_assertion::Verdict;
 use purba_errors::Shown;
 
-use crate::facts::{Called, Facts, How};
+use crate::facts::{Called, Facts, How, Line};
 use crate::process::{gone, lost};
-use crate::{Error, ErrorKind, Kind, Quote, SUPPRESSIBLE, Suppressed, Warning};
+use crate::{Error, ErrorKind, Kind, Marks, Quote, SUPPRESSIBLE, Suppressed, Warning};
 
-/// What a case met: its facts, and what the test's process and purba's
-/// process saw besides them.
+/// What a child of the zygote sent, up to its end: the facts of a test, the
+/// verdict of a replay, the zygote's refusal to fork it or its word that a wait
+/// of the module took it, each error that it sent or that a frame held, whether
+/// the first interrupt landed in it, and each line beside the outcome.
+/// Its end is the wait status of the child, or the wait status of the module's
+/// process, which ended first.
 #[derive(Debug)]
-pub struct Case {
-    /// The facts, when the test's call ran.
+pub struct Sent {
     pub facts: Option<Facts>,
+    pub verdict: Option<Verdict>,
+    pub refused: Option<String>,
+    pub taken: bool,
+    pub errors: Vec<Error>,
+    pub landed: bool,
+    pub lines: Vec<Line>,
+    pub end: Result<libc::c_int, libc::c_int>,
+}
+
+impl Sent {
+    /// What a child that sent nothing before its `end` gave.
+    pub const fn nothing(end: Result<libc::c_int, libc::c_int>) -> Self {
+        Self {
+            facts: None,
+            verdict: None,
+            refused: None,
+            taken: false,
+            errors: Vec::new(),
+            landed: false,
+            lines: Vec::new(),
+            end,
+        }
+    }
+}
+
+/// What purba does next for a case.
+#[derive(Debug)]
+pub enum Next<'a> {
+    /// It makes the reading, and hands what came back to `Reading::gave`.
+    Read(Box<Reading<'a>>),
+    /// It hands on the outcome.
+    Decided(Decided),
+}
+
+/// A case that waits for a replay to read one of its expectations alone.
+#[derive(Debug)]
+pub struct Reading<'a> {
+    case: Case,
+    /// The place of the expectation among those of the facts.
+    at: usize,
+    /// The index of the expectation in the module.
+    pub index: usize,
+    pub text: String,
+    marks: &'a Marks<'a>,
+}
+
+/// What the case of a test with `marks` needs next, after its process sent
+/// `sent`. `arrived` says whether an interrupt arrived as the process ran.
+pub fn first<'a>(sent: Sent, arrived: bool, marks: &'a Marks<'a>) -> Next<'a> {
+    let mut case = Case {
+        facts: sent.facts,
+        errors: sent.errors,
+        landed: sent.landed,
+        arrived,
+        end: sent.end,
+        refusal: None,
+        alone: Vec::new(),
+        lines: sent.lines,
+    };
+    if case.facts.is_none() && case.errors.is_empty() && sent.taken {
+        case.errors.push(Error::project(REAPED.to_owned()));
+    }
+    case.next(0, marks)
+}
+
+impl<'a> Reading<'a> {
+    /// What the case needs next, after the replay that read the expectation
+    /// sent `sent`.
+    ///
+    /// The first of these counts: an error, an interrupt, then the verdict or
+    /// what kept it away. A replay that ended with no verdict did not read its
+    /// expectation, so it raised.
+    pub fn gave(self, mut sent: Sent) -> Next<'a> {
+        let Self {
+            mut case,
+            at,
+            text,
+            marks,
+            ..
+        } = self;
+        case.lines.append(&mut sent.lines);
+        if let Some(error) = sent.errors.pop() {
+            case.errors.push(error);
+        } else if sent.landed {
+            case.landed = true;
+        } else {
+            match (sent.taken, sent.refused, sent.verdict, sent.end) {
+                (true, _, Some(verdict), _) | (false, None, Some(verdict), _) => {
+                    case.alone.push((at, verdict));
+                }
+                (true, _, None, _) => case.refusal = Some(Refusal::Taken(text)),
+                (false, Some(refused), _, _) => case.refusal = Some(Refusal::Fork(refused)),
+                (false, None, None, Ok(_)) => case.alone.push((at, Verdict::Raises)),
+                (false, None, None, Err(status)) => case.refusal = Some(Refusal::End(status)),
+            }
+        }
+        case.next(at + 1, marks)
+    }
+}
+
+/// The project error of a test whose process a wait of its module took before
+/// the process sent its facts or an error.
+const REAPED: &str = "[reaped] a wait in the module took the test's process that purba forked; \
+                      leave purba's children unwaited";
+
+/// What a case met: its facts, and what the test's process, its replays and
+/// purba's process saw besides them.
+#[derive(Debug)]
+struct Case {
+    /// The facts, when the test's call ran.
+    facts: Option<Facts>,
     /// Each error that the case met, in the order that purba read it: the
     /// step's own error, a panic that the hook noted, a frame that holds no
     /// message, the error of a replay.
-    pub errors: Vec<Error>,
+    errors: Vec<Error>,
     /// The first interrupt landed in the test's step, or arrived during its
     /// replays.
-    pub landed: bool,
+    landed: bool,
     /// An interrupt arrived as the case ran.
-    pub arrived: bool,
+    arrived: bool,
     /// The wait status of the test's process, or `Err` with the wait status of
     /// the module's process when it ended first.
-    pub end: Result<libc::c_int, libc::c_int>,
+    end: Result<libc::c_int, libc::c_int>,
     /// Why no replay read a later expectation alone, when purba's process
     /// refused one.
-    pub refusal: Option<Refusal>,
+    refusal: Option<Refusal>,
+    /// The verdict of each replay, beside the place of its expectation among
+    /// those of the facts.
+    alone: Vec<(usize, Verdict)>,
+    /// Each line beside the outcome, in the order that purba read it.
+    lines: Vec<Line>,
 }
 
 /// Why no replay read an expectation alone: the zygote could not fork it, the
 /// module's process ended before its verdict, or a wait of the module took it
 /// before its verdict.
 #[derive(Debug)]
-pub enum Refusal {
+enum Refusal {
     /// The words of the zygote's refusal to fork it.
     Fork(String),
     /// The wait status of the module's process.
@@ -51,7 +169,7 @@ pub enum Refusal {
 
 impl Refusal {
     /// The words of the refusal.
-    pub fn words(&self) -> String {
+    fn words(&self) -> String {
         match self {
             Self::Fork(words) => words.clone(),
             Self::End(status) => gone(*status),
@@ -64,20 +182,42 @@ impl Refusal {
 }
 
 impl Case {
-    /// The index and the text of each later expectation that a replay must
-    /// read alone. None when an error or an interrupt decides the case above
-    /// its facts, or when the module's process ended.
-    #[must_use]
-    pub fn later(&self) -> Vec<(usize, String)> {
-        match &self.facts {
-            Some(facts) if self.errors.is_empty() && !self.landed && self.end.is_ok() => facts
-                .expectations
-                .iter()
-                .filter(|expectation| expectation.replay)
-                .map(|expectation| (expectation.index, expectation.text.clone()))
-                .collect(),
-            _ => Vec::new(),
+    /// The next expectation that a replay must read alone, from the place
+    /// `from` on, or the outcome when none is left or something ended the
+    /// readings.
+    fn next<'a>(self, from: usize, marks: &'a Marks<'a>) -> Next<'a> {
+        let owed = self
+            .facts
+            .iter()
+            .filter(|_| !self.ends_the_readings())
+            .flat_map(|facts| facts.expectations.iter().enumerate().skip(from))
+            .find(|(_, expectation)| expectation.replay)
+            .map(|(at, expectation)| (at, expectation.index, expectation.text.clone()));
+        if let Some((at, index, text)) = owed {
+            return Next::Read(Box::new(Reading {
+                case: self,
+                at,
+                index,
+                text,
+                marks,
+            }));
         }
+        let decided = order(self, &marks.suppressions);
+        Next::Decided(Decided {
+            own: marked(decided.own, marks.known_failure),
+            ..decided
+        })
+    }
+
+    /// Whether purba reads no expectation of the case after what it met: an
+    /// error or an interrupt, the end of the module's process, a refusal, or a
+    /// line that says so.
+    fn ends_the_readings(&self) -> bool {
+        !self.errors.is_empty()
+            || self.landed
+            || self.end.is_err()
+            || self.refusal.is_some()
+            || self.lines.iter().any(|line| line.ends_replays)
     }
 
     /// The case of a test's process that sent `facts` and met nothing else.
@@ -90,6 +230,8 @@ impl Case {
             arrived: false,
             end: Ok(0),
             refusal: None,
+            alone: Vec::new(),
+            lines: Vec::new(),
         }
     }
 }
@@ -273,6 +415,7 @@ pub struct Decided {
     pub own: Result<Kind, Error>,
     pub suppressed: Suppressed,
     pub ended: bool,
+    pub lines: Vec<Line>,
 }
 
 /// The outcome of `case`, and each warning that `suppressions` gave. The first
@@ -312,7 +455,15 @@ pub struct Decided {
 /// each fault. The order judges each suppression of a check that execution
 /// sees only when it reaches step 5. Under step 0, 1 or 2, it still reads the
 /// facts for their warnings.
-pub fn order(mut case: Case, suppressions: &[(&str, &str)]) -> Decided {
+fn order(mut case: Case, suppressions: &[(&str, &str)]) -> Decided {
+    if case.errors.is_empty()
+        && !case.landed
+        && let Some(facts) = case.facts.as_mut()
+    {
+        for (at, verdict) in case.alone {
+            facts.expectations[at].alone = Some(verdict);
+        }
+    }
     if let (Some(facts), Err(status)) = (case.facts.as_ref(), case.end)
         && facts
             .expectations
@@ -366,6 +517,7 @@ pub fn order(mut case: Case, suppressions: &[(&str, &str)]) -> Decided {
             judged: suppressing.judged,
         },
         ended,
+        lines: case.lines,
     }
 }
 
@@ -373,7 +525,7 @@ pub fn order(mut case: Case, suppressions: &[(&str, &str)]) -> Decided {
 /// if any. Only `failed` and `passed` turn: the first to a known failure, and
 /// the second to a known failure that passed. Each other outcome and each
 /// error keeps its place.
-pub fn marked(own: Result<Kind, Error>, known_failure: Option<&str>) -> Result<Kind, Error> {
+fn marked(own: Result<Kind, Error>, known_failure: Option<&str>) -> Result<Kind, Error> {
     match (known_failure, own) {
         (Some(reason), Ok(Kind::Failed { .. })) => Ok(Kind::KnownFailure {
             reason: reason.to_owned(),
@@ -657,7 +809,7 @@ mod tests {
         }
     }
 
-    /// The record of the expectation at index 1 or 2, which no process read.
+    /// The record of the expectation at `index`, which no process read.
     fn unread(index: usize) -> Expectation {
         let text = if index == 1 {
             "assert x == 1"
@@ -667,7 +819,7 @@ mod tests {
         Expectation::unread(index, text)
     }
 
-    /// The record of the expectation at index 1 or 2, which held when the case
+    /// The record of the expectation at `index`, which held when the case
     /// read it in order, or did not.
     fn read(index: usize, held: bool) -> Expectation {
         Expectation {
@@ -676,7 +828,7 @@ mod tests {
         }
     }
 
-    /// The record of the expectation at index 1 or 2, which a replay must read
+    /// The record of the expectation at `index`, which a replay must read
     /// alone.
     fn owed(index: usize) -> Expectation {
         Expectation {
@@ -940,21 +1092,21 @@ mod tests {
 
     #[test]
     fn a_replay_is_asked_only_when_no_step_above_the_facts_decides() {
-        /// What a row checks, its case, and the index and the text of each
-        /// expectation that `later` gives.
+        /// What a row checks, its case, and the index and the text of the
+        /// expectation that the case asks for, if any.
         type Row = (&'static str, Case, Vec<(usize, String)>);
         let later = || Facts {
             expectations: vec![read(1, true), owed(2)],
             ..held()
         };
         let rows: Vec<Row> = vec![
-            // fails when: `later` gives nothing
+            // fails when: `next` asks for nothing
             (
                 "a case that met nothing",
                 Case::of(later()),
                 vec![(2, "assert check() is True".to_owned())],
             ),
-            // fails when: `later` does not read `errors`
+            // fails when: `ends_the_readings` does not read `errors`
             (
                 "a case that met an error",
                 Case {
@@ -963,7 +1115,7 @@ mod tests {
                 },
                 Vec::new(),
             ),
-            // fails when: `later` does not read `landed`
+            // fails when: `ends_the_readings` does not read `landed`
             (
                 "a case that an interrupt landed in",
                 Case {
@@ -972,7 +1124,7 @@ mod tests {
                 },
                 Vec::new(),
             ),
-            // fails when: `later` does not read `end`
+            // fails when: `ends_the_readings` does not read `end`
             (
                 "a case whose module's process ended",
                 Case {
@@ -982,9 +1134,128 @@ mod tests {
                 Vec::new(),
             ),
         ];
-        for (row, case, later) in rows {
-            assert_eq!(case.later(), later, "{row}");
+        for (row, case, asks) in rows {
+            let asked = match case.next(0, &Marks::default()) {
+                Next::Read(reading) => vec![(reading.index, reading.text)],
+                Next::Decided(_) => Vec::new(),
+            };
+            assert_eq!(asked, asks, "{row}");
         }
+    }
+
+    /// The index of each expectation that a case of `facts` asks for, as what
+    /// each of `replays` sent comes back in turn, and what the case then
+    /// decides.
+    fn readings(facts: Facts, replays: Vec<Sent>, marks: &Marks<'_>) -> (Vec<usize>, Decided) {
+        let mut replays = replays.into_iter();
+        let mut asked = Vec::new();
+        let sent = Sent {
+            facts: Some(facts),
+            ..Sent::nothing(Ok(0))
+        };
+        let mut next = first(sent, false, marks);
+        loop {
+            match next {
+                Next::Read(reading) => {
+                    asked.push(reading.index);
+                    let Some(sent) = replays.next() else {
+                        panic!("the case asks for more readings than the test holds: {asked:?}");
+                    };
+                    next = reading.gave(sent);
+                }
+                Next::Decided(decided) => return (asked, decided),
+            }
+        }
+    }
+
+    /// A replay that sent `verdict`, and ended.
+    fn replay(verdict: Verdict) -> Sent {
+        Sent {
+            verdict: Some(verdict),
+            ..Sent::nothing(Ok(0))
+        }
+    }
+
+    #[test]
+    fn the_next_expectation_comes_after_the_last_that_was_read() {
+        let facts = Facts {
+            expectations: vec![read(0, true), read(1, true), owed(2), owed(3)],
+            ..held()
+        };
+        let replays = vec![replay(Verdict::Holds), replay(Verdict::Holds)];
+        let (asked, _) = readings(facts, replays, &Marks::default());
+        assert_eq!(
+            asked,
+            [2, 3],
+            "one reading came back when the case asks for the expectation at 3"
+        );
+    }
+
+    #[test]
+    fn a_case_with_one_expectation_asks_for_no_reading() {
+        let facts = Facts {
+            expectations: vec![read(1, true)],
+            ..held()
+        };
+        let (asked, decided) = readings(facts, Vec::new(), &Marks::default());
+        assert_eq!(
+            (asked, shown(decided.own)),
+            (vec![], "passed".to_owned()),
+            "the case read its one expectation in order, so no replay owes it"
+        );
+    }
+
+    #[test]
+    fn an_error_of_a_replay_beats_an_interrupt_and_an_interrupt_drops_each_verdict() {
+        let facts = Facts {
+            path: vec![not_run(3)],
+            expectations: vec![read(1, true), owed(2), owed(3), owed(4)],
+            ..held()
+        };
+        let marks = Marks {
+            suppressions: vec![("second-path", "a reason")],
+            ..Marks::default()
+        };
+        let boom = shown(Err(internal("boom")));
+        for (errors, gives) in [
+            (vec![internal("boom")], boom.as_str()),
+            (Vec::new(), "interrupted"),
+        ] {
+            let last = Sent {
+                landed: true,
+                errors,
+                ..replay(Verdict::Holds)
+            };
+            let replays = vec![replay(Verdict::Refused), last];
+            let (asked, decided) = readings(facts.clone(), replays, &marks);
+            assert_eq!(asked, [2, 3], "no replay follows, though one is owed");
+            assert_eq!(
+                (
+                    shown(decided.own).as_str(),
+                    decided.suppressed.warnings.len()
+                ),
+                (gives, 1),
+                "an assert that the first replay reached would hide the warning, so its verdict \
+                 is dropped"
+            );
+        }
+    }
+
+    #[test]
+    fn a_wait_that_took_the_tests_process_beats_an_interrupt_that_arrived() {
+        let sent = Sent {
+            taken: true,
+            ..Sent::nothing(Ok(0))
+        };
+        let marks = Marks::default();
+        let Next::Decided(decided) = first(sent, true, &marks) else {
+            panic!("a case with no facts owes no reading");
+        };
+        assert_eq!(
+            shown(decided.own),
+            format!("project error: {REAPED}"),
+            "the process sent nothing because the wait took it, and not because of the interrupt"
+        );
     }
 
     /// The rows of steps 3 and 4, which read the form and the call.
