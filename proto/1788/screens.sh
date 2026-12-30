@@ -7,7 +7,7 @@ one() { # <words of the line> <name of the put-back> <seed>
   TMPDIR=$d/tmp PYTHONPATH=. PATH="$here/bin:$PATH" PURBA_PROTO_LOCKS=stay PURBA_PROTO_LEFT=$1 PURBA_PROTO_BACK=$2 "$purba" "test_$3.py" >"$to/$3.$1.$2.txt" 2>&1
   echo "[exit $?]" >>"$to/$3.$1.$2.txt"; chmod -R u+rwx "$d"; rm -rf "$d"
 }
-for pair in 'cannot-remove not-put-back' 'the-case-left changed-in-reading' 'way-out reading-not-undone'; do
+for pair in 'cannot-remove not-put-back' 'the-case-left changed-in-reading' 'way-out reading-not-undone' 'fix-in-the-act cause-and-step'; do
   read -r left back <<<"$pair"
   for seed in vault export report ledger; do one "$left" "$back" "$seed" & done
 done

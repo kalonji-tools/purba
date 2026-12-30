@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Reads the tables of ratings/rater<n>.md, turns each letter into its two forms with KEY.txt, and prints the means.
+# Usage: means.sh [round-2]
 set -euo pipefail
-here=$(cd "$(dirname "$0")" && pwd); cd "$here/ratings"
+here=$(cd "$(dirname "$0")/${1:-.}" && pwd); cd "$here/ratings"
 for n in 1 2 3; do
     key=$(sed -n "s/^rater$n .* = //p" "$here/KEY.txt")
     awk -F'|' -v n="$n" -v key="$key" '

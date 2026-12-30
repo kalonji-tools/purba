@@ -1,5 +1,5 @@
 test_ledger.py::test_a_ledger_totals_and_reports project error: [reading-not-undone] purba read assert ledger.report() == "1 page" alone, and cannot undo what that did to html/page in the case's temporary directory: Permission denied; change it in the act
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q --random-seed 3855341743
---random-seed 3855341743 repeats any random values of this run
+rerun 1 blocked: purba @.purba/failed.q --random-seed 2368135838
+--random-seed 2368135838 repeats any random values of this run
 [exit 4]

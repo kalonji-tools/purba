@@ -1,0 +1,6 @@
+test_export.py::test_an_export_gives_one_page passed
+test_export.py::test_an_export_gives_one_page project error: [temporary-directory-left] the case left html/page in its temporary directory /tmp/tmp.Mu8NQhEUsz/tmp/purba-SiyFUi, and purba cannot remove it: Permission denied; remove it in the act, or unlock its folder there
+1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 526181758
+--random-seed 526181758 repeats any random values of this run
+[exit 4]

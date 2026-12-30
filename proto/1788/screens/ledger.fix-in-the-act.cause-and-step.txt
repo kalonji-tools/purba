@@ -1,0 +1,5 @@
+test_ledger.py::test_a_ledger_totals_and_reports project error: [temporary-directory-changed-in-reading] assert ledger.report() == "1 page" changed the case's temporary directory as purba read it alone, and purba cannot put html/page back: Permission denied; make that change in the act
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 337529202
+--random-seed 337529202 repeats any random values of this run
+[exit 4]

@@ -1,0 +1,3 @@
+rater1 U V W X = fix-in-the-act+cause-and-step oxitest pytest way-out+reading-not-undone
+rater2 U V W X = fix-in-the-act+reading-not-undone pytest way-out+cause-and-step oxitest
+rater3 U V W X = oxitest pytest way-out+reading-not-undone fix-in-the-act+cause-and-step

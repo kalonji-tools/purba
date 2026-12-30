@@ -271,6 +271,11 @@ pub fn left(failed: &Failed, directory: &Path) -> String {
         Ok("way-out") => {
             format!("the case left {inside} in its temporary directory {whole}, and purba cannot remove it: {why}; let the test make it removable before it ends")
         }
+        Ok("fix-in-the-act") => {
+            // A folder that purba cannot list is the locked one itself.
+            let locked = if failed.0.is_dir() && fs::read_dir(&failed.0).is_err() { "it" } else { "its folder" };
+            format!("the case left {inside} in its temporary directory {whole}, and purba cannot remove it: {why}; remove it in the act, or unlock {locked} there")
+        }
         _ => format!("purba cannot remove the temporary directory of the case, {whole}: {inside}: {why}"),
     }
 }
@@ -282,6 +287,9 @@ fn not_back(failed: &Failed, directory: &Path, index: usize) -> String {
     match std::env::var("PURBA_PROTO_BACK").as_deref() {
         Ok("changed-in-reading") => format!(
             "temporary-directory-changed-in-reading|@{index}@ changed the case's temporary directory as purba read it alone, and purba cannot put {inside} back: {why}"
+        ),
+        Ok("cause-and-step") => format!(
+            "temporary-directory-changed-in-reading|@{index}@ changed the case's temporary directory as purba read it alone, and purba cannot put {inside} back: {why}; make that change in the act"
         ),
         Ok("reading-not-undone") => format!(
             "reading-not-undone|purba read @{index}@ alone, and cannot undo what that did to {inside} in the case's temporary directory: {why}; change it in the act"

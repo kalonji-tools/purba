@@ -1,6 +1,6 @@
 test_vault.py::test_a_sealed_box_keeps_its_name passed
-test_vault.py::test_a_sealed_box_keeps_its_name project error: [temporary-directory-left] purba cannot remove the temporary directory of the case, /tmp/tmp.6Rx0z8kPx4/tmp/purba-Dywp0Y: vault/key: Permission denied
+test_vault.py::test_a_sealed_box_keeps_its_name project error: [temporary-directory-left] purba cannot remove the temporary directory of the case, /tmp/tmp.2II7FbA24P/tmp/purba-RkVlzF: vault/key: Permission denied
 1 case: 1 passed; 1 project error
-rerun 1 project error: purba @.purba/failed.q --random-seed 635339542
---random-seed 635339542 repeats any random values of this run
+rerun 1 project error: purba @.purba/failed.q --random-seed 1991833097
+--random-seed 1991833097 repeats any random values of this run
 [exit 4]

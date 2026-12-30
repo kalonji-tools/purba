@@ -1,6 +1,6 @@
 test_export.py::test_an_export_gives_one_page passed
-test_export.py::test_an_export_gives_one_page project error: [temporary-directory-left] purba cannot remove the temporary directory of the case, /tmp/tmp.mDtvPc1OgH/tmp/purba-AqA6b3: html/page: Permission denied
+test_export.py::test_an_export_gives_one_page project error: [temporary-directory-left] purba cannot remove the temporary directory of the case, /tmp/tmp.Ljt6HKJWrU/tmp/purba-HQ4ZH5: html/page: Permission denied
 1 case: 1 passed; 1 project error
-rerun 1 project error: purba @.purba/failed.q --random-seed 2961275408
---random-seed 2961275408 repeats any random values of this run
+rerun 1 project error: purba @.purba/failed.q --random-seed 691008287
+--random-seed 691008287 repeats any random values of this run
 [exit 4]
