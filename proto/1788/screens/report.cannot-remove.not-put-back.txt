@@ -1,0 +1,6 @@
+test_report.py::test_a_report_follows_each_sale project error: [temporary-directory-not-put-back] purba cannot put the case's temporary directory back after it read assert ledger.report() == "1 page" alone: html/page: Permission denied
+test_report.py::test_a_report_follows_each_sale project error: [temporary-directory-left] purba cannot remove the temporary directory of the case, /tmp/tmp.CakV16Gqfp/tmp/purba-FyhObV: html/page: Permission denied
+1 case: 1 blocked; 2 project errors
+rerun 1 blocked, 1 project error: purba @.purba/failed.q --random-seed 777695751
+--random-seed 777695751 repeats any random values of this run
+[exit 4]

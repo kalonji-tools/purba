@@ -213,7 +213,10 @@ impl First {
         // The rating runs a put-back that fails where a folder is locked, since a
         // folder that another user owns needs that user.
         let locks = match std::env::var_os("PURBA_PROTO_LOCKS") {
-            Some(_) => Locks::Stay,
+            Some(_) => {
+                unlock_as(&copy_of(&self.directory), &self.directory);
+                Locks::Stay
+            }
             None => Locks::Open,
         };
         let done = empty(&self.directory, locks)
@@ -228,6 +231,19 @@ impl First {
         *NOT_BACK.lock().unwrap_or_else(PoisonError::into_inner) =
             Some(not_back(&failed, &self.directory, text));
         false
+    }
+}
+
+/// Unlocks each folder of `directory` that has the mode that the act gave it, as
+/// the first copy `copy` shows it. A folder that only a reader locked then stands
+/// for one that another user owns. Only the rating calls this.
+fn unlock_as(copy: &Path, directory: &Path) {
+    let mode = |path: &Path| path.symlink_metadata().ok().filter(Metadata::is_dir).map(|is| is.mode());
+    if mode(copy).is_some() && mode(copy) == mode(directory) {
+        drop(fs::set_permissions(directory, Permissions::from_mode(0o700)));
+        for entry in fs::read_dir(copy).into_iter().flatten().flatten() {
+            unlock_as(&entry.path(), &directory.join(entry.file_name()));
+        }
     }
 }
 

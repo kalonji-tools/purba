@@ -1,0 +1,8 @@
+#!/bin/sh
+# A stand-in for a container that runs as root: `docker run -v <folder>:/out <image>` leaves
+# <folder>/html/page as such a container does, so that the user of the tests cannot remove it.
+# `docker run -v <folder>:/out <image> clean` removes it, as root could.
+out=${3%%:*}/html
+[ -d "$out" ] && chmod 700 "$out"
+if [ "$5" = clean ]; then rm -rf "$out"; exit; fi
+mkdir -p "$out" && echo "1 page" >"$out/page" && chmod 500 "$out"

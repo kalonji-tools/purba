@@ -1,0 +1,6 @@
+test_report.py::test_a_report_follows_each_sale project error: [reading-not-undone] purba read assert ledger.report() == "1 page" alone, and cannot undo what that did to html/page in the case's temporary directory: Permission denied; change it in the act
+test_report.py::test_a_report_follows_each_sale project error: [temporary-directory-left] the case left html/page in its temporary directory /tmp/tmp.P82uHgnRC9/tmp/purba-busEuB, and purba cannot remove it: Permission denied; let the test make it removable before it ends
+1 case: 1 blocked; 2 project errors
+rerun 1 blocked, 1 project error: purba @.purba/failed.q --random-seed 2147028294
+--random-seed 2147028294 repeats any random values of this run
+[exit 4]

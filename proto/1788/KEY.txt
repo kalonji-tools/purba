@@ -1,0 +1,3 @@
+rater1 U V W X Y = oxitest cannot-remove+not-put-back pytest the-case-left+changed-in-reading way-out+reading-not-undone
+rater2 U V W X Y = the-case-left+reading-not-undone pytest way-out+not-put-back cannot-remove+changed-in-reading oxitest
+rater3 U V W X Y = pytest way-out+changed-in-reading cannot-remove+reading-not-undone oxitest the-case-left+not-put-back
