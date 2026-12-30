@@ -50,7 +50,7 @@ tests/**                        build  -scripts  -lint-rust   lint-scripts  -lin
 /LANDSCAPE.md                  -build  -scripts   lint-rust  -lint-scripts   lint-docs
 /.cargo/deny.toml              -build  -scripts   lint-rust  -lint-scripts  -lint-docs
 /.cargo/check-prose.deny.toml  -build  -scripts   lint-rust   lint-scripts  -lint-docs
-/prek.toml                     -build  -scripts  -lint-rust   lint-scripts  -lint-docs
+/prek.toml                     -build   scripts  -lint-rust   lint-scripts  -lint-docs
 /.editorconfig                 -build  -scripts  -lint-rust   lint-scripts  -lint-docs
 /.shellcheckrc                 -build  -scripts  -lint-rust   lint-scripts  -lint-docs
 docs/**                        -build  -scripts  -lint-rust  -lint-scripts  -lint-docs

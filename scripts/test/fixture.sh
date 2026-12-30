@@ -80,6 +80,7 @@
 # `report` writes an annotation on a runner and plain text everywhere else, so a
 # test that leaves the variable alone reads a different message in CI. A tool
 # can print a different line when FORCE_COLOR is set, and no workflow sets it.
+# prek leaves out each hook that SKIP or PREK_SKIP names.
 isolate() {
   local names
   local -a handed
@@ -94,7 +95,7 @@ isolate() {
   export GIT_CEILING_DIRECTORIES="${BATS_TEST_TMPDIR}"
   export GIT_AUTHOR_NAME=writer GIT_AUTHOR_EMAIL=writer@example.invalid
   export GIT_COMMITTER_NAME=writer GIT_COMMITTER_EMAIL=writer@example.invalid
-  unset GITHUB_ACTIONS PURBA_REPORT FORCE_COLOR
+  unset GITHUB_ACTIONS PURBA_REPORT FORCE_COLOR SKIP PREK_SKIP
 }
 
 make_repo() {
