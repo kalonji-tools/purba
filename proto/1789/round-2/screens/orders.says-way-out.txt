@@ -1,0 +1,16 @@
+test_orders.py::test_a_sent_order_goes_to_done passed
+test_orders.py::test_a_sent_order_goes_to_done project error: [file-changed-in-tree] the case made done/order-1.json, an
+d removed inbox/order-1.json: do this in a temporary directory, or put each file back in the act
+1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 2127493428
+--random-seed 2127493428 repeats any random values of this run
+[exit 4]
+
+[the same file again, in the same folder]
+test_orders.py::test_a_sent_order_goes_to_done raised: FileNotFoundError: [Errno 2] No such file or directory: 'inbox/or
+der-1.json' -> 'done/order-1.json'
+    raised in send() at shop/orders.py:6
+1 case: 1 raised
+rerun 1 raised: purba @.purba/failed.q --random-seed 1477985760
+--random-seed 1477985760 repeats any random values of this run
+[exit 4]

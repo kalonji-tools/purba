@@ -1,0 +1,17 @@
+test_thumbs.py::test_draw_says_how_many_it_drew passed
+test_thumbs.py::test_draw_says_how_many_it_drew project error: [file-changed-in-tree] the case made cache/thumb-00.txt,
+cache/thumb-01.txt, cache/thumb-02.txt and 37 more: write them in a temporary directory, or remove them in the act
+1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 293372706
+--random-seed 293372706 repeats any random values of this run
+[exit 4]
+
+[the same file again, in the same folder]
+test_thumbs.py::test_draw_says_how_many_it_drew passed
+test_thumbs.py::test_draw_says_how_many_it_drew project error: [file-changed-in-tree] the case changed cache/thumb-00.tx
+t, cache/thumb-01.txt, cache/thumb-02.txt and 37 more: change copies in a temporary directory, or put them back in the a
+ct
+1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 4004313878
+--random-seed 4004313878 repeats any random values of this run
+[exit 4]

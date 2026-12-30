@@ -142,6 +142,26 @@ fn words(clauses: &[(&str, String, bool)]) -> String {
         .map(|(how, names, _)| format!("{how} {names}"))
         .collect();
     let said = format!("the case {}", said.join(", and "));
+    let new = match (form.as_str(), clauses) {
+        ("temporary-only", [("made", _, false)]) => Some("write it"),
+        ("temporary-only", [("made", _, true)]) => Some("write them"),
+        ("temporary-only", [("changed", _, false)]) => Some("change a copy"),
+        ("temporary-only", [("changed", _, true)]) => Some("change copies"),
+        ("temporary-only", [("removed", _, false)]) => Some("remove a copy"),
+        ("temporary-only", [("removed", _, true)]) => Some("remove copies"),
+        ("temporary-only", _) => Some("do this"),
+        ("put-back-first", [("made", _, false)]) => Some("delete it, then write it"),
+        ("put-back-first", [("made", _, true)]) => Some("delete them, then write them"),
+        ("put-back-first", [("changed", _, false)]) => Some("put it back, then change a copy"),
+        ("put-back-first", [("changed", _, true)]) => Some("put them back, then change copies"),
+        ("put-back-first", [("removed", _, false)]) => Some("put it back, then remove a copy"),
+        ("put-back-first", [("removed", _, true)]) => Some("put them back, then remove copies"),
+        ("put-back-first", _) => Some("undo this, then do it"),
+        _ => None,
+    };
+    if let Some(new) = new {
+        return format!("{said}: {new} in a temporary directory");
+    }
     if form != "says-way-out" {
         return said;
     }

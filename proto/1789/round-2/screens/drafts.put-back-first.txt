@@ -1,0 +1,16 @@
+test_drafts.py::test_a_discarded_draft_is_gone passed
+test_drafts.py::test_a_discarded_draft_is_gone project error: [file-changed-in-tree] the case removed drafts/old.txt: pu
+t it back, then remove a copy in a temporary directory
+1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 3501201916
+--random-seed 3501201916 repeats any random values of this run
+[exit 4]
+
+[the same file again, in the same folder]
+test_drafts.py::test_a_discarded_draft_is_gone raised: FileNotFoundError: [Errno 2] No such file or directory: 'drafts/o
+ld.txt'
+    raised in discard() at shop/drafts.py:7
+1 case: 1 raised
+rerun 1 raised: purba @.purba/failed.q --random-seed 2394076592
+--random-seed 2394076592 repeats any random values of this run
+[exit 4]

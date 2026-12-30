@@ -1,0 +1,51 @@
+================================================= test session starts ==================================================
+platform linux -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0
+rootdir: /tmp/tmp.keS9yxIaQp/shop
+configfile: pyproject.toml
+collected 1 item
+
+test_drafts.py .                                                                                                 [100%]
+
+================================================== 1 passed in 0.08s ===================================================
+[exit 0]
+
+[the same file again, in the same folder]
+================================================= test session starts ==================================================
+platform linux -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0
+rootdir: /tmp/tmp.keS9yxIaQp/shop
+configfile: pyproject.toml
+collected 1 item
+
+test_drafts.py F                                                                                                 [100%]
+
+======================================================= FAILURES =======================================================
+____________________________________________ test_a_discarded_draft_is_gone ____________________________________________
+
+    def test_a_discarded_draft_is_gone() -> None:
+>       left = discard("old.txt")
+               ^^^^^^^^^^^^^^^^^^
+
+test_drafts.py:5:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+shop/drafts.py:7: in discard
+    (FOLDER / name).unlink()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = PosixPath('drafts/old.txt'), missing_ok = False
+
+    def unlink(self, missing_ok=False):
+        """
+        Remove this file or link.
+        If the path is a directory, use rmdir() instead.
+        """
+        try:
+>           os.unlink(self)
+E           FileNotFoundError: [Errno 2] No such file or directory: 'drafts/old.txt'
+
+/home/snregales/.local/share/uv/python/cpython-3.14.4-linux-x86_64-gnu/lib/python3.14/pathlib/__init__.py:1042: FileNotF
+oundError
+=============================================== short test summary info ================================================
+FAILED test_drafts.py::test_a_discarded_draft_is_gone - FileNotFoundError: [Errno 2] No such file or directory: 'drafts/
+old.txt'
+================================================== 1 failed in 0.23s ===================================================
+[exit 1]

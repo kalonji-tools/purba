@@ -1,0 +1,31 @@
+collected 1 item
+
+
+════════════════════════════════════════════════════════════════════════════════════════════════════
+  1 passed
+════════════════════════════════════════════════════════════════════════════════════════════════════
+  tip   1 assertions without messages  (--tips to expand)
+════════════════════════════════════════════════════════════════════════════════════════════════════
+[exit 0]
+
+[the same file again, in the same folder]
+collected 1 item
+
+ ERROR  test_a_sent_order_goes_to_done 158.6ms
+      ┌ /home/snregales/.local/share/uv/python/cpython-3.14.4-linux-x86_64-gnu/lib/python3.14/pathlib/__init__.py:1076
+      │
+      │  os.rename(self, target)
+      │
+      │  trace
+      │    /tmp/tmp.mEtSE0Gb11/shop/test_orders.py:5 in test_a_sent_order_goes_to_done
+      │      folder = send("order-1.json")
+      │
+      │    /tmp/tmp.mEtSE0Gb11/shop/shop/orders.py:6 in send
+      │      sent = order.rename(Path("done", name))
+      │
+      └ FileNotFoundError: [Errno 2] No such file or directory: 'inbox/order-1.json' -> 'done/order-1.json'
+
+════════════════════════════════════════════════════════════════════════════════════════════════════
+  1 error
+════════════════════════════════════════════════════════════════════════════════════════════════════
+[exit 1]

@@ -1,0 +1,56 @@
+================================================= test session starts ==================================================
+platform linux -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0
+rootdir: /tmp/tmp.a4ZHHJTFAM/shop
+configfile: pyproject.toml
+collected 1 item
+
+test_orders.py .                                                                                                 [100%]
+
+================================================== 1 passed in 0.07s ===================================================
+[exit 0]
+
+[the same file again, in the same folder]
+================================================= test session starts ==================================================
+platform linux -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0
+rootdir: /tmp/tmp.a4ZHHJTFAM/shop
+configfile: pyproject.toml
+collected 1 item
+
+test_orders.py F                                                                                                 [100%]
+
+======================================================= FAILURES =======================================================
+____________________________________________ test_a_sent_order_goes_to_done ____________________________________________
+
+    def test_a_sent_order_goes_to_done() -> None:
+>       folder = send("order-1.json")
+                 ^^^^^^^^^^^^^^^^^^^^
+
+test_orders.py:5:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+shop/orders.py:6: in send
+    sent = order.rename(Path("done", name))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = PosixPath('inbox/order-1.json'), target = PosixPath('done/order-1.json')
+
+    def rename(self, target):
+        """
+        Rename this path to the target path.
+
+        The target path may be absolute or relative. Relative paths are
+        interpreted relative to the current working directory, *not* the
+        directory of the Path object.
+
+        Returns the new Path instance pointing to the target path.
+        """
+>       os.rename(self, target)
+E       FileNotFoundError: [Errno 2] No such file or directory: 'inbox/order-1.json' -> 'done/order-1.json'
+
+/home/snregales/.local/share/uv/python/cpython-3.14.4-linux-x86_64-gnu/lib/python3.14/pathlib/__init__.py:1076: FileNotF
+oundError
+=============================================== short test summary info ================================================
+FAILED test_orders.py::test_a_sent_order_goes_to_done - FileNotFoundError: [Errno 2] No such file or directory: 'inbox/o
+rder-1.json' -> 'done/order-1.json'
+================================================== 1 failed in 0.23s ===================================================
+[exit 1]

@@ -1,0 +1,31 @@
+collected 1 item
+
+
+════════════════════════════════════════════════════════════════════════════════════════════════════
+  1 passed
+════════════════════════════════════════════════════════════════════════════════════════════════════
+  tip   1 assertions without messages  (--tips to expand)
+════════════════════════════════════════════════════════════════════════════════════════════════════
+[exit 0]
+
+[the same file again, in the same folder]
+collected 1 item
+
+ ERROR  test_a_discarded_draft_is_gone 156.1ms
+      ┌ /home/snregales/.local/share/uv/python/cpython-3.14.4-linux-x86_64-gnu/lib/python3.14/pathlib/__init__.py:1042
+      │
+      │  os.unlink(self)
+      │
+      │  trace
+      │    /tmp/tmp.ry8l07WXKo/shop/test_drafts.py:5 in test_a_discarded_draft_is_gone
+      │      left = discard("old.txt")
+      │
+      │    /tmp/tmp.ry8l07WXKo/shop/shop/drafts.py:7 in discard
+      │      (FOLDER / name).unlink()
+      │
+      └ FileNotFoundError: [Errno 2] No such file or directory: 'drafts/old.txt'
+
+════════════════════════════════════════════════════════════════════════════════════════════════════
+  1 error
+════════════════════════════════════════════════════════════════════════════════════════════════════
+[exit 1]

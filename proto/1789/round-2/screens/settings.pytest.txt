@@ -1,0 +1,36 @@
+================================================= test session starts ==================================================
+platform linux -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0
+rootdir: /tmp/tmp.qzlxRJwQ6a/shop
+configfile: pyproject.toml
+collected 2 items
+
+test_settings.py ..                                                                                              [100%]
+
+================================================== 2 passed in 0.09s ===================================================
+[exit 0]
+
+[the same file again, in the same folder]
+================================================= test session starts ==================================================
+platform linux -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0
+rootdir: /tmp/tmp.qzlxRJwQ6a/shop
+configfile: pyproject.toml
+collected 2 items
+
+test_settings.py F.                                                                                              [100%]
+
+======================================================= FAILURES =======================================================
+___________________________________________ test_the_theme_is_light_at_first ___________________________________________
+
+    def test_the_theme_is_light_at_first() -> None:
+        got = theme()
+>       assert got == "light"
+E       AssertionError: assert 'dark' == 'light'
+E
+E         - light
+E         + dark
+
+test_settings.py:6: AssertionError
+=============================================== short test summary info ================================================
+FAILED test_settings.py::test_the_theme_is_light_at_first - AssertionError: assert 'dark' == 'light'
+============================================= 1 failed, 1 passed in 0.17s ==============================================
+[exit 1]

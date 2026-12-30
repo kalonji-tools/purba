@@ -60,3 +60,15 @@ What the raters say of the form that leads:
 All three also missed the line of the code that wrote the file, or said that no line warns of the next run. No form of this round prints either.
 
 **Limits.** The screens and the imports name pytest, oxitest and purba, so only the three forms of purba are blind. The session of rater 2 had notes about purba, and it says that they hold no preference among the letters. The three raters are one model with one prompt.
+
+## Round 2
+
+[`round-2/`](round-2) holds its tests, its prompt, its key and its screens. `blind.sh <folder> <venv> <venv> 2` builds its blind folders. The person agreed to its three forms on 2026-12-30, in the agent's session.
+
+| form | a file that the case made | changed | removed |
+|---|---|---|---|
+| `says-way-out` | `write it in a temporary directory, or remove it in the act` | `change a copy in a temporary directory, or put it back in the act` | no advice |
+| `temporary-only` | `write it in a temporary directory` | `change a copy in a temporary directory` | `remove a copy in a temporary directory` |
+| `put-back-first` | `delete it, then write it in a temporary directory` | `put it back, then change a copy in a temporary directory` | `put it back, then remove a copy in a temporary directory` |
+
+Two things differ from round 1. `test_drafts.py` removes a file. And each rater runs each file two times in one folder, since round 1 found that the second run meets what the first one left.

@@ -1,0 +1,3 @@
+rater1 U V W X Y = put-back-first says-way-out temporary-only oxitest pytest
+rater2 U V W X Y = put-back-first temporary-only says-way-out pytest oxitest
+rater3 U V W X Y = says-way-out oxitest temporary-only pytest put-back-first
