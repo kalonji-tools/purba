@@ -50,7 +50,7 @@ One kind of frame carries each such line.
 **Downside:**
 
 - **purba links two more crates, `postcard` and `cobs`.**
-- **The types of assertion and of fixtures that a frame carries derive serde too.** They are `Verdict`, `Try`, `Swallowed` and `Changed`.
+- **The types of assertion and of fixtures that a frame carries derive serde too.** They are `Verdict`, `Reads`, `Try`, `Swallowed` and `Changed`.
 - **One person publishes `postcard`.** Only `frame` calls it.
 - **The next version of `postcard`, 2.0, is a release candidate.**
 - **`postcard` writes the kind of a message as [a number](https://postcard.jamesmunns.com/wire-format.html).** So a damaged frame can read as another message.
