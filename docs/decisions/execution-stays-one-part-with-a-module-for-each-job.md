@@ -9,7 +9,7 @@ No title on `main` says which code of execution holds each job, or whether execu
 | fact | source |
 |---|---|
 | of the 26 commits on the source of execution from `d4921d8d` to `dc065418`, 5 changed a file that decides an outcome, and each of them changed another job of execution too; none of the 13 `fix` commits among the 26 changed such a file | [`issuecomment-8181019507.md` L335-L360](../evidence/execution-stays-one-part-with-a-module-for-each-job/shape-decision/issuecomment-8181019507.md) |
-| `forked.rs` holds the code of each forked process, and 8 of the 10 `fix` commits from its start to `c565c0bb` changed it | [`issuecomment-8163126728.md` L3](../evidence/execution-stays-one-part-with-a-module-for-each-job/jobs-review/issuecomment-8163126728.md) |
+| `forked.rs` held the code of each forked process, and 8 of the 10 `fix` commits from its start to `c565c0bb` changed it | [`issuecomment-8163126728.md` L3](../evidence/execution-stays-one-part-with-a-module-for-each-job/jobs-review/issuecomment-8163126728.md) |
 | execution held 9,470 of the 28,072 lines of the crates' source at `c565c0bb` | [`issuecomment-8163126728.md` L44](../evidence/execution-stays-one-part-with-a-module-for-each-job/jobs-review/issuecomment-8163126728.md) |
 | reporting says which outcomes are failures, and turns the counts of `purba-errors` into the exit code | [`reporting/src/lib.rs` L246, L416 at `dc065418`](https://github.com/kalonji-tools/purba/blob/dc065418/crates/reporting/src/lib.rs?plain=1#L246), [`errors/src/lib.rs` L288-L301 at `dc065418`](https://github.com/kalonji-tools/purba/blob/dc065418/crates/errors/src/lib.rs?plain=1#L288-L301) |
 | three prototypes each kept the pids of a run in a place of their own | [`death.rs` L43-L47 at 9a95e4ba](../evidence/execution-stays-one-part-with-a-module-for-each-job/process-prototypes/death.rs), [`limit.rs` L36-L49 at `b623e9de`](../evidence/execution-stays-one-part-with-a-module-for-each-job/process-prototypes/limit.rs), [`shared.rs` L182-L189 at `ccef3219`](../evidence/execution-stays-one-part-with-a-module-for-each-job/process-prototypes/shared.rs) |
@@ -24,10 +24,10 @@ The table holds the first criterion of each round, and one more criterion for th
 |---|---|---|
 | how surely a mistake in a check of the watch shows by itself | the watch orders its own calls | 4.00 (4 4 4) |
 | | a list holds each check, and says which steps it covers | 3.67 (3 4 4) |
-| | the worker orders the calls, as on `main` | 2.00 (2 2 2) |
+| | the worker orders the calls, as at `dc065418` | 2.00 (2 2 2) |
 | how surely a reader knows which file a request changes | a module takes the name of its job | 4.00 (4 4 4) |
 | | a module takes the name of its process | 3.00 (3 3 3) |
-| | the files of `main` | 2.67 (2 3 3) |
+| | the files of `dc065418` | 2.67 (2 3 3) |
 | how surely a test shows the behaviour that its name says | a test calls the whole run | 4.33 (4 5 4) |
 | | a test takes each step itself, as on `main` | 2.67 (3 2 3) |
 | how easily a test reaches a moment in the middle of a run | a test calls the whole run | 2.67 (3 3 2) |
@@ -36,10 +36,10 @@ The table holds the first criterion of each round, and one more criterion for th
 ## Considered Options
 
 - **The decision of an outcome becomes a part of its own.** Each of the 5 commits that changed a file that decides an outcome changed another job of execution too.
-- **Execution keeps the files of `main`.** `forked.rs` then keeps the code of each forked process. Most `fix` commits in the table changed that file.
+- **Execution keeps the files of `dc065418`.** `forked.rs` then keeps the code of each forked process. Most `fix` commits in the table changed that file.
 - **A module takes the name of a process of the run.** What each process needs, such as the fork and the wait, then has no plain home.
 - **Each job owns its processes, as in the prototypes.** Three prototypes each kept the pids of a run in a place of their own.
-- **The worker orders each call of the watch, as on `main`.** A step that forgets a check then compiles. In the rating, no test failed on such a step.
+- **The worker orders each call of the watch, as at `dc065418`.** A step that forgets a check then compiles. In the rating, no test failed on such a step.
 - **A list holds each check of the watch, and each check says which steps it covers.** One list has one order, so an order that differs for one step does not fit it.
 - **Fixtures holds the task of an async case, as in the prototype.** Fixtures then calls the test.
 - **Execution hides the text of a pass, so it owns `passed-output`.** Execution and reporting then both say which outcomes count against the run, so a new kind of outcome changes both parts.
@@ -64,7 +64,7 @@ Each job sits in one module, so a change to a job starts there.
 | `frame` | each message between two processes | |
 
 - **One module owns each process of a run.** `process` holds the only list of pids. It forks, signals and ends each holder, the zygote and each test's process. It does the same for each process that reads an expectation alone, and for each process that holds a `Shared` stock. It forks the guard, and holds the code that the guard runs.
-- **The watch orders its own calls.** The [worker](../../CONTEXT.md#worker) makes one call around each step of a case. So a new check of the watch changes no line of the worker.
+- **The watch orders its own calls.** The [worker](../../CONTEXT.md#worker) makes one call around each step of a case. So a new check that needs only these steps changes no line of the worker.
 - **The worker holds the task of an async case.** Fixtures gives it each input and each undo as a step. So a sync case and an async case take one path, and fixtures never calls the test.
 - **The tests of execution call `hand`.** `Purba::zygote` and `Zygote::run` become private. `attach` stays public, for a test that runs Python before a run.
 - **The part that uses the value of a dial owns the dial.** So `cases-at-once`, `timeout` and `random-seed` belong to execution, `pythonpath` belongs to assertion, and `passed-output` belongs to reporting.
@@ -100,6 +100,9 @@ These records hold the rest of the shape:
 
 `mise run lint:rust` runs clippy over each target. It refuses a fork, a signal to another process or a wait outside the module `process`, by the functions of `libc` that `.cargo/clippy.toml` lists.
 It misses a function that the list omits, and a call under its own `#[expect]`. The reviewer looks for both.
+
+The code of each check is private to `watch`. So the compiler refuses each call of a check from another module, except through a function that `watch` makes public.
+It accepts a step that the worker runs with no call of the watch. The reviewer looks for one.
 
 No command checks the place of another job yet.
 [Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds the rest.
