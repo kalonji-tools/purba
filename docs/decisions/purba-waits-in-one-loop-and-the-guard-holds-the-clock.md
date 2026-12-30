@@ -29,7 +29,7 @@ Each probe ran on Linux. `stuck.py` set a time limit of 1 s, and `replays.py` se
 
 ## Decision Outcome
 
-**Reach:** `crates/**`
+**Reach:** `crates/**` `/.cargo/clippy.toml`
 
 **Area:** execution
 
@@ -54,8 +54,18 @@ The loop wakes for whatever comes first: a frame of any case, the end of a proce
 
 ## Confirmation
 
-No command checks it yet.
-[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds it.
+`mise run test:wheel` runs these tests in `tests/zygote.bats`:
+
+- `a zygote that dies ends its case, though a process that the test forked runs on` gives the loop the end of a process, and then a frame, while the pipe stays open.
+- `a load that exits stops its module, though a process that it forked runs on` gives the loop the end of a process, and no frame.
+
+`mise run test:rust` runs `an_interrupt_ends_the_wait_once_though_no_frame_comes` in `crates/execution/src/run.rs`, which gives the loop an interrupt and no frame.
+It also runs `crates/execution/tests/interrupt_replay_arrived.rs`, where an interrupt arrives while a replay runs.
+
+`mise run lint:rust` refuses a call of `poll` outside the loop. It misses `select`, and each other function that waits for a descriptor. The reviewer looks for one.
+
+No command checks the clock of the guard yet, or a replay beside an earlier case that runs.
+[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds them.
 
 [What shape, design and architecture does execution take, once the open questions of this map are decided?](https://github.com/kalonji-tools/purba/issues/1785) decided this record.
 [Are the cases of a module side by side worth building, once execution follows their rules?](https://github.com/kalonji-tools/purba/issues/1812) and [Do the candidates for the time limit of a test hold?](https://github.com/kalonji-tools/purba/issues/1897) built the two prototypes.

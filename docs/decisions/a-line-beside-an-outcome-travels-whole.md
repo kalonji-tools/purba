@@ -62,7 +62,7 @@ One kind of frame carries each such line.
 - `each_message_reads_back_as_itself` writes each message as a frame, and reads it back as itself.
 - `a_frame_that_holds_no_message_reads_as_an_internal_error` reads a frame with a byte left over, and other frames that hold no message.
 
-It also runs these tests in `crates/execution/src/zygote.rs`:
+It also runs these tests in `crates/execution/src/run.rs`:
 
 - `a_line_says_itself_whether_purba_asks_for_a_replay_after_it` sends a line that ends the replays, and one that does not.
 - `a_replay_keeps_what_each_line_charges_and_names_its_expectation_under_it` sends a line that charges the test, and one that charges the module.

@@ -54,7 +54,7 @@ From what purba knows of a case, the module `outcome` names the reading that it 
 - `a_case_with_one_expectation_asks_for_no_reading` gives it a case that needs no replay.
 - `an_error_of_a_replay_beats_an_interrupt_and_an_interrupt_drops_each_verdict` gives it an error and an interrupt at once, and then the interrupt alone.
 
-In `crates/execution/src/zygote.rs`, each test whose name starts with `a_replay_that_` sends the frames of a replay, and checks what its case or the next one gives.
+In `crates/execution/src/run.rs`, each test whose name starts with `a_replay_that_` sends the frames of a replay, and checks what its case or the next one gives.
 
 The compiler refuses a loop that never gives anything back to the module.
 
