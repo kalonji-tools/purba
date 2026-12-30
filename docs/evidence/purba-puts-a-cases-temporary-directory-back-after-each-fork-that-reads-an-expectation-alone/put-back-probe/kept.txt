@@ -1,0 +1,82 @@
+== main, on ext2/ext3
+test_kept.py::test_the_time_of_the_last_change passed
+test_kept.py::test_the_time_of_the_last_change_in_the_first_fork passed
+test_kept.py::test_the_time_of_the_birth passed
+test_kept.py::test_the_inode_numbers_of_five_files passed
+test_kept.py::test_an_extended_attribute passed
+test_kept.py::test_the_time_of_the_last_change_with_no_second_expectation passed
+test_kept.py::test_a_descriptor_of_the_directory passed
+test_kept.py::test_a_descriptor_of_a_folder_in_the_directory passed
+8 cases: 8 passed
+== build, on ext2/ext3
+test_kept.py::test_the_time_of_the_last_change failed
+    assert (path.stat().st_ctime_ns == was) is True
+      expected  is True
+      reading   False
+test_kept.py::test_the_time_of_the_last_change_in_the_first_fork failed
+    assert (path.stat().st_ctime_ns == was) is True
+      expected  is True
+      reading   False
+test_kept.py::test_the_time_of_the_birth failed
+    assert (birth(path) == was) is True
+      expected  is True
+      reading   False
+test_kept.py::test_the_inode_numbers_of_five_files failed
+    assert (inodes(box) == was) is True
+      expected  is True
+      reading   False
+test_kept.py::test_an_extended_attribute failed
+    assert os.listxattr(path) == ["user.note"]
+      expected  ['user.note']
+      reading   []
+test_kept.py::test_the_time_of_the_last_change_with_no_second_expectation passed
+test_kept.py::test_a_descriptor_of_the_directory passed
+test_kept.py::test_a_descriptor_of_a_folder_in_the_directory failed
+    assert os.listdir(folder) == ["in"]
+      expected  ['in']
+      reading   []
+8 cases: 2 passed, 6 failed
+rerun 6 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 1
+== main, on tmpfs
+test_kept.py::test_the_time_of_the_last_change passed
+test_kept.py::test_the_time_of_the_last_change_in_the_first_fork passed
+test_kept.py::test_the_time_of_the_birth passed
+test_kept.py::test_the_inode_numbers_of_five_files passed
+test_kept.py::test_an_extended_attribute passed
+test_kept.py::test_the_time_of_the_last_change_with_no_second_expectation passed
+test_kept.py::test_a_descriptor_of_the_directory passed
+test_kept.py::test_a_descriptor_of_a_folder_in_the_directory passed
+8 cases: 8 passed
+== build, on tmpfs
+test_kept.py::test_the_time_of_the_last_change failed
+    assert (path.stat().st_ctime_ns == was) is True
+      expected  is True
+      reading   False
+test_kept.py::test_the_time_of_the_last_change_in_the_first_fork failed
+    assert (path.stat().st_ctime_ns == was) is True
+      expected  is True
+      reading   False
+test_kept.py::test_the_time_of_the_birth failed
+    assert (birth(path) == was) is True
+      expected  is True
+      reading   False
+test_kept.py::test_the_inode_numbers_of_five_files failed
+    assert (inodes(box) == was) is True
+      expected  is True
+      reading   False
+test_kept.py::test_an_extended_attribute failed
+    assert os.listxattr(path) == ["user.note"]
+      expected  ['user.note']
+      reading   []
+test_kept.py::test_the_time_of_the_last_change_with_no_second_expectation passed
+test_kept.py::test_a_descriptor_of_the_directory passed
+test_kept.py::test_a_descriptor_of_a_folder_in_the_directory failed
+    assert os.listdir(folder) == ["in"]
+      expected  ['in']
+      reading   []
+8 cases: 2 passed, 6 failed
+rerun 6 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 1

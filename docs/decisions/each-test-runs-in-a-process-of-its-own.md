@@ -62,7 +62,7 @@ A crash ends one test, and not the run.
   A replay that ends with no reading counts as one that raised. One that its time limit stopped makes its case `timed out` instead. A replay whose reading reaches an assert gives a project error, and runs on to the end of its test. It writes nothing to stdout or stderr, since the case already wrote the test's output once.
 - **A case that holds, at the first expectation, a file descriptor that it opened gets a replay for each later expectation too.** [A case that holds a file descriptor it opened reads its later expectations by replay](a-case-that-holds-a-file-descriptor-it-opened-reads-its-later-expectations-by-replay.md#decision-outcome) holds why.
 - **A case that holds, at the first expectation, a shared mapping that it made gets a replay for each later expectation too.** [A case that holds a shared mapping it made reads its later expectations by replay](a-case-that-holds-a-shared-mapping-it-made-reads-its-later-expectations-by-replay.md#decision-outcome) holds why.
-- **After each fork that reads an expectation alone, execution puts the case's temporary directory back.** A case whose directory execution cannot copy gets a replay for each later expectation instead. [purba puts a case's temporary directory back after each fork that reads an expectation alone](purba-puts-a-cases-temporary-directory-back-after-each-fork-that-reads-an-expectation-alone.md#decision-outcome) holds why.
+- **After each fork that reads an expectation alone, execution puts the case's temporary directory back.** A case with a live child gets no put-back. Any other case whose directory execution cannot copy gets a replay for each later expectation instead. [purba puts a case's temporary directory back after each fork that reads an expectation alone](purba-puts-a-cases-temporary-directory-back-after-each-fork-that-reads-an-expectation-alone.md#decision-outcome) holds why.
 - **purba decides the outcome of each case, after its last replay.** The test's process sends the facts of its case.
 - **A module's process that ends before a replay of a case sends its reading counts for the case as a refused fork.** [The kinds record](a-failures-kind-is-what-the-part-that-first-sees-it-observes.md#decision-outcome) places it in the order of the case's line. Each line that names the end says how the process ended: `the module's process died by SIGKILL`. No later test of the module runs. Each one prints as blocked by that end. When tests of the module are left, one line of the module names the end, unless the line of the case names it.
 - **purba adds to a test only what the test names, a temporary directory, seeds, `PYTHONHASHSEED`, three streams, and what the next item names.** [A test's stdout and stderr are never a terminal, and its stdin is empty, until it calls the debugger](a-tests-stdout-and-stderr-are-never-a-terminal-and-its-stdin-is-empty.md#decision-outcome) holds the streams. Each case and each replay gets a temporary directory of its own. [purba checks a stock's undo, gives each case a temporary directory of its own, and watches the tree](purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md#decision-outcome) and [a replay runs to the end of its test and undoes each stock, and what it leaves is a breach of its case](a-replay-runs-to-the-end-of-its-test-and-undoes-each-stock-and-what-it-leaves-is-a-breach-of-its-case.md#decision-outcome) hold the temporary directory. [purba seeds `random` in each case, and a replay and a reader draw what their case drew](purba-seeds-random-in-each-case-and-a-replay-and-a-reader-draw-what-their-case-drew.md#decision-outcome) and [purba seeds each generator that a test leaves unseeded](purba-seeds-each-generator-that-a-test-leaves-unseeded.md#decision-outcome) hold the seeds and `PYTHONHASHSEED`.
@@ -81,17 +81,17 @@ sequenceDiagram
   loop each selected test
     purba->>zygote: the test's name
     zygote->>test: fork
-    alt no Python thread alive, no file descriptor that the case opened, no shared mapping that it made, and a temporary directory that execution copied, at the first expectation
+    alt no Python thread alive, no file descriptor that the case opened, no shared mapping that it made, and a live child or a temporary directory that execution copied, at the first expectation
       loop each expectation after the first
         test->>alone: fork, at the first expectation
         alone->>test: what it read, as its exit code
-        test->>test: put the case's temporary directory back
+        test->>test: put the case's temporary directory back, when no child of the case lives
       end
     end
     test->>purba: the facts of the case, then the error of each thread
     test->>zygote: ends
     zygote->>purba: how the test's process ended
-    opt a Python thread alive, a file descriptor that the case opened, a shared mapping that it made, or a temporary directory that execution cannot copy, at the first expectation
+    opt a Python thread alive, a file descriptor that the case opened, a shared mapping that it made, or no live child and a temporary directory that execution cannot copy, at the first expectation
       loop each expectation after the first
         purba->>zygote: a replay of the test, for that expectation
         zygote->>replay: fork

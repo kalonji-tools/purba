@@ -1,0 +1,7 @@
+shape build: the median of 11 runs in ms, then the least and the most
+small main 53 48 56
+small build 55 46 63
+many main 74 69 83
+many build 141 136 147
+large main 656 536 2915
+large build 862 720 3802
