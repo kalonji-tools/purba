@@ -1,0 +1,3 @@
+rater1 V W X Y Z L1 L2 L3 L4 L5 L6 = failures pytest count passed oxitest both pytest-older says oxitest-older newer silent
+rater2 V W X Y Z L1 L2 L3 L4 L5 L6 = oxitest passed pytest failures count newer oxitest-older silent says pytest-older both
+rater3 V W X Y Z L1 L2 L3 L4 L5 L6 = pytest count oxitest passed failures both oxitest-older silent pytest-older says newer

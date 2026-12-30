@@ -237,6 +237,7 @@ pub fn run_with(
             (step.into_folder(), Default::default())
         }
     };
+    same_seed(&root, arguments)?; // PROTOTYPE (#1912)
     let dials = match dials(settings) {
         Ok(dials) => dials,
         Err(errors) => return refused(&file, errors, report),
@@ -272,6 +273,35 @@ pub fn run_with(
     Ok(report.finish_with_rerun(FAILED)?)
 }
 
+/// PROTOTYPE (#1912): refuses `@.purba/failed.q` with a seed other than the one of the run
+/// that wrote the file. `PURBA_PROTO_STALE` picks the words, and without it nothing is refused.
+fn same_seed(root: &Path, arguments: &[String]) -> Result<(), Error> {
+    let Ok(form) = std::env::var("PURBA_PROTO_STALE") else {
+        return Ok(());
+    };
+    let kept = fs::read_to_string(root.join(".purba/failed.seed"));
+    let (Some(given), Ok(kept)) = (GIVEN.get(), kept) else {
+        return Ok(());
+    };
+    let names = arguments.iter().skip(1).any(|query| query.contains("@.purba/failed.q"));
+    if !names || kept.trim() == given.to_string() {
+        return Ok(());
+    }
+    let then = match form.as_str() {
+        "newer" => format!(": pass --random-seed {kept} to run those"),
+        "both" => format!(
+            ": pass --random-seed {kept} to run those, or give the id of a test in place of @{FAILED} to keep {given}"
+        ),
+        _ => String::new(),
+    };
+    Err(Error::Environment(vec![format!(
+        "{FAILED} holds the failures of another run, with --random-seed {kept}, not {given}{then}"
+    )]))
+}
+
+/// PROTOTYPE (#1912): the seed that the tester gave.
+static GIVEN: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
+
 /// Writes `failures` under `root` as one query to `.purba/failed.q`, beside a
 /// `.gitignore` of `*`, or removes the file when there is no failure. `code`
 /// is the exit code of a run that the error of either stops.
@@ -293,6 +323,8 @@ fn record(root: &Path, failures: &[String], code: u8) -> Result<(), Error> {
     fs::create_dir_all(&folder)
         .and_then(|()| fs::write(folder.join(".gitignore"), "*\n"))
         .and_then(|()| fs::write(&file, format!("{}\n", purba_selection::any_of(failures))))
+        // PROTOTYPE (#1912): the file and its seed are two writes.
+        .and_then(|()| fs::write(folder.join("failed.seed"), purba_execution::run_seed().to_string()))
         .map_err(|error| Error::Unwritten { error, code })
 }
 
@@ -431,7 +463,7 @@ fn hand(
                 tests,
             } => report.ended(&path.display(), &error, named, &tests),
             Handed::LoadThread(path, error) => report.error(&path.display(), &error),
-            Handed::TestThread(test, error) => report.error(&test, &error),
+            Handed::TestThread(test, error) => report.under_case(&test, &error),
             Handed::Blocked(test, words) => report.blocked(&test, words),
             Handed::Unreached(_) => {
                 report.unreached();
@@ -489,6 +521,7 @@ fn seeded(arguments: &[String]) -> Result<Vec<String>, Error> {
         seed = Some(read(&given, "PURBA_RANDOM_SEED", then)?);
     }
     if let Some(seed) = seed {
+        let _ = GIVEN.set(seed);
         purba_execution::give_seed(seed);
     }
     let query = kept.iter().skip(1).map(|query| {

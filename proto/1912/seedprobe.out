@@ -1,0 +1,602 @@
+######## failures: one failed, one passed with an error
+$ purba
+tests/loguru/test_add_option_format.py::test_format::message_field passed
+tests/loguru/test_add_option_format.py::test_format::no_field passed
+tests/loguru/test_add_option_format.py::test_format::level_twice passed
+tests/loguru/test_add_option_format.py::test_format::level_attributes passed
+tests/loguru/test_add_option_format.py::test_format::function_format passed
+tests/loguru/test_add_option_format.py::test_format::function_reads_the_record passed
+tests/loguru/test_add_option_format.py::test_progressive_format failed
+    assert writer.read() == ("[DEBUG] Start: ....\n" "[DEBUG] End\n")
+      expected  '[DEBUG] Start: ....\n[DEBUG] End\n'
+      reading   '[DEBUG] Start: .....\n[DEBUG] End\n'
+tests/loguru/test_add_option_format.py::test_function_format_without_exception passed
+tests/loguru/test_add_option_format.py::test_function_format_with_exception passed
+tests/loguru/test_add_option_format.py::test_invalid_format::minus_one passed
+tests/loguru/test_add_option_format.py::test_invalid_format::a_float passed
+tests/loguru/test_add_option_format.py::test_invalid_format::an_object passed
+tests/loguru/test_add_option_format.py::test_invalid_markups::red_left_open passed
+tests/loguru/test_add_option_format.py::test_invalid_markups::red_closed_unopened passed
+tests/loguru/test_add_option_format.py::test_invalid_markups::level_closed_before_opened passed
+tests/loguru/test_add_option_format.py::test_invalid_markups::bare_closing_tag passed
+tests/loguru/test_add_option_format.py::test_invalid_markups::unknown_tag passed
+tests/loguru/test_add_option_format.py::test_markup_in_field::colorized passed
+tests/loguru/test_add_option_format.py::test_markup_in_field::not_colorized passed
+tests/loguru/test_add_option_format.py::test_invalid_format_builtin passed
+tests/test_shelf.py::test_a_new_shelf_has_two_books passed
+tests/test_shelf.py::test_a_lent_book_is_out passed
+tests/test_shelf.py::test_a_lent_book_is_out project error: Open.discard raised RuntimeError: dictionary changed size du
+ring iteration
+    raised in close() at shop/shelf.py:14
+22 cases: 21 passed, 1 failed; 1 project error
+rerun 1 failed: purba @.purba/failed.q --random-seed 2617548130
+--random-seed 2617548130 repeats any random values of this run
+[exit 1 after 0 s]
+######## failures: only the passed one with an error
+$ purba
+tests/loguru/test_add_option_format.py::test_format::message_field passed
+tests/loguru/test_add_option_format.py::test_format::no_field passed
+tests/loguru/test_add_option_format.py::test_format::level_twice passed
+tests/loguru/test_add_option_format.py::test_format::level_attributes passed
+tests/loguru/test_add_option_format.py::test_format::function_format passed
+tests/loguru/test_add_option_format.py::test_format::function_reads_the_record passed
+tests/loguru/test_add_option_format.py::test_progressive_format passed
+tests/loguru/test_add_option_format.py::test_function_format_without_exception passed
+tests/loguru/test_add_option_format.py::test_function_format_with_exception passed
+tests/loguru/test_add_option_format.py::test_invalid_format::minus_one passed
+tests/loguru/test_add_option_format.py::test_invalid_format::a_float passed
+tests/loguru/test_add_option_format.py::test_invalid_format::an_object passed
+tests/loguru/test_add_option_format.py::test_invalid_markups::red_left_open passed
+tests/loguru/test_add_option_format.py::test_invalid_markups::red_closed_unopened passed
+tests/loguru/test_add_option_format.py::test_invalid_markups::level_closed_before_opened passed
+tests/loguru/test_add_option_format.py::test_invalid_markups::bare_closing_tag passed
+tests/loguru/test_add_option_format.py::test_invalid_markups::unknown_tag passed
+tests/loguru/test_add_option_format.py::test_markup_in_field::colorized passed
+tests/loguru/test_add_option_format.py::test_markup_in_field::not_colorized passed
+tests/loguru/test_add_option_format.py::test_invalid_format_builtin passed
+tests/test_shelf.py::test_a_new_shelf_has_two_books passed
+tests/test_shelf.py::test_a_lent_book_is_out passed
+tests/test_shelf.py::test_a_lent_book_is_out project error: Open.discard raised RuntimeError: dictionary changed size du
+ring iteration
+    raised in close() at shop/shelf.py:14
+22 cases: 22 passed; 1 project error
+rerun: purba --random-seed 1200716455
+--random-seed 1200716455 repeats any random values of this run
+[exit 4 after 0 s]
+######## failures: that one, and a file that does not parse
+$ purba
+tests/test_new.py project error: SyntaxError: Expected a parameter or the end of the parameter list
+tests/loguru/test_add_option_format.py::test_format::message_field passed
+tests/loguru/test_add_option_format.py::test_format::no_field passed
+tests/loguru/test_add_option_format.py::test_format::level_twice passed
+tests/loguru/test_add_option_format.py::test_format::level_attributes passed
+tests/loguru/test_add_option_format.py::test_format::function_format passed
+tests/loguru/test_add_option_format.py::test_format::function_reads_the_record passed
+tests/loguru/test_add_option_format.py::test_progressive_format passed
+tests/loguru/test_add_option_format.py::test_function_format_without_exception passed
+tests/loguru/test_add_option_format.py::test_function_format_with_exception passed
+tests/loguru/test_add_option_format.py::test_invalid_format::minus_one passed
+tests/loguru/test_add_option_format.py::test_invalid_format::a_float passed
+tests/loguru/test_add_option_format.py::test_invalid_format::an_object passed
+tests/loguru/test_add_option_format.py::test_invalid_markups::red_left_open passed
+tests/loguru/test_add_option_format.py::test_invalid_markups::red_closed_unopened passed
+tests/loguru/test_add_option_format.py::test_invalid_markups::level_closed_before_opened passed
+tests/loguru/test_add_option_format.py::test_invalid_markups::bare_closing_tag passed
+tests/loguru/test_add_option_format.py::test_invalid_markups::unknown_tag passed
+tests/loguru/test_add_option_format.py::test_markup_in_field::colorized passed
+tests/loguru/test_add_option_format.py::test_markup_in_field::not_colorized passed
+tests/loguru/test_add_option_format.py::test_invalid_format_builtin passed
+tests/test_shelf.py::test_a_new_shelf_has_two_books passed
+tests/test_shelf.py::test_a_lent_book_is_out passed
+tests/test_shelf.py::test_a_lent_book_is_out project error: Open.discard raised RuntimeError: dictionary changed size du
+ring iteration
+    raised in close() at shop/shelf.py:14
+22 cases: 22 passed; 2 project errors
+rerun: purba --random-seed 3203819731
+--random-seed 3203819731 repeats any random values of this run
+[exit 4 after 0 s]
+######## count: one failed, one passed with an error
+$ purba
+tests/loguru/test_add_option_format.py::test_format::message_field passed
+tests/loguru/test_add_option_format.py::test_format::no_field passed
+tests/loguru/test_add_option_format.py::test_format::level_twice passed
+tests/loguru/test_add_option_format.py::test_format::level_attributes passed
+tests/loguru/test_add_option_format.py::test_format::function_format passed
+tests/loguru/test_add_option_format.py::test_format::function_reads_the_record passed
+tests/loguru/test_add_option_format.py::test_progressive_format failed
+    assert writer.read() == ("[DEBUG] Start: ....\n" "[DEBUG] End\n")
+      expected  '[DEBUG] Start: ....\n[DEBUG] End\n'
+      reading   '[DEBUG] Start: .....\n[DEBUG] End\n'
+tests/loguru/test_add_option_format.py::test_function_format_without_exception passed
+tests/loguru/test_add_option_format.py::test_function_format_with_exception passed
+tests/loguru/test_add_option_format.py::test_invalid_format::minus_one passed
+tests/loguru/test_add_option_format.py::test_invalid_format::a_float passed
+tests/loguru/test_add_option_format.py::test_invalid_format::an_object passed
+tests/loguru/test_add_option_format.py::test_invalid_markups::red_left_open passed
+tests/loguru/test_add_option_format.py::test_invalid_markups::red_closed_unopened passed
+tests/loguru/test_add_option_format.py::test_invalid_markups::level_closed_before_opened passed
+tests/loguru/test_add_option_format.py::test_invalid_markups::bare_closing_tag passed
+tests/loguru/test_add_option_format.py::test_invalid_markups::unknown_tag passed
+tests/loguru/test_add_option_format.py::test_markup_in_field::colorized passed
+tests/loguru/test_add_option_format.py::test_markup_in_field::not_colorized passed
+tests/loguru/test_add_option_format.py::test_invalid_format_builtin passed
+tests/test_shelf.py::test_a_new_shelf_has_two_books passed
+tests/test_shelf.py::test_a_lent_book_is_out passed
+tests/test_shelf.py::test_a_lent_book_is_out project error: Open.discard raised RuntimeError: dictionary changed size du
+ring iteration
+    raised in close() at shop/shelf.py:14
+22 cases: 21 passed, 1 failed; 1 project error
+rerun 1 failed, 1 project error: purba @.purba/failed.q --random-seed 1868313376
+--random-seed 1868313376 repeats any random values of this run
+[exit 1 after 0 s]
+######## count: only the passed one with an error
+$ purba
+tests/loguru/test_add_option_format.py::test_format::message_field passed
+tests/loguru/test_add_option_format.py::test_format::no_field passed
+tests/loguru/test_add_option_format.py::test_format::level_twice passed
+tests/loguru/test_add_option_format.py::test_format::level_attributes passed
+tests/loguru/test_add_option_format.py::test_format::function_format passed
+tests/loguru/test_add_option_format.py::test_format::function_reads_the_record passed
+tests/loguru/test_add_option_format.py::test_progressive_format passed
+tests/loguru/test_add_option_format.py::test_function_format_without_exception passed
+tests/loguru/test_add_option_format.py::test_function_format_with_exception passed
+tests/loguru/test_add_option_format.py::test_invalid_format::minus_one passed
+tests/loguru/test_add_option_format.py::test_invalid_format::a_float passed
+tests/loguru/test_add_option_format.py::test_invalid_format::an_object passed
+tests/loguru/test_add_option_format.py::test_invalid_markups::red_left_open passed
+tests/loguru/test_add_option_format.py::test_invalid_markups::red_closed_unopened passed
+tests/loguru/test_add_option_format.py::test_invalid_markups::level_closed_before_opened passed
+tests/loguru/test_add_option_format.py::test_invalid_markups::bare_closing_tag passed
+tests/loguru/test_add_option_format.py::test_invalid_markups::unknown_tag passed
+tests/loguru/test_add_option_format.py::test_markup_in_field::colorized passed
+tests/loguru/test_add_option_format.py::test_markup_in_field::not_colorized passed
+tests/loguru/test_add_option_format.py::test_invalid_format_builtin passed
+tests/test_shelf.py::test_a_new_shelf_has_two_books passed
+tests/test_shelf.py::test_a_lent_book_is_out passed
+tests/test_shelf.py::test_a_lent_book_is_out project error: Open.discard raised RuntimeError: dictionary changed size du
+ring iteration
+    raised in close() at shop/shelf.py:14
+22 cases: 22 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 649388568
+--random-seed 649388568 repeats any random values of this run
+[exit 4 after 0 s]
+######## count: that one, and a file that does not parse
+$ purba
+tests/test_new.py project error: SyntaxError: Expected a parameter or the end of the parameter list
+tests/loguru/test_add_option_format.py::test_format::message_field passed
+tests/loguru/test_add_option_format.py::test_format::no_field passed
+tests/loguru/test_add_option_format.py::test_format::level_twice passed
+tests/loguru/test_add_option_format.py::test_format::level_attributes passed
+tests/loguru/test_add_option_format.py::test_format::function_format passed
+tests/loguru/test_add_option_format.py::test_format::function_reads_the_record passed
+tests/loguru/test_add_option_format.py::test_progressive_format passed
+tests/loguru/test_add_option_format.py::test_function_format_without_exception passed
+tests/loguru/test_add_option_format.py::test_function_format_with_exception passed
+tests/loguru/test_add_option_format.py::test_invalid_format::minus_one passed
+tests/loguru/test_add_option_format.py::test_invalid_format::a_float passed
+tests/loguru/test_add_option_format.py::test_invalid_format::an_object passed
+tests/loguru/test_add_option_format.py::test_invalid_markups::red_left_open passed
+tests/loguru/test_add_option_format.py::test_invalid_markups::red_closed_unopened passed
+tests/loguru/test_add_option_format.py::test_invalid_markups::level_closed_before_opened passed
+tests/loguru/test_add_option_format.py::test_invalid_markups::bare_closing_tag passed
+tests/loguru/test_add_option_format.py::test_invalid_markups::unknown_tag passed
+tests/loguru/test_add_option_format.py::test_markup_in_field::colorized passed
+tests/loguru/test_add_option_format.py::test_markup_in_field::not_colorized passed
+tests/loguru/test_add_option_format.py::test_invalid_format_builtin passed
+tests/test_shelf.py::test_a_new_shelf_has_two_books passed
+tests/test_shelf.py::test_a_lent_book_is_out passed
+tests/test_shelf.py::test_a_lent_book_is_out project error: Open.discard raised RuntimeError: dictionary changed size du
+ring iteration
+    raised in close() at shop/shelf.py:14
+22 cases: 22 passed; 2 project errors
+rerun 1 project error: purba @.purba/failed.q --random-seed 2942186645
+--random-seed 2942186645 repeats any random values of this run
+[exit 4 after 0 s]
+######## passed: one failed, one passed with an error
+$ purba
+tests/loguru/test_add_option_format.py::test_format::message_field passed
+tests/loguru/test_add_option_format.py::test_format::no_field passed
+tests/loguru/test_add_option_format.py::test_format::level_twice passed
+tests/loguru/test_add_option_format.py::test_format::level_attributes passed
+tests/loguru/test_add_option_format.py::test_format::function_format passed
+tests/loguru/test_add_option_format.py::test_format::function_reads_the_record passed
+tests/loguru/test_add_option_format.py::test_progressive_format failed
+    assert writer.read() == ("[DEBUG] Start: ....\n" "[DEBUG] End\n")
+      expected  '[DEBUG] Start: ....\n[DEBUG] End\n'
+      reading   '[DEBUG] Start: .....\n[DEBUG] End\n'
+tests/loguru/test_add_option_format.py::test_function_format_without_exception passed
+tests/loguru/test_add_option_format.py::test_function_format_with_exception passed
+tests/loguru/test_add_option_format.py::test_invalid_format::minus_one passed
+tests/loguru/test_add_option_format.py::test_invalid_format::a_float passed
+tests/loguru/test_add_option_format.py::test_invalid_format::an_object passed
+tests/loguru/test_add_option_format.py::test_invalid_markups::red_left_open passed
+tests/loguru/test_add_option_format.py::test_invalid_markups::red_closed_unopened passed
+tests/loguru/test_add_option_format.py::test_invalid_markups::level_closed_before_opened passed
+tests/loguru/test_add_option_format.py::test_invalid_markups::bare_closing_tag passed
+tests/loguru/test_add_option_format.py::test_invalid_markups::unknown_tag passed
+tests/loguru/test_add_option_format.py::test_markup_in_field::colorized passed
+tests/loguru/test_add_option_format.py::test_markup_in_field::not_colorized passed
+tests/loguru/test_add_option_format.py::test_invalid_format_builtin passed
+tests/test_shelf.py::test_a_new_shelf_has_two_books passed
+tests/test_shelf.py::test_a_lent_book_is_out passed
+tests/test_shelf.py::test_a_lent_book_is_out project error: Open.discard raised RuntimeError: dictionary changed size du
+ring iteration
+    raised in close() at shop/shelf.py:14
+22 cases: 21 passed, 1 failed; 1 project error
+rerun 1 failed, 1 passed with a project error: purba @.purba/failed.q --random-seed 904906237
+--random-seed 904906237 repeats any random values of this run
+[exit 1 after 0 s]
+######## passed: only the passed one with an error
+$ purba
+tests/loguru/test_add_option_format.py::test_format::message_field passed
+tests/loguru/test_add_option_format.py::test_format::no_field passed
+tests/loguru/test_add_option_format.py::test_format::level_twice passed
+tests/loguru/test_add_option_format.py::test_format::level_attributes passed
+tests/loguru/test_add_option_format.py::test_format::function_format passed
+tests/loguru/test_add_option_format.py::test_format::function_reads_the_record passed
+tests/loguru/test_add_option_format.py::test_progressive_format passed
+tests/loguru/test_add_option_format.py::test_function_format_without_exception passed
+tests/loguru/test_add_option_format.py::test_function_format_with_exception passed
+tests/loguru/test_add_option_format.py::test_invalid_format::minus_one passed
+tests/loguru/test_add_option_format.py::test_invalid_format::a_float passed
+tests/loguru/test_add_option_format.py::test_invalid_format::an_object passed
+tests/loguru/test_add_option_format.py::test_invalid_markups::red_left_open passed
+tests/loguru/test_add_option_format.py::test_invalid_markups::red_closed_unopened passed
+tests/loguru/test_add_option_format.py::test_invalid_markups::level_closed_before_opened passed
+tests/loguru/test_add_option_format.py::test_invalid_markups::bare_closing_tag passed
+tests/loguru/test_add_option_format.py::test_invalid_markups::unknown_tag passed
+tests/loguru/test_add_option_format.py::test_markup_in_field::colorized passed
+tests/loguru/test_add_option_format.py::test_markup_in_field::not_colorized passed
+tests/loguru/test_add_option_format.py::test_invalid_format_builtin passed
+tests/test_shelf.py::test_a_new_shelf_has_two_books passed
+tests/test_shelf.py::test_a_lent_book_is_out passed
+tests/test_shelf.py::test_a_lent_book_is_out project error: Open.discard raised RuntimeError: dictionary changed size du
+ring iteration
+    raised in close() at shop/shelf.py:14
+22 cases: 22 passed; 1 project error
+rerun 1 passed with a project error: purba @.purba/failed.q --random-seed 4221118977
+--random-seed 4221118977 repeats any random values of this run
+[exit 4 after 0 s]
+######## passed: that one, and a file that does not parse
+$ purba
+tests/test_new.py project error: SyntaxError: Expected a parameter or the end of the parameter list
+tests/loguru/test_add_option_format.py::test_format::message_field passed
+tests/loguru/test_add_option_format.py::test_format::no_field passed
+tests/loguru/test_add_option_format.py::test_format::level_twice passed
+tests/loguru/test_add_option_format.py::test_format::level_attributes passed
+tests/loguru/test_add_option_format.py::test_format::function_format passed
+tests/loguru/test_add_option_format.py::test_format::function_reads_the_record passed
+tests/loguru/test_add_option_format.py::test_progressive_format passed
+tests/loguru/test_add_option_format.py::test_function_format_without_exception passed
+tests/loguru/test_add_option_format.py::test_function_format_with_exception passed
+tests/loguru/test_add_option_format.py::test_invalid_format::minus_one passed
+tests/loguru/test_add_option_format.py::test_invalid_format::a_float passed
+tests/loguru/test_add_option_format.py::test_invalid_format::an_object passed
+tests/loguru/test_add_option_format.py::test_invalid_markups::red_left_open passed
+tests/loguru/test_add_option_format.py::test_invalid_markups::red_closed_unopened passed
+tests/loguru/test_add_option_format.py::test_invalid_markups::level_closed_before_opened passed
+tests/loguru/test_add_option_format.py::test_invalid_markups::bare_closing_tag passed
+tests/loguru/test_add_option_format.py::test_invalid_markups::unknown_tag passed
+tests/loguru/test_add_option_format.py::test_markup_in_field::colorized passed
+tests/loguru/test_add_option_format.py::test_markup_in_field::not_colorized passed
+tests/loguru/test_add_option_format.py::test_invalid_format_builtin passed
+tests/test_shelf.py::test_a_new_shelf_has_two_books passed
+tests/test_shelf.py::test_a_lent_book_is_out passed
+tests/test_shelf.py::test_a_lent_book_is_out project error: Open.discard raised RuntimeError: dictionary changed size du
+ring iteration
+    raised in close() at shop/shelf.py:14
+22 cases: 22 passed; 2 project errors
+rerun 1 passed with a project error: purba @.purba/failed.q --random-seed 3102255594
+--random-seed 3102255594 repeats any random values of this run
+[exit 4 after 0 s]
+######## pytest: one failed, one passed with an error
+$ pytest
+================================================= test session starts ==================================================
+platform linux -- Python 3.12.15, pytest-9.2.0, pluggy-1.7.0
+Using --randomly-seed=1954541215
+rootdir: /tmp/tmp.CSPOSZZ8hb/pytest
+configfile: pyproject.toml
+testpaths: tests
+plugins: randomly-5.1.0
+collected 22 items
+
+tests/loguru/test_add_option_format.py ......F.............                                                      [ 90%]
+tests/test_shelf.py ..E                                                                                          [100%]
+
+======================================================== ERRORS ========================================================
+_____________________________________ ERROR at teardown of test_a_lent_book_is_out _____________________________________
+
+    @pytest.fixture
+    def shelf():
+        shelf = Shelf()
+        yield shelf
+>       shelf.close()
+
+tests/test_shelf.py:10:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <shop.shelf.Shelf object at 0x70db9f898dd0>
+
+    def close(self) -> None:
+        """Takes each book back."""
+>       for book in self.out:
+                    ^^^^^^^^
+E       RuntimeError: dictionary changed size during iteration
+
+shop/shelf.py:14: RuntimeError
+======================================================= FAILURES =======================================================
+_______________________________________________ test_progressive_format ________________________________________________
+
+writer = <function writer.<locals>.w at 0x70db9f8c7b00>
+
+    def test_progressive_format(writer):
+        def formatter(record):
+            fmt = "[{level.name}] {message}"
+            if "noend" not in record["extra"]:
+                fmt += "\n"
+            return fmt
+
+        logger.add(writer, format=formatter)
+        logger.bind(noend=True).debug("Start: ")
+        for _ in range(5):
+            logger.opt(raw=True).debug(".")
+        logger.opt(raw=True).debug("\n")
+        logger.debug("End")
+>       assert writer.read() == ("[DEBUG] Start: ....\n" "[DEBUG] End\n")
+E       AssertionError: assert '[DEBUG] Star...[DEBUG] End\n' == '[DEBUG] Star...[DEBUG] End\n'
+E
+E         - [DEBUG] Start: ....
+E         + [DEBUG] Start: .....
+E         ?                +
+E           [DEBUG] End
+
+tests/loguru/test_add_option_format.py:36: AssertionError
+=============================================== short test summary info ================================================
+FAILED tests/loguru/test_add_option_format.py::test_progressive_format - AssertionError: assert '[DEBUG] Star...[DEBUG]
+End\n' == '[DEBUG] Star...[DEBUG] End\n'
+ERROR tests/test_shelf.py::test_a_lent_book_is_out - RuntimeError: dictionary changed size during iteration
+======================================== 1 failed, 21 passed, 1 error in 0.16s =========================================
+[exit 1 after 0 s]
+######## pytest: only the passed one with an error
+$ pytest
+================================================= test session starts ==================================================
+platform linux -- Python 3.12.15, pytest-9.2.0, pluggy-1.7.0
+Using --randomly-seed=4049978824
+rootdir: /tmp/tmp.CSPOSZZ8hb/pytest
+configfile: pyproject.toml
+testpaths: tests
+plugins: randomly-5.1.0
+collected 22 items
+
+tests/loguru/test_add_option_format.py ....................                                                      [ 90%]
+tests/test_shelf.py ..E                                                                                          [100%]
+
+======================================================== ERRORS ========================================================
+_____________________________________ ERROR at teardown of test_a_lent_book_is_out _____________________________________
+
+    @pytest.fixture
+    def shelf():
+        shelf = Shelf()
+        yield shelf
+>       shelf.close()
+
+tests/test_shelf.py:10:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <shop.shelf.Shelf object at 0x7a3a4bb96780>
+
+    def close(self) -> None:
+        """Takes each book back."""
+>       for book in self.out:
+                    ^^^^^^^^
+E       RuntimeError: dictionary changed size during iteration
+
+shop/shelf.py:14: RuntimeError
+=============================================== short test summary info ================================================
+ERROR tests/test_shelf.py::test_a_lent_book_is_out - RuntimeError: dictionary changed size during iteration
+============================================= 22 passed, 1 error in 0.15s ==============================================
+[exit 1 after 0 s]
+######## pytest: that one, and a file that does not parse
+$ pytest
+================================================= test session starts ==================================================
+platform linux -- Python 3.12.15, pytest-9.2.0, pluggy-1.7.0
+Using --randomly-seed=3975280293
+rootdir: /tmp/tmp.CSPOSZZ8hb/pytest
+configfile: pyproject.toml
+testpaths: tests
+plugins: randomly-5.1.0
+collected 22 items / 1 error
+
+======================================================== ERRORS ========================================================
+__________________________________________ ERROR collecting tests/test_new.py __________________________________________
+/tmp/claude-1961-e96c82/other/lib/python3.12/site-packages/_pytest/python.py:528: in importtestmodule
+    mod = import_path(
+/tmp/claude-1961-e96c82/other/lib/python3.12/site-packages/_pytest/pathlib.py:640: in import_path
+    importlib.import_module(module_name)
+/home/snregales/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/importlib/__init__.py:90: in impo
+rt_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1387: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1331: in _find_and_load_unlocked
+    ???
+<frozen importlib._bootstrap>:935: in _load_unlocked
+    ???
+/tmp/claude-1961-e96c82/other/lib/python3.12/site-packages/_pytest/assertion/rewrite.py:176: in exec_module
+    source_hash, co = _rewrite_test(fn, self.config)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/claude-1961-e96c82/other/lib/python3.12/site-packages/_pytest/assertion/rewrite.py:339: in _rewrite_test
+    tree = ast.parse(source, filename=strfn)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/snregales/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/ast.py:52: in parse
+    return compile(source, filename, mode, flags,
+E     File "/tmp/tmp.CSPOSZZ8hb/pytest/tests/test_new.py", line 1
+E       def test_new(:
+E                    ^
+E   SyntaxError: invalid syntax
+=============================================== short test summary info ================================================
+ERROR tests/test_new.py
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+=================================================== 1 error in 0.13s ===================================================
+[exit 2 after 0 s]
+######## oxitest: one failed, one passed with an error
+$ oxitest run --serial
+rootdir: /tmp/tmp.CSPOSZZ8hb/oxitest
+collected 22 items from 10 functions
+
+ FAIL   test_progressive_format                2.8ms
+      ┌ /tmp/tmp.CSPOSZZ8hb/oxitest/tests/loguru/test_add_option_format.py:90
+      │
+      │  assert writer.read() == "[DEBUG] Start: ....\n[DEBUG] End\n", (
+      │
+      │  - left:  '[DEBUG] Start: .....\n[DEBUG] End\n'
+      │  + right: '[DEBUG] Start: ....\n[DEBUG] End\n'
+      │                               ^
+      │
+      └ the formatter decides per record whether a newline ends it, and raw messages bypass it
+
+════════════════════════════════════════════════════════════════════════════════════════════════════
+  1 failed · 21 passed
+════════════════════════════════════════════════════════════════════════════════════════════════════
+  1 warning  (--warnings to expand)
+════════════════════════════════════════════════════════════════════════════════════════════════════
+[exit 1 after 0 s]
+######## oxitest: only the passed one with an error
+$ oxitest run --serial
+rootdir: /tmp/tmp.CSPOSZZ8hb/oxitest
+collected 22 items from 10 functions
+
+
+════════════════════════════════════════════════════════════════════════════════════════════════════
+  22 passed
+════════════════════════════════════════════════════════════════════════════════════════════════════
+  1 warning  (--warnings to expand)
+════════════════════════════════════════════════════════════════════════════════════════════════════
+[exit 0 after 0 s]
+######## oxitest: that one, and a file that does not parse
+$ oxitest run --serial
+rootdir: /tmp/tmp.CSPOSZZ8hb/oxitest
+collected 0 items
+
+
+COLLECTION ERRORS
+════════════════════════════════════════════════════════════════════════════════════════════════════
+collection error in /tmp/tmp.CSPOSZZ8hb/oxitest/tests/test_new.py:
+Traceback (most recent call last):
+  File "/tmp/claude-1961-e96c82/other/lib/python3.12/site-packages/oxitest/_bridge/_loader.py", line 233, in _load_modul
+e
+    tree, bare_asserts = rewrite_asserts(source, module_path)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/snregales/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/ast.py", line 52, in pars
+e
+    return compile(source, filename, mode, flags,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/tmp.CSPOSZZ8hb/oxitest/tests/test_new.py", line 1
+    def test_new(:
+                 ^
+SyntaxError: invalid syntax
+
+
+════════════════════════════════════════════════════════════════════════════════════════════════════
+  1 collection error
+════════════════════════════════════════════════════════════════════════════════════════════════════
+[exit 3 after 0 s]
+######## older command: silent
+$ purba test_raffle.py
+test_raffle.py::test_a_ticket_is_at_most_1000 failed
+    assert ticket <= 1000
+      expected  <= 1000
+      reading   67995
+1 case: 1 failed
+rerun 1 failed: purba @.purba/failed.q --random-seed 2084151285
+--random-seed 2084151285 repeats any random values of this run
+[exit 1 after 0 s]
+$ purba test_dice.py
+test_dice.py::test_a_throw_is_at_most_6 failed
+    assert eyes <= 6
+      expected  <= 6
+      reading   385064
+1 case: 1 failed
+rerun 1 failed: purba @.purba/failed.q --random-seed 1490194961
+--random-seed 1490194961 repeats any random values of this run
+[exit 1 after 0 s]
+$ purba @.purba/failed.q --random-seed 2084151285
+test_dice.py::test_a_throw_is_at_most_6 failed
+    assert eyes <= 6
+      expected  <= 6
+      reading   779306
+1 case: 1 failed
+rerun 1 failed: purba @.purba/failed.q --random-seed 2084151285
+--random-seed 2084151285 repeats any random values of this run
+[exit 1 after 0 s]
+######## older command: says
+$ purba test_raffle.py
+test_raffle.py::test_a_ticket_is_at_most_1000 failed
+    assert ticket <= 1000
+      expected  <= 1000
+      reading   658947
+1 case: 1 failed
+rerun 1 failed: purba @.purba/failed.q --random-seed 421944870
+--random-seed 421944870 repeats any random values of this run
+[exit 1 after 0 s]
+$ purba test_dice.py
+test_dice.py::test_a_throw_is_at_most_6 failed
+    assert eyes <= 6
+      expected  <= 6
+      reading   68253
+1 case: 1 failed
+rerun 1 failed: purba @.purba/failed.q --random-seed 571349162
+--random-seed 571349162 repeats any random values of this run
+[exit 1 after 0 s]
+$ purba @.purba/failed.q --random-seed 421944870
+purba: invocation error: .purba/failed.q holds the failures of another run, with --random-seed 571349162, not 421944870
+[exit 3 after 0 s]
+######## older command: newer
+$ purba test_raffle.py
+test_raffle.py::test_a_ticket_is_at_most_1000 failed
+    assert ticket <= 1000
+      expected  <= 1000
+      reading   947134
+1 case: 1 failed
+rerun 1 failed: purba @.purba/failed.q --random-seed 296070410
+--random-seed 296070410 repeats any random values of this run
+[exit 1 after 0 s]
+$ purba test_dice.py
+test_dice.py::test_a_throw_is_at_most_6 failed
+    assert eyes <= 6
+      expected  <= 6
+      reading   777282
+1 case: 1 failed
+rerun 1 failed: purba @.purba/failed.q --random-seed 4043921658
+--random-seed 4043921658 repeats any random values of this run
+[exit 1 after 0 s]
+$ purba @.purba/failed.q --random-seed 296070410
+purba: invocation error: .purba/failed.q holds the failures of another run, with --random-seed 4043921658, not 296070410
+: pass --random-seed 4043921658 to run those
+[exit 3 after 0 s]
+######## older command: both
+$ purba test_raffle.py
+test_raffle.py::test_a_ticket_is_at_most_1000 failed
+    assert ticket <= 1000
+      expected  <= 1000
+      reading   891791
+1 case: 1 failed
+rerun 1 failed: purba @.purba/failed.q --random-seed 3055642184
+--random-seed 3055642184 repeats any random values of this run
+[exit 1 after 0 s]
+$ purba test_dice.py
+test_dice.py::test_a_throw_is_at_most_6 failed
+    assert eyes <= 6
+      expected  <= 6
+      reading   631118
+1 case: 1 failed
+rerun 1 failed: purba @.purba/failed.q --random-seed 2731717139
+--random-seed 2731717139 repeats any random values of this run
+[exit 1 after 0 s]
+$ purba @.purba/failed.q --random-seed 3055642184
+purba: invocation error: .purba/failed.q holds the failures of another run, with --random-seed 2731717139, not 305564218
+4: pass --random-seed 2731717139 to run those, or give the id of a test in place of @.purba/failed.q to keep 3055642184
+[exit 3 after 0 s]

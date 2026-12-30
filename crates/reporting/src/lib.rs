@@ -45,6 +45,8 @@ pub struct Report<W: Write> {
     failures: Vec<String>,
     /// PROTOTYPE: what goes under the next line of a case or of an error.
     under: Vec<u8>,
+    /// PROTOTYPE (#1847): the cases that only an error under their line put in `failures`.
+    charged: usize,
 }
 
 impl<W: Write> Report<W> {
@@ -55,7 +57,20 @@ impl<W: Write> Report<W> {
             tally: Tally::default(),
             failures: Vec::new(),
             under: Vec::new(),
+            charged: 0,
         }
+    }
+
+    /// PROTOTYPE (#1847): [`Report::error`] of a case that has a line of its own.
+    /// Under each form but today's, the case joins the failures.
+    pub fn under_case<T: Display>(&mut self, test: &T, error: &Error) -> Result<(), Refused> {
+        self.error(test, error)?;
+        let id = test.to_string();
+        if std::env::var_os("PURBA_PROTO_RERUN").is_some() && !self.failures.contains(&id) {
+            self.failures.push(id);
+            self.charged += 1;
+        }
+        Ok(())
     }
 
     /// PROTOTYPE: writes `text` now, or keeps it for `under` the next line of
@@ -400,12 +415,24 @@ impl<W: Write> Report<W> {
                 blocked,
                 ..
             } = &self.tally;
-            let counted: Vec<String> =
+            let mut counted: Vec<String> =
                 [(failed, "failed"), (raised, "raised"), (blocked, "blocked")]
                     .into_iter()
                     .filter(|&(count, _)| count > 0)
                     .map(|(count, outcome)| format!("{count} {outcome}"))
                     .collect();
+            // PROTOTYPE (#1847): `count` repeats the words of the count, and `passed`
+            // says what the case did.
+            if self.charged > 0 {
+                let passed = std::env::var("PURBA_PROTO_RERUN").is_ok_and(|form| form == "passed");
+                let cases = self.charged;
+                counted.push(match (passed, cases) {
+                    (true, 1) => "1 passed with a project error".to_owned(),
+                    (true, _) => format!("{cases} passed with project errors"),
+                    (false, 1) => "1 project error".to_owned(),
+                    (false, _) => format!("{cases} project errors"),
+                });
+            }
             let flag = SEED.get().map(|seed| format!(" --random-seed {seed}"));
             let written = writeln!(
                 self.out,
