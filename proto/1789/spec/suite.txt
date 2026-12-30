@@ -1,0 +1,29 @@
+suite.sh walk, with PURBA_PROTO_WORDS=put-back-first: ok 653, not ok 210
+The failures that show a line of the walk, by file:
+     67 interrupt
+     35 stock
+     25 debugger
+     23 process_left_alive
+     14 not_repeatable
+     12 zygote
+      5 rules
+      5 fork
+      3 use
+      3 kinds
+      2 use_refused
+      2 seed
+The other failures:
+- a Ctrl-C while a replay builds its inputs cuts the fixture short, and interrupts the test
+- a Ctrl-C in a replay still undoes each stock that the replay built
+- a Ctrl-C that only a replay keeps ends purba by SIGINT
+- a Ctrl-C that only a replay that loads its module keeps ends purba by SIGINT
+- a Ctrl-C during a replay makes the test interrupted, and purba dies by SIGINT
+- a Ctrl-C in a later replay keeps the warnings the case had before its replays
+- an interrupt during a replay whose module's process ends makes the test interrupted
+- a panic stops only its test, each other test keeps its line, and the run exits 125
+- the order of a set of strings follows the seed
+- under python -I or -E, purba does not start again, and the run goes on
+- a program that Python reads from stdin or from -c does not start again
+- purba starts again once, unless PYTHONHASHSEED is set
+- a run goes on where the system refuses the second start
+- a test that leaves a process executor and a thread executor open ends

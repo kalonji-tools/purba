@@ -1,0 +1,7 @@
+cost.sh walk, on Linux 7.3.9, CPython 3.14.4, ext4: milliseconds of 40 trivial tests, 5 runs each, sorted
+800 files, off: 560 567 576 579 583
+800 files, mtime: 602 614 615 640 655
+20000 files, off: 549 562 565 577 588
+20000 files, mtime: 1363 1365 1373 1380 1393
+60000 files, off: 569 576 581 589 592
+60000 files, mtime: 2711 2755 2759 2761 2812

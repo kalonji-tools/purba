@@ -94,3 +94,16 @@ What the raters say of `put-back-first`:
 All three also missed the line of the code that wrote the file. No form of this round prints it.
 
 **Limits.** The screens and the imports name pytest, oxitest and purba, so only the three forms of purba are blind. The session of rater 3 had notes about purba that name this check. The three raters are one model with one prompt.
+
+## What the spec links
+
+[`spec/`](spec) holds what the spec of the issue says that it measured, on Linux with CPython 3.14.4.
+
+| file | what it holds |
+|---|---|
+| `probes.sh <venv>`, `probes.txt` | what purba prints for each case that the spec names |
+| `fields.txt` | the output of `fields.py` |
+| `cost.txt` | the output of `cost.sh`, each run |
+| `suite.txt` | which of purba's own wheel tests the walk fails |
+
+The probes show three faults of this prototype, which the build must not keep. A suppressed line still ends the replays. A case that ends by `os._exit` gets no row of its fixtures. And a start folder that is itself a virtual environment gets no walk.
