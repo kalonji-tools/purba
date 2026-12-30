@@ -1,8 +1,10 @@
 //! What a case's expectations need from the process that reads them.
 
-use pyo3::{PyResult, Python};
+use pyo3::{PyErr, PyResult, Python};
 use serde::{Deserialize, Serialize};
 use std::ops::Range;
+
+use crate::judge::Judged;
 
 /// What a reading of one expectation gave: it held, it did not hold, it
 /// raised, or an assert ran inside it.
@@ -36,10 +38,45 @@ pub enum Stop {
     Reaped(usize),
 }
 
-/// How a process that reads one expectation alone ends: a reader, or a replay.
+/// Which expectations of its test a replay reads: its own alone, or its own
+/// after each one before it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Reads {
+    Alone,
+    InOrder,
+}
+
+/// What a reader or a replay met at its expectation. No `repr` of a value ran
+/// yet, so only a process that shows the value takes one.
+pub enum Reached<'a, 'py> {
+    /// The expectation held.
+    Holds,
+    /// The expectation did not hold.
+    Fails(&'a Judged<'a, 'py>),
+    /// The test raised before its verdict, or ended with no raise and no
+    /// verdict.
+    Raises(Option<&'a PyErr>),
+    /// An assert ran inside the reading.
+    Refused,
+}
+
+impl Reached<'_, '_> {
+    /// The verdict of the reading.
+    #[must_use]
+    pub const fn verdict(&self) -> Verdict {
+        match self {
+            Self::Holds => Verdict::Holds,
+            Self::Fails(_) => Verdict::Fails,
+            Self::Raises(_) => Verdict::Raises,
+            Self::Refused => Verdict::Refused,
+        }
+    }
+}
+
+/// How a process that reads one expectation ends: a reader, or a replay.
 pub trait Ends: Sync {
-    /// Ends the process, with `verdict`.
-    fn end(&self, verdict: Verdict) -> !;
+    /// Ends the process, with what it `reached`.
+    fn end(&self, reached: &Reached<'_, '_>) -> !;
 }
 
 /// What the expectations and the steps of one case need from the process that
@@ -50,7 +87,7 @@ pub trait Ends: Sync {
 /// struct Clean;
 ///
 /// impl purba_assertion::Ends for Clean {
-///     fn end(&self, _verdict: purba_assertion::Verdict) -> ! {
+///     fn end(&self, _reached: &purba_assertion::Reached<'_, '_>) -> ! {
 ///         std::process::exit(0)
 ///     }
 /// }

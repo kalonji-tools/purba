@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use crate::hooks::{Ran, Read, Readings, State, Swallowed, Unread};
-use crate::readers::{Ends, Readers, Verdict};
+use crate::readers::{Ends, Reached, Readers, Reads};
 use crate::rewrite::{Expectation, Rewrite, Tested, Try};
 use crate::{ENTERS, MISSED, RAN, READ, READS, STEP, WITH};
 
@@ -132,24 +132,25 @@ impl<'py> Loaded<'py> {
         self.observe(readers, Some(readers), None, call)
     }
 
-    /// Runs `call` as a replay that reads only the expectation at `index`, and
-    /// ends the process with its verdict through `ends`. When `call` ends
-    /// before that expectation, the replay ends with the verdict that it
-    /// raised.
+    /// Runs `call` as a replay of the expectation at `index`, which reads that
+    /// one alone or after each one before it, as `reads` says. It ends the
+    /// process through `ends` with what it reached there. When `call` ends
+    /// before that, the replay ends with the raise of `call`, if it raised.
     pub fn replay<T>(
         &self,
         ends: &'static dyn Ends,
         index: usize,
+        reads: Reads,
         call: impl FnOnce() -> PyResult<T>,
     ) -> Watched<'_, T> {
-        self.observe(ends, None, Some(index), call)
+        self.observe(ends, None, Some((index, reads)), call)
     }
 
     fn observe<T>(
         &self,
         ends: &'static dyn Ends,
         readers: Option<&'static dyn Readers>,
-        reader: Option<usize>,
+        replay: Option<(usize, Reads)>,
         call: impl FnOnce() -> PyResult<T>,
     ) -> Watched<'_, T> {
         let ran = self.ran.get();
@@ -158,8 +159,9 @@ impl<'py> Loaded<'py> {
         *read.state() = State {
             readers,
             ends: Some(ends),
-            reader,
-            started: reader.is_some(),
+            reader: replay.map(|(index, _)| index),
+            in_order: matches!(replay, Some((_, Reads::InOrder))),
+            started: replay.is_some(),
             ..State::default()
         };
         let result = match (
@@ -171,7 +173,7 @@ impl<'py> Loaded<'py> {
         };
         let state = std::mem::take(&mut *read.state());
         if state.reader.is_some() {
-            ends.end(Verdict::Raises);
+            ends.end(&Reached::Raises(result.as_ref().err()));
         }
         let mark = ran
             .take()

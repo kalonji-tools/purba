@@ -3212,6 +3212,40 @@ fn a_module_suppression_that_each_test_names_itself_reaches_no_test_and_is_unuse
 }
 
 #[test]
+fn a_suppression_of_not_repeatable_is_never_unused() {
+    let of_a_test = concat!(
+        "# purba: suppress-module[not-repeatable] the tests count on the disk\n\n\n",
+        "# purba: suppress[not-repeatable] the count lives on the disk\n",
+        "def test_counts():\n",
+        "    value = 1\n",
+        "    assert value == 1\n",
+    );
+    let of_no_test = "# purba: suppress-module[not-repeatable] the tests count on the disk\n";
+
+    for (name, text, why) in [
+        (
+            "test_unused_repeats.py",
+            of_a_test,
+            "a test that does not repeat can agree with itself in one run",
+        ),
+        (
+            "test_unused_repeats_no_test.py",
+            of_no_test,
+            "the rule names no exception",
+        ),
+    ] {
+        let (reached, selected) = read_alone(name, text);
+        assert!(selected.refused().is_empty(), "{name}: the check exists");
+        assert_eq!(words(&reached), [""; 0], "{name}: {why}");
+        assert_eq!(
+            unused(name, text, |_| true, |_| Vec::new()),
+            [""; 0],
+            "{name}: {why}"
+        );
+    }
+}
+
+#[test]
 fn a_module_suppression_in_a_module_with_no_test_says_the_module_has_no_test() {
     let text = concat!(
         "# purba: suppress-module[foreign-decorator] the module wraps its tests\n",

@@ -56,7 +56,7 @@ LINES
 
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_replay_raise.py::test_replayed project error: flaky raised ConnectionError: only in the replay
-    as purba read assert got == 2 alone
+    as purba ran the test again, for assert got == 2 alone
     raised in flaky() at test_replay_raise.py:10
 1 case: 1 blocked; 1 project error
 rerun 1 blocked: purba @.purba/failed.q --random-seed 81
@@ -74,7 +74,7 @@ LINES
 
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_replay_bare.py::test_replayed project error: stop raised KeyboardInterrupt:
-    as purba read assert got == 2 alone
+    as purba ran the test again, for assert got == 2 alone
     raised in stop() at test_replay_bare.py:10
 1 case: 1 blocked; 1 project error
 rerun 1 blocked: purba @.purba/failed.q --random-seed 81
@@ -94,7 +94,7 @@ LINES
   lazy+=' runs no async fixture yet: make lazy return the value'
   diff -u - <(printf '%s\n' "${output}") <<LINES
 test_replay_coroutine.py::test_replayed project error: ${lazy}
-    as purba read assert got == 2 alone
+    as purba ran the test again, for assert got == 2 alone
 1 case: 1 blocked; 1 project error
 rerun 1 blocked: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run

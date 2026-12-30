@@ -146,7 +146,7 @@ fn call_back(py: Python<'_>) -> PyResult<()> {
 /// The checks that execution sees, of those that a suppression turns into a
 /// warning. Selection's table names the same checks, and a test of command
 /// compares the two.
-pub const SUPPRESSIBLE: [&str; 11] = [
+pub const SUPPRESSIBLE: [&str; 12] = [
     "second-path",
     "assert-before-expectation",
     "swallowed-raise",
@@ -156,6 +156,7 @@ pub const SUPPRESSIBLE: [&str; 11] = [
     "immutable-input",
     "piece-in-helper",
     "process-left-alive",
+    "not-repeatable",
     purba_fixtures::SUPPRESSIBLE[0],
     purba_fixtures::SUPPRESSIBLE[1],
 ];

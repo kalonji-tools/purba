@@ -4,11 +4,11 @@
 
 use std::io::{self, ErrorKind, Read, Write};
 
-use purba_assertion::Verdict;
+use purba_assertion::Reads;
 use purba_fixtures::Changed;
 use serde::{Deserialize, Serialize};
 
-use crate::facts::{Facts, Line};
+use crate::facts::{Facts, Found, Line};
 use crate::{Error, internal, panic};
 
 /// Each message that crosses a pipe between purba, a zygote, a test's process
@@ -26,12 +26,13 @@ pub enum Message {
         suppressed: Vec<String>,
     },
     /// purba asks for a replay of the test `function`, of its `case`, that
-    /// reads the expectation at `index` alone. `met` says whether the first
-    /// interrupt came before the replays of that case.
+    /// reads the expectation at `index`, as `reads` says. `met` says whether
+    /// the first interrupt came before the replays of that case.
     Replay {
         function: String,
         case: Option<String>,
         index: usize,
+        reads: Reads,
         met: bool,
     },
     /// The code of the module runs from now on.
@@ -69,7 +70,7 @@ pub enum Message {
     /// The first interrupt that the process kept: the number of its signal.
     Kept(i32),
     /// What a replay read of its expectation.
-    Verdict(Verdict),
+    Found(Found),
     /// The zygote could not fork a replay: its words.
     Refused(String),
     /// A wait of the module took the test's process or the replay, so purba
@@ -181,8 +182,8 @@ impl Message {
 #[cfg(test)]
 pub mod tests {
     use super::*;
-    use crate::facts::{Called, Expectation, How, PathFault, Step};
-    use purba_assertion::{Swallowed, Try};
+    use crate::facts::{Called, Expectation, How, PathFault, Raise, Step};
+    use purba_assertion::{Swallowed, Try, Verdict};
     use purba_errors::Shown;
 
     #[test]
@@ -281,12 +282,14 @@ pub mod tests {
                 function: text("test_one"),
                 case: Some(text("few")),
                 index: 2,
+                reads: Reads::Alone,
                 met: true,
             },
             Message::Replay {
                 function: text("test_one"),
                 case: None,
                 index: 2,
+                reads: Reads::InOrder,
                 met: false,
             },
             Message::Starts,
@@ -347,10 +350,15 @@ pub mod tests {
                 case: String::new(),
             }),
             Message::Kept(libc::SIGTERM),
-            Message::Verdict(Verdict::Holds),
-            Message::Verdict(Verdict::Fails),
-            Message::Verdict(Verdict::Raises),
-            Message::Verdict(Verdict::Refused),
+            Message::Found(Found::Holds),
+            Message::Found(Found::Fails(None)),
+            Message::Found(Found::Fails(Some(text("[1]")))),
+            Message::Found(Found::Raises(None)),
+            Message::Found(Found::Raises(Some(Raise {
+                exception: text("OSError: down"),
+                rows: Some(text("raised in down() at x.py:1")),
+            }))),
+            Message::Found(Found::Refused),
             Message::Refused(text("purba cannot fork to read an expectation alone")),
             Message::Taken,
             Message::Ended(256),
@@ -507,7 +515,7 @@ pub mod tests {
             Message::Beside(_) => "Beside",
             Message::Changed(_) => "Changed",
             Message::Kept(_) => "Kept",
-            Message::Verdict(_) => "Verdict",
+            Message::Found(_) => "Found",
             Message::Refused(_) => "Refused",
             Message::Taken => "Taken",
             Message::Ended(_) => "Ended",
@@ -574,6 +582,7 @@ pub mod tests {
             function: String::new(),
             case: None,
             index: 0,
+            reads: Reads::Alone,
             met: false,
         });
         let frames: [(&[u8], &str); 8] = [
@@ -585,9 +594,9 @@ pub mod tests {
             ),
             (&[refused, 1, 0xff], "a text that is not UTF-8"),
             (&[forked, 0xff, 0xff, 0xff, 0xff, 0xff], "a pid too large"),
-            (&[replay, 1, b'a'], "a replay with one of its four fields"),
+            (&[replay, 1, b'a'], "a replay with one of its five fields"),
             (
-                &[replay, 1, b'a', 0, 0, 2],
+                &[replay, 1, b'a', 0, 0, 0, 2],
                 "a flag that is neither 0 nor 1",
             ),
             (&[ready, 0], "a byte left over"),

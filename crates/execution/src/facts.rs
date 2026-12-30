@@ -119,6 +119,38 @@ pub struct Facts {
     pub warned: Vec<(usize, String)>,
 }
 
+/// What a replay read of its expectation. A value that did not hold is the
+/// `repr` that its failure shows, for a check that shows one.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Found {
+    Holds,
+    Fails(Option<String>),
+    /// The replay ended before its verdict: by the raise, or by none.
+    Raises(Option<Raise>),
+    Refused,
+}
+
+/// A raise of a replay: the type and the message of the exception, and the rows
+/// under them, as a case that raised shows them.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Raise {
+    pub exception: String,
+    pub rows: Option<String>,
+}
+
+impl Found {
+    /// The verdict of the reading.
+    #[must_use]
+    pub const fn verdict(&self) -> Verdict {
+        match self {
+            Self::Holds => Verdict::Holds,
+            Self::Fails(_) => Verdict::Fails,
+            Self::Raises(_) => Verdict::Raises,
+            Self::Refused => Verdict::Refused,
+        }
+    }
+}
+
 /// One expectation of a case: its index in the module and its text, whether
 /// it held when the case read it in order, what it shows when it did not hold
 /// or a `with` swallowed its raise or the raise of a cleanup in its place, its

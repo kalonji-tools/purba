@@ -400,9 +400,9 @@ enum Words<'a, 'py> {
     },
 }
 
-/// A reading that [`judge`] judged: whether it held, and what its words need.
+/// A reading that purba judged: whether it held, and what its words need.
 pub struct Judged<'a, 'py> {
-    pub held: bool,
+    pub(crate) held: bool,
     words: Words<'a, 'py>,
 }
 
@@ -413,7 +413,7 @@ impl Judged<'_, '_> {
     /// # Errors
     ///
     /// A raise that belongs to the test, as [`own`] says.
-    pub fn shown(&self) -> PyResult<Option<Shown>> {
+    pub(crate) fn shown(&self) -> PyResult<Option<Shown>> {
         match &self.words {
             Words::Values { check: None, .. } => Ok(None),
             Words::Values {
@@ -426,8 +426,19 @@ impl Judged<'_, '_> {
         }
     }
 
+    /// The `repr` of the value of a check of one value or of two, as the row
+    /// `reading` of a failure shows it. `None` for any other expectation, and
+    /// when a raise that belongs to the test kept it away.
+    #[must_use]
+    pub fn reading(&self) -> Option<String> {
+        match self.shown() {
+            Ok(Some(Shown::Values { reading, .. })) => Some(reading),
+            _ => None,
+        }
+    }
+
     /// The words of the fault of an `all()` that read no item.
-    pub fn no_item(&self) -> Option<&str> {
+    pub(crate) fn no_item(&self) -> Option<&str> {
         match &self.words {
             Words::Items { items, read: 0, .. } if !items.any => Some(&items.empty),
             _ => None,

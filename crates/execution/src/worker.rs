@@ -18,12 +18,13 @@ use pyo3::types::PyAnyMethods;
 use pyo3::{Bound, Py, PyAny, PyErr, PyResult, Python};
 
 use purba_assertion::{
-    Alone, Ends, Loaded, Readers, Readings, Replaced, Stop, Unread, Verdict, Watched,
+    Alone, Ends, Loaded, Reached, Readers, Readings, Reads, Replaced, Stop, Unread, Verdict,
+    Watched,
 };
 use purba_errors::{Shown, catch};
 use purba_fixtures::Changed;
 
-use crate::facts::{Called, Expectation, Facts, Line, Step};
+use crate::facts::{Called, Expectation, Facts, Found, Line, Raise, Step};
 use crate::frame::Message;
 use crate::process::{Forked, Role, flush, fork, pid, waiting};
 use crate::step::{Gives, Met};
@@ -119,18 +120,20 @@ fn live_as_zygote(
                 function,
                 case,
                 index,
+                reads,
                 met,
             } => {
                 if met {
                     interrupt::meet();
                 }
-                (function, case, Way::Replay(index), Vec::new(), Vec::new())
+                let way = Way::Replay(index, reads);
+                (function, case, way, Vec::new(), Vec::new())
             }
             _ => break,
         };
         let role = match way {
             Way::Test => Role::Test,
-            Way::Replay(_) => Role::Replay,
+            Way::Replay(..) => Role::Replay,
         };
         match fork(py, role, || send(&mut frames, &Message::Forking)) {
             Ok(Forked::Child) => {
@@ -153,7 +156,7 @@ fn live_as_zygote(
             }
             Err(error) => {
                 let refusal = match way {
-                    Way::Replay(_) => Message::Refused(format!("{CANNOT_READ}: {error}")),
+                    Way::Replay(..) => Message::Refused(format!("{CANNOT_READ}: {error}")),
                     Way::Test => {
                         Message::Error(Error::project(format!("purba cannot fork: {error}")))
                     }
@@ -167,11 +170,11 @@ fn live_as_zygote(
 }
 
 /// What the zygote asks of a child: to run a test, or to replay it and read
-/// the expectation at an index alone.
+/// the expectation at an index, alone or after each one before it.
 #[derive(Clone, Copy)]
 enum Way {
     Test,
-    Replay(usize),
+    Replay(usize, Reads),
 }
 
 /// What each child of a zygote starts from: the module, and whether the child
@@ -202,11 +205,11 @@ type Asked<'a> = (&'a str, Option<&'a str>, &'a [Changed], &'a [String]);
 /// them. It then joins its threads, runs its `atexit` functions, and sends the
 /// line of each thread that raised.
 ///
-/// A replay runs the test again, and reads only the expectation at its index.
-/// It ends at that expectation, and `REPLAYS` undoes its stocks. It sends what
-/// that undo gave, then its verdict. It writes nothing to stdout or stderr,
-/// since the case wrote what the test writes once. It sends no error of a
-/// thread, since the case sent them once.
+/// A replay runs the test again, and reads the expectation at its index, alone
+/// or after each one before it. It ends at that expectation, and `REPLAYS`
+/// undoes its stocks. It sends what that undo gave, then what it read. It
+/// writes nothing to stdout or stderr, since the case wrote what the test
+/// writes once. It sends no error of a thread, since the case sent them once.
 fn live_as_child(
     py: Python<'_>,
     worker: &mut Worker<'_>,
@@ -217,7 +220,7 @@ fn live_as_child(
 ) -> ! {
     let own = pid();
     send(&mut frames, &Message::Forked(own));
-    if let Way::Replay(_) = way {
+    if let Way::Replay(..) = way {
         silence();
         purba_kit::no_debugger(py);
         REPLAYS.hold(own, &frames);
@@ -259,10 +262,10 @@ fn live_as_child(
                 met = step;
                 own
             }
-            Way::Replay(index) => {
+            Way::Replay(index, reads) => {
                 // The load can start a debugger of its own.
                 purba_kit::no_debugger(py);
-                worker.replay(function, named, index)
+                worker.replay(function, named, index, reads)
             }
         }
     });
@@ -271,7 +274,7 @@ fn live_as_child(
     }
     let left = match way {
         Way::Test => worker.watch.children(),
-        Way::Replay(_) => None,
+        Way::Replay(..) => None,
     };
     if let Some(facts) = facts {
         send(&mut frames, &Message::Facts(Box::new(facts)));
@@ -280,11 +283,11 @@ fn live_as_child(
     if let Some(line) = left {
         send(&mut frames, &Message::Beside(line));
     }
-    if let Way::Replay(_) = way {
+    if let Way::Replay(..) = way {
         send_undone(&mut frames, REPLAYS.undo(py));
     }
     match (way, result) {
-        (Way::Replay(_), Ok(())) if !met.interrupted => REPLAYS.end(Verdict::Raises),
+        (Way::Replay(..), Ok(())) if !met.interrupted => REPLAYS.end(&Reached::Raises(None)),
         (_, Ok(())) => {}
         (_, Err(error)) => send(&mut frames, &Message::Error(error)),
     }
@@ -428,8 +431,8 @@ const REFUSED: libc::c_int = 3;
 const CANNOT_READ: &str = "purba cannot fork to read an expectation alone";
 
 impl Ends for Forks {
-    fn end(&self, verdict: Verdict) -> ! {
-        exit(match verdict {
+    fn end(&self, reached: &Reached<'_, '_>) -> ! {
+        exit(match reached.verdict() {
             Verdict::Holds => HOLDS,
             Verdict::Fails => FAILS,
             Verdict::Raises => RAISES,
@@ -489,18 +492,21 @@ fn read(py: Python<'_>, later: Range<usize>) -> Alone {
     Alone::Read(verdicts, None)
 }
 
-/// How a replay ends. A replay reads one expectation, and forks no reader. It
-/// ends by undoing its stocks, then sending what the undo gave, its
-/// verdict and the first interrupt that it kept to purba, as frames, on the
-/// pipe that it holds. A process that the test forks in the replay ends as a
-/// reader does.
+/// How a replay ends. A replay forks no reader. It ends by taking the words of
+/// what it read, as the case would show them, and undoing its stocks. Then it
+/// sends what the undo gave, what it read and the first interrupt that it kept
+/// to purba, as frames, on the pipe that it holds. A process that the test
+/// forks in the replay ends as a reader does.
 struct Replays {
     frames: Mutex<Option<(libc::pid_t, File)>>,
-    stocks: Mutex<Option<(purba_fixtures::Stocks, whence::Folders)>>,
+    /// The test, beside the folders that the line of a raise reads.
+    test: Mutex<Option<(Py<PyAny>, whence::Folders)>>,
+    stocks: Mutex<Option<purba_fixtures::Stocks>>,
 }
 
 static REPLAYS: Replays = Replays {
     frames: Mutex::new(None),
+    test: Mutex::new(None),
     stocks: Mutex::new(None),
 };
 
@@ -513,11 +519,46 @@ impl Replays {
         }
     }
 
-    /// Keeps the stocks that the replay built, for its end to undo, beside the
-    /// folders that the line of a raise in that undo reads.
-    fn keep(&self, stocks: purba_fixtures::Stocks, folders: &whence::Folders) {
-        *self.stocks.lock().unwrap_or_else(PoisonError::into_inner) =
-            Some((stocks, folders.clone()));
+    /// Keeps the stocks that the replay of `test` built, for its end to undo,
+    /// and the `folders` that the line of a raise reads.
+    fn keep(
+        &self,
+        test: &Bound<'_, PyAny>,
+        stocks: purba_fixtures::Stocks,
+        folders: &whence::Folders,
+    ) {
+        *self.test.lock().unwrap_or_else(PoisonError::into_inner) =
+            Some((test.clone().unbind(), folders.clone()));
+        *self.stocks.lock().unwrap_or_else(PoisonError::into_inner) = Some(stocks);
+    }
+
+    /// The test that the replay runs, and the folders, once `keep` has them.
+    fn test<'py>(&self, py: Python<'py>) -> Option<(Bound<'py, PyAny>, whence::Folders)> {
+        self.test
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .as_ref()
+            .map(|(test, folders)| (test.bind(py).clone(), folders.clone()))
+    }
+
+    /// What the replay read, from what it `reached`: with the value that did
+    /// not hold, or with the raise, as a case that raised shows it.
+    fn found(&self, py: Python<'_>, reached: &Reached<'_, '_>) -> Found {
+        match reached {
+            Reached::Holds => Found::Holds,
+            Reached::Fails(judged) => Found::Fails(judged.reading()),
+            Reached::Raises(err) => Found::Raises(err.map(|err| {
+                let told = purba_kit::told(err);
+                let whence = self
+                    .test(py)
+                    .and_then(|(test, folders)| whence::of(py, &folders, err, Some(&test)));
+                Raise {
+                    exception: told.text,
+                    rows: purba_kit::under(&told.notes, whence),
+                }
+            })),
+            Reached::Refused => Found::Refused,
+        }
     }
 
     /// Undoes the stocks that the replay built, once, as the undo of a case
@@ -529,7 +570,7 @@ impl Replays {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .take();
-        let Some((stocks, folders)) = kept else {
+        let (Some(stocks), Some((_, folders))) = (kept, self.test(py)) else {
             return purba_fixtures::Undone::default();
         };
         let undoing = purba_fixtures::Undoing {
@@ -544,7 +585,7 @@ impl Replays {
 }
 
 impl Ends for Replays {
-    fn end(&self, verdict: Verdict) -> ! {
+    fn end(&self, reached: &Reached<'_, '_>) -> ! {
         let held = self
             .frames
             .lock()
@@ -554,12 +595,14 @@ impl Ends for Replays {
         if let Some((replay, mut frames)) = held
             && replay == own
         {
-            send_undone(&mut frames, Python::attach(|py| self.undo(py)));
-            send(&mut frames, &Message::Verdict(verdict));
+            // The undo can change a value that the words show.
+            let (found, undone) = Python::attach(|py| (self.found(py, reached), self.undo(py)));
+            send_undone(&mut frames, undone);
+            send(&mut frames, &Message::Found(found));
             send_kept(&mut frames);
             exit(0)
         }
-        READERS.end(verdict)
+        READERS.end(reached)
     }
 }
 
@@ -955,19 +998,25 @@ impl<'py> Worker<'py> {
     }
 
     /// Runs `function` of the module that `load` loaded again, with the
-    /// inputs of its case `named` when it has one, as a replay that reads only
-    /// the expectation at `index`. It builds the stocks again, and `REPLAYS`
-    /// keeps them. At that expectation, `REPLAYS` undoes them, sends the
-    /// verdict and ends the process. It returns when the call returned before
-    /// it reached that expectation, or when the first interrupt landed before
-    /// the call.
+    /// inputs of its case `named` when it has one, as a replay of the
+    /// expectation at `index`, which `reads` that one alone or after each one
+    /// before it. It builds the stocks again, and `REPLAYS` keeps them. At that
+    /// expectation, or when the call ends before it, `REPLAYS` undoes them,
+    /// sends what the replay read and ends the process. It returns when the
+    /// first interrupt landed before the call.
     ///
     /// # Errors
     ///
     /// The module did not load, or has no `function`, or binds no `named`. Or
     /// the build of the inputs stopped, and the error is the one that
     /// [`Worker::build`] gives.
-    fn replay(&self, function: &str, named: Option<&str>, index: usize) -> Result<(), Error> {
+    fn replay(
+        &self,
+        function: &str,
+        named: Option<&str>,
+        index: usize,
+        reads: Reads,
+    ) -> Result<(), Error> {
         let py = self.py;
         let loaded = self.module()?;
         let test = loaded
@@ -982,11 +1031,11 @@ impl<'py> Worker<'py> {
             // suppression let through, so the replay lets each through too.
             let (built, stocks) =
                 purba_fixtures::inputs(&test, case, &[], &purba_fixtures::SUPPRESSIBLE, &undoing);
-            REPLAYS.keep(stocks, self.folders);
+            REPLAYS.keep(&test, stocks, self.folders);
             let inputs = built?;
             // A fixture can catch the interrupt.
             if !interrupt::came(py) {
-                drop(loaded.replay(&REPLAYS, index, || {
+                drop(loaded.replay(&REPLAYS, index, reads, || {
                     purba_kit::tester(py, || test.call(&inputs.args, Some(&inputs.kwargs)))
                 }));
             }
@@ -1123,7 +1172,7 @@ mod tests {
     use std::os::fd::OwnedFd;
     use std::sync::PoisonError;
 
-    use purba_assertion::{Alone, Ends, Readers, Stop, Verdict};
+    use purba_assertion::{Alone, Ends, Reached, Readers, Stop, Verdict};
     use pyo3::Python;
 
     use super::{READERS, read};
@@ -1139,7 +1188,7 @@ mod tests {
         READERS.hold(pid(), &File::from(OwnedFd::from(frames)));
         Python::initialize();
         let alone = Python::attach(|py| match read(py, 1..2) {
-            Alone::Reader(_) => READERS.end(Verdict::Fails),
+            Alone::Reader(_) => READERS.end(&Reached::Refused),
             alone => alone,
         });
         let taken = Python::attach(|py| {
@@ -1148,7 +1197,7 @@ left = [1]
 os.register_at_fork(after_in_parent=lambda: left and left.pop() and os.waitpid(-1, 0))";
             py.run(hook, None, None).expect("the hook registers");
             match read(py, 2..3) {
-                Alone::Reader(_) => READERS.end(Verdict::Fails),
+                Alone::Reader(_) => READERS.end(&Reached::Refused),
                 alone => alone,
             }
         });
@@ -1170,7 +1219,7 @@ os.register_at_fork(after_in_parent=lambda: left and left.pop() and os.waitpid(-
 
         assert_eq!(
             alone,
-            Alone::Read(vec![(1, Verdict::Fails)], None),
+            Alone::Read(vec![(1, Verdict::Refused)], None),
             "the process that forked the reader gets the reader's verdict"
         );
         assert_eq!(
@@ -1198,7 +1247,7 @@ os.register_at_fork(after_in_parent=lambda: left and left.pop() and os.waitpid(-
         let _held = std::io::pipe().expect("a pipe opens");
         let alone = Python::attach(
             |py| match READERS.alone(py, 1..3).expect("the threads list") {
-                Alone::Reader(_) => READERS.end(Verdict::Raises),
+                Alone::Reader(_) => READERS.end(&Reached::Raises(None)),
                 alone => alone,
             },
         );

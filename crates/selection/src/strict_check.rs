@@ -58,9 +58,10 @@ pub const PIECE_SHARES_WITH: Check = check("piece-shares-with", Tier::Practice, 
 pub const PIECE_ARGUMENTS: Check = check("piece-arguments", Tier::NoExpectation, Seen::Selection);
 pub const WARNS_IN_RAISES: Check = check("warns-in-raises", Tier::Outcome, Seen::Selection);
 pub const TOLERANCE_BY_HAND: Check = check("tolerance-by-hand", Tier::Practice, Seen::Selection);
+pub const NOT_REPEATABLE: Check = check("not-repeatable", Tier::Practice, Seen::Run);
 
 /// Each strict check, once.
-const CHECKS: [Check; 38] = [
+const CHECKS: [Check; 39] = [
     FOREIGN_DECORATOR,
     FOREIGN_FRAMEWORK,
     NAME_BOUND_AGAIN,
@@ -87,6 +88,7 @@ const CHECKS: [Check; 38] = [
     check("piece-in-helper", Tier::Practice, Seen::Run),
     check("piece-in-reading", Tier::Outcome, Seen::Run),
     check("process-left-alive", Tier::Practice, Seen::Run),
+    NOT_REPEATABLE,
     PIECE_HOLDS_TWO,
     PIECE_SHARES_WITH,
     PIECE_ARGUMENTS,
