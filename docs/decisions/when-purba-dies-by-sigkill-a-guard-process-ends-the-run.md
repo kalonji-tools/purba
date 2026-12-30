@@ -92,7 +92,7 @@ The guard works in this way:
 - **Each run has one process more, with memory of its own.** When a run ends by itself, the guard outlives purba for a moment. It does so after a second interrupt too, as an exception to [an interrupt stops the run, and a second one exits at once](an-interrupt-stops-the-run-and-a-second-one-exits-at-once.md#decision-outcome) and to [a first interrupt stops each case that runs, and a second one ends each process of the run](a-first-interrupt-stops-each-case-that-runs-and-a-second-one-ends-each-process-of-the-run.md#decision-outcome). That is a judgement.
 - **A test that hangs in C code, or that blocks SIGTERM, lives up to 10 s more, and then its stock stays changed.** The next run can fail on it.
 - **After the guard's SIGKILL, each child of the test lives on, and the case's temporary directory stays.**
-- **The case's temporary directory may stay after SIGTERM too.** [Fixtures undoes only a stock, even after a first interrupt](fixtures-undoes-only-a-stock-even-after-a-first-interrupt.md#decision-outcome) says that purba removes the directory once the case's process ends. A judgement: a dead purba removes nothing, so the directory stays.
+- **The case's temporary directory stays after the guard's SIGTERM too.** purba's own process removes it, as [purba checks a stock's undo, gives each case a temporary directory of its own, and watches the tree](purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md#decision-outcome) says. A dead purba removes nothing.
 - **Without its guard, a run whose purba dies by SIGKILL leaves its processes alive, as on `main`.** The operating system can refuse the guard, and something can kill it. No line says that the run has no guard. No run looked at what stays alive when purba dies after its guard. So it is a judgement that the processes then stay alive.
 - **The guard can signal a process that is not of the run.** Between the end of a process and the guard's next look at its pid, the operating system can give that pid to another process. That is a judgement.
 - **No run used a grace of 10 s.** Each run of the prototype used a shorter one.
@@ -104,7 +104,6 @@ No command checks it yet.
 [Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) puts the guard in the module `process` of execution.
 [purba waits in one loop, and the guard holds the clock](purba-waits-in-one-loop-and-the-guard-holds-the-clock.md#decision-outcome) gives the guard a second job.
 [Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds the guard.
-[Each case gets a temporary directory of its own, and each fork that reads an expectation alone puts it back](https://github.com/kalonji-tools/purba/issues/1788) picks which process removes the directory.
 
 [Do the zygote and the test's process end when purba dies by SIGKILL?](https://github.com/kalonji-tools/purba/issues/1821) decided this record.
 [Do the candidates for a run whose purba dies by SIGKILL hold?](https://github.com/kalonji-tools/purba/issues/1874) measured the guard, the zygote that polls, its thread and `PR_SET_PDEATHSIG`.

@@ -30,6 +30,8 @@ No record says what the fixture of a [stock](../../CONTEXT.md#stock) owes purba,
 | the walk of these probes enters a virtual environment, and passes by `.git/`, `.purba/` and `__pycache__` | [issuecomment-8161783424.md L55, L64](../evidence/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree/walk-answers/issuecomment-8161783424.md) |
 | a test that is the first to import a helper left a file in `__pycache__` in the first run, and nothing in the second | [issuecomment-8161783424.md L59, L325](../evidence/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree/walk-answers/issuecomment-8161783424.md) |
 | `python -m venv` places a `pyvenv.cfg` in the virtual environment that it makes | [`Doc/library/venv.rst` L71-L72 at `v3.13.13`](https://github.com/python/cpython/blob/v3.13.13/Doc/library/venv.rst?plain=1#L71-L72) |
+| of the three lines of a directory that stays, the raters gave `way-out` 3.50, `the-case-left` 3.00 and `cannot-remove` 2.00, as the mean of four files | [means.txt L2-L21, from `means.sh` at `b8d944e9`](../evidence/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree/directory-lines-rating/means.txt#L2-L21), criterion 8 |
+| the raters then gave `fix-in-the-act` 3.75 and `way-out` 2.92, as the mean of four files | [means-round-2.txt L2-L17, from `means.sh` at `b8d944e9`](../evidence/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree/directory-lines-rating/means-round-2.txt#L2-L17), criterion 8 |
 
 ## Considered Options
 
@@ -38,6 +40,8 @@ No record says what the fixture of a [stock](../../CONTEXT.md#stock) owes purba,
 - **purba walks the tree only before and after the cases of a module, and charges the case that ran at a file's last change.** In the tree of 20,017 files, the two walks took 3 ms for each case, where a walk after each case took 60 ms. Such a charge sometimes names no case, and sometimes a case that wrote nothing. It misses a file that one case makes and a later case removes.
 - **The walk enters a virtual environment.** It sees a file that a case writes there. An environment can hold most files of the tree.
 - **purba charges a case with a file in `__pycache__`.** The first run then has a breach that the second run has not.
+- **`[temporary-directory-left] purba cannot remove the temporary directory of the case, <directory>: <path>: <why>`.** The line does not say that the case left the file.
+- **`[temporary-directory-left] the case left <path> in its temporary directory <directory>, and purba cannot remove it: <why>; let the test make it removable before it ends`.** A line after the last assert is `[assert-before-expectation]`, so the change must come before the asserts.
 
 ## Decision Outcome
 
@@ -152,7 +156,11 @@ classDiagram
 - **After the case, purba compares no fingerprint of a `Samples` stock, so a `Samples` stock blocks no case.** Each case gets a value of its own.
 - **A case that changed a `Shared` stock blocks no later case, unless a new start gives another fingerprint.** [The cases of a run can share one stock](the-cases-of-a-run-can-share-one-stock.md#decision-outcome) says when purba takes its fingerprint, and whom the line of a late change names.
 - **purba takes the fingerprint of each `Samples` and each `Checkpoints` stock before and after each reading.** A reading that changed a stock is a breach of its case, as two readings that differ are.
-- **Each case gets a temporary directory of its own.** `TMPDIR` and `tempfile` point to the directory. purba removes the directory after the case. A directory that purba cannot remove stays, and is a breach of its case.
+- **Each case gets a temporary directory of its own.** `TMPDIR` and `tempfile` point to the directory. purba's own process makes it before the case, and removes it once the test's process ended. [purba ends each child that the process of a case leaves alive](purba-ends-each-child-that-the-process-of-a-case-leaves-alive.md#decision-outcome) says which children end before that. A directory that purba cannot remove stays, and is a breach of its case.
+
+  The line is `<file>::<name> project error: [temporary-directory-left] the case left <path> in its temporary directory <directory>, and purba cannot remove it: <why>; remove it in the act, or unlock its folder there`. When what stays is a folder that purba cannot list, the line ends in `unlock it there`.
+
+  purba makes the directory in the first folder that takes one, of `TMPDIR`, `TEMP`, `TMP`, `/tmp` and `/var/tmp`. When none does, the case gets the project error `purba cannot make a temporary directory in <folder>: <why>`, which names the last one.
 - **When cases run one at a time, purba walks the tree of the folder where the run starts, before and after each case.** The walk records the path, the size and the time of the last change of each file. A file that the case made, changed or removed is a breach of the case. [Side by side, purba charges no case with a changed file](side-by-side-purba-charges-no-case-with-a-changed-file.md#decision-outcome) holds for cases side by side.
 - **The last walk after a case is also the walk before the next case, unless code of the tester ran between them.** Such code is the load of a module, the start or the stop of a `Shared` stock, or a second run of an earlier case. purba then walks once more, just before the next case. The `fingerprint` of a `Shared` stock does not count, because its purpose is to read. When a `fingerprint` writes a file, purba charges a case with that file.
 - **The walk passes by a virtual environment, each `__pycache__` folder and `.purba/`.** A virtual environment is a folder that holds `pyvenv.cfg`. The walk reads `.git/`.
@@ -206,6 +214,7 @@ sequenceDiagram
 - **purba sees a change to a stock outside the tree only as far as the stock's fingerprint reads.** A fingerprint that reads less than `restore` puts back lets a change through. A fingerprint of the bytes of a SQLite file differs after a `restore` that put back each row.
 - **Where a fingerprint is a hash, the breach shows two strings of hex.** Only a fingerprint that a tester can read says what changed. Nobody measured the memory that such a fingerprint takes for each case.
 - **purba does not see a change to a server that no stock names, or a write outside the tree and outside the temporary directory.**
+- **A case that gives its temporary directory another name leaves it, and no line says so.**
 - **purba walks the tree after each case, once more after its last replay, and once more before a case that follows code of the tester.** Side by side, it walks only before the first case and after the last one. In the probes, a walk took 1.5 ms in a tree of 773 files, and 213 ms in one of 59,814 files. That walk enters a virtual environment and passes by `.git/`, so no probe times the walk that purba makes. The walk is strict on purpose, as [purba is always strict](purba-is-always-strict.md#decision-outcome) allows. A later issue may relax the walk.
 - **With one case at a time, a walk charges a case with each file that changed in the tree while the case ran.** Another process can write a file in that time.
 - **Nothing sees a file that a case writes in a folder that the walk passes by.**
@@ -259,7 +268,10 @@ It checks that such a method is a project error beside the outcome as the stock 
 It checks that a fingerprint after `restore` that gives one blocks the later case of the stock.
 It checks `stock-parameter-set` in a typed default, in the default of a fixture, by position, and in a case.
 
-[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds the fingerprints around a reading, the temporary directory of each case and the walk of the tree.
+`mise run test:wheel` checks in `tests/temporary_directory.bats` that a case that passes, fails, raises, exits or is killed leaves no directory.
+It checks there the line of a directory that purba cannot remove.
+
+[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds the fingerprints around a reading and the walk of the tree.
 
 ## Evidence
 
@@ -283,3 +295,4 @@ It checks `stock-parameter-set` in a typed default, in the default of a fixture,
 - **[walk-decision](../evidence/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree/walk-decision/).** The agent's spec on [Does purba walk the tree once around a module at N=1 too, and charge by a file's last change?](https://github.com/kalonji-tools/purba/issues/1860), as it read on 2026-12-28. It reads `main` at `b1f01221`. The person agreed to it.
 - **[single-walk-probe](../evidence/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree/single-walk-probe/).** The agent's probe on the pull request [docs(decisions): walk the tree once between two cases](https://github.com/kalonji-tools/purba/pull/1937), as it read on 2026-12-28. It runs the walks of the wheel of `cb90301e` on Linux with CPython 3.13.13, one case at a time.
 - **[removed-file-line-rating](../evidence/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree/removed-file-line-rating/).** The agent's resolution of [How do raters who know nothing of the design score the words for a file that changed or was removed, while cases ran side by side and one at a time?](https://github.com/kalonji-tools/purba/issues/1939), as it read on 2026-12-28. Three raters scored the line of a case that removed a file, beside pytest and oxitest. No build printed the line.
+- **[directory-lines-rating](../evidence/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree/directory-lines-rating/).** The report of two blind ratings of the lines of a temporary directory, as at `b8d944e9`, and the means of each. Three agents, each in a fresh context, scored three lines of a directory that purba cannot remove. Three others then scored the best of them beside a rewritten one. The report names the forms, the files and the limits.

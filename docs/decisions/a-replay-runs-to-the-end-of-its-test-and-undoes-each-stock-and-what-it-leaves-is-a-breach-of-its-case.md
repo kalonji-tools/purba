@@ -4,7 +4,7 @@
 
 In [each test runs in a process of its own](each-test-runs-in-a-process-of-its-own.md#decision-outcome), the zygote forks a [replay](../../CONTEXT.md#replay) for each later expectation when a Python thread is alive at the first expectation.
 It also forks them when the case holds a file descriptor that it opened, or a shared mapping that it made.
-It forks them too when execution cannot copy the case's temporary directory.
+It forks them too when execution cannot copy the case's temporary directory, and no child of the case is alive.
 [purba checks a stock's undo, gives each case a temporary directory of its own, and watches the tree](purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md#decision-outcome) says what purba builds, undoes and checks for a case.
 No record says what a replay builds, undoes and checks, or how it ends.
 
@@ -104,7 +104,9 @@ sequenceDiagram
 - **Under a suppression, or when cases run side by side, the replays run on the file that the case left.**
 - **After a replay that leaves a changed stock, a temporary directory or a process, purba reads each later expectation in order only.**
 - **A replay runs the rest of its test, its `with` exit, the join of each thread that is not a daemon, and its `atexit` functions.** Past its reading, it takes as long as the case's process. Nobody measured that time.
-- **Each replay makes and removes a temporary directory.**
+- **purba makes and removes a temporary directory for each replay.**
+- **Until a replay runs to the end of its test, a lock that it leaves in that directory is no breach.** It ends inside each `with` that would unlock the folder, so purba unlocks it.
+- **Until a replay ends its children, a directory that such a child still writes in stays, and no line says so.**
 - **With one case at a time, purba walks the tree once more for a case with replays.**
 - **With one case at a time, only the walk after the last replay sees a file that only a replay leaves.** The later replays run on it, and the line cannot say which replay left it.
 - **Until a replay runs to the end of its test, it undoes each stock at its expectation, as its process ends.** The test's `with` is still open then. A `restore` that needs that `with` closed can wait, and raise.
@@ -117,8 +119,11 @@ It checks that a stock that a replay leaves changed blocks each later case of th
 It checks that purba then asks for no later replay.
 It checks both for the undo after a build that stops in a replay.
 
+`mise run test:wheel` checks in `tests/temporary_directory.bats` that each replay gets a temporary directory of its own.
+It checks that after a directory that purba cannot remove, purba asks for no replay, unless the test suppresses the breach.
+
 [Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds the rest of the replay.
-It runs the replay to the end of its test, and builds the temporary directory of each replay and the walk of the tree.
+It runs the replay to the end of its test, and builds the walk of the tree.
 It also ends each child that a replay leaves alive.
 
 ## Evidence
