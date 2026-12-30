@@ -557,7 +557,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES
 test_replay_undo.py::test_picky project error: ${differs}
 test_replay_undo.py::test_picky project error: Picky.restore raised OSError: database is locked
-    as purba read assert seen == 1 alone
+    as purba ran the test again, for assert seen == 1 alone
     raised in restore() at test_replay_undo.py:24
 1 case: 1 blocked; 2 project errors
 rerun 1 blocked, 1 project error: purba @.purba/failed.q --random-seed 81
@@ -596,7 +596,7 @@ ${module}::test_undo_first project error: ${boom}
 ${module}::test_thread_first passed
 ${module}::test_thread_first project error: ${boom}
 ${module}::test_thread_first project error: Once.discard raised OSError: still open
-    as purba read assert got > 3 alone
+    as purba ran the test again, for assert got > 3 alone
     raised in discard() at ${module}:23
 2 cases: 2 passed; 4 project errors
 rerun 4 project errors: purba @.purba/failed.q --random-seed 81
@@ -754,7 +754,7 @@ LINES
 
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_replay_build.py::test_replayed project error: Late.sample raised OSError: down in the replay
-    as purba read assert got == 2 alone
+    as purba ran the test again, for assert got == 2 alone
     raised in sample() at test_replay_build.py:13
 1 case: 1 blocked; 1 project error
 rerun 1 blocked: purba @.purba/failed.q --random-seed 81
@@ -780,7 +780,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES
 test_replay_changed.py::test_writes passed
 test_replay_changed.py::test_writes project error: ${changed}
-    as purba read assert got > 0 alone
+    as purba ran the test again, for assert got > 0 alone
     expected  []
     reading   ['a']
 test_replay_changed.py::test_reads blocked: ${by}
@@ -813,7 +813,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES
 test_replay_act.py::test_writes project error: ${differs}
 test_replay_act.py::test_writes project error: ${changed}
-    as purba read assert got > 0 alone
+    as purba ran the test again, for assert got > 0 alone
     expected  []
     reading   ['a']
 test_replay_act.py::test_reads blocked: ${by}
@@ -842,7 +842,7 @@ LINES
   local raised='Third.sample raised OSError: down in the second replay'
   diff -u - <(printf '%s\n' "${output}") <<LINES
 test_replay_second.py::test_second project error: ${raised}
-    as purba read assert got > 0 alone
+    as purba ran the test again, for assert got > 0 alone
     raised in sample() at test_replay_second.py:16
 1 case: 1 blocked; 1 project error
 rerun 1 blocked: purba @.purba/failed.q --random-seed 81
@@ -867,10 +867,10 @@ LINES
   local changed="[stock-left-changed] Scribble after restore at ${module}:20"
   diff -u - <(printf '%s\n' "${output}") <<LINES
 ${module}::test_writes project error: Late.sample raised OSError: down in the replay
-    as purba read assert got > 0 alone
+    as purba ran the test again, for assert got > 0 alone
     raised in sample() at ${module}:39
 ${module}::test_writes project error: ${changed}
-    as purba read assert got > 0 alone
+    as purba ran the test again, for assert got > 0 alone
     expected  []
     reading   ['b']
 ${module}::test_reads blocked: ${module}::test_writes left Scribble changed

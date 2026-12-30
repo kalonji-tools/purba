@@ -26,6 +26,7 @@ use std::path::Path;
 
 use pyo3::Python;
 
+use purba_assertion::Reads;
 use purba_config::FromRoot;
 use purba_errors::{Error, Outcome, Suppressed};
 use purba_fixtures::Changed;
@@ -694,7 +695,7 @@ impl Case<'_> {
         let sent = &mut self.sent;
         match event {
             Event::Frame(Message::Facts(found)) => sent.facts = Some(*found),
-            Event::Frame(Message::Verdict(verdict)) => sent.verdict = Some(verdict),
+            Event::Frame(Message::Found(found)) => sent.found = Some(found),
             Event::Frame(Message::Refused(words)) => sent.refused = Some(words),
             Event::Frame(Message::Taken) => sent.taken = true,
             Event::Frame(Message::Interrupted) => sent.landed = true,
@@ -723,7 +724,7 @@ impl Case<'_> {
     fn next(&mut self, zygote: &mut Zygote) -> Option<Gave> {
         let sent = std::mem::replace(&mut self.sent, Sent::nothing(Ok(0)));
         let next = if let Some(reading) = self.reading.take() {
-            let sent = alone(sent, &reading.text);
+            let sent = with_row(sent, &reading.text, reading.reads);
             reading.gave(sent)
         } else {
             if let Some(Facts {
@@ -745,6 +746,7 @@ impl Case<'_> {
                     function: self.function.to_owned(),
                     case: self.marks.case.map(ToOwned::to_owned),
                     index: reading.index,
+                    reads: reading.reads,
                     met: interrupt::met(),
                 });
                 self.reading = Some(reading);
@@ -764,9 +766,12 @@ impl Case<'_> {
 }
 
 /// What a replay `sent`, where each error and each line gets a row that names the
-/// expectation that it read alone by its `text`.
-fn alone(sent: Sent, text: &str) -> Sent {
-    let row = format!("as purba read {text} alone");
+/// expectation that it `reads` by its `text`.
+fn with_row(sent: Sent, text: &str, reads: Reads) -> Sent {
+    let row = match reads {
+        Reads::Alone => format!("as purba ran the test again, for {text} alone"),
+        Reads::InOrder => format!("as purba ran the test again, up to {text}"),
+    };
     Sent {
         errors: sent
             .errors
@@ -814,7 +819,7 @@ mod tests {
     use purba_assertion::Verdict;
 
     use crate::Kind;
-    use crate::facts::{Expectation, How, PathFault, Step};
+    use crate::facts::{Expectation, Found, How, PathFault, Step};
     use crate::frame::tests::holding_no_message;
 
     #[test]
@@ -1052,7 +1057,7 @@ mod tests {
             frame_of(&Message::Forked(0)),
             frame_of(&Message::Beside(line(Some("a row"), Step::Test))),
             frame_of(&Message::Beside(line(None, Step::Load))),
-            frame_of(&Message::Verdict(Verdict::Holds)),
+            frame_of(&Message::Found(Found::Holds)),
             frame_of(&Message::Ended(0)),
         ]);
         assert_eq!(
@@ -1065,7 +1070,7 @@ mod tests {
             .into_iter()
             .map(|line| (line.charges, line.rows))
             .collect();
-        let row = "as purba read assert x == 1 alone";
+        let row = "as purba ran the test again, for assert x == 1 alone";
         assert_eq!(
             lines,
             [
@@ -1077,12 +1082,49 @@ mod tests {
     }
 
     #[test]
+    fn a_replay_in_order_names_its_expectation_as_the_last_that_it_read() {
+        let ran = replay_on(
+            replayed(Found::Fails(None))
+                .into_iter()
+                .chain([
+                    frame_of(&Message::Forked(0)),
+                    frame_of(&Message::Beside(line(Some("a row"), Step::Test))),
+                    frame_of(&Message::Found(Found::Fails(Some("2".to_owned())))),
+                    frame_of(&Message::Ended(0)),
+                ])
+                .collect(),
+        );
+        assert_eq!(
+            ran.result.map(|outcome| outcome.kind().clone()).ok(),
+            Some(Kind::Passed),
+            "the first extra run did not repeat the case, so the reading in order stands"
+        );
+        let lines: Vec<_> = ran
+            .lines
+            .into_iter()
+            .map(|line| (line.check, line.rows))
+            .collect();
+        let row = "as purba ran the test again, up to assert x == 1\na row";
+        assert_eq!(
+            lines,
+            [
+                (None, Some(row.to_owned())),
+                (Some("not-repeatable".to_owned()), None),
+            ],
+            "the row of a line of the extra run says that it read in order, and the line of the \
+             breach has no such row"
+        );
+    }
+
+    #[test]
     fn a_case_gives_the_same_whether_its_bytes_come_one_by_one_or_all_at_once() {
         let sent = Facts {
             expectations: vec![held_at(0), owed(held_at(1))],
             ..held()
         };
-        let bytes = [case(sent).concat(), replayed(Verdict::Fails).concat()].concat();
+        let differs = replayed(Found::Fails(None));
+        let again = repeated(&differs).concat();
+        let bytes = [case(sent).concat(), differs.concat(), again].concat();
         for frames in [bytes.iter().map(|byte| vec![*byte]).collect(), vec![bytes]] {
             let writes = frames.len();
             let ran = ran_on(frames, Marks::default());
@@ -1095,24 +1137,26 @@ mod tests {
                      and not when read alone"
                         .to_owned()
                 ),
-                "{writes} writes give the facts, and the verdict of the replay"
+                "{writes} writes give the facts, and what each replay read"
             );
         }
     }
 
     /// The outcome and the count of the lines of a case with two expectations,
-    /// whose process sends `lines`, and whose replay reads the second one as
-    /// one that does not hold.
+    /// whose process sends `lines`, and whose replays alone each read the second
+    /// one as one that does not hold.
     fn case_beside(lines: Vec<Line>) -> (Result<Kind, String>, usize) {
         let sent = Facts {
             expectations: vec![held_at(0), owed(held_at(1))],
             ..held()
         };
+        let differs = replayed(Found::Fails(None));
         let frames = lines
             .into_iter()
             .map(|line| frame_of(&Message::Beside(line)))
             .chain(case(sent))
-            .chain(replayed(Verdict::Fails))
+            .chain(differs.clone())
+            .chain(repeated(&differs))
             .collect();
         let (mut zygote, _sent) = zygote_on(frames, Ends::Never);
         let (done, ran) = mpsc::channel();
@@ -1215,7 +1259,7 @@ mod tests {
     /// The `Debug` text of `error` of the replay of the expectation at index 1,
     /// with the row that names it.
     fn rowed(error: Error) -> String {
-        let row = "as purba read assert x == 1 alone".to_owned();
+        let row = "as purba ran the test again, for assert x == 1 alone".to_owned();
         format!("{:?}", error.raised_in(Some(row)))
     }
 
@@ -1295,13 +1339,21 @@ mod tests {
         ]
     }
 
-    /// The frames of a replay that sends `verdict`, and ends.
-    fn replayed(verdict: Verdict) -> [Vec<u8>; 3] {
+    /// The frames of a replay that sends what it `found`, and ends.
+    fn replayed(found: Found) -> [Vec<u8>; 3] {
         [
             frame_of(&Message::Forked(0)),
-            frame_of(&Message::Verdict(verdict)),
+            frame_of(&Message::Found(found)),
             frame_of(&Message::Ended(0)),
         ]
+    }
+
+    /// The frames of the six extra runs of an expectation that held in order,
+    /// and that a replay alone reads otherwise, in the frames `alone`. Each run
+    /// reads as the one before it of its kind.
+    fn repeated(alone: &[Vec<u8>]) -> Vec<Vec<u8>> {
+        let in_order = replayed(Found::Holds);
+        [&in_order, alone, alone, &in_order, &in_order, alone].concat()
     }
 
     /// The line that `order` gives for `facts`, when a test's process with no
@@ -1391,7 +1443,7 @@ mod tests {
         };
         let frames = case(sent)
             .into_iter()
-            .chain(replayed(Verdict::Refused))
+            .chain(replayed(Found::Refused))
             .chain(refused_replay())
             .collect();
         let ran = run_on(frames);
@@ -1531,18 +1583,18 @@ mod tests {
 
     /// Runs a case whose replay of the second expectation sends `verdict`,
     /// and whose module's process then ends before the replay of the third.
-    fn ended_after_a_replay_of(verdict: Verdict) -> Ran {
+    fn ended_after_a_replay_of(found: Found) -> Ran {
         let sent = Facts {
             expectations: vec![held_at(0), owed(held_at(1)), owed(held_at(2))],
             ..held_three()
         };
-        let frames = case(sent).into_iter().chain(replayed(verdict)).collect();
+        let frames = case(sent).into_iter().chain(replayed(found)).collect();
         run_ending(frames, Ends::AfterItsFrames)
     }
 
     #[test]
     fn a_replay_whose_module_process_ends_before_its_frames_gives_the_refusal_of_its_end() {
-        let ran = ended_after_a_replay_of(Verdict::Holds);
+        let ran = ended_after_a_replay_of(Found::Holds);
         let refused = Facts {
             expectations: vec![
                 held_at(0),
@@ -1566,7 +1618,7 @@ mod tests {
 
     #[test]
     fn a_replay_whose_module_process_ends_before_its_frames_keeps_each_verdict_before_it() {
-        let ran = ended_after_a_replay_of(Verdict::Refused);
+        let ran = ended_after_a_replay_of(Found::Refused);
         let refused = Facts {
             expectations: vec![
                 held_at(0),
@@ -1592,7 +1644,9 @@ mod tests {
     fn a_replay_that_ends_with_no_verdict_reads_as_one_that_raised() {
         let error = "[readings-differ] assert x == 1 holds after the expectations before it, and \
                      raises when read alone";
-        let ran = run_on(replay_of([]));
+        let no_verdict = [frame_of(&Message::Forked(0)), frame_of(&Message::Ended(0))];
+        let again = repeated(&no_verdict);
+        let ran = run_on(replay_of([]).into_iter().chain(again).collect());
         assert_eq!(
             ran.outcome,
             Err(format!("{:?}", Error::project(error.to_owned()))),
@@ -1856,10 +1910,7 @@ mod tests {
 
     #[test]
     fn a_replay_that_a_wait_took_after_its_verdict_keeps_it() {
-        let ran = run_on(replay_of([
-            Message::Verdict(Verdict::Holds),
-            Message::Taken,
-        ]));
+        let ran = run_on(replay_of([Message::Found(Found::Holds), Message::Taken]));
         assert_eq!(
             ran.outcome,
             Ok(Kind::Passed),
@@ -1877,7 +1928,7 @@ mod tests {
         let taken = [Message::Forked(0), Message::Taken, Message::Ended(0)];
         let frames = case(sent)
             .into_iter()
-            .chain(replayed(Verdict::Refused))
+            .chain(replayed(Found::Refused))
             .chain(taken.iter().map(frame_of))
             .collect();
         let ran = run_on(frames);
@@ -1910,19 +1961,19 @@ mod tests {
                        and not when read alone";
         for (first, second, gives, why) in [
             (
-                vec![Message::Verdict(Verdict::Holds)],
+                vec![Message::Found(Found::Holds)],
                 Message::Refused(REFUSAL.to_owned()),
                 REFUSAL,
                 "no replay read the third expectation",
             ),
             (
-                vec![Message::Verdict(Verdict::Holds), Message::Taken],
+                vec![Message::Found(Found::Holds), Message::Taken],
                 Message::Taken,
                 taken,
                 "a wait took both replays, and only the first sent its verdict",
             ),
             (
-                vec![Message::Verdict(Verdict::Fails)],
+                vec![Message::Found(Found::Fails(None))],
                 Message::Taken,
                 differs,
                 "the first replay differs from the reading in order, which beats the wait",
@@ -1958,7 +2009,7 @@ mod tests {
     fn a_line_of_a_replay_comes_beside_the_outcome_of_its_case() {
         let frames = replay_of([
             Message::Beside(line(None, Step::Test)),
-            Message::Verdict(Verdict::Holds),
+            Message::Found(Found::Holds),
         ]);
         let words: Vec<_> = ran_on(frames, Marks::default())
             .lines
@@ -1985,7 +2036,7 @@ mod tests {
         };
         let frames = case(sent)
             .into_iter()
-            .chain(replayed(Verdict::Refused))
+            .chain(replayed(Found::Refused))
             .chain(replay_with(Error::project("no load".to_owned())))
             .collect();
         let marks = Marks {
@@ -2051,7 +2102,7 @@ mod tests {
     #[test]
     fn a_module_process_that_ends_after_a_verdict_is_a_refusal_only_when_an_expectation_is_left() {
         let ending = |facts| {
-            let verdict = frame_of(&Message::Verdict(Verdict::Holds));
+            let verdict = frame_of(&Message::Found(Found::Holds));
             run_to_the_end(case(facts).into_iter().chain([verdict]).collect())
         };
         let one_owed = Facts {
@@ -2076,7 +2127,7 @@ mod tests {
         let error = || Error::project("no load".to_owned());
         for (messages, why) in [
             (
-                [Message::Verdict(Verdict::Holds), Message::Error(error())],
+                [Message::Found(Found::Holds), Message::Error(error())],
                 "the error comes after a verdict",
             ),
             (
@@ -2119,11 +2170,12 @@ mod tests {
 
     #[test]
     fn a_replay_follows_a_verdict_that_differs_from_the_reading_in_order() {
-        for verdict in [Verdict::Fails, Verdict::Raises] {
+        for found in [Found::Fails(None), Found::Raises(None)] {
+            let gave = format!("{found:?}");
             let frames = case(two_owed())
                 .into_iter()
-                .chain(replayed(verdict))
-                .chain(replayed(Verdict::Refused))
+                .chain(replayed(found))
+                .chain(replayed(Found::Refused))
                 .collect();
             let refused = Facts {
                 expectations: vec![
@@ -2141,7 +2193,7 @@ mod tests {
                 ran.outcome,
                 forked(&refused),
                 "an assert that the second replay reached beats the first one, which gave \
-                 {verdict:?}"
+                 {gave}"
             );
             drop(ran.release);
         }
@@ -2153,7 +2205,7 @@ mod tests {
             known_failure: Some("a reason"),
             ..Marks::default()
         };
-        let ran = ran_on(replay_of([Message::Verdict(Verdict::Holds)]), marks);
+        let ran = ran_on(replay_of([Message::Found(Found::Holds)]), marks);
         assert_eq!(
             outcome_of(Gave::Ran(ran)),
             Ok(Kind::KnownFailurePassed),

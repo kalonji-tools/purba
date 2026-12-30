@@ -694,11 +694,12 @@ LINES
 
   run -4 --separate-stderr purba test_ends.py
 
-  local differ='holds after the expectations before it, and raises when read alone'
+  local raises='holds, and raises when purba runs the test again'
   diff -u - <(printf '%s\n' "${output}") <<LINES
-test_ends.py::test_replayed project error: [readings-differ] assert held > 1 ${differ}
-1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+test_ends.py::test_replayed passed
+test_ends.py::test_replayed project error: [not-repeatable] assert held > 1 ${raises}
+1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]

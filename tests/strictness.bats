@@ -763,6 +763,34 @@ LINES
   [[ -z "${stderr}" ]]
 }
 
+@test "[not-repeatable] is refused, and a suppression with a reason lets the test pass" {
+  cd "${BATS_TEST_DIRNAME}/strictness"
+
+  run -4 --separate-stderr purba test_not_repeatable.py
+
+  local refused='[not-repeatable] assert shelf == ["Emma"] holds, and does not hold when purba'
+  refused+=' reads it again: look for a random value, a clock, a race or what the first run left'
+  refused+=' behind'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_not_repeatable.py::test_refused passed
+test_not_repeatable.py::test_refused project error: ${refused}
+1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+  [[ -z "${stderr}" ]] || false
+
+  run -0 --separate-stderr purba test_not_repeatable_suppressed.py
+
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_not_repeatable_suppressed.py::test_suppressed passed
+    ⚠ suppressed ${refused}
+      reason: this case shows the departure
+1 case: 1 passed; 1 suppressed
+LINES
+  [[ -z "${stderr}" ]]
+}
+
 @test "[assert-in-reading] is refused, and an outcome cannot stand without it" {
   cd "${BATS_TEST_DIRNAME}/strictness"
 

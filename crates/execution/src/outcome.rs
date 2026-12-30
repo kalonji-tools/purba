@@ -1,20 +1,21 @@
 //! The outcome of a case, and each reading that purba needs before it. From
 //! what a child of the zygote sent, [`first`] and [`Reading::gave`] name the
-//! next expectation that a replay reads alone, or give the outcome. This module
-//! reads no Python and starts no process, so its caller makes each reading.
+//! next expectation that a replay reads, alone or in order, or give the
+//! outcome. This module reads no Python and starts no process, so its caller
+//! makes each reading.
 
 use std::ops::RangeInclusive;
 
-use purba_assertion::Verdict;
+use purba_assertion::{Reads, Verdict};
 use purba_errors::Shown;
 
-use crate::facts::{Called, Facts, How, Line};
+use crate::facts::{Called, Expectation, Facts, Found, How, Line, Step};
 use crate::process::{gone, lost};
 use crate::run::Marks;
 use crate::{Error, ErrorKind, Kind, Quote, SUPPRESSIBLE, Suppressed, Warning};
 
-/// What a child of the zygote sent, up to its end: the facts of a test, the
-/// verdict of a replay, the zygote's refusal to fork it or its word that a wait
+/// What a child of the zygote sent, up to its end: the facts of a test, what a
+/// replay read, the zygote's refusal to fork it or its word that a wait
 /// of the module took it, each error that it sent or that a frame held, whether
 /// the first interrupt landed in it, whether purba saw that interrupt arrive as
 /// it ran, and each line beside the outcome.
@@ -23,7 +24,7 @@ use crate::{Error, ErrorKind, Kind, Quote, SUPPRESSIBLE, Suppressed, Warning};
 #[derive(Debug)]
 pub struct Sent {
     pub facts: Option<Facts>,
-    pub verdict: Option<Verdict>,
+    pub found: Option<Found>,
     pub refused: Option<String>,
     pub taken: bool,
     pub errors: Vec<Error>,
@@ -38,7 +39,7 @@ impl Sent {
     pub const fn nothing(end: Result<libc::c_int, libc::c_int>) -> Self {
         Self {
             facts: None,
-            verdict: None,
+            found: None,
             refused: None,
             taken: false,
             errors: Vec::new(),
@@ -59,17 +60,33 @@ pub enum Next<'a> {
     Decided(Decided),
 }
 
-/// A case that waits for a replay to read one of its expectations alone.
+/// A case that waits for a replay to read one of its expectations.
 #[derive(Debug)]
 pub struct Reading<'a> {
     case: Case,
     /// The place of the expectation among those of the facts.
     at: usize,
+    /// Whether this is an extra run, and no replay that the case owes.
+    extra: bool,
     /// The index of the expectation in the module.
     pub index: usize,
     pub text: String,
+    pub reads: Reads,
     marks: &'a Marks<'a>,
 }
+
+/// What each extra run reads. When two readings of an expectation differ,
+/// these runs tell a test that does not repeat from an expectation that
+/// changes what the next one reads. The decision:
+/// `docs/decisions/a-test-that-does-not-repeat-is-a-breach-of-its-case.md`
+const EXTRA: [Reads; 6] = [
+    Reads::InOrder,
+    Reads::Alone,
+    Reads::Alone,
+    Reads::InOrder,
+    Reads::InOrder,
+    Reads::Alone,
+];
 
 /// What the case of a test with `marks` needs next, after its process sent
 /// `sent`.
@@ -82,6 +99,7 @@ pub fn first<'a>(sent: Sent, marks: &'a Marks<'a>) -> Next<'a> {
         end: sent.end,
         refusal: None,
         alone: Vec::new(),
+        extra: Vec::new(),
         lines: sent.lines,
     };
     if case.facts.is_none() && case.errors.is_empty() && sent.taken {
@@ -94,13 +112,14 @@ impl<'a> Reading<'a> {
     /// What the case needs next, after the replay that read the expectation
     /// sent `sent`.
     ///
-    /// The first of these counts: an error, an interrupt, then the verdict or
-    /// what kept it away. A replay that ended with no verdict did not read its
-    /// expectation, so it raised.
+    /// The first of these counts: an error, an interrupt, then what the replay
+    /// read or what kept that away. A replay that ended with no word of what it
+    /// read did not read its expectation, so it raised.
     pub fn gave(self, mut sent: Sent) -> Next<'a> {
         let Self {
             mut case,
             at,
+            extra,
             text,
             marks,
             ..
@@ -111,17 +130,20 @@ impl<'a> Reading<'a> {
         } else if sent.arrived {
             case.landed = true;
         } else {
-            match (sent.taken, sent.refused, sent.verdict, sent.end) {
-                (true, _, Some(verdict), _) | (false, None, Some(verdict), _) => {
-                    case.alone.push((at, verdict));
-                }
-                (true, _, None, _) => case.refusal = Some(Refusal::Taken(text)),
-                (false, Some(refused), _, _) => case.refusal = Some(Refusal::Fork(refused)),
-                (false, None, None, Ok(_)) => case.alone.push((at, Verdict::Raises)),
-                (false, None, None, Err(status)) => case.refusal = Some(Refusal::End(status)),
+            let found = match (sent.taken, sent.refused, sent.found, sent.end) {
+                (true, _, Some(found), _) | (false, None, Some(found), _) => Ok(found),
+                (true, _, None, _) => Err(Refusal::Taken(text)),
+                (false, Some(refused), _, _) => Err(Refusal::Fork(refused)),
+                (false, None, None, Ok(_)) => Ok(Found::Raises(None)),
+                (false, None, None, Err(status)) => Err(Refusal::End(status)),
+            };
+            match found {
+                Ok(found) if extra => case.judge(at, found),
+                Ok(found) => case.alone.push((at, found)),
+                Err(refusal) => case.refusal = Some(refusal),
             }
         }
-        case.next(at + 1, marks)
+        case.next(if extra { usize::MAX } else { at + 1 }, marks)
     }
 }
 
@@ -151,9 +173,11 @@ struct Case {
     /// Why no replay read a later expectation alone, when purba's process
     /// refused one.
     refusal: Option<Refusal>,
-    /// The verdict of each replay, beside the place of its expectation among
-    /// those of the facts.
-    alone: Vec<(usize, Verdict)>,
+    /// What each replay that the case owed read, beside the place of its
+    /// expectation among those of the facts.
+    alone: Vec<(usize, Found)>,
+    /// What each extra run read.
+    extra: Vec<Found>,
     /// Each line beside the outcome, in the order that purba read it.
     lines: Vec<Line>,
 }
@@ -187,23 +211,30 @@ impl Refusal {
 
 impl Case {
     /// The next expectation that a replay must read alone, from the place
-    /// `from` on, or the outcome when none is left or something ended the
-    /// readings.
-    fn next<'a>(self, from: usize, marks: &'a Marks<'a>) -> Next<'a> {
+    /// `from` on, then the next extra run, or the outcome when none is left or
+    /// something ended the readings.
+    fn next<'a>(mut self, from: usize, marks: &'a Marks<'a>) -> Next<'a> {
         let owed = self
             .facts
             .iter()
             .filter(|_| !self.ends_the_readings())
             .flat_map(|facts| facts.expectations.iter().enumerate().skip(from))
             .find(|(_, expectation)| expectation.replay)
-            .map(|(at, expectation)| (at, expectation.index, expectation.text.clone()));
-        if let Some((at, index, text)) = owed {
+            .map(|(at, _)| (at, false, Reads::Alone));
+        let asked = owed.or_else(|| {
+            self.extra_run(&marks.suppressions)
+                .map(|(at, reads)| (at, true, reads))
+        });
+        if let (Some((at, extra, reads)), Some(facts)) = (asked, &self.facts) {
+            let expectation = &facts.expectations[at];
             return Next::Read(Box::new(Reading {
-                case: self,
                 at,
-                index,
-                text,
+                extra,
+                index: expectation.index,
+                text: expectation.text.clone(),
+                reads,
                 marks,
+                case: self,
             }));
         }
         let decided = order(self, &marks.suppressions);
@@ -211,6 +242,77 @@ impl Case {
             own: marked(decided.own, marks.known_failure),
             ..decided
         })
+    }
+
+    /// The place of the first expectation whose two readings differ, and what
+    /// the next extra run reads. `None` when no two readings differ, when an
+    /// earlier step of [`order`] gives the case its line, when each extra run
+    /// was made, or when something ended the readings, such as a fork that the
+    /// test's own process could not make.
+    fn extra_run(&mut self, suppressions: &[(&str, &str)]) -> Option<(usize, Reads)> {
+        if self.ends_the_readings() {
+            return None;
+        }
+        self.settle();
+        let facts = self.facts.as_ref()?;
+        let at = differing(facts)?;
+        let reads = *EXTRA.get(self.extra.len())?;
+        let decided = above_the_readings(facts, &mut Suppressing::of(suppressions)).is_some();
+        (facts.refused.is_none() && !decided).then_some((at, reads))
+    }
+
+    /// Puts the verdict of each replay that the case owed into the facts.
+    fn settle(&mut self) {
+        if let Some(facts) = self.facts.as_mut() {
+            for (at, found) in &self.alone {
+                facts.expectations[*at].alone = Some(found.verdict());
+            }
+        }
+    }
+
+    /// Judges what the last extra run `found` at the place `at`. When it read
+    /// otherwise than the case did in the same way, the case does not repeat.
+    /// Then the readings in order stand, and a line beside the outcome names
+    /// the breach. An assert that only this run reached is a project error.
+    fn judge(&mut self, at: usize, found: Found) {
+        let Some(facts) = self.facts.as_mut() else {
+            return;
+        };
+        let expectation = &facts.expectations[at];
+        let (Some(held), Some(alone)) = (expectation.in_order, expectation.alone) else {
+            return;
+        };
+        if found == Found::Refused {
+            self.errors.push(Error::project(format!(
+                "[assert-in-reading] {} {REFUSED_AGAIN}",
+                expectation.text
+            )));
+            return;
+        }
+        let in_order = if held { Verdict::Holds } else { Verdict::Fails };
+        let before = match EXTRA[self.extra.len()] {
+            Reads::Alone => alone,
+            Reads::InOrder => in_order,
+        };
+        let repeats = found.verdict() == before;
+        self.extra.push(found);
+        if repeats {
+            return;
+        }
+        // The first run again that read otherwise than the case did in order.
+        let again = self
+            .alone
+            .iter()
+            .filter(|(place, _)| *place == at)
+            .map(|(_, found)| found)
+            .chain(&self.extra)
+            .find(|found| found.verdict() != in_order);
+        let line = breach(&expectation.text, held, again, alone);
+        self.lines.push(line);
+        self.alone.clear();
+        for expectation in &mut facts.expectations {
+            expectation.alone = None;
+        }
     }
 
     /// Whether purba reads no expectation of the case after what it met: an
@@ -235,6 +337,7 @@ impl Case {
             end: Ok(0),
             refusal: None,
             alone: Vec::new(),
+            extra: Vec::new(),
             lines: Vec::new(),
         }
     }
@@ -247,7 +350,16 @@ struct Suppressing<'a> {
     judged: bool,
 }
 
-impl Suppressing<'_> {
+impl<'a> Suppressing<'a> {
+    /// The `suppressions` of a case, before any gave a warning.
+    const fn of(suppressions: &'a [(&'a str, &'a str)]) -> Self {
+        Self {
+            suppressions,
+            warnings: Vec::new(),
+            judged: false,
+        }
+    }
+
     /// Gives `words`, a fault of `check`, back as a clause of a project error,
     /// or turns it into a warning when a suppression reaches `check`.
     fn clause(&mut self, check: &str, words: &str) -> Option<String> {
@@ -406,6 +518,52 @@ fn path_faults(facts: &Facts) -> Vec<(&'static str, String, bool)> {
 /// The words of a reading alone that an assert ran inside.
 const REFUSED_ALONE: &str = "reaches an assert when read alone, and only an expectation asserts";
 
+/// The words of an extra run whose reading an assert ran inside.
+const REFUSED_AGAIN: &str =
+    "reaches an assert when purba runs the test again, and only an expectation asserts";
+
+/// The check of a test that does not repeat.
+const NOT_REPEATABLE: &str = "not-repeatable";
+
+/// Where a tester looks for the cause, when no exception tells it.
+const LOOK: &str = ": look for a random value, a clock, a race or what the first run left behind";
+
+/// The line beside the outcome of a case that does not repeat: how the
+/// expectation of `text` read in the case, where `held` says whether it held,
+/// and what a run `again` read. When each new run read as the case did, only a
+/// fork of the case read otherwise, and it gave the verdict `forked`.
+fn breach(text: &str, held: bool, again: Option<&Found>, forked: Verdict) -> Line {
+    let read = if held { "holds" } else { "does not hold" };
+    let of_the_fork = match forked {
+        Verdict::Holds => Found::Holds,
+        Verdict::Fails => Found::Fails(None),
+        Verdict::Raises | Verdict::Refused => Found::Raises(None),
+    };
+    let when = if again.is_some() {
+        "purba runs the test again"
+    } else {
+        "purba reads it again"
+    };
+    let (gave, look, rows) = match again.unwrap_or(&of_the_fork) {
+        Found::Holds => ("holds".to_owned(), LOOK, None),
+        Found::Fails(Some(value)) => (format!("reads {value}"), LOOK, None),
+        Found::Fails(None) => ("does not hold".to_owned(), LOOK, None),
+        Found::Raises(Some(raise)) => {
+            let name = raise.exception.split(':').next().unwrap_or_default();
+            let rows = purba_kit::under(std::slice::from_ref(&raise.exception), raise.rows.clone());
+            (format!("raises {name}"), "", rows)
+        }
+        Found::Raises(None) | Found::Refused => ("raises".to_owned(), "", None),
+    };
+    Line {
+        check: Some(NOT_REPEATABLE.to_owned()),
+        words: format!("{text} {read}, and {gave} when {when}{look}"),
+        rows,
+        charges: Step::Test,
+        ends_replays: false,
+    }
+}
+
 /// The words of two readings of one expectation that differ, or `None` when
 /// they agree.
 const fn differs(alone: Verdict, in_order: bool) -> Option<&'static str> {
@@ -451,7 +609,8 @@ pub struct Decided {
 /// 5. a project error for the faults of the paths and the warnings that no
 ///    test expects, joined by `; `. The error ends with the shape of a `try`
 ///    of one path when a fault that it names lies in a `try` of another shape;
-/// 6. a project error when the two readings of one expectation differ;
+/// 6. a project error when the two readings of one expectation differ, and
+///    each extra run that purba could make read as the case did;
 /// 7. a project error when a fork to read a later expectation alone failed,
 ///    when a wait took the process that read one alone before its reading, or
 ///    when the module's process ended before a replay sent its reading;
@@ -469,18 +628,14 @@ pub struct Decided {
 /// A fault of a check that a suppression reaches gives a warning in place of
 /// its project error, and the case goes on to the next of these. When a
 /// suppression reaches the check of a line beside the outcome, a warning takes
-/// the place of that line. Each project error of a strict check names its check
-/// in brackets before the words of each fault. The order judges each suppression
-/// of a check that execution sees only when it reaches step 5. Under step 0, 1 or
-/// 2, it still reads the facts for their warnings.
+/// the place of that line. A case that does not repeat has such a line, and
+/// step 6 then reads no difference. Each project error of a strict check names
+/// its check in brackets before the words of each fault. The order judges each
+/// suppression of a check that execution sees only when it reaches step 5.
+/// Under step 0, 1 or 2, it still reads the facts for their warnings.
 fn order(mut case: Case, suppressions: &[(&str, &str)]) -> Decided {
-    if case.errors.is_empty()
-        && !case.landed
-        && let Some(facts) = case.facts.as_mut()
-    {
-        for (at, verdict) in case.alone {
-            facts.expectations[at].alone = Some(verdict);
-        }
+    if case.errors.is_empty() && !case.landed {
+        case.settle();
     }
     if let (Some(facts), Err(status)) = (case.facts.as_ref(), case.end)
         && facts
@@ -492,11 +647,7 @@ fn order(mut case: Case, suppressions: &[(&str, &str)]) -> Decided {
     {
         case.refusal = Some(Refusal::End(status));
     }
-    let mut suppressing = Suppressing {
-        suppressions,
-        warnings: Vec::new(),
-        judged: false,
-    };
+    let mut suppressing = Suppressing::of(suppressions);
     let of_the_facts = case
         .facts
         .as_ref()
@@ -574,8 +725,11 @@ fn steps(
             false,
         );
     }
-    if let Some(own) = above_the_refusal(facts, suppressing) {
+    if let Some(own) = above_the_readings(facts, suppressing) {
         return (own, false);
+    }
+    if let Some(differ) = differing(facts).and_then(|at| differ(&facts.expectations[at])) {
+        return (Err(Error::project(differ)), false);
     }
     if let Some(refusal) = refusal {
         return (Err(Error::project(refusal.words())), true);
@@ -586,9 +740,24 @@ fn steps(
     (of_the_readings(facts), false)
 }
 
-/// Steps 3 to 6 of [`order`], in turn. `None` when none of them gives the
+/// The place of the first expectation whose two readings differ, among those
+/// of `facts`.
+fn differing(facts: &Facts) -> Option<usize> {
+    facts
+        .expectations
+        .iter()
+        .position(|expectation| differ(expectation).is_some())
+}
+
+/// The words of the two readings of `expectation`, when they differ.
+fn differ(expectation: &Expectation) -> Option<String> {
+    let differ = differs(expectation.alone?, expectation.in_order?)?;
+    Some(format!("[readings-differ] {} {differ}", expectation.text))
+}
+
+/// Steps 3 to 5 of [`order`], in turn. `None` when none of them gives the
 /// outcome.
-fn above_the_refusal(
+fn above_the_readings(
     facts: &Facts,
     suppressing: &mut Suppressing<'_>,
 ) -> Option<Result<Kind, Error>> {
@@ -652,16 +821,6 @@ fn above_the_refusal(
         }
         return Some(Err(Error::project(line)));
     }
-    for expectation in &facts.expectations {
-        if let (Some(alone), Some(in_order)) = (expectation.alone, expectation.in_order)
-            && let Some(differ) = differs(alone, in_order)
-        {
-            return Some(Err(Error::project(format!(
-                "[readings-differ] {} {differ}",
-                expectation.text
-            ))));
-        }
-    }
     None
 }
 
@@ -711,12 +870,13 @@ fn of_the_readings(facts: &Facts) -> Result<Kind, Error> {
 
 #[cfg(test)]
 mod tests {
+    use std::iter;
     use std::ops::RangeInclusive;
 
     use purba_assertion::{Swallowed, Try};
 
     use super::*;
-    use crate::facts::{Expectation, PathFault, Step};
+    use crate::facts::{PathFault, Raise};
 
     /// The line that `order` gives for `facts` with no suppression, as text a
     /// row can compare.
@@ -1191,10 +1351,10 @@ mod tests {
         }
     }
 
-    /// A replay that sent `verdict`, and ended.
-    fn replay(verdict: Verdict) -> Sent {
+    /// A replay that sent what it `found`, and ended.
+    fn replay(found: Found) -> Sent {
         Sent {
-            verdict: Some(verdict),
+            found: Some(found),
             ..Sent::nothing(Ok(0))
         }
     }
@@ -1205,7 +1365,7 @@ mod tests {
             expectations: vec![read(0, true), read(1, true), owed(2), owed(3)],
             ..held()
         };
-        let replays = vec![replay(Verdict::Holds), replay(Verdict::Holds)];
+        let replays = vec![replay(Found::Holds), replay(Found::Holds)];
         let (asked, _) = readings(facts, replays, &Marks::default());
         assert_eq!(
             asked,
@@ -1228,6 +1388,433 @@ mod tests {
         );
     }
 
+    /// The facts of a case whose second expectation held in order when `held`
+    /// says so, and which a replay must read alone. A third holds.
+    fn two_readings(held: bool) -> Facts {
+        Facts {
+            expectations: vec![
+                read(0, true),
+                Expectation {
+                    in_order: Some(held),
+                    ..owed(1)
+                },
+                read(2, true),
+            ],
+            stated: true,
+            ..Facts::default()
+        }
+    }
+
+    /// What each reading of a case asks for, as what each of `replays` found
+    /// comes back in turn, and what the case then decides: its outcome, then
+    /// each line beside it.
+    fn runs(facts: Facts, replays: Vec<Sent>, marks: &Marks<'_>) -> (Vec<Reads>, Vec<String>) {
+        let mut replays = replays.into_iter();
+        let mut asked = Vec::new();
+        let sent = Sent {
+            facts: Some(facts),
+            ..Sent::nothing(Ok(0))
+        };
+        let mut next = first(sent, marks);
+        loop {
+            match next {
+                Next::Read(reading) => {
+                    assert_eq!(
+                        (reading.index, reading.text.as_str()),
+                        (1, "assert x == 1"),
+                        "each run is of the first expectation whose readings differ"
+                    );
+                    asked.push(reading.reads);
+                    let Some(sent) = replays.next() else {
+                        panic!("the case asks for more runs than the test holds: {asked:?}");
+                    };
+                    next = reading.gave(sent);
+                }
+                Next::Decided(decided) => {
+                    let lines = decided
+                        .lines
+                        .into_iter()
+                        .map(|line| shown(Err(line.error())));
+                    return (asked, iter::once(shown(decided.own)).chain(lines).collect());
+                }
+            }
+        }
+    }
+
+    /// The error of the case of [`two_readings`] whose every run repeats, when
+    /// it held in order and not alone.
+    const CAUSE: &str = "project error: [readings-differ] assert x == 1 holds after the \
+                         expectations before it, and not when read alone";
+
+    /// A run that read what the case of [`two_readings`] read in the same way,
+    /// when it held in order and not alone.
+    fn repeats(reads: Reads) -> Sent {
+        replay(match reads {
+            Reads::Alone => Found::Fails(None),
+            Reads::InOrder => Found::Holds,
+        })
+    }
+
+    #[test]
+    fn a_case_whose_every_run_repeats_gets_the_replay_that_it_owes_and_six_extra_runs() {
+        let (alone, in_order) = (Reads::Alone, Reads::InOrder);
+        let replays = iter::once(alone).chain(EXTRA).map(repeats).collect();
+        assert_eq!(
+            runs(two_readings(true), replays, &Marks::default()),
+            (
+                vec![alone, in_order, alone, alone, in_order, in_order, alone],
+                vec![CAUSE.to_owned()]
+            ),
+            "the expectation is the cause, so its error takes the place of the outcome"
+        );
+    }
+
+    #[test]
+    fn each_case_ends_within_six_extra_runs_and_keeps_its_outcome_when_one_reads_otherwise() {
+        let each = [
+            Found::Holds,
+            Found::Fails(None),
+            Found::Raises(None),
+            Found::Refused,
+        ];
+        for held in [true, false] {
+            for runs_of in 0..4_usize.pow(7) {
+                let found: Vec<Found> = (0..7)
+                    .map(|place| each[runs_of / 4_usize.pow(place) % 4].clone())
+                    .collect();
+                let in_order = if held { Verdict::Holds } else { Verdict::Fails };
+                let alone = found[0].verdict();
+                // The place of the first extra run that reads otherwise.
+                let other = found[1..].iter().zip(EXTRA).position(|(found, reads)| {
+                    found.verdict()
+                        != match reads {
+                            Reads::Alone => alone,
+                            Reads::InOrder => in_order,
+                        }
+                });
+                let own = if held {
+                    "passed"
+                } else {
+                    "failed: assert x == 1"
+                };
+                let row = format!("held in order: {held}, then {found:?}");
+                let replays = found.iter().cloned().map(replay).collect();
+                let (asked, gave) = runs(two_readings(held), replays, &Marks::default());
+                match (alone == Verdict::Refused || alone == in_order, other) {
+                    (true, _) => assert_eq!(asked.len(), 1, "no reading differs: {row}"),
+                    (false, None) => {
+                        assert_eq!(asked.len(), 7, "each run repeats: {row}");
+                        assert!(gave[0].contains("[readings-differ]"), "{row}: {gave:?}");
+                        assert_eq!(gave.len(), 1, "{row}: {gave:?}");
+                    }
+                    (false, Some(at)) => {
+                        assert_eq!(asked.len(), at + 2, "the runs end at the first: {row}");
+                        if found[at + 1] == Found::Refused {
+                            assert!(gave[0].contains("[assert-in-reading]"), "{row}: {gave:?}");
+                            assert_eq!(gave.len(), 1, "{row}: {gave:?}");
+                        } else {
+                            assert_eq!(gave[0], own, "the case keeps its outcome: {row}");
+                            assert!(gave[1].contains("[not-repeatable]"), "{row}: {gave:?}");
+                            assert_eq!(gave.len(), 2, "{row}: {gave:?}");
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// The line of an undo that raised.
+    fn of_an_undo() -> crate::facts::Line {
+        crate::facts::Line {
+            check: None,
+            words: "Rows.restore raised OSError: down".to_owned(),
+            rows: None,
+            charges: Step::Test,
+            ends_replays: true,
+        }
+    }
+
+    /// What ends the runs of a case with no reading of the last extra run, or
+    /// after it, and the lines of the case.
+    fn ends_of_a_run() -> Vec<(&'static str, Sent, Vec<&'static str>)> {
+        let beside = "project error: Rows.restore raised OSError: down";
+        vec![
+            // fails when: an extra run follows a run whose undo raised
+            (
+                "a run that repeats, and whose undo raises",
+                Sent {
+                    lines: vec![of_an_undo()],
+                    ..repeats(Reads::InOrder)
+                },
+                vec![CAUSE, beside],
+            ),
+            // fails when: the line of the undo keeps the breach away
+            (
+                "a run that reads otherwise, and whose undo raises",
+                Sent {
+                    lines: vec![of_an_undo()],
+                    ..replay(Found::Raises(None))
+                },
+                vec![
+                    "passed",
+                    beside,
+                    "project error: [not-repeatable] assert x == 1 holds, and does not hold when \
+                     purba runs the test again: look for a random value, a clock, a race or what \
+                     the first run left behind",
+                ],
+            ),
+            // fails when: a refused fork takes the place of the difference
+            (
+                "a run that the zygote cannot fork",
+                Sent {
+                    refused: Some("purba cannot fork: EAGAIN".to_owned()),
+                    ..Sent::nothing(Ok(0))
+                },
+                vec![CAUSE],
+            ),
+            // fails when: a run that a wait took counts as one that raised
+            (
+                "a run that a wait of the module took",
+                Sent {
+                    taken: true,
+                    ..Sent::nothing(Ok(0))
+                },
+                vec![CAUSE],
+            ),
+            // fails when: the end of the module's process counts as a raise
+            (
+                "a run that the end of the module's process ended",
+                Sent::nothing(Err(libc::SIGKILL)),
+                vec![CAUSE],
+            ),
+            // fails when: the error of a run is dropped
+            (
+                "a run whose stock cannot be built",
+                Sent {
+                    errors: vec![Error::project("Rows.open raised OSError: down".to_owned())],
+                    ..Sent::nothing(Ok(0))
+                },
+                vec!["project error: Rows.open raised OSError: down"],
+            ),
+            // fails when: an interrupt lets the next extra run start
+            (
+                "a run that an interrupt arrives in",
+                Sent {
+                    arrived: true,
+                    ..repeats(Reads::InOrder)
+                },
+                vec!["interrupted"],
+            ),
+            // fails when: an assert counts as a reading that does not hold
+            (
+                "a run whose reading reaches an assert",
+                replay(Found::Refused),
+                vec![
+                    "project error: [assert-in-reading] assert x == 1 reaches an assert when \
+                     purba runs the test again, and only an expectation asserts",
+                ],
+            ),
+        ]
+    }
+
+    #[test]
+    fn each_end_of_an_extra_run_ends_the_readings_with_its_line() {
+        for (row, sent, gives) in ends_of_a_run() {
+            let replays = vec![repeats(Reads::Alone), sent];
+            assert_eq!(
+                runs(two_readings(true), replays, &Marks::default()),
+                (
+                    vec![Reads::Alone, Reads::InOrder],
+                    gives.into_iter().map(str::to_owned).collect()
+                ),
+                "{row}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_case_that_an_earlier_step_decides_gets_no_extra_run() {
+        let marks = Marks {
+            suppressions: vec![("second-path", "a reason")],
+            ..Marks::default()
+        };
+        for (row, facts, lines, runs_of) in [
+            (
+                "a case that raised",
+                Facts {
+                    called: raised("ValueError: v"),
+                    ..two_readings(true)
+                },
+                Vec::new(),
+                1,
+            ),
+            (
+                "a case with an unexpected warning",
+                Facts {
+                    warned: vec![loud(3)],
+                    ..two_readings(true)
+                },
+                Vec::new(),
+                1,
+            ),
+            (
+                "a case with a fault that a suppression reaches",
+                Facts {
+                    path: vec![not_run(3)],
+                    ..two_readings(true)
+                },
+                Vec::new(),
+                2,
+            ),
+            (
+                "a case whose own process could not fork a reader",
+                Facts {
+                    refused: Some("purba cannot fork: EAGAIN".to_owned()),
+                    ..two_readings(true)
+                },
+                Vec::new(),
+                1,
+            ),
+            (
+                "a case whose replay ends the replays",
+                two_readings(true),
+                vec![of_an_undo()],
+                1,
+            ),
+        ] {
+            let differs = Sent {
+                lines,
+                ..repeats(Reads::Alone)
+            };
+            let breaks = replay(Found::Fails(None));
+            let (asked, _) = runs(facts, vec![differs, breaks], &marks);
+            assert_eq!(asked.len(), runs_of, "{row}");
+        }
+    }
+
+    /// The line of the breach of a case whose expectation held in order when
+    /// `held` says so, as each run read what `found` holds, in turn. The first
+    /// is what a fork read when `forked` says so, and else what the replay of
+    /// the case read.
+    fn breach_of(held: bool, forked: bool, found: &[Found]) -> (String, Option<String>) {
+        let mut facts = two_readings(held);
+        let mut replays: Vec<Sent> = found.iter().cloned().map(replay).collect();
+        if forked {
+            facts.expectations[1].replay = false;
+            facts.expectations[1].alone = Some(found[0].verdict());
+            replays.remove(0);
+        }
+        let (_, mut decided) = readings(facts, replays, &Marks::default());
+        let line = decided.lines.pop().expect("the case does not repeat");
+        assert_eq!(line.check.as_deref(), Some("not-repeatable"), "{found:?}");
+        let words = line
+            .words
+            .strip_prefix("assert x == 1 ")
+            .expect("the line starts with its expectation");
+        (words.to_owned(), line.rows)
+    }
+
+    #[test]
+    fn the_line_of_a_breach_says_what_the_first_run_again_that_read_otherwise_gave() {
+        let (holds, fails) = (Found::Holds, Found::Fails(None));
+        let reads = |value: &str| Found::Fails(Some(value.to_owned()));
+        let raises = Found::Raises(Some(Raise {
+            exception: "OSError: [Errno 17] File exists: 'a:b'".to_owned(),
+            rows: Some("raised in down() at x.py:1".to_owned()),
+        }));
+        let rows = "OSError: [Errno 17] File exists: 'a:b'\nraised in down() at x.py:1";
+        let ended = Found::Raises(None);
+        for (held, forked, found, words, look, under) in [
+            // A replay of the case read otherwise, and so did a later run.
+            (
+                true,
+                false,
+                vec![reads("2"), reads("3")],
+                "holds, and reads 2 when purba runs the test again",
+                true,
+                None,
+            ),
+            (
+                true,
+                false,
+                vec![fails.clone(), reads("3")],
+                "holds, and does not hold when purba runs the test again",
+                true,
+                None,
+            ),
+            (
+                false,
+                false,
+                vec![holds.clone(), holds.clone()],
+                "does not hold, and holds when purba runs the test again",
+                true,
+                None,
+            ),
+            (
+                false,
+                false,
+                vec![raises.clone(), ended.clone()],
+                "does not hold, and raises OSError when purba runs the test again",
+                false,
+                Some(rows),
+            ),
+            (
+                true,
+                false,
+                vec![ended.clone(), raises.clone()],
+                "holds, and raises when purba runs the test again",
+                false,
+                None,
+            ),
+            // The first run again of a fork's case that read otherwise is not the
+            // one that ends the runs.
+            (
+                true,
+                true,
+                vec![fails.clone(), holds.clone(), reads("2"), raises],
+                "holds, and reads 2 when purba runs the test again",
+                true,
+                None,
+            ),
+            // Only a fork of the case read otherwise.
+            (
+                true,
+                true,
+                vec![fails.clone(), holds.clone(), holds.clone()],
+                "holds, and does not hold when purba reads it again",
+                true,
+                None,
+            ),
+            (
+                false,
+                true,
+                vec![holds, fails.clone(), fails],
+                "does not hold, and holds when purba reads it again",
+                true,
+                None,
+            ),
+            (
+                true,
+                true,
+                vec![ended, Found::Holds, Found::Holds],
+                "holds, and raises when purba reads it again",
+                false,
+                None,
+            ),
+        ] {
+            let look = if look {
+                ": look for a random value, a clock, a race or what the first run left behind"
+            } else {
+                ""
+            };
+            assert_eq!(
+                breach_of(held, forked, &found),
+                (format!("{words}{look}"), under.map(str::to_owned)),
+                "held in order: {held}, read by a fork: {forked}, then {found:?}"
+            );
+        }
+    }
+
     #[test]
     fn an_error_of_a_replay_beats_an_interrupt_and_an_interrupt_drops_each_verdict() {
         let facts = Facts {
@@ -1247,9 +1834,9 @@ mod tests {
             let last = Sent {
                 arrived: true,
                 errors,
-                ..replay(Verdict::Holds)
+                ..replay(Found::Holds)
             };
-            let replays = vec![replay(Verdict::Refused), last];
+            let replays = vec![replay(Found::Refused), last];
             let (asked, decided) = readings(facts.clone(), replays, &marks);
             assert_eq!(asked, [2, 3], "no replay follows, though one is owed");
             assert_eq!(

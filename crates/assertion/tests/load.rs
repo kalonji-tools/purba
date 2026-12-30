@@ -1,5 +1,6 @@
 use purba_assertion::{
-    Alone, Ends, Readers, Readings, Replaced, Rewrite, Stop, Swallowed, Try, Verdict, Watched,
+    Alone, Ends, Reached, Readers, Readings, Reads, Replaced, Rewrite, Stop, Swallowed, Try,
+    Verdict, Watched,
 };
 use purba_errors::Shown;
 use pyo3::exceptions::{PyImportError, PyIndexError, PyNameError, PySystemExit};
@@ -661,7 +662,7 @@ struct NoReader;
 static NO_READER: NoReader = NoReader;
 
 impl Ends for NoReader {
-    fn end(&self, _verdict: Verdict) -> ! {
+    fn end(&self, _reached: &Reached<'_, '_>) -> ! {
         unreachable!("no process is a reader")
     }
 }
@@ -678,7 +679,7 @@ struct Failing;
 static FAILING: Failing = Failing;
 
 impl Ends for Failing {
-    fn end(&self, _verdict: Verdict) -> ! {
+    fn end(&self, _reached: &Reached<'_, '_>) -> ! {
         unreachable!("no process is a reader")
     }
 }
@@ -762,7 +763,7 @@ struct Refusing;
 static REFUSING: Refusing = Refusing;
 
 impl Ends for Refusing {
-    fn end(&self, _verdict: Verdict) -> ! {
+    fn end(&self, _reached: &Reached<'_, '_>) -> ! {
         unreachable!("no process is a reader")
     }
 }
@@ -1487,8 +1488,8 @@ struct Ending;
 static ENDING: Ending = Ending;
 
 impl Ends for Ending {
-    fn end(&self, verdict: Verdict) -> ! {
-        panic!("the reader ends with {verdict:?}")
+    fn end(&self, reached: &Reached<'_, '_>) -> ! {
+        panic!("the reader ends with {:?}", reached.verdict())
     }
 }
 
@@ -1506,7 +1507,7 @@ fn a_reader_handed_values_that_do_not_match_its_check_ends_with_raises() {
         let case = loaded.module().getattr("test_hand").unwrap();
         // PyO3 resumes its own `PanicException` as a Rust panic.
         let ended = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            drop(loaded.replay(&ENDING, 0, || case.call0()));
+            drop(loaded.replay(&ENDING, 0, Reads::Alone, || case.call0()));
         }));
         let payload = ended.expect_err("the reader ends");
         let message = payload
@@ -1569,7 +1570,7 @@ fn a_reader_ends_with_its_verdict_before_any_repr() {
         ] {
             let case = loaded.module().getattr(name).unwrap();
             let ended = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                drop(loaded.replay(&ENDING, index, || case.call0()));
+                drop(loaded.replay(&ENDING, index, Reads::Alone, || case.call0()));
             }));
             let payload = ended.expect_err("the reader ends");
             assert_eq!(
@@ -1637,7 +1638,7 @@ fn a_reader_whose_check_raises_ends_with_raises() {
         for (index, name) in [(0, "test_one"), (1, "test_each")] {
             let case = loaded.module().getattr(name).unwrap();
             let ended = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                drop(loaded.replay(&ENDING, index, || case.call0()));
+                drop(loaded.replay(&ENDING, index, Reads::Alone, || case.call0()));
             }));
             let payload = ended.expect_err("the reader ends");
             assert_eq!(
@@ -1861,7 +1862,7 @@ fn a_replay_that_meets_an_assert_inside_its_reading_ends_with_refused() {
         let case = loaded.module().getattr("test_holds").unwrap();
         // PyO3 resumes its own `PanicException` as a Rust panic.
         let ended = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            drop(loaded.replay(&ENDING, 0, || case.call0()));
+            drop(loaded.replay(&ENDING, 0, Reads::Alone, || case.call0()));
         }));
         let payload = ended.expect_err("the replay ends");
         let message = payload
@@ -1873,6 +1874,131 @@ fn a_replay_that_meets_an_assert_inside_its_reading_ends_with_refused() {
             "a replay ends with Refused at the assert of check, though that assert holds"
         );
     });
+}
+
+/// A test of three expectations, each of which names itself in `seen` as the
+/// test reads it. An assert of `checked` runs in the reading of the first when
+/// `asserts` holds, and the last raises when `raises` holds.
+const TURNS: &str = "seen = []\nasserts = []\nraises = []\nmutes = []\nquits = []\n\n\
+    class Mute:\n    def __init__(self, error):\n        self.error = error\n\n\
+    \x20   def __repr__(self):\n        raise self.error('no repr')\n\n\
+    def checked(name):\n    seen.append(name)\n    if asserts:\n        assert name\n\
+    \x20   if raises and name == 'last':\n        raise OSError('down')\n\
+    \x20   if mutes and name == 'last':\n        return Mute(ValueError)\n\
+    \x20   if quits and name == 'last':\n        return Mute(SystemExit)\n    return name\n\n\
+    def test_turns():\n    seen.append('act')\n\
+    \x20   assert checked('first') == 'first'\n\
+    \x20   assert checked('second') == 'other'\n\
+    \x20   assert checked('last') == 'none'\n";
+
+/// What a replay of the last expectation of [`TURNS`] tells as it ends, and
+/// what the test read before that. `reads` says which expectations the replay
+/// reads, and `sets` names a list of the module to fill first.
+fn turns(name: &str, reads: Reads, sets: Option<&str>) -> (String, Vec<String>) {
+    Python::initialize();
+    let rewrite = Rewrite::of_source(TURNS, &["test_turns"]).expect("the source parses");
+    Python::attach(|py| {
+        let loaded = purba_assertion::load(py, Path::new(name), &rewrite).expect("it loads");
+        if let Some(list) = sets {
+            let list = loaded.module().getattr(list).unwrap();
+            list.call_method1("append", (1,)).unwrap();
+        }
+        let case = loaded.module().getattr("test_turns").unwrap();
+        // PyO3 resumes its own `PanicException` as a Rust panic.
+        let payload = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            drop(loaded.replay(&TELLING, 2, reads, || case.call0()));
+        }))
+        .expect_err("the replay ends");
+        let told = payload
+            .downcast_ref::<String>()
+            .cloned()
+            .unwrap_or_default();
+        let seen = loaded.module().getattr("seen").unwrap();
+        (told, seen.extract().unwrap())
+    })
+}
+
+/// The end of a replay, which panics with what a line of its case would show.
+struct Telling;
+
+static TELLING: Telling = Telling;
+
+impl Ends for Telling {
+    fn end(&self, reached: &Reached<'_, '_>) -> ! {
+        match reached {
+            Reached::Fails(judged) => panic!("reads {:?}", judged.reading()),
+            Reached::Raises(err) => panic!("raises {:?}", err.map(ToString::to_string)),
+            _ => panic!("{:?}", reached.verdict()),
+        }
+    }
+}
+
+#[test]
+fn a_replay_reads_its_own_expectation_alone_or_after_each_one_before_it() {
+    let texts = |names: &[&str]| names.iter().map(ToString::to_string).collect::<Vec<_>>();
+    let reads = || r#"reads Some("'last'")"#.to_owned();
+    assert_eq!(
+        turns("test_turns_alone.py", Reads::Alone, None),
+        (reads(), texts(&["act", "last"])),
+        "a replay that reads alone runs the act, then its own expectation"
+    );
+    assert_eq!(
+        turns("test_turns_in_order.py", Reads::InOrder, None),
+        (reads(), texts(&["act", "first", "second", "last"])),
+        "a replay in order reads each expectation as the case did, and goes on after one that \
+         does not hold"
+    );
+}
+
+#[test]
+fn a_replay_hands_on_the_raise_that_kept_its_verdict_away() {
+    for (name, reads) in [
+        ("test_turns_raise_alone.py", Reads::Alone),
+        ("test_turns_raise_in_order.py", Reads::InOrder),
+    ] {
+        let (told, _) = turns(name, reads, Some("raises"));
+        assert_eq!(
+            told, r#"raises Some("OSError: down")"#,
+            "{reads:?}: the reading of its own expectation raised"
+        );
+    }
+}
+
+#[test]
+fn a_replay_whose_value_has_no_repr_still_ends_with_its_verdict() {
+    for (name, sets, reading) in [
+        (
+            "test_turns_mute.py",
+            "mutes",
+            r#"reads Some("(repr raised ValueError: no repr)")"#,
+        ),
+        ("test_turns_quit.py", "quits", "reads None"),
+    ] {
+        assert_eq!(
+            turns(name, Reads::Alone, Some(sets)).0,
+            reading,
+            "{sets}: the expectation did not hold, whatever its `repr` raised"
+        );
+    }
+}
+
+#[test]
+fn a_replay_in_order_that_meets_an_assert_before_its_own_expectation_ends_with_no_verdict() {
+    assert_eq!(
+        turns("test_turns_assert_alone.py", Reads::Alone, Some("asserts")).0,
+        "Refused",
+        "the assert runs in the reading of the replay's own expectation"
+    );
+    assert_eq!(
+        turns(
+            "test_turns_assert_before.py",
+            Reads::InOrder,
+            Some("asserts")
+        )
+        .0,
+        "raises None",
+        "the assert runs in the reading of the first expectation, and the replay reads the last"
+    );
 }
 
 /// A module whose tests and helpers enter each piece of the kit, and a class
@@ -2197,7 +2323,7 @@ fn a_replay_runs_the_assert_in_a_piece_and_ends_with_the_verdict_of_its_own_expe
                 let case = loaded.module().getattr(*name).unwrap();
                 // PyO3 resumes its own `PanicException` as a Rust panic.
                 let payload = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    drop(loaded.replay(&ENDING, *index, || case.call0()));
+                    drop(loaded.replay(&ENDING, *index, Reads::Alone, || case.call0()));
                 }))
                 .expect_err("the replay ends");
                 payload
@@ -2694,7 +2820,7 @@ struct Replacing;
 static REPLACING: Replacing = Replacing;
 
 impl Ends for Replacing {
-    fn end(&self, _verdict: Verdict) -> ! {
+    fn end(&self, _reached: &Reached<'_, '_>) -> ! {
         unreachable!("no process is a reader")
     }
 }

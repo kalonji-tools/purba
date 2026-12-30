@@ -3,7 +3,7 @@
 use purba_errors::Suppressed;
 
 use crate::purba_comment::{Sites, Suppression};
-use crate::strict_check::{COMPUTED_EXPECTED, SAME_INPUTS};
+use crate::strict_check::{COMPUTED_EXPECTED, NOT_REPEATABLE, SAME_INPUTS};
 use crate::{Reason, Refused, TestId};
 
 /// Each suppression of a module, beside how many tests it reaches, at how many
@@ -129,11 +129,13 @@ impl Ledger {
     }
 
     /// The words of each unused suppression that purba judged at each test it
-    /// reaches, in source order.
+    /// reaches, in source order. It never names one of a test that does not
+    /// repeat, since such a test can agree with itself in one run.
     pub fn unused(&self) -> Vec<String> {
         self.entries
             .iter()
             .filter(|entry| !entry.used && entry.judged == entry.reaches)
+            .filter(|entry| entry.suppression.check != NOT_REPEATABLE.name)
             .map(|entry| self.words(entry))
             .collect()
     }
