@@ -72,7 +72,7 @@ flowchart TD
   command -- "the outcomes" --> reporting
   command -- "a module" --> parsing
   command -- "a rewrite" --> assertion
-  command -- "each module with its selected tests, each test's outcome, and whether an interrupt was kept" --> execution
+  command -- "each module with its selected tests, the seed of the run, each test's outcome, whether code of a module ran, and whether an interrupt was kept" --> execution
   selection -- "an AST" --> parsing
   selection -- "the text of a query, and the aliases" --> query
   selection -- "the name of each piece, and of its module" --> kit
@@ -96,6 +96,9 @@ sequenceDiagram
   participant fixtures
   participant reporting
   tester ->> main: purba test_a.py
+  main ->> command: the arguments and the variables
+  command -->> main: the seed of the run, for PYTHONHASHSEED
+  Note over main: starts purba again, once
   main ->> command: the arguments
   command ->> parsing: the path test_a.py
   Note over parsing: the only read of test_a.py
@@ -108,12 +111,12 @@ sequenceDiagram
     command ->> reporting: the test, and why selection refuses it
     reporting ->> tester: its line
   end
-  command ->> execution: test_a.py once, with its rewrite and its three tests
-  Note over execution: forks a zygote that loads test_a.py
+  command ->> execution: the seed of the run, and test_a.py once, with its rewrite and its three tests
+  Note over execution: forks a zygote that seeds each generator and loads test_a.py
   execution ->> assertion: its rewrite
   assertion -->> execution: the loaded module
   loop each selected test
-    Note over execution: the zygote forks the test's process
+    Note over execution: the zygote forks the test's process, which seeds each generator
     execution ->> fixtures: the inputs the test names
     fixtures -->> execution: no inputs
     Note over execution: calls the test in Python
@@ -121,7 +124,7 @@ sequenceDiagram
     command ->> reporting: the test, and its outcome
     reporting ->> tester: its line
   end
-  Note over command: writes the failures to .purba/failed.q
+  Note over command: writes the failures to .purba/failed.q, and the seed beside them
   command ->> reporting: the end of the run
   reporting ->> tester: the count, the line that names .purba/failed.q, then the line that says what the seed repeats
   reporting -->> command: exit code 1

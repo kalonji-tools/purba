@@ -63,7 +63,7 @@ So the probe holds it, in [issuecomment-7099754797.md L5-L24, L27-L44](../eviden
 - `cargo tree -p purba-reporting -e normal` lists no `pyo3` and no `libc`.
 
 [Should the names of an outcome and an error live in a crate that links no Python?](https://github.com/kalonji-tools/purba/issues/1191) asks the question.
-[An error says its kind, and reporting takes eight ways in](an-error-says-its-kind-and-reporting-takes-four-ways-in.md#decision-outcome) holds what an error says.
+[An error says its kind, and reporting takes ten ways in](an-error-says-its-kind-and-reporting-takes-four-ways-in.md#decision-outcome) holds what an error says.
 
 ## Evidence
 

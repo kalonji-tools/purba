@@ -27,15 +27,17 @@ Each rule fails the tests of the part that owns it.
 
 - **A test of command checks a rule that command owns.** Command owns these rules:
   - It reads the arguments and the `PURBA_*` variables.
+  - It says whether purba starts again, and with which `PYTHONHASHSEED`.
   - It sets the order of the lines, and reporting writes them.
   - It stops the run at an invocation error.
   - It runs no test after a stop.
   - It stops the run, with no line and no count, at an interrupt before selection ends.
   - It returns the exit code.
-  - It writes the id of each failure to `.purba/failed.q` under the root, after a run with a failure. It writes a `.gitignore` of `*` beside the file.
-  - It removes `.purba/failed.q` after a run with no failure.
+  - It writes `.purba/failed.q` under the root when a case fails or raises, or a test is blocked. It also writes that file when a case or a test file has an error. It writes the seed of the run to `.purba/failed.seed`. It writes a `.gitignore` of `*` beside them.
+  - It removes `.purba/failed.q` and `.purba/failed.seed` after a run with nothing to write.
+  - It refuses a seed that the tester gives for `.purba/failed.q`, when `.purba/failed.seed` holds a seed, but not that one.
   - It ends the run with an invocation error, and no count, when it cannot write or remove `.purba/failed.q`.
-  - It leaves `.purba/failed.q` unchanged after an interrupt, and after a stop before the tests.
+  - It leaves `.purba/failed.q` unchanged after an interrupt, and after a stop before the tests. When the interrupted run read that file and prints its seed, command adds the seed to `.purba/failed.seed`, if that file exists.
 - **A test of command checks the test and the kind of each line, and the exit code.** It pins no reason and no count line.
 - **The tests of each other part check that part's rules.** `crates/assertion/tests/load.rs` checks CPython's errors at the load, and `crates/parsing/tests/parse.rs` checks ruff's messages.
 - **`crates/command/tests/checks.rs` checks a rule of selection and execution.** Command alone reaches both, as [a concern's shared names may live in a part](a-concerns-shared-names-may-live-in-a-part.md#decision-outcome) asks.

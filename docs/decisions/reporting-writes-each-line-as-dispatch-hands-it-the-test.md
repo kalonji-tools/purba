@@ -51,7 +51,7 @@ A crash inside a test then left the tester no line, though the tests before it r
 
 - **Parsing and selection keep returning what they find, and command hands it on at once.**
 - **A line from the parse, selection or the rewrite never reaches execution.** [Command hands reporting each line from before execution takes the module](command-hands-reporting-each-line-from-before-dispatch-takes-the-module.md#decision-outcome) says which lines.
-- **Reporting writes and flushes each line as it takes it, and keeps only the tally and the id of each failure until the count.**
+- **Reporting writes and flushes each line as it takes it, and keeps only two tallies and the names for a rerun until the count.** The second tally counts each error that blocks no test, and that has such a name. A name is the id of a case or a blocked test, or the path of a test file with an error of its own.
 - **A refused write stops the run at once, and purba exits 3, or 125 when the run met an internal error.** [The record of the kinds](a-failures-kind-is-what-the-part-that-first-sees-it-observes.md#decision-outcome) names a refused write an invocation error, and [an error stops only the work that depends on it](an-error-stops-only-the-work-that-depends-on-it.md#decision-outcome) stops the run for one. Where cases run side by side, [purba interrupts each case that still runs at a refused write](purba-interrupts-each-case-that-still-runs-at-a-refused-write.md#decision-outcome). So the run stops as soon as each case stops.
 
 **Downside:**

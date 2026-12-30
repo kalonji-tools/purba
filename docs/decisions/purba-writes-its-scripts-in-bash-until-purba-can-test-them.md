@@ -91,7 +91,7 @@ The Downside above carries that cost.
 `.github/workflows/sign.yml` waits for `CI`, which requires `Scripts`, so purba does not sign a branch whose test fails.
 
 `shellcheck`, `shfmt` and `editorconfig-checker` gate the shell this record keeps, through `mise run lint`.
-The first two read a glob that names `*.sh` and `*.bats`, so both reach a test file.
+The first two read a glob that names `*.sh`, `*.bats` and `*.bash`, so both reach a test file.
 `editorconfig-checker` reads every tracked file.
 
 This record refuses `shellspec`, and `.config/mise.toml` does not name it.

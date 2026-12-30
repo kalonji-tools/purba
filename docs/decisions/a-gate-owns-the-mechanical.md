@@ -22,7 +22,7 @@ purba weighed each option below against the published configuration of eighteen 
 
 ## Decision Outcome
 
-**Reach:** [unpublished comment](../../CONTEXT.md#unpublished-comment) `/Cargo.toml` `/.cargo/config.toml` `crates/*/Cargo.toml` `/pyproject.toml` `/.cargo/deny.toml` `/prek.toml` `/.config/tasks.toml` `/.editorconfig` `/.shellcheckrc` `/.gitattributes` `.github/workflows/*.yml` `rustfmt.toml` `.rustfmt.toml` `clippy.toml` `.clippy.toml` `typos.toml` `_typos.toml` `.typos.toml` `/.config/mise.toml` `*.rs` `*.sh` `*.bats`
+**Reach:** [unpublished comment](../../CONTEXT.md#unpublished-comment) `/Cargo.toml` `/.cargo/config.toml` `crates/*/Cargo.toml` `/pyproject.toml` `/.cargo/deny.toml` `/prek.toml` `/.config/tasks.toml` `/.editorconfig` `/.shellcheckrc` `/.gitattributes` `.github/workflows/*.yml` `rustfmt.toml` `.rustfmt.toml` `clippy.toml` `.clippy.toml` `typos.toml` `_typos.toml` `.typos.toml` `/.config/mise.toml` `*.rs` `*.sh` `*.bats` `*.bash`
 
 **Area:** tooling
 
