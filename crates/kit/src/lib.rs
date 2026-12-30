@@ -18,7 +18,7 @@ mod raise;
 
 pub use approx::{Approx, holds_approx};
 pub use debugger::{DebuggerOff, no_debugger, tester};
-pub use expect::{RAISES, WARNS, filters, piece, set_by_warns};
+pub use expect::{RAISES, WARNS, filters, owned, piece, set_filters, show_every_warning};
 pub use raise::{own, plain, said};
 
 /// The name of the module that a test imports the kit from.

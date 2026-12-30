@@ -1,0 +1,14 @@
+$ purba test_prices.py
+test_prices.py project error: [hook-replaced] the module replaced the warning filters as it loaded, and a test keeps the filters that the run began with
+test_prices.py::test_the_mean_of_two_prices blocked: test_prices.py did not load
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 4
+$ purba test_shop.py
+test_shop.py::test_a_filter_in_a_reading passed
+test_shop.py::test_a_filter_of_the_library project error: [hook-replaced] line 17 replaced the warning filters, and a test keeps the filters that the run began with
+2 cases: 1 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 4

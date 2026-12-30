@@ -439,6 +439,10 @@ impl Ends for Forks {
             Verdict::Refused => REFUSED,
         })
     }
+
+    fn passed(&self, py: Python<'_>, line: usize) -> PyResult<Option<String>> {
+        watch::passed(py, line)
+    }
 }
 
 impl Readers for Forks {
@@ -450,7 +454,7 @@ impl Readers for Forks {
     }
 
     fn replaced(&self, py: Python<'_>) -> PyResult<Option<Replaced>> {
-        watch::replaced(py)
+        Ok(watch::replaced(py))
     }
 }
 
@@ -585,6 +589,10 @@ impl Replays {
 }
 
 impl Ends for Replays {
+    fn passed(&self, py: Python<'_>, line: usize) -> PyResult<Option<String>> {
+        watch::passed(py, line)
+    }
+
     fn end(&self, reached: &Reached<'_, '_>) -> ! {
         let held = self
             .frames
@@ -900,8 +908,10 @@ impl<'py> Worker<'py> {
                 .map(|(check, words)| (check.to_owned(), words))
                 .collect()
         };
+        let mut saw = case.saw();
+        let given: Vec<(String, String)> = owned(inputs.suppressed.into_iter().chain(form).collect());
         let facts = Facts {
-            form: owned(inputs.suppressed.into_iter().chain(form).collect()),
+            form: std::mem::take(&mut saw.form).into_iter().chain(given).chain(case.late()).collect(),
             called,
             with,
             mark: mark.map(|(assert, held)| (assert.to_owned(), held)),
@@ -912,7 +922,7 @@ impl<'py> Worker<'py> {
             missed,
             stated: tested.states_expectation(),
             pieces,
-            ..case.saw()
+            ..saw
         };
         (Ok(Some(facts)), landed)
     }

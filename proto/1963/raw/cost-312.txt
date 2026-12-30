@@ -1,0 +1,27 @@
+load average: 11,44, 12,11, 9,43
+main 480 trivial tests: 4541 ms, 480 cases: 480 passed
+main 480 trivial tests: 4630 ms, 480 cases: 480 passed
+main 480 trivial tests: 5873 ms, 480 cases: 480 passed
+proto 480 trivial tests: 4465 ms, 480 cases: 480 passed
+proto 480 trivial tests: 5833 ms, 480 cases: 480 passed
+proto 480 trivial tests: 5909 ms, 480 cases: 480 passed
+main 493 ms numpy + scipy.stats
+main 518 ms numpy + scipy.stats
+main 528 ms numpy + scipy.stats
+main 537 ms numpy + scipy.stats
+main 612 ms numpy + scipy.stats
+main 0.87 us per block
+main 1.04 us per block
+main 1.05 us per block
+main 1.15 us per block
+main 1.16 us per block
+proto 500 ms numpy + scipy.stats
+proto 502 ms numpy + scipy.stats
+proto 515 ms numpy + scipy.stats
+proto 522 ms numpy + scipy.stats
+proto 620 ms numpy + scipy.stats
+proto 3.31 us per block
+proto 3.34 us per block
+proto 3.42 us per block
+proto 3.61 us per block
+proto 3.70 us per block

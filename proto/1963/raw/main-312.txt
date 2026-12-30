@@ -1,0 +1,125 @@
+CPython 3.12.15 
+# c
+test_ends.py::test_reading_after_raises project error: [hook-replaced] line 13 replaced the warning filters, and a test keeps the filters that the run began with
+test_ends.py::test_reading_after_a_with passed
+test_ends.py::test_edit_before_a_library_call project error: [hook-replaced] line 25 replaced the warning filters, and a test keeps the filters that the run began with
+test_ends.py::test_an_assert_and_then_a_filter project error: [assert-before-expectation] line 31: an assert ran in the act; one test checks one state; check this state in a test of its own
+4 cases: 1 passed, 3 blocked; 3 project errors
+test_mine.py::test_threads_that_import project error: [hook-replaced] line 24 replaced the warning filters, and a test keeps the filters that the run began with
+test_mine.py::test_library_keeps_a_block_open project error: [hook-replaced] line 30 replaced the warning filters, and a test keeps the filters that the run began with
+test_mine.py::test_signature passed
+test_mine.py::test_busy_thread project error: [hook-replaced] line 41 replaced the warning filters, and a test keeps the filters that the run began with
+test_mine.py::test_strict_then_warns_by_a_replay project error: [hook-replaced] line 56 replaced the warning filters, and a test keeps the filters that the run began with
+5 cases: 1 passed, 4 blocked; 4 project errors
+# r
+test_10_one_statement.py::test_library_call_in_the_act project error: [hook-replaced] line 22 replaced the warning filters, and a test keeps the filters that the run began with
+test_10_one_statement.py::test_library_call_in_a_reading passed
+test_10_one_statement.py::test_library_block_in_the_act passed
+test_10_one_statement.py::test_library_block_in_a_reading passed
+test_10_one_statement.py::test_own_edit_in_the_act project error: [hook-replaced] line 40 replaced the warning filters, and a test keeps the filters that the run began with
+test_10_one_statement.py::test_own_edit_in_a_reading passed
+test_10_one_statement.py::test_own_edit_and_nothing_warns project error: [hook-replaced] line 50 replaced the warning filters, and a test keeps the filters that the run began with
+test_10_one_statement.py::test_library_edit_and_nothing_warns project error: [hook-replaced] line 55 replaced the warning filters, and a test keeps the filters that the run began with
+8 cases: 4 passed, 4 blocked; 4 project errors
+test_11_edit_at_the_top.py project error: [hook-replaced] the module replaced the warning filters as it loaded, and a test keeps the filters that the run began with
+test_11_edit_at_the_top.py::test_after_the_edit blocked: test_11_edit_at_the_top.py did not load
+1 case: 1 blocked; 1 project error
+test_1a_numpy_top.py project error: [hook-replaced] the module replaced the warning filters as it loaded, and a test keeps the filters that the run began with
+test_1a_numpy_top.py::test_top blocked: test_1a_numpy_top.py did not load
+1 case: 1 blocked; 1 project error
+test_1b_numpy_later.py::test_body project error: [hook-replaced] line 5 replaced the warning filters, and a test keeps the filters that the run began with
+test_1b_numpy_later.py::test_code_under_test project error: [hook-replaced] line 12 replaced the warning filters, and a test keeps the filters that the run began with
+test_1b_numpy_later.py::test_reading passed
+3 cases: 1 passed, 2 blocked; 2 project errors
+test_1c_noisy_load.py project error: [hook-replaced] the module replaced the warning filters as it loaded, and a test keeps the filters that the run began with
+test_1c_noisy_load.py::test_value blocked: test_1c_noisy_load.py did not load
+1 case: 1 blocked; 1 project error
+test_1d_top_call.py project error: [hook-replaced] the module replaced the warning filters as it loaded, and a test keeps the filters that the run began with
+test_1d_top_call.py::test_value blocked: test_1d_top_call.py did not load
+1 case: 1 blocked; 1 project error
+test_2a_matrix.py::test_act project error: [hook-replaced] line 5 replaced the warning filters, and a test keeps the filters that the run began with
+test_2a_matrix.py::test_act_after_scipy project error: [hook-replaced] line 10 replaced the warning filters, and a test keeps the filters that the run began with
+test_2a_matrix.py::test_reading project error: [unexpected-warning] line 15 gave PendingDeprecationWarning: the matrix subclass is not the recommended way to represent matrices or deal with linear algebra (see https://docs.scipy.org/doc/numpy/user/numpy-for-matlab-users.html). Please adjust your code to use regular ndarray. (app.py:21), and a test expects a warning by warns
+test_2a_matrix.py::test_reading_after_scipy passed
+test_2a_matrix.py::test_scipy_one_line_before project error: [hook-replaced] line 23 replaced the warning filters, and a test keeps the filters that the run began with
+5 cases: 1 passed, 4 blocked; 4 project errors
+test_2b_matrix_top.py project error: [hook-replaced] the module replaced the warning filters as it loaded, and a test keeps the filters that the run began with
+test_2b_matrix_top.py::test_scipy_at_the_top blocked: test_2b_matrix_top.py did not load
+1 case: 1 blocked; 1 project error
+test_3a_own_top.py project error: [hook-replaced] the module replaced the warning filters as it loaded, and a test keeps the filters that the run began with
+test_3a_own_top.py::test_own blocked: test_3a_own_top.py did not load
+1 case: 1 blocked; 1 project error
+test_3b_own_top_with.py::test_own passed
+1 case: 1 passed
+test_3c_own_top_action.py::test_own passed
+1 case: 1 passed
+test_3d_own_later.py::test_act project error: [hook-replaced] line 20 replaced the warning filters, and a test keeps the filters that the run began with
+test_3d_own_later.py::test_act_with project error: [hook-replaced] line 27 replaced the warning filters, and a test keeps the filters that the run began with
+test_3d_own_later.py::test_act_helper_with passed
+test_3d_own_later.py::test_reading passed
+test_3d_own_later.py::test_reading_with passed
+test_3d_own_later.py::test_catch_with_no_filter passed
+6 cases: 4 passed, 2 blocked; 2 project errors
+test_3e_own_fixture.py::test_own_filter_in_a_fixture passed
+test_3e_own_fixture.py::test_library_filter_in_a_fixture passed
+test_3e_own_fixture.py::test_own_filter_in_the_undo passed
+3 cases: 3 passed
+test_4_inside.py::test_warns_holds_the_import project error: [hook-replaced] line 15 replaced the warning filters, and a test keeps the filters that the run began with
+test_4_inside.py::test_catch_holds_the_import project error: [hook-replaced] line 20 replaced the warning filters, and a test keeps the filters that the run began with
+test_4_inside.py::test_a_library_scopes_its_own_filter passed
+3 cases: 1 passed, 2 blocked; 2 project errors
+test_5_helper.py project error: [hook-replaced] the module replaced the warning filters as it loaded, and a test keeps the filters that the run began with
+test_5_helper.py::test_after_the_helper blocked: test_5_helper.py did not load
+1 case: 1 blocked; 1 project error
+test_6_calls.py::test_turned_off project error: [hook-replaced] line 5 replaced the warning filters, and a test keeps the filters that the run began with
+test_6_calls.py::test_turned_off_and_nothing_warns project error: [hook-replaced] line 11 replaced the warning filters, and a test keeps the filters that the run began with
+test_6_calls.py::test_quiet_block project error: [hook-replaced] line 17 replaced the warning filters, and a test keeps the filters that the run began with
+test_6_calls.py::test_turned_off_in_a_reading passed
+4 cases: 1 passed, 3 blocked; 3 project errors
+test_7a_library_edits.py project error: [hook-replaced] the module replaced the warning filters as it loaded, and a test keeps the filters that the run began with
+test_7a_library_edits.py::test_library_edits blocked: test_7a_library_edits.py did not load
+1 case: 1 blocked; 1 project error
+test_7b_test_edits.py::test_test_edits project error: [hook-replaced] line 7 replaced the warning filters, and a test keeps the filters that the run began with
+1 case: 1 blocked; 1 project error
+test_8_alone.py::test_fork_own passed
+test_8_alone.py::test_replay_own passed
+test_8_alone.py::test_fork_scipy passed
+test_8_alone.py::test_replay_scipy passed
+test_8_alone.py::test_replay_and_nothing_warns project error: [hook-replaced] line 46 replaced the warning filters, and a test keeps the filters that the run began with
+5 cases: 4 passed, 1 blocked; 1 project error
+test_9_edges.py::test_lazy_loader_in_one_statement project error: [hook-replaced] line 5 replaced the warning filters, and a test keeps the filters that the run began with
+test_9_edges.py::test_lazy_loader_one_line_before project error: [hook-replaced] line 11 replaced the warning filters, and a test keeps the filters that the run began with
+test_9_edges.py::test_import_in_a_thread project error: [hook-replaced] line 17 replaced the warning filters, and a test keeps the filters that the run began with
+test_9_edges.py::test_import_that_raises project error: [hook-replaced] line 22 replaced the warning filters, and a test keeps the filters that the run began with
+4 cases: 4 blocked; 4 project errors
+# e
+test_escapes.py::test_own_edit_in_a_with_in_the_act passed
+test_escapes.py::test_own_edit_in_a_with_in_a_reading passed
+test_escapes.py::test_own_edit_in_a_fixture passed
+test_escapes.py::test_own_edit_in_the_undo passed
+test_escapes.py::test_reload_then_warn project error: [hook-replaced] line 68 replaced the warning filters, and a test keeps the filters that the run began with
+test_escapes.py::test_reload_one_line_before project error: [hook-replaced] line 73 replaced the warning filters, and a test keeps the filters that the run began with
+test_escapes.py::test_exec_module_then_warn project error: [hook-replaced] line 81 replaced the warning filters, and a test keeps the filters that the run began with
+test_escapes.py::test_library_filters_then_warns_in_the_act project error: [hook-replaced] line 86 replaced the warning filters, and a test keeps the filters that the run began with
+test_escapes.py::test_library_filters_then_warns_in_a_reading passed
+9 cases: 5 passed, 4 blocked; 4 project errors
+test_longer_spans.py::test_fixture_after_a_library_call passed
+test_longer_spans.py::test_fixture_warns_alone project error: [unexpected-warning] line 17 of warns_alone gave UserWarning: now (test_longer_spans.py:17)
+test_longer_spans.py::test_undo_after_a_library_call passed
+test_longer_spans.py::test_undo_warns_alone project error: [unexpected-warning] line 34 of LoudUndo.discard gave UserWarning: now (test_longer_spans.py:34)
+test_longer_spans.py::test_import_of_a_module_that_warns_after_a_quiet_one project error: [hook-replaced] line 82 replaced the warning filters, and a test keeps the filters that the run began with
+test_longer_spans.py::test_import_of_a_module_that_warns project error: [unexpected-warning] line 89 gave UserWarning: now (warns_as_it_loads.py:3), and a test expects a warning by warns
+test_longer_spans.py::test_own_edit_that_the_statement_takes_back passed
+test_longer_spans.py::test_own_edit_after_a_narrow_filter project error: [hook-replaced] line 101 replaced the warning filters, and a test keeps the filters that the run began with
+test_longer_spans.py::test_a_narrow_filter_alone project error: [hook-replaced] line 106 replaced the warning filters, and a test keeps the filters that the run began with
+test_longer_spans.py::test_catch_warnings_that_contextlib_enters passed
+10 cases: 4 passed, 6 blocked; 6 project errors
+test_top_lazy_load.py project error: [hook-replaced] the module replaced the warning filters as it loaded, and a test keeps the filters that the run began with
+test_top_lazy_load.py::test_got blocked: test_top_lazy_load.py did not load
+1 case: 1 blocked; 1 project error
+test_top_library_call.py project error: [hook-replaced] the module replaced the warning filters as it loaded, and a test keeps the filters that the run began with
+test_top_library_call.py::test_got blocked: test_top_library_call.py did not load
+1 case: 1 blocked; 1 project error
+test_top_warns_alone.py project error: [unexpected-warning] importing the file gave UserWarning: now (test_top_warns_alone.py:3)
+test_top_warns_alone.py::test_got blocked: test_top_warns_alone.py did not load
+1 case: 1 blocked; 1 project error

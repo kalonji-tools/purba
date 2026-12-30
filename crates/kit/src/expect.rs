@@ -6,7 +6,7 @@ use std::sync::{Mutex, OnceLock, PoisonError};
 
 use pyo3::exceptions::{PyAssertionError, PyLookupError};
 use pyo3::types::{PyAnyMethods, PyDict, PyDictMethods, PyString, PyType, PyTypeMethods};
-use pyo3::{Bound, Py, PyAny, PyResult, PyTypeInfo, Python, pyclass, pyfunction, pymethods};
+use pyo3::{Bound, IntoPyObject, Py, PyAny, PyResult, PyTypeInfo, Python, pyclass, pyfunction, pymethods};
 
 use crate::refused;
 use crate::{DebuggerOff, own, plain, tester};
@@ -58,20 +58,34 @@ pub fn filters(py: Python<'_>) -> PyResult<Bound<'_, PyAny>> {
     }
 }
 
-/// Whether `filters` are those that the innermost open `warns` set inside its
-/// block, which differ from the filters that a case began with.
-///
-/// # Errors
-///
-/// Python could not compare the two.
-pub fn set_by_warns(filters: &Bound<'_, PyAny>) -> PyResult<bool> {
-    let py = filters.py();
-    let owned = OWNED
+/// The filters that the innermost open `warns` set inside its block.
+pub fn owned(py: Python<'_>) -> Option<Py<PyAny>> {
+    OWNED
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
         .last()
-        .map(|owned| owned.clone_ref(py));
-    owned.map_or(Ok(false), |owned| filters.eq(owned.bind(py)))
+        .map(|owned| owned.clone_ref(py))
+}
+
+/// Makes the filters that apply now equal `to`, in place, so that an open
+/// `catch_warnings` still puts back its own.
+pub fn set_filters(py: Python<'_>, to: &Bound<'_, PyAny>) -> PyResult<()> {
+    filters(py)?.set_item(pyo3::types::PySlice::full(py), to)?;
+    py.import("warnings")?
+        .call_method0("_filters_mutated")
+        .map(drop)
+}
+
+/// Puts the filter `always` first, with no call of `simplefilter`.
+pub fn show_every_warning(py: Python<'_>) -> PyResult<()> {
+    let warning = py.get_type::<pyo3::exceptions::PyWarning>();
+    let always = ("always", py.None(), warning, py.None(), 0).into_pyobject(py)?;
+    let shown = filters(py)?.call_method0("copy")?;
+    while shown.contains(&always)? {
+        shown.call_method1("remove", (&always,))?;
+    }
+    shown.call_method1("insert", (0, always))?;
+    set_filters(py, &shown)
 }
 
 /// What a piece caught, for the checks after its `with`.
@@ -259,7 +273,7 @@ impl Warns {
         record.set_item("record", true)?;
         let catcher = warnings.call_method("catch_warnings", (), Some(&record))?;
         let seen = catcher.call_method0("__enter__")?;
-        warnings.call_method1("simplefilter", ("always",))?;
+        show_every_warning(py)?;
         let owned = filters(py)?.call_method0("copy")?.unbind();
         OWNED
             .lock()

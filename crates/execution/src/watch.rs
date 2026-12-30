@@ -3,6 +3,7 @@
 
 mod children;
 mod descriptors;
+mod filters;
 mod mappings;
 mod paths;
 mod thread;
@@ -104,12 +105,19 @@ impl<'py> Watch<'py> {
         let alive = self.alive();
         let recorder = warning::recorder(py);
         warning::show_every_warning(py);
-        thread::hold_filters(py);
+        filters::begin(py, &file.to_string_lossy()).expect("the filters are held");
         recorder.set(warning::Stage::Load(file.to_string_lossy().into_owned()));
         let (loaded, interrupted) = interrupt::starting(py, || {
             let loaded = paths::load(py, || {
                 let loaded = act()?;
-                if let Some(replaced) = thread::replaced(py).map_err(|err| error(&err))? {
+                filters::put_back(py, 0).map_err(|err| error(&err))?;
+                if filters::take().is_some() {
+                    return Err(Error::project(format!(
+                        "[hook-replaced] the module replaced the warning filters as it loaded, and {}",
+                        filters::RULE
+                    )));
+                }
+                if let Some(replaced) = thread::replaced(py) {
                     return Err(Error::project(format!(
                         "[hook-replaced] the module replaced {} as it loaded, and {}",
                         replaced.what(),
@@ -167,6 +175,8 @@ impl<'py> Watch<'py> {
             watch: self,
             interrupt,
             saw: RefCell::default(),
+            built: RefCell::default(),
+            late: RefCell::default(),
         });
         (gave, self.close(&alive, Step::Test, interrupted))
     }
@@ -253,6 +263,8 @@ pub struct Case<'w, 'py> {
     watch: &'w Watch<'py>,
     interrupt: interrupt::Window,
     saw: RefCell<Facts>,
+    built: RefCell<Option<String>>,
+    late: RefCell<Option<String>>,
 }
 
 impl Case<'_, '_> {
@@ -262,10 +274,13 @@ impl Case<'_, '_> {
         let recorder = warning::recorder(py);
         let mut paths = None;
         match step {
-            CaseStep::Build => recorder.set(warning::Stage::Build),
+            CaseStep::Build => {
+                filters::runs(None);
+                recorder.set(warning::Stage::Build);
+            }
             CaseStep::Call { test, before } => {
-                thread::hold_filters(py);
                 let code = test.getattr("__code__").ok();
+                filters::runs(code.as_ref().map(|code| code.clone().unbind()));
                 recorder.set(warning::Stage::Call(
                     code.as_ref().map(|code| code.clone().unbind()),
                 ));
@@ -275,9 +290,21 @@ impl Case<'_, '_> {
             CaseStep::Read => recorder.set(warning::Stage::Off),
             // A file that the frames of a raise left open still warns.
             CaseStep::LetGo => recorder.set(warning::Stage::Call(None)),
-            CaseStep::Undo => recorder.set(warning::Stage::Undo),
+            CaseStep::Undo => {
+                filters::runs(None);
+                recorder.set(warning::Stage::Undo);
+            }
         }
         let gave = act();
+        let line = match step {
+            CaseStep::Build | CaseStep::Undo => filters::called(),
+            _ => 0,
+        };
+        filters::end_step(py, line);
+        if let Some(words) = filters::take() {
+            let place = if matches!(step, CaseStep::Build) { &self.built } else { &self.late };
+            place.borrow_mut().get_or_insert(words);
+        }
         if let Some(paths) = paths {
             self.saw.borrow_mut().path = paths.finish(py);
         }
@@ -285,6 +312,10 @@ impl Case<'_, '_> {
             self.saw.borrow_mut().warned = warning::said(self.watch.folders, &recorder.take());
         }
         gave
+    }
+
+    pub fn late(&self) -> Option<(String, String)> {
+        self.late.take().map(|words| ("hook-replaced".to_owned(), words))
     }
 
     /// Whether the first interrupt landed since the case began.
@@ -298,6 +329,10 @@ impl Case<'_, '_> {
     pub fn saw(&self) -> Facts {
         Facts {
             loaded: self.watch.warned_as_it_loaded.borrow().clone(),
+            form: self.built.take()
+                .map(|words| ("hook-replaced".to_owned(), words))
+                .into_iter()
+                .collect(),
             ..self.saw.take()
         }
     }
@@ -318,6 +353,12 @@ pub fn calls(py: Python<'_>, name: String, function: &Bound<'_, PyAny>) {
                 .is_ok_and(|file| !file.starts_with('<'))
         })
         .map(Bound::unbind);
+    let line = code
+        .as_ref()
+        .and_then(|code| code.bind(py).getattr("co_firstlineno").ok())
+        .and_then(|line| line.extract::<usize>().ok())
+        .unwrap_or(0);
+    filters::calls(py, line);
     warning::recorder(py).calls(name, code);
 }
 
@@ -387,8 +428,14 @@ pub fn reached_expectation(py: Python<'_>) -> PyResult<bool> {
 ///
 /// A signal handler raised while Python compared the filters, or Python could
 /// not compare them.
-pub fn replaced(py: Python<'_>) -> PyResult<Option<Replaced>> {
-    Ok(thread::replaced(py)?.or_else(paths::replaced))
+pub fn replaced(py: Python<'_>) -> Option<Replaced> {
+    thread::replaced(py).or_else(paths::replaced)
+}
+
+/// Says that a statement at `line` ended.
+pub fn passed(py: Python<'_>, line: usize) -> PyResult<Option<String>> {
+    filters::put_back(py, line)?;
+    Ok(filters::take())
 }
 
 /// What a process holds that each process it forks shares: its file

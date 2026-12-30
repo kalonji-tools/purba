@@ -77,6 +77,12 @@ impl Reached<'_, '_> {
 pub trait Ends: Sync {
     /// Ends the process, with what it `reached`.
     fn end(&self, reached: &Reached<'_, '_>) -> !;
+
+    /// Says that the statement, the entry of a `with` or the reading at `line` ended.
+    /// Gives the words of the first filter that it refuses since the last such call.
+    fn passed(&self, _py: Python<'_>, _line: usize) -> PyResult<Option<String>> {
+        Ok(None)
+    }
 }
 
 /// What the expectations and the steps of one case need from the process that

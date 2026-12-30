@@ -284,6 +284,16 @@ impl Read {
         self.state.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
+    fn passed(&self, py: Python<'_>, line: usize) -> PyResult<()> {
+        let ends = self.state().ends;
+        let _off = DebuggerOff::new(py);
+        let refused = ends.map_or(Ok(None), |ends| ends.passed(py, line))?;
+        if let Some(words) = refused {
+            self.fault("hook-replaced", words);
+        }
+        Ok(())
+    }
+
     fn known(&self, index: usize) -> PyResult<&Expectation> {
         self.expectations.get(index).ok_or_else(|| {
             PyIndexError::new_err(format!(
@@ -630,7 +640,7 @@ impl Read {
         {
             self.state().readings.shown.push((index, shown));
         }
-        Ok(())
+        self.passed(value.py(), self.known(index)?.line)
     }
 
     /// Records the `try` at `index` as missed: its one statement did not raise.
@@ -658,6 +668,7 @@ impl Read {
     /// filters. The raise belongs to the test.
     fn step(&self, py: Python<'_>, line: usize) -> PyResult<()> {
         self.after_a_piece(line);
+        self.passed(py, line)?;
         self.kept(py, line)
     }
 
@@ -874,6 +885,7 @@ impl With {
         if self.piece.is_some() {
             self.read.get().state().in_pieces += 1;
         }
+        self.read.get().passed(py, self.line)?;
         Ok(entered)
     }
 
@@ -895,11 +907,13 @@ impl With {
             }
             // No step follows a statement that raises, or an assert, inside a
             // piece, and its cleanup puts back the filters that it set.
-            kept = read.kept(py, self.line);
+            kept = read.kept(py, self.line).and(read.passed(py, self.line));
         }
         let left = self.exit.call1(py, (&self.manager, kind, value, traceback));
         // The cleanup ran, so a raise of a signal handler can now end the case.
         kept?;
+        // No step follows the end of a `with`.
+        read.passed(py, self.line)?;
         if let Err(err) = &left {
             self.cleanup_raised(py, err, value, traceback)?;
         }

@@ -1,0 +1,3 @@
+wheel tests (tests/*.bats): 868 ok, 1 not ok
+warns.bats.tap:not ok 7 a suppressed assert in a warns that sets a filter is refused before the cleanup
+cargo test --workspace --all-targets: exit 0 807 ok

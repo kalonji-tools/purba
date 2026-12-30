@@ -1,0 +1,11 @@
+$ purba test_prices.py
+test_prices.py::test_the_mean_of_two_prices passed
+1 case: 1 passed
+exit 0
+$ purba test_shop.py
+test_shop.py::test_a_filter_in_a_reading project error: [hook-replaced] line 13 reaches line 8 of quietly, which replaced the warning filters, and a test keeps the filters that the run began with
+test_shop.py::test_a_filter_of_the_library project error: [unexpected-warning] line 18 gave DeprecationWarning: use price() (test_shop.py:18), and a test expects a warning by warns
+2 cases: 2 blocked; 2 project errors
+rerun 2 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 4
