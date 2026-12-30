@@ -31,7 +31,7 @@ No record decides what a warning that no test expects does to its case.
 
 ## Decision Outcome
 
-**Reach:** `crates/execution/**` `crates/command/src/lib.rs` `crates/kit/src/expect.rs` `crates/selection/src/strict_check.rs` `tests/unexpected_warning.bats` `tests/unexpected_warning/**` `tests/warns.bats` `tests/warns/**` `tests/strictness.bats` `tests/strictness/test_unexpected_warning*.py`
+**Reach:** `crates/execution/**` `crates/fixtures/src/lib.rs` `crates/command/src/lib.rs` `crates/kit/src/expect.rs` `crates/selection/src/strict_check.rs` `tests/unexpected_warning.bats` `tests/unexpected_warning/**` `tests/warns.bats` `tests/warns/**` `tests/strictness.bats` `tests/strictness/test_unexpected_warning*.py`
 
 **Area:** execution, strictness
 
@@ -43,7 +43,7 @@ The person picked it over a run that lets the warning pass, which prints nothing
 - **A warning in the call counts too when no line of the test leads to it.** A file that the test leaves open gives such a warning, and so does a thread of the act.
 - **A warning counts when CPython would show it.** A warning that a `catch_warnings(record=True)` takes, or that a replaced `warnings.showwarning` takes, does not count.
 - **A `SyntaxWarning` never counts, and CPython shows it.** CPython warns it as it compiles a source, and an import that finds the module in `__pycache__` compiles nothing.
-- **The line names each distinct warning, joined by "; ".** Each names the line of the test that led to it, the warning, and the place that warned.
+- **The line names each distinct warning, joined by "; ".** Each names the line of the test that led to it, the warning, and the place that warned. A warning of a fixture names the fixture and its line instead. It does not get the words `and a test expects a warning by warns`, since a `warns` in the test cannot see it. A warning as a fixture lets go of its variables, or in a thread that a fixture starts, names the fixture, and no line. A warning as a stock that is a dataclass starts names the stock, and no line.
 - **A fork or a replay that reads an expectation alone adds no warning.**
 - **The check sits in the practice tier.** A suppression with a reason lets the case run. Each warning then shows under the case as a suppressed verdict.
 - **The refusal joins row 5 of the order of a case's line, beside `swallowed-raise`.** A raise that ends the call ranks above it.
@@ -52,8 +52,8 @@ The person picked it over a run that lets the warning pass, which prints nothing
 | where it warned | its line |
 |---|---|
 | the act | [unexpected-warning] line 12 gave UserWarning: loud (test_act.py:12), and a test expects a warning by warns |
-| a fixture | [unexpected-warning] the build of its inputs gave UserWarning: made (test_act.py:8), and a test expects a warning by warns |
-| the undo of a stock | [unexpected-warning] the undo of its stocks gave UserWarning: put back (test_act.py:20), and a test expects a warning by warns |
+| a fixture | [unexpected-warning] line 8 of made gave UserWarning: made (test_act.py:8) |
+| the undo of a stock | [unexpected-warning] line 20 of Drawer.restore gave UserWarning: put back (test_act.py:20) |
 | a thread of the act | [unexpected-warning] the call of the test gave UserWarning: loud (test_act.py:30), and a test expects a warning by warns |
 | two warnings | [unexpected-warning] line 38 gave UserWarning: a (app.py:5); line 38 gave FutureWarning: b (app.py:9), and a test expects a warning by warns |
 | the load | [unexpected-warning] importing the file gave UserWarning: loud (test_load.py:5) |
