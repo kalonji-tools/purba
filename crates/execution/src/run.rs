@@ -35,7 +35,7 @@ use crate::facts::{Called, Facts, Line, Step};
 use crate::frame::Message;
 use crate::outcome::{Next, Reading, Sent};
 use crate::process::{Child, Forked, Role, Wake, fork, gone, lost, waiting, wake};
-use crate::worker;
+use crate::worker::{self, directory};
 use crate::{Module, Purba, interrupt, outcome, process};
 
 /// A selected test, as its caller hands it: its identity, which comes back
@@ -633,7 +633,19 @@ impl Zygote {
                 named: self.named,
             });
         }
+        let directory = match directory::make() {
+            Ok(directory) => directory,
+            Err(failed) => {
+                return Gave::Ran(Ran {
+                    result: Err(Error::project(not_made(&failed))),
+                    suppressed: Suppressed::default(),
+                    lines: Vec::new(),
+                    changed: Vec::new(),
+                });
+            }
+        };
         self.ask(&Message::Test {
+            directory: directory.clone().into_os_string(),
             function: function.to_owned(),
             case: marks.case.map(ToOwned::to_owned),
             blocked: marks.blocked.to_vec(),
@@ -650,6 +662,7 @@ impl Zygote {
             reading: None,
             sent: Sent::nothing(Ok(0)),
             changed: Vec::new(),
+            directory,
         };
         self.until(|zygote, event| case.takes(zygote, event))
     }
@@ -687,6 +700,17 @@ struct Case<'a> {
     sent: Sent,
     /// Each stock that the undo of a process of the case left changed or unchecked.
     changed: Vec<Changed>,
+    /// The temporary directory of the process that runs now.
+    directory: std::path::PathBuf,
+}
+
+/// The words of a temporary directory that purba could not make.
+fn not_made(failed: &directory::Failed) -> String {
+    format!(
+        "purba cannot make a temporary directory in {}: {}",
+        failed.0.display(),
+        failed.why()
+    )
 }
 
 impl Case<'_> {
@@ -722,7 +746,27 @@ impl Case<'_> {
     /// Asks for the next replay that the outcome needs, now that the process that
     /// ran ended. Gives what the test gave when the outcome needs none.
     fn next(&mut self, zygote: &mut Zygote) -> Option<Gave> {
-        let sent = std::mem::replace(&mut self.sent, Sent::nothing(Ok(0)));
+        const LEFT: &str = "temporary-directory-left";
+        let mut sent = std::mem::replace(&mut self.sent, Sent::nothing(Ok(0)));
+        // A replay ends at its expectation, inside each `with` that would unlock a
+        // folder, so a lock that it leaves is no breach until #1791.
+        let locks = match &self.reading {
+            Some(_) => directory::Locks::Open,
+            None => directory::Locks::Stay,
+        };
+        if let Err(failed) = directory::remove(&self.directory, locks) {
+            sent.lines.push(Line {
+                check: Some(LEFT.to_owned()),
+                words: directory::left(&failed, &self.directory),
+                rows: None,
+                charges: Step::Test,
+                ends_replays: !self
+                    .marks
+                    .suppressions
+                    .iter()
+                    .any(|(check, _)| *check == LEFT),
+            });
+        }
         let next = if let Some(reading) = self.reading.take() {
             let sent = with_row(sent, &reading.text, reading.reads);
             reading.gave(sent)
@@ -742,7 +786,16 @@ impl Case<'_> {
         };
         match next {
             Next::Read(reading) => {
+                match directory::make() {
+                    Ok(directory) => self.directory = directory,
+                    Err(failed) => {
+                        self.sent.refused = Some(not_made(&failed));
+                        self.reading = Some(reading);
+                        return self.next(zygote);
+                    }
+                }
                 zygote.ask(&Message::Replay {
+                    directory: self.directory.clone().into_os_string(),
                     function: self.function.to_owned(),
                     case: self.marks.case.map(ToOwned::to_owned),
                     index: reading.index,

@@ -11,6 +11,7 @@ use std::panic::AssertUnwindSafe;
 use std::path::PathBuf;
 use std::sync::{Mutex, PoisonError};
 
+pub mod directory;
 mod seeds;
 
 use pyo3::exceptions::PyAssertionError;
@@ -109,25 +110,27 @@ fn live_as_zygote(
         loads: !load,
     };
     while let Ok(Some(Ok(message))) = waiting(py, || Message::read(&mut tests)) {
-        let (function, named, way, blocked, suppressed) = match message {
+        let (function, named, way, blocked, suppressed, own) = match message {
             Message::Test {
                 function,
                 case,
                 blocked,
                 suppressed,
-            } => (function, case, Way::Test, blocked, suppressed),
+                directory,
+            } => (function, case, Way::Test, blocked, suppressed, directory),
             Message::Replay {
                 function,
                 case,
                 index,
                 reads,
                 met,
+                directory,
             } => {
                 if met {
                     interrupt::meet();
                 }
                 let way = Way::Replay(index, reads);
-                (function, case, way, Vec::new(), Vec::new())
+                (function, case, way, Vec::new(), Vec::new(), directory)
             }
             _ => break,
         };
@@ -144,6 +147,7 @@ fn live_as_zygote(
                     &children,
                     (&function, named.as_deref(), &blocked, &suppressed),
                     way,
+                    std::path::Path::new(&own),
                     frames,
                 )
             }
@@ -216,6 +220,7 @@ fn live_as_child(
     children: &Children<'_>,
     (function, named, blocked, suppressed): Asked<'_>,
     way: Way,
+    directory: &std::path::Path,
     mut frames: File,
 ) -> ! {
     let own = pid();
@@ -247,6 +252,7 @@ fn live_as_child(
             met.interrupted = true;
             return Ok(());
         }
+        directory::point(py, directory).map_err(|err| error(&err))?;
         seeds::case(
             py,
             worker.seed,
@@ -446,7 +452,13 @@ impl Readers for Forks {
         if watch::reached_expectation(py)? {
             return Ok(Alone::Replay);
         }
-        Ok(read(py, later))
+        if later.is_empty() {
+            return Ok(Alone::Read(Vec::new(), None));
+        }
+        let Some(first) = directory::First::copy() else {
+            return Ok(Alone::Replay);
+        };
+        Ok(read(py, later, &first))
     }
 
     fn replaced(&self, py: Python<'_>) -> PyResult<Option<Replaced>> {
@@ -459,7 +471,7 @@ impl Readers for Forks {
 /// them, it gives the verdict of each, and why it forked no more: a refused
 /// fork, or a reader that another wait took. After a first interrupt that the
 /// test's own signal handler did not take, it forks no more.
-fn read(py: Python<'_>, later: Range<usize>) -> Alone {
+fn read(py: Python<'_>, later: Range<usize>, first: &directory::First) -> Alone {
     let case = pid();
     let mut verdicts = Vec::new();
     for index in later {
@@ -488,6 +500,9 @@ fn read(py: Python<'_>, later: Range<usize>) -> Alone {
             return Alone::Read(verdicts, Some(Stop::Reaped(index)));
         };
         verdicts.push((index, verdict(status)));
+        if !first.put_back(index) {
+            break;
+        }
     }
     Alone::Read(verdicts, None)
 }
@@ -900,8 +915,15 @@ impl<'py> Worker<'py> {
                 .map(|(check, words)| (check.to_owned(), words))
                 .collect()
         };
+        let mut form: Vec<_> = owned(inputs.suppressed.into_iter().chain(form).collect());
+        form.extend(directory::failed().map(|(check, words)| {
+            let index = words.split('@').nth(1).and_then(|at| at.parse().ok());
+            let text = index.map_or("", |index| tested.text(index));
+            let name = format!("@{}@", index.unwrap_or(0));
+            (check, words.replace(&name, text))
+        }));
         let facts = Facts {
-            form: owned(inputs.suppressed.into_iter().chain(form).collect()),
+            form,
             called,
             with,
             mark: mark.map(|(assert, held)| (assert.to_owned(), held)),

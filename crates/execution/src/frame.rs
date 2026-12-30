@@ -24,6 +24,7 @@ pub enum Message {
         case: Option<String>,
         blocked: Vec<Changed>,
         suppressed: Vec<String>,
+        directory: std::ffi::OsString,
     },
     /// purba asks for a replay of the test `function`, of its `case`, that
     /// reads the expectation at `index`, as `reads` says. `met` says whether
@@ -34,6 +35,7 @@ pub enum Message {
         index: usize,
         reads: Reads,
         met: bool,
+        directory: std::ffi::OsString,
     },
     /// The code of the module runs from now on.
     Starts,

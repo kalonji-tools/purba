@@ -146,7 +146,8 @@ fn call_back(py: Python<'_>) -> PyResult<()> {
 /// The checks that execution sees, of those that a suppression turns into a
 /// warning. Selection's table names the same checks, and a test of command
 /// compares the two.
-pub const SUPPRESSIBLE: [&str; 12] = [
+pub const SUPPRESSIBLE: [&str; 13] = [
+    "temporary-directory-left",
     "second-path",
     "assert-before-expectation",
     "swallowed-raise",
