@@ -18,7 +18,7 @@ No title on `main` says which code picks the next [reading](../../CONTEXT.md#rea
 
 ## Considered Options
 
-- **`zygote.rs` picks each replay, and `order.rs` decides the outcome at the end, as on `main`.** The rules then sit in two files. The extra runs of `not-repeatable` add rules to both files.
+- **`zygote.rs` picks each replay, and `order.rs` decides the outcome at the end, as at `dc065418`.** The rules then sit in two files. The extra runs of `not-repeatable` add rules to both files.
 
 ## Decision Outcome
 
@@ -29,7 +29,7 @@ No title on `main` says which code picks the next [reading](../../CONTEXT.md#rea
 **The outcome asks for the next reading.**
 From what purba knows of a case, the module `outcome` names the reading that it needs next, or gives the outcome.
 
-- **The loop makes the reading, and gives the module what came back.** That is a verdict, a line beside the outcome, a refused fork, the end of a process, or an [interrupt](../../CONTEXT.md#interrupt).
+- **The loop makes the reading, and gives the module what came back.** That is a verdict, a line beside the outcome, an error, or an [interrupt](../../CONTEXT.md#interrupt). It is also a refused fork, a wait that took the process, or the end of a process.
 - **The rules that end the readings sit in that module.** Such a rule is that no reading follows a refused fork.
 - **A line beside the outcome says itself whether it ends the readings.** [A line beside an outcome travels whole](a-line-beside-an-outcome-travels-whole.md#decision-outcome) holds that rule.
 - **The extra runs of `not-repeatable` are such readings too.**
@@ -47,8 +47,21 @@ From what purba knows of a case, the module `outcome` names the reading that it 
 
 ## Confirmation
 
-No command checks it yet.
-[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds it.
+`mise run test:rust` runs these tests in `crates/execution/src/outcome.rs`. None of them starts a process:
+
+- `a_replay_is_asked_only_when_no_step_above_the_facts_decides` gives the module an error, an interrupt and the end of the module's process.
+- `the_next_expectation_comes_after_the_last_that_was_read` gives it a case whose first replay reads the third expectation.
+- `a_case_with_one_expectation_asks_for_no_reading` gives it a case that needs no replay.
+- `an_error_of_a_replay_beats_an_interrupt_and_an_interrupt_drops_each_verdict` gives it an error and an interrupt at once, and then the interrupt alone.
+
+In `crates/execution/src/zygote.rs`, each test whose name starts with `a_replay_that_` sends the frames of a replay, and checks what its case or the next one gives.
+
+The compiler refuses a loop that never gives anything back to the module.
+
+No command refuses a rule that ends the readings outside the module. The reviewer looks for one.
+
+No command checks the extra runs of `not-repeatable` yet.
+[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds them.
 
 [What shape, design and architecture does execution take, once the open questions of this map are decided?](https://github.com/kalonji-tools/purba/issues/1785) decided this record.
 
