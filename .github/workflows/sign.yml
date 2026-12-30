@@ -54,9 +54,10 @@ jobs:
     steps:
       - name: Refuse a pull request from a fork
         run: |
-          echo "::error::purba refuses a pull request from a fork, because no job here can write \
-          the acceptance trailer into it. purba takes your contribution another way: see \
-          CONTRIBUTING.md."
+          echo "::error::Your work is welcome, and a maintainer carries it in. This pull request \
+          itself does not merge, because no job here can write the acceptance trailer into a \
+          fork. You stay the author of your commits. CONTRIBUTING.md says how your work reaches \
+          main."
           exit 1
 
   sign:

@@ -1,5 +1,56 @@
 # Contributing to purba
 
+## Before you start
+
+**Any open issue that nobody works on is open to you,** unless its text says
+otherwise. Write a comment on it that says you take it, so that everyone else
+knows. A maintainer then assigns it to you.
+
+**An issue has an agreed spec when GitHub shows its type:** Task, Bug or Feature.
+A spec says what the change must do, and what it leaves out. It is the body of the
+issue, or a comment on it.
+[These issues have an agreed spec, and nobody is assigned to them](https://github.com/kalonji-tools/purba/issues?q=is%3Aissue%20is%3Aopen%20type%3ATask%2CBug%2CFeature%20no%3Aassignee%20-is%3Ablocked).
+
+**A [repair](CONTEXT.md#repair) needs no spec.** It restores what a
+[decision record](docs/README.md), a spec or a [gate](CONTEXT.md#gate) already
+requires.
+
+**If the issue has no type, propose a spec in a comment on it.** If there is no
+issue yet, open one first. Tag a maintainer in that comment, `@snregales`, so that
+we see it. We answer within 3 days. Once we agree on the spec, a maintainer sets the
+type, and then you open the pull request. Three lines can be enough. This spec is for
+the workflow that publishes a release:
+
+> **Changes:** Publish fails, and says why, when the commit of a tag is not on `main`.
+>
+> **Stays:** a dispatch on a branch still builds and checks.
+>
+> **Not doing:** a tag that carries an edited `publish.yml`.
+
+**Every pull request names its issue,** on the first line of its description, as
+`Closes #12`. From a fork, purba cannot carry your work in without that line.
+
+**Nobody has to approve your implementation plan.** It says how you build the
+change. You write it in the pull request, under the heading "Implementation plan",
+for the reviewer, and for whoever later fixes or maintains the code.
+
+**Open the pull request as a draft, and run `mise run check` before you mark it
+ready for review.** [The README](README.md#prerequisites) says what to install. With
+the GitHub CLI, run `GITHUB_TOKEN=$(gh auth token) mise run check`, because a rate
+limit of GitHub can fail the command without a token.
+
+**Write the subject of each commit, the first line of its message, like
+`fix: stop the run at the first error (#12)`.** It starts with a kind of change, such
+as `fix`, `feat`, `docs` or `ci`, and a lower-case letter follows the colon. It has at
+most 72 characters. It ends with the number of the issue, with no `.`, `!` or `?`
+before it. `mise x -- prek install` makes git check this at each commit. On the pull
+request, the check `Subject` turns red and names each commit to fix. It does not block
+the merge by itself.
+
+**If you work from a fork, the check `fork` on your pull request is always red.**
+[How your work reaches `main`](#how-your-work-reaches-main) says why, and how a
+maintainer carries your commits in.
+
 ## What your sign-off certifies
 
 Every commit you submit carries a `Signed-off-by:` trailer.
@@ -61,6 +112,9 @@ State it, in the same commit, with an `Assisted-by:` trailer.
 ```
 Assisted-by: AGENT:MODEL [TOOL] [TOOL]
 ```
+
+Write the real names, for example `Assisted-by: Claude:claude-opus-5-6`. The line
+stands at the end of the message, with no bullet before it.
 
 The optional bracketed entries name specialised analysis tools, such as a
 linter or a static analyser, that contributed to the change.

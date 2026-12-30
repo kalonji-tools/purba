@@ -57,7 +57,7 @@ A second question decides when a rewrite stops being allowed.
 
 ## Decision Outcome
 
-**Reach:** [issue](../../CONTEXT.md#issue) [design spec](../../CONTEXT.md#design-spec) [pull request](../../CONTEXT.md#pull-request) [debrief](../../CONTEXT.md#debrief) `/AGENTS.md`
+**Reach:** [issue](../../CONTEXT.md#issue) [design spec](../../CONTEXT.md#design-spec) [pull request](../../CONTEXT.md#pull-request) [debrief](../../CONTEXT.md#debrief) `/AGENTS.md` `/CONTRIBUTING.md`
 
 **Area:** workflow
 
@@ -147,7 +147,7 @@ Three properties are decidable, and a reader checks all three.
 
 | check | reads |
 |---|---|
-| an issue with a type has a design spec that was resolved | `issueType` and the comment list |
+| an issue with a type has a design spec that was resolved | `issueType`, the body and the comment list |
 | a renamed title on a typed issue implies the body carries a re-scope line | `RenamedTitleEvent` and the body |
 | a comment carrying a supersession prefix is minimized as `outdated`, and one minimized as `outdated` carries a prefix naming its replacement | `minimizedReason` and the body |
 
@@ -176,7 +176,7 @@ The same instruction block in the prototype ran at 83.9% on one carrier and at n
 | an issue or pull request template | the web interface and nothing else | 0 of 1,317 issues and 0 of 899 pull requests in the prototype |
 
 A template is rendered by the client that opens it and every issue here arrived through the API, the reason [a register belongs to one location](a-register-belongs-to-one-location.md) already gives.
-`CONTRIBUTING.md` fails from the other side, addressing outside contributors this project does not have.
+`CONTRIBUTING.md` tells a contributor that an issue with a type has an agreed spec.
 
 The reviewer judges what no check can, which is the reader [architectural significance is declared, not detected](significance-is-declared-not-detected.md) already relies on.
 

@@ -123,7 +123,7 @@ These are titles for the parties to one pull request, and the roster in [an acto
 
 | location | its register | decidable | gated |
 |---|---|---|---|
-| commit message | [a commit message outlives its review](a-commit-outlives-its-review.md) | partly, and that record lists which rows | no, `commit-msg` hooks refuse at the commit |
+| commit message | [a commit message outlives its review](a-commit-outlives-its-review.md) | partly, and that record lists which rows | no, `commit-msg` hooks refuse at the commit, and the `Subject` job names each subject that breaks the form |
 | `docs/decisions/` | `docs/decisions/.template.md` | yes, the sections in order, and the refused prose rules in the register itself | yes, `mise run lint:records` |
 | `CONTEXT.md` | [a term belongs to the glossary](a-term-belongs-to-the-glossary.md) | yes, a heading, one or two sentences, and no link that leaves the file | no, and its record says ungated |
 | pull request | `.github/PULL_REQUEST_TEMPLATE.md` | yes | no, refused |

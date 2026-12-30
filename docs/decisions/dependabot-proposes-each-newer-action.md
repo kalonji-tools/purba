@@ -61,4 +61,4 @@ It cannot regenerate `.config/mise.lock`.
 |---|---|
 | Dependabot proposes each newer action | a pull request from `dependabot[bot]`. Nothing refuses a week without one |
 | `.github/dependabot.yml` is a configuration Dependabot accepts | no command here checks it against Dependabot's schema. GitHub reads it on `main`. The Dependabot tab of the dependency graph lists each run |
-| a reduced subject ends in an issue | `subject-form` in `prek.toml` refuses a subject without one at `git commit`. A rebase reword skips the hook |
+| a reduced subject ends in an issue | `subject-form` in `prek.toml` refuses a subject without one at `git commit`. In a clone without that hook nothing refuses it, and the `Subject` job then names the commit on the pull request |

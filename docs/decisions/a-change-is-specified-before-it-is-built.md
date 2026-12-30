@@ -65,6 +65,13 @@ Whether a change is a repair is a judgement, and the reviewer makes it.
 **A question is not exempt.**
 The answer to a question is posted on its issue as the design spec, and the record is its implementation.
 
+**Anybody may take an open issue that nobody works on, unless its text says otherwise.**
+A comment on the issue says who takes it.
+A maintainer then assigns the issue to them.
+Unless the change is a repair, whoever takes an issue with no type proposes its spec in a comment.
+That comment tags a maintainer.
+A maintainer answers it within 3 days.
+
 **A rule somebody acts on lands in a tracked file before its issue closes.**
 Research, a refusal and a decision to build no gate may close on the tracker.
 
@@ -78,6 +85,9 @@ The spec is read against the tree when the issue is taken up, and narrowed where
 
 **An [implementation plan](../../CONTEXT.md#implementation-plan) is owed before the implementation.**
 It shows the reviewer how the author meant to build the change.
+It stays in the pull request for whoever later fixes or maintains the code.
+Nobody has to approve it.
+
 Where no runner executes the change, the author writes the plan when the pull request opens as a draft.
 The same holds for a change with no new behaviour whose code a test already covers.
 The plan says that it follows the implementation.
@@ -128,7 +138,8 @@ Each step leaves something a reader can look for.
 | step | what shows it |
 |---|---|
 | the issue is specified | `gh issue view <n> --json issueType` |
-| the spec came first | a comment on the issue, earlier than the pull request |
+| the issue is taken | a comment on the issue, and its assignee |
+| the spec came first | the body of the issue or a comment on it, earlier than the pull request |
 | the pull request asks for review | it is not a draft |
 | the history was kept | each force push between two review rounds leaves the patch as it was, unless it resolves a conflict with `main` |
 

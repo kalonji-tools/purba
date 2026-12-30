@@ -3,7 +3,10 @@
      what you owe:  docs/decisions/a-change-is-specified-before-it-is-built.md
      the decision:  docs/decisions/an-artifact-holds-the-minimum-that-conveys-its-point.md
 
-     Name the issue this answers on the first line, as Closes #<n>. -->
+     Name the issue this answers on the first line, as Closes #<n>.
+
+     If this is your first pull request here, its checks start after a
+     maintainer approves them. -->
 
 ## What you must decide
 

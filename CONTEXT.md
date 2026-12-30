@@ -96,7 +96,7 @@ A comment on a merged [pull request](#pull-request) that says where the change d
 
 ### Design spec
 
-A comment on an [issue](#issue) that states what a change must do and what was rejected. An issue is specified once its type is set, which declares that the person who decides agrees to the spec.
+The body of an [issue](#issue), or a comment on it, that states what a change must do and what was rejected. An issue is specified once its type is set, which declares that the person who decides agrees to the spec.
 
 ### Desired-state suite
 
@@ -144,7 +144,7 @@ A process that imports the libraries at the top of a module, and forks the [zygo
 
 ### Implementation plan
 
-What the author of a [pull request](#pull-request) writes to say how the change is built. The [reviewer](#reviewer) reads it.
+What the author of a [pull request](#pull-request) writes to say how the change is built. The [reviewer](#reviewer) reads it, and so does whoever later fixes or maintains the code.
 
 ### Input
 
