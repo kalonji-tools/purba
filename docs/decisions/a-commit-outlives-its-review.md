@@ -45,7 +45,7 @@ Permanence decides what is eligible. A second question decides what is written.
 
 ## Decision Outcome
 
-**Reach:** [commit message](../../CONTEXT.md#commit-message) `/prek.toml` `/.config/cliff.toml` `/AGENTS.md` `.github/scripts/ask-for-sign-off.sh` `/CONTRIBUTING.md`
+**Reach:** [commit message](../../CONTEXT.md#commit-message) `/prek.toml` `/.config/cliff.toml` `/AGENTS.md` `.github/scripts/ask-for-sign-off.sh` `.github/scripts/check-subjects.sh` `scripts/test/check-subjects.bats` `.github/workflows/commits.yml` `/CONTRIBUTING.md`
 
 **Area:** workflow, writing
 
@@ -144,6 +144,10 @@ It was applied zero times across 2,129 prototype commits, while `Assisted-by:` r
 
 `prek.toml` carries the hooks that hold five of these rows.
 The code owner reads the rest.
+
+The `Subject` job of `.github/workflows/commits.yml` runs the same hooks over each commit of a pull request.
+It is not a required check, because [each pull request of Dependabot breaks the form until somebody reduces it](dependabot-proposes-each-newer-action.md#decision-outcome).
+So a commit with a wrong subject can still merge when the reviewer ignores a red `Subject`.
 
 A subject ends with an issue number in parentheses.
 The standard is that the number names the issue the change answers.

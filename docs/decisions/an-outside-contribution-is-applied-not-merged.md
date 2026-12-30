@@ -31,7 +31,7 @@ Their measurements are in [issuecomment-5727881253.md L3-L23](../evidence/an-out
 - **Give the contributor write access to one branch prefix.** Write access also carries the power to approve a pull request.
 - **Have the maintainer write the trailer onto the fork branch, and a job verify it against the approval.** purba measured it, and it works. purba does not take it. It stops when the contributor clears "Allow edits from maintainers". That option is absent on a fork that an organization owns, so it cannot stand alone.
 
-  If purba kept it beside the applied branch, a maintainer would have two paths. The better of the two fails on a condition purba does not control. purba has no outside contributor today. A contributor who wants the merge that GitHub records would take this up.
+  If purba kept it beside the applied branch, a maintainer would have two paths. The better of the two fails on a condition purba does not control. A contributor who wants the merge that GitHub records would take this up.
 
 ## Decision Outcome
 
@@ -57,12 +57,14 @@ This path needs no new mechanism, because the branch is an ordinary branch here 
 It refuses a code owner, because GitHub refuses a self-approval and a code owner who opens the branch leaves a pull request nobody can approve.
 It refuses a branch whose commits carry no origin trailer.
 It refuses a branch that adds a merge commit, because every branch in this repository refuses one.
+It refuses a contribution that names no issue here with a closing keyword, because the pull request that merges must close one.
 
 That second refusal is the only certain reading of the origin rule on this path.
 A first-time contributor's workflow run waits for approval and writes no check at all.
 The `sign` job reads the approval before it reads the trailers, so it writes nothing on a branch nobody approved.
 
 **A closing keyword links an issue and never a pull request.**
+When the script opens the pull request from `accepted/pr-<n>`, its body closes each issue of this repository that the contribution names with such a keyword.
 The maintainer closes the contribution after the merge, and the script prints the command that does it.
 
 **Downside:**
