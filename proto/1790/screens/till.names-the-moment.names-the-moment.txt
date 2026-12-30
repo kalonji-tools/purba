@@ -1,0 +1,6 @@
+test_till.py::test_a_till_closes project error: before purba read assert till.state() == "closed", TillFile.fingerprint raised KeyError: 'coins'
+    raised in fingerprint() at stocks.py:72
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 251651461
+--random-seed 251651461 repeats any random values of this run
+[exit 4]

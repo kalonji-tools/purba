@@ -1,0 +1,7 @@
+test_site.py::test_a_page_shows_its_text project error: [stock-changed-in-reading] assert site.page("about") == "We sell tea" changed the stock SiteFile as purba read it; make that change in the act
+    before  {'title': 'Home', 'pages': {'about': 'We sell tea'}, 'views': {'about': 0}}
+    after   {'title': 'Home', 'pages': {'about': 'We sell tea'}, 'views': {'about': 1}}
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 2621762681
+--random-seed 2621762681 repeats any random values of this run
+[exit 4]

@@ -1,0 +1,7 @@
+test_feed.py::test_a_feed_shows_its_title project error: [stock-changed-in-reading] assert feed.title() == "Tea News" changed the stock FeedFile as purba read it; make that change in the act
+    before  1
+    after   47
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 2899312521
+--random-seed 2899312521 repeats any random values of this run
+[exit 4]

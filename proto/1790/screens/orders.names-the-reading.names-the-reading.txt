@@ -1,0 +1,7 @@
+test_orders.py::test_the_first_order_comes_first project error: [stock-changed-in-reading] assert orders.next() == "tea" changed the stock OrdersDb as purba read it; make that change in the act
+    before  [('tea',), ('milk',)]
+    after   [('milk',)]
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 1982686180
+--random-seed 1982686180 repeats any random values of this run
+[exit 4]

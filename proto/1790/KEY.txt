@@ -1,0 +1,3 @@
+rater1 U V W X Y = pytest states-the-rule+states-the-rule names-the-reading+names-the-reading names-the-moment+names-the-moment oxitest
+rater2 U V W X Y = names-the-reading+names-the-moment pytest oxitest names-the-moment+states-the-rule states-the-rule+names-the-reading
+rater3 U V W X Y = names-the-moment+names-the-reading states-the-rule+names-the-moment pytest oxitest names-the-reading+states-the-rule

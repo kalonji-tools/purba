@@ -1,0 +1,6 @@
+test_ledger.py::test_an_archive_counts_its_sales project error: after purba read assert ledger.archive() == "2 sales", LedgerFile.fingerprint raised FileNotFoundError: [Errno 2] No such file or directory: 'data/ledger.txt'
+    raised in fingerprint() at stocks.py:61
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 783581746
+--random-seed 783581746 repeats any random values of this run
+[exit 4]
