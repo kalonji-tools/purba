@@ -58,16 +58,16 @@ That is a judgement.
 
 **purba removes the warning filters that a library adds, and refuses each that the test module adds.**
 A test that imports numpy then runs.
-The test module hides no warning by a call of `warnings.filterwarnings`, as it can on `main`.
-No build lands on today's execution.
+The test module hides no warning by a call of `warnings.filterwarnings`.
 
 - **A filter that a library adds as it loads blocks no test, and changes no result once the outermost import ends.** A load that purba does not see is the exception. purba puts the filters back at each point that the table below names. So the warning of `np.matrix` shows after an import of scipy too.
 - **purba refuses each filter that the test module's own code adds, in every place.** The places are the module's top, the act, a function of the module, a `catch_warnings`, a reading, a fixture and the undo of a stock. The file of the code that calls `warnings` tells such a filter from a library's. A filter at the top is a project error of the module, as [a failure's kind is what the part that first sees it observes](a-failures-kind-is-what-the-part-that-first-sees-it-observes.md#decision-outcome) says.
-- **purba also refuses an edit by hand of the list `warnings.filters`, whoever makes it.** Such an edit calls no function of `warnings`. purba removes an edit that a library makes as it loads.
+- **purba also refuses an edit by hand of the list `warnings.filters`, whoever makes it.** Such an edit calls no function of `warnings`. purba removes an edit that a library makes as it loads. It accepts an edit that leaves the filters that purba would put back itself. Where the edit's statement ends the test by a raise, outside a `raises` or a `warns`, the case's line names the raise alone.
 - **purba also removes a filter that a library adds when the test calls it.** A test in which nothing warns then passes. In the act, a warning of a later statement shows.
 - **purba accepts that a library's filter lasts until the next point of the table below.** Until then, it hides each warning that it matches. In the act, that point is the end of the statement. At the module's top, it is the end of the load. In a fixture, it is the end of the build of the inputs. In the undo of a stock, the filter lasts until the case ends.
 - **purba accepts the same of a load that it does not see.** purba sees an import. It does not see a load by `importlib.util.LazyLoader`, by `importlib.reload` or by a loader's `exec_module`.
 - **The line of a refused filter keeps the words of `main`.** A function of the test module that adds a filter is a helper where the act or a reading reaches it. Its line reads `line 20 reaches line 7 of quietly, which replaced the warning filters, and a test keeps the filters that the run began with`. [A test returns nothing, and the first part that sees a breach of a test refuses it](a-test-returns-nothing-and-the-first-part-that-sees-a-breach-refuses-it.md#decision-outcome) holds that form. In a fixture or in the undo of a stock, the line names the line that adds the filter.
+- **The line of an edit by hand in a test names the statement or the reading that made it.** Where purba sees the edit only as a `with` ends, it names that `with`. At the module's top, it names the module alone. In a fixture or in the undo of a stock, it names the `def` of the function that purba called. When that function is in another file, it names the `def` of the test.
 - **A library's function that adds a filter and then warns, inside one statement, hides its own warning, and the test passes.** The code under test hides its own warning, as it does by a `catch_warnings` of its own.
 
 | when the filters go back | to which filters |
@@ -76,26 +76,25 @@ No build lands on today's execution.
 | after the load, the build of the inputs, each statement of the act, the entry of a `with` and each reading, and before the undo of the stocks | those that execution held, with `always` first |
 | at each point of the row above, inside an open `warns` | those that the `warns` set |
 
-The prototype sees an import end through an object in the place of `_find_and_load` in `_frozen_importlib`, a private name of CPython ([`README.md` L16 at `27fc7e17`](../evidence/purba-removes-the-warning-filters-that-a-library-adds-and-refuses-each-that-the-test-module-adds/filter-prototype/README.md)).
-The build may need another way.
+purba sees an import through an object in the place of `_find_and_load` in `_frozen_importlib`. It sees a change of the filters through two more objects, in the places of `warnings._add_filter` and `warnings.resetwarnings`.
+`_find_and_load`, `warnings._add_filter` and `warnings._filters_mutated` are private names of CPython. purba calls the last one after it writes the list of the filters. Where a CPython lacks one of the three, purba runs no test, and its error names the one that is not there.
 
 **Downside:**
 
 - **A tester meets a warning that a library meant to hide.** The Context counts the filters that hide one. A usual call of the libraries there gives none.
-- **A library's filter hides a warning that the test module gives, until the next point of the table.** The filter of a load that purba does not see does the same. `main` refuses such a filter at the module's top and in the act. It lets one pass in a reading, in a fixture and in the undo of a stock.
+- **A library's filter hides a warning that the test module gives, until the next point of the table.** The filter of a load that purba does not see does the same.
 - **A library's filter still hides a later warning of the outermost import,** also a warning of another module.
 - **A module beside the test counts as a library.** purba removes its filter, and no line names it ([`scenarios-312.txt` L188 at `27fc7e17`](../evidence/purba-removes-the-warning-filters-that-a-library-adds-and-refuses-each-that-the-test-module-adds/filter-prototype/scenarios-312.txt)).
 - **purba refuses a test where a library's function edits the list by hand,** though the tester cannot change the library.
-- **The prototype misses ways to hide a warning that this record refuses.** It misses an edit by hand inside `catch_warnings`, in the undo of a stock, and after a library's filter. It also misses an edit that the same statement takes back, and a `catch_warnings` that `contextlib.ExitStack` enters. `main` misses each of them but the edit after a library's filter. No probe shows a way to see them.
-- **No probe printed the line of a helper.** The prototype names the line that adds the filter alone ([`scenarios-312.txt` L150 at `27fc7e17`](../evidence/purba-removes-the-warning-filters-that-a-library-adds-and-refuses-each-that-the-test-module-adds/filter-prototype/scenarios-312.txt)).
-- **The prototype names the exact line of an edit by hand only where a statement of the test function makes it** ([`scenarios-312.txt` L27 at `27fc7e17`](../evidence/purba-removes-the-warning-filters-that-a-library-adds-and-refuses-each-that-the-test-module-adds/filter-prototype/scenarios-312.txt)). For an edit in another function, it names the statement that calls the function ([`scenarios-312.txt` L25 at `27fc7e17`](../evidence/purba-removes-the-warning-filters-that-a-library-adds-and-refuses-each-that-the-test-module-adds/filter-prototype/scenarios-312.txt)). For an edit in a fixture, it names a wrong line ([`escapes-312.txt` L14 at `6491ee87`](../evidence/purba-removes-the-warning-filters-that-a-library-adds-and-refuses-each-that-the-test-module-adds/filter-escapes/escapes-312.txt)).
-- **No probe ran on macOS, timed the import of a large library, or ran two threads that import at once.**
+- **purba misses an edit by hand that the same statement takes back.** It also misses one that assigns a new list to `warnings.filters`, where a library's change left an equal list before. It misses one that repeats what a library changed inside a `catch_warnings` of its own, until the filters next go back. Outside CPython 3.14 free-threaded, it misses one inside a `catch_warnings` that a function or the module's top enters. While another thread imports a module, adds a filter or resets the filters, purba refuses no edit by hand.
+- **Where two threads change the filters at the same moment, purba can refuse a right test,** on a CPython with the GIL. Where they import at the same moment, a library's filter can stay until the next point of the table.
+- **On CPython 3.14, purba refuses each filter of a library after a test loads `warnings` anew.**
+- **No probe ran on macOS.**
 
 ## Confirmation
 
-No command checks it yet.
-[Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) puts it in the module `watch` of execution.
-[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds it.
+`mise run test:wheel` checks in `tests/filters.bats` each place where purba refuses a filter or an edit by hand, and each point where the filters go back.
+[Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) puts the warning filters in the module `watch` of execution.
 [A holder loads the libraries at the top of a module](a-holder-loads-the-libraries-at-the-top-of-a-module.md#decision-outcome) holds which process loads a library before the module does.
 
 [Does a library that adds a warning filter as it loads, as numpy does, block each test that imports it?](https://github.com/kalonji-tools/purba/issues/1831) decided this record.
