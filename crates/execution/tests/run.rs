@@ -2010,12 +2010,10 @@ def test_replayed():
 fn a_warning_counts_in_each_stage_of_the_case_and_a_reading_alone_adds_none() {
     with_the_kit();
     let staged = module("test_staged.py", STAGED);
-    let refused = |warnings: &[&str]| {
-        let warnings: Vec<String> = warnings.iter().map(|&words| words.to_owned()).collect();
-        Err(format!("[unexpected-warning] {}", unexpected(&warnings)))
-    };
-    let made = "the build of its inputs gave UserWarning: made (test_staged.py:9)";
-    let put_back = "the undo of its stocks gave UserWarning: put back (test_staged.py:26)";
+    let refused = |clauses: &[&str]| Err(format!("[unexpected-warning] {}", clauses.join("; ")));
+    let made = "line 9 of made gave UserWarning: made (test_staged.py:9)";
+    let put_back = "line 26 of Drawer.restore gave UserWarning: put back (test_staged.py:26)";
+    let of_the_test = |words: &str| unexpected(&[format!("{words} (test_staged.py:14)")]);
 
     assert_eq!(
         results(
@@ -2033,18 +2031,15 @@ fn a_warning_counts_in_each_stage_of_the_case_and_a_reading_alone_adds_none() {
         [
             refused(&[made]),
             refused(&[put_back]),
-            refused(&[made, "line 57 gave UserWarning: loud (test_staged.py:14)"]),
-            refused(&[
-                "line 62 gave UserWarning: loud (test_staged.py:14)",
-                put_back
-            ]),
-            refused(&["the call of the test gave UserWarning: loud (test_staged.py:14)"]),
+            refused(&[made, &of_the_test("line 57 gave UserWarning: loud")]),
+            refused(&[&of_the_test("line 62 gave UserWarning: loud"), put_back]),
+            refused(&[&of_the_test("the call of the test gave UserWarning: loud")]),
             Ok(Kind::Passed),
             Ok(Kind::Passed),
         ],
-        "the build comes before the act, and the undo after it; a warning that no line of the \
-         test leads to is the call's; a fork or a replay that reads an expectation alone warns, \
-         and adds nothing"
+        "the build comes before the act, and the undo after it; only a warning of the test gets \
+         the rule of a test; a warning that no line of the test leads to is the call's; a fork \
+         or a replay that reads an expectation alone warns, and adds nothing"
     );
 }
 

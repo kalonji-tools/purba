@@ -564,6 +564,23 @@ LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]]
 }
 
+# The process runs in a session of its own, so the Ctrl-C does not reach it.
+@test "a Ctrl-C while a module loads still ends the process that the load left alive" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import subprocess' 'LEFT = subprocess.Popen(["sleep", "20"],' \
+    '    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,' \
+    '    start_new_session=True)' >server.py
+  printf '%s\n' 'import time' 'from pathlib import Path' 'from server import LEFT' \
+    'Path("pid").write_text(f"{LEFT.pid}\n")' 'Path("marker").touch()' 'time.sleep(10)' \
+    'def test_one():' '    assert 1 == 1' >test_load_serves.py
+
+  PYTHONPATH=. run -0 --separate-stderr interrupt test_load_serves.py 0
+
+  [[ "${output}" == '1 case: 1 unreached' ]] || false
+  [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
+  left_ended
+}
+
 @test "a Ctrl-C in a load whose process then exits leaves each test unreached, and no error" {
   cd "${BATS_TEST_TMPDIR:?set by bats}"
   printf '%s\n' 'import os, time' 'from pathlib import Path' \
@@ -885,10 +902,15 @@ LINES
 
   run -0 --separate-stderr interrupt test_siginterrupt.py 0
 
-  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+  # purba ends the writer, and its line names the command of the writer.
+  local shown
+  shown=$(sed -E 's/\(pid .*\)/(…)/' <<<"${output}")
+  diff -u - <(printf '%s\n' "${shown}") <<LINES
 test_siginterrupt.py::test_one passed
 test_siginterrupt.py::test_two interrupted
-3 cases: 1 passed, 1 interrupted, 1 unreached
+test_siginterrupt.py::test_two project error: [process-left-alive] \
+the case left a process alive (…), which is ended
+3 cases: 1 passed, 1 interrupted, 1 unreached; 1 project error
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
   [[ ! -e wrote ]] || false
@@ -1509,6 +1531,101 @@ LINES
 
   run -0 --separate-stderr interrupt test_stubborn.py 0 INT INT
 
+  [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
+  (($(<took) < 5))
+}
+
+# Writes `test_leaves.py`, whose fixture leaves the process of <command> alive, and
+# writes its pid to the file `pid`. <command> is a list in Python. The fixture returns
+# once the file `set` exists. The process is in a session of its own, or in the group of
+# purba when <session> is `False`. The other arguments are the lines of the test.
+leaves() {
+  local command=$1 session=$2
+  shift 2
+  printf '%s\n' 'import subprocess, time' 'from pathlib import Path' 'from purba import use' \
+    'LEFT = []' 'def server():' \
+    "    LEFT.append(subprocess.Popen(${command}, stdin=subprocess.DEVNULL," \
+    '        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,' \
+    "        start_new_session=${session}))" \
+    '    Path("pid").write_text(f"{LEFT[0].pid}\n")' \
+    '    while not Path("set").exists():' '        time.sleep(0.01)' '    return 8001' \
+    'def test_one(port=use(server)):' "$@" \
+    'def test_two():' '    Path("two").touch()' '    assert 1 == 1' >test_leaves.py
+}
+
+# Whether the process whose pid the file `pid` holds ended. The one that adopts it
+# can take its status a moment after the run.
+left_ended() {
+  local pid tries
+  pid=$(<pid)
+  for ((tries = 0; tries < 100; tries++)); do
+    kill -0 "${pid}" 2>/dev/null || return 0
+    sleep 0.05
+  done
+  kill -KILL "${pid}"
+  return 1
+}
+
+@test "a first interrupt in a case still ends the process that the case leaves alive" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  touch set
+  leaves '["sleep", "20"]' True '    Path("marker").touch()' '    time.sleep(10)'
+
+  for name in INT TERM; do
+    rm -f marker
+    # A SIGTERM reaches purba alone when a supervisor stops it.
+    local alone=()
+    [[ "${name}" == INT ]] || alone=(alone)
+    run -0 --separate-stderr interrupt test_leaves.py 0 ${alone[@]+"${alone[@]}"} "${name}"
+    local shown
+    shown=$(sed -E 's/pid [0-9]+/pid N/' <<<"${output}")
+    diff -u - <(printf '%s\n' "${shown}") <<LINES || false
+test_leaves.py::test_one interrupted
+test_leaves.py::test_one project error: [process-left-alive] \
+the case left a process alive (pid N: sleep 20), which is ended
+2 cases: 1 interrupted, 1 unreached; 1 project error
+LINES
+    local ended="purba ended by SIG${name}"
+    [[ "${stderr}" == "purba: interrupt: SIG${name}${SECOND}"$'\n'"${ended}" ]] || false
+    left_ended || false
+    [[ ! -e two ]] || false
+  done
+}
+
+# The process ignores SIGINT. On SIGTERM, which purba sends it, it sends a Ctrl-C to its
+# group, which is the group of purba. It lives at least 10 seconds when nothing ends it.
+@test "a Ctrl-C that lands as purba ends a process stops the run, and the process still ends" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  local stubborn="trap '' INT; trap 'kill -INT 0' TERM; touch set"
+  stubborn+="; for i in \$(seq 1000); do sleep 0.01; done"
+  leaves "[\"sh\", \"-c\", \"${stubborn}\"]" False '    got = port + 1' '    assert got == 8002'
+
+  run -0 --separate-stderr interrupt test_leaves.py 0 none
+
+  local shown
+  shown=$(sed -E 's/\(pid .*\)/(…)/' <<<"${output}")
+  diff -u - <(printf '%s\n' "${shown}") <<LINES || false
+test_leaves.py::test_one passed
+test_leaves.py::test_one project error: [process-left-alive] \
+the case left a process alive (…), which is ended
+2 cases: 1 passed, 1 unreached; 1 project error
+LINES
+  [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
+  left_ended || false
+  [[ ! -e two ]]
+}
+
+@test "a second Ctrl-C ends purba at once, and the process that the case leaves lives on" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  touch set
+  leaves '["sleep", "20"]' True '    Path("marker").touch()' '    try:' \
+    '        time.sleep(10)' '    except KeyboardInterrupt:' '        time.sleep(10)'
+
+  run -0 --separate-stderr interrupt test_leaves.py 0 INT INT
+
+  # The `kill` fails when the process ended.
+  kill -KILL "$(<pid)"
+  [[ -z "${output}" ]] || false
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
   (($(<took) < 5))
 }

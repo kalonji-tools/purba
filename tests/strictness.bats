@@ -497,6 +497,47 @@ LINES
   [[ -z "${stderr}" ]]
 }
 
+# `N` stands for the pid. `ended` checks that the process whose pid the line
+# names is gone. The one that adopts it can take its status a moment later.
+@test "[process-left-alive] is refused, and a suppression with a reason lets the test pass" {
+  cd "${BATS_TEST_DIRNAME}/strictness"
+  ended() {
+    local tries
+    [[ "${output}" =~ pid\ ([0-9]+) ]] || return 1
+    for ((tries = 0; tries < 100; tries++)); do
+      kill -0 "${BASH_REMATCH[1]}" 2>/dev/null || return 0
+      sleep 0.05
+    done
+    return 1
+  }
+
+  run -4 --separate-stderr purba test_process_left_alive.py
+
+  local refused='[process-left-alive] the case left a process alive (pid N: sleep 20)'
+  refused+=', which is ended'
+  local shown
+  shown=$(sed -E 's/pid [0-9]+/pid N/' <<<"${output}")
+  diff -u - <(printf '%s\n' "${shown}") <<LINES || false
+test_process_left_alive.py::test_refused passed
+test_process_left_alive.py::test_refused project error: ${refused}
+1 case: 1 passed; 1 project error
+LINES
+  [[ -z "${stderr}" ]] || false
+  ended || false
+
+  run -0 --separate-stderr purba test_process_left_alive_suppressed.py
+
+  shown=$(sed -E 's/pid [0-9]+/pid N/' <<<"${output}")
+  diff -u - <(printf '%s\n' "${shown}") <<LINES || false
+test_process_left_alive_suppressed.py::test_suppressed passed
+    ⚠ suppressed ${refused}
+      reason: this case shows the departure
+1 case: 1 passed; 1 suppressed
+LINES
+  [[ -z "${stderr}" ]] || false
+  ended
+}
+
 @test "[immutable-input] is refused, and a suppression with a reason lets the test pass" {
   cd "${BATS_TEST_DIRNAME}/strictness"
 

@@ -26,6 +26,10 @@ use crate::interrupt;
 /// inherit it, so each knows that it is not purba.
 static PURBA: AtomicI32 = AtomicI32::new(0);
 
+/// Whether the process of purba adopted before the run, which [`run_ended`] gives back.
+#[cfg(target_os = "linux")]
+static ADOPTED_BEFORE: AtomicBool = AtomicBool::new(false);
+
 /// The pid of the zygote that runs now, or 0.
 static ZYGOTE: AtomicI32 = AtomicI32::new(0);
 
@@ -450,9 +454,62 @@ pub fn pid() -> libc::pid_t {
     unsafe { libc::getpid() }
 }
 
-/// Keeps this process as purba, unless one is kept.
+/// Keeps this process as purba, unless one is kept. On Linux, purba then adopts each
+/// process below it whose parent ends, until [`run_ended`]. A fork does not inherit that:
+/// <https://man7.org/linux/man-pages/man2/PR_SET_CHILD_SUBREAPER.2const.html>
 pub fn keep_purba() {
     let _ = PURBA.compare_exchange(0, pid(), Ordering::SeqCst, Ordering::SeqCst);
+    #[cfg(target_os = "linux")]
+    if is_purba() {
+        let mut before: libc::c_int = 0;
+        // SAFETY: the option writes one integer into `before`.
+        unsafe { libc::prctl(libc::PR_GET_CHILD_SUBREAPER, &raw mut before, 0, 0, 0) };
+        ADOPTED_BEFORE.store(before != 0, Ordering::SeqCst);
+        adopt(true);
+    }
+}
+
+/// Lets purba adopt only if its process did so before the run. A program that called
+/// `_main` can go on, and does not wait for a process that it never started.
+#[cfg(target_os = "linux")]
+pub fn run_ended() {
+    if is_purba() {
+        adopt(ADOPTED_BEFORE.load(Ordering::SeqCst));
+    }
+}
+
+/// Sets whether this process adopts each process below it whose parent ends.
+#[cfg(target_os = "linux")]
+fn adopt(orphans: bool) {
+    // SAFETY: the option takes one integer, and changes only this process.
+    unsafe {
+        libc::prctl(
+            libc::PR_SET_CHILD_SUBREAPER,
+            libc::c_ulong::from(orphans),
+            0,
+            0,
+            0,
+        )
+    };
+}
+
+/// The pid of purba, or 0 while none is kept.
+#[cfg(target_os = "linux")]
+pub fn purba() -> libc::pid_t {
+    PURBA.load(Ordering::SeqCst)
+}
+
+/// Takes the status of each process in `adopted` that ended, so that its pid goes away.
+/// It leaves the status of the zygote to [`Child::ended`]. A purba that runs in the
+/// process of a test adopts nothing, so it takes no status here.
+#[cfg(target_os = "linux")]
+pub fn clear(adopted: Vec<libc::pid_t>) {
+    if is_purba() {
+        let zygote = ZYGOTE.load(Ordering::SeqCst);
+        for pid in adopted.into_iter().filter(|&pid| pid != zygote) {
+            drop(wait(pid, libc::WNOHANG));
+        }
+    }
 }
 
 /// Whether this process is purba, and not a zygote or a test's process.
@@ -486,11 +543,10 @@ pub fn follow_test(pid: libc::pid_t) {
 
 /// Whether the process of a test or of a replay still runs, if purba read its pid.
 /// purba asks this after the zygote ended, since no frame then says that the process ended.
-/// When purba is the first process of a container, that process is purba's own child
-/// now, and keeps its pid until purba waits for it.
+/// If purba adopted that process, the process has its pid until [`clear`].
 pub fn test_runs() -> bool {
     let test = TEST.load(Ordering::SeqCst);
-    test != 0 && !matches!(wait(test, libc::WNOHANG), Ok(Some(_))) && exists(test)
+    test != 0 && exists(test)
 }
 
 /// Keeps `pid` as the reader that runs now, or 0 once it ended. In the test's
@@ -542,10 +598,10 @@ pub fn kill_each() -> bool {
     clippy::disallowed_methods,
     reason = "this module signals each process of a run"
 )]
-fn signal(pid: libc::pid_t, signum: libc::c_int) -> bool {
+pub fn signal(pid: libc::pid_t, signum: libc::c_int) -> bool {
     if pid > 0 {
-        // SAFETY: `kill` takes a pid that purba forked, and a signal that the
-        // kernel sent, or `SIGKILL`.
+        // SAFETY: `kill` takes a pid that purba forked, or one that this process left
+        // alive, and `SIGTERM`, `SIGKILL` or a signal that this process got.
         unsafe { libc::kill(pid, signum) };
     }
     pid > 0
@@ -672,6 +728,68 @@ mod tests {
     use super::*;
 
     use std::time::{Duration, Instant};
+
+    // A mark counts for each process that this one starts, also for one of another test. So
+    // the test runs its own binary again, and the inner run makes the checks.
+    #[test]
+    #[cfg(target_os = "linux")]
+    fn purba_clears_what_it_adopted_and_gives_back_what_the_program_had() {
+        use crate::watch::{adopted, mark};
+        use std::process::{Child as Started, Command};
+
+        const INNER: &str = "PURBA_CLEARS";
+        const TEST_NAME: &str =
+            "process::tests::purba_clears_what_it_adopted_and_gives_back_what_the_program_had";
+        if std::env::var_os(INNER).is_none() {
+            let inner = Command::new(std::env::current_exe().expect("the test knows its binary"))
+                .args(["--exact", TEST_NAME, "--nocapture"])
+                .env(INNER, "1")
+                .output()
+                .expect("the inner run starts");
+            let said = String::from_utf8_lossy(&inner.stdout);
+            assert!(
+                inner.status.success() && said.contains("1 passed"),
+                "the inner run passes: {said}{}",
+                String::from_utf8_lossy(&inner.stderr)
+            );
+            return;
+        }
+        let ended = |code: &str| -> Started {
+            let child = Command::new("sh").args(["-c", code]).spawn();
+            let child = child.expect("a shell starts");
+            let stat = format!("/proc/{}/stat", child.id());
+            while !std::fs::read_to_string(&stat).is_ok_and(|stat| stat.contains(") Z ")) {
+                std::thread::sleep(Duration::from_millis(1));
+            }
+            child
+        };
+        for before in [true, false] {
+            adopt(before);
+            keep_purba();
+            run_ended();
+            let mut after: libc::c_int = 0;
+            // SAFETY: the option writes one integer into `after`.
+            unsafe { libc::prctl(libc::PR_GET_CHILD_SUBREAPER, &raw mut after, 0, 0, 0) };
+            assert_eq!(after != 0, before, "a program keeps its own setting");
+        }
+
+        mark(false);
+        let mut own = ended("exit 5");
+        mark(true);
+        let (mut zygote, mut daemon) = (ended("exit 3"), ended("exit 4"));
+        mark(false);
+        let pid = libc::pid_t::try_from(zygote.id()).expect("a pid fits");
+        ZYGOTE.store(pid, Ordering::SeqCst);
+
+        clear(adopted());
+
+        let status = own.wait().expect("a child of the program has its status");
+        assert_eq!(status.code(), Some(5), "the program can still read it");
+        let status = zygote.wait().expect("the zygote has its status");
+        assert_eq!(status.code(), Some(3), "its end can still name its code");
+        let gone = daemon.wait().expect_err("nothing is left to wait for");
+        assert_eq!(gone.raw_os_error(), Some(libc::ECHILD), "its pid went away");
+    }
 
     #[test]
     fn a_ring_before_the_wait_ends_it_and_rings_that_fill_the_pipe_never_wait() {

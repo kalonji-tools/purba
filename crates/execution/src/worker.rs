@@ -84,11 +84,15 @@ fn live_as_zygote(
             end(py);
         }
         // When Python cannot list the threads, a fork cannot stand for this process.
-        if watch::shares(py).unwrap_or(true) {
+        // Nor can one stand for the parent of a process that the load left alive.
+        if watch::shares(py).unwrap_or(true) || worker.watch.load_left_a_process() {
             send(&mut frames, &Message::Reloads);
             end(py);
         }
     }
+    // A process that a later test's process leaves before its own mark is not the load's.
+    // Its limit still differs from that of purba, so purba clears it.
+    watch::mark(false);
     send(&mut frames, &Message::Ready);
     let children = Children {
         module,
@@ -163,7 +167,8 @@ enum Way {
 
 /// What each child of a zygote starts from: the module, and whether the child
 /// loads it. A child loads it when the zygote loaded nothing, since the first
-/// zygote's load left a thread alive, a file descriptor or a shared mapping.
+/// zygote's load left a thread or a process alive, a file descriptor or a shared
+/// mapping.
 struct Children<'m> {
     module: &'m Module,
     loads: bool,
@@ -180,12 +185,13 @@ type Asked<'a> = (&'a str, Option<&'a str>, &'a [Changed], &'a [String]);
 ///
 /// A test's process runs the test `function`, as its case `named` gives its
 /// inputs when it has one, and which a stock of `blocked` can block. Fixtures
-/// lets through each fault of a check of `suppressed`. It sends
-/// each thing that its step met: its facts, each line and each changed or
-/// unchecked stock of the undo of its stocks, its own error, a panic that the
-/// hook noted, and whether the first interrupt landed in the step. It decides
-/// nothing from them. It then joins its threads, runs its `atexit` functions,
-/// and sends the line of each thread that raised.
+/// lets through each fault of a check of `suppressed`. The test's process ends
+/// each process that the case left alive, and sends their line. It sends each
+/// thing that its step met: its facts, each line and each changed or unchecked
+/// stock of the undo of its stocks, its own error, a panic that the hook noted,
+/// and whether the first interrupt landed in the step. It decides nothing from
+/// them. It then joins its threads, runs its `atexit` functions, and sends the
+/// line of each thread that raised.
 ///
 /// A replay runs the test again, and reads only the expectation at its index.
 /// It ends at that expectation, and `REPLAYS` undoes its stocks. It sends what
@@ -246,10 +252,17 @@ fn live_as_child(
     if pid() != own {
         exit(0);
     }
+    let left = match way {
+        Way::Test => worker.watch.children(),
+        Way::Replay(_) => None,
+    };
     if let Some(facts) = facts {
         send(&mut frames, &Message::Facts(Box::new(facts)));
     }
     send_undone(&mut frames, worker.undone());
+    if let Some(line) = left {
+        send(&mut frames, &Message::Beside(line));
+    }
     if let Way::Replay(_) = way {
         send_undone(&mut frames, REPLAYS.undo(py));
     }
@@ -340,9 +353,11 @@ fn call_atexit(py: Python<'_>, function: &str) {
     );
 }
 
-/// Ends the zygote: runs each `atexit` function that its load registered, and
-/// writes what Python buffered.
+/// Ends the zygote: ends each process that its load left alive, runs each
+/// `atexit` function that its load registered, and writes what Python buffered.
+/// `multiprocessing` registers one that waits for its processes.
 fn end(py: Python<'_>) -> ! {
+    drop(watch::end_children(py));
     call_atexit(py, "_run_exitfuncs");
     flush(py);
     exit(0)
@@ -504,6 +519,8 @@ impl Replays {
             shown: Box::new(|file: &str| whence::from_root(&folders, file)),
             frame: Box::new(|err: &PyErr| whence::of(py, &folders, err, None)),
             kept: Box::new(interrupt::kept_now),
+            // No warning of a replay counts.
+            calls: Box::new(|_, _| ()),
         };
         stocks.undo(py, true, &undoing)
     }
@@ -893,6 +910,7 @@ impl<'py> Worker<'py> {
             shown: Box::new(move |file: &str| whence::from_root(folders, file)),
             frame: Box::new(move |err: &PyErr| whence::of(py, folders, err, None)),
             kept: Box::new(interrupt::kept_now),
+            calls: Box::new(move |name, function| watch::calls(py, name, function)),
         }
     }
 

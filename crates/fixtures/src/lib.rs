@@ -120,7 +120,8 @@ impl Changed {
     }
 }
 
-/// What fixtures reads from the process that runs it.
+/// What fixtures reads from the process that runs it, and what it tells that
+/// process.
 pub struct Undoing<'a> {
     /// The name of a file as a line shows it.
     pub shown: Box<dyn Fn(&str) -> String + 'a>,
@@ -128,9 +129,14 @@ pub struct Undoing<'a> {
     pub frame: Frame<'a>,
     /// Whether purba's signal handler has kept the first interrupt.
     pub kept: Box<dyn Fn() -> bool + 'a>,
+    /// Hears the name of each fixture and of each method of a stock, and the
+    /// function, just before fixtures calls it.
+    pub calls: Calls<'a>,
 }
 
 type Frame<'a> = Box<dyn Fn(&PyErr) -> Option<String> + 'a>;
+
+type Calls<'a> = Box<dyn Fn(String, &Bound<'_, PyAny>) + 'a>;
 
 /// What a function, the test or a fixture, takes from fixtures.
 struct Takes<'py> {
@@ -206,8 +212,7 @@ type Settings<'py> = Vec<Setting<'py>>;
 /// mark. `blocked` holds each stock that an earlier case left changed or
 /// unchecked. `suppressed`
 /// names each check of [`SUPPRESSIBLE`] that a suppression of the test
-/// reaches. `undoing` gives the name of a file as a line shows it, and the
-/// line of the frame that a raise came from, if it names one.
+/// reaches.
 ///
 /// The stocks come back whether the build ends or stops, and the caller undoes
 /// them.
@@ -304,6 +309,7 @@ fn build<'py>(
             return Err(PyKeyboardInterrupt::new_err(()).into());
         }
         let (args, kwargs) = arguments(takes, &built)?;
+        (undoing.calls)(named(&takes.function), &takes.function);
         let value = purba_kit::tester(test.py(), || takes.function.call(&args, Some(&kwargs)))
             .map_err(|err| raised(&named(&takes.function), &err, frame))?;
         if let Some(gave) = awaitable(&value) {
@@ -316,7 +322,7 @@ fn build<'py>(
             )));
         }
         let value = match &takes.stock {
-            Some((base, key)) => stocks.open(&value, *base, key, shown, frame)?,
+            Some((base, key)) => stocks.open(&value, *base, key, undoing)?,
             None => value,
         };
         built.push((takes.function.clone(), value));
@@ -1259,19 +1265,21 @@ fn key(class: &Bound<'_, PyAny>) -> String {
 
 impl Stocks {
     /// Keeps `stock`, the object of the stock of `base` whose key is `key`, and
-    /// gives its value. `shown` gives the name of a file as a line shows it, and
-    /// `frame` the line of the frame that a raise came from.
+    /// gives its value.
     fn open<'py>(
         &mut self,
         stock: &Bound<'py, PyAny>,
         base: Base,
         key: &str,
-        shown: &dyn Fn(&str) -> String,
-        frame: &dyn Fn(&PyErr) -> Option<String>,
+        undoing: &Undoing<'_>,
     ) -> Result<Bound<'py, PyAny>, Unbuilt> {
+        let (shown, frame) = (&*undoing.shown, &*undoing.frame);
         let class = stock.get_type();
         let name = purba_kit::qualname(class.as_any());
         let call = |method: &str, args: Bound<'py, PyTuple>| {
+            if let Ok(function) = class.getattr(method) {
+                (undoing.calls)(format!("{name}.{method}"), &function);
+            }
             let value = purba_kit::tester(stock.py(), || stock.call_method1(method, args))
                 .map_err(|err| raised(&format!("{name}.{method}"), &err, frame))?;
             awaitable(&value).map_or_else(
@@ -1406,6 +1414,9 @@ impl Undone {
         let class = stock.get_type();
         let name = purba_kit::qualname(class.as_any());
         let kept = (undoing.kept)();
+        if let Ok(function) = class.getattr(method) {
+            (undoing.calls)(format!("{name}.{method}"), &function);
+        }
         let called = purba_kit::tester(stock.py(), || stock.call_method1(method, args));
         let value = called.map_err(|err| {
             if err.is_instance_of::<PyKeyboardInterrupt>(stock.py()) && !kept && (undoing.kept)() {

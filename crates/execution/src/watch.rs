@@ -1,6 +1,7 @@
 //! The watch of the steps of a load and of a case: which checks look at each
 //! step, and in which order.
 
+mod children;
 mod descriptors;
 mod mappings;
 mod paths;
@@ -20,6 +21,9 @@ use crate::facts::{Facts, Line, Step};
 use crate::step::Met;
 use crate::{Error, error, interrupt, whence};
 
+#[cfg(target_os = "linux")]
+pub use children::adopted;
+pub use children::{end as end_children, mark};
 pub use thread::{Hook, hook};
 
 /// A step of a case. [`Case::around`] runs one.
@@ -42,8 +46,9 @@ pub enum CaseStep<'a, 'py> {
 
 /// The watch of the one module that a process loads, and of its test. It
 /// decides no outcome. It keeps whether the load or the test left each thread
-/// alive, and the words of each warning of the load that a suppression let
-/// through.
+/// alive, the words of each warning of the load that a suppression let
+/// through, and the file of the load beside the pid of each process that the
+/// load left alive.
 pub struct Watch<'py> {
     py: Python<'py>,
     hook: &'static Py<Hook>,
@@ -51,6 +56,7 @@ pub struct Watch<'py> {
     owners: RefCell<Vec<(Py<PyAny>, Step)>>,
     last: Cell<Option<Step>>,
     warned_as_it_loaded: RefCell<Vec<String>>,
+    left_by_load: RefCell<(String, Vec<libc::pid_t>)>,
 }
 
 impl<'py> Watch<'py> {
@@ -68,6 +74,7 @@ impl<'py> Watch<'py> {
             owners: RefCell::new(Vec::new()),
             last: Cell::new(None),
             warned_as_it_loaded: RefCell::new(Vec::new()),
+            left_by_load: RefCell::new((String::new(), Vec::new())),
         }
     }
 
@@ -77,7 +84,8 @@ impl<'py> Watch<'py> {
     /// no later test takes it. Each thread that the load leaves alive gets the
     /// load as its step. `lets_warnings` says whether the module suppresses the
     /// check of a warning that no test expects. When it does, the watch keeps
-    /// the words of each warning of the load.
+    /// the words of each warning of the load. The watch always keeps the pid of
+    /// each process that the load left alive.
     ///
     /// # Errors
     ///
@@ -124,7 +132,27 @@ impl<'py> Watch<'py> {
             Ok(loaded)
         });
         let met = self.close(&alive, Step::Load, interrupted);
+        let file = whence::from_root(self.folders, &file.to_string_lossy());
+        self.left_by_load.replace((file, children::alive()));
         (loaded.transpose(), met)
+    }
+
+    pub fn load_left_a_process(&self) -> bool {
+        !self.left_by_load.borrow().1.is_empty()
+    }
+
+    /// Ends each process that this one left alive and that outlives the wait, and gives
+    /// their one line. It says which of them the load left.
+    pub fn children(&self) -> Option<Line> {
+        let left = children::end(self.py);
+        let (file, by_load) = &*self.left_by_load.borrow();
+        (!left.is_empty()).then(|| Line {
+            check: Some("process-left-alive".to_owned()),
+            words: children::words(&left, file, by_load),
+            rows: None,
+            charges: Step::Test,
+            ends_replays: false,
+        })
     }
 
     /// Runs `act` as a case. `act` runs each step through [`Case::around`], and
@@ -275,6 +303,24 @@ impl Case<'_, '_> {
     }
 }
 
+/// Says that fixtures calls `function` next, which a line names as `name`. Each
+/// warning of the build or of the undo names it, until fixtures calls the next one
+/// or the stage changes. The code of a class is the code of its `__init__`. An
+/// `__init__` that `dataclass` wrote has no line in a file, so its class gives no code.
+pub fn calls(py: Python<'_>, name: String, function: &Bound<'_, PyAny>) {
+    let code = function
+        .getattr("__code__")
+        .or_else(|_| function.getattr("__init__")?.getattr("__code__"))
+        .ok()
+        .filter(|code| {
+            code.getattr("co_filename")
+                .and_then(|file| file.extract::<String>())
+                .is_ok_and(|file| !file.starts_with('<'))
+        })
+        .map(Bound::unbind);
+    warning::recorder(py).calls(name, code);
+}
+
 /// The line of `words` about a thread, which charges `step`.
 const fn of_a_thread(words: String, step: Step) -> Line {
     Line {
@@ -294,8 +340,9 @@ static STARTED: Mutex<Held> = Mutex::new(Held {
 });
 
 /// Notes what this process holds as it starts, which [`shares`] compares with
-/// what it holds later.
+/// what it holds later. It also marks this process, as [`mark`] says.
 pub fn start() {
+    mark(true);
     let now = Held::now();
     *STARTED.lock().unwrap_or_else(PoisonError::into_inner) = now;
 }

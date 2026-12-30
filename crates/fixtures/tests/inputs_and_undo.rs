@@ -100,6 +100,7 @@ fn undoing() -> Undoing<'static> {
         shown: Box::new(|file: &str| format!("shown/{file}")),
         frame: Box::new(|_: &PyErr| Some("the frame".to_owned())),
         kept: Box::new(|| false),
+        calls: Box::new(|_, _| ()),
     }
 }
 

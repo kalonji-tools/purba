@@ -289,13 +289,14 @@ signal.pthread_sigmask(signal.SIG_BLOCK, [signal.SIGCHLD])
 os.execvp(sys.argv[1], sys.argv[1:])' "$@"
 }
 
-# The test outlives the zygote, and sends its facts after purba saw the zygote end.
+# The test outlives the zygote, and sends its facts after purba saw the zygote end. purba
+# does not end a process that an `atexit` function starts.
 @test "a zygote that dies ends its case, though a process that the test forked runs on" {
   cd "${BATS_TEST_TMPDIR:?set by bats}"
   leave_a_process
-  printf '%s\n' 'import os, signal, time' 'from leave import leave' 'def test_one():' \
-    '    leave()' '    os.kill(os.getppid(), signal.SIGKILL)' '    time.sleep(0.3)' \
-    '    assert 1 == 1' \
+  printf '%s\n' 'import atexit, os, signal, time' 'from leave import leave' 'def test_one():' \
+    '    atexit.register(leave)' '    os.kill(os.getppid(), signal.SIGKILL)' \
+    '    time.sleep(0.3)' '    assert 1 == 1' \
     'def test_two():' '    assert 2 == 2' >test_held.py
 
   PYTHONPATH=. run -4 --separate-stderr purba test_held.py 3>&-
@@ -356,12 +357,14 @@ LINES
   done
 }
 
-# The test's process ends in the hook, so it never says its pid.
+# The test's process ends in the hook, so it never says its pid. It forks the other process
+# there, which runs the hook too.
 @test "a test's process that ends in a fork hook ends its case, though another process runs on" {
   cd "${BATS_TEST_TMPDIR:?set by bats}"
   leave_a_process
-  printf '%s\n' 'import os' 'from leave import leave' 'leave()' \
-    'os.register_at_fork(after_in_child=lambda: os._exit(7))' \
+  printf '%s\n' 'import os' 'from leave import leave' 'hooks = []' 'def end():' \
+    '    hooks.append(1)' '    if len(hooks) == 1:' '        leave()' '        os._exit(7)' \
+    'os.register_at_fork(after_in_child=end)' \
     'def test_one():' '    assert 1 == 1' >test_ends.py
 
   PYTHONPATH=. run -4 --separate-stderr purba test_ends.py 3>&-
@@ -371,12 +374,14 @@ LINES
     false
 }
 
-# The zygote ends in the hook of its second fork, so the second case has no process.
+# The zygote ends in the hook of its last fork, so the second case has no process. At the
+# first fork, the hook forks the other process, so the hook runs once more.
 @test "a zygote that ends before it forks a test ends its case, though another process runs on" {
   cd "${BATS_TEST_TMPDIR:?set by bats}"
   leave_a_process
-  printf '%s\n' 'import os' 'from leave import leave' 'leave()' 'forks = []' 'def end():' \
-    '    forks.append(1)' '    if len(forks) == 2:' '        os._exit(3)' \
+  printf '%s\n' 'import os' 'from leave import leave' 'forks = []' 'def end():' \
+    '    forks.append(1)' '    if len(forks) == 1:' '        leave()' \
+    '    if len(forks) == 3:' '        os._exit(3)' \
     'os.register_at_fork(before=end)' \
     'def test_one():' '    assert 1 == 1' 'def test_two():' '    assert 2 == 2' >test_held.py
 
@@ -437,20 +442,40 @@ rerun 1 blocked: purba @.purba/failed.q
 LINES
 }
 
-# The first process of a container can leave each orphan a zombie, which still has its
-# pid. `prctl(36, 1)` gives purba's parent the orphans of purba:
+# Runs its arguments below a process that adopts each orphan, and waits for none of them.
+# The first process of a container can do that, and an orphan that ended then still has
+# its pid. It gets no orphan of a purba that adopts each one first. `prctl(36, 1)` makes
+# the process adopt:
 # https://man7.org/linux/man-pages/man2/PR_SET_CHILD_SUBREAPER.2const.html
-@test "a zygote that dies ends its case, though nothing waits for the test's process" {
+adopting() {
+  local purba
+  purba=$(command -v purba)
+  timeout 20 "${purba%/*}/python" -c 'import ctypes, subprocess, sys
+assert ctypes.CDLL(None).prctl(36, 1) == 0
+sys.exit(subprocess.run(sys.argv[1:]).returncode)' "$@"
+}
+
+@test "a zygote that dies ends its case, below a process that adopts and never waits" {
   [[ "${OSTYPE:-}" == linux* ]] || skip "only Linux gives a process the orphans of another"
   cd "${BATS_TEST_TMPDIR:?set by bats}"
   printf '%s\n' 'import os, signal' 'def test_one():' '    os.kill(os.getppid(), signal.SIGKILL)' \
     '    assert 1 == 1' >test_dies.py
-  local purba
-  purba=$(command -v purba)
 
-  run -0 --separate-stderr timeout 20 "${purba%/*}/python" -c 'import ctypes, subprocess, sys
-assert ctypes.CDLL(None).prctl(36, 1) == 0
-sys.exit(subprocess.run(sys.argv[1:]).returncode)' purba test_dies.py
+  run -0 --separate-stderr adopting purba test_dies.py
+
+  [[ "${output}" == $'test_dies.py::test_one passed\n1 case: 1 passed' ]] || false
+}
+
+@test "a zygote that dies ends its case, below a process that adopts, and another process runs on" {
+  [[ "${OSTYPE:-}" == linux* ]] || skip "only Linux gives a process the orphans of another"
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  leave_a_process
+  printf '%s\n' 'import atexit, os, signal' 'from leave import leave' 'def test_one():' \
+    '    atexit.register(leave)' '    os.kill(os.getppid(), signal.SIGKILL)' \
+    '    assert 1 == 1' >test_dies.py
+
+  PYTHONPATH=. run -0 --separate-stderr adopting purba test_dies.py 3>&-
+  end_the_process
 
   [[ "${output}" == $'test_dies.py::test_one passed\n1 case: 1 passed' ]] || false
 }
@@ -537,9 +562,13 @@ LINES
     '    timer = threading.Timer(5, stop)' '    timer.daemon = True' '    timer.start()' \
     '    assert got == [41, 41]' >test_pool.py
 
-  run -0 --separate-stderr purba test_pool.py
+  run -4 --separate-stderr purba test_pool.py
 
-  [[ "${output}" == $'test_pool.py::test_one passed\n1 case: 1 passed' ]] || false
+  # The start method of the Python decides which processes the executor leaves.
+  local left='test_pool.py::test_one project error: [process-left-alive] the case left '
+  [[ "${lines[0]}" == 'test_pool.py::test_one passed' ]] || false
+  [[ "${lines[1]}" == "${left}"* ]] || false
+  [[ "${lines[2]}" == '1 case: 1 passed; 1 project error' ]] || false
   [[ ! -e hung ]]
 }
 

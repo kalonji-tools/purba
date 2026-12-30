@@ -120,7 +120,7 @@ pub fn attach<R>(root: &Path, folder: &Path, work: impl for<'py> FnOnce(&Purba<'
 /// The checks that execution sees, of those that a suppression turns into a
 /// warning. Selection's table names the same checks, and a test of command
 /// compares the two.
-pub const SUPPRESSIBLE: [&str; 10] = [
+pub const SUPPRESSIBLE: [&str; 11] = [
     "second-path",
     "assert-before-expectation",
     "swallowed-raise",
@@ -129,6 +129,7 @@ pub const SUPPRESSIBLE: [&str; 10] = [
     "unexpected-warning",
     "immutable-input",
     "piece-in-helper",
+    "process-left-alive",
     purba_fixtures::SUPPRESSIBLE[0],
     purba_fixtures::SUPPRESSIBLE[1],
 ];
@@ -148,7 +149,8 @@ pub fn set_hooks() -> pyo3::PyResult<()> {
     interrupt::install()
 }
 
-/// Says that the run ended, so that no timer of the run ends the process later.
+/// Says that the run ended, so that no timer of the run ends the process later, and so
+/// that the process adopts no process later.
 pub fn run_ended() {
     interrupt::run_ended();
 }

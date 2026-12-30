@@ -27,17 +27,24 @@ pub enum Stage {
 }
 
 /// What led to a warning that counts.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum At {
     /// The load of the module.
     Load,
-    /// The build of the inputs.
+    /// The build of the inputs, while fixtures called nothing yet.
     Build,
+    /// The fixture, or the method of a stock, that fixtures called last, and its
+    /// line that was running, if one was. `undo` says whether the stocks undo.
+    Fixture {
+        name: String,
+        line: Option<usize>,
+        undo: bool,
+    },
     /// The line of the test that was running.
     Line(usize),
     /// The call of the test, while no line of the test was running.
     Call,
-    /// The undo of the stocks.
+    /// The undo of the stocks, while fixtures called nothing yet.
     Undo,
 }
 
@@ -57,10 +64,17 @@ pub struct Warned {
 pub fn said(folders: &whence::Folders, warned: &[Warned]) -> Vec<(usize, String)> {
     let mut said: Vec<(usize, String)> = Vec::new();
     for warning in warned {
-        let (line, led) = match warning.at {
+        let (line, led) = match &warning.at {
             At::Load => (0, "importing the file gave".to_owned()),
             At::Build => (0, "the build of its inputs gave".to_owned()),
-            At::Line(line) => (line, format!("line {line} gave")),
+            At::Fixture { name, line, undo } => (
+                if *undo { usize::MAX } else { 0 },
+                line.map_or_else(
+                    || format!("{name} gave"),
+                    |line| format!("line {line} of {name} gave"),
+                ),
+            ),
+            At::Line(line) => (*line, format!("line {line} gave")),
             At::Call => (usize::MAX - 1, "the call of the test gave".to_owned()),
             At::Undo => (usize::MAX, "the undo of its stocks gave".to_owned()),
         };
@@ -97,6 +111,9 @@ pub struct Recorder {
     shown: Py<PyAny>,
     context: Option<Py<PyAny>>,
     stage: Mutex<Stage>,
+    /// What fixtures called last in this stage: its name, and its code when it
+    /// has one.
+    called: Mutex<Option<(String, Option<Py<PyAny>>)>>,
     kept: Mutex<Vec<Warned>>,
 }
 
@@ -141,8 +158,8 @@ impl Recorder {
     fn at(&self, py: Python<'_>) -> PyResult<Option<At>> {
         let (file, code) = match &*self.stage.lock().unwrap_or_else(PoisonError::into_inner) {
             Stage::Off => return Ok(None),
-            Stage::Build => return Ok(Some(At::Build)),
-            Stage::Undo => return Ok(Some(At::Undo)),
+            Stage::Build => return self.fixture(py, false).map(Some),
+            Stage::Undo => return self.fixture(py, true).map(Some),
             Stage::Load(file) => (Some(file.clone()), None),
             Stage::Call(code) => (None, code.as_ref().map(|code| code.clone_ref(py))),
         };
@@ -175,8 +192,41 @@ impl Recorder {
         Ok(unled)
     }
 
-    /// Sets the stage that each later warning meets.
+    /// What led to a warning of the build, or of the undo when `undo` says so:
+    /// what fixtures called last, at its line that runs now. A warning as the
+    /// call lets go of its locals finds no line, since the frame is gone then.
+    fn fixture(&self, py: Python<'_>, undo: bool) -> PyResult<At> {
+        let called = self
+            .called
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .as_ref()
+            .map(|(name, code)| (name.clone(), code.as_ref().map(|code| code.clone_ref(py))));
+        let Some((name, code)) = called else {
+            return Ok(if undo { At::Undo } else { At::Build });
+        };
+        let mut line = None;
+        let mut frame = py.import("sys")?.call_method1("_getframe", (0,)).ok();
+        while let Some(held) = frame.filter(|frame| !frame.is_none()) {
+            if let Some(code) = &code
+                && held.getattr("f_code")?.is(code)
+            {
+                line = held.getattr("f_lineno")?.extract().ok();
+            }
+            frame = Some(held.getattr("f_back")?);
+        }
+        Ok(At::Fixture { name, line, undo })
+    }
+
+    /// Keeps what fixtures calls next.
+    pub fn calls(&self, name: String, code: Option<Py<PyAny>>) {
+        *self.called.lock().unwrap_or_else(PoisonError::into_inner) = Some((name, code));
+    }
+
+    /// Sets the stage that each later warning meets, in which fixtures called
+    /// nothing yet.
     pub fn set(&self, stage: Stage) {
+        *self.called.lock().unwrap_or_else(PoisonError::into_inner) = None;
         *self.stage.lock().unwrap_or_else(PoisonError::into_inner) = stage;
     }
 
@@ -206,6 +256,7 @@ pub fn recorder(py: Python<'_>) -> &'static Recorder {
                     shown: warnings.getattr("_showwarnmsg_impl")?.unbind(),
                     context: warnings.getattr("_get_context").ok().map(Bound::unbind),
                     stage: Mutex::new(Stage::Off),
+                    called: Mutex::new(None),
                     kept: Mutex::new(Vec::new()),
                 },
             )?;
