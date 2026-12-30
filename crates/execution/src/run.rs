@@ -1,52 +1,305 @@
-//! purba's side of the zygote. The zygote is a process that purba forks for one
-//! module. It loads the module once, then forks a process for each test that
-//! purba names to it. Each process writes what it found to purba as frames, on
-//! one pipe. The code that runs in those processes is in `worker.rs`.
+//! The run: purba's side of each module and of each of its tests. For each
+//! module, purba forks a zygote, which loads the module once and then forks a
+//! process for each test that purba names to it. Each process writes what it found
+//! to purba as frames, on one pipe. The code that runs in those processes is in
+//! `worker.rs`.
 //!
 //! When a Python thread other than the main one is alive after the load, or the
 //! load left a file descriptor or a shared mapping that the zygote did not hold
 //! before it, the zygote forks no test. purba then forks a zygote that loads
 //! nothing, and each test's process loads the module before its test.
+//!
+//! purba waits in one loop, [`Zygote::until`]. A load, a case and the end of a
+//! zygote each take what it gives, one [`Event`] at a time.
+//!
+//! [`hand`] hands on what each test's process gives, each module that stopped
+//! before its tests, the tests that the end of their module's process blocked, and
+//! each line beside an outcome or a load. It also hands on each test that an
+//! interrupt left unreached.
 
+use std::fmt::Display;
 use std::fs::File;
-use std::io::{self, ErrorKind};
+use std::io::{self, ErrorKind, Read};
+use std::ops::ControlFlow;
 use std::os::fd::OwnedFd;
+use std::path::Path;
 
+use pyo3::Python;
+
+use purba_config::FromRoot;
+use purba_errors::{Error, Outcome, Suppressed};
 use purba_fixtures::Changed;
 
-use crate::facts::{Called, Facts, Line};
+use crate::facts::{Called, Facts, Line, Step};
 use crate::frame::Message;
-use crate::interrupt::Window;
-use crate::outcome::{Next, Sent};
-use crate::process::{Child, Forked, Role, fork, gone, lost, waiting};
+use crate::outcome::{Next, Reading, Sent};
+use crate::process::{Child, Forked, Role, Wake, fork, gone, lost, waiting, wake};
 use crate::worker;
-use crate::{Error, Module, Outcome, Purba, Suppressed, interrupt, outcome, process};
+use crate::{Module, Purba, interrupt, outcome, process};
+
+/// A selected test, as its caller hands it: its identity, which comes back
+/// beside what the test gave, the name of its function, and what it carries
+/// into its run beside each stock that blocks it.
+pub struct Test<T> {
+    pub id: T,
+    pub function: String,
+    pub suppressions: Vec<(&'static str, String)>,
+    pub known_failure: Option<String>,
+    pub case: Option<String>,
+}
+
+impl<T> Test<T> {
+    /// The test `id`, whose function is `function`, and which carries nothing.
+    #[must_use]
+    pub fn new(id: T, function: impl Into<String>) -> Self {
+        Self {
+            id,
+            function: function.into(),
+            suppressions: Vec::new(),
+            known_failure: None,
+            case: None,
+        }
+    }
+
+    /// What the test carries into its run, beside each stock of `blocked`.
+    fn marks<'a>(&'a self, blocked: &'a [Changed]) -> Marks<'a> {
+        Marks {
+            suppressions: self
+                .suppressions
+                .iter()
+                .map(|(check, reason)| (*check, reason.as_str()))
+                .collect(),
+            known_failure: self.known_failure.as_deref(),
+            case: self.case.as_deref(),
+            blocked,
+        }
+    }
+}
+
+/// What `hand` hands on: a test with what it gave, a module that stopped
+/// before its tests, a line beside an outcome or a load, or an unreached test.
+/// Each test is the identity that its caller gave.
+pub enum Handed<T> {
+    /// A test that ran, beside its outcome, or the error that it gave in
+    /// place of one, and what the suppressions of its case gave.
+    Test(T, Result<Outcome, Error>, Suppressed),
+    /// A module that stopped before any test of it ran, by its path: the error
+    /// that stopped it, the error of each thread that its load took, and each
+    /// of its tests, which no call reached.
+    Stopped {
+        path: FromRoot,
+        error: Error,
+        threads: Vec<Error>,
+        tests: Vec<T>,
+    },
+    /// The tests of a module that no call reached, because the module's process
+    /// ended after a test of it ran, by its path: the error of that end,
+    /// whether the line of that test named it, and each test left.
+    Ended {
+        path: FromRoot,
+        error: Error,
+        named: bool,
+        tests: Vec<T>,
+    },
+    /// A line beside an outcome that charges a test, beside the test. It blocks
+    /// no test.
+    TestLine(T, Error),
+    /// A line beside an outcome or a load that charges a module, beside the
+    /// module's path. It blocks no test.
+    ModuleLine(FromRoot, Error),
+    /// A test that the run never reached, because an interrupt stopped the run.
+    Unreached(T),
+    /// A test that takes a stock that an earlier case left changed or
+    /// unchecked, beside the words that block it. It never ran.
+    Blocked(T, String),
+}
+
+/// Asks for a loaded zygote for each module of `modules` that has a test.
+/// Runs each of its tests, in order, in a process that the zygote forks.
+///
+/// The path of each module starts at `root`. `folder` is the folder that the
+/// run started in. See [`attach`](crate::attach).
+///
+/// The zygote loads the module once. When the load leaves a Python thread
+/// alive, a file descriptor or a shared mapping, each test's process loads the
+/// module again. `each` takes what each test's process gives.
+///
+/// When a module stops before its tests, `each` takes it once, with its error,
+/// the error of each thread that its load took, and its tests, and no test of
+/// it runs. A module stops when purba cannot fork its zygote, when its load fails, or
+/// when its zygote ends before it is ready. Once `each` breaks, nothing further runs,
+/// and `hand` returns the break.
+///
+/// When the module's process ends after a test of it ran, `each` takes the
+/// tests left once, with that end, and no test left runs.
+///
+/// After each load and each test, `each` takes each line beside it, with the
+/// test or the module that the line charges. After a load, they come before
+/// the first test.
+///
+/// Before each load and each test, `hand` asks whether purba's signal handler
+/// kept an interrupt. Once it did, `each` takes each test left, of each module
+/// left, as unreached. Nothing further loads or runs. When the interrupt lands
+/// in a load, `each` takes no project error of the load.
+///
+/// A panic that crosses the load of a module or the run of a test gives that
+/// module or that test an internal error.
+///
+/// A stock that the `restore` of a case left changed or unchecked blocks each
+/// later test that takes it, in this module and in each later one. `each`
+/// takes such a test as blocked, with words that name the case.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "hand is the one call of another part for a run"
+)]
+pub fn hand<T: Clone + Display, B>(
+    root: &Path,
+    folder: &Path,
+    modules: Vec<(Module, Vec<Test<T>>)>,
+    mut each: impl FnMut(Handed<T>) -> ControlFlow<B>,
+) -> ControlFlow<B> {
+    crate::attach(root, folder, |purba: &Purba<'_>| {
+        let mut blocked = Vec::new();
+        for (module, tests) in modules {
+            if tests.is_empty() {
+                continue;
+            }
+            let path = module.path.clone();
+            match purba.zygote(&module) {
+                Started::Loaded(mut zygote, threads) => {
+                    run(
+                        purba.py,
+                        &mut zygote,
+                        path,
+                        threads,
+                        tests,
+                        &mut blocked,
+                        &mut each,
+                    )?;
+                }
+                Started::Stopped(Stop { error, threads }) => each(Handed::Stopped {
+                    path,
+                    error,
+                    threads,
+                    tests: tests.into_iter().map(|test| test.id).collect(),
+                })?,
+                Started::Unreached => {
+                    for test in tests {
+                        each(Handed::Unreached(test.id))?;
+                    }
+                }
+            }
+        }
+        ControlFlow::Continue(())
+    })
+}
+
+/// Hands `each` the error of each thread that the load of the module at `path`
+/// took. Then runs each of `tests` in a process that `zygote` forks, and hands
+/// `each` what it gives. Once the module's process ended, it hands each test
+/// left as blocked by that end. `blocked` holds each stock that a case left
+/// changed or unchecked, and gains each stock that a test of this module
+/// leaves changed or unchecked, which names that test.
+fn run<T: Clone + Display, B>(
+    py: Python<'_>,
+    zygote: &mut Zygote,
+    path: FromRoot,
+    threads: Vec<Error>,
+    tests: Vec<Test<T>>,
+    blocked: &mut Vec<Changed>,
+    each: &mut impl FnMut(Handed<T>) -> ControlFlow<B>,
+) -> ControlFlow<B> {
+    for error in threads {
+        each(Handed::ModuleLine(path.clone(), error))?;
+    }
+    let mut tests = tests.into_iter();
+    while let Some(test) = tests.next() {
+        let (function, marks) = (test.function.as_str(), test.marks(blocked));
+        match waiting(py, || zygote.run(function, &marks)) {
+            Gave::Ran(Ran {
+                result,
+                suppressed,
+                lines,
+                changed,
+            }) => {
+                blocked.extend(changed.into_iter().map(|stock| stock.left_by(&test.id)));
+                each(Handed::Test(test.id.clone(), result, suppressed))?;
+                for line in lines {
+                    each(match line.charges {
+                        Step::Test => Handed::TestLine(test.id.clone(), line.error()),
+                        Step::Load => Handed::ModuleLine(path.clone(), line.error()),
+                    })?;
+                }
+            }
+            Gave::Blocked(words) => each(Handed::Blocked(test.id, words))?,
+            Gave::Unreached => each(Handed::Unreached(test.id))?,
+            Gave::Ended(End { error, named }) => {
+                return each(Handed::Ended {
+                    path,
+                    error,
+                    named,
+                    tests: std::iter::once(test)
+                        .chain(tests)
+                        .map(|test| test.id)
+                        .collect(),
+                });
+            }
+        }
+    }
+    ControlFlow::Continue(())
+}
 
 /// A zygote that purba forked, seen from purba. A dropped zygote ends, and
 /// purba waits for it.
-pub struct Zygote {
+struct Zygote {
     child: Child,
+    wake: &'static Wake,
+    /// The pipe of test names, until purba asks for no further test.
     tests: Option<File>,
-    frames: File,
+    /// The pipe of frames, until it ends.
+    frames: Option<File>,
+    /// What purba read from the pipe of frames, and took no message from yet.
+    bytes: Vec<u8>,
+    /// The error of a frame that holds no message. purba trusts no frame after it.
+    unreadable: Option<Error>,
+    /// Whether the zygote forks a process whose pid purba did not read yet.
+    forking: bool,
     /// The wait status of the zygote, once purba reaped it.
     reaped: Option<libc::c_int>,
+    /// The wait status that `Event::Ended` gave, once it did.
+    ended: Option<libc::c_int>,
+    /// Whether `Event::Interrupt` came.
+    interrupted: bool,
     /// Whether the line of the last case names the end of the module's
     /// process.
     named: bool,
 }
 
+/// What purba waits for in a zygote. The first of them to come ends the wait.
+#[derive(Debug)]
+enum Event {
+    /// A message of the zygote, of a test's process, of a reader or of a replay.
+    Frame(Message),
+    /// The module's process ended, and no process that purba reads from is left. It
+    /// holds the error of a frame that held no message, if one came, and the wait
+    /// status of the module's process.
+    Ended(Option<Error>, libc::c_int),
+    /// The first interrupt arrived. It comes once.
+    Interrupt,
+}
+
 /// The end of the module's process, which a case met: its error, and whether
 /// the line of the case names it.
 #[derive(Debug)]
-pub struct End {
-    pub error: Error,
-    pub named: bool,
+struct End {
+    error: Error,
+    named: bool,
 }
 
 /// What `Purba::zygote` gives for a module.
-pub enum Started {
+enum Started {
     /// The zygote, and the error of each thread that the load took.
-    Loaded(Zygote, Vec<Error>),
+    Loaded(Box<Zygote>, Vec<Error>),
     /// What stopped the module before its tests.
     Stopped(Stop),
     /// An interrupt is kept, so nothing loads.
@@ -55,7 +308,7 @@ pub enum Started {
 
 /// What `Zygote::run` gives for one test.
 #[derive(Debug)]
-pub enum Gave {
+enum Gave {
     /// The test ran.
     Ran(Ran),
     /// An interrupt is kept, so the test does not run.
@@ -73,11 +326,11 @@ pub enum Gave {
 /// the order that the lines came, and each stock that its `restore` left
 /// changed or unchecked.
 #[derive(Debug)]
-pub struct Ran {
-    pub result: Result<Outcome, Error>,
-    pub suppressed: Suppressed,
-    pub lines: Vec<Line>,
-    pub changed: Vec<Changed>,
+struct Ran {
+    result: Result<Outcome, Error>,
+    suppressed: Suppressed,
+    lines: Vec<Line>,
+    changed: Vec<Changed>,
 }
 
 /// What a test carries into its run.
@@ -98,18 +351,18 @@ pub struct Marks<'a> {
 /// the load left, and whether each test's process loads the module again: a
 /// thread alive after the load, or a file descriptor or a shared mapping that
 /// the load left.
-pub struct Load {
-    pub result: Result<(), Error>,
-    pub threads: Vec<Error>,
-    pub reloads: bool,
+struct Load {
+    result: Result<(), Error>,
+    threads: Vec<Error>,
+    reloads: bool,
 }
 
 /// What stopped a module before its tests: the error, and the error of each
 /// thread that its load took.
 #[derive(Debug)]
-pub struct Stop {
-    pub error: Error,
-    pub threads: Vec<Error>,
+struct Stop {
+    error: Error,
+    threads: Vec<Error>,
 }
 
 impl Purba<'_> {
@@ -125,10 +378,9 @@ impl Purba<'_> {
     /// handler kept an interrupt in the load, no zygote forks again, and it
     /// gives the zygote that ended.
     ///
-    /// The module stops when a zygote cannot fork, when the load fails, or
+    /// The module stops when purba cannot fork a zygote, when the load fails, or
     /// when a zygote ends before it is ready.
-    #[must_use]
-    pub fn zygote(&self, module: &Module) -> Started {
+    fn zygote(&self, module: &Module) -> Started {
         if interrupt::kept(self.py) {
             return Started::Unreached;
         }
@@ -151,7 +403,7 @@ impl Purba<'_> {
         }
         // Once an interrupt is kept, `run` asks no zygote, so the ended one serves.
         if !reloads || interrupt::kept(self.py) {
-            return Started::Loaded(zygote, threads);
+            return Started::Loaded(Box::new(zygote), threads);
         }
         drop(zygote);
         let mut zygote = match self.forked(module, false) {
@@ -159,7 +411,7 @@ impl Purba<'_> {
             Err(error) => return Started::Stopped(Stop { error, threads }),
         };
         match self.loaded(&mut zygote).result {
-            Ok(()) => Started::Loaded(zygote, threads),
+            Ok(()) => Started::Loaded(Box::new(zygote), threads),
             Err(error) => Started::Stopped(Stop { error, threads }),
         }
     }
@@ -181,7 +433,8 @@ impl Purba<'_> {
         let fork_error = |error: io::Error| Error::project(format!("purba cannot fork: {error}"));
         let (tests_in, tests_out) = pipe().map_err(fork_error)?;
         let (frames_in, frames_out) = pipe().map_err(fork_error)?;
-        match fork(self.py, Role::Zygote).map_err(fork_error)? {
+        let wake = wake().map_err(fork_error)?;
+        match fork(self.py, Role::Zygote, || {}).map_err(fork_error)? {
             Forked::Child => worker::zygote(
                 self,
                 module,
@@ -189,95 +442,162 @@ impl Purba<'_> {
                 (tests_in, tests_out),
                 (frames_in, frames_out),
             ),
-            Forked::Parent(child) => Ok(Zygote {
-                child,
-                tests: Some(File::from(tests_out)),
-                frames: File::from(frames_in),
-                reaped: None,
-                named: false,
-            }),
+            Forked::Parent(child) => Ok(Zygote::new(child, wake, tests_out, frames_in)),
         }
     }
 }
 
+/// How often, in milliseconds, purba looks whether the test's process still runs,
+/// once the zygote that forked it ended. purba did not fork that process, so nothing
+/// wakes purba at its end while another process holds its pipe.
+const LOOK: libc::c_int = 50;
+
 impl Zygote {
-    /// Reads what the load gave. A zygote that loads nothing gives a load that
+    /// The zygote `child`, which purba asks on `tests`, and which it reads on
+    /// `frames`.
+    fn new(child: Child, wake: &'static Wake, tests: OwnedFd, frames: OwnedFd) -> Self {
+        Self {
+            child,
+            wake,
+            tests: Some(File::from(tests)),
+            frames: Some(File::from(frames)),
+            bytes: Vec::new(),
+            unreadable: None,
+            forking: false,
+            reaped: None,
+            ended: None,
+            interrupted: false,
+            named: false,
+        }
+    }
+
+    /// purba's one loop: it hands `takes` each event, until `takes` has what it
+    /// waits for.
+    fn until<R>(&mut self, mut takes: impl FnMut(&mut Self, Event) -> Option<R>) -> R {
+        loop {
+            let event = self.event();
+            if let Some(done) = takes(self, event) {
+                return done;
+            }
+        }
+    }
+
+    /// Waits for the next event. On the way, it takes the messages that every caller
+    /// takes alike: an interrupt that a child kept, the fork of a test's process or of a
+    /// replay, its pid, and the pid of a reader.
+    ///
+    /// Once the module's process ended, purba reads on while the test's process
+    /// runs, since that one still sends what it found. Once purba read its pid, purba
+    /// waits for no other process that holds the pipe, such as one that the test
+    /// forked. Between `Forking` and that pid, purba reads until the pipe ends.
+    fn event(&mut self) -> Event {
+        loop {
+            if self.interrupt_waits() {
+                self.interrupted = true;
+                return Event::Interrupt;
+            }
+            match self.message() {
+                Some(Message::Kept(signum)) => interrupt::adopt(signum),
+                Some(Message::Forking) => self.forking = true,
+                Some(Message::Forked(pid)) => {
+                    self.forking = false;
+                    process::follow_test(pid);
+                }
+                Some(Message::Reader(pid)) => process::follow_reader(pid),
+                Some(message) => return Event::Frame(message),
+                None => {
+                    self.reaped = self.reaped.or_else(|| self.child.ended());
+                    // This comes before the read, so that the read finds each byte that
+                    // a process wrote before its end.
+                    let last = self.reaped.filter(|_| {
+                        self.frames.is_none() || !(self.forking || process::test_runs())
+                    });
+                    let limit = match (last, self.reaped) {
+                        (Some(_), _) => 0,
+                        (None, Some(_)) => LOOK,
+                        (None, None) => -1,
+                    };
+                    if self.wake.wait(self.frames.as_ref(), limit) {
+                        self.read();
+                    } else if let Some(status) = last
+                        && !self.interrupt_waits()
+                    {
+                        self.ended = last;
+                        process::follow_test(0);
+                        return Event::Ended(self.unreadable.take(), status);
+                    }
+                }
+            }
+        }
+    }
+
+    /// Whether an interrupt arrived that no event gave yet.
+    fn interrupt_waits(&self) -> bool {
+        !self.interrupted && interrupt::first() != 0
+    }
+
+    /// The next message that purba read whole, if one is left. After a frame that
+    /// holds no message, it gives none, and drops what comes. A process that still
+    /// writes then never waits on a full pipe.
+    fn message(&mut self) -> Option<Message> {
+        if self.unreadable.is_none() {
+            match Message::take(&mut self.bytes)? {
+                Ok(message) => return Some(message),
+                Err(error) => self.unreadable = Some(error),
+            }
+            self.tests = None;
+        }
+        self.bytes.clear();
+        None
+    }
+
+    /// Reads what the pipe of frames holds. Once the pipe ends or fails, purba asks
+    /// for no further test.
+    fn read(&mut self) {
+        let mut chunk = [0; 8192];
+        match self.frames.as_mut().map(|frames| frames.read(&mut chunk)) {
+            Some(Ok(length @ 1..)) => self.bytes.extend_from_slice(&chunk[..length]),
+            Some(Err(error)) if error.kind() == ErrorKind::Interrupted => {}
+            _ => (self.frames, self.tests) = (None, None),
+        }
+    }
+
+    /// Waits for what the load gives. A zygote that loads nothing gives a load that
     /// returned.
     ///
     /// A zygote that ends before its load ends gives a project error that names
-    /// the signal or the exit code, unless a first interrupt arrived. That one can
-    /// arrive before this call, as purba forks the zygote.
-    pub(crate) fn loaded(&mut self) -> Load {
+    /// the signal or the exit code, unless a first interrupt arrived.
+    fn loaded(&mut self) -> Load {
         let mut load = Load {
             result: Ok(()),
             threads: Vec::new(),
             reloads: false,
         };
-        let end = loop {
-            match self.own() {
-                Ok(Message::Ready) => break None,
-                Ok(Message::Reloads) => {
+        self.until(|zygote, event| {
+            match event {
+                Event::Frame(Message::Ready) => return Some(()),
+                Event::Frame(Message::Reloads) => {
                     load.reloads = true;
-                    break None;
+                    return Some(());
                 }
-                Ok(Message::Loaded) => load.result = Ok(()),
-                Ok(Message::Error(error)) => load.result = Err(error),
-                Ok(Message::Beside(line)) => load.threads.push(line.error()),
-                Ok(_) => {}
-                Err(end) => break Some(end),
+                Event::Frame(Message::Loaded) => load.result = Ok(()),
+                Event::Frame(Message::Error(error)) => load.result = Err(error),
+                Event::Frame(Message::Beside(line)) => load.threads.push(line.error()),
+                Event::Frame(_) | Event::Interrupt => {}
+                Event::Ended(Some(unreadable), _) => {
+                    load.result = Err(unreadable);
+                    return Some(());
+                }
+                Event::Ended(None, status) => {
+                    if load.result.is_ok() && !zygote.interrupted {
+                        load.result = Err(Error::project(lost(status, "its load ended")));
+                    }
+                    return Some(());
+                }
             }
-        };
-        if let Some((unreadable, status)) = end {
-            if let Some(error) = unreadable {
-                load.result = Err(error);
-            } else if load.result.is_ok() && interrupt::first() == 0 {
-                load.result = Err(Error::project(lost(status, "its load ended")));
-            }
-        }
+            None
+        });
         load
-    }
-
-    /// Reads the next message that is the caller's own. On the way, it takes
-    /// each message that every caller takes alike. They are an interrupt that
-    /// a child kept, the pid of a test's process that the zygote forked, and the
-    /// pid of a reader.
-    ///
-    /// When no message comes, it calls `abandon`. It then gives the error of
-    /// the frame and the wait status. The error is `None` when the pipe ended
-    /// or failed.
-    fn own(&mut self) -> Result<Message, (Option<Error>, libc::c_int)> {
-        loop {
-            match self.next() {
-                Ok(Message::Kept(signum)) => interrupt::adopt(signum),
-                Ok(Message::Forked(pid)) => process::follow_test(pid),
-                Ok(Message::Reader(pid)) => process::follow_reader(pid),
-                Ok(message) => return Ok(message),
-                Err(unreadable) => {
-                    process::follow_test(0);
-                    return Err((unreadable, self.abandon()));
-                }
-            }
-        }
-    }
-
-    /// Reads the next message from the zygote, a test's process, a reader or a
-    /// replay. Gives an error when no message comes: the internal error of a frame
-    /// that holds no message, or `None` when the pipe ended or failed. Either way,
-    /// the caller then calls `abandon`, since no frame after it can be trusted.
-    fn next(&mut self) -> Result<Message, Option<Error>> {
-        match Message::read(&mut self.frames) {
-            Ok(Some(read)) => read.map_err(Some),
-            Ok(None) | Err(_) => Err(None),
-        }
-    }
-
-    /// Closes the pipe of test names, reads each frame left until the pipe of
-    /// frames ends, and waits for the zygote to end. Gives its wait status. A
-    /// process that still writes frames then never waits on a full pipe.
-    fn abandon(&mut self) -> libc::c_int {
-        self.tests = None;
-        drop(io::copy(&mut self.frames, &mut io::sink()));
-        self.wait()
     }
 
     /// Asks the zygote to fork a process for the test `function`, which
@@ -285,22 +605,22 @@ impl Zygote {
     /// needs, until that outcome is decided.
     ///
     /// It runs no test when purba's signal handler kept an interrupt, and
-    /// gives `Unreached`. Else, once the module's process ended, it runs no
-    /// test, and gives that end.
+    /// gives `Unreached`. Else, once a case met the end of the module's process, it
+    /// runs no test, and gives that end.
     ///
     /// A test that takes a stock of `marks.blocked` gives `Blocked` with its
     /// words, and its process builds nothing.
-    pub fn run(&mut self, function: &str, marks: &Marks<'_>) -> Gave {
+    fn run(&mut self, function: &str, marks: &Marks<'_>) -> Gave {
         if crate::interrupted() {
             return Gave::Unreached;
         }
-        if let Some(status) = self.reaped {
+        if let Some(status) = self.ended {
             return Gave::Ended(End {
                 error: Error::project(gone(status)),
                 named: self.named,
             });
         }
-        let test = Message::Test {
+        self.ask(&Message::Test {
             function: function.to_owned(),
             case: marks.case.map(ToOwned::to_owned),
             blocked: marks.blocked.to_vec(),
@@ -310,150 +630,149 @@ impl Zygote {
                 .filter(|(check, _)| purba_fixtures::SUPPRESSIBLE.contains(check))
                 .map(|(check, _)| (*check).to_owned())
                 .collect(),
-        };
-        let mut changed = Vec::new();
-        let asked = self.ask(&test);
-        let window = Window::open();
-        let sent = self.sent(asked, &mut changed);
-        if let Some(Facts {
-            called: Called::Blocked(words),
-            ..
-        }) = sent.facts
-        {
-            self.named = false;
-            return Gave::Blocked(words);
-        }
-        let mut next = outcome::first(sent, window.arrived(), marks);
-        let window = Window::open();
-        if window.opened_late() {
-            interrupt::meet();
-        }
-        loop {
-            match next {
-                Next::Read(reading) => {
-                    let mut sent = self.replay(
-                        function,
-                        marks.case,
-                        reading.index,
-                        &reading.text,
-                        &mut changed,
-                    );
-                    sent.landed = window.arrived();
-                    next = reading.gave(sent);
-                }
-                Next::Decided(decided) => {
-                    self.named = decided.ended;
-                    return Gave::Ran(Ran {
-                        result: decided.own.map(crate::outcome),
-                        suppressed: decided.suppressed,
-                        lines: decided.lines,
-                        changed,
-                    });
-                }
-            }
-        }
-    }
-
-    /// Writes `message` to the zygote. When the zygote no longer reads, it
-    /// waits for it, and gives its wait status.
-    fn ask(&mut self, message: &Message) -> Result<(), libc::c_int> {
-        let asked = self.tests.as_mut().map_or_else(
-            || Err(ErrorKind::BrokenPipe.into()),
-            |tests| message.write(tests),
-        );
-        asked.map_err(|_| self.wait())
-    }
-
-    /// Reads what a child of the zygote sends, until it ends. When the zygote
-    /// took no ask, as `asked` says, no child sends anything. `changed` gains
-    /// each stock that the undo of the child left changed or unchecked.
-    fn sent(&mut self, asked: Result<(), libc::c_int>, changed: &mut Vec<Changed>) -> Sent {
-        let mut sent = Sent::nothing(asked.map(|()| 0));
-        if sent.end.is_err() {
-            return sent;
-        }
-        sent.end = loop {
-            match self.own() {
-                Ok(Message::Ended(status)) => {
-                    process::follow_test(0);
-                    break Ok(status);
-                }
-                Ok(Message::Facts(found)) => sent.facts = Some(*found),
-                Ok(Message::Verdict(verdict)) => sent.verdict = Some(verdict),
-                Ok(Message::Refused(words)) => sent.refused = Some(words),
-                Ok(Message::Taken) => sent.taken = true,
-                Ok(Message::Interrupted) => sent.landed = true,
-                Ok(Message::Error(error)) => sent.errors.push(error),
-                Ok(Message::Beside(line)) => sent.lines.push(line),
-                Ok(Message::Changed(stock)) => changed.push(stock),
-                Ok(_) => {}
-                Err((unreadable, status)) => {
-                    sent.errors.extend(unreadable);
-                    break Err(status);
-                }
-            }
-        };
-        sent
-    }
-
-    /// Asks the zygote for a replay of `function` that reads the expectation at
-    /// `index` alone, and gives what it sent. Each error and each line gets a
-    /// row that names the expectation by its `text`.
-    fn replay(
-        &mut self,
-        function: &str,
-        named: Option<&str>,
-        index: usize,
-        text: &str,
-        changed: &mut Vec<Changed>,
-    ) -> Sent {
-        let asked = self.ask(&Message::Replay {
-            function: function.to_owned(),
-            case: named.map(ToOwned::to_owned),
-            index,
-            met: interrupt::met(),
         });
-        let row = format!("as purba read {text} alone");
-        let sent = self.sent(asked, changed);
-        Sent {
-            errors: sent
-                .errors
-                .into_iter()
-                .map(|error| {
-                    let rows = under(&row, error.frame());
-                    error.raised_in(Some(rows))
-                })
-                .collect(),
-            lines: sent
-                .lines
-                .into_iter()
-                .map(|line| Line {
-                    rows: Some(under(&row, line.rows.as_deref())),
-                    ..line
-                })
-                .collect(),
-            ..sent
-        }
+        let mut case = Case {
+            function,
+            marks,
+            reading: None,
+            sent: Sent::nothing(Ok(0)),
+            changed: Vec::new(),
+        };
+        self.until(|zygote, event| case.takes(zygote, event))
     }
 
-    /// Closes the pipe of test names, and waits for the zygote to end. Gives
-    /// its wait status. Once it reaped the zygote, it gives that status again.
-    fn wait(&mut self) -> libc::c_int {
-        self.tests = None;
-        if let Some(status) = self.reaped {
-            return status;
+    /// Writes `message` to the zygote. When the zygote no longer reads, it is about to
+    /// end, and the loop then gives its end.
+    fn ask(&mut self, message: &Message) {
+        if let Some(tests) = self.tests.as_mut()
+            && message.write(tests).is_err()
+        {
+            self.tests = None;
         }
-        // A wait that fails gives no status, as for the stand-in zygote of a test.
-        let status = self.child.wait().unwrap_or(0);
-        self.reaped = Some(status);
-        status
     }
 }
 
 impl Drop for Zygote {
     /// Tells the zygote that no test is left, and waits for it to end.
     fn drop(&mut self) {
-        self.wait();
+        self.tests = None;
+        if self.ended.is_none() {
+            self.until(|_, event| matches!(event, Event::Ended(..)).then_some(()));
+        }
+    }
+}
+
+/// A case whose process runs now: the test's own process, or a replay.
+struct Case<'a> {
+    function: &'a str,
+    marks: &'a Marks<'a>,
+    /// What the replay that runs now reads, or `None` as the test's own process
+    /// runs.
+    reading: Option<Box<Reading<'a>>>,
+    /// What the process that runs now sent so far, and whether an interrupt arrived as
+    /// it ran.
+    sent: Sent,
+    /// Each stock that the undo of a process of the case left changed or unchecked.
+    changed: Vec<Changed>,
+}
+
+impl Case<'_> {
+    /// Takes `event`. Once the outcome is decided, gives what the test gave.
+    fn takes(&mut self, zygote: &mut Zygote, event: Event) -> Option<Gave> {
+        let sent = &mut self.sent;
+        match event {
+            Event::Frame(Message::Facts(found)) => sent.facts = Some(*found),
+            Event::Frame(Message::Verdict(verdict)) => sent.verdict = Some(verdict),
+            Event::Frame(Message::Refused(words)) => sent.refused = Some(words),
+            Event::Frame(Message::Taken) => sent.taken = true,
+            Event::Frame(Message::Interrupted) => sent.landed = true,
+            Event::Frame(Message::Error(error)) => sent.errors.push(error),
+            Event::Frame(Message::Beside(line)) => sent.lines.push(line),
+            Event::Frame(Message::Changed(stock)) => self.changed.push(stock),
+            Event::Interrupt => sent.arrived = true,
+            Event::Frame(Message::Ended(status)) => {
+                zygote.forking = false;
+                process::follow_test(0);
+                sent.end = Ok(status);
+                return self.next(zygote);
+            }
+            Event::Ended(unreadable, status) => {
+                sent.errors.extend(unreadable);
+                sent.end = Err(status);
+                return self.next(zygote);
+            }
+            Event::Frame(_) => {}
+        }
+        None
+    }
+
+    /// Asks for the next replay that the outcome needs, now that the process that
+    /// ran ended. Gives what the test gave when the outcome needs none.
+    fn next(&mut self, zygote: &mut Zygote) -> Option<Gave> {
+        let sent = std::mem::replace(&mut self.sent, Sent::nothing(Ok(0)));
+        let next = if let Some(reading) = self.reading.take() {
+            let sent = alone(sent, &reading.text);
+            reading.gave(sent)
+        } else {
+            if let Some(Facts {
+                called: Called::Blocked(words),
+                ..
+            }) = sent.facts
+            {
+                zygote.named = false;
+                return Some(Gave::Blocked(words));
+            }
+            if zygote.interrupted {
+                interrupt::meet();
+            }
+            outcome::first(sent, self.marks)
+        };
+        match next {
+            Next::Read(reading) => {
+                zygote.ask(&Message::Replay {
+                    function: self.function.to_owned(),
+                    case: self.marks.case.map(ToOwned::to_owned),
+                    index: reading.index,
+                    met: interrupt::met(),
+                });
+                self.reading = Some(reading);
+                None
+            }
+            Next::Decided(decided) => {
+                zygote.named = decided.ended;
+                Some(Gave::Ran(Ran {
+                    result: decided.own.map(crate::outcome),
+                    suppressed: decided.suppressed,
+                    lines: decided.lines,
+                    changed: std::mem::take(&mut self.changed),
+                }))
+            }
+        }
+    }
+}
+
+/// What a replay `sent`, where each error and each line gets a row that names the
+/// expectation that it read alone by its `text`.
+fn alone(sent: Sent, text: &str) -> Sent {
+    let row = format!("as purba read {text} alone");
+    Sent {
+        errors: sent
+            .errors
+            .into_iter()
+            .map(|error| {
+                let rows = under(&row, error.frame());
+                error.raised_in(Some(rows))
+            })
+            .collect(),
+        lines: sent
+            .lines
+            .into_iter()
+            .map(|line| Line {
+                rows: Some(under(&row, line.rows.as_deref())),
+                ..line
+            })
+            .collect(),
+        ..sent
     }
 }
 
@@ -469,18 +788,16 @@ fn pipe() -> io::Result<(OwnedFd, OwnedFd)> {
 }
 
 #[cfg(test)]
-#[expect(
-    clippy::disallowed_methods,
-    reason = "a test of the zygote runs each step that hand runs"
-)]
 mod tests {
     use super::*;
 
     use std::io::Write;
     use std::net::Shutdown;
     use std::os::unix::net::UnixStream;
-    use std::sync::mpsc;
-    use std::time::Duration;
+    use std::process::Command;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::{Arc, mpsc};
+    use std::time::{Duration, Instant};
 
     use purba_assertion::Verdict;
 
@@ -595,6 +912,10 @@ mod tests {
         let (tests_in, tests_out) = UnixStream::pair().expect("a pair of sockets opens");
         let asking = tests_out.try_clone().expect("the socket gives a copy");
         let (sender_done, sent) = mpsc::channel();
+        let wake: &'static Wake = Box::leak(Box::new(Wake::none()));
+        wake.open().expect("a pipe opens");
+        let ended = Arc::new(AtomicBool::new(false));
+        let child = Child::stand_in(Arc::clone(&ended));
         std::thread::spawn(move || {
             let mut asks = File::from(OwnedFd::from(tests_in));
             let mut sending = File::from(frames_out);
@@ -603,6 +924,8 @@ mod tests {
                     if sending.write_all(frame).is_err() {
                         break;
                     }
+                    // The pause lets the reader take each write by itself.
+                    std::thread::sleep(Duration::from_millis(1));
                 }
             };
             let held = match ends {
@@ -635,16 +958,56 @@ mod tests {
                     Some([asks, sending])
                 }
             };
+            ended.store(true, Ordering::SeqCst);
+            wake.ring();
             sender_done.send(held).ok();
         });
-        let zygote = Zygote {
-            child: Child::none(),
-            tests: Some(File::from(OwnedFd::from(tests_out))),
-            frames: File::from(frames_in),
-            reaped: None,
-            named: false,
-        };
+        let zygote = Zygote::new(child, wake, tests_out.into(), frames_in);
         (zygote, sent)
+    }
+
+    // The interrupt stays noted for the life of its process. So the test runs its own
+    // binary again, and the inner run makes the checks.
+    #[test]
+    fn an_interrupt_ends_the_wait_once_though_no_frame_comes() {
+        const INNER: &str = "PURBA_INTERRUPTED_LOOP";
+        if std::env::var_os(INNER).is_none() {
+            let inner = Command::new(std::env::current_exe().expect("the test knows its binary"))
+                .args([
+                    "--exact",
+                    "run::tests::an_interrupt_ends_the_wait_once_though_no_frame_comes",
+                    "--nocapture",
+                ])
+                .env(INNER, "1")
+                .output()
+                .expect("the inner run starts");
+            let said = String::from_utf8_lossy(&inner.stdout);
+            assert!(
+                inner.status.success() && said.contains("1 passed"),
+                "the inner run passes: {said}{}",
+                String::from_utf8_lossy(&inner.stderr)
+            );
+            return;
+        }
+        let wake = wake().expect("a pipe opens");
+        interrupt::native_handler(libc::SIGINT);
+        let start = Instant::now();
+        assert!(!wake.wait(None, 10_000), "no frame came");
+        assert!(
+            start.elapsed() < Duration::from_secs(5),
+            "a signal that lands just before the wait ends it"
+        );
+        let (mut zygote, _sent) = zygote_on(Vec::new(), Ends::AfterItsFrames);
+        let mut events = Vec::new();
+        zygote.until(|_, event| {
+            events.push(format!("{event:?}"));
+            matches!(event, Event::Ended(..)).then_some(())
+        });
+        assert_eq!(
+            events,
+            ["Interrupt", "Ended(None, 0)"],
+            "the loop gives the interrupt once, and then the end"
+        );
     }
 
     /// A line with no check that charges `charges`, with `rows` under it.
@@ -658,24 +1021,22 @@ mod tests {
         }
     }
 
-    /// What a replay that reads the expectation at index 1 of `test_one` sends on
-    /// `frames`. One that waits for a frame that does not come fails the case after
-    /// 10 seconds.
-    fn replay_on(frames: Vec<Vec<u8>>) -> Sent {
-        let (mut zygote, _sent) = zygote_on(frames, Ends::Never);
-        let (done, replayed) = mpsc::channel();
-        std::thread::spawn(move || {
-            let sent = zygote.replay("test_one", None, 1, "assert x == 1", &mut Vec::new());
-            drop(done.send(sent));
-        });
-        replayed
-            .recv_timeout(Duration::from_secs(10))
-            .expect("the replay returns without a frame that does not come")
+    /// What a case whose two expectations held in order gives, when the replay of
+    /// the second one sends `frames`.
+    fn replay_on(frames: Vec<Vec<u8>>) -> super::Ran {
+        let sent = Facts {
+            expectations: vec![held_at(0), owed(held_at(1))],
+            ..held()
+        };
+        ran_on(
+            case(sent).into_iter().chain(frames).collect(),
+            Marks::default(),
+        )
     }
 
     #[test]
     fn a_replay_keeps_what_each_line_charges_and_names_its_expectation_under_it() {
-        let sent = replay_on(vec![
+        let ran = replay_on(vec![
             frame_of(&Message::Forked(0)),
             frame_of(&Message::Beside(line(Some("a row"), Step::Test))),
             frame_of(&Message::Beside(line(None, Step::Load))),
@@ -683,11 +1044,11 @@ mod tests {
             frame_of(&Message::Ended(0)),
         ]);
         assert_eq!(
-            sent.verdict,
-            Some(Verdict::Holds),
+            ran.result.map(|outcome| outcome.kind().clone()).ok(),
+            Some(Kind::Passed),
             "a replay that sends that its expectation holds reads that it holds"
         );
-        let lines: Vec<_> = sent
+        let lines: Vec<_> = ran
             .lines
             .into_iter()
             .map(|line| (line.charges, line.rows))
@@ -701,6 +1062,30 @@ mod tests {
             ],
             "each line charges what the replay says, and its first row names the expectation"
         );
+    }
+
+    #[test]
+    fn a_case_gives_the_same_whether_its_bytes_come_one_by_one_or_all_at_once() {
+        let sent = Facts {
+            expectations: vec![held_at(0), owed(held_at(1))],
+            ..held()
+        };
+        let bytes = [case(sent).concat(), replayed(Verdict::Fails).concat()].concat();
+        for frames in [bytes.iter().map(|byte| vec![*byte]).collect(), vec![bytes]] {
+            let writes = frames.len();
+            let ran = ran_on(frames, Marks::default());
+            assert_eq!(
+                ran.result
+                    .map(|outcome| outcome.kind().clone())
+                    .map_err(|error| error.to_string()),
+                Err(
+                    "[readings-differ] assert x == 1 holds after the expectations before it, \
+                     and not when read alone"
+                        .to_owned()
+                ),
+                "{writes} writes give the facts, and the verdict of the replay"
+            );
+        }
     }
 
     /// The outcome and the count of the lines of a case with two expectations,
@@ -770,22 +1155,19 @@ mod tests {
     #[test]
     fn a_frame_that_holds_no_message_ends_the_replay_with_its_error() {
         let (no_message, error) = holding_no_message();
-        let sent = replay_on(vec![no_message]);
-        let errors: Vec<_> = sent
-            .errors
-            .iter()
-            .map(|error| format!("{error:?}"))
-            .collect();
+        let ran = replay_on(vec![no_message]);
         assert_eq!(
-            (sent.verdict, errors),
-            (None, vec![rowed(error)]),
+            ran.result
+                .map(|outcome| outcome.kind().clone())
+                .map_err(|error| format!("{error:?}")),
+            Err(rowed(error)),
             "the internal error, under the row of its expectation, takes the place of the \
              verdict, as it does for a case"
         );
         assert!(
-            sent.lines.is_empty(),
+            ran.lines.is_empty(),
             "the replay sent no line: {:?}",
-            sent.lines
+            ran.lines
         );
     }
 
@@ -917,7 +1299,7 @@ mod tests {
             facts: Some(facts.clone()),
             ..Sent::nothing(Ok(0))
         };
-        match outcome::first(sent, false, &Marks::default()) {
+        match outcome::first(sent, &Marks::default()) {
             Next::Decided(decided) => decided.own.map_err(|error| format!("{error:?}")),
             Next::Read(reading) => panic!("no reading is left to a replay: {reading:?}"),
         }
@@ -1074,8 +1456,7 @@ mod tests {
         drop(ran.release);
     }
 
-    /// The words of the stand-in's process that ended. No child has its pid,
-    /// so its wait status reads 0.
+    /// The words of the stand-in's process, which ends with the wait status 0.
     const ENDED: &str = "the module's process exited 0";
 
     /// The facts of a case whose two expectations held in order.

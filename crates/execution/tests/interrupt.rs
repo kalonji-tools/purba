@@ -1,14 +1,11 @@
 //! purba's signal handler keeps a signal that lands inside a call, and raises it there.
 
-#![expect(
-    clippy::disallowed_methods,
-    reason = "a test of execution runs each step that hand runs"
-)]
+mod hand_common;
 
-mod common;
+use std::ops::ControlFlow;
 
 use purba_errors::Kind;
-use purba_execution::{Gave, Marks, Purba, Started};
+use purba_execution::Handed;
 
 /// The tests of a module whose calls take or raise signals. `test_handler`
 /// marks, as its process ends, the type of the signal handler of SIGINT and
@@ -39,30 +36,26 @@ type Step = (Result<Kind, String>, bool);
 #[test]
 fn purbas_signal_handler_keeps_a_signal_and_raises_it_inside_a_call() {
     let marker = std::env::temp_dir().join(format!("purba-handlers-{}", std::process::id()));
-    let module = common::module(
+    let module = hand_common::module(
         "test_signals.py",
         &test_signals(marker.to_str().expect("the marker's path is text")),
+        &["test_bare", "test_handler", "test_signal"],
     );
-    let steps: Vec<Step> = common::attach(|purba: &Purba<'_>| {
-        purba_execution::set_hooks().expect("purba's signal handler takes SIGINT");
-        let Started::Loaded(mut zygote, _) = purba.zygote(&module) else {
-            panic!("the zygote loads the module");
+    purba_execution::set_hooks().expect("purba's signal handler takes SIGINT");
+    let mut steps: Vec<Step> = Vec::new();
+    let flow: ControlFlow<()> = hand_common::hand(vec![module], |handed| {
+        let Handed::Test(_, result, _) = handed else {
+            panic!("each test runs");
         };
-        ["test_bare", "test_handler", "test_signal"]
-            .into_iter()
-            .map(|function| {
-                let Gave::Ran(ran) = zygote.run(function, &Marks::default()) else {
-                    panic!("the test {function} runs");
-                };
-                (
-                    ran.result
-                        .map(|outcome| outcome.kind().clone())
-                        .map_err(|error| error.to_string()),
-                    purba_execution::interrupted(),
-                )
-            })
-            .collect()
+        steps.push((
+            result
+                .map(|outcome| outcome.kind().clone())
+                .map_err(|error| error.to_string()),
+            purba_execution::interrupted(),
+        ));
+        ControlFlow::Continue(())
     });
+    assert_eq!(flow, ControlFlow::Continue(()), "nothing breaks");
     let handlers = std::fs::read_to_string(&marker).expect("test_handler marked its handlers");
     std::fs::remove_file(&marker).expect("the marker goes");
     assert_eq!(

@@ -1,6 +1,6 @@
 //! The code of each forked process: the zygote, a test's process, and each
 //! process that reads one expectation alone. `Worker` runs the steps of a test
-//! in them. purba's side of the zygote is in `zygote.rs`.
+//! in them. purba's side of the zygote is in `run.rs`.
 
 use std::cell::RefCell;
 use std::fs::File;
@@ -119,7 +119,7 @@ fn live_as_zygote(
             Way::Test => Role::Test,
             Way::Replay(_) => Role::Replay,
         };
-        match fork(py, role) {
+        match fork(py, role, || send(&mut frames, &Message::Forking)) {
             Ok(Forked::Child) => {
                 drop(tests);
                 live_as_child(
@@ -431,7 +431,7 @@ fn read(py: Python<'_>, later: Range<usize>) -> Alone {
         if interrupt::first() != 0 {
             break;
         }
-        let reader = match fork(py, Role::Reader) {
+        let reader = match fork(py, Role::Reader, || {}) {
             Ok(Forked::Child) => {
                 // Python's hooks drop an interrupt that arrived during the fork,
                 // and this process ignores each later one.

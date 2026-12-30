@@ -1,17 +1,13 @@
 //! A signal that arrives as purba waits for a replay makes the case
 //! interrupted, though the replay keeps none.
 
-#![expect(
-    clippy::disallowed_methods,
-    reason = "a test of execution runs each step that hand runs"
-)]
+mod hand_common;
 
-mod common;
-
+use std::ops::ControlFlow;
 use std::path::Path;
 
 use purba_errors::Kind;
-use purba_execution::{Gave, Marks, Purba, Started};
+use purba_execution::Handed;
 
 /// A test whose thread makes the zygote replay its second expectation. The
 /// case's process marks `ran`, so only the replay finds it. The replay marks
@@ -55,33 +51,31 @@ fn a_sigint_that_arrives_as_purba_waits_for_a_replay_makes_the_case_interrupted(
     // branch of the replay.
     take(&ran);
     take(&replayed);
-    let module = common::module(
+    let module = hand_common::module(
         "test_replay.py",
         &replay_sends_sigint(
             ran.to_str().expect("the marker's path is text"),
             replayed.to_str().expect("the marker's path is text"),
             std::process::id(),
         ),
+        &["test_one"],
     );
-    let (result, kept) = common::attach(|purba: &Purba<'_>| {
-        purba_execution::set_hooks().expect("purba's signal handler takes SIGINT");
-        let Started::Loaded(mut zygote, _) = purba.zygote(&module) else {
-            panic!("the zygote loads the module");
-        };
-        let Gave::Ran(ran) = zygote.run("test_one", &Marks::default()) else {
+    purba_execution::set_hooks().expect("purba's signal handler takes SIGINT");
+    let gave = hand_common::hand(vec![module], |handed| {
+        let Handed::Test(_, result, _) = handed else {
             panic!("the test runs");
         };
-        (
-            ran.result
+        ControlFlow::Break((
+            result
                 .map(|outcome| outcome.kind().clone())
                 .map_err(|error| error.to_string()),
             purba_execution::interrupted(),
-        )
+        ))
     });
     take(&ran);
     assert_eq!(
-        (result, kept, take(&replayed)),
-        (Ok(Kind::Interrupted), true, true),
+        (gave, take(&replayed)),
+        (ControlFlow::Break((Ok(Kind::Interrupted), true)), true),
         "a SIGINT that arrives as a replay runs, while purba waits for it, makes the case \
          interrupted, though the replay died by it and kept none, and purba keeps it"
     );

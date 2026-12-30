@@ -258,6 +258,219 @@ test_last.py::test_one passed
 LINES
 }
 
+# Writes `leave.py`. `leave()` forks a process that holds each pipe of the run for 15
+# seconds, and writes its pid in `held`. It closes what bats reads.
+leave_a_process() {
+  printf '%s\n' 'import os, time' 'from pathlib import Path' 'def leave():' '    pid = os.fork()' \
+    '    if pid == 0:' '        null = os.open(os.devnull, os.O_RDWR)' '        os.dup2(null, 1)' \
+    '        os.dup2(null, 2)' '        time.sleep(15)' '        os._exit(0)' \
+    '    Path("held").write_text(str(pid))' >leave.py
+}
+
+# Fails unless the process of `leave()` still runs, and ends it.
+end_the_process() {
+  kill "$(<held)"
+}
+
+# Writes `test_held.py`, whose load calls `leave()` and exits.
+exit_in_the_load() {
+  leave_a_process
+  printf '%s\n' 'import os' 'from leave import leave' 'leave()' 'os._exit(3)' \
+    'def test_one():' '    assert 1 == 1' >test_held.py
+}
+
+# Runs its arguments with SIGCHLD masked, through the Python beside purba, since a
+# shell gives no way to mask a signal.
+masking_sigchld() {
+  local purba
+  purba=$(command -v purba)
+  "${purba%/*}/python" -c 'import os, signal, sys
+signal.pthread_sigmask(signal.SIG_BLOCK, [signal.SIGCHLD])
+os.execvp(sys.argv[1], sys.argv[1:])' "$@"
+}
+
+# The test outlives the zygote, and sends its facts after purba saw the zygote end.
+@test "a zygote that dies ends its case, though a process that the test forked runs on" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  leave_a_process
+  printf '%s\n' 'import os, signal, time' 'from leave import leave' 'def test_one():' \
+    '    leave()' '    os.kill(os.getppid(), signal.SIGKILL)' '    time.sleep(0.3)' \
+    '    assert 1 == 1' \
+    'def test_two():' '    assert 2 == 2' >test_held.py
+
+  PYTHONPATH=. run -4 --separate-stderr purba test_held.py 3>&-
+  end_the_process
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_held.py::test_one passed
+test_held.py project error: the module's process died by SIGKILL
+test_held.py::test_two blocked: the module's process died by SIGKILL
+2 cases: 1 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+}
+
+# The replay alone kills the zygote. The thread makes a replay read the second expectation.
+@test "a zygote that dies during a replay leaves the case its outcome" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cat >test_replay_dies.py <<'PY'
+import os, signal, threading, time
+from pathlib import Path
+
+def test_one():
+    threading.Thread(target=threading.Event().wait, daemon=True).start()
+    replay = Path("ran").exists()
+    Path("ran").touch()
+    os.kill(os.getppid(), [0, signal.SIGKILL][replay])
+    time.sleep(0.3 * replay)
+    assert 1 == 1
+    assert 2 == 2
+PY
+
+  run -0 --separate-stderr purba test_replay_dies.py
+
+  [[ "${output}" == $'test_replay_dies.py::test_one passed\n1 case: 1 passed' ]] || false
+}
+
+# The first hook runs in the test's process, and the second one in the zygote. The second
+# one is a C function, so the zygote dies as soon as it can after the fork.
+@test "a zygote that dies as it forks a test leaves the case its outcome" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  local hook
+  for hook in after_in_child=end 'after_in_parent=partial(os.kill, ZYGOTE, signal.SIGKILL)'; do
+    printf '%s\n' 'import os, signal, time' 'from functools import partial' \
+      'ZYGOTE = os.getpid()' 'def end():' \
+      '    os.kill(ZYGOTE, signal.SIGKILL)' '    time.sleep(0.3)' \
+      "os.register_at_fork(${hook})" \
+      'def test_one():' '    assert 1 == 1' 'def test_two():' '    assert 2 == 2' >test_fork.py
+
+    run -4 --separate-stderr purba test_fork.py
+
+    diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_fork.py::test_one passed
+test_fork.py project error: the module's process died by SIGKILL
+test_fork.py::test_two blocked: the module's process died by SIGKILL
+2 cases: 1 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  done
+}
+
+# The test's process ends in the hook, so it never says its pid.
+@test "a test's process that ends in a fork hook ends its case, though another process runs on" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  leave_a_process
+  printf '%s\n' 'import os' 'from leave import leave' 'leave()' \
+    'os.register_at_fork(after_in_child=lambda: os._exit(7))' \
+    'def test_one():' '    assert 1 == 1' >test_ends.py
+
+  PYTHONPATH=. run -4 --separate-stderr purba test_ends.py 3>&-
+  end_the_process
+
+  [[ "${output}" == "test_ends.py::test_one raised: its process exited 7 before its outcome"* ]] ||
+    false
+}
+
+# The zygote ends in the hook of its second fork, so the second case has no process.
+@test "a zygote that ends before it forks a test ends its case, though another process runs on" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  leave_a_process
+  printf '%s\n' 'import os' 'from leave import leave' 'leave()' 'forks = []' 'def end():' \
+    '    forks.append(1)' '    if len(forks) == 2:' '        os._exit(3)' \
+    'os.register_at_fork(before=end)' \
+    'def test_one():' '    assert 1 == 1' 'def test_two():' '    assert 2 == 2' >test_held.py
+
+  PYTHONPATH=. run -4 --separate-stderr purba test_held.py 3>&-
+  end_the_process
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_held.py::test_one passed
+test_held.py::test_two project error: the module's process exited 3
+2 cases: 1 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+}
+
+@test "a load that exits stops its module, though a process that it forked runs on" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  exit_in_the_load
+
+  PYTHONPATH=. run -4 --separate-stderr purba test_held.py 3>&-
+  end_the_process
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_held.py project error: its process exited 3 before its load ended
+test_held.py::test_one blocked: test_held.py did not load
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+}
+
+@test "a load that exits stops its module too in a run that starts with SIGCHLD masked" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  exit_in_the_load
+
+  PYTHONPATH=. run -4 --separate-stderr masking_sigchld purba test_held.py 3>&-
+  end_the_process
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_held.py project error: its process exited 3 before its load ended
+test_held.py::test_one blocked: test_held.py did not load
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+}
+
+# The pipe of frames ends 0.3 seconds before the process does.
+@test "a load that closes each file descriptor and then exits names its exit code" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import os, time' 'os.closerange(3, 256)' 'time.sleep(0.3)' 'os._exit(3)' \
+    'def test_one():' '    assert 1 == 1' >test_closes.py
+
+  run -4 --separate-stderr purba test_closes.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_closes.py project error: its process exited 3 before its load ended
+test_closes.py::test_one blocked: test_closes.py did not load
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+}
+
+# The first process of a container can leave each orphan a zombie, which still has its
+# pid. `prctl(36, 1)` gives purba's parent the orphans of purba:
+# https://man7.org/linux/man-pages/man2/PR_SET_CHILD_SUBREAPER.2const.html
+@test "a zygote that dies ends its case, though nothing waits for the test's process" {
+  [[ "${OSTYPE:-}" == linux* ]] || skip "only Linux gives a process the orphans of another"
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import os, signal' 'def test_one():' '    os.kill(os.getppid(), signal.SIGKILL)' \
+    '    assert 1 == 1' >test_dies.py
+  local purba
+  purba=$(command -v purba)
+
+  run -0 --separate-stderr timeout 20 "${purba%/*}/python" -c 'import ctypes, subprocess, sys
+assert ctypes.CDLL(None).prctl(36, 1) == 0
+sys.exit(subprocess.run(sys.argv[1:]).returncode)' purba test_dies.py
+
+  [[ "${output}" == $'test_dies.py::test_one passed\n1 case: 1 passed' ]] || false
+}
+
+@test "a run that starts with SIGCHLD masked gives each test that mask" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import signal' 'def test_masked():' \
+    '    masked = signal.SIGCHLD in signal.pthread_sigmask(signal.SIG_BLOCK, [])' \
+    '    assert masked is True' >test_mask.py
+  cp test_mask.py test_second_module.py
+
+  run -0 --separate-stderr masking_sigchld purba
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_mask.py::test_masked passed
+test_second_module.py::test_masked passed
+2 cases: 2 passed
+LINES
+}
+
 # The module's load leaves a thread alive, so each test's process and each
 # replay load the module themselves. Only the replay's load raises.
 @test "a replay whose own load raises gives the case the error of that load" {

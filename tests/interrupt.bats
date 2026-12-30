@@ -725,6 +725,20 @@ LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]]
 }
 
+# The interrupt reaches purba alone, 0.3 seconds after the zygote died.
+@test "an interrupt after the module's process died still stops the test that runs on" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import os, signal, time' 'from pathlib import Path' 'PURBA = os.getppid()' \
+    'def test_one():' '    os.kill(os.getppid(), signal.SIGKILL)' '    time.sleep(0.3)' \
+    '    os.kill(PURBA, signal.SIGTERM)' '    time.sleep(1)' '    Path("ended").touch()' \
+    '    assert 1 == 1' >test_dies.py
+
+  run -143 --separate-stderr purba test_dies.py
+
+  [[ "${output}" == $'test_dies.py::test_one interrupted\n1 case: 1 interrupted' ]] || false
+  [[ ! -e ended ]] || false
+}
+
 # The replay alone writes the marker, kills its zygote and then itself, and so
 # sends no verdict. The mask keeps the SIGINT from the replay, which must end
 # by its own SIGKILL. A replay that ends alone gives a verdict, so the second

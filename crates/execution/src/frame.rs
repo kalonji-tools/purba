@@ -42,7 +42,10 @@ pub enum Message {
     Reloads,
     /// The load returned, and kept its module or met an interrupt.
     Loaded,
-    /// The test's process started: its pid.
+    /// The zygote is about to fork the process of a test or of a replay. purba then
+    /// reads on, though the zygote ends.
+    Forking,
+    /// The process of a test or of a replay started: its pid.
     Forked(libc::pid_t),
     /// A process that reads one expectation alone started: its pid. Or it
     /// ended: 0.
@@ -144,15 +147,32 @@ impl Message {
         let length = usize::try_from(u32::from_be_bytes(length)).map_err(io::Error::other)?;
         let mut frame = vec![0; length];
         from.read_exact(&mut frame)?;
-        let why = match postcard::take_from_bytes(&frame) {
-            Ok((message, [])) => return Ok(Some(Ok(message))),
+        Ok(Some(Self::of(&frame)))
+    }
+
+    /// Takes the first message out of `bytes`, which purba read from a pipe. Gives
+    /// `None` when `bytes` does not hold its whole frame yet. A frame that holds no
+    /// message gives an internal error of execution in its place.
+    pub fn take(bytes: &mut Vec<u8>) -> Option<Result<Self, Error>> {
+        let (length, rest) = bytes.split_first_chunk::<4>()?;
+        let length = usize::try_from(u32::from_be_bytes(*length)).ok()?;
+        let message = Self::of(rest.get(..length)?);
+        bytes.drain(..4 + length);
+        Some(message)
+    }
+
+    /// The message that `frame` holds after its length, or the internal error of a
+    /// frame that holds none.
+    fn of(frame: &[u8]) -> Result<Self, Error> {
+        let why = match postcard::take_from_bytes(frame) {
+            Ok((message, [])) => return Ok(message),
             Ok((_, left)) => format!("bytes left after it: {}", left.len()),
             Err(error) => error.to_string(),
         };
-        Ok(Some(Err(internal(panic::Caught {
+        Err(internal(panic::Caught {
             part: "execution".to_owned(),
             message: format!("a frame holds no message: {why}"),
-        }))))
+        }))
     }
 }
 
@@ -177,6 +197,38 @@ pub mod tests {
                 "a frame cut after {cut} bytes"
             );
         }
+    }
+
+    #[test]
+    fn a_message_is_taken_once_its_whole_frame_came() {
+        let mut frame = Vec::new();
+        Message::Refused("é".to_owned())
+            .write(&mut frame)
+            .expect("a Vec takes the write");
+        for cut in 0..frame.len() {
+            let mut bytes = frame[..cut].to_vec();
+            assert!(
+                Message::take(&mut bytes).is_none(),
+                "the first {cut} bytes of a frame hold no message"
+            );
+            assert_eq!(
+                bytes,
+                frame[..cut],
+                "the first {cut} bytes stay for the rest"
+            );
+        }
+        let mut bytes = [&frame[..], &frame[..3]].concat();
+        assert!(
+            matches!(Message::take(&mut bytes), Some(Ok(Message::Refused(words))) if words == "é"),
+            "a whole frame gives its message"
+        );
+        assert_eq!(bytes, frame[..3], "the start of the next frame stays");
+        let mut bytes = frame.repeat(2);
+        let both = [Message::take(&mut bytes), Message::take(&mut bytes)];
+        assert!(
+            both.iter().all(Option::is_some) && bytes.is_empty(),
+            "two whole frames give two messages, and leave no byte"
+        );
     }
 
     /// Facts that hold a fault of a path of each shape, a `with` that swallowed
@@ -238,6 +290,7 @@ pub mod tests {
             Message::Ready,
             Message::Reloads,
             Message::Loaded,
+            Message::Forking,
             Message::Forked(4321),
             Message::Reader(4322),
             Message::Facts(Box::new(Facts {
@@ -429,7 +482,7 @@ pub mod tests {
     }
 
     /// The number of arms of `variant`, one for each variant of `Message`.
-    const VARIANTS: usize = 17;
+    const VARIANTS: usize = 18;
 
     /// The name of the variant of `message`. A variant that this match lacks
     /// fails to compile. The count above it must then grow, and
@@ -441,6 +494,7 @@ pub mod tests {
             Message::Ready => "Ready",
             Message::Reloads => "Reloads",
             Message::Loaded => "Loaded",
+            Message::Forking => "Forking",
             Message::Forked(_) => "Forked",
             Message::Reader(_) => "Reader",
             Message::Facts(_) => "Facts",
