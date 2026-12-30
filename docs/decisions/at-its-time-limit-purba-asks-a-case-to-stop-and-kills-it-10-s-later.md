@@ -96,7 +96,7 @@ On the other four files, pytest never ended.
 - **A loop in the test's own body that only computes mostly outlives the ask, so purba kills the case and no undo runs.** purba drops the raise in a call of its own, as [A Ctrl-C that lands while purba compares the warning filters is lost, so a loop that computes in a test's own body runs on](https://github.com/kalonji-tools/purba/issues/1905) says.
 - **purba often kills a case whose code catches everything, and the stock of that case then stays unchecked.** In one rater's loop, the ask got through in 2 of 5 runs.
 - **purba kills a test that blocks SIGUSR1 or handles it itself, and the line of that test has no row.**
-- **A child that the test started can live on.** After the ask, [purba ends each child that the process of a case leaves alive, and prints the line of a process left alive](https://github.com/kalonji-tools/purba/issues/1786) builds what ends it. After the kill, nothing ends it, because purba looks for such a child in the process of the case.
+- **A child that the test started can live on.** After the ask, [purba ends each child that the process of a case leaves alive](purba-ends-each-child-that-the-process-of-a-case-leaves-alive.md#decision-outcome) ends it. After the kill, nothing ends it, because purba looks for such a child in the process of the case.
 - **After its debugger, a case that hangs ends only at an interrupt.**
 - **The rows start at the innermost call and do not say so.** The two rows of [a load that raised](a-load-that-raised-names-the-top-level-line-where-it-stopped-and-the-frame-that-raised.md#decision-outcome) start at the module's top.
 - **A stop comes up to 0.2 s late.** That is a judgement, from the code of the prototype.

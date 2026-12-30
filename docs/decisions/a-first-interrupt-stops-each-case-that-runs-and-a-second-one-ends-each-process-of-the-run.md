@@ -70,7 +70,6 @@ No build lands on today's execution.
 
 - **A test that ignores the interrupt holds the run until it ends, as with one case.**
 - **A test with its own signal handler can get one Ctrl-C twice, as with one case.**
-- **A process that a test started outlives a SIGTERM to purba alone.** It does so until [purba ends each child that the process of a case leaves alive, and prints the line of a process left alive](https://github.com/kalonji-tools/purba/issues/1786) is built.
 - **After a test interrupted itself, the tester's first Ctrl-C can be the first that reaches purba.** purba takes the interrupt of that test as its own only once it reads that test's case. In the prototype, it reads the cases in the order of the tests. So a case that holds the interrupt back can need two more Ctrl-C.
 - **When no process passed an interrupt on, the interrupt line can come late.** In the prototype, purba learns of that interrupt once the module's zygote ended, and prints the line then.
 - **No run took place on macOS.**

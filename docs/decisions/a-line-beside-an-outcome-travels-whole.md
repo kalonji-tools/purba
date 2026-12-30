@@ -71,8 +71,7 @@ No command refuses code that writes or reads a frame by hand, or an `Error` that
 
 No command refuses a second kind of frame for such a line. The reviewer looks for one.
 
-No command checks yet that a suppression reaches such a line, because no line has a check that one reaches.
-[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) says which build does it.
+`mise run test:rust` checks in `crates/execution/src/outcome.rs` that a suppression reaches a line beside the outcome.
 
 [What shape, design and architecture does execution take, once the open questions of this map are decided?](https://github.com/kalonji-tools/purba/issues/1785) decided this record.
 [serde derives how execution writes and reads each frame](https://github.com/kalonji-tools/purba/issues/1954) picked `postcard`.

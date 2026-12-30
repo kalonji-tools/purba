@@ -33,7 +33,7 @@ That is a judgement.
 With a fixed port or a fixed file, each run one at a time gave the outcomes of N=1.
 
 - **purba starts a case of such a module after the case before it, and each replay of that case, ends.** Each case loads the module, so each starts the process again. The tester wrote a load that starts one process. Two processes meet on a port or a file only because each case starts one.
-- **purba knows it before it forks a case.** The first zygote lists its children just after the load.
+- **purba knows it before it forks a case.** The first zygote lists each process that the load left, just after the load.
 - **No line says so.** A run at N=4 then gives the screen of N=1, as for a case that takes a stock.
 - **A suppression of `process-left-alive` changes nothing here.** The process is still alive.
 
