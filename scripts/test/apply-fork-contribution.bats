@@ -1,5 +1,5 @@
-# scripts/apply-fork-contribution.sh against the code owners it refuses, the diff it reads, and
-# each call that fails.
+# scripts/apply-fork-contribution.sh against the code owners it refuses, the diff it reads, the
+# issues it closes, and each call that fails.
 : "${BATS_TEST_DIRNAME:?set by bats}"
 
 setup() {
@@ -17,14 +17,29 @@ setup() {
   git push --quiet origin work:refs/pull/7/head
   git switch --quiet main
 
+  closes o/r#12
   fake gh <<'FAKE'
 case "$*" in
   "api user"*) echo me ;;
   "pr list"*) ;;
+  "pr view"*closingIssuesReferences*) cat "${BATS_TEST_TMPDIR}/closes.json" ;;
   "pr view"*) echo "feat: one" ;;
   "pr create"*) echo "https://example.invalid/pull/8" ;;
 esac
 FAKE
+}
+
+# What gh answers for the issues that the contribution closes, each given as
+# <repository>#<number>. The contribution is #7 of `o/r`.
+closes() {
+  local issue one all=""
+  for issue in "$@"; do
+    printf -v one '{"number":%d,"url":"https://example.invalid/%s/issues/%d"}' \
+      "${issue#*#}" "${issue%#*}" "${issue#*#}"
+    all+="${all:+,}${one}"
+  done
+  printf '{"url":"https://example.invalid/o/r/pull/7","closingIssuesReferences":[%s]}\n' \
+    "${all}" >"${BATS_TEST_TMPDIR}/closes.json"
 }
 
 @test "a code owner named in .github/CODEOWNERS is refused" {
@@ -115,10 +130,79 @@ fail_gh() {
 case "\$*" in
   "$1"*) echo "HTTP 502" >&2; exit 1 ;;
   "api user"*) echo me ;;
+  "pr view"*closingIssuesReferences*) cat "${BATS_TEST_TMPDIR}/closes.json" ;;
   "pr view"*) echo "feat: one" ;;
   "pr create"*) echo "https://example.invalid/pull/8" ;;
 esac
 FAKE
+}
+
+@test "the pull request that carries the work in closes each issue that the contribution closes" {
+  echo "* @someone" >.github/CODEOWNERS
+  closes o/r#12 o/r#34
+
+  run "${script}" 7
+
+  [[ "${status}" -eq 0 ]]
+  asked=$(calls gh)
+  body=$'--body Closes #12\nCloses #34\n\nCarries the work proposed in #7, unchanged.'
+  [[ "${asked}" == *"pr create"*"${body}"* ]]
+}
+
+# `Closes #5` names issue 5 of the repository that holds the pull request.
+@test "an issue of another repository is not closed" {
+  echo "* @someone" >.github/CODEOWNERS
+  closes other/r#5 o/r-docs#6 o/r#12
+
+  run "${script}" 7
+
+  [[ "${status}" -eq 0 ]]
+  asked=$(calls gh)
+  [[ "${asked}" == *"--body Closes #12"$'\n\n'* ]]
+  [[ "${asked}" != *"#5"* ]]
+  [[ "${asked}" != *"#6"* ]]
+}
+
+@test "a contribution that closes no issue at all is refused and pushes nothing" {
+  echo "* @someone" >.github/CODEOWNERS
+  closes
+
+  run "${script}" 7
+
+  [[ "${status}" -eq 1 ]]
+  [[ "${output}" == *"A contribution is applied only when it closes an issue here"* ]]
+  accepted=$(git ls-remote origin refs/heads/accepted/pr-7)
+  [[ -z "${accepted}" ]]
+}
+
+@test "a contribution that closes no issue of this repository is refused and writes nothing" {
+  echo "* @someone" >.github/CODEOWNERS
+  closes other/r#5
+
+  run "${script}" 7
+
+  [[ "${status}" -eq 1 ]]
+  said="A contribution is applied only when it closes an issue here, because the pull request that \
+merges closes that issue. Add a line \`Closes #<n>\` to the description of the contribution."
+  [[ "${output}" == *"${said}"$'\n  #7'* ]]
+  accepted=$(git ls-remote origin refs/heads/accepted/pr-7)
+  [[ -z "${accepted}" ]]
+  asked=$(calls gh)
+  [[ "${asked}" != *"pr create"* ]]
+  [[ "${asked}" != *"pr comment"* ]]
+}
+
+@test "a failed read of the issues that the contribution closes exits 2 and pushes nothing" {
+  echo "* @someone" >.github/CODEOWNERS
+  fail_gh "pr view 7 --json url,closingIssuesReferences"
+
+  run "${script}" 7
+
+  [[ "${status}" -eq 2 ]]
+  said="the issues that #7 closes could not be read, so nothing was pushed."
+  [[ "${output}" == *"${said}"* ]]
+  accepted=$(git ls-remote origin refs/heads/accepted/pr-7)
+  [[ -z "${accepted}" ]]
 }
 
 @test "a failed read of the account gh acts as exits 2 and pushes nothing" {
@@ -149,7 +233,7 @@ FAKE
 
 @test "a failed read of the title exits 2, and says the branch is pushed" {
   echo "* @someone" >.github/CODEOWNERS
-  fail_gh "pr view"
+  fail_gh "pr view 7 --json title"
 
   run "${script}" 7
 
@@ -358,6 +442,7 @@ FAKE
 case "$*" in
   "api user"*) echo me ;;
   "pr list"*) echo '[{"url":"https://example.invalid/pull/8","isCrossRepository":false}]' ;;
+  "pr view"*closingIssuesReferences*) cat "${BATS_TEST_TMPDIR}/closes.json" ;;
 esac
 FAKE
 
@@ -376,6 +461,7 @@ FAKE
 case "$*" in
   "api user"*) echo me ;;
   "pr list"*) echo '[{"url":"https://example.invalid/pull/6","isCrossRepository":true}]' ;;
+  "pr view"*closingIssuesReferences*) cat "${BATS_TEST_TMPDIR}/closes.json" ;;
   "pr view"*) echo "feat: one" ;;
   "pr create"*) echo "https://example.invalid/pull/8" ;;
 esac

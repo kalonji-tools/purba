@@ -52,6 +52,20 @@ fi
 
 "$(dirname "$0")/check-origin.sh" "${base}" "${head}"
 
+# A contribution may close an issue of another repository, and `Closes #<n>` in
+# the body below would name an issue here.
+if ! linked=$(gh pr view "${pr}" --json url,closingIssuesReferences) ||
+  ! closes=$(jq -r '(.url | sub("/pull/.*"; "/issues/")) as $here | .closingIssuesReferences[] |
+    select(.url | startswith($here)) | "Closes #\(.number)"' <<<"${linked}"); then
+  cannot "the issues that #${pr} closes could not be read, so nothing was pushed."
+fi
+if [[ -z "${closes}" ]]; then
+  refuse "A contribution is applied only when it closes an issue here, because the pull request \
+that merges closes that issue. Add a line \`Closes #<n>\` to the description of the contribution." \
+    "#${pr}"
+  finish
+fi
+
 # The list is read into a variable first. Piped straight into `grep -q`, a
 # `git diff` that failed would read as a contribution that changes nothing, and
 # one longer than a pipe holds dies of SIGPIPE once `grep` stops reading.
@@ -88,7 +102,9 @@ if [[ -z "${url}" ]]; then
   fi
   if ! url=$(gh pr create --base main --head "accepted/pr-${pr}" \
     --title "${title}" --body \
-    "Carries the work proposed in #${pr}, unchanged.
+    "${closes}
+
+Carries the work proposed in #${pr}, unchanged.
 
 purba does not sign a branch that lives on a fork, so this branch is what merges."); then
     cannot "accepted/pr-${pr} is pushed, and its pull request could not be opened."

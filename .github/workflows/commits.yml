@@ -1,9 +1,11 @@
-# The two checks that read the commits a pull request adds.
+# The three checks that read the commits a pull request adds.
 #
 #   the rules:     scripts/check-origin.sh
 #                  scripts/check-replayable.sh
+#                  .github/scripts/check-subjects.sh
 #   the gate:      .github/workflows/sign.yml
-#   the decision:  docs/decisions/liability-is-recorded-from-the-act-that-makes-it-true.md
+#   the decisions: docs/decisions/liability-is-recorded-from-the-act-that-makes-it-true.md
+#                  docs/decisions/a-commit-outlives-its-review.md
 #   what you owe:  CONTRIBUTING.md
 #
 # Never add a trigger here. These jobs can read their range only on a pull
@@ -14,7 +16,7 @@
 # changes no commit, and nothing waits for this verdict.
 #
 # Never add these to the required status checks. The Confirmation section of
-# the decision above says why. `Replay` has a second reason: it is a
+# each decision above says why. `Replay` has a second reason: it is a
 # prediction, because the base can move between this run and the signing, and
 # the script reads the base.
 name: Commits
@@ -25,6 +27,9 @@ on:
 
 permissions:
   contents: read
+
+env:
+  MISE_VERSION: 2026.9.14
 
 concurrency:
   group: commits-${{ github.event.pull_request.number }}
@@ -68,3 +73,25 @@ jobs:
           scripts/check-replayable.sh HEAD^1 HEAD^2
 
           echo "every commit this pull request adds survives the replay"
+  subject:
+    name: Subject
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: ${{ env.MISE_VERSION }}
+          # .github/workflows/cargo-scripts.yml says why the key holds no period.
+          cache_max_age_days: 0
+
+      - name: Name the commits whose subject breaks the form
+        run: |
+          set -euo pipefail
+
+          mise x -- .github/scripts/check-subjects.sh HEAD^1 HEAD^2
+
+          echo "every commit this pull request adds has a subject in the form"
