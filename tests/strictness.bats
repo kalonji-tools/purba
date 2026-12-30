@@ -16,6 +16,11 @@
 : "${BATS_TEST_DIRNAME:?set by bats}"
 bats_require_minimum_version 1.5.0
 
+# Unlocks what a test left, so that bats can remove it.
+teardown() {
+  chmod -R u+rwx "${BATS_TEST_TMPDIR:?set by bats}"
+}
+
 @test "[foreign-decorator] is refused, and a suppression with a reason lets the test pass" {
   cd "${BATS_TEST_DIRNAME}/strictness"
 
@@ -548,6 +553,41 @@ LINES
   ended
 }
 
+# `DIRECTORY` stands for the directory of the case.
+@test "[temporary-directory-left] is refused, and a suppression with a reason lets the test pass" {
+  cd "${BATS_TEST_DIRNAME}/strictness"
+  local folder=${BATS_TEST_TMPDIR:?set by bats} shown user
+  user=$(id -u)
+  [[ "${user}" != 0 ]] || skip "root removes a file from a locked folder"
+
+  run -4 --separate-stderr env TMPDIR="${folder}" purba test_temporary_directory_left.py
+
+  local refused='[temporary-directory-left] the case left box/key in its temporary directory'
+  refused+=' DIRECTORY, and purba cannot remove it: Permission denied; remove it in the act, or'
+  refused+=' unlock its folder there'
+  shown=$(sed -E "s#${folder}/purba-[A-Za-z0-9]{6}#DIRECTORY#" <<<"${output}")
+  diff -u - <(printf '%s\n' "${shown}") <<LINES || false
+test_temporary_directory_left.py::test_refused passed
+test_temporary_directory_left.py::test_refused project error: ${refused}
+1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+  [[ -z "${stderr}" ]] || false
+
+  run -0 --separate-stderr env TMPDIR="${folder}" \
+    purba test_temporary_directory_left_suppressed.py
+
+  shown=$(sed -E "s#${folder}/purba-[A-Za-z0-9]{6}#DIRECTORY#" <<<"${output}")
+  diff -u - <(printf '%s\n' "${shown}") <<LINES || false
+test_temporary_directory_left_suppressed.py::test_suppressed passed
+    ⚠ suppressed ${refused}
+      reason: this case shows the departure
+1 case: 1 passed; 1 suppressed
+LINES
+  [[ -z "${stderr}" ]]
+}
+
 @test "[immutable-input] is refused, and a suppression with a reason lets the test pass" {
   cd "${BATS_TEST_DIRNAME}/strictness"
 
@@ -948,6 +988,38 @@ LINES
   twin+=' check'
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_stock_left_changed_suppressed.py::test_suppressed project error: ${twin}
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+# `DIRECTORY` stands for the directory of the case.
+@test "[temporary-directory-changed-in-reading] is refused, and no outcome stands without it" {
+  cd "${BATS_TEST_DIRNAME}/strictness"
+  local folder=${BATS_TEST_TMPDIR:?set by bats} shown
+
+  run -4 --separate-stderr env TMPDIR="${folder}" \
+    purba test_temporary_directory_changed_in_reading.py
+
+  local refused='[temporary-directory-changed-in-reading] assert drop_the_copy() == "dropped"'
+  refused+=' changed the case'\''s temporary directory as purba read it alone, and purba cannot'
+  refused+=' put DIRECTORY.first back: No such file or directory; make that change in the act'
+  shown=$(sed -E "s#${folder}/purba-[A-Za-z0-9]{6}#DIRECTORY#" <<<"${output}")
+  diff -u - <(printf '%s\n' "${shown}") <<LINES || false
+test_temporary_directory_changed_in_reading.py::test_refused project error: ${refused}
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+  [[ -z "${stderr}" ]] || false
+
+  run -4 --separate-stderr purba test_temporary_directory_changed_in_reading_suppressed.py
+
+  local twin='line 12 suppresses temporary-directory-changed-in-reading, and an outcome cannot'
+  twin+=' stand without that check'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_temporary_directory_changed_in_reading_suppressed.py::test_suppressed project error: ${twin}
 1 case: 1 blocked; 1 project error
 rerun 1 blocked: purba @.purba/failed.q
 LINES

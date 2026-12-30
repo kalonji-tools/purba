@@ -22,7 +22,7 @@ use std::fs::File;
 use std::io::{self, ErrorKind, Read};
 use std::ops::ControlFlow;
 use std::os::fd::OwnedFd;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use pyo3::Python;
 
@@ -35,7 +35,7 @@ use crate::facts::{Called, Facts, Line, Step};
 use crate::frame::Message;
 use crate::outcome::{Next, Reading, Sent};
 use crate::process::{Child, Forked, Role, Wake, fork, gone, lost, waiting, wake};
-use crate::worker;
+use crate::worker::{self, directory};
 use crate::{Module, Purba, interrupt, outcome, process};
 
 /// A selected test, as its caller hands it: its identity, which comes back
@@ -633,6 +633,17 @@ impl Zygote {
                 named: self.named,
             });
         }
+        let directory = match directory::make() {
+            Ok(directory) => directory,
+            Err(words) => {
+                return Gave::Ran(Ran {
+                    result: Err(Error::project(words)),
+                    suppressed: Suppressed::default(),
+                    lines: Vec::new(),
+                    changed: Vec::new(),
+                });
+            }
+        };
         self.ask(&Message::Test {
             function: function.to_owned(),
             case: marks.case.map(ToOwned::to_owned),
@@ -643,6 +654,7 @@ impl Zygote {
                 .filter(|(check, _)| purba_fixtures::SUPPRESSIBLE.contains(check))
                 .map(|(check, _)| (*check).to_owned())
                 .collect(),
+            directory: directory.clone().into_os_string(),
         });
         let mut case = Case {
             function,
@@ -650,6 +662,7 @@ impl Zygote {
             reading: None,
             sent: Sent::nothing(Ok(0)),
             changed: Vec::new(),
+            directory: Some(directory),
         };
         self.until(|zygote, event| case.takes(zygote, event))
     }
@@ -687,6 +700,8 @@ struct Case<'a> {
     sent: Sent,
     /// Each stock that the undo of a process of the case left changed or unchecked.
     changed: Vec<Changed>,
+    /// The temporary directory of the process that runs now, until purba removes it.
+    directory: Option<PathBuf>,
 }
 
 impl Case<'_> {
@@ -719,10 +734,30 @@ impl Case<'_> {
         None
     }
 
+    /// Removes the temporary directory of the process that ran, and gives the line
+    /// of one that stays. The line ends the replays, unless the test suppresses it.
+    fn remove_directory(&mut self) -> Option<Line> {
+        const LEFT: &str = "temporary-directory-left";
+        let of = match self.reading {
+            Some(_) => directory::Of::Replay,
+            None => directory::Of::Case,
+        };
+        let words = directory::remove(&self.directory.take()?, of).err()?;
+        let suppressions = &self.marks.suppressions;
+        Some(Line {
+            check: Some(LEFT.to_owned()),
+            words,
+            rows: None,
+            charges: Step::Test,
+            ends_replays: !suppressions.iter().any(|(check, _)| *check == LEFT),
+        })
+    }
+
     /// Asks for the next replay that the outcome needs, now that the process that
     /// ran ended. Gives what the test gave when the outcome needs none.
     fn next(&mut self, zygote: &mut Zygote) -> Option<Gave> {
-        let sent = std::mem::replace(&mut self.sent, Sent::nothing(Ok(0)));
+        let mut sent = std::mem::replace(&mut self.sent, Sent::nothing(Ok(0)));
+        sent.lines.extend(self.remove_directory());
         let next = if let Some(reading) = self.reading.take() {
             let sent = with_row(sent, &reading.text, reading.reads);
             reading.gave(sent)
@@ -742,13 +777,23 @@ impl Case<'_> {
         };
         match next {
             Next::Read(reading) => {
+                let directory = match directory::make() {
+                    Ok(directory) => directory,
+                    Err(words) => {
+                        self.sent.refused = Some(words);
+                        self.reading = Some(reading);
+                        return self.next(zygote);
+                    }
+                };
                 zygote.ask(&Message::Replay {
                     function: self.function.to_owned(),
                     case: self.marks.case.map(ToOwned::to_owned),
                     index: reading.index,
                     reads: reading.reads,
                     met: interrupt::met(),
+                    directory: directory.clone().into_os_string(),
                 });
+                self.directory = Some(directory);
                 self.reading = Some(reading);
                 None
             }

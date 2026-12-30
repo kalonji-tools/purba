@@ -24,7 +24,7 @@ use crate::{Error, error, interrupt, whence};
 
 #[cfg(target_os = "linux")]
 pub use children::adopted;
-pub use children::{end as end_children, mark};
+pub use children::{alive as living_children, end as end_children, mark};
 pub use thread::{Hook, hook};
 
 /// A step of a case. [`Case::around`] runs one.
