@@ -3,6 +3,7 @@
 
 mod children;
 mod descriptors;
+mod filters;
 mod mappings;
 mod paths;
 mod thread;
@@ -29,8 +30,8 @@ pub use thread::{Hook, hook};
 /// A step of a case. [`Case::around`] runs one.
 #[derive(Clone, Copy)]
 pub enum CaseStep<'a, 'py> {
-    /// The build of the inputs.
-    Build,
+    /// The build of the inputs of the test whose `def` is at line `def`.
+    Build { def: usize },
     /// The call of `test`, whose first expectation is at the line `before`.
     Call {
         test: &'a Bound<'py, PyAny>,
@@ -90,10 +91,14 @@ impl<'py> Watch<'py> {
     /// # Errors
     ///
     /// The error of `act`, of `sys.monitoring`, or of the comparison of the
-    /// filters. A project error when `sys.monitoring` has no free id for the
+    /// warning filters. A project error when `sys.monitoring` has no free id for the
     /// watch, before the load or after it. Also one when the module replaced a
     /// hook or the filters, or when a line of it led to a warning that it does
     /// not suppress.
+    ///
+    /// # Panics
+    ///
+    /// Python lacks a function that the watch of the filters needs.
     pub fn load(
         &self,
         file: &Path,
@@ -103,17 +108,23 @@ impl<'py> Watch<'py> {
         let py = self.py;
         let alive = self.alive();
         let recorder = warning::recorder(py);
-        warning::show_every_warning(py);
-        thread::hold_filters(py);
+        filters::begin(py, &file.to_string_lossy()).expect("purba watches the warning filters");
         recorder.set(warning::Stage::Load(file.to_string_lossy().into_owned()));
         let (loaded, interrupted) = interrupt::starting(py, || {
             let loaded = paths::load(py, || {
                 let loaded = act()?;
-                if let Some(replaced) = thread::replaced(py).map_err(|err| error(&err))? {
+                if let Some(replaced) = thread::replaced(py) {
                     return Err(Error::project(format!(
                         "[hook-replaced] the module replaced {} as it loaded, and {}",
                         replaced.what(),
-                        replaced.rule()
+                        Replaced::RULE
+                    )));
+                }
+                if filters::load_ended(py).map_err(|err| error(&err))? {
+                    return Err(Error::project(format!(
+                        "[hook-replaced] the module replaced the warning filters as it loaded, \
+                         and {}",
+                        filters::RULE
                     )));
                 }
                 Ok(loaded)
@@ -262,10 +273,13 @@ impl Case<'_, '_> {
         let recorder = warning::recorder(py);
         let mut paths = None;
         match step {
-            CaseStep::Build => recorder.set(warning::Stage::Build),
+            CaseStep::Build { def } => {
+                filters::case(def);
+                recorder.set(warning::Stage::Build);
+            }
             CaseStep::Call { test, before } => {
-                thread::hold_filters(py);
                 let code = test.getattr("__code__").ok();
+                filters::runs(code.as_ref().map(|code| code.clone().unbind()));
                 recorder.set(warning::Stage::Call(
                     code.as_ref().map(|code| code.clone().unbind()),
                 ));
@@ -279,7 +293,12 @@ impl Case<'_, '_> {
         }
         let gave = act();
         if let Some(paths) = paths {
+            filters::runs(None);
             self.saw.borrow_mut().path = paths.finish(py);
+        }
+        let by_fixtures = matches!(step, CaseStep::Build { .. } | CaseStep::Undo);
+        if let Some(words) = filters::end_step(py, by_fixtures) {
+            self.keeps(vec![("hook-replaced", words)]);
         }
         if matches!(step, CaseStep::Undo) {
             self.saw.borrow_mut().warned = warning::said(self.watch.folders, &recorder.take());
@@ -287,14 +306,23 @@ impl Case<'_, '_> {
         gave
     }
 
+    /// Keeps `faults` as faults of the form of the case, each by the name of its
+    /// check, after those that it holds. The first fault of a case gives its line.
+    pub fn keeps(&self, faults: Vec<(&'static str, String)>) {
+        let faults = faults
+            .into_iter()
+            .map(|(check, words)| (check.to_owned(), words));
+        self.saw.borrow_mut().form.extend(faults);
+    }
+
     /// Whether the first interrupt landed since the case began.
     pub fn interrupted(&self) -> bool {
         self.interrupt.kept()
     }
 
-    /// Takes each fact that the watch saw of the case: the faults of the paths,
-    /// the words of each warning of the case, and those of the load that a
-    /// suppression let through. Each other fact is empty.
+    /// Takes each fact that the watch saw of the case: the faults of the form and of
+    /// the paths, the words of each warning of the case, and those of the load that
+    /// a suppression let through. Each other fact is empty.
     pub fn saw(&self) -> Facts {
         Facts {
             loaded: self.watch.warned_as_it_loaded.borrow().clone(),
@@ -307,7 +335,13 @@ impl Case<'_, '_> {
 /// warning of the build or of the undo names it, until fixtures calls the next one
 /// or the stage changes. The code of a class is the code of its `__init__`. An
 /// `__init__` that `dataclass` wrote has no line in a file, so its class gives no code.
-pub fn calls(py: Python<'_>, name: String, function: &Bound<'_, PyAny>) {
+/// An edit by hand of the warning filters names the function that fixtures called
+/// before.
+///
+/// # Errors
+///
+/// A signal handler raised, or Python could not compare the warning filters.
+pub fn calls(py: Python<'_>, name: String, function: &Bound<'_, PyAny>) -> PyResult<()> {
     let code = function
         .getattr("__code__")
         .or_else(|_| function.getattr("__init__")?.getattr("__code__"))
@@ -316,9 +350,28 @@ pub fn calls(py: Python<'_>, name: String, function: &Bound<'_, PyAny>) {
             code.getattr("co_filename")
                 .and_then(|file| file.extract::<String>())
                 .is_ok_and(|file| !file.starts_with('<'))
-        })
-        .map(Bound::unbind);
-    warning::recorder(py).calls(name, code);
+        });
+    filters::calls(py, code.as_ref())?;
+    warning::recorder(py).calls(name, code.map(Bound::unbind));
+    Ok(())
+}
+
+/// Says that the statement, the entry of a `with` or the reading at `line` of the
+/// test ended, and puts back the warning filters that a library changed in it. Gives
+/// the words of the first change of the filters that it refuses.
+///
+/// # Errors
+///
+/// A signal handler raised, or Python could not compare the warning filters.
+pub fn passed(py: Python<'_>, line: usize) -> PyResult<Option<String>> {
+    filters::passed(py, line)
+}
+
+/// Puts back the warning filters that a step of a replay changed, which no
+/// [`Case::around`] runs. No code of the tester runs here, so a raise of a signal
+/// handler ends nothing.
+pub fn put_filters_back(py: Python<'_>) {
+    drop(filters::put_back(py));
 }
 
 /// The line of `words` about a thread, which charges `step`.
@@ -343,6 +396,7 @@ static STARTED: Mutex<Held> = Mutex::new(Held {
 /// what it holds later. It also marks this process, as [`mark`] says.
 pub fn start() {
     mark(true);
+    filters::start();
     let now = Held::now();
     *STARTED.lock().unwrap_or_else(PoisonError::into_inner) = now;
 }
@@ -378,17 +432,11 @@ pub fn reached_expectation(py: Python<'_>) -> PyResult<bool> {
     shares(py)
 }
 
-/// Names the first that a case replaced of these: a hook of the process, the
-/// warning filters, and the events of the watch of the paths. A hook counts
-/// also when a fixture replaced it. The filters and the events count since the
-/// call began. Gives `None` when the case replaced none.
-///
-/// # Errors
-///
-/// A signal handler raised while Python compared the filters, or Python could
-/// not compare them.
-pub fn replaced(py: Python<'_>) -> PyResult<Option<Replaced>> {
-    Ok(thread::replaced(py)?.or_else(paths::replaced))
+/// Names the first that a case replaced of these: a hook of the process, and the
+/// events of the watch of the paths. A hook counts also when a fixture replaced it.
+/// The events count since the call began. Gives `None` when the case replaced none.
+pub fn replaced(py: Python<'_>) -> Option<Replaced> {
+    thread::replaced(py).or_else(paths::replaced)
 }
 
 /// What a process holds that each process it forks shares: its file

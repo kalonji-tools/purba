@@ -729,30 +729,14 @@ LINES
   [[ -z "${stderr}" ]]
 }
 
-@test "a test that changes the warning filters is refused, and so is a module that does" {
+@test "a module that changes the warning filters is refused" {
   cd "${BATS_TEST_TMPDIR:?set by bats}"
-  printf '%s\n' 'import warnings' '' '' 'def test_filter():' \
-    '    warnings.filterwarnings("ignore", category=DeprecationWarning)' '    assert 1 == 1' \
-    '' '' 'def test_record():' '    with warnings.catch_warnings(record=True) as seen:' \
-    '        warnings.warn("old", UserWarning)' '    assert len(seen) == 1' >test_filters.py
   printf '%s\n' 'import warnings' '' 'warnings.simplefilter("error")' '' '' \
     'def test_one():' '    assert 1 == 1' >test_load_filters.py
 
-  run -4 --separate-stderr purba test_filters.py
-
-  local kept='a test keeps the filters that the run began with'
-  diff -u - <(printf '%s\n' "${output}") <<LINES
-test_filters.py::test_filter project error: [hook-replaced] line 5 replaced the warning \
-filters, and ${kept}
-test_filters.py::test_record passed
-2 cases: 1 passed, 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q --random-seed 81
---random-seed 81 repeats any random values of this run
-LINES
-  [[ -z "${stderr}" ]] || false
-
   run -4 --separate-stderr purba test_load_filters.py
 
+  local kept='a test keeps the filters that the run began with'
   diff -u - <(printf '%s\n' "${output}") <<LINES
 test_load_filters.py project error: [hook-replaced] the module replaced the warning filters \
 as it loaded, and ${kept}
@@ -760,23 +744,6 @@ test_load_filters.py::test_one blocked: test_load_filters.py did not load
 1 case: 1 blocked; 1 project error
 rerun 1 blocked: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
-LINES
-  [[ -z "${stderr}" ]]
-}
-
-@test "a warning filter that a library adds as a fixture builds blocks no test" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
-  printf '%s\n' 'import warnings' '' '' 'def quiet():' \
-    '    warnings.simplefilter("ignore")' '    return 1' >library.py
-  printf '%s\n' 'from library import quiet' 'from purba import use' '' '' 'def made():' \
-    '    return quiet()' '' '' 'def test_one(n=use(made)):' '    got = n' \
-    '    assert got == 1' >test_quiet.py
-
-  run -0 --separate-stderr env PYTHONPATH="${PWD}" purba test_quiet.py
-
-  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
-test_quiet.py::test_one passed
-1 case: 1 passed
 LINES
   [[ -z "${stderr}" ]]
 }

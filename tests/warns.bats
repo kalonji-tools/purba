@@ -152,8 +152,9 @@ LINES
 
   local act='an assert ran in the act; one test checks one state; check this state in a test'
   diff -u - <(printf '%s\n' "${output}") <<LINES
-test_before_cleanup.py::test_filter_in_warns project error: [hook-replaced] line 23 \
-replaced the warning filters, and a test keeps the filters that the run began with
+test_before_cleanup.py::test_filter_in_warns project error: [hook-replaced] line 24 reaches \
+line 10 of retire, which replaced the warning filters, and a test keeps the filters that the \
+run began with
     ⚠ suppressed [assert-before-expectation] line 24: ${act} of its own
       reason: the act checks what retire gives
 1 case: 1 blocked; 1 project error; 1 suppressed

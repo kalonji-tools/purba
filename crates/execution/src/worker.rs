@@ -439,6 +439,10 @@ impl Ends for Forks {
             Verdict::Refused => REFUSED,
         })
     }
+
+    fn passed(&self, py: Python<'_>, line: usize) -> PyResult<Option<String>> {
+        watch::passed(py, line)
+    }
 }
 
 impl Readers for Forks {
@@ -449,7 +453,7 @@ impl Readers for Forks {
         Ok(read(py, later))
     }
 
-    fn replaced(&self, py: Python<'_>) -> PyResult<Option<Replaced>> {
+    fn replaced(&self, py: Python<'_>) -> Option<Replaced> {
         watch::replaced(py)
     }
 }
@@ -578,8 +582,9 @@ impl Replays {
             frame: Box::new(|err: &PyErr| whence::of(py, &folders, err, None)),
             kept: Box::new(interrupt::kept_now),
             // No warning of a replay counts.
-            calls: Box::new(|_, _| ()),
+            calls: Box::new(|_, _| Ok(())),
         };
+        watch::put_filters_back(py);
         stocks.undo(py, true, &undoing)
     }
 }
@@ -603,6 +608,10 @@ impl Ends for Replays {
             exit(0)
         }
         READERS.end(reached)
+    }
+
+    fn passed(&self, py: Python<'_>, line: usize) -> PyResult<Option<String>> {
+        watch::passed(py, line)
     }
 }
 
@@ -829,21 +838,23 @@ impl<'py> Worker<'py> {
             ControlFlow::Continue(found) => found,
             ControlFlow::Break(given) => return given,
         };
-        let built = case.around(CaseStep::Build, || {
-            self.build(case, &test, named, blocked, suppressed)
-        });
+        let tested = loaded.test(function);
+        let step = CaseStep::Build {
+            def: tested.def().unwrap_or_default(),
+        };
+        let built = case.around(step, || self.build(case, &test, named, blocked, suppressed));
         let (inputs, stocks) = match built {
             ControlFlow::Continue(built) => built,
             ControlFlow::Break(given) => return given,
         };
-        let tested = loaded.test(function);
+        case.keeps(inputs.suppressed);
         let call = CaseStep::Call {
             test: &test,
             before: tested.first_expectation().unwrap_or(usize::MAX),
         };
         let mut landed = false;
         let watched = case.around(call, || {
-            loaded.watch(&READERS, || {
+            let mut watched = loaded.watch(&READERS, || {
                 let (called, inside) = interrupt::starting(py, || {
                     std::panic::catch_unwind(AssertUnwindSafe(|| {
                         purba_kit::tester(py, || test.call(&inputs.args, Some(&inputs.kwargs)))
@@ -851,13 +862,15 @@ impl<'py> Worker<'py> {
                 });
                 landed = inside;
                 Ok(called)
-            })
+            });
+            case.keeps(std::mem::take(&mut watched.form));
+            watched
         });
         let Watched {
             result,
             mark,
             readings,
-            form,
+            form: _,
             raised,
             swallowed,
             missed,
@@ -894,14 +907,7 @@ impl<'py> Worker<'py> {
         let expectations = expectations(in_order, shown, lost, alone, replay, |index| {
             tested.text(index).to_owned()
         });
-        let owned = |faults: Vec<(&'static str, String)>| {
-            faults
-                .into_iter()
-                .map(|(check, words)| (check.to_owned(), words))
-                .collect()
-        };
         let facts = Facts {
-            form: owned(inputs.suppressed.into_iter().chain(form).collect()),
             called,
             with,
             mark: mark.map(|(assert, held)| (assert.to_owned(), held)),
@@ -1033,6 +1039,7 @@ impl<'py> Worker<'py> {
                 purba_fixtures::inputs(&test, case, &[], &purba_fixtures::SUPPRESSIBLE, &undoing);
             REPLAYS.keep(&test, stocks, self.folders);
             let inputs = built?;
+            watch::put_filters_back(py);
             // A fixture can catch the interrupt.
             if !interrupt::came(py) {
                 drop(loaded.replay(&REPLAYS, index, reads, || {

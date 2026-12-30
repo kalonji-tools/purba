@@ -1153,9 +1153,7 @@ fn an_act_that_changes_the_warning_filters_is_refused_and_one_that_keeps_them_ru
         results(test_filters, &["test_kept", "test_filter", "test_caught"]),
         [Ok(Kind::Passed), replaced(4), replaced(9)],
         "catch_warnings with no filter keeps them; a filter that the act adds is refused, also \
-         inside catch_warnings, which puts the filters back before the first expectation. \
-         purba does not put a refused case's filters back, since each case runs in a \
-         process of its own"
+         inside catch_warnings, which puts the filters back before the first expectation"
     );
 }
 

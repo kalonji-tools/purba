@@ -4,8 +4,10 @@
 
 use std::sync::{Mutex, OnceLock, PoisonError};
 
-use pyo3::exceptions::{PyAssertionError, PyLookupError};
-use pyo3::types::{PyAnyMethods, PyDict, PyDictMethods, PyString, PyType, PyTypeMethods};
+use pyo3::exceptions::{PyAssertionError, PyLookupError, PyWarning};
+use pyo3::types::{
+    PyAnyMethods, PyDict, PyDictMethods, PyList, PyListMethods, PyString, PyType, PyTypeMethods,
+};
 use pyo3::{Bound, Py, PyAny, PyResult, PyTypeInfo, Python, pyclass, pyfunction, pymethods};
 
 use crate::refused;
@@ -31,7 +33,7 @@ pub fn piece(class: &Bound<'_, PyType>) -> Option<&'static str> {
 }
 
 /// The warning filters that each open `warns` set, the innermost last.
-static OWNED: Mutex<Vec<Py<PyAny>>> = Mutex::new(Vec::new());
+static OWNED: Mutex<Vec<Py<PyList>>> = Mutex::new(Vec::new());
 
 /// The warning filters that apply now.
 ///
@@ -58,20 +60,59 @@ pub fn filters(py: Python<'_>) -> PyResult<Bound<'_, PyAny>> {
     }
 }
 
-/// Whether `filters` are those that the innermost open `warns` set inside its
-/// block, which differ from the filters that a case began with.
-///
-/// # Errors
-///
-/// Python could not compare the two.
-pub fn set_by_warns(filters: &Bound<'_, PyAny>) -> PyResult<bool> {
-    let py = filters.py();
-    let owned = OWNED
+/// The filters that the innermost open `warns` set inside its block, or `None`
+/// when no `warns` is open.
+#[must_use]
+pub fn owned(py: Python<'_>) -> Option<Py<PyList>> {
+    OWNED
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
         .last()
-        .map(|owned| owned.clone_ref(py));
-    owned.map_or(Ok(false), |owned| filters.eq(owned.bind(py)))
+        .map(|owned| owned.clone_ref(py))
+}
+
+/// Makes the filters that apply now equal to `to`. It writes into their list, so
+/// each `catch_warnings` that is open still puts back its own.
+///
+/// # Errors
+///
+/// The error of [`filters`], or a signal handler raised.
+pub fn set_filters(py: Python<'_>, to: &Bound<'_, PyList>) -> PyResult<()> {
+    match filters(py)?.cast_into::<PyList>() {
+        // Another thread can change the length between a call for it and the write.
+        Ok(held) => held.set_slice(0, usize::MAX, to)?,
+        // An edit by hand can leave what is no list.
+        Err(_) => py
+            .import("warnings")?
+            .setattr("filters", to.get_slice(0, to.len()))?,
+    }
+    mutated(py)
+}
+
+/// Puts the filter `always` first, as `simplefilter("always")` does. It calls no
+/// function that adds a filter, since execution watches who calls those.
+///
+/// # Errors
+///
+/// The error of [`filters`], or a signal handler raised.
+fn show_every_warning(py: Python<'_>) -> PyResult<()> {
+    let always = (
+        "always",
+        py.None(),
+        py.get_type::<PyWarning>(),
+        py.None(),
+        0,
+    );
+    filters(py)?.call_method1("insert", (0, always))?;
+    mutated(py)
+}
+
+/// Tells Python that a list of filters changed, so that it asks the filters again
+/// about each warning that it showed.
+fn mutated(py: Python<'_>) -> PyResult<()> {
+    py.import("warnings")?
+        .call_method0("_filters_mutated")
+        .map(drop)
 }
 
 /// What a piece caught, for the checks after its `with`.
@@ -259,8 +300,9 @@ impl Warns {
         record.set_item("record", true)?;
         let catcher = warnings.call_method("catch_warnings", (), Some(&record))?;
         let seen = catcher.call_method0("__enter__")?;
-        warnings.call_method1("simplefilter", ("always",))?;
-        let owned = filters(py)?.call_method0("copy")?.unbind();
+        show_every_warning(py)?;
+        let owned = filters(py)?.cast_into::<PyList>()?;
+        let owned = owned.get_slice(0, owned.len()).unbind();
         OWNED
             .lock()
             .unwrap_or_else(PoisonError::into_inner)

@@ -262,58 +262,12 @@ pub fn taken(py: Python<'_>) -> Option<&'static Py<Hook>> {
     HOOK.get(py).map(|taken| &taken.hook)
 }
 
-/// Names what the process replaced: the first place of `threading.excepthook`
-/// and `sys.unraisablehook` that holds anything but the hook, which
-/// [`hooks_replaced`] puts back, or else the warning filters, when they differ
-/// from those last held, or hold them in another order. Gives `None` otherwise.
-///
-/// # Errors
-///
-/// A signal handler raised while Python compared the filters, or Python could
-/// not compare them.
-pub fn replaced(py: Python<'_>) -> PyResult<Option<Replaced>> {
-    if let Some(hook) = hooks_replaced(py) {
-        return Ok(Some(Replaced::Hook(hook)));
-    }
-    Ok(filters_differ(py)?.then_some(Replaced::Filters))
-}
-
-/// The warning filters that a call or a load began with: a copy of
-/// `warnings.filters`.
-static FILTERS: Mutex<Option<Py<PyAny>>> = Mutex::new(None);
-
-/// Holds a copy of `warnings.filters`, which [`replaced`] compares with the
-/// filters it finds.
-pub fn hold_filters(py: Python<'_>) {
-    let held = purba_kit::filters(py)
-        .and_then(|filters| filters.call_method0("copy"))
-        .ok()
-        .map(Bound::unbind);
-    *FILTERS.lock().unwrap_or_else(PoisonError::into_inner) = held;
-}
-
-/// Whether `warnings.filters` differs from the filters held, by a filter or by
-/// their order. No filters held is no difference, and neither are the filters
-/// that an open `warns` set.
-fn filters_differ(py: Python<'_>) -> PyResult<bool> {
-    let held = FILTERS
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .as_ref()
-        .map(|held| held.clone_ref(py));
-    let Some(held) = held else {
-        return Ok(false);
-    };
-    let filters = purba_kit::filters(py)?;
-    Ok(!filters.eq(held.bind(py))? && !purba_kit::set_by_warns(&filters)?)
-}
-
 /// Puts the hook back in each place of `threading.excepthook` and
 /// `sys.unraisablehook` that holds anything else, and names the first such
 /// place. Gives `None` when both hold the hook, or before the hook takes them.
 /// It asks which object each place holds, and never `==`, which can run the
 /// tester's code.
-fn hooks_replaced(py: Python<'_>) -> Option<&'static str> {
+pub fn replaced(py: Python<'_>) -> Option<Replaced> {
     let Taken {
         hook,
         unraisable,
@@ -337,5 +291,5 @@ fn hooks_replaced(py: Python<'_>) -> Option<&'static str> {
         drop(sys.setattr("unraisablehook", unraisable));
         first.get_or_insert("sys.unraisablehook");
     }
-    first
+    first.map(Replaced::Hook)
 }

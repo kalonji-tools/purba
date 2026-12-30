@@ -266,15 +266,3 @@ pub fn recorder(py: Python<'_>) -> &'static Recorder {
         .expect("the recorder takes the place of warnings._showwarnmsg_impl")
         .get()
 }
-
-/// Puts the filter `always` first, so that each warning shows whatever
-/// filters `PYTHONWARNINGS` or `-W` set.
-///
-/// # Panics
-///
-/// Python holds no module `warnings`, or its `simplefilter` raised.
-pub fn show_every_warning(py: Python<'_>) {
-    py.import("warnings")
-        .and_then(|warnings| warnings.call_method1("simplefilter", ("always",)))
-        .expect("warnings.simplefilter puts the filter always first");
-}

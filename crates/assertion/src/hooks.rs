@@ -14,7 +14,7 @@ use crate::frame::{
     frame, in_cleanup, in_the_act, place, raised_in_the_act, ran_in_the_act, reach,
 };
 use crate::judge::{class_of, judge};
-use crate::readers::{Alone, Ends, Reached, Readers, Stop, Verdict};
+use crate::readers::{Alone, Ends, Reached, Readers, Replaced, Stop, Verdict};
 use crate::rewrite::{Body, Expectation, Mark};
 use crate::{MISSED, RAN, READ};
 
@@ -291,6 +291,22 @@ impl Read {
                 self.expectations.len()
             ))
         })
+    }
+
+    /// Says that the step of the test at `line` ended, and records the first change
+    /// of the warning filters that the process then refuses as the fault of the form.
+    ///
+    /// # Errors
+    ///
+    /// A signal handler raised in it, or Python could not compare the warning
+    /// filters. The raise belongs to the test.
+    fn passed(&self, py: Python<'_>, line: usize) -> PyResult<()> {
+        let ends = self.state().ends;
+        let _off = DebuggerOff::new(py);
+        if let Some(words) = ends.map_or(Ok(None), |ends| ends.passed(py, line))? {
+            self.fault("hook-replaced", words);
+        }
+        Ok(())
     }
 
     /// Whether a case runs, and has not reached its first expectation.
@@ -630,7 +646,7 @@ impl Read {
         {
             self.state().readings.shown.push((index, shown));
         }
-        Ok(())
+        self.passed(value.py(), self.known(index)?.line)
     }
 
     /// Records the `try` at `index` as missed: its one statement did not raise.
@@ -654,41 +670,34 @@ impl Read {
     ///
     /// # Errors
     ///
-    /// A signal handler raised in it, or Python could not compare the warning
-    /// filters. The raise belongs to the test.
+    /// The error of [`Self::passed`].
     fn step(&self, py: Python<'_>, line: usize) -> PyResult<()> {
         self.after_a_piece(line);
-        self.kept(py, line)
+        self.kept(py, line);
+        self.passed(py, line)
     }
 
     /// Records what the case replaced before its first expectation as the fault
     /// of the form, at `line`, and the process puts back a hook that it replaced.
-    ///
-    /// # Errors
-    ///
-    /// A signal handler raised in it, or Python could not compare the warning
-    /// filters.
-    fn kept(&self, py: Python<'_>, line: usize) -> PyResult<()> {
+    fn kept(&self, py: Python<'_>, line: usize) {
         let readers = {
             let state = self.state();
             if state.started {
-                return Ok(());
+                return;
             }
             state.readers
         };
         let _off = DebuggerOff::new(py);
-        let replaced = readers.map_or(Ok(None), |readers| readers.replaced(py))?;
-        if let Some(replaced) = replaced {
+        if let Some(replaced) = readers.and_then(|readers| readers.replaced(py)) {
             self.fault(
                 "hook-replaced",
                 format!(
                     "line {line} replaced {}, and {}",
                     replaced.what(),
-                    replaced.rule()
+                    Replaced::RULE
                 ),
             );
         }
-        Ok(())
     }
 
     /// Records a fault of the form when the statement at `line` runs after a
@@ -871,6 +880,17 @@ impl With {
             .enter
             .call1(py, (&self.manager,))
             .map_err(|err| self.keep(py, err, "entry"))?;
+        if let Err(err) = self.read.get().passed(py, self.line) {
+            // Python cleans up no `with` whose entry raises, and the manager entered.
+            let value = err.value(py);
+            self.exit
+                .call1(
+                    py,
+                    (&self.manager, value.get_type(), value, err.traceback(py)),
+                )
+                .map_err(|err| self.keep(py, err, "cleanup"))?;
+            return Err(err);
+        }
         if self.piece.is_some() {
             self.read.get().state().in_pieces += 1;
         }
@@ -895,7 +915,8 @@ impl With {
             }
             // No step follows a statement that raises, or an assert, inside a
             // piece, and its cleanup puts back the filters that it set.
-            kept = read.kept(py, self.line);
+            read.kept(py, self.line);
+            kept = read.passed(py, self.line);
         }
         let left = self.exit.call1(py, (&self.manager, kind, value, traceback));
         // The cleanup ran, so a raise of a signal handler can now end the case.
@@ -939,6 +960,10 @@ impl With {
                     piece: self.piece.is_some(),
                 });
             }
+        }
+        // No step follows a `with`. A raise that goes on ends the case instead.
+        if value.is_none() || swallowed {
+            read.passed(py, self.line)?;
         }
         Ok(result)
     }

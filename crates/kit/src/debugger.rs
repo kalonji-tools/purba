@@ -8,7 +8,7 @@
 use pyo3::sync::PyOnceLock;
 use pyo3::types::{PyAnyMethods, PyDict, PyTuple};
 use pyo3::{Bound, Py, PyAny, PyResult, Python, pyfunction, wrap_pyfunction};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 
 /// `sys.monitoring.DEBUGGER_ID`.
 const DEBUGGER: u8 = 0;
@@ -94,6 +94,9 @@ impl Watching {
 thread_local! {
     /// What is off now on this thread.
     static OFF: RefCell<Watching> = RefCell::default();
+    /// Whether [`tester`] runs the tester's code now on this thread, and that code
+    /// is not inside a call into purba.
+    static TESTER: Cell<bool> = const { Cell::new(false) };
 }
 
 fn turn_off(py: Python<'_>) {
@@ -110,27 +113,38 @@ fn turn_on(py: Python<'_>) {
 /// Keeps the debugger off while it lives, for a call from the tester's code
 /// into purba.
 #[must_use]
-pub struct DebuggerOff<'py>(Python<'py>);
+pub struct DebuggerOff<'py> {
+    py: Python<'py>,
+    tester: bool,
+}
 
 impl<'py> DebuggerOff<'py> {
     pub fn new(py: Python<'py>) -> Self {
         turn_off(py);
-        Self(py)
+        Self {
+            py,
+            tester: TESTER.replace(false),
+        }
     }
 }
 
 impl Drop for DebuggerOff<'_> {
     fn drop(&mut self) {
-        turn_on(self.0);
+        TESTER.set(self.tester);
+        turn_on(self.py);
     }
 }
 
 /// The inverse of [`DebuggerOff`], for a call from purba into the tester's code.
-struct DebuggerOn<'py>(Python<'py>);
+struct DebuggerOn<'py> {
+    py: Python<'py>,
+    tester: bool,
+}
 
 impl Drop for DebuggerOn<'_> {
     fn drop(&mut self) {
-        turn_off(self.0);
+        turn_off(self.py);
+        TESTER.set(self.tester);
     }
 }
 
@@ -139,8 +153,17 @@ pub fn tester<R>(py: Python<'_>, code: impl FnOnce() -> R) -> R {
     // The first call keeps Python's own functions before the tester's code runs.
     drop(functions(py));
     turn_on(py);
-    let _on = DebuggerOn(py);
+    let _on = DebuggerOn {
+        py,
+        tester: TESTER.replace(true),
+    };
     code()
+}
+
+/// Whether the tester's code runs now on this thread, and is in no call into purba.
+#[must_use]
+pub fn runs_tester() -> bool {
+    TESTER.get()
 }
 
 /// Forgets the debugger, which is off now, and makes `breakpoint()` do nothing
