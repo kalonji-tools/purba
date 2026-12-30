@@ -135,6 +135,17 @@ random.py seed elsewhere
 SEEN
 }
 
+@test "a debugger sees a module that the test imports, and nothing of purba" {
+  run -0 --separate-stderr purba test_imports.py
+
+  # What Python runs to import a module differs from one Python to the next.
+  run -0 grep -v '^<frozen ' seen
+  diff -u - <(printf '%s\n' "${output}") <<'SEEN'
+late.py <module> in the case
+late.py value in the case
+SEEN
+}
+
 @test "a debugger that each load starts sees the case, and no replay" {
   run -0 --separate-stderr purba test_reload.py
 

@@ -295,6 +295,10 @@ impl purba_assertion::Ends for NoReader {
     fn end(&self, _reached: &purba_assertion::Reached<'_, '_>) -> ! {
         unreachable!("no process is a reader")
     }
+
+    fn passed(&self, _py: pyo3::Python<'_>, _line: usize) -> pyo3::PyResult<Option<String>> {
+        Ok(None)
+    }
 }
 
 impl purba_assertion::Readers for NoReader {

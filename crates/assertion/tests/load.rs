@@ -665,6 +665,10 @@ impl Ends for NoReader {
     fn end(&self, _reached: &Reached<'_, '_>) -> ! {
         unreachable!("no process is a reader")
     }
+
+    fn passed(&self, _py: Python<'_>, _line: usize) -> PyResult<Option<String>> {
+        Ok(None)
+    }
 }
 
 impl Readers for NoReader {
@@ -681,6 +685,10 @@ static FAILING: Failing = Failing;
 impl Ends for Failing {
     fn end(&self, _reached: &Reached<'_, '_>) -> ! {
         unreachable!("no process is a reader")
+    }
+
+    fn passed(&self, _py: Python<'_>, _line: usize) -> PyResult<Option<String>> {
+        Ok(None)
     }
 }
 
@@ -765,6 +773,10 @@ static REFUSING: Refusing = Refusing;
 impl Ends for Refusing {
     fn end(&self, _reached: &Reached<'_, '_>) -> ! {
         unreachable!("no process is a reader")
+    }
+
+    fn passed(&self, _py: Python<'_>, _line: usize) -> PyResult<Option<String>> {
+        Ok(None)
     }
 }
 
@@ -1491,6 +1503,10 @@ impl Ends for Ending {
     fn end(&self, reached: &Reached<'_, '_>) -> ! {
         panic!("the reader ends with {:?}", reached.verdict())
     }
+
+    fn passed(&self, _py: Python<'_>, _line: usize) -> PyResult<Option<String>> {
+        Ok(None)
+    }
 }
 
 #[test]
@@ -1930,6 +1946,10 @@ impl Ends for Telling {
             Reached::Raises(err) => panic!("raises {:?}", err.map(ToString::to_string)),
             _ => panic!("{:?}", reached.verdict()),
         }
+    }
+
+    fn passed(&self, _py: Python<'_>, _line: usize) -> PyResult<Option<String>> {
+        Ok(None)
     }
 }
 
@@ -2823,6 +2843,10 @@ impl Ends for Replacing {
     fn end(&self, _reached: &Reached<'_, '_>) -> ! {
         unreachable!("no process is a reader")
     }
+
+    fn passed(&self, _py: Python<'_>, _line: usize) -> PyResult<Option<String>> {
+        Ok(None)
+    }
 }
 
 impl Readers for Replacing {
@@ -2830,8 +2854,8 @@ impl Readers for Replacing {
         Ok(Alone::Replay)
     }
 
-    fn replaced(&self, _py: Python<'_>) -> PyResult<Option<Replaced>> {
-        Ok(Some(Replaced::Hook("sys.excepthook")))
+    fn replaced(&self, _py: Python<'_>) -> Option<Replaced> {
+        Some(Replaced::Hook("sys.excepthook"))
     }
 }
 

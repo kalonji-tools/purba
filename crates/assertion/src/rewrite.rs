@@ -61,11 +61,12 @@ pub struct Expectation {
     pub(crate) test: Range<usize>,
 }
 
-/// A test of the rewrite: its name, the indexes of its expectations, and each
-/// `try` of it, in source order.
+/// A test of the rewrite: its name, the line of its `def`, the indexes of its
+/// expectations, and each `try` of it, in source order.
 #[derive(Clone, Debug)]
 pub struct Tested {
     pub(crate) name: String,
+    pub(crate) def: usize,
     pub(crate) expectations: Range<usize>,
     pub(crate) tries: Vec<Try>,
 }
@@ -474,6 +475,7 @@ pub fn rewrite(facts: &Facts<'_>, tests: &[&str]) -> Rewrite {
         }
         tested.push(Tested {
             name: written.function.name.to_string(),
+            def: line(written.function.name.start()),
             expectations: range,
             tries,
         });

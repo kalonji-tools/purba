@@ -29,6 +29,12 @@ pub struct LoadedTest<'l> {
 }
 
 impl LoadedTest<'_> {
+    /// The line of its `def`, or `None` when it is no test of the rewrite.
+    #[must_use]
+    pub fn def(&self) -> Option<usize> {
+        self.tested.map(|tested| tested.def)
+    }
+
     /// The line of its first expectation, when it states one.
     #[must_use]
     pub fn first_expectation(&self) -> Option<usize> {

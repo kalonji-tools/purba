@@ -2791,6 +2791,22 @@ LINES
   [[ ! -e "ran on" ]]
 }
 
+@test "a raise of the test's own signal handler as a with begins still ends its manager" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  struck SIGUSR1
+  printf '%s\n' 'import signal' 'from pathlib import Path' 'from struck import strike' \
+    'def late(*_):' '    raise TimeoutError("late")' \
+    'class Gate:' '    def __enter__(self):' '        strike()' \
+    '    def __exit__(self, *_):' '        Path("closed").touch()' \
+    'def test_one():' '    signal.signal(signal.SIGUSR1, late)' '    with Gate():' \
+    '        got = 1' '    assert got == 1' >test_gate.py
+
+  PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_gate.py 0 none
+
+  [[ "${output}" == *'test_gate.py::test_one raised: TimeoutError: late'* ]] || false
+  [[ -e closed ]]
+}
+
 @test "a Ctrl-C that lands while purba lists the threads stops the test" {
   cd "${BATS_TEST_TMPDIR:?set by bats}"
   printf '%s\n' 'import signal' 'import threading' 'from pathlib import Path' \

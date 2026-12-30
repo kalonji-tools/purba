@@ -73,10 +73,20 @@ impl Reached<'_, '_> {
     }
 }
 
-/// How a process that reads one expectation ends: a reader, or a replay.
+/// How a process that reads one expectation ends: a reader, or a replay. Also what
+/// it does after each step of the test.
 pub trait Ends: Sync {
     /// Ends the process, with what it `reached`.
     fn end(&self, reached: &Reached<'_, '_>) -> !;
+
+    /// Says that the statement, the entry of a `with` or the reading at `line`
+    /// ended. Gives the words of the first change of the warning filters that it
+    /// refuses since the last such call.
+    ///
+    /// # Errors
+    ///
+    /// A signal handler raised, or Python could not compare the warning filters.
+    fn passed(&self, py: Python<'_>, line: usize) -> PyResult<Option<String>>;
 }
 
 /// What the expectations and the steps of one case need from the process that
@@ -89,6 +99,10 @@ pub trait Ends: Sync {
 /// impl purba_assertion::Ends for Clean {
 ///     fn end(&self, _reached: &purba_assertion::Reached<'_, '_>) -> ! {
 ///         std::process::exit(0)
+///     }
+///
+///     fn passed(&self, _: pyo3::Python<'_>, _: usize) -> pyo3::PyResult<Option<String>> {
+///         Ok(None)
 ///     }
 /// }
 ///
@@ -110,45 +124,32 @@ pub trait Readers: Ends {
     fn alone(&self, py: Python<'_>, later: Range<usize>) -> PyResult<Alone>;
 
     /// Names what the case replaced: a hook of the process, which it puts back,
-    /// the warning filters, or the events of the watch of the paths. Gives
-    /// `None` when the case replaced none.
-    ///
-    /// # Errors
-    ///
-    /// Python could not compare the warning filters, or a signal handler raised as
-    /// it compared them.
-    fn replaced(&self, _py: Python<'_>) -> PyResult<Option<Replaced>> {
-        Ok(None)
+    /// or the events of the watch of the paths. Gives `None` when the case
+    /// replaced none.
+    fn replaced(&self, _py: Python<'_>) -> Option<Replaced> {
+        None
     }
 }
 
 /// What a case or a module replaced that a test keeps: the first hook of the
-/// process that it replaced, by its name, the warning filters, or the events
-/// that the watch of the paths set.
+/// process that it replaced, by its name, or the events that the watch of the
+/// paths set.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Replaced {
     Hook(&'static str),
-    Filters,
     Events,
 }
 
 impl Replaced {
+    /// The rule that a replacement breaks.
+    pub const RULE: &'static str = "a test keeps purba's hooks";
+
     /// The name of what was replaced.
     #[must_use]
     pub const fn what(self) -> &'static str {
         match self {
             Self::Hook(name) => name,
-            Self::Filters => "the warning filters",
             Self::Events => "the events of sys.monitoring that purba watches with",
-        }
-    }
-
-    /// The rule that a replacement breaks.
-    #[must_use]
-    pub const fn rule(self) -> &'static str {
-        match self {
-            Self::Hook(_) | Self::Events => "a test keeps purba's hooks",
-            Self::Filters => "a test keeps the filters that the run began with",
         }
     }
 }
