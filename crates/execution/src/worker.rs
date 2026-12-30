@@ -11,6 +11,8 @@ use std::panic::AssertUnwindSafe;
 use std::path::PathBuf;
 use std::sync::{Mutex, PoisonError};
 
+mod seeds;
+
 use pyo3::exceptions::PyAssertionError;
 use pyo3::types::PyAnyMethods;
 use pyo3::{Bound, Py, PyAny, PyErr, PyResult, Python};
@@ -44,7 +46,7 @@ pub fn zygote(
     let spare = frames_out.try_clone().map(File::from);
     let payload = std::panic::catch_unwind(AssertUnwindSafe(|| {
         live_as_zygote(
-            Worker::new(purba.py, purba.hook, &purba.folders),
+            Worker::new(purba.py, purba.hook, &purba.folders, purba.seed),
             module,
             load,
             File::from(tests_in),
@@ -69,9 +71,16 @@ fn live_as_zygote(
 ) -> ! {
     let py = worker.py;
     call_atexit(py, "_clear");
+    // Python can keep a descriptor of `/dev/urandom` as it imports `random`:
+    // https://github.com/python/cpython/blob/v3.14.4/Python/bootstrap_hash.c#L329-L354
+    // So this comes before the watch lists what the zygote holds. An error comes
+    // again in the load of the module, which hands it on.
+    drop(worker.seed_load(module));
     if load {
         watch::start();
-        let result = catch("execution", || worker.load(module));
+        let result = catch("execution", || {
+            worker.load(module, || send(&mut frames, &Message::Starts))
+        });
         let failed = result.is_err();
         send(
             &mut frames,
@@ -224,7 +233,7 @@ fn live_as_child(
     };
     let result = catch("execution", || {
         if children.loads {
-            worker.load(children.module)?;
+            worker.load(children.module, || ())?;
             // The load in the first zygote already handed on the errors of these
             // threads.
             drop(worker.watch.lines());
@@ -235,6 +244,14 @@ fn live_as_child(
             met.interrupted = true;
             return Ok(());
         }
+        seeds::case(
+            py,
+            worker.seed,
+            children.module.path.as_path(),
+            function,
+            named,
+        )
+        .map_err(|err| error(&err))?;
         match way {
             Way::Test => {
                 let (gathered, own, step) = worker.gather(function, named, blocked, suppressed);
@@ -573,6 +590,7 @@ struct Worker<'py> {
     loaded: Option<Loaded<'py>>,
     path: Option<PathBuf>,
     folders: &'py whence::Folders,
+    seed: u32,
     watch: Watch<'py>,
     undone: RefCell<purba_fixtures::Undone>,
 }
@@ -584,17 +602,20 @@ type Given = (Result<Option<Facts>, Error>, bool);
 
 impl<'py> Worker<'py> {
     /// A worker that has loaded nothing. Its watch charges each thread through
-    /// `hook`. It reads each module under the root of `folders`.
+    /// `hook`. It reads each module under the root of `folders`. `seed` is the
+    /// seed of the run.
     const fn new(
         py: Python<'py>,
         hook: &'static Py<watch::Hook>,
         folders: &'py whence::Folders,
+        seed: u32,
     ) -> Self {
         Self {
             py,
             loaded: None,
             path: None,
             folders,
+            seed,
             watch: Watch::new(py, hook, folders),
             undone: RefCell::new(purba_fixtures::Undone {
                 errors: Vec::new(),
@@ -628,22 +649,25 @@ impl<'py> Worker<'py> {
     }
 
     /// Loads `module`, the one module of its process, and keeps it, or keeps
-    /// no module when its load fails. When the first interrupt landed in the
-    /// load, it gives no project error, and keeps no module.
+    /// no module when its load fails. It calls `starts` just before the code of
+    /// the module runs. When the first interrupt landed in the load, it gives no
+    /// project error, and keeps no module.
     ///
     /// # Errors
     ///
     /// The load raised, or the watch refused it. An internal error when the
     /// module caught a panic and the panic hook noted it. A later call names the
     /// module that did not load.
-    fn load(&mut self, module: &Module) -> Result<(), Error> {
+    fn load(&mut self, module: &Module, starts: impl FnOnce()) -> Result<(), Error> {
         let read = module.path.at(&self.folders.root);
         self.path = Some(read.clone());
+        self.seed_load(module)?;
         let py = self.py;
         let (own, met) = self
             .watch
             .load(&read, module.suppressing_load_warnings, || {
-                purba_assertion::load_shown(py, &read, module.path.as_path(), &module.rewrite)
+                let shown = module.path.as_path();
+                purba_assertion::load_shown(py, &read, shown, &module.rewrite, starts)
                     .map_err(|err| error(&err))
             });
         self.loaded = match step::decide(own, met)? {
@@ -651,6 +675,17 @@ impl<'py> Worker<'py> {
             Gives::Interrupted => None,
         };
         Ok(())
+    }
+
+    /// Seeds each generator for the load of `module`.
+    ///
+    /// # Errors
+    ///
+    /// Python has no `random` with the functions that purba replaces.
+    fn seed_load(&self, module: &Module) -> Result<(), Error> {
+        let path = module.path.as_path();
+        let file = module.path.at(&self.folders.root);
+        seeds::load(self.py, self.seed, path, &file).map_err(|err| error(&err))
     }
 
     /// The module that `load` loaded.

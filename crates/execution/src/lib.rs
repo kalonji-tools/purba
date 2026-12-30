@@ -10,6 +10,7 @@ mod interrupt;
 mod outcome;
 mod process;
 mod run;
+mod seed;
 mod step;
 mod watch;
 mod whence;
@@ -21,8 +22,10 @@ use std::path::Path;
 use purba_assertion::Rewrite;
 use purba_config::FromRoot;
 use purba_errors::{Error, ErrorKind, Kind, Outcome, Quote, Suppressed, Warning, panic};
-use pyo3::{Py, PyErr, Python};
+use pyo3::types::PyAnyMethods;
+use pyo3::{Py, PyErr, PyResult, Python};
 pub use run::{Handed, Test, hand};
+pub use seed::{NO_RANDOM_SEED, RANDOM_SEED};
 
 /// A module that [`hand`] loads.
 pub struct Module {
@@ -85,27 +88,34 @@ pub struct Purba<'py> {
     py: Python<'py>,
     hook: &'static Py<watch::Hook>,
     folders: whence::Folders,
+    seed: u32,
 }
 
 /// Gives `work` purba's process for as long as it runs.
 ///
 /// The path of each module starts at `root`, and so does the path in the line
 /// of each raise. A relative file name in that line resolves against
-/// `folder`, the folder that the run started in.
+/// `folder`, the folder that the run started in. `seed` is the seed of the run.
 ///
 /// Before `work`, it hooks `threading.excepthook` and `sys.unraisablehook`,
 /// for the life of the process. So each run imports `threading`. Each zygote
-/// inherits both.
+/// inherits both. It also makes one callback of `ctypes`, where Python has it.
 ///
 /// # Panics
 ///
 /// The hook could not take the place of `threading.excepthook` or
 /// `sys.unraisablehook`.
-pub fn attach<R>(root: &Path, folder: &Path, work: impl for<'py> FnOnce(&Purba<'py>) -> R) -> R {
+pub fn attach<R>(
+    root: &Path,
+    folder: &Path,
+    seed: u32,
+    work: impl for<'py> FnOnce(&Purba<'py>) -> R,
+) -> R {
     Python::initialize();
     Python::attach(|py| {
         let hook = watch::hook(py)
             .expect("the hook takes the place of threading.excepthook and sys.unraisablehook");
+        drop(call_back(py));
         work(&Purba {
             py,
             hook,
@@ -113,8 +123,24 @@ pub fn attach<R>(root: &Path, folder: &Path, work: impl for<'py> FnOnce(&Purba<'
                 root: root.to_path_buf(),
                 run: folder.to_path_buf(),
             },
+            seed,
         })
     })
+}
+
+/// Makes one callback of `ctypes`. For the first one, libffi can open a file on
+/// Linux, and keep it open:
+/// <https://github.com/libffi/libffi/blob/v3.5.2/src/tramp.c#L207-L250>
+/// On macOS, it can map a page that each child shares:
+/// <https://github.com/libffi/libffi/blob/v3.5.2/src/closures.c#L236-L238>
+/// So each zygote holds that file or that page before its module loads.
+fn call_back(py: Python<'_>) -> PyResult<()> {
+    let prototype = py
+        .import("ctypes")?
+        .getattr("CFUNCTYPE")?
+        .call1((py.None(),))?;
+    prototype.call1((py.import("builtins")?.getattr("int")?,))?;
+    Ok(())
 }
 
 /// The checks that execution sees, of those that a suppression turns into a

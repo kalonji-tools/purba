@@ -26,7 +26,8 @@ test_twice.py::test_suppressed passed
       reason: the second def replaces a draft
 test_twice.py::test_once passed
 5 cases: 2 passed, 3 blocked; 3 project errors; 1 suppressed
-rerun 3 blocked: purba @.purba/failed.q
+rerun 3 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }

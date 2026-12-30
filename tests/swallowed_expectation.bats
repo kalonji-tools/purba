@@ -54,7 +54,8 @@ test_lost.py::test_alone failed
       the with at line 77 swallowed it
 test_lost.py::test_nothing_raises passed
 9 cases: 1 passed, 8 failed
-rerun 8 failed: purba @.purba/failed.q
+rerun 8 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -86,7 +87,8 @@ test_order.py::test_nested failed
       raised in lend() at test_order.py:9
       the with at line 22 swallowed it
 2 cases: 2 failed
-rerun 2 failed: purba @.purba/failed.q
+rerun 2 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -114,7 +116,8 @@ test_words.py::test_no_place failed
       raised KeyError: 'coffee'
       the with at line 35 swallowed it
 3 cases: 3 failed
-rerun 3 failed: purba @.purba/failed.q
+rerun 3 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -145,7 +148,8 @@ test_suppressed.py::test_suppressed failed
     ⚠ suppressed [swallowed-raise] the with at line 11 swallowed a raise, and line 13 did not run
       reason: the library may be closed
 1 case: 1 failed; 1 suppressed
-rerun 1 failed: purba @.purba/failed.q
+rerun 1 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -161,7 +165,8 @@ LINES
 test_act.py::test_act project error: [assert-before-expectation] line 10: ${act}
 test_act.py::test_before_a_second_with project error: [assert-before-expectation] line 18: ${act}
 2 cases: 2 blocked; 2 project errors
-rerun 2 blocked: purba @.purba/failed.q
+rerun 2 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -178,7 +183,8 @@ test_signal.py::test_signal failed
       raised in late() at test_signal.py:7
       the with at line 27 swallowed it
 1 case: 1 failed
-rerun 1 failed: purba @.purba/failed.q
+rerun 1 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -199,7 +205,8 @@ test_readings.py::test_by_replay failed
       raised in lend() at test_readings.py:6
       the with at line 19 swallowed it
 2 cases: 2 failed
-rerun 2 failed: purba @.purba/failed.q
+rerun 2 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -216,7 +223,8 @@ LINES
 test_reached.py::test_helper ${refused} line 16 reaches line 11 of check, ${act}
 test_reached.py::test_helper_in_a_piece ${refused} line 23 reaches line 11 of check, ${act}
 2 cases: 2 blocked; 2 project errors
-rerun 2 blocked: purba @.purba/failed.q
+rerun 2 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -236,7 +244,8 @@ test_shapes.py::test_suppressed passed
     ⚠ suppressed [assert-before-expectation] line 30: ${act}
       reason: the act checks the library
 3 cases: 1 passed, 2 blocked; 2 project errors; 1 suppressed
-rerun 2 blocked: purba @.purba/failed.q
+rerun 2 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -303,7 +312,8 @@ test_loud.py::test_loud failed
       raised in lend() at test_loud.py:12
       the with at line 16 swallowed it
 1 case: 1 failed
-rerun 1 failed: purba @.purba/failed.q
+rerun 1 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == *'UserWarning: the text of Loud ran'* ]]
 }
@@ -342,7 +352,8 @@ the lines before the first expectation take one path
 test_cleanup.py::test_a_raises_that_failed failed
     the raises at line 73 expects KeyError matching 'cleanup', and the statement did not raise it
 6 cases: 1 failed, 5 blocked; 5 project errors
-rerun 1 failed, 5 blocked: purba @.purba/failed.q
+rerun 1 failed, 5 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -421,7 +432,8 @@ test_replaced.py::test_the_same_raise_again failed
       raised inside the generator shelf() at test_replaced.py:10
       the with at line 116 swallowed it
 8 cases: 8 failed
-rerun 8 failed: purba @.purba/failed.q
+rerun 8 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -440,7 +452,8 @@ test_replaced_act.py::test_two_cleanups ${refused} 41 reaches line 17 of check, 
 test_replaced_act.py::test_no_with_swallowed_it failed
     the cleanup of the with at line 47 raised KeyError: 'cleanup'
 4 cases: 1 failed, 3 blocked; 3 project errors
-rerun 1 failed, 3 blocked: purba @.purba/failed.q
+rerun 1 failed, 3 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }

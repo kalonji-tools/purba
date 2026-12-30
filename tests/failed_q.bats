@@ -50,7 +50,8 @@ tests/test_a.py::test_sub failed
       expected  2
       reading   1
 2 cases: 1 passed, 1 failed
-rerun 1 failed: purba @.purba/failed.q
+rerun 1 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
 
@@ -62,7 +63,8 @@ tests/test_a.py::test_sub failed
       expected  2
       reading   1
 1 case: 1 failed
-rerun 1 failed: purba @.purba/failed.q
+rerun 1 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -82,7 +84,8 @@ tests/test_a.py::test_sub failed
       expected  2
       reading   1
 2 cases: 1 passed, 1 failed; 1 project error
-rerun 1 failed: purba @.purba/failed.q
+rerun 1 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
 
@@ -94,7 +97,8 @@ tests/test_a.py::test_sub failed
       expected  2
       reading   1
 1 case: 1 failed
-rerun 1 failed: purba @.purba/failed.q
+rerun 1 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -121,7 +125,8 @@ tests/test_dot.py::test_a·b failed
       expected  2
       reading   1
 2 cases: 2 failed
-rerun 2 failed: purba @.purba/failed.q
+rerun 2 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -147,7 +152,8 @@ tests/test_a.py::test_sub failed
       expected  2
       reading   1
 2 cases: 1 failed, 1 blocked; 1 project error
-rerun 1 failed, 1 blocked: purba @.purba/failed.q
+rerun 1 failed, 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -158,15 +164,16 @@ LINES
 
   run -1 --separate-stderr purba
 
-  [[ "${lines[${#lines[@]} - 2]}" == "${count}" ]] || false
-  [[ "${lines[${#lines[@]} - 1]}" == 'rerun 1 failed, 1 blocked: purba @.purba/failed.q' ]] || false
+  local rerun='rerun 1 failed, 1 blocked: purba @.purba/failed.q --random-seed 81'
+  [[ "${lines[${#lines[@]} - 3]}" == "${count}" ]] || false
+  [[ "${lines[${#lines[@]} - 2]}" == "${rerun}" ]] || false
 
   run -1 --separate-stderr purba @.purba/failed.q
 
   [[ "${output}" != *test_add* ]] || false
   [[ "${output}" == *'tests/test_b.py::test_one blocked: tests/test_b.py did not load'* ]] || false
-  [[ "${lines[${#lines[@]} - 2]}" == '2 cases: 1 failed, 1 blocked; 1 project error' ]] || false
-  [[ "${lines[${#lines[@]} - 1]}" == 'rerun 1 failed, 1 blocked: purba @.purba/failed.q' ]]
+  [[ "${lines[${#lines[@]} - 3]}" == '2 cases: 1 failed, 1 blocked; 1 project error' ]] || false
+  [[ "${lines[${#lines[@]} - 2]}" == "${rerun}" ]]
 }
 
 @test "from tests/, the line names the file from the root, and the rerun reads it there" {
@@ -174,12 +181,13 @@ LINES
 
   run -1 --separate-stderr purba
 
-  [[ "${lines[${#lines[@]} - 1]}" == 'rerun 1 failed: purba @.purba/failed.q' ]] || false
+  local rerun='rerun 1 failed: purba @.purba/failed.q --random-seed 81'
+  [[ "${lines[${#lines[@]} - 2]}" == "${rerun}" ]] || false
 
   run -1 --separate-stderr purba @.purba/failed.q
 
   [[ "${lines[0]}" == 'tests/test_a.py::test_sub failed' ]] || false
-  [[ "${lines[${#lines[@]} - 2]}" == '1 case: 1 failed' ]]
+  [[ "${lines[${#lines[@]} - 3]}" == '1 case: 1 failed' ]]
 }
 
 @test "a run with no failure removes .purba/failed.q, and the rerun then cannot read it" {
@@ -222,6 +230,8 @@ tests/test_a.py::test_sub failed
     assert 2 - 1 == 2
       expected  2
       reading   1
+rerun: purba --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == 'purba: invocation error: cannot write .purba/failed.q: '* ]]
 }

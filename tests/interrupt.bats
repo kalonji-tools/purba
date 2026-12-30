@@ -148,6 +148,8 @@ setup() {
   diff -u - <(printf '%s\n' "${output}") <<LINES
 test_gap.py::test_one raised: Exception: ${XS}
 2 cases: 1 raised, 1 unreached
+rerun: purba test_gap.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
   [[ ! -e two ]]
@@ -163,6 +165,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES
 test_last.py::test_one raised: Exception: ${XS}
 1 case: 1 raised
+rerun: purba test_last.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]]
 }
@@ -180,6 +184,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_str.py::test_one raised: Slow: slow
 2 cases: 1 raised, 1 unreached
+rerun: purba test_str.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
   [[ ! -e two ]]
@@ -197,6 +203,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_text.py::test_text raised: Slow: the rows are tea, milk
 2 cases: 1 raised, 1 unreached
+rerun: purba test_text.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
   [[ -e rows.txt && ! -s rows.txt ]]
@@ -216,6 +224,8 @@ LINES
 test_call.py::test_one passed
 test_call.py::test_two interrupted
 3 cases: 1 passed, 1 interrupted, 1 unreached
+rerun: purba test_call.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
   [[ -e finally ]] || false
@@ -235,6 +245,8 @@ LINES
 test_unreached.py::test_one interrupted
 test_unreached.py project error: line 6 suppresses foreign-decorator, which test_two does not break
 2 cases: 1 interrupted, 1 unreached; 1 project error
+rerun: purba test_unreached.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]]
 }
@@ -253,6 +265,8 @@ LINES
 test_call.py::test_one passed
 test_call.py::test_two interrupted
 3 cases: 1 passed, 1 interrupted, 1 unreached
+rerun: purba test_call.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
   [[ -e finally ]] || false
@@ -277,6 +291,8 @@ LINES
 test_lookup.py::test_one passed
 test_lookup.py::test_two interrupted
 3 cases: 1 passed, 1 interrupted, 1 unreached
+rerun: purba test_lookup.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
   [[ ! -e two ]] || false
@@ -299,6 +315,8 @@ LINES
 test_fixture.py::test_one passed
 test_fixture.py::test_two interrupted
 3 cases: 1 passed, 1 interrupted, 1 unreached
+rerun: purba test_fixture.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
   [[ -e finally ]] || false
@@ -322,6 +340,8 @@ LINES
 test_caught.py::test_one passed
 test_caught.py::test_two interrupted
 3 cases: 1 passed, 1 interrupted, 1 unreached
+rerun: purba test_caught.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
   [[ -e caught ]] || false
@@ -344,6 +364,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_replay_build.py::test_one interrupted
 1 case: 1 interrupted
+rerun: purba test_replay_build.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
   [[ -e built ]] || false
@@ -369,6 +391,8 @@ test_stopped_call.py::test_stopped project error: ${changed}
     expected  []
     reading   ['a']
 1 case: 1 interrupted; 1 project error
+rerun: purba test_stopped_call.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
   diff -u - log.txt <<'LINES'
@@ -393,6 +417,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_stopped_build.py::test_stopped interrupted
 1 case: 1 interrupted
+rerun: purba test_stopped_build.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
   diff -u - log.txt <<'LINES'
@@ -416,6 +442,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_stopped_undo.py::test_stopped interrupted
 1 case: 1 interrupted
+rerun: purba test_stopped_undo.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
   diff -u - log.txt <<'LINES'
@@ -435,6 +463,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_stopped_discard.py::test_stopped interrupted
 1 case: 1 interrupted
+rerun: purba test_stopped_discard.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
   diff -u - log.txt <<'LINES'
@@ -454,6 +484,8 @@ test_stopped_then_raised.py::test_stopped interrupted
 test_stopped_then_raised.py::test_stopped project error: Breaks.restore raised KeyboardInterrupt:
     raised in restore() at stocks.py:139
 1 case: 1 interrupted; 1 project error
+rerun: purba test_stopped_then_raised.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
   diff -u - log.txt <<'LINES'
@@ -474,6 +506,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_stopped_replay.py::test_stopped interrupted
 1 case: 1 interrupted
+rerun: purba test_stopped_replay.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
   diff -u - log.txt <<'LINES'
@@ -519,6 +553,8 @@ late() {
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_running.py::test_one interrupted
 2 cases: 1 interrupted, 1 unreached
+rerun: purba test_running.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
   [[ -e finally && ! -e two ]]
@@ -544,9 +580,11 @@ LINES
   beside reader test_late.py 0 forwarded
   wait
 
-  diff -u - load/out <<<'1 case: 1 unreached'
+  local rerun=$'rerun: purba test_late.py --random-seed 81\n'
+  rerun+='--random-seed 81 repeats any random values of this run'
+  diff -u - load/out <<<$'1 case: 1 unreached\n'"${rerun}"
   diff -u - load/err <<<"${SIGINT_LINE}"$'\npurba ended by SIGINT'
-  diff -u - reader/out <<<$'test_late.py::test_one interrupted\n1 case: 1 interrupted'
+  diff -u - reader/out <<<$'test_late.py::test_one interrupted\n1 case: 1 interrupted\n'"${rerun}"
   diff -u - reader/err <<<"${SIGINT_LINE}"$'\npurba ended by SIGINT'
   [[ -e load/finally && -e reader/finally && -e reader/alone-2 ]]
 }
@@ -560,7 +598,11 @@ LINES
 
   run -0 --separate-stderr interrupt test_load.py 0
 
-  [[ "${output}" == '2 cases: 2 unreached' ]] || false
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+2 cases: 2 unreached
+rerun: purba test_load.py --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]]
 }
 
@@ -576,7 +618,11 @@ LINES
 
   PYTHONPATH=. run -0 --separate-stderr interrupt test_load_serves.py 0
 
-  [[ "${output}" == '1 case: 1 unreached' ]] || false
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+1 case: 1 unreached
+rerun: purba test_load_serves.py --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
   left_ended
 }
@@ -589,7 +635,11 @@ LINES
 
   run -0 --separate-stderr interrupt test_load_exits.py 0
 
-  [[ "${output}" == '1 case: 1 unreached' ]] || false
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+1 case: 1 unreached
+rerun: purba test_load_exits.py --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]]
 }
 
@@ -604,7 +654,8 @@ LINES
 test_bare.py::test_one raised: KeyboardInterrupt:
 test_bare.py::test_two passed
 2 cases: 1 passed, 1 raised
-rerun 1 raised: purba @.purba/failed.q
+rerun 1 raised: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -623,7 +674,8 @@ LINES
 test_self.py::test_one raised: its process died by SIG${name}
 test_self.py::test_two passed
 2 cases: 1 passed, 1 raised
-rerun 1 raised: purba @.purba/failed.q
+rerun 1 raised: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
     [[ -z "${stderr}" ]] || false
   done
@@ -642,13 +694,14 @@ LINES
 test_load_self.py project error: its process died by SIG${name}
 test_load_self.py::test_one blocked: test_load_self.py did not load
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
     [[ -z "${stderr}" ]] || false
   done
 }
 
-@test "an interrupted run leaves .purba/failed.q as it was, and names no rerun" {
+@test "an interrupted run leaves .purba/failed.q as it was, and names the typed command" {
   cd "${BATS_TEST_TMPDIR:?set by bats}"
   mkdir .purba
   printf '%s\n' 'test_old.py::test_old' >.purba/failed.q
@@ -665,10 +718,60 @@ test_kept.py::test_one failed
       reading   1
 test_kept.py::test_two interrupted
 2 cases: 1 failed, 1 interrupted
+rerun: purba test_kept.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
   run -0 cat .purba/failed.q
   [[ "${output}" == 'test_old.py::test_old' ]]
+}
+
+@test "after a Ctrl-C in a rerun with no seed, purba takes the seed of each run" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  unset PURBA_RANDOM_SEED
+  printf '%s\n' 'def test_one():' '    assert 1 == 2' >test_again.py
+  run -1 purba --random-seed 81
+  printf '%s\n' 'import time' 'from pathlib import Path' \
+    'def test_one():' '    Path("marker").touch()' '    time.sleep(3)' '    assert 1 == 2' \
+    >slow
+  cp slow test_again.py
+
+  run -0 --separate-stderr interrupt @.purba/failed.q 0 alone
+
+  local again='rerun: purba @.purba/failed.q --random-seed ' printed taken
+  printed="${lines[${#lines[@]} - 2]}"
+  [[ "${printed}" == "${again}"* ]] || false
+  printf '%s\n' 'def test_one():' '    assert 1 == 2' >test_again.py
+  cp -R .purba kept
+  for taken in 81 "${printed#"${again}"}"; do
+    rm -r .purba
+    cp -R kept .purba
+    run -1 purba @.purba/failed.q --random-seed "${taken}"
+    [[ "${output}" == *'1 case: 1 failed'* ]] || false
+  done
+
+  # A file with no seed takes each one, so a Ctrl-C there writes none.
+  rm .purba/failed.seed marker
+  cp slow test_again.py
+  run -0 --separate-stderr interrupt @.purba/failed.q 0 alone
+  [[ "${lines[${#lines[@]} - 2]}" == "${again}"* ]] || false
+  [[ ! -e .purba/failed.seed ]]
+}
+
+@test "a Ctrl-C in a run that is no rerun adds no seed to the failures of another run" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'def test_one():' '    assert 1 == 2' >test_first.py
+  run -1 env PURBA_RANDOM_SEED=81 purba
+  printf '%s\n' 'import time' 'from pathlib import Path' \
+    'def test_one():' '    Path("marker").touch()' '    time.sleep(3)' >test_slow.py
+
+  export PURBA_RANDOM_SEED=97
+  run -0 --separate-stderr interrupt test_slow.py 0 alone
+  [[ "${lines[${#lines[@]} - 2]}" == 'rerun: purba test_slow.py --random-seed 97' ]] || false
+
+  run -3 --separate-stderr purba @.purba/failed.q
+  [[ "${stderr}" == *'with --random-seed 81, not 97: '* ]] || false
+  run -1 env PURBA_RANDOM_SEED=81 purba @.purba/failed.q
 }
 
 @test "a Ctrl-C that ends a test by SIGINT makes it interrupted, and purba dies after the count" {
@@ -685,6 +788,8 @@ LINES
 test_dfl.py::test_one passed
 test_dfl.py::test_two interrupted
 3 cases: 1 passed, 1 interrupted, 1 unreached
+rerun: purba test_dfl.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]]
 }
@@ -698,7 +803,11 @@ LINES
 
   run -0 --separate-stderr interrupt test_dfl_load.py 0
 
-  [[ "${output}" == '1 case: 1 unreached' ]] || false
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+1 case: 1 unreached
+rerun: purba test_dfl_load.py --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]]
 }
 
@@ -715,6 +824,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_replay.py::test_one interrupted
 1 case: 1 interrupted
+rerun: purba test_replay.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]]
 }
@@ -738,6 +849,8 @@ test_replay.py::test_one interrupted
     ⚠ suppressed [swallowed-raise] the with at line 14 swallowed a raise, and line 16 did not run
       reason: the act once swallowed a raise
 1 case: 1 interrupted; 1 suppressed
+rerun: purba test_replay.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]]
 }
@@ -752,7 +865,12 @@ LINES
 
   run -143 --separate-stderr purba test_dies.py
 
-  [[ "${output}" == $'test_dies.py::test_one interrupted\n1 case: 1 interrupted' ]] || false
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_dies.py::test_one interrupted
+1 case: 1 interrupted
+rerun: purba test_dies.py --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
   [[ ! -e ended ]] || false
 }
 
@@ -776,6 +894,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_ends.py::test_one interrupted
 2 cases: 1 interrupted, 1 unreached
+rerun: purba test_ends.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
   [[ ! -e two ]] || false
@@ -787,7 +907,8 @@ LINES
 test_ends.py::test_one project error: the module's process died by SIGKILL
 test_ends.py::test_two blocked: the module's process died by SIGKILL
 2 cases: 2 blocked; 1 project error
-rerun 2 blocked: purba @.purba/failed.q
+rerun 2 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == 'purba exited 4' ]]
 }
@@ -824,6 +945,8 @@ LINES
 test_handler.py::test_one passed
 test_handler.py::test_two interrupted
 3 cases: 1 passed, 1 interrupted, 1 unreached
+rerun: purba test_handler.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
   [[ ! -e three ]]
@@ -841,6 +964,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_module_handler.py::test_one interrupted
 2 cases: 1 interrupted, 1 unreached
+rerun: purba test_module_handler.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
   [[ ! -e two ]]
@@ -859,6 +984,8 @@ LINES
 test_below.py::test_one passed
 test_below.py::test_two interrupted
 3 cases: 1 passed, 1 interrupted, 1 unreached
+rerun: purba test_below.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
   [[ ! -e three ]]
@@ -879,6 +1006,8 @@ LINES
 test_ignore_below.py::test_one passed
 test_ignore_below.py::test_two interrupted
 3 cases: 1 passed, 1 interrupted, 1 unreached
+rerun: purba test_ignore_below.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
   [[ ! -e three ]]
@@ -911,6 +1040,8 @@ test_siginterrupt.py::test_two interrupted
 test_siginterrupt.py::test_two project error: [process-left-alive] \
 the case left a process alive (…), which is ended
 3 cases: 1 passed, 1 interrupted, 1 unreached; 1 project error
+rerun: purba test_siginterrupt.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
   [[ ! -e wrote ]] || false
@@ -931,6 +1062,8 @@ LINES
 test_mask.py::test_one passed
 test_mask.py::test_two interrupted
 3 cases: 1 passed, 1 interrupted, 1 unreached
+rerun: purba test_mask.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
   [[ ! -e three ]]
@@ -948,6 +1081,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_module_mask.py::test_one interrupted
 2 cases: 1 interrupted, 1 unreached
+rerun: purba test_module_mask.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
   [[ ! -e two ]]
@@ -984,6 +1119,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_unmasked.py::test_one interrupted
 2 cases: 1 interrupted, 1 unreached
+rerun: purba test_unmasked.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
   [[ ! -e two ]]
@@ -1007,6 +1144,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_replay.py::test_one interrupted
 2 cases: 1 interrupted, 1 unreached
+rerun: purba test_replay.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
   [[ ! -e two ]]
@@ -1029,6 +1168,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_reload.py::test_one interrupted
 2 cases: 1 interrupted, 1 unreached
+rerun: purba test_reload.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
   [[ ! -e two ]]
@@ -1050,7 +1191,8 @@ LINES
 test_unmasked_dfl.py::test_one raised: its process died by SIG${name}
 test_unmasked_dfl.py::test_two passed
 2 cases: 1 passed, 1 raised
-rerun 1 raised: purba @.purba/failed.q
+rerun 1 raised: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
     [[ "${stderr}" == 'purba exited 4' ]] || false
   done
@@ -1072,7 +1214,8 @@ LINES
 test_load_unmasked_dfl.py project error: its process died by SIG${name}
 test_load_unmasked_dfl.py::test_one blocked: test_load_unmasked_dfl.py did not load
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
     [[ "${stderr}" == 'purba exited 4' ]] || false
   done
@@ -1091,6 +1234,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_held_own.py::test_one passed
 2 cases: 1 passed, 1 unreached
+rerun: purba test_held_own.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
   [[ ! -e two ]]
@@ -1120,6 +1265,8 @@ line 9 patches _signal.signal, ${argument}; line 10 patches _signal.getsignal, $
       reason: each mock only blocks the call it replaces
 test_patched.py::test_two interrupted
 3 cases: 1 passed, 1 interrupted, 1 unreached; 2 suppressed
+rerun: purba test_patched.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
   [[ ! -e three ]]
@@ -1141,7 +1288,12 @@ LINES
   for module in test_passes test_fails test_exits; do
     rm -f marker
     run -0 --separate-stderr interrupt "${module}.py" 0
-    [[ "${output}" == "${module}.py::test_one interrupted"$'\n1 case: 1 interrupted' ]] || false
+    diff -u - <(printf '%s\n' "${output}") <<LINES || false
+${module}.py::test_one interrupted
+1 case: 1 interrupted
+rerun: purba ${module}.py --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
     [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
   done
 }
@@ -1213,7 +1365,8 @@ LINES
 test_ignored_dfl.py::test_one raised: its process died by SIGINT
 test_ignored_dfl.py::test_two passed
 2 cases: 1 passed, 1 raised
-rerun 1 raised: purba @.purba/failed.q
+rerun 1 raised: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == 'purba exited 4' ]]
 }
@@ -1231,7 +1384,8 @@ LINES
 test_load_ignored_dfl.py project error: its process died by SIGINT
 test_load_ignored_dfl.py::test_one blocked: test_load_ignored_dfl.py did not load
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == 'purba exited 4' ]]
 }
@@ -1248,6 +1402,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_held.py::test_one passed
 2 cases: 1 passed, 1 unreached
+rerun: purba test_held.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
   [[ ! -e two ]]
@@ -1268,6 +1424,8 @@ LINES
 test_term.py::test_one passed
 test_term.py::test_two interrupted
 3 cases: 1 passed, 1 interrupted, 1 unreached
+rerun: purba test_term.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
     local ended="purba ended by SIG${name}"
     [[ "${stderr}" == "purba: interrupt: SIG${name}${SECOND}"$'\n'"${ended}" ]] || false
@@ -1290,6 +1448,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_closed.py::test_one interrupted
 2 cases: 1 interrupted, 1 unreached
+rerun: purba test_closed.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "purba: interrupt: SIGHUP${SECOND}"$'\npurba ended by SIGHUP' ]] || false
   [[ -e finally ]] || false
@@ -1396,6 +1556,8 @@ LINES
   diff -u - during/out <<'LINES'
 test_host.py::test_one interrupted
 1 case: 1 interrupted
+rerun: purba test_host.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 its own alarm
 the program goes on
 exit 129
@@ -1432,6 +1594,8 @@ test_first.py::test_one passed
 1 case: 1 passed
 test_second.py::test_one interrupted
 1 case: 1 interrupted
+rerun: purba test_second.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -e finally ]]
 }
@@ -1584,6 +1748,8 @@ test_leaves.py::test_one interrupted
 test_leaves.py::test_one project error: [process-left-alive] \
 the case left a process alive (pid N: sleep 20), which is ended
 2 cases: 1 interrupted, 1 unreached; 1 project error
+rerun: purba test_leaves.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
     local ended="purba ended by SIG${name}"
     [[ "${stderr}" == "purba: interrupt: SIG${name}${SECOND}"$'\n'"${ended}" ]] || false
@@ -1609,6 +1775,8 @@ test_leaves.py::test_one passed
 test_leaves.py::test_one project error: [process-left-alive] \
 the case left a process alive (…), which is ended
 2 cases: 1 passed, 1 unreached; 1 project error
+rerun: purba test_leaves.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
   left_ended || false
@@ -1663,6 +1831,8 @@ slow() {
     diff -u - out <<'LINES'
 test_alone.py::test_one interrupted
 2 cases: 1 interrupted, 1 unreached
+rerun: purba test_alone.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
     diff -u - err <<LINES
 purba: interrupt: SIG${name#*-}${SECOND}
@@ -1698,6 +1868,8 @@ LINES
     diff -u - "${name}/out" <<'LINES'
 test_goes_on.py::test_one interrupted
 1 case: 1 interrupted
+rerun: purba test_goes_on.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
     [[ -e "${name}/caught" && ! -e "${name}/alone-3" ]] || false
   done
@@ -1739,6 +1911,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_own_alone.py::test_one passed
 2 cases: 1 passed, 1 unreached
+rerun: purba test_own_alone.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
   [[ ! -e two ]] || false
@@ -1791,6 +1965,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_waiting.py::test_one interrupted
 2 cases: 1 interrupted, 1 unreached
+rerun: purba test_waiting.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr##*$'\n'}" =~ ^purba\ ended\ by\ SIG(INT|TERM)$ ]]
 }
@@ -1807,6 +1983,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_thread.py::test_one passed
 1 case: 1 passed
+rerun: purba test_thread.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr%%$'\n'*}" == "${SIGINT_LINE}" ]] || false
   [[ "${stderr##*$'\n'}" == 'purba ended by SIGINT' ]] || false
@@ -1826,6 +2004,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_worker.py::test_one passed
 1 case: 1 passed
+rerun: purba test_worker.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
   [[ ! -e thread ]]
@@ -1849,6 +2029,8 @@ test_thread_error.py::test_one passed
 test_thread_error.py::test_two interrupted
 test_thread_error.py::test_two project error: thread T raised ValueError: late
 3 cases: 1 passed, 1 interrupted, 1 unreached; 1 project error
+rerun: purba test_thread_error.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ $'\n'"${stderr}" == *$'\n'"${SIGINT_LINE}"$'\n'* ]] || false
   [[ "${stderr##*$'\n'}" == 'purba ended by SIGINT' ]] || false
@@ -1866,6 +2048,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_atexit.py::test_one passed
 1 case: 1 passed
+rerun: purba test_atexit.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
   [[ -e finally ]]
@@ -1969,6 +2153,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_fork.py::test_one interrupted
 2 cases: 1 interrupted, 1 unreached
+rerun: purba test_fork.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ ! -e ended ]] || false
 }
@@ -1988,6 +2174,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_fork.py::test_one interrupted
 2 cases: 1 interrupted, 1 unreached
+rerun: purba test_fork.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ ! -e ended ]] || false
 }
@@ -2008,6 +2196,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_fork.py::test_one interrupted
 1 case: 1 interrupted
+rerun: purba test_fork.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -e 'ended False' ]] || false
   [[ ! -e 'ended True' ]] || false
@@ -2027,6 +2217,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_join.py::test_one passed
 2 cases: 1 passed, 1 unreached
+rerun: purba test_join.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
 }
@@ -2054,6 +2246,8 @@ own_handler() {
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_own.py::test_one passed
 2 cases: 1 passed, 1 unreached
+rerun: purba test_own.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
 }
 
@@ -2066,6 +2260,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_own.py::test_one passed
 2 cases: 1 passed, 1 unreached
+rerun: purba test_own.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
 }
 
@@ -2079,6 +2275,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_own.py::test_one passed
 2 cases: 1 passed, 1 unreached
+rerun: purba test_own.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
 }
 
@@ -2102,6 +2300,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_own.py::test_one passed
 2 cases: 1 passed, 1 unreached
+rerun: purba test_own.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -e 'built True' ]] || false
 }
@@ -2123,6 +2323,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_fork.py::test_one interrupted
 1 case: 1 interrupted
+rerun: purba test_fork.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -e 'ended False' ]] || false
   [[ ! -e 'ended True' ]] || false
@@ -2139,7 +2341,9 @@ LINES
 
   PYTHONPATH="${PWD}" run -143 --separate-stderr purba test_load.py
 
-  [[ "${output}" == '1 case: 1 unreached' ]] || false
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+1 case: 1 unreached
+LINES
   [[ ! -e loaded ]] || false
 }
 
@@ -2180,6 +2384,8 @@ test_inner.py::test_one passed
 1 case: 1 passed
 test_outer.py::test_one interrupted
 1 case: 1 interrupted
+rerun: purba test_outer.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -e finished ]] || false
 }
@@ -2207,6 +2413,66 @@ def strike(module: types.ModuleType, struck: str, *, armed: str = ".") -> None:
 PY
 }
 
+@test "a Ctrl-C that lands as purba starts again ends purba, and no test runs" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  # Where it is set, purba does not start again.
+  unset PYTHONHASHSEED
+  printf '%s\n' 'from pathlib import Path' 'Path("loaded").touch()' \
+    'def test_one():' '    assert 1 == 1' >test_load.py
+  # purba calls each of these before it replaces its process. Python's `raise_signal`
+  # raises in the call. C's `kill` does not, and a signal that Python keeps is lost at
+  # `execve`.
+  cat >sitecustomize.py <<'PY'
+import ctypes
+import os
+import signal
+from functools import partial
+
+KILL = partial(ctypes.CDLL(None).kill, os.getpid(), int(signal.SIGINT))
+# `execve` also gets a list, which `ctypes` cannot pass without a type.
+KILL_AT_EXECVE = ctypes.CDLL(None).kill
+KILL_AT_EXECVE.argtypes = [ctypes.c_int] * 2 + [ctypes.py_object] * 3
+STEP = os.environ.pop("STEP", None)
+# `bats --jobs` ignores the signal, and Python then sets no signal handler.
+signal.signal(signal.SIGINT, signal.default_int_handler)
+
+
+class Variables(dict):
+    __setitem__ = staticmethod(KILL)
+
+
+def struck(call):
+    def strike(*args):
+        signal.raise_signal(signal.SIGINT)
+        return call(*args)
+
+    return strike
+
+
+if STEP == "environ":
+    os.environ.pop = struck(os.environ.pop)
+elif STEP == "samefile":
+    os.path.samefile = struck(os.path.samefile)
+elif STEP == "variables":
+    os.environ.copy = lambda: Variables(os.environ)
+elif STEP == "execve":
+    os.execve = partial(KILL_AT_EXECVE, os.getpid(), signal.SIGINT)
+elif STEP == "no second start":
+    # Python still keeps the signal as purba sets its own signal handler.
+    os.environ["PYTHONHASHSEED"] = "0"
+    os.environ.pop = KILL
+PY
+
+  local step
+  for step in environ samefile variables execve 'no second start'; do
+    echo "the step: ${step}"
+    STEP="${step}" PYTHONPATH="${PWD}" run -130 --separate-stderr purba test_load.py
+    [[ -z "${output}" ]] || false
+    [[ "${stderr}" != *'purba: interrupt'* ]] || false
+    [[ ! -e loaded ]] || false
+  done
+}
+
 @test "an interrupt that lands as purba prepares a load stops the load" {
   cd "${BATS_TEST_TMPDIR:?set by bats}"
   # purba calls `warnings.simplefilter` in the zygote just before it runs the module.
@@ -2220,8 +2486,31 @@ PY
 
   PYTHONPATH="${PWD}" run -143 --separate-stderr purba test_load.py
 
-  [[ "${output}" == '1 case: 1 unreached' ]] || false
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+1 case: 1 unreached
+LINES
   [[ ! -e loaded ]] || false
+
+  # Python raises for a signal only once `compile`, a C function, returned.
+  cat >sitecustomize.py <<'PY'
+import os
+import sys
+
+
+def strike(event: str, args: tuple[object, ...]) -> None:
+    if event == "compile" and str(args[1]).endswith("test_load.py"):
+        late = ["sh", "-c", f"sleep 0.2; kill -TERM {os.getpid()}"]
+        os.posix_spawn("/bin/sh", late, os.environ)
+
+
+sys.addaudithook(strike)
+PY
+  printf 'x = %s\n' {1..400000} >>test_load.py
+
+  PYTHONPATH="${PWD}" run -143 --separate-stderr purba test_load.py
+
+  [[ "${output}" == '1 case: 1 unreached' ]] || false
+  [[ ! -e loaded ]]
 }
 
 @test "an interrupt that lands as purba looks a case up starts no fixture" {
@@ -2239,6 +2528,8 @@ PY
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_build.py::test_one::first interrupted
 2 cases: 1 interrupted, 1 unreached
+rerun: purba test_build.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -e struck ]] || false
   [[ ! -e built ]] || false
@@ -2263,6 +2554,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_call.py::test_one interrupted
 2 cases: 1 interrupted, 1 unreached
+rerun: purba test_call.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -e struck ]] || false
   [[ -e discarded ]] || false
@@ -2286,6 +2579,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_replay.py::test_one::first interrupted
 1 case: 1 interrupted
+rerun: purba test_replay.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -e struck ]] || false
   [[ -e 'ended False' ]] || false
@@ -2297,16 +2592,22 @@ LINES
   cd "${BATS_TEST_TMPDIR:?set by bats}"
   # The hook runs in purba, before purba keeps the pid of the zygote. The module loads meanwhile.
   printf '%s\n' 'import os' 'import signal' 'import time' 'PURBA = os.getpid()' \
-    'def late() -> None:' '    if os.getpid() == PURBA:' '        time.sleep(0.5)' \
+    'def late() -> None:' '    if os.getpid() == PURBA:' '        end = time.monotonic() + 30' \
+    '        while not os.path.exists("armed") and time.monotonic() < end:' \
+    '            time.sleep(0.01)' \
     '        os.kill(PURBA, signal.SIGTERM)' \
     'os.register_at_fork(after_in_parent=late)' >sitecustomize.py
-  printf '%s\n' 'import signal' 'import time' \
-    'signal.signal(signal.SIGTERM, signal.SIG_DFL)' 'time.sleep(2)' \
+  printf '%s\n' 'import signal' 'import time' 'from pathlib import Path' \
+    'signal.signal(signal.SIGTERM, signal.SIG_DFL)' 'Path("armed").touch()' 'time.sleep(2)' \
     'def test_one():' '    assert 1 == 1' >test_ends.py
 
   PYTHONPATH="${PWD}" run -143 --separate-stderr purba test_ends.py
 
-  [[ "${output}" == '1 case: 1 unreached' ]] || false
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+1 case: 1 unreached
+rerun: purba test_ends.py --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
 }
 
 @test "an interrupt that reaches purba before the fork of the zygote stops the load" {
@@ -2320,7 +2621,9 @@ LINES
 
   PYTHONPATH="${PWD}" run -143 --separate-stderr purba test_load.py
 
-  [[ "${output}" == '1 case: 1 unreached' ]] || false
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+1 case: 1 unreached
+LINES
   [[ ! -e loaded ]] || false
 }
 
@@ -2342,6 +2645,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_again.py::test_one interrupted
 1 case: 1 interrupted
+rerun: purba test_again.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -e struck ]] || false
   [[ ! -e second ]] || false
@@ -2361,6 +2666,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_later.py::test_one interrupted
 1 case: 1 interrupted
+rerun: purba test_later.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -e caught ]] || false
   [[ ! -e later ]] || false
@@ -2382,6 +2689,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_replay.py::test_one interrupted
 1 case: 1 interrupted
+rerun: purba test_replay.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -e caught ]] || false
   [[ -e 'ended False' ]] || false
@@ -2401,6 +2710,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_thread.py::test_one interrupted
 1 case: 1 interrupted
+rerun: purba test_thread.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -e thread ]] || false
 }
@@ -2457,7 +2768,12 @@ PY
 
   PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_filters.py 0 none
 
-  [[ "${output}" == $'test_filters.py::test_one interrupted\n1 case: 1 interrupted' ]] || false
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_filters.py::test_one interrupted
+1 case: 1 interrupted
+rerun: purba test_filters.py --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
   [[ ! -e "ran on" ]]
 }
 
@@ -2490,7 +2806,12 @@ PY
   run -0 --separate-stderr interrupt test_threads.py 0 none
 
   [[ ! -e read ]] || false
-  [[ "${output}" == $'test_threads.py::test_one interrupted\n2 cases: 1 interrupted, 1 unreached' ]]
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_threads.py::test_one interrupted
+2 cases: 1 interrupted, 1 unreached
+rerun: purba test_threads.py --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
 }
 
 @test "a Ctrl-C that lands while purba asks whether a value is an iterator stops the test" {
@@ -2505,7 +2826,12 @@ PY
 
   run -0 --separate-stderr interrupt test_iterator.py 0 none
 
-  [[ "${output}" == $'test_iterator.py::test_one interrupted\n1 case: 1 interrupted' ]] || false
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_iterator.py::test_one interrupted
+1 case: 1 interrupted
+rerun: purba test_iterator.py --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
   [[ ! -e read ]]
 }
 
@@ -2519,7 +2845,12 @@ PY
 
   PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_raises.py 0 none
 
-  [[ "${output}" == $'test_raises.py::test_one interrupted\n1 case: 1 interrupted' ]] || false
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_raises.py::test_one interrupted
+1 case: 1 interrupted
+rerun: purba test_raises.py --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
   [[ ! -e "ran on" ]]
 }
 
@@ -2569,7 +2900,12 @@ PY
 
   run -0 --separate-stderr interrupt test_meta.py 0 none
 
-  [[ "${output}" == $'test_meta.py::test_one interrupted\n1 case: 1 interrupted' ]] || false
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_meta.py::test_one interrupted
+1 case: 1 interrupted
+rerun: purba test_meta.py --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
   [[ ! -e read ]]
 }
 
@@ -2586,7 +2922,12 @@ PY
 
   run -0 --separate-stderr interrupt test_class.py 0 none
 
-  [[ "${output}" == $'test_class.py::test_one interrupted\n1 case: 1 interrupted' ]] || false
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_class.py::test_one interrupted
+1 case: 1 interrupted
+rerun: purba test_class.py --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
   [[ ! -e read ]]
 }
 
@@ -2706,6 +3047,8 @@ test_two_lines.py::test_one passed
 test_two_lines.py::test_one project error: ${list}
 test_two_lines.py::test_one project error: thread T raised ValueError: lost
 1 case: 1 passed; 2 project errors
+rerun 2 project errors: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
 }
 
@@ -2725,6 +3068,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
 test_slow_list.py::test_one passed
 1 case: 1 passed
+rerun: purba test_slow_list.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr##*$'\n'}" == 'purba ended by SIGINT' ]]
 }
@@ -2743,7 +3088,12 @@ LINES
 
   run -0 --separate-stderr interrupt test_with.py 0 none
 
-  [[ "${output}" == $'test_with.py::test_one interrupted\n1 case: 1 interrupted' ]] || false
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_with.py::test_one interrupted
+1 case: 1 interrupted
+rerun: purba test_with.py --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
   [[ -e asked ]] || false
   [[ ! -e "ran on" ]]
 }
@@ -3832,7 +4182,8 @@ test_meaning.py::test_frame failed
       expected  1
       reading   (repr raised ValueError: __repr__)
 8 cases: 4 passed, 4 failed
-rerun 4 failed: purba @.purba/failed.q
+rerun 4 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
 }
 
@@ -3897,7 +4248,8 @@ test_caught.py::test_iter failed
       raised in late() at sites.py:9
       the with at line 29 swallowed it
 3 cases: 3 failed
-rerun 3 failed: purba @.purba/failed.q
+rerun 3 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
 }
 

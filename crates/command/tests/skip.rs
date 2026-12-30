@@ -22,8 +22,15 @@ fn run(project: &str, source: &str) -> (Vec<(String, String)>, u8) {
         module.to_str().expect("the path is UTF-8").to_owned(),
     ];
     let mut out = Vec::new();
-    let code = purba_command::run_with(&argv, &root, &[], Ok(&mut out), purba_assertion::rewrite)
-        .expect("the run finishes");
+    let code = purba_command::run_with(
+        &argv,
+        &root,
+        &[],
+        Some(81),
+        Ok(&mut out),
+        purba_assertion::rewrite,
+    )
+    .expect("the run finishes");
     let stdout = String::from_utf8(out).expect("reporting writes UTF-8");
     let lines = stdout
         .lines()

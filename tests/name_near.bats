@@ -54,6 +54,8 @@ near() {
 ${line}
 tests/test_a.py::test_add passed
 1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -80,6 +82,8 @@ LINES
 ${line}
 tests/test_a.py::test_add passed
 1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -104,7 +108,8 @@ ${line}
 ${mul}
 tests/test_a.py::test_add passed
 3 cases: 1 passed, 2 blocked; 3 project errors
-rerun 2 blocked: purba @.purba/failed.q
+rerun 2 blocked, 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -120,6 +125,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES
 ${line}
 0 cases; 1 project error
+rerun 1 project error: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }

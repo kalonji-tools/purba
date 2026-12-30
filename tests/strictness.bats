@@ -161,7 +161,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_second_path.py::test_refused project error: ${refused}
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
 
@@ -188,7 +189,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_assert_before_expectation.py::test_refused project error: ${refused}
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
 
@@ -215,7 +217,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_swallowed_raise.py::test_refused project error: ${refused}
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
 
@@ -294,7 +297,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_iterator_read.py::test_refused project error: ${refused}
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
 
@@ -378,7 +382,8 @@ LINES
 test_same_inputs.py::test_refused::again project error: [same-inputs] ${same}
 test_same_inputs.py::test_refused::one passed
 2 cases: 1 passed, 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
 
@@ -428,7 +433,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_stock_parameter_set.py::test_refused project error: ${set} (line 18)${way}
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
 
@@ -453,7 +459,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_act_after_piece.py::test_refused project error: ${refused}
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
 
@@ -480,7 +487,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_unexpected_warning.py::test_refused project error: ${refused}
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
 
@@ -521,6 +529,8 @@ LINES
 test_process_left_alive.py::test_refused passed
 test_process_left_alive.py::test_refused project error: ${refused}
 1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
   ended || false
@@ -548,7 +558,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_immutable_input.py::test_refused::ann project error: ${refused}
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
 
@@ -575,7 +586,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_piece_in_helper.py::test_refused project error: ${refused}
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
 
@@ -707,7 +719,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
 test_no_expectation.py::test_refused project error: [no-expectation] no expectation stated
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
 
@@ -733,7 +746,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_readings_differ.py::test_refused project error: ${refused}
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
 
@@ -759,7 +773,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_assert_in_reading.py::test_refused project error: ${refused}
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
 
@@ -785,7 +800,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_piece_in_reading.py::test_refused project error: ${refused}
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
 
@@ -811,7 +827,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_hook_replaced.py::test_refused project error: ${refused}
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
 
@@ -836,7 +853,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_no_item.py::test_refused project error: ${refused}
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
 
@@ -862,7 +880,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_stock_without_fingerprints.py::test_refused project error: ${refused}
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
 
@@ -890,6 +909,8 @@ test_stock_left_changed.py::test_refused project error: ${refused}
     expected  []
     reading   [1]
 1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
 
@@ -1027,6 +1048,8 @@ LINES
 test_case_of_another_module.py project error: ${refused}
 test_case_of_another_module.py::test_here passed
 1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
 
@@ -1039,7 +1062,7 @@ LINES
 ${id}::test_suppressed project error: ${fault}
 ${id} project error: ${refused/line 10/line 11}
 1 case: 1 blocked; 2 project errors
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked, 1 project error: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -1114,6 +1137,8 @@ LINES
 test_case_of_fixture.py project error: ${line}
 test_case_of_fixture.py::test_here passed
 1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -1174,6 +1199,8 @@ LINES
 test_nameless.py project error: ${line}
 test_nameless.py::test_nameless passed
 1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -1203,7 +1230,8 @@ LINES
 test_helper.py::test_unittest_helper project error: [no-expectation] no expectation stated
 test_helper.py::test_own_helper project error: ${line}
 2 cases: 2 blocked; 2 project errors
-rerun 2 blocked: purba @.purba/failed.q
+rerun 2 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }

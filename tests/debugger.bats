@@ -120,6 +120,21 @@ test_load.py count in the case
 SEEN
 }
 
+@test "a debugger sees of a draw from random only what Python itself runs" {
+  run -0 --separate-stderr purba test_draws.py
+
+  # Python gives the shared generator a new seed in the child of a fork.
+  run -0 grep -vE '^(threading|_weakrefset)\.py ' seen
+  diff -u - <(printf '%s\n' "${output}") <<'SEEN'
+test_draws.py test_draws elsewhere
+random.py __init__ in the case
+random.py seed in the case
+random.py seed in the case
+own.py fork in the case
+random.py seed elsewhere
+SEEN
+}
+
 @test "a debugger that each load starts sees the case, and no replay" {
   run -0 --separate-stderr purba test_reload.py
 
@@ -386,7 +401,8 @@ LINES
 test_unforked.py::test_one ${reaped}
 test_unforked.py::test_two ${reaped}
 2 cases: 2 blocked; 2 project errors
-rerun 2 blocked: purba @.purba/failed.q
+rerun 2 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
 }
 
@@ -488,7 +504,7 @@ PY
   follow
   STRUCK=zygote run -143 --separate-stderr purba test_prints.py
 
-  [[ "${output}" == '1 case: 1 unreached' ]] || false
+  [[ "${output}" == '1 case: 1 unreached' ]]
 }
 
 @test "a SIGTERM as a debugger attaches to the case stops the test" {

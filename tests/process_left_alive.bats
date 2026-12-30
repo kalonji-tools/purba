@@ -84,7 +84,8 @@ test_left.py::test_fails failed
 test_left.py::test_fails ${left}
 test_left.py::test_later passed
 3 cases: 2 passed, 1 failed; 2 project errors
-rerun 1 failed: purba @.purba/failed.q
+rerun 1 failed, 2 project errors: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
   local named
@@ -101,6 +102,8 @@ test_several.py::test_takes passed
 test_several.py::test_takes project error: [process-left-alive] \
 the case left 2 processes alive (pid N: sleep 20; pid N: sleep 20), which are ended
 1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
   gone pids 2
@@ -126,6 +129,8 @@ test_wait_limit.py::test_stops passed
 test_wait_limit.py::test_stops project error: [process-left-alive] \
 the case left a process alive (pid N: sleep 2), which is ended
 1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
   gone pids 2
@@ -151,7 +156,8 @@ test_build.py::test_takes project error: client raised ConnectionError: refused
 test_build.py::test_takes project error: [process-left-alive] \
 the case left a process alive (pid N: sleep 20), which is ended
 1 case: 1 blocked; 2 project errors
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked, 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
   gone pids 1
@@ -180,6 +186,8 @@ test_ignores.py::test_takes passed
 test_ignores.py::test_takes project error: [process-left-alive] \
 the case left a process alive (pid N: sh chain.sh 3), which is ended
 1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
   gone pids 1 || false
@@ -202,6 +210,8 @@ test_cut_name.py::test_starts passed
 test_cut_name.py::test_starts project error: [process-left-alive] \
 the case left a process alive (pid N: /bin/sh ./aaaaaaaaaaaaaaé), which is ended
 1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
   gone pids 1
@@ -217,6 +227,8 @@ test_double_fork.py::test_takes passed
 test_double_fork.py::test_takes project error: [process-left-alive] \
 the case left a process alive (pid N: sleep 20), which is ended
 1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
   gone pids 1
@@ -320,6 +332,8 @@ test_read_alone.py::test_serves passed
 test_read_alone.py::test_serves project error: [process-left-alive] \
 the case left 2 processes alive (pid N: sleep 20; pid N: sleep 20), which are ended
 1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
   gone pids 2
@@ -345,6 +359,8 @@ test_multiprocessing.py::test_takes passed
 test_multiprocessing.py::test_takes project error: [process-left-alive] \
 the case left a process alive (pid N: a fork of the case's process), which is ended
 1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
   gone pids 1
@@ -360,6 +376,8 @@ test_reader.py::test_takes passed
 test_reader.py::test_takes project error: [process-left-alive] \
 the case left a process alive (pid N: sleep 20), which is ended
 1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
   gone pids 1
@@ -375,7 +393,8 @@ holds after the expectations before it, and not when read alone
 test_replayed.py::test_differs project error: [process-left-alive] \
 the case left a process alive (pid N: sleep 20), which is ended
 1 case: 1 blocked; 2 project errors
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked, 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
   head -n 1 pids >first
@@ -402,6 +421,8 @@ test_status.py::test_leaves passed
 test_status.py::test_leaves project error: [process-left-alive] \
 the case left a process alive (pid N: sleep 20), which is ended
 1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
   diff status - <<<-15
@@ -420,6 +441,8 @@ test_load.py::test_one ${left}
 test_load.py::test_two passed
 test_load.py::test_two ${left}
 2 cases: 2 passed; 2 project errors
+rerun 2 project errors: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
   gone pids 3
@@ -437,6 +460,8 @@ test_load_multiprocessing.py::test_one project error: [process-left-alive] \
 the load of test_load_multiprocessing.py left a process alive in the case \
 (pid N: a fork of the case's process), which is ended
 1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
   gone pids 2
@@ -453,6 +478,8 @@ test_load_double_fork.py::test_one project error: [process-left-alive] \
 the load of test_load_double_fork.py left a process alive in the case \
 (pid N: sleep 20), which is ended
 1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
   gone pids 2
@@ -468,6 +495,8 @@ LINES
 test_load_and_case.py::test_starts passed
 test_load_and_case.py::test_starts project error: ${left}
 1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
   gone pids 5
@@ -480,7 +509,8 @@ LINES
 test_load_raises.py project error: ConnectionError: refused
 test_load_raises.py::test_one blocked: test_load_raises.py did not load
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
   gone pids 1
@@ -496,7 +526,8 @@ test_load_raises_later.py::test_one project error: [process-left-alive] \
 the load of test_load_raises_later.py left a process alive in the case \
 (pid N: sleep 20), which is ended
 1 case: 1 blocked; 2 project errors
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked, 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
   gone pids 2
@@ -515,7 +546,8 @@ test_blocked.py::test_changes project error: [process-left-alive] \
 the load of test_blocked.py left a process alive in the case (pid N: sleep 20), which is ended
 test_blocked.py::test_takes blocked: test_blocked.py::test_changes left Drawer changed
 2 cases: 1 passed, 1 blocked; 2 project errors
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked, 2 project errors: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
   gone pids 3
@@ -531,7 +563,8 @@ ResourceWarning: subprocess N is still running (subprocess.py)
 test_no_handle.py::test_takes project error: [process-left-alive] \
 the case left a process alive (pid N: sleep 20), which is ended
 1 case: 1 blocked; 2 project errors
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked, 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
   [[ "${output}" =~ pid\ ([0-9]+) ]] || false

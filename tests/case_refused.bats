@@ -59,7 +59,8 @@ test_more.py::test_alias ${unbound} 17 binds test_alias ${held}
 ${strays}
 test_more.py::test_here passed
 3 cases: 1 passed, 2 blocked; 13 project errors
-rerun 2 blocked: purba @.purba/failed.q
+rerun 2 blocked, 11 project errors: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
 
@@ -69,6 +70,8 @@ LINES
 ${strays}
 test_more.py::test_here passed
 1 case: 1 passed; 11 project errors
+rerun 11 project errors: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
 
@@ -82,7 +85,8 @@ ${strays}
 test_fmt.py::test_format passed
 test_more.py::test_here passed
 4 cases: 2 passed, 2 blocked; 13 project errors
-rerun 2 blocked: purba @.purba/failed.q
+rerun 2 blocked, 11 project errors: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
 
@@ -221,7 +225,8 @@ add each input to test_args, or drop *values from star_key; *args takes no key o
 key of a case
 test_cannot.py::test_lend::good passed
 28 cases: 1 passed, 27 blocked; 27 project errors
-rerun 27 blocked: purba @.purba/failed.q
+rerun 27 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -261,7 +266,8 @@ test_same.py::test_add::first passed
 test_same.py::test_add::other passed
 test_same.py::test_add::two passed
 6 cases: 3 passed, 3 blocked; 3 project errors
-rerun 3 blocked: purba @.purba/failed.q
+rerun 3 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -311,7 +317,8 @@ test_expected.py::test_len::length passed
     ⚠ suppressed [computed-expected] length gives want the value len("ab") (line 36), ${literal}
       reason: the length is what the reader checks
 7 cases: 2 passed, 5 blocked; 5 project errors; 2 suppressed
-rerun 5 blocked: purba @.purba/failed.q
+rerun 5 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -330,6 +337,8 @@ test_unused.py project error: line 4 suppresses same-inputs, which test_add does
 test_unused.py project error: line 14 suppresses value-by-position, which test_sub does not break
 test_unused.py project error: line 23 suppresses default-with-cases, which test_mul does not break
 4 cases: 4 passed; 3 project errors
+rerun 3 project errors: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -416,7 +425,8 @@ ${left}
       reason: the default shows the usual class
 test_type.py::test_kind::named passed
 5 cases: 1 passed, 4 blocked; 4 project errors; 1 suppressed
-rerun 4 blocked: purba @.purba/failed.q
+rerun 4 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }

@@ -1,7 +1,8 @@
 //! Reporting: prints one line for each test, for each module that stopped
 //! before its tests, and for the error of each thread. It prints each line as
 //! it takes it, then prints a count and renders the exit code. Below the count,
-//! a line can name the file that holds the failures. Reporting prints
+//! a line can name the command that runs the failures again, and the seed that
+//! repeats what the run drew. Reporting prints
 //! `interrupted` for a test that an interrupt landed in. It prints no line for
 //! an unreached test. The count names it.
 
@@ -33,16 +34,48 @@ impl Display for Reason<'_> {
     }
 }
 
+/// How a tester runs the tests of the run again.
+#[derive(Debug, Clone, Copy)]
+pub struct Rerun<'a> {
+    /// The file that holds the failures, unless the run left it alone.
+    pub file: Option<&'a str>,
+    /// The arguments that the tester typed, for a shell, but the seed.
+    pub typed: &'a str,
+    /// The seed of the run, unless no code of a test module ran.
+    pub seed: Option<u32>,
+}
+
+impl Rerun<'_> {
+    /// Its two lines, where `failures` counts what the file holds. No line
+    /// names the arguments of a run with no seed.
+    fn lines(&self, failures: Option<&str>) -> String {
+        let seed = self.seed.map(|seed| format!("--random-seed {seed}"));
+        let command = match (self.file.zip(failures), &seed) {
+            (Some((file, failures)), _) => format!("rerun {failures}: purba @{file}"),
+            (None, Some(_)) if self.typed.is_empty() => "rerun: purba".to_owned(),
+            (None, Some(_)) => format!("rerun: purba {}", self.typed),
+            (None, None) => return String::new(),
+        };
+        seed.map_or_else(
+            || format!("{command}\n"),
+            |seed| format!("{command} {seed}\n{seed} repeats any random values of this run\n"),
+        )
+    }
+}
+
 /// Prints each test beside its outcome or error to `out`, each module that
 /// stopped before its tests, and the error of each thread, as it takes them,
 /// then the count.
 ///
-/// Keeps the tally, and the id of each case that failed or raised and of each
-/// blocked test.
+/// Keeps the tally, and what a query of the failures names: the id of each case
+/// that failed or raised, of each blocked test and of each case with an error
+/// under it, and the path of each test file with an error of its own.
 pub struct Report<W: Write> {
     out: W,
     tally: Tally,
     failures: Vec<String>,
+    /// The errors that blocked no test, of the cases and files in `failures`.
+    beside: Tally,
 }
 
 impl<W: Write> Report<W> {
@@ -52,11 +85,12 @@ impl<W: Write> Report<W> {
             out,
             tally: Tally::default(),
             failures: Vec::new(),
+            beside: Tally::default(),
         }
     }
 
-    /// The id of each case that failed or raised so far, and of each blocked
-    /// test, in the order of their lines.
+    /// The id of each case and the path of each test file that a query of the
+    /// failures names so far, in the order of their lines.
     #[must_use]
     pub fn failures(&self) -> &[String] {
         &self.failures
@@ -123,6 +157,27 @@ impl<W: Write> Report<W> {
         self.flushed(written)
     }
 
+    /// [`Report::error`], for an error that blocks no test. A query of the
+    /// failures names `rerun`: the id of the case that the error charges, or the
+    /// path of the test file.
+    ///
+    /// # Errors
+    ///
+    /// When `out` refuses the write or the flush.
+    pub fn error_beside<S: Display>(
+        &mut self,
+        subject: &S,
+        rerun: &impl Display,
+        error: &Error,
+    ) -> Result<(), Refused> {
+        self.beside.add_error(error);
+        let rerun = rerun.to_string();
+        if !self.failures.contains(&rerun) {
+            self.failures.push(rerun);
+        }
+        self.error(subject, error)
+    }
+
     /// Writes `words`, a notice of the run, as `⚠ <words>`, and flushes it. It
     /// changes no count and no exit code.
     ///
@@ -167,6 +222,8 @@ impl<W: Write> Report<W> {
     ) -> Result<(), Refused> {
         self.error(module, error)?;
         for thread in threads {
+            // The tests that `error` blocked bring this error back too.
+            self.beside.add_error(thread);
             self.error(module, thread)?;
         }
         for test in tests {
@@ -325,33 +382,63 @@ impl<W: Write> Report<W> {
         Ok(exit_code(&self.tally))
     }
 
-    /// [`Report::finish`], then, after a failure, the line that names `file`,
-    /// which holds the failures, and counts them in the words of the count.
+    /// [`Report::finish`], then the lines of `rerun`, unless the run passed or
+    /// ran no case. The first counts what the file of the failures holds, in the
+    /// words of the count.
     ///
     /// # Errors
     ///
     /// When `out` refuses a write or a flush.
-    pub fn finish_with_rerun(mut self, file: &str) -> Result<u8, Refused> {
+    pub fn finish_with_rerun(mut self, rerun: &Rerun<'_>) -> Result<u8, Refused> {
         let written = writeln!(self.out, "{}", count_line(&self.tally));
         self.flushed(written)?;
-        if !self.failures.is_empty() {
+        let code = exit_code(&self.tally);
+        // A run of skipped cases alone exits 2, and has nothing to repeat.
+        if !matches!(code, 0 | 2) || rerun.file.is_none() {
             let &Tally {
                 failed,
                 raised,
                 blocked,
                 ..
             } = &self.tally;
-            let counted: Vec<String> =
+            let mut counted: Vec<String> =
                 [(failed, "failed"), (raised, "raised"), (blocked, "blocked")]
                     .into_iter()
                     .filter(|&(count, _)| count > 0)
                     .map(|(count, outcome)| format!("{count} {outcome}"))
                     .collect();
-            let written = writeln!(self.out, "rerun {}: purba @{file}", counted.join(", "));
+            counted.extend(errors(&self.beside));
+            let counted = (!self.failures.is_empty()).then(|| counted.join(", "));
+            let written = self
+                .out
+                .write_all(rerun.lines(counted.as_deref()).as_bytes());
             self.flushed(written)?;
         }
-        Ok(exit_code(&self.tally))
+        Ok(code)
     }
+
+    /// Writes the command that the tester typed, and its seed, where no count
+    /// and no file of the failures come.
+    ///
+    /// # Errors
+    ///
+    /// When `out` refuses a write or a flush.
+    pub fn rerun_typed(&mut self, rerun: &Rerun<'_>) -> Result<(), Refused> {
+        let written = self.out.write_all(rerun.lines(None).as_bytes());
+        self.flushed(written)
+    }
+}
+
+/// How many errors of each kind `tally` counts, in the words of the count.
+fn errors(tally: &Tally) -> Vec<String> {
+    [
+        (tally.project_errors, "project error"),
+        (tally.internal_errors, "internal error"),
+    ]
+    .into_iter()
+    .filter(|&(count, _)| count > 0)
+    .map(|(count, error)| format!("{count} {error}{}", plural(count)))
+    .collect()
 }
 
 /// The count of the run. It names every field of `Tally`, so that a new field
@@ -366,8 +453,8 @@ fn count_line(tally: &Tally) -> String {
         interrupted,
         blocked,
         unreached,
-        project_errors,
-        internal_errors,
+        project_errors: _,
+        internal_errors: _,
         // A refused write stops the run, so the count never prints it.
         invocation_errors: _,
         suppressed,
@@ -388,20 +475,12 @@ fn count_line(tally: &Tally) -> String {
     .filter(|&(count, _)| count > 0)
     .map(|(count, outcome)| format!("{count} {outcome}"))
     .collect();
-    let errors: Vec<String> = [
-        (project_errors, "project error"),
-        (internal_errors, "internal error"),
-    ]
-    .into_iter()
-    .filter(|&(count, _)| count > 0)
-    .map(|(count, error)| format!("{count} {error}{}", plural(count)))
-    .collect();
     let mut line = format!("{cases} case{}", plural(cases));
     let suppressed: Vec<String> = (suppressed > 0)
         .then(|| format!("{suppressed} suppressed"))
         .into_iter()
         .collect();
-    for (mark, columns) in [(':', outcomes), (';', errors), (';', suppressed)] {
+    for (mark, columns) in [(':', outcomes), (';', errors(tally)), (';', suppressed)] {
         if !columns.is_empty() {
             line.push(mark);
             line.push(' ');
@@ -502,6 +581,13 @@ mod tests {
     fn project(text: &str) -> Error {
         Error::project(text.to_owned())
     }
+
+    /// A run with no argument in which no code of a test module ran.
+    const NO_SEED: Rerun<'static> = Rerun {
+        file: Some(".purba/failed.q"),
+        typed: "",
+        seed: None,
+    };
 
     /// The internal error that `catch` gives for a panic of `message`, which
     /// names `part`.
@@ -1142,7 +1228,7 @@ mod tests {
             "a known failure that passed reruns, and a known failure does not"
         );
         let code = report
-            .finish_with_rerun(".purba/failed.q")
+            .finish_with_rerun(&NO_SEED)
             .expect("a Vec takes every write");
         assert_eq!(
             String::from_utf8(out).expect("reporting writes UTF-8"),
@@ -1756,7 +1842,7 @@ mod tests {
              ended process blocks, in the order of their lines"
         );
         let code = report
-            .finish_with_rerun(".purba/failed.q")
+            .finish_with_rerun(&NO_SEED)
             .expect("a Vec takes every write");
         let out = String::from_utf8(out).expect("reporting writes UTF-8");
         assert_eq!(
@@ -1786,7 +1872,7 @@ mod tests {
             )
             .expect("a Vec takes every write");
         report
-            .finish_with_rerun(".purba/failed.q")
+            .finish_with_rerun(&NO_SEED)
             .expect("a Vec takes every write");
         assert_eq!(
             String::from_utf8(out)
@@ -1799,7 +1885,7 @@ mod tests {
     }
 
     #[test]
-    fn a_run_with_no_failure_prints_no_line_that_reruns_the_failures() {
+    fn a_run_with_no_failure_and_no_seed_prints_no_line_that_reruns_it() {
         let mut out = Vec::new();
         let mut report = Report::new(&mut out);
         report
@@ -1822,7 +1908,7 @@ mod tests {
             report.failures()
         );
         report
-            .finish_with_rerun(".purba/failed.q")
+            .finish_with_rerun(&NO_SEED)
             .expect("a Vec takes every write");
         assert_eq!(
             String::from_utf8(out)
@@ -1831,6 +1917,97 @@ mod tests {
                 .last(),
             Some("3 cases: 1 passed, 1 interrupted, 1 unreached; 1 project error"),
             "the count is the last line"
+        );
+    }
+
+    #[test]
+    fn a_run_with_a_seed_names_it_in_the_command_and_below() {
+        let seeded = Rerun {
+            typed: "t.py",
+            seed: Some(81),
+            ..NO_SEED
+        };
+        let below = "--random-seed 81 repeats any random values of this run\n";
+        assert_eq!(
+            seeded.lines(Some("1 failed")),
+            format!("rerun 1 failed: purba @.purba/failed.q --random-seed 81\n{below}"),
+            "a file that holds the failures takes the place of what the tester typed"
+        );
+        assert_eq!(
+            seeded.lines(None),
+            format!("rerun: purba t.py --random-seed 81\n{below}"),
+            "with no failure in the file, the command is the one that the tester typed"
+        );
+        let untyped = Rerun {
+            typed: "",
+            ..seeded
+        };
+        assert_eq!(
+            untyped.lines(None),
+            format!("rerun: purba --random-seed 81\n{below}"),
+            "a tester who typed no query gets a command with no query"
+        );
+    }
+
+    #[test]
+    fn a_run_that_passes_or_skips_each_case_prints_no_seed() {
+        let skipped = Kind::Skipped {
+            reason: "needs a pipe".to_owned(),
+        };
+        for (kind, count) in [
+            (Kind::Passed, "1 case: 1 passed"),
+            (skipped, "1 case: 1 skipped"),
+        ] {
+            let mut out = Vec::new();
+            let mut report = Report::new(&mut out);
+            report
+                .add(&"t.py::test_one", Ok(&kind))
+                .expect("a Vec takes every write");
+            let seeded = Rerun {
+                seed: Some(81),
+                ..NO_SEED
+            };
+            report
+                .finish_with_rerun(&seeded)
+                .expect("a Vec takes every write");
+            assert_eq!(
+                String::from_utf8(out)
+                    .expect("reporting writes UTF-8")
+                    .lines()
+                    .last(),
+                Some(count),
+                "the count is the last line"
+            );
+        }
+    }
+
+    #[test]
+    fn errors_that_block_no_test_name_their_case_once_and_count_in_the_line() {
+        let mut out = Vec::new();
+        let mut report = Report::new(&mut out);
+        report
+            .add(&"t.py::test_pass", Ok(&Kind::Passed))
+            .expect("a Vec takes every write");
+        for error in ["thread A raised", "thread B raised"] {
+            report
+                .error_beside(&"t.py::test_pass", &"t.py::test_pass", &project(error))
+                .expect("a Vec takes every write");
+        }
+        assert_eq!(
+            report.failures(),
+            ["t.py::test_pass"],
+            "two errors of one case give its id once"
+        );
+        report
+            .finish_with_rerun(&NO_SEED)
+            .expect("a Vec takes every write");
+        assert_eq!(
+            String::from_utf8(out)
+                .expect("reporting writes UTF-8")
+                .lines()
+                .last(),
+            Some("rerun 2 project errors: purba @.purba/failed.q"),
+            "the line counts the errors, as the count does"
         );
     }
 

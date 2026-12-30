@@ -129,7 +129,7 @@ PYO3_PYTHON = "python3"
 [vars]
 cargo_scripts = "'scripts/*.rs' '.github/*.rs'"
 # A copy of a record's evidence keeps each byte of the commit it came from.
-shell_files = "'*.sh' '*.bats' ':(exclude)docs/evidence/'"
+shell_files = "'*.sh' '*.bats' '*.bash' ':(exclude)docs/evidence/'"
 
 [task_config]
 includes = [".config/tasks.toml"]

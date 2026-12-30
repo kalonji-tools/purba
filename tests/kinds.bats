@@ -41,7 +41,8 @@ test_fail.py::test_one failed
       expected  2
       reading   1
 1 case: 1 failed
-rerun 1 failed: purba @.purba/failed.q
+rerun 1 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -68,7 +69,8 @@ test_cleanup_assert.py::test_inside_a_checking_context failed
       reading   2
 test_cleanup_assert.py::test_with_a_finally_check project error: ${act}
 2 cases: 1 failed, 1 blocked; 1 project error
-rerun 1 failed, 1 blocked: purba @.purba/failed.q
+rerun 1 failed, 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -82,7 +84,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_raise.py::test_one raised: KeyError: 'k'
 1 case: 1 raised
-rerun 1 raised: purba @.purba/failed.q
+rerun 1 raised: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -96,7 +99,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_none.py::test_one project error: [no-expectation] no expectation stated
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -110,7 +114,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_early.py::test_one project error: [no-expectation] no expectation ran
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -131,7 +136,8 @@ test_two_fail.py::test_one failed
       expected  2
       reading   3
 1 case: 1 failed
-rerun 1 failed: purba @.purba/failed.q
+rerun 1 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -231,7 +237,8 @@ test_reading.py::test_long failed
       expected  []
       reading   [${long}]
 8 cases: 8 failed
-rerun 8 failed: purba @.purba/failed.q
+rerun 8 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -303,7 +310,8 @@ test_bool.py::test_two failed
       reading   [True]
       why       [0]: a bool is not an int
 6 cases: 1 passed, 5 failed
-rerun 5 failed: purba @.purba/failed.q
+rerun 5 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -323,7 +331,8 @@ LINES
 test_reading.py::test_holds_alone project error: [readings-differ] assert seen == [] ${alone}
 test_reading.py::test_fails_alone project error: [readings-differ] assert seen == [1] ${after}
 2 cases: 2 blocked; 2 project errors
-rerun 2 blocked: purba @.purba/failed.q
+rerun 2 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -337,7 +346,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_raise_first.py::test_one raised: KeyError: 'k'
 1 case: 1 raised
-rerun 1 raised: purba @.purba/failed.q
+rerun 1 raised: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -351,6 +361,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_paren.py project error: SyntaxError: Expected a parameter or the end of the parameter list
 0 cases; 1 project error
+rerun 1 project error: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -397,7 +408,8 @@ test_panic.py::test_fails failed
       reading   1
 test_panic.py::test_raises raised: KeyError: 'k'
 4 cases: 1 passed, 1 failed, 1 raised, 1 blocked; 1 internal error; 1 suppressed
-rerun 1 failed, 1 raised, 1 blocked: purba @.purba/failed.q
+rerun 1 failed, 1 raised, 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   local expected last
   expected=$(report_lines "${fault_purba}")
@@ -423,7 +435,8 @@ test_reading.py::test_fails_in_order failed
       expected  2
       reading   1
 2 cases: 1 failed, 1 blocked; 1 project error
-rerun 1 failed, 1 blocked: purba @.purba/failed.q
+rerun 1 failed, 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -443,7 +456,8 @@ LINES
 test_load.py::test_fails_alone project error: [readings-differ] assert seen == [1] ${after}
 test_load.py::test_killed raised: its process died by SIGKILL
 2 cases: 1 raised, 1 blocked; 1 project error
-rerun 1 raised, 1 blocked: purba @.purba/failed.q
+rerun 1 raised, 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -461,7 +475,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES
 test_reap.py::test_reaps project error: [reaped] ${took}; leave purba's children unwaited
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -480,7 +495,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES
 test_reap.py::test_reaps project error: [reaped] ${took}; leave purba's children unwaited
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -502,7 +518,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES
 test_reap.py::test_reaps project error: [reaped] ${took}; leave purba's children unwaited
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -523,7 +540,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES
 test_reap.py::test_reaps project error: [reaped] ${took}; leave purba's children unwaited
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -541,7 +559,8 @@ LINES
 test_reap_module.py::test_one passed
 test_reap_module.py::test_two raised: ValueError: v
 2 cases: 1 passed, 1 raised
-rerun 1 raised: purba @.purba/failed.q
+rerun 1 raised: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -559,7 +578,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES
 test_reap_killed.py::test_killed project error: [reaped] ${took}; leave purba's children unwaited
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -577,7 +597,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_gone.py::test_one project error: AttributeError: module 'test_gone' has no attribute 'test_one'
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -596,7 +617,8 @@ LINES
 test_inherit.py::test_fails_alone project error: [readings-differ] assert seen == [1] ${after}
 test_inherit.py::test_killed raised: its process died by SIGKILL
 2 cases: 1 raised, 1 blocked; 1 project error
-rerun 1 raised, 1 blocked: purba @.purba/failed.q
+rerun 1 raised, 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -676,7 +698,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES
 test_ends.py::test_replayed project error: [readings-differ] assert held > 1 ${differ}
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -733,7 +756,8 @@ LINES
 test_exits.py project error: its process exited 3 before its load ended
 test_exits.py::test_one blocked: test_exits.py did not load
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -758,7 +782,8 @@ test_replay.py::test_replayed failed
       expected  2
       reading   1
 1 case: 1 failed
-rerun 1 failed: purba @.purba/failed.q
+rerun 1 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -785,7 +810,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES
 test_lost.py::test_replayed project error: [reaped] ${took}; leave purba's children unwaited
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -814,7 +840,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES
 test_lost.py::test_replayed project error: [reaped] ${took}; leave purba's children unwaited
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }

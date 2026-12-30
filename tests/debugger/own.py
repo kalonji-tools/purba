@@ -55,3 +55,10 @@ def tracer() -> str:
 
 def hide() -> None:
     sys.gettrace = lambda: "hidden"
+
+
+def fork() -> None:
+    pid = os.fork()
+    if pid == 0:
+        os._exit(0)
+    os.waitpid(pid, 0)

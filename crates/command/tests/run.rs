@@ -28,7 +28,14 @@ fn argv(path: &Path) -> [String; 2] {
 /// Runs purba on the module at `path`, from the folder of its project.
 fn run(path: &Path, out: io::Result<impl Write>) -> Result<u8, Error> {
     let folder = path.parent().expect("a module has a folder");
-    purba_command::run_with(&argv(path), folder, &[], out, purba_assertion::rewrite)
+    purba_command::run_with(
+        &argv(path),
+        folder,
+        &[],
+        Some(81),
+        out,
+        purba_assertion::rewrite,
+    )
 }
 
 /// Each kind that a line names after its test, in reporting's words.
@@ -43,8 +50,8 @@ const KINDS: [&str; 6] = [
 
 /// Runs purba on the module `source` at `name`. Gives its path from the root,
 /// each line of a case or a module as its subject and its kind, and the exit
-/// code. An indented line under a failed case, the count, and the line that
-/// reruns the failures below it are not such lines.
+/// code. An indented line under a failed case, the count, and the lines that
+/// repeat the run below it are not such lines.
 fn run_module(name: &str, source: &str) -> (PathBuf, Vec<(String, &'static str)>, u8) {
     let path = module_at(name);
     fs::write(&path, source).expect("the test writes its module");
@@ -52,12 +59,7 @@ fn run_module(name: &str, source: &str) -> (PathBuf, Vec<(String, &'static str)>
     let code = run(&path, Ok(&mut out)).expect("the run finishes");
     let stdout = String::from_utf8(out).expect("reporting writes UTF-8");
     let mut lines: Vec<&str> = stdout.lines().collect();
-    if lines
-        .last()
-        .is_some_and(|line| line.ends_with(".purba/failed.q"))
-    {
-        lines.pop();
-    }
+    lines.retain(|line| !line.starts_with("rerun") && !line.starts_with("--random-seed "));
     lines.pop();
     let path = PathBuf::from(name);
     let shown = path.display().to_string();
@@ -255,6 +257,7 @@ fn a_usage_error_comes_before_a_stdout_that_takes_no_write() {
         &["purba".to_owned(), "a".to_owned(), "b".to_owned()],
         folder.parent().expect("a module has a folder"),
         &[],
+        Some(81),
         Err::<Vec<u8>, _>(io::Error::other("closed")),
         purba_assertion::rewrite,
     )
@@ -317,6 +320,7 @@ fn the_line_of_the_platform_prints_above_a_refused_test() {
         &["purba".to_owned()],
         &root,
         &[],
+        Some(81),
         Ok(&mut out),
         purba_assertion::rewrite,
     )

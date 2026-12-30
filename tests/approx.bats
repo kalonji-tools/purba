@@ -24,7 +24,8 @@ test_report.py::test_report failed
       reading   [('work', 0.4), ('idle', 0.7)]
       why       [0][1]: 0.1 apart
 1 case: 1 failed
-rerun 1 failed: purba @.purba/failed.q
+rerun 1 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -72,7 +73,8 @@ tolerance, and an approx takes one, abs= or rel=
 test_blocks.py project error: TypeError: an approx takes one tolerance, abs= or rel=
 test_blocks.py::test_healthy blocked: test_blocks.py did not load
 2 cases: 2 blocked; 2 project errors
-rerun 2 blocked: purba @.purba/failed.q
+rerun 2 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -177,7 +179,8 @@ test_far.py::test_sum::tenths failed
       reading   0.4
       why       0.1 apart
 11 cases: 11 failed
-rerun 11 failed: purba @.purba/failed.q
+rerun 11 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -192,7 +195,8 @@ test_inputs.py::test_plain::given project error: [immutable-input] line 5 reads 
 that no act can change; read what the act made
 test_inputs.py::test_act::act passed
 2 cases: 1 passed, 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -209,7 +213,8 @@ test_own_approx.py::test_flipped failed
       expected  0.3
       reading   0.4
 2 cases: 1 passed, 1 failed
-rerun 1 failed: purba @.purba/failed.q
+rerun 1 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }

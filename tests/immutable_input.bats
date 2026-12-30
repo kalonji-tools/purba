@@ -21,7 +21,8 @@ bats_require_minimum_version 1.5.0
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_account.py::test_account::ann project error: ${refused}
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }

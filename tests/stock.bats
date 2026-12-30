@@ -48,7 +48,8 @@ LINES
 test_raise_text.py::test_text raised: Sold: the rows are tea, milk
 test_raise_text.py::test_later passed
 2 cases: 1 passed, 1 raised
-rerun 1 raised: purba @.purba/failed.q
+rerun 1 raised: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -78,7 +79,8 @@ gone
 test_holds.py::test_one raised: ValueError: full 1
     raised in fill() at test_holds.py:30
 1 case: 1 raised
-rerun 1 raised: purba @.purba/failed.q
+rerun 1 raised: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
 }
 
@@ -100,7 +102,8 @@ test_through.py::test_through_stock blocked: ${by}
 test_through.py::test_other_stock passed
 test_twin.py::test_twin passed
 8 cases: 4 passed, 4 blocked; 1 project error
-rerun 4 blocked: purba @.purba/failed.q
+rerun 4 blocked, 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   # A blocked case builds no stock. Another stock of the module of Leaky runs, and so
   # does a class of that name in another module.
@@ -128,7 +131,8 @@ test_leak_replay.py::test_leaks project error: ${changed}
     expected  []
     reading   ['a']
 1 case: 1 failed; 1 project error
-rerun 1 failed: purba @.purba/failed.q
+rerun 1 failed, 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   diff -u - log.txt <<'LINES'
 Leaky.open
@@ -200,7 +204,8 @@ test_broken.py::test_orphan project error: ${orphan}
 test_broken.py::test_loop project error: ${loop}
 test_broken.py::test_other passed
 23 cases: 1 passed, 22 blocked; 22 project errors
-rerun 22 blocked: purba @.purba/failed.q
+rerun 22 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ ! -e touched ]] || false
   [[ -z "${stderr}" ]]
@@ -258,7 +263,8 @@ test_faults.py::test_print_only project error: ${print_only}
 test_faults.py::test_carded project error: ${carded}
 test_faults.py::test_twice project error: ${twice}
 14 cases: 14 blocked; 14 project errors
-rerun 14 blocked: purba @.purba/failed.q
+rerun 14 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -271,7 +277,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES
 test_elsewhere.py::test_elsewhere project error: ${unwatched}
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -285,6 +292,8 @@ test_tall.py::test_tall project error: [stock-left-changed] Tall after restore a
     expected  rows: x
     reading   rows: x y
 1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -298,7 +307,8 @@ test_early.py::test_fixture_raises project error: boom raised ConnectionError: n
 test_early.py::test_stock_raises project error: Late.open raised OSError: down
     raised in open() at test_early.py:15
 2 cases: 2 blocked; 2 project errors
-rerun 2 blocked: purba @.purba/failed.q
+rerun 2 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   diff -u - log.txt <<'LINES'
 Server.sample
@@ -333,7 +343,8 @@ test_built.py::test_parsed project error: ${parsed}
     raised in sample() at test_built.py:9
 test_built.py::test_config project error: ${config}
 2 cases: 2 blocked; 2 project errors
-rerun 2 blocked: purba @.purba/failed.q
+rerun 2 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -350,6 +361,8 @@ test_undo_raise.py::test_after passed
 test_undo_raise.py::test_after ${raised}
     raised in restore() at stocks.py:81
 2 cases: 2 passed; 2 project errors
+rerun 2 project errors: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   # purba takes the fingerprint after the restore that raised. It does not
   # differ, so no case is blocked.
@@ -381,7 +394,8 @@ test_undo_changed.py::test_spill project error: ${changed}
     reading   ['a']
 test_undo_changed.py::test_next blocked: test_undo_changed.py::test_spill left Locked changed
 2 cases: 1 passed, 1 blocked; 2 project errors
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked, 2 project errors: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   diff -u - log.txt <<'LINES'
 Locked.open
@@ -406,7 +420,8 @@ test_undo_fingerprint.py::test_later blocked: ${by}
 test_undo_fingerprint.py::test_plain passed
 test_undo_unchecked.py::test_other_module blocked: ${by}
 4 cases: 2 passed, 2 blocked; 1 project error
-rerun 2 blocked: purba @.purba/failed.q
+rerun 2 blocked, 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   diff -u - log.txt <<'LINES'
 Server.sample
@@ -432,7 +447,8 @@ test_undo_jammed.py::test_jammed ${fingerprint}
     raised in fingerprint() at stocks.py:167
 test_undo_jammed.py::test_later blocked: test_undo_jammed.py::test_jammed left Jammed unchecked
 2 cases: 1 passed, 1 blocked; 2 project errors
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked, 2 project errors: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   diff -u - log.txt <<'LINES'
 Server.sample
@@ -458,6 +474,8 @@ test_undo_discard.py::test_again passed
 test_undo_discard.py::test_again ${raised}
     raised in discard() at stocks.py:96
 2 cases: 2 passed; 2 project errors
+rerun 2 project errors: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   diff -u - log.txt <<'LINES'
 Server.sample
@@ -483,6 +501,8 @@ test_undo_frame.py::test_gone passed
 test_undo_frame.py::test_gone project error: ${gone}
     raised in discard() at test_undo_frame.py:33
 2 cases: 2 passed; 2 project errors
+rerun 2 project errors: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -511,7 +531,8 @@ test_undo_replay.py::test_blind failed
 test_undo_replay.py::test_blind ${blind}
     raised in fingerprint() at stocks.py:122
 3 cases: 3 failed; 3 project errors
-rerun 3 failed: purba @.purba/failed.q
+rerun 3 failed, 3 project errors: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   diff -u - log.txt <<'LINES'
 Locked.open
@@ -539,7 +560,8 @@ test_replay_undo.py::test_picky project error: Picky.restore raised OSError: dat
     as purba read assert seen == 1 alone
     raised in restore() at test_replay_undo.py:24
 1 case: 1 blocked; 2 project errors
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked, 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   # The case, then the replay of `seen == 1`, whose restore raises. Its undo
   # still takes the fingerprint after the restore, and discards Server. No
@@ -577,6 +599,8 @@ ${module}::test_thread_first project error: Once.discard raised OSError: still o
     as purba read assert got > 3 alone
     raised in discard() at ${module}:23
 2 cases: 2 passed; 4 project errors
+rerun 4 project errors: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   # The case of Held alone. Then the case of Once, and the replay of `got > 3`,
   # whose discard raises. No replay reads `got < 5`.
@@ -600,6 +624,8 @@ LINES
 test_undo_coroutine.py::test_lazy passed
 test_undo_coroutine.py::test_lazy project error: ${lazy}
 1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   diff -u - log.txt <<'LINES'
 Lazy.sample
@@ -616,6 +642,8 @@ test_undo_dies.py::test_dies passed
 test_undo_dies.py::test_dies project error: Held.discard raised RuntimeError: still in use
     raised in discard() at stocks.py:96
 1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   diff -u - log.txt <<'LINES'
 Held.sample
@@ -635,7 +663,8 @@ test_undo_build.py::test_stops project error: ${blind}
     raised in fingerprint() at stocks.py:122
 test_undo_build.py::test_later blocked: test_undo_build.py::test_stops left Blind unchecked
 2 cases: 2 blocked; 2 project errors
-rerun 2 blocked: purba @.purba/failed.q
+rerun 2 blocked, 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   diff -u - log.txt <<'LINES'
 Blind.open
@@ -665,7 +694,8 @@ test_undo_ctrl.py::test_flinch project error: ${flinch}
 test_undo_ctrl.py::test_later blocked: ${by}
 test_undo_ctrl.py::test_next passed
 5 cases: 4 passed, 1 blocked; 3 project errors
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked, 3 project errors: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   diff -u - log.txt <<'LINES'
 Server.sample
@@ -694,7 +724,8 @@ test_replay.py::test_replayed failed
       expected  3
       reading   2
 1 case: 1 failed
-rerun 1 failed: purba @.purba/failed.q
+rerun 1 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   diff -u - log.txt <<'LINES'
 Server.sample
@@ -726,7 +757,8 @@ test_replay_build.py::test_replayed project error: Late.sample raised OSError: d
     as purba read assert got == 2 alone
     raised in sample() at test_replay_build.py:13
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   diff -u - log.txt <<'LINES'
 Server.sample
@@ -753,7 +785,8 @@ test_replay_changed.py::test_writes project error: ${changed}
     reading   ['a']
 test_replay_changed.py::test_reads blocked: ${by}
 2 cases: 1 passed, 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked, 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   # The case, then the replay of `got > 0`, whose restore puts nothing back. No
   # replay reads `got < 2`, and `test_reads` builds no stock.
@@ -785,7 +818,8 @@ test_replay_act.py::test_writes project error: ${changed}
     reading   ['a']
 test_replay_act.py::test_reads blocked: ${by}
 2 cases: 2 blocked; 2 project errors
-rerun 2 blocked: purba @.purba/failed.q
+rerun 2 blocked, 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   # The case, then the replay of `got > 0`, whose act raises before it reads.
   # Its undo runs after the test, and takes the fingerprint after the restore.
@@ -811,7 +845,8 @@ test_replay_second.py::test_second project error: ${raised}
     as purba read assert got > 0 alone
     raised in sample() at test_replay_second.py:16
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   # The case, the replay of `got >= 1`, then the replay of `got > 0`, whose
   # build stops.
@@ -840,7 +875,8 @@ ${module}::test_writes project error: ${changed}
     reading   ['b']
 ${module}::test_reads blocked: ${module}::test_writes left Scribble changed
 2 cases: 2 blocked; 2 project errors
-rerun 2 blocked: purba @.purba/failed.q
+rerun 2 blocked, 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   # The case, then the replay of `got > 0`, whose build of Late stops. Its undo
   # takes the fingerprint after the restore of Scribble. No replay reads
@@ -965,6 +1001,8 @@ same/test_base.py::test_leaves project error: ${changed}
     reading   ['a']
 test_base.py::test_own passed
 2 cases: 2 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -980,7 +1018,8 @@ test_name_long.py::test_long project error: ${changed}
     reading   ['a']
 test_name_short.py::test_short blocked: test_name_long.py::test_long left Kept changed
 2 cases: 1 passed, 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked, 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -997,7 +1036,8 @@ test_name_dotted.py::test_dotted project error: ${changed}
     reading   ['a']
 test_name_short.py::test_short blocked: test_name_dotted.py::test_dotted left Kept changed
 2 cases: 1 passed, 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked, 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -1013,7 +1053,8 @@ test_name_early.py::test_forgets project error: ${changed}
     reading   ['kept']
 test_name_early.py::test_later blocked: test_name_early.py::test_forgets left Kept changed
 2 cases: 1 passed, 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked, 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -1028,7 +1069,8 @@ test_name_unread.py::test_forgets project error: ${raised}
     raised in fingerprint() at stocks.py:122
 test_name_unread.py::test_later blocked: test_name_unread.py::test_forgets left Unread unchecked
 2 cases: 1 passed, 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked, 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -1045,7 +1087,8 @@ test_name_bare.py::test_leaves project error: ${changed}
 test_name_bare.py::test_later blocked: test_name_bare.py::test_leaves left Bare changed
 test_name_bare.py::test_other passed
 3 cases: 2 passed, 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked, 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -1061,6 +1104,8 @@ test_name_nested.py::test_leaves project error: ${changed}
     reading   ['a']
 test_name_nested.py::test_other passed
 2 cases: 2 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }

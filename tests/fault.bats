@@ -16,7 +16,8 @@ load internal_error.sh
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_pass.py::test_one internal error: assertion: PURBA_FAULT=assert
 1 case: 1 blocked; 1 internal error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   grep -Fq -- 'panicked at crates/assertion/src/lib.rs:' <<<"${stderr}"
   grep -Fxq -- 'PURBA_FAULT=assert' <<<"${stderr}"
@@ -39,6 +40,8 @@ LINES
 
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_pass.py::test_one internal error: assertion: PURBA_FAULT=assert
+rerun: purba test_pass.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   grep -Fq -- 'purba: invocation error: cannot write .purba/failed.q: ' <<<"${stderr}"
   local expected last
@@ -107,7 +110,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_panic_exception.py::test_raises_it internal error: execution: raised by the test
 1 case: 1 blocked; 1 internal error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   local expected last
   expected=$(report_lines "${fault_purba}")
@@ -125,7 +129,8 @@ LINES
 test_stale_note.py::test_catches internal error: assertion: PURBA_FAULT=assert
 test_stale_note.py::test_raises internal error: execution: raised by the second test
 2 cases: 2 blocked; 2 internal errors
-rerun 2 blocked: purba @.purba/failed.q
+rerun 2 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   local expected last
   expected=$(report_lines "${fault_purba}")
@@ -144,7 +149,8 @@ test_load_catches_panic.py internal error: assertion: PURBA_FAULT=assert
 test_load_catches_panic.py::test_one blocked: test_load_catches_panic.py did not load
 test_load_catches_panic.py::test_two blocked: test_load_catches_panic.py did not load
 2 cases: 2 blocked; 1 internal error
-rerun 2 blocked: purba @.purba/failed.q
+rerun 2 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   local expected last
   expected=$(report_lines "${fault_purba}")
@@ -165,7 +171,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_build_panics.py::test_one internal error: assertion: PURBA_FAULT=assert
 1 case: 1 blocked; 1 internal error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
 }
 
@@ -183,7 +190,8 @@ LINES
 test_load_panics.py internal error: assertion: PURBA_FAULT=assert
 test_load_panics.py::test_one blocked: test_load_panics.py did not load
 1 case: 1 blocked; 1 internal error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
 }
 
@@ -196,6 +204,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_pass.py internal error: selection: PURBA_FAULT=selection
 0 cases; 1 internal error
+rerun 1 internal error: purba @.purba/failed.q
 LINES
   grep -Fq -- 'panicked at crates/selection/src/lib.rs:' <<<"${stderr}"
   local expected last
@@ -245,6 +254,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_rewrite_panic.py internal error: parsing: PURBA_FAULT=parse
 0 cases; 1 internal error
+rerun 1 internal error: purba @.purba/failed.q
 LINES
   grep -Fq -- 'panicked at crates/parsing/src/lib.rs:' <<<"${stderr}"
   local expected last
@@ -264,7 +274,8 @@ LINES
 test_rewrite_panic.py::test_refused project error: purba cannot run an async test yet
 test_rewrite_panic.py::test_one passed
 2 cases: 1 passed, 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
     [[ -z "${stderr}" ]]
   done
@@ -301,7 +312,8 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_pass.py::test_one internal error: assertion: PURBA_FAULT=assert
 1 case: 1 blocked; 1 internal error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   local expected last
   expected=$(report_lines "${fault_purba}")
@@ -321,7 +333,8 @@ test_changes_abiflags.py::test_one internal error: assertion: PURBA_FAULT=assert
     ⚠ suppressed [patched-name] line 6 patches sys.abiflags, ${argument}
       reason: the report must ignore a sys.abiflags that a test changed
 1 case: 1 blocked; 1 internal error; 1 suppressed
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   local expected last
   expected=$(report_lines "${fault_purba}")

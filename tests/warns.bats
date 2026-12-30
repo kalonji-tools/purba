@@ -31,7 +31,8 @@ test_warns.py::test_other_message project error: [unexpected-warning] line 38 ga
 UserWarning: loud (test_warns.py:12), and a test expects a warning by warns
 test_warns.py::test_warns_then_raises passed
 7 cases: 3 passed, 1 failed, 3 blocked; 3 project errors
-rerun 1 failed, 3 blocked: purba @.purba/failed.q
+rerun 1 failed, 3 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   # The warning that the warns at line 38 does not match goes to the check, not to stderr.
   [[ -z "${stderr}" ]]
@@ -47,7 +48,8 @@ LINES
     cat <<LINES
 test_sent_on.py::test_sent_on project error: ${loud}
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   )
 
@@ -99,7 +101,8 @@ LINES
 test_assert_in_warns.py::test_assert_in_warns project error: \
 [assert-before-expectation] line 15: ${act} of its own
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -118,7 +121,8 @@ test_suppressed_in_warns.py::test_misses failed
     ⚠ suppressed [assert-before-expectation] line 16: ${act} of its own
       reason: the act checks what retire gives
 1 case: 1 failed; 1 suppressed
-rerun 1 failed: purba @.purba/failed.q
+rerun 1 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -135,7 +139,8 @@ replaced sys.unraisablehook, and a test keeps purba's hooks
     ⚠ suppressed [assert-before-expectation] line 18: ${act} of its own
       reason: the act checks what retire gives
 1 case: 1 blocked; 1 project error; 1 suppressed
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -152,7 +157,8 @@ replaced the warning filters, and a test keeps the filters that the run began wi
     ⚠ suppressed [assert-before-expectation] line 24: ${act} of its own
       reason: the act checks what retire gives
 1 case: 1 blocked; 1 project error; 1 suppressed
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -170,7 +176,8 @@ replaced sys.unraisablehook, and a test keeps purba's hooks
     ⚠ suppressed [assert-before-expectation] line 32: ${act} of its own
       reason: the act checks what lend gives
 1 case: 1 blocked; 1 project error; 1 suppressed
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }

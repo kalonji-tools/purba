@@ -49,7 +49,8 @@ LINES
 test_literal.py::test_off project error: the condition of skip_if is a literal
 test_literal.py::test_add passed
 2 cases: 1 passed, 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -77,7 +78,8 @@ test_reason_none.py project error: TypeError: the reason of skip_if is a NoneTyp
 test_reason_none.py::test_pipe blocked: test_reason_none.py did not load
 test_reason_none.py::test_add blocked: test_reason_none.py did not load
 2 cases: 2 blocked; 1 project error
-rerun 2 blocked: purba @.purba/failed.q
+rerun 2 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -93,7 +95,8 @@ LINES
 ${module} project error: ValueError: the reason of skip_if is empty
 ${module}::test_pipe blocked: ${module} did not load
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
     [[ -z "${stderr}" ]] || false
   done
@@ -108,7 +111,8 @@ LINES
 test_condition_none.py project error: TypeError: the condition of skip_if is a NoneType, not a bool
 test_condition_none.py::test_pipe blocked: test_condition_none.py did not load
 1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }
@@ -123,7 +127,8 @@ test_condition_raises.py project error: ZeroDivisionError: division by zero
 test_condition_raises.py::test_pipe blocked: test_condition_raises.py did not load
 test_condition_raises.py::test_add blocked: test_condition_raises.py did not load
 2 cases: 2 blocked; 1 project error
-rerun 2 blocked: purba @.purba/failed.q
+rerun 2 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]
 }

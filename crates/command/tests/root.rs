@@ -49,6 +49,7 @@ fn run_set(
         &argv,
         folder,
         &variables,
+        Some(81),
         Ok(&mut out),
         purba_assertion::rewrite,
     );
@@ -78,17 +79,12 @@ const KINDS: [&str; 6] = [
     "internal error",
 ];
 
-/// Each line of `stdout` but the count and the line that reruns the failures
+/// Each line of `stdout` but the count and the lines that repeat the run
 /// below it, as its subject and its kind. An indented line under a failed case
 /// is not such a line.
 fn kinds(stdout: &str) -> Vec<(&str, &'static str)> {
     let mut lines: Vec<&str> = stdout.lines().collect();
-    if lines
-        .last()
-        .is_some_and(|line| line.ends_with(".purba/failed.q"))
-    {
-        lines.pop();
-    }
+    lines.retain(|line| !line.starts_with("rerun") && !line.starts_with("--random-seed "));
     lines.pop();
     lines
         .into_iter()
@@ -424,13 +420,14 @@ fn a_panic_in_the_rewrite_of_one_module_stops_only_that_module() {
     );
     let argv = ["purba".to_owned()];
     let mut out = Vec::new();
-    let result = purba_command::run_with(&argv, &top, &[], Ok(&mut out), |facts, tests| {
-        assert!(
-            !tests.contains(&"test_panics"),
-            "the rewrite of tests/test_b.py panics"
-        );
-        purba_assertion::rewrite(facts, tests)
-    });
+    let result =
+        purba_command::run_with(&argv, &top, &[], Some(81), Ok(&mut out), |facts, tests| {
+            assert!(
+                !tests.contains(&"test_panics"),
+                "the rewrite of tests/test_b.py panics"
+            );
+            purba_assertion::rewrite(facts, tests)
+        });
     let stdout = String::from_utf8(out).expect("reporting writes UTF-8");
     assert_eq!(
         kinds(&stdout),
