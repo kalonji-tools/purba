@@ -84,6 +84,16 @@ rerun 1 raised: purba @.purba/failed.q --random-seed 81
 LINES
 }
 
+@test "a case that a stock blocks leaves no temporary directory" {
+  mkdir tmp
+
+  run -4 --separate-stderr env TMPDIR="${PWD}/tmp" purba test_leak.py
+
+  [[ "${output}" == *'4 cases: 2 passed, 2 blocked'* ]] || false
+  # This removes the folder only when it is empty.
+  rmdir tmp
+}
+
 @test "a stock left changed is a project error of its case, and blocks each later case of it" {
   run -4 --separate-stderr purba 'test_leak.py | test_through.py | test_twin.py'
 

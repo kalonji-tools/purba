@@ -8,9 +8,10 @@ use std::iter;
 use std::ops::{ControlFlow, Range};
 use std::os::fd::OwnedFd;
 use std::panic::AssertUnwindSafe;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
 
+pub mod directory;
 mod seeds;
 
 use pyo3::exceptions::PyAssertionError;
@@ -30,6 +31,7 @@ use crate::process::{Forked, Role, flush, fork, pid, waiting};
 use crate::step::{Gives, Met};
 use crate::watch::{self, Case, CaseStep, Watch};
 use crate::{Error, Module, Purba, caught, error, interrupt, step, whence};
+use directory::First;
 
 /// The zygote's arm of the fork that purba makes for `module`: it lives as the
 /// zygote on `tests_in` and `frames_out`, the ends that it keeps, and ends the
@@ -109,25 +111,27 @@ fn live_as_zygote(
         loads: !load,
     };
     while let Ok(Some(Ok(message))) = waiting(py, || Message::read(&mut tests)) {
-        let (function, named, way, blocked, suppressed) = match message {
+        let (function, named, way, blocked, suppressed, directory) = match message {
             Message::Test {
                 function,
                 case,
                 blocked,
                 suppressed,
-            } => (function, case, Way::Test, blocked, suppressed),
+                directory,
+            } => (function, case, Way::Test, blocked, suppressed, directory),
             Message::Replay {
                 function,
                 case,
                 index,
                 reads,
                 met,
+                directory,
             } => {
                 if met {
                     interrupt::meet();
                 }
                 let way = Way::Replay(index, reads);
-                (function, case, way, Vec::new(), Vec::new())
+                (function, case, way, Vec::new(), Vec::new(), directory)
             }
             _ => break,
         };
@@ -144,6 +148,7 @@ fn live_as_zygote(
                     &children,
                     (&function, named.as_deref(), &blocked, &suppressed),
                     way,
+                    Path::new(&directory),
                     frames,
                 )
             }
@@ -196,7 +201,8 @@ type Asked<'a> = (&'a str, Option<&'a str>, &'a [Changed], &'a [String]);
 /// that the test forks and that returns from the test ends with no frame.
 ///
 /// A test's process runs the test `function`, as its case `named` gives its
-/// inputs when it has one, and which a stock of `blocked` can block. Fixtures
+/// inputs when it has one, and which a stock of `blocked` can block. `directory`
+/// is the temporary directory of the child, from the first input on. Fixtures
 /// lets through each fault of a check of `suppressed`. The test's process ends
 /// each process that the case left alive, and sends their line. It sends each
 /// thing that its step met: its facts, each line and each changed or unchecked
@@ -216,6 +222,7 @@ fn live_as_child(
     children: &Children<'_>,
     (function, named, blocked, suppressed): Asked<'_>,
     way: Way,
+    directory: &Path,
     mut frames: File,
 ) -> ! {
     let own = pid();
@@ -225,7 +232,7 @@ fn live_as_child(
         purba_kit::no_debugger(py);
         REPLAYS.hold(own, &frames);
     } else {
-        READERS.hold(own, &frames);
+        READERS.hold(own, &frames, directory);
     }
     watch::start();
     call_atexit(py, "_clear");
@@ -247,6 +254,7 @@ fn live_as_child(
             met.interrupted = true;
             return Ok(());
         }
+        directory::point(py, directory).map_err(|err| error(&err))?;
         seeds::case(
             py,
             worker.seed,
@@ -396,18 +404,38 @@ fn exit(code: libc::c_int) -> ! {
 /// replaced, and the watch hears here of the first expectation.
 struct Forks {
     frames: Mutex<Option<(libc::pid_t, File)>>,
+    /// The temporary directory of the case, and the pid of the case's process.
+    directory: Mutex<Option<(libc::pid_t, PathBuf)>>,
+    /// The expectation whose reader changed that directory so that purba could not
+    /// put it back, and the words that follow its text.
+    not_back: Mutex<Option<(usize, String)>>,
 }
 
 static READERS: Forks = Forks {
     frames: Mutex::new(None),
+    directory: Mutex::new(None),
+    not_back: Mutex::new(None),
 };
 
 impl Forks {
-    /// Holds a copy of the pipe of frames of the test's process `pid`.
-    fn hold(&self, pid: libc::pid_t, frames: &File) {
+    /// Holds a copy of the pipe of frames of the test's process `pid`, and its
+    /// temporary `directory`.
+    fn hold(&self, pid: libc::pid_t, frames: &File, directory: &Path) {
+        *self
+            .directory
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = Some((pid, directory.to_path_buf()));
         if let Ok(copy) = frames.try_clone() {
             *self.frames.lock().unwrap_or_else(PoisonError::into_inner) = Some((pid, copy));
         }
+    }
+
+    /// Takes the expectation after which a put-back failed, and its words.
+    fn not_back(&self) -> Option<(usize, String)> {
+        self.not_back
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .take()
     }
 
     /// Tells purba the pid of the reader that runs now, or 0 once that reader
@@ -450,7 +478,25 @@ impl Readers for Forks {
         if watch::reached_expectation(py)? {
             return Ok(Alone::Replay);
         }
-        Ok(read(py, later))
+        if later.is_empty() {
+            return Ok(Alone::Read(Vec::new(), None));
+        }
+        // A child can hold a file of the directory open, and a put-back removes each file.
+        if !watch::living_children().is_empty() {
+            return Ok(read(py, later, None));
+        }
+        let held = self
+            .directory
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        // A process that the test forks shares the directory with the case, so it
+        // puts nothing back.
+        let own = held.as_ref().filter(|(case, _)| *case == pid());
+        let Some(first) = own.and_then(|(_, directory)| First::copy(directory)) else {
+            return Ok(Alone::Replay);
+        };
+        drop(held);
+        Ok(read(py, later, Some(&first)))
     }
 
     fn replaced(&self, py: Python<'_>) -> Option<Replaced> {
@@ -459,11 +505,12 @@ impl Readers for Forks {
 }
 
 /// Forks a reader for each expectation in `later`, one at a time, and waits
-/// for each. Gives [`Alone::Reader`] in a reader. In the process that forked
-/// them, it gives the verdict of each, and why it forked no more: a refused
-/// fork, or a reader that another wait took. After a first interrupt that the
-/// test's own signal handler did not take, it forks no more.
-fn read(py: Python<'_>, later: Range<usize>) -> Alone {
+/// for each. After each, it puts the temporary directory back as `first` was, if any.
+/// Gives [`Alone::Reader`] in a reader. In the process that forked them, it gives
+/// the verdict of each, and why it forked no more: a refused fork, or a reader
+/// that another wait took. After a first interrupt that the test's own signal
+/// handler did not take, or a put-back that failed, it forks no more.
+fn read(py: Python<'_>, later: Range<usize>, first: Option<&First>) -> Alone {
     let case = pid();
     let mut verdicts = Vec::new();
     for index in later {
@@ -488,10 +535,18 @@ fn read(py: Python<'_>, later: Range<usize>) -> Alone {
         };
         let status = waiting(py, || reader.wait());
         READERS.tell(case, 0);
+        let back = first.map_or(Ok(()), First::put_back);
         let Some(status) = status else {
             return Alone::Read(verdicts, Some(Stop::Reaped(index)));
         };
         verdicts.push((index, verdict(status)));
+        if let Err(words) = back {
+            *READERS
+                .not_back
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner) = Some((index, words));
+            break;
+        }
     }
     Alone::Read(verdicts, None)
 }
@@ -907,6 +962,10 @@ impl<'py> Worker<'py> {
         let expectations = expectations(in_order, shown, lost, alone, replay, |index| {
             tested.text(index).to_owned()
         });
+        if let Some((index, words)) = READERS.not_back() {
+            let words = format!("{} {words}", tested.text(index));
+            case.keeps(vec![("temporary-directory-changed-in-reading", words)]);
+        }
         let facts = Facts {
             called,
             with,
@@ -1182,6 +1241,7 @@ mod tests {
     use purba_assertion::{Alone, Ends, Reached, Readers, Stop, Verdict};
     use pyo3::Python;
 
+    use super::directory::{self, First, Of};
     use super::{READERS, read};
     use crate::frame::Message;
     use crate::process::{self, pid};
@@ -1192,9 +1252,11 @@ mod tests {
     #[test]
     fn the_process_that_forks_a_reader_gets_its_verdict_and_forgets_its_pid() {
         let (mut told, frames) = std::io::pipe().expect("a pipe opens");
-        READERS.hold(pid(), &File::from(OwnedFd::from(frames)));
+        let directory = directory::make().expect("purba makes a directory");
+        let first = First::copy(&directory).expect("purba copies the directory");
+        READERS.hold(pid(), &File::from(OwnedFd::from(frames)), &directory);
         Python::initialize();
-        let alone = Python::attach(|py| match read(py, 1..2) {
+        let alone = Python::attach(|py| match read(py, 1..2, Some(&first)) {
             Alone::Reader(_) => READERS.end(&Reached::Refused),
             alone => alone,
         });
@@ -1203,11 +1265,12 @@ mod tests {
 left = [1]
 os.register_at_fork(after_in_parent=lambda: left and left.pop() and os.waitpid(-1, 0))";
             py.run(hook, None, None).expect("the hook registers");
-            match read(py, 2..3) {
+            match read(py, 2..3, Some(&first)) {
                 Alone::Reader(_) => READERS.end(&Reached::Refused),
                 alone => alone,
             }
         });
+        directory::remove(&directory, Of::Case).expect("purba removes the directory");
         // The pipe ends once no process holds its write end.
         drop(
             READERS

@@ -129,6 +129,8 @@ beside() {
 # on stderr as a signal arrives. A test that builds its module in its own folder
 # runs it from that folder, the root.
 setup() {
+  # A purba that a signal kills leaves the temporary directory of its case.
+  export TMPDIR="${BATS_TEST_TMPDIR:?set by bats}"
   printf '[tool.purba]\n' >"${BATS_TEST_TMPDIR:?set by bats}/pyproject.toml"
   SECOND='; a second interrupt exits at once'
   SIGINT_LINE="purba: interrupt: SIGINT${SECOND}"
@@ -4293,4 +4295,18 @@ LINES
   run -0 --separate-stderr interrupt test_text.py 0 none
 
   [[ "${output}" == *'reading   Shown()'* ]]
+}
+
+@test "a Ctrl-C leaves no temporary directory of the case that it stops" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  mkdir tmp
+  printf '%s\n' 'import tempfile' 'import time' 'from pathlib import Path' \
+    'def test_sleeps():' '    (Path(tempfile.gettempdir()) / "row").touch()' \
+    '    Path("marker").touch()' '    time.sleep(20)' '    assert 1 == 1' >test_sleep.py
+
+  TMPDIR="${PWD}/tmp" run -0 --separate-stderr interrupt test_sleep.py 0
+
+  [[ "${output}" == 'test_sleep.py::test_sleeps interrupted'* ]] || false
+  # This removes the folder only when it is empty.
+  rmdir tmp
 }

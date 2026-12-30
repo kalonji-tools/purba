@@ -2,6 +2,7 @@
 //! reader: the length of a message in 4 bytes, and the message, as postcard
 //! writes it.
 
+use std::ffi::OsString;
 use std::io::{self, ErrorKind, Read, Write};
 
 use purba_assertion::Reads;
@@ -18,22 +19,26 @@ pub enum Message {
     /// purba names the test to run: the name of its function, the name of its
     /// case, if it has one, and each stock that an earlier case left changed
     /// or unchecked. It also names each check that fixtures sees and that a
-    /// suppression of the test reaches.
+    /// suppression of the test reaches, and the temporary directory of the test's
+    /// process.
     Test {
         function: String,
         case: Option<String>,
         blocked: Vec<Changed>,
         suppressed: Vec<String>,
+        directory: OsString,
     },
     /// purba asks for a replay of the test `function`, of its `case`, that
     /// reads the expectation at `index`, as `reads` says. `met` says whether
-    /// the first interrupt came before the replays of that case.
+    /// the first interrupt came before the replays of that case. `directory` is
+    /// the temporary directory of the replay.
     Replay {
         function: String,
         case: Option<String>,
         index: usize,
         reads: Reads,
         met: bool,
+        directory: OsString,
     },
     /// The code of the module runs from now on.
     Starts,
@@ -185,6 +190,7 @@ pub mod tests {
     use crate::facts::{Called, Expectation, How, PathFault, Raise, Step};
     use purba_assertion::{Swallowed, Try, Verdict};
     use purba_errors::Shown;
+    use std::os::unix::ffi::OsStringExt;
 
     #[test]
     fn a_frame_shorter_than_its_length_is_an_unexpected_end() {
@@ -284,6 +290,7 @@ pub mod tests {
                 index: 2,
                 reads: Reads::Alone,
                 met: true,
+                directory: text("/tmp/purba-XXXXXX").into(),
             },
             Message::Replay {
                 function: text("test_one"),
@@ -291,6 +298,7 @@ pub mod tests {
                 index: 2,
                 reads: Reads::InOrder,
                 met: false,
+                directory: OsString::new(),
             },
             Message::Starts,
             Message::Ready,
@@ -442,6 +450,7 @@ pub mod tests {
                 case: None,
                 blocked: Vec::new(),
                 suppressed: Vec::new(),
+                directory: OsString::new(),
             },
             Message::Test {
                 function: text("test_one"),
@@ -453,12 +462,14 @@ pub mod tests {
                     case: text("test_db.py::test_join"),
                 }],
                 suppressed: vec![text("value-by-position"), text("stock-parameter-set")],
+                directory: text("/tmp/purba-XXXXXX").into(),
             },
             Message::Test {
                 function: text("test_one"),
                 case: None,
                 blocked: Vec::new(),
                 suppressed: vec![text("stock-parameter-set")],
+                directory: OsString::from_vec(b"/tmp/\xff".to_vec()),
             },
         ]
     }
@@ -584,6 +595,7 @@ pub mod tests {
             index: 0,
             reads: Reads::Alone,
             met: false,
+            directory: OsString::new(),
         });
         let frames: [(&[u8], &str); 8] = [
             (&[], "no byte"),
