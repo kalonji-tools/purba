@@ -4,20 +4,16 @@
 #[cfg(not(any(target_os = "linux", target_os = "macos")))]
 compile_error!("purba runs on Linux and macOS. On Windows, run it under WSL2.");
 
-mod descriptors;
 mod facts;
-mod forked;
 mod frame;
 mod hand;
 mod interrupt;
-mod mappings;
 mod outcome;
-mod paths;
 mod process;
 mod step;
-mod thread;
-mod warning;
+mod watch;
 mod whence;
+mod worker;
 mod zygote;
 
 use std::any::Any;
@@ -90,7 +86,7 @@ fn error(err: &PyErr) -> Error {
 /// purba's own process, which forks a zygote for each module.
 pub struct Purba<'py> {
     py: Python<'py>,
-    hook: &'static Py<thread::Hook>,
+    hook: &'static Py<watch::Hook>,
     folders: whence::Folders,
 }
 
@@ -111,7 +107,7 @@ pub struct Purba<'py> {
 pub fn attach<R>(root: &Path, folder: &Path, work: impl for<'py> FnOnce(&Purba<'py>) -> R) -> R {
     Python::initialize();
     Python::attach(|py| {
-        let hook = thread::hook(py)
+        let hook = watch::hook(py)
             .expect("the hook takes the place of threading.excepthook and sys.unraisablehook");
         work(&Purba {
             py,

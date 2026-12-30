@@ -2555,6 +2555,49 @@ PY
   [[ "${output}" == *"test_join.py::test_one project error: ${list}"* ]]
 }
 
+@test "the error of the join of the threads prints before the error of a thread" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import threading' \
+    'class Lock:' '    def __enter__(self):' '        raise RuntimeError("no list")' \
+    '    def __exit__(self, *_):' '        pass' \
+    'class Breaks:' '    def __enter__(self):' '        return self' \
+    '    def __exit__(self, *_):' '        vars(threading)["_active_limbo_lock"] = Lock()' \
+    'def fail():' '    raise ValueError("lost")' \
+    'def test_one():' '    n = 1' '    with Breaks():' \
+    '        thread = threading.Thread(target=fail, name="T")' '        thread.start()' \
+    '        thread.join()' '        assert n == 1' >test_two_lines.py
+
+  run -4 --separate-stderr purba test_two_lines.py
+
+  local list='purba cannot list the threads of the test: RuntimeError: no list'
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_two_lines.py::test_one passed
+test_two_lines.py::test_one project error: ${list}
+test_two_lines.py::test_one project error: thread T raised ValueError: lost
+1 case: 1 passed; 2 project errors
+LINES
+}
+
+# purba lists the threads that the test left, and then lists them again to join them.
+@test "a Ctrl-C while purba lists the threads of the join prints no line of the join" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import threading' 'import time' 'from pathlib import Path' 'lists = []' \
+    'class Lock:' '    def __enter__(self):' '        lists.append(1)' \
+    '        if len(lists) == 2:' '            Path("marker").touch()' '            time.sleep(3)' \
+    '    def __exit__(self, *_):' '        pass' \
+    'class Breaks:' '    def __enter__(self):' '        return self' \
+    '    def __exit__(self, *_):' '        vars(threading)["_active_limbo_lock"] = Lock()' \
+    'def test_one():' '    n = 1' '    with Breaks():' '        assert n == 1' >test_slow_list.py
+
+  run -0 --separate-stderr interrupt test_slow_list.py 0
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_slow_list.py::test_one passed
+1 case: 1 passed
+LINES
+  [[ "${stderr##*$'\n'}" == 'purba ended by SIGINT' ]]
+}
+
 @test "a Ctrl-C that lands while purba asks the class of a with item for its entry stops the test" {
   cd "${BATS_TEST_TMPDIR:?set by bats}"
   printf '%s\n' 'import signal' 'from pathlib import Path' \

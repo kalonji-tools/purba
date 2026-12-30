@@ -152,6 +152,41 @@ LINES
   diff -u <(printf '%s\n' "${expected}") <(printf '%s\n' "${last}")
 }
 
+@test "a fixture that catches the panic and then raises still gives the test its internal error" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '[tool.purba]\n' >pyproject.toml
+  printf '%s\n' 'from purba import use' '' '' 'def lend():' '    try:' '        assert 1 == 1' \
+    '    except BaseException:' '        pass' '    raise ValueError("closed")' '' '' \
+    'def test_one(n=use(lend)):' '    got = n' '    assert got == 1' >test_build_panics.py
+
+  local fault_purba="${FAULT_PURBA:?set by mise run test:wheel and the wheel job}"
+  run -125 --separate-stderr env PURBA_FAULT=assert "${fault_purba}" test_build_panics.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_build_panics.py::test_one internal error: assertion: PURBA_FAULT=assert
+1 case: 1 blocked; 1 internal error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+}
+
+@test "a module that catches the panic and then raises as it loads gets its internal error" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '[tool.purba]\n' >pyproject.toml
+  printf '%s\n' 'import os' '' 'os.environ["PURBA_FAULT"] = "assert"' 'try:' \
+    '    assert 1 == 1' 'except BaseException:' '    pass' 'raise ValueError("closed")' '' '' \
+    'def test_one():' '    got = 1' '    assert got == 1' >test_load_panics.py
+
+  local fault_purba="${FAULT_PURBA:?set by mise run test:wheel and the wheel job}"
+  run -125 --separate-stderr env -u PURBA_FAULT "${fault_purba}" test_load_panics.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_load_panics.py internal error: assertion: PURBA_FAULT=assert
+test_load_panics.py::test_one blocked: test_load_panics.py did not load
+1 case: 1 blocked; 1 internal error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+}
+
 @test "the fault wheel gives the module an internal error when PURBA_FAULT is selection" {
   cd "${BATS_TEST_DIRNAME}/fault"
 

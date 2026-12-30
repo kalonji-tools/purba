@@ -413,6 +413,86 @@ test_late.py::test_one project error: thread late raised ValueError: late
 LINES
 }
 
+# The hook starts the thread in each process that purba forks, before any load.
+@test "the error of a thread that a fork hook starts before the load charges the test" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import os' 'import threading' \
+    'def early():' '    threading.main_thread().join()' '    raise ValueError("early")' \
+    'def start():' '    threading.Thread(target=early, name="early").start()' \
+    'os.register_at_fork(after_in_child=start)' >sitecustomize.py
+  printf '%s\n' 'import faulthandler' \
+    'def test_one():' '    faulthandler.dump_traceback_later(5, exit=True)' \
+    '    got = 41' '    assert got == 41' >test_early.py
+
+  run -4 --separate-stderr env PYTHONPATH="${PWD}" purba test_early.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_early.py::test_one passed
+test_early.py::test_one project error: thread early raised ValueError: early
+1 case: 1 passed; 1 project error
+LINES
+}
+
+@test "the error of a thread that an atexit function of the test starts charges the test" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import atexit' 'import threading' \
+    'def late():' '    raise ValueError("late")' \
+    'def leaves():' '    thread = threading.Thread(target=late, name="late")' \
+    '    thread.start()' '    thread.join()' \
+    'def test_one():' '    atexit.register(leaves)' '    got = 1' \
+    '    assert got == 1' >test_ends.py
+
+  run -4 --separate-stderr purba test_ends.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_ends.py::test_one passed
+test_ends.py::test_one project error: thread late raised ValueError: late
+1 case: 1 passed; 1 project error
+LINES
+}
+
+@test "the error of a thread charges the test whose fixture raised after it started the thread" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '[tool.purba]\n' >pyproject.toml
+  printf '%s\n' 'import threading' 'import time' 'from purba import use' \
+    'def late():' '    time.sleep(0.3)' '    raise ValueError("late")' \
+    'def lend():' '    threading.Thread(target=late, name="late").start()' \
+    '    raise ValueError("closed")' \
+    'def test_one(n=use(lend)):' '    got = n' '    assert got == 1' >test_stopped.py
+
+  run -4 --separate-stderr purba test_stopped.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_stopped.py::test_one project error: lend raised ValueError: closed
+    raised in lend() at test_stopped.py:9
+test_stopped.py::test_one project error: thread late raised ValueError: late
+1 case: 1 blocked; 2 project errors
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+}
+
+# The thread that waits makes each test's process load the module, and only that load raises.
+@test "a load that raises only in a test's process still gives the error of its thread" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '[tool.purba]\n' >pyproject.toml
+  printf '%s\n' 'import threading' 'from pathlib import Path' \
+    'def late():' '    raise ValueError("late")' \
+    'threading.Thread(target=threading.Event().wait, daemon=True).start()' \
+    'loaded = Path("loaded")' 'if loaded.exists():' \
+    '    thread = threading.Thread(target=late, name="late")' '    thread.start()' \
+    '    thread.join()' '    raise ValueError("closed")' 'loaded.touch()' \
+    'def test_one():' '    got = 1' '    assert got == 1' >test_second_load.py
+
+  run -4 --separate-stderr purba test_second_load.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_second_load.py::test_one project error: ValueError: closed
+test_second_load.py project error: thread late raised ValueError: late
+1 case: 1 blocked; 2 project errors
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+}
+
 # On 3.12, the call leaves no lock of the main thread that purba could release.
 @test "the error of a thread charges the test after the test shuts threading down itself" {
   cd "${BATS_TEST_TMPDIR:?set by bats}"

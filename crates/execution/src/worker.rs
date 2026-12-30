@@ -18,17 +18,15 @@ use pyo3::{Bound, Py, PyAny, PyErr, PyResult, Python};
 use purba_assertion::{
     Alone, Ends, Loaded, Readers, Readings, Replaced, Stop, Unread, Verdict, Watched,
 };
-use purba_errors::{Shown, catch, panic};
+use purba_errors::{Shown, catch};
 use purba_fixtures::Changed;
 
 use crate::facts::{Called, Expectation, Facts, Line, Step};
 use crate::frame::Message;
 use crate::process::{Forked, Role, flush, fork, pid, waiting};
 use crate::step::{Gives, Met};
-use crate::{
-    Error, Module, Purba, caught, descriptors, error, interrupt, mappings, paths, step, thread,
-    warning, whence,
-};
+use crate::watch::{self, Case, CaseStep, Watch};
+use crate::{Error, Module, Purba, caught, error, interrupt, step, whence};
 
 /// The zygote's arm of the fork that purba makes for `module`: it lives as the
 /// zygote on `tests_in` and `frames_out`, the ends that it keeps, and ends the
@@ -72,21 +70,21 @@ fn live_as_zygote(
     let py = worker.py;
     call_atexit(py, "_clear");
     if load {
-        let before = Held::now();
+        watch::start();
         let result = catch("execution", || worker.load(module));
         let failed = result.is_err();
         send(
             &mut frames,
             &result.map_or_else(Message::Error, |()| Message::Loaded),
         );
-        send_threads(&worker, &mut frames);
+        send_lines(&worker, &mut frames);
         send_kept(&mut frames);
         if failed {
             send(&mut frames, &Message::Ready);
             end(py);
         }
         // When Python cannot list the threads, a fork cannot stand for this process.
-        if shares(py, &before).unwrap_or(true) {
+        if watch::shares(py).unwrap_or(true) {
             send(&mut frames, &Message::Reloads);
             end(py);
         }
@@ -171,54 +169,6 @@ struct Children<'m> {
     loads: bool,
 }
 
-/// Whether a Python thread other than the main one is alive, as the hook that
-/// purba took sees.
-fn threaded(py: Python<'_>) -> PyResult<bool> {
-    thread::taken(py).map_or(Ok(false), |hook| Ok(!hook.get().others(py)?.is_empty()))
-}
-
-/// Whether a process that this one forks cannot stand for it: a Python thread
-/// other than the main one is alive, and a fork keeps only the thread that
-/// called it; or this one holds a file descriptor or a shared mapping that
-/// `before` lacks, and a fork shares it.
-fn shares(py: Python<'_>, before: &Held) -> PyResult<bool> {
-    Ok(threaded(py)? || before.grew(&Held::now()))
-}
-
-/// What a process holds that each process it forks shares: its file
-/// descriptors and its shared mappings. A list is `None` when it did not read.
-struct Held {
-    descriptors: Option<Vec<descriptors::Descriptor>>,
-    mappings: Option<Vec<mappings::Mapping>>,
-}
-
-impl Held {
-    /// What this process holds now.
-    fn now() -> Self {
-        Self {
-            descriptors: descriptors::listed(),
-            mappings: mappings::listed(),
-        }
-    }
-
-    /// Whether `now` holds a descriptor or a mapping that `self` lacks.
-    fn grew(&self, now: &Self) -> bool {
-        grew(self.descriptors.as_deref(), now.descriptors.as_deref())
-            || grew(self.mappings.as_deref(), now.mappings.as_deref())
-    }
-}
-
-/// Whether `now` holds an item that `before` lacks: for a descriptor, a new
-/// number or a number that reaches another file; for a mapping, new addresses
-/// or addresses that map another file. A list that did not read counts as one
-/// that holds a new item.
-fn grew<T: PartialEq>(before: Option<&[T]>, now: Option<&[T]>) -> bool {
-    match (before, now) {
-        (Some(before), Some(now)) => now.iter().any(|held| !before.contains(held)),
-        _ => true,
-    }
-}
-
 /// What a message asks of a child: the test's function, the name of its case,
 /// the stocks that block it, and the checks that its suppressions reach.
 type Asked<'a> = (&'a str, Option<&'a str>, &'a [Changed], &'a [String]);
@@ -259,7 +209,7 @@ fn live_as_child(
     } else {
         READERS.hold(own, &frames);
     }
-    *STARTED.lock().unwrap_or_else(PoisonError::into_inner) = Held::now();
+    watch::start();
     call_atexit(py, "_clear");
     let mut facts = None;
     let mut met = Met {
@@ -271,7 +221,7 @@ fn live_as_child(
             worker.load(children.module)?;
             // The load in the first zygote already handed on the errors of these
             // threads.
-            drop(worker.threads());
+            drop(worker.watch.lines());
         }
         // An interrupt can land before this: in the zygote as it forks, or in a debugger
         // that follows the fork, which runs Python here.
@@ -316,21 +266,11 @@ fn live_as_child(
         send(&mut frames, &Message::Interrupted);
     }
     if matches!(way, Way::Test) {
-        let (joined, landed) = interrupt::calling(py, || join(py, worker));
-        if let Ok(Some(err)) = joined
-            && !landed
-        {
-            let words = format!(
-                "purba cannot list the threads of the test: {}",
-                purba_kit::told(&err).text
-            );
-            send(
-                &mut frames,
-                &Message::Beside(of_a_thread(words, Step::Test)),
-            );
+        if let Some(line) = worker.watch.join() {
+            send(&mut frames, &Message::Beside(line));
         }
         call_atexit(py, "_run_exitfuncs");
-        send_threads(worker, &mut frames);
+        send_lines(worker, &mut frames);
     }
     send_kept(&mut frames);
     flush(py);
@@ -345,45 +285,6 @@ fn silence() {
             // SAFETY: both descriptors are open, and `dup2` only points
             // `target` at the file of `null`.
             unsafe { libc::dup2(null.as_raw_fd(), target) };
-        }
-    }
-}
-
-/// Calls what `threading` holds for its shutdown, which stops the idle workers of
-/// each executor. Then marks the main thread as done, and joins each other thread
-/// that is not a daemon, until none is alive. An interrupt raises in a join, and
-/// ends the wait. Gives what Python raised when it could not list the threads, since
-/// a thread can then run on.
-///
-/// `_SHUTTING_DOWN` refuses an executor that a thread loads only now, since nothing
-/// would stop its workers.
-///
-/// This does not call `threading._shutdown`, since from 3.13 on that prints the
-/// traceback of an interrupt:
-/// <https://github.com/python/cpython/blob/v3.13.13/Modules/_threadmodule.c#L2365-L2371>
-fn join(py: Python<'_>, worker: &Worker<'_>) -> PyResult<Option<PyErr>> {
-    let threading = py.import("threading")?;
-    threading.setattr("_SHUTTING_DOWN", true)?;
-    let calls = threading.getattr("_threading_atexits")?;
-    for call in calls.call_method0("__reversed__")?.try_iter()? {
-        call?.call0()?;
-    }
-    worker.hook.get().end_main(py)?;
-    loop {
-        let mut joined = false;
-        let threads = match worker.hook.get().others(py) {
-            Ok(threads) => threads,
-            Err(err) => return Ok(Some(err)),
-        };
-        for thread in threads {
-            let thread = thread.bind(py);
-            if !thread.getattr("daemon")?.is_truthy()? {
-                thread.call_method0("join")?;
-                joined = true;
-            }
-        }
-        if !joined {
-            return Ok(None);
         }
     }
 }
@@ -415,21 +316,10 @@ fn send_undone(frames: &mut File, undone: purba_fixtures::Undone) {
     }
 }
 
-/// Writes the line of each thread's exception that the worker took.
-fn send_threads(worker: &Worker<'_>, frames: &mut File) {
-    for line in worker.threads() {
+/// Writes each line beside the outcome that the watch found.
+fn send_lines(worker: &Worker<'_>, frames: &mut File) {
+    for line in worker.watch.lines() {
         send(frames, &Message::Beside(line));
-    }
-}
-
-/// The line of `words` about a thread, which charges `step`.
-const fn of_a_thread(words: String, step: Step) -> Line {
-    Line {
-        check: None,
-        words,
-        rows: None,
-        charges: step,
-        ends_replays: false,
     }
 }
 
@@ -464,25 +354,11 @@ fn exit(code: libc::c_int) -> ! {
     unsafe { libc::_exit(code) }
 }
 
-/// What the case's process held as it started, before it loaded the module or
-/// built the inputs of its test.
-static STARTED: Mutex<Held> = Mutex::new(Held {
-    descriptors: None,
-    mappings: None,
-});
-
-/// Names what a case replaced since the filters were last held: a hook of the
-/// process or the warning filters, as the hook names them, or else the events
-/// of the watch of the paths. Gives `None` when it replaced none.
-fn replaced(py: Python<'_>) -> PyResult<Option<purba_assertion::Replaced>> {
-    Ok(thread::replaced(py)?.or_else(paths::replaced))
-}
-
 /// The readers of a case: a process that the case's process forks for each
 /// expectation after the first, before any reading, to read that expectation
-/// alone. A reader ends with its verdict as its exit code. The steps of a case
-/// also ask here what it replaced, and the first expectation stops the watch
-/// of its paths.
+/// alone. A reader ends with its verdict as its exit code. Each simple statement
+/// of the test before the first expectation also asks here what the case
+/// replaced, and the watch hears here of the first expectation.
 struct Forks {
     frames: Mutex<Option<(libc::pid_t, File)>>,
 }
@@ -532,15 +408,14 @@ impl Ends for Forks {
 
 impl Readers for Forks {
     fn alone(&self, py: Python<'_>, later: Range<usize>) -> PyResult<Alone> {
-        paths::stop();
-        if shares(py, &STARTED.lock().unwrap_or_else(PoisonError::into_inner))? {
+        if watch::reached_expectation(py)? {
             return Ok(Alone::Replay);
         }
         Ok(read(py, later))
     }
 
     fn replaced(&self, py: Python<'_>) -> PyResult<Option<Replaced>> {
-        replaced(py)
+        watch::replaced(py)
     }
 }
 
@@ -672,18 +547,16 @@ const fn verdict(status: libc::c_int) -> Verdict {
 /// Loads a module in a zygote, and runs a test in each child of the zygote.
 ///
 /// It loads at most one module, the one of its process, and keeps it and its
-/// path, or keeps only its path when its load failed. It keeps the words of
-/// each warning of the load that a suppression let through, the step that
-/// left each thread alive, and what the undo of the test's stocks gave.
+/// path, or keeps only its path when its load failed. It keeps what the undo of
+/// the test's stocks gave. It runs the load and each step of a case through
+/// `watch`, which looks at what the step did. It runs the build and the call of
+/// a replay with no watch.
 struct Worker<'py> {
     py: Python<'py>,
     loaded: Option<Loaded<'py>>,
     path: Option<PathBuf>,
-    warned_as_it_loaded: Vec<String>,
-    hook: &'static Py<thread::Hook>,
     folders: &'py whence::Folders,
-    owners: Vec<(Py<PyAny>, Step)>,
-    last: Option<Step>,
+    watch: Watch<'py>,
     undone: RefCell<purba_fixtures::Undone>,
 }
 
@@ -692,32 +565,20 @@ struct Worker<'py> {
 /// in the step.
 type Given = (Result<Option<Facts>, Error>, bool);
 
-/// What a load or a call meets, from before its first line of Python: the
-/// window of the first interrupt, and the threads other than the main one that
-/// were alive then.
-struct Window {
-    interrupt: interrupt::Window,
-    alive: Vec<Py<PyAny>>,
-}
-
 impl<'py> Worker<'py> {
-    /// A worker that has loaded nothing, and charges each thread through
-    /// `hook`, which purba took. It reads each module under the root of
-    /// `folders`.
+    /// A worker that has loaded nothing. Its watch charges each thread through
+    /// `hook`. It reads each module under the root of `folders`.
     const fn new(
         py: Python<'py>,
-        hook: &'static Py<thread::Hook>,
+        hook: &'static Py<watch::Hook>,
         folders: &'py whence::Folders,
     ) -> Self {
         Self {
             py,
             loaded: None,
             path: None,
-            warned_as_it_loaded: Vec::new(),
-            hook,
             folders,
-            owners: Vec::new(),
-            last: None,
+            watch: Watch::new(py, hook, folders),
             undone: RefCell::new(purba_fixtures::Undone {
                 errors: Vec::new(),
                 changed: Vec::new(),
@@ -730,22 +591,19 @@ impl<'py> Worker<'py> {
     /// facts of its case, when the call ran. Also gives the step's own error,
     /// and what the step met: a panic that the hook noted, and whether the
     /// first interrupt landed in the step. When it landed before the test's
-    /// call, the call does not run. It decides nothing from them. Each thread
-    /// that the step leaves alive gets the test as its step, unless it has
-    /// one. A stock of `blocked` blocks the test. `suppressed` names each check
-    /// of fixtures that a suppression of the test reaches.
+    /// call, the call does not run. It decides nothing from them. A stock of
+    /// `blocked` blocks the test. `suppressed` names each check of fixtures that
+    /// a suppression of the test reaches.
     fn gather(
-        &mut self,
+        &self,
         function: &str,
         named: Option<&str>,
         blocked: &[Changed],
         suppressed: &[String],
     ) -> (Option<Facts>, Result<(), Error>, Met) {
-        let window = self.open();
-        let (own, interrupted) = self.call(&window, function, named, blocked, suppressed);
-        // A call that stopped before its undo leaves a stage set.
-        drop(warning::recorder(self.py).take());
-        let met = self.close(&window, Step::Test, interrupted);
+        let (own, met) = self
+            .watch
+            .case(|case| self.call(case, function, named, blocked, suppressed));
         match own {
             Ok(facts) => (facts, Ok(()), met),
             Err(error) => (None, Err(error), met),
@@ -753,68 +611,29 @@ impl<'py> Worker<'py> {
     }
 
     /// Loads `module`, the one module of its process, and keeps it, or keeps
-    /// no module when its load fails. The load takes the note of a panic, so
-    /// no later test takes it. Each thread that the load leaves alive gets the
-    /// load as its step. When the first interrupt landed in the load, it gives
-    /// no project error, and keeps no module. It keeps each warning of the
-    /// load, when the module suppresses the check of a warning that no test
-    /// expects.
+    /// no module when its load fails. When the first interrupt landed in the
+    /// load, it gives no project error, and keeps no module.
     ///
     /// # Errors
     ///
-    /// The load raised, or a line of the module led to a warning that the
-    /// module does not suppress. An internal error when the module caught a
-    /// panic and the panic hook noted it. A later call names the module that
-    /// did not load.
+    /// The load raised, or the watch refused it. An internal error when the
+    /// module caught a panic and the panic hook noted it. A later call names the
+    /// module that did not load.
     fn load(&mut self, module: &Module) -> Result<(), Error> {
         let read = module.path.at(&self.folders.root);
         self.path = Some(read.clone());
-        let window = self.open();
         let py = self.py;
-        let folders = self.folders;
-        let recorder = warning::recorder(py);
-        warning::show_every_warning(py);
-        thread::hold_filters(py);
-        recorder.set(warning::Stage::Load(read.to_string_lossy().into_owned()));
-        let (own, interrupted) = interrupt::starting(py, || {
-            let loaded = paths::load(py, || {
-                let shown = module.path.as_path();
-                let loaded = purba_assertion::load_shown(py, &read, shown, &module.rewrite)
-                    .map_err(|err| error(&err))?;
-                if let Some(replaced) = thread::replaced(py).map_err(|err| error(&err))? {
-                    return Err(Error::project(format!(
-                        "[hook-replaced] the module replaced {} as it loaded, and {}",
-                        replaced.what(),
-                        replaced.rule()
-                    )));
-                }
-                Ok(loaded)
-            })?;
-            let warned: Vec<String> = said(folders, &recorder.take())
-                .into_iter()
-                .map(|(_, words)| words)
-                .collect();
-            if !warned.is_empty() && !module.suppressing_load_warnings {
-                return Err(Error::project(format!(
-                    "[unexpected-warning] {}",
-                    warned.join("; ")
-                )));
-            }
-            Ok((loaded, warned))
-        });
-        // A load that raised leaves its warnings kept.
-        drop(recorder.take());
-        let met = self.close(&window, Step::Load, interrupted);
-        let (kept, result) = match step::decide(own.transpose(), met) {
-            Ok(Gives::Own(Some((loaded, warned)))) => {
-                self.warned_as_it_loaded = warned;
-                (Some(loaded), Ok(()))
-            }
-            Ok(Gives::Own(None) | Gives::Interrupted) => (None, Ok(())),
-            Err(error) => (None, Err(error)),
+        let (own, met) = self
+            .watch
+            .load(&read, module.suppressing_load_warnings, || {
+                purba_assertion::load_shown(py, &read, module.path.as_path(), &module.rewrite)
+                    .map_err(|err| error(&err))
+            });
+        self.loaded = match step::decide(own, met)? {
+            Gives::Own(loaded) => loaded,
+            Gives::Interrupted => None,
         };
-        self.loaded = kept;
-        result
+        Ok(())
     }
 
     /// The module that `load` loaded.
@@ -849,103 +668,36 @@ impl<'py> Worker<'py> {
         Ok(Some((name, object)))
     }
 
-    /// Opens the window of a step, before its first line of Python.
-    fn open(&self) -> Window {
-        let interrupt = interrupt::Window::open();
-        Window {
-            interrupt,
-            alive: self.hook.get().others(self.py).unwrap_or_default(),
-        }
-    }
-
-    /// Closes the window of `step`. Gives `step` each thread that the step left
-    /// alive, and takes the note of a panic.
-    fn close(&mut self, window: &Window, step: Step, interrupted: bool) -> Met {
-        self.own(&window.alive, step);
-        Met {
-            panic: panic::take(),
-            interrupted,
-        }
-    }
-
-    /// Takes each exception that a thread raised since the last take, in the
-    /// order threads raised them, as a line that charges the step that left the
-    /// thread alive. A thread with no step charges the load or the test that
-    /// ran last. Before any load or test, it takes nothing.
-    fn threads(&self) -> Vec<Line> {
-        let Some(last) = self.last else {
-            return Vec::new();
-        };
-        self.hook
-            .get()
-            .take()
-            .into_iter()
-            .map(|raised| {
-                let step = raised
-                    .thread
-                    .and_then(|thread| {
-                        self.owners
-                            .iter()
-                            .find(|(owned, _)| owned.is(&thread))
-                            .map(|&(_, step)| step)
-                    })
-                    .unwrap_or(last);
-                of_a_thread(raised.text, step)
-            })
-            .collect()
-    }
-
-    /// Gives `step` each thread that is alive now and was not in `before`, and
-    /// has no step yet. `step` then ran last.
-    fn own(&mut self, before: &[Py<PyAny>], step: Step) {
-        let new: Vec<Py<PyAny>> = self
-            .hook
-            .get()
-            .others(self.py)
-            .unwrap_or_default()
-            .into_iter()
-            .filter(|thread| {
-                !before
-                    .iter()
-                    .chain(self.owners.iter().map(|(owned, _)| owned))
-                    .any(|known| known.is(thread))
-            })
-            .collect();
-        self.owners
-            .extend(new.into_iter().map(|thread| (thread, step)));
-        self.last = Some(step);
-    }
-
     /// The module that `load` loaded and its test `function`, or what the call
     /// gives without a call: the error of a test that it cannot find or call,
     /// or the facts of a skipped test. Also says whether the first interrupt
-    /// landed since `window` opened.
+    /// landed since `case` began.
     fn find(
         &self,
-        window: &Window,
+        case: &Case<'_, 'py>,
         function: &str,
     ) -> ControlFlow<Given, (&Loaded<'py>, Bound<'py, PyAny>)> {
         let loaded = match self.module() {
             Ok(loaded) => loaded,
-            Err(error) => return ControlFlow::Break((Err(error), window.interrupt.kept())),
+            Err(error) => return ControlFlow::Break((Err(error), case.interrupted())),
         };
         let test = match loaded.module().getattr(function) {
             Ok(test) => test,
-            Err(err) => return ControlFlow::Break((Err(error(&err)), window.interrupt.kept())),
+            Err(err) => return ControlFlow::Break((Err(error(&err)), case.interrupted())),
         };
         if let Some(reason) = purba_kit::skipped(&test) {
             let facts = Facts {
                 called: Called::Skipped(reason),
                 ..Facts::default()
             };
-            return ControlFlow::Break((Ok(Some(facts)), window.interrupt.kept()));
+            return ControlFlow::Break((Ok(Some(facts)), case.interrupted()));
         }
         // A call of an object that is not callable runs no code, and gives
         // CPython's own `TypeError`.
         if !test.is_callable()
             && let Err(err) = test.call0()
         {
-            return ControlFlow::Break((Err(error(&err)), window.interrupt.kept()));
+            return ControlFlow::Break((Err(error(&err)), case.interrupted()));
         }
         ControlFlow::Continue((loaded, test))
     }
@@ -955,17 +707,15 @@ impl<'py> Worker<'py> {
     /// its facts hold that reason. Builds the inputs of any other through
     /// fixtures, from the object that the module binds to `named` when the
     /// test has cases, and calls it with them, unless
-    /// the first interrupt landed since `window` opened, and watches the paths
-    /// of the call. An input that fixtures refused, and a fixture that raised,
+    /// the first interrupt landed since `case` began. It runs each step through
+    /// [`Case::around`]. An input that fixtures refused, and a fixture that raised,
     /// give a project error. A stock of `blocked` gives facts that hold the
     /// words that block the test. Each fault of fixtures that a check of
     /// `suppressed` names goes into the facts as a fault of the form. After
     /// the call, it writes the text of each raise and lets go of the raise. Then, or
     /// after a build that stopped, it undoes each stock that
-    /// fixtures built. Also says whether the first interrupt landed in the
-    /// step. Each warning of the build, the call or the undo counts, and the
-    /// facts hold its words, with those of the load that a suppression let
-    /// through.
+    /// fixtures built. Also says whether the first interrupt landed before the call,
+    /// in the call or in the undo after the call. The facts hold what the watch saw.
     /// Gives the facts of the case, or `None` when the first interrupt landed
     /// before the call. When a thread was alive at the first expectation, or
     /// Python could not list the threads, or the case held a file descriptor
@@ -973,42 +723,41 @@ impl<'py> Worker<'py> {
     /// later expectation for a replay.
     fn call(
         &self,
-        window: &Window,
+        case: &Case<'_, 'py>,
         function: &str,
         named: Option<&str>,
         blocked: &[Changed],
         suppressed: &[String],
     ) -> Given {
         let py = self.py;
-        let (loaded, test) = match self.find(window, function) {
+        let (loaded, test) = match self.find(case, function) {
             ControlFlow::Continue(found) => found,
             ControlFlow::Break(given) => return given,
         };
-        let recorder = warning::recorder(py);
-        recorder.set(warning::Stage::Build);
-        let (inputs, stocks) = match self.build(window, &test, named, blocked, suppressed) {
+        let built = case.around(CaseStep::Build, || {
+            self.build(case, &test, named, blocked, suppressed)
+        });
+        let (inputs, stocks) = match built {
             ControlFlow::Continue(built) => built,
             ControlFlow::Break(given) => return given,
         };
         let tested = loaded.test(function);
-        let before = tested.first_expectation().unwrap_or(usize::MAX);
-        thread::hold_filters(py);
-        let code = test.getattr("__code__").ok();
-        recorder.set(warning::Stage::Call(
-            code.as_ref().map(|code| code.clone().unbind()),
-        ));
-        let watch = paths::Watch::start(py, code.as_ref(), before);
+        let call = CaseStep::Call {
+            test: &test,
+            before: tested.first_expectation().unwrap_or(usize::MAX),
+        };
         let mut landed = false;
-        let watched = loaded.watch(&READERS, || {
-            let (called, inside) = interrupt::starting(py, || {
-                std::panic::catch_unwind(AssertUnwindSafe(|| {
-                    purba_kit::tester(py, || test.call(&inputs.args, Some(&inputs.kwargs)))
-                }))
-            });
-            landed = inside;
-            Ok(called)
+        let watched = case.around(call, || {
+            loaded.watch(&READERS, || {
+                let (called, inside) = interrupt::starting(py, || {
+                    std::panic::catch_unwind(AssertUnwindSafe(|| {
+                        purba_kit::tester(py, || test.call(&inputs.args, Some(&inputs.kwargs)))
+                    }))
+                });
+                landed = inside;
+                Ok(called)
+            })
         });
-        let path = watch.finish(py);
         let Watched {
             result,
             mark,
@@ -1021,25 +770,22 @@ impl<'py> Worker<'py> {
             ended,
             unread,
         } = watched;
-        // The text of a raise runs its own `__str__`, whose warning is not the test's.
-        recorder.set(warning::Stage::Off);
-        let lost: Vec<_> = unread
-            .iter()
-            .map(|lost| (lost.index, swallowed_by(py, self.folders, lost, &test)))
-            .collect();
-        let (err, stopped) = match &result {
-            Ok(None) => (None, Some(Ok(None))),
-            Ok(Some(Ok(called))) => (called.as_ref().err(), None),
-            Ok(Some(Err(payload))) => (None, Some(Err(caught(payload.as_ref())))),
-            Err(err) => (Some(err), None),
-        };
-        let (called, with) = gave(py, self.folders, err, &raised, ended.as_ref(), &test);
-        // A file that the frames of a raise left open still warns.
-        recorder.set(warning::Stage::Call(None));
-        drop((result, unread, raised, ended));
-        recorder.set(warning::Stage::Undo);
-        landed |= self.undo(stocks);
-        let warned = said(self.folders, &recorder.take());
+        let (lost, called, with, stopped) = case.around(CaseStep::Read, || {
+            let lost: Vec<_> = unread
+                .iter()
+                .map(|lost| (lost.index, swallowed_by(py, self.folders, lost, &test)))
+                .collect();
+            let (err, stopped) = match &result {
+                Ok(None) => (None, Some(Ok(None))),
+                Ok(Some(Ok(called))) => (called.as_ref().err(), None),
+                Ok(Some(Err(payload))) => (None, Some(Err(caught(payload.as_ref())))),
+                Err(err) => (Some(err), None),
+            };
+            let (called, with) = gave(py, self.folders, err, &raised, ended.as_ref(), &test);
+            (lost, called, with, stopped)
+        });
+        case.around(CaseStep::LetGo, || drop((result, unread, raised, ended)));
+        landed |= case.around(CaseStep::Undo, || self.undo(stocks));
         if let Some(given) = stopped {
             return (given, landed);
         }
@@ -1064,7 +810,6 @@ impl<'py> Worker<'py> {
             called,
             with,
             mark: mark.map(|(assert, held)| (assert.to_owned(), held)),
-            path,
             swallowed,
             tries: tested.tries().to_vec(),
             refused,
@@ -1072,8 +817,7 @@ impl<'py> Worker<'py> {
             missed,
             stated: tested.states_expectation(),
             pieces,
-            loaded: self.warned_as_it_loaded.clone(),
-            warned,
+            ..case.saw()
         };
         (Ok(Some(facts)), landed)
     }
@@ -1081,32 +825,32 @@ impl<'py> Worker<'py> {
     /// The inputs of `test` and its stocks, which fixtures builds in an
     /// interrupt window, as its case `named` gives them when it has one, or
     /// what `call` gives in their place: `None` when the first interrupt landed
-    /// since `window` opened, the project error of an input that fixtures
+    /// since `case` began, the project error of an input that fixtures
     /// refused or of a fixture that raised, or the facts of a test that a stock
     /// of `blocked` blocks. In their place, it undoes each stock that fixtures
     /// built before it stopped.
     fn build(
         &self,
-        window: &Window,
+        case: &Case<'_, 'py>,
         test: &Bound<'py, PyAny>,
         named: Option<&str>,
         blocked: &[Changed],
         suppressed: &[String],
     ) -> ControlFlow<Given, (purba_fixtures::Inputs<'py>, purba_fixtures::Stocks)> {
-        let case = match self.case(named) {
-            Ok(case) => case,
-            Err(error) => return ControlFlow::Break((Err(error), window.interrupt.kept())),
+        let bound = match self.case(named) {
+            Ok(bound) => bound,
+            Err(error) => return ControlFlow::Break((Err(error), case.interrupted())),
         };
         let undoing = self.undoing();
         let suppressed: Vec<&str> = suppressed.iter().map(String::as_str).collect();
         let (started, _) = interrupt::starting(self.py, || {
-            let case = case.as_ref().map(|(name, object)| (*name, object));
-            purba_fixtures::inputs(test, case, blocked, &suppressed, &undoing)
+            let bound = bound.as_ref().map(|(name, object)| (*name, object));
+            purba_fixtures::inputs(test, bound, blocked, &suppressed, &undoing)
         });
         let Some((built, stocks)) = started else {
             return ControlFlow::Break((Ok(None), true));
         };
-        let given = if window.interrupt.kept() {
+        let given = if case.interrupted() {
             (Ok(None), true)
         } else {
             match built {
@@ -1207,34 +951,6 @@ impl<'py> Worker<'py> {
             )) => Err(Error::project(words)),
         }
     }
-}
-
-/// The words of each distinct warning of `warned` in turn, beside the line it
-/// sorts at: what led to it, then what `CPython` shows of it, its file named
-/// from the root of `folders`. The build sorts first, the call with no line of
-/// the test after each line, and the undo last.
-fn said(folders: &whence::Folders, warned: &[warning::Warned]) -> Vec<(usize, String)> {
-    let mut said: Vec<(usize, String)> = Vec::new();
-    for warning in warned {
-        let (line, led) = match warning.at {
-            warning::At::Load => (0, "importing the file gave".to_owned()),
-            warning::At::Build => (0, "the build of its inputs gave".to_owned()),
-            warning::At::Line(line) => (line, format!("line {line} gave")),
-            warning::At::Call => (usize::MAX - 1, "the call of the test gave".to_owned()),
-            warning::At::Undo => (usize::MAX, "the undo of its stocks gave".to_owned()),
-        };
-        let words = format!(
-            "{led} {}: {} ({}:{})",
-            warning.category,
-            warning.message,
-            whence::from_root(folders, &warning.file),
-            warning.line
-        );
-        if !said.iter().any(|(_, held)| *held == words) {
-            said.push((line, words));
-        }
-    }
-    said
 }
 
 /// What the call of `test` gave, which raised `err` or returned, and the text of
@@ -1357,11 +1073,10 @@ mod tests {
     use purba_assertion::{Alone, Ends, Readers, Stop, Verdict};
     use pyo3::Python;
 
-    use super::{Held, READERS, STARTED, grew, read};
-    use crate::descriptors::Descriptor;
+    use super::{READERS, read};
     use crate::frame::Message;
-    use crate::mappings::Mapping;
     use crate::process::{self, pid};
+    use crate::watch;
 
     // One test checks the verdict and the pid, since the tests of this crate
     // share the pid that `process` keeps, and can run at once.
@@ -1424,11 +1139,10 @@ os.register_at_fork(after_in_parent=lambda: left and left.pop() and os.waitpid(-
     #[test]
     fn a_case_that_holds_what_it_did_not_hold_as_it_started_forks_no_reader() {
         Python::initialize();
-        // Each process holds descriptors, so it holds more than none.
-        *STARTED.lock().unwrap_or_else(PoisonError::into_inner) = Held {
-            descriptors: Some(Vec::new()),
-            mappings: Some(Vec::new()),
-        };
+        watch::start();
+        // Not a file: another test of this process can hold the same one, at the
+        // number that this test then gets, and it counts as held before.
+        let _held = std::io::pipe().expect("a pipe opens");
         let alone = Python::attach(
             |py| match READERS.alone(py, 1..3).expect("the threads list") {
                 Alone::Reader(_) => READERS.end(Verdict::Raises),
@@ -1439,91 +1153,6 @@ os.register_at_fork(after_in_parent=lambda: left and left.pop() and os.waitpid(-
             alone,
             Alone::Replay,
             "each later expectation is left to a replay, and no reader is forked"
-        );
-    }
-
-    /// Whether `now` holds an item that `before` lacks, where both lists read.
-    fn new<T: PartialEq>(before: &[T], now: &[T]) -> bool {
-        grew(Some(before), Some(now))
-    }
-
-    #[test]
-    fn a_list_that_did_not_read_counts_as_one_that_holds_a_new_item() {
-        let read = || Held {
-            descriptors: Some(Vec::new()),
-            mappings: Some(Vec::new()),
-        };
-        let no_descriptors = || Held {
-            descriptors: None,
-            ..read()
-        };
-        let no_mappings = || Held {
-            mappings: None,
-            ..read()
-        };
-        assert!(
-            no_descriptors().grew(&read()),
-            "a first list of descriptors that did not read counts as one that holds a new one"
-        );
-        assert!(
-            read().grew(&no_descriptors()),
-            "a later list of descriptors that did not read counts as one that holds a new one"
-        );
-        assert!(
-            no_mappings().grew(&read()),
-            "a first list of mappings that did not read counts as one that holds a new one"
-        );
-        assert!(
-            read().grew(&no_mappings()),
-            "a later list of mappings that did not read counts as one that holds a new one"
-        );
-        assert!(
-            !read().grew(&read()),
-            "lists that read and hold the same items hold no new one"
-        );
-    }
-
-    #[test]
-    fn a_descriptor_that_the_first_list_lacks_was_opened() {
-        let before: [Descriptor; 1] = [(3, 1, 10)];
-        assert!(
-            new(&before, &[(3, 1, 10), (4, 1, 11)]),
-            "descriptor 4 is new"
-        );
-        assert!(
-            new(&before, &[(3, 1, 10), (5, 1, 10)]),
-            "descriptor 5 opens the same file again, with an offset of its own"
-        );
-        assert!(
-            new(&before, &[(3, 1, 12)]),
-            "descriptor 3 now reaches another file, so it was opened again"
-        );
-        assert!(
-            new(&before, &[(3, 2, 10)]),
-            "descriptor 3 now reaches a file on another device, so it was opened again"
-        );
-        assert!(
-            new(&[(3, 1, 10), (4, 1, 11)], &[(5, 1, 12)]),
-            "descriptor 5 is new, though the later list is shorter"
-        );
-        assert!(
-            !new(&before, &[(3, 1, 10)]),
-            "the same list holds nothing new"
-        );
-        assert!(!new(&before, &[]), "a closed descriptor is nothing new");
-    }
-
-    #[test]
-    fn a_mapping_that_the_first_list_lacks_was_made() {
-        let first: [Mapping; 1] = [(0x1000, 0x2000, 1, 7)];
-        assert!(
-            new(&first, &[(0x1000, 0x3000, 1, 7)]),
-            "a mapping that grew counts"
-        );
-        let two: [Mapping; 2] = [(0x1000, 0x2000, 1, 7), (0x5000, 0x6000, 1, 8)];
-        assert!(
-            !new(&two, &[(0x5000, 0x6000, 1, 8)]),
-            "a list that lost one mapping and kept another holds no new mapping"
         );
     }
 }

@@ -172,6 +172,36 @@ LINES
   [[ -z "${stderr}" ]]
 }
 
+@test "a module that breaks two rules as it loads is refused for the first that purba checks" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  local one=('def test_one():' '    got = 1' '    assert got == 1')
+  local hook='threading.excepthook = print' loud='warnings.warn("loud", UserWarning)'
+  local ids=('sys.monitoring.use_tool_id(3, "other")' 'sys.monitoring.use_tool_id(4, "other")')
+  printf '%s\n' 'import threading' "${hook}" 'raise ValueError("closed")' "${one[@]}" \
+    >test_raise_and_hook.py
+  printf '%s\n' 'import sys, threading' "${hook}" "${ids[@]}" "${one[@]}" >test_hook_and_ids.py
+  printf '%s\n' 'import threading, warnings' "${loud}" "${hook}" "${one[@]}" \
+    >test_hook_and_warning.py
+  printf '%s\n' 'import sys, warnings' "${loud}" "${ids[@]}" "${one[@]}" >test_ids_and_warning.py
+
+  local pair
+  for pair in raise_and_hook hook_and_ids hook_and_warning ids_and_warning; do
+    run -4 --separate-stderr purba "test_${pair}.py"
+    [[ -z "${stderr}" ]] || false
+    printf '%s\n' "${lines[0]}" >>first.txt
+  done
+
+  local kept="as it loaded, and a test keeps purba's hooks"
+  local hooked="project error: [hook-replaced] the module replaced threading.excepthook ${kept}"
+  diff -u - first.txt <<LINES
+test_raise_and_hook.py project error: ValueError: closed
+test_hook_and_ids.py ${hooked}
+test_hook_and_warning.py ${hooked}
+test_ids_and_warning.py project error: [hook-replaced] the module took the tool ids 3 and 4 of \
+sys.monitoring ${kept}
+LINES
+}
+
 @test "a thread alive at the first expectation gives a replay for each later expectation" {
   cd "${BATS_TEST_TMPDIR:?set by bats}"
   printf '%s\n' 'import threading' '' '' 'def test_one():' \
@@ -710,6 +740,42 @@ LINES
   [[ -z "${stderr}" ]]
 }
 
+@test "a warning filter that a library adds as a fixture builds blocks no test" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import warnings' '' '' 'def quiet():' \
+    '    warnings.simplefilter("ignore")' '    return 1' >library.py
+  printf '%s\n' 'from library import quiet' 'from purba import use' '' '' 'def made():' \
+    '    return quiet()' '' '' 'def test_one(n=use(made)):' '    got = n' \
+    '    assert got == 1' >test_quiet.py
+
+  run -0 --separate-stderr env PYTHONPATH="${PWD}" purba test_quiet.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_quiet.py::test_one passed
+1 case: 1 passed
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a hook that a library replaces as a fixture builds is refused at the test's first line" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import threading' '' '' 'def quiet():' \
+    '    threading.excepthook = print' '    return 1' >library.py
+  printf '%s\n' 'from library import quiet' 'from purba import use' '' '' 'def made():' \
+    '    return quiet()' '' '' 'def test_one(n=use(made)):' '    got = n' \
+    '    assert got == 1' >test_quiet.py
+
+  run -4 --separate-stderr env PYTHONPATH="${PWD}" purba test_quiet.py
+
+  local replaced='line 10 replaced threading.excepthook'
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_quiet.py::test_one project error: [hook-replaced] ${replaced}, and a test keeps purba's hooks
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
 # The module of each test of the tool ids of `sys.monitoring`: `pick` goes one
 # way when the test calls it, so the watch refuses the case.
 pick=('' '' 'def pick(x):' '    if x > 0:' '        return "pos"' '    return "neg"'
@@ -818,6 +884,23 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<LINES
 test_events.py::test_one_way project error: [hook-replaced] ${replaced}, and a test keeps \
 purba's hooks
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "a statement that replaces a hook and the events is refused for the hook" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' 'import sys' '' '' 'def pick(x):' '    return x' '' '' 'def both():' \
+    '    sys.unraisablehook = print' '    sys.monitoring.set_local_events(3, pick.__code__, 0)' \
+    '' '' 'def test_one():' '    both()' '    got = pick(1)' '    assert got == 1' >test_both.py
+
+  run -4 --separate-stderr purba test_both.py
+
+  local replaced='line 14 replaced sys.unraisablehook'
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_both.py::test_one project error: [hook-replaced] ${replaced}, and a test keeps purba's hooks
 1 case: 1 blocked; 1 project error
 rerun 1 blocked: purba @.purba/failed.q
 LINES

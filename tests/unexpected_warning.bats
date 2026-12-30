@@ -90,6 +90,28 @@ LINES
   [[ -z "${stderr}" ]]
 }
 
+# The thread that waits makes the test's process load the module itself.
+@test "a suppressed warning of a load shows under a case whose own process loads the module" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '[tool.purba]\n' >pyproject.toml
+  printf '%s\n' '# purba: suppress-module[unexpected-warning] the module loads a loud library' \
+    'import threading' 'import warnings' \
+    'threading.Thread(target=threading.Event().wait, daemon=True).start()' \
+    'warnings.warn("loud", UserWarning)' '' '' \
+    'def test_one():' '    got = 1' '    assert got == 1' >test_own_load.py
+
+  run -0 --separate-stderr purba test_own_load.py
+
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_own_load.py::test_one passed
+    ⚠ suppressed [unexpected-warning] importing the file gave UserWarning: loud \
+(test_own_load.py:5)
+      reason: the module loads a loud library
+1 case: 1 passed; 1 suppressed
+LINES
+  [[ -z "${stderr}" ]]
+}
+
 @test "a test's own suppression, or a module's suppression of another check, lets no load warn" {
   cd "${BATS_TEST_DIRNAME}/unexpected_warning"
 
@@ -153,6 +175,41 @@ LINES
   [[ -z "${stderr}" ]]
 }
 
+@test "a file that a fixture lends and leaves open does not count, and CPython shows its warning" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '[tool.purba]\n' >pyproject.toml
+  printf '%s\n' 'from purba import use' '' '' 'def opened():' \
+    '    return open("pyproject.toml")' '' '' 'def test_one(f=use(opened)):' \
+    '    got = f.read(1)' '    assert got == "["' >test_lent.py
+
+  run -0 --separate-stderr purba test_lent.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_lent.py::test_one passed
+1 case: 1 passed
+LINES
+  [[ "${stderr}" == *'ResourceWarning: unclosed file'* ]]
+}
+
+@test "a warning of the text of a raise that ends the call does not count, and CPython shows it" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '[tool.purba]\n' >pyproject.toml
+  printf '%s\n' 'import warnings' '' '' 'class Loud(Exception):' '    def __str__(self):' \
+    '        warnings.warn("the text ran", UserWarning)' '        return "closed"' '' '' \
+    'def lend():' '    raise Loud' '' '' \
+    'def test_one():' '    got = lend()' '    assert got == 1' >test_loud_raise.py
+
+  run -4 --separate-stderr purba test_loud_raise.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_loud_raise.py::test_one raised: Loud: closed
+    raised in lend() at test_loud_raise.py:11
+1 case: 1 raised
+rerun 1 raised: purba @.purba/failed.q
+LINES
+  [[ "${stderr}" == *'UserWarning: the text ran'* ]]
+}
+
 @test "a file that the raise of a failed raises left open is the call's, also in a known failure" {
   cd "${BATS_TEST_DIRNAME}/unexpected_warning"
 
@@ -193,6 +250,45 @@ test_late.py::test_late passed
 1 case: 1 passed
 LINES
   [[ "${stderr}" == *'test_late.py:6: UserWarning: late'* ]]
+}
+
+# `late` warns as the process ends, after a load or a build that raised.
+late=('import atexit' 'import warnings' 'from purba import use' '' ''
+  'def late():' '    warnings.warn("late", UserWarning)' '' '')
+
+@test "a warning after a load that raised does not count, and CPython shows it" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '[tool.purba]\n' >pyproject.toml
+  printf '%s\n' "${late[@]}" 'atexit.register(late)' 'raise ValueError("closed")' '' '' \
+    'def test_one():' '    got = 1' '    assert got == 1' >test_load_raised.py
+
+  run -4 --separate-stderr purba test_load_raised.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_load_raised.py project error: ValueError: closed
+test_load_raised.py::test_one blocked: test_load_raised.py did not load
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ "${stderr}" == *'test_load_raised.py:7: UserWarning: late'* ]]
+}
+
+@test "a warning after a fixture that raised does not count, and CPython shows it" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '[tool.purba]\n' >pyproject.toml
+  printf '%s\n' "${late[@]}" 'def lend():' '    atexit.register(late)' \
+    '    raise ValueError("closed")' '' '' \
+    'def test_one(n=use(lend)):' '    got = n' '    assert got == 1' >test_build_raised.py
+
+  run -4 --separate-stderr purba test_build_raised.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_build_raised.py::test_one project error: lend raised ValueError: closed
+    raised in lend() at test_build_raised.py:12
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ "${stderr}" == *'test_build_raised.py:7: UserWarning: late'* ]]
 }
 
 @test "a SyntaxWarning never counts, as a helper compiles or as the test compiles a source" {

@@ -1,5 +1,5 @@
 //! The hook on `threading.excepthook` and `sys.unraisablehook`. It keeps each
-//! exception that a thread raises until a worker takes it.
+//! exception that a thread raises until the watch takes it.
 
 use std::sync::{Mutex, PoisonError};
 
@@ -115,7 +115,7 @@ impl Hook {
     }
 
     /// Each exception kept since the last take, in the order threads raised them.
-    pub fn take(&self) -> Vec<Raised> {
+    pub(super) fn take(&self) -> Vec<Raised> {
         std::mem::take(&mut *self.raised.lock().unwrap_or_else(PoisonError::into_inner))
     }
 
@@ -125,13 +125,57 @@ impl Hook {
     ///
     /// `threading.main_thread` or `threading.enumerate` raised, or a signal
     /// handler raised inside one of them.
-    pub fn others(&self, py: Python<'_>) -> PyResult<Vec<Py<PyAny>>> {
+    pub(super) fn others(&self, py: Python<'_>) -> PyResult<Vec<Py<PyAny>>> {
         let main = self.main_thread.call0(py)?;
         let alive: Vec<Py<PyAny>> = self.enumerate.call0(py)?.extract(py)?;
         Ok(alive
             .into_iter()
             .filter(|thread| !thread.is(&main))
             .collect())
+    }
+
+    /// Calls what `threading` holds for its shutdown, which stops the idle workers of
+    /// each executor. Then marks the main thread as done, and joins each other thread
+    /// that is not a daemon, until none is alive. An interrupt raises in a join, and
+    /// ends the wait. Gives what Python raised when it could not list the threads, since
+    /// a thread can then run on.
+    ///
+    /// `_SHUTTING_DOWN` refuses an executor that a thread loads only now, since nothing
+    /// would stop its workers.
+    ///
+    /// This does not call `threading._shutdown`, since from 3.13 on that prints the
+    /// traceback of an interrupt:
+    /// <https://github.com/python/cpython/blob/v3.13.13/Modules/_threadmodule.c#L2365-L2371>
+    ///
+    /// # Errors
+    ///
+    /// A call for the shutdown raised, `threading` refused a step, or an interrupt
+    /// ended a join.
+    pub(super) fn join(&self, py: Python<'_>) -> PyResult<Option<PyErr>> {
+        let threading = py.import("threading")?;
+        threading.setattr("_SHUTTING_DOWN", true)?;
+        let calls = threading.getattr("_threading_atexits")?;
+        for call in calls.call_method0("__reversed__")?.try_iter()? {
+            call?.call0()?;
+        }
+        self.end_main(py)?;
+        loop {
+            let mut joined = false;
+            let threads = match self.others(py) {
+                Ok(threads) => threads,
+                Err(err) => return Ok(Some(err)),
+            };
+            for thread in threads {
+                let thread = thread.bind(py);
+                if !thread.getattr("daemon")?.is_truthy()? {
+                    thread.call_method0("join")?;
+                    joined = true;
+                }
+            }
+            if !joined {
+                return Ok(None);
+            }
+        }
     }
 
     /// Marks the main thread as done, as `threading._shutdown` does, so a thread
@@ -149,7 +193,7 @@ impl Hook {
     /// # Errors
     ///
     /// `threading.main_thread` raised, or a signal handler raised inside a call.
-    pub fn end_main(&self, py: Python<'_>) -> PyResult<()> {
+    fn end_main(&self, py: Python<'_>) -> PyResult<()> {
         let main = self.main_thread.bind(py).call0()?;
         for place in ["_os_thread_handle", "_handle"] {
             if let Ok(mark) = main
@@ -218,11 +262,10 @@ pub fn taken(py: Python<'_>) -> Option<&'static Py<Hook>> {
     HOOK.get(py).map(|taken| &taken.hook)
 }
 
-/// Names what the process replaced since the filters were last held: the first
-/// place of `threading.excepthook` and `sys.unraisablehook` that holds anything
-/// but the hook, which [`hooks_replaced`] puts back, or else the warning
-/// filters, when they differ from those held, or hold them in another order.
-/// Gives `None` when neither changed.
+/// Names what the process replaced: the first place of `threading.excepthook`
+/// and `sys.unraisablehook` that holds anything but the hook, which
+/// [`hooks_replaced`] puts back, or else the warning filters, when they differ
+/// from those last held, or hold them in another order. Gives `None` otherwise.
 ///
 /// # Errors
 ///
@@ -235,7 +278,7 @@ pub fn replaced(py: Python<'_>) -> PyResult<Option<Replaced>> {
     Ok(filters_differ(py)?.then_some(Replaced::Filters))
 }
 
-/// The warning filters that a case or a load began with: a copy of
+/// The warning filters that a call or a load began with: a copy of
 /// `warnings.filters`.
 static FILTERS: Mutex<Option<Py<PyAny>>> = Mutex::new(None);
 

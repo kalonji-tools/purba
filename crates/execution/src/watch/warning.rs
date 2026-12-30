@@ -1,4 +1,4 @@
-//! The recorder of each warning that `CPython` shows, until a worker takes it.
+//! The recorder of each warning that `CPython` shows, until the watch takes it.
 
 use std::sync::{Mutex, PoisonError};
 
@@ -7,6 +7,8 @@ use pyo3::exceptions::PySyntaxWarning;
 use pyo3::sync::PyOnceLock;
 use pyo3::types::{PyAnyMethods, PyType, PyTypeMethods};
 use pyo3::{Bound, Py, PyAny, PyErr, PyResult, Python, pyclass, pymethods};
+
+use crate::whence;
 
 /// Where a process stands, for each warning that `CPython` shows.
 pub enum Stage {
@@ -46,6 +48,34 @@ pub struct Warned {
     pub message: String,
     pub file: String,
     pub line: usize,
+}
+
+/// The words of each distinct warning of `warned` in turn, beside the line it
+/// sorts at: what led to it, then what `CPython` shows of it, its file named
+/// from the root of `folders`. The build sorts first, the call with no line of
+/// the test after each line, and the undo last.
+pub fn said(folders: &whence::Folders, warned: &[Warned]) -> Vec<(usize, String)> {
+    let mut said: Vec<(usize, String)> = Vec::new();
+    for warning in warned {
+        let (line, led) = match warning.at {
+            At::Load => (0, "importing the file gave".to_owned()),
+            At::Build => (0, "the build of its inputs gave".to_owned()),
+            At::Line(line) => (line, format!("line {line} gave")),
+            At::Call => (usize::MAX - 1, "the call of the test gave".to_owned()),
+            At::Undo => (usize::MAX, "the undo of its stocks gave".to_owned()),
+        };
+        let words = format!(
+            "{led} {}: {} ({}:{})",
+            warning.category,
+            warning.message,
+            whence::from_root(folders, &warning.file),
+            warning.line
+        );
+        if !said.iter().any(|(_, held)| *held == words) {
+            said.push((line, words));
+        }
+    }
+    said
 }
 
 /// Takes the place of `warnings._showwarnmsg_impl`, which `CPython` calls for

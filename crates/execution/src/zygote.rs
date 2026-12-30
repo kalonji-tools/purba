@@ -1,7 +1,7 @@
 //! purba's side of the zygote. The zygote is a process that purba forks for one
 //! module. It loads the module once, then forks a process for each test that
 //! purba names to it. Each process writes what it found to purba as frames, on
-//! one pipe. The code that runs in those processes is in `forked.rs`.
+//! one pipe. The code that runs in those processes is in `worker.rs`.
 //!
 //! When a Python thread other than the main one is alive after the load, or the
 //! load left a file descriptor or a shared mapping that the zygote did not hold
@@ -15,11 +15,11 @@ use std::os::fd::OwnedFd;
 use purba_fixtures::Changed;
 
 use crate::facts::{Called, Facts, Line};
-use crate::forked;
 use crate::frame::Message;
 use crate::interrupt::Window;
 use crate::outcome::{Next, Sent};
 use crate::process::{Child, Forked, Role, fork, gone, lost, waiting};
+use crate::worker;
 use crate::{Error, Module, Outcome, Purba, Suppressed, interrupt, outcome, process};
 
 /// A zygote that purba forked, seen from purba. A dropped zygote ends, and
@@ -182,7 +182,7 @@ impl Purba<'_> {
         let (tests_in, tests_out) = pipe().map_err(fork_error)?;
         let (frames_in, frames_out) = pipe().map_err(fork_error)?;
         match fork(self.py, Role::Zygote).map_err(fork_error)? {
-            Forked::Child => forked::zygote(
+            Forked::Child => worker::zygote(
                 self,
                 module,
                 load,

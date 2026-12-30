@@ -53,6 +53,35 @@ LINES
   [[ -z "${stderr}" ]]
 }
 
+# The object in the frame of the raise changes the stock as it goes. A fingerprint
+# prints how many rows the stock holds before the call, and after the undo.
+@test "what the frames of a raise hold goes before the undo of the stocks" {
+  printf '%s\n' 'from purba import Checkpoints, Fingerprints, use' '' 'ROWS = []' '' '' \
+    'class Shelf(Checkpoints[list, int], Fingerprints[int]):' \
+    '    def open(self):' '        return ROWS' '' \
+    '    def checkpoint(self, value, /):' '        return len(value)' '' \
+    '    def restore(self, value, mark, /):' '        del value[mark:]' '' \
+    '    def fingerprint(self, value, /):' '        print(len(value), flush=True)' \
+    '        return len(value)' '' '' \
+    'class Holder:' '    def __del__(self):' '        print("gone", flush=True)' \
+    '        ROWS.append(2)' '' '' \
+    'def fill(rows):' '    held = Holder()' '    rows.append(1)' \
+    '    raise ValueError(f"full {len(rows)}")' '' '' \
+    'def test_one(rows=use(Shelf)):' '    got = fill(rows)' '    assert got == 1' >test_holds.py
+
+  run -4 --separate-stderr purba test_holds.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+0
+gone
+0
+test_holds.py::test_one raised: ValueError: full 1
+    raised in fill() at test_holds.py:30
+1 case: 1 raised
+rerun 1 raised: purba @.purba/failed.q
+LINES
+}
+
 @test "a stock left changed is a project error of its case, and blocks each later case of it" {
   run -4 --separate-stderr purba 'test_leak.py | test_through.py | test_twin.py'
 
