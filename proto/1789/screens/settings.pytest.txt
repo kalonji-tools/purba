@@ -1,0 +1,10 @@
+================================================= test session starts ==================================================
+platform linux -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0
+rootdir: /tmp/tmp.ueHDo9GN4a/shop
+configfile: pyproject.toml
+collected 2 items
+
+test_settings.py ..                                                                                              [100%]
+
+================================================== 2 passed in 0.08s ===================================================
+[exit 0]

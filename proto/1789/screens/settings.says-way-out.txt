@@ -1,0 +1,8 @@
+test_settings.py::test_the_theme_is_light_at_first passed
+test_settings.py::test_a_switch_gives_the_new_theme passed
+test_settings.py::test_a_switch_gives_the_new_theme project error: [file-changed-in-tree] the case changed settings.toml
+: change a copy in a temporary directory, or put it back in the act
+2 cases: 2 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 2254998010
+--random-seed 2254998010 repeats any random values of this run
+[exit 4]

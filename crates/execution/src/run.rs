@@ -763,7 +763,9 @@ impl Case<'_> {
             }
             let mut sent = sent;
             sent.lines.extend(changed.map(|line| Line {
-                rows: (!self.took.is_empty()).then(|| format!("the case took {}", self.took.join(", "))),
+                rows: (!self.took.is_empty()
+                    && std::env::var("PURBA_PROTO_WORDS").as_deref() != Ok("says-kept"))
+                .then(|| format!("the case took {}", self.took.join(", "))),
                 ..line
             }));
             outcome::first(sent, self.marks)

@@ -73,13 +73,13 @@ impl Tree {
             .iter()
             .filter(|(path, seen)| was.get(*path).is_some_and(|old| old != *seen));
         let removed = was.keys().filter(|path| !is.contains_key(*path));
-        let clauses: Vec<String> = [
+        let clauses: Vec<(&str, String, bool)> = [
             ("made", made.copied().collect::<Vec<_>>()),
             ("changed", edited.map(|(path, _)| *path).collect()),
             ("removed", removed.copied().collect()),
         ]
         .into_iter()
-        .filter_map(|(how, paths)| {
+        .map(|(how, paths)| {
             let mut names: Vec<String> = paths
                 .into_iter()
                 .filter(|path| known(path))
@@ -99,12 +99,14 @@ impl Tree {
             } else {
                 format!(" and {more} more")
             };
-            (!names.is_empty()).then(|| format!("{how} {}{more}", names.join(", ")))
+            let many = names.len() > 1;
+            (how, format!("{}{more}", names.join(", ")), many)
         })
+        .filter(|(_, names, _)| !names.is_empty())
         .collect();
         (!clauses.is_empty()).then(|| Line {
             check: Some("file-changed-in-tree".to_owned()),
-            words: format!("the case {}", clauses.join(", and ")),
+            words: words(&clauses),
             rows: None,
             charges: Step::Test,
             ends_replays: true,
@@ -119,6 +121,43 @@ fn own_output() -> Vec<(u64, u64)> {
         .filter_map(|output| fs::metadata(format!("/dev/fd/{output}")).ok())
         .map(|met| (met.dev(), met.ino()))
         .collect()
+}
+
+/// PROTOTYPE: the words of the line in the form that `PURBA_PROTO_WORDS` names.
+fn words(clauses: &[(&str, String, bool)]) -> String {
+    let form = std::env::var("PURBA_PROTO_WORDS").unwrap_or_default();
+    if form == "says-kept" {
+        let said: Vec<String> = clauses
+            .iter()
+            .map(|(how, names, many)| match (*how, many) {
+                ("removed", _) => format!("removed {names}"),
+                (_, true) => format!("made or changed {names}, which are kept"),
+                (_, false) => format!("made or changed {names}, which is kept"),
+            })
+            .collect();
+        return format!("the case {}", said.join(", and "));
+    }
+    let said: Vec<String> = clauses
+        .iter()
+        .map(|(how, names, _)| format!("{how} {names}"))
+        .collect();
+    let said = format!("the case {}", said.join(", and "));
+    if form != "says-way-out" {
+        return said;
+    }
+    let way = match clauses {
+        [("made", _, false)] => "write it in a temporary directory, or remove it in the act",
+        [("made", _, true)] => "write them in a temporary directory, or remove them in the act",
+        [("changed", _, false)] => {
+            "change a copy in a temporary directory, or put it back in the act"
+        }
+        [("changed", _, true)] => {
+            "change copies in a temporary directory, or put them back in the act"
+        }
+        [("removed", ..)] => return said,
+        _ => "do this in a temporary directory, or put each file back in the act",
+    };
+    format!("{said}: {way}")
 }
 
 fn walk(folder: &Path) -> Walk {

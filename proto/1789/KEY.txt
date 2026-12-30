@@ -1,0 +1,3 @@
+rater1 U V W X Y = oxitest pytest says-way-out says-kept says-what
+rater2 U V W X Y = oxitest says-what pytest says-kept says-way-out
+rater3 U V W X Y = says-what says-kept pytest oxitest says-way-out

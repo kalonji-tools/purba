@@ -1,0 +1,9 @@
+test_report.py::test_a_report_holds_a_line_for_each_sale passed
+test_report.py::test_a_report_holds_a_line_for_each_sale project error: [file-changed-in-tree] the case made sales.csv:
+write it in a temporary directory, or remove it in the act
+    the case took sales, report
+test_report.py::test_the_total_adds_each_sale passed
+2 cases: 2 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 912451287
+--random-seed 912451287 repeats any random values of this run
+[exit 4]

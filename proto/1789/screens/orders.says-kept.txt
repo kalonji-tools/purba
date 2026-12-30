@@ -1,0 +1,7 @@
+test_orders.py::test_a_sent_order_goes_to_done passed
+test_orders.py::test_a_sent_order_goes_to_done project error: [file-changed-in-tree] the case made or changed done/order
+-1.json, which is kept, and removed inbox/order-1.json
+1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 896309063
+--random-seed 896309063 repeats any random values of this run
+[exit 4]
