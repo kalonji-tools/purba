@@ -2,7 +2,7 @@
 
 #![expect(
     clippy::disallowed_methods,
-    reason = "a test of execution runs each step that hand runs"
+    reason = "the test runs Python in purba's own process, with no run"
 )]
 
 use purba_execution::Purba;

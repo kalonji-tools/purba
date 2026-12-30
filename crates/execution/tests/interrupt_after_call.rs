@@ -1,14 +1,11 @@
 //! A signal that arrives after the last line of Python of a call does not land
 //! in that call.
 
-#![expect(
-    clippy::disallowed_methods,
-    reason = "a test of execution runs each step that hand runs"
-)]
+mod hand_common;
 
-mod common;
+use std::ops::ControlFlow;
 
-use purba_execution::{Gave, Marks, Purba, Started};
+use purba_execution::Handed;
 
 /// A test that is C's `raise` of SIGINT, so its call runs no line of Python.
 /// purba's native handler notes the signal as it arrives. Python's own C
@@ -21,28 +18,25 @@ const SIGINT_AS_A_CALL: &str = "import ctypes\nimport functools\n\n\
 // So the one signal of this binary lives in this one test.
 #[test]
 fn a_sigint_that_arrives_after_the_last_line_of_a_call_leaves_the_case_to_its_facts() {
-    let module = common::module("test_after.py", SIGINT_AS_A_CALL);
-    let (result, kept) = common::attach(|purba: &Purba<'_>| {
-        purba_execution::set_hooks().expect("purba's signal handler takes SIGINT");
-        let Started::Loaded(mut zygote, _) = purba.zygote(&module) else {
-            panic!("the zygote loads the module");
-        };
-        let Gave::Ran(ran) = zygote.run("test_raise", &Marks::default()) else {
+    let module = hand_common::module("test_after.py", SIGINT_AS_A_CALL, &["test_raise"]);
+    purba_execution::set_hooks().expect("purba's signal handler takes SIGINT");
+    let ran = hand_common::hand(vec![module], |handed| {
+        let Handed::Test(_, result, _) = handed else {
             panic!("the test runs");
         };
-        (
-            ran.result
+        ControlFlow::Break((
+            result
                 .map(|outcome| outcome.kind().clone())
                 .map_err(|error| error.to_string()),
             purba_execution::interrupted(),
-        )
+        ))
     });
     assert_eq!(
-        (result, kept),
-        (
+        ran,
+        ControlFlow::Break((
             Err("[no-expectation] no expectation stated".to_owned()),
             true
-        ),
+        )),
         "a SIGINT that arrives after the last line of Python of a call does not make the case \
          interrupted: the facts of the case decide it, and purba keeps the signal"
     );

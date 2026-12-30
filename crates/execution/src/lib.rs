@@ -6,28 +6,25 @@ compile_error!("purba runs on Linux and macOS. On Windows, run it under WSL2.");
 
 mod facts;
 mod frame;
-mod hand;
 mod interrupt;
 mod outcome;
 mod process;
+mod run;
 mod step;
 mod watch;
 mod whence;
 mod worker;
-mod zygote;
 
 use std::any::Any;
 use std::path::Path;
 
-pub use facts::{Line, Step};
-pub use hand::{Handed, Test, hand};
 use purba_assertion::Rewrite;
 use purba_config::FromRoot;
 use purba_errors::{Error, ErrorKind, Kind, Outcome, Quote, Suppressed, Warning, panic};
 use pyo3::{Py, PyErr, Python};
-pub use zygote::{End, Gave, Marks, Ran, Started, Stop, Zygote};
+pub use run::{Handed, Test, hand};
 
-/// A module that [`hand`] loads, through [`Purba::zygote`].
+/// A module that [`hand`] loads.
 pub struct Module {
     path: FromRoot,
     rewrite: Rewrite,

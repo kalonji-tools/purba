@@ -156,7 +156,7 @@ fn remember(list: &Mutex<Vec<i32>>, signum: i32) {
 }
 
 /// Whether the thread's mask holds `signum`.
-fn masked(signum: i32) -> bool {
+pub fn masked(signum: i32) -> bool {
     // SAFETY: `pthread_sigmask` with no new set only reads the mask into `mask`,
     // which `sigemptyset` initialized.
     unsafe {
@@ -182,9 +182,9 @@ fn put_back_mask() {
 }
 
 /// Masks or unmasks, by `how`, each signal in `signals`.
-fn change_mask(how: libc::c_int, signals: &[i32]) {
-    // SAFETY: each number is one of `SIGNALS`, or a signal that the kernel sent,
-    // and `sigemptyset` initialized `set`.
+pub fn change_mask(how: libc::c_int, signals: &[i32]) {
+    // SAFETY: each number is one of `SIGNALS`, a signal that the kernel sent, or
+    // `SIGCHLD`, and `sigemptyset` initialized `set`.
     unsafe {
         let mut set = std::mem::zeroed::<libc::sigset_t>();
         libc::sigemptyset(&raw mut set);
@@ -266,7 +266,7 @@ const fn interrupt_line(signum: i32) -> &'static [u8] {
 /// process that forwards it, as `forward` says. A second interrupt ends those
 /// processes, then purba. The handler gives the interrupted code back its
 /// `errno`, as the C handler of `CPython` does.
-extern "C" fn native_handler(signum: libc::c_int) {
+pub extern "C" fn native_handler(signum: libc::c_int) {
     let errno = errno();
     // SAFETY: `errno` is the address of this thread's `errno`.
     let saved = unsafe { *errno };
@@ -279,6 +279,7 @@ extern "C" fn native_handler(signum: libc::c_int) {
         end_by(signum);
     }
     forward(signum);
+    process::ring();
     if is_purba() && !PRINTED.swap(true, Ordering::SeqCst) {
         let line = interrupt_line(signum);
         // SAFETY: `write` reads `line.len()` bytes of `line`. stderr may refuse
@@ -402,22 +403,17 @@ pub fn first() -> i32 {
     }
 }
 
-/// What the first interrupt was as a window opened: whether the signal handler
-/// kept it, and the signal that `first` gave. A window opens before a load or a
-/// call, and before purba waits for a child.
+/// Whether the signal handler had kept the first interrupt as a window opened. A
+/// window opens before a load or a call.
 pub struct Window {
     kept: bool,
-    first: i32,
 }
 
 impl Window {
     /// Opens a window now. It runs no Python, so a signal that waits still
     /// waits after it.
     pub fn open() -> Self {
-        Self {
-            kept: kept_now(),
-            first: first(),
-        }
+        Self { kept: kept_now() }
     }
 
     /// Whether the signal handler kept the first interrupt since the window
@@ -425,18 +421,6 @@ impl Window {
     /// them.
     pub fn kept(&self) -> bool {
         !self.kept && kept_now()
-    }
-
-    /// Whether the first interrupt arrived since the window opened, kept or
-    /// not. purba asks this while it waits for a child. purba's own signal
-    /// handler runs no Python then, so a signal that arrived counts as kept.
-    pub fn arrived(&self) -> bool {
-        self.first == 0 && first() != 0
-    }
-
-    /// Whether the first interrupt arrived before the window opened.
-    pub const fn opened_late(&self) -> bool {
-        self.first != 0
     }
 }
 
@@ -479,7 +463,7 @@ pub fn met() -> bool {
 }
 
 /// The address of this thread's `errno`.
-fn errno() -> *mut libc::c_int {
+pub fn errno() -> *mut libc::c_int {
     #[cfg(target_os = "linux")]
     // SAFETY: the function only returns the address of this thread's `errno`.
     return unsafe { libc::__errno_location() };

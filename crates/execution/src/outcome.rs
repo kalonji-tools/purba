@@ -10,12 +10,14 @@ use purba_errors::Shown;
 
 use crate::facts::{Called, Facts, How, Line};
 use crate::process::{gone, lost};
-use crate::{Error, ErrorKind, Kind, Marks, Quote, SUPPRESSIBLE, Suppressed, Warning};
+use crate::run::Marks;
+use crate::{Error, ErrorKind, Kind, Quote, SUPPRESSIBLE, Suppressed, Warning};
 
 /// What a child of the zygote sent, up to its end: the facts of a test, the
 /// verdict of a replay, the zygote's refusal to fork it or its word that a wait
 /// of the module took it, each error that it sent or that a frame held, whether
-/// the first interrupt landed in it, and each line beside the outcome.
+/// the first interrupt landed in it, whether purba saw that interrupt arrive as
+/// it ran, and each line beside the outcome.
 /// Its end is the wait status of the child, or the wait status of the module's
 /// process, which ended first.
 #[derive(Debug)]
@@ -26,6 +28,7 @@ pub struct Sent {
     pub taken: bool,
     pub errors: Vec<Error>,
     pub landed: bool,
+    pub arrived: bool,
     pub lines: Vec<Line>,
     pub end: Result<libc::c_int, libc::c_int>,
 }
@@ -40,6 +43,7 @@ impl Sent {
             taken: false,
             errors: Vec::new(),
             landed: false,
+            arrived: false,
             lines: Vec::new(),
             end,
         }
@@ -68,13 +72,13 @@ pub struct Reading<'a> {
 }
 
 /// What the case of a test with `marks` needs next, after its process sent
-/// `sent`. `arrived` says whether an interrupt arrived as the process ran.
-pub fn first<'a>(sent: Sent, arrived: bool, marks: &'a Marks<'a>) -> Next<'a> {
+/// `sent`.
+pub fn first<'a>(sent: Sent, marks: &'a Marks<'a>) -> Next<'a> {
     let mut case = Case {
         facts: sent.facts,
         errors: sent.errors,
         landed: sent.landed,
-        arrived,
+        arrived: sent.arrived,
         end: sent.end,
         refusal: None,
         alone: Vec::new(),
@@ -104,7 +108,7 @@ impl<'a> Reading<'a> {
         case.lines.append(&mut sent.lines);
         if let Some(error) = sent.errors.pop() {
             case.errors.push(error);
-        } else if sent.landed {
+        } else if sent.arrived {
             case.landed = true;
         } else {
             match (sent.taken, sent.refused, sent.verdict, sent.end) {
@@ -1153,7 +1157,7 @@ mod tests {
             facts: Some(facts),
             ..Sent::nothing(Ok(0))
         };
-        let mut next = first(sent, false, marks);
+        let mut next = first(sent, marks);
         loop {
             match next {
                 Next::Read(reading) => {
@@ -1222,7 +1226,7 @@ mod tests {
             (Vec::new(), "interrupted"),
         ] {
             let last = Sent {
-                landed: true,
+                arrived: true,
                 errors,
                 ..replay(Verdict::Holds)
             };
@@ -1245,10 +1249,11 @@ mod tests {
     fn a_wait_that_took_the_tests_process_beats_an_interrupt_that_arrived() {
         let sent = Sent {
             taken: true,
+            arrived: true,
             ..Sent::nothing(Ok(0))
         };
         let marks = Marks::default();
-        let Next::Decided(decided) = first(sent, true, &marks) else {
+        let Next::Decided(decided) = first(sent, &marks) else {
             panic!("a case with no facts owes no reading");
         };
         assert_eq!(

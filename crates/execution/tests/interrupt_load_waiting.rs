@@ -1,15 +1,11 @@
 //! A signal that waits as a load starts stops that load.
 
-#![expect(
-    clippy::disallowed_methods,
-    reason = "a test of execution runs each step that hand runs"
-)]
-
-mod common;
+mod hand_common;
 
 use std::ffi::CString;
+use std::ops::ControlFlow;
 
-use purba_execution::{Purba, Started};
+use purba_execution::Handed;
 use pyo3::Python;
 
 /// Makes the zygote's last call of Python before its load send SIGINT, by C's
@@ -24,31 +20,33 @@ const SIGINT_BEFORE_LOAD: &str = "import atexit\nimport ctypes\nimport functools
 #[test]
 fn a_sigint_that_waits_as_a_load_starts_stops_the_load_and_no_line_of_the_module_runs() {
     let marker = std::env::temp_dir().join(format!("purba-waiting-{}", std::process::id()));
-    let module = common::module(
+    let module = hand_common::module(
         "test_waiting.py",
         &format!("open({marker:?}, 'w').close()\n\ndef test_one():\n    assert True\n"),
+        &["test_one"],
     );
-    let (loaded, kept) = common::attach(|purba: &Purba<'_>| {
-        purba_execution::set_hooks().expect("purba's signal handler takes SIGINT");
-        Python::attach(|py| {
-            let code = CString::new(SIGINT_BEFORE_LOAD).expect("the code holds no NUL");
-            py.run(&code, None, None)
-                .expect("the zygote's last call before its load sends SIGINT");
-        });
-        let loaded = match purba.zygote(&module) {
-            Started::Loaded(..) => Ok(()),
-            Started::Stopped(stop) => Err(stop.error.to_string()),
-            Started::Unreached => Err("the module is unreached".to_owned()),
-        };
-        (loaded, purba_execution::interrupted())
+    purba_execution::set_hooks().expect("purba's signal handler takes SIGINT");
+    Python::attach(|py| {
+        let code = CString::new(SIGINT_BEFORE_LOAD).expect("the code holds no NUL");
+        py.run(&code, None, None)
+            .expect("the zygote's last call before its load sends SIGINT");
     });
+    let mut unreached = Vec::new();
+    let flow: ControlFlow<()> = hand_common::hand(vec![module], |handed| {
+        let Handed::Unreached(test) = handed else {
+            panic!("the load gives no error, and no test runs after it");
+        };
+        unreached.push((test.0, purba_execution::interrupted()));
+        ControlFlow::Continue(())
+    });
+    assert_eq!(flow, ControlFlow::Continue(()), "nothing breaks");
     let ran = marker.exists();
     if ran {
         std::fs::remove_file(&marker).expect("the marker goes");
     }
     assert_eq!(
-        (loaded, ran, kept),
-        (Ok(()), false, true),
+        (unreached, ran),
+        (vec![("test_one", true)], false),
         "a SIGINT that waits as a load starts stops the load before the module's first line, \
          gives no error, and purba keeps it"
     );

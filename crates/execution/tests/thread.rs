@@ -1,20 +1,16 @@
 //! A thread's exception charges the test or the load that left the thread.
 
-#![expect(
-    clippy::disallowed_methods,
-    reason = "a test of execution runs each step that hand runs"
-)]
+mod hand_common;
 
-mod common;
-
+use std::ops::ControlFlow;
 use std::path::PathBuf;
 
-use common::module;
+use hand_common::module;
 use purba_errors::Kind;
-use purba_execution::{Gave, Line, Marks, Purba, Started};
+use purba_execution::Handed;
 
-/// The owner of a thread, as `hand` pairs the step that execution charges:
-/// the test, by the name of its function, or a load, by the path of its module.
+/// The owner of a thread, as `hand` gives it: the test, by the name of its
+/// function, or a load, by the path of its module.
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Owned {
     Test(&'static str),
@@ -27,16 +23,6 @@ const fn test(function: &'static str) -> Owned {
 
 fn load(path: &str) -> Owned {
     Owned::Load(PathBuf::from(path))
-}
-
-/// The owner of `line`, beside its error, when `function` ran in the module at
-/// `path`.
-fn owned(line: Line, function: &'static str, path: &str) -> (Owned, String) {
-    let owner = match line.charges {
-        purba_execution::Step::Test => test(function),
-        purba_execution::Step::Load => load(path),
-    };
-    (owner, without_ident(line.error().to_string()))
 }
 
 /// The outcome or the error of a load or a test, and the error of each thread
@@ -120,39 +106,36 @@ const TEST_RAW_LOAD: &str = "import _thread\nimport threading\n\n\
     def test_releases():\n    go.release()\n\
     \x20   waits.until(lambda: started and _thread._count() <= before)\n    assert True\n";
 
-/// The steps of `module` through a zygote, as `hand` makes them: its load,
-/// then each of `functions`. A load's threads charge the load.
+/// The steps of a module: its load, then each of `functions`.
 fn through(path: &str, source: &str, functions: &[&'static str]) -> Vec<Step> {
-    let module = module(path, source);
-    common::attach(|purba: &Purba<'_>| {
-        let (mut zygote, threads) = match purba.zygote(&module) {
-            Started::Loaded(zygote, threads) => (zygote, threads),
-            Started::Stopped(stop) => return vec![(Err(stop.error.to_string()), Vec::new())],
-            Started::Unreached => panic!("no interrupt is kept"),
-        };
-        let mut steps = vec![(
-            Ok(None),
-            threads
-                .into_iter()
-                .map(|error| (load(path), without_ident(error.to_string())))
-                .collect(),
-        )];
-        for function in functions {
-            let Gave::Ran(ran) = zygote.run(function, &Marks::default()) else {
-                panic!("the test {function} runs");
+    let mut steps: Vec<Step> = vec![(Ok(None), Vec::new())];
+    let flow: ControlFlow<()> =
+        hand_common::hand(vec![module(path, source, functions)], |handed| {
+            let (owner, error) = match handed {
+                Handed::Test(_, result, _) => {
+                    let result = result
+                        .map(|outcome| Some(outcome.kind().clone()))
+                        .map_err(|error| error.to_string());
+                    steps.push((result, Vec::new()));
+                    return ControlFlow::Continue(());
+                }
+                Handed::TestLine(function, error) => (test(function.0), error),
+                Handed::ModuleLine(path, error) => {
+                    (Owned::Load(path.as_path().to_path_buf()), error)
+                }
+                Handed::Stopped { error, .. } | Handed::Ended { error, .. } => {
+                    panic!("the module loads, and each test runs: {error}")
+                }
+                Handed::Unreached(_) | Handed::Blocked(..) => {
+                    panic!("the module loads, and each test runs")
+                }
             };
-            steps.push((
-                ran.result
-                    .map(|outcome| Some(outcome.kind().clone()))
-                    .map_err(|error| error.to_string()),
-                ran.lines
-                    .into_iter()
-                    .map(|line| owned(line, function, path))
-                    .collect(),
-            ));
-        }
-        steps
-    })
+            let (_, lines) = steps.last_mut().expect("the load is the first step");
+            lines.push((owner, without_ident(error.to_string())));
+            ControlFlow::Continue(())
+        });
+    assert_eq!(flow, ControlFlow::Continue(()), "nothing breaks");
+    steps
 }
 
 #[test]
@@ -163,7 +146,7 @@ fn a_threads_exception_charges_the_test_or_the_load_that_left_the_thread() {
             TEST_THREAD,
             &["test_joins", "test_exits", "test_two"],
         ),
-        through("test_load_thread.py", TEST_LOAD_THREAD, &[]),
+        through("test_load_thread.py", TEST_LOAD_THREAD, &["test_one"]),
         through("test_load_leaves.py", TEST_LOAD_LEAVES, &["test_releases"]),
         through(
             "test_raw_thread.py",
@@ -193,6 +176,7 @@ fn a_threads_exception_charges_the_test_or_the_load_that_left_the_thread() {
                 ]
             ),
             step(None, &[(load("test_load_thread.py"), "L", zero)]),
+            step(passed(), &[]),
             step(None, &[]),
             step(
                 passed(),

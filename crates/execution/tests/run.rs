@@ -1,17 +1,13 @@
-//! Each step of the run of a module through a zygote: its load, and each test with its outcome.
+//! The run of one module: its load, and each test with its outcome.
 
-#![expect(
-    clippy::disallowed_methods,
-    reason = "a test of execution runs each step that hand runs"
-)]
+mod hand_common;
 
-mod common;
-
+use std::ops::ControlFlow;
 use std::sync::{Mutex, PoisonError};
 
-use common::module;
+use hand_common::{Named, named};
 use purba_errors::{Error, Kind, Quote, Shown, Suppressed};
-use purba_execution::{Gave, Marks, Module, Purba, Started};
+use purba_execution::{Handed, Module, Test};
 use pyo3::Python;
 use pyo3::types::{PyAnyMethods, PyModule};
 
@@ -19,11 +15,16 @@ use pyo3::types::{PyAnyMethods, PyModule};
 /// <https://doc.rust-lang.org/book/ch11-02-running-tests.html>
 static TURN: Mutex<()> = Mutex::new(());
 
-/// Gives `work` purba's process while no other test of this file runs Python.
-/// Each test of this file calls it, never `purba_execution::attach`.
-fn attach<R>(work: impl for<'py> FnOnce(&Purba<'py>) -> R) -> R {
+/// Runs `work` while no other test of this file runs Python. Each test of this
+/// file runs Python through it.
+fn alone<R>(work: impl FnOnce() -> R) -> R {
     let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
-    common::attach(work)
+    work()
+}
+
+/// The module at `name`, whose tests are the tests of `source`.
+fn module(name: &str, source: &str) -> Module {
+    hand_common::module(name, source, &[]).0
 }
 
 /// The quote of an expectation that did not hold, with what it shows.
@@ -38,48 +39,62 @@ fn shown(assert: &str, expected: &str, reading: &str) -> Quote {
     }
 }
 
-/// The outcome or the error of one case that a zygote ran, and what its
-/// suppressions gave.
+/// The outcome or the error of one case, and what its suppressions gave.
 type Ran = (Result<Kind, Error>, Suppressed);
 
-/// The result of the load, then each of `functions`, run under `suppressions`
-/// in a process that a zygote forks.
+/// The result of the load, then each of `functions`, which carries
+/// `suppressions`.
 fn through(
-    module: &Module,
-    functions: &[&str],
-    suppressions: &[(&str, &str)],
+    module: Module,
+    functions: &[&'static str],
+    suppressions: &[(&'static str, &str)],
 ) -> (Result<(), String>, Vec<Ran>) {
-    let marks = Marks {
-        suppressions: suppressions.to_vec(),
-        ..Marks::default()
-    };
-    under(module, functions, &marks)
-}
-
-/// The result of the load, then each of `functions`, run under `marks` in a
-/// process that a zygote forks.
-fn under(module: &Module, functions: &[&str], marks: &Marks<'_>) -> (Result<(), String>, Vec<Ran>) {
-    attach(|purba: &Purba<'_>| {
-        let mut zygote = match purba.zygote(module) {
-            Started::Loaded(zygote, _) => zygote,
-            Started::Stopped(stop) => return (Err(stop.error.line()), Vec::new()),
-            Started::Unreached => panic!("no interrupt is kept"),
-        };
-        let out = functions
-            .iter()
-            .map(|function| match zygote.run(function, marks) {
-                Gave::Ran(ran) => (
-                    ran.result.map(|outcome| outcome.kind().clone()),
-                    ran.suppressed,
-                ),
-                other => panic!("the test runs: {other:?}"),
-            })
-            .collect();
-        (Ok(()), out)
+    let suppressions: Vec<_> = suppressions
+        .iter()
+        .map(|&(check, reason)| (check, reason.to_owned()))
+        .collect();
+    under(module, functions, |test| {
+        test.suppressions.clone_from(&suppressions);
     })
 }
 
-fn results(module: &Module, functions: &[&str]) -> Vec<Result<Kind, String>> {
+/// The result of the load, then each of `functions`, whose test `mark` can change.
+fn under(
+    module: Module,
+    functions: &[&'static str],
+    mark: impl Fn(&mut Test<Named>),
+) -> (Result<(), String>, Vec<Ran>) {
+    let tests = functions
+        .iter()
+        .map(|&function| {
+            let mut test = named(function);
+            mark(&mut test);
+            test
+        })
+        .collect();
+    let mut out = Vec::new();
+    let flow = alone(|| {
+        hand_common::hand(vec![(module, tests)], |handed| {
+            match handed {
+                Handed::Test(_, result, suppressed) => {
+                    out.push((result.map(|outcome| outcome.kind().clone()), suppressed));
+                }
+                Handed::Stopped { error, .. } => return ControlFlow::Break(error.line()),
+                Handed::TestLine(..) | Handed::ModuleLine(..) => {}
+                Handed::Ended { error, .. } => panic!("each test runs: {error}"),
+                Handed::Unreached(_) => panic!("no interrupt is kept"),
+                Handed::Blocked(_, words) => panic!("no test is blocked: {words}"),
+            }
+            ControlFlow::Continue(())
+        })
+    });
+    match flow {
+        ControlFlow::Break(stopped) => (Err(stopped), out),
+        ControlFlow::Continue(()) => (Ok(()), out),
+    }
+}
+
+fn results(module: Module, functions: &[&'static str]) -> Vec<Result<Kind, String>> {
     let (load, out) = through(module, functions, &[]);
     load.expect("the module loads");
     out.into_iter()
@@ -87,7 +102,7 @@ fn results(module: &Module, functions: &[&str]) -> Vec<Result<Kind, String>> {
         .collect()
 }
 
-fn kinds(module: &Module, functions: &[&str]) -> Vec<Kind> {
+fn kinds(module: Module, functions: &[&'static str]) -> Vec<Kind> {
     results(module, functions)
         .into_iter()
         .map(|result| result.expect("the test runs"))
@@ -103,7 +118,7 @@ fn the_three_tests_of_test_a_pass_fail_and_state_no_expectation() {
          def test_three():\n    pass\n",
     );
     assert_eq!(
-        results(&test_a, &["test_one", "test_two", "test_three"]),
+        results(test_a, &["test_one", "test_two", "test_three"]),
         [
             Ok(Kind::Passed),
             Ok(Kind::Failed {
@@ -122,7 +137,7 @@ fn a_module_level_assert_is_no_expectation_of_a_test() {
         "assert True\n\ndef test_none():\n    pass\n",
     );
     assert_eq!(
-        results(&test_level, &["test_none"]),
+        results(test_level, &["test_none"]),
         [Err("[no-expectation] no expectation stated".to_owned())],
         "the module-level assert ran before the test's call",
     );
@@ -143,7 +158,7 @@ fn a_worker_loads_each_module_once() {
              def test_second():\n    calls.append(2)\n    assert calls == [2]\n"
         ),
     );
-    let kinds = kinds(&test_once, &["test_first", "test_second"]);
+    let kinds = kinds(test_once, &["test_first", "test_second"]);
     let body = std::fs::read_to_string(&loads).expect("the body wrote its line");
     std::fs::remove_file(&loads).expect("the body wrote its line");
     assert_eq!(
@@ -171,7 +186,7 @@ fn a_module_that_keeps_a_descriptor_or_a_shared_mapping_as_it_loads_runs_again_f
                  def test_second():\n    assert 2 == 2\n"
             ),
         );
-        let kinds = kinds(&test_keeps, &["test_first", "test_second"]);
+        let kinds = kinds(test_keeps, &["test_first", "test_second"]);
         let body = std::fs::read_to_string(&loads).expect("the body wrote its line");
         std::fs::remove_file(&loads).expect("the body wrote its line");
         (kinds, body)
@@ -195,7 +210,7 @@ fn another_exception_gives_raised() {
         "def test_raises():\n    raise ValueError('no')\n",
     );
     assert_eq!(
-        kinds(&test_raises, &["test_raises"]),
+        kinds(test_raises, &["test_raises"]),
         [Kind::Raised {
             exception: "ValueError: no".to_owned(),
             whence: None,
@@ -237,7 +252,7 @@ fn a_failed_all_or_any_shows_a_heading_and_each_item_after_its_reading_closes() 
 
     assert_eq!(
         results(
-            &test_each,
+            test_each,
             &[
                 "test_repr_asserts",
                 "test_one",
@@ -293,7 +308,7 @@ fn a_failed_all_stops_at_its_first_item_that_breaks() {
     );
 
     assert_eq!(
-        results(&test_stops, &["test_stops"]),
+        results(test_stops, &["test_stops"]),
         [Ok(items(
             "assert all(item.ok is True for item in made([False, True, True]))",
             "the first item that breaks  item.ok is True",
@@ -312,7 +327,7 @@ fn an_iterator_that_a_parameter_holds_is_not_one_that_the_act_made() {
     );
 
     assert_eq!(
-        results(&test_input, &["test_input"]),
+        results(test_input, &["test_input"]),
         [Ok(Kind::Passed)],
         "the default of a parameter is no iterator that the act made"
     );
@@ -327,7 +342,7 @@ fn an_any_that_holds_stops_at_its_first_true_item() {
     );
 
     assert_eq!(
-        results(&test_any, &["test_stops"]),
+        results(test_any, &["test_stops"]),
         [Ok(Kind::Passed)],
         "an any() reads no item after the first that holds, as Python's own does"
     );
@@ -342,7 +357,7 @@ fn a_lambda_of_a_check_binds_its_parameter() {
     );
 
     assert_eq!(
-        results(&test_lambda, &["test_lambda"]),
+        results(test_lambda, &["test_lambda"]),
         [Ok(Kind::Passed)],
         "the parameter of a lambda is no name of the test's frame"
     );
@@ -368,7 +383,7 @@ fn a_raise_names_the_innermost_frame_outside_the_standard_library() {
     );
 
     let frames: Vec<Option<String>> = kinds(
-        &test_whence,
+        test_whence,
         &[
             "test_helper",
             "test_generator",
@@ -408,7 +423,7 @@ fn a_name_that_is_not_callable_is_an_error() {
          def test_bound():\n    pass\n\ntest_bound = 5\n\n\
          def test_deque():\n    pass\n\ntest_deque = collections.deque()\n",
     );
-    let errors: Vec<String> = results(&test_bound, &["test_bound", "test_deque"])
+    let errors: Vec<String> = results(test_bound, &["test_bound", "test_deque"])
         .into_iter()
         .map(|result| result.expect_err("an object that is not callable is not a test"))
         .collect();
@@ -433,7 +448,7 @@ fn a_module_that_fails_to_load_stops_with_its_error_and_runs_its_body_once() {
              def test_one():\n    pass\n\ndef test_two():\n    pass\n"
         ),
     );
-    let (load, ran) = through(&loads, &["test_one", "test_two"], &[]);
+    let (load, ran) = through(loads, &["test_one", "test_two"], &[]);
     let body = std::fs::read_to_string(&marker).expect("the body wrote the marker");
     std::fs::remove_file(&marker).expect("the marker goes");
     assert_eq!(
@@ -461,7 +476,7 @@ fn a_forked_child_exits_with_its_own_code() {
          \x20   assert os.waitstatus_to_exitcode(status) == 7\n",
     );
     assert_eq!(
-        kinds(&test_fork, &["test_forks", "test_forks_with_a_keyword"]),
+        kinds(test_fork, &["test_forks", "test_forks_with_a_keyword"]),
         [Kind::Passed, Kind::Passed],
         "a process that a test forks exits with the code that it gives os._exit",
     );
@@ -520,7 +535,7 @@ fn an_assert_before_the_first_expectation_is_refused_whatever_the_case_does_afte
     for (name, body, line) in rows {
         let test = module(&format!("{name}.py"), &format!("def {name}():\n{body}"));
         assert_eq!(
-            results(&test, &[name]),
+            results(test, &[name]),
             [Err(asserts_before(line))],
             "{name}: the first assert that ran is refused, ahead of a raise or a later assert"
         );
@@ -538,7 +553,7 @@ fn an_assert_inside_a_reading_is_refused_whether_it_holds_or_not() {
             ),
         );
         assert_eq!(
-            results(&test, &[name]),
+            results(test, &[name]),
             [Err(
                 "[assert-in-reading] line 5 reaches line 2 of check, which asserts inside a \
                   reading, and only an expectation asserts"
@@ -556,7 +571,7 @@ fn an_assertion_error_before_any_assert_gives_raised() {
         "def test_bare():\n    raise AssertionError('no assert ran')\n",
     );
     assert_eq!(
-        kinds(&test_bare, &["test_bare"]),
+        kinds(test_bare, &["test_bare"]),
         [Kind::Raised {
             exception: "AssertionError: no assert ran".to_owned(),
             whence: None,
@@ -572,7 +587,7 @@ fn the_message_of_an_expectation_is_never_evaluated() {
         "def test_expected_message():\n    assert 1 == 2, undefined_name\n",
     );
     assert_eq!(
-        kinds(&test_message, &["test_expected_message"]),
+        kinds(test_message, &["test_expected_message"]),
         [Kind::Failed {
             asserts: vec![shown("assert 1 == 2, undefined_name", "2", "1")]
         }],
@@ -594,7 +609,7 @@ fn an_expectation_inside_a_checking_context_fails_and_an_assert_in_a_try_is_refu
     );
     assert_eq!(
         results(
-            &test_cleanup,
+            test_cleanup,
             &[
                 "test_inside_a_checking_context",
                 "test_with_a_finally_check"
@@ -622,7 +637,7 @@ fn a_with_whose_cleanup_raises_fails_and_names_the_with() {
          \x20   assert total == 1\n",
     );
     assert_eq!(
-        kinds(&test_with, &["test_cleanup"]),
+        kinds(test_with, &["test_cleanup"]),
         [Kind::Failed {
             asserts: vec![Quote {
                 assert: "the cleanup of the with at line 11 raised AssertionError: a handle leaked"
@@ -655,7 +670,7 @@ fn purbas_own_panic_exception_gives_an_internal_error_and_the_next_test_runs() {
              test_three = 5\n"
         ),
     );
-    let (load, out) = through(&test_panic, &["test_one", "test_two", "test_three"], &[]);
+    let (load, out) = through(test_panic, &["test_one", "test_two", "test_three"], &[]);
     load.expect("the module loads");
     let results: Vec<Result<Kind, String>> = out
         .into_iter()
@@ -679,9 +694,9 @@ type Warned = Vec<(String, String, String)>;
 /// The outcome or the error of each of `functions`, each run under
 /// `suppressions`, beside the warnings of its run.
 fn suppressed_runs(
-    module: &Module,
-    functions: &[&str],
-    suppressions: &[(&str, &str)],
+    module: Module,
+    functions: &[&'static str],
+    suppressions: &[(&'static str, &str)],
 ) -> Vec<(Result<Kind, String>, Warned)> {
     let (load, out) = through(module, functions, suppressions);
     load.expect("the module loads");
@@ -720,7 +735,7 @@ fn a_suppressed_assert_before_the_first_expectation_gives_the_outcome_without_th
     );
 
     let runs = suppressed_runs(
-        &test_act,
+        test_act,
         &["test_holds", "test_fails", "test_plain"],
         &[("assert-before-expectation", "the act checks its input")],
     );
@@ -767,7 +782,7 @@ fn a_suppressed_path_or_swallowed_raise_gives_the_outcome_without_the_check() {
     );
 
     let runs = suppressed_runs(
-        &test_paths,
+        test_paths,
         &["test_branch", "test_swallow"],
         &[
             ("second-path", "the branch depends on the platform"),
@@ -809,7 +824,7 @@ fn a_test_that_a_later_def_binds_again_watches_the_paths_of_that_def() {
          def test_twice():\n    x = 1\n    if x == 2:\n        x = 3\n    assert x == 1\n",
     );
 
-    let runs = suppressed_runs(&twice, &["test_twice"], &[]);
+    let runs = suppressed_runs(twice, &["test_twice"], &[]);
 
     assert_eq!(
         runs,
@@ -836,7 +851,7 @@ fn a_suppression_of_iterator_read_turns_its_fault_into_a_warning() {
     let words = "line 3 reads it, an iterator that one reading empties; make it a list in the act";
 
     let suppressed = suppressed_runs(
-        &test_iterator,
+        test_iterator,
         &["test_iterator"],
         &[("iterator-read", "the reader yields each row once")],
     );
@@ -900,7 +915,7 @@ fn open_frees_an_expectation_of_its_input_and_the_file_that_it_leaves_open_warns
     with_the_kit();
     let test_immutable = module("test_immutable.py", IMMUTABLE);
 
-    let opened = results(&test_immutable, &["test_open"]);
+    let opened = results(test_immutable, &["test_open"]);
     assert!(
         matches!(
             opened.as_slice(),
@@ -919,7 +934,7 @@ fn an_input_that_a_fixture_builds_is_refused() {
     let test_immutable = module("test_immutable.py", IMMUTABLE);
 
     assert_eq!(
-        results(&test_immutable, &["test_fixture"]),
+        results(test_immutable, &["test_fixture"]),
         [Err(format!(
             "[immutable-input] {}",
             immutable(23, "decl", "a str")
@@ -936,7 +951,7 @@ fn a_suppression_of_immutable_input_turns_its_fault_into_a_warning_and_keeps_the
 
     assert_eq!(
         suppressed_runs(
-            &test_immutable,
+            test_immutable,
             &["test_lower", "test_wrong"],
             &[("immutable-input", reason)]
         ),
@@ -967,7 +982,7 @@ fn the_fault_that_a_reading_meets_first_gives_the_line_of_the_case() {
     let test_immutable = module("test_immutable.py", IMMUTABLE);
 
     assert_eq!(
-        results(&test_immutable, &["test_first", "test_later"]),
+        results(test_immutable, &["test_first", "test_later"]),
         [
             Err(format!(
                 "[immutable-input] {}",
@@ -996,7 +1011,7 @@ fn a_check_of_the_run_names_itself_in_brackets_and_a_suppression_does_not_reach_
     );
 
     let runs = suppressed_runs(
-        &test_hook,
+        test_hook,
         &["test_hook", "test_branch", "test_none"],
         &[
             ("assert-before-expectation", "the act checks its input"),
@@ -1050,7 +1065,7 @@ fn a_case_judges_its_suppressions_only_when_it_reads_the_paths() {
 
     let functions = ["test_holds", "test_fails", "test_raises", "test_form"];
     let (load, out) = through(
-        &test_judged,
+        test_judged,
         &functions,
         &[("second-path", "the act branches")],
     );
@@ -1100,7 +1115,7 @@ fn a_try_of_one_path_whose_statement_does_not_raise_fails_and_shows_each_failed_
     };
     assert_eq!(
         results(
-            &test_try,
+            test_try,
             &["test_missed", "test_missed_held", "test_raised"]
         ),
         [
@@ -1135,7 +1150,7 @@ fn an_act_that_changes_the_warning_filters_is_refused_and_one_that_keeps_them_ru
         ))
     };
     assert_eq!(
-        results(&test_filters, &["test_kept", "test_filter", "test_caught"]),
+        results(test_filters, &["test_kept", "test_filter", "test_caught"]),
         [Ok(Kind::Passed), replaced(4), replaced(9)],
         "catch_warnings with no filter keeps them; a filter that the act adds is refused, also \
          inside catch_warnings, which puts the filters back before the first expectation. \
@@ -1154,7 +1169,7 @@ fn a_function_of_the_test_module_that_c_code_calls_back_takes_any_path() {
     );
     let path = "the lines before the first expectation take one path";
     assert_eq!(
-        results(&test_callback, &["test_sorted", "test_by_name"]),
+        results(test_callback, &["test_sorted", "test_by_name"]),
         [
             Ok(Kind::Passed),
             Err(format!(
@@ -1178,7 +1193,7 @@ fn a_method_that_the_interpreter_calls_for_an_operator_takes_any_path() {
          def test_eq():\n    got = Point(1) == Point(1)\n    assert got is True\n",
     );
     assert_eq!(
-        results(&test_eq, &["test_eq"]),
+        results(test_eq, &["test_eq"]),
         [Ok(Kind::Passed)],
         "the test calls Point by name, which runs __init__; == calls __eq__, and no call names it"
     );
@@ -1196,7 +1211,7 @@ fn the_refused_line_of_another_try_ends_with_the_shape_of_a_try_of_one_path() {
     let shape = "a try of one path holds one statement and one except SomeError:, \
                  with no else and no finally";
     assert_eq!(
-        results(&test_else, &["test_else"]),
+        results(test_else, &["test_else"]),
         [Err(format!(
             "[second-path] line 5 did not run, and {path}; [second-path] line 6 did not run, \
              and {path}; [second-path] line 10 did not run, and {path}; {shape}"
@@ -1222,7 +1237,7 @@ fn a_test_that_carries_the_reason_of_skip_if_is_skipped_and_never_called() {
         ),
     );
 
-    let kinds = kinds(&test_skip, &["test_off", "test_on"]);
+    let kinds = kinds(test_skip, &["test_off", "test_on"]);
     let calls = std::fs::read_to_string(&called).unwrap_or_default();
     let _ = std::fs::remove_file(&called);
 
@@ -1243,7 +1258,8 @@ fn a_test_that_carries_the_reason_of_skip_if_is_skipped_and_never_called() {
 /// so that a module of a test imports `raises` and `warns`. A zygote forks
 /// this process, so each case finds it there.
 fn with_the_kit() {
-    attach(|_| {
+    alone(|| {
+        Python::initialize();
         Python::attach(|py| {
             let purba = PyModule::new(py, "purba").expect("Python makes a module");
             purba_kit::add(&purba).expect("the module takes each piece");
@@ -1310,7 +1326,7 @@ fn a_piece_that_fails_gives_its_line_and_ends_the_case_and_one_that_holds_lets_i
     let int_x = "ValueError: invalid literal for int() with base 10: 'x'";
 
     let ran = results(
-        &test_pieces,
+        test_pieces,
         &[
             "test_missed",
             "test_other_message",
@@ -1411,7 +1427,7 @@ fn a_piece_that_the_build_of_a_fixture_enters_is_let_through() {
     let test_helper = module("test_helper_pieces.py", HELPER_PIECES);
 
     assert_eq!(
-        results(&test_helper, &["test_fixture"]),
+        results(test_helper, &["test_fixture"]),
         [Err(format!(
             "[piece-in-helper] {}",
             in_a_helper(42, "warns", 15, "expect_old")
@@ -1428,7 +1444,7 @@ fn a_suppressed_piece_in_a_helper_gives_the_outcome_without_the_check() {
     let reason = "the helper checks the raise";
 
     let runs = suppressed_runs(
-        &test_helper,
+        test_helper,
         &["test_raises", "test_missed", "test_alone"],
         &[("piece-in-helper", reason)],
     );
@@ -1477,15 +1493,10 @@ fn a_suppressed_piece_in_a_helper_gives_the_outcome_without_the_check() {
 fn a_known_failure_takes_a_piece_that_fails_and_keeps_a_raise_of_another_type() {
     with_the_kit();
     let test_pieces = module("test_pieces.py", PIECES);
-    let marks = Marks {
-        known_failure: Some("the shelf is closed"),
-        ..Marks::default()
-    };
-
     let (load, ran) = under(
-        &test_pieces,
+        test_pieces,
         &["test_missed", "test_held", "test_other_type"],
-        &marks,
+        |test| test.known_failure = Some("the shelf is closed".to_owned()),
     );
     load.expect("the module loads");
     let kinds: Vec<_> = ran
@@ -1516,7 +1527,7 @@ fn a_suppressed_act_after_a_piece_gives_the_outcome_without_the_check() {
     let test_pieces = module("test_pieces.py", PIECES);
 
     let runs = suppressed_runs(
-        &test_pieces,
+        test_pieces,
         &["test_after"],
         &[("act-after-piece", "the act reads the shelf")],
     );
@@ -1656,7 +1667,7 @@ fn a_warning_that_the_test_does_not_expect_is_a_project_error_of_its_case() {
 
     assert_eq!(
         results(
-            &test_warned,
+            test_warned,
             &[
                 "test_act",
                 "test_deprecation",
@@ -1689,7 +1700,7 @@ fn a_raise_that_ends_the_call_ranks_above_an_unexpected_warning_and_a_path_fault
     let test_warned = module("test_warned.py", WARNED);
 
     assert_eq!(
-        results(&test_warned, &["test_raised", "test_one_way"]),
+        results(test_warned, &["test_raised", "test_one_way"]),
         [
             Ok(Kind::Raised {
                 exception: "ValueError: no".to_owned(),
@@ -1720,7 +1731,7 @@ fn the_warnings_of_a_case_join_in_turn_as_one_clause_at_the_line_of_the_first() 
 
     assert_eq!(
         results(
-            &test_warned,
+            test_warned,
             &["test_warned_above", "test_between", "test_one_line"]
         ),
         [
@@ -1751,7 +1762,7 @@ fn a_warning_that_a_replaced_showwarning_takes_does_not_count() {
     let test_warned = module("test_warned.py", WARNED);
 
     assert_eq!(
-        results(&test_warned, &["test_shown_elsewhere"]),
+        results(test_warned, &["test_shown_elsewhere"]),
         [Ok(Kind::Passed)],
         "CPython hands the warning to the test's showwarning, and shows nothing"
     );
@@ -1788,7 +1799,7 @@ fn a_suppressed_unexpected_warning_gives_the_outcome_and_a_case_that_raised_leav
     let test_warned = module("test_warned.py", WARNED);
 
     let (load, out) = through(
-        &test_warned,
+        test_warned,
         &["test_act", "test_raised", "test_quiet"],
         &[("unexpected-warning", "the shop shouts")],
     );
@@ -1830,7 +1841,7 @@ fn a_module_that_warns_as_it_loads_is_a_project_error_of_the_module() {
          def test_one():\n    got = 1\n    assert got == 1\n",
     );
 
-    let (load, ran) = through(&loads, &["test_one"], &[]);
+    let (load, ran) = through(loads, &["test_one"], &[]);
 
     assert_eq!(
         (load, ran.len()),
@@ -1875,7 +1886,7 @@ fn a_suppression_of_the_module_lets_the_load_warn_and_each_case_shows_its_warnin
     let loaded = "importing the file gave DeprecationWarning: old (test_loads_warned.py:3)";
 
     let (load, out) = through(
-        &loads,
+        loads,
         &["test_quiet", "test_loud"],
         &[("unexpected-warning", reason)],
     );
@@ -2008,7 +2019,7 @@ fn a_warning_counts_in_each_stage_of_the_case_and_a_reading_alone_adds_none() {
 
     assert_eq!(
         results(
-            &staged,
+            staged,
             &[
                 "test_built",
                 "test_undone",
@@ -2098,7 +2109,7 @@ fn a_syntax_warning_counts_in_no_stage_of_the_case() {
 
     assert_eq!(
         results(
-            &compiled,
+            compiled,
             &["test_built", "test_undone", "test_thread", "test_by_hand"]
         ),
         [

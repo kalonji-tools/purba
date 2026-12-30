@@ -60,21 +60,13 @@ reason = "only execution builds an internal error"
 path = "purba_errors::Outcome::new"
 reason = "only execution makes an outcome"
 
-# Each step of the run of a module. Only execution calls one, through `hand`,
-# and each test of execution that runs a step.
+# The function that sets purba's process up for a run. Only `hand` calls it, and a
+# test of execution that runs Python in that process with no run.
 #
 #   the decision:  docs/decisions/execution-runs-the-modules-of-a-run.md
 
 [[disallowed-methods]]
 path = "purba_execution::attach"
-reason = "only execution steps a run; call `purba_execution::hand`"
-
-[[disallowed-methods]]
-path = "purba_execution::Purba::zygote"
-reason = "only execution steps a run; call `purba_execution::hand`"
-
-[[disallowed-methods]]
-path = "purba_execution::zygote::Zygote::run"
 reason = "only execution steps a run; call `purba_execution::hand`"
 
 # Functions of `libc` that fork, signal another process or wait for one.
@@ -108,3 +100,11 @@ reason = "only the module `process` of purba-execution waits for a process"
 [[disallowed-methods]]
 path = "libc::waitpid"
 reason = "only the module `process` of purba-execution waits for a process"
+
+# The function that purba's one loop waits in.
+#
+#   the decision:  docs/decisions/purba-waits-in-one-loop-and-the-guard-holds-the-clock.md
+
+[[disallowed-methods]]
+path = "libc::poll"
+reason = "purba itself waits for a descriptor only in the one loop of purba-execution"

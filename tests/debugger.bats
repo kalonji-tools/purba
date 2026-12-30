@@ -406,6 +406,48 @@ LINES
   diff -u <(printf '%s\n' "${plain}") <(printf '%s\n' "${output}")
 }
 
+@test "a zygote that dies as it forks leaves the case its outcome under a debugger" {
+  follow
+  printf '%s\n' 'import os, signal' 'from functools import partial' \
+    'os.register_at_fork(after_in_parent=partial(os.kill, os.getpid(), signal.SIGKILL))' \
+    'def test_one():' '    assert 1 == 1' >test_dies.py
+
+  run -0 --separate-stderr purba test_dies.py
+
+  [[ "${output}" == $'test_dies.py::test_one passed\n1 case: 1 passed' ]] || false
+}
+
+# purba stops as the zygote forks, and a helper process lets it go on 0.4 seconds later.
+# So the frame of `test_long` fills the pipe, and the test's process still writes it as
+# the fork returns in the zygote.
+@test "a debugger whose os.fork returns late in the zygote changes no line" {
+  mkdir late
+  cat >late/sitecustomize.py <<'PY'
+import os, signal, time
+fork, purba = os.fork, os.getpid()
+def late():
+    if os.getpid() == purba:
+        return fork()
+    os.kill(purba, signal.SIGSTOP)
+    if fork() == 0:
+        time.sleep(0.4)
+        os.kill(purba, signal.SIGCONT)
+        os._exit(0)
+    child = fork()
+    time.sleep(0.2 if child else 0)
+    return child
+os.fork = late
+PY
+  printf '%s\n' 'def test_long():' '    raise ValueError("x" * 300_000)' 'def test_two():' \
+    '    assert 1 == 1' >test_late.py
+  run -4 --separate-stderr purba test_late.py
+  local plain=${output}
+
+  PYTHONPATH="${PWD}/late" run -4 --separate-stderr purba test_late.py
+
+  [[ "${output}" == "${plain}" ]] || false
+}
+
 @test "a SIGTERM as a module loads ends the run by SIGTERM, though a debugger replaces os.fork" {
   follow
   run -143 --separate-stderr purba test_term.py

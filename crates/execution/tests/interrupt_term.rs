@@ -2,15 +2,12 @@
 //! interrupt signal keeps a handler of the operating system that ends the
 //! process at the second.
 
-#![expect(
-    clippy::disallowed_methods,
-    reason = "a test of execution runs each step that hand runs"
-)]
+mod hand_common;
 
-mod common;
+use std::ops::ControlFlow;
 
 use purba_errors::Kind;
-use purba_execution::{Gave, Marks, Purba, Started};
+use purba_execution::Handed;
 
 /// A module whose test takes a SIGTERM, then gives SIGTERM its own signal
 /// handler. As its process ends, the test marks one of three answers for each
@@ -61,33 +58,30 @@ fn disposition(signum: libc::c_int) -> &'static str {
 #[test]
 fn a_sigterm_in_a_call_makes_the_test_interrupted_and_each_signal_keeps_a_handler() {
     let marker = std::env::temp_dir().join(format!("purba-term-{}", std::process::id()));
-    let module = common::module(
+    let (module, mut tests) = hand_common::module(
         "test_term.py",
         &test_term(marker.to_str().expect("the marker's path is text")),
+        &["test_term"],
     );
+    tests[0].known_failure = Some("parser #487".to_owned());
     // A signal that purba's parent ignores stays ignored.
     let before = SIGNALS.map(disposition);
-    let kind = common::attach(|purba: &Purba<'_>| {
-        purba_execution::set_hooks().expect("purba's signal handler takes each signal");
-        let Started::Loaded(mut zygote, _) = purba.zygote(&module) else {
-            panic!("the zygote loads the module");
-        };
-        let marks = Marks {
-            known_failure: Some("parser #487"),
-            ..Marks::default()
-        };
-        let Gave::Ran(ran) = zygote.run("test_term", &marks) else {
+    purba_execution::set_hooks().expect("purba's signal handler takes each signal");
+    let kind = hand_common::hand(vec![(module, tests)], |handed| {
+        let Handed::Test(_, result, _) = handed else {
             panic!("the test runs");
         };
-        ran.result
-            .map(|outcome| outcome.kind().clone())
-            .map_err(|error| error.to_string())
+        ControlFlow::Break(
+            result
+                .map(|outcome| outcome.kind().clone())
+                .map_err(|error| error.to_string()),
+        )
     });
     let after = std::fs::read_to_string(&marker).expect("test_term marked the dispositions");
     std::fs::remove_file(&marker).expect("the marker goes");
     assert_eq!(
         kind,
-        Ok(Kind::Interrupted),
+        ControlFlow::Break(Ok(Kind::Interrupted)),
         "a SIGTERM in a call makes the test interrupted, as a SIGINT does, though the test \
          carries a known failure and its case passed"
     );
