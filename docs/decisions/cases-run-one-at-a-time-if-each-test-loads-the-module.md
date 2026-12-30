@@ -47,8 +47,6 @@ One at a time, each run of each scenario gave the outcomes of N=1.
 
 - **Such a module saves nothing when the count rises, and no line tells the tester why.** The row of the 20 tests of a module that makes an event loop gives the times.
 - **A module whose cases would give the outcomes of N=1 side by side runs them one at a time too.** One is a module that makes an event loop. Another is a module that opens a file to read.
-- **Until purba seeds `random` before the zygote's first list, each test of a module that imports `random` loads that module.** That holds on Linux, on a CPython without `os.getrandom`. [purba seeds `random` in each case, and a replay and a reader draw what their case drew](purba-seeds-random-in-each-case-and-a-replay-and-a-reader-draw-what-their-case-drew.md#decision-outcome) decided that seed. The row of the six suites says how many test modules leave `/dev/urandom` open on uv's CPython 3.13.13. [A load that leaves a file descriptor or a shared mapping makes each test load its module](a-load-that-leaves-a-file-descriptor-or-a-shared-mapping-makes-each-test-load-its-module.md#decision-outcome) says why the seed ends those loads.
-- **Until purba makes a callback of `ctypes` before the zygote's first list, each test loads its module if the load leaves libffi's descriptor.** That holds on Linux. [A load that leaves a file descriptor or a shared mapping makes each test load its module](a-load-that-leaves-a-file-descriptor-or-a-shared-mapping-makes-each-test-load-its-module.md#decision-outcome) says which loads leave it, and why the callback ends those loads.
 - **No probe ran on macOS.**
 
 ## Confirmation

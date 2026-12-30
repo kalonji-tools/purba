@@ -123,6 +123,8 @@ It checks that a second interrupt ends purba at once by that interrupt's signal,
 It checks that SIGTERM and SIGHUP do what SIGINT does.
 It checks that a Ctrl-C ends the wait for a thread that a test left alive, and lets a test's `atexit` function finish.
 
+`mise run test:wheel` checks that a Ctrl-C that lands as purba starts again ends purba, and that no test runs.
+
 `mise run test:wheel` also checks that an interrupt that another process sends to purba alone makes the test `interrupted`, and that its `finally` runs.
 It checks that a second Ctrl-C in a test that catches the first leaves no process of the run alive.
 It checks that a Ctrl-C that reaches a process of the run after purba forwarded it counts once.

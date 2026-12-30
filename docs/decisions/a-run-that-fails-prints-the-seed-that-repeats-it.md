@@ -43,7 +43,6 @@ A score compares only with the scores of its own rating.
 
 **A run that fails prints the seed that repeats it.**
 A tester then gets the same values again from the command on the screen.
-No build lands on today's execution.
 
 - **Each run draws a new seed, unless the tester gives one.** It is a whole number from 0 to 4294967295.
 - **The name of the [dial](../../CONTEXT.md#dial) is `random-seed`. The command line and the environment may set it, and no other level:**
@@ -56,6 +55,8 @@ No build lands on today's execution.
   | 4 | the project | no: a [project error](../../CONTEXT.md#project-error) |
   | 5, 6 | the user, the system | no: a project error |
 
+  The flag may stand before or after the query. The tester writes it as `--random-seed 81` or as `--random-seed=81`. A second `--random-seed` is an invocation error.
+
   This is an exception to [purba reads configuration from six levels, and the higher level overwrites the lower](purba-reads-configuration-from-six-levels.md#decision-outcome), where the project may set each other dial.
 - **A run that fails prints the seed on its `rerun` line, and says below it what the seed repeats:**
 
@@ -65,7 +66,7 @@ No build lands on today's execution.
   --random-seed 81 repeats any random values of this run
   ```
 
-- **A run that prints no such line, as after a Ctrl-C, prints the command that the tester typed, with the seed:**
+- **A run that fails with no such `rerun` line, as after a Ctrl-C, prints the command that the tester typed, with the seed:**
 
   ```text
   3 cases: 1 failed, 1 interrupted, 1 unreached
@@ -74,7 +75,7 @@ No build lands on today's execution.
   ```
 
   The command repeats each flag that the tester typed. A second interrupt prints the two lines too.
-- **A seed prints only where code of a test module ran.** A run that purba refuses, or whose modules do not parse, prints no seed. A run whose module raises as it loads prints the seed. A run that passes prints none.
+- **A seed prints only where code of a test module ran.** A run that purba refuses, or in which no module parses and compiles, prints no seed and no typed command. The same holds for a run that an interrupt stops before the code of a module starts. A run whose module raises as it loads prints the seed. A run that passes prints none, and so does a run that skipped each case.
 - **A wrong seed is an error, and its line says what to write:**
 
   ```text
@@ -83,23 +84,25 @@ No build lands on today's execution.
   pyproject.toml project error: random-seed under [tool.purba] would give each run the same random values: remove it, and pass --random-seed 81 to repeat one run
   ```
 
-  An empty `PURBA_RANDOM_SEED` counts as unset, as an empty `PURBA_IMPLICIT_ROOT` does. purba refuses a wrong `PURBA_RANDOM_SEED` also when the flag gives a seed.
+  An empty `PURBA_RANDOM_SEED` counts as unset, as an empty `PURBA_IMPLICIT_ROOT` does. purba refuses a wrong `PURBA_RANDOM_SEED` also when the flag gives a seed. In the error of `pyproject.toml`, the number after `--random-seed` is the value in that file. Where that value is no seed, the number is 81.
 
 **Downside:**
 
 - **"any random values" is false for the sources that no seed reaches.** [purba seeds each generator that a test leaves unseeded](purba-seeds-each-generator-that-a-test-leaves-unseeded.md#decision-outcome) names them.
 - **The command after a Ctrl-C runs the slow test again.**
 - **The seed prints for a failure that drew nothing.**
-- **A later run replaces `.purba/failed.q`, so an older command runs other tests under its seed.**
+- **A later run replaces `.purba/failed.q`, so an older command no longer repeats its run.** purba refuses that command, as [purba picks a test by its name, and the tests of a run by one query](purba-picks-a-test-by-its-name-and-the-tests-of-a-run-by-one-query.md#decision-outcome) says.
 - **A tester who knows `--seed` from another runner meets another name.**
-- **No rating scored two lines that the build writes.** One refuses a `random-seed` in the user's file, in the form of the line of [`cases-at-once`](purba-runs-one-case-of-a-module-at-a-time-unless-a-flag-a-variable-or-the-project-raises-cases-at-once.md#decision-outcome). The other refuses a `--random-seed` with no number, and is the first error line above, without ", not abc".
+- **Three lines have no score from a rating.** One refuses a `random-seed` in the user's file, in the form of the line of [`cases-at-once`](purba-runs-one-case-of-a-module-at-a-time-unless-a-flag-a-variable-or-the-project-raises-cases-at-once.md#decision-outcome). Another refuses a `--random-seed` with no number, and is the first error line above, without ", not abc". The third is `usage: purba [--random-seed <number>] [<query>]`.
 
 ## Confirmation
 
-No command checks it yet.
-[Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) puts the seed in the module `worker` of execution, and lets command start purba again.
-[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds both.
-[What does a `rerun` command do, once a later run has replaced the failures that it names?](https://github.com/kalonji-tools/purba/issues/1912) decides what an older command does.
+In `tests/seed.bats`, `mise run test:wheel` checks the seed, its two lines and each error. In `tests/interrupt.bats`, it checks the two lines after a first interrupt.
+`mise run test:rust` checks the flag, and that it beats the variable, in `crates/config/tests/command_line.rs`.
+
+No command checks that purba refuses a `random-seed` in the user's file or in the system's file, because purba reads neither file yet.
+No command checks the two lines after a second interrupt, because no build lands them yet.
+[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds the read of those files, and those two lines.
 
 [Which generators does purba seed, where does the seed of a run come from, and what line prints it?](https://github.com/kalonji-tools/purba/issues/1835) decided this record.
 

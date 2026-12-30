@@ -58,7 +58,7 @@ Each job sits in one module, so a change to a job starts there.
 |---|---|---|
 | `run` | the loop over the modules and their tests | cases side by side, the order of their lines, the walk of the tree, the turn of the debugger, the text of each case, when a `Shared` stock starts and stops |
 | `process` | each fork, pid, signal and wait | the guard with its clock, the holder, the streams of a test |
-| `worker` | the load, the inputs, the call, the undo, the reader and the replay | the seeds, the task of an async case, the temporary directory |
+| `worker` | the seeds, the load, the inputs, the call, the undo, the reader and the replay | the task of an async case, the temporary directory |
 | `watch` | the paths, the threads, the children, the file descriptors, the mappings, the warnings and the hooks | the tasks, the filters of a library |
 | `outcome` | the next reading, the order that decides, the suppressions, the known failure | the extra runs of `not-repeatable`, `timed out` |
 | `frame` | each message between two processes | |
@@ -77,7 +77,7 @@ A job that needs what another part owns belongs to that part:
 | parsing | reads the imports at the top of a module, for the holder |
 | assertion | puts the folders on `sys.path`, refuses a file that hides a module, and says where a missing module is |
 | fixtures | says which tests take a stock, and runs `start`, `stop` and `fingerprint` |
-| command | starts purba again for the seed |
+| command | says whether purba starts again, and with which seed |
 | reporting | prints each new line, and says which text of a case or of a load prints |
 
 These records hold the rest of the shape:

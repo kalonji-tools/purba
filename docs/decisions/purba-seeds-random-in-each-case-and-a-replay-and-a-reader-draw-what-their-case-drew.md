@@ -51,7 +51,6 @@ A reader keeps the state of its case's `random`.
 So each draws from `random` what its case drew.
 
 A seed that the module gives as it loads stays, in place of the seed of the case.
-No build lands on today's execution.
 
 [purba seeds each generator that a test leaves unseeded](purba-seeds-each-generator-that-a-test-leaves-unseeded.md#decision-outcome) says which seed stays, and which other generators purba seeds.
 [A run that fails prints the seed that repeats it](a-run-that-fails-prints-the-seed-that-repeats-it.md#decision-outcome) says where the seed of the run comes from.
@@ -68,9 +67,12 @@ No build lands on today's execution.
 
 ## Confirmation
 
-No command checks it yet.
-[Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) puts it in the module `worker` of execution.
-[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds it.
+`mise run test:wheel` checks in `tests/seed.bats` that a run draws the same from `random` as an earlier run with the same seed.
+It checks that a replay and a reader draw what their case drew.
+It checks that a seed that the module gives as it loads stays.
+It checks that a module that imports `random` runs its body once where the system refuses the syscall `getrandom`. That shows that purba seeds `random` before the first list of descriptors.
+
+Two tests hold a number that comes from the seed 81: one in `tests/seed.bats`, and one that `mise run test:rust` runs. So both fail when a release of purba changes the key that it makes from a seed.
 
 [Does purba seed `random` in each case?](https://github.com/kalonji-tools/purba/issues/1783) decided this record.
 

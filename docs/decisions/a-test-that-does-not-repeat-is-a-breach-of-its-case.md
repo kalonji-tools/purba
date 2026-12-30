@@ -93,7 +93,7 @@ No build lands on today's execution.
       raised in __init__() at shop/till.py:12
   ```
 
-- **The run exits 1 when the case failed, and 4 when it passed.** A case that passed gets no `rerun` line. Where no other case gets one, the run prints the command that the tester typed, as [a run that fails prints the seed that repeats it](a-run-that-fails-prints-the-seed-that-repeats-it.md#decision-outcome) says.
+- **The run exits 1 when the case failed, and 4 when it passed.** Either way, `.purba/failed.q` holds the case, as [purba picks a test by its name, and the tests of a run by one query](purba-picks-a-test-by-its-name-and-the-tests-of-a-run-by-one-query.md#decision-outcome) says.
 - **`not-repeatable` sits in the [practice tier](../../CONTEXT.md#practice-tier), so a test can suppress it with a reason.** `[readings-differ]` stays outside it. purba still makes the extra runs under a [suppression](../../CONTEXT.md#suppression), because only they tell the two apart.
 - **purba never calls a suppression of `not-repeatable` unused.** A test that does not repeat can agree with itself in one run. If purba called its suppression unused, each such run would fail.
 - **purba leaves `uuid4` and `secrets` as they are.** A replay draws its own values from them.

@@ -44,7 +44,6 @@ Three values in a row are the draws of three runs, under the seeds 81, 81 and 82
 
 **purba seeds each generator that a test leaves unseeded.**
 The seed of a run then repeats what the test drew.
-No build lands on today's execution.
 
 - **purba seeds numpy's shared generator by its name, and gives a seed to each generator that code builds with none.** So `default_rng()`, `Random()`, Faker, factory_boy, model_bakery and Hypothesis draw the same again in a second run with the same seed.
 - **purba seeds them when it seeds `random`:** before a [holder](../../CONTEXT.md#holder) loads a library, before a module loads, and before each case and each [replay](../../CONTEXT.md#replay). A fork of the case's process that reads an expectation alone keeps the state of the case. [The record of `random`](purba-seeds-random-in-each-case-and-a-replay-and-a-reader-draw-what-their-case-drew.md#decision-outcome) holds why.
@@ -57,7 +56,7 @@ No build lands on today's execution.
   | `import lib`, and `lib` calls `random.seed(0)` | 476, 476, 601 |
 
   [`given.out` L3, L5-L6 at `71cb67ff`](../evidence/purba-seeds-each-generator-that-a-test-leaves-unseeded/seed-rule-probes/given.out#L3-L6) holds them.
-- **The order of a set of strings follows the seed too.** Python fixes that order as it starts. So purba starts itself again, once, with the seed of the run as `PYTHONHASHSEED`. A `PYTHONHASHSEED` that is already set stays, and purba then does not start again. An empty one and `random` count as not set, as Python reads them.
+- **The order of a set of strings follows the seed too.** Python fixes that order as it starts. So purba starts itself again, once, before it prints anything, with the seed of the run as `PYTHONHASHSEED`. A `PYTHONHASHSEED` that is already set stays, and purba then does not start again. An empty one and `random` count as not set, as Python reads them.
 - **purba has no hook for a library that draws from a source of its own.** A fixture seeds it, as `pl.set_random_seed(random.getrandbits(32))` seeds polars.
 
 [A run that fails prints the seed that repeats it](a-run-that-fails-prints-the-seed-that-repeats-it.md#decision-outcome) says where the seed of a run comes from, and where the tester reads it.
@@ -68,21 +67,36 @@ No build lands on today's execution.
 - **No seed reaches `uuid4()`, `secrets`, polars, duckdb or sqlite3's `random()`.** [A test that does not repeat is a breach of its case](a-test-that-does-not-repeat-is-a-breach-of-its-case.md#decision-outcome) says what purba does there.
 - **Two cases of a test draw the same from a `default_rng()` at the top of the module.**
 - **When two expectations of a test each draw, the fork that reads the second one alone can draw another value than the case.** From the same generator, it draws what the first one drew.
-- **A release of numpy can remove `randbits`.** purba puts a function in its place, and in the place of `random.Random.seed`. `randbits` is a private name of numpy.
+- **A test can see that purba put functions in the place of Python's and numpy's.** They are `seed` and `setstate` of `random` and of `random.Random`, and `seed`, `set_state` and `randbits` of numpy. purba also puts a finder first in `sys.meta_path`.
+- **A release of numpy can remove `randbits`.** It is a private name of numpy.
 - **A seed at the top of a helper's own file does not stay, because an import gives it.**
 - **The second start adds time.**
+- **A Ctrl-C can land while Python starts, and purba starts it twice.** Python then prints lines of its own on stderr. It exits 1, or it drops the Ctrl-C and the run goes on.
+- **A file `random.py` on `PYTHONPATH` blocks each test module.** It hides the `random` of Python, where purba puts its functions.
 - **Each test sees `PYTHONHASHSEED` in its environment.**
-- **A program that calls purba's `_main` starts again from its top.** The script that starts purba again does so ([`issuecomment-8152260593.md` L33](../evidence/purba-seeds-each-generator-that-a-test-leaves-unseeded/second-draw-and-start-probe/issuecomment-8152260593.md)), because it starts the whole command line again ([`again.py` L6 at `71cb67ff`](../evidence/purba-seeds-each-generator-that-a-test-leaves-unseeded/seed-rule-probes/again.py#L6)).
+- **A program that calls purba's `_main` starts again from its top.** The script of a probe did so ([`issuecomment-8152260593.md` L33](../evidence/purba-seeds-each-generator-that-a-test-leaves-unseeded/second-draw-and-start-probe/issuecomment-8152260593.md)), because it started the whole command line again ([`again.py` L6 at `71cb67ff`](../evidence/purba-seeds-each-generator-that-a-test-leaves-unseeded/seed-rule-probes/again.py#L6)). purba does the same. So when pdb runs purba, the prompt of pdb appears twice before the run starts.
 - **Where `PYTHONHASHSEED` was already set, as tox sets it, the printed command repeats the order of a set only with the same variable.**
 - **Under `python -E` or `python -I`, the order of a set does not follow the seed.** The second start does not help there, because Python ignores the variable.
-- **The second start ran as a script around purba, on Linux only.** No run tried it on macOS or under a debugger.
+- **Under some programs that call purba, the order of a set does not follow the seed.** Python reads them from stdin, from `-c`, by `-m`, from a folder or from a zip file. purba starts a program again only when the command line names the file of that program.
+- **Where the system refuses the second start, the run goes on, and the order of a set does not follow the seed.**
+- **A process that `multiprocessing` starts with `spawn` or `forkserver` draws from no seed.** It is a new Python, which purba does not reach. A process that a test forks draws the same values again in a second run with the same seed.
 - **No real suite ran with any of this.**
 
 ## Confirmation
 
-No command checks it yet.
-[Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) puts the seeds in the module `worker` of execution.
-[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds what this record decides.
+`mise run test:wheel` checks these rules in `tests/seed.bats`:
+
+- Each generator of `random` that a test leaves unseeded draws the same values in two runs with the same seed. Under another seed, it draws other values. The same holds for each generator of numpy, on a stand-in that has each name of numpy that purba reaches.
+- A seed that the module gives as it loads stays, and a seed that an import gives does not stay.
+- No seed reaches `secrets`, `uuid4()` or `SystemRandom`.
+- The order of a set of strings follows the seed. purba starts itself again once. It does not start again where `PYTHONHASHSEED` is set, or where Python runs with `-E` or `-I`. It does not start again a program that Python reads from stdin or from `-c`.
+
+It checks in `tests/interrupt.bats` that a Ctrl-C that lands as purba starts again ends purba.
+It checks in `tests/debugger.bats` that a debugger of a test sees no function of purba at a draw.
+
+No command runs purba with numpy, Faker, factory_boy, model_bakery or Hypothesis.
+No command checks yet that purba seeds each generator before a holder loads a library.
+[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds the holder.
 
 [Which generators does purba seed, where does the seed of a run come from, and what line prints it?](https://github.com/kalonji-tools/purba/issues/1835) decided this record.
 

@@ -85,6 +85,8 @@ It checks that a second interrupt ends purba at once by that interrupt's signal,
 It checks that SIGTERM and SIGHUP do what SIGINT does.
 It checks that a Ctrl-C ends the wait for a thread that a test left alive, and lets a test's `atexit` function finish.
 
+It checks that a first interrupt prints the count, and then the two lines of the seed.
+
 No command checks the lines and the count that a second interrupt prints, because no build lands them yet. `mise run test:wheel` still checks that a second interrupt prints nothing more.
 [Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) lets reporting print them.
 [Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds them.

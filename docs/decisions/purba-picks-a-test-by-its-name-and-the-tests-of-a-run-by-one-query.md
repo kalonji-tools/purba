@@ -39,6 +39,10 @@ The choice of a query waited for this design.
 | with `unicode-ident`, `cargo tree -e normal,dev` names 2 crates from outside purba for `purba-query` and 82 for `purba-selection`; `toml` brings `winnow` into `Cargo.lock`, and ruff's parser brings `unicode-ident` | [issuecomment-7279061350.md L1, L44, L59-L80](../evidence/purba-picks-a-test-by-its-name-and-the-tests-of-a-run-by-one-query/unnamable-character-task/issuecomment-7279061350.md) |
 | in one blind round, which compares only with itself, with 5 as best: on the five tasks of a tag, each rater's sum put a tag on the decorator above a tag in a comment, 20 · 20 · 20 against 19 · 18 · 17, and a misspelled `# purba:` prefix dropped the tag in silence | [README.md L14-L27 at f3c6769a](../evidence/purba-picks-a-test-by-its-name-and-the-tests-of-a-run-by-one-query/tag-forms-rating/README.md#the-tag) |
 | in one blind round, which compares only with itself, with 5 as best: the line of a registered tag that no test carries scores 4.67 in both of its wordings, beside pytest's 2.00 and oxitest's 1.33 | [README.md L15 at 67d800ca](../evidence/purba-picks-a-test-by-its-name-and-the-tests-of-a-run-by-one-query/tag-fault-lines-rating/README.md#the-two-lines) |
+| in one blind round, which compares only with itself, with 5 as best: after a run with one failed case, and one that passed with an error under its line, `rerun 1 failed, 1 project error` scores 5.00, `rerun 1 failed, 1 passed with a project error` 4.00, and `rerun 1 failed` 2.67, beside pytest's 3.33 and oxitest's 2.00 | [means.txt L2-L6 at e33e3eb4](../evidence/purba-picks-a-test-by-its-name-and-the-tests-of-a-run-by-one-query/rerun-line-rating/means.txt#L2-L6) |
+| on a wheel of `b8b7ecc9`, after a run with those two cases, the tester fixed the failed case. The command of the line `rerun 1 failed` then exited 0, and the whole run still exited 4 | [issuecomment-8219753423.md L14](../evidence/purba-picks-a-test-by-its-name-and-the-tests-of-a-run-by-one-query/rerun-line-rating/issuecomment-8219753423.md) |
+| in the same round, after a run that also has a test file that does not parse, the line with `1 project error` scores 2.67 and the line without it 4.00, because the query of neither held that file; no rater saw a query that holds it | [means.txt L12-L13 at e33e3eb4](../evidence/purba-picks-a-test-by-its-name-and-the-tests-of-a-run-by-one-query/rerun-line-rating/means.txt#L12-L13), [issuecomment-8219753423.md L32, L37](../evidence/purba-picks-a-test-by-its-name-and-the-tests-of-a-run-by-one-query/rerun-line-rating/issuecomment-8219753423.md) |
+| in the same round, on a command whose failures a later run has replaced, a refusal that names two ways to continue scores 4.67, one that names no way 3.00, one that names one way 2.67, and a run of the later failures under the older seed 1.00, beside pytest's 2.67 and oxitest's 1.00 | [means.txt L17-L22 at e33e3eb4](../evidence/purba-picks-a-test-by-its-name-and-the-tests-of-a-run-by-one-query/rerun-line-rating/means.txt#L17-L22) |
 
 ## Considered Options
 
@@ -50,6 +54,8 @@ The choice of a query waited for this design.
 - **Every public function of a test file is a test.** A test with a misspelled name runs, so its name stays wrong. purba refuses each helper that it cannot call.
 - **A name near `test` gives a notice, and the run's exit code does not change.** A run in CI passes with a test that never ran.
 - **purba prints the failures as one query, and keeps nothing.** The tester copies a long query and quotes it.
+- **The `rerun` line leaves out a case that passed with an error under its line.** The tester fixes the failed case, and the command exits 0. The whole run still exits 4.
+- **After a later run, an older `rerun` command runs the failures of that later run, with the older seed.** purba then runs a test that the tester did not ask for, and does not say so.
 - **A test carries a tag as a decorator, `@purba.tag("slow")`.** A type checker reads it. A test imports `purba` for it. Each blind rater scored it above the comment on the tasks of a tag. The person chose the comment.
 - **A fault of a `# purba:` comment shows in each file that a run reads, whether the query picks its test or not.** `purba 'tag(slow)'` would then name `slwo` on a test that the query does not pick. A run of one test would name each fault of the tests beside it. The person kept the scope that a suppression has.
 - **purba says nothing about a registered tag that no test carries.** The tag stays in the table, and a query for it picks nothing.
@@ -87,7 +93,7 @@ flowchart TD
   picked -- yes --> refused{"does selection refuse the test?"}
   refused -- yes --> refusedline["its refused line, before any test runs"]
   refused -- no --> run["the run"]
-  run -- "a case fails, raises or times out, or an error blocks it" --> failed[".purba/failed.q"]
+  run -- "a case or a test file keeps the run from exit 0" --> failed[".purba/failed.q"]
   failed -. "purba @.purba/failed.q" .-> query
 ```
 
@@ -147,12 +153,25 @@ A query is the one way to name the tests of a run: `purba <query>`. No flag sele
 - **The project's file saves a query under a name in `[tool.purba.queries]`, as an [alias](../../CONTEXT.md#alias).** An alias takes an argument, as in Jujutsu and Mercurial: `"stable(x)" = "x & !tag(flaky)"`. purba reads a bare word as an alias first, and as an id only when no alias has that name.
 
   An alias that names itself, directly or through another alias, is a project error, because the project's file holds it. purba reads and checks each alias on each run, whether the query calls it or not. The name of an alias holds only letters, digits, `_` and `-`, and is never `name`, `path` or `tag`. An alias declares one parameter at most.
-- **A run in which a case fails, raises or times out, or an error blocks a case, writes its failures as one query to `.purba/failed.q`.** The query holds the id of each case that failed, raised or timed out and of each blocked test, in the order of their lines. Below the count, the run prints `rerun 1 failed, 2 blocked: purba @.purba/failed.q`, in the words of the count. [A run that fails prints the seed that repeats it](a-run-that-fails-prints-the-seed-that-repeats-it.md#decision-outcome) adds the seed of the run to that line.
+- **A run writes one query to `.purba/failed.q`, which names each case and each test file that keeps the run from exit 0.** The query holds the id of each case that failed, raised or timed out, and of each blocked test. It holds the id of each case with an error under its line. It holds the path of each test file with an error that blocks no test, such as a file that does not parse. The ids and the paths stand in the order of their lines.
 
-  A run with no failure removes the file. An interrupted run, and a run that stops before the tests, leave the file as it was. `.purba/` holds a `.gitignore` of `*`.
+  Below the count, the run prints `rerun 1 failed, 1 project error: purba @.purba/failed.q`, in the words of the count. [A run that fails prints the seed that repeats it](a-run-that-fails-prints-the-seed-that-repeats-it.md#decision-outcome) adds the seed of the run to that line.
+
+  The query leaves out an error that belongs to no test file. Examples are a registered tag that no test carries, a folder that purba cannot read, and a path that no id can hold.
+
+  A run with nothing to write removes `.purba/failed.q`. An interrupted run, and a run that stops before the tests, leave the file as it was. `.purba/` holds a `.gitignore` of `*`.
+- **purba keeps the seed of the run that wrote `.purba/failed.q`, and refuses the file when the tester gives another seed.** The refusal is an invocation error, and its line names two ways to continue:
+
+  ```text
+  purba: invocation error: .purba/failed.q holds the failures of another run, with --random-seed 97, not 81: pass --random-seed 97 to run those, or give the id of a test in place of @.purba/failed.q to keep 81
+  ```
+
+  The refusal holds for `PURBA_RANDOM_SEED` too, and for an alias that names the file. When the tester gives no seed, a run of `@.purba/failed.q` draws a new one. The seed of the run that wrote the file stands in `.purba/failed.seed`. Without `.purba/failed.seed`, purba takes any seed. A run that writes `.purba/failed.q`, and in which no code of a test module ran, writes no seed.
+
+  When an interrupt ends a run of `@.purba/failed.q`, that run can print a command with its new seed. If `.purba/failed.seed` exists, purba then adds that seed to it.
 - **nextest and pytest keep such a record too.** purba differs from them in the form: its record is a query, which the tester can also type.
 - **`@<file>` names the query that a file holds, and a relative path starts at the root.** A file that purba cannot read is an invocation error that names the file. A file whose text holds `@` is an invocation error too. After a run with no failure, `purba @.purba/failed.q` gives the error of a file that purba cannot read. The query of an alias may hold `@`, and purba reads the file only when the query calls the alias.
-- **A run that cannot write or remove `.purba/failed.q` gives an invocation error.** The error takes the place of the count.
+- **A run that cannot write or remove `.purba/failed.q` gives an invocation error.** The error takes the place of the count. The run prints the command that the tester typed, as [a run that fails prints the seed that repeats it](a-run-that-fails-prints-the-seed-that-repeats-it.md#decision-outcome) says.
 - **`[tool.purba.platform]` picks the files of a run by platform.** Its keys are `linux` and `macos`. Another key is a project error that names the nearest key, when it is near, as [purba names every name the fewest edits from an unknown word](purba-names-every-name-the-fewest-edits-from-an-unknown-word-within-a-third-of-it-outside-a-query.md#decision-outcome) decides.
 
   The value of each is a query of ids that stop at a file and of `path(…)` terms. A `tag(…)`, a `name(…)`, a call of an alias, an `@` or the id of a test there is a project error. A term there that names nothing is a project error too. Each run checks the query of each key, as it checks each alias.
@@ -171,7 +190,9 @@ No design decides a picker of tests in the terminal yet.
 - **A file that matches a pattern outside the closed list runs no test, and purba says nothing.** `check_lend.py` matches none of the four patterns, so no value of `test-files` makes it a test file.
 - **purba says nothing about a fault of a tag on a test that a run does not pick.** Four tests were to carry `smoke`, one through `# pruba: tag[smoke]`. On the prototype of a rating, `purba 'tag(smoke)'` printed `3 cases: 3 passed` and exited 0, as [tasks.txt L37-L40 at 67d800ca](../evidence/purba-picks-a-test-by-its-name-and-the-tests-of-a-run-by-one-query/tag-fault-lines-rating/tasks.txt#L37-L40) shows. A run that picks that test names the fault.
 - **A run that leaves a test file out says nothing about a registered tag that no test carries.**
-- **A run with no failed case removes the failures of an earlier run.** A run of one test that passes removes them, and so does a run whose only error is a module that does not parse. The tester reruns those failures by their ids.
+- **A run removes or replaces the failures of an earlier run.** A run of one test that passes removes them. The tester reruns those failures by their ids.
+- **purba cannot tell apart two runs with the same seed.** Where CI gives the same seed to every run, an older `rerun` command runs the failures of the newer run.
+- **Where `.purba/failed.seed` exists, a tester cannot run `.purba/failed.q` with a seed that it does not hold.** The tester can give the ids of those tests with another seed. Without `--random-seed`, each run draws a new seed.
 - **A run with failures exits 3, not 1, where purba cannot write `.purba/`.** An integrator then reads an invocation error in place of a failed case.
 - **An alias hides an id of the same name.** When the project names an alias `fast`, the tester names the folder `fast` as `path(fast/**)`.
 - **purba owns the defects of its own grammar.** Each surveyed language drew fixes to its parser.
@@ -187,12 +208,15 @@ No design decides a picker of tests in the terminal yet.
 
 `mise run test:rust` checks the tags and `[tool.purba.tags]` in `crates/selection/tests/tag.rs`, and `mise run test:wheel` checks them in `tests/tag.bats`.
 `mise run test:rust` checks `@` in `crates/query/tests/alias.rs` and the record of failures in `crates/command/tests/failed_q.rs`, and `mise run test:wheel` checks both in `tests/failed_q.bats`.
+`mise run test:wheel` checks in `tests/seed.bats` the seed of `.purba/failed.q`. It checks there that each case and each test file with an error is in that file.
 
 The pull request that builds each rule other than stage one adds its tests.
 
 `mise run lint:order` refuses an order of design that still ranks selection.
 
 [How does purba select the tests of a run?](https://github.com/kalonji-tools/purba/issues/1232) asks the question.
+[What does a `rerun` command do, once a later run has replaced the failures that it names?](https://github.com/kalonji-tools/purba/issues/1912) decided the refusal.
+[Does a run write `.purba/failed.q` when its only fault is a project error under a case that keeps its outcome?](https://github.com/kalonji-tools/purba/issues/1847) decided that a case with an error is in `.purba/failed.q`.
 [A tester reads a line for each case](a-tester-runs-purba-on-one-module-and-reads-one-line-for-each-test.md#decision-outcome) holds how a run starts and what it prints.
 [`.config/shortlists.toml`](../../.config/shortlists.toml) holds the shortlists of `find-test-files` and `parse-test-query`.
 
@@ -209,6 +233,7 @@ The pull request that builds each rule other than stage one adds its tests.
 - **[test-id-character-survey](../evidence/purba-picks-a-test-by-its-name-and-the-tests-of-a-run-by-one-query/test-id-character-survey/).** A survey of which characters each part of a test's id can hold, and how runners keep an id typeable. It parsed each code point under four CPython builds, and compared pytest, cargo test, nextest, go test and Jest.
 - **[tag-forms-rating](../evidence/purba-picks-a-test-by-its-name-and-the-tests-of-a-run-by-one-query/tag-forms-rating/).** The report of a blind rating of a tag in a comment beside a tag on the decorator. Three raters, each in a fresh context, scored both forms beside pytest's original and oxitest.
 - **[tag-fault-lines-rating](../evidence/purba-picks-a-test-by-its-name-and-the-tests-of-a-run-by-one-query/tag-fault-lines-rating/).** The report of a blind rating of two lines, on a misspelled tag prefix and on an unused registered tag. Three raters, each in a fresh context, scored two wordings of each line beside pytest and oxitest. Before the raters ran, a script probed each version on the tasks of the two lines.
+- **[rerun-line-rating](../evidence/purba-picks-a-test-by-its-name-and-the-tests-of-a-run-by-one-query/rerun-line-rating/).** The report of a blind rating of the `rerun` line, and of an older command. Beside it stand the agent's answers on [What does a `rerun` command do, once a later run has replaced the failures that it names?](https://github.com/kalonji-tools/purba/issues/1912) and [Does a run write `.purba/failed.q` when its only fault is a project error under a case that keeps its outcome?](https://github.com/kalonji-tools/purba/issues/1847), as they read on 2026-12-30. Three raters, each in a fresh context, scored each screen beside pytest and oxitest.
 - **[test-file-layouts-research](../evidence/purba-picks-a-test-by-its-name-and-the-tests-of-a-run-by-one-query/test-file-layouts-research/).** The agent's resolution of [Which layouts of test files do Python projects use, such as Django's, and which of them does purba's selection miss?](https://github.com/kalonji-tools/purba/issues/1239), as it read on 2026-11-25. It sums up a research over 18 pinned repositories, among them Django, Flask and CPython, on a branch at `e94f4626`. In the Django group, 978 of the 995 files that match `test_*.py` or `*_test.py` hold only methods of a class.
 - **[space-in-path-task](../evidence/purba-picks-a-test-by-its-name-and-the-tests-of-a-run-by-one-query/space-in-path-task/).** The agent's task [A test file whose path holds a space runs, and purba @.purba/failed.q then refuses every failure](https://github.com/kalonji-tools/purba/issues/1308), and the agent's correction of the spec on it, as they read on 2026-11-29 and 2026-11-30. On a wheel of `7c940b24`, the task shows that a path with a space makes the rerun of `.purba/failed.q` run no test. The correction adds a file name that holds `::` to the refusal, since its id names no test on a wheel of `95f51b82`.
 - **[unnamable-character-task](../evidence/purba-picks-a-test-by-its-name-and-the-tests-of-a-run-by-one-query/unnamable-character-task/).** The agent's task [A test whose name holds a character that no id can hold runs, and purba @.purba/failed.q then refuses every failure](https://github.com/kalonji-tools/purba/issues/1323), and the agent's second correction of the spec on it, as they read on 2026-11-30. On a wheel of `5b656606`, the task shows that a test named `test_a·b` makes the rerun of `.purba/failed.q` run no test. The correction gives the commands and the output behind facts of the spec, such as the crates that `cargo tree` names at `ffb0d0bb`.
