@@ -1,0 +1,81 @@
+STEP 1: from the screens alone (shop/ not read yet; test files read)
+
+Common to V, X, Y: name in [ ] = file-changed-in-tree.
+  Expectation from the name: "a file that is in the tree was changed." Which tree is not said: git's tree, the
+  source tree, or a tree in the sense of data. I took it as "my project folder". For a NEW file (report, thumbs)
+  "changed" is not the word I expect: the thing that changed is the tree, not the file.
+  Kind word "project error": reads as "your project is set up badly" OR "an error in the project's code". Not "test failed".
+  Result counts? "passed" row stays, "2 cases: 2 passed; 1 project error", exit 4. So the pass counts, the run does not pass.
+  Rerun row: clear, copyable.
+
+U  report/settings/orders/thumbs: no line on a problem. "2 passed". Tip on "assertions without messages" is about
+   something else. Expectation: nothing to do. Whose fault: nobody. Next: nothing.
+W  the same four: no line on a problem. "2 passed in 0.08s". Next: nothing.
+
+--- report
+V  "the case made sales.csv" + row "the case took sales, report"
+   wrong: a new file sales.csv is in the project after the test. Whose: the test body only reads, so one of the two
+   fixtures; `report` sounds like the one that writes. Counts: yes. Next: make `report` write to a temp dir. My own idea,
+   the line does not say it.
+X  "the case made or changed sales.csv, which is kept"
+   wrong: sales.csv made OR changed, not known which. "which is kept": (a) the runner leaves the file there, (b) the file is
+   one that is kept on purpose / tracked, (c) the project must keep it. Whose: "the case"; no fixture named. I would look in the test
+   body, find only a read, then go to the fixtures. Next: look if sales.csv was there before the run.
+Y  "the case made sales.csv: write it in a temporary directory, or remove it in the act" + row "the case took sales, report"
+   wrong: as V. Whose: as V. Next: told: temp dir, or remove. "in the act" - the act is the
+   one call in the test; for this test the maker is a fixture, so "in the act" does not look right: teardown would be the place.
+
+--- settings (second test, a_switch_gives_the_new_theme)
+V  "the case changed settings.toml": a file that was there has other content now. Whose: test calls switch("dark"); the code
+   under test writes it. No fixture, no row. Next: use a copy. Not told.
+X  "the case made or changed settings.toml, which is kept": must know if settings.toml was there. "is kept" here can
+   be read as "the change is kept" (true and useful) or "the file is one you keep".
+Y  "the case changed settings.toml: change a copy in a temporary directory, or put it back in the act". Clear. Next: copy.
+   "put it back in the act" = the test must call switch and also undo it in one act: strange, but can be understood.
+
+--- orders
+V  "the case made done/order-1.json, and removed inbox/order-1.json": reads as a move. Whose: send() in the code under test. Next: temp folder.
+X  "made or changed done/order-1.json, which is kept, and removed inbox/order-1.json": move is less clear; "which is kept" next to
+   "removed" makes me ask if the removed one is put back.
+Y  as V, + "do this in a temporary directory, or put each file back in the act". Clear. "put each file back" = move it back.
+
+--- thumbs
+V  "the case made cache/thumb-00.txt, cache/thumb-01.txt, cache/thumb-02.txt and 37 more": 40 files, equals draw(40). Whose: draw().
+   Next: is it a cache? then draw to a temp dir, or ignore the folder (not told if that is possible).
+X  "made or changed ... and 37 more, which are kept": same; can be read as "only the 37 more are kept".
+Y  as V, + "write them in a temporary directory, or remove them in the act". Clear.
+
+--- mine (code: shop/ledger.py book() copies ledger.csv to ledger.bak, then adds a row to ledger.csv)
+U, W  "1 passed". Nothing.
+V  "the case made ledger.bak, and changed ledger.csv": exact, two verbs for two things. Next: not told.
+X  "made or changed ledger.bak, which is kept, and made or changed ledger.csv, which is kept": both verbs twice, both tails twice;
+   which one is new is lost.
+Y  as V, + "do this in a temporary directory, or put each file back in the act": "put back" does not fit ledger.bak, which was
+   never there; it must be removed.
+
+STEP 2: after reading shop/, and after the changes I tried (files in _review/tries/)
+
+report    maker = write_report("sales", rows), a relative path, called by the fixture `report`.
+  U, W    silent; sales.csv stays in the project.
+  V, Y    right: made, and `report` is in the row. The row does not say which of the two fixtures made it.
+  X       right on the file; silent on the fixtures. Cost one more look: test body only reads.
+  Tried in V, X, Y: write in tempfile.mkdtemp() from the fixture -> gone. Remove it in the act -> gone, but the act must
+  then delete what the fixture made. Remove it in the fixture's discard -> gone (Y's line does not name this place).
+  A yield fixture -> another project error, "purba runs nothing after a yield".
+settings  switch() writes settings.toml.
+  U, W    silent. Second run in the same folder: test_the_theme_is_light_at_first fails, 'dark', with no word on the first run.
+  V, Y    right: changed. X right, but not which of the two.
+  Tried in V, X, Y: a copy in a temp dir -> gone. Write the old bytes back in the act -> SAME LINE AGAIN, file is byte for byte
+  the same. Write back + os.utime -> gone. Move the original aside and back -> gone. touch() alone -> the line.
+  So Y's "or put it back in the act" sent me the wrong way for the usual way to put text back.
+orders    send() renames inbox/ -> done/.
+  U, W    silent. Second run: FileNotFoundError, no word on the first run.
+  V, Y    right. X right but the move is hidden by "made or changed", "which is kept".
+  Tried in V, X, Y: rename it back in the act -> gone. Copies in a temp dir (Y only) -> gone.
+thumbs    draw() writes 40 files in cache/.
+  U, W    silent.
+  V, X, Y right, 3 names + 37 = 40.
+  Tried in V, X, Y: CACHE in a temp dir -> gone. Files removed in the act, empty cache/ left -> gone.
+  A .gitignore with cache/ (no git repository there) -> the line stays.
+mine
+  Tried in V, X, Y: LEDGER as a copy in a temp dir -> gone. In Y: ledger.bak moved back over ledger.csv in the act -> line again: "the case changed ledger.csv", same text as before.

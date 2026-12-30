@@ -1,0 +1,6 @@
+criterion 8   report settings orders thumbs mine
+U             1      1        1      1      1     "2 passed", nothing on the file
+V             1      1        1      1      1     "2 passed in 0.08s", nothing on the file
+W             5      3        4      4      4     report: what + row + two fixes that work. settings: "put it back in the act" fails on a byte-identical file. orders, thumbs, mine: what + two fixes, doer not named
+X             2      2        2      2      2     "made or changed", "which is kept"; no row, no next step
+Y             4      3        3      3      3     what is exact ("made" / "changed"); report has the row "the case took sales, report"; no next step

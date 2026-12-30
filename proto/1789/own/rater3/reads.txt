@@ -1,0 +1,72 @@
+READS FROM THE SCREEN ALONE (written before shop/ was opened)
+W and X print no line that tells of a problem on any file ("2 passed" / "1 passed", exit 0). There is nothing to
+read: as a tester I would stop, sure that all is well. X's "tip  N assertions without messages" is about style only.
+
+[file-changed-in-tree], what the name made me expect: a file that the project already holds has other content than
+before. "tree" = I guess the project's folder / git work tree; it can also be read as a source tree or a process tree.
+The name says "changed", so a NEW file is a small surprise. It does not say who changed it.
+
+== report
+U "project error: [file-changed-in-tree] the case made sales.csv" + "the case took sales, report"
+  wrong: a new sales.csv is left where the tests ran (folder not said). whose: "the case" -> the test or what it
+  called; the row under it offers the two fixtures sales and report, so I suspect report. "project error" reads as a
+  fault of the project, not of the runner. counts: yes, "passed" is printed on its own line and "2 passed" in the sum,
+  but exit is 4. next: not told; I would look at the fixture report and give it a temporary folder.
+V "the case made or changed sales.csv, which is kept" (no row under it)
+  wrong: sales.csv is new OR changed, I cannot tell which. "which is kept": (a) the runner did not delete it, or
+  (b) the file is one that the project keeps / that git tracks. whose: "the case" only -> I look in the test body,
+  which only reads. No fixture named. counts: as U. next: not told. I would look for sales.csv, maybe delete it.
+Y as U + ": write it in a temporary directory, or remove it in the act"
+  wrong: as U. whose: as U, two fixtures named. counts: as U. next: told, two ways. "in the act": (a) the act step of
+  the test (arrange-act-assert), (b) while it runs. With a fixture that writes it I do not know if the fixture's own
+  end is "the act".
+
+== settings
+U "the case changed settings.toml"
+  wrong: a file that was there has other content. whose: the test or the code it calls; no fixtures, so the call in
+  the test. counts: yes ("passed"). next: not told; I would point switch at a copy, or restore it.
+V "the case made or changed settings.toml, which is kept"
+  wrong: made OR changed: I do not know if settings.toml was there before. That is the whole question here.
+  "kept" reads as (a) the new content stays, or (b) the old file is kept safe = no harm. (b) would be wrong.
+  whose: the case. counts: yes. next: not told.
+Y "the case changed settings.toml: change a copy in a temporary directory, or put it back in the act"
+  wrong: as U. next: told, and fit for a changed file (a copy, or put it back). Order of the 2 tests may matter: not told.
+
+== orders
+U "the case made done/order-1.json, and removed inbox/order-1.json"
+  wrong: a file was moved. The two halves read together as a move. whose: the case (no fixtures). counts: yes.
+  next: not told. The second run may fail as the inbox file is gone: not told.
+V "the case made or changed done/order-1.json, which is kept, and removed inbox/order-1.json"
+  wrong: a move, with more work; "which is kept" sits in the middle and cuts the sentence. Is the removed one given
+  back? By contrast with "kept" I may think that it is. next: not told.
+Y "...made done/order-1.json, and removed inbox/order-1.json: do this in a temporary directory, or put each file back in the act"
+  wrong: as U. next: told. "put each file back" is loose for the made one (it must be removed), but clear enough.
+
+== thumbs
+U "the case made cache/thumb-00.txt, cache/thumb-01.txt, cache/thumb-02.txt and 37 more"
+  wrong: 40 new files in cache/. whose: the case -> the draw(40) call. counts: yes. next: not told. I would think: cache
+  is made on purpose, so can I tell the runner to leave this folder out? Not told.
+V "the case made or changed cache/thumb-00.txt, ... and 37 more, which are kept"
+  wrong: 40 files made or changed. "kept" for a cache: reads as normal, a cache keeps its files. next: not told.
+Y "... and 37 more: write them in a temporary directory, or remove them in the act"
+  wrong: as U. next: told. For a cache a third way (git-ignore it / leave it out) is what I want; not told.
+
+All of U, V, Y: "rerun 1 project error: purba @.purba/failed.q --random-seed N" + "--random-seed N repeats any random
+values of this run": nothing random is in these tests; noise. A rerun does not help me to find the cause.
+
+AFTER READING shop/ (step 2), with the fixes tried in Y (settings and thumbs in U and V too)
+report   right: sales.csv is new, the fixture report calls write_report. U and Y: right, but the row names both
+         fixtures and only report writes. V: silent on fixtures, so it sent me to the test body, which only reads.
+         fix "temporary directory" (mkdtemp in the fixture): gone. fix "remove it in the act" (unlink in the test): gone.
+         unlink in the fixture's discard: gone too, so "in the act" is narrower than the truth. a yield fixture is refused.
+settings right: switch writes settings.toml. fix "a copy in a temporary directory" (chdir to a temp folder): gone.
+         patching shop.settings.FILE: blocked by [patched-name]. fix "put it back in the act" with the SAME BYTES, or
+         switch("light"): NOT gone, same line again. Only with os.utime too: gone. So Y's 2nd way sent me the wrong way,
+         and "changed" is then said of a file whose content is as before (U, V, Y). V: "made" was untrue.
+         silent (all): the next run fails test_the_theme_is_light_at_first ('dark').
+orders   right: a rename. fix by moving it back: gone; fix in a temp folder: gone. Remove only the made one: the line
+         stays, "removed inbox/order-1.json", and Y then gives no advice.
+         silent (all): the next run raises FileNotFoundError, and no line says that the run before caused it.
+thumbs   right: draw writes 40 files. fix in a temp folder: gone; fix rmtree of cache: gone.
+2nd run in one folder, U and Y: "changed sales.csv" / "changed cache/..." for files that the 1st run left. Y then says
+         "change a copy ... or put it back", which is the wrong advice for a leftover. V says the same line both times.

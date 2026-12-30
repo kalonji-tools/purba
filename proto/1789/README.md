@@ -37,3 +37,26 @@ Three raters, each in a fresh context, score each line on criterion 8, "what the
 | `test_mine.py` | a test that the rater writes |
 
 `blind.sh` builds the folders and draws the letters, which `KEY.txt` holds. `RATER_PROMPT.md` is the prompt. `screens.sh` prints each screen into `screens/`. `means.sh` reads `ratings/`. `PURBA_PROTO_WORDS` picks the form.
+
+## The scores of round 1
+
+A round compares only with itself. Each cell is the mean, then each rater's score, as [`means.txt`](means.txt) holds them. [`ratings/`](ratings) holds each report word for word, and `own/` the notes and the test of each rater.
+
+| form | report | settings | orders | thumbs | mine |
+|---|---|---|---|---|---|
+| `says-way-out` | 4.67 (5 4 5) | 3.33 (3 4 3) | 4.67 (4 5 5) | 4.33 (4 5 4) | 4.00 (4 4 4) |
+| `says-what` | 4.00 (4 4 4) | 3.00 (3 3 3) | 3.00 (3 3 3) | 3.00 (3 3 3) | 3.00 (3 3 3) |
+| `says-kept` | 2.00 (2 2 2) | 2.00 (2 2 2) | 2.33 (2 2 3) | 2.67 (2 3 3) | 2.00 (2 2 2) |
+| pytest | 1.00 (1 1 1) | 1.00 (1 1 1) | 1.00 (1 1 1) | 1.00 (1 1 1) | 1.00 (1 1 1) |
+| oxitest | 1.00 (1 1 1) | 1.00 (1 1 1) | 1.00 (1 1 1) | 1.00 (1 1 1) | 1.00 (1 1 1) |
+
+What the raters say of the form that leads:
+
+- **`put it back in the act` failed for all three.** They wrote the same bytes back, and the same line came again, because the time of the file still differs.
+- **`in the act` is the wrong place where a fixture makes the file.** Two of the three removed the file in the `discard` of a stock, and that cleared the line too.
+- **A temporary directory cleared the line on each file where a rater tried it.**
+- **A second run finds the file that the first run left.** The line then says `changed`, or nothing at all, and no line tells the tester to delete the file.
+
+All three also missed the line of the code that wrote the file, or said that no line warns of the next run. No form of this round prints either.
+
+**Limits.** The screens and the imports name pytest, oxitest and purba, so only the three forms of purba are blind. The session of rater 2 had notes about purba, and it says that they hold no preference among the letters. The three raters are one model with one prompt.

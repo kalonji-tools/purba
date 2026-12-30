@@ -1,0 +1,63 @@
+READS, step 1: from the screens alone, shop/ not opened yet.
+
+All files, U and V: no line tells of a problem. "2 passed" / "1 passed", exit 0. I expect nothing wrong, do nothing.
+  U's only extra: "tip 2 assertions without messages" - about style, not about a file.
+
+=== report ===
+W  "[file-changed-in-tree] the case made sales.csv: write it in a temporary directory, or remove it in the act"
+   + row "the case took sales, report"
+   name: "in tree" = my project's (git?) tree; a file is changed. The text says "made", so name (changed) and text (made) differ a little.
+   wrong: a new sales.csv is left in the project root after the test.
+   who: "the case" -> the test, or a fixture it took; the row names sales and report, and "report" is the likely one. Code under test not named.
+   counts? "passed" is still printed, "2 passed; 1 project error", exit 4. Test counts, but the run is red.
+   next: write sales.csv in a temporary directory; or remove it in "the act" (what is "the act"? the test body? But a fixture made it...).
+X  "the case made or changed sales.csv, which is kept"
+   wrong: sales.csv is either new or changed: I cannot say which. "which is kept": (a) the file stays on disk after the run, or (b) the runner saved it for me, or (c) it is a file I must keep.
+   who: "the case"; no row, so fixtures are not named although the test has one.
+   counts? passed + project error, as W.
+   next: look for sales.csv, git status, then guess. No advice.
+Y  "the case made sales.csv" + row "the case took sales, report"
+   wrong: new file. who: test or fixture sales/report. counts: as W. next: not said; I would make it write elsewhere or delete it.
+
+=== settings ===
+W  "the case changed settings.toml: change a copy in a temporary directory, or put it back in the act"
+   wrong: an existing project file was edited by the test. who: the case (no fixtures, so test or the code it calls).
+   counts: passed + project error. next: point the code at a copy, or restore the text at the end.
+   Not said: that a second run / other tests will now read "dark".
+X  "the case made or changed settings.toml, which is kept"
+   made OR changed: I must open git to know. "kept": reads as "the change stays", or as "your settings.toml was kept (safe)" - the second is the wrong way round.
+Y  "the case changed settings.toml" - clear what, no next step.
+
+=== orders ===
+W  "the case made done/order-1.json, and removed inbox/order-1.json: do this in a temporary directory, or put each file back in the act"
+   wrong: a move from inbox/ to done/. who: the case. next: run it on a temporary folder, or move the file back.
+X  "made or changed done/order-1.json, which is kept, and removed inbox/order-1.json"
+   I cannot be sure it is a move. "which is kept" next to "removed" makes me think done/ is kept on purpose.
+Y  "made done/order-1.json, and removed inbox/order-1.json" - a move, at once. No next step.
+
+=== thumbs ===
+W  "made cache/thumb-00.txt, ... and 37 more: write them in a temporary directory, or remove them in the act"
+   wrong: 40 new files in cache/. next: temp cache folder, or delete them.
+   Not said: whether cache/ itself is new; that a cache could simply be git-ignored on purpose / how to allow it.
+X  "made or changed cache/thumb-00.txt, ... and 37 more, which are kept" - new or old thumbs? unknown.
+Y  "made cache/thumb-00.txt, ... and 37 more" - 40 new files. No next step.
+
+Every W/X/Y screen: "rerun 1 project error: purba @.purba/failed.q --random-seed N" and "--random-seed N repeats any random values" - I do not need the seed; nothing here is random.
+Lines wrap in the middle of a word at 120 columns ("setti / ngs.toml", "order / -1.json", "an / d removed", "thu / mb-00.txt").
+"project error": I read it as "the project is set up wrong"; the test is what is wrong. Two readings.
+
+STEP 2: against shop/ and against the fixes I tried.
+
+U, V: silent on all files. A second run in the same folder then fails in settings ("'dark' == 'light'", blamed on the first test, not on the one that wrote) and in orders (FileNotFoundError). report, thumbs: pass twice, files stay.
+W/X/Y: the file names were right on every file. Silent on the doer in shop/ (write_report, switch, send, draw, sqlite3.connect).
+report  W/Y row right: the fixture "report" wrote it ("sales" is innocent). X silent on fixtures.
+        Fix "write in a temporary directory": problem gone (W). Fix "remove it in the act": gone (W); unlink AFTER the assert is refused by another rule, so "in the act" means "before the assert".
+settings W "put it back in the act" sent me the WRONG way: write_text(old text), and switch("light"), leave a byte-identical file (cmp: same) and the error stays, with the same line. Only shutil.copy2 (keeps the file's time) made it go away. "change a copy" worked: a file argument in the code (X copy), or chdir into a copy (W, Y). A monkeypatch by hand of settings.FILE is refused ([patched-name]).
+orders  W: rename back in the act: gone. Temporary directory + chdir: gone.
+thumbs  W: rmtree(cache) in the act: gone. Temporary directory + chdir: gone (W, Y).
+Second run, files left over: W/Y say "changed sales.csv" and "changed cache/...", though the bytes are the same; W's advice becomes "change a copy ... or put it back", wrong for a leftover that should be deleted.
+"rerun 1 project error: purba @.purba/failed.q ..." on orders shows FileNotFoundError, not the project error: the first run had moved the file. No screen warned of it.
+X "which is kept" = the runner leaves the file there. It does not mean saved or safe.
+
+STEP 3: test_mine.py: count() of a new shop opens shop.db through sqlite3.connect, so a READ makes a file.
+Fix count(":memory:"): gone (Y copy). Second run: shop.db is there, nothing is printed about it (all of W, X, Y).
