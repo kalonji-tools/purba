@@ -10,7 +10,8 @@ The code is in `crates/`, from `main` at `912c09ac`. Each file of `raw/` comes f
 |---|---|
 | `linux-*.txt` | `run.sh`, on CPython 3.12.14, 3.13.13, 3.14.4 and the free-threaded 3.14.10 |
 | `main.txt` | `run.sh`, on the wheel of `main` at `912c09ac` |
-| `macos-arm.txt`, `macos-intel.txt` | `run.sh`, on macOS 26 with CPython 3.13, by `.github/workflows/proto-1970.yml` |
+| `macos-arm.txt` | `run.sh`, on macOS 26.7.3 with CPython 3.13.17, by `.github/workflows/proto-1970.yml` |
+| `cashews.txt` | the port of cashews' `test_add_prefix.py` at `a9ebee08`, on CPython 3.13.13 |
 | `suite.txt` | `tests/*.bats` |
 | `rust.txt` | `cargo test --all-targets --workspace --no-fail-fast` |
 | `types.txt` | ty, mypy and basedpyright on `types/good.py` and `types/bad.py` |
