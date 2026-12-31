@@ -443,6 +443,7 @@ fn fork_followed(
         return fork_unfollowed(py, role, forking);
     };
     let (mut hears, mut says) = io::pipe()?;
+    let (mut learns, mut tells) = io::pipe()?;
     let parent = pid();
     flush(py);
     OWN.store(ptr::from_ref(role.of(pids())).cast_mut(), Ordering::SeqCst);
@@ -452,7 +453,9 @@ fn fork_followed(
     // A debugger that cannot attach raises in the child too, so what it gave
     // does not say which side this is.
     if pid() != parent {
-        drop(says);
+        drop((says, learns));
+        drop(tells.write_all(&pid().to_ne_bytes()));
+        drop(tells);
         let mut goes = [0];
         let heard = py.detach(|| hears.read_exact(&mut goes));
         if heard.is_err() || goes == [0] {
@@ -464,7 +467,16 @@ fn fork_followed(
     // The debugger can have forked a process of its own, which holds the pipe open. So
     // the byte says it, and not the end of the pipe.
     drop(says.write_all(&[u8::from(forked.is_ok())]));
-    forked.map(Some).map_err(io::Error::other)
+    drop(tells);
+    let mut own = [0; 4];
+    match forked {
+        // The debugger gave no pid, so the child tells its own. The pipe ends when the
+        // debugger forked nothing.
+        Ok(0) if py.detach(|| learns.read_exact(&mut own)).is_ok() => {
+            Ok(Some(libc::pid_t::from_ne_bytes(own)))
+        }
+        forked => forked.map(Some).map_err(io::Error::other),
+    }
 }
 
 /// Runs `fork` with no `DeprecationWarning`. `os.fork` warns of the threads of
@@ -688,12 +700,16 @@ fn signal_name(signum: libc::c_int) -> String {
 
 /// Waits for the child `pid` to end, and gives its wait status, or each error
 /// of `waitpid` but `EINTR`. With `WNOHANG` in `options`, it gives `None` for a
-/// child that still runs.
+/// child that still runs. No child has the pid 0, which `waitpid` takes for each child
+/// of the process group, the guard too.
 #[expect(
     clippy::disallowed_methods,
     reason = "this module waits for each process of a run"
 )]
 fn wait(pid: libc::pid_t, options: libc::c_int) -> io::Result<Option<libc::c_int>> {
+    if pid == 0 {
+        return Err(io::Error::from_raw_os_error(libc::ECHILD));
+    }
     let mut status = 0;
     loop {
         // SAFETY: `waitpid` writes the status of `pid` into `status`.
