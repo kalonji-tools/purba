@@ -145,6 +145,30 @@ setup() {
   XS=$(tr '\0' x <"${zeros}")
 }
 
+# Whether a second interrupt ends a process that runs a fork hook of its module. `test_hook.py`
+# holds the lines <line>. The hooks wait after the fork <nth>, which counts the forks of a
+# process and of each one before it: 1 makes the test's process, 2 its reader or its replay.
+# The first interrupt finds the hook, which catches it where purba's signal handler raises.
+# The process that forked runs a hook too, so it does not yet know the pid. A process that
+# outlived purba would hold stdout until its hook made the file `ended`.
+#
+#   ends_in_hook <nth> <line>...
+ends_in_hook() {
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run" || return
+  printf '%s\n' 'import os, threading, time' 'from pathlib import Path' 'forks = []' \
+    'def wait():' '    try:' '        time.sleep(6)' '    except KeyboardInterrupt:' \
+    '        time.sleep(6)' \
+    'def parent():' '    forks.append(1)' "    if len(forks) == $1:" '        wait()' \
+    'def child():' '    forks.append(1)' "    if len(forks) == $1:" \
+    '        Path("../marker").touch()' '        wait()' '        Path("../ended").touch()' \
+    'os.register_at_fork(after_in_child=child, after_in_parent=parent)' "${@:2}" >test_hook.py
+
+  run -0 --separate-stderr interrupt test_hook.py 0 alone TERM TERM
+
+  [[ "${stderr}" == "purba: interrupt: SIGTERM${SECOND}"$'\npurba ended by SIGTERM' ]] || return 1
+  [[ ! -e ../ended ]]
+}
+
 @test "a Ctrl-C while purba writes a line starts no later test, and purba dies by SIGINT" {
   cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'from pathlib import Path' \
@@ -1767,6 +1791,28 @@ LINES
   (($(<../took) < 5))
 }
 
+@test "a second interrupt ends a test's process that runs a fork hook of the module" {
+  ends_in_hook 1 'def test_one():' '    assert 1 == 1'
+}
+
+@test "a second interrupt ends a fork that reads an expectation alone in a fork hook" {
+  ends_in_hook 2 'def test_one():' '    assert 1 == 1' '    assert 2 == 2'
+}
+
+@test "a second interrupt ends a replay in a fork hook" {
+  # A thread alive at the first expectation makes a replay read each later one.
+  ends_in_hook 2 'def test_one():' \
+    '    threading.Thread(target=threading.Event().wait, daemon=True).start()' \
+    '    assert 1 == 1' '    assert 2 == 2'
+}
+
+@test "a second interrupt ends a test's process in a fork hook under a debugger too" {
+  mkdir "${BATS_TEST_TMPDIR:?set by bats}/follows"
+  printf '%s\n' 'import os' 'fork = os.fork' 'os.fork = lambda: fork()' \
+    >"${BATS_TEST_TMPDIR}/follows/sitecustomize.py"
+  PYTHONPATH="${BATS_TEST_TMPDIR}/follows" ends_in_hook 1 'def test_one():' '    assert 1 == 1'
+}
+
 # Writes `test_leaves.py`, whose fixture leaves the process of <command> alive, and
 # writes its pid to the file `pid`. <command> is a list in Python. The fixture returns
 # once the file `set` exists. The process is in a session of its own, or in the group of
@@ -1991,6 +2037,24 @@ handled
 read 2
 read 3
 LINES
+}
+
+@test "a module's own signal handler gets one copy of an interrupt right after the fork" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
+  # This hook holds purba at its fork until the module sent the interrupt.
+  mkdir ../late
+  printf '%s\n' 'import os, time' 'def late():' '    while not os.path.exists("../sent"):' \
+    '        time.sleep(0.01)' 'os.register_at_fork(after_in_parent=late)' >../late/sitecustomize.py
+  printf '%s\n' 'import os, signal, time' 'from pathlib import Path' 'copies = []' \
+    'signal.signal(signal.SIGTERM, lambda signum, frame: copies.append(signum))' \
+    'os.kill(os.getppid(), signal.SIGTERM)' 'time.sleep(1)' 'Path("../sent").touch()' \
+    'time.sleep(1)' \
+    'Path("../copies").write_text(str(len(copies)))' 'def test_one():' '    assert 1 == 1' \
+    >test_own.py
+
+  PYTHONPATH="${BATS_TEST_TMPDIR}/late" run -143 --separate-stderr purba test_own.py
+
+  [[ "$(<../copies)" == 1 ]]
 }
 
 @test "a second Ctrl-C ends purba at once by SIGINT, when the first lands in a test's C code" {

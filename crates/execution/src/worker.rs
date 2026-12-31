@@ -377,12 +377,10 @@ fn send_lines(worker: &Worker<'_>, frames: &mut File) {
     }
 }
 
-/// Writes `message`, and ends the process when the pipe refuses it: purba no
-/// longer reads.
+/// Writes `message`. The pipe refuses it once purba died. The process then goes on, so
+/// that its undo and its `atexit` functions still run, and the guard ends it.
 fn send(frames: &mut File, message: &Message) {
-    if message.write(frames).is_err() {
-        exit(0);
-    }
+    drop(message.write(frames));
 }
 
 /// Calls `function` of the module `atexit`. Its error has no test to charge.
@@ -537,7 +535,6 @@ impl Readers for Forks {
 /// handler did not take, a put-back that failed, or a fault that a reader sent, it
 /// forks no more.
 fn read(py: Python<'_>, later: Range<usize>, first: Option<&First>) -> Alone {
-    let case = pid();
     let mut verdicts = Vec::new();
     for index in later {
         if interrupt::first() != 0 {
@@ -550,7 +547,6 @@ fn read(py: Python<'_>, later: Range<usize>, first: Option<&First>) -> Alone {
                 if interrupt::first() != 0 {
                     exit(RAISES);
                 }
-                READERS.tell(case, &Message::Reader(pid()));
                 around::reads();
                 return Alone::Reader(index);
             }
@@ -561,7 +557,6 @@ fn read(py: Python<'_>, later: Range<usize>, first: Option<&First>) -> Alone {
             }
         };
         let status = waiting(py, || reader.wait());
-        READERS.tell(case, &Message::Reader(0));
         let back = first.map_or(Ok(()), First::put_back);
         let Some(status) = status else {
             return Alone::Read(verdicts, Some(Stop::Reaped(index)));
@@ -1154,13 +1149,8 @@ os.register_at_fork(after_in_parent=lambda: left and left.pop() and os.waitpid(-
                 .unwrap_or_else(PoisonError::into_inner)
                 .take(),
         );
-        let mut pids = Vec::new();
-        while let Some(message) = Message::read(&mut told).expect("the pipe gives each frame") {
-            match message {
-                Ok(Message::Reader(pid)) => pids.push(pid),
-                other => panic!("purba hears of nothing but the reader: {other:?}"),
-            }
-        }
+        let message = Message::read(&mut told).expect("the pipe gives each frame");
+        assert!(message.is_none(), "purba hears of no reader: {message:?}");
 
         assert_eq!(
             alone,
@@ -1171,10 +1161,6 @@ os.register_at_fork(after_in_parent=lambda: left and left.pop() and os.waitpid(-
             taken,
             Alone::Read(Vec::new(), Some(Stop::Reaped(2))),
             "a wait in a hook took the second reader"
-        );
-        assert!(
-            matches!(pids[..], [reader, 0, taken, 0] if reader > 0 && taken > 0),
-            "purba hears the pid of each reader, then 0 once it ended: {pids:?}"
         );
         assert_eq!(
             process::reader(),
