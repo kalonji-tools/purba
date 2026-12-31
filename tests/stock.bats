@@ -34,6 +34,10 @@ Users.__init__ url
 Users.open
 Users.fingerprint
 Users.checkpoint
+Server.fingerprint
+Users.fingerprint
+Server.fingerprint
+Users.fingerprint
 Users.restore
 Users.fingerprint
 Server.discard url
@@ -122,6 +126,8 @@ LINES
 Leaky.open
 Leaky.restore
 Server.sample
+Server.fingerprint
+Server.fingerprint
 Server.discard url
 test_twin.Leaky.open
 LINES
@@ -381,10 +387,16 @@ LINES
 Server.sample
 Locked.open
 Locked.fingerprint
+Server.fingerprint
+Locked.fingerprint
+Server.fingerprint
+Locked.fingerprint
 Locked.restore
 Locked.fingerprint
 Server.discard url
 Locked.open
+Locked.fingerprint
+Locked.fingerprint
 Locked.fingerprint
 Locked.restore
 Locked.fingerprint
@@ -410,6 +422,8 @@ rerun 1 blocked, 2 project errors: purba @.purba/failed.q --random-seed 81
 LINES
   diff -u - ../log.txt <<'LINES'
 Locked.open
+Locked.fingerprint
+Locked.fingerprint
 Locked.fingerprint
 Locked.restore
 Locked.fingerprint
@@ -438,6 +452,10 @@ LINES
 Server.sample
 Blind.open
 Blind.fingerprint
+Server.fingerprint
+Blind.fingerprint
+Server.fingerprint
+Blind.fingerprint
 Blind.restore
 Blind.fingerprint
 Server.discard url
@@ -465,6 +483,10 @@ LINES
 Server.sample
 Jammed.open
 Jammed.fingerprint
+Server.fingerprint
+Jammed.fingerprint
+Server.fingerprint
+Jammed.fingerprint
 Jammed.restore
 Jammed.fingerprint
 Server.discard url
@@ -491,6 +513,8 @@ LINES
   diff -u - ../log.txt <<'LINES'
 Server.sample
 Held.sample
+Server.fingerprint
+Server.fingerprint
 Held.discard held
 Server.discard url
 Held.sample
@@ -548,11 +572,19 @@ LINES
   diff -u - ../log.txt <<'LINES'
 Locked.open
 Locked.fingerprint
+Locked.fingerprint
+Locked.fingerprint
+Locked.fingerprint
+Locked.fingerprint
 Locked.restore
 Locked.fingerprint
 Held.sample
 Held.discard held
 Blind.open
+Blind.fingerprint
+Blind.fingerprint
+Blind.fingerprint
+Blind.fingerprint
 Blind.fingerprint
 Blind.restore
 Blind.fingerprint
@@ -581,11 +613,27 @@ LINES
 Server.sample
 Picky.open
 Picky.fingerprint
+Server.fingerprint
+Picky.fingerprint
+Server.fingerprint
+Picky.fingerprint
+Server.fingerprint
+Picky.fingerprint
+Server.fingerprint
+Picky.fingerprint
+Server.fingerprint
+Picky.fingerprint
+Server.fingerprint
+Picky.fingerprint
 Picky.restore
 Picky.fingerprint
 Server.discard url
 Server.sample
 Picky.open
+Picky.fingerprint
+Server.fingerprint
+Picky.fingerprint
+Server.fingerprint
 Picky.fingerprint
 Picky.restore
 Picky.fingerprint
@@ -712,12 +760,18 @@ LINES
 Server.sample
 Breaks.open
 Breaks.fingerprint
+Server.fingerprint
+Breaks.fingerprint
+Server.fingerprint
+Breaks.fingerprint
 Breaks.restore
 Breaks.fingerprint
 Server.discard url
 Snaps.sample
 Snaps.discard
 Flinch.open
+Flinch.fingerprint
+Flinch.fingerprint
 Flinch.fingerprint
 Flinch.restore
 Flinch.fingerprint
@@ -744,6 +798,14 @@ Users.__init__ url
 Users.open
 Users.fingerprint
 Users.checkpoint
+Server.fingerprint
+Users.fingerprint
+Server.fingerprint
+Users.fingerprint
+Server.fingerprint
+Users.fingerprint
+Server.fingerprint
+Users.fingerprint
 Users.restore
 Users.fingerprint
 Server.discard url
@@ -752,6 +814,10 @@ Users.__init__ url
 Users.open
 Users.fingerprint
 Users.checkpoint
+Server.fingerprint
+Users.fingerprint
+Server.fingerprint
+Users.fingerprint
 Users.restore
 Users.fingerprint
 Server.discard url
@@ -774,6 +840,12 @@ LINES
   diff -u - ../log.txt <<'LINES'
 Server.sample
 Late.sample
+Server.fingerprint
+Server.fingerprint
+Server.fingerprint
+Server.fingerprint
+Server.fingerprint
+Server.fingerprint
 Late.discard
 Server.discard url
 Server.sample
@@ -804,9 +876,17 @@ LINES
   diff -u - ../log.txt <<'LINES'
 Sloppy.open
 Sloppy.fingerprint
+Sloppy.fingerprint
+Sloppy.fingerprint
+Sloppy.fingerprint
+Sloppy.fingerprint
+Sloppy.fingerprint
+Sloppy.fingerprint
 Sloppy.restore
 Sloppy.fingerprint
 Sloppy.open
+Sloppy.fingerprint
+Sloppy.fingerprint
 Sloppy.fingerprint
 Sloppy.restore
 Sloppy.fingerprint
@@ -836,6 +916,10 @@ LINES
   # Its undo runs after the test, and takes the fingerprint after the restore.
   diff -u - ../log.txt <<'LINES'
 Sloppy.open
+Sloppy.fingerprint
+Sloppy.fingerprint
+Sloppy.fingerprint
+Sloppy.fingerprint
 Sloppy.fingerprint
 Sloppy.restore
 Sloppy.fingerprint
@@ -896,6 +980,12 @@ LINES
 Scribble.open
 Scribble.fingerprint
 Late.sample
+Scribble.fingerprint
+Scribble.fingerprint
+Scribble.fingerprint
+Scribble.fingerprint
+Scribble.fingerprint
+Scribble.fingerprint
 Late.discard
 Scribble.restore
 Scribble.fingerprint
@@ -925,6 +1015,8 @@ First.sample case
 Rows.open case
 Rows.fingerprint case
 Rows.checkpoint case
+Rows.fingerprint case
+Rows.fingerprint case
 Rows.restore case
 Rows.fingerprint case
 First.discard case

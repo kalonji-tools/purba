@@ -996,6 +996,35 @@ LINES
   [[ -z "${stderr}" ]]
 }
 
+@test "[stock-changed-in-reading] is refused, and an outcome cannot stand without it" {
+  cd "${BATS_TEST_DIRNAME}/strictness"
+
+  run -4 --separate-stderr purba test_stock_changed_in_reading.py
+
+  local refused='[stock-changed-in-reading] the stock Rows changed while purba read'
+  refused+=' assert rows.pop() == 1; change it in the act, and assert the result'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_stock_changed_in_reading.py::test_refused project error: ${refused}
+    before  [1]
+    after   []
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+  [[ -z "${stderr}" ]] || false
+
+  run -4 --separate-stderr purba test_stock_changed_in_reading_suppressed.py
+
+  local twin='line 15 suppresses stock-changed-in-reading, and an outcome cannot stand without that'
+  twin+=' check'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_stock_changed_in_reading_suppressed.py::test_suppressed project error: ${twin}
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
 @test "[stock-left-changed] is refused, and an outcome cannot stand without it" {
   cd "${BATS_TEST_DIRNAME}/strictness"
 

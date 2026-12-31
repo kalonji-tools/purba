@@ -80,6 +80,7 @@ const CHECKS: [Check; 42] = [
     check("hook-replaced", Tier::Outcome, Seen::Run),
     check("no-item", Tier::Outcome, Seen::Run),
     check("stock-without-fingerprints", Tier::Outcome, Seen::Run),
+    check("stock-changed-in-reading", Tier::Outcome, Seen::Run),
     check("stock-left-changed", Tier::Outcome, Seen::Run),
     check("stock-parameter-set", Tier::Practice, Seen::Run),
     check("act-after-piece", Tier::Practice, Seen::Run),

@@ -32,10 +32,6 @@ No record says what the fixture of a [stock](../../CONTEXT.md#stock) owes purba,
 | `python -m venv` places a `pyvenv.cfg` in the virtual environment that it makes | [`Doc/library/venv.rst` L71-L72 at `v3.13.13`](https://github.com/python/cpython/blob/v3.13.13/Doc/library/venv.rst?plain=1#L71-L72) |
 | of the three lines of a directory that stays, the raters gave `way-out` 3.50, `the-case-left` 3.00 and `cannot-remove` 2.00, as the mean of four files | [means.txt L2-L21, from `means.sh` at `b8d944e9`](../evidence/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree/directory-lines-rating/means.txt#L2-L21), criterion 8 |
 | the raters then gave `fix-in-the-act` 3.75 and `way-out` 2.92, as the mean of four files | [means-round-2.txt L2-L17, from `means.sh` at `b8d944e9`](../evidence/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree/directory-lines-rating/means-round-2.txt#L2-L17), criterion 8 |
-| a write of the same bytes changes the `mtime` and the `ctime` of a file; a mode changed and put back, a hard link made and removed, a rename and back, and a `shutil.copy2` of the old file change its `ctime` alone | [fields.txt L3, L8-L11](../evidence/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree/file-times-probe/fields.txt) |
-| with 5 as best, raters scored a line that says to put the folder right and then to use a temporary directory 4.00 to 4.67 on each of six files, and a line that names only the temporary directory 3.00 to 3.33 | [README.md L82-L83](../evidence/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree/changed-file-lines-rating/README.md#the-scores-of-round-2) |
-| a line that also offers to undo the change in the act got 2.33 to 3.33 on the five files where it made that offer | [README.md L70, L84](../evidence/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree/changed-file-lines-rating/README.md#the-scores-of-round-2) |
-| in the first round, each rater wrote the same bytes back in the act, and the same line came again | [README.md L55](../evidence/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree/changed-file-lines-rating/README.md#the-scores-of-round-1) |
 
 ## Considered Options
 
@@ -46,10 +42,6 @@ No record says what the fixture of a [stock](../../CONTEXT.md#stock) owes purba,
 - **purba charges a case with a file in `__pycache__`.** The first run then has a breach that the second run has not.
 - **`[temporary-directory-left] purba cannot remove the temporary directory of the case, <directory>: <path>: <why>`.** The line does not say that the case left the file.
 - **`[temporary-directory-left] the case left <path> in its temporary directory <directory>, and purba cannot remove it: <why>; let the test make it removable before it ends`.** A line after the last assert is `[assert-before-expectation]`, so the change must come before the asserts.
-- **The walk records the `ctime` of each file.** It sees each write, also one whose time the case sets back. It then charges a case that left the file as it was, such as one that made and removed a hard link to it.
-- **The line offers to put the file back in the act of the test.** Each of three raters did so. The same line came again, because a write of the same bytes changes the `mtime`.
-- **The line names only the temporary directory, as `the case made sales.csv: write it in a temporary directory`.** It does not say that the file stays, so the next run meets it.
-- **For a file that the case removed, the line says `the case removed kept.txt`, and nothing of how to change the test.** Each of three raters missed it, in [issuecomment-8164083665.md L39](../evidence/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree/removed-file-line-rating/issuecomment-8164083665.md).
 
 ## Decision Outcome
 
@@ -108,7 +100,7 @@ class Fingerprints[T]:
 - **A stock that lacks a method of its base is a [project error](../../CONTEXT.md#project-error) with no name and no bracket.** Execution refuses it before fixtures builds the first input of the case. PyO3 has no abstract method, so the kit checks each method by hand. Outside a run, the class of a stock is a plain class. The kit refuses to build a stock that lacks a method.
 - **A stock may name another stock, or a fixture, through a `use(…)` in a parameter of its `__init__`.** Fixtures builds that input before the stock, and undoes the stock before that input. Execution refuses such a parameter with no default, and a cycle, as for the parameter of a fixture.
 - **A value that a case sets for a parameter of a stock's `__init__`, also through a nested `use(…)`, is `stock-parameter-set`.** A key or a value by position in a stock's `use(…)` is `stock-parameter-set` wherever that `use(…)` sits. It sets the parameter for the whole case. Its line ends with `give each value a stock of its own, as a subclass of <stock>`, words that the person picked after a blind rating, in [issuecomment-7751349626.md L5, L15](../evidence/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree/stock-parameter-set-rating/issuecomment-7751349626.md).
-- **Execution refuses a stock with a method that is an `async def`, an async generator function or a generator function.** It refuses the stock before fixtures builds the first input of the case. It also refuses the case when a method gives a coroutine or an async generator as fixtures builds the stock. Where `discard`, `restore` or the fingerprint after `restore` gives one, its line is a project error beside the outcome. A fingerprint that gives one leaves its stock unchecked, as one that raises does.
+- **Execution refuses a stock with a method that is an `async def`, an async generator function or a generator function.** It refuses the stock before fixtures builds the first input of the case. It also refuses the case when a method gives a coroutine or an async generator as fixtures builds the stock. Where `discard`, `restore` or the fingerprint after `restore` gives one, its line is a project error beside the outcome. The stock is then unchecked, as after a fingerprint that raises. Where a fingerprint before or after a reading gives one, its line takes the place of the outcome.
 
   The refusal of an `async` method lifts when purba runs an async test, as [the refusal of an async fixture](execution-refuses-an-async-fixture-until-purba-runs-an-async-test.md#decision-outcome) does. The refusal of a method that yields stays, since `discard` and `restore` undo the stock.
 - **Each refusal of a broken stock names each of its faults, where each sits, and what to change.** A stock that subclasses more than one, or none, of `Samples`, `Checkpoints` and `Shared` has that fault alone. Each other stock has its faults in this order: no `Fingerprints`, each lacked method of its bases, then each method that is `async` or yields. A raise of `inspect` as it reads a method ends the faults. No rating scored that judgement. The faults join by `; `, as the faults of a case do.
@@ -163,29 +155,21 @@ classDiagram
 - **purba blocks a later case that takes the changed stock, directly, through the default of a fixture, or through another stock.** The line of the blocked case names the case that changed the stock, as [a blocked test has no outcome](a-blocked-test-has-no-outcome.md#decision-outcome) asks. A case that does not take that stock runs.
 - **After the case, purba compares no fingerprint of a `Samples` stock, so a `Samples` stock blocks no case.** Each case gets a value of its own.
 - **A case that changed a `Shared` stock blocks no later case, unless a new start gives another fingerprint.** [The cases of a run can share one stock](the-cases-of-a-run-can-share-one-stock.md#decision-outcome) says when purba takes its fingerprint, and whom the line of a late change names.
-- **purba takes the fingerprint of each `Samples` and each `Checkpoints` stock before and after each reading.** A reading that changed a stock is a breach of its case, as two readings that differ are.
+- **purba takes the fingerprint of each `Samples` and each `Checkpoints` stock before and after each reading.** The process that reads the expectation takes both. A reading in which a stock changed is a breach of its case, as two readings that differ are. After a reading that raises, purba takes none.
+
+  The line is `<file>::<name> project error: [stock-changed-in-reading] the stock <stock> changed while purba read <expectation>; change it in the act, and assert the result`. The rows `before` and `after` under it show the two fingerprints. When two stocks changed in one reading, the line names the one that the case built first. The person picked these words after a blind rating, in [README.md L55 at 0c5cdd08](../evidence/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree/reading-lines-rating/README.md).
+
+  After the first such breach, purba takes no fingerprint around a later reading of the case. It starts no later fork and no replay of the case. Each undo still runs, and each error of an undo still gets its own line.
 - **Each case gets a temporary directory of its own.** `TMPDIR` and `tempfile` point to the directory. purba's own process makes it before the case, and removes it once the test's process ended. [purba ends each child that the process of a case leaves alive](purba-ends-each-child-that-the-process-of-a-case-leaves-alive.md#decision-outcome) says which children end before that. A directory that purba cannot remove stays, and is a breach of its case.
 
   The line is `<file>::<name> project error: [temporary-directory-left] the case left <path> in its temporary directory <directory>, and purba cannot remove it: <why>; remove it in the act, or unlock its folder there`. When what stays is a folder that purba cannot list, the line ends in `unlock it there`.
 
   purba makes the directory in the first folder that takes one, of `TMPDIR`, `TEMP`, `TMP`, `/tmp` and `/var/tmp`. When none does, the case gets the project error `purba cannot make a temporary directory in <folder>: <why>`, which names the last one.
-- **When cases run one at a time, purba walks the tree of the folder where the run starts, before and after each case.** The walk records the path, the size and the `mtime` of each file. A file that the case made, changed or removed is a breach of the case. [Side by side, purba charges no case with a changed file](side-by-side-purba-charges-no-case-with-a-changed-file.md#decision-outcome) holds for cases side by side.
+- **When cases run one at a time, purba walks the tree of the folder where the run starts, before and after each case.** The walk records the path, the size and the time of the last change of each file. A file that the case made, changed or removed is a breach of the case. [Side by side, purba charges no case with a changed file](side-by-side-purba-charges-no-case-with-a-changed-file.md#decision-outcome) holds for cases side by side.
 - **The last walk after a case is also the walk before the next case, unless code of the tester ran between them.** Such code is the load of a module, the start or the stop of a `Shared` stock, or a second run of an earlier case. purba then walks once more, just before the next case. The `fingerprint` of a `Shared` stock does not count, because its purpose is to read. When a `fingerprint` writes a file, purba charges a case with that file.
-- **What a load does charges no case, also where the process of the case loads the module.** That process waits for a walk after its load, before it goes on. purba then charges the case with no file that the load touched, because the end of the process can undo what the load did. When the load ends the process, purba charges no case.
-- **The walk passes by a virtual environment, each `__pycache__` folder and `.purba/`.** A virtual environment is a folder that holds `pyvenv.cfg`. The walk reads `.git/`. It also reads the folder where the run starts, when that folder is itself a virtual environment.
-- **The walk passes by the file that purba's own stdout or stderr goes to.** Otherwise `purba > out.txt` in the tree would charge the cases with purba's own lines.
-- **The walk passes by a temporary directory that purba could not remove, until the module of its case ends.** That directory has a line of its own.
-- **purba compares no file under a folder that one of the two walks passed by, or could not read.** Otherwise each file in a folder that a case locks, or makes a virtual environment, would look removed.
-- **The walk follows no link.** A link is a file of its own.
+- **The walk passes by a virtual environment, each `__pycache__` folder and `.purba/`.** A virtual environment is a folder that holds `pyvenv.cfg`. The walk reads `.git/`.
 - **purba names a file that a case left, and keeps the file.** The line lists the fixtures that the case took, as a hint. The cases after that case still run, because purba cannot tell which later case reads the file.
-- **The line says how to put the folder right, and then how to change the test.** A case gets one line. It names at most three files of each kind, and then counts the rest, as `and 2 more`. The person picked these words on 2026-12-30, in the agent's session, so no link shows it. Two blind ratings came before, and [README.md L19-L92](../evidence/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree/changed-file-lines-rating/README.md) holds their scores. No rater saw the words for several removed files.
-
-  | the case | the words after `[file-changed-in-tree] the case` | for several files |
-  |---|---|---|
-  | made a file | `made sales.csv: delete it, then write it in a temporary directory` | `delete them, then write them` |
-  | changed a file | `changed theme: put it back, then change a copy in a temporary directory` | `put them back, then change copies` |
-  | removed a file | `removed old.txt: put it back, then remove a copy in a temporary directory` | `put them back, then remove copies` |
-  | did two or three of these | `made done/a.txt, and removed inbox/a.txt: undo this, then do it in a temporary directory` | the same |
+- **For a file that the case removed, the line says `[file-changed-in-tree] the case removed kept.txt`.** The row under it says how to suppress the check. The person picked these words after a blind rating, in [issuecomment-8164083665.md L15-L20, L33, L37-L39](../evidence/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree/removed-file-line-rating/issuecomment-8164083665.md).
 
 The second figure shows one case of `test_insert` in order.
 
@@ -200,7 +184,7 @@ sequenceDiagram
   purba->>db: open, take fingerprint 1, checkpoint
   case->>db: the act
   purba->>db: take a fingerprint before and after each reading
-  Note right of db: a reading that changed the stock is a breach
+  Note right of db: a reading in which the stock changed is a breach
   purba->>db: restore, take fingerprint 2
   Note right of db: a fingerprint 2 that differs from 1 is a breach, and each later case that takes the stock is blocked
   purba->>case: remove the directory
@@ -215,7 +199,7 @@ sequenceDiagram
 | the fixture of a stock subclasses no `Fingerprints` | execution, before the first input of the case builds | the same | `stock-without-fingerprints` |
 | the stock lacks a method of its base | execution, before the first input of the case builds | the same | none, and no bracket |
 | a method of the stock is `async` or yields | execution, before the first input of the case builds | a project error of the case | none, and no bracket |
-| a reading changed a `Samples` or a `Checkpoints` stock | execution | a project error in place of the outcome, as `readings-differ` is | `stock-changed-in-reading` |
+| a `Samples` or a `Checkpoints` stock changed in a reading | execution | a project error in place of the outcome, as `readings-differ` is | `stock-changed-in-reading` |
 | the fingerprint after `restore` differs from the fingerprint that purba took as the case opened the stock | fixtures | a project error of the case, which keeps its outcome | `stock-left-changed` |
 | purba cannot remove the temporary directory of the case | execution | the same | `temporary-directory-left` |
 | the case made, changed or removed a file in the tree | execution | the same | `file-changed-in-tree` |
@@ -233,28 +217,24 @@ sequenceDiagram
 
 - **purba sees a change to a stock outside the tree only as far as the stock's fingerprint reads.** A fingerprint that reads less than `restore` puts back lets a change through. A fingerprint of the bytes of a SQLite file differs after a `restore` that put back each row.
 - **Where a fingerprint is a hash, the breach shows two strings of hex.** Only a fingerprint that a tester can read says what changed. Nobody measured the memory that such a fingerprint takes for each case.
+- **The line of a stock that changed in a reading hides whether the expectation held.** It also hides each earlier breach that takes the place of the outcome. The run after the fix shows them.
+- **purba charges a case when another process changes the stock while purba reads.** purba cannot tell which process changed it. The way out in the line does not help there.
+- **A fingerprint that gives the live object hides each change, unless its `!=` raises.** Both fingerprints are then one object.
+- **Two fingerprints whose `!=` raises count as changed.** The line then says "changed" of a stock that may be the same.
+- **A right test gets the breach when the fingerprint of its stock never repeats,** such as one that reads a clock.
+- **A right test gets `[unexpected-warning]` when the fingerprint of its `Samples` stock gives a warning.**
+- **A reading that raises gives no `[stock-changed-in-reading]`,** also when the stock changed in it.
+- **A child that the test forks takes no fingerprint,** so a change in a reading of that child gives no line.
+- **A case with `n` expectations takes `4n - 2` more fingerprints of each stock,** when it has no replay, no raise and no fault. In the probe of the cost, the 18 more of a case with five expectations took 11.6 ms for 1,000 rows of SQLite, in [cost.txt L7](../evidence/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree/reading-cost/cost.txt#L7). For a hash of 1 MB they took 14.9 ms, in [cost.txt L5](../evidence/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree/reading-cost/cost.txt#L5).
 - **purba does not see a change to a server that no stock names, or a write outside the tree and outside the temporary directory.**
-- **A case that gives its temporary directory another name leaves it.** No line says so, unless the new name is in the tree and the directory holds a file.
-- **purba walks the tree after each case, once more after its last replay, and once more before a case that follows code of the tester.** Side by side, it walks only before the first case and after the last one. The walk is strict on purpose, as [purba is always strict](purba-is-always-strict.md#decision-outcome) allows. A later issue may relax the walk.
-- **Each walk takes longer in a larger tree.** The table gives the median time of 40 trivial tests, one case at a time, as [cost.txt L2-L7](../evidence/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree/walk-cost/cost.txt#L2-L7) holds each run. purba walks 41 times there.
-
-  | files in the tree | with no walk | with 41 walks | about one walk |
-  |---|---|---|---|
-  | 800 | 554 ms | 594 ms | 1 ms |
-  | 20,000 | 572 ms | 1,370 ms | 19 ms |
-  | 60,000 | 711 ms | 3,570 ms | 70 ms |
-
-- **With one case at a time, a walk charges a case with each file that changed in the tree while the case ran.** Another process can write a file in that time. So `purba | tee tee.txt` in the tree charges cases with `tee.txt`, as [probes.txt L97-L103](../evidence/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree/walk-probes/probes.txt#L97-L103) shows.
+- **A case that gives its temporary directory another name leaves it, and no line says so.**
+- **purba walks the tree after each case, once more after its last replay, and once more before a case that follows code of the tester.** Side by side, it walks only before the first case and after the last one. In the probes, a walk took 1.5 ms in a tree of 773 files, and 213 ms in one of 59,814 files. That walk enters a virtual environment and passes by `.git/`, so no probe times the walk that purba makes. The walk is strict on purpose, as [purba is always strict](purba-is-always-strict.md#decision-outcome) allows. A later issue may relax the walk.
+- **With one case at a time, a walk charges a case with each file that changed in the tree while the case ran.** Another process can write a file in that time.
 - **Nothing sees a file that a case writes in a folder that the walk passes by.**
-- **The walk does not see an empty folder, or a file behind a link to a folder outside the tree.**
-- **The walk does not see a mode that a case changes, or a write of the same size whose `mtime` the case sets back.** A `shutil.copy2` of the old file sets it back too, and then the file is as it was.
 - **With one case at a time, the walk charges a case with a file of `.git/` that a tool beside the run writes.** That is a judgement.
-- **The walk charges a case with the file of a stock in the tree, when a correct `restore` writes that file.** The write changes the `mtime`. `put it back` is no way out there, because the stock already did it.
-- **Where the process of a case loads the module, a case that changes a file of that load gets no line.** purba cannot tell that change from what the end of the process does.
-- **There, an `atexit` function of the load can charge the case, when it changes a file that the load did not touch.** purba cannot tell it from one that the case registers, as [issuecomment-8238013153.md L58-L61](../evidence/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree/load-probe/issuecomment-8238013153.md) shows.
+- **The walk charges a case with the file of a stock in the tree, when a correct `restore` writes that file.** The walk compares the time of the last change. The charge is a judgement from the rule of the walk. No probe shows the charge.
 - **A suppression of `file-changed-in-tree` above the test is the tester's way past that charge.** A suppression that purba judges is unused in a run where no case of the test makes, changes or removes a file in the tree. It is then a project error.
-- **Where an earlier run left the file, `put it back` is the wrong way out.** The tester deletes that file. purba cannot tell it from a file of the project. Each of three raters said so, in [README.md L91](../evidence/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree/changed-file-lines-rating/README.md#the-scores-of-round-2).
-- **`put it back, then …` has two readings.** The tester does it once by hand, or the test does it each time. Each of three raters saw both, in [README.md L92](../evidence/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree/changed-file-lines-rating/README.md#the-scores-of-round-2).
+- **With one case at a time, the line of a removed file says how to suppress the check, and not how to change the test.** Each of three raters said so, in [issuecomment-8164083665.md L39](../evidence/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree/removed-file-line-rating/issuecomment-8164083665.md).
 - **The line of a file that a case left names the fixtures that the case took, and not the fixture that wrote the file.** Side by side, the line names no fixture.
 - **A file that a case left stays, so a later case may read it.**
 - **A later run does not know that a stock changed.** purba takes the first fingerprint of that run from the changed stock.
@@ -292,12 +272,11 @@ It checks the location of a broken stock of another module.
 It checks that outside a run, the kit refuses to build a stock that lacks a method.
 It checks that a type checker reads the bases from the wheel.
 
-`tests/strictness.bats` checks that no suppression reaches `stock-without-fingerprints` or `stock-left-changed`.
-It checks `stock-parameter-set`, and that a suppression of it lets the test pass.
+`mise run test:wheel` checks in `tests/stock_reading.bats` that a stock that changed in a reading is `stock-changed-in-reading`, in order, alone and in a replay.
+It checks there that a test which only reads its stocks passes.
 
-`mise run test:wheel` checks in `tests/file_changed_in_tree.bats` the line of a file that a case made, changed or removed, and what the walk passes by.
-It checks there that a load and a replay charge no case.
-It checks there that a stock in the tree charges its case, though its `restore` puts the text back.
+`tests/strictness.bats` checks that no suppression reaches `stock-without-fingerprints`, `stock-changed-in-reading` or `stock-left-changed`.
+It checks `stock-parameter-set`, and that a suppression of it lets the test pass.
 
 `tests/use_refused.bats` checks that a method that gives a coroutine refuses its case as the stock builds.
 It checks that the line names the method's `def`, and what to change.
@@ -308,7 +287,7 @@ It checks `stock-parameter-set` in a typed default, in the default of a fixture,
 `mise run test:wheel` checks in `tests/temporary_directory.bats` that a case that passes, fails, raises, exits or is killed leaves no directory.
 It checks there the line of a directory that purba cannot remove.
 
-[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds the fingerprints around a reading.
+[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds the walk of the tree.
 
 ## Evidence
 
@@ -333,8 +312,5 @@ It checks there the line of a directory that purba cannot remove.
 - **[single-walk-probe](../evidence/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree/single-walk-probe/).** The agent's probe on the pull request [docs(decisions): walk the tree once between two cases](https://github.com/kalonji-tools/purba/pull/1937), as it read on 2026-12-28. It runs the walks of the wheel of `cb90301e` on Linux with CPython 3.13.13, one case at a time.
 - **[removed-file-line-rating](../evidence/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree/removed-file-line-rating/).** The agent's resolution of [How do raters who know nothing of the design score the words for a file that changed or was removed, while cases ran side by side and one at a time?](https://github.com/kalonji-tools/purba/issues/1939), as it read on 2026-12-28. Three raters scored the line of a case that removed a file, beside pytest and oxitest. No build printed the line.
 - **[directory-lines-rating](../evidence/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree/directory-lines-rating/).** The report of two blind ratings of the lines of a temporary directory, as at `b8d944e9`, and the means of each. Three agents, each in a fresh context, scored three lines of a directory that purba cannot remove. Three others then scored the best of them beside a rewritten one. The report names the forms, the files and the limits.
-- **[changed-file-lines-rating](../evidence/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree/changed-file-lines-rating/).** Two blind ratings of the line of a file that a case made, changed or removed, from the branch `proto/1789-tree-walk` at `da34b87f`. Three raters, each in a fresh context, scored three forms in each round, beside pytest and oxitest. The page holds the scores, what the raters said and the limits of each round.
-- **[file-times-probe](../evidence/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree/file-times-probe/).** A script and its output, from the same branch. For each act of a list, such as a `chmod`, it makes a new file and does the act. It then says whether the size, the `mtime` and the `ctime` changed. It ran on Linux 7.3.9 with CPython 3.14.4.
-- **[walk-probes](../evidence/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree/walk-probes/).** What the prototype printed for small modules, from the same branch at `da34b87f`. In one run, a pipe takes the output of purba to `tee`, which writes it in the tree. It ran on Linux 7.3.9 with CPython 3.14.4.
-- **[load-probe](../evidence/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree/load-probe/).** The agent's probe on the pull request [feat(execution): charge a case with a file that it changes](https://github.com/kalonji-tools/purba/pull/2013), as it read on 2026-12-31. It runs modules that each case loads in its own process, before and after purba left out the files that the load touched. It ran on Linux 7.3.9 with CPython 3.14.4.
-- **[walk-cost](../evidence/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree/walk-cost/).** A script and its output. It times 40 trivial tests in three trees, on the wheel of `460cee34`, which has no walk, and on that of `2fe24c9e`. It ran on Linux 7.3.9 with CPython 3.14.4.
+- **[reading-lines-rating](../evidence/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree/reading-lines-rating/).** The report of a blind rating of two lines, as at `0c5cdd08`, and the score of each rater. One line names a stock that changed in a reading. The other names a fingerprint that raised before or after a reading. Three agents, each in a fresh context, scored three forms of each line, beside pytest and oxitest. The person picked `names-the-moment` for the first line and `names-the-reading` for the second.
+- **[reading-cost](../evidence/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree/reading-cost/).** The agent's probe for the pull request [feat(execution): check each stock around each reading](https://github.com/kalonji-tools/purba/pull/2015), on CPython 3.14.4 on Linux. The wheel of `1f8d2032` takes no fingerprint around a reading, and the wheel of `c2facb98` takes one before it and one after it. Its `cost.sh` times a case whose one stock gives a number, a hash of 1 MB or 1,000 rows of SQLite as its fingerprint. Each time is the median of nine runs. Other programs ran on the machine.

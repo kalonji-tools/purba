@@ -95,7 +95,7 @@ class Stuck(Checkpoints[list[int], int], Fingerprints[list[int]]):
 # Its fingerprint gives a coroutine only after restore.
 class Twice(Checkpoints[list[int], int], Fingerprints[list[int]]):
     def __init__(self) -> None:
-        self.taken = 0
+        self.restored = False
 
     def open(self) -> list[int]:
         return []
@@ -105,10 +105,10 @@ class Twice(Checkpoints[list[int], int], Fingerprints[list[int]]):
 
     def restore(self, value: list[int], mark: int, /) -> None:
         del value[mark:]
+        self.restored = True
 
     def fingerprint(self, value: list[int], /) -> object:
-        self.taken += 1
-        return list(value) if self.taken == 1 else later()
+        return later() if self.restored else list(value)
 
 
 class Sized(Samples[int], Fingerprints[int]):

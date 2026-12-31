@@ -161,7 +161,7 @@ impl Error {
     /// This error, with `frame` as the lines under it, when it is a project
     /// error and `frame` holds them: each line of each note of its exception,
     /// then the line of the frame that it came from, or the two fingerprints
-    /// of a stock that it left changed.
+    /// of a stock that changed. A row that names the reading can come before them.
     #[must_use]
     pub fn raised_in(self, frame: Option<String>) -> Self {
         match self.0 {

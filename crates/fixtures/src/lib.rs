@@ -1370,9 +1370,7 @@ impl Stocks {
                 }
             };
             let first = first.bind(py);
-            // shortcut: two fingerprints whose `!=` raises count as changed;
-            // name the raise once a tester meets one.
-            if second.ne(first).unwrap_or(true) {
+            if differ(first, &second).unwrap_or(true) {
                 undone.errors.push((
                     Some("stock-left-changed"),
                     format!(
@@ -1395,18 +1393,91 @@ impl Stocks {
         }
         undone
     }
+
+    /// The object and the value of each stock, for the fingerprints around a
+    /// reading.
+    #[must_use]
+    pub fn watched(&self, py: Python<'_>) -> Watched {
+        let pair = |stock: &Stock| (stock.object.clone_ref(py), stock.value.clone_ref(py));
+        Watched(self.0.iter().map(pair).collect())
+    }
+}
+
+/// The words of a fingerprint that raised or gave a coroutine, and the lines under
+/// them.
+pub type Raised = (String, Option<String>);
+
+/// The object and the value of each stock of a case, in the order of its build.
+pub struct Watched(Vec<(Py<PyAny>, Py<PyAny>)>);
+
+impl Watched {
+    /// The fingerprint of each stock now, or the words of the first that raised or
+    /// gave a coroutine.
+    ///
+    /// # Errors
+    ///
+    /// A raise that belongs to the test: the first interrupt, or a raise of a
+    /// signal handler.
+    pub fn prints(
+        &self,
+        py: Python<'_>,
+        undoing: &Undoing<'_>,
+    ) -> PyResult<Result<Vec<Py<PyAny>>, Raised>> {
+        let mut prints = Vec::new();
+        for (object, value) in &self.0 {
+            let args = (value.bind(py),);
+            match called(object.bind(py), FINGERPRINT, args, "", undoing) {
+                Ok(print) => prints.push(print.unbind()),
+                Err(Lost::Interrupt(err)) => return Err(err),
+                Err(Lost::Raised(_, Some(err))) if purba_kit::of_a_handler(py, &err) => {
+                    return Err(err);
+                }
+                Err(Lost::Raised(raised, _)) => return Ok(Err(raised)),
+            }
+        }
+        Ok(Ok(prints))
+    }
+
+    /// The name of the first stock whose fingerprint of `after` differs from its
+    /// fingerprint of `before`, and the text of the two.
+    ///
+    /// # Errors
+    ///
+    /// As for [`differ`].
+    pub fn changed(
+        &self,
+        py: Python<'_>,
+        before: &[Py<PyAny>],
+        after: &[Py<PyAny>],
+    ) -> PyResult<Option<(String, String, String)>> {
+        for ((object, _), (before, after)) in self.0.iter().zip(before.iter().zip(after)) {
+            let (before, after) = (before.bind(py), after.bind(py));
+            if differ(before, after)? {
+                let class = object.bind(py).get_type();
+                let text = |print| one_line(&repr_of(print));
+                let name = purba_kit::qualname(class.as_any());
+                return Ok(Some((name, text(before), text(after))));
+            }
+        }
+        Ok(None)
+    }
+}
+
+/// Whether the fingerprint `second` differs from the `first`.
+///
+/// # Errors
+///
+/// A raise that belongs to the test, as [`purba_kit::own`] says.
+// shortcut: two fingerprints whose `!=` raises count as changed; name the raise once a
+// tester meets one.
+fn differ(first: &Bound<'_, PyAny>, second: &Bound<'_, PyAny>) -> PyResult<bool> {
+    Ok(purba_kit::own(first.py(), second.ne(first))?.unwrap_or(true))
 }
 
 impl Undone {
-    /// Calls `method` of `stock` with `args`, and gives what it returned. When
-    /// it raises, it keeps the words `<name>.<method> raised <exception>`,
-    /// where `<name>` is the qualified name of its class, then `after`, beside
-    /// the line of
-    /// the frame that raised, and gives `Err(true)`. A coroutine or an async
-    /// generator that it gives takes the way of a raise, with no frame, and its
-    /// words name where `method` sits, the file as `undoing` shows it. It keeps
-    /// nothing, and gives `Err(false)`, for the `KeyboardInterrupt` of the
-    /// first interrupt, which purba's signal handler kept during the call.
+    /// Gives what [`called`] gives. It keeps the words of a raise or of a
+    /// coroutine, and gives `Err(true)`. For the first interrupt it keeps
+    /// nothing, and gives `Err(false)`.
     fn call<'py>(
         &mut self,
         stock: &Bound<'py, PyAny>,
@@ -1415,33 +1486,61 @@ impl Undone {
         after: &str,
         undoing: &Undoing<'_>,
     ) -> Result<Bound<'py, PyAny>, bool> {
-        let class = stock.get_type();
-        let name = purba_kit::qualname(class.as_any());
-        let kept = (undoing.kept)();
-        let hears = class.getattr(method).map_or(Ok(()), |function| {
-            (undoing.calls)(format!("{name}.{method}"), &function)
-        });
-        let called =
-            hears.and_then(|()| purba_kit::tester(stock.py(), || stock.call_method1(method, args)));
-        let value = called.map_err(|err| {
-            if err.is_instance_of::<PyKeyboardInterrupt>(stock.py()) && !kept && (undoing.kept)() {
-                return false;
+        called(stock, method, args, after, undoing).map_err(|lost| match lost {
+            Lost::Interrupt(_) => false,
+            Lost::Raised((words, under), _) => {
+                self.errors.push((None, words, under));
+                true
             }
-            // An exception with no message ends in `: `, as `KeyboardInterrupt: `.
-            let told = purba_kit::told(&err);
-            let words = format!("{name}.{method} raised {}{after}", told.text.trim_end());
-            let under = purba_kit::under(&told.notes, (undoing.frame)(&err));
-            self.errors.push((None, words, under));
-            true
-        })?;
-        if let Some(gave) = awaitable(&value) {
-            let at = method_at(class.as_any(), method, &*undoing.shown);
-            self.errors
-                .push((None, gave_words(&name, method, &at, gave, after), None));
-            return Err(true);
-        }
-        Ok(value)
+        })
     }
+}
+
+/// Why a method of a stock gave no value.
+enum Lost {
+    /// The `KeyboardInterrupt` of the first interrupt, which purba's signal
+    /// handler kept during the call.
+    Interrupt(PyErr),
+    /// It raised, or gave a coroutine or an async generator, which is no raise.
+    Raised(Raised, Option<PyErr>),
+}
+
+/// Calls `method` of `stock` with `args`, and gives what it returned. The words of
+/// a raise are `<name>.<method> raised <exception>`, where `<name>` is the
+/// qualified name of its class, then `after`, beside the line of the frame that
+/// raised. The words of a coroutine or an async generator name where `method`
+/// sits, the file as `undoing` shows it.
+fn called<'py>(
+    stock: &Bound<'py, PyAny>,
+    method: &str,
+    args: impl PyCallArgs<'py>,
+    after: &str,
+    undoing: &Undoing<'_>,
+) -> Result<Bound<'py, PyAny>, Lost> {
+    let class = stock.get_type();
+    let name = purba_kit::qualname(class.as_any());
+    let kept = (undoing.kept)();
+    let hears = class.getattr(method).map_or(Ok(()), |function| {
+        (undoing.calls)(format!("{name}.{method}"), &function)
+    });
+    let called =
+        hears.and_then(|()| purba_kit::tester(stock.py(), || stock.call_method1(method, args)));
+    let value = called.map_err(|err| {
+        if err.is_instance_of::<PyKeyboardInterrupt>(stock.py()) && !kept && (undoing.kept)() {
+            return Lost::Interrupt(err);
+        }
+        // An exception with no message ends in `: `, as `KeyboardInterrupt: `.
+        let told = purba_kit::told(&err);
+        let words = format!("{name}.{method} raised {}{after}", told.text.trim_end());
+        let under = purba_kit::under(&told.notes, (undoing.frame)(&err));
+        Lost::Raised((words, under), Some(err))
+    })?;
+    if let Some(gave) = awaitable(&value) {
+        let at = method_at(class.as_any(), method, &*undoing.shown);
+        let words = gave_words(&name, method, &at, gave, after);
+        return Err(Lost::Raised((words, None), None));
+    }
+    Ok(value)
 }
 
 /// The words of `method` of the stock `name`, which sits `at`, and gave `gave`,

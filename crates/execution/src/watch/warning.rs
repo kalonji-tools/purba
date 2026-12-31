@@ -161,6 +161,7 @@ impl Recorder {
             Stage::Build => return self.fixture(py, false).map(Some),
             Stage::Undo => return self.fixture(py, true).map(Some),
             Stage::Load(file) => (Some(file.clone()), None),
+            Stage::Call(_) if self.calling() => return self.fixture(py, false).map(Some),
             Stage::Call(code) => (None, code.as_ref().map(|code| code.clone_ref(py))),
         };
         // A warning at the load that no frame of the module led to does not
@@ -223,10 +224,24 @@ impl Recorder {
         *self.called.lock().unwrap_or_else(PoisonError::into_inner) = Some((name, code));
     }
 
+    /// Whether fixtures called something since the stage began, or since
+    /// [`Recorder::returned`].
+    fn calling(&self) -> bool {
+        self.called
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .is_some()
+    }
+
+    /// Forgets what fixtures called last.
+    pub fn returned(&self) {
+        *self.called.lock().unwrap_or_else(PoisonError::into_inner) = None;
+    }
+
     /// Sets the stage that each later warning meets, in which fixtures called
     /// nothing yet.
     pub fn set(&self, stage: Stage) {
-        *self.called.lock().unwrap_or_else(PoisonError::into_inner) = None;
+        self.returned();
         *self.stage.lock().unwrap_or_else(PoisonError::into_inner) = stage;
     }
 

@@ -39,7 +39,7 @@ No record decides what a warning that no test expects does to its case.
 The person picked it over a run that lets the warning pass, which prints nothing for a `DeprecationWarning`.
 
 - **Every category counts, a `DeprecationWarning` too.** Execution puts the filter `always` first, before the module loads. `PYTHONWARNINGS` and `-W` then change no case. A library's filter does not stay in front of it, as [purba removes the warning filters that a library adds, and refuses each that the test module adds](purba-removes-the-warning-filters-that-a-library-adds-and-refuses-each-that-the-test-module-adds.md#decision-outcome) says.
-- **A warning counts as a fixture builds, in the act, in a reading, and in the undo of a stock.** It also counts inside a `warns` that it does not match.
+- **A warning counts as a fixture builds, in the act, in a reading, and in the undo of a stock.** It also counts inside a `warns` that it does not match. A warning of a fingerprint before or after a reading counts too.
 - **A warning in the call counts too when no line of the test leads to it.** A file that the test leaves open gives such a warning, and so does a thread of the act.
 - **A warning counts when CPython would show it.** A warning that a `catch_warnings(record=True)` takes, or that a replaced `warnings.showwarning` takes, does not count.
 - **A `SyntaxWarning` never counts, and CPython shows it.** CPython warns it as it compiles a source, and an import that finds the module in `__pycache__` compiles nothing.
@@ -73,6 +73,7 @@ The person picked it over a run that lets the warning pass, which prints nothing
 `mise run test:rust` checks each stage that counts, the line, the join of row 5, and the rank of a raise.
 It checks a suppression, the load, a fork that adds no warning, and a `SyntaxWarning` in each stage of the case.
 `mise run test:wheel` checks the figure, a case of the check, and a `SyntaxWarning` on the installed purba.
+It checks in `tests/stock_reading.bats` that a warning of a fingerprint before or after a reading names the fingerprint.
 
 [Does a warning that the test does not expect fail its case?](https://github.com/kalonji-tools/purba/issues/1603) decided the rule.
 
