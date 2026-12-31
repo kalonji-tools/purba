@@ -29,7 +29,7 @@ No test of the wheel reached any of those places.
 
 ## Decision Outcome
 
-**Reach:** `tests/fork.bats` `tests/fork/**` `crates/execution/src/process.rs` `crates/execution/src/run.rs` `crates/execution/src/worker.rs` `crates/assertion/src/hooks.rs` `crates/assertion/src/readers.rs`
+**Reach:** `tests/fork.bats` `tests/fork/**` `crates/execution/src/process.rs` `crates/execution/src/process/guard.rs` `crates/execution/src/run.rs` `crates/execution/src/worker.rs` `crates/assertion/src/hooks.rs` `crates/assertion/src/readers.rs`
 
 **Area:** errors, tooling
 
@@ -40,6 +40,7 @@ No test of the wheel reached any of those places.
 
   | place | the file appears |
   |---|---|
+  | purba's main process forks the [guard](../../CONTEXT.md#guard) | before the run, until the fork of the zygote |
   | purba's main process forks the zygote | before the run |
   | the zygote forks a test's process | in the module's body |
   | the zygote forks a [replay](../../CONTEXT.md#replay) | in the test, while a thread is alive |
@@ -60,10 +61,11 @@ No test of the wheel reached any of those places.
 
 `mise run test:wheel`, and the `wheel` job of `ci.yml` on each Linux cell, run `tests/fork.bats`.
 The `wheel` job of `daily.yml` runs it on each macOS cell.
-It checks the line of each place, and the case of a raise before a refused replay.
+It checks the line of each place but the guard's, and the case of a raise before a refused replay.
+It checks that a refused guard prints no line, and that the run goes on.
 Each case checks that stderr is empty, or, where an interrupt ends the run, that stderr ends with the line of the kept interrupt.
 
-A run with no file reaches all four places, and refuses no fork.
+A run with no file reaches each place, and refuses no fork.
 [`load.rs` L649-L654](https://github.com/kalonji-tools/purba/blob/50a85ffe/crates/assertion/src/load.rs#L649-L654) decides that reach.
 A test with a thread alive at its first expectation replays each later one.
 A test with no thread, no file descriptor that its case opened, and no shared mapping that it made, forks to read each later one.

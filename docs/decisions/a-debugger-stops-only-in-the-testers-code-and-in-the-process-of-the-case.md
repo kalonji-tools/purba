@@ -107,7 +107,7 @@ They check that it answers in the case while another process reads an expectatio
 
 They check that a SIGTERM stops the run, also one that lands as the stand-in attaches.
 They check that a refused fork is a project error.
-They check that the run goes on when the stand-in fails in a child.
+They check that the run goes on when the stand-in fails in a child, or raises in the process that forked.
 They check that a run prints each line once.
 They check that a test still records its own `DeprecationWarning`.
 They check that purba does not call a function that a module puts in the place of `os.fork`.
