@@ -72,7 +72,7 @@ It undoes a write by Python, by C code or by a child process that ended.
 **Downside:**
 
 - **Each fork costs a copy of the directory.** Execution copies a large file that the act wrote once before the first fork, and again after each fork. With two forks, 1,000 files of 1 KB add about 70 ms, and one file of 200 MB adds about 200 ms.
-- **A file that a fork writes outside the case's temporary directory still reaches the reading in order.** In the tree, the next walk finds it as `file-changed-in-tree`, unless it sits in a folder that the walk passes by. Elsewhere, nothing sees it.
+- **A file that a fork writes outside the case's temporary directory still reaches the reading in order.** In the tree, the next walk finds it as `file-changed-in-tree`, unless it sits in a folder that the walk passes by. Elsewhere, only the fingerprint of a stock sees it.
 - **Beside a live child, a file that a fork writes in the directory still reaches the reading in order.** So a wrong test can pass there. Where the child ends at about the first expectation, the outcome can differ between two runs.
 - **A process that is no child of the case, such as a container, loses each file that it holds open in the directory.** So a right test that reads what such a process writes there fails.
 - **A path that the module builds from `tempfile` as the zygote loads it points outside the case's directory.**

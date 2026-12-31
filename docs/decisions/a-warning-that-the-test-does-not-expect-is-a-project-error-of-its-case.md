@@ -39,7 +39,7 @@ No record decides what a warning that no test expects does to its case.
 The person picked it over a run that lets the warning pass, which prints nothing for a `DeprecationWarning`.
 
 - **Every category counts, a `DeprecationWarning` too.** Execution puts the filter `always` first, before the module loads. `PYTHONWARNINGS` and `-W` then change no case. A library's filter does not stay in front of it, as [purba removes the warning filters that a library adds, and refuses each that the test module adds](purba-removes-the-warning-filters-that-a-library-adds-and-refuses-each-that-the-test-module-adds.md#decision-outcome) says.
-- **A warning counts as a fixture builds, in the act, in a reading, and in the undo of a stock.** It also counts inside a `warns` that it does not match.
+- **A warning counts as a fixture builds, in the act, in a reading, and in the undo of a stock.** It also counts inside a `warns` that it does not match. A warning of a fingerprint before or after a reading counts too.
 - **A warning in the call counts too when no line of the test leads to it.** A file that the test leaves open gives such a warning, and so does a thread of the act.
 - **A warning counts when CPython would show it.** A warning that a `catch_warnings(record=True)` takes, or that a replaced `warnings.showwarning` takes, does not count.
 - **A `SyntaxWarning` never counts, and CPython shows it.** CPython warns it as it compiles a source, and an import that finds the module in `__pycache__` compiles nothing.
@@ -64,6 +64,7 @@ The person picked it over a run that lets the warning pass, which prints nothing
 - **A test whose setup gives a library's warning needs a suppression.** When the library no longer warns, the suppression suppresses nothing, and the run fails.
 - **A replaced `warnings.showwarning` hides a warning from the check, and purba does not guard it.**
 - **A warning after the undo of the last stock does not count,** such as a `ResourceWarning` as the process exits.
+- **A warning in a thread that a stock keeps from one fingerprint to the next names the call of the test.**
 - **A warning that a `warns` sends on names the line of the `with`, and not the statement inside it.**
 - **A warning as the module compiles shows only in the text of the load, on stdout, and fails no case.** The `SyntaxWarning` of an invalid escape like `"\d"` is one. [purba hides what a case wrote, unless the case counts against the run, CPython itself wrote in it, or `passed-output` is on](purba-hides-what-a-case-wrote-unless-the-case-counts-against-the-run.md#decision-outcome) says when that text shows.
 - **A `SyntaxWarning` that CPython warns as it compiles shows only on the run that compiles its source.** A test that warns one by `compile()` gets no refusal for it either, and neither does a library that warns one by hand.
@@ -73,6 +74,7 @@ The person picked it over a run that lets the warning pass, which prints nothing
 `mise run test:rust` checks each stage that counts, the line, the join of row 5, and the rank of a raise.
 It checks a suppression, the load, a fork that adds no warning, and a `SyntaxWarning` in each stage of the case.
 `mise run test:wheel` checks the figure, a case of the check, and a `SyntaxWarning` on the installed purba.
+It checks in `tests/stock_reading.bats` that a warning of a fingerprint before or after a reading names the fingerprint.
 
 [Does a warning that the test does not expect fail its case?](https://github.com/kalonji-tools/purba/issues/1603) decided the rule.
 

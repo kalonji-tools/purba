@@ -79,7 +79,9 @@ def test_join(url: Url = use(Server), users: Url = use(Users)) -> None: ...
   ```
 
   [A line of a breach starts with its test, and a replay names its expectation on the row under it](a-line-of-a-breach-starts-with-its-test-and-a-replay-names-its-expectation-on-the-row-under-it.md#decision-outcome) gives the layout.
-- **A fingerprint that raises before or after a [reading](../../CONTEXT.md#reading) is a project error of the case in place of its outcome.** A reading that changed a stock gives the same.
+- **A fingerprint that raises before or after a [reading](../../CONTEXT.md#reading) is a project error of the case in place of its outcome.** Its line is `<file>::<name> project error: <stock>.fingerprint raised <exception>`. The row under it is `before purba read <expectation>` or `after purba read <expectation>`, and the line of the frame follows. The person picked these words after a blind rating, in [README.md L62 at 0c5cdd08](../evidence/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree/reading-lines-rating/README.md).
+
+  purba then takes no fingerprint around a later reading of the case, and starts no later fork and no replay of it. A raise of a signal handler of the test still reaches the test. A reading in which a stock changed gives a project error in place of the outcome too.
 - **Fixtures still undoes each other stock after a raise.**
 - **When the build of a stock raises, fixtures still undoes each stock that the case built before it, and checks each `restore`.** The case is a project error, as for an input that fixtures cannot build. Its line names the stock and the method that raised, as `Late.open raised OSError: down`, and the last line under it names the frame that raised. The person picked these words after a blind rating, in [issuecomment-7733207754.md L3, L15-L16](../evidence/fixtures-undoes-stocks-in-reverse-order-and-a-stocks-method-that-raises-is-a-project-error/fixture-error-rating-resolution/issuecomment-7733207754.md). A stock whose own `open`, `checkpoint`, `sample` or first fingerprint raised gets no undo, since purba holds no value or no mark of it.
 - **A replay gets the same lines, and each names the [expectation](../../CONTEXT.md#expectation) that the replay read.** A raise in a replay's undo, or in a fingerprint after its `restore`, asks for no later replay, as an error of a replay does. The case keeps its outcome, as after the case. A case that got one of the errors above gets no replay.
@@ -135,7 +137,11 @@ That check applies to an undo the rule of [a `KeyboardInterrupt` that no signal 
 It checks that a first interrupt in a `restore` or a `discard` stops that method alone.
 It checks that after a first interrupt in the test's call, a `KeyboardInterrupt` that a `restore` raises itself is a raise of the undo.
 
-[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds the project error of a fingerprint that raises at a reading.
+`mise run test:wheel` checks in `tests/stock_reading.bats` that a fingerprint that raises before or after a reading is a project error in place of the outcome.
+It checks that in a case and in a replay.
+It checks there the row of the expectation, and the frame under it.
+It checks there that a raise of the test's own signal handler in a fingerprint reaches the test.
+
 [A line of a breach starts with its test, and a replay names its expectation on the row under it](a-line-of-a-breach-starts-with-its-test-and-a-replay-names-its-expectation-on-the-row-under-it.md#decision-outcome) gives the lines of a replay.
 
 ## Evidence
