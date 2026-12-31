@@ -665,9 +665,9 @@ impl<'py> Worker<'py> {
     ///
     /// # Errors
     ///
-    /// The load raised, or the watch refused it. An internal error when the
-    /// module caught a panic and the panic hook noted it. A later call names the
-    /// module that did not load.
+    /// A file hides a module, the load raised, or the watch refused the load. An
+    /// internal error when the module caught a panic and the panic hook noted it. A
+    /// later call names the module that did not load.
     fn load(&mut self, module: &Module, starts: impl FnOnce()) -> Result<(), Error> {
         let read = module.path.at(&self.folders.root);
         self.path = Some(read.clone());
@@ -677,15 +677,13 @@ impl<'py> Worker<'py> {
             .watch
             .load(&read, module.suppressing_load_warnings, || {
                 let shown = module.path.as_path();
-                purba_assertion::load_shown(
-                    py,
-                    &read,
-                    shown,
-                    &module.rewrite,
-                    &self.folders.pythonpath,
-                    starts,
-                )
-                .map_err(|err| error(&err))
+                let (root, folders) = (&self.folders.root, &self.folders.pythonpath);
+                let hidden = purba_assertion::hidden(py, &read, root, folders);
+                if let Some(words) = hidden.map_err(|err| error(&err))? {
+                    return Err(Error::project(words));
+                }
+                purba_assertion::load_shown(py, &read, shown, &module.rewrite, folders, starts)
+                    .map_err(|err| unloaded(py, &err, root))
             });
         self.loaded = match step::decide(own, met)? {
             Gives::Own(loaded) => loaded,
@@ -980,6 +978,17 @@ impl<'py> Worker<'py> {
     fn undone(&self) -> purba_fixtures::Undone {
         std::mem::take(&mut self.undone.borrow_mut())
     }
+}
+
+/// The error of a load that raised `err`. Where a folder of `root` holds the module
+/// that the load did not find, the words of that folder follow Python's message.
+fn unloaded(py: Python<'_>, err: &PyErr, root: &Path) -> Error {
+    let raised = error(err);
+    let Some(found) = purba_assertion::missing(py, err, root) else {
+        return raised;
+    };
+    let under = raised.frame().map(str::to_owned);
+    Error::project(format!("{raised}; {found}")).raised_in(under)
 }
 
 /// What the call of `test` gave, which raised `err` or returned, and the text of

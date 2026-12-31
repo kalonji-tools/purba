@@ -1092,7 +1092,8 @@ LINES
 }
 
 @test "a stock left changed blocks no stock of its name in another file of that name" {
-  PYTHONPATH=.:pack run -4 --separate-stderr purba 'same/test_base.py | test_base.py'
+  printf '%s\n' '[tool.purba]' 'pythonpath = ["."]' >pyproject.toml
+  PYTHONPATH=pack run -4 --separate-stderr purba 'same/test_base.py | test_base.py'
 
   local changed='[stock-left-changed] Rows after restore at stocks.py:61'
   diff -u - <(printf '%s\n' "${output}") <<LINES
