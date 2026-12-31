@@ -394,17 +394,19 @@ LINES
   [[ -z "${stderr}" ]]
 }
 
-@test "a module named after a module that is not loaded yet loads" {
+@test "a module named after an installed module that is not loaded yet does not load" {
   cd "${BATS_TEST_TMPDIR:?set by bats}"
   mkdir site
   printf '%s\n' 'x = 1' >site/test_lib.py
   printf '%s\n' 'def test_x():' '    assert 1 == 1' >test_lib.py
 
-  run -0 --separate-stderr env PYTHONPATH="${PWD}/site" purba test_lib.py
+  run -4 --separate-stderr env PYTHONPATH="${PWD}/site" purba test_lib.py
 
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
-test_lib.py::test_x passed
-1 case: 1 passed
+test_lib.py project error: [hides-a-module] test_lib.py hides the installed module test_lib
+test_lib.py::test_x blocked: test_lib.py did not load
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]]
 }

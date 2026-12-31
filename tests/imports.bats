@@ -5,10 +5,14 @@
 #   the decision:  docs/decisions/a-test-names-a-module-beside-it-only-by-its-import-line.md
 #   the decision:
 # docs/decisions/a-folder-of-pythonpath-that-does-not-exist-is-a-project-error.md
+#   the decision:  docs/decisions/purba-refuses-a-file-that-hides-another-module.md
+#   the decision:
+# docs/decisions/purba-says-where-it-finds-a-module-that-a-test-fails-to-import.md
 #
 # What a test module can import: the modules of its base folder, of its package
-# and of the folders of `pythonpath` under `[tool.purba]`. Each test builds its
-# project in its own folder.
+# and of the folders of `pythonpath` under `[tool.purba]`. A file there that hides
+# another module stops the load, and a missing module names the folder to add. Each
+# test builds its project in its own folder.
 #
 # bash 3.2 on macOS fails a test at a `[[ ]]` only on its last line, so `run -N`
 # checks each exit code, and `|| false` ends each other check.
@@ -67,6 +71,33 @@ passing() {
 printed() {
   diff -u <(printf '%s\n' "$@") <(printf '%s\n' "${output}") || return 1
   [[ -z "${stderr}" ]]
+}
+
+# Writes the installed module `$1`, which Python finds before purba adds a folder.
+installed() {
+  helper "../site/$1"
+  export PYTHONPATH="${BATS_TEST_TMPDIR}/site"
+}
+
+# Whether the load of the module `$1`, which holds one test, printed the error `$2`.
+failed() {
+  printed "$1 project error: $2" "$1::test_one blocked: $1 did not load" \
+    '1 case: 1 blocked; 1 project error' \
+    'rerun 1 blocked: purba @.purba/failed.q --random-seed 81' \
+    '--random-seed 81 repeats any random values of this run'
+}
+
+# Whether purba refused the module `$1`, and printed the words `$2` for the files that
+# hide a module. No code of `$1` ran, so purba prints no seed.
+refused() {
+  printed "$1 project error: [hides-a-module] $2" "$1::test_one blocked: $1 did not load" \
+    '1 case: 1 blocked; 1 project error' 'rerun 1 blocked: purba @.purba/failed.q'
+}
+
+# Whether the module `$1` lacks the module `$2`, and its line says to add the folder `$3`.
+lacks() {
+  local found="ModuleNotFoundError: No module named '$2'; found $2 in $3"
+  failed "$1" "${found}: add \"$3\" to pythonpath under [tool.purba] of pyproject.toml"
 }
 
 @test "a test imports a module beside it" {
@@ -316,10 +347,11 @@ PY
   [[ "$(<../loads)" == $'load\nload\nload' ]]
 }
 
-# The child imports the test module by its name. `PYTHONPATH` holds another module
-# of that name, which writes something else. The test stops the process that
+# The child imports the test module by its name. A folder of `pythonpath` holds another
+# module of that name, which writes something else. The test stops the process that
 # `multiprocessing` starts beside the child, since a test leaves none alive.
 @test "a spawn child runs the test module, and not another file of that name" {
+  settings 'pythonpath = ["other"]'
   file other/test_a.py <<<$'def work(path: str) -> None:\n    open(path, "w").write("other")'
   file tests/test_a.py <<'PY'
 import multiprocessing
@@ -342,7 +374,7 @@ def test_spawn() -> None:
     assert got == "own"
 PY
 
-  PYTHONPATH="${PWD}/other" run -0 --separate-stderr purba tests
+  run -0 --separate-stderr purba tests
 
   printed 'tests/test_a.py::test_spawn passed' \
     '    ⚠ line 16 reads the private name _resource_tracker' \
@@ -543,8 +575,10 @@ PY
 
   run -4 --separate-stderr purba
 
+  local found="ModuleNotFoundError: No module named 'helper'; found helper in one"
+  found+=': add "one" to pythonpath under [tool.purba] of pyproject.toml'
   printed 'one/test_a.py::test_one passed' \
-    "two/test_b.py project error: ModuleNotFoundError: No module named 'helper'" \
+    "two/test_b.py project error: ${found}" \
     'two/test_b.py::test_one blocked: two/test_b.py did not load' \
     '2 cases: 1 passed, 1 blocked; 1 project error' \
     'rerun 1 blocked: purba @.purba/failed.q --random-seed 81' \
@@ -609,4 +643,590 @@ PY
   run -0 --separate-stderr purba
 
   printed 'tests/test_a.py::test_one passed' '1 case: 1 passed'
+}
+
+@test "a file that hides a standard module stops the load, and the line says to rename it" {
+  helper tests/calendar.py
+  file tests/test_a.py <<'PY'
+import http.cookiejar
+
+
+def test_one() -> None:
+    got = http.cookiejar.time2isoz(0)
+    assert got == "1970-01-01 00:00:00Z"
+PY
+
+  run -4 --separate-stderr purba
+
+  refused tests/test_a.py \
+    'tests/calendar.py hides the standard module calendar: rename tests/calendar.py'
+}
+
+@test "a package that hides a standard module stops the load, and the line names its folder" {
+  package tests/email
+  passing tests/test_a.py
+
+  run -4 --separate-stderr purba
+
+  refused tests/test_a.py 'tests/email hides the standard module email: rename tests/email'
+}
+
+@test "one line names each file that hides a module, in the order of the module names" {
+  helper tests/token.py
+  helper tests/ast.py
+  helper tests/inspect.py
+  passing tests/test_a.py
+
+  run -4 --separate-stderr purba
+
+  local each='tests/ast.py hides the standard module ast: rename tests/ast.py'
+  each+='; tests/inspect.py hides the standard module inspect: rename tests/inspect.py'
+  each+='; tests/token.py hides the standard module token: rename tests/token.py'
+  refused tests/test_a.py "${each}"
+}
+
+# No test imports the file. The last module has another base folder.
+@test "a file that hides a module stops each test module of its folder, and no other" {
+  helper tests/calendar.py
+  passing tests/test_a.py
+  passing tests/test_b.py
+  passing other/test_c.py
+
+  run -4 --separate-stderr purba
+
+  local line='[hides-a-module] tests/calendar.py hides the standard module calendar'
+  line+=': rename tests/calendar.py'
+  printed 'other/test_c.py::test_one passed' \
+    "tests/test_a.py project error: ${line}" \
+    'tests/test_a.py::test_one blocked: tests/test_a.py did not load' \
+    "tests/test_b.py project error: ${line}" \
+    'tests/test_b.py::test_one blocked: tests/test_b.py did not load' \
+    '3 cases: 1 passed, 2 blocked; 2 project errors' \
+    'rerun 2 blocked: purba @.purba/failed.q --random-seed 81' \
+    '--random-seed 81 repeats any random values of this run'
+}
+
+@test "a file in a folder of pythonpath that hides a standard module stops each test module" {
+  settings 'pythonpath = ["src"]'
+  helper src/json.py
+  passing tests/test_a.py
+  passing other/test_b.py
+
+  run -4 --separate-stderr purba
+
+  local line='[hides-a-module] src/json.py hides the standard module json: rename src/json.py'
+  printed "other/test_b.py project error: ${line}" \
+    'other/test_b.py::test_one blocked: other/test_b.py did not load' \
+    "tests/test_a.py project error: ${line}" \
+    'tests/test_a.py::test_one blocked: tests/test_a.py did not load' \
+    '2 cases: 2 blocked; 2 project errors' \
+    'rerun 2 blocked: purba @.purba/failed.q'
+}
+
+@test "a package that hides an installed module stops the load" {
+  installed shop/cart.py
+  package tests/shop
+  importing tests/shop/test_a.py 'from shop.cart import value'
+
+  run -4 --separate-stderr purba
+
+  refused tests/shop/test_a.py 'tests/shop hides the installed module shop'
+}
+
+# The installed `google` is a namespace package: it holds no `__init__.py`.
+@test "a package that hides an installed folder with no __init__.py stops the load" {
+  installed google/protobuf.py
+  package tests/google
+  passing tests/test_a.py
+
+  run -4 --separate-stderr purba
+
+  refused tests/test_a.py 'tests/google hides the installed module google'
+}
+
+@test "a package tests stops the load when an installed package is named tests too" {
+  installed tests/__init__.py
+  package tests
+  passing tests/test_a.py
+
+  run -4 --separate-stderr purba
+
+  refused tests/test_a.py 'tests hides the installed module tests'
+}
+
+# The root holds `__init__.py`, so the base folder is the folder above the root.
+@test "a file above the root that hides a module is named by its whole path" {
+  package .
+  helper ../json.py
+  passing test_a.py
+
+  run -4 --separate-stderr purba
+
+  local above
+  above=$(cd .. && pwd -P)
+  refused test_a.py "${above}/json.py hides the standard module json: rename ${above}/json.py"
+}
+
+@test "a refused module runs no code, so it starts no thread" {
+  helper tests/calendar.py
+  file tests/test_a.py <<'PY'
+import threading
+from pathlib import Path
+
+Path("../ran.txt").write_text("ran")
+threading.Thread(target=threading.Event().wait, args=(0.3,)).start()
+
+
+def test_one() -> None:
+    got = 1
+    assert got == 1
+PY
+
+  run -4 --separate-stderr purba
+
+  refused tests/test_a.py \
+    'tests/calendar.py hides the standard module calendar: rename tests/calendar.py'
+  [[ ! -e ../ran.txt ]]
+}
+
+# Python finds `sys`, `time` and `os` before it looks in a folder.
+@test "a file named as a built-in or a frozen module hides nothing" {
+  helper tests/sys.py
+  helper tests/time.py
+  helper tests/os.py
+  passing tests/test_a.py
+
+  run -0 --separate-stderr purba
+
+  printed 'tests/test_a.py::test_one passed' '1 case: 1 passed'
+}
+
+@test "a folder with no __init__.py, a file in a package and one that is no module hide nothing" {
+  helper tests/email/data.py
+  package tests/unit
+  helper tests/unit/calendar.py
+  file tests/json.txt <<<'{}'
+  passing tests/test_a.py
+
+  run -0 --separate-stderr purba
+
+  printed 'tests/test_a.py::test_one passed' '1 case: 1 passed'
+}
+
+@test "a module that Python finds through a link to the same file is not hidden" {
+  settings 'pythonpath = ["src"]'
+  helper code/shop.py
+  ln -s code src
+  ln -s project/code ../site
+  export PYTHONPATH="${BATS_TEST_TMPDIR}/site"
+  importing tests/test_a.py 'from shop import value'
+
+  run -0 --separate-stderr purba
+
+  printed 'tests/test_a.py::test_one passed' '1 case: 1 passed'
+}
+
+# Some builds of Python ship a package `test`, so purba spares the name on each build.
+@test "test.py and a package test hide nothing, also when Python's path holds a package test" {
+  settings 'test-files = ["test.py", "test_*.py"]'
+  installed test/__init__.py
+  passing one/test.py
+  package test
+  passing test/test_a.py
+
+  run -0 --separate-stderr purba
+
+  printed 'one/test.py::test_one passed' 'test/test_a.py::test_one passed' '2 cases: 2 passed'
+}
+
+# An import of `__main__` gives the running program, and no file of that name.
+@test "a __main__.py hides nothing, also when Python's path holds one" {
+  installed __main__.py
+  helper tests/__main__.py
+  passing tests/test_a.py
+
+  run -0 --separate-stderr purba
+
+  printed 'tests/test_a.py::test_one passed' '1 case: 1 passed'
+}
+
+@test "a missing module that sits in a folder of the root names the folder to add" {
+  package src/shop
+  helper src/shop/__init__.py
+  importing tests/test_a.py 'from shop import value'
+
+  run -4 --separate-stderr purba
+
+  lacks tests/test_a.py shop src
+}
+
+@test "a missing module that sits in the root names the root as a dot" {
+  helper shop.py
+  importing tests/test_a.py 'from shop import value'
+
+  run -4 --separate-stderr purba
+
+  lacks tests/test_a.py shop .
+}
+
+@test "a missing module three folders down names the whole path from the root" {
+  helper packages/shop/src/shop/__init__.py
+  importing tests/test_a.py 'from shop import value'
+
+  run -4 --separate-stderr purba
+
+  lacks tests/test_a.py shop packages/shop/src
+}
+
+# `build/lib` comes first by name, and `src` is nearer to the root.
+@test "the folder nearest to the root wins, and then the first by name" {
+  helper build/lib/shop.py
+  helper src/shop.py
+  helper zoo/shop.py
+  importing tests/test_a.py 'from shop import value'
+
+  run -4 --separate-stderr purba
+
+  lacks tests/test_a.py shop src
+}
+
+@test "a module that a helper or an __init__.py does not find names the folder too" {
+  helper src/shop.py
+  file one/helper.py <<<'from shop import value'
+  importing one/test_a.py 'from helper import value'
+  file two/__init__.py <<<'from shop import value'
+  passing two/test_b.py
+
+  run -4 --separate-stderr purba
+
+  local found="ModuleNotFoundError: No module named 'shop'; found shop in src"
+  found+=': add "src" to pythonpath under [tool.purba] of pyproject.toml'
+  printed "one/test_a.py project error: ${found}" \
+    'one/test_a.py::test_one blocked: one/test_a.py did not load' \
+    "two/test_b.py project error: ${found}" \
+    'two/test_b.py::test_one blocked: two/test_b.py did not load' \
+    '2 cases: 2 blocked; 2 project errors' \
+    'rerun 2 blocked: purba @.purba/failed.q --random-seed 81' \
+    '--random-seed 81 repeats any random values of this run'
+}
+
+@test "a note of the error stays under the line that names the folder" {
+  helper src/shop.py
+  file tests/test_a.py <<'PY'
+try:
+    import shop
+except ImportError as error:
+    error.add_note("a note")
+    raise
+
+
+def test_one() -> None:
+    got = 1
+    assert got == 1
+PY
+
+  run -4 --separate-stderr purba
+
+  local found="ModuleNotFoundError: No module named 'shop'; found shop in src"
+  found+=': add "src" to pythonpath under [tool.purba] of pyproject.toml'
+  printed "tests/test_a.py project error: ${found}" '    a note' \
+    'tests/test_a.py::test_one blocked: tests/test_a.py did not load' \
+    '1 case: 1 blocked; 1 project error' \
+    'rerun 1 blocked: purba @.purba/failed.q --random-seed 81' \
+    '--random-seed 81 repeats any random values of this run'
+}
+
+@test "a missing module that sits nowhere in the root gets Python's line alone" {
+  importing tests/test_a.py 'from shop import value'
+
+  run -4 --separate-stderr purba
+
+  failed tests/test_a.py "ModuleNotFoundError: No module named 'shop'"
+}
+
+# `yaml.py` of the package `shop` is `shop.yaml`, so the search does not enter a package.
+@test "a missing module that sits inside a package gets Python's line alone" {
+  package src/shop
+  helper src/shop/yaml.py
+  importing tests/test_a.py 'from yaml import value'
+
+  run -4 --separate-stderr purba
+
+  failed tests/test_a.py "ModuleNotFoundError: No module named 'yaml'"
+}
+
+@test "purba looks for no module in a virtual environment, node_modules or a dotted folder" {
+  helper env/lib/shop.py
+  file env/pyvenv.cfg </dev/null
+  helper node_modules/shop.py
+  helper .tox/shop.py
+  importing tests/test_a.py 'from shop import value'
+
+  run -4 --separate-stderr purba
+
+  failed tests/test_a.py "ModuleNotFoundError: No module named 'shop'"
+}
+
+@test "a missing module that is a folder with no __init__.py gets Python's line alone" {
+  helper src/shop/cart.py
+  importing tests/test_a.py 'from shop.cart import value'
+
+  run -4 --separate-stderr purba
+
+  failed tests/test_a.py "ModuleNotFoundError: No module named 'shop'"
+}
+
+@test "a module that a package lacks gets Python's line alone" {
+  settings 'pythonpath = ["src"]'
+  package src/shop
+  importing tests/test_a.py 'from shop.cart import value'
+
+  run -4 --separate-stderr purba
+
+  failed tests/test_a.py "ModuleNotFoundError: No module named 'shop.cart'"
+}
+
+@test "a ModuleNotFoundError that the module raises with no name gets its own words alone" {
+  file tests/test_a.py <<'PY'
+raise ModuleNotFoundError("own words")
+
+
+def test_one() -> None:
+    got = 1
+    assert got == 1
+PY
+
+  run -4 --separate-stderr purba
+
+  failed tests/test_a.py 'ModuleNotFoundError: own words'
+}
+
+# Python raises a subclass of `ModuleNotFoundError`, and looked for no module.
+@test "a distribution with no metadata gets Python's line alone" {
+  package src/shop
+  file tests/test_a.py <<'PY'
+from importlib.metadata import version
+
+VERSION = version("shop")
+
+
+def test_one() -> None:
+    got = 1
+    assert got == 1
+PY
+
+  run -4 --separate-stderr purba
+
+  failed tests/test_a.py 'PackageNotFoundError: No package metadata was found for shop'
+}
+
+@test "a module that catches the error of a missing module loads" {
+  helper src/shop.py
+  file tests/test_a.py <<'PY'
+try:
+    import shop
+except ImportError:
+    shop = None
+
+
+def test_one() -> None:
+    got = 1
+    assert got == 1
+PY
+
+  run -0 --separate-stderr purba
+
+  printed 'tests/test_a.py::test_one passed' '1 case: 1 passed'
+}
+
+@test "a missing module in the body of a test gets Python's line alone" {
+  helper src/shop.py
+  file tests/test_a.py <<'PY'
+def test_one() -> None:
+    from shop import value
+
+    got = value()
+    assert got == 1
+PY
+
+  run -4 --separate-stderr purba
+
+  printed "tests/test_a.py::test_one raised: ModuleNotFoundError: No module named 'shop'" \
+    '1 case: 1 raised' \
+    'rerun 1 raised: purba @.purba/failed.q --random-seed 81' \
+    '--random-seed 81 repeats any random values of this run'
+}
+
+# The root is the package, so no path from the root names it.
+@test "a root that is a package and hides an installed module is named by its whole path" {
+  installed project/__init__.py
+  package .
+  passing test_a.py
+
+  run -4 --separate-stderr purba
+
+  local root
+  root=$(pwd -P)
+  refused test_a.py "${root} hides the installed module project"
+}
+
+# An import skips a finder with no `find_spec`, and gives that of any other finder three values.
+@test "a finder on sys.meta_path that an import can use stops no load" {
+  file ../site/sitecustomize.py <<'PY'
+import sys
+
+
+class Old:
+    pass
+
+
+class Three:
+    def find_spec(self, name, path, target):
+        return None
+
+
+sys.meta_path += [Old(), Three()]
+PY
+  passing tests/test_a.py
+
+  PYTHONPATH="${BATS_TEST_TMPDIR}/site" run -0 --separate-stderr purba
+
+  printed 'tests/test_a.py::test_one passed' '1 case: 1 passed'
+}
+
+# An install can link each package into the folder of its namespace package.
+@test "a package that hides an installed folder of links stops the load" {
+  package ../code
+  mkdir -p ../site/google
+  ln -s ../../code ../site/google/protobuf
+  package tests/google
+  passing tests/test_a.py
+
+  PYTHONPATH="${BATS_TEST_TMPDIR}/site" run -4 --separate-stderr purba
+
+  refused tests/test_a.py 'tests/google hides the installed module google'
+}
+
+# The two links make loops, and purba ends.
+@test "a file hides nothing when the installed folder of its name holds no module" {
+  file ../site/data/rows.csv <<<'1,2'
+  ln -s . ../site/data/one
+  ln -s . ../site/data/two
+  helper tests/data.py
+  importing tests/test_a.py 'from data import value'
+
+  PYTHONPATH="${BATS_TEST_TMPDIR}/site" run -0 --separate-stderr purba
+
+  printed 'tests/test_a.py::test_one passed' '1 case: 1 passed'
+}
+
+# The `shop` in `tests` holds no `__init__.py`, so Python finds a bare folder there. The
+# package `shop` in `src` holds no `absent`.
+@test "a missing submodule names the folder to add, when its package is a bare folder to Python" {
+  package src/shop src/shop/sub
+  helper src/shop/sub/cart.py
+  passing tests/shop/sub/test_cart.py
+  importing tests/test_a.py 'from shop.sub.cart import value'
+  importing tests/test_b.py 'from shop.absent import value'
+
+  run -4 --separate-stderr purba 'tests/test_a.py | tests/test_b.py'
+
+  local found="ModuleNotFoundError: No module named 'shop.sub.cart'; found shop.sub.cart in src"
+  found+=': add "src" to pythonpath under [tool.purba] of pyproject.toml'
+  printed "tests/test_a.py project error: ${found}" \
+    'tests/test_a.py::test_one blocked: tests/test_a.py did not load' \
+    "tests/test_b.py project error: ModuleNotFoundError: No module named 'shop.absent'" \
+    'tests/test_b.py::test_one blocked: tests/test_b.py did not load' \
+    '2 cases: 2 blocked; 2 project errors' \
+    'rerun 2 blocked: purba @.purba/failed.q --random-seed 81' \
+    '--random-seed 81 repeats any random values of this run'
+}
+
+# purba loads `random` before it loads a test module.
+@test "a file that hides a standard module that purba uses stops the load" {
+  helper tests/random.py
+  passing tests/test_a.py
+
+  run -4 --separate-stderr purba
+
+  refused tests/test_a.py \
+    'tests/random.py hides the standard module random: rename tests/random.py'
+}
+
+@test "a package in the last folder of pythonpath that hides an installed copy stops the load" {
+  settings 'pythonpath = ["lib", "src"]'
+  mkdir lib
+  helper src/shop/__init__.py
+  installed shop/__init__.py
+  importing tests/test_a.py 'from shop import value'
+
+  run -4 --separate-stderr purba
+
+  refused tests/test_a.py 'src/shop hides the installed module shop'
+}
+
+# An editable install can put a finder on `sys.meta_path`, and no folder on `sys.path`.
+@test "a file that hides a module of an editable install stops the load" {
+  helper ../code/shop.py
+  file ../site/sitecustomize.py <<PY
+import sys
+from importlib.util import spec_from_file_location
+
+
+class Editable:
+    def find_spec(self, name, path=None, target=None):
+        if name == "shop":
+            return spec_from_file_location(name, "${BATS_TEST_TMPDIR}/code/shop.py")
+
+
+sys.meta_path.append(Editable())
+PY
+  helper tests/shop.py
+  passing tests/test_a.py
+
+  PYTHONPATH="${BATS_TEST_TMPDIR}/site" run -4 --separate-stderr purba
+
+  refused tests/test_a.py 'tests/shop.py hides the installed module shop'
+}
+
+@test "purba started in a folder of the root names each path from the root" {
+  helper src/shop.py
+  helper one/json.py
+  passing one/test_a.py
+  importing two/test_b.py 'from shop import value'
+  cd one
+
+  run -4 --separate-stderr purba
+
+  local found="ModuleNotFoundError: No module named 'shop'; found shop in src"
+  found+=': add "src" to pythonpath under [tool.purba] of pyproject.toml'
+  local hides='[hides-a-module] one/json.py hides the standard module json: rename one/json.py'
+  printed "one/test_a.py project error: ${hides}" \
+    'one/test_a.py::test_one blocked: one/test_a.py did not load' \
+    "two/test_b.py project error: ${found}" \
+    'two/test_b.py::test_one blocked: two/test_b.py did not load' \
+    '2 cases: 2 blocked; 2 project errors' \
+    'rerun 2 blocked: purba @.purba/failed.q --random-seed 81' \
+    '--random-seed 81 repeats any random values of this run'
+}
+
+@test "a file beside its stub, in a base folder that pythonpath lists too, is named once" {
+  settings 'pythonpath = ["tests"]'
+  helper tests/json.py
+  file tests/json.pyi </dev/null
+  passing tests/test_a.py
+
+  run -4 --separate-stderr purba
+
+  refused tests/test_a.py 'tests/json.py hides the standard module json: rename tests/json.py'
+}
+
+@test "the search for a missing module follows no link, so it ends also when links make a loop" {
+  ln -s . one
+  ln -s . two
+  importing tests/test_a.py 'from shop import value'
+
+  run -4 --separate-stderr purba
+
+  failed tests/test_a.py "ModuleNotFoundError: No module named 'shop'"
 }

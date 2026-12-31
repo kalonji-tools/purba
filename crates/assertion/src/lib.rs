@@ -8,6 +8,7 @@
 //! hooks and its `with`s. Each item of every other `with` goes through a hook,
 //! so that the case sees a raises or a warns that a helper enters.
 
+mod finder;
 mod folders;
 mod frame;
 mod hooks;
@@ -16,6 +17,7 @@ mod load;
 mod readers;
 mod rewrite;
 
+pub use finder::{hidden, missing};
 pub use folders::{PYTHONPATH, folders};
 pub use hooks::{Readings, Swallowed, Unread};
 pub use load::{Loaded, LoadedTest, Watched, load, load_shown};
