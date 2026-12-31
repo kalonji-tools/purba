@@ -1,0 +1,5 @@
+ms of each of five runs, then the median
+test_slow before: 1202 1165 1088 1089 1094, median 1094
+test_slow after: 4189 4158 4094 4085 4082, median 4094
+test_quick before: 1665 1695 1666 1949 1859, median 1695
+test_quick after: 1685 1662 1907 1985 1983, median 1907

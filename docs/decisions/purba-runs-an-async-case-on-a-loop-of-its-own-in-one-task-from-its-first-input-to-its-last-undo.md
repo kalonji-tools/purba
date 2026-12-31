@@ -55,7 +55,6 @@ No title on `main` says which loop and which task run an async test, an async fi
 One loop for each case gave the same screen at each number of cases side by side that the prototype ran.
 Only one task for all calls of a case passed the tests of a future, a `ContextVar` and the same task.
 No build lands on today's execution.
-The build waits until a replay runs to the end of its test.
 
 - **The first call of the case opens the loop.** The loop closes after the last undo and the check of the tasks that the case left. A task that does not end after the check cancels it keeps the loop open until the case's process exits, as [purba cancels and names each task that an async case leaves, and the case keeps its outcome](purba-cancels-and-names-each-task-that-an-async-case-leaves-and-the-case-keeps-its-outcome.md#decision-outcome) says. A loop that the zygote holds goes through a fork with its pending task.
 - **The task runs each call of the case: each async input, each method of a stock, the test and each undo.** So the value of an async fixture stays on the loop and in the task of its test.
@@ -63,7 +62,7 @@ The build waits until a replay runs to the end of its test.
 - **The inputs build in the order of the test's parameters, inside the task.** [Fixtures undoes stocks in reverse order](fixtures-undoes-stocks-in-reverse-order-and-a-stocks-method-that-raises-is-a-project-error.md#decision-outcome) asks for that order. A sync fixture there sees the test's running loop.
 - **At a first interrupt and at the time limit, purba cancels the test's task.** At the time limit, it also raises in a task that holds the loop. When a stop lands between two calls, no later input starts, and the test does not start. Each undo still runs. A cancel gives each test the same outcome in each run.
 - **The zygote compiles purba's module of the task before it forks.** So no case compiles it again.
-- **purba refuses no async stock in a replay.** Under [A replay runs to the end of its test and undoes each stock](a-replay-runs-to-the-end-of-its-test-and-undoes-each-stock-and-what-it-leaves-is-a-breach-of-its-case.md#decision-outcome), a replay then awaits the async undo of a stock in the test's task (a judgement). The build waits for [A replay runs to the end of its test](https://github.com/kalonji-tools/purba/issues/1791).
+- **purba refuses no async stock in a replay.** Under [A replay runs to the end of its test and undoes each stock](a-replay-runs-to-the-end-of-its-test-and-undoes-each-stock-and-what-it-leaves-is-a-breach-of-its-case.md#decision-outcome), a replay then awaits the async undo of a stock in the test's task (a judgement).
 - **`second-path` holds each coroutine that the test runs: one that it awaits, one under `asyncio.run`, and one in a task that it creates.** A walk past the frames of asyncio alone still misses such a task.
 - **The loop is asyncio's, and purba reads no setting for it.** A test that needs uvloop or trio runs its own loop in a sync test. [purba's public surface starts empty and has no plugin API, L46 at `ed8820ae`](https://github.com/kalonji-tools/purba/blob/ed8820ae/docs/decisions/purbas-public-surface-starts-empty-and-has-no-plugin-api.md?plain=1#L46) says that purba never loads a plugin.
 - **In an async test, a sync fixture may name an async fixture.** The task builds the inputs of a fixture before the fixture.
@@ -96,7 +95,6 @@ tests/cashews/test_add_prefix.py::test_no_ping project error: RawBackend.sample 
 No command checks it yet.
 [Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) puts it in the module `worker` of execution.
 [Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds it.
-[A replay runs to the end of its test](https://github.com/kalonji-tools/purba/issues/1791) comes before the build.
 [purba cancels and names each task that an async case leaves, and the case keeps its outcome](purba-cancels-and-names-each-task-that-an-async-case-leaves-and-the-case-keeps-its-outcome.md#decision-outcome) holds what purba does with a task that the test leaves pending.
 [At its time limit, purba asks a case to stop, and kills it 10 s later](at-its-time-limit-purba-asks-a-case-to-stop-and-kills-it-10-s-later.md#decision-outcome) holds the lines of a stop at the limit, and which undo runs then.
 

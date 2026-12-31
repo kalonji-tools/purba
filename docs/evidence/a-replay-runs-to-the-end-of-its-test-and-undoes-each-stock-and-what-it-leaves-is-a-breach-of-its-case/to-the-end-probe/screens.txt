@@ -1,0 +1,21 @@
+$ purba test_queue.py
+purba: interrupt: SIGINT; a second interrupt exits at once
+test_queue.py::test_reads_what_a_thread_puts interrupted
+1 case: 1 interrupted
+rerun: purba test_queue.py --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 130
+
+$ purba test_raise.py
+test_raise.py::test_each_request_is_made passed
+1 case: 1 passed
+exit 0
+raises: never requested: ['/a']
+
+$ purba test_exit.py
+test_exit.py::test_only_a_replay_ends_itself project error: [readings-differ] assert read.append(2) is None holds after the expectations before it, and raises when read alone
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 4
+

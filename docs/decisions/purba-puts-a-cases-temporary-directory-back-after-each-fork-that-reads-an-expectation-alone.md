@@ -40,7 +40,7 @@ Each case gets a temporary directory of its own, as [purba checks a stock's undo
 - **A put-back that fails is a project error with no name.** The record of a suppression keeps that for a test that purba cannot call, or a case that it cannot build.
 - **`[temporary-directory-not-put-back] purba cannot put the case's temporary directory back after it read <expectation> alone: <path>: <why>`.** The line says what purba could not do, and not what changed the directory.
 - **`[reading-not-undone] purba read <expectation> alone, and cannot undo what that did to <path> in the case's temporary directory: <why>; change it in the act`.** All three raters found that the name tells little without its sentence.
-- **A case with a live child reads each later expectation by replay.** [A replay does not run to the end of its test yet](a-replay-runs-to-the-end-of-its-test-and-undoes-each-stock-and-what-it-leaves-is-a-breach-of-its-case.md#confirmation). So a child that a `with` of the test would end outlives the run, and holds its port.
+- **A case with a live child reads each later expectation by replay.** Each replay runs the act again, so it starts the child again.
 - **Execution empties the directory and unlocks no folder.** A case whose `with` locks a folder and unlocks it at its end then gets no outcome.
 
 ## Decision Outcome
