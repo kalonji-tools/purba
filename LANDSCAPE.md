@@ -72,7 +72,7 @@ flowchart TD
   command -- "the outcomes" --> reporting
   command -- "a module" --> parsing
   command -- "a rewrite" --> assertion
-  command -- "each module with its selected tests, the seed of the run, each test's outcome, whether code of a module ran, and whether an interrupt was kept" --> execution
+  command -- "each module with its selected tests, the folders of pythonpath, the seed of the run, each test's outcome, whether code of a module ran, and whether an interrupt was kept" --> execution
   selection -- "an AST" --> parsing
   selection -- "the text of a query, and the aliases" --> query
   selection -- "the name of each piece, and of its module" --> kit

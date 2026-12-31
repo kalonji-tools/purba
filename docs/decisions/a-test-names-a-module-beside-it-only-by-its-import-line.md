@@ -21,7 +21,6 @@ A tester could also name that module in a second place.
 
 **A test names a module beside it only by its `import` line.**
 The `import` line names each module once.
-No build lands on today's execution.
 
 **Downside:**
 
@@ -29,9 +28,8 @@ No build lands on today's execution.
 
 ## Confirmation
 
-No command checks it yet.
+`mise run test:wheel` checks in `tests/imports.bats` that an unimported module beside a test never runs.
 [Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) gives the folders on `sys.path` to assertion.
-[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds what this record decides.
 
 [How does a test module import a module beside it, or the package it belongs to?](https://github.com/kalonji-tools/purba/issues/637) decided this record.
 

@@ -75,7 +75,7 @@ A tester then gets the same values again from the command on the screen.
   ```
 
   The command repeats each flag that the tester typed. A second interrupt prints the two lines too.
-- **A seed prints only where code of a test module ran.** A run that purba refuses, or in which no module parses and compiles, prints no seed and no typed command. The same holds for a run that an interrupt stops before the code of a module starts. A run whose module raises as it loads prints the seed. A run that passes prints none, and so does a run that skipped each case.
+- **A seed prints only where code of a test module ran.** The `__init__.py` of a package around the module counts as its code, from the start of the import. A run that purba refuses, or in which no module parses and compiles, prints no seed and no typed command. The same holds for a run that an interrupt stops before the code of a module starts. A run whose module raises as it loads prints the seed. A run that passes prints none, and so does a run that skipped each case.
 - **A wrong seed is an error, and its line says what to write:**
 
   ```text
@@ -98,6 +98,7 @@ A tester then gets the same values again from the command on the screen.
 ## Confirmation
 
 In `tests/seed.bats`, `mise run test:wheel` checks the seed, its two lines and each error. In `tests/interrupt.bats`, it checks the two lines after a first interrupt.
+In `tests/imports.bats`, it checks the seed of a run whose `__init__.py` raises.
 `mise run test:rust` checks the flag, and that it beats the variable, in `crates/config/tests/command_line.rs`.
 
 No command checks that purba refuses a `random-seed` in the user's file or in the system's file, because purba reads neither file yet.
