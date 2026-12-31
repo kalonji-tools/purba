@@ -428,12 +428,12 @@ pub fn waiting<R: Send>(py: Python<'_>, work: impl FnOnce() -> R + Send) -> R {
 }
 
 /// Forks as [`fork_unfollowed`] does, but through the `os.fork` of a debugger,
-/// if one follows, so that it attaches to the child. The child waits until the debugger
-/// returned in this process. When it raised here, the child ends, and runs nothing.
+/// if one follows, so that it attaches to the child. When it raises after it forked, the
+/// child goes on with no debugger.
 ///
 /// # Errors
 ///
-/// The operating system refused the fork, or the debugger raised in this process.
+/// The operating system refused the fork, or the debugger raised before it forked.
 fn fork_followed(
     py: Python<'_>,
     role: Role,
@@ -442,7 +442,6 @@ fn fork_followed(
     let Some(following) = following(py) else {
         return fork_unfollowed(py, role, forking);
     };
-    let (mut hears, mut says) = io::pipe()?;
     let (mut learns, mut tells) = io::pipe()?;
     let parent = pid();
     flush(py);
@@ -453,26 +452,16 @@ fn fork_followed(
     // A debugger that cannot attach raises in the child too, so what it gave
     // does not say which side this is.
     if pid() != parent {
-        drop((says, learns));
         drop(tells.write_all(&pid().to_ne_bytes()));
-        drop(tells);
-        let mut byte = [0];
-        // The pipe ends with no byte when the parent died, and then the child goes on.
-        if py.detach(|| hears.read_exact(&mut byte)).is_ok() && byte == [0] {
-            // SAFETY: `_exit` takes any code, and ends the process.
-            unsafe { libc::_exit(0) }
-        }
         return Ok(None);
     }
-    // The debugger can have forked a process of its own, which holds the pipe open. So
-    // the byte says it, and not the end of the pipe.
-    drop(says.write_all(&[u8::from(forked.is_ok())]));
     drop(tells);
     let mut own = [0; 4];
     match forked {
-        // The debugger gave no pid, so the child tells its own. The pipe ends when the
-        // debugger forked nothing.
-        Ok(0) if py.detach(|| learns.read_exact(&mut own)).is_ok() => {
+        Ok(child) if child != 0 => Ok(Some(child)),
+        // The debugger raised, or gave no pid, so the child tells its own. The pipe ends
+        // with no pid when the debugger forked nothing.
+        _ if py.detach(|| learns.read_exact(&mut own)).is_ok() => {
             Ok(Some(libc::pid_t::from_ne_bytes(own)))
         }
         forked => forked.map(Some).map_err(io::Error::other),

@@ -1,0 +1,25 @@
+test                                           exit -9; gone after 0.15 s; stock clean
+test, a debugger follows                       exit -9; gone after 0.15 s; stock clean
+test blocks SIGTERM                            exit -9; gone after 10.09 s; stock dirty
+load                                           exit -9; gone after 0.16 s
+load's atexit                                  exit -9; gone after 0.17 s; `atexit` ran
+test's atexit                                  exit -9; gone after 0.16 s; `atexit` ran
+reader                                         exit -9; gone after 0.21 s; stock clean
+replay                                         exit -9; gone after 0.40 s; stock clean
+each test loads                                exit -9; gone after 0.16 s; stock clean
+fork hook                                      exit -9; gone after 3.11 s; `ended` ran
+fork hook, a debugger follows                  exit -9; gone after 3.11 s; `ended` ran
+fork hook, two SIGTERM                         exit -15; gone after 0.43 s
+fork hook, two SIGTERM, a debugger follows     exit -15; gone after 0.42 s
+a debugger raises                              exit 4; 
+      test_probe.py::test_long raised: ValueError: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx; 
+      test_probe.py::test_two passed; 
+      2 cases: 1 passed, 1 raised; 
+      rerun 1 raised: purba @.purba/failed.q --random-seed 4278022006; 
+      --random-seed 4278022006 repeats any random values of this run
+a debugger raises in purba                     exit 0; `loaded` ran; 
+      test_probe.py::test_one passed; 
+      1 case: 1 passed
+a shell reads the output                       the shell goes on after 0.02 s
+Ctrl-Z, then SIGKILL, in a shell's job         stopped: TTTT; exit -9; gone after 0.15 s; stock clean
+Ctrl-Z, then SIGKILL, below a script, then fg  stopped: TTTTT; 1.5 s after SIGKILL: 4 left; exit 9; gone after 0.15 s; stock clean
