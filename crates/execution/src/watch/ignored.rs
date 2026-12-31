@@ -16,6 +16,8 @@ struct Ignored {
     raiser: String,
     raised: String,
     file: Option<(String, usize)>,
+    /// What `CPython` did as its own code raised, where no function in Python raised.
+    doing: Option<String>,
 }
 
 static KEPT: Mutex<Vec<Ignored>> = Mutex::new(Vec::new());
@@ -57,6 +59,19 @@ pub fn keep(args: &Bound<'_, PyAny>) -> PyResult<()> {
         trace = trace.getattr("tb_next")?;
     }
     let at = warning::recorder(py).at(py)?;
+    let doing = if first.is_none() || runs(&first.getattr("tb_frame")?)? {
+        let said = args.getattr("err_msg")?;
+        Some(if said.is_none() {
+            format!("in {}", object.repr()?)
+        } else {
+            let said = said.str()?.to_string();
+            said.strip_prefix("Exception ignored ")
+                .unwrap_or(&said)
+                .to_owned()
+        })
+    } else {
+        None
+    };
     KEPT.lock()
         .unwrap_or_else(PoisonError::into_inner)
         .push(Ignored {
@@ -64,8 +79,21 @@ pub fn keep(args: &Bound<'_, PyAny>) -> PyResult<()> {
             raiser,
             raised,
             file,
+            doing,
         });
     Ok(())
+}
+
+/// Whether `frame` still runs, so that `CPython` took it for want of a frame that raised.
+fn runs(frame: &Bound<'_, PyAny>) -> PyResult<bool> {
+    let mut one = frame.py().import("sys")?.getattr("_getframe")?.call0()?;
+    while !one.is_none() {
+        if one.is(frame) {
+            return Ok(true);
+        }
+        one = one.getattr("f_back")?;
+    }
+    Ok(false)
 }
 
 /// The words of the line for each exception kept since the last take, if any was.
@@ -111,7 +139,19 @@ pub fn take(folders: &whence::Folders) -> Option<String> {
                 Some(At::Undo) => "as its stocks were undone".to_owned(),
                 None => "as its process ended".to_owned(),
             };
-            format!("{raiser} raised {raised} {when}")
+            // Not rated: `names-raiser-or-step` mends what the raters found in `names-the-raiser`.
+            if form == "names-raiser-or-step" {
+                let when = match &one.at {
+                    Some(At::Line(_)) => format!("{when} of the test"),
+                    _ => when,
+                };
+                match &one.doing {
+                    Some(doing) => format!("{} came {when}, {doing}", one.raised),
+                    None => format!("{raiser} raised {raised} {when}"),
+                }
+            } else {
+                format!("{raiser} raised {raised} {when}")
+            }
         };
         if !said.contains(&words) {
             said.push(words);
