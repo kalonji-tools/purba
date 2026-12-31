@@ -27,7 +27,6 @@ A tester can list a folder that does not exist.
 
 **A folder of `pythonpath` that does not exist is a [project error](../../CONTEXT.md#project-error).**
 A key in a file gives a project error, because purba finds the file itself.
-No build lands on today's execution.
 
 - **The error names `pyproject.toml`, and purba exits 4 before any module runs.** A project error for each module gives each module the same line.
 - **The line names the folder once, and also names the nearest folder, in the words below.** It takes the words B of the second rating. The second rating scored the line that names the nearest folder above the line that names none. [purba names every name the fewest edits from an unknown word](purba-names-every-name-the-fewest-edits-from-an-unknown-word-within-a-third-of-it-outside-a-query.md#decision-outcome) decides which folder is nearest.
@@ -35,17 +34,21 @@ No build lands on today's execution.
   ```text
   pythonpath under [tool.purba] names <folder>, which is no folder of the root; the nearest is <name>
   ```
+- **The nearest folder is one that sits beside the folder that does not exist.** For `a/lob`, purba looks in `a/`. A `/` at the end of an item counts as no edit. An item that is no string, or is `/`, gets no nearest folder.
+- **An item that is no string, a file, a path outside the root or a path with `..` gives the line above.** [purba puts the folders of pythonpath after the base folder](purba-puts-the-folders-of-pythonpath-after-the-base-folder.md#decision-outcome) admits only folders of the root.
+- **A value that is no list gives `pythonpath under [tool.purba] is <kind>; write a list, such as ["src"]`.** These are the words of `test-files`.
 
 **Downside:**
 
 - **"which is no folder of the root" reads awkwardly to each rater of the second rating,** in [`issuecomment-8118808795.md` L27](../evidence/a-folder-of-pythonpath-that-does-not-exist-is-a-project-error/import-line-fixes-rating/issuecomment-8118808795.md).
-- **No run printed the line that the second rating scored,** as [`issuecomment-8118808795.md` L8](../evidence/a-folder-of-pythonpath-that-does-not-exist-is-a-project-error/import-line-fixes-rating/issuecomment-8118808795.md) says.
+- **No rater saw the line of a value that is no list.**
+- **purba refuses an item with `..`, also when it leads to a folder of the root.** `src/../lib` gets the line although `lib` exists.
 
 ## Confirmation
 
-No command checks it yet.
+In `tests/imports.bats`, `mise run test:wheel` checks both lines.
+It checks there that no module runs, and that each other error of the project's file prints too.
 [Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) gives the dial `pythonpath` to assertion.
-[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds what this record decides.
 
 [How does a test module import a module beside it, or the package it belongs to?](https://github.com/kalonji-tools/purba/issues/637) decided this record.
 [Do the candidates for the name of a test module, its folder on `sys.path` and the import roots hold?](https://github.com/kalonji-tools/purba/issues/1846) and [How do raters who know nothing of the design score the lines of a failed import and of a missing folder of `pythonpath`, with the fixes that the first rating asked for?](https://github.com/kalonji-tools/purba/issues/1851) measured it.

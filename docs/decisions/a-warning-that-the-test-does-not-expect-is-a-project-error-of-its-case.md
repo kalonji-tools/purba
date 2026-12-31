@@ -47,7 +47,7 @@ The person picked it over a run that lets the warning pass, which prints nothing
 - **A fork or a replay that reads an expectation alone adds no warning.**
 - **The check sits in the practice tier.** A suppression with a reason lets the case run. Each warning then shows under the case as a suppressed verdict.
 - **The refusal joins row 5 of the order of a case's line, beside `swallowed-raise`.** A raise that ends the call ranks above it.
-- **A warning as the module loads is a project error of the module, and blocks each test of the module.** It counts only when a line of the module leads to it. A warning as the module compiles does not count, and CPython shows it. A module's suppression of `unexpected-warning` lets the tests run. Each case then shows the warnings of the load as a suppressed verdict.
+- **A warning as the module loads is a project error of the module, and blocks each test of the module.** It counts only when a line of the module leads to it, or a line of the `__init__.py` of a package around the module. A warning as the module compiles does not count, and CPython shows it. A module's suppression of `unexpected-warning` lets the tests run. Each case then shows the warnings of the load as a suppressed verdict.
 
 | where it warned | its line |
 |---|---|
@@ -75,6 +75,7 @@ The person picked it over a run that lets the warning pass, which prints nothing
 It checks a suppression, the load, a fork that adds no warning, and a `SyntaxWarning` in each stage of the case.
 `mise run test:wheel` checks the figure, a case of the check, and a `SyntaxWarning` on the installed purba.
 It checks in `tests/stock_reading.bats` that a warning of a fingerprint before or after a reading names the fingerprint.
+It checks in `tests/imports.bats` that a warning as an `__init__.py` runs is a project error of the test module.
 
 [Does a warning that the test does not expect fail its case?](https://github.com/kalonji-tools/purba/issues/1603) decided the rule.
 

@@ -33,20 +33,24 @@ S1 to S15 and their variants, such as S6p, name the scenarios of the prototype, 
 **purba puts a test module's [base folder](../../CONTEXT.md#base-folder) first on `sys.path`.**
 S1, S3, S5, S6p, S7, S10, S11 and S14 each pass under it.
 No other candidate passes them all.
-No build lands on today's execution.
 
 - **purba names a test module in a folder with no `__init__.py` after its file, and puts its folder first on `sys.path`.** A test module in a folder with `__init__.py` gets its dotted name from the [base folder](../../CONTEXT.md#base-folder) down, and the base folder goes first. So `tests/test_a.py` loads as `test_a` in a plain folder, and as `tests.test_a` in a package. pytest's default mode names a module so, and purba takes its rule.
+- **A test module in a package has the `__spec__` and the `__package__` that an import gives.** Its package runs first, and holds the module once both ran, as [Python's import does](https://docs.python.org/3.14/reference/import.html#submodules).
 
 **Downside:**
 
 - **A file in the base folder can hide a standard module or an installed one,** as [`issuecomment-8109544821.md` L3](../evidence/purba-puts-a-test-modules-base-folder-first-on-sys-path/import-research/issuecomment-8109544821.md) says. Under `folder` and `package`, `tests/calendar.py` breaks `http.cookiejar`, in [`README.md` L73, L86 at `cc2adeea`](../evidence/purba-puts-a-test-modules-base-folder-first-on-sys-path/import-prototype/README.md). [purba refuses a file that hides another module](purba-refuses-a-file-that-hides-another-module.md#decision-outcome) refuses such a file.
-- **The prototype imports the parent package once before the load, and sets `__package__` and no `__spec__`,** in [`README.md` L20-L21 at `cc2adeea`](../evidence/purba-puts-a-test-modules-base-folder-first-on-sys-path/import-prototype/README.md). No run showed a replay under `package`, in [`README.md` L105 at `cc2adeea`](../evidence/purba-puts-a-test-modules-base-folder-first-on-sys-path/import-prototype/README.md). The build may need another way.
+- **purba runs the `__init__.py` of a package again for each test module of it,** because each module loads in a process of its own. When `__init__.py` raises, no test module of the package loads.
+- **An `__init__.py` that imports a name from a test module stops the load of that module,** because the module's body runs later. `from . import test_a` works, and `from .test_a import test_one` fails.
+- **When each folder from a test module up to the root is a package, the base folder sits above the root.** The module's name then holds the root's name.
 
 ## Confirmation
 
-No command checks it yet.
+`mise run test:wheel` checks in `tests/imports.bats` that a test imports a module beside it, and a module of its package.
+It checks there the name, the spec and the package of a test module in a package.
+It checks there a replay, a `spawn` child, and an `__init__.py` that raises.
+`mise run test:rust` checks the base folder and the name of seven modules in `crates/assertion/tests/folders.rs`.
 [Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) gives it to assertion.
-[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds it.
 
 [How does a test module import a module beside it, or the package it belongs to?](https://github.com/kalonji-tools/purba/issues/637) decided this record.
 [Do the candidates for the name of a test module, its folder on `sys.path` and the import roots hold?](https://github.com/kalonji-tools/purba/issues/1846) measured it.

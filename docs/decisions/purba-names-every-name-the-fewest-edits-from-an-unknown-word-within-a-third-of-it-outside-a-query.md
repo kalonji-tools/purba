@@ -38,7 +38,7 @@ On a tie, each site named one name.
 
 ## Decision Outcome
 
-**Reach:** `crates/errors/src/near.rs` `crates/errors/src/lib.rs` `crates/config/src/lib.rs` `crates/fixtures/src/lib.rs` `crates/selection/src/near.rs` `crates/selection/src/pattern.rs` `crates/selection/src/purba_comment.rs` `crates/selection/src/aliases.rs` `crates/selection/src/platform.rs` `crates/selection/src/term.rs` `crates/selection/src/unnamed.rs` `crates/selection/src/reach.rs` `crates/selection/src/with_cases.rs` `crates/selection/src/tag.rs` `crates/query/src/alias.rs` `scripts/check-wiring.sh` `crates/errors/tests/near.rs` `crates/query/tests/alias.rs`
+**Reach:** `crates/errors/src/near.rs` `crates/errors/src/lib.rs` `crates/config/src/lib.rs` `crates/assertion/src/folders.rs` `crates/fixtures/src/lib.rs` `crates/selection/src/near.rs` `crates/selection/src/pattern.rs` `crates/selection/src/purba_comment.rs` `crates/selection/src/aliases.rs` `crates/selection/src/platform.rs` `crates/selection/src/term.rs` `crates/selection/src/unnamed.rs` `crates/selection/src/reach.rs` `crates/selection/src/with_cases.rs` `crates/selection/src/tag.rs` `crates/query/src/alias.rs` `scripts/check-wiring.sh` `crates/errors/tests/near.rs` `crates/query/tests/alias.rs`
 
 **Area:** configuration, errors, fixtures, query, selection
 
@@ -71,6 +71,7 @@ rustc's cutoff is the only one of ten that leaves `toast_bread` and catches `tse
 - **The cutoff grows with the word.** `PURBA_IMPLICIT_ROOT` is near a variable within six edits, where two held before.
 - **A far word gets no name at a site that named one before.** `plates` loses `platform`.
 - **A key of one letter names an input of one letter.** `m` gets `did you mean n?`.
+- **The cutoff counts the whole item of `pythonpath`, so a long item can get a poor guess.** `packages/xyz` gets `the nearest is packages/lib or packages/src`.
 - **Query joins the tied aliases in a copy of the words of `either`.** Query takes the finder from selection, so that a test of the grammar builds no crate of errors.
 
 ## Confirmation
@@ -81,13 +82,11 @@ It also checks a tie at an alias, an id, a name and a path.
 It checks a word past the cutoff at those four sites and at the system.
 It also checks one at the first word of a function and at the prefix of a comment.
 
-On the wheel, `mise run test:wheel` checks a tie and a word past the cutoff at three sites.
-They are the key of a case, the key of a `use(…)` and the method of a stock.
+On the wheel, `mise run test:wheel` checks a tie and a word past the cutoff at four sites.
+They are the key of a case, the key of a `use(…)`, the method of a stock and a folder of `pythonpath`.
 `mise run lint:wiring` refuses a concern's crate that uses a part.
 
-The site of a folder of `pythonpath`, which [a folder of pythonpath that does not exist is a project error](a-folder-of-pythonpath-that-does-not-exist-is-a-project-error.md#decision-outcome) adds, does not exist yet.
-[Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) gives the dial `pythonpath` to assertion.
-[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds that site.
+[A folder of pythonpath that does not exist is a project error](a-folder-of-pythonpath-that-does-not-exist-is-a-project-error.md#decision-outcome) adds the site of a folder of `pythonpath`.
 
 [Which rule finds the name nearest to a word that purba does not know, when two names are as near?](https://github.com/kalonji-tools/purba/issues/1685) decided this record.
 [How do compilers, command-line tools and test runners find the name nearest to an unknown word, and how do they break a tie?](https://github.com/kalonji-tools/purba/issues/1731) found the ten finders.

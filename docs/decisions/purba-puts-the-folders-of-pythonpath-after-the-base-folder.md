@@ -25,7 +25,6 @@ Code in no base folder, as in a `src/` layout or at the root, then fails to impo
 
 **purba puts the folders of `pythonpath` after the [base folder](../../CONTEXT.md#base-folder).**
 With them, a `src/` layout and code at the root that is not installed pass.
-No build lands on today's execution.
 
 - **`pythonpath` under `[tool.purba]` lists folders of the root, and holds none by default.** `pythonpath` scored above `import-roots` on what the key tells. purba takes pytest's key, and its order: the root of a test module comes before the folders of `pythonpath`. purba departs where a folder does not exist: pytest puts it on `sys.path` as it is, and [a folder of pythonpath that does not exist is a project error](a-folder-of-pythonpath-that-does-not-exist-is-a-project-error.md#decision-outcome) refuses it.
 
@@ -39,9 +38,10 @@ No build lands on today's execution.
 
 ## Confirmation
 
-No command checks it yet.
+`mise run test:wheel` checks in `tests/imports.bats` that a test imports from `src` and from the root.
+It checks there the order of the folders on `sys.path`, and that their paths hold no `.` and no last `/`.
+It checks there that a folder can be a symbolic link to a folder outside the root.
 [Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) gives it to assertion.
-[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds it.
 
 [How does a test module import a module beside it, or the package it belongs to?](https://github.com/kalonji-tools/purba/issues/637) decided this record.
 [Do the candidates for the name of a test module, its folder on `sys.path` and the import roots hold?](https://github.com/kalonji-tools/purba/issues/1846) and [How do raters who know nothing of the design score the key of the import roots, and the lines that tell a tester why the import of a test module failed or was refused?](https://github.com/kalonji-tools/purba/issues/1849) measured it.

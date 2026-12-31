@@ -4,7 +4,7 @@
 
 Assertion's load makes a module from the rewritten text, as [purba crosses the seam in execution, assertion, parsing, fixtures and kit](the-skeleton-crosses-the-seam-in-execution-and-assertion.md#decision-outcome) states.
 It runs the text through `compile()` and `exec()`.
-`importlib` does not run, so nothing puts the module in `sys.modules`.
+`importlib` makes the module and does not load it, so nothing puts the module in `sys.modules`.
 `dataclasses`, `pickle`, `typing` and `inspect` look a module up there by its `__name__`.
 
 | a test module that | out of `sys.modules` | in `sys.modules` |
