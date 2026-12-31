@@ -402,7 +402,7 @@ enum Words<'a, 'py> {
 
 /// A reading that purba judged: whether it held, and what its words need.
 pub struct Judged<'a, 'py> {
-    pub(crate) held: bool,
+    pub held: bool,
     words: Words<'a, 'py>,
 }
 
@@ -423,17 +423,6 @@ impl Judged<'_, '_> {
                 met,
             } => shown(check, value, *other, met.as_ref()),
             Words::Items { items, rows, read } => shown_items(items, rows, *read).map(Some),
-        }
-    }
-
-    /// The `repr` of the value of a check of one value or of two, as the row
-    /// `reading` of a failure shows it. `None` for any other expectation, and
-    /// when a raise that belongs to the test kept it away.
-    #[must_use]
-    pub fn reading(&self) -> Option<String> {
-        match self.shown() {
-            Ok(Some(Shown::Values { reading, .. })) => Some(reading),
-            _ => None,
         }
     }
 

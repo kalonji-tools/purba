@@ -188,7 +188,7 @@ LINES
   diff -u - ../suppressed <<<$'run\nrun'
 }
 
-@test "a file that only a replay leaves stays, and charges neither its case nor the next one" {
+@test "a replay leaves the with of its test, so the file goes, and charges no case" {
   run -4 --separate-stderr purba test_replay_leaves.py
 
   prints <<LINES || false
@@ -200,7 +200,6 @@ test_replay_leaves.py::test_makes ${line} made made.txt: ${write}
 rerun 1 project error: purba @.purba/failed.q --random-seed 81
 ${repeats}
 LINES
-  [[ -e scratch.txt ]]
 }
 
 @test "a file that a module writes as it loads charges no case, in whichever process it loads" {

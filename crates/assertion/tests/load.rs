@@ -1,6 +1,6 @@
 use purba_assertion::{
-    Alone, Ends, Reached, Readers, Readings, Reads, Replaced, Rewrite, Stop, Swallowed, Try,
-    Verdict, Watched,
+    Alone, Ends, Readers, Readings, Reads, Replaced, Rewrite, Stop, Swallowed, Try, Verdict,
+    Watched,
 };
 use purba_errors::Shown;
 use pyo3::exceptions::{PyImportError, PyIndexError, PyNameError, PySystemExit};
@@ -662,7 +662,7 @@ struct NoReader;
 static NO_READER: NoReader = NoReader;
 
 impl Ends for NoReader {
-    fn end(&self, _reached: &Reached<'_, '_>) -> ! {
+    fn end(&self, _verdict: Verdict) -> ! {
         unreachable!("no process is a reader")
     }
 
@@ -691,7 +691,7 @@ struct Failing;
 static FAILING: Failing = Failing;
 
 impl Ends for Failing {
-    fn end(&self, _reached: &Reached<'_, '_>) -> ! {
+    fn end(&self, _verdict: Verdict) -> ! {
         unreachable!("no process is a reader")
     }
 
@@ -787,7 +787,7 @@ struct Refusing;
 static REFUSING: Refusing = Refusing;
 
 impl Ends for Refusing {
-    fn end(&self, _reached: &Reached<'_, '_>) -> ! {
+    fn end(&self, _verdict: Verdict) -> ! {
         unreachable!("no process is a reader")
     }
 
@@ -1518,14 +1518,13 @@ fn a_call_that_hands_the_hook_values_that_do_not_match_its_check_panics() {
     }
 }
 
-/// The end of a replay, which panics with its verdict.
-struct Ending;
+/// This process as the reader of the expectation at an index, which panics with its
+/// verdict as it ends.
+struct Reading(usize);
 
-static ENDING: Ending = Ending;
-
-impl Ends for Ending {
-    fn end(&self, reached: &Reached<'_, '_>) -> ! {
-        panic!("the reader ends with {:?}", reached.verdict())
+impl Ends for Reading {
+    fn end(&self, verdict: Verdict) -> ! {
+        panic!("the reader ends with {verdict:?}")
     }
 
     fn passed(&self, _py: Python<'_>, _line: usize) -> PyResult<Option<String>> {
@@ -1541,46 +1540,60 @@ impl Ends for Ending {
     }
 }
 
+impl Readers for Reading {
+    fn alone(&self, _py: Python<'_>, _later: Range<usize>) -> PyResult<Alone> {
+        Ok(Alone::Reader(self.0))
+    }
+}
+
+/// How this process ends as the reader of the expectation at `index`, when the test
+/// `name` of `loaded` runs.
+fn reader(loaded: &purba_assertion::Loaded<'_>, index: usize, name: &str) -> String {
+    let case = loaded.module().getattr(name).unwrap();
+    let readers: &'static Reading = Box::leak(Box::new(Reading(index)));
+    // PyO3 resumes its own `PanicException` as a Rust panic.
+    let ended = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        drop(loaded.watch(readers, || case.call0()));
+    }));
+    let payload = ended.expect_err("the reader ends");
+    payload
+        .downcast_ref::<String>()
+        .cloned()
+        .unwrap_or_default()
+}
+
 #[test]
 fn a_reader_handed_values_that_do_not_match_its_check_ends_with_raises() {
     Python::initialize();
     let rewrite = Rewrite::of_source(
-        "def test_hand():\n    _purba_read(0, 1)\n    assert 1 == 1\n",
+        "def test_hand():\n    assert 1 == 1\n    assert _purba_read(1, 1) == 2\n",
         &["test_hand"],
     )
     .expect("the source parses");
     Python::attach(|py| {
         let loaded = purba_assertion::load(py, Path::new("test_hand_alone.py"), &rewrite)
             .expect("the module loads");
-        let case = loaded.module().getattr("test_hand").unwrap();
-        // PyO3 resumes its own `PanicException` as a Rust panic.
-        let ended = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            drop(loaded.replay(&ENDING, 0, Reads::Alone, || case.call0()));
-        }));
-        let payload = ended.expect_err("the reader ends");
-        let message = payload
-            .downcast_ref::<String>()
-            .cloned()
-            .unwrap_or_default();
         assert_eq!(
-            message, "the reader ends with Raises",
+            reader(&loaded, 1, "test_hand"),
+            "the reader ends with Raises",
             "a reader ends with Raises, and not with the truth of the value"
         );
     });
 }
 
 /// A module whose class `Loud` records each `repr` in `reprs`: a failed
-/// expectation of one value, of each item, of `isinstance` and of `not`, then
-/// one of one value, of each item and of `isinstance` that holds. An `any()`
-/// that holds keeps the row of each item that it read, and an `all()` keeps
-/// none.
+/// expectation of one value, of each item, of `isinstance` and of `not`, each after
+/// one that holds, then one of one value, of each item and of `isinstance` that
+/// holds. An `any()` that holds keeps the row of each item that it read, and an
+/// `all()` keeps none.
 const LOUD: &str = "reprs = []\n\n\
     class Loud:\n    def __eq__(self, other):\n        return isinstance(other, Loud)\n\n\
     \x20   def __repr__(self):\n        reprs.append('Loud')\n        return 'Loud()'\n\n\
-    def test_one():\n    got = Loud()\n    assert got == 1\n\n\
-    def test_each():\n    got = [Loud()]\n    assert all(item == 1 for item in got)\n\n\
-    def test_kind():\n    got = Loud()\n    assert isinstance(got, int)\n\n\
-    def test_not():\n    got = Loud()\n    assert not got\n\n\
+    def test_one():\n    got = Loud()\n    assert 1 == 1\n    assert got == 1\n\n\
+    def test_each():\n    got = [Loud()]\n    assert 1 == 1\n\
+    \x20   assert all(item == 1 for item in got)\n\n\
+    def test_kind():\n    got = Loud()\n    assert 1 == 1\n    assert isinstance(got, int)\n\n\
+    def test_not():\n    got = Loud()\n    assert 1 == 1\n    assert not got\n\n\
     def test_one_holds():\n    got = Loud()\n    assert got == Loud()\n\n\
     def test_each_holds():\n    got = [Loud()]\n    assert any(item == Loud() for item in got)\n\n\
     def test_kind_holds():\n    got = Loud()\n    assert isinstance(got, Loud)\n";
@@ -1611,26 +1624,22 @@ fn a_reader_ends_with_its_verdict_before_any_repr() {
         let loaded = purba_assertion::load(py, Path::new("test_loud_reader.py"), &rewrite)
             .expect("the module loads");
         for (index, name) in [
-            (0, "test_one"),
-            (1, "test_each"),
-            (2, "test_kind"),
-            (3, "test_not"),
+            (1, "test_one"),
+            (3, "test_each"),
+            (5, "test_kind"),
+            (7, "test_not"),
         ] {
             let case = loaded.module().getattr(name).unwrap();
-            let ended = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                drop(loaded.replay(&ENDING, index, Reads::Alone, || case.call0()));
-            }));
-            let payload = ended.expect_err("the reader ends");
             assert_eq!(
-                payload.downcast_ref::<String>().map(String::as_str),
-                Some("the reader ends with Fails"),
+                reader(&loaded, index, name),
+                "the reader ends with Fails",
                 "{name}: the reader ends with the verdict of its expectation"
             );
             assert_eq!(reprs(&loaded), 0, "{name}: the reader took no repr");
             let readings = loaded.watch(&NO_READER, || case.call0()).readings;
             assert_eq!(
                 readings.in_order,
-                [(index, false)],
+                [(index - 1, true), (index, false)],
                 "{name}: the case's own process reads the same failure"
             );
             assert!(
@@ -1649,9 +1658,9 @@ fn a_reading_that_holds_takes_no_repr() {
         let loaded = purba_assertion::load(py, Path::new("test_loud_holds.py"), &rewrite)
             .expect("the module loads");
         for (index, name) in [
-            (4, "test_one_holds"),
-            (5, "test_each_holds"),
-            (6, "test_kind_holds"),
+            (8, "test_one_holds"),
+            (9, "test_each_holds"),
+            (10, "test_kind_holds"),
         ] {
             let case = loaded.module().getattr(name).unwrap();
             let readings = loaded.watch(&NO_READER, || case.call0()).readings;
@@ -1669,11 +1678,13 @@ fn a_reading_that_holds_takes_no_repr() {
     });
 }
 
-/// A module whose check of one value, then of each item, raises.
+/// A module whose check of one value, then of each item, raises, each after an
+/// expectation that holds.
 const RAISES: &str = "class Raising:\n    def __eq__(self, other):\n\
     \x20       raise ValueError('no eq')\n\n\
-    def test_one():\n    got = Raising()\n    assert got == 1\n\n\
-    def test_each():\n    got = [Raising()]\n    assert all(item == 1 for item in got)\n";
+    def test_one():\n    got = Raising()\n    assert 1 == 1\n    assert got == 1\n\n\
+    def test_each():\n    got = [Raising()]\n    assert 1 == 1\n\
+    \x20   assert all(item == 1 for item in got)\n";
 
 #[test]
 fn a_reader_whose_check_raises_ends_with_raises() {
@@ -1683,15 +1694,10 @@ fn a_reader_whose_check_raises_ends_with_raises() {
     Python::attach(|py| {
         let loaded = purba_assertion::load(py, Path::new("test_raising_reader.py"), &rewrite)
             .expect("the module loads");
-        for (index, name) in [(0, "test_one"), (1, "test_each")] {
-            let case = loaded.module().getattr(name).unwrap();
-            let ended = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                drop(loaded.replay(&ENDING, index, Reads::Alone, || case.call0()));
-            }));
-            let payload = ended.expect_err("the reader ends");
+        for (index, name) in [(1, "test_one"), (3, "test_each")] {
             assert_eq!(
-                payload.downcast_ref::<String>().map(String::as_str),
-                Some("the reader ends with Raises"),
+                reader(&loaded, index, name),
+                "the reader ends with Raises",
                 "{name}: a reader whose check raises ends with Raises, and not with Fails"
             );
         }
@@ -1901,164 +1907,154 @@ fn an_assert_inside_a_reading_is_a_fault_whether_it_holds_or_not() {
 }
 
 #[test]
-fn a_replay_that_meets_an_assert_inside_its_reading_ends_with_refused() {
-    Python::initialize();
-    let rewrite = Rewrite::of_source(ASSERTS, &["test_holds"]).expect("the source parses");
-    Python::attach(|py| {
-        let loaded = purba_assertion::load(py, Path::new("test_asserts_in_a_replay.py"), &rewrite)
-            .expect("the module loads");
-        let case = loaded.module().getattr("test_holds").unwrap();
-        // PyO3 resumes its own `PanicException` as a Rust panic.
-        let ended = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            drop(loaded.replay(&ENDING, 0, Reads::Alone, || case.call0()));
-        }));
-        let payload = ended.expect_err("the replay ends");
-        let message = payload
-            .downcast_ref::<String>()
-            .cloned()
-            .unwrap_or_default();
-        assert_eq!(
-            message, "the reader ends with Refused",
-            "a replay ends with Refused at the assert of check, though that assert holds"
-        );
-    });
+fn a_replay_records_an_assert_inside_its_own_reading_and_not_inside_one_before_it() {
+    let checks = |name, reads, asserts| turns(name, reads, 2, Some(("asserts", asserts))).checks;
+    assert_eq!(
+        checks("test_turns_assert_alone.py", Reads::Alone, "last"),
+        ["assert-in-reading"],
+        "the assert runs in the reading of the replay's own expectation"
+    );
+    assert_eq!(
+        checks("test_turns_assert_in_order.py", Reads::InOrder, "last"),
+        ["assert-in-reading"],
+        "a replay in order reads its own expectation too"
+    );
+    let before = turns(
+        "test_turns_assert_before.py",
+        Reads::InOrder,
+        2,
+        Some(("asserts", "first")),
+    );
+    assert_eq!(
+        (before.checks, before.in_order),
+        (vec![], vec![(0, true), (1, false), (2, false)]),
+        "the assert runs in the reading of the first expectation, and the replay reads its own"
+    );
 }
 
 /// A test of three expectations, each of which names itself in `seen` as the
-/// test reads it. An assert of `checked` runs in the reading of the first when
-/// `asserts` holds, and the last raises when `raises` holds.
+/// test reads it, inside a `with` whose exit does so too. An assert runs in the
+/// reading of each name in `asserts`, and the last raises when `raises` holds.
 const TURNS: &str = "seen = []\nasserts = []\nraises = []\nmutes = []\nquits = []\n\n\
     class Mute:\n    def __init__(self, error):\n        self.error = error\n\n\
     \x20   def __repr__(self):\n        raise self.error('no repr')\n\n\
-    def checked(name):\n    seen.append(name)\n    if asserts:\n        assert name\n\
+    def checked(name):\n    seen.append(name)\n    if name in asserts:\n        assert name\n\
     \x20   if raises and name == 'last':\n        raise OSError('down')\n\
     \x20   if mutes and name == 'last':\n        return Mute(ValueError)\n\
     \x20   if quits and name == 'last':\n        return Mute(SystemExit)\n    return name\n\n\
-    def test_turns():\n    seen.append('act')\n\
-    \x20   assert checked('first') == 'first'\n\
-    \x20   assert checked('second') == 'other'\n\
-    \x20   assert checked('last') == 'none'\n";
+    class Around:\n    def __enter__(self):\n        seen.append('act')\n\n\
+    \x20   def __exit__(self, *raised):\n        seen.append('end')\n\n\
+    def test_turns():\n    with Around():\n\
+    \x20       assert checked('first') == 'first'\n\
+    \x20       assert checked('second') == 'other'\n\
+    \x20       assert checked('last') == 'none'\n";
 
-/// What a replay of the last expectation of [`TURNS`] tells as it ends, and
-/// what the test read before that. `reads` says which expectations the replay
-/// reads, and `sets` names a list of the module to fill first.
-fn turns(name: &str, reads: Reads, sets: Option<&str>) -> (String, Vec<String>) {
+/// What a replay of an expectation of [`TURNS`] gives.
+struct Turns {
+    /// Each expectation that it read, beside whether it held.
+    in_order: Vec<(usize, bool)>,
+    /// The reading of each expectation that did not hold.
+    shown: Vec<String>,
+    raised: Option<String>,
+    /// The check of each fault of the form.
+    checks: Vec<&'static str>,
+    /// What the test ran.
+    seen: Vec<String>,
+}
+
+/// A replay of the expectation of [`TURNS`] at `index`. `reads` says which
+/// expectations it reads, and `sets` names a list of the module, and what to add to it
+/// first.
+fn turns(name: &str, reads: Reads, index: usize, sets: Option<(&str, &str)>) -> Turns {
     Python::initialize();
     let rewrite = Rewrite::of_source(TURNS, &["test_turns"]).expect("the source parses");
     Python::attach(|py| {
         let loaded = purba_assertion::load(py, Path::new(name), &rewrite).expect("it loads");
-        if let Some(list) = sets {
+        if let Some((list, item)) = sets {
             let list = loaded.module().getattr(list).unwrap();
-            list.call_method1("append", (1,)).unwrap();
+            list.call_method1("append", (item,)).unwrap();
         }
         let case = loaded.module().getattr("test_turns").unwrap();
-        // PyO3 resumes its own `PanicException` as a Rust panic.
-        let payload = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            drop(loaded.replay(&TELLING, 2, reads, || case.call0()));
-        }))
-        .expect_err("the replay ends");
-        let told = payload
-            .downcast_ref::<String>()
-            .cloned()
-            .unwrap_or_default();
+        let Watched {
+            result,
+            readings,
+            form,
+            ..
+        } = loaded.replay(&NO_READER, index, reads, || case.call0());
+        let shown = readings.shown.into_iter();
         let seen = loaded.module().getattr("seen").unwrap();
-        (told, seen.extract().unwrap())
+        Turns {
+            in_order: readings.in_order,
+            shown: shown.map(|(_, shown)| values(shown).1).collect(),
+            raised: result.err().map(|err| err.to_string()),
+            checks: form.into_iter().map(|(check, _)| check).collect(),
+            seen: seen.extract().unwrap(),
+        }
     })
 }
 
-/// The end of a replay, which panics with what a line of its case would show.
-struct Telling;
-
-static TELLING: Telling = Telling;
-
-impl Ends for Telling {
-    fn end(&self, reached: &Reached<'_, '_>) -> ! {
-        match reached {
-            Reached::Fails(judged) => panic!("reads {:?}", judged.reading()),
-            Reached::Raises(err) => panic!("raises {:?}", err.map(ToString::to_string)),
-            _ => panic!("{:?}", reached.verdict()),
-        }
-    }
-
-    fn passed(&self, _py: Python<'_>, _line: usize) -> PyResult<Option<String>> {
-        Ok(None)
-    }
-
-    fn before(&self, _py: Python<'_>, _text: &str) -> PyResult<()> {
-        Ok(())
-    }
-
-    fn after(&self, _py: Python<'_>, _text: &str) -> PyResult<()> {
-        Ok(())
-    }
-}
-
 #[test]
-fn a_replay_reads_its_own_expectation_alone_or_after_each_one_before_it() {
-    let texts = |names: &[&str]| names.iter().map(ToString::to_string).collect::<Vec<_>>();
-    let reads = || r#"reads Some("'last'")"#.to_owned();
+fn a_replay_reads_its_own_expectation_alone_or_after_each_one_before_it_and_runs_on() {
+    let alone = turns("test_turns_alone.py", Reads::Alone, 1, None);
     assert_eq!(
-        turns("test_turns_alone.py", Reads::Alone, None),
-        (reads(), texts(&["act", "last"])),
-        "a replay that reads alone runs the act, then its own expectation"
+        (alone.in_order, alone.shown, alone.raised),
+        (vec![(1, false)], vec!["'second'".to_owned()], None),
+        "a replay that reads alone gives the reading of its own expectation"
     );
     assert_eq!(
-        turns("test_turns_in_order.py", Reads::InOrder, None),
-        (reads(), texts(&["act", "first", "second", "last"])),
-        "a replay in order reads each expectation as the case did, and goes on after one that \
-         does not hold"
+        alone.seen,
+        ["act", "second", "end"],
+        "it runs the act, passes by each other expectation, and runs the rest of the test"
+    );
+    let in_order = turns("test_turns_in_order.py", Reads::InOrder, 1, None);
+    assert_eq!(
+        (in_order.in_order, in_order.shown),
+        (vec![(0, true), (1, false)], vec!["'second'".to_owned()]),
+        "a replay in order reads each expectation before its own too"
+    );
+    assert_eq!(
+        in_order.seen,
+        ["act", "first", "second", "end"],
+        "it passes by the expectation after its own, and runs the rest of the test"
     );
 }
 
 #[test]
 fn a_replay_hands_on_the_raise_that_kept_its_verdict_away() {
-    for (name, reads) in [
-        ("test_turns_raise_alone.py", Reads::Alone),
-        ("test_turns_raise_in_order.py", Reads::InOrder),
+    for (name, reads, before) in [
+        ("test_turns_raise_alone.py", Reads::Alone, vec![]),
+        (
+            "test_turns_raise_in_order.py",
+            Reads::InOrder,
+            vec![(0, true), (1, false)],
+        ),
     ] {
-        let (told, _) = turns(name, reads, Some("raises"));
+        let raises = turns(name, reads, 2, Some(("raises", "last")));
         assert_eq!(
-            told, r#"raises Some("OSError: down")"#,
-            "{reads:?}: the reading of its own expectation raised"
+            (raises.raised.as_deref(), raises.in_order),
+            (Some("OSError: down"), before),
+            "{reads:?}: the reading of its own expectation raised, and gave no verdict"
         );
     }
 }
 
 #[test]
-fn a_replay_whose_value_has_no_repr_still_ends_with_its_verdict() {
+fn a_replay_whose_value_has_no_repr_still_gives_its_verdict() {
     for (name, sets, reading) in [
         (
             "test_turns_mute.py",
             "mutes",
-            r#"reads Some("(repr raised ValueError: no repr)")"#,
+            vec!["(repr raised ValueError: no repr)".to_owned()],
         ),
-        ("test_turns_quit.py", "quits", "reads None"),
+        ("test_turns_quit.py", "quits", vec![]),
     ] {
+        let mute = turns(name, Reads::Alone, 2, Some((sets, "last")));
         assert_eq!(
-            turns(name, Reads::Alone, Some(sets)).0,
-            reading,
+            (mute.in_order, mute.shown),
+            (vec![(2, false)], reading),
             "{sets}: the expectation did not hold, whatever its `repr` raised"
         );
     }
-}
-
-#[test]
-fn a_replay_in_order_that_meets_an_assert_before_its_own_expectation_ends_with_no_verdict() {
-    assert_eq!(
-        turns("test_turns_assert_alone.py", Reads::Alone, Some("asserts")).0,
-        "Refused",
-        "the assert runs in the reading of the replay's own expectation"
-    );
-    assert_eq!(
-        turns(
-            "test_turns_assert_before.py",
-            Reads::InOrder,
-            Some("asserts")
-        )
-        .0,
-        "raises None",
-        "the assert runs in the reading of the first expectation, and the replay reads the last"
-    );
 }
 
 /// A module whose tests and helpers enter each piece of the kit, and a class
@@ -2367,11 +2363,11 @@ fn an_assert_in_a_piece_leaves_the_readers_to_the_first_expectation_after_it() {
 }
 
 #[test]
-fn a_replay_runs_the_assert_in_a_piece_and_ends_with_the_verdict_of_its_own_expectation() {
+fn a_replay_runs_the_assert_in_a_piece_and_reads_its_own_expectation() {
     let tests = [("test_raises_then_two", 2), ("test_warns_then_two", 5)];
     let _filters = FILTERS.lock().unwrap_or_else(PoisonError::into_inner);
     Python::initialize();
-    let ended: Vec<String> = Python::attach(|py| {
+    let read: Vec<_> = Python::attach(|py| {
         kit_in_reach(py);
         let names = tests.map(|(name, _)| name);
         let rewrite = Rewrite::of_source(ACT_THEN_TWO, &names).expect("the source parses");
@@ -2381,25 +2377,18 @@ fn a_replay_runs_the_assert_in_a_piece_and_ends_with_the_verdict_of_its_own_expe
             .iter()
             .map(|(name, index)| {
                 let case = loaded.module().getattr(*name).unwrap();
-                // PyO3 resumes its own `PanicException` as a Rust panic.
-                let payload = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    drop(loaded.replay(&ENDING, *index, Reads::Alone, || case.call0()));
-                }))
-                .expect_err("the replay ends");
-                payload
-                    .downcast_ref::<String>()
-                    .cloned()
-                    .unwrap_or_default()
+                let Watched {
+                    readings, pieces, ..
+                } = loaded.replay(&NO_READER, *index, Reads::Alone, || case.call0());
+                (pieces, readings.in_order)
             })
             .collect()
     });
     assert_eq!(
-        ended,
-        ["the reader ends with Fails", "the reader ends with Fails"],
+        read,
+        [(1, vec![(2, false)]), (1, vec![(3, true), (5, false)])],
         "a replay of the second expectation after the piece runs the assert in the piece, so \
-         the piece holds; that assert opens no reading, so the assert of its helper ends no \
-         replay, and neither does its verdict; the replay ends with the verdict of its own \
-         expectation"
+         the piece holds; the replay passes by the first expectation, and reads its own"
     );
 }
 
@@ -2885,7 +2874,7 @@ impl Around {
 }
 
 impl Ends for Around {
-    fn end(&self, _reached: &Reached<'_, '_>) -> ! {
+    fn end(&self, _verdict: Verdict) -> ! {
         unreachable!("no process is a reader")
     }
 
@@ -2944,7 +2933,7 @@ struct Replacing;
 static REPLACING: Replacing = Replacing;
 
 impl Ends for Replacing {
-    fn end(&self, _reached: &Reached<'_, '_>) -> ! {
+    fn end(&self, _verdict: Verdict) -> ! {
         unreachable!("no process is a reader")
     }
 

@@ -23,8 +23,8 @@ setup() {
   export PYTHONPATH=. TMPDIR="${BATS_TEST_TMPDIR}/tmp"
 }
 
-# Ends the child that a replay left, and unlocks what a test left, so that bats can remove
-# the folder.
+# Ends the child of a replay, if it still runs, and unlocks what a test left, so that bats
+# can remove the folder.
 teardown() {
   touch "${BATS_TEST_TMPDIR}/stop"
   chmod -R u+rwx "${BATS_TEST_TMPDIR}"
@@ -267,14 +267,15 @@ LINES
   stay 0
 }
 
-@test "a live child keeps the file that it holds, and a child of a replay is no breach" {
+@test "a live child keeps the file that it holds, and a replay ends its child" {
   run -0 --separate-stderr purba test_child.py
 
-  prints <<LINES
+  prints <<LINES || false
 test_child.py::test_a_child_that_logs passed
 test_child.py::test_a_child_of_a_replay passed
 2 cases: 2 passed
 LINES
+  stay 0
 }
 
 @test "a directory that purba cannot remove is a breach, and the case keeps its outcome" {
@@ -344,20 +345,20 @@ remove it in the act, or unlock its folder there
 1 case: 1 passed; 1 suppressed
 LINES
   ran suppressed 2 || false
-  # purba unlocks what the replay left.
-  stay 1
+  # The directory of the case, and that of its replay.
+  stay 2
 }
 
-@test "each replay has a directory of its own, and a lock that it leaves is no breach" {
+@test "each replay has a directory of its own, and unlocks it at the end of its with" {
   run -0 --separate-stderr purba test_replayed.py
 
   prints <<LINES || false
 test_replayed.py::test_makes_a_new_file passed
-test_replayed.py::test_ends_inside_a_with passed
+test_replayed.py::test_unlocks_its_folder passed
 2 cases: 2 passed
 LINES
   ran makes 3 || false
-  ran inside 2 || false
+  ran unlocks 2 || false
   stay 0
 }
 

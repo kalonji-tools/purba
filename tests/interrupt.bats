@@ -854,6 +854,49 @@ LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]]
 }
 
+@test "a Ctrl-C as a replay leaves its with makes the test interrupted" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
+  printf '%s\n' 'import contextlib, threading, time' 'from pathlib import Path' \
+    '@contextlib.contextmanager' 'def slow(replay):' '    yield 1' \
+    '    Path("..", ["ran", "marker"][replay]).touch()' '    time.sleep(3 * replay)' \
+    'def test_one():' \
+    '    threading.Thread(target=threading.Event().wait, daemon=True).start()' \
+    '    with slow(Path("../ran").exists()) as got:' '        assert got == 1' \
+    '        assert got > 0' >test_replay.py
+
+  run -0 --separate-stderr interrupt test_replay.py 0
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_replay.py::test_one interrupted
+1 case: 1 interrupted
+rerun: purba test_replay.py --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+  [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]]
+}
+
+@test "a Ctrl-C as a replay joins a thread makes the test interrupted" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
+  printf '%s\n' 'import threading, time' 'from pathlib import Path' \
+    'def linger(replay):' '    Path("..", ["ran", "marker"][replay]).touch()' \
+    '    time.sleep(10 * replay)' \
+    'def test_one():' \
+    '    threading.Thread(target=threading.Event().wait, daemon=True).start()' \
+    '    threading.Thread(target=linger, args=(Path("../ran").exists(),)).start()' \
+    '    got = 1' '    assert got == 1' '    assert got > 0' >test_joins.py
+
+  run -0 --separate-stderr interrupt test_joins.py 0
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_joins.py::test_one interrupted
+1 case: 1 interrupted
+rerun: purba test_joins.py --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+  [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
+  (($(<../took) < 5))
+}
+
 @test "a Ctrl-C in a later replay keeps the warnings the case had before its replays" {
   cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import contextlib, threading, time' 'from pathlib import Path' '' 'seen = []' '' \

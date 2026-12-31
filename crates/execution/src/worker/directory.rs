@@ -140,31 +140,14 @@ pub fn point(py: Python<'_>, directory: &Path) -> PyResult<()> {
     Ok(())
 }
 
-/// Which process had a directory. A replay can end inside a `with` that would unlock
-/// a folder, or end a child. So a lock of its own directory is no fault of the test,
-/// and nor is an entry that a child writes as purba removes that directory.
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum Of {
-    Case,
-    Replay,
-}
-
 /// Removes `directory` and its first copy. Gives the words of what stays.
-pub fn remove(directory: &Path, of: Of) -> Result<(), String> {
+pub fn remove(directory: &Path) -> Result<(), String> {
     let copy = copy_of(directory);
     unlock(&copy);
-    if of == Of::Replay {
-        unlock(directory);
-    }
     let copy = clear(&copy);
-    match clear(directory).and(copy) {
-        Err(failed)
-            if of == Of::Replay && failed.error.kind() == io::ErrorKind::DirectoryNotEmpty =>
-        {
-            Ok(())
-        }
-        gave => gave.map_err(|failed| failed.left(directory)),
-    }
+    clear(directory)
+        .and(copy)
+        .map_err(|failed| failed.left(directory))
 }
 
 /// Where the first copy of `directory` sits: beside it.
@@ -336,7 +319,7 @@ mod tests {
     fn with_directory(act: impl FnOnce(&Path)) {
         let directory = make_in(&env::temp_dir()).expect("purba makes a directory");
         act(&directory);
-        remove(&directory, Of::Replay).expect("purba removes the directory");
+        remove(&directory).expect("purba removes the directory");
     }
 
     fn mode(path: &Path) -> u32 {
@@ -439,13 +422,10 @@ mod tests {
             assert!(is_folder(&directory), "the directory is a folder again");
             assert!(kept.exists(), "a put-back leaves what the link names");
 
-            for locks in [Of::Replay, Of::Case] {
-                drop(DirBuilder::new().create(&directory));
-                swap(&directory);
-                remove(&directory, locks).expect("purba removes the link");
-                assert!(!is_folder(&directory), "the link is gone");
-                assert!(kept.exists(), "a removal leaves what the link names");
-            }
+            swap(&directory);
+            remove(&directory).expect("purba removes the link");
+            assert!(!is_folder(&directory), "the link is gone");
+            assert!(kept.exists(), "a removal leaves what the link names");
         });
     }
 }

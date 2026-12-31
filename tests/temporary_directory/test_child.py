@@ -34,8 +34,8 @@ def test_a_child_that_logs() -> None:
         assert here.is_dir() is True
 
 
-# A replay ends inside its `with`, so its child writes on as purba removes the directory.
-# The teardown of the test makes the file `stop`, which ends the child.
+# A replay ends its child too, so the child writes nothing as purba removes the directory.
+# The teardown of the test makes the file `stop`, which ends a child that still runs.
 def test_a_child_of_a_replay() -> None:
     replayed()
     stop = Path("../stop").absolute()

@@ -119,15 +119,14 @@ LINES
   run -4 --separate-stderr purba test_asserts.py
 
   local again='when purba runs the test again'
-  # An assert in the reading of an earlier expectation ends the run before its own.
+  # An extra run goes on after an assert in the reading of an earlier expectation.
   prints <<LINES
 test_asserts.py::test_its_own project error: [assert-in-reading] assert second(runs) == 1 \
 reaches an assert ${again}, and only an expectation asserts
-test_asserts.py::test_one_before passed
-test_asserts.py::test_one_before project error: \
-[not-repeatable] assert len(SEEN) == 1 holds, and reads 0 ${again}${look}
-2 cases: 1 passed, 1 blocked; 2 project errors
-rerun 1 blocked, 1 project error: purba @.purba/failed.q --random-seed 81
+test_asserts.py::test_one_before project error: [readings-differ] assert len(SEEN) == 1 \
+holds after the expectations before it, and not when read alone
+2 cases: 2 blocked; 2 project errors
+rerun 2 blocked: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
 }

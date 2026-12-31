@@ -125,7 +125,7 @@ pub struct Facts {
 pub enum Found {
     Holds,
     Fails(Option<String>),
-    /// The replay ended before its verdict: by the raise, or by none.
+    /// The reading raised, or the replay gave no verdict.
     Raises(Option<Raise>),
     Refused,
 }
@@ -139,6 +139,43 @@ pub struct Raise {
 }
 
 impl Found {
+    /// What the `facts` of a replay say of the expectation at `index`, its own. A
+    /// `with` that swallowed the raise of the reading leaves none to name.
+    pub fn of(facts: Facts, index: usize) -> Self {
+        if facts
+            .form
+            .iter()
+            .any(|(check, _)| check == "assert-in-reading")
+        {
+            return Self::Refused;
+        }
+        let read = facts
+            .expectations
+            .into_iter()
+            .find(|expectation| expectation.index == index);
+        match (read.map(|read| (read.in_order, read.shown)), facts.called) {
+            (Some((Some(true), _)), _) => Self::Holds,
+            (Some((Some(false), Some(Shown::Notes(_)))), _) => Self::Raises(None),
+            (Some((Some(false), Some(Shown::Values { reading, .. }))), _) => {
+                Self::Fails(Some(reading))
+            }
+            (Some((Some(false), _)), _) => Self::Fails(None),
+            (
+                _,
+                Called::Raised {
+                    exception,
+                    notes,
+                    whence,
+                    ..
+                },
+            ) => Self::Raises(Some(Raise {
+                exception,
+                rows: purba_kit::under(&notes, whence),
+            })),
+            _ => Self::Raises(None),
+        }
+    }
+
     /// The verdict of the reading.
     #[must_use]
     pub const fn verdict(&self) -> Verdict {
@@ -177,6 +214,83 @@ impl Expectation {
             shown: None,
             alone: None,
             replay: false,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_replay_gives_what_its_facts_say_of_its_own_expectation() {
+        let read = |index, in_order, shown| Expectation {
+            in_order,
+            shown,
+            ..Expectation::unread(index, "assert x == 1")
+        };
+        let value = Shown::Values {
+            expected: "1".to_owned(),
+            reading: "2".to_owned(),
+            why: None,
+        };
+        let raised = Called::Raised {
+            exception: "OSError: down".to_owned(),
+            notes: Vec::new(),
+            whence: None,
+            assertion: false,
+        };
+        let found_down = Found::Raises(Some(Raise {
+            exception: "OSError: down".to_owned(),
+            rows: None,
+        }));
+        let returned = Called::Returned;
+        let own = |in_order, shown| vec![read(0, Some(false), None), read(1, in_order, shown)];
+        for (row, called, expectations, found) in [
+            (
+                "it held",
+                returned.clone(),
+                own(Some(true), None),
+                Found::Holds,
+            ),
+            (
+                "it held, and a later step raised",
+                raised.clone(),
+                own(Some(true), None),
+                Found::Holds,
+            ),
+            (
+                "it did not hold",
+                returned.clone(),
+                own(Some(false), Some(value)),
+                Found::Fails(Some("2".to_owned())),
+            ),
+            (
+                "it did not hold, and shows no value",
+                returned.clone(),
+                own(Some(false), None),
+                Found::Fails(None),
+            ),
+            (
+                "a `with` swallowed its raise",
+                returned.clone(),
+                own(Some(false), Some(Shown::Notes(Vec::new()))),
+                Found::Raises(None),
+            ),
+            ("it raised", raised, own(None, None), found_down),
+            (
+                "the test did not reach it",
+                returned,
+                own(None, None),
+                Found::Raises(None),
+            ),
+        ] {
+            let facts = Facts {
+                called,
+                expectations,
+                ..Facts::default()
+            };
+            assert_eq!(Found::of(facts, 1), found, "{row}");
         }
     }
 }

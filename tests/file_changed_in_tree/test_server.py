@@ -10,7 +10,6 @@ PID.write_text("1")
 atexit.register(PID.unlink)
 
 
-# Its replay runs no `atexit` function, so the file of the load stays.
 def test_replays() -> None:
     got = PID.read_text()
     assert len(got) == 1

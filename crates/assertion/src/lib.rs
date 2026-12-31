@@ -16,9 +16,8 @@ mod readers;
 mod rewrite;
 
 pub use hooks::{Readings, Swallowed, Unread};
-pub use judge::Judged;
 pub use load::{Loaded, LoadedTest, Watched, load, load_shown};
-pub use readers::{Alone, Ends, Reached, Readers, Reads, Replaced, Stop, Verdict};
+pub use readers::{Alone, Ends, Readers, Reads, Replaced, Stop, Verdict};
 pub use rewrite::{Rewrite, Try, rewrite};
 
 /// The name that each marked assert calls.
