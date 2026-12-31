@@ -1,3 +1,37 @@
+== test_ends.py
+test_ends.py::test_undo project error: [ignored-exception] Leaky.__del__ raised RuntimeError: never closed (test_ends.py:10) at line 21 of Drawer.restore, and Python ignored it
+    wrote:
+      Exception ignored while calling deallocator <function Leaky.__del__ at 0x…>:
+      Traceback (most recent call last):
+        File "test_ends.py", line 10, in __del__
+          raise RuntimeError("never closed")
+      RuntimeError: never closed
+test_ends.py::test_at_exit passed
+test_ends.py::test_at_exit project error: [ignored-exception] save raised LookupError: no file (test_ends.py:28) as its process ended, and Python ignored it
+    wrote:
+      Exception ignored in atexit callback <function save at 0x…>:
+      Traceback (most recent call last):
+        File "test_ends.py", line 28, in save
+          raise LookupError("no file")
+      LookupError: no file
+test_ends.py::test_at_exit_suppressed passed
+    ⚠ suppressed [ignored-exception] save raised LookupError: no file (test_ends.py:28) as its process ended, and Python ignored it
+      reason: the library saves nothing
+test_ends.py::test_at_exit_fails failed
+    assert got == 2
+      expected  2
+      reading   1
+test_ends.py::test_at_exit_fails project error: [ignored-exception] save raised LookupError: no file (test_ends.py:28) as its process ended, and Python ignored it
+    wrote:
+      Exception ignored in atexit callback <function save at 0x…>:
+      Traceback (most recent call last):
+        File "test_ends.py", line 28, in save
+          raise LookupError("no file")
+      LookupError: no file
+4 cases: 2 passed, 1 failed, 1 blocked; 3 project errors; 1 suppressed
+rerun 1 failed, 1 blocked, 2 project errors: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[exit 1]
 == test_garbage.py
 test_garbage.py project error: [ignored-exception] Leaky.__del__ raised RuntimeError: the load left it (test_garbage.py:11) as the file loaded, and Python ignored it
 test_garbage.py::test_makes_many_lists blocked: test_garbage.py did not load
