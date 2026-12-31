@@ -1,0 +1,7 @@
+cost.sh: 40 tests with 2 replays each, five runs on each wheel in turn, in ms.
+base: 2084 2030 2145 2010 2174
+once: 2051 2290 1995 2333 2004
+
+One run each of screens.txt, in ms (median of 3 on a quiet machine):
+test_f_thread, a 1 s thread and 3 replays: base 1090, once 4086
+test_c_case_leaves, 2 tests that each leave a process: base 335, once 637

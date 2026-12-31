@@ -1,0 +1,36 @@
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
+
+from again import replays
+
+
+class Hits:
+    def __init__(self) -> None:
+        self.count = 0
+
+    def hit(self) -> int:
+        self.count += 1
+        return 1
+
+
+@contextmanager
+def cache() -> Iterator[Hits]:
+    hits = Hits()
+    path = Path("cache.txt")
+    path.write_text("x")
+    yield hits
+    if hits.count == 2:
+        path.unlink()
+
+
+def test_the_cleanup_needs_both_hits() -> None:
+    replays()
+    with cache() as hits:
+        assert hits.hit() == 1
+        assert hits.hit() > 0
+
+
+def test_next() -> None:
+    got = Path("other.txt").exists()
+    assert got is False

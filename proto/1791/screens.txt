@@ -1,0 +1,443 @@
+Each scenario on three wheels, on Linux with CPython 3.14.4.
+base: main at b448e3f3 with the branch of #1790 at bce13313 (62881ec9). to-the-end: ae1b7b1a. once: 80c1d30e.
+A run that hangs gets SIGKILL after 5 s, and gives exit 137. run.sh counts what each run left.
+--- base  test_a_scratch
+test_a_scratch.py::test_a_with_removes_its_file passed
+test_a_scratch.py::test_no_file_is_left failed
+    assert got is False
+      expected  is False
+      reading   True
+2 cases: 1 passed, 1 failed
+exit 1
+    [90 ms]
+    files left: ./scratch.txt
+    processes left: 0
+--- to-the-end  test_a_scratch
+test_a_scratch.py::test_a_with_removes_its_file passed
+test_a_scratch.py::test_no_file_is_left passed
+2 cases: 2 passed
+exit 0
+    [163 ms]
+    files left: none
+    processes left: 0
+--- once  test_a_scratch
+test_a_scratch.py::test_a_with_removes_its_file passed
+test_a_scratch.py::test_no_file_is_left passed
+2 cases: 2 passed
+exit 0
+    [244 ms]
+    files left: none
+    processes left: 0
+--- base  test_b_server
+test_b_server.py::test_a_with_stops_its_server passed
+test_b_server.py::test_the_port_is_free failed
+    assert got is True
+      expected  is True
+      reading   False
+2 cases: 1 passed, 1 failed
+exit 1
+    [192 ms]
+    files left: none
+    processes left: 1
+--- to-the-end  test_b_server
+test_b_server.py::test_a_with_stops_its_server passed
+test_b_server.py::test_the_port_is_free passed
+2 cases: 2 passed
+exit 0
+    [374 ms]
+    files left: none
+    processes left: 0
+--- once  test_b_server
+test_b_server.py::test_a_with_stops_its_server passed
+test_b_server.py::test_the_port_is_free passed
+2 cases: 2 passed
+exit 0
+    [551 ms]
+    files left: none
+    processes left: 0
+--- base  test_c_case_leaves
+test_c_case_leaves.py::test_leaves_one_each_time passed
+test_c_case_leaves.py::test_leaves_one_each_time project error: [process-left-alive] the case left a process alive (pid N: sleep 60), which is ended
+test_c_case_leaves.py::test_leaves_one_and_says_why passed
+    ⚠ suppressed [process-left-alive] the case left a process alive (pid N: sleep 60), which is ended
+      reason: the daemon stops by itself
+2 cases: 2 passed; 1 project error; 1 suppressed
+exit 4
+    [358 ms]
+    files left: none
+    processes left: 4
+--- to-the-end  test_c_case_leaves
+test_c_case_leaves.py::test_leaves_one_each_time passed
+test_c_case_leaves.py::test_leaves_one_each_time project error: [process-left-alive] the case left a process alive (pid N: sleep 60), which is ended
+test_c_case_leaves.py::test_leaves_one_each_time project error: [process-left-alive] the case left a process alive (pid N: sleep 60), which is ended
+    as purba ran the test again, for assert pid > 1 alone
+test_c_case_leaves.py::test_leaves_one_and_says_why passed
+    ⚠ suppressed [process-left-alive] the case left a process alive (pid N: sleep 60), which is ended; the case left a process alive (pid N: sleep 60), which is ended; the case left a process alive (pid N: sleep 60), which is ended
+      reason: the daemon stops by itself
+2 cases: 2 passed; 2 project errors; 1 suppressed
+exit 4
+    [824 ms]
+    files left: none
+    processes left: 0
+--- once  test_c_case_leaves
+test_c_case_leaves.py::test_leaves_one_each_time passed
+test_c_case_leaves.py::test_leaves_one_each_time project error: [process-left-alive] the case left a process alive (pid N: sleep 60), which is ended
+test_c_case_leaves.py::test_leaves_one_and_says_why passed
+    ⚠ suppressed [process-left-alive] the case left a process alive (pid N: sleep 60), which is ended
+      reason: the daemon stops by itself
+2 cases: 2 passed; 1 project error; 1 suppressed
+exit 4
+    [1171 ms]
+    files left: none
+    processes left: 0
+--- base  test_d_replay_leaves
+test_d_replay_leaves.py::test_only_a_replay_leaves_one passed
+1 case: 1 passed
+exit 0
+    [77 ms]
+    files left: none
+    processes left: 2
+--- to-the-end  test_d_replay_leaves
+test_d_replay_leaves.py::test_only_a_replay_leaves_one passed
+test_d_replay_leaves.py::test_only_a_replay_leaves_one project error: [process-left-alive] the case left a process alive (pid N: sleep 60), which is ended
+    as purba ran the test again, for assert pid > 1 alone
+1 case: 1 passed; 1 project error
+exit 4
+    [219 ms]
+    files left: none
+    processes left: 0
+--- once  test_d_replay_leaves
+test_d_replay_leaves.py::test_only_a_replay_leaves_one passed
+test_d_replay_leaves.py::test_only_a_replay_leaves_one project error: [process-left-alive] the case left a process alive (pid N: sleep 60), which is ended
+    as purba ran the test again, for assert pid > 1 alone
+1 case: 1 passed; 1 project error
+exit 4
+    [271 ms]
+    files left: none
+    processes left: 0
+--- base  test_e_replay_file
+test_e_replay_file.py::test_the_cleanup_needs_both_hits passed
+test_e_replay_file.py::test_next passed
+2 cases: 2 passed
+exit 0
+    [69 ms]
+    files left: ./cache.txt
+    processes left: 0
+--- to-the-end  test_e_replay_file
+test_e_replay_file.py::test_the_cleanup_needs_both_hits passed
+test_e_replay_file.py::test_the_cleanup_needs_both_hits project error: [file-changed-in-tree] the case made cache.txt: delete it, then write it in a temporary directory
+test_e_replay_file.py::test_next passed
+2 cases: 2 passed; 1 project error
+exit 4
+    [178 ms]
+    files left: ./cache.txt
+    processes left: 0
+--- once  test_e_replay_file
+test_e_replay_file.py::test_the_cleanup_needs_both_hits passed
+test_e_replay_file.py::test_the_cleanup_needs_both_hits project error: [file-changed-in-tree] the case made cache.txt: delete it, then write it in a temporary directory
+test_e_replay_file.py::test_next passed
+2 cases: 2 passed; 1 project error
+exit 4
+    [240 ms]
+    files left: ./cache.txt
+    processes left: 0
+--- base  test_f_thread
+test_f_thread.py::test_joins_a_slow_thread passed
+1 case: 1 passed
+exit 0
+    [1171 ms]
+    files left: none
+    processes left: 0
+--- to-the-end  test_f_thread
+test_f_thread.py::test_joins_a_slow_thread passed
+1 case: 1 passed
+exit 0
+    [4514 ms]
+    files left: none
+    processes left: 0
+--- once  test_f_thread
+test_f_thread.py::test_joins_a_slow_thread passed
+1 case: 1 passed
+exit 0
+    [4384 ms]
+    files left: none
+    processes left: 0
+--- base  test_g_atexit
+test_g_atexit.py::test_atexit_removes_the_file passed
+1 case: 1 passed
+exit 0
+    [80 ms]
+    files left: ./made.txt
+    processes left: 0
+--- to-the-end  test_g_atexit
+test_g_atexit.py::test_atexit_removes_the_file passed
+1 case: 1 passed
+exit 0
+    [167 ms]
+    files left: none
+    processes left: 0
+--- once  test_g_atexit
+test_g_atexit.py::test_atexit_removes_the_file passed
+1 case: 1 passed
+exit 0
+    [203 ms]
+    files left: none
+    processes left: 0
+--- base  test_h_cleanup_raises
+test_h_cleanup_raises.py::test_each_request_is_answered passed
+1 case: 1 passed
+exit 0
+    [78 ms]
+    files left: none
+    processes left: 0
+--- to-the-end  test_h_cleanup_raises
+test_h_cleanup_raises.py::test_each_request_is_answered passed
+1 case: 1 passed
+exit 0
+    [141 ms]
+    files left: none
+    processes left: 0
+--- once  test_h_cleanup_raises
+test_h_cleanup_raises.py::test_each_request_is_answered passed
+1 case: 1 passed
+exit 0
+    [227 ms]
+    files left: none
+    processes left: 0
+--- base  test_i_sqlite
+test_i_sqlite.py::test_a_transaction_adds_a_user passed
+test_i_sqlite.py::test_a_transaction_adds_a_user project error: Db.restore raised OperationalError: database is locked
+    as purba ran the test again, for assert len(got) == 1 alone
+    raised in restore() at test_i_sqlite.py:24
+test_i_sqlite.py::test_a_transaction_adds_a_user project error: [stock-left-changed] Db after restore at test_i_sqlite.py:22
+    as purba ran the test again, for assert len(got) == 1 alone
+    expected  []
+    reading   [('ana',)]
+1 case: 1 passed; 2 project errors
+exit 4
+    [660 ms]
+    files left: none
+    processes left: 0
+--- to-the-end  test_i_sqlite
+test_i_sqlite.py::test_a_transaction_adds_a_user passed
+1 case: 1 passed
+exit 0
+    [359 ms]
+    files left: none
+    processes left: 0
+--- once  test_i_sqlite
+test_i_sqlite.py::test_a_transaction_adds_a_user passed
+1 case: 1 passed
+exit 0
+    [379 ms]
+    files left: none
+    processes left: 0
+--- base  test_j_queue
+test_j_queue.py::test_reads_what_a_thread_puts project error: [readings-differ] assert box.get() == 2 holds after the expectations before it, and not when read alone
+1 case: 1 blocked; 1 project error
+exit 4
+    [879 ms]
+    files left: none
+    processes left: 0
+--- to-the-end  test_j_queue
+exit 137
+    [5015 ms]
+    files left: none
+    processes left: 0
+--- once  test_j_queue
+exit 137
+    [5007 ms]
+    files left: none
+    processes left: 0
+--- base  test_k_assert_in_reading
+test_k_assert_in_reading.py::test_a_replay_reaches_an_assert project error: [assert-in-reading] assert value(checks) == 1 reaches an assert when read alone, and only an expectation asserts
+1 case: 1 blocked; 1 project error
+exit 4
+    [349 ms]
+    files left: none
+    processes left: 0
+--- to-the-end  test_k_assert_in_reading
+test_k_assert_in_reading.py::test_a_replay_reaches_an_assert project error: [assert-in-reading] assert value(checks) == 1 reaches an assert when read alone, and only an expectation asserts
+1 case: 1 blocked; 1 project error
+exit 4
+    [273 ms]
+    files left: none
+    processes left: 0
+--- once  test_k_assert_in_reading
+test_k_assert_in_reading.py::test_a_replay_reaches_an_assert project error: [assert-in-reading] assert value(checks) == 1 reaches an assert when read alone, and only an expectation asserts
+1 case: 1 blocked; 1 project error
+exit 4
+    [300 ms]
+    files left: none
+    processes left: 0
+--- base  test_l_reloads
+test_l_reloads.py::test_the_cleanup_needs_each_hit passed
+test_l_reloads.py::test_next passed
+2 cases: 2 passed
+exit 0
+    [779 ms]
+    files left: ./cache.txt ./loaded.txt
+    processes left: 0
+--- to-the-end  test_l_reloads
+test_l_reloads.py::test_the_cleanup_needs_each_hit passed
+test_l_reloads.py::test_the_cleanup_needs_each_hit project error: [file-changed-in-tree] the case made cache.txt: delete it, then write it in a temporary directory
+    as purba ran the test again, for assert hits.hit() > 0 alone
+test_l_reloads.py::test_next passed
+2 cases: 2 passed; 1 project error
+exit 4
+    [474 ms]
+    files left: ./cache.txt ./loaded.txt
+    processes left: 0
+--- once  test_l_reloads
+test_l_reloads.py::test_the_cleanup_needs_each_hit passed
+test_l_reloads.py::test_the_cleanup_needs_each_hit project error: [file-changed-in-tree] the case made cache.txt: delete it, then write it in a temporary directory
+    as purba ran the test again, for assert hits.hit() > 0 alone
+test_l_reloads.py::test_next passed
+2 cases: 2 passed; 1 project error
+exit 4
+    [473 ms]
+    files left: ./cache.txt ./loaded.txt
+    processes left: 0
+--- base  test_m_lock
+test_m_lock.py::test_the_unlock_needs_each_hit passed
+1 case: 1 passed
+exit 0
+    [377 ms]
+    files left: none
+    processes left: 0
+--- to-the-end  test_m_lock
+test_m_lock.py::test_the_unlock_needs_each_hit passed
+test_m_lock.py::test_the_unlock_needs_each_hit project error: [temporary-directory-left] the case left box/key in its temporary directory /tmp/purba-hUIlWh, and purba cannot remove it: Permission denied; remove it in the act, or unlock its folder there
+    as purba ran the test again, for assert hits.hit() > 0 alone
+1 case: 1 passed; 1 project error
+exit 4
+    [352 ms]
+    files left: none
+    processes left: 0
+--- once  test_m_lock
+test_m_lock.py::test_the_unlock_needs_each_hit passed
+test_m_lock.py::test_the_unlock_needs_each_hit project error: [temporary-directory-left] the case left box/key in its temporary directory /tmp/purba-czAeah, and purba cannot remove it: Permission denied; remove it in the act, or unlock its folder there
+    as purba ran the test again, for assert hits.hit() > 0 alone
+1 case: 1 passed; 1 project error
+exit 4
+    [385 ms]
+    files left: none
+    processes left: 0
+--- base  test_n_load_leaves
+test_n_load_leaves.py::test_one passed
+test_n_load_leaves.py::test_one project error: [process-left-alive] the load of test_n_load_leaves.py left a process alive in the case (pid N: sleep 60), which is ended
+1 case: 1 passed; 1 project error
+exit 4
+    [885 ms]
+    files left: none
+    processes left: 2
+--- to-the-end  test_n_load_leaves
+test_n_load_leaves.py::test_one passed
+test_n_load_leaves.py::test_one project error: [process-left-alive] the load of test_n_load_leaves.py left a process alive in the case (pid N: sleep 60), which is ended
+test_n_load_leaves.py::test_one project error: [process-left-alive] the load of test_n_load_leaves.py left a process alive in the case (pid N: sleep 60), which is ended
+    as purba ran the test again, for assert got > 1 alone
+1 case: 1 passed; 2 project errors
+exit 4
+    [783 ms]
+    files left: none
+    processes left: 0
+--- once  test_n_load_leaves
+test_n_load_leaves.py::test_one passed
+test_n_load_leaves.py::test_one project error: [process-left-alive] the load of test_n_load_leaves.py left a process alive in the case (pid N: sleep 60), which is ended
+1 case: 1 passed; 1 project error
+exit 4
+    [692 ms]
+    files left: none
+    processes left: 0
+--- base  test_o_swallowed
+test_o_swallowed.py::test_a_with_swallows_the_raise failed
+    assert bad() == 1
+      raised ValueError: no
+      raised in bad() at test_o_swallowed.py:16
+      the with at line 22 swallowed it
+test_o_swallowed.py project error: line 19 suppresses swallowed-raise, which test_a_with_swallows_the_raise does not break
+1 case: 1 failed; 1 project error
+exit 1
+    [430 ms]
+    files left: none
+    processes left: 0
+--- to-the-end  test_o_swallowed
+test_o_swallowed.py::test_a_with_swallows_the_raise failed
+    assert bad() == 1
+      raised ValueError: no
+      raised in bad() at test_o_swallowed.py:16
+      the with at line 22 swallowed it
+test_o_swallowed.py project error: line 19 suppresses swallowed-raise, which test_a_with_swallows_the_raise does not break
+1 case: 1 failed; 1 project error
+exit 1
+    [332 ms]
+    files left: none
+    processes left: 0
+--- once  test_o_swallowed
+test_o_swallowed.py::test_a_with_swallows_the_raise failed
+    assert bad() == 1
+      raised ValueError: no
+      raised in bad() at test_o_swallowed.py:16
+      the with at line 22 swallowed it
+test_o_swallowed.py project error: line 19 suppresses swallowed-raise, which test_a_with_swallows_the_raise does not break
+1 case: 1 failed; 1 project error
+exit 1
+    [307 ms]
+    files left: none
+    processes left: 0
+--- base  test_p_exits
+test_p_exits.py::test_only_a_replay_ends_itself_after_its_reading passed
+1 case: 1 passed
+exit 0
+    [292 ms]
+    files left: none
+    processes left: 0
+--- to-the-end  test_p_exits
+test_p_exits.py::test_only_a_replay_ends_itself_after_its_reading passed
+test_p_exits.py::test_only_a_replay_ends_itself_after_its_reading project error: [not-repeatable] assert got > 0 holds, and raises when purba runs the test again
+1 case: 1 passed; 1 project error
+exit 4
+    [201 ms]
+    files left: none
+    processes left: 0
+--- once  test_p_exits
+test_p_exits.py::test_only_a_replay_ends_itself_after_its_reading passed
+test_p_exits.py::test_only_a_replay_ends_itself_after_its_reading project error: [not-repeatable] assert got > 0 holds, and raises when purba runs the test again
+1 case: 1 passed; 1 project error
+exit 4
+    [155 ms]
+    files left: none
+    processes left: 0
+--- base  test_q_slow_exit
+test_q_slow_exit.py::test_a_replay_leaves_its_with_slowly passed
+test_q_slow_exit.py::test_next passed
+2 cases: 2 passed
+exit 0
+    [286 ms]
+    files left: none
+    processes left: 0
+--- to-the-end  test_q_slow_exit
+exit 137
+    [5010 ms]
+    files left: none
+    processes left: 0
+--- once  test_q_slow_exit
+exit 137
+    [5005 ms]
+    files left: none
+    processes left: 0
+--- base  test_r_never_ends
+exit 137
+    [5007 ms]
+    files left: none
+    processes left: 0
+--- to-the-end  test_r_never_ends
+exit 137
+    [5006 ms]
+    files left: none
+    processes left: 0
+--- once  test_r_never_ends
+exit 137
+    [5006 ms]
+    files left: none
+    processes left: 0

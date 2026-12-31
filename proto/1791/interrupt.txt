@@ -1,0 +1,10 @@
+--- once  test_j_queue: 0 lines after 2 s, then one Ctrl-C
+exit 130 after 7 ms
+purba: interrupt: SIGINT; a second interrupt exits at once
+test_j_queue.py::test_reads_what_a_thread_puts interrupted
+1 case: 1 interrupted
+--- once  test_q_slow_exit: 0 lines after 2 s, then one Ctrl-C
+exit 130 after 17 ms
+purba: interrupt: SIGINT; a second interrupt exits at once
+test_q_slow_exit.py::test_a_replay_leaves_its_with_slowly interrupted
+2 cases: 1 interrupted, 1 unreached

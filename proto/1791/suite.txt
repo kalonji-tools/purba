@@ -1,0 +1,32 @@
+The bats files of the branch, but for fault.bats, on each wheel (suite.sh). Rust: cargo test -p purba-assertion -p purba-execution.
+
+suite-base: ok 930, not ok 1
+  a panic stops only its test, each other test keeps its line, and the run exits 125
+
+suite-new: ok 925, not ok 6
+  a case that leaves a process alive still replays its later expectations
+  a file that only a replay leaves stays, and charges neither its case nor the next one
+  an extra run that reaches an assert names the expectation that reached it
+  a panic stops only its test, each other test keeps its line, and the run exits 125
+  a suppressed breach is a warning, and each replay runs
+  no replay follows the line, and each replay follows a suppressed one
+
+suite-once: ok 927, not ok 4
+  a file that only a replay leaves stays, and charges neither its case nor the next one
+  an extra run that reaches an assert names the expectation that reached it
+  a panic stops only its test, each other test keeps its line, and the run exits 125
+  a suppressed breach is a warning, and each replay runs
+
+suite-new is to-the-end. The panic test needs the wheel of FAULT_PURBA, which these runs do not set.
+
+Rust on once: 263 ok, and these fail:
+  test a_reader_ends_with_its_verdict_before_any_repr ... FAILED
+  test a_reader_handed_values_that_do_not_match_its_check_ends_with_raises ... FAILED
+  test a_reader_whose_check_raises_ends_with_raises ... FAILED
+  test a_replay_hands_on_the_raise_that_kept_its_verdict_away ... FAILED
+  test a_replay_in_order_that_meets_an_assert_before_its_own_expectation_ends_with_no_verdict ... FAILED
+  test a_replay_reads_its_own_expectation_alone_or_after_each_one_before_it ... FAILED
+  test a_replay_runs_the_assert_in_a_piece_and_ends_with_the_verdict_of_its_own_expectation ... FAILED
+  test a_replay_that_meets_an_assert_inside_its_reading_ends_with_refused ... FAILED
+  test a_replay_whose_value_has_no_repr_still_ends_with_its_verdict ... FAILED
+  test result: FAILED. 57 passed; 9 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.67s
