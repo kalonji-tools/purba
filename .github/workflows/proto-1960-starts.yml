@@ -1,0 +1,38 @@
+# PROTOTYPE (#1960), throwaway: the file of the time limit, five times on the slowest Mac. It runs on this branch alone.
+name: proto-1960-starts
+on:
+  push:
+    branches: [proto/1960-time-limit]
+    paths: ['proto/1960/starts-run.txt']
+permissions:
+  contents: read
+jobs:
+  starts:
+    runs-on: macos-26-intel
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: 58fa867f65b68b45944516e4dc3280a5f4fbacc9
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.9.14
+          cache_max_age_days: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Build
+        run: |
+          git log --oneline -1
+          mise exec -- maturin build --quiet
+          python -m venv "$RUNNER_TEMP/v"
+          "$RUNNER_TEMP/v/bin/python" -m pip install -q --no-index --find-links target/wheels purba
+      - name: Five rounds
+        run: |
+          rc=0
+          for round in 1 2 3 4 5; do
+            echo "round $round"
+            PATH="$RUNNER_TEMP/v/bin:$PATH" mise exec -- bats --timing --print-output-on-failure tests/timeout.bats || rc=1
+          done
+          exit $rc
