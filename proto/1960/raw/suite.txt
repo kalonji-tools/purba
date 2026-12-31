@@ -5,3 +5,8 @@ seed.bats.log:proto not ok 10 a second --random-seed and a second query are invo
 stage_one.bats.log:proto not ok 40 two paths give the usage error
 suppress.bats.log:proto not ok 3 a suppression that does not read, has no reason or names no check refuses its test
 zygote.bats.log:proto not ok 28 a test that leaves a process executor and a thread executor open ends
+
+Each in a run of its own, in the foreground:
+proto ok 1 a debugger sees nothing of purba after an interrupt, but the undo of the stock
+proto ok 1 a child that a test forks has the signal handlers that Python has without purba
+main not ok 1 a test that leaves a process executor and a thread executor open ends

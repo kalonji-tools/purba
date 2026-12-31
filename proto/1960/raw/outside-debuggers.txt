@@ -1,0 +1,21 @@
+Two tests that each sleep 1.5 s, under a limit of 1 s.
+
+$ (sleep 3; echo c; sleep 3; echo q) | PYTHONPATH=. python -m pdb -c "b test_it.py:6" -c c purba --timeout 1s
+Breakpoint 1 at /tmp/purba-1960-9Y0P/test_it.py:6
+> /tmp/purba-1960-9Y0P/test_it.py(6)test_naps()
+-> got = 1
+(Pdb) test_it.py::test_naps passed
+test_it.py::test_naps_again passed
+2 cases: 2 passed
+The program exited via sys.exit(). Exit status: 0
+
+$ PYTHONPATH=tests/debugger/follower purba --timeout 1s    # a debugger that replaces os.fork
+test_it.py::test_naps passed
+test_it.py::test_naps_again passed
+2 cases: 2 passed
+
+$ purba --timeout 1s
+test_it.py::test_naps timed out: 1 s
+    in test_naps() at test_it.py:5
+test_it.py::test_naps_again timed out: 1 s
+    in test_naps_again() at test_it.py:11

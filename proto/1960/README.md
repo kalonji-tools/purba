@@ -12,4 +12,4 @@ It answers how [purba stops a case, a load or an end that runs past its time lim
 `PROBE_SCALE=3` makes each limit three times as long, for a slow machine.
 `python measure.py near|long|loops|stuck|dial <purba>` and `python measure.py cost <purba of main> <purba>` measure the rest.
 
-`raw/` holds the output on the wheel of this branch.
+`raw/` holds the output on the wheel of this branch. The macOS files come from `.github/workflows/proto-1960.yml`, with a limit of 3 s in the scenarios.
