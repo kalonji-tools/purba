@@ -515,7 +515,7 @@ raw_thread() {
   cd "${BATS_TEST_TMPDIR:?set by bats}"
   raw_thread 'raise ValueError("from a raw thread")'
 
-  run -4 --separate-stderr env PYTHONPATH=. purba test_raw.py
+  run -4 --separate-stderr purba test_raw.py
 
   local lines
   lines=$(sed -E 's/thread [0-9]+ raised/thread <id> raised/' <<<"${output}")
@@ -534,7 +534,7 @@ LINES
   cd "${BATS_TEST_TMPDIR:?set by bats}"
   raw_thread 'os._exit(3)'
 
-  run -4 --separate-stderr env PYTHONPATH=. purba test_raw.py
+  run -4 --separate-stderr purba test_raw.py
 
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_raw.py::test_one raised: its process exited 3 before its outcome

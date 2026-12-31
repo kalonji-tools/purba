@@ -62,7 +62,7 @@ rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]] || false
 
-  run -0 --separate-stderr env PYTHONPATH=. purba test_foreign_framework_suppressed.py
+  run -0 --separate-stderr purba test_foreign_framework_suppressed.py
 
   local twin='    ⚠ suppressed [foreign-framework] line 1 imports pytest, and a test'
   twin+=' module imports no other test framework'
@@ -1198,8 +1198,7 @@ LINES
 @test "[case-of-another-module] is refused, and a suppression of it cannot help" {
   cd "${BATS_TEST_DIRNAME}/strictness"
 
-  # PYTHONPATH lets the module import test_generator.py, which sits beside it.
-  run -4 --separate-stderr env PYTHONPATH=. purba test_case_of_another_module.py
+  run -4 --separate-stderr purba test_case_of_another_module.py
 
   local refused='[case-of-another-module] again (line 10) is a case of test_generator, a test'
   refused+=' of the module test_generator: a case sits in the module of its test, so move it'
@@ -1213,7 +1212,7 @@ rerun 1 project error: purba @.purba/failed.q --random-seed 81
 LINES
   [[ -z "${stderr}" ]] || false
 
-  run -4 --separate-stderr env PYTHONPATH=. purba test_case_of_another_module_suppressed.py
+  run -4 --separate-stderr purba test_case_of_another_module_suppressed.py
 
   local fault='line 5 suppresses case-of-another-module, and a suppression cannot help: purba'
   fault+=' reads no expectation of such a test'

@@ -14,10 +14,10 @@ use crate::whence;
 pub enum Stage {
     /// No warning counts, and `CPython` shows each one.
     Off,
-    /// The module loads from the file that `Python` names by these words. A
-    /// warning counts when a frame of that file runs, so a warning as the
-    /// module compiles does not.
-    Load(String),
+    /// The module loads, and Python names its file, or the `__init__.py` of a
+    /// package around it, by one of these texts. A warning counts when a frame of
+    /// such a file runs, so a warning as the module compiles does not.
+    Load(Vec<String>),
     /// The inputs of the test build.
     Build,
     /// The test runs, with the code of its function when it has one.
@@ -162,27 +162,27 @@ impl Recorder {
     /// What led to a warning now, or `None` when it does not count.
     fn at(&self, py: Python<'_>) -> PyResult<Option<At>> {
         let calling = self.calling(py)?;
-        let (file, code) = match &*self.stage.lock().unwrap_or_else(PoisonError::into_inner) {
+        let (files, code) = match &*self.stage.lock().unwrap_or_else(PoisonError::into_inner) {
             Stage::Off => return Ok(None),
             Stage::Build => return self.fixture(py, false).map(Some),
             Stage::Undo => return self.fixture(py, true).map(Some),
-            Stage::Load(file) => (Some(file.clone()), None),
+            Stage::Load(files) => (Some(files.clone()), None),
             Stage::Call(_) if calling => return self.fixture(py, false).map(Some),
             Stage::Call(code) => (None, code.as_ref().map(|code| code.clone_ref(py))),
         };
-        // A warning at the load that no frame of the module led to does not
-        // count, and one in the call that no line of the test led to is the
-        // call's.
-        let unled = file.is_none().then_some(At::Call);
+        // At the load, a warning counts only when a frame of the module or of its
+        // packages led to it. In the call, a warning that no line of the test led
+        // to belongs to the call.
+        let unled = files.is_none().then_some(At::Call);
         let Ok(mut frame) = py.import("sys")?.call_method1("_getframe", (0,)) else {
             return Ok(unled);
         };
         while !frame.is_none() {
             let held = frame.getattr("f_code")?;
-            if let Some(file) = &file
-                && held.getattr("co_filename")?.eq(file.as_str())?
-            {
-                return Ok(Some(At::Load));
+            for file in files.iter().flatten() {
+                if held.getattr("co_filename")?.eq(file.as_str())? {
+                    return Ok(Some(At::Load));
+                }
             }
             if let Some(code) = &code
                 && held.is(code)

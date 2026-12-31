@@ -20,7 +20,7 @@ setup() {
   cp -R "${BATS_TEST_DIRNAME}/temporary_directory" "${BATS_TEST_TMPDIR:?set by bats}/run"
   cd "${BATS_TEST_TMPDIR}/run" || return
   mkdir ../tmp
-  export PYTHONPATH=. TMPDIR="${BATS_TEST_TMPDIR}/tmp"
+  export TMPDIR="${BATS_TEST_TMPDIR}/tmp"
 }
 
 # Ends the child that a replay left, and unlocks what a test left, so that bats can remove

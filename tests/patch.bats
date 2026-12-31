@@ -15,7 +15,7 @@ bats_require_minimum_version 1.5.0
 @test "a patch and a mock with no spec are refused, and a suppressed patch runs" {
   cd "${BATS_TEST_DIRNAME}/patch"
 
-  run -4 --separate-stderr env PYTHONPATH=. purba test_patch.py
+  run -4 --separate-stderr purba test_patch.py
 
   local argument='and a stand-in enters a test as an argument'
   local spec='makes a mock with no spec, and a mock has the spec of what it stands for'

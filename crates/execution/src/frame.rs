@@ -40,7 +40,7 @@ pub enum Message {
         met: bool,
         directory: OsString,
     },
-    /// The code of the module runs from now on.
+    /// The code of the module, or of its package, runs from now on.
     Starts,
     /// The load ended, and the zygote forks each test from now on.
     Ready,

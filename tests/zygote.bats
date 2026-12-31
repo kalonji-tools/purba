@@ -306,7 +306,7 @@ os.execvp(sys.argv[1], sys.argv[1:])' "$@"
     '    time.sleep(0.3)' '    assert 1 == 1' \
     'def test_two():' '    assert 2 == 2' >test_held.py
 
-  PYTHONPATH=. run -4 --separate-stderr purba test_held.py 3>&-
+  run -4 --separate-stderr purba test_held.py 3>&-
   end_the_process
 
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
@@ -376,7 +376,7 @@ LINES
     'os.register_at_fork(after_in_child=end)' \
     'def test_one():' '    assert 1 == 1' >test_ends.py
 
-  PYTHONPATH=. run -4 --separate-stderr purba test_ends.py 3>&-
+  run -4 --separate-stderr purba test_ends.py 3>&-
   end_the_process
 
   [[ "${output}" == "test_ends.py::test_one raised: its process exited 7 before its outcome"* ]] ||
@@ -394,7 +394,7 @@ LINES
     'os.register_at_fork(before=end)' \
     'def test_one():' '    assert 1 == 1' 'def test_two():' '    assert 2 == 2' >test_held.py
 
-  PYTHONPATH=. run -4 --separate-stderr purba test_held.py 3>&-
+  run -4 --separate-stderr purba test_held.py 3>&-
   end_the_process
 
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
@@ -410,7 +410,7 @@ LINES
   cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   exit_in_the_load
 
-  PYTHONPATH=. run -4 --separate-stderr purba test_held.py 3>&-
+  run -4 --separate-stderr purba test_held.py 3>&-
   end_the_process
 
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
@@ -426,7 +426,7 @@ LINES
   cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   exit_in_the_load
 
-  PYTHONPATH=. run -4 --separate-stderr masking_sigchld purba test_held.py 3>&-
+  run -4 --separate-stderr masking_sigchld purba test_held.py 3>&-
   end_the_process
 
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
@@ -487,7 +487,7 @@ sys.exit(subprocess.run(sys.argv[1:]).returncode)' "$@"
     '    atexit.register(leave)' '    os.kill(os.getppid(), signal.SIGKILL)' \
     '    assert 1 == 1' >test_dies.py
 
-  PYTHONPATH=. run -0 --separate-stderr adopting purba test_dies.py 3>&-
+  run -0 --separate-stderr adopting purba test_dies.py 3>&-
   end_the_process
 
   [[ "${output}" == $'test_dies.py::test_one passed\n1 case: 1 passed' ]] || false

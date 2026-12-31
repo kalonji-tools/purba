@@ -93,8 +93,8 @@ impl<'py> Watch<'py> {
     /// The error of `act`, of `sys.monitoring`, or of the comparison of the
     /// warning filters. A project error when `sys.monitoring` has no free id for the
     /// watch, before the load or after it. Also one when the module replaced a
-    /// hook or the filters, or when a line of it led to a warning that it does
-    /// not suppress.
+    /// hook or the filters. Also one when the module, or the `__init__.py` of a
+    /// package around it, led to a warning that the module does not suppress.
     ///
     /// # Panics
     ///
@@ -109,7 +109,16 @@ impl<'py> Watch<'py> {
         let alive = self.alive();
         let recorder = warning::recorder(py);
         filters::begin(py, &file.to_string_lossy()).expect("purba watches the warning filters");
-        recorder.set(warning::Stage::Load(file.to_string_lossy().into_owned()));
+        let packages = file
+            .ancestors()
+            .skip(1)
+            .map(|above| above.join("__init__.py"));
+        let files = std::iter::once(file.to_path_buf()).chain(packages);
+        recorder.set(warning::Stage::Load(
+            files
+                .map(|file| file.to_string_lossy().into_owned())
+                .collect(),
+        ));
         let (loaded, interrupted) = interrupt::starting(py, || {
             let loaded = paths::load(py, || {
                 let loaded = act()?;

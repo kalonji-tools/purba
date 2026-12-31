@@ -301,7 +301,7 @@ LINES
 # Runs purba on `$1`, whose load in the process of its first case stops purba, and lets
 # purba go on once that case had the time to go on without it.
 goes_on() {
-  PYTHONPATH=. purba "$1" &
+  purba "$1" &
   local purba=$! state
   while state=$(ps -o state= -p "${purba}") && [[ "${state}" != [TZ]* ]]; do sleep 0.05; done
   sleep 0.5

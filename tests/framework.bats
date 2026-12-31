@@ -41,7 +41,7 @@ LINES
 @test "a module that suppresses foreign-framework runs its tests" {
   cd "${BATS_TEST_DIRNAME}/framework"
 
-  run -0 --separate-stderr env PYTHONPATH=. purba test_suppressed.py
+  run -0 --separate-stderr purba test_suppressed.py
 
   local rule='and a test module imports no other test framework'
   diff -u - <(printf '%s\n' "${output}") <<LINES

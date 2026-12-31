@@ -17,7 +17,6 @@ bats_require_minimum_version 1.5.0
 setup() {
   cp -R "${BATS_TEST_DIRNAME}/not_repeatable" "${BATS_TEST_TMPDIR:?set by bats}/run"
   cd "${BATS_TEST_TMPDIR}/run" || return
-  export PYTHONPATH=.
   look=': look for a random value, a clock, a race or what the first run left behind'
 }
 

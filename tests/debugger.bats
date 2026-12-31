@@ -15,7 +15,7 @@ bats_require_minimum_version 1.5.0
 setup() {
   cp -R "${BATS_TEST_DIRNAME}/debugger" "${BATS_TEST_TMPDIR:?set by bats}/run"
   cd "${BATS_TEST_TMPDIR}/run" || return
-  export PYTHONPATH="${PWD}" PYTHONBREAKPOINT=debugger.stop
+  export PYTHONBREAKPOINT=debugger.stop
   # `pdb` runs each line of a `.pdbrc` in the home folder.
   export HOME="${BATS_TEST_TMPDIR}/home"
 }
@@ -304,7 +304,7 @@ REFUSAL='project error: purba cannot fork: BlockingIOError: '
 
 # Puts the debugger of `follower` in each Python that starts, before purba runs.
 follow() {
-  export PYTHONPATH="${PYTHONPATH}:${PWD}/follower"
+  export PYTHONPATH="${PWD}/follower"
 }
 
 @test "a debugger that replaces os.fork follows the zygote and the case, and no reader" {

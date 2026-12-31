@@ -16,7 +16,6 @@ bats_require_minimum_version 1.5.0
 setup() {
   cp -R "${BATS_TEST_DIRNAME}/stock_reading" "${BATS_TEST_TMPDIR:?set by bats}/run"
   cd "${BATS_TEST_TMPDIR}/run" || return
-  export PYTHONPATH=.
   CHANGED='project error: [stock-changed-in-reading] the stock'
   WAY_OUT='change it in the act, and assert the result'
 }

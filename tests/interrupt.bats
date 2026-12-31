@@ -385,7 +385,6 @@ LINES
 in_stock() {
   cp -R "${BATS_TEST_DIRNAME}/stock/." "${BATS_TEST_TMPDIR:?set by bats}/run"
   cd "${BATS_TEST_TMPDIR}/run" || return
-  export PYTHONPATH=.
 }
 
 @test "a Ctrl-C in a test's call still undoes each stock in reverse order, and checks each" {
@@ -640,7 +639,7 @@ LINES
     'Path("../pid").write_text(f"{LEFT.pid}\n")' 'Path("../marker").touch()' 'time.sleep(10)' \
     'def test_one():' '    assert 1 == 1' >test_load_serves.py
 
-  PYTHONPATH=. run -0 --separate-stderr interrupt test_load_serves.py 0
+  run -0 --separate-stderr interrupt test_load_serves.py 0
 
   diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
 1 case: 1 unreached
@@ -2404,7 +2403,7 @@ LINES
     '        os.kill(os.getpid(), signal.SIGTERM)' '        time.sleep(0.2)' \
     '        Path("../finished").touch()' '    assert code == 0' >test_outer.py
 
-  PYTHONPATH="${PWD}" run -143 --separate-stderr purba test_outer.py
+  run -143 --separate-stderr purba test_outer.py
 
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_inner.py::test_one passed
@@ -2550,7 +2549,7 @@ PY
     'first = case(test_one, n=use(one))' \
     'def test_two():' '    assert 1 == 1' >test_build.py
 
-  PYTHONPATH="${PWD}" run -143 --separate-stderr purba test_build.py
+  run -143 --separate-stderr purba test_build.py
 
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_build.py::test_one::first interrupted
@@ -2576,7 +2575,7 @@ LINES
     'def test_one(box: int = use(Box)):' '    Path("../called").touch()' '    assert 1 == 1' \
     'def test_two():' '    assert 1 == 1' >test_call.py
 
-  PYTHONPATH="${PWD}" run -143 --separate-stderr purba test_call.py
+  run -143 --separate-stderr purba test_call.py
 
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_call.py::test_one interrupted
@@ -2602,7 +2601,7 @@ LINES
     '    assert held.close() is None' 'first = case(test_one, n=use(one))' \
     >test_replay.py
 
-  PYTHONPATH="${PWD}" run -143 --separate-stderr purba test_replay.py
+  run -143 --separate-stderr purba test_replay.py
 
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_replay.py::test_one::first interrupted
@@ -2795,7 +2794,7 @@ PY
     '    assert n == 1' \
     >test_filters.py
 
-  PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_filters.py 0 none
+  run -0 --separate-stderr interrupt test_filters.py 0 none
 
   diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
 test_filters.py::test_one interrupted
@@ -2814,7 +2813,7 @@ LINES
     'def test_one():' '    n = 1' '    signal.signal(signal.SIGUSR1, late)' '    strike()' \
     '    Path("../ran on").touch()' '    assert n == 1' >test_filters.py
 
-  PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_filters.py 0 none
+  run -0 --separate-stderr interrupt test_filters.py 0 none
 
   [[ "${output}" == *'test_filters.py::test_one raised: TimeoutError: late'* ]] || false
   [[ ! -e "../ran on" ]]
@@ -2830,7 +2829,7 @@ LINES
     'def test_one():' '    signal.signal(signal.SIGUSR1, late)' '    with Gate():' \
     '        got = 1' '    assert got == 1' >test_gate.py
 
-  PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_gate.py 0 none
+  run -0 --separate-stderr interrupt test_gate.py 0 none
 
   [[ "${output}" == *'test_gate.py::test_one raised: TimeoutError: late'* ]] || false
   [[ -e ../closed ]]
@@ -2888,7 +2887,7 @@ LINES
     'def test_one():' '    with raises(ValueError) as caught:' '        refuse()' \
     '    Path("../ran on").touch()' '    assert str(caught.value) == "no"' >test_raises.py
 
-  PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_raises.py 0 none
+  run -0 --separate-stderr interrupt test_raises.py 0 none
 
   diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
 test_raises.py::test_one interrupted
@@ -2912,7 +2911,7 @@ LINES
     '    finally:' '        Path(f"../back {warnings.filters is before}").touch()' \
     '    assert str(caught.value) == "old"' >test_warns.py
 
-  PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_warns.py 0 none
+  run -0 --separate-stderr interrupt test_warns.py 0 none
 
   [[ "${output}" == *'test_warns.py::test_one raised: TimeoutError: late'* ]] || false
   [[ -e "../back True" ]]
@@ -2928,7 +2927,7 @@ LINES
     '    with raises(ValueError, match="yes") as caught:' '        refuse()' \
     '    assert str(caught.value) == "yes"' >test_match.py
 
-  PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_match.py 0 none
+  run -0 --separate-stderr interrupt test_match.py 0 none
 
   [[ "${output}" == *'test_match.py::test_one raised: TimeoutError: late'* ]]
 }
@@ -2996,7 +2995,7 @@ LINES
     'signal.signal(signal.SIGUSR1, late)' 'strike()' \
     'def test_one():' '    n = 1' '    assert n == 1' >test_load.py
 
-  PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_load.py 0 none
+  run -0 --separate-stderr interrupt test_load.py 0 none
 
   [[ "${output}" == *'test_load.py project error: TimeoutError: late'* ]]
 }
@@ -3502,7 +3501,7 @@ PY
   local site said=""
   for site in repr approx func code class; do
     rm -f "../ran on"
-    PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt "test_sites.py::test_${site}" 0 none
+    run -0 --separate-stderr interrupt "test_sites.py::test_${site}" 0 none
     said+="${site}: ${lines[0]##* }"
     if [[ -e "../ran on" ]]; then
       said+=", and it ran on"
@@ -3523,7 +3522,7 @@ LINES
   cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   sites SIGUSR1
 
-  PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_sites.py 0 none
+  run -0 --separate-stderr interrupt test_sites.py 0 none
 
   local lines
   lines=$(grep '^test_sites\.py::\|^[0-9]' <<<"${output}")
@@ -3593,7 +3592,7 @@ def test_message():
     assert shown == 1
 PY
 
-  PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_words.py 0 none
+  run -0 --separate-stderr interrupt test_words.py 0 none
 
   local lines
   lines=$(grep '^test_words\.py::\|^[0-9]' <<<"${output}")
@@ -3691,7 +3690,7 @@ def test_next():
     assert kept != 1
 PY
 
-  PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_names.py 0 none
+  run -0 --separate-stderr interrupt test_names.py 0 none
 
   local lines
   lines=$(grep '^test_names\.py::\|^[0-9]' <<<"${output}")
@@ -3717,7 +3716,7 @@ LINES
     '    signal.signal(signal.SIGUSR1, wrong)' \
     '    assert number == approx(1.0, abs=0.1)' >test_subtracts.py
 
-  PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_subtracts.py 0 none
+  run -0 --separate-stderr interrupt test_subtracts.py 0 none
 
   [[ "${output}" == *'test_subtracts.py::test_one raised: TypeError: late'* ]]
 }
@@ -3813,7 +3812,7 @@ def test_raises():
     assert str(caught.value) == "yes"
 PY
 
-  PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_waits.py 0 none
+  run -0 --separate-stderr interrupt test_waits.py 0 none
 
   local lines
   lines=$(grep '^test_waits\.py::\|^[0-9]\|cleanup' <<<"${output}")
@@ -3863,7 +3862,7 @@ def test_one():
     assert str(caught.value) == "old"
 PY
 
-  PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_lazy.py 0 none
+  run -0 --separate-stderr interrupt test_lazy.py 0 none
 
   [[ "${output}" == *'the cleanup of the with at line '*' raised TimeoutError: late'* ]]
 }
@@ -3993,7 +3992,7 @@ def test_deletes():
     assert shown == 1
 PY
 
-  PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_shapes.py 0 none
+  run -0 --separate-stderr interrupt test_shapes.py 0 none
 
   local lines
   lines=$(grep '^test_shapes\.py::\|^[0-9]' <<<"${output}")
@@ -4281,7 +4280,7 @@ def test_iter():
     assert n == 1
 PY
 
-  PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_caught.py 0 none
+  run -0 --separate-stderr interrupt test_caught.py 0 none
 
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_caught.py::test_repr failed

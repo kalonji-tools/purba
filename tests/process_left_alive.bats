@@ -21,7 +21,6 @@ bats_require_minimum_version 1.5.0
 setup() {
   cp -R "${BATS_TEST_DIRNAME}/process_left_alive" "${BATS_TEST_TMPDIR:?set by bats}/run"
   cd "${BATS_TEST_TMPDIR}/run" || return
-  export PYTHONPATH=.
 }
 
 # Ends each process that a test left.
@@ -310,7 +309,8 @@ LINES
 @test "a process that starts during a case of the next module is no breach of that case" {
   local last
 
-  run -0 --separate-stderr purba two_modules
+  # The two modules import from the folder above theirs, the root.
+  PYTHONPATH=. run -0 --separate-stderr purba two_modules
 
   prints <<'LINES' || false
 two_modules/test_first.py::test_leaves_one_after_the_check passed

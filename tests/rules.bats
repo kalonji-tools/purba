@@ -137,7 +137,7 @@ LINES
     'def test_raise_at_the_end():' '    with contextlib.suppress(KeyError):' '        total = 1' \
     '        {}["k"]' '    assert total == 1' >test_free.py
 
-  run -0 --separate-stderr env PYTHONPATH=. purba test_free.py
+  run -0 --separate-stderr purba test_free.py
 
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_free.py::test_callback passed
@@ -759,7 +759,7 @@ LINES
     '    return quiet()' '' '' 'def test_one(n=use(made)):' '    got = n' \
     '    assert got == 1' >test_quiet.py
 
-  run -4 --separate-stderr env PYTHONPATH="${PWD}" purba test_quiet.py
+  run -4 --separate-stderr purba test_quiet.py
 
   local replaced='line 10 replaced threading.excepthook'
   diff -u - <(printf '%s\n' "${output}") <<LINES
