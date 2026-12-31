@@ -456,9 +456,9 @@ fn fork_followed(
         drop((says, learns));
         drop(tells.write_all(&pid().to_ne_bytes()));
         drop(tells);
-        let mut goes = [0];
-        let heard = py.detach(|| hears.read_exact(&mut goes));
-        if heard.is_err() || goes == [0] {
+        let mut byte = [0];
+        // The pipe ends with no byte when the parent died, and then the child goes on.
+        if py.detach(|| hears.read_exact(&mut byte)).is_ok() && byte == [0] {
             // SAFETY: `_exit` takes any code, and ends the process.
             unsafe { libc::_exit(0) }
         }

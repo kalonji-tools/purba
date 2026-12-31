@@ -1,0 +1,18 @@
+$ bats, one job for each file of tests/*.bats, on the wheel guard3
+files: 48 of 48; ok 1001, not ok 3
+not ok 13 a debugger sees nothing of purba after an interrupt, but the undo of the stock
+not ok 87 a child that a test forks has the signal handlers that Python has without purba
+not ok 28 a test that leaves a process executor and a thread executor open ends
+
+$ the same tests alone, since bats starts a parallel test with SIGINT ignored
+guard3 zygote.bats: not ok 1 a test that leaves a process executor and a thread executor open ends
+guard3 debugger.bats: ok 1 a debugger sees nothing of purba after an interrupt, but the undo of the stock
+guard3 debugger.bats: ok 2 a zygote that dies as it forks leaves the case its outcome under a debugger
+guard3 interrupt.bats: ok 1 a child that a test forks has the signal handlers that Python has without purba
+
+$ the test of the process executor on main
+not ok 1 a test that leaves a process executor and a thread executor open ends
+# test_pool.py::test_one raised: FileExistsError: cannot find name for semaphore
+
+$ cargo test -p purba-execution -p purba-command --all-targets
+246 passed, 0 failed

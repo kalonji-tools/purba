@@ -1,0 +1,30 @@
+test                                           exit -9; 2 ALIVE after 14 s; stock dirty
+test, a debugger follows                       exit -9; 2 ALIVE after 14 s; stock dirty
+test blocks SIGTERM                            exit -9; 2 ALIVE after 14 s; stock dirty
+load                                           exit -9; 1 ALIVE after 14 s
+load's atexit                                  exit -9; 2 ALIVE after 14 s
+test's atexit                                  exit -9; 2 ALIVE after 14 s
+reader                                         exit -9; 3 ALIVE after 14 s; stock dirty
+replay                                         exit -9; 2 ALIVE after 14 s; stock dirty
+each test loads                                exit -9; 2 ALIVE after 14 s; stock dirty
+fork hook                                      exit -9; gone after 3.50 s; `ended` ran
+fork hook, a debugger follows                  exit -9; gone after 3.27 s; `ended` ran
+fork hook, two SIGTERM                         exit -15; gone after 3.20 s; `ended` ran
+fork hook, two SIGTERM, a debugger follows     exit -15; gone after 3.26 s; `ended` ran
+a debugger raises                              exit 125; 
+      test_probe.py::test_long internal error: execution: a frame holds no message: Hit the end of buffer, expected ; 
+      test_probe.py project error: the module's process exited 0; 
+      test_probe.py::test_two blocked: the module's process exited 0; 
+      2 cases: 2 blocked; 1 project error, 1 internal error; 
+      rerun 2 blocked: purba @.purba/failed.q --random-seed 300981183; 
+      --random-seed 300981183 repeats any random values of this run; 
+      purba: an internal error is a bug in purba 0.0.0, on CPython 3.12.14, linux x86_64.; 
+      purba: report it at https://github.com/kalonji-tools/purba/issues/new?template=defect.md
+a debugger raises in purba                     exit 4; 
+      test_probe.py project error: purba cannot fork: OSError: cannot attach; 
+      test_probe.py::test_one blocked: test_probe.py did not load; 
+      1 case: 1 blocked; 1 project error; 
+      rerun 1 blocked: purba @.purba/failed.q
+a shell reads the output                       the shell goes on after 20.02 s
+Ctrl-Z, then SIGKILL, in a shell's job         stopped: TTT; exit -9; gone after 0.28 s; stock dirty
+Ctrl-Z, then SIGKILL, below a script, then fg  stopped: TTTT; 1.5 s after SIGKILL: 3 left; exit 9; 2 ALIVE after 14 s; stock dirty

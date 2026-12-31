@@ -1,0 +1,8 @@
+ 06:00:17 up 15 days, 14:32,  1 user,  load average: 3,64, 7,16, 7,68
+  1 tests venv-main    n=150 median    57.83 ms, middle half 54.65 to 60.79, longest 71.83
+  1 tests venv-guard3  n=150 median    58.84 ms, middle half 54.16 to 61.84, longest 90.75
+exit 0
+ 40 tests venv-main    n= 18 median   817.59 ms, middle half 775.99 to 922.64, longest 1160.48
+ 40 tests venv-guard3  n= 18 median   815.98 ms, middle half 796.55 to 888.64, longest 1128.44
+exit 0
+ 06:01:05 up 15 days, 14:33,  1 user,  load average: 3,70, 6,65, 7,48
