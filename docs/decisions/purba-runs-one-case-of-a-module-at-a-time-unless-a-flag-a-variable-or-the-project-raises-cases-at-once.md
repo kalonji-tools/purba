@@ -79,7 +79,7 @@ The highest level that sets the count wins, in the order of [purba reads configu
 | 5 | the user | `$XDG_CONFIG_HOME/purba/purba.toml`, or `~/.config/purba/purba.toml` | no: a project error |
 | 6 | the system | `/etc/purba/purba.toml` | no: a project error |
 
-- **`--cases-at-once` is purba's second flag, after `--random-seed`.** It is the first dial that the project's file may set below the command line and the environment. So the place of the project's file below those two comes with it, as [purba reads configuration from six levels, and the higher level overwrites the lower](purba-reads-configuration-from-six-levels.md#decision-outcome) says.
+- **`--cases-at-once` is purba's third flag, after `--random-seed` and `--timeout`.**
 - **The refusal in the user's file needs purba to read the user's file and the system's file, and `main` reads neither.** `git grep -n -E 'XDG_CONFIG_HOME|\.config/purba|/etc/purba' 4c36a63e -- crates` prints nothing. The record of configuration, L80, brings a level with the first dial that it may set. This record brings the two files, which refuse this dial. That is a judgement.
 
 **Downside:**

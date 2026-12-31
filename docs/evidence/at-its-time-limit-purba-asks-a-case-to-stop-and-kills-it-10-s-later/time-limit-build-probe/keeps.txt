@@ -1,0 +1,13 @@
+$ purba --timeout 1s test_own.py    # a debugger that is no pdb.Pdb
+test_own.py::test_calls_a_debugger_of_its_own timed out: 1 s
+    in user_line() at test_own.py:7
+    in test_calls_a_debugger_of_its_own() at test_own.py:13
+1 case: 1 timed out
+rerun 1 timed out: purba @.purba/failed.q
+
+$ PYTHONPATH=<follower> purba --timeout 1s test_naps.py    # a debugger that follows each fork
+test_naps.py::test_naps passed
+1 case: 1 passed
+
+$ timeout -s KILL 14 purba --timeout 1s test_hook.py    # a hook before the fork
+exit 137

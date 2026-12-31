@@ -29,7 +29,7 @@ No title on `main` says which code picks the next [reading](../../CONTEXT.md#rea
 **The outcome asks for the next reading.**
 From what purba knows of a case, the module `outcome` names the reading that it needs next, or gives the outcome.
 
-- **The loop makes the reading, and gives the module what came back.** That is a verdict, a line beside the outcome, an error, or an [interrupt](../../CONTEXT.md#interrupt). It is also a refused fork, a wait that took the process, or the end of a process.
+- **The loop makes the reading, and gives the module what came back.** That is a verdict, a line beside the outcome, an error, or an [interrupt](../../CONTEXT.md#interrupt). It is also a refused fork, a wait that took the process, what the time limit did to a process, or its end.
 - **The rules that end the readings sit in that module.** Such a rule is that no reading follows a refused fork.
 - **A line beside the outcome says itself whether it ends the readings.** [A line beside an outcome travels whole](a-line-beside-an-outcome-travels-whole.md#decision-outcome) holds that rule.
 - **The extra runs of `not-repeatable` are such readings too.**

@@ -57,10 +57,10 @@ Each job sits in one module, so a change to a job starts there.
 | module | what it holds on `main` | what is decided, and not built |
 |---|---|---|
 | `run` | the loop over the modules and their tests, the walk of the tree | cases side by side, the order of their lines, the turn of the debugger, the text of each case, when a `Shared` stock starts and stops |
-| `process` | each fork, pid, signal and wait, and the guard | the clock of the guard, the holder, the streams of a test |
+| `process` | each fork, pid, signal and wait, and the guard with its clock | the holder, the streams of a test |
 | `worker` | the seeds, the load, the inputs, the temporary directory, the call, the fingerprints around a reading, the undo, the reader and the replay | the task of an async case |
 | `watch` | the paths, the threads, the children, the file descriptors, the mappings, the warnings, their filters and the hooks | the tasks |
-| `outcome` | the next reading, the extra runs of `not-repeatable`, the order that decides, the suppressions, the known failure | `timed out` |
+| `outcome` | the next reading, the extra runs of `not-repeatable`, the order that decides, the suppressions, the known failure, `timed out` | |
 | `frame` | each message between two processes | |
 
 - **One module owns each process of a run.** `process` holds the only list of pids. It forks, signals and ends each holder, the zygote and each test's process. It does the same for each process that reads an expectation alone, and for each process that holds a `Shared` stock. It forks the guard, and holds the code that the guard runs.

@@ -72,7 +72,7 @@ flowchart TD
   command -- "the outcomes" --> reporting
   command -- "a module" --> parsing
   command -- "a rewrite" --> assertion
-  command -- "each module with its selected tests, the folders of pythonpath, the seed of the run, each test's outcome, whether code of a module ran, and whether an interrupt was kept" --> execution
+  command -- "each module with its selected tests, the folders of pythonpath, the seed and the time limit of the run, each test's outcome, whether code of a module ran, and whether an interrupt was kept" --> execution
   selection -- "an AST" --> parsing
   selection -- "the text of a query, and the aliases" --> query
   selection -- "the name of each piece, and of its module" --> kit
@@ -111,7 +111,7 @@ sequenceDiagram
     command ->> reporting: the test, and why selection refuses it
     reporting ->> tester: its line
   end
-  command ->> execution: the seed of the run, and test_a.py once, with its rewrite and its three tests
+  command ->> execution: the seed and the time limit of the run, and test_a.py once, with its rewrite and its three tests
   Note over execution: forks a zygote that seeds each generator and loads test_a.py
   execution ->> assertion: its rewrite
   assertion -->> execution: the loaded module

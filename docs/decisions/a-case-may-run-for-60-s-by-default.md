@@ -40,7 +40,6 @@ Each score is a mean of three raters on what the key tells, and 5 is best.
 **A case may run for 60 s, unless a comment, a flag, a variable or the project sets `timeout`.**
 A hang then ends with no interrupt.
 No test of the six suites comes near the limit.
-No build lands on today's execution.
 
 - **The default is 60 s.** The first two facts give the slowest tests of six real suites.
 - **Each process has a clock of its own.** One clock covers the inputs of a [case](../../CONTEXT.md#case), its test and its undo. Each [replay](../../CONTEXT.md#replay), and each fork that reads one expectation alone, has another.
@@ -66,15 +65,23 @@ No build lands on today's execution.
 - **A case with replays can take longer than its limit in all.**
 - **A module that needs more than 60 s to load raises the limit of each test.**
 - **A project with slow tests sets its own limit.** More than half of the limits that public projects set are above 60 s.
-- **No run gave a fork that reads one expectation alone a clock of its own.** Its case waits for it, so the clock of the case can end first. That is a judgement.
-- **No runner read `timeout` in any of its places.**
 - **No rating scored the line of a wrong `timeout`.** The build writes it in the form of the lines of [`cases-at-once`](purba-runs-one-case-of-a-module-at-a-time-unless-a-flag-a-variable-or-the-project-raises-cases-at-once.md#decision-outcome).
 
 ## Confirmation
 
-No command checks it yet.
-[Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) puts the clock in the module `process` of execution.
-[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds it.
+`mise run test:wheel` runs these tests in `tests/timeout.bats`:
+
+- `a comment beats the flag, which beats the variable, which beats the project's file` sets a limit at each of the four levels.
+- `a wrong time limit on the command line or in the environment is an invocation error`, `a wrong time limit in the project's file is a project error, and no test runs` and `a wrong time limit above a test refuses that test, and the others run` give each level a wrong value.
+- `one clock covers the input and the body of a test, and a replay and a reading have others` gives each process its clock.
+- `a load in the process of a test has the time limit of the run, and the test then a new one` gives such a load and its test two limits.
+
+`mise run test:rust` runs `a_run_whose_time_limit_nobody_sets_has_60_seconds` in `crates/command/src/lib.rs`.
+It also runs `crates/config/tests/seconds.rs`, which reads the values, and `crates/selection/tests/timeout.rs`, which reads the comment.
+
+No command checks the limit of an import in a holder, or of a call of a `Shared` stock, because no build lands them yet.
+[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds both.
+No command checks the refusal in the user's file or in the system's file, because purba reads neither file yet.
 
 [How long may a test run, who sets the limit, and what does purba print and undo when it stops a test?](https://github.com/kalonji-tools/purba/issues/1822) decided this record.
 

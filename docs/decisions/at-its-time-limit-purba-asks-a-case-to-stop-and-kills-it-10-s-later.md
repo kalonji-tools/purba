@@ -56,7 +56,6 @@ Each score is a mean of three raters on what the line tells, and 5 is best.
 
 **At its time limit, purba asks a case to stop, and kills it 10 s later.**
 The ask lets the undo of the case run, and the kill ends a case that goes on.
-No build lands on today's execution.
 
 - **purba asks first, so the undo of the case runs.** In a sync test, the ask raises an exception that `except Exception` does not catch. In an async test, it cancels the test's task. When a task holds the loop, as `time.sleep` does, the ask raises in that task too.
 - **The ask never cuts an undo that already runs.** The undo has the 10 s to end.
@@ -93,24 +92,37 @@ On the other four files, pytest never ended.
 **Downside:**
 
 - **No line says how to raise the limit.** `(timeout)` after the limit gained nothing.
-- **A loop in the test's own body that only computes mostly outlives the ask, so purba kills the case and no undo runs.** purba drops the raise in a call of its own, as [A Ctrl-C that lands while purba compares the warning filters is lost, so a loop that computes in a test's own body runs on](https://github.com/kalonji-tools/purba/issues/1905) says.
 - **purba often kills a case whose code catches everything, and the stock of that case then stays unchecked.** In one rater's loop, the ask got through in 2 of 5 runs.
 - **purba kills a test that blocks SIGUSR1 or handles it itself, and the line of that test has no row.**
 - **A child that the test started can live on.** After the ask, [purba ends each child that the process of a case leaves alive](purba-ends-each-child-that-the-process-of-a-case-leaves-alive.md#decision-outcome) ends it. After the kill, nothing ends it, because purba looks for such a child in the process of the case.
 - **After its debugger, a case that hangs ends only at an interrupt.**
+- **After a load that calls a debugger, no test of the module has a limit.** A breakpoint that the tester set at that prompt can still stop each test.
 - **The rows start at the innermost call and do not say so.** The two rows of [a load that raised](a-load-that-raised-names-the-top-level-line-where-it-stopped-and-the-frame-that-raised.md#decision-outcome) start at the module's top.
-- **A stop comes up to 0.2 s late.** That is a judgement, from the code of the prototype.
-- **No run waited 60 s, or 10 s for the kill.** No run let a laptop sleep.
-- **No run printed the row that names the expectation of a fork that reads it alone.**
+- **A stop comes up to 0.1 s late.** Of 120 cases that sleep about 1 s under a limit of 1 s, none stopped early, as [`late.txt` L1-L6](../evidence/at-its-time-limit-purba-asks-a-case-to-stop-and-kills-it-10-s-later/time-limit-build-probe/late.txt) shows.
+- **A line names the 100 innermost calls at most.** [`faulthandler` writes no more](https://github.com/python/cpython/blob/v3.14.4/Python/traceback.c#L58). With 100 or more calls inside the test, no row names the test itself.
+- **Under a debugger that raises no audit event, the limit still ends the case,** as [`keeps.txt` L1-L6](../evidence/at-its-time-limit-purba-asks-a-case-to-stop-and-kills-it-10-s-later/time-limit-build-probe/keeps.txt) shows. `breakpoint()` and `pdb.Pdb` each raise one, and purba then takes the limit away. A debugger that follows each fork of purba takes the limit away too, as [`keeps.txt` L8-L10](../evidence/at-its-time-limit-purba-asks-a-case-to-stop-and-kills-it-10-s-later/time-limit-build-probe/keeps.txt) shows.
+- **A `before` hook of `os.register_at_fork` that hangs has no limit,** as [`keeps.txt` L12-L13](../evidence/at-its-time-limit-purba-asks-a-case-to-stop-and-kills-it-10-s-later/time-limit-build-probe/keeps.txt) shows. It runs in the module's process, before the fork.
+- **No run let a laptop sleep.**
 - **No rater saw the block above on one screen.** It joins three fixes that the second rating scored one by one.
-- **That a killed case leaves no temporary directory is unmeasured.** purba lives on, so it can remove it. That is a judgement.
 
 ## Confirmation
 
-No command checks it yet.
-[Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) puts the clock in the module `process` of execution.
+`mise run test:wheel` runs `tests/timeout.bats`.
+There, a test, a load, an end, a replay and a reading alone each run past a limit of 2 s.
+The test `a test that goes on after the ask is killed 10 seconds later, and its stock is unchecked` waits for the kill.
+
+It also runs these tests in `tests/interrupt.bats`:
+
+- `a test that a Ctrl-C reached is interrupted, though its undo runs past the time limit`
+- `after one Ctrl-C, a test in C code ends at its time limit, and is interrupted`
+- `a Ctrl-C after the ask of the time limit cuts the undo, and the test is timed out`
+
+`mise run test:rust` runs the tests of the clock in `crates/execution/src/process/clock.rs`, which pass the 10 s with no wait.
+
+No command checks an async test, because purba runs none yet.
+No command checks a killed case that had a `Shared` stock open, or a case that waits for the debugger, because no build lands either.
+[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds each of the three.
 [purba waits in one loop, and the guard holds the clock](purba-waits-in-one-loop-and-the-guard-holds-the-clock.md#decision-outcome) says when the clock of a case stands still.
-[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds the time limit.
 
 [How long may a test run, who sets the limit, and what does purba print and undo when it stops a test?](https://github.com/kalonji-tools/purba/issues/1822) decided this record.
 
@@ -123,3 +135,4 @@ No command checks it yet.
 - **[first-limit-rating](../evidence/at-its-time-limit-purba-asks-a-case-to-stop-and-kills-it-10-s-later/first-limit-rating/).** The agent's findings on [How do raters who know nothing of the design score the screen of a test that ran past its time limit, with and without the words that purba killed it, and the name of the setting that holds the limit?](https://github.com/kalonji-tools/purba/issues/1900), as they read on 2026-12-28. `README.md` and `means.txt` of that blind rating come from the branch `proto/1900-limit-rating` at `dcedf5b1`. Three raters of one model scored it.
 - **[second-limit-rating](../evidence/at-its-time-limit-purba-asks-a-case-to-stop-and-kills-it-10-s-later/second-limit-rating/).** The agent's findings on [How do raters who know nothing of the design score a fix for each gap in the screens of a test past its time limit, and a `timeout` that says its unit?](https://github.com/kalonji-tools/purba/issues/1901), as they read on 2026-12-28. `README.md` and `means.txt` of that blind rating come from the branch `proto/1901-limit-fixes` at `c158be8e`. Three new raters of one model scored it, and two of them had notes of the purba project in their context.
 - **[time-limit-decision](../evidence/at-its-time-limit-purba-asks-a-case-to-stop-and-kills-it-10-s-later/time-limit-decision/).** The agent's spec on [How long may a test run, who sets the limit, and what does purba print and undo when it stops a test?](https://github.com/kalonji-tools/purba/issues/1822), as it read on 2026-12-28. It reads `main` at `1652588e`. The person agreed to it.
+- **[time-limit-build-probe](../evidence/at-its-time-limit-purba-asks-a-case-to-stop-and-kills-it-10-s-later/time-limit-build-probe/).** Two scripts and what each printed, on Linux, on 2026-12-31. Both ran on a wheel of `f4385d68`, with CPython 3.14.4. `late.sh` runs 40 tests three times. `keeps.sh` runs a debugger built on `bdb.Bdb`, a debugger that follows each fork, and a fork hook that hangs.
