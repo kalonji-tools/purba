@@ -15,13 +15,13 @@ def test_leak(rows: Path = use(Leaky)) -> None:
 
 
 def test_later(rows: Path = use(Leaky)) -> None:
-    Path("later").touch()
+    Path("../later").touch()
     got = rows.read_text()
     assert got == ""
 
 
 def test_via(rows: Path = use(table)) -> None:
-    Path("via").touch()
+    Path("../via").touch()
     got = rows.read_text()
     assert got == ""
 

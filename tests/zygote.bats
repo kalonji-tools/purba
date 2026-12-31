@@ -11,11 +11,14 @@ bats_require_minimum_version 1.5.0
 
 # A test that builds its module in its own folder runs it from that folder, the root.
 setup() {
-  printf '[tool.purba]\n' >"${BATS_TEST_TMPDIR:?set by bats}/pyproject.toml"
+  # Beside `run`, a test keeps each file that a case writes: purba charges the case with one
+  # in the folder of the run.
+  mkdir "${BATS_TEST_TMPDIR:?set by bats}/run"
+  printf '[tool.purba]\n' >"${BATS_TEST_TMPDIR}/run/pyproject.toml"
 }
 
 @test "a global that a test changes keeps the value of the import in the next test" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' \
     'value = "import"' \
     'def test_a():' '    global value' '    value = "test_a"' '    assert value == "test_a"' \
@@ -31,7 +34,7 @@ LINES
 }
 
 @test "a test whose process exits 0 before its outcome prints raised, and the run exits 4" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import posix' 'def exit_now(code):' '    posix._exit(code)' \
     'def test_one():' '    exit_now(0)' \
     'def test_two():' '    assert 1 == 1' >test_exit.py
@@ -48,23 +51,23 @@ LINES
 }
 
 @test "a module body runs once for all its tests" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'from pathlib import Path' \
-    'with Path("body.log").open("a") as log:' '    log.write("body\n")' \
+    'with Path("../body.log").open("a") as log:' '    log.write("body\n")' \
     'def test_one():' '    assert 1 == 1' \
     'def test_two():' '    assert 1 == 1' >test_body.py
 
   run -0 --separate-stderr purba test_body.py
 
   local lines
-  lines=$(wc -l <body.log)
+  lines=$(wc -l <../body.log)
   [[ "${lines}" -eq 1 ]]
 }
 
 # Python buffers what a module prints to a pipe, and each process that forks
 # from the zygote would write that buffer again.
 @test "a line that a module prints as it loads prints once" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'print("loaded")' \
     'def test_one():' '    assert 1 == 1' \
     'def test_two():' '    assert 1 == 1' >test_loud.py
@@ -83,9 +86,9 @@ LINES
 # The zygote loads the module once, and finds the thread. Each test then loads
 # the module again in its own process.
 @test "a module body that leaves a thread alive runs again for each test" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import threading' 'from pathlib import Path' \
-    'with Path("body.log").open("a") as log:' '    log.write("body\n")' \
+    'with Path("../body.log").open("a") as log:' '    log.write("body\n")' \
     'threading.Thread(target=threading.Event().wait, daemon=True).start()' \
     'def test_one():' '    assert 1 == 1' \
     'def test_two():' '    assert 1 == 1' >test_body.py
@@ -94,12 +97,12 @@ LINES
 
   [[ "${output}" == *$'\n2 cases: 2 passed' ]] || false
   local lines
-  lines=$(wc -l <body.log)
+  lines=$(wc -l <../body.log)
   [[ "${lines}" -eq 3 ]]
 }
 
 @test "a file that a module opens as it loads reaches no other test" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf 'a\nb\n' >data.txt
   printf '%s\n' 'F = open("data.txt")' \
     'def test_first_reads_a():' '    assert F.readline() == "a\n"' \
@@ -115,9 +118,9 @@ LINES
 }
 
 @test "an anonymous shared mmap that a module makes as it loads reaches no other test" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import mmap' 'from pathlib import Path' \
-    'with Path("body.log").open("a") as log:' '    log.write("body\n")' \
+    'with Path("../body.log").open("a") as log:' '    log.write("body\n")' \
     'M = mmap.mmap(-1, 1)' \
     'def test_a_writes():' '    M[0] = 1' '    assert M[0] == 1' \
     'def test_b_reads():' '    assert M[0] == 0' >test_module_mmap.py
@@ -130,14 +133,14 @@ test_module_mmap.py::test_b_reads passed
 2 cases: 2 passed
 LINES
   local lines
-  lines=$(wc -l <body.log)
+  lines=$(wc -l <../body.log)
   [[ "${lines}" -eq 3 ]]
 }
 
 @test "a module body that keeps a file open to append runs again for each test" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'from pathlib import Path' \
-    'log = Path("body.log").open("a")' 'log.write("body\n")' 'log.flush()' \
+    'log = Path("../body.log").open("a")' 'log.write("body\n")' 'log.flush()' \
     'def test_one():' '    assert 1 == 1' \
     'def test_two():' '    assert 1 == 1' >test_body.py
 
@@ -145,14 +148,14 @@ LINES
 
   [[ "${output}" == *$'\n2 cases: 2 passed' ]] || false
   local lines
-  lines=$(wc -l <body.log)
+  lines=$(wc -l <../body.log)
   [[ "${lines}" -eq 3 ]]
 }
 
 @test "a module body that replaced threading.main_thread runs once" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import threading' 'from pathlib import Path' \
-    'with Path("body.log").open("a") as log:' '    log.write("body\n")' \
+    'with Path("../body.log").open("a") as log:' '    log.write("body\n")' \
     'def replace():' '    threading.main_thread = lambda: None' 'replace()' \
     'def test_one():' '    assert 1 == 1' \
     'def test_two():' '    assert 1 == 1' >test_body.py
@@ -161,7 +164,7 @@ LINES
 
   [[ "${output}" == *$'\n2 cases: 2 passed' ]] || false
   local lines
-  lines=$(wc -l <body.log)
+  lines=$(wc -l <../body.log)
   [[ "${lines}" -eq 1 ]]
 }
 
@@ -170,12 +173,12 @@ LINES
 # and its call raised. The tests after it print as blocked, and one line of the
 # module names the end.
 @test "a zygote that dies during a replay that sends its verdict blocks each later test" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import os, signal, threading' 'from pathlib import Path' \
     'def boom():' '    raise ValueError("boom")' \
     'def test_one():' \
     '    threading.Thread(target=threading.Event().wait, daemon=True).start()' \
-    '    replay = Path("ran").exists()' '    Path("ran").touch()' \
+    '    replay = Path("../ran").exists()' '    Path("../ran").touch()' \
     '    if replay:' '        os.kill(os.getppid(), signal.SIGKILL)' \
     '    assert 1 == 1' '    assert boom() is True' \
     'def test_two():' '    assert 1 == 1' \
@@ -199,7 +202,7 @@ LINES
 # kills the zygote at its exit, after it sent the facts, so no replay reads the
 # second expectation alone.
 @test "a zygote that dies before a replay gives the case the end, and blocks each later test" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import atexit, os, signal, threading' \
     'def test_one():' \
     '    threading.Thread(target=threading.Event().wait, daemon=True).start()' \
@@ -222,11 +225,11 @@ LINES
 # So the case passes only when purba keeps the verdict that the replay sent
 # after the zygote died.
 @test "a zygote that dies during a replay keeps the verdict that the replay sends" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import os, signal, threading' 'from pathlib import Path' \
     'def test_one():' \
     '    threading.Thread(target=threading.Event().wait, daemon=True).start()' \
-    '    replay = Path("ran").exists()' '    Path("ran").touch()' \
+    '    replay = Path("../ran").exists()' '    Path("../ran").touch()' \
     '    os.kill(os.getppid(), [0, signal.SIGKILL][replay])' \
     '    assert 1 == 1' '    assert 2 == 2' \
     'def test_two():' '    assert 1 == 1' >test_hold.py
@@ -246,11 +249,11 @@ LINES
 # The same, with no test after it: nothing is left to block, so no line names
 # the end.
 @test "a zygote that dies during the replay of a module's last test names no end" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import os, signal, threading' 'from pathlib import Path' \
     'def test_one():' \
     '    threading.Thread(target=threading.Event().wait, daemon=True).start()' \
-    '    replay = Path("ran").exists()' '    Path("ran").touch()' \
+    '    replay = Path("../ran").exists()' '    Path("../ran").touch()' \
     '    os.kill(os.getppid(), [0, signal.SIGKILL][replay])' \
     '    assert 1 == 1' '    assert 2 == 2' >test_last.py
 
@@ -268,12 +271,12 @@ leave_a_process() {
   printf '%s\n' 'import os, time' 'from pathlib import Path' 'def leave():' '    pid = os.fork()' \
     '    if pid == 0:' '        null = os.open(os.devnull, os.O_RDWR)' '        os.dup2(null, 1)' \
     '        os.dup2(null, 2)' '        time.sleep(15)' '        os._exit(0)' \
-    '    Path("held").write_text(str(pid))' >leave.py
+    '    Path("../held").write_text(str(pid))' >leave.py
 }
 
 # Fails unless the process of `leave()` still runs, and ends it.
 end_the_process() {
-  kill "$(<held)"
+  kill "$(<../held)"
 }
 
 # Writes `test_held.py`, whose load calls `leave()` and exits.
@@ -296,7 +299,7 @@ os.execvp(sys.argv[1], sys.argv[1:])' "$@"
 # The test outlives the zygote, and sends its facts after purba saw the zygote end. purba
 # does not end a process that an `atexit` function starts.
 @test "a zygote that dies ends its case, though a process that the test forked runs on" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   leave_a_process
   printf '%s\n' 'import atexit, os, signal, time' 'from leave import leave' 'def test_one():' \
     '    atexit.register(leave)' '    os.kill(os.getppid(), signal.SIGKILL)' \
@@ -318,15 +321,15 @@ LINES
 
 # The replay alone kills the zygote. The thread makes a replay read the second expectation.
 @test "a zygote that dies during a replay leaves the case its outcome" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   cat >test_replay_dies.py <<'PY'
 import os, signal, threading, time
 from pathlib import Path
 
 def test_one():
     threading.Thread(target=threading.Event().wait, daemon=True).start()
-    replay = Path("ran").exists()
-    Path("ran").touch()
+    replay = Path("../ran").exists()
+    Path("../ran").touch()
     os.kill(os.getppid(), [0, signal.SIGKILL][replay])
     time.sleep(0.3 * replay)
     assert 1 == 1
@@ -341,7 +344,7 @@ PY
 # The first hook runs in the test's process, and the second one in the zygote. The second
 # one is a C function, so the zygote dies as soon as it can after the fork.
 @test "a zygote that dies as it forks a test leaves the case its outcome" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   local hook
   for hook in after_in_child=end 'after_in_parent=partial(os.kill, ZYGOTE, signal.SIGKILL)'; do
     printf '%s\n' 'import os, signal, time' 'from functools import partial' \
@@ -366,7 +369,7 @@ LINES
 # The test's process ends in the hook, so it never says its pid. It forks the other process
 # there, which runs the hook too.
 @test "a test's process that ends in a fork hook ends its case, though another process runs on" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   leave_a_process
   printf '%s\n' 'import os' 'from leave import leave' 'hooks = []' 'def end():' \
     '    hooks.append(1)' '    if len(hooks) == 1:' '        leave()' '        os._exit(7)' \
@@ -383,7 +386,7 @@ LINES
 # The zygote ends in the hook of its last fork, so the second case has no process. At the
 # first fork, the hook forks the other process, so the hook runs once more.
 @test "a zygote that ends before it forks a test ends its case, though another process runs on" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   leave_a_process
   printf '%s\n' 'import os' 'from leave import leave' 'forks = []' 'def end():' \
     '    forks.append(1)' '    if len(forks) == 1:' '        leave()' \
@@ -404,7 +407,7 @@ LINES
 }
 
 @test "a load that exits stops its module, though a process that it forked runs on" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   exit_in_the_load
 
   PYTHONPATH=. run -4 --separate-stderr purba test_held.py 3>&-
@@ -420,7 +423,7 @@ LINES
 }
 
 @test "a load that exits stops its module too in a run that starts with SIGCHLD masked" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   exit_in_the_load
 
   PYTHONPATH=. run -4 --separate-stderr masking_sigchld purba test_held.py 3>&-
@@ -437,7 +440,7 @@ LINES
 
 # The pipe of frames ends 0.3 seconds before the process does.
 @test "a load that closes each file descriptor and then exits names its exit code" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import os, time' 'os.closerange(3, 256)' 'time.sleep(0.3)' 'os._exit(3)' \
     'def test_one():' '    assert 1 == 1' >test_closes.py
 
@@ -467,7 +470,7 @@ sys.exit(subprocess.run(sys.argv[1:]).returncode)' "$@"
 
 @test "a zygote that dies ends its case, below a process that adopts and never waits" {
   [[ "${OSTYPE:-}" == linux* ]] || skip "only Linux gives a process the orphans of another"
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import os, signal' 'def test_one():' '    os.kill(os.getppid(), signal.SIGKILL)' \
     '    assert 1 == 1' >test_dies.py
 
@@ -478,7 +481,7 @@ sys.exit(subprocess.run(sys.argv[1:]).returncode)' "$@"
 
 @test "a zygote that dies ends its case, below a process that adopts, and another process runs on" {
   [[ "${OSTYPE:-}" == linux* ]] || skip "only Linux gives a process the orphans of another"
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   leave_a_process
   printf '%s\n' 'import atexit, os, signal' 'from leave import leave' 'def test_one():' \
     '    atexit.register(leave)' '    os.kill(os.getppid(), signal.SIGKILL)' \
@@ -491,7 +494,7 @@ sys.exit(subprocess.run(sys.argv[1:]).returncode)' "$@"
 }
 
 @test "a run that starts with SIGCHLD masked gives each test that mask" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import signal' 'def test_masked():' \
     '    masked = signal.SIGCHLD in signal.pthread_sigmask(signal.SIG_BLOCK, [])' \
     '    assert masked is True' >test_mask.py
@@ -509,11 +512,11 @@ LINES
 # The module's load leaves a thread alive, so each test's process and each
 # replay load the module themselves. Only the replay's load raises.
 @test "a replay whose own load raises gives the case the error of that load" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import threading' 'from pathlib import Path' \
     'threading.Thread(target=threading.Event().wait, daemon=True).start()' \
-    'if Path("ran").exists():' '    raise ValueError("the second load")' \
-    'def test_one():' '    Path("ran").touch()' '    assert 1 == 1' '    assert 2 == 2' \
+    'if Path("../ran").exists():' '    raise ValueError("the second load")' \
+    'def test_one():' '    Path("../ran").touch()' '    assert 1 == 1' '    assert 2 == 2' \
     >test_reload.py
 
   run -4 --separate-stderr purba test_reload.py
@@ -528,7 +531,7 @@ LINES
 }
 
 @test "a module whose body reads the proxies passes a test that reads them again" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import urllib.request' \
     'urllib.request.getproxies()' \
     'def test_one():' \
@@ -546,10 +549,10 @@ LINES
 # `bats --jobs` ignores SIGALRM. The count of the threads shows that the worker
 # ended before the `atexit` function ran.
 @test "a test that leaves the worker of an executor idle ends" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import atexit' 'import faulthandler' 'import threading' \
     'from concurrent.futures import ThreadPoolExecutor' 'from pathlib import Path' 'POOLS = []' \
-    'def ended():' '    Path("ended").write_text(str(threading.active_count()))' \
+    'def ended():' '    Path("../ended").write_text(str(threading.active_count()))' \
     'def test_one():' '    faulthandler.dump_traceback_later(5, exit=True)' \
     '    atexit.register(ended)' '    pool = ThreadPoolExecutor(1)' '    POOLS.append(pool)' \
     '    got = pool.submit(int, "41").result()' '    assert got == 41' >test_pool.py
@@ -558,16 +561,16 @@ LINES
 
   [[ "${output}" == $'test_pool.py::test_one passed\n1 case: 1 passed' ]] || false
   [[ -z "${stderr}" ]] || false
-  [[ "$(<ended)" == 1 ]]
+  [[ "$(<../ended)" == 1 ]]
 }
 
 @test "a test that leaves a process executor and a thread executor open ends" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   # The timer stops both, so no worker process outlives a failed test.
   printf '%s\n' 'import threading' \
     'from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor' \
     'from pathlib import Path' 'POOLS = []' \
-    'def stop():' '    Path("hung").touch()' '    [pool.shutdown() for pool in POOLS]' \
+    'def stop():' '    Path("../hung").touch()' '    [pool.shutdown() for pool in POOLS]' \
     'def test_one():' '    POOLS.extend([ProcessPoolExecutor(1), ThreadPoolExecutor(1)])' \
     '    got = [pool.submit(int, "41").result() for pool in POOLS]' \
     '    timer = threading.Timer(5, stop)' '    timer.daemon = True' '    timer.start()' \
@@ -580,18 +583,18 @@ LINES
   [[ "${lines[0]}" == 'test_pool.py::test_one passed' ]] || false
   [[ "${lines[1]}" == "${left}"* ]] || false
   [[ "${lines[2]}" == '1 case: 1 passed; 1 project error' ]] || false
-  [[ ! -e hung ]]
+  [[ ! -e ../hung ]]
 }
 
 # Python refuses that executor too, since nothing would stop its worker.
 @test "a thread that opens the first executor after the test returned charges the test" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import atexit' 'import faulthandler' 'import threading' 'import time' \
     'from pathlib import Path' 'POOLS = []' \
     'def late():' '    time.sleep(0.3)' '    from concurrent.futures import ThreadPoolExecutor' \
     '    POOLS.append(ThreadPoolExecutor(1))' '    POOLS[0].submit(int, "41").result()' \
     'def test_one():' '    faulthandler.dump_traceback_later(5, exit=True)' \
-    '    atexit.register(Path("ended").touch)' \
+    '    atexit.register(Path("../ended").touch)' \
     '    threading.Thread(target=late, name="late").start()' '    got = 41' \
     '    assert got == 41' >test_first.py
 
@@ -605,11 +608,11 @@ test_first.py::test_one project error: thread late raised ${raised}
 rerun 1 project error: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  [[ -e ended ]]
+  [[ -e ../ended ]]
 }
 
 @test "the error of a thread that a late thread starts charges the test, down a chain of three" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import threading' 'import time' \
     'def last():' '    time.sleep(0.3)' '    raise ValueError("late")' \
     'def middle():' '    time.sleep(0.3)' '    threading.Thread(target=last, name="last").start()' \
@@ -629,7 +632,7 @@ LINES
 }
 
 @test "a test that leaves a thread which waits for the main thread ends" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import faulthandler' 'import threading' 'import time' \
     'def poll():' '    while threading.main_thread().is_alive():' '        time.sleep(0.05)' \
     'def replace():' '    threading.main_thread = lambda: None' \
@@ -654,7 +657,7 @@ LINES
 }
 
 @test "the error of a thread that waited for the main thread charges the test" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import faulthandler' 'import threading' \
     'def late():' '    threading.main_thread().join()' '    raise ValueError("late")' \
     'def test_one():' '    faulthandler.dump_traceback_later(5, exit=True)' \
@@ -674,7 +677,7 @@ LINES
 
 # The hook starts the thread in each process that purba forks, before any load.
 @test "the error of a thread that a fork hook starts before the load charges the test" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import os' 'import threading' \
     'def early():' '    threading.main_thread().join()' '    raise ValueError("early")' \
     'def start():' '    threading.Thread(target=early, name="early").start()' \
@@ -695,7 +698,7 @@ LINES
 }
 
 @test "the error of a thread that an atexit function of the test starts charges the test" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import atexit' 'import threading' \
     'def late():' '    raise ValueError("late")' \
     'def leaves():' '    thread = threading.Thread(target=late, name="late")' \
@@ -715,7 +718,7 @@ LINES
 }
 
 @test "the error of a thread charges the test whose fixture raised after it started the thread" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '[tool.purba]\n' >pyproject.toml
   printf '%s\n' 'import threading' 'import time' 'from purba import use' \
     'def late():' '    time.sleep(0.3)' '    raise ValueError("late")' \
@@ -737,12 +740,12 @@ LINES
 
 # The thread that waits makes each test's process load the module, and only that load raises.
 @test "a load that raises only in a test's process still gives the error of its thread" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '[tool.purba]\n' >pyproject.toml
   printf '%s\n' 'import threading' 'from pathlib import Path' \
     'def late():' '    raise ValueError("late")' \
     'threading.Thread(target=threading.Event().wait, daemon=True).start()' \
-    'loaded = Path("loaded")' 'if loaded.exists():' \
+    'loaded = Path("../loaded")' 'if loaded.exists():' \
     '    thread = threading.Thread(target=late, name="late")' '    thread.start()' \
     '    thread.join()' '    raise ValueError("closed")' 'loaded.touch()' \
     'def test_one():' '    got = 1' '    assert got == 1' >test_second_load.py
@@ -760,7 +763,7 @@ LINES
 
 # On 3.12, the call leaves no lock of the main thread that purba could release.
 @test "the error of a thread charges the test after the test shuts threading down itself" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import threading' 'import time' \
     'def late():' '    time.sleep(0.3)' '    raise ValueError("late")' \
     'def test_one():' '    threading._shutdown()' \
@@ -773,7 +776,7 @@ LINES
 }
 
 @test "a thread that a module starts and that waits for the main thread holds no test" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import faulthandler' 'import threading' \
     'threading.Thread(target=threading.main_thread().join).start()' \
     'def test_one():' '    faulthandler.dump_traceback_later(5, exit=True)' \
@@ -788,7 +791,7 @@ LINES
 }
 
 @test "the error of a daemon thread that waited for the main thread charges the test" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import faulthandler' 'import threading' \
     'def late():' '    threading.main_thread().join()' '    raise ValueError("late")' \
     'def test_one():' '    faulthandler.dump_traceback_later(5, exit=True)' \
@@ -808,35 +811,35 @@ LINES
 }
 
 @test "the main thread is done in an atexit function of a test that leaves no thread" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import atexit' 'import threading' 'from pathlib import Path' \
-    'def ended():' '    Path("ended").write_text(str(threading.main_thread().is_alive()))' \
+    'def ended():' '    Path("../ended").write_text(str(threading.main_thread().is_alive()))' \
     'def test_one():' '    atexit.register(ended)' '    got = 41' \
     '    assert got == 41' >test_done.py
 
   run -0 --separate-stderr purba test_done.py
 
-  [[ "$(<ended)" == False ]]
+  [[ "$(<../ended)" == False ]]
 }
 
 @test "the main thread is alive for a worker of an executor that outlives the test" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import threading' 'import time' \
     'from concurrent.futures import ThreadPoolExecutor' 'from pathlib import Path' 'POOLS = []' \
     'def busy():' '    time.sleep(0.3)' \
-    '    Path("ended").write_text(str(threading.main_thread().is_alive()))' \
+    '    Path("../ended").write_text(str(threading.main_thread().is_alive()))' \
     'def test_one():' '    POOLS.append(ThreadPoolExecutor(1))' '    POOLS[0].submit(busy)' \
     '    got = 41' '    assert got == 41' >test_busy.py
 
   run -0 --separate-stderr purba test_busy.py
 
-  [[ "$(<ended)" == True ]]
+  [[ "$(<../ended)" == True ]]
 }
 
 # On 3.12, the main thread and each waiting thread meet at one lock. `_stop` asserts
 # that nobody holds it, so each thread holds it longer than `_stop` waits here.
 @test "two threads that wait for the main thread at once add no error, and hide none" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import faulthandler' 'import linecache' 'import sys' 'import threading' \
     'import time' 'def hold(frame, event, _arg):' \
     '    line = linecache.getline(frame.f_code.co_filename, frame.f_lineno).strip()' \
@@ -864,7 +867,7 @@ LINES
 
 # A later version of Python can rename `_set_done`.
 @test "the error of a thread charges the test when purba finds no way to mark the main thread" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import threading' 'import time' \
     'def late():' '    time.sleep(0.3)' '    raise ValueError("late")' \
     'def test_one():' '    main = threading.main_thread()' \

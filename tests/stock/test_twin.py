@@ -9,7 +9,7 @@ from stocks import log
 class Leaky(Checkpoints[Path, int], Fingerprints[Path]):
     def open(self) -> Path:
         log("test_twin.Leaky.open")
-        rows = Path("twin.txt")
+        rows = Path("../twin.txt")
         rows.touch()
         return rows
 

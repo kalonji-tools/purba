@@ -14,7 +14,10 @@ bats_require_minimum_version 1.5.0
 # gives its own. One test counts each name with `PURBA` in it.
 setup() {
   unset PURBA_RANDOM_SEED PYTHONHASHSEED FAULT_PURBA
-  cd "${BATS_TEST_TMPDIR:?set by bats}" || return
+  # Beside `run`, a test keeps each file that a case writes: purba charges the case with one
+  # in the folder of the run.
+  mkdir "${BATS_TEST_TMPDIR:?set by bats}/run"
+  cd "${BATS_TEST_TMPDIR}/run" || return
   printf '[tool.purba]\n' >pyproject.toml
   mkdir libs
   export PYTHONPATH="${PWD}/libs"
@@ -286,7 +289,7 @@ top = random.Random()
 
 
 def note(name, value):
-    with Path(name).open("a") as file:
+    with Path("..", name).open("a") as file:
         file.write(f"{value}\n")
     return value
 
@@ -316,9 +319,9 @@ PY
   runs -0 --separate-stderr env PURBA_RANDOM_SEED=81 purba
 
   # The case draws twice, and the reader draws the second value again.
-  holds reader 3 2
-  holds gauss 3 2
-  holds replay 2 1
+  holds ../reader 3 2
+  holds ../gauss 3 2
+  holds ../replay 2 1
 }
 
 @test "each generator with no seed draws the same under the same seed, and else under another" {
@@ -543,7 +546,7 @@ from pathlib import Path
 
 def test_draws():
     drawn = [secrets.randbits(64), uuid.uuid4().int, random.SystemRandom().getrandbits(64)]
-    with Path("values").open("a") as file:
+    with Path("../values").open("a") as file:
         file.writelines(f"{value}\n" for value in drawn)
     assert len(drawn) == 3
 PY
@@ -551,7 +554,7 @@ PY
   runs -0 --separate-stderr purba --random-seed 81
   runs -0 --separate-stderr purba --random-seed 81
 
-  holds values 6 6
+  holds ../values 6 6
 }
 
 @test "a wrong seed and a copy act as in Python" {

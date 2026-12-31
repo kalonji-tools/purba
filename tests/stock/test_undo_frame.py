@@ -10,7 +10,7 @@ def wipe(value: Path) -> None:
 # Its restore raises in a function that it calls.
 class Nested(Checkpoints[Path, int], Fingerprints[Path]):
     def open(self) -> Path:
-        rows = Path("nested.txt")
+        rows = Path("../nested.txt")
         rows.touch()
         return rows
 

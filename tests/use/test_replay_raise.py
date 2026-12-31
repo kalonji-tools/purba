@@ -6,9 +6,9 @@ from purba import use
 
 # The build of the case leaves `built`, so only the build of the replay raises.
 def flaky() -> int:
-    if Path("built").exists():
+    if Path("../built").exists():
         raise ConnectionError("only in the replay")
-    Path("built").touch()
+    Path("../built").touch()
     return 1
 
 

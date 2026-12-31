@@ -10,7 +10,7 @@ def test_blind(url: str = use(Server), rows: Path = use(Blind)) -> None:
 
 
 def test_later(rows: Path = use(Blind)) -> None:
-    Path("later").touch()
+    Path("../later").touch()
     got = rows.read_text()
     assert got == ""
 

@@ -12,7 +12,7 @@ class SlowDrop(Samples[int], Fingerprints[int]):
 
     def discard(self, value: int, /) -> None:
         log("SlowDrop.discard")
-        Path("marker").touch()
+        Path("../marker").touch()
         time.sleep(3)
         log("SlowDrop.discarded")
 

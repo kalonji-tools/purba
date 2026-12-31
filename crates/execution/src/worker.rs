@@ -133,6 +133,8 @@ fn live_as_zygote(
                 let way = Way::Replay(index, reads);
                 (function, case, way, Vec::new(), Vec::new(), directory)
             }
+            // The process of a test that waited for it died before it read this.
+            Message::Walked => continue,
             _ => break,
         };
         let role = match way {
@@ -140,18 +142,15 @@ fn live_as_zygote(
             Way::Replay(..) => Role::Replay,
         };
         match fork(py, role, || send(&mut frames, &Message::Forking)) {
-            Ok(Forked::Child) => {
-                drop(tests);
-                live_as_child(
-                    py,
-                    &mut worker,
-                    &children,
-                    (&function, named.as_deref(), &blocked, &suppressed),
-                    way,
-                    Path::new(&directory),
-                    frames,
-                )
-            }
+            Ok(Forked::Child) => live_as_child(
+                py,
+                &mut worker,
+                &children,
+                (&function, named.as_deref(), &blocked, &suppressed),
+                way,
+                Path::new(&directory),
+                (tests, frames),
+            ),
             Ok(Forked::Parent(child)) => {
                 let status = waiting(py, || child.wait());
                 if status.is_none() {
@@ -223,7 +222,7 @@ fn live_as_child(
     (function, named, blocked, suppressed): Asked<'_>,
     way: Way,
     directory: &Path,
-    mut frames: File,
+    (mut tests, mut frames): (File, File),
 ) -> ! {
     let own = pid();
     send(&mut frames, &Message::Forked(own));
@@ -243,11 +242,20 @@ fn live_as_child(
     };
     let result = catch("execution", || {
         if children.loads {
-            worker.load(children.module, || ())?;
+            let loaded = worker.load(children.module, || ());
+            // purba charges no case with a file that a load changed, so it walks now. A
+            // process that the load forked asks for no walk, and leaves the answer alone.
+            if matches!(way, Way::Test) && pid() == own {
+                send(&mut frames, &Message::Loaded);
+                drop(waiting(py, || Message::read(&mut tests)));
+            }
+            loaded?;
             // The load in the first zygote already handed on the errors of these
             // threads.
             drop(worker.watch.lines());
         }
+        // The test can fork a process, which must not keep the pipe.
+        drop(tests);
         // An interrupt can land before this: in the zygote as it forks, or in a debugger
         // that follows the fork, which runs Python here.
         if interrupt::came(py) {
@@ -316,6 +324,16 @@ fn live_as_child(
     send_kept(&mut frames);
     flush(py);
     exit(0)
+}
+
+/// The fixture whose code runs as fixtures calls `name`: the stock of a method, such as
+/// `Users` for `Users.open`, or else `name`. An object that has no name gives its text,
+/// which can hold a dot too.
+fn fixture_of(name: &str) -> &str {
+    match name.rsplit_once('.') {
+        Some((stock, method)) if purba_kit::is_method(method) => stock,
+        _ => name,
+    }
 }
 
 /// Points stdout and stderr at `/dev/null`.
@@ -438,13 +456,12 @@ impl Forks {
             .take()
     }
 
-    /// Tells purba the pid of the reader that runs now, or 0 once that reader
-    /// ended. `case` is the pid of the test's process. A process that the test
-    /// forks tells nothing.
-    fn tell(&self, case: libc::pid_t, reader: libc::pid_t) {
+    /// Sends `message` to purba. `case` is the pid of the test's process. A process that
+    /// the test forks sends nothing.
+    fn tell(&self, case: libc::pid_t, message: &Message) {
         let mut held = self.frames.lock().unwrap_or_else(PoisonError::into_inner);
         if let Some((_, frames)) = held.as_mut().filter(|(pid, _)| *pid == case) {
-            send(frames, &Message::Reader(reader));
+            send(frames, message);
         }
     }
 }
@@ -524,7 +541,7 @@ fn read(py: Python<'_>, later: Range<usize>, first: Option<&First>) -> Alone {
                 if interrupt::first() != 0 {
                     exit(RAISES);
                 }
-                READERS.tell(case, pid());
+                READERS.tell(case, &Message::Reader(pid()));
                 return Alone::Reader(index);
             }
             Ok(Forked::Parent(reader)) => reader,
@@ -534,7 +551,7 @@ fn read(py: Python<'_>, later: Range<usize>, first: Option<&First>) -> Alone {
             }
         };
         let status = waiting(py, || reader.wait());
-        READERS.tell(case, 0);
+        READERS.tell(case, &Message::Reader(0));
         let back = first.map_or(Ok(()), First::put_back);
         let Some(status) = status else {
             return Alone::Read(verdicts, Some(Stop::Reaped(index)));
@@ -1053,7 +1070,10 @@ impl<'py> Worker<'py> {
             shown: Box::new(move |file: &str| whence::from_root(folders, file)),
             frame: Box::new(move |err: &PyErr| whence::of(py, folders, err, None)),
             kept: Box::new(interrupt::kept_now),
-            calls: Box::new(move |name, function| watch::calls(py, name, function)),
+            calls: Box::new(move |name, function| {
+                READERS.tell(pid(), &Message::Takes(fixture_of(&name).to_owned()));
+                watch::calls(py, name, function)
+            }),
         }
     }
 
@@ -1242,10 +1262,24 @@ mod tests {
     use pyo3::Python;
 
     use super::directory::{self, First, Of};
-    use super::{READERS, read};
+    use super::{READERS, fixture_of, read};
     use crate::frame::Message;
     use crate::process::{self, pid};
     use crate::watch;
+
+    #[test]
+    fn a_method_of_a_stock_gives_its_stock_and_each_other_name_stays_whole() {
+        let partial = "functools.partial(<function sales at 0x7f>, 2.5)";
+        for (name, fixture) in [
+            ("sales", "sales"),
+            ("Users.open", "Users"),
+            ("Shop.Users.sample", "Shop.Users"),
+            (partial, partial),
+            ("Maker(rate=0.5)", "Maker(rate=0.5)"),
+        ] {
+            assert_eq!(fixture_of(name), fixture, "fixtures calls {name}");
+        }
+    }
 
     // One test checks the verdict and the pid, since the tests of this crate
     // share the pid that `process` keeps, and can run at once.

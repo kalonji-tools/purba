@@ -10,6 +10,6 @@ def test_jammed(url: str = use(Server), rows: Path = use(Jammed)) -> None:
 
 
 def test_later(rows: Path = use(Jammed)) -> None:
-    Path("later").touch()
+    Path("../later").touch()
     got = rows.read_text()
     assert got == ""

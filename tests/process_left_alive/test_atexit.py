@@ -6,7 +6,7 @@ from processes import LEFT
 
 
 def report() -> None:
-    Path("status").write_text(f"{LEFT[0].wait()}\n")
+    Path("../status").write_text(f"{LEFT[0].wait()}\n")
 
 
 # The read ends as the process does.

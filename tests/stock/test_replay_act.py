@@ -12,7 +12,7 @@ def test_writes(rows: Path = use(Sloppy)) -> None:
     threading.Thread(target=threading.Event().wait, daemon=True).start()
     with rows.open("a") as file:
         file.write("a\n")
-    got = int(["1", "only in the replay"][Path("restored").exists()])
+    got = int(["1", "only in the replay"][Path("../restored").exists()])
     assert got == 1
     assert got > 0
 

@@ -6,7 +6,7 @@ SEEN = []
 
 
 def log(words: str) -> None:
-    with Path("log.txt").open("a") as file:
+    with Path("../log.txt").open("a") as file:
         file.write(words)
 
 

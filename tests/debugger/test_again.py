@@ -2,7 +2,7 @@ import os
 
 from debugger import in_case
 
-held = os.open("held", os.O_CREAT | os.O_RDONLY)
+held = os.open("../held", os.O_CREAT | os.O_RDONLY)
 breakpoint()
 
 

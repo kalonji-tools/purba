@@ -19,7 +19,7 @@ class Named(stocks.Leaky):
     rows = "named.txt"
 
     def open(self) -> Path:
-        rows = Path(self.rows)
+        rows = Path("..", self.rows)
         rows.touch()
         return rows
 

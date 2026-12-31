@@ -6,7 +6,7 @@ from purba import use
 
 
 def temp_db() -> Iterator[Path]:
-    path = Path("db.txt")
+    path = Path("../db.txt")
     yield path
     path.unlink()
 

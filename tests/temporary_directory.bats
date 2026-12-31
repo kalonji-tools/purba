@@ -4,9 +4,10 @@
 #   long for a line.
 #
 # The temporary directory of a case, in the modules of tests/temporary_directory. Each
-# test runs a copy of that folder, with the empty folder `tmp` in it as `TMPDIR`. A module
-# counts its runs in the files `*.runs`. Each run matches the exit code and the whole
-# stdout and stderr, and `DIRECTORY` stands for the directory of a case.
+# test runs `run`, a copy of that folder, with the empty folder `tmp` beside it as `TMPDIR`.
+# A module counts its runs in the files `*.runs` beside `run` too, since the walk of the
+# tree charges a case with a file that it makes in `run`. Each run matches the exit code and
+# the whole stdout and stderr, and `DIRECTORY` stands for the directory of a case.
 #
 # bash 3.2 on macOS fails a test at a `[[ ]]` only on its last line, so `run -N`
 # checks each exit code, and `|| false` ends each other check.
@@ -16,9 +17,9 @@
 bats_require_minimum_version 1.5.0
 
 setup() {
-  cp -R "${BATS_TEST_DIRNAME}/temporary_directory/." "${BATS_TEST_TMPDIR:?set by bats}"
-  cd "${BATS_TEST_TMPDIR}" || return
-  mkdir tmp
+  cp -R "${BATS_TEST_DIRNAME}/temporary_directory" "${BATS_TEST_TMPDIR:?set by bats}/run"
+  cd "${BATS_TEST_TMPDIR}/run" || return
+  mkdir ../tmp
   export PYTHONPATH=. TMPDIR="${BATS_TEST_TMPDIR}/tmp"
 }
 
@@ -57,7 +58,7 @@ stay() {
 # Whether `<name>.runs` counts <count> runs.
 ran() {
   local name=$1 count=$2 runs
-  runs=$(wc -l <"${name}.runs")
+  runs=$(wc -l <"../${name}.runs")
   [[ "${runs}" -eq "${count}" ]] || {
     echo "${name} ran ${runs} times, and not ${count}"
     return 1
@@ -72,8 +73,8 @@ seen() {
       echo "${directory} is no directory of a case"
       return 1
     }
-  done <seen.txt
-  sort -u seen.txt >unique.txt
+  done <../seen.txt
+  sort -u ../seen.txt >unique.txt
   directories=$(wc -l <unique.txt)
   [[ "${directories}" -eq "${count}" ]] || {
     echo "the cases saw ${directories} directories, and not ${count}"
@@ -115,12 +116,14 @@ LINES
 }
 
 @test "where TMPDIR is a relative path, the directory has an absolute one" {
+  mkdir tmp
   run -0 --separate-stderr env TMPDIR=tmp purba test_relative.py
 
   prints <<LINES || false
 test_relative.py::test_moves passed
 1 case: 1 passed
 LINES
+  export TMPDIR="${PWD}/tmp"
   seen 1 || false
   stay 0
 }
@@ -133,7 +136,7 @@ test_around.py::test_a_fixture_builds_in_the_directory passed
 test_around.py::test_writes_as_it_ends passed
 2 cases: 2 passed
 LINES
-  [[ -e wrote ]] || false
+  [[ -e ../wrote ]] || false
   stay 0
 }
 

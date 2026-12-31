@@ -15,7 +15,7 @@ class Slow(Checkpoints[int, int], Fingerprints[int]):
 
     def restore(self, value: int, mark: int, /) -> None:
         log("Slow.restore")
-        Path("marker").touch()
+        Path("../marker").touch()
         time.sleep(3)
         log("Slow.restored")
 

@@ -7,7 +7,7 @@ from purba import use
 
 def chain() -> int:
     leave("sh", "chain.sh", "3")
-    while len(Path("chain").read_text().splitlines()) < 5:
+    while len(Path("../chain").read_text().splitlines()) < 5:
         time.sleep(0.01)
     return 4
 

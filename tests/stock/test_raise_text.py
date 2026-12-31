@@ -5,7 +5,7 @@ from purba import Checkpoints, Fingerprints, use
 
 class Rows(Checkpoints[Path, int], Fingerprints[Path]):
     def open(self) -> Path:
-        path = Path("rows.txt")
+        path = Path("../rows.txt")
         path.touch()
         return path
 

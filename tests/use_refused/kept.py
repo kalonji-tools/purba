@@ -3,7 +3,7 @@ from pathlib import Path
 
 from purba import Checkpoints, Fingerprints, Samples
 
-LOG = Path("log.txt")
+LOG = Path("../log.txt")
 
 
 def log(line: str) -> None:

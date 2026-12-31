@@ -1,8 +1,9 @@
 #   the decision:
 # docs/decisions/a-debugger-stops-only-in-the-testers-code-and-in-the-process-of-the-case.md
 #
-# A debugger of the test writes each function that starts under it to `seen`,
-# and `breakpoint()` writes each stop there.
+# A debugger of the test writes each function that starts under it to `../seen`,
+# and `breakpoint()` writes each stop there. purba charges a case with a file that it
+# writes in the folder of the run.
 #
 # bash 3.2 on macOS fails a test at a `[[ ]]` only on its last line, so `run -N`
 # checks each exit code, and `|| false` ends each other check.
@@ -12,8 +13,8 @@
 bats_require_minimum_version 1.5.0
 
 setup() {
-  cp -R "${BATS_TEST_DIRNAME}/debugger/." "${BATS_TEST_TMPDIR:?set by bats}"
-  cd "${BATS_TEST_TMPDIR}" || return
+  cp -R "${BATS_TEST_DIRNAME}/debugger" "${BATS_TEST_TMPDIR:?set by bats}/run"
+  cd "${BATS_TEST_TMPDIR}/run" || return
   export PYTHONPATH="${PWD}" PYTHONBREAKPOINT=debugger.stop
   # `pdb` runs each line of a `.pdbrc` in the home folder.
   export HOME="${BATS_TEST_TMPDIR}/home"
@@ -24,7 +25,7 @@ setup() {
 saw_twice() {
   local wanted
   wanted=$(cat)
-  diff -u - seen <<<"${wanted}"$'\n'"${wanted}"
+  diff -u - ../seen <<<"${wanted}"$'\n'"${wanted}"
 }
 
 @test "a debugger sees the test, its stock and its atexit function, and nothing of purba" {
@@ -91,7 +92,7 @@ SEEN
 @test "a debugger that a fixture starts sees the fixture after it" {
   run -0 --separate-stderr purba 'test_starts.py::test_fixture'
 
-  diff -u - seen <<'SEEN'
+  diff -u - ../seen <<'SEEN'
 test_starts.py second in the case
 test_starts.py test_fixture in the case
 SEEN
@@ -100,7 +101,7 @@ SEEN
 @test "a debugger that a stock starts sees each later method of the stock" {
   run -0 --separate-stderr purba 'test_starts.py::test_marked'
 
-  diff -u - seen <<'SEEN'
+  diff -u - ../seen <<'SEEN'
 test_starts.py fingerprint in the case
 test_starts.py checkpoint in the case
 test_starts.py test_marked in the case
@@ -113,7 +114,7 @@ SEEN
   run -0 --separate-stderr purba test_load.py
 
   # The case names its process in its first statement.
-  diff -u - seen <<'SEEN'
+  diff -u - ../seen <<'SEEN'
 test_load.py test_load elsewhere
 test_load.py count in the case
 test_load.py count in the case
@@ -124,7 +125,7 @@ SEEN
   run -0 --separate-stderr purba test_draws.py
 
   # Python gives the shared generator a new seed in the child of a fork.
-  run -0 grep -vE '^(threading|_weakrefset)\.py ' seen
+  run -0 grep -vE '^(threading|_weakrefset)\.py ' ../seen
   diff -u - <(printf '%s\n' "${output}") <<'SEEN'
 test_draws.py test_draws elsewhere
 random.py __init__ in the case
@@ -139,7 +140,7 @@ SEEN
   run -0 --separate-stderr purba test_imports.py
 
   # What Python runs to import a module differs from one Python to the next.
-  run -0 grep -v '^<frozen ' seen
+  run -0 grep -v '^<frozen ' ../seen
   diff -u - <(printf '%s\n' "${output}") <<'SEEN'
 late.py <module> in the case
 late.py value in the case
@@ -149,7 +150,7 @@ SEEN
 @test "a debugger that each load starts sees the case, and no replay" {
   run -0 --separate-stderr purba test_reload.py
 
-  diff -u - seen <<'SEEN'
+  diff -u - ../seen <<'SEEN'
 test_reload.py test_reload in the case
 test_reload.py count in the case
 SEEN
@@ -158,13 +159,13 @@ SEEN
 @test "a debugger does not see purba join a thread that the test leaves" {
   run -0 --separate-stderr purba 'test_starts.py::test_thread'
 
-  diff -u - seen <<<'test_starts.py count in the case'
+  diff -u - ../seen <<<'test_starts.py count in the case'
 }
 
 @test "a debugger sees nothing of purba after an interrupt, but the undo of the stock" {
   run -130 --separate-stderr purba 'test_starts.py::test_interrupt'
 
-  diff -u - seen <<'SEEN'
+  diff -u - ../seen <<'SEEN'
 test_starts.py test_interrupt in the case
 test_starts.py discard in the case
 SEEN
@@ -249,14 +250,14 @@ STOPS
   run -0 --separate-stderr purba test_replay.py
 
   [[ "${output}" == $'test_replay.py::test_replay passed\n1 case: 1 passed' ]] || false
-  diff -u - seen <<<'stopped in the case'
+  diff -u - ../seen <<<'stopped in the case'
 }
 
 @test "breakpoint() in a later expectation stops once, though a process reads it alone" {
   run -0 --separate-stderr purba test_alone.py
 
   [[ "${output}" == $'test_alone.py::test_alone passed\n1 case: 1 passed' ]] || false
-  diff -u - seen <<<'stopped in the case'
+  diff -u - ../seen <<<'stopped in the case'
 }
 
 @test "breakpoint() in a later expectation stops once, though the test clears PYTHONBREAKPOINT" {
@@ -271,7 +272,7 @@ STOPS
   run -0 --separate-stderr purba test_again.py
 
   # The first load of the module stops, then the load of the case.
-  diff -u - seen <<'SEEN'
+  diff -u - ../seen <<'SEEN'
 stopped elsewhere
 stopped elsewhere
 stopped in the case
@@ -297,7 +298,7 @@ follow() {
   run -0 --separate-stderr purba test_alone.py
 
   [[ -z "${stderr}" ]] || false
-  diff -u - seen <<'SEEN'
+  diff -u - ../seen <<'SEEN'
 follows the zygote
 follows the case
 stopped in the case
@@ -309,7 +310,7 @@ SEEN
   run -0 --separate-stderr purba test_replay.py
 
   [[ -z "${stderr}" ]] || false
-  diff -u - seen <<'SEEN'
+  diff -u - ../seen <<'SEEN'
 follows the zygote
 follows the case
 stopped in the case
@@ -350,23 +351,23 @@ SEEN
   # until `cat` reads.
   purba test_long.py | {
     read -rN 1 _
-    touch asked
+    touch ../asked
     for _ in {1..100}; do
-      [[ -e 'zygote answers' ]] && break
+      [[ -e '../zygote answers' ]] && break
       sleep 0.01
     done
-    ls >answered
+    ls .. >../answered
     cat >/dev/null
   } || true
 
-  grep -x 'zygote answers' answered
+  grep -x 'zygote answers' ../answered
 }
 
 @test "a debugger that replaces os.fork follows each zygote of a module that loads twice" {
   follow
   run -0 --separate-stderr purba test_again.py
 
-  diff -u - seen <<'SEEN'
+  diff -u - ../seen <<'SEEN'
 follows the zygote
 stopped elsewhere
 follows the zygote
@@ -522,7 +523,7 @@ PY
   follow
   STRUCK=case run -143 --separate-stderr purba test_alone.py
 
-  diff -u - seen <<'SEEN'
+  diff -u - ../seen <<'SEEN'
 follows the zygote
 follows the case
 SEEN
@@ -532,7 +533,7 @@ SEEN
   follow
   STRUCK=case run -143 --separate-stderr purba test_again.py
 
-  diff -u - seen <<'SEEN'
+  diff -u - ../seen <<'SEEN'
 follows the zygote
 stopped elsewhere
 follows the zygote

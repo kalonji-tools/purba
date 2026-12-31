@@ -38,6 +38,10 @@ use crate::process::{Child, Forked, Role, Wake, fork, gone, lost, waiting, wake}
 use crate::worker::{self, directory};
 use crate::{Module, Purba, interrupt, outcome, process};
 
+mod tree;
+
+use tree::Tree;
+
 /// A selected test, as its caller hands it: its identity, which comes back
 /// beside what the test gave, the name of its function, and what it carries
 /// into its run beside each stock that blocks it.
@@ -277,6 +281,8 @@ struct Zygote {
     /// Whether the line of the last case names the end of the module's
     /// process.
     named: bool,
+    /// The files of the folder where the run starts, once the module loaded.
+    tree: Option<Tree>,
 }
 
 /// What purba waits for in a zygote. The first of them to come ends the wait.
@@ -381,7 +387,8 @@ impl Purba<'_> {
     /// zygote ends. A zygote that loads nothing then forks the processes. Each
     /// of them loads the module again before its test. When purba's signal
     /// handler kept an interrupt in the load, no zygote forks again, and it
-    /// gives the zygote that ended.
+    /// gives the zygote that ended. The zygote that it gives holds the first walk
+    /// of the tree.
     ///
     /// The module stops when purba cannot fork a zygote, when the load fails, or
     /// when a zygote ends before it is ready. `ran` turns true once the code of the
@@ -411,6 +418,7 @@ impl Purba<'_> {
         }
         // Once an interrupt is kept, `run` asks no zygote, so the ended one serves.
         if !reloads || interrupt::kept(self.py) {
+            zygote.tree = Some(Tree::walked(&self.folders.run, false));
             return Started::Loaded(Box::new(zygote), threads);
         }
         drop(zygote);
@@ -419,7 +427,10 @@ impl Purba<'_> {
             Err(error) => return Started::Stopped(Stop { error, threads }),
         };
         match self.loaded(&mut zygote).result {
-            Ok(()) => Started::Loaded(Box::new(zygote), threads),
+            Ok(()) => {
+                zygote.tree = Some(Tree::walked(&self.folders.run, true));
+                Started::Loaded(Box::new(zygote), threads)
+            }
             Err(error) => Started::Stopped(Stop { error, threads }),
         }
     }
@@ -477,6 +488,7 @@ impl Zygote {
             ended: None,
             interrupted: false,
             named: false,
+            tree: None,
         }
     }
 
@@ -663,8 +675,16 @@ impl Zygote {
             sent: Sent::nothing(Ok(0)),
             changed: Vec::new(),
             directory: Some(directory),
+            took: Vec::new(),
         };
         self.until(|zygote, event| case.takes(zygote, event))
+    }
+
+    /// Walks the tree after code of the tester that charges no case.
+    fn walks_again(&mut self) {
+        if let Some(tree) = &mut self.tree {
+            tree.again();
+        }
     }
 
     /// Writes `message` to the zygote. When the zygote no longer reads, it is about to
@@ -702,6 +722,8 @@ struct Case<'a> {
     changed: Vec<Changed>,
     /// The temporary directory of the process that runs now, until purba removes it.
     directory: Option<PathBuf>,
+    /// Each fixture that the case took, by its name.
+    took: Vec<String>,
 }
 
 impl Case<'_> {
@@ -713,6 +735,17 @@ impl Case<'_> {
             Event::Frame(Message::Found(found)) => sent.found = Some(found),
             Event::Frame(Message::Refused(words)) => sent.refused = Some(words),
             Event::Frame(Message::Taken) => sent.taken = true,
+            Event::Frame(Message::Takes(fixture)) => {
+                if !self.took.contains(&fixture) {
+                    self.took.push(fixture);
+                }
+            }
+            Event::Frame(Message::Loaded) => {
+                if let Some(tree) = &mut zygote.tree {
+                    tree.loaded();
+                }
+                zygote.ask(&Message::Walked);
+            }
             Event::Frame(Message::Interrupted) => sent.landed = true,
             Event::Frame(Message::Error(error)) => sent.errors.push(error),
             Event::Frame(Message::Beside(line)) => sent.lines.push(line),
@@ -736,13 +769,17 @@ impl Case<'_> {
 
     /// Removes the temporary directory of the process that ran, and gives the line
     /// of one that stays. The line ends the replays, unless the test suppresses it.
-    fn remove_directory(&mut self) -> Option<Line> {
+    fn remove_directory(&mut self, zygote: &mut Zygote) -> Option<Line> {
         const LEFT: &str = "temporary-directory-left";
         let of = match self.reading {
             Some(_) => directory::Of::Replay,
             None => directory::Of::Case,
         };
-        let words = directory::remove(&self.directory.take()?, of).err()?;
+        let directory = self.directory.take()?;
+        let words = directory::remove(&directory, of).err()?;
+        if let Some(tree) = &mut zygote.tree {
+            tree.passes_by(&directory);
+        }
         let suppressions = &self.marks.suppressions;
         Some(Line {
             check: Some(LEFT.to_owned()),
@@ -753,11 +790,28 @@ impl Case<'_> {
         })
     }
 
+    /// The one line for all the files that the case changed, now that its process ended.
+    /// A line that the test suppresses ends no replay.
+    fn changed_files(&self, zygote: &mut Zygote) -> Option<Line> {
+        const CHANGED: &str = "file-changed-in-tree";
+        let words = zygote.tree.as_mut()?.changed()?;
+        let suppressions = &self.marks.suppressions;
+        Some(Line {
+            check: Some(CHANGED.to_owned()),
+            words,
+            rows: (!self.took.is_empty())
+                .then(|| format!("the case took {}", self.took.join(", "))),
+            charges: Step::Test,
+            ends_replays: !suppressions.iter().any(|(check, _)| *check == CHANGED),
+        })
+    }
+
     /// Asks for the next replay that the outcome needs, now that the process that
     /// ran ended. Gives what the test gave when the outcome needs none.
     fn next(&mut self, zygote: &mut Zygote) -> Option<Gave> {
         let mut sent = std::mem::replace(&mut self.sent, Sent::nothing(Ok(0)));
-        sent.lines.extend(self.remove_directory());
+        sent.lines.extend(self.remove_directory(zygote));
+        let replayed = self.reading.is_some();
         let next = if let Some(reading) = self.reading.take() {
             let sent = with_row(sent, &reading.text, reading.reads);
             reading.gave(sent)
@@ -768,11 +822,14 @@ impl Case<'_> {
             }) = sent.facts
             {
                 zygote.named = false;
+                // The process of the case can load the module, and that charges no case.
+                zygote.walks_again();
                 return Some(Gave::Blocked(words));
             }
             if zygote.interrupted {
                 interrupt::meet();
             }
+            sent.lines.extend(self.changed_files(zygote));
             outcome::first(sent, self.marks)
         };
         match next {
@@ -798,6 +855,9 @@ impl Case<'_> {
                 None
             }
             Next::Decided(decided) => {
+                if replayed {
+                    zygote.walks_again();
+                }
                 zygote.named = decided.ended;
                 Some(Gave::Ran(Ran {
                     result: decided.own.map(crate::outcome),

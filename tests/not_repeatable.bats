@@ -2,9 +2,10 @@
 # docs/decisions/a-test-that-does-not-repeat-is-a-breach-of-its-case.md
 #
 # A test that gives another reading when purba runs it again, in the modules of
-# tests/not_repeatable. Each test runs a copy of that folder, since a module counts its
-# runs in the files `*.runs`, and writes what it reads to `log.txt`. Each run matches the
-# exit code and the whole stdout and stderr.
+# tests/not_repeatable. Each test runs a copy of that folder. A module counts its runs in
+# the files `../*.runs`, and writes what it reads to `../log.txt`. Both sit outside the
+# folder of the run, since purba charges a case with a file that it writes there. Each
+# run matches the exit code and the whole stdout and stderr.
 #
 # bash 3.2 on macOS fails a test at a `[[ ]]` only on its last line, so `run -N`
 # checks each exit code, and `|| false` ends each other check.
@@ -14,8 +15,8 @@
 bats_require_minimum_version 1.5.0
 
 setup() {
-  cp -R "${BATS_TEST_DIRNAME}/not_repeatable/." "${BATS_TEST_TMPDIR:?set by bats}"
-  cd "${BATS_TEST_TMPDIR}" || return
+  cp -R "${BATS_TEST_DIRNAME}/not_repeatable" "${BATS_TEST_TMPDIR:?set by bats}/run"
+  cd "${BATS_TEST_TMPDIR}/run" || return
   export PYTHONPATH=.
   look=': look for a random value, a clock, a race or what the first run left behind'
 }
@@ -25,10 +26,10 @@ prints() {
   diff -u - <(printf '%s\n' "${output}") && [[ -z "${stderr}" ]]
 }
 
-# Whether purba ran the test that counts in `<name>.runs` <count> times.
+# Whether purba ran the test that counts in `../<name>.runs` <count> times.
 ran() {
   local name=$1 count=$2 runs
-  runs=$(wc -l <"${name}.runs")
+  runs=$(wc -l <"../${name}.runs")
   [[ "${runs}" -eq "${count}" ]] || {
     echo "purba ran the test ${runs} times, and not ${count}"
     return 1
@@ -150,7 +151,7 @@ LINES
   # reads all three. A replay of the other case reads each one alone. Then come the
   # extra runs of each case, and none reads on after `second`.
   local log
-  log=$(<log.txt)
+  log=$(<../log.txt)
   diff -u - <(printf '%s\n' "${log#$'\n'}") <<'LINES'
 run second third first second third
 run first second
@@ -195,7 +196,7 @@ rerun 1 failed, 4 project errors: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   # The fork whose price did not hold took no `repr` of it.
-  [[ ! -e repr.txt ]]
+  [[ ! -e ../repr.txt ]]
 }
 
 @test "an extra run whose stock stops gives its error, and a row that says what it read" {

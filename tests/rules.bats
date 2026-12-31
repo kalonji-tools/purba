@@ -13,7 +13,10 @@ bats_require_minimum_version 1.5.0
 
 # A test that builds its module in its own folder runs it from that folder, the root.
 setup() {
-  printf '[tool.purba]\n' >"${BATS_TEST_TMPDIR:?set by bats}/pyproject.toml"
+  # Beside `run`, a test keeps each file that a case writes: purba charges the case with one
+  # in the folder of the run.
+  mkdir "${BATS_TEST_TMPDIR:?set by bats}/run"
+  printf '[tool.purba]\n' >"${BATS_TEST_TMPDIR}/run/pyproject.toml"
 }
 
 @test "a case that breaks a rule prints the line and the rule, and a cleanup that raises fails" {
@@ -45,7 +48,7 @@ LINES
 }
 
 @test "a with whose entry raises fails the case, ahead of a line that did not run" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'class Broken:' '    def __enter__(self):' \
     '        raise ValueError("no entry")' '' \
     '    def __exit__(self, *raised):' '        return False' '' '' \
@@ -65,7 +68,7 @@ LINES
 }
 
 @test "an expectation inside a with reads before its cleanup, and one after it reads after" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import contextlib' '' 'log = []' '' '' \
     '@contextlib.contextmanager' 'def opened():' '    log.append("open")' '    yield' \
     '    log.append("closed")' '' '' \
@@ -84,7 +87,7 @@ LINES
 }
 
 @test "an assert before the first expectation beats a raise, and a raise keeps raised" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'def test_asserts():' '    total = 1' '    assert total == 1' '    {}["k"]' \
     '    assert total == 1' '' '' \
     'def test_raises():' '    {}["k"]' '    total = 1' '    assert total == 1' >test_order.py
@@ -104,7 +107,7 @@ LINES
 }
 
 @test "a helper of the test module takes one path, unless the test calls it both ways" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'def pick(value):' '    if value:' '        return value' '    return 0' '' '' \
     'def test_one_way():' '    total = pick(1)' '    assert total == 1' '' '' \
     'def test_both_ways():' '    total = pick(1) + pick(0)' '    assert total == 1' >test_helper.py
@@ -125,7 +128,7 @@ LINES
 }
 
 @test "a library's callback, an imported module, and a raise at the end of a with are free" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'def pick(value):' '    if value:' '        return value' '    return 0' >picks.py
   printf '%s\n' 'import contextlib' '' 'import picks' '' 'seen = []' '' '' \
     'def keep(value):' '    if value:' '        seen.append(value)' '' '' \
@@ -145,7 +148,7 @@ LINES
 }
 
 @test "a hook that a helper replaces and puts back inside one call is free" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import sys' '' '' 'def quiet():' '    saved = sys.unraisablehook' \
     '    sys.unraisablehook = print' '    sys.unraisablehook = saved' '' '' \
     'def test_one():' '    quiet()' '    assert 1 == 1' >test_restores.py
@@ -160,7 +163,7 @@ LINES
 }
 
 @test "a module that replaces a hook as it loads is refused, and blocks each of its tests" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import sys' '' 'sys.unraisablehook = print' '' '' \
     'def test_one():' '    assert 1 == 1' >test_load_hook.py
 
@@ -178,7 +181,7 @@ LINES
 }
 
 @test "a module that breaks two rules as it loads is refused for the first that purba checks" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   local one=('def test_one():' '    got = 1' '    assert got == 1')
   local hook='threading.excepthook = print' loud='warnings.warn("loud", UserWarning)'
   local ids=('sys.monitoring.use_tool_id(3, "other")' 'sys.monitoring.use_tool_id(4, "other")')
@@ -208,10 +211,10 @@ LINES
 }
 
 @test "a thread alive at the first expectation gives a replay for each later expectation" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import threading' '' '' 'def test_one():' \
     '    threading.Thread(target=threading.Event().wait, daemon=True).start()' \
-    '    with open("acts.txt", "a") as acts:' '        acts.write("act\n")' \
+    '    with open("../acts.txt", "a") as acts:' '        acts.write("act\n")' \
     '    assert 1 == 1' '    assert 2 == 2' '    assert 3 == 3' >test_replay.py
 
   run -0 --separate-stderr purba test_replay.py
@@ -221,7 +224,7 @@ test_replay.py::test_one passed
 1 case: 1 passed
 LINES
   [[ -z "${stderr}" ]] || false
-  diff -u - acts.txt <<'LINES'
+  diff -u - ../acts.txt <<'LINES'
 act
 act
 act
@@ -229,7 +232,7 @@ LINES
 }
 
 @test "a thread that raised still leaves each later expectation to a replay" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import threading' '' '' 'def boom():' '    raise ValueError("boom")' '' '' \
     'def test_one():' '    raising = threading.Thread(target=boom, name="T")' \
     '    raising.start()' '    raising.join()' \
@@ -250,7 +253,7 @@ LINES
 }
 
 @test "a file that two expectations read is read alone by a replay, which refuses the second" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf 'a\nb\n' >data.txt
   printf '%s\n' 'def test_one():' '    with open("data.txt") as f:' \
     '        assert f.readline() == "a\n"' '        assert f.readline() == "b\n"' >test_file.py
@@ -269,7 +272,7 @@ LINES
 }
 
 @test "a file that only the second expectation reads passes, since a replay reads it alone" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf 'a\nb\n' >data.txt
   printf '%s\n' 'def test_one():' '    with open("data.txt") as f:' '        n = 2' \
     '        assert n == 2' '        assert f.read() == "a\nb\n"' >test_file.py
@@ -284,7 +287,7 @@ LINES
 }
 
 @test "a pipe that two expectations read through its ints is read alone by a replay" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   # A read end that does not block raises where a read alone emptied the pipe, and never waits.
   printf '%s\n' 'import os' '' '' 'def test_one():' '    r, w = os.pipe()' \
     '    os.write(w, b"xy")' '    os.set_blocking(r, False)' \
@@ -304,8 +307,8 @@ LINES
 }
 
 @test "an act that leaves a file open gives a replay for each later expectation" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
-  printf '%s\n' 'def test_one():' '    with open("acts.txt", "a") as acts:' \
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
+  printf '%s\n' 'def test_one():' '    with open("../acts.txt", "a") as acts:' \
     '        acts.write("act\n")' '        acts.flush()' \
     '        assert 1 == 1' '        assert 2 == 2' '        assert 3 == 3' >test_open.py
 
@@ -316,7 +319,7 @@ test_open.py::test_one passed
 1 case: 1 passed
 LINES
   [[ -z "${stderr}" ]] || false
-  diff -u - acts.txt <<'LINES'
+  diff -u - ../acts.txt <<'LINES'
 act
 act
 act
@@ -324,8 +327,8 @@ LINES
 }
 
 @test "an act that closes each file it opens forks a reader for each later expectation" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
-  printf '%s\n' 'def test_one():' '    with open("acts.txt", "a") as acts:' \
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
+  printf '%s\n' 'def test_one():' '    with open("../acts.txt", "a") as acts:' \
     '        acts.write("act\n")' \
     '    assert 1 == 1' '    assert 2 == 2' '    assert 3 == 3' >test_closed.py
 
@@ -336,13 +339,13 @@ test_closed.py::test_one passed
 1 case: 1 passed
 LINES
   [[ -z "${stderr}" ]] || false
-  diff -u - acts.txt <<'LINES'
+  diff -u - ../acts.txt <<'LINES'
 act
 LINES
 }
 
 @test "a file that a fixture opens for an input is read alone by a replay, which builds it again" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf 'a\nb\n' >data.txt
   printf '%s\n' 'from typing import TextIO' '' 'from purba import use' '' '' \
     'def opened() -> TextIO:' '    return open("data.txt")' '' '' \
@@ -363,7 +366,7 @@ LINES
 }
 
 @test "a socket that two expectations read is read alone by a replay" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import socket' '' '' 'def test_one():' '    a, b = socket.socketpair()' \
     '    with a, b:' '        a.sendall(b"xy")' '        b.setblocking(False)' \
     '        assert b.recv(1) == b"x"' '        assert b.recv(1) == b"y"' >test_socket.py
@@ -382,7 +385,7 @@ LINES
 }
 
 @test "a file that a module opens as each test's process loads it is read alone by a replay" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf 'a\nb\n' >data.txt
   # A thread alive after the load makes each test's process load the module.
   printf '%s\n' 'import threading' '' 'F = open("data.txt")' 'GO = threading.Event()' \
@@ -408,7 +411,7 @@ TAKER=('import mmap' '' '' 'def taker(m):' '    def take():' '        n = m[0]'
   '        m[0] = n + 1' '        return n' '' '    return take' '' '')
 
 @test "an anonymous shared mmap that two expectations write is read alone by a replay" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' "${TAKER[@]}" 'def test_one():' '    take = taker(mmap.mmap(-1, 1))' \
     '    assert take() == 0' '    assert take() == 1' >test_mmap.py
 
@@ -426,7 +429,7 @@ LINES
 }
 
 @test "an anonymous shared mmap that only the second expectation writes passes" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' "${TAKER[@]}" 'def test_one():' '    m = mmap.mmap(-1, 1)' \
     '    take = taker(m)' '    assert m[0] == 0' '    assert take() == 0' >test_mmap.py
 
@@ -440,9 +443,9 @@ LINES
 }
 
 @test "an act that makes an anonymous shared mmap gives a replay for each later expectation" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import mmap' '' '' 'def test_one():' \
-    '    with open("acts.txt", "a") as acts:' '        acts.write("act\n")' \
+    '    with open("../acts.txt", "a") as acts:' '        acts.write("act\n")' \
     '    m = mmap.mmap(-1, 1)' \
     '    assert 1 == 1' '    assert 2 == 2' '    assert 3 == 3' >test_mmap.py
 
@@ -453,7 +456,7 @@ test_mmap.py::test_one passed
 1 case: 1 passed
 LINES
   [[ -z "${stderr}" ]] || false
-  diff -u - acts.txt <<'LINES'
+  diff -u - ../acts.txt <<'LINES'
 act
 act
 act
@@ -461,12 +464,12 @@ LINES
 }
 
 @test "a private mmap, or a shared one that the act closes, forks for each later expectation" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import mmap' '' '' 'def test_private():' \
-    '    with open("private.txt", "a") as acts:' '        acts.write("act\n")' \
+    '    with open("../private.txt", "a") as acts:' '        acts.write("act\n")' \
     '    m = mmap.mmap(-1, 1, flags=mmap.MAP_PRIVATE)' \
     '    assert 1 == 1' '    assert 2 == 2' '    assert 3 == 3' '' '' 'def test_closed():' \
-    '    with open("closed.txt", "a") as acts:' '        acts.write("act\n")' \
+    '    with open("../closed.txt", "a") as acts:' '        acts.write("act\n")' \
     '    m = mmap.mmap(-1, 1)' '    m.close()' \
     '    assert 1 == 1' '    assert 2 == 2' '    assert 3 == 3' >test_mmap.py
 
@@ -478,16 +481,16 @@ test_mmap.py::test_closed passed
 2 cases: 2 passed
 LINES
   [[ -z "${stderr}" ]] || false
-  diff -u - private.txt <<'LINES' || false
+  diff -u - ../private.txt <<'LINES' || false
 act
 LINES
-  diff -u - closed.txt <<'LINES'
+  diff -u - ../closed.txt <<'LINES'
 act
 LINES
 }
 
 @test "an anonymous shared mmap that a fixture makes for an input is read alone by a replay" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'from purba import use' "${TAKER[@]}" \
     'def mapped() -> mmap.mmap:' '    return mmap.mmap(-1, 1)' '' '' \
     'def test_one(m: mmap.mmap = use(mapped)):' '    take = taker(m)' \
@@ -507,7 +510,7 @@ LINES
 }
 
 @test "a shared mmap that a module makes as each process loads it is read alone by a replay" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   # A thread alive after the load makes each test's process load the module.
   printf '%s\n' 'import threading' "${TAKER[@]}" 'M = mmap.mmap(-1, 1)' \
     'GO = threading.Event()' 'WAITS = threading.Thread(target=GO.wait, daemon=True)' \
@@ -528,7 +531,7 @@ LINES
 }
 
 @test "a replay that reads an expectation alone refuses one that a reading before it changed" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import threading' '' 'seen = []' '' '' 'def test_one():' \
     '    threading.Thread(target=threading.Event().wait, daemon=True).start()' \
     '    assert seen.append(1) is None' '    assert seen == [1]' >test_thread.py
@@ -574,7 +577,7 @@ LINES
 }
 
 @test "execution refuses an assert that only a fork or a replay reaches" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import threading' '' 'seen = []' '' '' 'def check():' '    if not seen:' \
     '        assert seen == []' '    return True' '' '' \
     'def test_reader():' '    assert seen.append(1) is None' '    assert check() is True' '' '' \
@@ -596,7 +599,7 @@ LINES
 }
 
 @test "a reading alone that reaches an assert gives one line, whether a fork or a replay reads it" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   mkdir thread none
   cp "${BATS_TEST_DIRNAME}/rules/test_alone.py" thread/
   grep -v 'threading.Thread(' "${BATS_TEST_DIRNAME}/rules/test_alone.py" >none/test_alone.py
@@ -606,7 +609,7 @@ LINES
   local alone='reaches an assert when read alone, and only an expectation asserts'
   local worker
   for worker in thread none; do
-    cd "${BATS_TEST_TMPDIR}/${worker}"
+    cd "${BATS_TEST_TMPDIR}/run/${worker}"
 
     run -4 --separate-stderr purba test_alone.py
 
@@ -696,7 +699,7 @@ LINES
 }
 
 @test "a function that C code calls back is free, and one that the test calls by name is not" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'def key(x):' '    if x < 0:' '        return -x' '    return x' '' '' \
     'def check(x):' '    assert x == 1' '    return x' '' '' \
     'class Box:' '    def __init__(self, x):' '        if x:' '            self.x = x' '' '' \
@@ -730,7 +733,7 @@ LINES
 }
 
 @test "a module that changes the warning filters is refused" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import warnings' '' 'warnings.simplefilter("error")' '' '' \
     'def test_one():' '    assert 1 == 1' >test_load_filters.py
 
@@ -749,7 +752,7 @@ LINES
 }
 
 @test "a hook that a library replaces as a fixture builds is refused at the test's first line" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import threading' '' '' 'def quiet():' \
     '    threading.excepthook = print' '    return 1' >library.py
   printf '%s\n' 'from library import quiet' 'from purba import use' '' '' 'def made():' \
@@ -774,7 +777,7 @@ pick=('' '' 'def pick(x):' '    if x > 0:' '        return "pos"' '    return "n
   '' '' 'def test_one_way():' '    got = pick(1)' '    assert got == "pos"')
 
 @test "a module that takes the tool ids 3 and 4 as it loads is refused" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import sys' '' 'sys.monitoring.use_tool_id(3, "other")' \
     'sys.monitoring.use_tool_id(4, "other")' "${pick[@]}" >test_ids.py
 
@@ -792,7 +795,7 @@ LINES
 }
 
 @test "a module that takes the tool id 4 where a tool holds 3 is refused for the id 4" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   mkdir site
   printf '%s\n' 'import sys' '' 'sys.monitoring.use_tool_id(3, "coverage")' \
     >site/sitecustomize.py
@@ -813,11 +816,11 @@ LINES
 }
 
 @test "a module under a tool that holds the tool ids 3 and 4 is refused, and does not run" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   mkdir site
   printf '%s\n' 'import sys' '' 'sys.monitoring.use_tool_id(3, "coverage")' \
     'sys.monitoring.use_tool_id(4, "profiler")' >site/sitecustomize.py
-  printf '%s\n' 'open("loaded.txt", "w").close()' "${pick[@]}" >test_held.py
+  printf '%s\n' 'open("../loaded.txt", "w").close()' "${pick[@]}" >test_held.py
 
   run -4 --separate-stderr env PYTHONPATH="${PWD}/site" purba test_held.py
 
@@ -829,11 +832,11 @@ test_held.py::test_one_way blocked: test_held.py did not load
 rerun 1 blocked: purba @.purba/failed.q
 LINES
   [[ -z "${stderr}" ]] || false
-  [[ ! -e loaded.txt ]]
+  [[ ! -e ../loaded.txt ]]
 }
 
 @test "a module or a tool that takes the tool id 3 alone leaves execution the id 4" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import sys' '' 'sys.monitoring.use_tool_id(3, "other")' "${pick[@]}" \
     >test_three.py
   mkdir site
@@ -868,7 +871,7 @@ LINES
 }
 
 @test "a test that changes the events that execution watches with is refused" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import sys' '' '' 'def pick(x):' '    if x > 0:' '        return "pos"' \
     '    return "neg"' '' '' 'def test_one_way():' \
     '    sys.monitoring.set_local_events(3, pick.__code__, 0)' '    got = pick(1)' \
@@ -888,7 +891,7 @@ LINES
 }
 
 @test "a statement that replaces a hook and the events is refused for the hook" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import sys' '' '' 'def pick(x):' '    return x' '' '' 'def both():' \
     '    sys.unraisablehook = print' '    sys.monitoring.set_local_events(3, pick.__code__, 0)' \
     '' '' 'def test_one():' '    both()' '    got = pick(1)' '    assert got == 1' >test_both.py
@@ -906,7 +909,7 @@ LINES
 }
 
 @test "a test that changes the events and puts them back inside one statement is refused" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import sys' '' '' 'def pick(x):' '    if x > 0:' '        return "pos"' \
     '    return "neg"' '' '' 'def quiet(x):' \
     '    saved = sys.monitoring.get_local_events(3, pick.__code__)' \
@@ -928,7 +931,7 @@ LINES
 }
 
 @test "a test that sets the events to their own value is free" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import sys' '' '' 'def pick(x):' '    if x > 0:' '        return "pos"' \
     '    return "neg"' '' '' 'def test_one_way():' \
     '    events = sys.monitoring.get_local_events(3, pick.__code__)' \
@@ -950,7 +953,7 @@ LINES
 }
 
 @test "a test that changes the events through a name bound as its module loaded is refused" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import sys' '' 'bound = sys.monitoring.set_local_events' '' '' 'def pick(x):' \
     '    if x > 0:' '        return "pos"' '    return "neg"' '' '' 'def test_one_way():' \
     '    bound(3, pick.__code__, 0)' '    got = pick(1)' '    assert got == "pos"' >test_bound.py
@@ -969,7 +972,7 @@ LINES
 }
 
 @test "a module that changes the events of a tool id that no tool holds does not load" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import sys' '' 'sys.monitoring.set_local_events(3, (lambda: 0).__code__, 1)' \
     "${pick[@]}" >test_free_id.py
 

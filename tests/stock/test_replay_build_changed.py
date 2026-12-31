@@ -10,7 +10,7 @@ from stocks import log
 class Scribble(Checkpoints[Path, int], Fingerprints[Path]):
     def open(self) -> Path:
         log("Scribble.open")
-        rows = Path("scribble.txt")
+        rows = Path("../scribble.txt")
         rows.touch()
         return rows
 
@@ -19,7 +19,7 @@ class Scribble(Checkpoints[Path, int], Fingerprints[Path]):
 
     def restore(self, value: Path, mark: int, /) -> None:
         log("Scribble.restore")
-        done = Path("scribbled")
+        done = Path("../scribbled")
         if done.exists():
             value.write_text("b\n")
             return
@@ -35,9 +35,9 @@ class Scribble(Checkpoints[Path, int], Fingerprints[Path]):
 class Late(Samples[int], Fingerprints[int]):
     def sample(self) -> int:
         log("Late.sample")
-        if Path("built").exists():
+        if Path("../built").exists():
             raise OSError("down in the replay")
-        Path("built").touch()
+        Path("../built").touch()
         return 1
 
     def discard(self, value: int, /) -> None:

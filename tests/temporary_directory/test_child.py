@@ -38,7 +38,7 @@ def test_a_child_that_logs() -> None:
 # The teardown of the test makes the file `stop`, which ends the child.
 def test_a_child_of_a_replay() -> None:
     replayed()
-    stop = Path("stop").absolute()
+    stop = Path("../stop").absolute()
     more = f"[ $i -lt 100000 ] && [ ! -e '{stop}' ]"
     with child(f"i=0; while {more} && echo x >f$i; do i=$((i+1)); done") as here:
         assert soon(here / "f1", 0) is True

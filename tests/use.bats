@@ -49,8 +49,9 @@ LINES
 }
 
 @test "a fixture that raises only in a replay gives the line of a fixture that raises" {
-  cp "${BATS_TEST_DIRNAME}"/use/{pyproject.toml,test_replay_raise.py} "${BATS_TEST_TMPDIR:?}"
-  cd "${BATS_TEST_TMPDIR}" || return
+  mkdir "${BATS_TEST_TMPDIR:?set by bats}/run"
+  cp "${BATS_TEST_DIRNAME}"/use/{pyproject.toml,test_replay_raise.py} "${BATS_TEST_TMPDIR}/run"
+  cd "${BATS_TEST_TMPDIR}/run" || return
 
   run -4 --separate-stderr purba test_replay_raise.py
 
@@ -63,12 +64,13 @@ rerun 1 blocked: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
-  [[ -e built ]]
+  [[ -e ../built ]]
 }
 
 @test "a KeyboardInterrupt that a fixture raises with no signal only in a replay is its raise" {
-  cp "${BATS_TEST_DIRNAME}"/use/{pyproject.toml,test_replay_bare.py} "${BATS_TEST_TMPDIR:?}"
-  cd "${BATS_TEST_TMPDIR}" || return
+  mkdir "${BATS_TEST_TMPDIR:?set by bats}/run"
+  cp "${BATS_TEST_DIRNAME}"/use/{pyproject.toml,test_replay_bare.py} "${BATS_TEST_TMPDIR}/run"
+  cd "${BATS_TEST_TMPDIR}/run" || return
 
   run -4 --separate-stderr purba test_replay_bare.py
 
@@ -81,12 +83,13 @@ rerun 1 blocked: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
-  [[ -e built ]]
+  [[ -e ../built ]]
 }
 
 @test "a fixture that gives a coroutine only in a replay gives the refusal of a coroutine" {
-  cp "${BATS_TEST_DIRNAME}"/use/{pyproject.toml,test_replay_coroutine.py} "${BATS_TEST_TMPDIR:?}"
-  cd "${BATS_TEST_TMPDIR}" || return
+  mkdir "${BATS_TEST_TMPDIR:?set by bats}/run"
+  cp "${BATS_TEST_DIRNAME}"/use/{pyproject.toml,test_replay_coroutine.py} "${BATS_TEST_TMPDIR}/run"
+  cd "${BATS_TEST_TMPDIR}/run" || return
 
   run -4 --separate-stderr purba test_replay_coroutine.py
 
@@ -100,7 +103,7 @@ rerun 1 blocked: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
-  [[ -e built ]]
+  [[ -e ../built ]]
 }
 
 @test "a fixture that raises is a project error of its case that names the fixture and its frame" {

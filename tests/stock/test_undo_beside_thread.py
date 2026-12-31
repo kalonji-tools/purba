@@ -18,7 +18,7 @@ class Once(Samples[str], Fingerprints[str]):
 
     def discard(self, value: str, /) -> None:
         log("Once.discard")
-        done = Path("discarded")
+        done = Path("../discarded")
         if done.exists():
             raise OSError("still open")
         done.touch()

@@ -6,9 +6,9 @@ from pathlib import Path
 
 
 def start() -> int:
-    """Starts a daemon by a double fork, and adds its pid to the file `pids`."""
-    subprocess.run(["sh", "-c", "sleep 20 >/dev/null 2>&1 & echo $! >>pids"], check=True)
-    return int(Path("pids").read_text().split()[-1])
+    """Starts a daemon by a double fork, and adds its pid to the file `../pids`."""
+    subprocess.run(["sh", "-c", "sleep 20 >/dev/null 2>&1 & echo $! >>../pids"], check=True)
+    return int(Path("../pids").read_text().split()[-1])
 
 
 def stop(pid: int) -> bool:

@@ -10,5 +10,5 @@ def test_stopped(
     users: Path = use(Users), url: str = use(Server), rows: Path = use(Leaky)
 ) -> None:
     rows.write_text("a\n")
-    Path("marker").touch()
+    Path("../marker").touch()
     time.sleep(3)

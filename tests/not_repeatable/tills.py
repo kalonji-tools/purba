@@ -36,7 +36,7 @@ class Fourth(Samples[int], Fingerprints[int]):
 class Sloppy(Checkpoints[Path, int], Fingerprints[Path]):
     def open(self) -> Path:
         self.runs = count("sloppy")
-        rows = Path("rows.txt")
+        rows = Path("../rows.txt")
         rows.touch()
         return rows
 

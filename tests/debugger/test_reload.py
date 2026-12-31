@@ -2,7 +2,7 @@ import os
 
 from debugger import trace
 
-held = os.open("held", os.O_CREAT | os.O_RDONLY)
+held = os.open("../held", os.O_CREAT | os.O_RDONLY)
 trace()
 
 

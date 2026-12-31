@@ -74,7 +74,7 @@ child = subprocess.Popen(
 )
 if names != ["none"]:
     deadline = time.monotonic() + 30
-    while not os.path.exists("marker"):
+    while not os.path.exists("../marker"):
         if time.monotonic() > deadline:
             child.kill()
             sys.exit("the test never wrote the marker")
@@ -95,7 +95,7 @@ if names != ["none"]:
                 sys.exit("no process of the run was there for the late SIGINT")
             for pid in late:
                 os.kill(pid, signal.SIGINT)
-            open("sent", "w").close()
+            open("../sent", "w").close()
 time.sleep(float(hold))
 try:
     out, err = child.communicate(timeout=30)
@@ -104,7 +104,7 @@ except subprocess.TimeoutExpired:
     out, err = child.communicate()
     sys.stderr.write("purba lived 30 seconds after the last signal\n")
 if names != ["none"]:
-    with open("took", "w") as took:
+    with open("../took", "w") as took:
         took.write(str(int(time.monotonic() - first)))
 sys.stdout.write(out.decode())
 sys.stderr.write(err.decode())
@@ -116,22 +116,28 @@ PY
 }
 
 # Runs `interrupt` on the module of the folder <folder>, side by side with the
-# rest of the test. The files `out` and `err` of the folder hold what it prints.
+# rest of the test. The module moves to `run` in that folder first, since purba charges a
+# case with a file that it writes in the folder of the run. The files `out` and `err` of
+# the folder hold what `interrupt` prints.
 # fd 3 is the one that bats waits on.
 beside() {
   local folder=$1
   shift
-  cp pyproject.toml "${folder}"
-  (cd "${folder}" && interrupt "$@" >out 2>err) 3>&- &
+  mkdir "${folder}/run"
+  mv "${folder}"/*.py "${folder}/run"
+  cp pyproject.toml "${folder}/run"
+  (cd "${folder}/run" && interrupt "$@" >../out 2>../err) 3>&- &
 }
 
 # The text of an exception of 300 KB, which a pipe cannot hold, and the line
-# on stderr as a signal arrives. A test that builds its module in its own folder
-# runs it from that folder, the root.
+# on stderr as a signal arrives. A test builds its module in the folder `run`, and runs
+# it from there, the root, unless it calls `beside`. Its marker files sit beside `run`, for
+# the reason at `beside`.
 setup() {
   # A purba that a signal kills leaves the temporary directory of its case.
   export TMPDIR="${BATS_TEST_TMPDIR:?set by bats}"
-  printf '[tool.purba]\n' >"${BATS_TEST_TMPDIR:?set by bats}/pyproject.toml"
+  mkdir "${BATS_TEST_TMPDIR}/run"
+  printf '[tool.purba]\n' >"${BATS_TEST_TMPDIR}/run/pyproject.toml"
   SECOND='; a second interrupt exits at once'
   SIGINT_LINE="purba: interrupt: SIGINT${SECOND}"
   local zeros="${BATS_TEST_TMPDIR:?set by bats}/zeros"
@@ -140,10 +146,10 @@ setup() {
 }
 
 @test "a Ctrl-C while purba writes a line starts no later test, and purba dies by SIGINT" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'from pathlib import Path' \
-    'def test_one():' '    Path("marker").touch()' '    raise Exception("x" * 300000)' \
-    'def test_two():' '    Path("two").touch()' >test_gap.py
+    'def test_one():' '    Path("../marker").touch()' '    raise Exception("x" * 300000)' \
+    'def test_two():' '    Path("../two").touch()' >test_gap.py
 
   run -0 --separate-stderr interrupt test_gap.py 2
 
@@ -154,13 +160,14 @@ rerun: purba test_gap.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
-  [[ ! -e two ]]
+  [[ ! -e ../two ]]
 }
 
 @test "a Ctrl-C while purba writes the last line prints the count, and purba dies by SIGINT" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'from pathlib import Path' \
-    'def test_one():' '    Path("marker").touch()' '    raise Exception("x" * 300000)' >test_last.py
+    'def test_one():' '    Path("../marker").touch()' \
+    '    raise Exception("x" * 300000)' >test_last.py
 
   run -0 --separate-stderr interrupt test_last.py 2
 
@@ -174,12 +181,12 @@ LINES
 }
 
 @test "a Ctrl-C while purba calls __str__ keeps the exception's text, and purba dies by SIGINT" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import time' 'from pathlib import Path' \
     'class Slow(Exception):' '    def __str__(self):' \
-    '        Path("marker").touch()' '        time.sleep(2)' '        return "slow"' \
+    '        Path("../marker").touch()' '        time.sleep(2)' '        return "slow"' \
     'def test_one():' '    raise Slow()' \
-    'def test_two():' '    Path("two").touch()' >test_str.py
+    'def test_two():' '    Path("../two").touch()' >test_str.py
 
   run -0 --separate-stderr interrupt test_str.py 0
 
@@ -190,14 +197,14 @@ rerun: purba test_str.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
-  [[ ! -e two ]]
+  [[ ! -e ../two ]]
 }
 
 @test "a Ctrl-C while purba calls __str__ still undoes the stock of the case" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   cp "${BATS_TEST_DIRNAME}/stock/test_raise_text.py" test_text.py
   printf '%s\n' 'import time' 'class Slow(Sold):' '    def __str__(self):' \
-    '        Path("marker").touch()' '        time.sleep(2)' '        return super().__str__()' \
+    '        Path("../marker").touch()' '        time.sleep(2)' '        return super().__str__()' \
     'Sold = Slow' >>test_text.py
 
   run -0 --separate-stderr interrupt test_text.py 0
@@ -209,16 +216,16 @@ rerun: purba test_text.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
-  [[ -e rows.txt && ! -s rows.txt ]]
+  [[ -e ../rows.txt && ! -s ../rows.txt ]]
 }
 
 @test "a Ctrl-C in a test's call makes the test interrupted, and its finally block runs" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import time' 'from pathlib import Path' \
     'def test_one():' '    assert 1 == 1' \
-    'def test_two():' '    try:' '        Path("marker").touch()' '        time.sleep(3)' \
-    '    finally:' '        Path("finally").touch()' \
-    'def test_three():' '    Path("three").touch()' >test_call.py
+    'def test_two():' '    try:' '        Path("../marker").touch()' '        time.sleep(3)' \
+    '    finally:' '        Path("../finally").touch()' \
+    'def test_three():' '    Path("../three").touch()' >test_call.py
 
   run -0 --separate-stderr interrupt test_call.py 0
 
@@ -230,14 +237,14 @@ rerun: purba test_call.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
-  [[ -e finally ]] || false
-  [[ ! -e three ]]
+  [[ -e ../finally ]] || false
+  [[ ! -e ../three ]]
 }
 
 @test "an interrupted run prints an unused suppression above a test that it did not reach" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import time' 'from pathlib import Path' \
-    'def test_one():' '    Path("marker").touch()' '    time.sleep(3)' \
+    'def test_one():' '    Path("../marker").touch()' '    time.sleep(3)' \
     '# purba: suppress[foreign-decorator] the test was once wrapped' \
     'def test_two():' '    value = 1' '    assert value == 1' >test_unreached.py
 
@@ -254,12 +261,12 @@ LINES
 }
 
 @test "an interrupt sent to purba alone makes the test interrupted, and its finally block runs" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import time' 'from pathlib import Path' \
     'def test_one():' '    assert 1 == 1' \
-    'def test_two():' '    try:' '        Path("marker").touch()' '        time.sleep(3)' \
-    '    finally:' '        Path("finally").touch()' \
-    'def test_three():' '    Path("three").touch()' >test_call.py
+    'def test_two():' '    try:' '        Path("../marker").touch()' '        time.sleep(3)' \
+    '    finally:' '        Path("../finally").touch()' \
+    'def test_three():' '    Path("../three").touch()' >test_call.py
 
   run -0 --separate-stderr interrupt test_call.py 0 alone
 
@@ -271,21 +278,21 @@ rerun: purba test_call.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
-  [[ -e finally ]] || false
-  [[ ! -e three ]]
+  [[ -e ../finally ]] || false
+  [[ ! -e ../three ]]
 }
 
 @test "a Ctrl-C while purba looks a test up makes the test interrupted, and its call never starts" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import sys, time, types' 'from pathlib import Path' \
     'class Slow(types.ModuleType):' '    def __getattribute__(self, name):' \
     '        if name == "test_two":' \
-    '            Path("marker").touch()' '            time.sleep(2)' \
+    '            Path("../marker").touch()' '            time.sleep(2)' \
     '        return super().__getattribute__(name)' \
     'sys.modules[__name__].__class__ = Slow' \
     'def test_one():' '    assert 1 == 1' \
-    'def test_two():' '    Path("two").touch()' \
-    'def test_three():' '    Path("three").touch()' >test_lookup.py
+    'def test_two():' '    Path("../two").touch()' \
+    'def test_three():' '    Path("../three").touch()' >test_lookup.py
 
   run -0 --separate-stderr interrupt test_lookup.py 0
 
@@ -297,19 +304,19 @@ rerun: purba test_lookup.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
-  [[ ! -e two ]] || false
-  [[ ! -e three ]]
+  [[ ! -e ../two ]] || false
+  [[ ! -e ../three ]]
 }
 
 @test "a Ctrl-C in a fixture cuts it short, the test is interrupted, and its call never starts" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import time' 'from pathlib import Path' 'from purba import use' \
-    'def slow() -> int:' '    try:' '        Path("marker").touch()' '        time.sleep(3)' \
-    '        Path("slept").touch()' '    finally:' '        Path("finally").touch()' \
+    'def slow() -> int:' '    try:' '        Path("../marker").touch()' '        time.sleep(3)' \
+    '        Path("../slept").touch()' '    finally:' '        Path("../finally").touch()' \
     '    return 1' \
     'def test_one():' '    assert 1 == 1' \
-    'def test_two(n: int = use(slow)):' '    Path("two").touch()' \
-    'def test_three():' '    Path("three").touch()' >test_fixture.py
+    'def test_two(n: int = use(slow)):' '    Path("../two").touch()' \
+    'def test_three():' '    Path("../three").touch()' >test_fixture.py
 
   run -0 --separate-stderr interrupt test_fixture.py 0
 
@@ -321,20 +328,20 @@ rerun: purba test_fixture.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
-  [[ -e finally ]] || false
-  [[ ! -e slept ]] || false
-  [[ ! -e two ]] || false
-  [[ ! -e three ]]
+  [[ -e ../finally ]] || false
+  [[ ! -e ../slept ]] || false
+  [[ ! -e ../two ]] || false
+  [[ ! -e ../three ]]
 }
 
 @test "a Ctrl-C that a fixture catches makes the test interrupted, and its call never starts" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import time' 'from pathlib import Path' 'from purba import use' \
-    'def slow() -> int:' '    try:' '        Path("marker").touch()' '        time.sleep(3)' \
-    '    except KeyboardInterrupt:' '        Path("caught").touch()' '    return 1' \
+    'def slow() -> int:' '    try:' '        Path("../marker").touch()' '        time.sleep(3)' \
+    '    except KeyboardInterrupt:' '        Path("../caught").touch()' '    return 1' \
     'def test_one():' '    assert 1 == 1' \
-    'def test_two(n: int = use(slow)):' '    Path("two").touch()' \
-    'def test_three():' '    Path("three").touch()' >test_caught.py
+    'def test_two(n: int = use(slow)):' '    Path("../two").touch()' \
+    'def test_three():' '    Path("../three").touch()' >test_caught.py
 
   run -0 --separate-stderr interrupt test_caught.py 0
 
@@ -346,17 +353,17 @@ rerun: purba test_caught.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
-  [[ -e caught ]] || false
-  [[ ! -e two ]] || false
-  [[ ! -e three ]]
+  [[ -e ../caught ]] || false
+  [[ ! -e ../two ]] || false
+  [[ ! -e ../three ]]
 }
 
 @test "a Ctrl-C while a replay builds its inputs cuts the fixture short, and interrupts the test" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import threading, time' 'from pathlib import Path' 'from purba import use' \
-    'def slow() -> int:' '    replay = Path("ran").exists()' \
-    '    Path(["ran", "marker"][replay]).touch()' '    time.sleep(3 * replay)' \
-    '    Path(["built", "slept"][replay]).touch()' '    return 1' \
+    'def slow() -> int:' '    replay = Path("../ran").exists()' \
+    '    Path("..", ["ran", "marker"][replay]).touch()' '    time.sleep(3 * replay)' \
+    '    Path("..", ["built", "slept"][replay]).touch()' '    return 1' \
     'def test_one(n: int = use(slow)):' \
     '    threading.Thread(target=threading.Event().wait, daemon=True).start()' \
     '    got = n' '    assert got == 1' '    assert got == 2' >test_replay_build.py
@@ -370,14 +377,14 @@ rerun: purba test_replay_build.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
-  [[ -e built ]] || false
-  [[ ! -e slept ]]
+  [[ -e ../built ]] || false
+  [[ ! -e ../slept ]]
 }
 
 # The modules of tests/stock import its stocks, and log each call of a stock.
 in_stock() {
-  cp -R "${BATS_TEST_DIRNAME}/stock/." "${BATS_TEST_TMPDIR:?set by bats}"
-  cd "${BATS_TEST_TMPDIR}" || return
+  cp -R "${BATS_TEST_DIRNAME}/stock/." "${BATS_TEST_TMPDIR:?set by bats}/run"
+  cd "${BATS_TEST_TMPDIR}/run" || return
   export PYTHONPATH=.
 }
 
@@ -397,7 +404,7 @@ rerun: purba test_stopped_call.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
-  diff -u - log.txt <<'LINES'
+  diff -u - ../log.txt <<'LINES'
 Server.sample
 Users.__init__ url
 Users.open
@@ -423,7 +430,7 @@ rerun: purba test_stopped_build.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
-  diff -u - log.txt <<'LINES'
+  diff -u - ../log.txt <<'LINES'
 Server.sample
 Users.__init__ url
 Users.open
@@ -433,7 +440,7 @@ Users.restore
 Users.fingerprint
 Server.discard url
 LINES
-  [[ ! -e called ]]
+  [[ ! -e ../called ]]
 }
 
 @test "a Ctrl-C in a restore stops it alone, and its fingerprint and each other undo still run" {
@@ -448,7 +455,7 @@ rerun: purba test_stopped_undo.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
-  diff -u - log.txt <<'LINES'
+  diff -u - ../log.txt <<'LINES'
 Server.sample
 Slow.fingerprint
 Slow.restore
@@ -469,7 +476,7 @@ rerun: purba test_stopped_discard.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
-  diff -u - log.txt <<'LINES'
+  diff -u - ../log.txt <<'LINES'
 Server.sample
 SlowDrop.discard
 Server.discard url
@@ -490,7 +497,7 @@ rerun: purba test_stopped_then_raised.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
-  diff -u - log.txt <<'LINES'
+  diff -u - ../log.txt <<'LINES'
 Server.sample
 Breaks.open
 Breaks.fingerprint
@@ -512,7 +519,7 @@ rerun: purba test_stopped_replay.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
-  diff -u - log.txt <<'LINES'
+  diff -u - ../log.txt <<'LINES'
 Server.sample
 Users.__init__ url
 Users.open
@@ -537,17 +544,17 @@ LINES
 late() {
   printf '%s\n' 'import time' 'from pathlib import Path' \
     'def late():' '    end = time.monotonic() + 30' \
-    '    while not Path("sent").exists() and time.monotonic() < end:' \
-    '        time.sleep(0.01)' '    Path("finally").touch()'
+    '    while not Path("../sent").exists() and time.monotonic() < end:' \
+    '        time.sleep(0.01)' '    Path("../finally").touch()'
 }
 
 @test "a Ctrl-C that reaches a process of the run after purba forwarded it counts once" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   {
     late
-    printf '%s\n' 'def test_one():' '    try:' '        Path("marker").touch()' \
+    printf '%s\n' 'def test_one():' '    try:' '        Path("../marker").touch()' \
       '        time.sleep(3)' '    finally:' '        late()' \
-      'def test_two():' '    Path("two").touch()'
+      'def test_two():' '    Path("../two").touch()'
   } >test_running.py
 
   run -0 --separate-stderr interrupt test_running.py 0 forwarded
@@ -559,20 +566,21 @@ rerun: purba test_running.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
-  [[ -e finally && ! -e two ]]
+  [[ -e ../finally && ! -e ../two ]]
 }
 
 @test "a late Ctrl-C cuts off neither a load nor the reading of an expectation alone" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   mkdir load reader
   {
     late
-    printf '%s\n' 'try:' '    Path("marker").touch()' '    time.sleep(3)' 'finally:' '    late()' \
+    printf '%s\n' 'try:' '    Path("../marker").touch()' '    time.sleep(3)' \
+      'finally:' '    late()' \
       'def test_one():' '    assert 1 == 1'
   } >load/test_late.py
   {
     late
-    slow '        try:' '            Path("marker").touch()' '            time.sleep(3)' \
+    slow '        try:' '            Path("../marker").touch()' '            time.sleep(3)' \
       '        finally:' '            late()'
     printf '%s\n' 'def test_one():' '    CASE.append(os.getpid())' '    n, slow = 1, Slow()' \
       '    assert n == 1' '    assert slow == 2'
@@ -592,9 +600,9 @@ LINES
 }
 
 @test "a Ctrl-C while a module loads leaves each test unreached, and purba dies by SIGINT" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import time' 'from pathlib import Path' \
-    'Path("marker").touch()' 'time.sleep(3)' \
+    'Path("../marker").touch()' 'time.sleep(3)' \
     'def test_one():' '    assert 1 == 1' \
     'def test_two():' '    assert 1 == 1' >test_load.py
 
@@ -610,12 +618,12 @@ LINES
 
 # The process runs in a session of its own, so the Ctrl-C does not reach it.
 @test "a Ctrl-C while a module loads still ends the process that the load left alive" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import subprocess' 'LEFT = subprocess.Popen(["sleep", "20"],' \
     '    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,' \
     '    start_new_session=True)' >server.py
   printf '%s\n' 'import time' 'from pathlib import Path' 'from server import LEFT' \
-    'Path("pid").write_text(f"{LEFT.pid}\n")' 'Path("marker").touch()' 'time.sleep(10)' \
+    'Path("../pid").write_text(f"{LEFT.pid}\n")' 'Path("../marker").touch()' 'time.sleep(10)' \
     'def test_one():' '    assert 1 == 1' >test_load_serves.py
 
   PYTHONPATH=. run -0 --separate-stderr interrupt test_load_serves.py 0
@@ -630,9 +638,9 @@ LINES
 }
 
 @test "a Ctrl-C in a load whose process then exits leaves each test unreached, and no error" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import os, time' 'from pathlib import Path' \
-    'try:' '    Path("marker").touch()' '    time.sleep(3)' 'finally:' '    os._exit(3)' \
+    'try:' '    Path("../marker").touch()' '    time.sleep(3)' 'finally:' '    os._exit(3)' \
     'def test_one():' '    assert 1 == 1' >test_load_exits.py
 
   run -0 --separate-stderr interrupt test_load_exits.py 0
@@ -646,7 +654,7 @@ LINES
 }
 
 @test "a KeyboardInterrupt with no signal makes the test raised, and the next test runs" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'def test_one():' '    raise KeyboardInterrupt' \
     'def test_two():' '    assert 1 == 1' >test_bare.py
 
@@ -663,7 +671,7 @@ LINES
 }
 
 @test "a test that ends its own process by an interrupt signal is raised, and the next test runs" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   for name in TERM INT HUP; do
     printf '%s\n' 'import os, signal' \
       'def test_one():' "    signal.signal(signal.SIG${name}, signal.SIG_DFL)" \
@@ -684,7 +692,7 @@ LINES
 }
 
 @test "a module whose load its own interrupt signal ends is a project error" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   for name in TERM INT HUP; do
     printf '%s\n' 'import os, signal' "signal.signal(signal.SIG${name}, signal.SIG_DFL)" \
       "os.kill(os.getpid(), signal.SIG${name})" \
@@ -704,12 +712,12 @@ LINES
 }
 
 @test "an interrupted run leaves .purba/failed.q as it was, and names the typed command" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   mkdir .purba
   printf '%s\n' 'test_old.py::test_old' >.purba/failed.q
   printf '%s\n' 'import time' 'from pathlib import Path' \
     'def test_one():' '    assert 1 == 2' \
-    'def test_two():' '    Path("marker").touch()' '    time.sleep(3)' >test_kept.py
+    'def test_two():' '    Path("../marker").touch()' '    time.sleep(3)' >test_kept.py
 
   run -0 --separate-stderr interrupt test_kept.py 0 alone
 
@@ -729,12 +737,12 @@ LINES
 }
 
 @test "after a Ctrl-C in a rerun with no seed, purba takes the seed of each run" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   unset PURBA_RANDOM_SEED
   printf '%s\n' 'def test_one():' '    assert 1 == 2' >test_again.py
   run -1 purba --random-seed 81
   printf '%s\n' 'import time' 'from pathlib import Path' \
-    'def test_one():' '    Path("marker").touch()' '    time.sleep(3)' '    assert 1 == 2' \
+    'def test_one():' '    Path("../marker").touch()' '    time.sleep(3)' '    assert 1 == 2' \
     >slow
   cp slow test_again.py
 
@@ -753,7 +761,7 @@ LINES
   done
 
   # A file with no seed takes each one, so a Ctrl-C there writes none.
-  rm .purba/failed.seed marker
+  rm .purba/failed.seed ../marker
   cp slow test_again.py
   run -0 --separate-stderr interrupt @.purba/failed.q 0 alone
   [[ "${lines[${#lines[@]} - 2]}" == "${again}"* ]] || false
@@ -761,11 +769,11 @@ LINES
 }
 
 @test "a Ctrl-C in a run that is no rerun adds no seed to the failures of another run" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'def test_one():' '    assert 1 == 2' >test_first.py
   run -1 env PURBA_RANDOM_SEED=81 purba
   printf '%s\n' 'import time' 'from pathlib import Path' \
-    'def test_one():' '    Path("marker").touch()' '    time.sleep(3)' >test_slow.py
+    'def test_one():' '    Path("../marker").touch()' '    time.sleep(3)' >test_slow.py
 
   export PURBA_RANDOM_SEED=97
   run -0 --separate-stderr interrupt test_slow.py 0 alone
@@ -777,11 +785,11 @@ LINES
 }
 
 @test "a Ctrl-C that ends a test by SIGINT makes it interrupted, and purba dies after the count" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import signal, time' 'from pathlib import Path' \
     'def test_one():' '    assert 1 == 1' \
     'def test_two():' '    signal.signal(signal.SIGINT, signal.SIG_DFL)' \
-    '    Path("marker").touch()' '    time.sleep(3)' \
+    '    Path("../marker").touch()' '    time.sleep(3)' \
     'def test_three():' '    assert 1 == 1' >test_dfl.py
 
   run -0 --separate-stderr interrupt test_dfl.py 0
@@ -797,10 +805,10 @@ LINES
 }
 
 @test "a Ctrl-C that ends a load by SIGINT prints the count, and purba dies by SIGINT" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import signal, time' 'from pathlib import Path' \
     'signal.signal(signal.SIGINT, signal.SIG_DFL)' \
-    'Path("marker").touch()' 'time.sleep(3)' \
+    'Path("../marker").touch()' 'time.sleep(3)' \
     'def test_one():' '    assert 1 == 1' >test_dfl_load.py
 
   run -0 --separate-stderr interrupt test_dfl_load.py 0
@@ -814,11 +822,11 @@ LINES
 }
 
 @test "a Ctrl-C during a replay makes the test interrupted, and purba dies by SIGINT" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import threading, time' 'from pathlib import Path' \
     'def test_one():' \
     '    threading.Thread(target=threading.Event().wait, daemon=True).start()' \
-    '    replay = Path("ran").exists()' '    Path(["ran", "marker"][replay]).touch()' \
+    '    replay = Path("../ran").exists()' '    Path("..", ["ran", "marker"][replay]).touch()' \
     '    time.sleep(3 * replay)' '    assert 1 == 1' '    assert 2 == 2' >test_replay.py
 
   run -0 --separate-stderr interrupt test_replay.py 0
@@ -833,14 +841,15 @@ LINES
 }
 
 @test "a Ctrl-C in a later replay keeps the warnings the case had before its replays" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import contextlib, threading, time' 'from pathlib import Path' '' 'seen = []' '' \
     'def check():' '    if not seen:' '        assert seen == []' '    return True' '' \
     '# purba: suppress[swallowed-raise] the act once swallowed a raise' 'def test_one():' \
     '    threading.Thread(target=threading.Event().wait, daemon=True).start()' \
     '    with contextlib.suppress(ValueError):' '        raise ValueError("v")' \
-    '        seen.append(2)' '    runs = len(list(Path().glob("ran*")))' \
-    '    Path(f"ran{runs}").touch()' '    Path(["case", "first", "marker"][runs]).touch()' \
+    '        seen.append(2)' '    runs = len(list(Path("..").glob("ran*")))' \
+    '    Path(f"../ran{runs}").touch()' \
+    '    Path("..", ["case", "first", "marker"][runs]).touch()' \
     '    time.sleep(3 * (runs == 2))' '    assert seen.append(1) is None' \
     '    assert check() is True' '    assert 2 == 2' >test_replay.py
 
@@ -859,10 +868,10 @@ LINES
 
 # The interrupt reaches purba alone, 0.3 seconds after the zygote died.
 @test "an interrupt after the module's process died still stops the test that runs on" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import os, signal, time' 'from pathlib import Path' 'PURBA = os.getppid()' \
     'def test_one():' '    os.kill(os.getppid(), signal.SIGKILL)' '    time.sleep(0.3)' \
-    '    os.kill(PURBA, signal.SIGTERM)' '    time.sleep(1)' '    Path("ended").touch()' \
+    '    os.kill(PURBA, signal.SIGTERM)' '    time.sleep(1)' '    Path("../ended").touch()' \
     '    assert 1 == 1' >test_dies.py
 
   run -143 --separate-stderr purba test_dies.py
@@ -873,7 +882,7 @@ test_dies.py::test_one interrupted
 rerun: purba test_dies.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  [[ ! -e ended ]] || false
+  [[ ! -e ../ended ]] || false
 }
 
 # The replay alone writes the marker, kills its zygote and then itself, and so
@@ -881,15 +890,15 @@ LINES
 # by its own SIGKILL. A replay that ends alone gives a verdict, so the second
 # run, with no interrupt, shows that the replay ends its zygote.
 @test "an interrupt during a replay whose module's process ends makes the test interrupted" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import os, signal, threading, time' 'from pathlib import Path' \
     'def test_one():' '    signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGINT})' \
     '    threading.Thread(target=threading.Event().wait, daemon=True).start()' \
-    '    replay = Path("ran").exists()' '    Path(["ran", "marker"][replay]).touch()' \
+    '    replay = Path("../ran").exists()' '    Path("..", ["ran", "marker"][replay]).touch()' \
     '    time.sleep(3 * replay)' '    os.kill(os.getppid(), [0, signal.SIGKILL][replay])' \
     '    os.kill(os.getpid(), [0, signal.SIGKILL][replay])' \
     '    assert 1 == 1' '    assert 2 == 2' \
-    'def test_two():' '    Path("two").touch()' '    assert 2 == 2' >test_ends.py
+    'def test_two():' '    Path("../two").touch()' '    assert 2 == 2' >test_ends.py
 
   run -0 --separate-stderr interrupt test_ends.py 0 alone
 
@@ -900,9 +909,9 @@ rerun: purba test_ends.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
-  [[ ! -e two ]] || false
+  [[ ! -e ../two ]] || false
 
-  rm ran marker
+  rm ../ran ../marker
   run -0 --separate-stderr interrupt test_ends.py 0 none
 
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
@@ -916,7 +925,7 @@ LINES
 }
 
 @test "a zygote that a signal ends after its tests ends the run as the zygote's own exit does" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   for end in 'os.kill(os.getpid(), signal.SIGTERM)' 'os._exit(3)'; do
     printf '%s\n' 'import atexit, os, signal' 'ZYGOTE = os.getpid()' \
       'def bye():' '    if os.getpid() == ZYGOTE:' \
@@ -934,12 +943,12 @@ LINES
 }
 
 @test "a signal handler that a test installs lives only for its call" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import signal, time' 'from pathlib import Path' \
     'def test_one():' '    signal.signal(signal.SIGINT, lambda signum, frame: None)' \
     '    assert 1 == 1' \
-    'def test_two():' '    Path("marker").touch()' '    time.sleep(3)' \
-    'def test_three():' '    Path("three").touch()' >test_handler.py
+    'def test_two():' '    Path("../marker").touch()' '    time.sleep(3)' \
+    'def test_three():' '    Path("../three").touch()' >test_handler.py
 
   run -0 --separate-stderr interrupt test_handler.py 0
 
@@ -951,15 +960,15 @@ rerun: purba test_handler.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
-  [[ ! -e three ]]
+  [[ ! -e ../three ]]
 }
 
 @test "a signal handler that a module installs lives only for its load" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import signal, time' 'from pathlib import Path' \
     'signal.signal(signal.SIGINT, lambda signum, frame: None)' \
-    'def test_one():' '    Path("marker").touch()' '    time.sleep(3)' \
-    'def test_two():' '    Path("two").touch()' >test_module_handler.py
+    'def test_one():' '    Path("../marker").touch()' '    time.sleep(3)' \
+    'def test_two():' '    Path("../two").touch()' >test_module_handler.py
 
   run -0 --separate-stderr interrupt test_module_handler.py 0
 
@@ -970,15 +979,15 @@ rerun: purba test_module_handler.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
-  [[ ! -e two ]]
+  [[ ! -e ../two ]]
 }
 
 @test "a signal handler that a test installs below Python lives only for its call" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import faulthandler, signal, time' 'from pathlib import Path' \
     'def test_one():' '    faulthandler.register(signal.SIGINT)' '    assert 1 == 1' \
-    'def test_two():' '    assert 1 == 1' '    Path("marker").touch()' '    time.sleep(3)' \
-    'def test_three():' '    Path("three").touch()' >test_below.py
+    'def test_two():' '    assert 1 == 1' '    Path("../marker").touch()' '    time.sleep(3)' \
+    'def test_three():' '    Path("../three").touch()' >test_below.py
 
   run -0 --separate-stderr interrupt test_below.py 0
 
@@ -990,17 +999,17 @@ rerun: purba test_below.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
-  [[ ! -e three ]]
+  [[ ! -e ../three ]]
 }
 
 @test "an ignore that a test gives SIGINT below Python lives only for its call" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import ctypes, signal, time' 'from pathlib import Path' \
     'def test_one():' '    libc = ctypes.CDLL(None)' \
     '    libc.signal.argtypes = (ctypes.c_int, ctypes.c_void_p)' \
     '    libc.signal(signal.SIGINT, signal.SIG_IGN.value)' '    assert 1 == 1' \
-    'def test_two():' '    assert 1 == 1' '    Path("marker").touch()' '    time.sleep(3)' \
-    'def test_three():' '    Path("three").touch()' >test_ignore_below.py
+    'def test_two():' '    assert 1 == 1' '    Path("../marker").touch()' '    time.sleep(3)' \
+    'def test_three():' '    Path("../three").touch()' >test_ignore_below.py
 
   run -0 --separate-stderr interrupt test_ignore_below.py 0
 
@@ -1012,24 +1021,24 @@ rerun: purba test_ignore_below.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
-  [[ ! -e three ]]
+  [[ ! -e ../three ]]
 }
 
 @test "the flag that signal.siginterrupt gives SIGINT lives only for its call" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   # The writer starts in a session of its own, so the Ctrl-C does not reach it.
   # It writes 5 seconds after it starts. A read that the signal does not end
   # lasts until then, and the writer writes `wrote` first.
   printf '%s\n' 'import os, signal, subprocess, sys' 'from pathlib import Path' \
-    'WRITE = ("import os, sys, time; time.sleep(5); open(\"wrote\", \"w\").close();"' \
+    'WRITE = ("import os, sys, time; time.sleep(5); open(\"../wrote\", \"w\").close();"' \
     '    " os.write(int(sys.argv[1]), b\"x\")")' \
     'def test_one():' '    signal.siginterrupt(signal.SIGINT, False)' '    assert 1 == 1' \
     'def test_two():' '    assert 1 == 1' '    read, write = os.pipe()' \
     '    subprocess.Popen([sys.executable, "-c", WRITE, str(write)], pass_fds=(write,),' \
     '        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,' \
     '        stderr=subprocess.DEVNULL, start_new_session=True)' \
-    '    Path("marker").touch()' '    os.read(read, 1)' \
-    'def test_three():' '    Path("three").touch()' >test_siginterrupt.py
+    '    Path("../marker").touch()' '    os.read(read, 1)' \
+    'def test_three():' '    Path("../three").touch()' >test_siginterrupt.py
 
   run -0 --separate-stderr interrupt test_siginterrupt.py 0
 
@@ -1046,17 +1055,17 @@ rerun: purba test_siginterrupt.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
-  [[ ! -e wrote ]] || false
-  [[ ! -e three ]]
+  [[ ! -e ../wrote ]] || false
+  [[ ! -e ../three ]]
 }
 
 @test "a mask that a test puts on SIGINT lives only for its call" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import signal, time' 'from pathlib import Path' \
     'def test_one():' '    signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGINT})' \
     '    assert 1 == 1' \
-    'def test_two():' '    Path("marker").touch()' '    time.sleep(3)' \
-    'def test_three():' '    Path("three").touch()' >test_mask.py
+    'def test_two():' '    Path("../marker").touch()' '    time.sleep(3)' \
+    'def test_three():' '    Path("../three").touch()' >test_mask.py
 
   run -0 --separate-stderr interrupt test_mask.py 0
 
@@ -1068,15 +1077,15 @@ rerun: purba test_mask.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
-  [[ ! -e three ]]
+  [[ ! -e ../three ]]
 }
 
 @test "a mask that a module puts on SIGINT lives only for its load" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import signal, time' 'from pathlib import Path' \
     'signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGINT})' \
-    'def test_one():' '    Path("marker").touch()' '    time.sleep(3)' \
-    'def test_two():' '    Path("two").touch()' >test_module_mask.py
+    'def test_one():' '    Path("../marker").touch()' '    time.sleep(3)' \
+    'def test_two():' '    Path("../two").touch()' >test_module_mask.py
 
   run -0 --separate-stderr interrupt test_module_mask.py 0
 
@@ -1087,11 +1096,11 @@ rerun: purba test_module_mask.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
-  [[ ! -e two ]]
+  [[ ! -e ../two ]]
 }
 
 @test "a signal that the parent masks stays masked after a test unmasks it" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import signal' \
     'def test_one():' '    signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGINT})' \
     '    assert 1 == 1' \
@@ -1110,11 +1119,11 @@ LINES
 }
 
 @test "a Ctrl-C in a test that unmasks a signal the parent masks ends purba by SIGINT" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import signal, time' 'from pathlib import Path' \
     'def test_one():' '    signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGINT})' \
-    '    Path("marker").touch()' '    time.sleep(3)' \
-    'def test_two():' '    Path("two").touch()' >test_unmasked.py
+    '    Path("../marker").touch()' '    time.sleep(3)' \
+    'def test_two():' '    Path("../two").touch()' >test_unmasked.py
 
   run -0 --separate-stderr interrupt test_unmasked.py 0 masked INT
 
@@ -1125,21 +1134,21 @@ rerun: purba test_unmasked.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
-  [[ ! -e two ]]
+  [[ ! -e ../two ]]
 }
 
 # The thread makes the zygote replay the second expectation. Only the replay
 # writes the marker, unmasks SIGINT and sleeps, so only the replay keeps the
 # Ctrl-C.
 @test "a Ctrl-C that only a replay keeps ends purba by SIGINT" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import signal, threading, time' 'from pathlib import Path' \
     'def test_one():' \
     '    threading.Thread(target=threading.Event().wait, daemon=True).start()' \
-    '    replay = Path("ran").exists()' '    Path(["ran", "marker"][replay]).touch()' \
+    '    replay = Path("../ran").exists()' '    Path("..", ["ran", "marker"][replay]).touch()' \
     '    signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGINT})' \
     '    time.sleep(3 * replay)' '    assert 1 == 1' '    assert 2 == 2' \
-    'def test_two():' '    Path("two").touch()' '    assert 2 == 2' >test_replay.py
+    'def test_two():' '    Path("../two").touch()' '    assert 2 == 2' >test_replay.py
 
   run -0 --separate-stderr interrupt test_replay.py 0 masked INT
 
@@ -1150,20 +1159,20 @@ rerun: purba test_replay.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
-  [[ ! -e two ]]
+  [[ ! -e ../two ]]
 }
 
 # As the case before, but the module's load leaves a thread alive, so the
 # replay loads the module itself.
 @test "a Ctrl-C that only a replay that loads its module keeps ends purba by SIGINT" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import signal, threading, time' 'from pathlib import Path' \
     'threading.Thread(target=threading.Event().wait, daemon=True).start()' \
     'def test_one():' \
-    '    replay = Path("ran").exists()' '    Path(["ran", "marker"][replay]).touch()' \
+    '    replay = Path("../ran").exists()' '    Path("..", ["ran", "marker"][replay]).touch()' \
     '    signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGINT})' \
     '    time.sleep(3 * replay)' '    assert 1 == 1' '    assert 2 == 2' \
-    'def test_two():' '    Path("two").touch()' '    assert 2 == 2' >test_reload.py
+    'def test_two():' '    Path("../two").touch()' '    assert 2 == 2' >test_reload.py
 
   run -0 --separate-stderr interrupt test_reload.py 0 masked INT
 
@@ -1174,17 +1183,17 @@ rerun: purba test_reload.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
-  [[ ! -e two ]]
+  [[ ! -e ../two ]]
 }
 
 @test "a test that unmasks a signal the parent masks and sets SIG_DFL is raised by it" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   for name in TERM INT HUP; do
-    rm -f marker
+    rm -f ../marker
     printf '%s\n' 'import signal, time' 'from pathlib import Path' 'def test_one():' \
       "    signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIG${name}})" \
       "    signal.signal(signal.SIG${name}, signal.SIG_DFL)" \
-      '    Path("marker").touch()' '    time.sleep(3)' \
+      '    Path("../marker").touch()' '    time.sleep(3)' \
       'def test_two():' '    assert 1 == 1' >test_unmasked_dfl.py
 
     run -0 --separate-stderr interrupt test_unmasked_dfl.py 0 masked "${name}"
@@ -1201,13 +1210,13 @@ LINES
 }
 
 @test "a module whose load unmasks a signal the parent masks and sets SIG_DFL is a project error" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   for name in TERM INT HUP; do
-    rm -f marker
+    rm -f ../marker
     printf '%s\n' 'import signal, time' 'from pathlib import Path' \
       "signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIG${name}})" \
       "signal.signal(signal.SIG${name}, signal.SIG_DFL)" \
-      'Path("marker").touch()' 'time.sleep(3)' \
+      'Path("../marker").touch()' 'time.sleep(3)' \
       'def test_one():' '    assert 1 == 1' >test_load_unmasked_dfl.py
 
     run -0 --separate-stderr interrupt test_load_unmasked_dfl.py 0 masked "${name}"
@@ -1224,12 +1233,12 @@ LINES
 }
 
 @test "a Ctrl-C that a test's mask holds stops the run, though the test has its own handler" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import signal, time' 'from pathlib import Path' \
     'def test_one():' '    signal.signal(signal.SIGINT, lambda signum, frame: None)' \
     '    signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGINT})' \
-    '    Path("marker").touch()' '    time.sleep(2)' '    assert 1 == 1' \
-    'def test_two():' '    Path("two").touch()' >test_held_own.py
+    '    Path("../marker").touch()' '    time.sleep(2)' '    assert 1 == 1' \
+    'def test_two():' '    Path("../two").touch()' >test_held_own.py
 
   run -0 --separate-stderr interrupt test_held_own.py 0
 
@@ -1240,19 +1249,19 @@ rerun: purba test_held_own.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
-  [[ ! -e two ]]
+  [[ ! -e ../two ]]
 }
 
 @test "a test's signal handler lives only for its call, though the test patches signal.signal" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import signal, time' 'from pathlib import Path' 'from unittest import mock' \
     '# purba: suppress[patched-name] the handler must outlive a patch of signal.signal' \
     '# purba: suppress[mock-without-spec] each mock only blocks the call it replaces' \
     'def test_one():' '    signal.signal(signal.SIGINT, lambda signum, frame: None)' \
     '    mock.patch("signal.signal").start()' '    mock.patch("_signal.signal").start()' \
     '    mock.patch("_signal.getsignal").start()' '    assert 1 == 1' \
-    'def test_two():' '    Path("marker").touch()' '    time.sleep(3)' \
-    'def test_three():' '    Path("three").touch()' >test_patched.py
+    'def test_two():' '    Path("../marker").touch()' '    time.sleep(3)' \
+    'def test_three():' '    Path("../three").touch()' >test_patched.py
 
   run -0 --separate-stderr interrupt test_patched.py 0
 
@@ -1271,24 +1280,24 @@ rerun: purba test_patched.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
-  [[ ! -e three ]]
+  [[ ! -e ../three ]]
 }
 
 @test "a test that a Ctrl-C lands in is interrupted, whether it then passes, fails or raises" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import time' 'from pathlib import Path' \
-    'def test_one():' '    try:' '        Path("marker").touch()' '        time.sleep(3)' \
+    'def test_one():' '    try:' '        Path("../marker").touch()' '        time.sleep(3)' \
     '    except KeyboardInterrupt:' '        caught = True' '    assert 1 == 1' >test_passes.py
   printf '%s\n' 'import time' 'from pathlib import Path' \
-    'def test_one():' '    try:' '        Path("marker").touch()' '        time.sleep(3)' \
+    'def test_one():' '    try:' '        Path("../marker").touch()' '        time.sleep(3)' \
     '    finally:' '        assert 1 == 2' >test_fails.py
   printf '%s\n' 'import os, time' 'from pathlib import Path' \
     'def exit_now(code):' '    os._exit(code)' \
-    'def test_one():' '    try:' '        Path("marker").touch()' '        time.sleep(3)' \
+    'def test_one():' '    try:' '        Path("../marker").touch()' '        time.sleep(3)' \
     '    finally:' '        exit_now(3)' >test_exits.py
 
   for module in test_passes test_fails test_exits; do
-    rm -f marker
+    rm -f ../marker
     run -0 --separate-stderr interrupt "${module}.py" 0
     diff -u - <(printf '%s\n' "${output}") <<LINES || false
 ${module}.py::test_one interrupted
@@ -1301,9 +1310,9 @@ LINES
 }
 
 @test "a Ctrl-C that the parent ignores stays ignored, and the run ends normally" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import time' 'from pathlib import Path' \
-    'def test_one():' '    Path("marker").touch()' \
+    'def test_one():' '    Path("../marker").touch()' \
     '    time.sleep(1)' '    assert 1 == 1' >test_ignored.py
 
   run -0 --separate-stderr interrupt test_ignored.py 0 ignored
@@ -1316,11 +1325,11 @@ LINES
 }
 
 @test "a signal handler that a test gives a signal the parent ignores lives only for its call" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import signal, time' 'from pathlib import Path' \
     'def test_one():' '    signal.signal(signal.SIGINT, signal.default_int_handler)' \
     '    assert 1 == 1' \
-    'def test_two():' '    Path("marker").touch()' '    time.sleep(1)' '    assert 1 == 1' \
+    'def test_two():' '    Path("../marker").touch()' '    time.sleep(1)' '    assert 1 == 1' \
     'def test_three():' '    assert 1 == 1' >test_ignored_handler.py
 
   run -0 --separate-stderr interrupt test_ignored_handler.py 0 ignored
@@ -1335,12 +1344,12 @@ LINES
 }
 
 @test "an ignore of the parent comes back after a test changes it below Python" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import ctypes, signal, time' 'from pathlib import Path' \
     'def test_one():' '    libc = ctypes.CDLL(None)' \
     '    libc.signal.argtypes = (ctypes.c_int, ctypes.c_void_p)' \
     '    libc.signal(signal.SIGINT, signal.SIG_DFL.value)' '    assert 1 == 1' \
-    'def test_two():' '    Path("marker").touch()' '    time.sleep(1)' '    assert 1 == 1' \
+    'def test_two():' '    Path("../marker").touch()' '    time.sleep(1)' '    assert 1 == 1' \
     'def test_three():' '    assert 1 == 1' >test_ignored_below.py
 
   run -0 --separate-stderr interrupt test_ignored_below.py 0 ignored
@@ -1355,10 +1364,10 @@ LINES
 }
 
 @test "a test that sets SIG_DFL for a SIGINT the parent ignores is raised by it" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import signal, time' 'from pathlib import Path' \
     'def test_one():' '    signal.signal(signal.SIGINT, signal.SIG_DFL)' \
-    '    Path("marker").touch()' '    time.sleep(3)' \
+    '    Path("../marker").touch()' '    time.sleep(3)' \
     'def test_two():' '    assert 1 == 1' >test_ignored_dfl.py
 
   run -0 --separate-stderr interrupt test_ignored_dfl.py 0 ignored
@@ -1374,10 +1383,10 @@ LINES
 }
 
 @test "a module whose load sets SIG_DFL for a SIGINT the parent ignores is a project error" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import signal, time' 'from pathlib import Path' \
     'signal.signal(signal.SIGINT, signal.SIG_DFL)' \
-    'Path("marker").touch()' 'time.sleep(3)' \
+    'Path("../marker").touch()' 'time.sleep(3)' \
     'def test_one():' '    assert 1 == 1' >test_load_ignored_dfl.py
 
   run -0 --separate-stderr interrupt test_load_ignored_dfl.py 0 ignored
@@ -1393,11 +1402,11 @@ LINES
 }
 
 @test "a Ctrl-C that a test's mask holds stops the run when the call returns" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import signal, time' 'from pathlib import Path' \
     'def test_one():' '    signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGINT})' \
-    '    Path("marker").touch()' '    time.sleep(2)' '    assert 1 == 1' \
-    'def test_two():' '    Path("two").touch()' >test_held.py
+    '    Path("../marker").touch()' '    time.sleep(2)' '    assert 1 == 1' \
+    'def test_two():' '    Path("../two").touch()' >test_held.py
 
   run -0 --separate-stderr interrupt test_held.py 0
 
@@ -1408,19 +1417,19 @@ rerun: purba test_held.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
-  [[ ! -e two ]]
+  [[ ! -e ../two ]]
 }
 
 @test "SIGTERM and SIGHUP make the test they land in interrupted, and purba dies by that signal" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import time' 'from pathlib import Path' \
     'def test_one():' '    assert 1 == 1' \
-    'def test_two():' '    try:' '        Path("marker").touch()' '        time.sleep(3)' \
-    '    finally:' '        Path("finally").touch()' \
-    'def test_three():' '    Path("three").touch()' >test_term.py
+    'def test_two():' '    try:' '        Path("../marker").touch()' '        time.sleep(3)' \
+    '    finally:' '        Path("../finally").touch()' \
+    'def test_three():' '    Path("../three").touch()' >test_term.py
 
   for name in TERM HUP; do
-    rm -f marker finally
+    rm -f ../marker ../finally
     run -0 --separate-stderr interrupt test_term.py 0 "${name}"
     diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_term.py::test_one passed
@@ -1431,19 +1440,19 @@ rerun: purba test_term.py --random-seed 81
 LINES
     local ended="purba ended by SIG${name}"
     [[ "${stderr}" == "purba: interrupt: SIG${name}${SECOND}"$'\n'"${ended}" ]] || false
-    [[ -e finally ]] || false
-    [[ ! -e three ]] || false
+    [[ -e ../finally ]] || false
+    [[ ! -e ../three ]] || false
   done
 }
 
 # A shell sends its jobs a SIGHUP when its terminal closes, and then the kernel
 # sends one.
 @test "two SIGHUPs of one closed terminal let the finally block of the test finish" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import time' 'from pathlib import Path' \
-    'def test_one():' '    try:' '        Path("marker").touch()' '        time.sleep(3)' \
-    '    finally:' '        time.sleep(2)' '        Path("finally").touch()' \
-    'def test_two():' '    Path("two").touch()' >test_closed.py
+    'def test_one():' '    try:' '        Path("../marker").touch()' '        time.sleep(3)' \
+    '    finally:' '        time.sleep(2)' '        Path("../finally").touch()' \
+    'def test_two():' '    Path("../two").touch()' >test_closed.py
 
   run -0 --separate-stderr interrupt test_closed.py 0 HUP HUP
 
@@ -1454,46 +1463,47 @@ rerun: purba test_closed.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "purba: interrupt: SIGHUP${SECOND}"$'\npurba ended by SIGHUP' ]] || false
-  [[ -e finally ]] || false
-  [[ ! -e two ]]
+  [[ -e ../finally ]] || false
+  [[ ! -e ../two ]]
 }
 
 # A process that a kill ends can live on for a moment as it exits, so the check
 # waits up to two seconds.
 @test "10 seconds after a first SIGHUP, each process of the run that still runs ends" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   mkdir load call cleanup reading zygote both
   printf '%s\n' 'import os' 'from pathlib import Path' \
-    'Path("group").write_text(str(os.getpgrp()))' \
-    'Path("marker").touch()' 'sum(range(10**10))' \
+    'Path("../group").write_text(str(os.getpgrp()))' \
+    'Path("../marker").touch()' 'sum(range(10**10))' \
     'def test_one():' '    assert 1 == 1' >load/test_end.py
   printf '%s\n' 'import os' 'from pathlib import Path' \
-    'def test_one():' '    Path("group").write_text(str(os.getpgrp()))' \
-    '    Path("marker").touch()' '    sum(range(10**10))' >call/test_end.py
+    'def test_one():' '    Path("../group").write_text(str(os.getpgrp()))' \
+    '    Path("../marker").touch()' '    sum(range(10**10))' >call/test_end.py
   printf '%s\n' 'import os, time' 'from pathlib import Path' \
-    'def test_one():' '    Path("group").write_text(str(os.getpgrp()))' \
-    '    try:' '        Path("marker").touch()' '        time.sleep(3)' \
-    '    finally:' '        time.sleep(13)' '        Path("finally").touch()' >cleanup/test_end.py
+    'def test_one():' '    Path("../group").write_text(str(os.getpgrp()))' \
+    '    try:' '        Path("../marker").touch()' '        time.sleep(3)' \
+    '    finally:' '        time.sleep(13)' \
+    '        Path("../finally").touch()' >cleanup/test_end.py
   printf '%s\n' 'import os, time' 'from pathlib import Path' \
     'class Slow:' '    def __eq__(self, other):' '        try:' \
-    '            Path("marker").touch()' '            time.sleep(16)' \
+    '            Path("../marker").touch()' '            time.sleep(16)' \
     '        except KeyboardInterrupt:' '            time.sleep(16)' '        return True' \
-    'def test_one():' '    Path("group").write_text(str(os.getpgrp()))' \
+    'def test_one():' '    Path("../group").write_text(str(os.getpgrp()))' \
     '    n, slow = 1, Slow()' '    assert n == 1' '    assert slow == 2' >reading/test_end.py
   # purba learns of this first SIGHUP from the test's process alone.
   printf '%s\n' 'import atexit, os, signal, time' 'from pathlib import Path' \
-    'Path("group").write_text(str(os.getpgrp()))' \
-    'def slow():' '    Path("marker").touch()' '    time.sleep(25)' \
+    'Path("../group").write_text(str(os.getpgrp()))' \
+    'def slow():' '    Path("../marker").touch()' '    time.sleep(25)' \
     'atexit.register(slow)' \
     'def test_one():' '    atexit.unregister(slow)' \
     '    os.kill(os.getpid(), signal.SIGHUP)' >zygote/test_end.py
   # purba gets this SIGHUP itself, and 4 seconds later from the test's process.
   printf '%s\n' 'import atexit, os, time' 'from pathlib import Path' \
-    'Path("group").write_text(str(os.getpgrp()))' \
+    'Path("../group").write_text(str(os.getpgrp()))' \
     'def slow():' '    time.sleep(25)' \
     'atexit.register(slow)' \
     'def test_one():' '    atexit.unregister(slow)' '    try:' \
-    '        Path("marker").touch()' '        time.sleep(3)' \
+    '        Path("../marker").touch()' '        time.sleep(3)' \
     '    finally:' '        time.sleep(4)' >both/test_end.py
 
   beside load test_end.py 0 HUP
@@ -1505,7 +1515,7 @@ LINES
   wait
 
   for name in load call cleanup reading zygote both; do
-    cd "${BATS_TEST_TMPDIR}/${name}"
+    cd "${BATS_TEST_TMPDIR}/run/${name}"
     diff -u - err <<LINES
 purba: interrupt: SIGHUP${SECOND}
 purba ended by SIGHUP
@@ -1523,11 +1533,11 @@ LINES
     done
     run -1 pgrep -g "${group}"
   done
-  [[ ! -e "${BATS_TEST_TMPDIR}/cleanup/finally" ]]
+  [[ ! -e "${BATS_TEST_TMPDIR}/run/cleanup/finally" ]]
 }
 
 @test "a program that calls purba's _main outlives the 10 seconds, and its next SIGHUP ends it" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   local python name
   python=$(command -v purba)
   python=${python%/*}/python
@@ -1576,13 +1586,13 @@ LINES
 }
 
 @test "two SIGHUPs in the second run of one program let the finally block of the test finish" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'def test_one():' '    assert 1 == 1' >test_first.py
   printf '%s\n' 'import os, signal, time' 'from pathlib import Path' \
     'HOST = int(os.environ["HOST"])' \
     'def test_one():' '    try:' '        os.kill(HOST, signal.SIGHUP)' '        time.sleep(3)' \
     '    finally:' '        os.kill(HOST, signal.SIGHUP)' '        time.sleep(1)' \
-    '        Path("finally").touch()' >test_second.py
+    '        Path("../finally").touch()' >test_second.py
   printf '%s\n' 'import os, sys' 'import purba' 'os.environ["HOST"] = str(os.getpid())' \
     'for module in ("test_first.py", "test_second.py"):' \
     '    sys.argv = ["purba", module]' '    purba._main()' >host.py
@@ -1599,17 +1609,17 @@ test_second.py::test_one interrupted
 rerun: purba test_second.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  [[ -e finally ]]
+  [[ -e ../finally ]]
 }
 
 @test "each pair of interrupts but two SIGHUPs ends purba at once by the second" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   local pairs=(INT-INT INT-TERM INT-HUP TERM-INT TERM-TERM TERM-HUP HUP-INT HUP-TERM)
   for pair in "${pairs[@]}"; do
     mkdir "${pair}"
     printf '%s\n' 'import time' 'from pathlib import Path' \
-      'def test_one():' '    try:' '        Path("marker").touch()' '        time.sleep(3)' \
-      '    finally:' '        time.sleep(5)' '        Path("finally").touch()' \
+      'def test_one():' '    try:' '        Path("../marker").touch()' '        time.sleep(3)' \
+      '    finally:' '        time.sleep(5)' '        Path("../finally").touch()' \
       >"${pair}/test_pair.py"
     beside "${pair}" test_pair.py 0 "${pair%-*}" "${pair#*-}"
   done
@@ -1626,12 +1636,12 @@ LINES
 }
 
 @test "a finally block that takes 13 seconds after a Ctrl-C or a SIGTERM finishes" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   for name in INT TERM; do
     mkdir "${name}"
     printf '%s\n' 'import time' 'from pathlib import Path' \
-      'def test_one():' '    try:' '        Path("marker").touch()' '        time.sleep(3)' \
-      '    finally:' '        time.sleep(13)' '        Path("finally").touch()' \
+      'def test_one():' '    try:' '        Path("../marker").touch()' '        time.sleep(3)' \
+      '    finally:' '        time.sleep(13)' '        Path("../finally").touch()' \
       >"${name}/test_slow.py"
     beside "${name}" test_slow.py 0 "${name}"
   done
@@ -1647,9 +1657,9 @@ LINES
 }
 
 @test "a SIGHUP that the parent ignores, as nohup does, stays ignored" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import time' 'from pathlib import Path' \
-    'def test_one():' '    Path("marker").touch()' '    time.sleep(1)' \
+    'def test_one():' '    Path("../marker").touch()' '    time.sleep(1)' \
     '    assert 1 == 1' >test_nohup.py
 
   run -0 --separate-stderr interrupt test_nohup.py 0 ignored HUP
@@ -1662,7 +1672,7 @@ LINES
 }
 
 @test "a test that its own alarm ends is raised by SIGALRM, and the next test runs" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import signal, time' \
     'def test_one():' '    signal.alarm(1)' '    time.sleep(5)' \
     'def test_two():' '    assert 1 == 1' >test_alarm.py
@@ -1674,31 +1684,31 @@ LINES
 }
 
 @test "a second Ctrl-C ends purba at once by SIGINT, even while a finally block runs C code" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import time' 'from pathlib import Path' \
     'def test_one():' '    assert 1 == 1' \
-    'def test_two():' '    try:' '        Path("marker").touch()' '        time.sleep(3)' \
-    '    finally:' '        sum(range(10**10))' '        Path("finally").touch()' >test_second.py
+    'def test_two():' '    try:' '        Path("../marker").touch()' '        time.sleep(3)' \
+    '    finally:' '        sum(range(10**10))' '        Path("../finally").touch()' >test_second.py
 
   run -0 --separate-stderr interrupt test_second.py 0 INT INT
 
   [[ "${output}" == 'test_second.py::test_one passed' ]] || false
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
-  [[ ! -e finally ]]
+  [[ ! -e ../finally ]]
 }
 
 # A test's process that outlived purba would hold stdout until ten seconds after
 # the first signal.
 @test "a second Ctrl-C in a test that catches the first leaves no process of the run alive" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import time' 'from pathlib import Path' \
-    'def test_one():' '    Path("marker").touch()' '    try:' '        time.sleep(10)' \
+    'def test_one():' '    Path("../marker").touch()' '    try:' '        time.sleep(10)' \
     '    except KeyboardInterrupt:' '        time.sleep(10)' >test_stubborn.py
 
   run -0 --separate-stderr interrupt test_stubborn.py 0 INT INT
 
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
-  (($(<took) < 5))
+  (($(<../took) < 5))
 }
 
 # Writes `test_leaves.py`, whose fixture leaves the process of <command> alive, and
@@ -1713,17 +1723,17 @@ leaves() {
     "    LEFT.append(subprocess.Popen(${command}, stdin=subprocess.DEVNULL," \
     '        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,' \
     "        start_new_session=${session}))" \
-    '    Path("pid").write_text(f"{LEFT[0].pid}\n")' \
-    '    while not Path("set").exists():' '        time.sleep(0.01)' '    return 8001' \
+    '    Path("../pid").write_text(f"{LEFT[0].pid}\n")' \
+    '    while not Path("../set").exists():' '        time.sleep(0.01)' '    return 8001' \
     'def test_one(port=use(server)):' "$@" \
-    'def test_two():' '    Path("two").touch()' '    assert 1 == 1' >test_leaves.py
+    'def test_two():' '    Path("../two").touch()' '    assert 1 == 1' >test_leaves.py
 }
 
 # Whether the process whose pid the file `pid` holds ended. The one that adopts it
 # can take its status a moment after the run.
 left_ended() {
   local pid tries
-  pid=$(<pid)
+  pid=$(<../pid)
   for ((tries = 0; tries < 100; tries++)); do
     kill -0 "${pid}" 2>/dev/null || return 0
     sleep 0.05
@@ -1733,12 +1743,12 @@ left_ended() {
 }
 
 @test "a first interrupt in a case still ends the process that the case leaves alive" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
-  touch set
-  leaves '["sleep", "20"]' True '    Path("marker").touch()' '    time.sleep(10)'
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
+  touch ../set
+  leaves '["sleep", "20"]' True '    Path("../marker").touch()' '    time.sleep(10)'
 
   for name in INT TERM; do
-    rm -f marker
+    rm -f ../marker
     # A SIGTERM reaches purba alone when a supervisor stops it.
     local alone=()
     [[ "${name}" == INT ]] || alone=(alone)
@@ -1756,15 +1766,15 @@ LINES
     local ended="purba ended by SIG${name}"
     [[ "${stderr}" == "purba: interrupt: SIG${name}${SECOND}"$'\n'"${ended}" ]] || false
     left_ended || false
-    [[ ! -e two ]] || false
+    [[ ! -e ../two ]] || false
   done
 }
 
 # The process ignores SIGINT. On SIGTERM, which purba sends it, it sends a Ctrl-C to its
 # group, which is the group of purba. It lives at least 10 seconds when nothing ends it.
 @test "a Ctrl-C that lands as purba ends a process stops the run, and the process still ends" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
-  local stubborn="trap '' INT; trap 'kill -INT 0' TERM; touch set"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
+  local stubborn="trap '' INT; trap 'kill -INT 0' TERM; touch ../set"
   stubborn+="; for i in \$(seq 1000); do sleep 0.01; done"
   leaves "[\"sh\", \"-c\", \"${stubborn}\"]" False '    got = port + 1' '    assert got == 8002'
 
@@ -1782,22 +1792,22 @@ rerun: purba test_leaves.py --random-seed 81
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
   left_ended || false
-  [[ ! -e two ]]
+  [[ ! -e ../two ]]
 }
 
 @test "a second Ctrl-C ends purba at once, and the process that the case leaves lives on" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
-  touch set
-  leaves '["sleep", "20"]' True '    Path("marker").touch()' '    try:' \
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
+  touch ../set
+  leaves '["sleep", "20"]' True '    Path("../marker").touch()' '    try:' \
     '        time.sleep(10)' '    except KeyboardInterrupt:' '        time.sleep(10)'
 
   run -0 --separate-stderr interrupt test_leaves.py 0 INT INT
 
   # The `kill` fails when the process ended.
-  kill -KILL "$(<pid)"
+  kill -KILL "$(<../pid)"
   [[ -z "${output}" ]] || false
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
-  (($(<took) < 5))
+  (($(<../took) < 5))
 }
 
 # Prints the start of a module whose class `Slow` leaves a file for each
@@ -1807,18 +1817,18 @@ slow() {
   printf '%s\n' 'import os, time' 'from pathlib import Path' 'CASE = []' \
     'class Slow:' '    def __eq__(self, other):' \
     '        where = "case" if os.getpid() in CASE else "alone"' \
-    '        Path(f"{where}-{other}").touch()' "$@" '        return True'
+    '        Path(f"../{where}-{other}").touch()' "$@" '        return True'
 }
 
 @test "a first interrupt ends the reading of an expectation alone, and starts no other" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   mkdir group-INT alone-INT alone-TERM
   {
-    slow '        Path("marker").touch()' '        try:' '            time.sleep(10)' \
-      '        finally:' '            Path("finally").touch()'
+    slow '        Path("../marker").touch()' '        try:' '            time.sleep(10)' \
+      '        finally:' '            Path("../finally").touch()'
     printf '%s\n' 'def test_one():' '    CASE.append(os.getpid())' '    n, slow = 1, Slow()' \
       '    assert n == 1' '    assert slow == 2' '    assert slow == 3' \
-      'def test_two():' '    Path("two").touch()'
+      'def test_two():' '    Path("../two").touch()'
   } >group-INT/test_alone.py
   cp group-INT/test_alone.py alone-INT
   cp group-INT/test_alone.py alone-TERM
@@ -1829,7 +1839,7 @@ slow() {
   wait
 
   for name in group-INT alone-INT alone-TERM; do
-    cd "${BATS_TEST_TMPDIR}/${name}"
+    cd "${BATS_TEST_TMPDIR}/run/${name}"
     diff -u - out <<'LINES'
 test_alone.py::test_one interrupted
 2 cases: 1 interrupted, 1 unreached
@@ -1846,19 +1856,19 @@ LINES
 }
 
 @test "a first interrupt that the test catches starts no later reading of an expectation alone" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   mkdir reading body
   {
-    slow '        try:' '            Path("marker").touch()' '            time.sleep(3)' \
-      '        except KeyboardInterrupt:' '            Path("caught").touch()'
+    slow '        try:' '            Path("../marker").touch()' '            time.sleep(3)' \
+      '        except KeyboardInterrupt:' '            Path("../caught").touch()'
     printf '%s\n' 'def test_one():' '    CASE.append(os.getpid())' '    n, slow = 1, Slow()' \
       '    assert n == 1' '    assert slow == 2' '    assert slow == 3'
   } >reading/test_goes_on.py
   {
     slow
     printf '%s\n' 'def test_one():' '    CASE.append(os.getpid())' '    n, slow = 1, Slow()' \
-      '    try:' '        Path("marker").touch()' '        time.sleep(3)' \
-      '    except KeyboardInterrupt:' '        Path("caught").touch()' \
+      '    try:' '        Path("../marker").touch()' '        time.sleep(3)' \
+      '    except KeyboardInterrupt:' '        Path("../caught").touch()' \
       '    assert n == 1' '    assert slow == 2' '    assert slow == 3'
   } >body/test_goes_on.py
 
@@ -1879,10 +1889,10 @@ LINES
 }
 
 @test "a second Ctrl-C ends the reading of an expectation alone that catches the first" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   {
-    slow '        try:' '            Path("marker").touch()' '            time.sleep(10)' \
-      '        except KeyboardInterrupt:' '            Path("caught").touch()' \
+    slow '        try:' '            Path("../marker").touch()' '            time.sleep(10)' \
+      '        except KeyboardInterrupt:' '            Path("../caught").touch()' \
       '            time.sleep(10)'
     printf '%s\n' 'def test_one():' '    CASE.append(os.getpid())' '    n, slow = 1, Slow()' \
       '    assert n == 1' '    assert slow == 2'
@@ -1891,22 +1901,22 @@ LINES
   run -0 --separate-stderr interrupt test_caught.py 0 INT INT
 
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
-  [[ -e alone-2 && -e caught ]] || false
-  (($(<took) < 5))
+  [[ -e ../alone-2 && -e ../caught ]] || false
+  (($(<../took) < 5))
 }
 
 # The signal lands while a fork reads `slow == 2` alone. Python calls the test's
 # signal handler when the test's process goes on, after both forks.
 @test "a test with its own signal handler gets an interrupt sent to purba alone once" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import signal, time' 'from pathlib import Path' \
-    'def log(name):' '    with Path("log").open("a") as log:' '        log.write(name + "\n")' \
-    'class Slow:' '    def __eq__(self, other):' '        Path("marker").touch()' \
+    'def log(name):' '    with Path("../log").open("a") as log:' '        log.write(name + "\n")' \
+    'class Slow:' '    def __eq__(self, other):' '        Path("../marker").touch()' \
     '        time.sleep(1)' '        log(f"read {other}")' '        return True' \
     'def test_one():' \
     '    signal.signal(signal.SIGINT, lambda signum, frame: log("handled"))' \
     '    n, slow = 1, Slow()' '    assert n == 1' '    assert slow == 2' '    assert slow == 3' \
-    'def test_two():' '    Path("two").touch()' >test_own_alone.py
+    'def test_two():' '    Path("../two").touch()' >test_own_alone.py
 
   run -0 --separate-stderr interrupt test_own_alone.py 0 alone INT
 
@@ -1917,8 +1927,8 @@ rerun: purba test_own_alone.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
-  [[ ! -e two ]] || false
-  diff -u - log <<'LINES'
+  [[ ! -e ../two ]] || false
+  diff -u - ../log <<'LINES'
 read 2
 read 3
 handled
@@ -1928,33 +1938,33 @@ LINES
 }
 
 @test "a second Ctrl-C ends purba at once by SIGINT, when the first lands in a test's C code" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'from pathlib import Path' \
-    'def test_one():' '    Path("marker").touch()' '    sum(range(10**10))' \
-    'def test_two():' '    Path("two").touch()' >test_c_first.py
+    'def test_one():' '    Path("../marker").touch()' '    sum(range(10**10))' \
+    'def test_two():' '    Path("../two").touch()' >test_c_first.py
 
   run -0 --separate-stderr interrupt test_c_first.py 0 INT INT
 
   [[ -z "${output}" ]] || false
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
-  [[ ! -e two ]]
+  [[ ! -e ../two ]]
 }
 
 @test "SIGINT then SIGTERM end purba at once by SIGTERM, when the first lands in a test's C code" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'from pathlib import Path' \
-    'def test_one():' '    Path("marker").touch()' '    sum(range(10**10))' \
-    'def test_two():' '    Path("two").touch()' >test_c_then_term.py
+    'def test_one():' '    Path("../marker").touch()' '    sum(range(10**10))' \
+    'def test_two():' '    Path("../two").touch()' >test_c_then_term.py
 
   run -0 --separate-stderr interrupt test_c_then_term.py 0 INT TERM
 
   [[ -z "${output}" ]] || false
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGTERM' ]] || false
-  [[ ! -e two ]]
+  [[ ! -e ../two ]]
 }
 
 @test "two signals that wait at once in a test's process count as one interrupt" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import os, signal' \
     'def test_one():' '    both = {signal.SIGINT, signal.SIGTERM}' \
     '    signal.pthread_sigmask(signal.SIG_BLOCK, both)' \
@@ -1974,11 +1984,11 @@ LINES
 }
 
 @test "a Ctrl-C ends the wait for a thread that a test left alive, and purba dies by SIGINT" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import threading, time' 'from pathlib import Path' \
-    'def linger():' '    time.sleep(10)' '    Path("thread").touch()' \
+    'def linger():' '    time.sleep(10)' '    Path("../thread").touch()' \
     'def test_one():' '    threading.Thread(target=linger).start()' \
-    '    Path("marker").touch()' '    assert 1 == 1' >test_thread.py
+    '    Path("../marker").touch()' '    assert 1 == 1' >test_thread.py
 
   run -0 --separate-stderr interrupt test_thread.py 0
 
@@ -1990,16 +2000,16 @@ rerun: purba test_thread.py --random-seed 81
 LINES
   [[ "${stderr%%$'\n'*}" == "${SIGINT_LINE}" ]] || false
   [[ "${stderr##*$'\n'}" == 'purba ended by SIGINT' ]] || false
-  [[ ! -e thread ]]
+  [[ ! -e ../thread ]]
 }
 
 @test "a Ctrl-C ends the wait for the busy worker of an executor, and purba dies by SIGINT" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import time' 'from concurrent.futures import ThreadPoolExecutor' \
     'from pathlib import Path' 'POOLS = []' \
-    'def linger():' '    time.sleep(10)' '    Path("thread").touch()' \
+    'def linger():' '    time.sleep(10)' '    Path("../thread").touch()' \
     'def test_one():' '    pool = ThreadPoolExecutor(1)' '    POOLS.append(pool)' \
-    '    pool.submit(linger)' '    Path("marker").touch()' '    assert 1 == 1' >test_worker.py
+    '    pool.submit(linger)' '    Path("../marker").touch()' '    assert 1 == 1' >test_worker.py
 
   run -0 --separate-stderr interrupt test_worker.py 0
 
@@ -2010,19 +2020,19 @@ rerun: purba test_worker.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
-  [[ ! -e thread ]]
+  [[ ! -e ../thread ]]
 }
 
 @test "the error of a thread in the test that a Ctrl-C lands in prints after that test's line" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import threading, time' 'from pathlib import Path' \
     'go = threading.Event()' \
     'def late():' '    go.wait()' '    raise ValueError("late")' \
     'def test_one():' '    assert 1 == 1' \
     'def test_two():' '    thread = threading.Thread(target=late, name="T")' '    thread.start()' \
-    '    try:' '        Path("marker").touch()' '        time.sleep(3)' \
+    '    try:' '        Path("../marker").touch()' '        time.sleep(3)' \
     '    finally:' '        go.set()' '        thread.join()' \
-    'def test_three():' '    Path("three").touch()' >test_thread_error.py
+    'def test_three():' '    Path("../three").touch()' >test_thread_error.py
 
   run -0 --separate-stderr interrupt test_thread_error.py 0
 
@@ -2036,13 +2046,14 @@ rerun: purba test_thread_error.py --random-seed 81
 LINES
   [[ $'\n'"${stderr}" == *$'\n'"${SIGINT_LINE}"$'\n'* ]] || false
   [[ "${stderr##*$'\n'}" == 'purba ended by SIGINT' ]] || false
-  [[ ! -e three ]]
+  [[ ! -e ../three ]]
 }
 
 @test "a Ctrl-C in a test's atexit function lets the function finish, and purba dies by SIGINT" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import atexit, time' 'from pathlib import Path' \
-    'def linger():' '    Path("marker").touch()' '    time.sleep(2)' '    Path("finally").touch()' \
+    'def linger():' '    Path("../marker").touch()' '    time.sleep(2)' \
+    '    Path("../finally").touch()' \
     'def test_one():' '    atexit.register(linger)' '    assert 1 == 1' >test_atexit.py
 
   run -0 --separate-stderr interrupt test_atexit.py 0
@@ -2054,11 +2065,11 @@ rerun: purba test_atexit.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
-  [[ -e finally ]]
+  [[ -e ../finally ]]
 }
 
 @test "a child that a test forks dies by SIGTERM, and prints no report of its own" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import os, signal, time' \
     'def exit_now(code):' '    os._exit(code)' \
     'def child():' '    time.sleep(30)' '    exit_now(0)' \
@@ -2079,7 +2090,7 @@ LINES
 }
 
 @test "a child that multiprocessing forks dies by SIGTERM on terminate" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import multiprocessing, signal, time' \
     'def sleep():' '    time.sleep(30)' \
     'def test_terminate():' \
@@ -2097,7 +2108,7 @@ LINES
 }
 
 @test "a child that a test forks has the signal handlers that Python has without purba" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import os, signal, sys' \
     'def exit_now(code):' '    os._exit(code)' \
     'READ = ("import signal as s; "' \
@@ -2121,7 +2132,7 @@ LINES
 }
 
 @test "a signal handler that a test gives SIGTERM before it forks runs in the child" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import os, signal, time' \
     'def exit_now(code):' '    os._exit(code)' \
     'def child():' '    time.sleep(30)' '    exit_now(0)' \
@@ -2141,13 +2152,13 @@ LINES
 }
 
 @test "an interrupt that reaches purba alone as it forks a test makes the test interrupted" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import os' 'import signal' 'import time' 'from pathlib import Path' \
     'PURBA, ZYGOTE = os.getppid(), os.getpid()' \
     'def interrupt():' '    if os.getppid() == ZYGOTE:' \
     '        os.kill(PURBA, signal.SIGTERM)' '        time.sleep(0.3)' \
     'os.register_at_fork(after_in_child=interrupt)' \
-    'def test_one():' '    time.sleep(1)' '    Path("ended").touch()' '    assert 1 == 1' \
+    'def test_one():' '    time.sleep(1)' '    Path("../ended").touch()' '    assert 1 == 1' \
     'def test_two():' '    assert 1 == 1' >test_fork.py
 
   run -143 --separate-stderr purba test_fork.py
@@ -2158,17 +2169,17 @@ test_fork.py::test_one interrupted
 rerun: purba test_fork.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  [[ ! -e ended ]] || false
+  [[ ! -e ../ended ]] || false
 }
 
 @test "an interrupt that reaches purba alone before the fork of a test makes the test interrupted" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   # Each hook is a C function, so no line of Python runs between the interrupt and the fork.
   printf '%s\n' 'import os' 'import signal' 'import time' 'from functools import partial' \
     'from pathlib import Path' \
     'os.register_at_fork(before=partial(sum, range(20_000_000)))' \
     'os.register_at_fork(before=partial(os.kill, os.getppid(), signal.SIGTERM))' \
-    'def test_one():' '    time.sleep(1)' '    Path("ended").touch()' '    assert 1 == 1' \
+    'def test_one():' '    time.sleep(1)' '    Path("../ended").touch()' '    assert 1 == 1' \
     'def test_two():' '    assert 1 == 1' >test_fork.py
 
   run -143 --separate-stderr purba test_fork.py
@@ -2179,18 +2190,18 @@ test_fork.py::test_one interrupted
 rerun: purba test_fork.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  [[ ! -e ended ]] || false
+  [[ ! -e ../ended ]] || false
 }
 
 @test "an interrupt that reaches purba alone as it forks a replay stops the replay" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import os' 'import signal' 'import time' 'from pathlib import Path' \
     'PURBA, ZYGOTE = os.getppid(), os.getpid()' \
-    'def interrupt():' '    if os.getppid() == ZYGOTE and Path("held").exists():' \
+    'def interrupt():' '    if os.getppid() == ZYGOTE and Path("../held").exists():' \
     '        os.kill(PURBA, signal.SIGTERM)' '        time.sleep(0.3)' \
     'os.register_at_fork(after_in_child=interrupt)' \
-    'def test_one():' '    replayed = Path("held").exists()' '    held = open("held", "w")' \
-    '    time.sleep(replayed)' '    Path(f"ended {replayed}").touch()' \
+    'def test_one():' '    replayed = Path("../held").exists()' '    held = open("../held", "w")' \
+    '    time.sleep(replayed)' '    Path(f"../ended {replayed}").touch()' \
     '    assert 1 == 1' '    assert held.name == "held"' >test_fork.py
 
   run -143 --separate-stderr purba test_fork.py
@@ -2201,15 +2212,15 @@ test_fork.py::test_one interrupted
 rerun: purba test_fork.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  [[ -e 'ended False' ]] || false
-  [[ ! -e 'ended True' ]] || false
+  [[ -e '../ended False' ]] || false
+  [[ ! -e '../ended True' ]] || false
 }
 
 @test "a test keeps its outcome when a Ctrl-C lands after its call and before its replays" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   # The thread that is alive makes a replay read the second expectation.
   printf '%s\n' 'import threading' 'import time' 'from pathlib import Path' \
-    'def late():' '    Path("marker").touch()' '    time.sleep(10)' \
+    'def late():' '    Path("../marker").touch()' '    time.sleep(10)' \
     'def test_one():' '    left = threading.Thread(target=late, name="left")' '    left.start()' \
     '    assert left.name == "left"' '    assert left.daemon is False' \
     'def test_two():' '    assert 1 == 1' >test_join.py
@@ -2231,16 +2242,16 @@ LINES
 # replays. The line <first> comes first in the module.
 own_handler() {
   printf '%s\n' "$2" 'import signal' 'import time' 'from pathlib import Path' \
-    'def test_one():' '    replayed = Path("marker").exists()' '    held = open("/dev/null")' \
+    'def test_one():' '    replayed = Path("../marker").exists()' '    held = open("/dev/null")' \
     "    signal.signal(signal.$1, lambda *_: None)" \
-    '    Path("marker").touch()' '    time.sleep(2 * (not replayed))' \
+    '    Path("../marker").touch()' '    time.sleep(2 * (not replayed))' \
     '    assert held.name == "/dev/null"' '    assert held.mode == "r"' \
     '    assert held.close() is None' \
     'def test_two():' '    assert 1 == 1' >test_own.py
 }
 
 @test "a test with its own signal handler keeps its outcome through its replays" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   own_handler SIGTERM ''
 
   run -0 --separate-stderr interrupt test_own.py 0 alone TERM
@@ -2254,7 +2265,7 @@ LINES
 }
 
 @test "a test with its own signal handler keeps its outcome, though each replay loads its module" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   own_handler SIGINT 'KEPT = open("/dev/null")'
 
   run -0 --separate-stderr interrupt test_own.py 0
@@ -2268,7 +2279,7 @@ LINES
 }
 
 @test "a test with its own signal handler keeps its outcome, though each fork runs Python" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   # `logging` registers a hook in Python that runs before each fork.
   own_handler SIGINT 'import logging'
 
@@ -2283,16 +2294,16 @@ LINES
 }
 
 @test "a test with its own signal handler keeps its outcome, though each replay builds its inputs" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   # The hook of `logging` runs Python before each fork, so the zygote keeps the interrupt.
   printf '%s\n' 'import logging' 'import signal' 'import time' 'from pathlib import Path' \
     'from purba import use' \
     'def one() -> int:' '    return 1' 'def two() -> int:' \
-    '    Path(f"built {Path("marker").exists()}").touch()' '    return 2' \
+    '    Path(f"../built {Path("../marker").exists()}").touch()' '    return 2' \
     'def test_one(n: int = use(one), m: int = use(two)):' \
-    '    replayed = Path("marker").exists()' '    held = open("/dev/null")' \
+    '    replayed = Path("../marker").exists()' '    held = open("/dev/null")' \
     '    signal.signal(signal.SIGINT, lambda *_: None)' \
-    '    Path("marker").touch()' '    time.sleep(2 * (not replayed))' \
+    '    Path("../marker").touch()' '    time.sleep(2 * (not replayed))' \
     '    got = n + m' '    assert got == 3' '    assert held.name == "/dev/null"' \
     '    assert held.close() is None' \
     'def test_two():' '    assert 1 == 1' >test_own.py
@@ -2305,19 +2316,19 @@ test_own.py::test_one passed
 rerun: purba test_own.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  [[ -e 'built True' ]] || false
+  [[ -e '../built True' ]] || false
 }
 
 @test "an interrupt that reaches purba alone before the fork of a replay stops the replay" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   # Each hook is a C function. The fork of the test sends signal 0, which does nothing.
   printf '%s\n' 'import os' 'import signal' 'import time' 'from functools import partial' \
     'from itertools import repeat' 'from pathlib import Path' \
     'os.register_at_fork(before=partial(sum, range(20_000_000)))' \
     'KILLS = map(os.kill, repeat(os.getppid()), [0, signal.SIGTERM])' \
     'os.register_at_fork(before=partial(next, KILLS, None))' \
-    'def test_one():' '    replayed = Path("held").exists()' '    held = open("held", "w")' \
-    '    time.sleep(replayed)' '    Path(f"ended {replayed}").touch()' \
+    'def test_one():' '    replayed = Path("../held").exists()' '    held = open("../held", "w")' \
+    '    time.sleep(replayed)' '    Path(f"../ended {replayed}").touch()' \
     '    assert 1 == 1' '    assert held.name == "held"' >test_fork.py
 
   run -143 --separate-stderr purba test_fork.py
@@ -2328,44 +2339,44 @@ test_fork.py::test_one interrupted
 rerun: purba test_fork.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  [[ -e 'ended False' ]] || false
-  [[ ! -e 'ended True' ]] || false
+  [[ -e '../ended False' ]] || false
+  [[ ! -e '../ended True' ]] || false
 }
 
 @test "an interrupt that reaches purba alone as it forks the zygote stops the load" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   # The hook is a C function that runs in purba, before purba keeps the pid of the zygote.
   printf '%s\n' 'import os' 'import signal' 'from functools import partial' \
     'os.register_at_fork(after_in_parent=partial(os.kill, os.getpid(), signal.SIGTERM))' \
     >sitecustomize.py
   printf '%s\n' 'import time' 'from pathlib import Path' 'time.sleep(1)' \
-    'Path("loaded").touch()' 'def test_one():' '    assert 1 == 1' >test_load.py
+    'Path("../loaded").touch()' 'def test_one():' '    assert 1 == 1' >test_load.py
 
   PYTHONPATH="${PWD}" run -143 --separate-stderr purba test_load.py
 
   diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
 1 case: 1 unreached
 LINES
-  [[ ! -e loaded ]] || false
+  [[ ! -e ../loaded ]] || false
 }
 
 @test "an interrupt that reaches purba alone stops the load after a module whose process died" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   # The parent of the test is the zygote, and the parent of a load is purba.
   printf '%s\n' 'import os' 'import signal' 'def test_one():' \
     '    os.kill(os.getppid(), signal.SIGKILL)' '    assert 1 == 1' >test_dies.py
   printf '%s\n' 'import os' 'import signal' 'import time' 'from pathlib import Path' \
-    'os.kill(os.getppid(), signal.SIGTERM)' 'time.sleep(1)' 'Path("loaded").touch()' \
+    'os.kill(os.getppid(), signal.SIGTERM)' 'time.sleep(1)' 'Path("../loaded").touch()' \
     'def test_one():' '    assert 1 == 1' >test_load.py
 
   run -143 --separate-stderr purba
 
   [[ "${output}" == *'1 unreached'* ]] || false
-  [[ ! -e loaded ]] || false
+  [[ ! -e ../loaded ]] || false
 }
 
 @test "a test that ran purba itself still gets one interrupt from a signal that reaches it twice" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   mkdir inner
   cp pyproject.toml inner
   printf '%s\n' 'def test_one():' '    assert 1 == 1' >inner/test_inner.py
@@ -2377,7 +2388,7 @@ LINES
     'import nested' 'def test_one():' '    code = nested.run()' '    try:' \
     '        os.kill(os.getpid(), signal.SIGTERM)' '        time.sleep(5)' '    finally:' \
     '        os.kill(os.getpid(), signal.SIGTERM)' '        time.sleep(0.2)' \
-    '        Path("finished").touch()' '    assert code == 0' >test_outer.py
+    '        Path("../finished").touch()' '    assert code == 0' >test_outer.py
 
   PYTHONPATH="${PWD}" run -143 --separate-stderr purba test_outer.py
 
@@ -2389,7 +2400,7 @@ test_outer.py::test_one interrupted
 rerun: purba test_outer.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  [[ -e finished ]] || false
+  [[ -e ../finished ]] || false
 }
 
 # Writes `struck.py`. `strike(<module>, <name>)` makes the process that next looks
@@ -2406,8 +2417,8 @@ from pathlib import Path
 def strike(module: types.ModuleType, struck: str, *, armed: str = ".") -> None:
     class Struck(types.ModuleType):
         def __getattribute__(self, name: str) -> object:
-            if name == struck and Path(armed).exists() and not Path("struck").exists():
-                Path("struck").touch()
+            if name == struck and Path(armed).exists() and not Path("../struck").exists():
+                Path("../struck").touch()
                 os.kill(os.getpid(), signal.SIGTERM)
             return super().__getattribute__(name)
 
@@ -2416,10 +2427,10 @@ PY
 }
 
 @test "a Ctrl-C that lands as purba starts again ends purba, and no test runs" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   # Where it is set, purba does not start again.
   unset PYTHONHASHSEED
-  printf '%s\n' 'from pathlib import Path' 'Path("loaded").touch()' \
+  printf '%s\n' 'from pathlib import Path' 'Path("../loaded").touch()' \
     'def test_one():' '    assert 1 == 1' >test_load.py
   # purba calls each of these before it replaces its process. Python's `raise_signal`
   # raises in the call. C's `kill` does not, and a signal that Python keeps is lost at
@@ -2471,19 +2482,19 @@ PY
     STEP="${step}" PYTHONPATH="${PWD}" run -130 --separate-stderr purba test_load.py
     [[ -z "${output}" ]] || false
     [[ "${stderr}" != *'purba: interrupt'* ]] || false
-    [[ ! -e loaded ]] || false
+    [[ ! -e ../loaded ]] || false
   done
 }
 
 @test "an interrupt that lands as purba prepares a load stops the load" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   # purba calls `warnings.simplefilter` in the zygote just before it runs the module.
   printf '%s\n' 'import os' 'import signal' 'import warnings' \
     'PURBA, FILTER = os.getpid(), warnings.simplefilter' \
     'def struck(*args, **kwargs):' '    FILTER(*args, **kwargs)' \
     '    if os.getpid() != PURBA:' '        os.kill(os.getpid(), signal.SIGTERM)' \
     'warnings.simplefilter = struck' >sitecustomize.py
-  printf '%s\n' 'from pathlib import Path' 'Path("loaded").touch()' \
+  printf '%s\n' 'from pathlib import Path' 'Path("../loaded").touch()' \
     'def test_one():' '    assert 1 == 1' >test_load.py
 
   PYTHONPATH="${PWD}" run -143 --separate-stderr purba test_load.py
@@ -2491,7 +2502,7 @@ PY
   diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
 1 case: 1 unreached
 LINES
-  [[ ! -e loaded ]] || false
+  [[ ! -e ../loaded ]] || false
 
   # Python raises for a signal only once `compile`, a C function, returned.
   cat >sitecustomize.py <<'PY'
@@ -2512,15 +2523,15 @@ PY
   PYTHONPATH="${PWD}" run -143 --separate-stderr purba test_load.py
 
   [[ "${output}" == '1 case: 1 unreached' ]] || false
-  [[ ! -e loaded ]]
+  [[ ! -e ../loaded ]]
 }
 
 @test "an interrupt that lands as purba looks a case up starts no fixture" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   strike_at
   printf '%s\n' 'import sys' 'from pathlib import Path' 'from purba import case, use' \
     'from struck import strike' 'strike(sys.modules[__name__], "first")' \
-    'def one() -> int:' '    Path("built").touch()' '    return 1' \
+    'def one() -> int:' '    Path("../built").touch()' '    return 1' \
     'def test_one(n: int):' '    got = n + 1' '    assert got == 2' \
     'first = case(test_one, n=use(one))' \
     'def test_two():' '    assert 1 == 1' >test_build.py
@@ -2533,12 +2544,12 @@ test_build.py::test_one::first interrupted
 rerun: purba test_build.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  [[ -e struck ]] || false
-  [[ ! -e built ]] || false
+  [[ -e ../struck ]] || false
+  [[ ! -e ../built ]] || false
 }
 
 @test "an interrupt that lands between the inputs and the call undoes a stock, and starts no call" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   strike_at
   # purba calls `sys.monitoring.restart_events` once the inputs are built.
   printf '%s\n' 'import sys' 'from pathlib import Path' \
@@ -2547,8 +2558,8 @@ LINES
     'class Box(Samples[int], Fingerprints[int]):' \
     '    def sample(self) -> int:' '        return 1' \
     '    def fingerprint(self, value: int, /) -> object:' '        return value' \
-    '    def discard(self, value: int, /) -> None:' '        Path("discarded").touch()' \
-    'def test_one(box: int = use(Box)):' '    Path("called").touch()' '    assert 1 == 1' \
+    '    def discard(self, value: int, /) -> None:' '        Path("../discarded").touch()' \
+    'def test_one(box: int = use(Box)):' '    Path("../called").touch()' '    assert 1 == 1' \
     'def test_two():' '    assert 1 == 1' >test_call.py
 
   PYTHONPATH="${PWD}" run -143 --separate-stderr purba test_call.py
@@ -2559,19 +2570,20 @@ test_call.py::test_one interrupted
 rerun: purba test_call.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  [[ -e struck ]] || false
-  [[ -e discarded ]] || false
-  [[ ! -e called ]] || false
+  [[ -e ../struck ]] || false
+  [[ -e ../discarded ]] || false
+  [[ ! -e ../called ]] || false
 }
 
 @test "an interrupt that lands as a replay looks its case up stops the replay" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   strike_at
   printf '%s\n' 'import sys' 'from pathlib import Path' 'from purba import case, use' \
-    'from struck import strike' 'strike(sys.modules[__name__], "first", armed="held")' \
-    'def one() -> int:' '    Path(f"built {Path("held").exists()}").touch()' '    return 1' \
-    'def test_one(n: int):' '    replayed = Path("held").exists()' '    held = open("held", "w")' \
-    '    Path(f"ended {replayed}").touch()' \
+    'from struck import strike' 'strike(sys.modules[__name__], "first", armed="../held")' \
+    'def one() -> int:' '    Path(f"../built {Path("../held").exists()}").touch()' '    return 1' \
+    'def test_one(n: int):' '    replayed = Path("../held").exists()' \
+    '    held = open("../held", "w")' \
+    '    Path(f"../ended {replayed}").touch()' \
     '    got = n + 1' '    assert got == 2' '    assert held.name == "held"' \
     '    assert held.close() is None' 'first = case(test_one, n=use(one))' \
     >test_replay.py
@@ -2584,23 +2596,23 @@ test_replay.py::test_one::first interrupted
 rerun: purba test_replay.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  [[ -e struck ]] || false
-  [[ -e 'ended False' ]] || false
-  [[ ! -e 'built True' ]] || false
-  [[ ! -e 'ended True' ]] || false
+  [[ -e ../struck ]] || false
+  [[ -e '../ended False' ]] || false
+  [[ ! -e '../built True' ]] || false
+  [[ ! -e '../ended True' ]] || false
 }
 
 @test "an interrupt that ends the load just after purba forks the zygote gives no project error" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   # The hook runs in purba, before purba keeps the pid of the zygote. The module loads meanwhile.
   printf '%s\n' 'import os' 'import signal' 'import time' 'PURBA = os.getpid()' \
     'def late() -> None:' '    if os.getpid() == PURBA:' '        end = time.monotonic() + 30' \
-    '        while not os.path.exists("armed") and time.monotonic() < end:' \
+    '        while not os.path.exists("../armed") and time.monotonic() < end:' \
     '            time.sleep(0.01)' \
     '        os.kill(PURBA, signal.SIGTERM)' \
     'os.register_at_fork(after_in_parent=late)' >sitecustomize.py
   printf '%s\n' 'import signal' 'import time' 'from pathlib import Path' \
-    'signal.signal(signal.SIGTERM, signal.SIG_DFL)' 'Path("armed").touch()' 'time.sleep(2)' \
+    'signal.signal(signal.SIGTERM, signal.SIG_DFL)' 'Path("../armed").touch()' 'time.sleep(2)' \
     'def test_one():' '    assert 1 == 1' >test_ends.py
 
   PYTHONPATH="${PWD}" run -143 --separate-stderr purba test_ends.py
@@ -2613,33 +2625,33 @@ LINES
 }
 
 @test "an interrupt that reaches purba before the fork of the zygote stops the load" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   # `os.kill` runs Python's signal handler before it returns, and C's `kill` does not.
   printf '%s\n' 'import ctypes' 'import os' 'import signal' 'from functools import partial' \
     'KILL = partial(ctypes.CDLL(None).kill, os.getpid(), int(signal.SIGTERM))' \
     'os.register_at_fork(before=KILL)' >sitecustomize.py
   printf '%s\n' 'import time' 'from pathlib import Path' 'time.sleep(1)' \
-    'Path("loaded").touch()' 'def test_one():' '    assert 1 == 1' >test_load.py
+    'Path("../loaded").touch()' 'def test_one():' '    assert 1 == 1' >test_load.py
 
   PYTHONPATH="${PWD}" run -143 --separate-stderr purba test_load.py
 
   diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
 1 case: 1 unreached
 LINES
-  [[ ! -e loaded ]] || false
+  [[ ! -e ../loaded ]] || false
 }
 
 @test "an interrupt that lands as a test's process prepares its load stops that load" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   # The open file makes the test's process load the module again.
   printf '%s\n' 'import os' 'import signal' 'import warnings' 'from pathlib import Path' \
     'FILTER = warnings.simplefilter' \
     'def struck(*args, **kwargs):' '    FILTER(*args, **kwargs)' \
-    '    if Path("first").exists() and not Path("struck").exists():' \
-    '        Path("struck").touch()' '        os.kill(os.getpid(), signal.SIGTERM)' \
+    '    if Path("../first").exists() and not Path("../struck").exists():' \
+    '        Path("../struck").touch()' '        os.kill(os.getpid(), signal.SIGTERM)' \
     'warnings.simplefilter = struck' >sitecustomize.py
   printf '%s\n' 'from pathlib import Path' 'KEPT = open("/dev/null")' \
-    'Path("second" if Path("first").exists() else "first").touch()' \
+    'Path("../second" if Path("../first").exists() else "../first").touch()' \
     'def test_one():' '    assert 1 == 1' >test_again.py
 
   PYTHONPATH="${PWD}" run -143 --separate-stderr purba test_again.py
@@ -2650,16 +2662,16 @@ test_again.py::test_one interrupted
 rerun: purba test_again.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  [[ -e struck ]] || false
-  [[ ! -e second ]] || false
+  [[ -e ../struck ]] || false
+  [[ ! -e ../second ]] || false
 }
 
 @test "after an interrupt that a fixture catches, no later fixture starts" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import os' 'import signal' 'from pathlib import Path' 'from purba import use' \
     'def one() -> int:' '    try:' '        os.kill(os.getpid(), signal.SIGTERM)' \
-    '    except KeyboardInterrupt:' '        Path("caught").touch()' '    return 1' \
-    'def two() -> int:' '    Path("later").touch()' '    return 2' \
+    '    except KeyboardInterrupt:' '        Path("../caught").touch()' '    return 1' \
+    'def two() -> int:' '    Path("../later").touch()' '    return 2' \
     'def test_one(n: int = use(one), m: int = use(two)):' '    got = n + m' \
     '    assert got == 3' >test_later.py
 
@@ -2671,18 +2683,18 @@ test_later.py::test_one interrupted
 rerun: purba test_later.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  [[ -e caught ]] || false
-  [[ ! -e later ]] || false
+  [[ -e ../caught ]] || false
+  [[ ! -e ../later ]] || false
 }
 
 @test "an interrupt that a fixture of a replay catches starts no call of the replay" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import os' 'import signal' 'from pathlib import Path' 'from purba import use' \
-    'def one() -> int:' '    if Path("held").exists():' '        try:' \
+    'def one() -> int:' '    if Path("../held").exists():' '        try:' \
     '            os.kill(os.getpid(), signal.SIGTERM)' '        except KeyboardInterrupt:' \
-    '            Path("caught").touch()' '    return 1' \
-    'def test_one(n: int = use(one)):' '    replayed = Path("held").exists()' \
-    '    held = open("held", "w")' '    Path(f"ended {replayed}").touch()' \
+    '            Path("../caught").touch()' '    return 1' \
+    'def test_one(n: int = use(one)):' '    replayed = Path("../held").exists()' \
+    '    held = open("../held", "w")' '    Path(f"../ended {replayed}").touch()' \
     '    got = n + 1' '    assert got == 2' '    assert held.name == "held"' \
     '    assert held.close() is None' >test_replay.py
 
@@ -2694,16 +2706,16 @@ test_replay.py::test_one interrupted
 rerun: purba test_replay.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  [[ -e caught ]] || false
-  [[ -e 'ended False' ]] || false
-  [[ ! -e 'ended True' ]] || false
+  [[ -e ../caught ]] || false
+  [[ -e '../ended False' ]] || false
+  [[ ! -e '../ended True' ]] || false
 }
 
 @test "purba waits for a thread of a test that an interrupt stopped" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import os' 'import signal' 'import threading' 'import time' \
     'from pathlib import Path' \
-    'def late() -> None:' '    time.sleep(1)' '    Path("thread").touch()' \
+    'def late() -> None:' '    time.sleep(1)' '    Path("../thread").touch()' \
     'def test_one():' '    threading.Thread(target=late).start()' \
     '    os.kill(os.getpid(), signal.SIGTERM)' '    assert 1 == 1' >test_thread.py
 
@@ -2715,16 +2727,16 @@ test_thread.py::test_one interrupted
 rerun: purba test_thread.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  [[ -e thread ]] || false
+  [[ -e ../thread ]] || false
 }
 
 @test "a second interrupt ends the replay of a test that met the first" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import signal' 'import time' 'from pathlib import Path' \
-    'def test_one():' '    replayed = Path("marker").exists()' '    held = open("/dev/null")' \
+    'def test_one():' '    replayed = Path("../marker").exists()' '    held = open("/dev/null")' \
     '    signal.signal(signal.SIGINT, lambda *_: None)' \
-    '    Path("marker").touch()' '    time.sleep([1, 2][replayed])' \
-    '    Path(f"ended {replayed}").touch()' \
+    '    Path("../marker").touch()' '    time.sleep([1, 2][replayed])' \
+    '    Path(f"../ended {replayed}").touch()' \
     '    assert 1 == 1' '    assert held.name == "/dev/null"' >test_second.py
 
   run -0 --separate-stderr interrupt test_second.py 0 alone INT INT
@@ -2732,8 +2744,8 @@ LINES
   sleep 2
 
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
-  [[ -e 'ended False' ]] || false
-  [[ ! -e 'ended True' ]] || false
+  [[ -e '../ended False' ]] || false
+  [[ ! -e '../ended True' ]] || false
 }
 
 # Writes `struck.py`. After `strike()`, the process that next looks up the
@@ -2750,8 +2762,8 @@ from pathlib import Path
 
 class Struck(types.ModuleType):
     def __getattribute__(self, name: str) -> object:
-        if name in {"filters", "_get_filters"} and not Path("struck").exists():
-            Path("struck").touch()
+        if name in {"filters", "_get_filters"} and not Path("../struck").exists():
+            Path("../struck").touch()
             signal.raise_signal(signal.$1)
         return super().__getattribute__(name)
 
@@ -2762,10 +2774,11 @@ PY
 }
 
 @test "a Ctrl-C that lands while purba compares the warning filters stops the test" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   struck SIGINT
   printf '%s\n' 'from pathlib import Path' 'from struck import strike' \
-    'def test_one():' '    n = 1' '    strike()' '    Path("ran on").touch()' '    assert n == 1' \
+    'def test_one():' '    n = 1' '    strike()' '    Path("../ran on").touch()' \
+    '    assert n == 1' \
     >test_filters.py
 
   PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_filters.py 0 none
@@ -2776,54 +2789,54 @@ test_filters.py::test_one interrupted
 rerun: purba test_filters.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  [[ ! -e "ran on" ]]
+  [[ ! -e "../ran on" ]]
 }
 
 @test "a raise of the test's own signal handler as purba compares the filters reaches it" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   struck SIGUSR1
   printf '%s\n' 'import signal' 'from pathlib import Path' 'from struck import strike' \
     'def late(*_):' '    raise TimeoutError("late")' \
     'def test_one():' '    n = 1' '    signal.signal(signal.SIGUSR1, late)' '    strike()' \
-    '    Path("ran on").touch()' '    assert n == 1' >test_filters.py
+    '    Path("../ran on").touch()' '    assert n == 1' >test_filters.py
 
   PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_filters.py 0 none
 
   [[ "${output}" == *'test_filters.py::test_one raised: TimeoutError: late'* ]] || false
-  [[ ! -e "ran on" ]]
+  [[ ! -e "../ran on" ]]
 }
 
 @test "a raise of the test's own signal handler as a with begins still ends its manager" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   struck SIGUSR1
   printf '%s\n' 'import signal' 'from pathlib import Path' 'from struck import strike' \
     'def late(*_):' '    raise TimeoutError("late")' \
     'class Gate:' '    def __enter__(self):' '        strike()' \
-    '    def __exit__(self, *_):' '        Path("closed").touch()' \
+    '    def __exit__(self, *_):' '        Path("../closed").touch()' \
     'def test_one():' '    signal.signal(signal.SIGUSR1, late)' '    with Gate():' \
     '        got = 1' '    assert got == 1' >test_gate.py
 
   PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_gate.py 0 none
 
   [[ "${output}" == *'test_gate.py::test_one raised: TimeoutError: late'* ]] || false
-  [[ -e closed ]]
+  [[ -e ../closed ]]
 }
 
 @test "a Ctrl-C that lands while purba lists the threads stops the test" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import signal' 'import threading' 'from pathlib import Path' \
     'class Lock:' \
     '    def __enter__(self):' '        signal.raise_signal(signal.SIGINT)' '        str(1)' \
     '    def __exit__(self, *_):' '        pass' \
     'class Rows:' '    def __eq__(self, other):' \
-    '        Path("read").touch()' '        return True' \
+    '        Path("../read").touch()' '        return True' \
     'def test_one():' '    rows = Rows()' '    vars(threading)["_active_limbo_lock"] = Lock()' \
     '    assert rows == 1' \
     'def test_two():' '    n = 1' '    assert n == 1' >test_threads.py
 
   run -0 --separate-stderr interrupt test_threads.py 0 none
 
-  [[ ! -e read ]] || false
+  [[ ! -e ../read ]] || false
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_threads.py::test_one interrupted
 2 cases: 1 interrupted, 1 unreached
@@ -2833,13 +2846,13 @@ LINES
 }
 
 @test "a Ctrl-C that lands while purba asks whether a value is an iterator stops the test" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import signal' 'from pathlib import Path' \
     'class Rows:' \
     '    def __iter__(self):' '        signal.raise_signal(signal.SIGINT)' '        str(1)' \
     '        return self' \
     '    def __next__(self):' '        raise StopIteration' \
-    '    def __eq__(self, other):' '        Path("read").touch()' '        return True' \
+    '    def __eq__(self, other):' '        Path("../read").touch()' '        return True' \
     'def test_one():' '    rows = Rows()' '    assert rows == 1' >test_iterator.py
 
   run -0 --separate-stderr interrupt test_iterator.py 0 none
@@ -2850,16 +2863,16 @@ test_iterator.py::test_one interrupted
 rerun: purba test_iterator.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  [[ ! -e read ]]
+  [[ ! -e ../read ]]
 }
 
 @test "a Ctrl-C that lands as a raises ends stops the test" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   struck SIGINT
   printf '%s\n' 'from pathlib import Path' 'from purba import raises' 'from struck import strike' \
     'def refuse():' '    strike()' '    raise ValueError("no")' \
     'def test_one():' '    with raises(ValueError) as caught:' '        refuse()' \
-    '    Path("ran on").touch()' '    assert str(caught.value) == "no"' >test_raises.py
+    '    Path("../ran on").touch()' '    assert str(caught.value) == "no"' >test_raises.py
 
   PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_raises.py 0 none
 
@@ -2869,11 +2882,11 @@ test_raises.py::test_one interrupted
 rerun: purba test_raises.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  [[ ! -e "ran on" ]]
+  [[ ! -e "../ran on" ]]
 }
 
 @test "a raise of a test's signal handler as a warns ends reaches it after the cleanup" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   struck SIGUSR1
   printf '%s\n' 'import signal' 'import warnings' 'from pathlib import Path' \
     'from purba import warns' 'from struck import strike' \
@@ -2882,17 +2895,17 @@ LINES
     'def test_one():' '    signal.signal(signal.SIGUSR1, late)' \
     '    before = warnings.filters' '    try:' \
     '        with warns(DeprecationWarning) as caught:' '            heed()' \
-    '    finally:' '        Path(f"back {warnings.filters is before}").touch()' \
+    '    finally:' '        Path(f"../back {warnings.filters is before}").touch()' \
     '    assert str(caught.value) == "old"' >test_warns.py
 
   PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_warns.py 0 none
 
   [[ "${output}" == *'test_warns.py::test_one raised: TimeoutError: late'* ]] || false
-  [[ -e "back True" ]]
+  [[ -e "../back True" ]]
 }
 
 @test "a raise of the test's own signal handler as a raises fails reaches the test" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   struck SIGUSR1
   printf '%s\n' 'import signal' 'from purba import raises' 'from struck import strike' \
     'def late(*_):' '    raise TimeoutError("late")' \
@@ -2907,13 +2920,13 @@ LINES
 }
 
 @test "a Ctrl-C that lands while purba asks a class for a name stops the test" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import signal' 'from pathlib import Path' \
     'class Meta(type):' '    def __getattr__(cls, name):' '        if name == "__next__":' \
     '            signal.raise_signal(signal.SIGINT)' '            str(1)' \
     '        raise AttributeError(name)' \
     'class Rows(metaclass=Meta):' \
-    '    def __eq__(self, other):' '        Path("read").touch()' '        return True' \
+    '    def __eq__(self, other):' '        Path("../read").touch()' '        return True' \
     'def test_one():' '    rows = Rows()' '    assert rows == 1' >test_meta.py
 
   run -0 --separate-stderr interrupt test_meta.py 0 none
@@ -2924,18 +2937,18 @@ test_meta.py::test_one interrupted
 rerun: purba test_meta.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  [[ ! -e read ]]
+  [[ ! -e ../read ]]
 }
 
 @test "a Ctrl-C that lands while purba asks for the class of a value stops the test" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import signal' 'from pathlib import Path' \
     'class Rows:' \
     '    @property' '    def __class__(self):' '        signal.raise_signal(signal.SIGINT)' \
     '        str(1)' '        return Rows' \
     '    def __iter__(self):' '        return self' \
     '    def __next__(self):' '        raise StopIteration' \
-    '    def __eq__(self, other):' '        Path("read").touch()' '        return True' \
+    '    def __eq__(self, other):' '        Path("../read").touch()' '        return True' \
     'def test_one():' '    rows = Rows()' '    assert rows == 1' >test_class.py
 
   run -0 --separate-stderr interrupt test_class.py 0 none
@@ -2946,11 +2959,11 @@ test_class.py::test_one interrupted
 rerun: purba test_class.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  [[ ! -e read ]]
+  [[ ! -e ../read ]]
 }
 
 @test "a warning filter whose comparison raises gives its raise to the test" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import warnings' \
     'class Filter:' '    def __eq__(self, other):' '        raise LookupError("no order")' \
     'def swap(filters):' '    filters[0] = Filter()' \
@@ -2962,7 +2975,7 @@ LINES
 }
 
 @test "a raise of a module's own signal handler as purba compares the filters ends its load" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   struck SIGUSR1
   printf '%s\n' 'import signal' 'from struck import strike' \
     'def late(*_):' '    raise TimeoutError("late")' \
@@ -2975,10 +2988,10 @@ LINES
 }
 
 @test "a module whose threads do not list after its load loads again for each test" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import os' 'import threading' 'from pathlib import Path' \
-    'with Path("loads").open("a") as loads:' '    print(os.getpid(), file=loads)' \
-    'FIRST = Path("loads").read_text().split()[0]' \
+    'with Path("../loads").open("a") as loads:' '    print(os.getpid(), file=loads)' \
+    'FIRST = Path("../loads").read_text().split()[0]' \
     'class Lock:' \
     '    def __enter__(self):' '        if str(os.getpid()) == FIRST:' \
     '            raise RuntimeError("no list")' \
@@ -2990,13 +3003,13 @@ LINES
   run -0 --separate-stderr interrupt test_l.py 0 none
 
   local loads
-  loads=$(wc -l <loads)
+  loads=$(wc -l <../loads)
   [[ "${loads}" -eq 3 ]] || false
   [[ "${output}" == $'test_l.py::test_one passed\ntest_l.py::test_two passed\n2 cases: 2 passed' ]]
 }
 
 @test "a value whose __iter__ raises is no iterator, and its expectation is read" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'class Rows:' \
     '    def __iter__(self):' '        raise TypeError("closed")' \
     '    def __next__(self):' '        raise StopIteration' \
@@ -3009,7 +3022,7 @@ LINES
 }
 
 @test "a caught raise as purba lists the threads leaves each later expectation read alone" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import signal' 'import threading' 'from contextlib import suppress' \
     'def late(*_):' '    raise TimeoutError("late")' \
     'class Lock:' \
@@ -3029,7 +3042,7 @@ LINES
 }
 
 @test "a test whose threads do not list as purba joins them prints a project error" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import threading' 'import time' \
     'class Lock:' '    def __enter__(self):' '        raise RuntimeError("no list")' \
     '    def __exit__(self, *_):' '        pass' \
@@ -3046,7 +3059,7 @@ LINES
 }
 
 @test "the error of the join of the threads prints before the error of a thread" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import threading' \
     'class Lock:' '    def __enter__(self):' '        raise RuntimeError("no list")' \
     '    def __exit__(self, *_):' '        pass' \
@@ -3072,10 +3085,11 @@ LINES
 
 # purba lists the threads that the test left, and then lists them again to join them.
 @test "a Ctrl-C while purba lists the threads of the join prints no line of the join" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import threading' 'import time' 'from pathlib import Path' 'lists = []' \
     'class Lock:' '    def __enter__(self):' '        lists.append(1)' \
-    '        if len(lists) == 2:' '            Path("marker").touch()' '            time.sleep(3)' \
+    '        if len(lists) == 2:' '            Path("../marker").touch()' \
+    '            time.sleep(3)' \
     '    def __exit__(self, *_):' '        pass' \
     'class Breaks:' '    def __enter__(self):' '        return self' \
     '    def __exit__(self, *_):' '        vars(threading)["_active_limbo_lock"] = Lock()' \
@@ -3093,15 +3107,15 @@ LINES
 }
 
 @test "a Ctrl-C that lands while purba asks the class of a with item for its entry stops the test" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import signal' 'from pathlib import Path' \
     'class Meta(type):' '    def __getattribute__(cls, name):' \
-    '        if name == "__enter__" and not Path("asked").exists():' \
-    '            Path("asked").touch()' '            signal.raise_signal(signal.SIGINT)' \
+    '        if name == "__enter__" and not Path("../asked").exists():' \
+    '            Path("../asked").touch()' '            signal.raise_signal(signal.SIGINT)' \
     '            str(1)' '        return super().__getattribute__(name)' \
     'class Box(metaclass=Meta):' '    def __enter__(self):' '        return self' \
     '    def __exit__(self, *_):' '        pass' \
-    'def test_one():' '    n = 1' '    with Box():' '        Path("ran on").touch()' \
+    'def test_one():' '    n = 1' '    with Box():' '        Path("../ran on").touch()' \
     '    assert n == 1' >test_with.py
 
   run -0 --separate-stderr interrupt test_with.py 0 none
@@ -3112,12 +3126,12 @@ test_with.py::test_one interrupted
 rerun: purba test_with.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  [[ -e asked ]] || false
-  [[ ! -e "ran on" ]]
+  [[ -e ../asked ]] || false
+  [[ ! -e "../ran on" ]]
 }
 
 @test "a with item whose class raises as purba looks up its entry runs as in Python" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'class Entry:' '    def __get__(self, held, owner):' \
     '        if held is None:' '            raise TypeError("instance only")' \
     '        return lambda: held' \
@@ -3190,7 +3204,7 @@ def play_the_shell():
         os.tcsetpgrp(0, child)
     os.write(start, b"1")
     deadline = time.monotonic() + 30
-    while not os.path.exists("marker"):
+    while not os.path.exists("../marker"):
         if time.monotonic() > deadline:
             os.killpg(child, signal.SIGKILL)
             return "never made the marker\n"
@@ -3237,13 +3251,13 @@ while not select.select([said], [], [], 0)[0]:
         except OSError:
             break  # the shell ended, and closed the terminal
     if b"(Pdb) " in text and not termios.tcgetattr(terminal)[3] & termios.ECHO:
-        open("marker", "w").close()
+        open("../marker", "w").close()
 sys.stdout.write(os.read(said, 4096).decode() or f"the terminal showed {text!r}\n")
 PY
 }
 
 @test "a second interrupt at the prompt of pdb puts the settings of the terminal back" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'def test_stops():' '    total = 41' '    breakpoint()' \
     '    assert total == 41' >test_file.py
 
@@ -3253,10 +3267,10 @@ PY
 }
 
 @test "a first interrupt keeps the settings that a test gave the terminal" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import os' 'import termios' 'import time' '' '' 'def test_sleeps():' \
     '    now = termios.tcgetattr(0)' '    now[3] &= ~termios.ECHO' \
-    '    termios.tcsetattr(0, termios.TCSANOW, now)' "    open('marker', 'w').close()" \
+    '    termios.tcsetattr(0, termios.TCSANOW, now)' "    open('../marker', 'w').close()" \
     '    time.sleep(60)' >test_file.py
 
   run -0 in_terminal foreground 1
@@ -3265,8 +3279,8 @@ PY
 }
 
 @test "a second interrupt ends a purba that moved to the background, and changes no setting" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
-  printf '%s\n' 'import time' '' '' 'def test_sleeps():' "    open('marker', 'w').close()" \
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
+  printf '%s\n' 'import time' '' '' 'def test_sleeps():' "    open('../marker', 'w').close()" \
     '    try:' '        time.sleep(60)' '    finally:' '        time.sleep(60)' >test_file.py
 
   run -0 in_terminal to-background 2
@@ -3275,8 +3289,8 @@ PY
 }
 
 @test "a purba that started in the background changes no setting at a second interrupt" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
-  printf '%s\n' 'import time' '' '' 'def test_sleeps():' "    open('marker', 'w').close()" \
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
+  printf '%s\n' 'import time' '' '' 'def test_sleeps():' "    open('../marker', 'w').close()" \
     '    try:' '        time.sleep(60)' '    finally:' '        time.sleep(60)' >test_file.py
 
   run -0 in_terminal to-foreground 2
@@ -3285,8 +3299,8 @@ PY
 }
 
 @test "a purba whose stdout is no terminal changes no setting at a second interrupt" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
-  printf '%s\n' 'import time' '' '' 'def test_sleeps():' "    open('marker', 'w').close()" \
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
+  printf '%s\n' 'import time' '' '' 'def test_sleeps():' "    open('../marker', 'w').close()" \
     '    try:' '        time.sleep(60)' '    finally:' '        time.sleep(60)' >test_file.py
 
   run -0 in_terminal piped 2
@@ -3326,7 +3340,7 @@ def strike():
 class Next:
     def __eq__(self, other):
         if os.getpid() in HOME:
-            Path("ran on").touch()
+            Path("../ran on").touch()
         return True
 
 
@@ -3427,7 +3441,7 @@ def test_func():
     called = Called("__func__")
     arm()
     got = called()
-    Path("ran on").touch()
+    Path("../ran on").touch()
     assert got == 1
 
 
@@ -3435,7 +3449,7 @@ def test_code():
     called = Called("__code__")
     arm()
     got = called()
-    Path("ran on").touch()
+    Path("../ran on").touch()
     assert got == 1
 
 
@@ -3451,7 +3465,7 @@ def test_with():
     after = Next()
     arm()
     with Box():
-        Path("ran on").touch()
+        Path("../ran on").touch()
     assert after == 1
 
 
@@ -3468,15 +3482,15 @@ PY
 }
 
 @test "a Ctrl-C that lands as purba runs the code of a test's value stops the test" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   sites SIGINT
 
   local site said=""
   for site in repr approx func code class; do
-    rm -f "ran on"
+    rm -f "../ran on"
     PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt "test_sites.py::test_${site}" 0 none
     said+="${site}: ${lines[0]##* }"
-    if [[ -e "ran on" ]]; then
+    if [[ -e "../ran on" ]]; then
       said+=", and it ran on"
     fi
     said+=$'\n'
@@ -3492,7 +3506,7 @@ LINES
 }
 
 @test "a raise of the test's own signal handler as purba runs the code of its value reaches it" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   sites SIGUSR1
 
   PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_sites.py 0 none
@@ -3509,11 +3523,11 @@ test_sites.py::test_with raised: TimeoutError: late
 test_sites.py::test_class::one raised: TimeoutError: late
 7 cases: 7 raised
 LINES
-  [[ ! -e "ran on" ]]
+  [[ ! -e "../ran on" ]]
 }
 
 @test "a raise of the test's own signal handler in the words of each expectation reaches it" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   sites SIGUSR1
   cat >test_words.py <<'PY'
 from sites import Shown, arm, strike
@@ -3580,7 +3594,7 @@ LINES
 }
 
 @test "a raise of the test's own signal handler as purba looks up a name of a class reaches it" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   sites SIGUSR1
   cat >test_names.py <<'PY'
 import signal
@@ -3639,14 +3653,14 @@ def test_exit():
     n = 1
     arm()
     with Box():
-        Path("ran on").touch()
+        Path("../ran on").touch()
     assert n == 1
 
 
 def test_init():
     arm()
     row = Row()
-    Path("ran on").touch()
+    Path("../ran on").touch()
     assert row.n == 1
 
 
@@ -3676,11 +3690,11 @@ test_names.py::test_stock raised: TimeoutError: late
 test_names.py::test_next raised: AttributeError: late
 4 cases: 4 raised
 LINES
-  [[ ! -e "ran on" ]]
+  [[ ! -e "../ran on" ]]
 }
 
 @test "a TypeError of the test's own signal handler as purba subtracts for an approx reaches it" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   sites SIGUSR1
   printf '%s\n' 'import signal' 'from purba import approx' 'from sites import arm, strike' \
     'def wrong(*_):' '    raise TypeError("late")' \
@@ -3698,7 +3712,7 @@ LINES
 # waiting, once. No line of Python runs before it returns, so the signal handler
 # runs at the next call that asks for one, such as `str()`.
 @test "a signal that waits as purba takes a text gives its raise to the test" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   sites SIGUSR1
   cat >waits.py <<'PY'
 import _thread
@@ -3800,7 +3814,7 @@ LINES
 }
 
 @test "a raise of the test's own signal handler as a warns looks for its module reaches the test" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   sites SIGUSR1
   cat >test_lazy.py <<'PY'
 import sys
@@ -3841,7 +3855,7 @@ PY
 }
 
 @test "purba runs no __import__ of the test as it checks its hooks, or looks for its approx" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   cat >test_import.py <<'PY'
 import builtins
 import sys
@@ -3856,7 +3870,7 @@ def swap(space):
     def asks(name, *rest, **more):
         at = sys._getframe(1).f_code
         if at is test_one.__code__ and name in {"purba", "threading"}:
-            Path("asked").touch()
+            Path("../asked").touch()
         return REAL(name, *rest, **more)
 
     space["__import__"] = asks
@@ -3877,11 +3891,11 @@ PY
   run -0 --separate-stderr interrupt test_import.py 0 none
 
   [[ "${output}" == $'test_import.py::test_one::one passed\n1 case: 1 passed' ]] || false
-  [[ ! -e asked ]]
+  [[ ! -e ../asked ]]
 }
 
 @test "purba knows the raise of a signal handler of each shape" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   sites SIGUSR1
   cat >test_shapes.py <<'PY'
 import functools
@@ -3982,7 +3996,7 @@ LINES
 }
 
 @test "a repr that raises itself leaves its case failed, though its helper takes a frame" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   cat >test_own.py <<'PY'
 import sys
 
@@ -4038,7 +4052,7 @@ LINES
 }
 
 @test "a raise of the tester's own code in each call of purba keeps the meaning that it has" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   cat >test_meaning.py <<'PY'
 import signal
 import sys
@@ -4206,7 +4220,7 @@ LINES
 }
 
 @test "a SystemExit that a repr raises ends the test" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'class Shown:' '    def __eq__(self, other):' '        return False' \
     '    def __repr__(self):' '        raise SystemExit(3)' \
     'def test_one():' '    shown = Shown()' '    assert shown == 1' >test_exit.py
@@ -4217,7 +4231,7 @@ LINES
 }
 
 @test "a test that catches a raise inside a call of purba for a false expectation stays failed" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   sites SIGUSR1
   cat >test_caught.py <<'PY'
 from contextlib import suppress
@@ -4272,21 +4286,21 @@ LINES
 }
 
 @test "purba runs no __eq__ of an object that took the place of its hook" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import sys' 'from pathlib import Path' \
     'class Hook:' '    def __call__(self, args):' '        pass' \
-    '    def __eq__(self, other):' '        Path("asked").touch()' '        return True' \
+    '    def __eq__(self, other):' '        Path("../asked").touch()' '        return True' \
     'def swap(space):' '    space["unraisablehook"] = Hook()' \
     'def test_one():' '    n = 1' '    swap(vars(sys))' '    assert n == 1' >test_hook.py
 
   run -0 --separate-stderr interrupt test_hook.py 0 none
 
   [[ "${output}" == *'test_hook.py::test_one project error: [hook-replaced]'* ]] || false
-  [[ ! -e asked ]]
+  [[ ! -e ../asked ]]
 }
 
 @test "purba shows the text that a repr gave, and runs no __str__ of it" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'class Text(str):' '    def __str__(self):' '        return "other"' \
     'class Shown:' '    def __eq__(self, other):' '        return False' \
     '    def __repr__(self):' '        return Text("Shown()")' \
@@ -4298,15 +4312,15 @@ LINES
 }
 
 @test "a Ctrl-C leaves no temporary directory of the case that it stops" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
-  mkdir tmp
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
+  mkdir ../tmp
   printf '%s\n' 'import tempfile' 'import time' 'from pathlib import Path' \
     'def test_sleeps():' '    (Path(tempfile.gettempdir()) / "row").touch()' \
-    '    Path("marker").touch()' '    time.sleep(20)' '    assert 1 == 1' >test_sleep.py
+    '    Path("../marker").touch()' '    time.sleep(20)' '    assert 1 == 1' >test_sleep.py
 
-  TMPDIR="${PWD}/tmp" run -0 --separate-stderr interrupt test_sleep.py 0
+  TMPDIR="${BATS_TEST_TMPDIR}/tmp" run -0 --separate-stderr interrupt test_sleep.py 0
 
   [[ "${output}" == 'test_sleep.py::test_sleeps interrupted'* ]] || false
   # This removes the folder only when it is empty.
-  rmdir tmp
+  rmdir ../tmp
 }

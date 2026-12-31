@@ -25,12 +25,12 @@ class Late(Checkpoints[int, int], Fingerprints[int]):
 
 
 def test_fixture_raises(users: Path = use(Users), n: int = use(boom)) -> None:
-    Path("called").touch()
+    Path("../called").touch()
     got = n
     assert got == 1
 
 
 def test_stock_raises(url: str = use(Server), n: int = use(Late)) -> None:
-    Path("called").touch()
+    Path("../called").touch()
     got = n
     assert got == 1

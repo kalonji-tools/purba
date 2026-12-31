@@ -12,7 +12,7 @@ class Price:
         return self.cents == other
 
     def __repr__(self) -> str:
-        Path("repr.txt").touch()
+        Path("../repr.txt").touch()
         return f"Price({self.cents})"
 
 

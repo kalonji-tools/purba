@@ -18,7 +18,7 @@ class Rows:
 
 class Tall(Checkpoints[Path, int], Fingerprints[Path]):
     def open(self) -> Path:
-        rows = Path("tall.txt")
+        rows = Path("../tall.txt")
         rows.write_text("x\n")
         return rows
 

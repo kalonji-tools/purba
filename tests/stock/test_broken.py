@@ -5,7 +5,7 @@ from purba import Checkpoints, Fingerprints, Samples, use
 
 
 def touched() -> int:
-    Path("touched").touch()
+    Path("../touched").touch()
     return 1
 
 

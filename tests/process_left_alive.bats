@@ -5,7 +5,7 @@
 #
 # A process that a case or a load leaves alive, in the modules of
 # tests/process_left_alive. Each test runs a copy of that folder, since a module can
-# write the pids of its processes to the file `pids`. A process that a module leaves
+# write the pids of its processes to the file `../pids`. A process that a module leaves
 # alive lives 19 or 20 seconds when nothing ends it, and 2 in `test_wait_limit.py`. That
 # of `test_cut_name.py`, and the shell of `two_modules/test_first.py`, have no limit.
 # Each run matches the exit code and the whole stdout and stderr, and `N` stands for
@@ -19,15 +19,15 @@
 bats_require_minimum_version 1.5.0
 
 setup() {
-  cp -R "${BATS_TEST_DIRNAME}/process_left_alive/." "${BATS_TEST_TMPDIR:?set by bats}"
-  cd "${BATS_TEST_TMPDIR}" || return
+  cp -R "${BATS_TEST_DIRNAME}/process_left_alive" "${BATS_TEST_TMPDIR:?set by bats}/run"
+  cd "${BATS_TEST_TMPDIR}/run" || return
   export PYTHONPATH=.
 }
 
 # Ends each process that a test left.
 teardown() {
   local file pid
-  for file in pids chain; do
+  for file in ../pids ../chain; do
     [[ -e "${file}" ]] || continue
     while read -r pid; do
       kill -KILL "${pid}" 2>/dev/null || true
@@ -90,8 +90,8 @@ LINES
   [[ -z "${stderr}" ]] || false
   local named
   named=$(sed -nE 's/.*\(pid ([0-9]+): .*/\1/p' <<<"${output}")
-  diff pids - <<<"${named}" || false
-  gone pids 2
+  diff ../pids - <<<"${named}" || false
+  gone ../pids 2
 }
 
 @test "the processes that a case leaves alive share one line" {
@@ -106,7 +106,7 @@ rerun 1 project error: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
-  gone pids 2
+  gone ../pids 2
 }
 
 @test "a process that ends within the wait gives no line" {
@@ -117,7 +117,7 @@ test_ends.py::test_stops passed
 1 case: 1 passed
 LINES
   [[ -z "${stderr}" ]] || false
-  gone pids 1
+  gone ../pids 1
 }
 
 # A thread ends the `sleep 20` some 20 ms after the test ended.
@@ -133,7 +133,7 @@ rerun 1 project error: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
-  gone pids 2
+  gone ../pids 2
 }
 
 @test "a stock that stops its process gives no line" {
@@ -144,7 +144,7 @@ test_stock.py::test_takes passed
 1 case: 1 passed
 LINES
   [[ -z "${stderr}" ]] || false
-  gone pids 1
+  gone ../pids 1
 }
 
 @test "a build that raises still ends the process of an earlier fixture" {
@@ -160,21 +160,21 @@ rerun 1 blocked, 1 project error: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
-  gone pids 1
+  gone ../pids 1
 }
 
 # Each process of the chain is the child of the one before, so purba sees the
 # next one only once the one before ended.
 @test "a process that ignores SIGTERM is ended, and on Linux so is each process below it" {
-  touch chain
+  touch ../chain
   cat >chain.sh <<'SCRIPT'
 trap '' TERM
-echo $$ >>chain
+echo $$ >>../chain
 if [ "$1" -gt 0 ]; then
   sh chain.sh $(($1 - 1)) &
 else
   sleep 20 &
-  echo $! >>chain
+  echo $! >>../chain
 fi
 wait
 SCRIPT
@@ -190,9 +190,9 @@ rerun 1 project error: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
-  gone pids 1 || false
+  gone ../pids 1 || false
   on_linux
-  gone chain 5
+  gone ../chain 5
 }
 
 # Linux keeps the first 15 bytes of the name of a program, which cuts the `é` in half:
@@ -214,7 +214,7 @@ rerun 1 project error: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
-  gone pids 1
+  gone ../pids 1
 }
 
 @test "a double fork of a case is a process that the case left, on Linux" {
@@ -231,7 +231,7 @@ rerun 1 project error: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
-  gone pids 1
+  gone ../pids 1
 }
 
 @test "a test that stops a daemon, and a load that does, sees its pid go away" {
@@ -245,7 +245,7 @@ ${module}.py::test_stops passed
 LINES
     [[ -z "${stderr}" ]] || false
   done
-  gone pids 2
+  gone ../pids 2
 }
 
 @test "a test that stops 4 daemons at once sees each pid go away, on Linux" {
@@ -258,7 +258,7 @@ test_daemons.py::test_stops passed
 1 case: 1 passed
 LINES
   [[ -z "${stderr}" ]] || false
-  gone pids 4
+  gone ../pids 4
 }
 
 # The hard limit is below each pid, so no process can have its pid as its limit.
@@ -275,7 +275,7 @@ ${module}.py::test_stops passed
 LINES
     [[ -z "${stderr}" ]] || false
   done
-  gone pids 3
+  gone ../pids 3
 }
 
 @test "a program that calls purba keeps its child, and adopts no daemon after the run" {
@@ -304,7 +304,7 @@ test_earlier.py::test_leaves_none passed
 2 cases: 2 passed
 LINES
   [[ -z "${stderr}" ]] || false
-  kill "$(<pids)"
+  kill "$(<../pids)"
 }
 
 @test "a process that starts during a case of the next module is no breach of that case" {
@@ -318,7 +318,7 @@ two_modules/test_second.py::test_leaves_none passed
 2 cases: 2 passed
 LINES
   [[ -z "${stderr}" ]] || false
-  last=$(tail -n 1 pids)
+  last=$(tail -n 1 ../pids)
   kill "${last}"
 }
 
@@ -336,7 +336,7 @@ rerun 1 project error: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
-  gone pids 2
+  gone ../pids 2
 }
 
 @test "a wait of a test for any child sees no daemon, in a case and in its replay" {
@@ -363,7 +363,7 @@ rerun 1 project error: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
-  gone pids 1
+  gone ../pids 1
 }
 
 @test "a thread that reads the output of a process does not hold the run" {
@@ -380,7 +380,7 @@ rerun 1 project error: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
-  gone pids 1
+  gone ../pids 1
 }
 
 # purba ends no process that a replay leaves, so only the first one is gone.
@@ -397,8 +397,8 @@ rerun 1 blocked, 1 project error: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
-  head -n 1 pids >first
-  gone first 1
+  head -n 1 ../pids >../first
+  gone ../first 1
 }
 
 # Python gives 0 for a process whose status something else took.
@@ -410,7 +410,7 @@ test_atexit.py::test_ends passed
 1 case: 1 passed
 LINES
   [[ -z "${stderr}" ]] || false
-  diff status - <<<3
+  diff ../status - <<<3
 }
 
 @test "an atexit function still gets the status of a process that purba ended" {
@@ -425,7 +425,7 @@ rerun 1 project error: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
-  diff status - <<<-15
+  diff ../status - <<<-15
 }
 
 # `poll` gives 0 for a process of another process, so each test passes only when
@@ -445,7 +445,7 @@ rerun 2 project errors: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
-  gone pids 3
+  gone ../pids 3
 }
 
 # The `atexit` function of `multiprocessing` waits for the process of the load.
@@ -464,7 +464,7 @@ rerun 1 project error: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
-  gone pids 2
+  gone ../pids 2
 }
 
 @test "a double fork of a load is a process that the load left, on Linux" {
@@ -482,7 +482,7 @@ rerun 1 project error: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
-  gone pids 2
+  gone ../pids 2
 }
 
 @test "the processes of the load and one of the test share one line" {
@@ -499,7 +499,7 @@ rerun 1 project error: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
-  gone pids 5
+  gone ../pids 5
 }
 
 @test "a load that fails leaves no process alive, and prints no line of it" {
@@ -513,7 +513,7 @@ rerun 1 blocked: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
-  gone pids 1
+  gone ../pids 1
 }
 
 # The first load leaves a process, so the test's own process loads the module again.
@@ -530,7 +530,7 @@ rerun 1 blocked, 1 project error: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
-  gone pids 2
+  gone ../pids 2
 }
 
 @test "a case that a changed stock blocks prints no line of the process that its load left" {
@@ -550,7 +550,7 @@ rerun 1 blocked, 2 project errors: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
-  gone pids 3
+  gone ../pids 3
 }
 
 # The warning ends with the place in `subprocess`, which depends on the Python.
@@ -568,6 +568,6 @@ rerun 1 blocked, 1 project error: purba @.purba/failed.q --random-seed 81
 LINES
   [[ -z "${stderr}" ]] || false
   [[ "${output}" =~ pid\ ([0-9]+) ]] || false
-  echo "${BASH_REMATCH[1]}" >pids
-  gone pids 1
+  echo "${BASH_REMATCH[1]}" >../pids
+  gone ../pids 1
 }

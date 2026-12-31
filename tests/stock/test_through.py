@@ -22,13 +22,13 @@ class Over(Checkpoints[Path, int], Fingerprints[Path]):
 
 
 def test_other_module(rows: Path = use(Leaky)) -> None:
-    Path("other").touch()
+    Path("../other").touch()
     got = rows.read_text()
     assert got == ""
 
 
 def test_through_stock(rows: Path = use(Over)) -> None:
-    Path("through").touch()
+    Path("../through").touch()
     got = rows.read_text()
     assert got == ""
 
