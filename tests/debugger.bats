@@ -11,6 +11,7 @@
 
 : "${BATS_TEST_DIRNAME:?set by bats}"
 bats_require_minimum_version 1.5.0
+load terminal.sh
 
 setup() {
   cp -R "${BATS_TEST_DIRNAME}/debugger" "${BATS_TEST_TMPDIR:?set by bats}/run"
@@ -26,6 +27,15 @@ saw_twice() {
   local wanted
   wanted=$(cat)
   diff -u - ../seen <<<"${wanted}"$'\n'"${wanted}"
+}
+
+# Whether `output` is the text on stdin, but for what differs from one Python to the next: the
+# folder of a module, and the line that pdb shows as it stops, with its number.
+stops() {
+  local screen
+  screen=$(sed -E -e 's#^> .*/([a-z_]+\.py)\([0-9]+\)(.*)\(\)$#> \1 \2#' -e '/^-> /d' \
+    <<<"${output}")
+  diff -u - <(printf '%s\n' "${screen}")
 }
 
 # Whether two tests print the same with no debugger, and with one whose os.fork ends with
@@ -67,6 +77,11 @@ PY
 @test "a debugger sees the test, its stock and its atexit function, and nothing of purba" {
   run -0 --separate-stderr purba 'test_seen.py::test_holds'
 
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_seen.py::test_holds::holds_traced passed
+test_seen.py::test_holds::holds_monitored passed
+2 cases: 2 passed
+LINES
   [[ -z "${stderr}" ]] || false
   saw_twice <<'SEEN'
 test_seen.py test_holds in the case
@@ -87,6 +102,11 @@ SEEN
 @test "a debugger sees nothing of a raises, but the text that match= reads" {
   run -0 --separate-stderr purba 'test_seen.py::test_raises'
 
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_seen.py::test_raises::raises_traced passed
+test_seen.py::test_raises::raises_monitored passed
+2 cases: 2 passed
+LINES
   [[ -z "${stderr}" ]] || false
   saw_twice <<'SEEN'
 test_seen.py test_raises in the case
@@ -101,6 +121,11 @@ SEEN
 @test "a debugger sees nothing of a warns, but the text that match= reads" {
   run -0 --separate-stderr purba 'test_seen.py::test_warns'
 
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_seen.py::test_warns::warns_traced passed
+test_seen.py::test_warns::warns_monitored passed
+2 cases: 2 passed
+LINES
   [[ -z "${stderr}" ]] || false
   saw_twice <<'SEEN'
 test_seen.py test_warns in the case
@@ -115,6 +140,15 @@ SEEN
 @test "a debugger sees nothing of purba after a test that raises" {
   run -4 --separate-stderr purba 'test_seen.py::test_raised'
 
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_seen.py::test_raised::raised_traced raised: Lost: no book
+    raised in drop() at test_seen.py:41
+test_seen.py::test_raised::raised_monitored raised: Lost: no book
+    raised in drop() at test_seen.py:41
+2 cases: 2 raised
+rerun 2 raised: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
   [[ -z "${stderr}" ]] || false
   saw_twice <<'SEEN'
 test_seen.py test_raised in the case
@@ -126,6 +160,19 @@ SEEN
 @test "a debugger sees the repr that a failed expectation shows, and nothing of purba" {
   run -1 --separate-stderr purba 'test_seen.py::test_fails'
 
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_seen.py::test_fails::fails_traced failed
+    assert shelf == 4
+      expected  4
+      reading   Shelf
+test_seen.py::test_fails::fails_monitored failed
+    assert shelf == 4
+      expected  4
+      reading   Shelf
+2 cases: 2 failed
+rerun 2 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
   [[ -z "${stderr}" ]] || false
   saw_twice <<'SEEN'
 test_seen.py test_fails in the case
@@ -249,7 +296,7 @@ own_line() {
 
 @test "n of pdb goes from line to line of the test, across an expectation" {
   unset PYTHONBREAKPOINT
-  run -0 --separate-stderr purba test_pdb.py <<<$'n\nn\nn\nc'
+  run -0 typing 'n n n c' purba test_pdb.py
 
   local stops
   stops=$(grep -oE '[^/ ]+\([0-9]+\)[a-z_]+\(\)' <<<"${output}")
@@ -268,7 +315,7 @@ STOPS
 
 @test "a Pdb of the test's own stops at the line of its call" {
   unset PYTHONBREAKPOINT
-  run -0 --separate-stderr purba test_own_pdb.py <<<'c'
+  run -0 typing 'c' purba test_own_pdb.py
 
   local line=7
   if own_line; then line=6; fi
@@ -277,7 +324,7 @@ STOPS
 
 @test "a Pdb stops at the line of its call where other tools leave two tool ids free" {
   unset PYTHONBREAKPOINT
-  run -0 --separate-stderr purba test_two_free.py <<<'c'
+  run -0 typing 'c' purba test_two_free.py
 
   local line=11
   if own_line; then line=10; fi
@@ -311,7 +358,7 @@ STOPS
 }
 
 @test "breakpoint() in a later expectation stops once, though the test clears PYTHONBREAKPOINT" {
-  run -0 --separate-stderr purba test_clears.py <<<$'c\nc'
+  run -0 typing 'c c' purba test_clears.py
 
   local stops
   stops=$(grep -cF 'test_clears.py(' <<<"${output}")
@@ -347,6 +394,7 @@ follow() {
   follow
   run -0 --separate-stderr purba test_alone.py
 
+  [[ "${output}" == $'test_alone.py::test_alone passed\n1 case: 1 passed' ]] || false
   [[ -z "${stderr}" ]] || false
   diff -u - ../seen <<'SEEN'
 follows the zygote
@@ -359,6 +407,7 @@ SEEN
   follow
   run -0 --separate-stderr purba test_replay.py
 
+  [[ "${output}" == $'test_replay.py::test_replay passed\n1 case: 1 passed' ]] || false
   [[ -z "${stderr}" ]] || false
   diff -u - ../seen <<'SEEN'
 follows the zygote
@@ -512,7 +561,12 @@ LINES
   follow
   run -0 --separate-stderr purba test_prints.py
 
-  [[ "${output}" == $'loaded\ntest_prints.py::test_prints passed\n1 case: 1 passed' ]] || false
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+loaded
+made.py:1: SyntaxWarning: "is" with 'int' literal. Did you mean "=="?
+test_prints.py::test_prints passed
+1 case: 1 passed
+LINES
 }
 
 @test "a test records its DeprecationWarning, though a debugger replaces os.fork" {
@@ -588,4 +642,305 @@ stopped elsewhere
 follows the zygote
 follows the case
 SEEN
+}
+
+@test "breakpoint() shows in the terminal what the case wrote, and the next case is held again" {
+  unset PYTHONBREAKPOINT
+  run -1 typing 'c' purba test_stops.py
+
+  stops <<'LINES'
+test_stops.py::test_quiet passed
+before the stop
+> test_stops.py test_stops
+(Pdb) c
+after the stop
+test_stops.py::test_stops passed
+test_stops.py::test_after failed
+    assert got == 2
+      expected  2
+      reading   1
+    wrote:
+      held again
+3 cases: 2 passed, 1 failed
+rerun 1 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+}
+
+@test "pdb.set_trace() stops once at each call of the test, though purba reads each again" {
+  run -0 typing 'c c c c c c' purba test_set_trace.py
+
+  stops <<'LINES'
+> test_set_trace.py count
+(Pdb) c
+test_set_trace.py::test_in_the_act passed
+> test_set_trace.py count
+(Pdb) c
+> test_set_trace.py count
+(Pdb) c
+test_set_trace.py::test_in_later_expectations passed
+2 cases: 2 passed
+LINES
+}
+
+@test "a load that stops shows its text in the terminal, and each case is held again" {
+  unset PYTHONBREAKPOINT
+  run -1 typing 'c c' purba test_load_stops.py
+
+  stops <<'LINES'
+before the stop
+> test_load_stops.py <module>
+(Pdb) c
+after the stop
+test_load_stops.py::test_one failed
+    assert got == 2
+      expected  2
+      reading   1
+    wrote:
+      held
+before its own stop
+> test_load_stops.py test_two
+(Pdb) c
+test_load_stops.py::test_two passed
+2 cases: 1 passed, 1 failed
+rerun 1 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+}
+
+@test "a hook of the tester's own gets the terminal" {
+  PYTHONBREAKPOINT=debugger.ask run -0 typing 'Ada' purba test_own_hook.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+before the hook
+name? Ada
+the hook heard Ada
+test_own_hook.py::test_own_hook passed
+1 case: 1 passed
+LINES
+}
+
+@test "PYTHONBREAKPOINT=0 and doctest stop nowhere, so the text of the case stays hidden" {
+  PYTHONBREAKPOINT=0 run -0 typing '' purba test_stops.py::test_stops
+
+  [[ "${output}" == $'test_stops.py::test_stops passed\n1 case: 1 passed' ]] || false
+
+  run -0 typing '' purba test_doctest.py
+
+  [[ "${output}" == $'test_doctest.py::test_doctest passed\n1 case: 1 passed' ]] || false
+}
+
+@test "a case that stops writes to the terminal, where purba's own stdout is a file" {
+  unset PYTHONBREAKPOINT
+  run -0 typing 'c' sh -c 'purba test_stops.py::test_stops >../out.txt'
+
+  stops <<'LINES' || false
+before the stop
+> test_stops.py test_stops
+(Pdb) c
+after the stop
+LINES
+  diff -u - ../out.txt <<'LINES'
+test_stops.py::test_stops passed
+1 case: 1 passed
+LINES
+}
+
+@test "a stop leaves the act to run once, whatever the expectations after it" {
+  unset PYTHONBREAKPOINT
+  run -0 typing 'c' purba test_counts_acts.py
+
+  stops <<'LINES' || false
+> test_counts_acts.py act
+(Pdb) c
+test_counts_acts.py::test_acts passed
+1 case: 1 passed
+LINES
+  diff -u - ../acts <<<'act'
+}
+
+@test "a stop empties no file of the case's own" {
+  unset PYTHONBREAKPOINT
+  printf 'before the run\n' >../app.log
+  run -0 typing 'c' purba test_own_stdout.py
+
+  stops <<'LINES' || false
+> test_own_stdout.py test_stops
+(Pdb) c
+test_own_stdout.py::test_stops passed
+1 case: 1 passed
+LINES
+  diff -u - ../app.log <<<$'before the run\nto the log'
+}
+
+@test "a stop keeps no pipe open that the case writes its stdout or its stderr to" {
+  unset PYTHONBREAKPOINT
+  run -0 typing 'c c' purba test_captures.py
+
+  stops <<'LINES'
+> test_captures.py written
+(Pdb) c
+test_captures.py::test_reads_what_it_wrote::stdout passed
+> test_captures.py written
+(Pdb) c
+test_captures.py::test_reads_what_it_wrote::stderr passed
+2 cases: 2 passed
+LINES
+}
+
+@test "a second stop shows its prompt, though the case put its stdout back after the first" {
+  unset PYTHONBREAKPOINT
+  run -0 typing 'c c' purba test_stops_again.py
+
+  stops <<'LINES'
+> test_stops_again.py act
+(Pdb) c
+between the stops
+> test_stops_again.py test_stops_again
+(Pdb) c
+test_stops_again.py::test_stops_again passed
+1 case: 1 passed
+LINES
+}
+
+@test "a load that puts its stdout back after a stop stops once" {
+  unset PYTHONBREAKPOINT
+  run -1 typing 'c' purba test_load_puts_back.py
+
+  stops <<'LINES'
+> test_load_puts_back.py <module>
+(Pdb) c
+test_load_puts_back.py::test_fails failed
+    assert got == 2
+      expected  2
+      reading   1
+    wrote:
+      of the test
+1 case: 1 failed
+rerun 1 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+}
+
+@test "under a pdb that starts before purba, a case stops at a breakpoint, and no text is held" {
+  local purba
+  purba=$(command -v purba)
+
+  # `pdb` looks for the file of a breakpoint on `sys.path`.
+  run -0 typing 'c q' env PYTHONPATH=. "${purba%/*}/python" -m pdb \
+    -c 'break test_outer.py:4' -c continue "${purba}" test_outer.py
+
+  output=$(sed -e '/^Breakpoint 1 at /d' -e '/^The program exited /,$d' <<<"${output}")
+  stops <<'LINES'
+of the test
+> test_outer.py test_stops
+(Pdb) c
+test_outer.py::test_stops passed
+of the next test
+test_outer.py::test_goes_on passed
+2 cases: 2 passed
+LINES
+}
+
+@test "a run of purba in a test under a debugger empties no text of that test" {
+  run -0 --separate-stderr purba --passed-output test_runs_purba.py
+
+  [[ "${output}" == *$'    wrote:\n      before the run\n'* ]]
+}
+
+@test "with no terminal, breakpoint() reads an empty stdin, and the text shows what pdb said" {
+  unset PYTHONBREAKPOINT
+  run -4 --separate-stderr purba test_stops.py::test_stops <<<'c'
+
+  # CPython 3.14 asks whether to quit, and then ends the process by SystemExit.
+  [[ "${lines[0]}" == 'test_stops.py::test_stops raised: '* ]] || false
+  diff -u - <(printf '%s\n' "${lines[@]:1:2}") <<<$'    wrote:\n      before the stop' || false
+  grep -Fxq '      (Pdb) ' <<<"${output}" || false
+  [[ -z "${stderr}" ]]
+}
+
+@test "what the terminal showed prints once, also where its case or its load fails" {
+  unset PYTHONBREAKPOINT
+  run -1 typing 'c' purba test_stops_and_fails.py
+
+  stops <<'LINES' || false
+before the stop
+> test_stops_and_fails.py test_fails
+(Pdb) c
+after the stop
+test_stops_and_fails.py::test_fails failed
+    assert got == 2
+      expected  2
+      reading   1
+test_stops_and_fails.py::test_after failed
+    assert got == 2
+      expected  2
+      reading   1
+    wrote:
+      held again
+2 cases: 2 failed
+rerun 2 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+
+  run -1 typing 'c' purba --passed-output test_stops.py
+
+  stops <<'LINES' || false
+test_stops.py::test_quiet passed
+    wrote:
+      HIDDEN of a pass
+before the stop
+> test_stops.py test_stops
+(Pdb) c
+after the stop
+test_stops.py::test_stops passed
+test_stops.py::test_after failed
+    assert got == 2
+      expected  2
+      reading   1
+    wrote:
+      held again
+3 cases: 2 passed, 1 failed
+rerun 1 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+
+  run -4 typing 'c' purba test_load_stops_and_fails.py
+
+  stops <<'LINES'
+before the stop
+> test_load_stops_and_fails.py <module>
+(Pdb) c
+after the stop
+test_load_stops_and_fails.py project error: RuntimeError: no database
+test_load_stops_and_fails.py::test_one blocked: test_load_stops_and_fails.py did not load
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+}
+
+@test "a second interrupt after a stop prints nothing that the terminal showed" {
+  unset PYTHONBREAKPOINT
+  # `typing` gives 256 less the number of SIGTERM.
+  run -241 typing 'c' purba test_struck_after_a_stop.py
+
+  stops <<'LINES'
+before the stop
+> test_struck_after_a_stop.py test_one
+(Pdb) c
+purba: interrupt: SIGTERM; a second interrupt exits at once
+closing
+LINES
+}
+
+@test "pdb.set_trace() stops once, though a replay runs the test for each later expectation" {
+  run -0 typing 'c c c' purba test_set_trace_replays.py
+
+  stops <<'LINES'
+> test_set_trace_replays.py count
+(Pdb) c
+test_set_trace_replays.py::test_replays passed
+1 case: 1 passed
+LINES
 }

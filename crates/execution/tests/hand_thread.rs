@@ -28,6 +28,9 @@ fn hand_hands_on_a_threads_error_after_the_load_or_the_test_that_took_it() {
     let mut seen = Vec::new();
     let flow: ControlFlow<()> = hand_common::hand(vec![module], |handed| {
         seen.push(match handed {
+            Handed::Wrote(_) | Handed::LoadWrote { .. } => {
+                return std::ops::ControlFlow::Continue(());
+            }
             Handed::Test(test, result, _) => Seen::Test(
                 test.0,
                 result

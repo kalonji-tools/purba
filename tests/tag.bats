@@ -188,17 +188,20 @@ LINES
   [[ -z "${stderr}" ]]
 }
 
-@test "a table in the user's file changes nothing" {
+@test "a tag in the user's file is a project error, which names pyproject.toml" {
   tags 'network = "reaches the network"'
   mkdir -p "${XDG_CONFIG_HOME}/purba"
   printf '%s\n' '[tags]' 'slow = "takes over a second"' >"${XDG_CONFIG_HOME}/purba/purba.toml"
   track
 
-  run -3 --separate-stderr purba 'tag(slow)'
+  run -4 --separate-stderr purba 'tag(slow)'
 
-  local refused='purba: invocation error: [tool.purba.tags] holds no tag "slow"'
-  [[ "${stderr}" == "${refused}" ]] || false
-  [[ -z "${output}" ]]
+  local refused='tags can change an outcome, so this file may not set it'
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+~/.config/purba/purba.toml project error: ${refused}: move it to [tool.purba] of pyproject.toml
+0 cases; 1 project error
+LINES
+  [[ -z "${stderr}" ]]
 }
 
 @test "a tag in an alias names its error only when the query calls the alias" {

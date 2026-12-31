@@ -8,6 +8,7 @@
 
 : "${BATS_TEST_DIRNAME:?set by bats}"
 bats_require_minimum_version 1.5.0
+load held_output.sh
 
 # A test that builds its module in its own folder runs it from that folder, the root.
 setup() {
@@ -66,9 +67,10 @@ LINES
 
 # Python buffers what a module prints to a pipe, and each process that forks
 # from the zygote would write that buffer again.
+# The text of a load that passes shows where CPython itself wrote in it.
 @test "a line that a module prints as it loads prints once" {
   cd "${BATS_TEST_TMPDIR:?set by bats}/run"
-  printf '%s\n' 'print("loaded")' \
+  printf '%s\n' 'print("loaded")' 'compile("1 is 1", "made.py", "eval")' \
     'def test_one():' '    assert 1 == 1' \
     'def test_two():' '    assert 1 == 1' >test_loud.py
 
@@ -76,6 +78,7 @@ LINES
 
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 loaded
+made.py:1: SyntaxWarning: "is" with 'int' literal. Did you mean "=="?
 test_loud.py::test_one passed
 test_loud.py::test_two passed
 2 cases: 2 passed
@@ -601,9 +604,12 @@ LINES
   run -4 --separate-stderr purba test_first.py
 
   local raised="RuntimeError: can't register atexit after shutdown"
-  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+  screen_is <<LINES || false
 test_first.py::test_one passed
 test_first.py::test_one project error: thread late raised ${raised}
+    wrote:
+      Exception in thread late:
+      ${raised}
 1 case: 1 passed; 1 project error
 rerun 1 project error: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
@@ -622,9 +628,12 @@ LINES
 
   run -4 --separate-stderr purba test_late.py
 
-  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+  screen_is <<'LINES'
 test_late.py::test_one passed
 test_late.py::test_one project error: thread last raised ValueError: late
+    wrote:
+      Exception in thread last:
+      ValueError: late
 1 case: 1 passed; 1 project error
 rerun 1 project error: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
@@ -666,9 +675,12 @@ LINES
 
   run -4 --separate-stderr purba test_late.py
 
-  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+  screen_is <<'LINES'
 test_late.py::test_one passed
 test_late.py::test_one project error: thread late raised ValueError: late
+    wrote:
+      Exception in thread late:
+      ValueError: late
 1 case: 1 passed; 1 project error
 rerun 1 project error: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
@@ -688,9 +700,12 @@ LINES
 
   run -4 --separate-stderr env PYTHONPATH="${PWD}" purba test_early.py
 
-  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+  screen_is <<'LINES'
 test_early.py::test_one passed
 test_early.py::test_one project error: thread early raised ValueError: early
+    wrote:
+      Exception in thread early:
+      ValueError: early
 1 case: 1 passed; 1 project error
 rerun 1 project error: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
@@ -708,9 +723,12 @@ LINES
 
   run -4 --separate-stderr purba test_ends.py
 
-  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+  screen_is <<'LINES'
 test_ends.py::test_one passed
 test_ends.py::test_one project error: thread late raised ValueError: late
+    wrote:
+      Exception in thread late:
+      ValueError: late
 1 case: 1 passed; 1 project error
 rerun 1 project error: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
@@ -728,10 +746,13 @@ LINES
 
   run -4 --separate-stderr purba test_stopped.py
 
-  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+  screen_is <<'LINES'
 test_stopped.py::test_one project error: lend raised ValueError: closed
     raised in lend() at test_stopped.py:9
 test_stopped.py::test_one project error: thread late raised ValueError: late
+    wrote:
+      Exception in thread late:
+      ValueError: late
 1 case: 1 blocked; 2 project errors
 rerun 1 blocked, 1 project error: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
@@ -752,9 +773,12 @@ LINES
 
   run -4 --separate-stderr purba test_second_load.py
 
-  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+  screen_is <<'LINES'
 test_second_load.py::test_one project error: ValueError: closed
 test_second_load.py project error: thread late raised ValueError: late
+    wrote:
+      Exception in thread late:
+      ValueError: late
 1 case: 1 blocked; 2 project errors
 rerun 1 blocked, 1 project error: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
@@ -786,7 +810,8 @@ LINES
 
   run -0 --separate-stderr purba test_loads.py
 
-  [[ "${output}" == *$'\n2 cases: 2 passed' ]] || false
+  local passed=$'test_loads.py::test_one passed\ntest_loads.py::test_two passed'
+  [[ "${output}" == "${passed}"$'\n2 cases: 2 passed' ]] || false
   [[ -z "${stderr}" ]]
 }
 
@@ -801,9 +826,12 @@ LINES
 
   run -4 --separate-stderr purba test_daemon.py
 
-  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+  screen_is <<'LINES'
 test_daemon.py::test_one passed
 test_daemon.py::test_one project error: thread late raised ValueError: late
+    wrote:
+      Exception in thread late:
+      ValueError: late
 1 case: 1 passed; 1 project error
 rerun 1 project error: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
@@ -856,9 +884,12 @@ LINES
 
   run -4 --separate-stderr purba test_two.py
 
-  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+  screen_is <<'LINES'
 test_two.py::test_one passed
 test_two.py::test_one project error: thread late raised ValueError: late
+    wrote:
+      Exception in thread late:
+      ValueError: late
 1 case: 1 passed; 1 project error
 rerun 1 project error: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run

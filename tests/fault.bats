@@ -6,6 +6,16 @@
 : "${BATS_TEST_DIRNAME:?set by bats}"
 bats_require_minimum_version 1.5.0
 load internal_error.sh
+load held_output.sh
+
+# The lines of a panic of purba's assert hook, and those of a PanicException that PyO3 finds
+# as Python returns to it.
+panicked="      thread … panicked at crates/assertion/src/lib.rs
+      PURBA_FAULT=assert
+      note: run with \`RUST_BACKTRACE=1\` environment variable to display a backtrace"
+resumed='      --- PyO3 is resuming a panic after fetching a PanicException from Python. ---
+      Python stack trace below:
+      pyo3_runtime.PanicException'
 
 @test "the fault wheel panics in the assert hook when PURBA_FAULT is assert" {
   cd "${BATS_TEST_DIRNAME}/fault"
@@ -13,18 +23,18 @@ load internal_error.sh
   local fault_purba="${FAULT_PURBA:?set by mise run test:wheel and the wheel job}"
   run -125 --separate-stderr env PURBA_FAULT=assert "${fault_purba}" test_pass.py
 
-  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+  screen_is <<LINES
 test_pass.py::test_one internal error: assertion: PURBA_FAULT=assert
+    wrote:
+${panicked}
+${resumed}: PURBA_FAULT=assert
 1 case: 1 blocked; 1 internal error
 rerun 1 blocked: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  grep -Fq -- 'panicked at crates/assertion/src/lib.rs:' <<<"${stderr}"
-  grep -Fxq -- 'PURBA_FAULT=assert' <<<"${stderr}"
-  local expected last
+  local expected
   expected=$(report_lines "${fault_purba}")
-  last=$(tail -n 2 <<<"${stderr}")
-  diff -u <(printf '%s\n' "${expected}") <(printf '%s\n' "${last}")
+  diff -u <(printf '%s\n' "${expected}") <(printf '%s\n' "${stderr}")
 }
 
 @test "an internal error keeps 125 and asks for a report when purba cannot write .purba/failed.q" {
@@ -38,8 +48,11 @@ LINES
   local fault_purba="${FAULT_PURBA:?set by mise run test:wheel and the wheel job}"
   run -125 --separate-stderr env PURBA_FAULT=assert "${fault_purba}" test_pass.py
 
-  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+  screen_is <<LINES
 test_pass.py::test_one internal error: assertion: PURBA_FAULT=assert
+    wrote:
+${panicked}
+${resumed}: PURBA_FAULT=assert
 rerun: purba test_pass.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
@@ -107,16 +120,17 @@ LINES
   local fault_purba="${FAULT_PURBA:?set by mise run test:wheel and the wheel job}"
   run -125 --separate-stderr env -u PURBA_FAULT "${fault_purba}" test_panic_exception.py
 
-  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+  screen_is <<LINES
 test_panic_exception.py::test_raises_it internal error: execution: raised by the test
+    wrote:
+${resumed}: raised by the test
 1 case: 1 blocked; 1 internal error
 rerun 1 blocked: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  local expected last
+  local expected
   expected=$(report_lines "${fault_purba}")
-  last=$(tail -n 2 <<<"${stderr}")
-  diff -u <(printf '%s\n' "${expected}") <(printf '%s\n' "${last}")
+  diff -u <(printf '%s\n' "${expected}") <(printf '%s\n' "${stderr}")
 }
 
 @test "a test that catches the panic still gets its internal error, and the next test its own" {
@@ -125,17 +139,20 @@ LINES
   local fault_purba="${FAULT_PURBA:?set by mise run test:wheel and the wheel job}"
   run -125 --separate-stderr env PURBA_FAULT=assert "${fault_purba}" test_stale_note.py
 
-  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+  screen_is <<LINES
 test_stale_note.py::test_catches internal error: assertion: PURBA_FAULT=assert
+    wrote:
+${panicked}
 test_stale_note.py::test_raises internal error: execution: raised by the second test
+    wrote:
+${resumed}: raised by the second test
 2 cases: 2 blocked; 2 internal errors
 rerun 2 blocked: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  local expected last
+  local expected
   expected=$(report_lines "${fault_purba}")
-  last=$(tail -n 2 <<<"${stderr}")
-  diff -u <(printf '%s\n' "${expected}") <(printf '%s\n' "${last}")
+  diff -u <(printf '%s\n' "${expected}") <(printf '%s\n' "${stderr}")
 }
 
 @test "a module that catches the panic while it loads gets its internal error, and no test runs" {
@@ -144,18 +161,19 @@ LINES
   local fault_purba="${FAULT_PURBA:?set by mise run test:wheel and the wheel job}"
   run -125 --separate-stderr env -u PURBA_FAULT "${fault_purba}" test_load_catches_panic.py
 
-  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+  screen_is <<LINES
 test_load_catches_panic.py internal error: assertion: PURBA_FAULT=assert
+    wrote:
+${panicked}
 test_load_catches_panic.py::test_one blocked: test_load_catches_panic.py did not load
 test_load_catches_panic.py::test_two blocked: test_load_catches_panic.py did not load
 2 cases: 2 blocked; 1 internal error
 rerun 2 blocked: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  local expected last
+  local expected
   expected=$(report_lines "${fault_purba}")
-  last=$(tail -n 2 <<<"${stderr}")
-  diff -u <(printf '%s\n' "${expected}") <(printf '%s\n' "${last}")
+  diff -u <(printf '%s\n' "${expected}") <(printf '%s\n' "${stderr}")
 }
 
 @test "a fixture that catches the panic and then raises still gives the test its internal error" {
@@ -168,8 +186,10 @@ LINES
   local fault_purba="${FAULT_PURBA:?set by mise run test:wheel and the wheel job}"
   run -125 --separate-stderr env PURBA_FAULT=assert "${fault_purba}" test_build_panics.py
 
-  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+  screen_is <<LINES
 test_build_panics.py::test_one internal error: assertion: PURBA_FAULT=assert
+    wrote:
+${panicked}
 1 case: 1 blocked; 1 internal error
 rerun 1 blocked: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
@@ -186,8 +206,10 @@ LINES
   local fault_purba="${FAULT_PURBA:?set by mise run test:wheel and the wheel job}"
   run -125 --separate-stderr env -u PURBA_FAULT "${fault_purba}" test_load_panics.py
 
-  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+  screen_is <<LINES
 test_load_panics.py internal error: assertion: PURBA_FAULT=assert
+    wrote:
+${panicked}
 test_load_panics.py::test_one blocked: test_load_panics.py did not load
 1 case: 1 blocked; 1 internal error
 rerun 1 blocked: purba @.purba/failed.q --random-seed 81
@@ -309,16 +331,18 @@ LINES
   run -125 --separate-stderr \
     env PYTHONPATH="${site}" PURBA_FAULT=assert "${fault_purba}" test_pass.py
 
-  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+  screen_is <<LINES
 test_pass.py::test_one internal error: assertion: PURBA_FAULT=assert
+    wrote:
+${panicked}
+${resumed}: PURBA_FAULT=assert
 1 case: 1 blocked; 1 internal error
 rerun 1 blocked: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  local expected last
+  local expected
   expected=$(report_lines "${fault_purba}")
-  last=$(tail -n 2 <<<"${stderr}")
-  diff -u <(printf '%s\n' "${expected}") <(printf '%s\n' "${last}")
+  diff -u <(printf '%s\n' "${expected}") <(printf '%s\n' "${stderr}")
 }
 
 @test "the report of an internal error ignores a test that changed sys.abiflags" {
@@ -328,16 +352,18 @@ LINES
   run -125 --separate-stderr env PURBA_FAULT=assert "${fault_purba}" test_changes_abiflags.py
 
   local argument='and a stand-in enters a test as an argument'
-  diff -u - <(printf '%s\n' "${output}") <<LINES
+  screen_is <<LINES
 test_changes_abiflags.py::test_one internal error: assertion: PURBA_FAULT=assert
     ⚠ suppressed [patched-name] line 6 patches sys.abiflags, ${argument}
       reason: the report must ignore a sys.abiflags that a test changed
+    wrote:
+${panicked}
+${resumed}: PURBA_FAULT=assert
 1 case: 1 blocked; 1 internal error; 1 suppressed
 rerun 1 blocked: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  local expected last
+  local expected
   expected=$(report_lines "${fault_purba}")
-  last=$(tail -n 2 <<<"${stderr}")
-  diff -u <(printf '%s\n' "${expected}") <(printf '%s\n' "${last}")
+  diff -u <(printf '%s\n' "${expected}") <(printf '%s\n' "${stderr}")
 }

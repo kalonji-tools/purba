@@ -10,6 +10,7 @@
 
 : "${BATS_TEST_DIRNAME:?set by bats}"
 bats_require_minimum_version 1.5.0
+load held_output.sh
 
 @test "an expectation whose raise a with swallowed fails its case, and shows that raise" {
   cd "${BATS_TEST_DIRNAME}/swallowed_expectation"
@@ -272,7 +273,11 @@ LINES
 
   run -0 --separate-stderr purba test_tuple.py
 
-  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+  local folder
+  folder=$(pwd -P)
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+${folder}/test_tuple.py:6: SyntaxWarning: assertion is always true, perhaps remove parentheses?
+  assert (lend(), 1)
 test_tuple.py::test_tuple passed
 1 case: 1 passed
 LINES
@@ -284,7 +289,12 @@ LINES
   run -4 --separate-stderr purba test_open.py
 
   local refused='test_open.py::test_open project error: [unexpected-warning]'
-  [[ "${output}" == "${refused} "*'ResourceWarning: unclosed file'* ]] || false
+  [[ "${lines[0]}" == "${refused} "*'ResourceWarning: unclosed file'* ]] || false
+  diff -u - <(printf '%s\n' "${lines[@]:1}") <<'LINES' || false
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
   [[ -z "${stderr}" ]]
 }
 
@@ -305,17 +315,20 @@ LINES
 
   run -1 --separate-stderr purba test_loud.py
 
-  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+  screen_is <<'LINES'
 test_loud.py::test_loud failed
     assert lend() == "Dune"
       raised Loud: closed
       raised in lend() at test_loud.py:12
       the with at line 16 swallowed it
+    wrote:
+      test_loud.py:7: UserWarning: the text of Loud ran
+      test_loud.py:7: UserWarning: the text of Loud ran
 1 case: 1 failed
 rerun 1 failed: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  [[ "${stderr}" == *'UserWarning: the text of Loud ran'* ]]
+  [[ -z "${stderr}" ]]
 }
 
 @test "a with that swallowed the raise of a cleanup refuses nothing when each line ran" {

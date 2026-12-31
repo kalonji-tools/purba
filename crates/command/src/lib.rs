@@ -10,9 +10,11 @@ use std::io::{self, Write};
 use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
 
-use purba_config::{CommandLine, FromRoot, Level, Resolved, Seconds, Walk};
+use purba_config::{CommandLine, FromRoot, Level, MachineFile, Resolved, Seconds, Walk};
 use purba_execution::{Handed, Module, RANDOM_SEED, TIMEOUT, Test};
-use purba_reporting::Rerun;
+use purba_reporting::{
+    PASSED_OUTPUT, PASSED_OUTPUT_OF_THE_MACHINE, PASSED_OUTPUT_OF_THE_PROJECT, Rerun,
+};
 use purba_selection::{Query, Reached, Selected, Stop, TestId, Unnamed, Unparsed};
 
 /// Each module of a run, beside the tests that execution runs in it.
@@ -84,9 +86,10 @@ impl fmt::Display for Error {
         match self {
             Self::Usage => write!(
                 formatter,
-                "usage: purba [{} <number>] [{} <number>s] [<query>]",
+                "usage: purba [{} <number>] [{} <number>s] [{}] [<query>]",
                 RANDOM_SEED.name(),
-                TIMEOUT.name()
+                TIMEOUT.name(),
+                PASSED_OUTPUT.name()
             ),
             Self::Replaced { holds, given } => write!(
                 formatter,
@@ -285,17 +288,17 @@ pub fn run_with(
         implicit,
         seed: given,
         limit,
+        passed_output,
         ..
     } = asked;
     let seed = given.or(drawn).unwrap_or_else(draw);
-    let out = out.map_err(Error::Write)?;
-    let mut report = purba_reporting::Report::new(out);
+    let mut report = purba_reporting::Report::new(out.map_err(Error::Write)?);
     // An implicit root has no project's file, so its table of dials is empty
     // and no dial refuses it. Its notice prints once selection ends.
     let mut notice = None;
     let (root, (file, settings)) = match purba_config::walk(folder) {
         Walk::Found { file, settings } => (file.folder, (file.path, settings)),
-        Walk::Unread { file, words } => return refused(&file, vec![words], report),
+        Walk::Unread { file, words } => return refused(vec![(file, vec![words])], report),
         Walk::Missing {
             project,
             git,
@@ -313,11 +316,12 @@ pub fn run_with(
             (step.into_folder(), Default::default())
         }
     };
-    let (dials, pythonpath, of_the_project) = match dials(&root, settings) {
-        Ok(dials) => dials,
-        Err(errors) => return refused(&file, errors, report),
-    };
-    let limit = limit.value.unwrap_or(of_the_project);
+    let (dials, pythonpath, of_the_project, passed_below) =
+        match settled(&root, &file, settings, variables) {
+            Ok(settled) => settled,
+            Err(errors) => return refused(errors, report),
+        };
+    report.show_hidden(passed_output.value.or(passed_below).unwrap_or(false));
     let reruns = query.as_ref().is_some_and(|query| {
         purba_selection::files_read(query, &dials)
             .iter()
@@ -333,7 +337,7 @@ pub fn run_with(
         Ok(reached) => reached,
         Err(Stop::Query(why)) => return Err(Error::Query(why)),
         Err(Stop::Unnamed(why)) => return Err(Error::Unnamed(why)),
-        Err(Stop::Platform(errors)) => return refused(&file, errors, report),
+        Err(Stop::Platform(errors)) => return refused(vec![(file, errors)], report),
     };
     let modules = before_the_run(
         &root,
@@ -346,7 +350,7 @@ pub fn run_with(
         &root,
         folder,
         pythonpath,
-        (seed, limit),
+        (seed, limit.value.unwrap_or(of_the_project)),
         modules,
         &mut reached,
         &mut report,
@@ -539,7 +543,7 @@ fn before_the_run(
         match rewritten {
             Found::Modules(found) => modules.extend(found),
             Found::NotRewritten(error, tests) => {
-                report.stopped(&shown, &error, &[], &tests)?;
+                report.stopped(&shown, &error, &[], None::<io::Empty>, &tests)?;
             }
         }
     }
@@ -584,8 +588,9 @@ fn hand(
                 path,
                 error,
                 threads,
+                wrote,
                 tests,
-            } => report.stopped(&path.display(), &error, &threads, &tests),
+            } => report.stopped(&path.display(), &error, &threads, wrote, &tests),
             Handed::Ended {
                 path,
                 error,
@@ -597,6 +602,18 @@ fn hand(
             }
             Handed::TestLine(test, error) => report.error_beside(&test, &test, &error),
             Handed::Blocked(test, words) => report.blocked(&test, words),
+            Handed::Wrote(wrote) => {
+                let by_cpython = wrote.by_cpython;
+                report.wrote(wrote, by_cpython)
+            }
+            Handed::LoadWrote {
+                wrote,
+                lined,
+                interrupted,
+            } => {
+                let shows = wrote.by_cpython || interrupted;
+                report.load_wrote(wrote, lined, shows)
+            }
             Handed::Unreached(_) => {
                 report.unreached();
                 Ok(())
@@ -631,19 +648,24 @@ struct Given {
     seed: Option<u32>,
     /// The time limit that the tester gives.
     limit: Resolved<Option<Seconds>>,
+    /// The value of `passed-output`, where the command line or the environment sets it.
+    passed_output: Resolved<Option<bool>>,
 }
 
 impl Given {
     /// What the command that repeats an interrupted run repeats beside the seed: the query
-    /// and the flag of the time limit, as a shell reads them.
+    /// and each other flag that the tester typed, as a shell reads them.
     fn repeated(&self) -> String {
-        let flag = self
+        let query = self.typed.as_deref().map(quoted);
+        let limit = self
             .limit
             .value
             .filter(|_| self.limit.level == Level::CommandLine)
             .map(|limit| format!("{} {}s", TIMEOUT.name(), limit.get()));
-        let query = self.typed.as_deref().map(quoted);
-        query.into_iter().chain(flag).collect::<Vec<_>>().join(" ")
+        let passed = (self.passed_output.level == Level::CommandLine)
+            .then(|| PASSED_OUTPUT.name().to_owned());
+        let parts: Vec<_> = [query, limit, passed].into_iter().flatten().collect();
+        parts.join(" ")
     }
 }
 
@@ -656,7 +678,11 @@ impl Given {
 /// variable near one that purba reads.
 fn given(arguments: &[String], variables: &[(OsString, OsString)]) -> Result<Given, Error> {
     let arguments = arguments.get(1..).unwrap_or_default();
-    let (line, mut queries) = CommandLine::new(arguments, &[RANDOM_SEED.name(), TIMEOUT.name()]);
+    let (line, mut queries) = CommandLine::new(
+        arguments,
+        &[RANDOM_SEED.name(), TIMEOUT.name()],
+        &[PASSED_OUTPUT.name()],
+    );
     if line.repeats() || queries.len() > 1 {
         return Err(Error::Usage);
     }
@@ -671,20 +697,27 @@ fn given(arguments: &[String], variables: &[(OsString, OsString)]) -> Result<Giv
         IMPLICIT_ROOT.name(),
         RANDOM_SEED.variable().name(),
         TIMEOUT.variable().name(),
+        PASSED_OUTPUT.variable().name(),
     ]);
     let mut refuse = |mut words: Vec<String>| errors.append(&mut words);
     let implicit = environment.resolve(&IMPLICIT_ROOT).map_err(&mut refuse);
+    let passed = line
+        .resolve(&PASSED_OUTPUT, &environment)
+        .map_err(&mut refuse);
     let seed = line
         .resolve(&RANDOM_SEED, &environment)
         .map_err(&mut refuse);
     let limit = line.resolve(&TIMEOUT, &environment).map_err(refuse);
-    if let (Ok(implicit), Ok(seed), Ok(limit), true) = (implicit, seed, limit, errors.is_empty()) {
+    if let (Ok(implicit), Ok(seed), Ok(limit), Ok(passed), true) =
+        (implicit, seed, limit, passed, errors.is_empty())
+    {
         return Ok(Given {
             typed,
             query,
             implicit: implicit.value,
             seed: seed.value,
             limit,
+            passed_output: passed,
         });
     }
     // Each line starts with the name of its flag or of its variable.
@@ -695,10 +728,7 @@ fn given(arguments: &[String], variables: &[(OsString, OsString)]) -> Result<Giv
 /// The dials of selection, the folders of `pythonpath` and the time limit that the table
 /// `settings` under `[tool.purba]` sets, or the words of each error: of a dial,
 /// then of a key that no dial owns, then of a folder.
-fn dials(
-    root: &Path,
-    settings: toml::Table,
-) -> Result<(purba_selection::Dials, Vec<PathBuf>, Seconds), Vec<String>> {
+fn dials(root: &Path, settings: toml::Table) -> Result<Settled, Vec<String>> {
     let mut gather = purba_config::Gather::new(purba_config::Project::new(settings));
     let dials = purba_selection::Dials {
         patterns: gather.take(&purba_selection::TEST_FILES),
@@ -708,9 +738,10 @@ fn dials(
     };
     gather.take(&purba_execution::NO_RANDOM_SEED);
     let limit = gather.take(&purba_execution::PROJECT_TIMEOUT);
+    let passed = gather.take(&PASSED_OUTPUT_OF_THE_PROJECT);
     let folders = purba_assertion::folders(root, &gather.take(&purba_assertion::PYTHONPATH));
     match (gather.finish(dials), folders) {
-        (Ok(dials), Ok(folders)) => Ok((dials, folders, limit)),
+        (Ok(dials), Ok(folders)) => Ok((dials, folders, limit, passed)),
         (dials, folders) => Err([dials.err(), folders.err()]
             .into_iter()
             .flatten()
@@ -719,20 +750,97 @@ fn dials(
     }
 }
 
-/// Writes each of `errors` as a project error of the project's file at `file`,
+/// The dials that selection takes, the folders of `pythonpath`, the time limit of the
+/// project, and `passed-output` where a file sets it.
+type Settled = (purba_selection::Dials, Vec<PathBuf>, Seconds, Option<bool>);
+
+/// The words of each error of a file, beside the file as a line names it.
+type Wrong = Vec<(PathBuf, Vec<String>)>;
+
+/// The [`dials`] of the project, and `passed-output` of the project's `file`, or else of a
+/// file of the machine.
+///
+/// # Errors
+///
+/// The words of each error of each of these files, beside the file.
+fn settled(
+    root: &Path,
+    file: &Path,
+    settings: toml::Table,
+    variables: &[(OsString, OsString)],
+) -> Result<Settled, Wrong> {
+    // The path of the user's file starts with `HOME` as it stands, and `home` resolves its links.
+    let home = variables
+        .iter()
+        .find(|(name, value)| name == "HOME" && !value.is_empty())
+        .map(|(_, home)| Path::new(home));
+    let files = purba_config::machine_files(variables);
+    let (on_the_machine, mut errors) = files_of_the_machine(files, home);
+    match (dials(root, settings), errors.is_empty()) {
+        (Ok((dials, pythonpath, limit, passed)), true) => {
+            Ok((dials, pythonpath, limit, passed.or(on_the_machine)))
+        }
+        (dials, _) => {
+            if let Err(words) = dials {
+                errors.insert(0, (file.to_owned(), words));
+            }
+            Err(errors)
+        }
+    }
+}
+
+/// The value of `passed-output` in the first of `files` that sets it, and the words of each
+/// error of each file, which a line names from `home`.
+fn files_of_the_machine(
+    files: Vec<(PathBuf, Level)>,
+    home: Option<&Path>,
+) -> (Option<bool>, Wrong) {
+    const MOVE: &str = "move it to [tool.purba] of pyproject.toml";
+    let others = [
+        (purba_selection::TEST_FILES.key(), MOVE),
+        (purba_selection::QUERIES.key(), MOVE),
+        (purba_selection::PLATFORM.key(), MOVE),
+        (purba_selection::TAGS.key(), MOVE),
+        (purba_assertion::PYTHONPATH.key(), MOVE),
+        (purba_execution::PROJECT_TIMEOUT.key(), MOVE),
+        (
+            purba_execution::NO_RANDOM_SEED.key(),
+            "remove it, and pass --random-seed 1 to repeat one run",
+        ),
+    ];
+    let (mut value, mut errors) = (None, Vec::new());
+    for (path, level) in files {
+        let words = match MachineFile::read(&path, level) {
+            Ok(None) => continue,
+            Ok(Some(file)) => {
+                let mut words = file.refused(&[PASSED_OUTPUT_OF_THE_MACHINE.key()], &others);
+                match file.resolve(&PASSED_OUTPUT_OF_THE_MACHINE) {
+                    Ok(set) => value = value.or_else(|| set.and_then(|set| set.value)),
+                    Err(mut wrong) => words.append(&mut wrong),
+                }
+                words
+            }
+            Err(words) => vec![words],
+        };
+        if !words.is_empty() {
+            errors.push((PathBuf::from(tilde(&path, home)), words));
+        }
+    }
+    (value, errors)
+}
+
+/// Writes each of `errors`, the words of each error beside its file, as a project error,
 /// then the count, and returns the exit code of the run.
 ///
 /// # Errors
 ///
 /// An interrupt came before selection ended, or `report` refused a write.
-fn refused(
-    file: &Path,
-    errors: Vec<String>,
-    mut report: purba_reporting::Report<impl Write>,
-) -> Result<u8, Error> {
+fn refused(errors: Wrong, mut report: purba_reporting::Report<impl Write>) -> Result<u8, Error> {
     not_interrupted()?;
-    for words in errors {
-        report.error(&file.display(), &purba_errors::Error::project(words))?;
+    for (file, words) in errors {
+        for words in words {
+            report.error(&file.display(), &purba_errors::Error::project(words))?;
+        }
     }
     Ok(report.finish()?)
 }
@@ -903,20 +1011,25 @@ fn rewritten(
 
 /// The module at `path` from the root, with its `rewrite`, beside each of
 /// `tests` and what it carries. A suppression of the whole module that reaches
-/// the check of a warning that no test expects lets the module warn as it
-/// loads.
+/// the check of a warning that no test expects, or of an exception that `CPython`
+/// ignores, lets the module load after one.
 fn module(
     path: FromRoot,
     rewrite: purba_assertion::Rewrite,
     tests: Vec<TestId>,
 ) -> (Module, Vec<Test<TestId>>) {
     let mut module = Module::new(path, rewrite);
-    if tests
-        .iter()
-        .flat_map(TestId::suppressions)
-        .any(|suppression| suppression.test.is_none() && suppression.check == "unexpected-warning")
-    {
+    let suppresses = |check| {
+        tests
+            .iter()
+            .flat_map(TestId::suppressions)
+            .any(|suppression| suppression.test.is_none() && suppression.check == check)
+    };
+    if suppresses("unexpected-warning") {
         module = module.suppressing_load_warnings();
+    }
+    if suppresses("ignored-exception") {
+        module = module.suppressing_load_exceptions();
     }
     (module, tests.into_iter().map(test).collect())
 }
@@ -982,23 +1095,64 @@ mod tests {
     }
 
     #[test]
+    fn the_first_file_that_sets_passed_output_counts() {
+        let folder = std::env::temp_dir().join(format!("purba-files-{}", std::process::id()));
+        std::fs::create_dir(&folder).expect("the test makes its folder");
+        let [users, systems] = ["user.toml", "system.toml"].map(|name| folder.join(name));
+        let on = |user: &str, system: &str| {
+            for (path, text) in [(&users, user), (&systems, system)] {
+                std::fs::write(path, text).expect("the test writes the file");
+            }
+            let files = vec![
+                (users.clone(), Level::User),
+                (systems.clone(), Level::System),
+            ];
+            files_of_the_machine(files, None)
+        };
+
+        assert_eq!(
+            on("passed-output = false", "passed-output = true"),
+            (Some(false), Vec::new()),
+            "the user's file overwrites the system's"
+        );
+        assert_eq!(
+            on("", "passed-output = true"),
+            (Some(true), Vec::new()),
+            "the system's file counts where the user's sets nothing"
+        );
+        let wrong = |path: &Path| (path.to_owned(), vec!["a is no setting of purba".to_owned()]);
+        assert_eq!(
+            on("a = 1", "a = 1"),
+            (None, vec![wrong(&users), wrong(&systems)]),
+            "each file gives its errors"
+        );
+        std::fs::remove_dir_all(&folder).expect("the test removes its folder");
+    }
+    #[test]
     fn two_or_more_arguments_are_the_usage_error() {
-        let usage =
-            Err("usage: purba [--random-seed <number>] [--timeout <number>s] [<query>]".to_owned());
+        let usage = "usage: purba [--random-seed <number>] [--timeout <number>s] [--passed-output] \
+                     [<query>]";
+        let usage = Err(usage.to_owned());
         assert_eq!(query_of(&["a.py", "b.py"]), usage, "two arguments");
         assert_eq!(query_of(&["a", "b", "c"]), usage, "three arguments");
         for twice in [
             ["--random-seed", "81", "--random-seed=81"],
             ["--timeout", "1s", "--timeout=1s"],
+            ["--passed-output", "a.py", "--passed-output"],
         ] {
             assert_eq!(query_of(&twice), usage, "{twice:?}: one flag twice");
         }
+        assert_eq!(
+            query_of(&["--passed-output", "a.py"]),
+            Ok(Some("a.py".to_owned())),
+            "a switch leaves the query"
+        );
     }
 
     #[test]
     fn a_run_whose_time_limit_nobody_sets_has_60_seconds() {
         let given = given(&["purba".to_owned()], &[]).expect("no argument is wrong");
-        let (_, _, project) =
+        let (_, _, project, _) =
             dials(Path::new("."), toml::Table::new()).expect("no setting is wrong");
         assert_eq!(given.limit.value.unwrap_or(project).get(), 60);
     }

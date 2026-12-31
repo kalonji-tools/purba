@@ -363,18 +363,20 @@ LINES
 }
 
 @test "the files that purba's own stdout and stderr go to charge no case" {
-  run -4 bash -c 'purba test_prints.py >out.txt 2>err.txt'
+  run -4 bash -c 'purba --passed-output test_prints.py >out.txt 2>err.txt'
 
   diff -u - out.txt <<LINES || false
-to stdout
 test_prints.py::test_prints passed
+    wrote:
+      to stdout
+      to stderr
 test_prints.py::test_makes passed
 test_prints.py::test_makes ${line} made made.txt: ${write}
 2 cases: 2 passed; 1 project error
 rerun 1 project error: purba @.purba/failed.q --random-seed 81
 ${repeats}
 LINES
-  diff -u - err.txt <<<'to stderr'
+  [[ ! -s err.txt ]]
 }
 
 @test "a file in the temporary directory of a case charges no case, though that is in the tree" {

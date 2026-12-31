@@ -6,6 +6,10 @@
 //! `interrupted` for a test that an interrupt landed in. It prints no line for
 //! an unreached test. The count names it.
 
+mod wrote;
+
+pub use wrote::{PASSED_OUTPUT, PASSED_OUTPUT_OF_THE_MACHINE, PASSED_OUTPUT_OF_THE_PROJECT};
+
 use std::fmt::{self, Display, Write as _};
 use std::io::{self, Write};
 use std::iter;
@@ -76,6 +80,10 @@ pub struct Report<W: Write> {
     failures: Vec<String>,
     /// The errors that blocked no test, of the cases and files in `failures`.
     beside: Tally,
+    /// Whether the last case counts against the run.
+    counts: bool,
+    /// The value of `passed-output`.
+    shows_hidden: bool,
 }
 
 impl<W: Write> Report<W> {
@@ -86,6 +94,8 @@ impl<W: Write> Report<W> {
             tally: Tally::default(),
             failures: Vec::new(),
             beside: Tally::default(),
+            counts: false,
+            shows_hidden: false,
         }
     }
 
@@ -123,6 +133,10 @@ impl<W: Write> Report<W> {
         selected: &[Warning],
         executed: &[Warning],
     ) -> Result<(), Refused> {
+        self.counts = !matches!(
+            result.as_ref().map(Outcome::kind),
+            Ok(Kind::Passed | Kind::KnownFailure { .. } | Kind::Skipped { .. })
+        );
         self.line(test, result)?;
         for notice in notices {
             self.noticed(notice)?;
@@ -170,12 +184,65 @@ impl<W: Write> Report<W> {
         rerun: &impl Display,
         error: &Error,
     ) -> Result<(), Refused> {
+        self.counts = true;
         self.beside.add_error(error);
         let rerun = rerun.to_string();
         if !self.failures.contains(&rerun) {
             self.failures.push(rerun);
         }
         self.error(subject, error)
+    }
+
+    /// Says whether `passed-output` shows the text of a case that purba hides.
+    pub const fn show_hidden(&mut self, shows: bool) {
+        self.shows_hidden = shows;
+    }
+
+    /// Takes `text`, what the last case wrote, after each other line of that case. Writes it
+    /// when the case counts against the run, when `CPython` itself wrote in it, or under
+    /// `passed-output`. Else it reads none of it.
+    ///
+    /// # Errors
+    ///
+    /// When `text` refuses a read, or `out` a write or a flush.
+    pub fn wrote(&mut self, text: impl io::Read, by_cpython: bool) -> Result<(), Refused> {
+        if self.counts || by_cpython || self.shows_hidden {
+            self.set_in(text)
+        } else {
+            Ok(())
+        }
+    }
+
+    /// Takes `text`, what a load that passed wrote, or what the module's own process wrote as
+    /// it ended. `lined` says whether a line of the module stands above it. With none, it
+    /// prints alone, and only when `shows` says so.
+    ///
+    /// # Errors
+    ///
+    /// Those of [`Report::wrote`].
+    pub fn load_wrote(
+        &mut self,
+        text: impl io::Read,
+        lined: bool,
+        shows: bool,
+    ) -> Result<(), Refused> {
+        if lined {
+            self.set_in(text)
+        } else if shows {
+            let written = wrote::copy(text, &mut self.out, b"");
+            self.flushed(written)
+        } else {
+            Ok(())
+        }
+    }
+
+    /// Writes `text` below `wrote:`, and flushes it.
+    fn set_in(&mut self, text: impl io::Read) -> Result<(), Refused> {
+        let written = self
+            .out
+            .write_all(b"    wrote:\n")
+            .and_then(|()| wrote::copy(text, &mut self.out, b"      "));
+        self.flushed(written)
     }
 
     /// Writes `words`, a notice of the run, as `⚠ <words>`, and flushes it. It
@@ -206,9 +273,9 @@ impl<W: Write> Report<W> {
     }
 
     /// Takes `module`, which `error` stopped before any test of it ran. Writes
-    /// the error once, then the error of each thread that its load took, then
-    /// each of `tests` as blocked, each on its own line, and adds each to the
-    /// tally.
+    /// the error once, then the error of each thread that its load took, then what the
+    /// load `wrote`, then each of `tests` as blocked, each on its own line, and adds each
+    /// to the tally.
     ///
     /// # Errors
     ///
@@ -218,6 +285,7 @@ impl<W: Write> Report<W> {
         module: &M,
         error: &Error,
         threads: &[Error],
+        wrote: Option<impl io::Read>,
         tests: &[T],
     ) -> Result<(), Refused> {
         self.error(module, error)?;
@@ -225,6 +293,9 @@ impl<W: Write> Report<W> {
             // The tests that `error` blocked bring this error back too.
             self.beside.add_error(thread);
             self.error(module, thread)?;
+        }
+        if let Some(wrote) = wrote {
+            self.set_in(wrote)?;
         }
         for test in tests {
             self.blocked(test, format_args!("{module} did not load"))?;
@@ -592,6 +663,9 @@ mod tests {
     use super::*;
     use purba_errors::{Quote, Shown};
 
+    /// The text of a load that wrote none.
+    const NOTHING: Option<io::Empty> = None;
+
     /// The quote of `assert`, with the expected value and the reading that
     /// `shown` names.
     fn quote(assert: &str, shown: Option<(&str, &str)>) -> Quote {
@@ -789,6 +863,7 @@ mod tests {
                     &"test_b.py",
                     &project("ValueError: x"),
                     &threads,
+                    NOTHING,
                     &["test_b.py::test_one", "test_b.py::test_two"],
                 )
                 .expect_err("the writer refuses the second line");
@@ -902,6 +977,7 @@ mod tests {
                     project("thread L raised ZeroDivisionError: division by zero"),
                     project("thread M raised OSError: gone"),
                 ],
+                NOTHING,
                 &["test_b.py::test_one", "test_b.py::test_two"],
             )
             .expect("a Vec takes every write");
@@ -1122,6 +1198,7 @@ mod tests {
                 &"test_m.py",
                 &internal("execution", "boom\n  at the load"),
                 &[],
+                NOTHING,
                 &["test_m.py::test_one", "test_m.py::test_two"],
             )
             .expect("a Vec takes every write");
@@ -1853,7 +1930,13 @@ mod tests {
             .add(&"t.py::test_own", Err(&project("refused")))
             .expect("a Vec takes every write");
         report
-            .stopped(&"u.py", &project("ValueError: x"), &[], &["u.py::test_one"])
+            .stopped(
+                &"u.py",
+                &project("ValueError: x"),
+                &[],
+                NOTHING,
+                &["u.py::test_one"],
+            )
             .expect("a Vec takes every write");
         report
             .ended(
@@ -1902,6 +1985,7 @@ mod tests {
                 &"u.py",
                 &project("ValueError: x"),
                 &[],
+                NOTHING,
                 &["u.py::test_one", "u.py::test_two"],
             )
             .expect("a Vec takes every write");

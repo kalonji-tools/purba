@@ -2,7 +2,7 @@
 # docs/decisions/a-case-of-each-kind-checks-that-no-failure-prints-as-another-kind.md
 #
 # One case of each kind, in one run for each case. Each case matches the exit
-# code and the whole stdout. Each case but the panic matches the whole stderr.
+# code and the whole stdout and stderr, but for a part of the text of the panic.
 #
 # bash 3.2 on macOS fails a test at a `[[ ]]` only on its last line, so `run -N`
 # checks each exit code, and `|| false` ends each other check.
@@ -11,6 +11,7 @@
 : "${BATS_TEST_DIRNAME:?set by bats}"
 bats_require_minimum_version 1.5.0
 load internal_error.sh
+load held_output.sh
 
 # Runs its arguments with SIGCHLD ignored, through the Python beside purba, so
 # that no shell stands between. Linux keeps an ignored SIGCHLD across exec,
@@ -400,11 +401,18 @@ LINES
 
   local argument='and a stand-in enters a test as an argument'
   local switch='patches os.environ["PURBA_FAULT"]'
-  diff -u - <(printf '%s\n' "${output}") <<LINES
+  screen_is <<LINES
 test_panic.py::test_passes passed
 test_panic.py::test_panics internal error: assertion: PURBA_FAULT=assert
     ⚠ suppressed [patched-name] line 10 ${switch}, ${argument}; line 14 ${switch}, ${argument}
       reason: the test sets the switch that makes purba panic
+    wrote:
+      thread … panicked at crates/assertion/src/lib.rs
+      PURBA_FAULT=assert
+      note: run with \`RUST_BACKTRACE=1\` environment variable to display a backtrace
+      --- PyO3 is resuming a panic after fetching a PanicException from Python. ---
+      Python stack trace below:
+      pyo3_runtime.PanicException: PURBA_FAULT=assert
 test_panic.py::test_fails failed
     assert 1 == 2
       expected  2
@@ -414,10 +422,9 @@ test_panic.py::test_raises raised: KeyError: 'k'
 rerun 1 failed, 1 raised, 1 blocked: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  local expected last
+  local expected
   expected=$(report_lines "${fault_purba}")
-  last=$(tail -n 2 <<<"${stderr}")
-  diff -u <(printf '%s\n' "${expected}") <(printf '%s\n' "${last}")
+  diff -u <(printf '%s\n' "${expected}") <(printf '%s\n' "${stderr}")
 }
 
 @test "a test that ignores SIGCHLD reads each expectation alone, as one that does not" {

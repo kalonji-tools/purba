@@ -82,29 +82,40 @@ impl Failed {
     }
 }
 
-/// Makes a directory that only this user reads, in the first folder that takes
-/// one, of the first five that `tempfile` tries:
-/// <https://github.com/python/cpython/blob/v3.14.4/Lib/tempfile.py#L157-L181>
+/// Makes a directory that only this user reads, in the first folder that takes one.
 /// Gives the words of the last refusal when none does.
 pub fn make() -> Result<PathBuf, String> {
-    let named = ["TMPDIR", "TEMP", "TMP"]
-        .into_iter()
-        .filter_map(env::var_os);
-    make_in_first(
-        named
-            .map(PathBuf::from)
-            .chain(["/tmp".into(), "/var/tmp".into()]),
-    )
+    in_first(folders(), "directory", make_in)
 }
 
-fn make_in_first(folders: impl Iterator<Item = PathBuf>) -> Result<PathBuf, String> {
+/// The first five folders that `tempfile` tries:
+/// <https://github.com/python/cpython/blob/v3.14.4/Lib/tempfile.py#L157-L181>
+fn folders() -> impl Iterator<Item = PathBuf> {
+    ["TMPDIR", "TEMP", "TMP"]
+        .into_iter()
+        .filter_map(env::var_os)
+        .map(PathBuf::from)
+        .chain(["/tmp".into(), "/var/tmp".into()])
+}
+
+/// What `make` gives in the first folder that takes it, as [`make`] tries them. `what` names
+/// it in the words of the last refusal.
+pub fn made_in_first<T>(what: &str, make: impl Fn(&Path) -> io::Result<T>) -> Result<T, String> {
+    in_first(folders(), what, make)
+}
+
+fn in_first<T>(
+    folders: impl Iterator<Item = PathBuf>,
+    what: &str,
+    make: impl Fn(&Path) -> io::Result<T>,
+) -> Result<T, String> {
     let mut words = String::new();
     for folder in folders {
-        match at(&folder, make_in(&folder)) {
-            Ok(directory) => return Ok(directory),
+        match at(&folder, make(&folder)) {
+            Ok(one) => return Ok(one),
             Err(failed) => {
                 words = format!(
-                    "purba cannot make a temporary directory in {}: {}",
+                    "purba cannot make a temporary {what} in {}: {}",
                     folder.display(),
                     failed.why()
                 );
@@ -331,7 +342,7 @@ mod tests {
     fn when_no_folder_takes_a_directory_the_words_name_the_last_one() {
         let folders = ["/missing/one", "/missing/two"];
 
-        let words = make_in_first(folders.into_iter().map(PathBuf::from));
+        let words = in_first(folders.into_iter().map(PathBuf::from), "directory", make_in);
 
         assert_eq!(
             words,

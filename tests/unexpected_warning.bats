@@ -5,8 +5,8 @@
 # fixture builds, in the undo of a stock, in the act, as the module loads, from
 # another file, and after the undo. A file that a test leaves open warns too, but not
 # beside a raise that ends the call, unless a failed raises gave that raise. A
-# SyntaxWarning never counts. Each case matches the exit code and stdout, and stderr
-# unless a warning shows there.
+# SyntaxWarning never counts. Each case matches the exit code and the whole stdout and
+# stderr.
 #
 # bash 3.2 on macOS fails a test at a `[[ ]]` only on its last line, so `run -N`
 # checks each exit code, and `|| false` ends each other check.
@@ -14,6 +14,7 @@
 
 : "${BATS_TEST_DIRNAME:?set by bats}"
 bats_require_minimum_version 1.5.0
+load held_output.sh
 
 @test "a warning that the test does not expect is a project error of its case, under any filters" {
   cd "${BATS_TEST_DIRNAME}/unexpected_warning"
@@ -236,11 +237,17 @@ LINES
 
   run -0 --separate-stderr purba test_lent.py
 
-  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+  # The place is the frame that runs as the file closes, which is purba's own, and its path
+  # depends on how purba was installed.
+  output=$(sed -E 's/^(      ).*(ResourceWarning: unclosed file) .*/\1\2/' <<<"${output}")
+  screen_is <<'LINES' || false
 test_lent.py::test_one passed
+    wrote:
+      ResourceWarning: unclosed file
+      ResourceWarning: Enable tracemalloc to get the object allocation traceback
 1 case: 1 passed
 LINES
-  [[ "${stderr}" == *'ResourceWarning: unclosed file'* ]]
+  [[ -z "${stderr}" ]]
 }
 
 @test "a warning of the text of a raise that ends the call does not count, and CPython shows it" {
@@ -253,14 +260,17 @@ LINES
 
   run -4 --separate-stderr purba test_loud_raise.py
 
-  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+  screen_is <<'LINES' || false
 test_loud_raise.py::test_one raised: Loud: closed
     raised in lend() at test_loud_raise.py:11
+    wrote:
+      test_loud_raise.py:6: UserWarning: the text ran
+      test_loud_raise.py:6: UserWarning: the text ran
 1 case: 1 raised
 rerun 1 raised: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  [[ "${stderr}" == *'UserWarning: the text ran'* ]]
+  [[ -z "${stderr}" ]]
 }
 
 @test "a file that the raise of a failed raises left open is the call's, also in a known failure" {
@@ -300,11 +310,13 @@ LINES
 
   run -0 --separate-stderr purba test_late.py
 
-  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+  screen_is <<'LINES' || false
 test_late.py::test_late passed
+    wrote:
+      test_late.py:6: UserWarning: late
 1 case: 1 passed
 LINES
-  [[ "${stderr}" == *'test_late.py:6: UserWarning: late'* ]]
+  [[ -z "${stderr}" ]]
 }
 
 # `late` warns as the process ends, after a load or a build that raised.
@@ -319,14 +331,16 @@ late=('import atexit' 'import warnings' 'from purba import use' '' ''
 
   run -4 --separate-stderr purba test_load_raised.py
 
-  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+  screen_is <<'LINES' || false
 test_load_raised.py project error: ValueError: closed
+    wrote:
+      test_load_raised.py:7: UserWarning: late
 test_load_raised.py::test_one blocked: test_load_raised.py did not load
 1 case: 1 blocked; 1 project error
 rerun 1 blocked: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  [[ "${stderr}" == *'test_load_raised.py:7: UserWarning: late'* ]]
+  [[ -z "${stderr}" ]]
 }
 
 @test "a warning after a fixture that raised does not count, and CPython shows it" {
@@ -338,14 +352,16 @@ LINES
 
   run -4 --separate-stderr purba test_build_raised.py
 
-  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+  screen_is <<'LINES' || false
 test_build_raised.py::test_one project error: lend raised ValueError: closed
     raised in lend() at test_build_raised.py:12
+    wrote:
+      test_build_raised.py:7: UserWarning: late
 1 case: 1 blocked; 1 project error
 rerun 1 blocked: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  [[ "${stderr}" == *'test_build_raised.py:7: UserWarning: late'* ]]
+  [[ -z "${stderr}" ]]
 }
 
 @test "a SyntaxWarning never counts, as a helper compiles or as the test compiles a source" {
@@ -365,12 +381,17 @@ PY
   # PYTHONDONTWRITEBYTECODE would keep __pycache__ empty.
   run -0 --separate-stderr env -u PYTHONDONTWRITEBYTECODE purba test_helper.py
 
-  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+  # CPython 3.14 words the warning '"\d" is an invalid escape sequence. ...'.
+  local folder worded='s/(SyntaxWarning: ).*(invalid escape sequence).*/\1\2/'
+  folder=$(pwd -P)
+  output=$(sed -E "${worded}" <<<"${output}")
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+${folder}/helper.py:1: SyntaxWarning: invalid escape sequence
+  PATTERN = "\d+"
 test_helper.py::test_one passed
 1 case: 1 passed
 LINES
-  # CPython 3.14 words the warning '"\d" is an invalid escape sequence. ...'.
-  [[ "${stderr}" == *'helper.py:1: SyntaxWarning: '*'invalid escape sequence'* ]] || false
+  [[ -z "${stderr}" ]] || false
 
   run -0 --separate-stderr env -u PYTHONDONTWRITEBYTECODE purba test_helper.py
 
@@ -382,9 +403,12 @@ LINES
 
   run -0 --separate-stderr purba test_compiles.py
 
+  output=$(sed -E "${worded}" <<<"${output}")
   diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
 test_compiles.py::test_one passed
+    wrote:
+      made.py:1: SyntaxWarning: invalid escape sequence
 1 case: 1 passed
 LINES
-  [[ "${stderr}" == *'made.py:1: SyntaxWarning: '*'invalid escape sequence'* ]]
+  [[ -z "${stderr}" ]]
 }

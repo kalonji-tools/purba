@@ -683,7 +683,7 @@ LINES
   run -3 --separate-stderr purba test_a.py test_b.py
 
   local usage='purba: invocation error: usage: purba [--random-seed <number>] '
-  usage+='[--timeout <number>s] [<query>]'
+  usage+='[--timeout <number>s] [--passed-output] [<query>]'
   [[ "${stderr}" == "${usage}" ]] || false
   [[ -z "${output}" ]]
 }

@@ -76,6 +76,9 @@ fn under(
     let flow = alone(|| {
         hand_common::hand(vec![(module, tests)], |handed| {
             match handed {
+                Handed::Wrote(_) | Handed::LoadWrote { .. } => {
+                    return std::ops::ControlFlow::Continue(());
+                }
                 Handed::Test(_, result, suppressed) => {
                     out.push((result.map(|outcome| outcome.kind().clone()), suppressed));
                 }

@@ -1,4 +1,4 @@
-//! The guard, and the page that holds the pid of each other process of a run.
+//! The guard, and the page that the processes of a run share.
 //!
 //! `docs/decisions/when-purba-dies-by-sigkill-a-guard-process-ends-the-run.md`
 
@@ -21,9 +21,9 @@ const GRACE: u32 = 1_000;
 /// made can take a moment to put its pid on the page.
 const EMPTY: u32 = 10;
 
-/// The pid of each process of a run but purba and the guard, or 0, and the clocks of
-/// their time limits.
-pub struct Pids {
+/// What the processes of a run share: the pid of each one but purba and the guard, or 0, the
+/// clocks of their time limits, and what purba cannot read from the text of a case.
+pub struct Page {
     /// The zygote that runs now.
     pub zygote: AtomicI32,
     /// The process of the test or of the replay that runs now.
@@ -37,9 +37,13 @@ pub struct Pids {
     /// The pipe that takes the stack of a process that the guard asks to stop: the end to
     /// read, and the end to write, or -1.
     pub stacks: [AtomicI32; 2],
+    /// Whether `CPython` itself wrote in the text of the case or of the load that runs now.
+    pub by_cpython: AtomicBool,
+    /// Whether a debugger got the terminal in the run.
+    pub debugged: AtomicBool,
 }
 
-impl Pids {
+impl Page {
     const fn none() -> Self {
         Self {
             zygote: AtomicI32::new(0),
@@ -48,6 +52,8 @@ impl Pids {
             clocks: [const { Clock::none() }; 4],
             interrupted: AtomicBool::new(false),
             stacks: [const { AtomicI32::new(-1) }; 2],
+            by_cpython: AtomicBool::new(false),
+            debugged: AtomicBool::new(false),
         }
     }
 
@@ -73,16 +79,16 @@ impl Pids {
 }
 
 /// The page that the processes of the run share, or null while no run goes on.
-static SHARED: AtomicPtr<Pids> = AtomicPtr::new(ptr::null_mut());
+static SHARED: AtomicPtr<Page> = AtomicPtr::new(ptr::null_mut());
 
-/// The pids that a process keeps for itself while no run goes on.
-static ALONE: Pids = Pids::none();
+/// The page that a process keeps for itself while no run goes on.
+static ALONE: Page = Page::none();
 
 /// The write end of the pipe that the guard reads, or -1.
 static LIFE: AtomicI32 = AtomicI32::new(-1);
 
-/// The pids of the run. A signal handler may call it.
-pub fn pids() -> &'static Pids {
+/// The page of the run. A signal handler may call it.
+pub fn page() -> &'static Page {
     // SAFETY: `SHARED` is null, or holds the page of the run until the run ends.
     unsafe { SHARED.load(Ordering::SeqCst).as_ref() }.unwrap_or(&ALONE)
 }
@@ -102,7 +108,7 @@ pub struct Guard {
     /// The pid of the guard, or 0 when the operating system refused it.
     pid: libc::pid_t,
     /// The page of the run whose test runs this one, or null.
-    outer: *mut Pids,
+    outer: *mut Page,
 }
 
 impl Guard {
@@ -114,10 +120,10 @@ impl Guard {
     /// The operating system gave no page.
     pub fn start() -> Self {
         // SAFETY: the call maps a new page of zeros, and touches no other memory.
-        let page = unsafe {
+        let mapped = unsafe {
             libc::mmap(
                 ptr::null_mut(),
-                size_of::<Pids>(),
+                size_of::<Page>(),
                 libc::PROT_READ | libc::PROT_WRITE,
                 libc::MAP_SHARED | libc::MAP_ANON,
                 -1,
@@ -125,17 +131,17 @@ impl Guard {
             )
         };
         assert!(
-            page != libc::MAP_FAILED,
+            mapped != libc::MAP_FAILED,
             "purba cannot share a page: {}",
             io::Error::last_os_error()
         );
-        let page: *mut Pids = page.cast();
-        // SAFETY: the page is new, it holds the size of `Pids`, and only this process has it.
-        unsafe { page.write(Pids::none()) };
-        let outer = SHARED.swap(page, Ordering::SeqCst);
+        let mapped: *mut Page = mapped.cast();
+        // SAFETY: the page is new, it holds the size of `Page`, and only this process has it.
+        unsafe { mapped.write(Page::none()) };
+        let outer = SHARED.swap(mapped, Ordering::SeqCst);
         // Without the pipe, a case that the limit stops has no rows.
         if let Ok((read, write)) = io::pipe() {
-            for (end, fd) in pids()
+            for (end, fd) in page()
                 .stacks
                 .iter()
                 .zip([read.into_raw_fd(), write.into_raw_fd()])
@@ -182,7 +188,7 @@ impl Drop for Guard {
             drop(wait(self.pid, 0));
         }
         leave();
-        for end in &pids().stacks {
+        for end in &page().stacks {
             let fd = end.load(Ordering::SeqCst);
             if fd >= 0 {
                 // SAFETY: `fd` is open, and only the page of this run holds it.
@@ -191,7 +197,7 @@ impl Drop for Guard {
         }
         let page = SHARED.swap(self.outer, Ordering::SeqCst);
         // SAFETY: `page` is the page of this run, and no process of the run is left.
-        unsafe { libc::munmap(page.cast(), size_of::<Pids>()) };
+        unsafe { libc::munmap(page.cast(), size_of::<Page>()) };
     }
 }
 
@@ -216,8 +222,8 @@ fn watch(life: RawFd) -> ! {
     loop {
         match waited(Some(life), TURN) {
             0 => {
-                let interrupted = pids().interrupted.load(Ordering::SeqCst);
-                for clock in &pids().clocks {
+                let interrupted = page().interrupted.load(Ordering::SeqCst);
+                for clock in &page().clocks {
                     if let Some((pid, signum)) = clock.turn(interrupted) {
                         signal(pid, signum);
                     }
@@ -235,7 +241,7 @@ fn watch(life: RawFd) -> ! {
         }
     }
     end(
-        pids(),
+        page(),
         exists,
         |pid, signum| {
             signal(pid, signum);
@@ -269,7 +275,7 @@ fn waited(life: Option<RawFd>, ms: libc::c_int) -> libc::c_int {
 /// Sends each process of `pids` SIGTERM, and SIGKILL after [`GRACE`] looks. It ends after
 /// [`EMPTY`] looks in a row that find none alive, or after that SIGKILL.
 fn end(
-    pids: &Pids,
+    pids: &Page,
     exists: impl Fn(libc::pid_t) -> bool,
     mut signal: impl FnMut(libc::pid_t, libc::c_int),
     mut pause: impl FnMut(),
@@ -308,13 +314,13 @@ mod tests {
     use std::cell::Cell;
     use std::sync::atomic::Ordering;
 
-    use super::{GRACE, Pids, end};
+    use super::{GRACE, Page, end};
 
     /// Each signal that the guard sends, with the look at which it sends it, where
     /// `alive` says at each look whether the process of a pid is alive. `forks` runs
     /// after each look.
     fn sent(
-        pids: &Pids,
+        pids: &Page,
         alive: impl Fn(u32, libc::pid_t) -> bool,
         forks: impl Fn(u32),
     ) -> Vec<(u32, libc::pid_t, libc::c_int)> {
@@ -332,8 +338,8 @@ mod tests {
         sent
     }
 
-    fn pids(test: libc::pid_t, zygote: libc::pid_t) -> Pids {
-        let pids = Pids::none();
+    fn pids(test: libc::pid_t, zygote: libc::pid_t) -> Page {
+        let pids = Page::none();
         pids.test.store(test, Ordering::SeqCst);
         pids.zygote.store(zygote, Ordering::SeqCst);
         pids

@@ -14,6 +14,17 @@ static WORKERS: Flag<i64> = Flag::new(
     ),
 );
 
+/// A switch for the test: `--loud`, which takes no value, off by default.
+static LOUD: Flag<bool> = Flag::new(
+    "--loud",
+    |value| {
+        value.map_or(Ok(true), |value| {
+            Err(vec![format!("--loud takes no value, not {value}")])
+        })
+    },
+    Variable::new("PURBA_LOUD", |_: &OsStr| Ok(true), || false),
+);
+
 fn number(name: &str, value: Option<&str>) -> Result<i64, Vec<String>> {
     value
         .and_then(|value| value.parse().ok())
@@ -22,7 +33,7 @@ fn number(name: &str, value: Option<&str>) -> Result<i64, Vec<String>> {
 
 fn typed(arguments: &[&str]) -> (CommandLine, Vec<String>) {
     let arguments: Vec<String> = arguments.iter().map(|&word| word.to_owned()).collect();
-    CommandLine::new(&arguments, &[WORKERS.name()])
+    CommandLine::new(&arguments, &[WORKERS.name()], &[LOUD.name()])
 }
 
 /// The value of the dial and its level, where the tester types `arguments` and
@@ -55,6 +66,37 @@ fn a_flag_takes_its_value_from_the_next_argument_or_from_after_the_equals_sign()
             "{arguments:?}: the arguments that are no flag"
         );
     }
+}
+
+#[test]
+fn a_switch_leaves_the_next_argument_and_takes_a_value_only_after_the_equals_sign() {
+    let loud = |arguments: &[&str]| {
+        typed(arguments)
+            .0
+            .resolve(&LOUD, &Environment::new([]))
+            .map(|resolved| (resolved.value, resolved.level))
+    };
+    for arguments in [["--loud", "a.py"], ["a.py", "--loud"]] {
+        assert_eq!(
+            loud(&arguments),
+            Ok((true, Level::CommandLine)),
+            "{arguments:?}: the switch is on"
+        );
+        assert_eq!(
+            typed(&arguments).1,
+            ["a.py"],
+            "{arguments:?}: the arguments that are no flag"
+        );
+    }
+    assert_eq!(
+        loud(&["--loud=1"]),
+        Err(vec!["--loud takes no value, not 1".to_owned()]),
+        "a value after the equals sign"
+    );
+    assert!(
+        typed(&["--loud", "--loud"]).0.repeats(),
+        "the same switch twice"
+    );
 }
 
 #[test]

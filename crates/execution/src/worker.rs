@@ -30,7 +30,10 @@ use purba_fixtures::{Changed, Held};
 use crate::facts::{Called, Expectation, Facts, Found, Line, Step};
 use crate::frame::Message;
 use crate::limit::{self, Past};
-use crate::process::{Forked, Role, Timed, clock, flush, fork, pid, waiting};
+use crate::process::{
+    Forked, Role, Timed, clock, flush, forget_load, fork, pid, read_again, see_debuggers,
+    take_back, waiting,
+};
 use crate::step::{Gives, Met};
 use crate::watch::{self, Case, CaseStep, Watch};
 use crate::{Error, Module, Purba, caught, error, interrupt, step, whence};
@@ -81,6 +84,7 @@ fn live_as_zygote(
     call_atexit(py, "_clear");
     // A Python that refuses the handler dies at the ask, so its case has no undo.
     drop(limit::arm(py));
+    see_debuggers(py);
     // Python can keep a descriptor of `/dev/urandom` as it imports `random`:
     // https://github.com/python/cpython/blob/v3.14.4/Python/bootstrap_hash.c#L329-L354
     // So this comes before the watch lists what the zygote holds. An error comes
@@ -296,7 +300,7 @@ fn live_as_child(
     limit::start(py, Timed::Test, children.first(limit));
     send(&mut frames, &Message::Forked(own));
     if let Way::Replay(..) = way {
-        silence();
+        read_again(py);
         purba_kit::no_debugger(py);
         READERS.hold(own, &frames, None);
     } else {
@@ -316,6 +320,10 @@ fn live_as_child(
             // purba charges no case with a file that a load changed, so it walks now. A
             // process that the load forked asks for no walk, and leaves the answer alone.
             if pid() == own {
+                // A load that something stopped shows its text, and gives no error here.
+                if loaded.is_ok() && !interrupt::came(py) {
+                    forget_load(py);
+                }
                 send(&mut frames, &Message::Loaded);
                 drop(limit::still(|| waiting(py, || Message::read(&mut tests))));
                 limit::start(py, Timed::Test, limit);
@@ -367,16 +375,7 @@ fn live_as_child(
     if let Some(line) = left {
         send(&mut frames, &Message::Beside(line));
     }
-    if let Err(error) = result {
-        send(&mut frames, &Message::Error(error));
-    }
-    if let Some(noted) = met.panic {
-        let panicked = crate::internal(noted.caught_by("execution"));
-        send(&mut frames, &Message::Error(panicked));
-    }
-    if matches!(way, Way::Test) && met.interrupted {
-        send(&mut frames, &Message::Interrupted);
-    }
+    send_met(&mut frames, result, met, way);
     let unlisted = worker.watch.join();
     limit::exiting(|| call_atexit(py, "_run_exitfuncs"));
     if matches!(way, Way::Test) {
@@ -384,6 +383,9 @@ fn live_as_child(
             send(&mut frames, &Message::Beside(line));
         }
         send_lines(worker, &mut frames);
+        if let Some(line) = worker.watch.ignored() {
+            send(&mut frames, &Message::Beside(line));
+        }
     }
     send_kept(&mut frames);
     flush(py);
@@ -400,15 +402,18 @@ fn fixture_of(name: &str) -> &str {
     }
 }
 
-/// Points stdout and stderr at `/dev/null`.
-fn silence() {
-    if let Ok(null) = File::options().write(true).open("/dev/null") {
-        use std::os::fd::AsRawFd;
-        for target in [libc::STDOUT_FILENO, libc::STDERR_FILENO] {
-            // SAFETY: both descriptors are open, and `dup2` only points
-            // `target` at the file of `null`.
-            unsafe { libc::dup2(null.as_raw_fd(), target) };
-        }
+/// Writes what the step of a child met: its own error, a panic that the hook noted, and for
+/// a test whether the first interrupt landed in it.
+fn send_met(frames: &mut File, result: Result<(), Error>, met: Met, way: Way) {
+    if let Err(error) = result {
+        send(frames, &Message::Error(error));
+    }
+    if let Some(noted) = met.panic {
+        let panicked = crate::internal(noted.caught_by("execution"));
+        send(frames, &Message::Error(panicked));
+    }
+    if matches!(way, Way::Test) && met.interrupted {
+        send(frames, &Message::Interrupted);
     }
 }
 
@@ -662,6 +667,7 @@ fn read(py: Python<'_>, later: Range<usize>, first: Option<&First>) -> Alone {
                 }
                 around::reads();
                 limit::start_reader(py, pid());
+                read_again(py);
                 return Alone::Reader(index);
             }
             Ok(Forked::Parent(reader)) => {
@@ -790,18 +796,17 @@ impl<'py> Worker<'py> {
         self.path = Some(read.clone());
         self.seed_load(module)?;
         let py = self.py;
-        let (own, met) = self
-            .watch
-            .load(&read, module.suppressing_load_warnings, || {
-                let shown = module.path.as_path();
-                let (root, folders) = (&self.folders.root, &self.folders.pythonpath);
-                let hidden = purba_assertion::hidden(py, &read, root, folders);
-                if let Some(words) = hidden.map_err(|err| error(&err))? {
-                    return Err(Error::project(words));
-                }
-                purba_assertion::load_shown(py, &read, shown, &module.rewrite, folders, starts)
-                    .map_err(|err| unloaded(py, &err, root))
-            });
+        let (own, met) = self.watch.load(&read, module.lets, || {
+            let shown = module.path.as_path();
+            let (root, folders) = (&self.folders.root, &self.folders.pythonpath);
+            let hidden = purba_assertion::hidden(py, &read, root, folders);
+            if let Some(words) = hidden.map_err(|err| error(&err))? {
+                return Err(Error::project(words));
+            }
+            purba_assertion::load_shown(py, &read, shown, &module.rewrite, folders, starts)
+                .map_err(|err| unloaded(py, &err, root))
+        });
+        take_back(py);
         self.loaded = match step::decide(own, met)? {
             Gives::Own(loaded) => loaded,
             Gives::Interrupted => None,

@@ -10,6 +10,7 @@
 
 : "${BATS_TEST_DIRNAME:?set by bats}"
 bats_require_minimum_version 1.5.0
+load held_output.sh
 
 setup() {
   cp -R "${BATS_TEST_DIRNAME}/exception_words/." "${BATS_TEST_TMPDIR:?set by bats}"
@@ -104,18 +105,22 @@ LINES
   [[ -z "${stderr}" ]]
 }
 
-@test "a thread's exception prints the suggestion, and no note" {
+@test "a thread's exception prints the suggestion, and its note only in CPython's own text" {
   run -4 --separate-stderr purba test_thread.py
 
   local counts="NameError: name 'counts' is not defined. Did you mean: 'count'?"
-  diff -u - <(printf '%s\n' "${output}") <<LINES
+  screen_is <<LINES
 test_thread.py::test_thread passed
 test_thread.py::test_thread project error: thread T raised ${counts}
+    wrote:
+      Exception in thread T:
+      ${counts}
+      a thread keeps its own count
 1 case: 1 passed; 1 project error
 rerun 1 project error: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  [[ "${stderr}" == *"a thread keeps its own count"* ]] || false
+  [[ -z "${stderr}" ]]
 }
 
 @test "an annotation that names nothing prints the suggestion, and a note only at the load" {

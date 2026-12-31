@@ -110,15 +110,19 @@ LINES
   [[ -z "${output}" ]]
 }
 
-@test "an alias in the user's file changes nothing" {
+@test "an alias in the user's file is a project error, which names pyproject.toml" {
   queries
   mkdir -p "${XDG_CONFIG_HOME}/purba"
   printf '%s\n' '[queries]' 'fast = "!path(tests/slow/**)"' >"${XDG_CONFIG_HOME}/purba/purba.toml"
 
-  run -3 --separate-stderr purba fast
+  run -4 --separate-stderr purba fast
 
-  [[ "${stderr}" == 'purba: invocation error: fast names no test; the nearest is tests' ]] || false
-  [[ -z "${output}" ]]
+  local refused='queries can change an outcome, so this file may not set it'
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+~/.config/purba/purba.toml project error: ${refused}: move it to [tool.purba] of pyproject.toml
+0 cases; 1 project error
+LINES
+  [[ -z "${stderr}" ]]
 }
 
 @test "a bare word that names an alias and a folder runs the alias" {

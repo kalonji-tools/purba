@@ -81,3 +81,7 @@ def answers(count: int) -> list[str]:
             break
         time.sleep(0.01)
     return got
+
+
+def ask() -> None:
+    print("the hook heard", input("name? "))

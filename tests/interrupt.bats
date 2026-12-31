@@ -15,6 +15,7 @@
 
 : "${BATS_TEST_DIRNAME:?set by bats}"
 bats_require_minimum_version 1.5.0
+load held_output.sh
 
 # Runs `purba <module>` in a process group of its own. Once the file `marker`
 # exists, and half a second later, it sends the first signal to that group. It
@@ -185,6 +186,23 @@ rerun: purba test_gap.py --random-seed 81
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
   [[ ! -e ../two ]]
+}
+
+@test "a second interrupt while purba writes the text of a case prints it no second time" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
+  printf '%s\n' 'from pathlib import Path' \
+    'def test_one():' '    Path("../marker").touch()' '    print("x" * 300000)' \
+    '    raise ValueError("no")' >test_text.py
+
+  run -0 --separate-stderr interrupt test_text.py 2 TERM TERM
+
+  # The pipe takes the start of the text before the first signal, and purba writes no more.
+  local lines text
+  lines=$'test_text.py::test_one raised: ValueError: no\n    wrote:\n      '
+  text=${output#"${lines}"}
+  [[ "${output}" == "${lines}${text}" && "${text}" == x* ]] || false
+  [[ "${XS}" == "${text}"* && "${#text}" -lt 300000 ]] || false
+  [[ "${stderr}" == "purba: interrupt: SIGTERM${SECOND}"$'\npurba ended by SIGTERM' ]]
 }
 
 @test "a Ctrl-C while purba writes the last line prints the count, and purba dies by SIGINT" {
@@ -1616,7 +1634,8 @@ LINES
     'Path("../marker").touch()' 'sum(range(10**10))' \
     'def test_one():' '    assert 1 == 1' >load/test_end.py
   printf '%s\n' 'import os' 'from pathlib import Path' \
-    'def test_one():' '    Path("../group").write_text(str(os.getpgrp()))' \
+    'def test_one():' '    print("connecting")' \
+    '    Path("../group").write_text(str(os.getpgrp()))' \
     '    Path("../marker").touch()' '    sum(range(10**10))' >call/test_end.py
   printf '%s\n' 'import os, time' 'from pathlib import Path' \
     'def test_one():' '    Path("../group").write_text(str(os.getpgrp()))' \
@@ -1663,6 +1682,7 @@ LINES
     case "${name}" in
       zygote) [[ "$(<took)" =~ ^[89]$ ]] || false ;;
       both) [[ "$(<took)" =~ ^1[01]$ ]] || false ;;
+      call) [[ "$(<out)" == connecting && "$(<took)" =~ ^1[01]$ ]] || false ;;
       *) [[ ! -s out && "$(<took)" =~ ^1[01]$ ]] || false ;;
     esac
     local group tries=0
@@ -2215,16 +2235,18 @@ LINES
 
   run -0 --separate-stderr interrupt test_thread_error.py 0
 
-  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+  screen_is <<'LINES'
 test_thread_error.py::test_one passed
 test_thread_error.py::test_two interrupted
 test_thread_error.py::test_two project error: thread T raised ValueError: late
+    wrote:
+      Exception in thread T:
+      ValueError: late
 3 cases: 1 passed, 1 interrupted, 1 unreached; 1 project error
 rerun: purba test_thread_error.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  [[ $'\n'"${stderr}" == *$'\n'"${SIGINT_LINE}"$'\n'* ]] || false
-  [[ "${stderr##*$'\n'}" == 'purba ended by SIGINT' ]] || false
+  [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
   [[ ! -e ../three ]]
 }
 
@@ -2573,9 +2595,10 @@ LINES
   run -143 --separate-stderr purba test_outer.py
 
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
-test_inner.py::test_one passed
-1 case: 1 passed
 test_outer.py::test_one interrupted
+    wrote:
+      test_inner.py::test_one passed
+      1 case: 1 passed
 1 case: 1 interrupted
 rerun: purba test_outer.py --random-seed 81
 --random-seed 81 repeats any random values of this run
@@ -3253,10 +3276,13 @@ LINES
   run -4 --separate-stderr purba test_two_lines.py
 
   local list='purba cannot list the threads of the test: RuntimeError: no list'
-  diff -u - <(printf '%s\n' "${output}") <<LINES
+  screen_is <<LINES
 test_two_lines.py::test_one passed
 test_two_lines.py::test_one project error: ${list}
 test_two_lines.py::test_one project error: thread T raised ValueError: lost
+    wrote:
+      Exception in thread T:
+      ValueError: lost
 1 case: 1 passed; 2 project errors
 rerun 2 project errors: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
@@ -3340,6 +3366,8 @@ LINES
 #   piped          purba has the foreground, and its stdout is no terminal. The
 #                  shell turns the echo off before purba starts, as `less` does
 #                  when it reads that stdout, and on before the signals.
+#   stdout-elsewhere  purba has the foreground, its stdout is no terminal, and
+#                  no other program changes the settings.
 #
 # It prints how purba ended, and whether the terminal then has the settings that
 # it had before purba, or that the shell last gave it. `PENDIN` is no setting:
@@ -3376,7 +3404,7 @@ def play_the_shell():
         os.setpgid(0, 0)
         os.read(go, 1)
         signal.signal(signal.SIGTTOU, signal.SIG_DFL)
-        if place == "piped":
+        if place in ("piped", "stdout-elsewhere"):
             os.dup2(os.open(os.devnull, os.O_WRONLY), 1)
         os.execv(purba, [purba, "test_file.py"])
     os.setpgid(child, child)
@@ -3446,12 +3474,22 @@ PY
   diff -u <(printf '%s\n' 'purba ended by SIGTERM' 'the same settings') <(echo "${output}")
 }
 
+@test "it puts them back where purba's stdout is no terminal too" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
+  printf '%s\n' 'def test_stops():' '    total = 41' '    breakpoint()' \
+    '    assert total == 41' >test_file.py
+
+  run -0 in_terminal stdout-elsewhere 2
+
+  diff -u <(printf '%s\n' 'purba ended by SIGTERM' 'the same settings') <(echo "${output}")
+}
+
 @test "a first interrupt keeps the settings that a test gave the terminal" {
   cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import os' 'import termios' 'import time' '' '' 'def test_sleeps():' \
-    '    now = termios.tcgetattr(0)' '    now[3] &= ~termios.ECHO' \
-    '    termios.tcsetattr(0, termios.TCSANOW, now)' "    open('../marker', 'w').close()" \
-    '    time.sleep(60)' >test_file.py
+    '    terminal = open("/dev/tty")' '    now = termios.tcgetattr(terminal)' \
+    '    now[3] &= ~termios.ECHO' '    termios.tcsetattr(terminal, termios.TCSANOW, now)' \
+    "    open('../marker', 'w').close()" '    time.sleep(60)' >test_file.py
 
   run -0 in_terminal foreground 1
 
@@ -4503,4 +4541,41 @@ LINES
   [[ "${output}" == 'test_sleep.py::test_sleeps interrupted'* ]] || false
   # This removes the folder only when it is empty.
   rmdir ../tmp
+}
+
+# CPython ignores a KeyboardInterrupt that lands in a callback of its own import.
+@test "purba imports nothing while a test runs, so no interrupt is lost in an import" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
+  cat >test_it.py <<'PYTHON'
+import sys
+from collections.abc import Iterator
+
+IMPORTED: list[str] = []
+
+
+def notes(event: str, args: tuple[object, ...]) -> None:
+    if event == "import":
+        IMPORTED.append(str(args[0]))
+
+
+sys.addaudithook(notes)
+
+
+def pears() -> Iterator[int]:
+    yield 3
+
+
+def count() -> int:
+    return sum(pears())
+
+
+def test_counts() -> None:
+    IMPORTED.clear()
+    count()
+    assert IMPORTED == []
+PYTHON
+
+  run -0 purba
+
+  [[ "${output}" == $'test_it.py::test_counts passed\n1 case: 1 passed' ]]
 }

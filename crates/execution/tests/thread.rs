@@ -112,6 +112,9 @@ fn through(path: &str, source: &str, functions: &[&'static str]) -> Vec<Step> {
     let flow: ControlFlow<()> =
         hand_common::hand(vec![module(path, source, functions)], |handed| {
             let (owner, error) = match handed {
+                Handed::Wrote(_) | Handed::LoadWrote { .. } => {
+                    return std::ops::ControlFlow::Continue(());
+                }
                 Handed::Test(_, result, _) => {
                     let result = result
                         .map(|outcome| Some(outcome.kind().clone()))

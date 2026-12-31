@@ -123,7 +123,12 @@ LINES
   [[ "${lines[0]}" == 'test_in_a_warns.py::test_library passed' ]] || false
   # On a free-threaded 3.14, the edit reaches no list that the warns set, so the end of
   # the warns sees it.
-  [[ "${lines[1]}" == "test_in_a_warns.py::test_edit ${refused} "1[23]" ${replaced}" ]]
+  [[ "${lines[1]}" == "test_in_a_warns.py::test_edit ${refused} "1[23]" ${replaced}" ]] || false
+  diff -u - <(printf '%s\n' "${lines[@]:2}") <<'LINES'
+2 cases: 1 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
 }
 
 @test "a filter that the test module adds is refused in each place, with the line that adds it" {

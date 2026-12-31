@@ -13,6 +13,7 @@
 
 : "${BATS_TEST_DIRNAME:?set by bats}"
 bats_require_minimum_version 1.5.0
+load held_output.sh
 
 setup() {
   cp -R "${BATS_TEST_DIRNAME}/stock" "${BATS_TEST_TMPDIR:?set by bats}/run"
@@ -76,11 +77,12 @@ LINES
   run -4 --separate-stderr purba test_holds.py
 
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
-0
-gone
-0
 test_holds.py::test_one raised: ValueError: full 1
     raised in fill() at test_holds.py:30
+    wrote:
+      0
+      gone
+      0
 1 case: 1 raised
 rerun 1 raised: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
@@ -645,16 +647,22 @@ LINES
 
   local module='test_undo_beside_thread.py'
   local boom='thread T raised ValueError: boom'
-  diff -u - <(printf '%s\n' "${output}") <<LINES
+  screen_is <<LINES
 ${module}::test_undo_first passed
 ${module}::test_undo_first project error: Held.discard raised RuntimeError: still in use
     raised in discard() at stocks.py:96
 ${module}::test_undo_first project error: ${boom}
+    wrote:
+      Exception in thread T:
+      ValueError: boom
 ${module}::test_thread_first passed
 ${module}::test_thread_first project error: ${boom}
 ${module}::test_thread_first project error: Once.discard raised OSError: still open
     as purba ran the test again, for assert got > 3 alone
     raised in discard() at ${module}:23
+    wrote:
+      Exception in thread T:
+      ValueError: boom
 2 cases: 2 passed; 4 project errors
 rerun 4 project errors: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
@@ -669,7 +677,7 @@ Once.discard
 Once.sample
 Once.discard
 LINES
-  [[ "${stderr}" == *"Traceback"*"ValueError: boom"* ]]
+  [[ -z "${stderr}" ]]
 }
 
 @test "a case whose undo gives a coroutine gets no replay" {

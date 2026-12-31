@@ -21,6 +21,7 @@ mod worker;
 use std::any::Any;
 use std::path::{Path, PathBuf};
 
+pub use process::Wrote;
 use purba_assertion::Rewrite;
 use purba_config::{FromRoot, Seconds};
 use purba_errors::{Error, ErrorKind, Kind, Outcome, Quote, Suppressed, Warning, panic};
@@ -34,18 +35,29 @@ pub use timeout::{PROJECT_TIMEOUT, TIMEOUT};
 pub struct Module {
     path: FromRoot,
     rewrite: Rewrite,
-    suppressing_load_warnings: bool,
+    lets: LoadLets,
+}
+
+/// What lets a module load, by a suppression for the whole module.
+#[derive(Clone, Copy)]
+struct LoadLets {
+    warnings: bool,
+    ignored_exceptions: bool,
 }
 
 impl Module {
     /// Makes a module from the `path` of its file from the root, and its
-    /// rewrite. A warning as it loads stops it.
+    /// rewrite. A warning as it loads stops it, and so does an exception that
+    /// `CPython` ignores.
     #[must_use]
     pub const fn new(path: FromRoot, rewrite: Rewrite) -> Self {
         Self {
             path,
             rewrite,
-            suppressing_load_warnings: false,
+            lets: LoadLets {
+                warnings: false,
+                ignored_exceptions: false,
+            },
         }
     }
 
@@ -53,7 +65,14 @@ impl Module {
     /// module: a warning as it loads lets it load, and each case shows it.
     #[must_use]
     pub const fn suppressing_load_warnings(mut self) -> Self {
-        self.suppressing_load_warnings = true;
+        self.lets.warnings = true;
+        self
+    }
+
+    /// [`Module::suppressing_load_warnings`], for `ignored-exception`.
+    #[must_use]
+    pub const fn suppressing_load_exceptions(mut self) -> Self {
+        self.lets.ignored_exceptions = true;
         self
     }
 }
@@ -158,13 +177,14 @@ fn call_back(py: Python<'_>) -> PyResult<()> {
 /// The checks that execution sees, of those that a suppression turns into a
 /// warning. Selection's table names the same checks, and a test of command
 /// compares the two.
-pub const SUPPRESSIBLE: [&str; 14] = [
+pub const SUPPRESSIBLE: [&str; 15] = [
     "second-path",
     "assert-before-expectation",
     "swallowed-raise",
     "iterator-read",
     "act-after-piece",
     "unexpected-warning",
+    "ignored-exception",
     "immutable-input",
     "piece-in-helper",
     "process-left-alive",
@@ -184,10 +204,12 @@ pub const SUPPRESSIBLE: [&str; 14] = [
 /// # Errors
 ///
 /// `signal` refused the signal handler, or `os.register_at_fork` refused the
-/// function that gives a forked child back the signal handlers.
+/// function that gives a forked child back the signal handlers. Or `gc` gave an error.
 pub fn set_hooks() -> pyo3::PyResult<()> {
     panic::wrap_hook();
-    interrupt::install()
+    interrupt::install()?;
+    // Else the garbage of Python's own start, as of a `sitecustomize`, charges each module.
+    Python::attach(|py| py.import("gc")?.call_method0("collect").map(drop))
 }
 
 /// Says that the run ended, so that no timer of the run ends the process later, and so

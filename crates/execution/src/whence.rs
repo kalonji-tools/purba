@@ -1,6 +1,7 @@
-//! The frame that a raise came from, as the line below a raised case names it.
+//! The frame that a raise came from, as the line of a raised case or of an exception that
+//! `CPython` ignored names it, and the frame that runs now.
 
-use pyo3::types::{PyAnyMethods, PyStringMethods};
+use pyo3::types::{PyAnyMethods, PyModule, PyString, PyStringMethods};
 use pyo3::{Bound, IntoPyObject, PyAny, PyErr, PyResult, Python};
 use std::path::PathBuf;
 
@@ -62,35 +63,13 @@ fn line(
     err: &PyErr,
     test: Option<&Bound<'_, PyAny>>,
 ) -> PyResult<Option<String>> {
-    let path = py.import("os.path")?;
-    let run = folders.run.as_path().into_pyobject(py)?.into_any();
+    let files = Files::new(py, folders)?;
     let start = folders.root.as_path().into_pyobject(py)?.into_any();
-    // A relative file name resolves against the folder of the run, and not
-    // against the root, nor against the folder that the case may have changed
-    // to.
-    let real = |name: &Bound<'_, PyAny>| -> PyResult<String> {
-        let joined = path.getattr("join")?.call1((&run, name))?;
-        path.getattr("realpath")?.call1((joined,))?.extract()
-    };
-    let paths = py.import("sysconfig")?.getattr("get_paths")?.call0()?;
-    let mut library = Vec::new();
-    for key in ["stdlib", "platstdlib"] {
-        library.push(real(&paths.get_item(key)?)?);
-    }
     let mut innermost = None;
     let mut traceback = err.traceback(py).map(Bound::into_any);
     while let Some(entry) = traceback {
         let code = entry.getattr("tb_frame")?.getattr("f_code")?;
-        let file = code.getattr("co_filename")?;
-        let name = file.str()?.to_cow()?.into_owned();
-        let in_library = name.starts_with('<') || {
-            let file = real(&file)?;
-            !file.contains("-packages/")
-                && library
-                    .iter()
-                    .any(|root| file.starts_with(&format!("{root}/")))
-        };
-        if !in_library {
+        if !files.in_library(&code.getattr("co_filename")?.str()?)? {
             innermost = Some((code, entry.getattr("tb_lineno")?.extract::<usize>()?));
         }
         traceback = Some(entry.getattr("tb_next")?).filter(|next| !next.is_none());
@@ -104,8 +83,8 @@ fn line(
     }) {
         return Ok(None);
     }
-    let file = real(&code.getattr("co_filename")?)?;
-    let folder = real(&start)?;
+    let file = files.real(&code.getattr("co_filename")?)?;
+    let folder = files.real(&start)?;
     let shown = file
         .strip_prefix(&format!("{folder}/"))
         .map_or_else(|| file.clone(), str::to_owned);
@@ -116,6 +95,75 @@ fn line(
     } else {
         format!("raised inside the generator {function}() at {shown}:{lineno}")
     }))
+}
+
+/// The innermost of `frames`, each the file and the line of a frame, the innermost last,
+/// outside Python's standard library, as [`of`] says it. `None` when no frame is outside.
+pub fn outside_library<'a>(
+    py: Python<'_>,
+    folders: &Folders,
+    frames: &'a [(String, usize)],
+) -> Option<(&'a str, usize)> {
+    let files = Files::new(py, folders).ok()?;
+    let outside = |file: &str| {
+        files
+            .in_library(&PyString::new(py, file))
+            .is_ok_and(|inside| !inside)
+    };
+    frames
+        .iter()
+        .rfind(|(file, _)| outside(file))
+        .map(|(file, line)| (file.as_str(), *line))
+}
+
+/// The files of a run, as Python names them.
+struct Files<'py> {
+    path: Bound<'py, PyModule>,
+    run: Bound<'py, PyAny>,
+    /// The folders of Python's standard library.
+    library: Vec<String>,
+}
+
+impl<'py> Files<'py> {
+    fn new(py: Python<'py>, folders: &Folders) -> PyResult<Self> {
+        let mut files = Self {
+            path: py.import("os.path")?,
+            run: folders.run.as_path().into_pyobject(py)?.into_any(),
+            library: Vec::new(),
+        };
+        let paths = py.import("sysconfig")?.getattr("get_paths")?.call0()?;
+        for key in ["stdlib", "platstdlib"] {
+            let folder = files.real(&paths.get_item(key)?)?;
+            files.library.push(format!("{folder}/"));
+        }
+        Ok(files)
+    }
+
+    /// `name` with each symbolic link resolved. A relative name resolves against the folder
+    /// of the run, and not against the root, nor against the folder that the case may have
+    /// changed to.
+    fn real(&self, name: &Bound<'_, PyAny>) -> PyResult<String> {
+        let joined = self.path.getattr("join")?.call1((&self.run, name))?;
+        self.path.getattr("realpath")?.call1((joined,))?.extract()
+    }
+
+    fn in_library(&self, name: &Bound<'_, PyString>) -> PyResult<bool> {
+        if name.to_cow()?.starts_with('<') {
+            return Ok(true);
+        }
+        let file = self.real(name)?;
+        Ok(!file.contains("-packages/")
+            && self.library.iter().any(|folder| file.starts_with(folder)))
+    }
+}
+
+/// The frame that runs in this thread, if any does. As the last frame of a test lets go of
+/// its locals, `sys._getframe` gives a frame of `CPython`'s own to a hook in Rust, and a read
+/// of that frame crashes.
+pub fn running(py: Python<'_>) -> Option<Bound<'_, PyAny>> {
+    // SAFETY: `py` shows that this thread is attached. The call gives a borrowed reference, or
+    // null when no frame runs.
+    unsafe { Bound::from_borrowed_ptr_or_opt(py, pyo3::ffi::PyEval_GetFrame().cast()) }
 }
 
 /// Whether `code` is `own`, the code of a test, or the code of a comprehension

@@ -9,6 +9,9 @@ use pyo3::sync::PyOnceLock;
 use pyo3::types::{PyAnyMethods, PyModule};
 use pyo3::{Bound, Py, PyAny, PyErr, PyResult, Python, pyclass, pymethods};
 
+use super::ignored;
+use crate::process::cpython_writes;
+
 /// An exception that a thread raised: the thread, when Python gives one, and
 /// `thread <name> raised <type>: <message>`.
 pub struct Raised {
@@ -22,8 +25,9 @@ pub struct Raised {
 /// `threading.main_thread`, so a test that replaces either changes no owner.
 ///
 /// It also takes the place of `sys.unraisablehook`, where `CPython` sends the
-/// exception of a thread that `_thread` starts. It keeps that entry alone, and
-/// then calls `sys.__unraisablehook__`, which prints each entry.
+/// exception of a thread that `_thread` starts. It keeps that entry, and hands each
+/// other to [`ignored::keep`]. It then calls `sys.__unraisablehook__`, which prints
+/// each entry.
 #[pyclass(frozen)]
 pub struct Hook {
     default: Py<PyAny>,
@@ -67,7 +71,7 @@ impl Hook {
                     .to_string()
                     .starts_with("Exception ignored in thread started by")
             {
-                return Ok(());
+                return ignored::keep(args);
             }
             self.keep(
                 &args.getattr("exc_type")?,
@@ -78,6 +82,15 @@ impl Hook {
         self.unraisable_default.call1(py, (args,))?;
         kept
     }
+}
+
+/// What purba prints of the exception `value` that a hook got, or of its `kind` when `CPython`
+/// made no exception.
+pub fn told(kind: &Bound<'_, PyAny>, value: &Bound<'_, PyAny>) -> PyResult<String> {
+    if value.is_none() {
+        return Ok(kind.getattr("__qualname__")?.str()?.to_string());
+    }
+    Ok(purba_kit::told(&PyErr::from_value(value.clone())).text)
 }
 
 impl Hook {
@@ -94,6 +107,7 @@ impl Hook {
         if kind.is(py.get_type::<PySystemExit>()) {
             return Ok(());
         }
+        cpython_writes();
         let name = if thread.is_none() {
             py.import("threading")?
                 .getattr("get_ident")?
@@ -103,11 +117,7 @@ impl Hook {
         } else {
             thread.getattr("name")?.str()?.to_string()
         };
-        let exception = if value.is_none() {
-            kind.getattr("__qualname__")?.str()?.to_string()
-        } else {
-            purba_kit::told(&PyErr::from_value(value.clone())).text
-        };
+        let exception = told(kind, value)?;
         self.raised
             .lock()
             .unwrap_or_else(PoisonError::into_inner)

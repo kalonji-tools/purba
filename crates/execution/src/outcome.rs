@@ -453,10 +453,8 @@ const WARNS: &str = "a test expects a warning by warns";
 /// warning. The faults sort by their lines, and a `with` sorts by its own line.
 /// A fault of a line that a `with` skipped, or of a line in the `except` of a
 /// `try` of one path, is no fault, unless the test reached other code from that
-/// line. The warnings of the load are one fault, first. The warnings of the
-/// case are one fault, at the line of the first. The rule follows the last one
-/// that the call of the test led to, since `warns` reaches no fixture: the build
-/// sorts at 0, and the undo at `usize::MAX`.
+/// line. What `CPython` ignored in the load is one fault, and so is what it ignored in the
+/// case. [`warnings`] says how the warnings join.
 fn path_faults(facts: &Facts) -> Vec<(&'static str, String, bool)> {
     let in_another_try = |lines: RangeInclusive<usize>| {
         facts.tries.iter().any(|attempt| {
@@ -519,34 +517,13 @@ fn path_faults(facts: &Facts) -> Vec<(&'static str, String, bool)> {
                     )
                 }),
         )
-        .chain((!facts.loaded.is_empty()).then(|| {
-            (
-                0,
-                None,
-                facts.loaded.join("; "),
-                "unexpected-warning",
-                false,
-            )
-        }))
-        .chain(facts.warned.first().map(|&(line, _)| {
-            let last = facts
-                .warned
+        .chain(warnings(facts))
+        .chain(
+            facts
+                .ignored
                 .iter()
-                .rposition(|&(line, _)| line != 0 && line != usize::MAX);
-            let warnings: Vec<String> = facts
-                .warned
-                .iter()
-                .enumerate()
-                .map(|(at, (_, words))| {
-                    if last == Some(at) {
-                        format!("{words}, and {WARNS}")
-                    } else {
-                        words.clone()
-                    }
-                })
-                .collect();
-            (line, None, warnings.join("; "), "unexpected-warning", false)
-        }))
+                .map(|(line, words)| (*line, None, words.clone(), "ignored-exception", false)),
+        )
         .collect();
     faults.sort();
     faults.dedup();
@@ -554,6 +531,38 @@ fn path_faults(facts: &Facts) -> Vec<(&'static str, String, bool)> {
         .into_iter()
         .map(|(_, _, words, check, hint)| (check, words, hint))
         .collect()
+}
+
+/// A fault of the path as [`path_faults`] sorts it: its line, the line that it reached, its
+/// words, its check, and whether a `try` of another path may hold it.
+type Sorted = (usize, Option<usize>, String, &'static str, bool);
+
+/// The warnings of the load as one fault, first, and the warnings of the case as one fault,
+/// at the line of the first. The rule follows the last one that the call of the test led to,
+/// since `warns` reaches no fixture: the build sorts at 0, and the undo at `usize::MAX`.
+fn warnings(facts: &Facts) -> impl Iterator<Item = Sorted> {
+    let fault = |line, words| (line, None, words, "unexpected-warning", false);
+    let loaded = (!facts.loaded.is_empty()).then(|| fault(0, facts.loaded.join("; ")));
+    let warned = facts.warned.first().map(|&(line, _)| {
+        let last = facts
+            .warned
+            .iter()
+            .rposition(|&(line, _)| line != 0 && line != usize::MAX);
+        let warnings: Vec<String> = facts
+            .warned
+            .iter()
+            .enumerate()
+            .map(|(at, (_, words))| {
+                if last == Some(at) {
+                    format!("{words}, and {WARNS}")
+                } else {
+                    words.clone()
+                }
+            })
+            .collect();
+        fault(line, warnings.join("; "))
+    });
+    loaded.into_iter().chain(warned)
 }
 
 /// The words of a reading alone that an assert ran inside.

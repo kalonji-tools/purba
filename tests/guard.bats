@@ -19,8 +19,9 @@ setup() {
 }
 
 # Runs `purba <typed>` in a process group of its own. Once the file `../marker` exists, it
-# sends purba alone SIGKILL. It then reads purba's output to its end, as `$(purba)` does,
-# and waits until no process of the group is left. When one lives 20 seconds, it kills the
+# sends purba alone SIGKILL. It then reads purba's output to its end, which a shell that
+# reads `$(purba)` waits for, and waits until no process of the group is left, since the
+# undo ends after that output. When one lives 20 seconds, it kills the
 # group and exits 1. The file `../took` holds the whole seconds since the SIGKILL.
 #
 # With `struck`, the whole group gets SIGUSR1 in its place, which ends purba too. With
@@ -66,9 +67,10 @@ def stop():
 
 command = [purba, typed]
 if how == "script":
-    # The script lives until purba's output ends, as one that reads `$(purba)` does. bash 3.2
-    # says on stderr at its `wait` that SIGKILL ended purba.
-    script = '{ "$0" "$1" & echo $! >../purba; wait 2>/dev/null; } | cat'
+    # The script lives until the undo. purba's output ends before it, since a test holds no
+    # stream of purba. bash 3.2 says on stderr at its `wait` that SIGKILL ended purba.
+    script = '"$0" "$1" & echo $! >../purba; wait 2>/dev/null; '
+    script += 'until [ "$(cat ../row)" = clean ]; do sleep 0.1; done'
     command = ["sh", "-c", script, *command]
 child = subprocess.Popen(
     command,
