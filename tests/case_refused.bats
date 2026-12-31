@@ -19,8 +19,7 @@ bats_require_minimum_version 1.5.0
 @test "a case of a test of another module, or of a fixture, is a project error of its module" {
   cd "${BATS_TEST_DIRNAME}/case_refused"
 
-  # PYTHONPATH lets test_more.py import test_fmt.py, which sits beside it.
-  run -4 --separate-stderr env PYTHONPATH=. purba test_more.py
+  run -4 --separate-stderr purba test_more.py
 
   local unbound='project error: [name-without-def] line'
   local held='with no def, and purba cannot see what the name holds'
@@ -64,7 +63,7 @@ rerun 2 blocked, 11 project errors: purba @.purba/failed.q --random-seed 81
 LINES
   [[ -z "${stderr}" ]] || false
 
-  run -4 --separate-stderr env PYTHONPATH=. purba test_more.py::test_here
+  run -4 --separate-stderr purba test_more.py::test_here
 
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 ${strays}
@@ -76,7 +75,7 @@ LINES
   [[ -z "${stderr}" ]] || false
 
   # A run that parses both modules still gives test_format no case.
-  run -4 --separate-stderr env PYTHONPATH=. purba 'test_more.py | test_fmt.py'
+  run -4 --separate-stderr purba 'test_more.py | test_fmt.py'
 
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_more.py::test_format ${unbound} 4 binds test_format ${held}

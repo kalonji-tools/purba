@@ -5,10 +5,9 @@
 #
 # What execution refuses of a fixture and of a `use(…)`, in the modules of
 # tests/use_refused. Each test runs a copy of that folder, since a stock writes
-# the log of its calls to `../log.txt`. `PYTHONPATH=.` lets each module import `kept.py`
-# and `shelves.py`. Each case matches the exit code and the whole stdout and
-# stderr. `boom` raises once fixtures calls it, so a line without it shows that
-# the refusal came before any fixture ran.
+# the log of its calls to `../log.txt`. Each case matches the exit code and the
+# whole stdout and stderr. `boom` raises once fixtures calls it, so a line
+# without it shows that the refusal came before any fixture ran.
 #
 # bash 3.2 on macOS fails a test at a `[[ ]]` only on its last line, so `run -N`
 # checks each exit code, and `|| false` ends each other check.
@@ -20,7 +19,6 @@ bats_require_minimum_version 1.5.0
 setup() {
   cp -R "${BATS_TEST_DIRNAME}/use_refused" "${BATS_TEST_TMPDIR:?set by bats}/run"
   cd "${BATS_TEST_TMPDIR}/run" || return
-  export PYTHONPATH=.
 }
 
 @test "a fixture that yields is refused before any fixture runs, and its line names the way to it" {

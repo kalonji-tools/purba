@@ -5,8 +5,7 @@
 # The bases of a stock, in the modules of tests/stock. Each test runs a copy of
 # that folder. A stock writes its files and the log of its calls beside the copy, since
 # purba charges a case with a file that it writes in the folder of the run.
-# `PYTHONPATH=.` lets each module import the stocks of `stocks.py`. Each case
-# matches the exit code and the whole stdout and stderr.
+# Each case matches the exit code and the whole stdout and stderr.
 #
 # bash 3.2 on macOS fails a test at a `[[ ]]` only on its last line, so `run -N`
 # checks each exit code, and `|| false` ends each other check.
@@ -18,7 +17,6 @@ bats_require_minimum_version 1.5.0
 setup() {
   cp -R "${BATS_TEST_DIRNAME}/stock" "${BATS_TEST_TMPDIR:?set by bats}/run"
   cd "${BATS_TEST_TMPDIR}/run" || return
-  export PYTHONPATH=.
 }
 
 @test "a case builds each stock in order, undoes each in reverse order, and passes" {
@@ -1111,7 +1109,7 @@ LINES
 }
 
 @test "a stock left changed blocks a case that imports its file under another name" {
-  PYTHONPATH=.:pack run -4 --separate-stderr purba 'test_name_long.py | test_name_short.py'
+  PYTHONPATH=pack run -4 --separate-stderr purba 'test_name_long.py | test_name_short.py'
 
   local changed='[stock-left-changed] Kept after restore at stocks.py:61'
   diff -u - <(printf '%s\n' "${output}") <<LINES
@@ -1129,7 +1127,7 @@ LINES
 
 @test "a stock left changed blocks a case that reaches its file by another path" {
   ln -s pack linked
-  PYTHONPATH=.:pack run -4 --separate-stderr purba 'test_name_dotted.py | test_name_short.py'
+  PYTHONPATH=pack run -4 --separate-stderr purba 'test_name_dotted.py | test_name_short.py'
 
   local changed='[stock-left-changed] Kept after restore at stocks.py:61'
   diff -u - <(printf '%s\n' "${output}") <<LINES
@@ -1146,7 +1144,7 @@ LINES
 }
 
 @test "a stock left changed blocks a later case, also when an input before it dropped its module" {
-  PYTHONPATH=.:pack run -4 --separate-stderr purba test_name_early.py
+  PYTHONPATH=pack run -4 --separate-stderr purba test_name_early.py
 
   local changed='[stock-left-changed] Kept after restore at stocks.py:61'
   diff -u - <(printf '%s\n' "${output}") <<LINES
@@ -1163,7 +1161,7 @@ LINES
 }
 
 @test "a stock left unchecked blocks a later case, also when its case dropped its module" {
-  PYTHONPATH=.:pack run -4 --separate-stderr purba test_name_unread.py
+  PYTHONPATH=pack run -4 --separate-stderr purba test_name_unread.py
 
   local raised="Unread.fingerprint raised KeyError: 'rows' after restore"
   diff -u - <(printf '%s\n' "${output}") <<LINES
@@ -1179,7 +1177,7 @@ LINES
 }
 
 @test "a stock left changed, whose module has no file, blocks each later case of it alone" {
-  PYTHONPATH=.:pack run -4 --separate-stderr purba test_name_bare.py
+  PYTHONPATH=pack run -4 --separate-stderr purba test_name_bare.py
 
   local changed='[stock-left-changed] Bare after restore at stocks.py:61'
   diff -u - <(printf '%s\n' "${output}") <<LINES
@@ -1197,7 +1195,7 @@ LINES
 }
 
 @test "a stock left changed blocks no stock of its name in another class of its file" {
-  PYTHONPATH=.:pack run -4 --separate-stderr purba test_name_nested.py
+  PYTHONPATH=pack run -4 --separate-stderr purba test_name_nested.py
 
   local changed='[stock-left-changed] One.Rows after restore at stocks.py:61'
   diff -u - <(printf '%s\n' "${output}") <<LINES

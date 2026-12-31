@@ -802,10 +802,10 @@ impl<'py> Worker<'py> {
         }
     }
 
-    /// Loads `module`, the one module of its process, and keeps it, or keeps
-    /// no module when its load fails. It calls `starts` just before the code of
-    /// the module runs. When the first interrupt landed in the load, it gives no
-    /// project error, and keeps no module.
+    /// Loads `module`, the one module of its process, and keeps it, or keeps no
+    /// module when its load fails. It calls `starts` just before the module's
+    /// package runs, or the module when it is in none. When the first interrupt
+    /// landed in the load, it gives no project error, and keeps no module.
     ///
     /// # Errors
     ///
@@ -821,8 +821,15 @@ impl<'py> Worker<'py> {
             .watch
             .load(&read, module.suppressing_load_warnings, || {
                 let shown = module.path.as_path();
-                purba_assertion::load_shown(py, &read, shown, &module.rewrite, starts)
-                    .map_err(|err| error(&err))
+                purba_assertion::load_shown(
+                    py,
+                    &read,
+                    shown,
+                    &module.rewrite,
+                    &self.folders.pythonpath,
+                    starts,
+                )
+                .map_err(|err| error(&err))
             });
         self.loaded = match step::decide(own, met)? {
             Gives::Own(loaded) => loaded,

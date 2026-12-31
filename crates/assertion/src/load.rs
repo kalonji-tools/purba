@@ -7,6 +7,7 @@ use std::panic::{self, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
+use crate::folders::Place;
 use crate::hooks::{Ran, Read, Readings, State, Swallowed, Unread};
 use crate::readers::{Ends, Reached, Readers, Reads};
 use crate::rewrite::{Expectation, Rewrite, Tested, Try};
@@ -248,35 +249,41 @@ fn bind(
 
 /// Loads the text of `rewrite` as the module at `path`, in this order:
 ///
-/// 1. names the module after the file of `path`, without `.py`, refuses the
-///    name when `sys.modules` holds it, and sets the module's `__file__` to
-///    `path`;
-/// 2. gives it `_purba_ran`, the hook of each assert of `rewrite`, by the index
+/// 1. names the module from its base folder down, and refuses the name when
+///    `sys.modules` holds it;
+/// 2. makes the module, its `__spec__` and its `__package__` with `importlib`,
+///    sets its `__file__` to `path`, and puts its base folder first on
+///    `sys.path`;
+/// 3. gives it `_purba_ran`, the hook of each assert of `rewrite`, by the index
 ///    that its mark records, and `_purba_read`, `_purba_reads`, `_purba_step`,
 ///    `_purba_with` and `_purba_missed`, the hooks of its expectations and of
 ///    its tests, and `_purba_enters`, the hook of each other `with`;
-/// 3. puts it in `sys.modules` under that name;
-/// 4. compiles the text, checks that no function holds a name of a hook as a
-///    local name, and runs it in the module's namespace;
-/// 5. checks that each name of a hook still holds its hook;
-/// 6. when step 4 or 5 raises or panics, puts back what `sys.modules` held
-///    under that name, or takes the name out when it held nothing.
+/// 4. puts it in `sys.modules` under that name;
+/// 5. compiles the text, and checks that no function holds a name of a hook as
+///    a local name;
+/// 6. imports the module's package, when it has one, runs the text in the
+///    module's namespace, and binds the module to its package;
+/// 7. checks that each name of a hook still holds its hook;
+/// 8. when a step from 5 to 7 raises or panics, puts back what `sys.modules`
+///    held under that name, or takes the name out when it held nothing.
 ///
 /// # Errors
 ///
 /// `ImportError` when `sys.modules` holds the module's name. The error that
-/// step 4 raises, such as one from `compile()` or the module's body.
+/// step 5 or 6 raises, such as one from `compile()`, the module's body or its
+/// package.
 /// `NameError` when the body bound a name of a hook to anything but the hook.
 ///
 /// # Panics
 ///
-/// A panic of step 4 or 5 goes on after step 6.
+/// A panic of a step from 5 to 7 goes on after step 8.
 pub fn load<'py>(py: Python<'py>, path: &Path, rewrite: &Rewrite) -> PyResult<Loaded<'py>> {
-    load_shown(py, path, path, rewrite, || ())
+    load_shown(py, path, path, rewrite, &[], || ())
 }
 
 /// [`load`], where each error names the module by `shown` in place of `path`. It
-/// calls `starts` just before it runs the text.
+/// puts `folders` after the base folder on `sys.path`, and calls `starts` just
+/// before it imports the package and runs the text.
 ///
 /// # Errors
 ///
@@ -290,18 +297,26 @@ pub fn load_shown<'py>(
     path: &Path,
     shown: &Path,
     rewrite: &Rewrite,
+    folders: &[PathBuf],
     starts: impl FnOnce(),
 ) -> PyResult<Loaded<'py>> {
     let text = rewrite.text.as_str();
-    let name = path.file_stem().unwrap_or_default().to_string_lossy();
+    let place = Place::of(py, path)?;
+    let name = place.name.as_str();
     let modules = py.import("sys")?.getattr("modules")?;
-    if modules.contains(&*name)? {
+    if modules.contains(name)? {
         return Err(PyImportError::new_err(format!(
             "sys.modules already holds the name {name}"
         )));
     }
-    let module = PyModule::new(py, &name)?;
+    let importlib = py.import("importlib.util")?;
+    let spec = importlib.call_method1("spec_from_file_location", (name, path.as_os_str()))?;
+    let module = importlib
+        .call_method1("module_from_spec", (spec,))?
+        .cast_into::<PyModule>()?;
+    // The spec makes a relative `path` absolute.
     module.setattr("__file__", path.as_os_str())?;
+    place.put(py, folders)?;
     let file = path.as_os_str().into_pyobject(py)?.into_any();
     let read = Bound::new(
         py,
@@ -322,16 +337,16 @@ pub fn load_shown<'py>(
         },
     )?;
     bind(&module, &ran, &read)?;
-    let before = modules.get_item(&*name).ok();
-    modules.set_item(&*name, &module)?;
+    let before = modules.get_item(name).ok();
+    modules.set_item(name, &module)?;
     let ran_body = panic::catch_unwind(AssertUnwindSafe(|| {
-        let code = run(py, (path, shown), text, &module, starts)?;
+        let code = run(py, (path, shown), text, &module, &place.package, starts)?;
         check(&module, &ran, &read, shown).map(|()| code)
     }));
     if !matches!(ran_body, Ok(Ok(_))) {
         let _ = before.map_or_else(
-            || modules.del_item(&*name),
-            |before| modules.set_item(&*name, before),
+            || modules.del_item(name),
+            |before| modules.set_item(name, before),
         );
     }
     let code = match ran_body {
@@ -349,14 +364,15 @@ pub fn load_shown<'py>(
     })
 }
 
-/// Compiles `text` as the file at `path`, calls `starts`, runs the text in the
-/// namespace of `module`, and gives its code. An error names the module by
-/// `shown`.
+/// Compiles `text` as the file at `path`, calls `starts`, imports any
+/// `package`, runs the text in the namespace of `module`, and gives its code. An
+/// error names the module by `shown`.
 fn run<'py>(
     py: Python<'py>,
     (path, shown): (&Path, &Path),
     text: &str,
     module: &Bound<'py, PyModule>,
+    package: &str,
     starts: impl FnOnce(),
 ) -> PyResult<Bound<'py, PyAny>> {
     let builtins = py.import("builtins")?;
@@ -370,7 +386,18 @@ fn run<'py>(
     // An interrupt that landed in `compile` raises here, before the module starts.
     py.check_signals()?;
     starts();
-    purba_kit::tester(py, || exec.call1((&code, module.dict())))?;
+    purba_kit::tester(py, || {
+        let package = match package {
+            "" => None,
+            package => Some(py.import(package)?),
+        };
+        exec.call1((&code, module.dict()))?;
+        // Once a module ran, Python binds it to its package.
+        // https://docs.python.org/3.14/reference/import.html#submodules
+        package.map_or(Ok(()), |package| {
+            package.setattr(path.file_stem().unwrap_or_default(), module)
+        })
+    })?;
     Ok(code)
 }
 

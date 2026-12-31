@@ -281,7 +281,7 @@ LINES
 @test "a warning names the place that CPython names: a file from the root, or a caller" {
   cd "${BATS_TEST_DIRNAME}/unexpected_warning"
 
-  run -4 --separate-stderr env PYTHONPATH=. purba test_places.py
+  run -4 --separate-stderr purba test_places.py
 
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_places.py::test_library project error: [unexpected-warning] line 5 gave UserWarning: \
@@ -363,7 +363,7 @@ PY
   # The first run compiles the helper and writes its __pycache__, so the
   # second run compiles nothing, and CPython warns nothing. A tester's
   # PYTHONDONTWRITEBYTECODE would keep __pycache__ empty.
-  run -0 --separate-stderr env -u PYTHONDONTWRITEBYTECODE PYTHONPATH=. purba test_helper.py
+  run -0 --separate-stderr env -u PYTHONDONTWRITEBYTECODE purba test_helper.py
 
   diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
 test_helper.py::test_one passed
@@ -372,7 +372,7 @@ LINES
   # CPython 3.14 words the warning '"\d" is an invalid escape sequence. ...'.
   [[ "${stderr}" == *'helper.py:1: SyntaxWarning: '*'invalid escape sequence'* ]] || false
 
-  run -0 --separate-stderr env -u PYTHONDONTWRITEBYTECODE PYTHONPATH=. purba test_helper.py
+  run -0 --separate-stderr env -u PYTHONDONTWRITEBYTECODE purba test_helper.py
 
   diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
 test_helper.py::test_one passed

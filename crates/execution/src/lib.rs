@@ -17,7 +17,7 @@ mod whence;
 mod worker;
 
 use std::any::Any;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use purba_assertion::Rewrite;
 use purba_config::FromRoot;
@@ -95,7 +95,8 @@ pub struct Purba<'py> {
 ///
 /// The path of each module starts at `root`, and so does the path in the line
 /// of each raise. A relative file name in that line resolves against
-/// `folder`, the folder that the run started in. `seed` is the seed of the run.
+/// `folder`, the folder that the run started in. Each load puts the folders of
+/// `pythonpath` on `sys.path`. `seed` is the seed of the run.
 ///
 /// Before `work`, it hooks `threading.excepthook` and `sys.unraisablehook`,
 /// for the life of the process. So each run imports `threading`. Each zygote
@@ -108,6 +109,7 @@ pub struct Purba<'py> {
 pub fn attach<R>(
     root: &Path,
     folder: &Path,
+    pythonpath: Vec<PathBuf>,
     seed: u32,
     work: impl for<'py> FnOnce(&Purba<'py>) -> R,
 ) -> R {
@@ -122,6 +124,7 @@ pub fn attach<R>(
             folders: whence::Folders {
                 root: root.to_path_buf(),
                 run: folder.to_path_buf(),
+                pythonpath,
             },
             seed,
         })

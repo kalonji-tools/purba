@@ -506,8 +506,7 @@ LINES
 
 @test "a hook of a library that waits for any child takes the reader, and it is a project error" {
   cd "${BATS_TEST_TMPDIR:?set by bats}/run"
-  # PYTHONPATH stands in for an installed library: a test's module cannot
-  # import a file beside it yet.
+  # PYTHONPATH stands in for an installed library.
   mkdir lib
   printf '%s\n' 'import os' '' 'os.register_at_fork(after_in_parent=lambda: os.waitpid(-1, 0))' \
     >lib/reaper.py

@@ -88,7 +88,7 @@ LINES
 @test "under -O, a helper of another module loses its asserts, as the warning says" {
   cd "${BATS_TEST_DIRNAME}/optimize"
 
-  run -0 --separate-stderr env PYTHONOPTIMIZE=1 PYTHONPATH=. purba test_sibling.py
+  run -0 --separate-stderr env PYTHONOPTIMIZE=1 purba test_sibling.py
 
   [[ "${output}" == $'test_sibling.py::test_sibling passed\n1 case: 1 passed' ]] || false
   [[ "${stderr}" == "${warning}" ]]

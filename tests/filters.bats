@@ -19,7 +19,6 @@ bats_require_minimum_version 1.5.0
 setup() {
   cp -R "${BATS_TEST_DIRNAME}/filters/." "${BATS_TEST_TMPDIR:?set by bats}"
   cd "${BATS_TEST_TMPDIR}" || return
-  export PYTHONPATH=.
   kept='a test keeps the filters that the run began with'
   replaced="replaced the warning filters, and ${kept}"
   expects='and a test expects a warning by warns'
@@ -270,7 +269,7 @@ warnings.simplefilter = simplefilter
 del warnings._add_filter
 PY
 
-  run -125 --separate-stderr purba test_order.py
+  PYTHONPATH=. run -125 --separate-stderr purba test_order.py
 
   [[ "${output}" == 'test_order.py internal error: execution: '*_add_filter* ]] || false
   [[ "${output}" == *$'\n3 cases: 3 blocked; 1 internal error\n'* ]]

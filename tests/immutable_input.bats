@@ -14,7 +14,7 @@ bats_require_minimum_version 1.5.0
 @test "an expectation that reads only inputs that no act can change is a project error" {
   cd "${BATS_TEST_DIRNAME}/immutable_input"
 
-  run -4 --separate-stderr env PYTHONPATH=. purba test_account.py
+  run -4 --separate-stderr purba test_account.py
 
   local refused='[immutable-input] line 8 reads name, a str that no act can change; read what'
   refused+=' the act made'

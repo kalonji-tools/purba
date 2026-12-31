@@ -309,7 +309,7 @@ pub fn run_with(
             (step.into_folder(), Default::default())
         }
     };
-    let dials = match dials(settings) {
+    let (dials, pythonpath) = match dials(&root, settings) {
         Ok(dials) => dials,
         Err(errors) => return refused(&file, errors, report),
     };
@@ -337,7 +337,15 @@ pub fn run_with(
         &mut report,
         &rewrite,
     )?;
-    let ran = hand(&root, folder, seed, modules, &mut reached, &mut report)?;
+    let ran = hand(
+        &root,
+        folder,
+        pythonpath,
+        seed,
+        modules,
+        &mut reached,
+        &mut report,
+    )?;
     for (path, error) in reached.unused() {
         report.error_beside(&path.display(), &path.display(), &error)?;
     }
@@ -539,9 +547,10 @@ fn before_the_run(
 
 /// Hands each of `modules` to execution in one call, and reports what
 /// execution hands on. The path of each module starts at `root`, and `folder`
-/// is the folder that the run started in. `seed` is the seed of the run.
-/// `reached` judges the suppressions of each test that ran. Gives whether the
-/// code of a module ran.
+/// is the folder that the run started in. Each load puts the folders of
+/// `pythonpath` on `sys.path`. `seed` is the seed of the run. `reached` judges
+/// the suppressions of each test that ran. Gives whether the code of a module
+/// ran.
 ///
 /// # Errors
 ///
@@ -549,12 +558,13 @@ fn before_the_run(
 fn hand(
     root: &Path,
     folder: &Path,
+    pythonpath: Vec<PathBuf>,
     seed: u32,
     modules: ToRun,
     reached: &mut Reached,
     report: &mut purba_reporting::Report<impl Write>,
 ) -> Result<bool, Error> {
-    let flow = purba_execution::hand(root, folder, seed, modules, |handed| {
+    let flow = purba_execution::hand(root, folder, pythonpath, seed, modules, |handed| {
         match handed {
             Handed::Test(test, result, suppressed) => {
                 reached.judge(&test, &suppressed);
@@ -654,10 +664,13 @@ fn given(arguments: &[String], variables: &[(OsString, OsString)]) -> Result<Giv
     Err(Error::Environment(errors))
 }
 
-/// The dials of selection that the table `settings` under `[tool.purba]` sets,
-/// or the words of each error of a dial, and then of each key that no dial
-/// owns.
-fn dials(settings: toml::Table) -> Result<purba_selection::Dials, Vec<String>> {
+/// The dials of selection and the folders of `pythonpath` that the table
+/// `settings` under `[tool.purba]` sets, or the words of each error: of a dial,
+/// then of a key that no dial owns, then of a folder.
+fn dials(
+    root: &Path,
+    settings: toml::Table,
+) -> Result<(purba_selection::Dials, Vec<PathBuf>), Vec<String>> {
     let mut gather = purba_config::Gather::new(purba_config::Project::new(settings));
     let dials = purba_selection::Dials {
         patterns: gather.take(&purba_selection::TEST_FILES),
@@ -666,7 +679,15 @@ fn dials(settings: toml::Table) -> Result<purba_selection::Dials, Vec<String>> {
         tags: gather.take(&purba_selection::TAGS),
     };
     gather.take(&purba_execution::NO_RANDOM_SEED);
-    gather.finish(dials)
+    let folders = purba_assertion::folders(root, &gather.take(&purba_assertion::PYTHONPATH));
+    match (gather.finish(dials), folders) {
+        (Ok(dials), Ok(folders)) => Ok((dials, folders)),
+        (dials, folders) => Err([dials.err(), folders.err()]
+            .into_iter()
+            .flatten()
+            .flatten()
+            .collect()),
+    }
 }
 
 /// Writes each of `errors` as a project error of the project's file at `file`,

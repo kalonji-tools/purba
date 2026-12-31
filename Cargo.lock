@@ -548,6 +548,7 @@ name = "purba-assertion"
 version = "0.0.0"
 dependencies = [
  "proptest",
+ "purba-config",
  "purba-errors",
  "purba-kit",
  "purba-parsing",
@@ -555,6 +556,7 @@ dependencies = [
  "ruff_python_ast",
  "ruff_text_size",
  "serde",
+ "toml",
 ]
 
 [[package]]
