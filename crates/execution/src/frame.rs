@@ -30,6 +30,8 @@ pub enum Message {
         directory: OsString,
         /// The time limit of the case, in seconds.
         limit: u32,
+        /// The line that the terminal shows each time that the case calls a debugger.
+        stops: String,
     },
     /// purba asks for a replay of the test `function`, of its `case`, that
     /// reads the expectation at `index`, as `reads` says. `met` says whether
@@ -489,6 +491,7 @@ pub mod tests {
                 suppressed: Vec::new(),
                 directory: OsString::new(),
                 limit: 60,
+                stops: text("test_db.py::test_one in the debugger"),
             },
             Message::Test {
                 function: text("test_one"),
@@ -502,6 +505,7 @@ pub mod tests {
                 suppressed: vec![text("value-by-position"), text("stock-parameter-set")],
                 directory: text("/tmp/purba-XXXXXX").into(),
                 limit: 60,
+                stops: text("test_db.py::test_one in the debugger"),
             },
             Message::Test {
                 function: text("test_one"),
@@ -510,6 +514,7 @@ pub mod tests {
                 suppressed: vec![text("stock-parameter-set")],
                 directory: OsString::from_vec(b"/tmp/\xff".to_vec()),
                 limit: 60,
+                stops: text("test_db.py::test_one in the debugger"),
             },
         ]
     }

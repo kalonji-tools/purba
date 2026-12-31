@@ -54,6 +54,8 @@ pub struct Test<T> {
     pub case: Option<String>,
     /// The time limit that the test sets for each of its cases, if it sets one.
     pub limit: Option<Seconds>,
+    /// The line that the terminal shows each time that the case calls a debugger.
+    pub stops: String,
 }
 
 impl<T> Test<T> {
@@ -67,6 +69,7 @@ impl<T> Test<T> {
             known_failure: None,
             case: None,
             limit: None,
+            stops: String::new(),
         }
     }
 
@@ -83,6 +86,7 @@ impl<T> Test<T> {
             case: self.case.as_deref(),
             blocked,
             limit: self.limit.unwrap_or(limit).get(),
+            stops: &self.stops,
         }
     }
 }
@@ -421,6 +425,8 @@ pub struct Marks<'a> {
     pub blocked: &'a [Changed],
     /// The time limit of the case, in seconds.
     pub limit: u32,
+    /// The line that the terminal shows each time that the case calls a debugger.
+    pub stops: &'a str,
 }
 
 /// What the load of a zygote gave: whether the code of the module ran, its
@@ -789,6 +795,7 @@ impl Zygote {
                 .collect(),
             directory: directory.clone().into_os_string(),
             limit: marks.limit,
+            stops: marks.stops.to_owned(),
         });
         let mut case = Case {
             function,

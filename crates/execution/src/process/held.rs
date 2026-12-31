@@ -215,10 +215,11 @@ pub fn write_to(py: Python<'_>, held: Held) {
     RUNS.store(-1, Ordering::SeqCst);
     // A test can run purba, and the file of that test is not the one of this run.
     *OWN.lock().unwrap_or_else(PoisonError::into_inner) = None;
-    if purba_kit::prompts(py) {
+    let prompts = purba_kit::prompts(py);
+    terminal::keep(prompts);
+    if prompts {
         return;
     }
-    terminal::keep();
     if let Ok(null) = File::open("/dev/null") {
         point(&null, &[libc::STDIN_FILENO]);
     }
@@ -235,14 +236,13 @@ pub fn write_to(py: Python<'_>, held: Held) {
 }
 
 /// In a replay, and in a process that reads an expectation alone: nothing shows what it
-/// writes, and no debugger stops in it.
-pub fn read_again(py: Python<'_>) {
+/// writes, and no `Pdb` stops in it.
+pub fn read_again() {
     AGAIN.store(true, Ordering::SeqCst);
     if let Ok(null) = File::options().read(true).write(true).open("/dev/null") {
         let streams = [libc::STDIN_FILENO, libc::STDOUT_FILENO, libc::STDERR_FILENO];
         point(&null, &streams);
     }
-    terminal::leave(py);
 }
 
 /// Whether [`read_again`] ran in this process.
