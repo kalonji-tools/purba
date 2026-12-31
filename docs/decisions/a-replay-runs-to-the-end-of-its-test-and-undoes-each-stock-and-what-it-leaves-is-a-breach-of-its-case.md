@@ -107,8 +107,10 @@ sequenceDiagram
 - **purba makes and removes a temporary directory for each replay.**
 - **Until a replay runs to the end of its test, a lock that it leaves in that directory is no breach.** It ends inside each `with` that would unlock the folder, so purba unlocks it.
 - **Until a replay ends its children, a directory that such a child still writes in stays, and no line says so.**
+- **Until a replay ends its children, a file that such a child writes in the tree can charge a later case.** The walk sees only that the file changed while that case ran.
 - **With one case at a time, purba walks the tree once more for a case with replays.**
 - **With one case at a time, only the walk after the last replay sees a file that only a replay leaves.** The later replays run on it, and the line cannot say which replay left it.
+- **Until a replay runs to the end of its test, a file that it leaves in the tree is no breach.** It ends inside each `with` that would remove the file. The file stays.
 - **Until a replay runs to the end of its test, it undoes each stock at its expectation, as its process ends.** The test's `with` is still open then. A `restore` that needs that `with` closed can wait, and raise.
 
 ## Confirmation
@@ -123,7 +125,7 @@ It checks both for the undo after a build that stops in a replay.
 It checks that after a directory that purba cannot remove, purba asks for no replay, unless the test suppresses the breach.
 
 [Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds the rest of the replay.
-It runs the replay to the end of its test, and builds the walk of the tree.
+It runs the replay to the end of its test.
 It also ends each child that a replay leaves alive.
 
 ## Evidence

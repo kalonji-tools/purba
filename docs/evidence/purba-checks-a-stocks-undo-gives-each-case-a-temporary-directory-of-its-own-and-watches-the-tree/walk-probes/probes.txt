@@ -1,0 +1,113 @@
+Python 3.14.4 (main, Apr 14 2026, 14:26:14) [Clang 22.1.3 ], Linux 7.3.9, ext2/ext3
+
+## two runs in one folder: the walk off, then on
+# walk off, run 1
+test_theme.py::test_the_theme_is_light_at_first passed
+test_theme.py::test_a_switch_gives_the_new_theme passed
+2 cases: 2 passed
+# walk off, run 2
+test_theme.py::test_the_theme_is_light_at_first failed
+    assert Path("theme").read_text() == "light\n"
+      expected  'light\n'
+      reading   'dark\n'
+test_theme.py::test_a_switch_gives_the_new_theme passed
+2 cases: 1 passed, 1 failed
+# walk mtime, run 1
+test_theme.py::test_the_theme_is_light_at_first passed
+test_theme.py::test_a_switch_gives_the_new_theme passed
+test_theme.py::test_a_switch_gives_the_new_theme project error: [file-changed-in-tree] the case changed theme: put it back, then change a copy in a temporary directory
+2 cases: 2 passed; 1 project error
+# walk mtime, run 2
+test_theme.py::test_the_theme_is_light_at_first failed
+    assert Path("theme").read_text() == "light\n"
+      expected  'light\n'
+      reading   'dark\n'
+test_theme.py::test_a_switch_gives_the_new_theme passed
+test_theme.py::test_a_switch_gives_the_new_theme project error: [file-changed-in-tree] the case changed theme: put it back, then change a copy in a temporary directory
+2 cases: 1 passed, 1 failed; 1 project error
+
+## an interrupted case
+# exit 130
+purba: interrupt: SIGINT; a second interrupt exits at once
+test_a.py::test_waits interrupted
+test_a.py::test_waits project error: [file-changed-in-tree] the case made mark: delete it, then write it in a temporary directory
+1 case: 1 interrupted; 1 project error
+# the folder holds: mark pyproject.toml test_a.py
+
+## a case that ends by os._exit, and one that returns
+test_b.py::test_ends raised: its process exited 3 before its outcome
+    ⚠ line 13 reads the private name _exit
+test_b.py::test_ends project error: [file-changed-in-tree] the case made left: delete it, then write it in a temporary directory
+test_b.py::test_returns passed
+test_b.py::test_returns project error: [file-changed-in-tree] the case made made: delete it, then write it in a temporary directory
+    the case took rows
+2 cases: 1 passed, 1 raised; 2 project errors
+
+## the folders that the walk passes by, and .git
+test_c.py::test_virtual_environment passed
+test_c.py::test_cache passed
+test_c.py::test_purba passed
+test_c.py::test_git passed
+test_c.py::test_git project error: [file-changed-in-tree] the case made .git/a: delete it, then write it in a temporary directory
+4 cases: 4 passed; 1 project error
+
+## the start folder is itself a virtual environment
+test_d.py::test_makes passed
+1 case: 1 passed
+
+## a link, a file behind a link, an empty folder, a mode, and a time set back
+test_e.py::test_link passed
+test_e.py::test_link project error: [file-changed-in-tree] the case made link: delete it, then write it in a temporary directory
+test_e.py::test_behind_a_link passed
+test_e.py::test_empty_folder passed
+test_e.py::test_mode passed
+test_e.py::test_time_set_back passed
+5 cases: 5 passed; 1 project error
+
+## a case that needs a replay: the walk off, not suppressed
+test_f.py::test_cache passed
+1 case: 1 passed
+# the test ran 2 time(s)
+
+## a case that needs a replay: the walk mtime, not suppressed
+test_f.py::test_cache passed
+test_f.py::test_cache project error: [file-changed-in-tree] the case made cache: delete it, then write it in a temporary directory
+1 case: 1 passed; 1 project error
+# the test ran 1 time(s)
+
+## a case that needs a replay: the walk mtime, suppressed
+test_f.py::test_cache passed
+    ⚠ suppressed [file-changed-in-tree] the case made cache: delete it, then write it in a temporary directory
+      reason: the cache is wanted
+1 case: 1 passed; 1 suppressed
+# the test ran 1 time(s)
+
+## a file that only a replay leaves
+test_replay.py::test_replayed passed
+test_replay.py::test_next passed
+2 cases: 2 passed
+# the folder holds: pyproject.toml scratch.txt test_replay.py
+
+## purba's own output in the tree: a file, and a pipe to tee
+# purba > out.txt
+test_g.py::test_one passed
+test_g.py::test_two passed
+test_g.py::test_three passed
+3 cases: 3 passed
+# purba | tee tee.txt
+test_g.py::test_one passed
+test_g.py::test_two passed
+test_g.py::test_two project error: [file-changed-in-tree] the case changed tee.txt: put it back, then change a copy in a temporary directory
+test_g.py::test_three passed
+test_g.py::test_three project error: [file-changed-in-tree] the case changed tee.txt: put it back, then change a copy in a temporary directory
+3 cases: 3 passed; 2 project errors
+
+## a module that each case loads in its own process, and that writes a file as it loads
+test_h.py::test_one passed
+test_h.py::test_two passed
+2 cases: 2 passed
+
+## a case that locks a folder, and the case after it
+test_i.py::test_locks passed
+test_i.py::test_after passed
+2 cases: 2 passed

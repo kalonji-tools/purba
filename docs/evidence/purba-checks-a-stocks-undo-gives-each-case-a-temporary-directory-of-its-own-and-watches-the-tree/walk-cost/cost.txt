@@ -1,0 +1,7 @@
+cost.sh, on Linux 7.3.9, Python 3.14.4: milliseconds of 40 trivial tests, 5 runs each, sorted
+800 files, 460cee34: 538 547 554 561 577
+800 files, 2fe24c9e: 581 590 594 607 622
+20000 files, 460cee34: 562 563 572 583 601
+20000 files, 2fe24c9e: 1362 1369 1370 1384 1600
+60000 files, 460cee34: 681 699 711 747 794
+60000 files, 2fe24c9e: 3333 3369 3570 3684 3734
