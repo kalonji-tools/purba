@@ -1,15 +1,32 @@
 30 silent cases:
-  main     median   850.9 ms, least   825.8 ms, adds         0 us each
-  proto5   median   806.8 ms, least   770.3 ms, adds     -1202 us each
+  main     median   863.5 ms, least   819.0 ms, adds         0 us each
+  proto5   median   814.7 ms, least   791.5 ms, adds     -1686 us each
 30 cases of 1 KB:
-  main     median   866.6 ms, least   836.9 ms, adds         0 us each
-  proto5   median   839.4 ms, least   797.2 ms, adds      -749 us each
+  main     median   853.3 ms, least   821.6 ms, adds         0 us each
+  proto5   median   822.5 ms, least   796.0 ms, adds     -1005 us each
 20 modules:
-  main     median   809.2 ms, least   787.0 ms, adds         0 us each
-  proto5   median   851.6 ms, least   817.6 ms, adds      2701 us each
+  main     median   807.7 ms, least   784.3 ms, adds         0 us each
+  proto5   median   840.4 ms, least   820.1 ms, adds      1795 us each
 a pass of 100 MB:
-  main     median    93.7 ms, least    82.9 ms, adds         0 us each
-  proto5   median   139.4 ms, least   132.9 ms, adds     42713 us each
+  main     median    98.1 ms, least    91.4 ms, adds         0 us each
+  proto5   median   139.1 ms, least   131.4 ms, adds     40915 us each
 a failure of 100 MB:
-  main     median    97.8 ms, least    95.7 ms, adds         0 us each
-  proto5   median   390.6 ms, least   378.7 ms, adds    291281 us each
+  main     median    98.6 ms, least    92.7 ms, adds         0 us each
+  proto5   median   391.5 ms, least   367.1 ms, adds    290384 us each
+
+A second set of 14 rounds:
+30 silent cases:
+  main     median   858.4 ms, least   793.5 ms, adds         0 us each
+  proto5   median   828.8 ms, least   810.4 ms, adds      -707 us each
+30 cases of 1 KB:
+  main     median   844.1 ms, least   806.6 ms, adds         0 us each
+  proto5   median   798.9 ms, least   762.3 ms, adds     -1398 us each
+20 modules:
+  main     median   773.9 ms, least   750.9 ms, adds         0 us each
+  proto5   median   801.0 ms, least   777.4 ms, adds      1211 us each
+a pass of 100 MB:
+  main     median    97.0 ms, least    88.0 ms, adds         0 us each
+  proto5   median   142.8 ms, least   134.2 ms, adds     43749 us each
+a failure of 100 MB:
+  main     median    94.9 ms, least    91.2 ms, adds         0 us each
+  proto5   median   380.5 ms, least   370.5 ms, adds    284690 us each

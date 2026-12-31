@@ -9,8 +9,25 @@ nobody reads: exit -2 after 1.02 s, 61952 bytes
 a reader: exit -2 after 0.00 s, 300001 bytes
 == memory of a failure that wrote 100 MB
 main 19 MB at most in one process
-proto4 219 MB at most in one process
 proto5 19 MB at most in one process
 == audit.py: one audit event in a test
 main: 2858 ns an event, from 2409 to 3922
 proto5: 2993 ns an event, from 2625 to 3719
+== load.sh
+== a load that passes, under --passed-output
+test_quiet.py::test_one passed
+    wrote:
+      of the pass
+1 case: 1 passed
+[exit 0]
+== 1 interrupt(s) in a load
+purba: interrupt: SIGINT; a second interrupt exits at once
+of the load
+1 case: 1 unreached
+rerun: purba test_waits.py --random-seed 1
+--random-seed 1 repeats any random values of this run
+[exit 130]
+== 2 interrupt(s) in a load
+purba: interrupt: SIGINT; a second interrupt exits at once
+of the load
+[exit 130]
