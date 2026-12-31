@@ -125,7 +125,7 @@ impl<'a> Reading<'a> {
             marks,
             ..
         } = self;
-        case.lines.append(&mut sent.lines);
+        case.adds(std::mem::take(&mut sent.lines));
         if let Some(error) = sent.errors.pop() {
             case.errors.push(error);
         } else if sent.arrived {
@@ -211,6 +211,26 @@ impl Refusal {
 }
 
 impl Case {
+    /// Adds the `lines` of a replay. A line of what it left goes when an earlier
+    /// process of the case left the same kind: one change of the test mends both.
+    fn adds(&mut self, lines: Vec<Line>) {
+        const LEFT: [&str; 3] = [
+            "process-left-alive",
+            "temporary-directory-left",
+            "file-changed-in-tree",
+        ];
+        for line in lines {
+            let known = self.lines.iter_mut().find(|known| {
+                known.check == line.check
+                    && line.check.as_deref().is_some_and(|check| LEFT.contains(&check))
+            });
+            match known {
+                Some(known) => known.ends_replays |= line.ends_replays,
+                None => self.lines.push(line),
+            }
+        }
+    }
+
     /// The next expectation that a replay must read alone, from the place
     /// `from` on, then the next extra run, or the outcome when none is left or
     /// something ended the readings.
@@ -243,7 +263,7 @@ impl Case {
                 case: self,
             }));
         }
-        self.lines.extend(after());
+        self.adds(after().into_iter().collect());
         let decided = order(self, &marks.suppressions);
         Next::Decided(Decided {
             own: marked(decided.own, marks.known_failure),

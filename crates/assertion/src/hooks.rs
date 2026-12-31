@@ -109,13 +109,15 @@ impl Ran {
                     Reached::Raises(None)
                 });
             }
-            read.fault(
-                "assert-in-reading",
-                format!(
-                    "{} asserts inside a reading, and only an expectation asserts",
-                    place(py, line, read.file.bind(py))?
-                ),
-            );
+            if read.answers_for_the_reading() {
+                read.fault(
+                    "assert-in-reading",
+                    format!(
+                        "{} asserts inside a reading, and only an expectation asserts",
+                        place(py, line, read.file.bind(py))?
+                    ),
+                );
+            }
         } else if read.before_the_first_expectation() && !in_cleanup(py)? {
             read.fault(
                 "assert-before-expectation",
@@ -335,6 +337,12 @@ impl Read {
     fn reads_its_own(&self) -> bool {
         let state = self.state();
         state.reader.is_some() && state.reader == state.open
+    }
+
+    /// Whether what the open reading meets counts here. In a replay, only its own
+    /// reading counts, and not one before it.
+    fn answers_for_the_reading(&self) -> bool {
+        self.state().replay.is_none() || self.reads_its_own()
     }
 
     /// Closes the reading of the expectation at `index`, whose call handed
