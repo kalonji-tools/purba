@@ -11,7 +11,7 @@ CASE: list[int] = []
 def in_case() -> None:
     # A replay runs the same call later, and `mkdir` then raises.
     try:
-        os.mkdir("case")
+        os.mkdir("../case")
     except FileExistsError:
         return
     CASE.append(os.getpid())
@@ -19,7 +19,7 @@ def in_case() -> None:
 
 def note(what: str) -> None:
     where = "in the case" if os.getpid() in CASE else "elsewhere"
-    with Path("seen").open("a") as seen:
+    with Path("../seen").open("a") as seen:
         seen.write(f"{what} {where}\n")
 
 
@@ -74,9 +74,9 @@ def stop() -> None:
 
 def answers(count: int) -> list[str]:
     """Asks the threads of `follower`, and gives the answers: `count`, or those of a second."""
-    Path("asked").touch()
+    Path("../asked").touch()
     end = time.monotonic() + 1
-    while len(got := sorted(str(path) for path in Path().glob("* answers"))) < count:
+    while len(got := sorted(path.name for path in Path("..").glob("* answers"))) < count:
         if time.monotonic() > end:
             break
         time.sleep(0.01)

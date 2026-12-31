@@ -10,8 +10,8 @@ from stocks import Users
 # Only the replay writes `marker`, so tests/interrupt.bats sends its Ctrl-C there.
 def test_stopped(users: Path = use(Users)) -> None:
     threading.Thread(target=threading.Event().wait, daemon=True).start()
-    replay = Path("ran").exists()
-    Path(["ran", "marker"][replay]).touch()
+    replay = Path("../ran").exists()
+    Path(["../ran", "../marker"][replay]).touch()
     time.sleep(3 * replay)
     got = len(users.read_text())
     assert got == 0

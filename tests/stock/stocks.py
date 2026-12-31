@@ -2,7 +2,7 @@ from pathlib import Path
 
 from purba import Checkpoints, Fingerprints, Samples, use
 
-LOG = Path("log.txt")
+LOG = Path("../log.txt")
 
 
 def log(line: str) -> None:
@@ -29,7 +29,7 @@ class Users(Checkpoints[Path, int], Fingerprints[Path]):
 
     def open(self) -> Path:
         log("Users.open")
-        rows = Path("users.txt")
+        rows = Path("../users.txt")
         rows.touch()
         return rows
 
@@ -51,7 +51,7 @@ class Users(Checkpoints[Path, int], Fingerprints[Path]):
 class Leaky(Checkpoints[Path, int], Fingerprints[Path]):
     def open(self) -> Path:
         log("Leaky.open")
-        rows = Path("leaky.txt")
+        rows = Path("../leaky.txt")
         rows.touch()
         return rows
 
@@ -69,7 +69,7 @@ class Leaky(Checkpoints[Path, int], Fingerprints[Path]):
 class Locked(Checkpoints[Path, int], Fingerprints[Path]):
     def open(self) -> Path:
         log("Locked.open")
-        rows = Path("locked.txt")
+        rows = Path("../locked.txt")
         rows.touch()
         return rows
 
@@ -105,7 +105,7 @@ class Blind(Checkpoints[Path, int], Fingerprints[Path]):
 
     def open(self) -> Path:
         log("Blind.open")
-        rows = Path("blind.txt")
+        rows = Path("../blind.txt")
         rows.touch()
         return rows
 
@@ -127,7 +127,7 @@ class Blind(Checkpoints[Path, int], Fingerprints[Path]):
 class Breaks(Checkpoints[Path, int], Fingerprints[Path]):
     def open(self) -> Path:
         log("Breaks.open")
-        rows = Path("breaks.txt")
+        rows = Path("../breaks.txt")
         rows.touch()
         return rows
 
@@ -149,7 +149,7 @@ class Jammed(Checkpoints[Path, int], Fingerprints[Path]):
 
     def open(self) -> Path:
         log("Jammed.open")
-        rows = Path("jammed.txt")
+        rows = Path("../jammed.txt")
         rows.touch()
         return rows
 
@@ -182,7 +182,7 @@ class Unwatched(Samples[int]):
 class Sloppy(Checkpoints[Path, int], Fingerprints[Path]):
     def open(self) -> Path:
         log("Sloppy.open")
-        rows = Path("sloppy.txt")
+        rows = Path("../sloppy.txt")
         rows.touch()
         return rows
 
@@ -191,7 +191,7 @@ class Sloppy(Checkpoints[Path, int], Fingerprints[Path]):
 
     def restore(self, value: Path, mark: int, /) -> None:
         log("Sloppy.restore")
-        done = Path("restored")
+        done = Path("../restored")
         if done.exists():
             return
         done.touch()

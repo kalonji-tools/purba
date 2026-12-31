@@ -3,7 +3,8 @@
 #   for a line.
 #
 # The bases of a stock, in the modules of tests/stock. Each test runs a copy of
-# that folder, since a stock writes its files and the log of its calls there.
+# that folder. A stock writes its files and the log of its calls beside the copy, since
+# purba charges a case with a file that it writes in the folder of the run.
 # `PYTHONPATH=.` lets each module import the stocks of `stocks.py`. Each case
 # matches the exit code and the whole stdout and stderr.
 #
@@ -15,8 +16,8 @@
 bats_require_minimum_version 1.5.0
 
 setup() {
-  cp -R "${BATS_TEST_DIRNAME}/stock/." "${BATS_TEST_TMPDIR:?set by bats}"
-  cd "${BATS_TEST_TMPDIR}" || return
+  cp -R "${BATS_TEST_DIRNAME}/stock" "${BATS_TEST_TMPDIR:?set by bats}/run"
+  cd "${BATS_TEST_TMPDIR}/run" || return
   export PYTHONPATH=.
 }
 
@@ -27,7 +28,7 @@ setup() {
 test_restore.py::test_join passed
 1 case: 1 passed
 LINES
-  diff -u - log.txt <<'LINES'
+  diff -u - ../log.txt <<'LINES'
 Server.sample
 Users.__init__ url
 Users.open
@@ -37,7 +38,7 @@ Users.restore
 Users.fingerprint
 Server.discard url
 LINES
-  [[ ! -s users.txt ]] || false
+  [[ ! -s ../users.txt ]] || false
   [[ -z "${stderr}" ]]
 }
 
@@ -117,14 +118,14 @@ rerun 4 blocked, 1 project error: purba @.purba/failed.q --random-seed 81
 LINES
   # A blocked case builds no stock. Another stock of the module of Leaky runs, and so
   # does a class of that name in another module.
-  diff -u - log.txt <<'LINES'
+  diff -u - ../log.txt <<'LINES'
 Leaky.open
 Leaky.restore
 Server.sample
 Server.discard url
 test_twin.Leaky.open
 LINES
-  [[ ! -e later && ! -e via && ! -e other && ! -e through ]] || false
+  [[ ! -e ../later && ! -e ../via && ! -e ../other && ! -e ../through ]] || false
   [[ -z "${stderr}" ]]
 }
 
@@ -144,7 +145,7 @@ test_leak_replay.py::test_leaks project error: ${changed}
 rerun 1 failed, 1 project error: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  diff -u - log.txt <<'LINES'
+  diff -u - ../log.txt <<'LINES'
 Leaky.open
 Leaky.restore
 LINES
@@ -217,7 +218,7 @@ test_broken.py::test_other passed
 rerun 22 blocked: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  [[ ! -e touched ]] || false
+  [[ ! -e ../touched ]] || false
   [[ -z "${stderr}" ]]
 }
 
@@ -320,7 +321,7 @@ test_early.py::test_stock_raises project error: Late.open raised OSError: down
 rerun 2 blocked: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  diff -u - log.txt <<'LINES'
+  diff -u - ../log.txt <<'LINES'
 Server.sample
 Users.__init__ url
 Users.open
@@ -334,7 +335,7 @@ Server.sample
 Late.open
 Server.discard url
 LINES
-  [[ ! -e called ]] || false
+  [[ ! -e ../called ]] || false
   [[ -z "${stderr}" ]]
 }
 
@@ -376,7 +377,7 @@ rerun 2 project errors: purba @.purba/failed.q --random-seed 81
 LINES
   # purba takes the fingerprint after the restore that raised. It does not
   # differ, so no case is blocked.
-  diff -u - log.txt <<'LINES'
+  diff -u - ../log.txt <<'LINES'
 Server.sample
 Locked.open
 Locked.fingerprint
@@ -407,13 +408,13 @@ test_undo_changed.py::test_next blocked: test_undo_changed.py::test_spill left L
 rerun 1 blocked, 2 project errors: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  diff -u - log.txt <<'LINES'
+  diff -u - ../log.txt <<'LINES'
 Locked.open
 Locked.fingerprint
 Locked.restore
 Locked.fingerprint
 LINES
-  [[ ! -e next ]] || false
+  [[ ! -e ../next ]] || false
   [[ -z "${stderr}" ]]
 }
 
@@ -433,7 +434,7 @@ test_undo_unchecked.py::test_other_module blocked: ${by}
 rerun 2 blocked, 1 project error: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  diff -u - log.txt <<'LINES'
+  diff -u - ../log.txt <<'LINES'
 Server.sample
 Blind.open
 Blind.fingerprint
@@ -441,7 +442,7 @@ Blind.restore
 Blind.fingerprint
 Server.discard url
 LINES
-  [[ ! -e later && ! -e other ]] || false
+  [[ ! -e ../later && ! -e ../other ]] || false
   [[ -z "${stderr}" ]]
 }
 
@@ -460,7 +461,7 @@ test_undo_jammed.py::test_later blocked: test_undo_jammed.py::test_jammed left J
 rerun 1 blocked, 2 project errors: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  diff -u - log.txt <<'LINES'
+  diff -u - ../log.txt <<'LINES'
 Server.sample
 Jammed.open
 Jammed.fingerprint
@@ -468,7 +469,7 @@ Jammed.restore
 Jammed.fingerprint
 Server.discard url
 LINES
-  [[ ! -e later ]] || false
+  [[ ! -e ../later ]] || false
   [[ -z "${stderr}" ]]
 }
 
@@ -487,7 +488,7 @@ test_undo_discard.py::test_again ${raised}
 rerun 2 project errors: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  diff -u - log.txt <<'LINES'
+  diff -u - ../log.txt <<'LINES'
 Server.sample
 Held.sample
 Held.discard held
@@ -544,7 +545,7 @@ test_undo_replay.py::test_blind ${blind}
 rerun 3 failed, 3 project errors: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  diff -u - log.txt <<'LINES'
+  diff -u - ../log.txt <<'LINES'
 Locked.open
 Locked.fingerprint
 Locked.restore
@@ -576,7 +577,7 @@ LINES
   # The case, then the replay of `seen == 1`, whose restore raises. Its undo
   # still takes the fingerprint after the restore, and discards Server. No
   # replay reads `got == 2`.
-  diff -u - log.txt <<'LINES'
+  diff -u - ../log.txt <<'LINES'
 Server.sample
 Picky.open
 Picky.fingerprint
@@ -614,7 +615,7 @@ rerun 4 project errors: purba @.purba/failed.q --random-seed 81
 LINES
   # The case of Held alone. Then the case of Once, and the replay of `got > 3`,
   # whose discard raises. No replay reads `got < 5`.
-  diff -u - log.txt <<'LINES'
+  diff -u - ../log.txt <<'LINES'
 Held.sample
 Held.discard held
 Once.sample
@@ -637,7 +638,7 @@ test_undo_coroutine.py::test_lazy project error: ${lazy}
 rerun 1 project error: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  diff -u - log.txt <<'LINES'
+  diff -u - ../log.txt <<'LINES'
 Lazy.sample
 Lazy.discard
 LINES
@@ -655,7 +656,7 @@ test_undo_dies.py::test_dies project error: Held.discard raised RuntimeError: st
 rerun 1 project error: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  diff -u - log.txt <<'LINES'
+  diff -u - ../log.txt <<'LINES'
 Held.sample
 Held.discard held
 LINES
@@ -676,7 +677,7 @@ test_undo_build.py::test_later blocked: test_undo_build.py::test_stops left Blin
 rerun 2 blocked, 1 project error: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  diff -u - log.txt <<'LINES'
+  diff -u - ../log.txt <<'LINES'
 Blind.open
 Blind.fingerprint
 Late.sample
@@ -707,7 +708,7 @@ test_undo_ctrl.py::test_next passed
 rerun 1 blocked, 3 project errors: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  diff -u - log.txt <<'LINES'
+  diff -u - ../log.txt <<'LINES'
 Server.sample
 Breaks.open
 Breaks.fingerprint
@@ -721,7 +722,7 @@ Flinch.fingerprint
 Flinch.restore
 Flinch.fingerprint
 LINES
-  [[ ! -e later ]] || false
+  [[ ! -e ../later ]] || false
   [[ -z "${stderr}" ]]
 }
 
@@ -737,7 +738,7 @@ test_replay.py::test_replayed failed
 rerun 1 failed: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  diff -u - log.txt <<'LINES'
+  diff -u - ../log.txt <<'LINES'
 Server.sample
 Users.__init__ url
 Users.open
@@ -755,7 +756,7 @@ Users.restore
 Users.fingerprint
 Server.discard url
 LINES
-  [[ ! -s users.txt ]] || false
+  [[ ! -s ../users.txt ]] || false
   [[ -z "${stderr}" ]]
 }
 
@@ -770,7 +771,7 @@ test_replay_build.py::test_replayed project error: Late.sample raised OSError: d
 rerun 1 blocked: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  diff -u - log.txt <<'LINES'
+  diff -u - ../log.txt <<'LINES'
 Server.sample
 Late.sample
 Late.discard
@@ -800,7 +801,7 @@ rerun 1 blocked, 1 project error: purba @.purba/failed.q --random-seed 81
 LINES
   # The case, then the replay of `got > 0`, whose restore puts nothing back. No
   # replay reads `got < 2`, and `test_reads` builds no stock.
-  diff -u - log.txt <<'LINES'
+  diff -u - ../log.txt <<'LINES'
 Sloppy.open
 Sloppy.fingerprint
 Sloppy.restore
@@ -833,7 +834,7 @@ rerun 2 blocked, 1 project error: purba @.purba/failed.q --random-seed 81
 LINES
   # The case, then the replay of `got > 0`, whose act raises before it reads.
   # Its undo runs after the test, and takes the fingerprint after the restore.
-  diff -u - log.txt <<'LINES'
+  diff -u - ../log.txt <<'LINES'
 Sloppy.open
 Sloppy.fingerprint
 Sloppy.restore
@@ -860,7 +861,7 @@ rerun 1 blocked: purba @.purba/failed.q --random-seed 81
 LINES
   # The case, the replay of `got >= 1`, then the replay of `got > 0`, whose
   # build stops.
-  diff -u - log.txt <<'LINES'
+  diff -u - ../log.txt <<'LINES'
 Third.sample
 Third.discard
 Third.sample
@@ -891,7 +892,7 @@ LINES
   # The case, then the replay of `got > 0`, whose build of Late stops. Its undo
   # takes the fingerprint after the restore of Scribble. No replay reads
   # `got < 2`, and `test_reads` builds no stock.
-  diff -u - log.txt <<'LINES'
+  diff -u - ../log.txt <<'LINES'
 Scribble.open
 Scribble.fingerprint
 Late.sample
@@ -919,7 +920,7 @@ test_fork.py::test_in_call passed
       reason: the child of the fork returns from the test
 1 case: 1 passed; 1 suppressed
 LINES
-  diff -u - log.txt <<'LINES'
+  diff -u - ../log.txt <<'LINES'
 First.sample case
 Rows.open case
 Rows.fingerprint case
@@ -938,7 +939,7 @@ LINES
 test_fork.py::test_in_build passed
 1 case: 1 passed
 LINES
-  diff -u - log.txt <<'LINES'
+  diff -u - ../log.txt <<'LINES'
 First.sample case
 Second.sample child
 Second.discard child
@@ -956,7 +957,7 @@ LINES
 test_fork.py::test_in_stopped_build passed
 1 case: 1 passed
 LINES
-  diff -u - log.txt <<'LINES'
+  diff -u - ../log.txt <<'LINES'
 First.sample case
 late child
 late case

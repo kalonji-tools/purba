@@ -9,7 +9,7 @@ from stocks import log
 class Third(Samples[int], Fingerprints[int]):
     def sample(self) -> int:
         log("Third.sample")
-        built = Path("built")
+        built = Path("../built")
         calls = len(built.read_text()) if built.exists() else 0
         built.write_text("x" * (calls + 1))
         if calls == 2:

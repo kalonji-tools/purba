@@ -5,7 +5,7 @@ from pathlib import Path
 def directory() -> str:
     import tempfile
 
-    with Path("seen.txt").open("a") as file:
+    with Path("../seen.txt").open("a") as file:
         file.write(f"{tempfile.gettempdir()}\n")
     return "seen"
 

@@ -17,9 +17,9 @@ NAMES = ["purba", "zygote", "case"]
 
 def answer() -> None:
     name = NAMES[0]
-    while not Path("asked").exists():
+    while not Path("../asked").exists():
         time.sleep(0.01)
-    Path(f"{name} answers").touch()
+    Path(f"../{name} answers").touch()
 
 
 def fork() -> int:
@@ -29,7 +29,7 @@ def fork() -> int:
     pid = FORK()
     if not pid:
         del NAMES[0]
-        with Path("seen").open("a") as seen:
+        with Path("../seen").open("a") as seen:
             seen.write(f"follows the {child}\n")
         if os.environ.get("STRUCK") == child:
             os.kill(os.getpid(), signal.SIGTERM)

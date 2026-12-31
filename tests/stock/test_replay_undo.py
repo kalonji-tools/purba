@@ -10,7 +10,7 @@ from stocks import Server, log
 class Picky(Checkpoints[Path, int], Fingerprints[Path]):
     def open(self) -> Path:
         log("Picky.open")
-        rows = Path("picky.txt")
+        rows = Path("../picky.txt")
         rows.touch()
         return rows
 
@@ -19,7 +19,7 @@ class Picky(Checkpoints[Path, int], Fingerprints[Path]):
 
     def restore(self, value: Path, mark: int, /) -> None:
         log("Picky.restore")
-        done = Path("restored")
+        done = Path("../restored")
         if done.exists():
             raise OSError("database is locked")
         done.touch()
@@ -35,7 +35,7 @@ class Picky(Checkpoints[Path, int], Fingerprints[Path]):
 def test_picky(url: str = use(Server), rows: Path = use(Picky)) -> None:
     threading.Thread(target=threading.Event().wait, daemon=True).start()
     got = len(rows.read_text())
-    seen = len(list(Path().glob("restored")))
+    seen = len(list(Path("..").glob("restored")))
     assert got == 0
     assert seen == 1
     assert got == 2

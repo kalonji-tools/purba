@@ -21,7 +21,7 @@ def directories() -> int:
             os.environ["TMPDIR"],
             child.stdout.strip(),
         }
-    with Path("seen.txt").open("a") as file:
+    with Path("../seen.txt").open("a") as file:
         file.writelines(f"{directory}\n" for directory in seen)
     return len(seen)
 

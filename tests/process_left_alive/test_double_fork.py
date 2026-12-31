@@ -4,7 +4,7 @@ from purba import use
 
 
 def daemon() -> int:
-    subprocess.run(["sh", "-c", "sleep 20 >/dev/null 2>&1 & echo $! >>pids"], check=True)
+    subprocess.run(["sh", "-c", "sleep 20 >/dev/null 2>&1 & echo $! >>../pids"], check=True)
     return 8001
 
 

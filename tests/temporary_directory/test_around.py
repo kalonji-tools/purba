@@ -17,7 +17,7 @@ def test_a_fixture_builds_in_the_directory(made: Path = use(folder)) -> None:
 
 def log(here: Path) -> None:
     (here / "log").write_text("end")
-    Path("wrote").write_text("end")
+    Path("../wrote").write_text("end")
 
 
 # Python calls `log` as the process ends.

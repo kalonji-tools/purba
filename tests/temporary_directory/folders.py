@@ -19,9 +19,9 @@ def given() -> Path:
     return here
 
 
-# Counts this run of the act, or this reading, in the folder where the run starts.
+# Counts this run of the act, or this reading, beside the folder where the run starts.
 def count(name: str) -> int:
-    runs = Path(f"{name}.runs")
+    runs = Path(f"../{name}.runs")
     with runs.open("a") as file:
         file.write("run\n")
     return len(runs.read_text().splitlines())

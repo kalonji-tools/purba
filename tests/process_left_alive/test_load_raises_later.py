@@ -3,7 +3,7 @@ from pathlib import Path
 from processes import leave
 
 leave("sleep", "20")
-if len(Path("pids").read_text().splitlines()) == 2:
+if len(Path("../pids").read_text().splitlines()) == 2:
     raise ConnectionError("refused")
 
 

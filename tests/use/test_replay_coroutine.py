@@ -11,9 +11,9 @@ async def later() -> int:
 
 # The build of the case leaves `built`, so only the build of the replay gets a coroutine.
 def lazy() -> int | Coroutine[None, None, int]:
-    if Path("built").exists():
+    if Path("../built").exists():
         return later()
-    Path("built").touch()
+    Path("../built").touch()
     return 1
 
 

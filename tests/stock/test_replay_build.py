@@ -9,9 +9,9 @@ from stocks import Server, log
 class Late(Samples[int], Fingerprints[int]):
     def sample(self) -> int:
         log("Late.sample")
-        if Path("built").exists():
+        if Path("../built").exists():
             raise OSError("down in the replay")
-        Path("built").touch()
+        Path("../built").touch()
         return 1
 
     def discard(self, value: int, /) -> None:

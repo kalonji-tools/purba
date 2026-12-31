@@ -48,7 +48,8 @@ pub enum Message {
     /// descriptor or a shared mapping, so each test's process loads the module again,
     /// and the zygote ends.
     Reloads,
-    /// The load returned, and kept its module or met an interrupt.
+    /// The load returned, and kept its module or met an interrupt. The process of a test
+    /// sends it after its own load, also after one that raised, and then waits for `Walked`.
     Loaded,
     /// The zygote is about to fork the process of a test or of a replay. purba then
     /// reads on, though the zygote ends.
@@ -58,6 +59,10 @@ pub enum Message {
     /// A process that reads one expectation alone started: its pid. Or it
     /// ended: 0.
     Reader(libc::pid_t),
+    /// purba walked the tree after the load in the process of a test, which goes on.
+    Walked,
+    /// Fixtures calls a fixture for the case: its name.
+    Takes(String),
     /// The facts of the case, from which purba decides its outcome.
     Facts(Box<Facts>),
     /// The first interrupt landed in the test's step. It comes after the
@@ -307,6 +312,8 @@ pub mod tests {
             Message::Forking,
             Message::Forked(4321),
             Message::Reader(4322),
+            Message::Walked,
+            Message::Takes(text("report")),
             Message::Facts(Box::new(Facts {
                 form: vec![
                     (text("iterator-read"), text("words")),
@@ -504,7 +511,7 @@ pub mod tests {
     }
 
     /// The number of arms of `variant`, one for each variant of `Message`.
-    const VARIANTS: usize = 19;
+    const VARIANTS: usize = 21;
 
     /// The name of the variant of `message`. A variant that this match lacks
     /// fails to compile. The count above it must then grow, and
@@ -520,6 +527,8 @@ pub mod tests {
             Message::Forking => "Forking",
             Message::Forked(_) => "Forked",
             Message::Reader(_) => "Reader",
+            Message::Walked => "Walked",
+            Message::Takes(_) => "Takes",
             Message::Facts(_) => "Facts",
             Message::Interrupted => "Interrupted",
             Message::Error(_) => "Error",

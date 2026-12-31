@@ -553,6 +553,37 @@ LINES
   ended
 }
 
+# The refused case leaves a file, so each run starts in a copy.
+@test "[file-changed-in-tree] is refused, and a suppression with a reason lets the test pass" {
+  cp "${BATS_TEST_DIRNAME}"/strictness/{pyproject.toml,test_file_changed_in_tree*.py} \
+    "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR}"
+
+  run -4 --separate-stderr purba test_file_changed_in_tree.py
+
+  local refused='[file-changed-in-tree] the case made made.txt: delete it, then write it in a'
+  refused+=' temporary directory'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_file_changed_in_tree.py::test_refused passed
+test_file_changed_in_tree.py::test_refused project error: ${refused}
+1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+  [[ -z "${stderr}" ]] || false
+  rm made.txt
+
+  run -0 --separate-stderr purba test_file_changed_in_tree_suppressed.py
+
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_file_changed_in_tree_suppressed.py::test_suppressed passed
+    ⚠ suppressed ${refused}
+      reason: this case shows the departure
+1 case: 1 passed; 1 suppressed
+LINES
+  [[ -z "${stderr}" ]]
+}
+
 # `DIRECTORY` stands for the directory of the case.
 @test "[temporary-directory-left] is refused, and a suppression with a reason lets the test pass" {
   cd "${BATS_TEST_DIRNAME}/strictness"

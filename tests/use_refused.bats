@@ -5,7 +5,7 @@
 #
 # What execution refuses of a fixture and of a `use(…)`, in the modules of
 # tests/use_refused. Each test runs a copy of that folder, since a stock writes
-# the log of its calls there. `PYTHONPATH=.` lets each module import `kept.py`
+# the log of its calls to `../log.txt`. `PYTHONPATH=.` lets each module import `kept.py`
 # and `shelves.py`. Each case matches the exit code and the whole stdout and
 # stderr. `boom` raises once fixtures calls it, so a line without it shows that
 # the refusal came before any fixture ran.
@@ -18,8 +18,8 @@
 bats_require_minimum_version 1.5.0
 
 setup() {
-  cp -R "${BATS_TEST_DIRNAME}/use_refused/." "${BATS_TEST_TMPDIR:?set by bats}"
-  cd "${BATS_TEST_TMPDIR}" || return
+  cp -R "${BATS_TEST_DIRNAME}/use_refused" "${BATS_TEST_TMPDIR:?set by bats}/run"
+  cd "${BATS_TEST_TMPDIR}/run" || return
   export PYTHONPATH=.
 }
 
@@ -77,7 +77,7 @@ rerun 6 blocked: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   # The stock built before lazy undoes, and boom, after lazy, never runs.
-  diff -u - log.txt <<'LINES' || false
+  diff -u - ../log.txt <<'LINES' || false
 Kept.sample
 Kept.discard
 LINES
@@ -122,7 +122,7 @@ rerun 6 blocked, 3 project errors: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   # Kept undoes before Lazy refuses its case, and after Leaky gives a coroutine.
-  diff -u - log.txt <<'LINES' || false
+  diff -u - ../log.txt <<'LINES' || false
 Kept.sample
 Kept.discard
 Kept.sample

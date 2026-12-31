@@ -12,6 +12,6 @@ def test_spill(rows: Path = use(Locked)) -> None:
 
 
 def test_next(rows: Path = use(Locked)) -> None:
-    Path("next").touch()
+    Path("../next").touch()
     got = rows.read_text()
     assert got == ""

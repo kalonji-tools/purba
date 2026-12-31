@@ -25,7 +25,7 @@ class Flinch(Checkpoints[Path, int], Fingerprints[Path]):
 
     def open(self) -> Path:
         log("Flinch.open")
-        rows = Path("flinch.txt")
+        rows = Path("../flinch.txt")
         rows.touch()
         return rows
 
@@ -59,7 +59,7 @@ def test_flinch(rows: Path = use(Flinch)) -> None:
 
 
 def test_later(rows: Path = use(Flinch)) -> None:
-    Path("later").touch()
+    Path("../later").touch()
     got = rows.read_text()
     assert got == ""
 

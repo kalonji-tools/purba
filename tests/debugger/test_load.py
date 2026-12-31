@@ -11,7 +11,7 @@ def count() -> int:
 
 def test_load() -> None:
     in_case()
-    held = os.open("held", os.O_CREAT | os.O_RDONLY)
+    held = os.open("../held", os.O_CREAT | os.O_RDONLY)
     got = count()
     assert got == 3
     assert count() < 50

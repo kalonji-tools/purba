@@ -26,11 +26,14 @@ os.execvp(sys.argv[1], sys.argv[1:])' "$@"
 
 # A test that builds its module in its own folder runs it from that folder, the root.
 setup() {
-  printf '[tool.purba]\n' >"${BATS_TEST_TMPDIR:?set by bats}/pyproject.toml"
+  # Beside `run`, a test keeps each file that a case writes: purba charges the case with one
+  # in the folder of the run.
+  mkdir "${BATS_TEST_TMPDIR:?set by bats}/run"
+  printf '[tool.purba]\n' >"${BATS_TEST_TMPDIR}/run/pyproject.toml"
 }
 
 @test "a test whose assert fails prints failed, and the run exits 1" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'def test_one():' '    assert 1 == 2' >test_fail.py
 
   run -1 --separate-stderr purba test_fail.py
@@ -48,7 +51,7 @@ LINES
 }
 
 @test "an expectation inside a checking context fails, and an assert in a try is refused" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' \
     'import contextlib' '' 'opened = []' '' '' \
     '@contextlib.contextmanager' 'def no_leaks():' '    try:' '        yield' \
@@ -76,7 +79,7 @@ LINES
 }
 
 @test "a test that raises prints raised, and the run exits 4" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'def test_one():' '    raise KeyError("k")' >test_raise.py
 
   run -4 --separate-stderr purba test_raise.py
@@ -91,7 +94,7 @@ LINES
 }
 
 @test "a test that states no expectation prints a project error, and the run exits 4" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'def test_one():' '    total = 1 + 1' >test_none.py
 
   run -4 --separate-stderr purba test_none.py
@@ -106,7 +109,7 @@ LINES
 }
 
 @test "a test whose expectation never runs prints a project error, and the run exits 4" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'def test_one():' '    return' '    assert 1 == 1' >test_early.py
 
   run -4 --separate-stderr purba test_early.py
@@ -121,7 +124,7 @@ LINES
 }
 
 @test "a test whose two expectations fail prints both under its line, and the run exits 1" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'def test_one():' '    a, b = 2, 3' '    assert a == 1' '    assert b == 2' \
     >test_two_fail.py
 
@@ -143,7 +146,7 @@ LINES
 }
 
 @test "a failed expectation shows its expected value and its reading, and the run exits 1" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   cat >test_reading.py <<'PY'
 class One:
     def __repr__(self):
@@ -244,7 +247,7 @@ LINES
 }
 
 @test "a bool never equals a number in an expectation, and the line under the reading says why" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   cat >test_bool.py <<'PY'
 def test_count():
     count = True
@@ -317,7 +320,7 @@ LINES
 }
 
 @test "an expectation that a reading before it changed is refused, and the run exits 4" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'seen = []' '' '' \
     'def test_holds_alone():' '    assert seen.append(1) is None' '    assert seen == []' '' '' \
     'def test_fails_alone():' '    assert seen.append(1) is None' '    assert seen == [1]' \
@@ -338,7 +341,7 @@ LINES
 }
 
 @test "an expectation that raises gives raised, and no later expectation prints" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'def test_one():' '    assert {}["k"] == 1' '    assert 1 == 2' >test_raise_first.py
 
   run -4 --separate-stderr purba test_raise_first.py
@@ -353,7 +356,7 @@ LINES
 }
 
 @test "a module that does not parse prints a project error, and the run exits 4" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'def test_one(:' '    pass' >test_paren.py
 
   run -4 --separate-stderr purba test_paren.py
@@ -367,7 +370,7 @@ LINES
 }
 
 @test "an argument that purba cannot take prints an invocation error, and the run exits 3" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
 
   : >test_a.txt
 
@@ -380,7 +383,7 @@ LINES
 }
 
 @test "a panic stops only its test, each other test keeps its line, and the run exits 125" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' \
     'import os' '' '' \
     'def test_passes():' '    assert 1 == 1' '' '' \
@@ -418,7 +421,7 @@ LINES
 }
 
 @test "a test that ignores SIGCHLD reads each expectation alone, as one that does not" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import signal' '' 'seen = []' '' '' \
     'def test_fails_alone():' '    signal.signal(signal.SIGCHLD, signal.SIG_IGN)' \
     '    assert seen.append(1) is None' '    assert seen == [1]' '' '' \
@@ -442,7 +445,7 @@ LINES
 }
 
 @test "a test that SIGKILL ends, in a module that ignores SIGCHLD, names the signal" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import os' 'import signal' 'signal.signal(signal.SIGCHLD, signal.SIG_IGN)' '' \
     'seen = []' '' '' \
     'def test_fails_alone():' '    assert seen.append(1) is None' '    assert seen == [1]' '' '' \
@@ -463,7 +466,7 @@ LINES
 }
 
 @test "a hook of the test that waits for any child takes the reader, and it is a project error" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import os' '' '' 'def test_reaps():' \
     '    os.register_at_fork(after_in_parent=lambda: os.waitpid(-1, 0))' \
     '    got = 1' '    assert got == 1' '    assert got == 2' '    assert got == 3' >test_reap.py
@@ -482,7 +485,7 @@ LINES
 }
 
 @test "a hook of the module that waits for any child takes the reader, and it is a project error" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import os' '' \
     'os.register_at_fork(after_in_parent=lambda: os.waitpid(-1, 0))' '' '' \
     'def test_reaps():' \
@@ -502,7 +505,7 @@ LINES
 }
 
 @test "a hook of a library that waits for any child takes the reader, and it is a project error" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   # PYTHONPATH stands in for an installed library: a test's module cannot
   # import a file beside it yet.
   mkdir lib
@@ -525,7 +528,7 @@ LINES
 }
 
 @test "a hook that waits from the second fork of the test names the third expectation" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import os' '' 'forks = []' '' '' \
     'def reap_from_the_second_fork():' '    forks.append(1)' '    if len(forks) >= 2:' \
     '        os.waitpid(-1, 0)' '' '' \
@@ -547,7 +550,7 @@ LINES
 }
 
 @test "a hook of the module that takes a test's process leaves the case the facts it sent" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import os' '' \
     'os.register_at_fork(after_in_parent=lambda: os.waitpid(-1, 0))' '' '' \
     'def test_one():' '    assert 1 + 1 == 2' '' '' \
@@ -566,7 +569,7 @@ LINES
 }
 
 @test "a hook of the module that takes a test's process with no facts gives a project error" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import os' 'import signal' '' \
     'os.register_at_fork(after_in_parent=lambda: os.waitpid(-1, 0))' '' '' \
     'def test_killed():' '    got = 1' '    os.kill(os.getpid(), signal.SIGKILL)' \
@@ -585,7 +588,7 @@ LINES
 }
 
 @test "a hook of the module that takes a test's process keeps the error it sent" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   # The module drops its test after selection named it, so the test's process
   # sends an error and no facts.
   printf '%s\n' 'import os' '' \
@@ -604,7 +607,7 @@ LINES
 }
 
 @test "a run that starts with SIGCHLD ignored reads each case as one that starts without" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import os' 'import signal' '' 'seen = []' '' '' \
     'def test_fails_alone():' '    assert seen.append(1) is None' '    assert seen == [1]' '' '' \
     'def test_killed():' '    got = 1' '    os.kill(os.getpid(), signal.SIGKILL)' \
@@ -624,7 +627,7 @@ LINES
 }
 
 @test "a test that ignores SIGCHLD still ignores it in its process and in each reader" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import ctypes' 'import signal' '' 'libc = ctypes.CDLL(None)' '' '' \
     'def handler():' '    action = ctypes.create_string_buffer(256)' \
     '    libc.sigaction(signal.SIGCHLD, None, action)' \
@@ -642,7 +645,7 @@ LINES
 }
 
 @test "a module that ignores SIGCHLD as it loads still ignores it in each test's process" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import ctypes' 'import signal' '' 'signal.signal(signal.SIGCHLD, signal.SIG_IGN)' \
     'libc = ctypes.CDLL(None)' '' '' \
     'def handler():' '    action = ctypes.create_string_buffer(256)' \
@@ -662,7 +665,7 @@ LINES
 }
 
 @test "a module that ignores SIGCHLD as it loads still ignores it in a replay and each later test" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   # The descriptor that the test opens makes a replay read its second expectation.
   printf '%s\n' 'import ctypes' 'import os' 'import signal' '' 'libc = ctypes.CDLL(None)' \
     'signal.signal(signal.SIGCHLD, signal.SIG_IGN)' '' '' \
@@ -684,11 +687,11 @@ LINES
 }
 
 @test "a replay with no verdict, in a module that ignores SIGCHLD, reads as in one that does not" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   # The test's process writes the flag, so only the replay ends itself before its verdict.
   printf '%s\n' 'import os' 'import signal' 'signal.signal(signal.SIGCHLD, signal.SIG_IGN)' \
-    '' '' 'def test_replayed():' '    replay = os.path.exists("flag")' \
-    '    open("flag", "w").close()' '    held = os.open(os.devnull, os.O_RDONLY)' \
+    '' '' 'def test_replayed():' '    replay = os.path.exists("../flag")' \
+    '    open("../flag", "w").close()' '    held = os.open(os.devnull, os.O_RDONLY)' \
     '    os.kill(os.getpid(), [0, signal.SIGKILL][replay])' \
     '    assert held > 0' '    assert held > 1' >test_ends.py
 
@@ -706,7 +709,7 @@ LINES
 }
 
 @test "after a wait of the module takes a test's process, the next test still ignores SIGCHLD" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import ctypes' 'import os' 'import signal' '' 'libc = ctypes.CDLL(None)' \
     'signal.signal(signal.SIGCHLD, signal.SIG_IGN)' 'forks = []' '' '' \
     'def handler():' '    action = ctypes.create_string_buffer(256)' \
@@ -729,7 +732,7 @@ LINES
 }
 
 @test "a run that starts with SIGCHLD ignored still ignores it in each test's process" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import ctypes' 'import signal' '' 'libc = ctypes.CDLL(None)' '' '' \
     'def handler():' '    action = ctypes.create_string_buffer(256)' \
     '    libc.sigaction(signal.SIGCHLD, None, action)' \
@@ -748,7 +751,7 @@ LINES
 }
 
 @test "a run that starts with SIGCHLD ignored names the exit code of a module's process" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import os' 'os._exit(3)' '' '' 'def test_one():' '    assert 1 == 1' >test_exits.py
 
   run -4 --separate-stderr ignoring_sigchld purba test_exits.py
@@ -764,7 +767,7 @@ LINES
 }
 
 @test "a hook of the module that takes a replay leaves the case the verdict the replay sent" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   # The first fork is the test's process. A thread alive at the first
   # expectation makes the case read the later one by a replay, the second fork.
   printf '%s\n' 'import os' 'import threading' '' 'forks = []' '' '' \
@@ -790,7 +793,7 @@ LINES
 }
 
 @test "a hook of the module that takes a replay that sent no verdict makes it a project error" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   # The test's process writes the flag, so only the replay, which runs the
   # test again, ends itself before its verdict.
   printf '%s\n' 'import os' 'import signal' 'import threading' '' 'forks = []' '' '' \
@@ -799,8 +802,8 @@ LINES
     'os.register_at_fork(after_in_parent=reap_from_the_second_fork)' '' '' \
     'def end_a_replay():' \
     '    {True: lambda: os.kill(os.getpid(), signal.SIGKILL), False: lambda: None}[' \
-    '        os.path.exists("flag")' '    ]()' '    open("flag", "w").close()' '    return 2' \
-    '' '' \
+    '        os.path.exists("../flag")' '    ]()' '    open("../flag", "w").close()' \
+    '    return 2' '' '' \
     'def test_replayed():' \
     '    threading.Thread(target=threading.Event().wait, daemon=True).start()' \
     '    got = end_a_replay()' '    assert got == 2' '    assert got == 3' >test_lost.py
@@ -818,7 +821,7 @@ LINES
 }
 
 @test "a hook of a library that takes a replay that sent no verdict makes it a project error" {
-  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   mkdir lib
   printf '%s\n' 'import os' '' 'forks = []' '' '' \
     'def reap_from_the_second_fork():' '    forks.append(1)' '    if len(forks) >= 2:' \
@@ -829,8 +832,8 @@ LINES
   printf '%s\n' 'import os' 'import signal' 'import threading' '' 'import reaper' '' '' \
     'def end_a_replay():' \
     '    {True: lambda: os.kill(os.getpid(), signal.SIGKILL), False: lambda: None}[' \
-    '        os.path.exists("flag")' '    ]()' '    open("flag", "w").close()' '    return 2' \
-    '' '' \
+    '        os.path.exists("../flag")' '    ]()' '    open("../flag", "w").close()' \
+    '    return 2' '' '' \
     'def test_replayed():' \
     '    threading.Thread(target=threading.Event().wait, daemon=True).start()' \
     '    got = end_a_replay()' '    assert got == 2' '    assert got == 3' >test_lost.py
