@@ -616,6 +616,11 @@ test_twice.py::test_twice passed
 exit 0
 
 === pdb-before-purba, venv-main-3.14
+Breakpoint 1 at run/test_plain.py:2
+Breakpoint 1 at run/test_plain.py:2
+> test_plain.py(2)test_plain()
+-> print("before")
+(Pdb) c
 before
 > test_plain.py(3)test_plain()
 -> breakpoint()
@@ -634,8 +639,13 @@ The program finished and will be restarted
 exit 0
 
 === pdb-before-purba, venv-proto-3.14
-test_plain.py::test_plain in the debugger
+Breakpoint 1 at run/test_plain.py:2
+Breakpoint 1 at run/test_plain.py:2
+> test_plain.py(2)test_plain()
+-> print("before")
+(Pdb) c
 before
+test_plain.py::test_plain in the debugger
 > test_plain.py(3)test_plain()
 -> breakpoint()
 (Pdb) c

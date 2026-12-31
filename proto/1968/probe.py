@@ -47,7 +47,8 @@ SCENARIOS = {
     # Needs a venv with ipdb beside purba.
     "ipdb": ("c c", "test_ipdb.py", {}, ""),
     "ipdb-by-the-variable": ("c c", "test_plain.py", {"PYTHONBREAKPOINT": "ipdb.set_trace"}, ""),
-    "pdb-before-purba": ("c c q", "test_plain.py", {}, "{python} -m pdb -c continue {}"),
+    # Without a breakpoint, `continue` takes the debugger off before purba starts.
+    "pdb-before-purba": ("c c c q", "test_plain.py", {"PYTHONPATH": "."}, "{python} -m pdb -c 'break test_plain.py:2' -c continue {}"),
 }
 
 
