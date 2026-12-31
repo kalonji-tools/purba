@@ -1,0 +1,46 @@
+# PROTOTYPE (#1960), throwaway: two files of tests on macOS, before and after the time limit. It runs on this branch alone.
+name: proto-1960-baseline
+on:
+  push:
+    branches: [proto/1960-time-limit]
+    paths: ['proto/1960/baseline-run.txt']
+permissions:
+  contents: read
+jobs:
+  files:
+    name: ${{ matrix.what }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {what: before, ref: e2b165c0034cdb11815ce41abd973f406c40b0cc}
+          - {what: after, ref: b1290fae8d189478f21dc7558cd2e162721f9ba7}
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ matrix.ref }}
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.9.14
+          cache_max_age_days: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Build
+        run: |
+          git log --oneline -1
+          mise exec -- maturin build --quiet
+          python -m venv "$RUNNER_TEMP/v"
+          "$RUNNER_TEMP/v/bin/python" -m pip install -q --no-index --find-links target/wheels purba
+      - name: Five rounds
+        run: |
+          rc=0
+          for round in 1 2 3 4 5; do
+            echo "round $round"
+            PATH="$RUNNER_TEMP/v/bin:$PATH" mise exec -- bats --print-output-on-failure \
+              tests/process_left_alive.bats tests/temporary_directory.bats || rc=1
+          done
+          exit $rc
