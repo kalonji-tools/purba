@@ -1,4 +1,4 @@
-# PROTOTYPE (#1960), throwaway: the time limit on macOS. It runs on this branch alone.
+# PROTOTYPE (#1960), throwaway: the tests of the time limit on macOS. It runs on this branch alone.
 name: proto-1960
 on:
   push:
@@ -19,8 +19,10 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
+      # The head of the branch feat/1960-time-limit.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: f4385d68cd00e1bc4e2b2ca8d86d1bec518d39ae
           persist-credentials: false
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
@@ -33,15 +35,17 @@ jobs:
         id: build
         run: |
           sw_vers
-          mise exec -- maturin build --release --quiet
+          sysctl -n hw.ncpu
+          mise exec -- maturin build --quiet
           python -m venv "$RUNNER_TEMP/v"
           "$RUNNER_TEMP/v/bin/python" -m pip install -q --no-index --find-links target/wheels purba
-      - name: Scenarios
-        run: PROBE_SCALE=3 PROBE_JOBS=6 "$RUNNER_TEMP/v/bin/python" proto/1960/probe.py "$RUNNER_TEMP/v/bin/purba"
-      - name: Close to the limit, a purba that stands still, loops, and the 60 s that nobody set
+      - name: The time limit
+        run: PATH="$RUNNER_TEMP/v/bin:$PATH" mise exec -- bats --timing --print-output-on-failure tests/timeout.bats
+      - name: The time limit and an interrupt
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
-          "$RUNNER_TEMP/v/bin/python" proto/1960/measure.py near "$RUNNER_TEMP/v/bin/purba"
-          "$RUNNER_TEMP/v/bin/python" proto/1960/measure.py stuck "$RUNNER_TEMP/v/bin/purba"
-          "$RUNNER_TEMP/v/bin/python" proto/1960/measure.py loops "$RUNNER_TEMP/v/bin/purba"
-          "$RUNNER_TEMP/v/bin/python" proto/1960/measure.py long "$RUNNER_TEMP/v/bin/purba"
+          PATH="$RUNNER_TEMP/v/bin:$PATH" mise exec -- \
+            bats --timing --print-output-on-failure -f 'time limit|has the signal handlers' tests/interrupt.bats
+      - name: The guard, and a debugger
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: PATH="$RUNNER_TEMP/v/bin:$PATH" mise exec -- bats --timing --print-output-on-failure tests/guard.bats tests/debugger.bats
