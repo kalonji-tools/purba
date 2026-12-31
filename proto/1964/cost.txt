@@ -1,0 +1,5 @@
+median 31603 us  venv-main
+median 31968 us  venv-trial
+median 38481 us  venv-main
+median 38746 us  venv-trial
+load average: 3,34, 9,37, 14,48

@@ -1,0 +1,23 @@
+CPython 3.12.15, the 952 tests of tests/*.bats at b751dbd9
+ok 951, not ok 1
+not ok: a test that leaves a process executor and a thread executor open ends
+
+CPython 3.14.4, the same tests
+ok 951, not ok 1
+not ok: a test that leaves a process executor and a thread executor open ends
+
+CPython 3.12.15, the same tests after no-pythonpath.diff
+ok 940, not ok 12
+not ok: a Ctrl-C that lands as purba starts again ends purba, and no test runs
+not ok: an interrupt that ends the load just after purba forks the zygote gives no project error
+not ok: an interrupt that lands as a test's process prepares its load stops that load
+not ok: an interrupt that lands as purba prepares a load stops the load
+not ok: an interrupt that reaches purba alone as it forks the zygote stops the load
+not ok: an interrupt that reaches purba before the fork of the zygote stops the load
+not ok: a process that starts during a case of the next module is no breach of that case
+not ok: a Python whose warnings module lacks _add_filter stops the run with an error that names it
+not ok: a stock left changed blocks no stock of its name in another file of that name
+not ok: a test that leaves a process executor and a thread executor open ends
+not ok: the error of a thread that a fork hook starts before the load charges the test
+not ok: the lines of a fixture name the path of its module from the root, also of another module
+

@@ -1,0 +1,159 @@
+== again
+tests/test_a.py::test_one passed
+1 case: 1 passed
+[exit 0]
+== bad
+pyproject.toml project error: test-fils under [tool.purba] is no setting of purba; the nearest is test-files
+pyproject.toml project error: pythonpath under [tool.purba] names far, which is no folder of the root
+pyproject.toml project error: pythonpath under [tool.purba] names ../beside, which is no folder of the root
+pyproject.toml project error: pythonpath under [tool.purba] names /tmp, which is no folder of the root
+pyproject.toml project error: pythonpath under [tool.purba] names 3, which is no folder of the root; the nearest is a
+pyproject.toml project error: pythonpath under [tool.purba] names pyproject.toml, which is no folder of the root
+pyproject.toml project error: pythonpath under [tool.purba] names a/lob, which is no folder of the root; the nearest is a/lib
+0 cases; 7 project errors
+[exit 4]
+== beside
+tests/test_a.py::test_one passed
+1 case: 1 passed
+[exit 0]
+== body
+tests/test_a.py::test_one passed
+1 case: 1 passed
+[exit 0]
+== dashed
+my-tests/test_a.py::test_one passed
+1 case: 1 passed
+[exit 0]
+== decoy
+tests/test_a.py::test_spawn passed
+tests/test_a.py::test_spawn project error: [process-left-alive] the case left a process alive (pid <pid>: <bin>/python -c from multiprocessing.resource_tracker import main;main(4)), which is ended
+1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[exit 4]
+== deep
+tests/unit/test_a.py::test_one passed
+1 case: 1 passed
+[exit 0]
+== facts
+tests/test_a.py::test_facts passed
+1 case: 1 passed
+[exit 0]
+== flat
+tests/test_a.py::test_one passed
+1 case: 1 passed
+[exit 0]
+== helper_raises
+tests/test_a.py::test_one raised: RuntimeError: no row
+    raised in value() at tests/helper.py:2
+1 case: 1 raised
+rerun 1 raised: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[exit 4]
+== hides_ast
+tests/test_a.py::test_one project error: AttributeError: module 'ast' has no attribute 'Add'
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[exit 4]
+== hides_own
+tests/test_a.py::test_one project error: AttributeError: module 'inspect' has no attribute 'signature'
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[exit 4]
+== hides_token
+tests/test_a.py::test_one project error: ImportError: cannot import name 'EXACT_TOKEN_TYPES' from 'token' (<work>/hides_token/tests/token.py)
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[exit 4]
+== init_every
+tests/test_a.py::test_one passed
+1 case: 1 passed
+[exit 0]
+== init_imports
+tests/test_a.py::test_one passed
+1 case: 1 passed
+[exit 0]
+== init_raises
+tests/test_a.py project error: RuntimeError: no database
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[exit 4]
+== init_star
+tests/test_a.py project error: ImportError: cannot import name 'test_one' from 'tests.test_a' (<work>/init_star/tests/test_a.py)
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[exit 4]
+== init_warns
+tests/test_a.py::test_one passed
+1 case: 1 passed
+[exit 0]
+== kinds
+pyproject.toml project error: pythonpath under [tool.purba] is a string; write a list, such as ["src"]
+0 cases; 1 project error
+[exit 4]
+== order
+tests/test_a.py::test_order passed
+1 case: 1 passed
+[exit 0]
+== other
+tests/test_a.py::test_one passed
+tests/test_b.py::test_b passed
+2 cases: 2 passed
+[exit 0]
+== package
+tests/test_a.py::test_one passed
+1 case: 1 passed
+[exit 0]
+== patched
+tests/test_a.py::test_one project error: [patched-name] line 7 patches tests.test_a.LIMIT, and a stand-in enters a test as an argument
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+[exit 4]
+== replay
+tests/test_a.py::test_replayed failed
+    assert got == 2
+      expected  2
+      reading   1
+1 case: 1 failed
+rerun 1 failed: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[exit 1]
+== root_package
+tests/test_a.py::test_one passed
+1 case: 1 passed
+[exit 0]
+== scr
+pyproject.toml project error: pythonpath under [tool.purba] names scr, which is no folder of the root; the nearest is src
+0 cases; 1 project error
+[exit 4]
+== spawn
+tests/test_a.py::test_spawn passed
+tests/test_a.py::test_spawn project error: [process-left-alive] the case left a process alive (pid <pid>: <bin>/python -c from multiprocessing.resource_tracker import main;main(4)), which is ended
+1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[exit 4]
+== src
+tests/test_a.py::test_one passed
+1 case: 1 passed
+[exit 0]
+== tie
+pyproject.toml project error: pythonpath under [tool.purba] names libs, which is no folder of the root; the nearest is lib or lids
+0 cases; 1 project error
+[exit 4]
+== twins
+one/test_twin.py::test_name passed
+two/test_twin.py::test_name passed
+2 cases: 2 passed
+[exit 0]
+== unimported
+tests/test_a.py::test_one passed
+1 case: 1 passed
+[exit 0]

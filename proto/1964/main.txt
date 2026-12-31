@@ -1,0 +1,196 @@
+== again
+tests/test_a.py project error: ImportError: attempted relative import with no known parent package
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[exit 4]
+== bad
+pyproject.toml project error: pythonpath under [tool.purba] is no setting of purba
+pyproject.toml project error: test-fils under [tool.purba] is no setting of purba; the nearest is test-files
+0 cases; 2 project errors
+[exit 4]
+== beside
+tests/test_a.py project error: ModuleNotFoundError: No module named 'helper'
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[exit 4]
+== body
+tests/test_a.py::test_one raised: ModuleNotFoundError: No module named 'helper'
+1 case: 1 raised
+rerun 1 raised: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[exit 4]
+== dashed
+my-tests/test_a.py project error: ModuleNotFoundError: No module named 'helper'
+my-tests/test_a.py::test_one blocked: my-tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[exit 4]
+== decoy
+tests/test_a.py::test_spawn failed
+    assert got == "child"
+      expected  'child'
+      reading   'decoy'
+tests/test_a.py::test_spawn project error: [process-left-alive] the case left a process alive (pid <pid>: <bin>/python -c from multiprocessing.resource_tracker import main;main(4)), which is ended
+1 case: 1 failed; 1 project error
+rerun 1 failed, 1 project error: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[exit 1]
+== deep
+tests/unit/test_a.py project error: ImportError: attempted relative import with no known parent package
+tests/unit/test_a.py::test_one blocked: tests/unit/test_a.py did not load
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[exit 4]
+== facts
+tests/test_a.py::test_facts raised: ModuleNotFoundError: No module named 'tests'
+1 case: 1 raised
+rerun 1 raised: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[exit 4]
+== flat
+pyproject.toml project error: pythonpath under [tool.purba] is no setting of purba
+0 cases; 1 project error
+[exit 4]
+== helper_raises
+tests/test_a.py project error: ModuleNotFoundError: No module named 'helper'
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[exit 4]
+== hides_ast
+tests/test_a.py project error: ModuleNotFoundError: No module named 'stocks'
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[exit 4]
+== hides_own
+tests/test_a.py project error: ModuleNotFoundError: No module named 'stocks'
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[exit 4]
+== hides_token
+tests/test_a.py project error: ModuleNotFoundError: No module named 'stocks'
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[exit 4]
+== init_every
+tests/test_a.py::test_one passed
+1 case: 1 passed
+[exit 0]
+== init_imports
+tests/test_a.py::test_one passed
+1 case: 1 passed
+[exit 0]
+== init_raises
+tests/test_a.py::test_one passed
+1 case: 1 passed
+[exit 0]
+== init_star
+tests/test_a.py::test_one passed
+1 case: 1 passed
+[exit 0]
+== init_warns
+tests/test_a.py::test_one passed
+1 case: 1 passed
+[exit 0]
+== kinds
+pyproject.toml project error: pythonpath under [tool.purba] is no setting of purba
+0 cases; 1 project error
+[exit 4]
+== order
+pyproject.toml project error: pythonpath under [tool.purba] is no setting of purba
+0 cases; 1 project error
+[exit 4]
+== other
+tests/test_a.py project error: ModuleNotFoundError: No module named 'test_b'
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+tests/test_b.py::test_b passed
+2 cases: 1 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[exit 4]
+== package
+tests/test_a.py project error: ImportError: attempted relative import with no known parent package
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[exit 4]
+== patched
+tests/test_a.py::test_one project error: [patched-name] line 7 patches tests.test_a.LIMIT, and a stand-in enters a test as an argument
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+[exit 4]
+== replay
+tests/test_a.py::test_replayed raised: ImportError: attempted relative import with no known parent package
+1 case: 1 raised
+rerun 1 raised: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[exit 4]
+== root_package
+tests/test_a.py::test_one failed
+    assert got == "root_package.tests.test_a"
+      expected  'root_package.tests.test_a'
+      reading   'test_a'
+1 case: 1 failed
+rerun 1 failed: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[exit 1]
+== scr
+pyproject.toml project error: pythonpath under [tool.purba] is no setting of purba
+0 cases; 1 project error
+[exit 4]
+== spawn
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+  File "<python>/lib/python3.12/multiprocessing/spawn.py", line 122, in spawn_main
+    exitcode = _main(fd, parent_sentinel)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<python>/lib/python3.12/multiprocessing/spawn.py", line 132, in _main
+    self = reduction.pickle.load(from_parent)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ModuleNotFoundError: No module named 'test_a'
+tests/test_a.py::test_spawn raised: FileNotFoundError: [Errno 2] No such file or directory: '/tmp/purba-LpZum2/spawn.txt'
+    raised in ran() at tests/test_a.py:15
+tests/test_a.py::test_spawn project error: [process-left-alive] the case left a process alive (pid <pid>: <bin>/python -c from multiprocessing.resource_tracker import main;main(4)), which is ended
+1 case: 1 raised; 1 project error
+rerun 1 raised, 1 project error: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[exit 4]
+== src
+pyproject.toml project error: pythonpath under [tool.purba] is no setting of purba
+0 cases; 1 project error
+[exit 4]
+== tie
+pyproject.toml project error: pythonpath under [tool.purba] is no setting of purba
+0 cases; 1 project error
+[exit 4]
+== twins
+one/test_twin.py::test_name failed
+    assert got == "one.test_twin"
+      expected  'one.test_twin'
+      reading   'test_twin'
+two/test_twin.py::test_name failed
+    assert got == "two.test_twin"
+      expected  'two.test_twin'
+      reading   'test_twin'
+2 cases: 2 failed
+rerun 2 failed: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[exit 1]
+== unimported
+tests/test_a.py::test_one passed
+1 case: 1 passed
+[exit 0]

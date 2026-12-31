@@ -7,6 +7,7 @@ use std::panic::{self, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
+use crate::folders::Place;
 use crate::hooks::{Ran, Read, Readings, State, Swallowed, Unread};
 use crate::readers::{Ends, Reached, Readers, Reads};
 use crate::rewrite::{Expectation, Rewrite, Tested, Try};
@@ -272,7 +273,7 @@ fn bind(
 ///
 /// A panic of step 4 or 5 goes on after step 6.
 pub fn load<'py>(py: Python<'py>, path: &Path, rewrite: &Rewrite) -> PyResult<Loaded<'py>> {
-    load_shown(py, path, path, rewrite, || ())
+    load_shown(py, path, path, rewrite, &[], || ())
 }
 
 /// [`load`], where each error names the module by `shown` in place of `path`. It
@@ -290,18 +291,25 @@ pub fn load_shown<'py>(
     path: &Path,
     shown: &Path,
     rewrite: &Rewrite,
+    folders: &[PathBuf],
     starts: impl FnOnce(),
 ) -> PyResult<Loaded<'py>> {
     let text = rewrite.text.as_str();
-    let name = path.file_stem().unwrap_or_default().to_string_lossy();
+    let place = Place::of(py, path)?;
+    let name = place.name.as_str();
     let modules = py.import("sys")?.getattr("modules")?;
-    if modules.contains(&*name)? {
+    if modules.contains(name)? {
         return Err(PyImportError::new_err(format!(
             "sys.modules already holds the name {name}"
         )));
     }
-    let module = PyModule::new(py, &name)?;
+    let importlib = py.import("importlib.util")?;
+    let spec = importlib.call_method1("spec_from_file_location", (name, path.as_os_str()))?;
+    let module = importlib
+        .call_method1("module_from_spec", (spec,))?
+        .cast_into::<PyModule>()?;
     module.setattr("__file__", path.as_os_str())?;
+    place.put(py, folders)?;
     let file = path.as_os_str().into_pyobject(py)?.into_any();
     let read = Bound::new(
         py,
@@ -322,16 +330,16 @@ pub fn load_shown<'py>(
         },
     )?;
     bind(&module, &ran, &read)?;
-    let before = modules.get_item(&*name).ok();
-    modules.set_item(&*name, &module)?;
+    let before = modules.get_item(name).ok();
+    modules.set_item(name, &module)?;
     let ran_body = panic::catch_unwind(AssertUnwindSafe(|| {
-        let code = run(py, (path, shown), text, &module, starts)?;
+        let code = run(py, (path, shown), text, &module, &place.package, starts)?;
         check(&module, &ran, &read, shown).map(|()| code)
     }));
     if !matches!(ran_body, Ok(Ok(_))) {
         let _ = before.map_or_else(
-            || modules.del_item(&*name),
-            |before| modules.set_item(&*name, before),
+            || modules.del_item(name),
+            |before| modules.set_item(name, before),
         );
     }
     let code = match ran_body {
@@ -357,6 +365,7 @@ fn run<'py>(
     (path, shown): (&Path, &Path),
     text: &str,
     module: &Bound<'py, PyModule>,
+    package: &str,
     starts: impl FnOnce(),
 ) -> PyResult<Bound<'py, PyAny>> {
     let builtins = py.import("builtins")?;
@@ -370,7 +379,17 @@ fn run<'py>(
     // An interrupt that landed in `compile` raises here, before the module starts.
     py.check_signals()?;
     starts();
-    purba_kit::tester(py, || exec.call1((&code, module.dict())))?;
+    purba_kit::tester(py, || {
+        if package.is_empty() {
+            return exec.call1((&code, module.dict()));
+        }
+        // Python binds a module to its package once its body ran.
+        // https://docs.python.org/3.14/reference/import.html#submodules
+        let package = py.import(package)?;
+        exec.call1((&code, module.dict()))?;
+        package.setattr(path.file_stem().unwrap_or_default(), module)?;
+        Ok(py.None().into_bound(py))
+    })?;
     Ok(code)
 }
 

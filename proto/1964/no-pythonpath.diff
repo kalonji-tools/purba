@@ -1,0 +1,707 @@
+diff --git a/tests/case_refused.bats b/tests/case_refused.bats
+index 5c09a416..4fffac8a 100644
+--- a/tests/case_refused.bats
++++ b/tests/case_refused.bats
+@@ -20,7 +20,7 @@ bats_require_minimum_version 1.5.0
+   cd "${BATS_TEST_DIRNAME}/case_refused"
+ 
+   # PYTHONPATH lets test_more.py import test_fmt.py, which sits beside it.
+-  run -4 --separate-stderr env PYTHONPATH=. purba test_more.py
++  run -4 --separate-stderr purba test_more.py
+ 
+   local unbound='project error: [name-without-def] line'
+   local held='with no def, and purba cannot see what the name holds'
+@@ -64,7 +64,7 @@ rerun 2 blocked, 11 project errors: purba @.purba/failed.q --random-seed 81
+ LINES
+   [[ -z "${stderr}" ]] || false
+ 
+-  run -4 --separate-stderr env PYTHONPATH=. purba test_more.py::test_here
++  run -4 --separate-stderr purba test_more.py::test_here
+ 
+   diff -u - <(printf '%s\n' "${output}") <<LINES || false
+ ${strays}
+@@ -76,7 +76,7 @@ LINES
+   [[ -z "${stderr}" ]] || false
+ 
+   # A run that parses both modules still gives test_format no case.
+-  run -4 --separate-stderr env PYTHONPATH=. purba 'test_more.py | test_fmt.py'
++  run -4 --separate-stderr purba 'test_more.py | test_fmt.py'
+ 
+   diff -u - <(printf '%s\n' "${output}") <<LINES || false
+ test_more.py::test_format ${unbound} 4 binds test_format ${held}
+diff --git a/tests/debugger.bats b/tests/debugger.bats
+index 9e2ef466..013b25cb 100644
+--- a/tests/debugger.bats
++++ b/tests/debugger.bats
+@@ -15,7 +15,7 @@ bats_require_minimum_version 1.5.0
+ setup() {
+   cp -R "${BATS_TEST_DIRNAME}/debugger" "${BATS_TEST_TMPDIR:?set by bats}/run"
+   cd "${BATS_TEST_TMPDIR}/run" || return
+-  export PYTHONPATH="${PWD}" PYTHONBREAKPOINT=debugger.stop
++  export PYTHONBREAKPOINT=debugger.stop
+   # `pdb` runs each line of a `.pdbrc` in the home folder.
+   export HOME="${BATS_TEST_TMPDIR}/home"
+ }
+diff --git a/tests/file_changed_in_tree.bats b/tests/file_changed_in_tree.bats
+index 90d31878..44bc31a8 100644
+--- a/tests/file_changed_in_tree.bats
++++ b/tests/file_changed_in_tree.bats
+@@ -301,7 +301,7 @@ LINES
+ # Runs purba on `$1`, whose load in the process of its first case stops purba, and lets
+ # purba go on once that case had the time to go on without it.
+ goes_on() {
+-  PYTHONPATH=. purba "$1" &
++  purba "$1" &
+   local purba=$! state
+   while state=$(ps -o state= -p "${purba}") && [[ "${state}" != [TZ]* ]]; do sleep 0.05; done
+   sleep 0.5
+diff --git a/tests/filters.bats b/tests/filters.bats
+index e8b0c830..26b19dc6 100644
+--- a/tests/filters.bats
++++ b/tests/filters.bats
+@@ -19,7 +19,6 @@ bats_require_minimum_version 1.5.0
+ setup() {
+   cp -R "${BATS_TEST_DIRNAME}/filters/." "${BATS_TEST_TMPDIR:?set by bats}"
+   cd "${BATS_TEST_TMPDIR}" || return
+-  export PYTHONPATH=.
+   kept='a test keeps the filters that the run began with'
+   replaced="replaced the warning filters, and ${kept}"
+   expects='and a test expects a warning by warns'
+diff --git a/tests/framework.bats b/tests/framework.bats
+index 96e607e9..9d1d645b 100644
+--- a/tests/framework.bats
++++ b/tests/framework.bats
+@@ -41,7 +41,7 @@ LINES
+ @test "a module that suppresses foreign-framework runs its tests" {
+   cd "${BATS_TEST_DIRNAME}/framework"
+ 
+-  run -0 --separate-stderr env PYTHONPATH=. purba test_suppressed.py
++  run -0 --separate-stderr purba test_suppressed.py
+ 
+   local rule='and a test module imports no other test framework'
+   diff -u - <(printf '%s\n' "${output}") <<LINES
+diff --git a/tests/immutable_input.bats b/tests/immutable_input.bats
+index dea7a23b..4e26806b 100644
+--- a/tests/immutable_input.bats
++++ b/tests/immutable_input.bats
+@@ -14,7 +14,7 @@ bats_require_minimum_version 1.5.0
+ @test "an expectation that reads only inputs that no act can change is a project error" {
+   cd "${BATS_TEST_DIRNAME}/immutable_input"
+ 
+-  run -4 --separate-stderr env PYTHONPATH=. purba test_account.py
++  run -4 --separate-stderr purba test_account.py
+ 
+   local refused='[immutable-input] line 8 reads name, a str that no act can change; read what'
+   refused+=' the act made'
+diff --git a/tests/interrupt.bats b/tests/interrupt.bats
+index cab6fd2e..ca5e2c33 100644
+--- a/tests/interrupt.bats
++++ b/tests/interrupt.bats
+@@ -385,7 +385,6 @@ LINES
+ in_stock() {
+   cp -R "${BATS_TEST_DIRNAME}/stock/." "${BATS_TEST_TMPDIR:?set by bats}/run"
+   cd "${BATS_TEST_TMPDIR}/run" || return
+-  export PYTHONPATH=.
+ }
+ 
+ @test "a Ctrl-C in a test's call still undoes each stock in reverse order, and checks each" {
+@@ -640,7 +639,7 @@ LINES
+     'Path("../pid").write_text(f"{LEFT.pid}\n")' 'Path("../marker").touch()' 'time.sleep(10)' \
+     'def test_one():' '    assert 1 == 1' >test_load_serves.py
+ 
+-  PYTHONPATH=. run -0 --separate-stderr interrupt test_load_serves.py 0
++  run -0 --separate-stderr interrupt test_load_serves.py 0
+ 
+   diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+ 1 case: 1 unreached
+@@ -2366,7 +2365,7 @@ LINES
+   printf '%s\n' 'import time' 'from pathlib import Path' 'time.sleep(1)' \
+     'Path("../loaded").touch()' 'def test_one():' '    assert 1 == 1' >test_load.py
+ 
+-  PYTHONPATH="${PWD}" run -143 --separate-stderr purba test_load.py
++  run -143 --separate-stderr purba test_load.py
+ 
+   diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+ 1 case: 1 unreached
+@@ -2404,7 +2403,7 @@ LINES
+     '        os.kill(os.getpid(), signal.SIGTERM)' '        time.sleep(0.2)' \
+     '        Path("../finished").touch()' '    assert code == 0' >test_outer.py
+ 
+-  PYTHONPATH="${PWD}" run -143 --separate-stderr purba test_outer.py
++  run -143 --separate-stderr purba test_outer.py
+ 
+   diff -u - <(printf '%s\n' "${output}") <<'LINES'
+ test_inner.py::test_one passed
+@@ -2493,7 +2492,7 @@ PY
+   local step
+   for step in environ samefile variables execve 'no second start'; do
+     echo "the step: ${step}"
+-    STEP="${step}" PYTHONPATH="${PWD}" run -130 --separate-stderr purba test_load.py
++    STEP="${step}" run -130 --separate-stderr purba test_load.py
+     [[ -z "${output}" ]] || false
+     [[ "${stderr}" != *'purba: interrupt'* ]] || false
+     [[ ! -e ../loaded ]] || false
+@@ -2511,7 +2510,7 @@ PY
+   printf '%s\n' 'from pathlib import Path' 'Path("../loaded").touch()' \
+     'def test_one():' '    assert 1 == 1' >test_load.py
+ 
+-  PYTHONPATH="${PWD}" run -143 --separate-stderr purba test_load.py
++  run -143 --separate-stderr purba test_load.py
+ 
+   diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+ 1 case: 1 unreached
+@@ -2534,7 +2533,7 @@ sys.addaudithook(strike)
+ PY
+   printf 'x = %s\n' {1..400000} >>test_load.py
+ 
+-  PYTHONPATH="${PWD}" run -143 --separate-stderr purba test_load.py
++  run -143 --separate-stderr purba test_load.py
+ 
+   [[ "${output}" == '1 case: 1 unreached' ]] || false
+   [[ ! -e ../loaded ]]
+@@ -2550,7 +2549,7 @@ PY
+     'first = case(test_one, n=use(one))' \
+     'def test_two():' '    assert 1 == 1' >test_build.py
+ 
+-  PYTHONPATH="${PWD}" run -143 --separate-stderr purba test_build.py
++  run -143 --separate-stderr purba test_build.py
+ 
+   diff -u - <(printf '%s\n' "${output}") <<'LINES'
+ test_build.py::test_one::first interrupted
+@@ -2576,7 +2575,7 @@ LINES
+     'def test_one(box: int = use(Box)):' '    Path("../called").touch()' '    assert 1 == 1' \
+     'def test_two():' '    assert 1 == 1' >test_call.py
+ 
+-  PYTHONPATH="${PWD}" run -143 --separate-stderr purba test_call.py
++  run -143 --separate-stderr purba test_call.py
+ 
+   diff -u - <(printf '%s\n' "${output}") <<'LINES'
+ test_call.py::test_one interrupted
+@@ -2602,7 +2601,7 @@ LINES
+     '    assert held.close() is None' 'first = case(test_one, n=use(one))' \
+     >test_replay.py
+ 
+-  PYTHONPATH="${PWD}" run -143 --separate-stderr purba test_replay.py
++  run -143 --separate-stderr purba test_replay.py
+ 
+   diff -u - <(printf '%s\n' "${output}") <<'LINES'
+ test_replay.py::test_one::first interrupted
+@@ -2629,7 +2628,7 @@ LINES
+     'signal.signal(signal.SIGTERM, signal.SIG_DFL)' 'Path("../armed").touch()' 'time.sleep(2)' \
+     'def test_one():' '    assert 1 == 1' >test_ends.py
+ 
+-  PYTHONPATH="${PWD}" run -143 --separate-stderr purba test_ends.py
++  run -143 --separate-stderr purba test_ends.py
+ 
+   diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+ 1 case: 1 unreached
+@@ -2647,7 +2646,7 @@ LINES
+   printf '%s\n' 'import time' 'from pathlib import Path' 'time.sleep(1)' \
+     'Path("../loaded").touch()' 'def test_one():' '    assert 1 == 1' >test_load.py
+ 
+-  PYTHONPATH="${PWD}" run -143 --separate-stderr purba test_load.py
++  run -143 --separate-stderr purba test_load.py
+ 
+   diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+ 1 case: 1 unreached
+@@ -2668,7 +2667,7 @@ LINES
+     'Path("../second" if Path("../first").exists() else "../first").touch()' \
+     'def test_one():' '    assert 1 == 1' >test_again.py
+ 
+-  PYTHONPATH="${PWD}" run -143 --separate-stderr purba test_again.py
++  run -143 --separate-stderr purba test_again.py
+ 
+   diff -u - <(printf '%s\n' "${output}") <<'LINES'
+ test_again.py::test_one interrupted
+@@ -2795,7 +2794,7 @@ PY
+     '    assert n == 1' \
+     >test_filters.py
+ 
+-  PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_filters.py 0 none
++  run -0 --separate-stderr interrupt test_filters.py 0 none
+ 
+   diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+ test_filters.py::test_one interrupted
+@@ -2814,7 +2813,7 @@ LINES
+     'def test_one():' '    n = 1' '    signal.signal(signal.SIGUSR1, late)' '    strike()' \
+     '    Path("../ran on").touch()' '    assert n == 1' >test_filters.py
+ 
+-  PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_filters.py 0 none
++  run -0 --separate-stderr interrupt test_filters.py 0 none
+ 
+   [[ "${output}" == *'test_filters.py::test_one raised: TimeoutError: late'* ]] || false
+   [[ ! -e "../ran on" ]]
+@@ -2830,7 +2829,7 @@ LINES
+     'def test_one():' '    signal.signal(signal.SIGUSR1, late)' '    with Gate():' \
+     '        got = 1' '    assert got == 1' >test_gate.py
+ 
+-  PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_gate.py 0 none
++  run -0 --separate-stderr interrupt test_gate.py 0 none
+ 
+   [[ "${output}" == *'test_gate.py::test_one raised: TimeoutError: late'* ]] || false
+   [[ -e ../closed ]]
+@@ -2888,7 +2887,7 @@ LINES
+     'def test_one():' '    with raises(ValueError) as caught:' '        refuse()' \
+     '    Path("../ran on").touch()' '    assert str(caught.value) == "no"' >test_raises.py
+ 
+-  PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_raises.py 0 none
++  run -0 --separate-stderr interrupt test_raises.py 0 none
+ 
+   diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+ test_raises.py::test_one interrupted
+@@ -2912,7 +2911,7 @@ LINES
+     '    finally:' '        Path(f"../back {warnings.filters is before}").touch()' \
+     '    assert str(caught.value) == "old"' >test_warns.py
+ 
+-  PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_warns.py 0 none
++  run -0 --separate-stderr interrupt test_warns.py 0 none
+ 
+   [[ "${output}" == *'test_warns.py::test_one raised: TimeoutError: late'* ]] || false
+   [[ -e "../back True" ]]
+@@ -2928,7 +2927,7 @@ LINES
+     '    with raises(ValueError, match="yes") as caught:' '        refuse()' \
+     '    assert str(caught.value) == "yes"' >test_match.py
+ 
+-  PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_match.py 0 none
++  run -0 --separate-stderr interrupt test_match.py 0 none
+ 
+   [[ "${output}" == *'test_match.py::test_one raised: TimeoutError: late'* ]]
+ }
+@@ -2996,7 +2995,7 @@ LINES
+     'signal.signal(signal.SIGUSR1, late)' 'strike()' \
+     'def test_one():' '    n = 1' '    assert n == 1' >test_load.py
+ 
+-  PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_load.py 0 none
++  run -0 --separate-stderr interrupt test_load.py 0 none
+ 
+   [[ "${output}" == *'test_load.py project error: TimeoutError: late'* ]]
+ }
+@@ -3502,7 +3501,7 @@ PY
+   local site said=""
+   for site in repr approx func code class; do
+     rm -f "../ran on"
+-    PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt "test_sites.py::test_${site}" 0 none
++    run -0 --separate-stderr interrupt "test_sites.py::test_${site}" 0 none
+     said+="${site}: ${lines[0]##* }"
+     if [[ -e "../ran on" ]]; then
+       said+=", and it ran on"
+@@ -3523,7 +3522,7 @@ LINES
+   cd "${BATS_TEST_TMPDIR:?set by bats}/run"
+   sites SIGUSR1
+ 
+-  PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_sites.py 0 none
++  run -0 --separate-stderr interrupt test_sites.py 0 none
+ 
+   local lines
+   lines=$(grep '^test_sites\.py::\|^[0-9]' <<<"${output}")
+@@ -3593,7 +3592,7 @@ def test_message():
+     assert shown == 1
+ PY
+ 
+-  PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_words.py 0 none
++  run -0 --separate-stderr interrupt test_words.py 0 none
+ 
+   local lines
+   lines=$(grep '^test_words\.py::\|^[0-9]' <<<"${output}")
+@@ -3691,7 +3690,7 @@ def test_next():
+     assert kept != 1
+ PY
+ 
+-  PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_names.py 0 none
++  run -0 --separate-stderr interrupt test_names.py 0 none
+ 
+   local lines
+   lines=$(grep '^test_names\.py::\|^[0-9]' <<<"${output}")
+@@ -3717,7 +3716,7 @@ LINES
+     '    signal.signal(signal.SIGUSR1, wrong)' \
+     '    assert number == approx(1.0, abs=0.1)' >test_subtracts.py
+ 
+-  PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_subtracts.py 0 none
++  run -0 --separate-stderr interrupt test_subtracts.py 0 none
+ 
+   [[ "${output}" == *'test_subtracts.py::test_one raised: TypeError: late'* ]]
+ }
+@@ -3813,7 +3812,7 @@ def test_raises():
+     assert str(caught.value) == "yes"
+ PY
+ 
+-  PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_waits.py 0 none
++  run -0 --separate-stderr interrupt test_waits.py 0 none
+ 
+   local lines
+   lines=$(grep '^test_waits\.py::\|^[0-9]\|cleanup' <<<"${output}")
+@@ -3863,7 +3862,7 @@ def test_one():
+     assert str(caught.value) == "old"
+ PY
+ 
+-  PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_lazy.py 0 none
++  run -0 --separate-stderr interrupt test_lazy.py 0 none
+ 
+   [[ "${output}" == *'the cleanup of the with at line '*' raised TimeoutError: late'* ]]
+ }
+@@ -3993,7 +3992,7 @@ def test_deletes():
+     assert shown == 1
+ PY
+ 
+-  PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_shapes.py 0 none
++  run -0 --separate-stderr interrupt test_shapes.py 0 none
+ 
+   local lines
+   lines=$(grep '^test_shapes\.py::\|^[0-9]' <<<"${output}")
+@@ -4281,7 +4280,7 @@ def test_iter():
+     assert n == 1
+ PY
+ 
+-  PYTHONPATH="${PWD}" run -0 --separate-stderr interrupt test_caught.py 0 none
++  run -0 --separate-stderr interrupt test_caught.py 0 none
+ 
+   diff -u - <(printf '%s\n' "${output}") <<'LINES'
+ test_caught.py::test_repr failed
+diff --git a/tests/not_repeatable.bats b/tests/not_repeatable.bats
+index ffc0008f..63eef586 100644
+--- a/tests/not_repeatable.bats
++++ b/tests/not_repeatable.bats
+@@ -17,7 +17,6 @@ bats_require_minimum_version 1.5.0
+ setup() {
+   cp -R "${BATS_TEST_DIRNAME}/not_repeatable" "${BATS_TEST_TMPDIR:?set by bats}/run"
+   cd "${BATS_TEST_TMPDIR}/run" || return
+-  export PYTHONPATH=.
+   look=': look for a random value, a clock, a race or what the first run left behind'
+ }
+ 
+diff --git a/tests/optimize.bats b/tests/optimize.bats
+index 92fe2af0..455a862e 100644
+--- a/tests/optimize.bats
++++ b/tests/optimize.bats
+@@ -88,7 +88,7 @@ LINES
+ @test "under -O, a helper of another module loses its asserts, as the warning says" {
+   cd "${BATS_TEST_DIRNAME}/optimize"
+ 
+-  run -0 --separate-stderr env PYTHONOPTIMIZE=1 PYTHONPATH=. purba test_sibling.py
++  run -0 --separate-stderr env PYTHONOPTIMIZE=1 purba test_sibling.py
+ 
+   [[ "${output}" == $'test_sibling.py::test_sibling passed\n1 case: 1 passed' ]] || false
+   [[ "${stderr}" == "${warning}" ]]
+diff --git a/tests/patch.bats b/tests/patch.bats
+index bd1b7752..8a799ac9 100644
+--- a/tests/patch.bats
++++ b/tests/patch.bats
+@@ -15,7 +15,7 @@ bats_require_minimum_version 1.5.0
+ @test "a patch and a mock with no spec are refused, and a suppressed patch runs" {
+   cd "${BATS_TEST_DIRNAME}/patch"
+ 
+-  run -4 --separate-stderr env PYTHONPATH=. purba test_patch.py
++  run -4 --separate-stderr purba test_patch.py
+ 
+   local argument='and a stand-in enters a test as an argument'
+   local spec='makes a mock with no spec, and a mock has the spec of what it stands for'
+diff --git a/tests/process_left_alive.bats b/tests/process_left_alive.bats
+index 303204dd..8aec027f 100644
+--- a/tests/process_left_alive.bats
++++ b/tests/process_left_alive.bats
+@@ -21,7 +21,6 @@ bats_require_minimum_version 1.5.0
+ setup() {
+   cp -R "${BATS_TEST_DIRNAME}/process_left_alive" "${BATS_TEST_TMPDIR:?set by bats}/run"
+   cd "${BATS_TEST_TMPDIR}/run" || return
+-  export PYTHONPATH=.
+ }
+ 
+ # Ends each process that a test left.
+diff --git a/tests/rules.bats b/tests/rules.bats
+index 3c209c55..3992ae92 100644
+--- a/tests/rules.bats
++++ b/tests/rules.bats
+@@ -137,7 +137,7 @@ LINES
+     'def test_raise_at_the_end():' '    with contextlib.suppress(KeyError):' '        total = 1' \
+     '        {}["k"]' '    assert total == 1' >test_free.py
+ 
+-  run -0 --separate-stderr env PYTHONPATH=. purba test_free.py
++  run -0 --separate-stderr purba test_free.py
+ 
+   diff -u - <(printf '%s\n' "${output}") <<'LINES'
+ test_free.py::test_callback passed
+@@ -759,7 +759,7 @@ LINES
+     '    return quiet()' '' '' 'def test_one(n=use(made)):' '    got = n' \
+     '    assert got == 1' >test_quiet.py
+ 
+-  run -4 --separate-stderr env PYTHONPATH="${PWD}" purba test_quiet.py
++  run -4 --separate-stderr purba test_quiet.py
+ 
+   local replaced='line 10 replaced threading.excepthook'
+   diff -u - <(printf '%s\n' "${output}") <<LINES
+diff --git a/tests/skeleton.bats b/tests/skeleton.bats
+index 9a499ec6..c49eff16 100644
+--- a/tests/skeleton.bats
++++ b/tests/skeleton.bats
+@@ -515,7 +515,7 @@ raw_thread() {
+   cd "${BATS_TEST_TMPDIR:?set by bats}"
+   raw_thread 'raise ValueError("from a raw thread")'
+ 
+-  run -4 --separate-stderr env PYTHONPATH=. purba test_raw.py
++  run -4 --separate-stderr purba test_raw.py
+ 
+   local lines
+   lines=$(sed -E 's/thread [0-9]+ raised/thread <id> raised/' <<<"${output}")
+@@ -534,7 +534,7 @@ LINES
+   cd "${BATS_TEST_TMPDIR:?set by bats}"
+   raw_thread 'os._exit(3)'
+ 
+-  run -4 --separate-stderr env PYTHONPATH=. purba test_raw.py
++  run -4 --separate-stderr purba test_raw.py
+ 
+   diff -u - <(printf '%s\n' "${output}") <<'LINES'
+ test_raw.py::test_one raised: its process exited 3 before its outcome
+diff --git a/tests/stock.bats b/tests/stock.bats
+index 38ce1cdc..90ce31cd 100644
+--- a/tests/stock.bats
++++ b/tests/stock.bats
+@@ -18,7 +18,6 @@ bats_require_minimum_version 1.5.0
+ setup() {
+   cp -R "${BATS_TEST_DIRNAME}/stock" "${BATS_TEST_TMPDIR:?set by bats}/run"
+   cd "${BATS_TEST_TMPDIR}/run" || return
+-  export PYTHONPATH=.
+ }
+ 
+ @test "a case builds each stock in order, undoes each in reverse order, and passes" {
+@@ -1094,7 +1093,7 @@ LINES
+ }
+ 
+ @test "a stock left changed blocks no stock of its name in another file of that name" {
+-  PYTHONPATH=.:pack run -4 --separate-stderr purba 'same/test_base.py | test_base.py'
++  PYTHONPATH=pack run -4 --separate-stderr purba 'same/test_base.py | test_base.py'
+ 
+   local changed='[stock-left-changed] Rows after restore at stocks.py:61'
+   diff -u - <(printf '%s\n' "${output}") <<LINES
+@@ -1111,7 +1110,7 @@ LINES
+ }
+ 
+ @test "a stock left changed blocks a case that imports its file under another name" {
+-  PYTHONPATH=.:pack run -4 --separate-stderr purba 'test_name_long.py | test_name_short.py'
++  PYTHONPATH=pack run -4 --separate-stderr purba 'test_name_long.py | test_name_short.py'
+ 
+   local changed='[stock-left-changed] Kept after restore at stocks.py:61'
+   diff -u - <(printf '%s\n' "${output}") <<LINES
+@@ -1129,7 +1128,7 @@ LINES
+ 
+ @test "a stock left changed blocks a case that reaches its file by another path" {
+   ln -s pack linked
+-  PYTHONPATH=.:pack run -4 --separate-stderr purba 'test_name_dotted.py | test_name_short.py'
++  PYTHONPATH=pack run -4 --separate-stderr purba 'test_name_dotted.py | test_name_short.py'
+ 
+   local changed='[stock-left-changed] Kept after restore at stocks.py:61'
+   diff -u - <(printf '%s\n' "${output}") <<LINES
+@@ -1146,7 +1145,7 @@ LINES
+ }
+ 
+ @test "a stock left changed blocks a later case, also when an input before it dropped its module" {
+-  PYTHONPATH=.:pack run -4 --separate-stderr purba test_name_early.py
++  PYTHONPATH=pack run -4 --separate-stderr purba test_name_early.py
+ 
+   local changed='[stock-left-changed] Kept after restore at stocks.py:61'
+   diff -u - <(printf '%s\n' "${output}") <<LINES
+@@ -1163,7 +1162,7 @@ LINES
+ }
+ 
+ @test "a stock left unchecked blocks a later case, also when its case dropped its module" {
+-  PYTHONPATH=.:pack run -4 --separate-stderr purba test_name_unread.py
++  PYTHONPATH=pack run -4 --separate-stderr purba test_name_unread.py
+ 
+   local raised="Unread.fingerprint raised KeyError: 'rows' after restore"
+   diff -u - <(printf '%s\n' "${output}") <<LINES
+@@ -1179,7 +1178,7 @@ LINES
+ }
+ 
+ @test "a stock left changed, whose module has no file, blocks each later case of it alone" {
+-  PYTHONPATH=.:pack run -4 --separate-stderr purba test_name_bare.py
++  PYTHONPATH=pack run -4 --separate-stderr purba test_name_bare.py
+ 
+   local changed='[stock-left-changed] Bare after restore at stocks.py:61'
+   diff -u - <(printf '%s\n' "${output}") <<LINES
+@@ -1197,7 +1196,7 @@ LINES
+ }
+ 
+ @test "a stock left changed blocks no stock of its name in another class of its file" {
+-  PYTHONPATH=.:pack run -4 --separate-stderr purba test_name_nested.py
++  PYTHONPATH=pack run -4 --separate-stderr purba test_name_nested.py
+ 
+   local changed='[stock-left-changed] One.Rows after restore at stocks.py:61'
+   diff -u - <(printf '%s\n' "${output}") <<LINES
+diff --git a/tests/stock_reading.bats b/tests/stock_reading.bats
+index e46c09f7..c8faebe7 100644
+--- a/tests/stock_reading.bats
++++ b/tests/stock_reading.bats
+@@ -16,7 +16,6 @@ bats_require_minimum_version 1.5.0
+ setup() {
+   cp -R "${BATS_TEST_DIRNAME}/stock_reading" "${BATS_TEST_TMPDIR:?set by bats}/run"
+   cd "${BATS_TEST_TMPDIR}/run" || return
+-  export PYTHONPATH=.
+   CHANGED='project error: [stock-changed-in-reading] the stock'
+   WAY_OUT='change it in the act, and assert the result'
+ }
+diff --git a/tests/strictness.bats b/tests/strictness.bats
+index 31b450d5..ba274fb2 100644
+--- a/tests/strictness.bats
++++ b/tests/strictness.bats
+@@ -62,7 +62,7 @@ rerun 1 blocked: purba @.purba/failed.q
+ LINES
+   [[ -z "${stderr}" ]] || false
+ 
+-  run -0 --separate-stderr env PYTHONPATH=. purba test_foreign_framework_suppressed.py
++  run -0 --separate-stderr purba test_foreign_framework_suppressed.py
+ 
+   local twin='    ⚠ suppressed [foreign-framework] line 1 imports pytest, and a test'
+   twin+=' module imports no other test framework'
+@@ -1199,7 +1199,7 @@ LINES
+   cd "${BATS_TEST_DIRNAME}/strictness"
+ 
+   # PYTHONPATH lets the module import test_generator.py, which sits beside it.
+-  run -4 --separate-stderr env PYTHONPATH=. purba test_case_of_another_module.py
++  run -4 --separate-stderr purba test_case_of_another_module.py
+ 
+   local refused='[case-of-another-module] again (line 10) is a case of test_generator, a test'
+   refused+=' of the module test_generator: a case sits in the module of its test, so move it'
+@@ -1213,7 +1213,7 @@ rerun 1 project error: purba @.purba/failed.q --random-seed 81
+ LINES
+   [[ -z "${stderr}" ]] || false
+ 
+-  run -4 --separate-stderr env PYTHONPATH=. purba test_case_of_another_module_suppressed.py
++  run -4 --separate-stderr purba test_case_of_another_module_suppressed.py
+ 
+   local fault='line 5 suppresses case-of-another-module, and a suppression cannot help: purba'
+   fault+=' reads no expectation of such a test'
+diff --git a/tests/temporary_directory.bats b/tests/temporary_directory.bats
+index 547be1d6..2ce9a6e3 100644
+--- a/tests/temporary_directory.bats
++++ b/tests/temporary_directory.bats
+@@ -20,7 +20,7 @@ setup() {
+   cp -R "${BATS_TEST_DIRNAME}/temporary_directory" "${BATS_TEST_TMPDIR:?set by bats}/run"
+   cd "${BATS_TEST_TMPDIR}/run" || return
+   mkdir ../tmp
+-  export PYTHONPATH=. TMPDIR="${BATS_TEST_TMPDIR}/tmp"
++  export TMPDIR="${BATS_TEST_TMPDIR}/tmp"
+ }
+ 
+ # Ends the child that a replay left, and unlocks what a test left, so that bats can remove
+diff --git a/tests/unexpected_warning.bats b/tests/unexpected_warning.bats
+index 49572101..381b6f9c 100644
+--- a/tests/unexpected_warning.bats
++++ b/tests/unexpected_warning.bats
+@@ -281,7 +281,7 @@ LINES
+ @test "a warning names the place that CPython names: a file from the root, or a caller" {
+   cd "${BATS_TEST_DIRNAME}/unexpected_warning"
+ 
+-  run -4 --separate-stderr env PYTHONPATH=. purba test_places.py
++  run -4 --separate-stderr purba test_places.py
+ 
+   diff -u - <(printf '%s\n' "${output}") <<LINES || false
+ test_places.py::test_library project error: [unexpected-warning] line 5 gave UserWarning: \
+@@ -363,7 +363,7 @@ PY
+   # The first run compiles the helper and writes its __pycache__, so the
+   # second run compiles nothing, and CPython warns nothing. A tester's
+   # PYTHONDONTWRITEBYTECODE would keep __pycache__ empty.
+-  run -0 --separate-stderr env -u PYTHONDONTWRITEBYTECODE PYTHONPATH=. purba test_helper.py
++  run -0 --separate-stderr env -u PYTHONDONTWRITEBYTECODE purba test_helper.py
+ 
+   diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+ test_helper.py::test_one passed
+@@ -372,7 +372,7 @@ LINES
+   # CPython 3.14 words the warning '"\d" is an invalid escape sequence. ...'.
+   [[ "${stderr}" == *'helper.py:1: SyntaxWarning: '*'invalid escape sequence'* ]] || false
+ 
+-  run -0 --separate-stderr env -u PYTHONDONTWRITEBYTECODE PYTHONPATH=. purba test_helper.py
++  run -0 --separate-stderr env -u PYTHONDONTWRITEBYTECODE purba test_helper.py
+ 
+   diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+ test_helper.py::test_one passed
+diff --git a/tests/use.bats b/tests/use.bats
+index d6a27a99..e4ee8e48 100644
+--- a/tests/use.bats
++++ b/tests/use.bats
+@@ -253,7 +253,7 @@ LINES
+   cd "${BATS_TEST_DIRNAME}/use"
+ 
+   # The test imports the fixtures of deep/far.py as deep.far, from the root.
+-  PYTHONPATH=. run -4 --separate-stderr purba deep/test_far.py
++  run -4 --separate-stderr purba deep/test_far.py
+ 
+   local words='has no default, and purba cannot see which fixture builds it:'
+   # shellcheck disable=SC2016 # the backticks are words of the line, not a command
+diff --git a/tests/use_refused.bats b/tests/use_refused.bats
+index d426e4a5..35197006 100644
+--- a/tests/use_refused.bats
++++ b/tests/use_refused.bats
+@@ -20,7 +20,6 @@ bats_require_minimum_version 1.5.0
+ setup() {
+   cp -R "${BATS_TEST_DIRNAME}/use_refused" "${BATS_TEST_TMPDIR:?set by bats}/run"
+   cd "${BATS_TEST_TMPDIR}/run" || return
+-  export PYTHONPATH=.
+ }
+ 
+ @test "a fixture that yields is refused before any fixture runs, and its line names the way to it" {
+diff --git a/tests/zygote.bats b/tests/zygote.bats
+index 8a4868f5..fae8fa91 100644
+--- a/tests/zygote.bats
++++ b/tests/zygote.bats
+@@ -306,7 +306,7 @@ os.execvp(sys.argv[1], sys.argv[1:])' "$@"
+     '    time.sleep(0.3)' '    assert 1 == 1' \
+     'def test_two():' '    assert 2 == 2' >test_held.py
+ 
+-  PYTHONPATH=. run -4 --separate-stderr purba test_held.py 3>&-
++  run -4 --separate-stderr purba test_held.py 3>&-
+   end_the_process
+ 
+   diff -u - <(printf '%s\n' "${output}") <<'LINES'
+@@ -376,7 +376,7 @@ LINES
+     'os.register_at_fork(after_in_child=end)' \
+     'def test_one():' '    assert 1 == 1' >test_ends.py
+ 
+-  PYTHONPATH=. run -4 --separate-stderr purba test_ends.py 3>&-
++  run -4 --separate-stderr purba test_ends.py 3>&-
+   end_the_process
+ 
+   [[ "${output}" == "test_ends.py::test_one raised: its process exited 7 before its outcome"* ]] ||
+@@ -394,7 +394,7 @@ LINES
+     'os.register_at_fork(before=end)' \
+     'def test_one():' '    assert 1 == 1' 'def test_two():' '    assert 2 == 2' >test_held.py
+ 
+-  PYTHONPATH=. run -4 --separate-stderr purba test_held.py 3>&-
++  run -4 --separate-stderr purba test_held.py 3>&-
+   end_the_process
+ 
+   diff -u - <(printf '%s\n' "${output}") <<'LINES'
+@@ -410,7 +410,7 @@ LINES
+   cd "${BATS_TEST_TMPDIR:?set by bats}/run"
+   exit_in_the_load
+ 
+-  PYTHONPATH=. run -4 --separate-stderr purba test_held.py 3>&-
++  run -4 --separate-stderr purba test_held.py 3>&-
+   end_the_process
+ 
+   diff -u - <(printf '%s\n' "${output}") <<'LINES'
+@@ -426,7 +426,7 @@ LINES
+   cd "${BATS_TEST_TMPDIR:?set by bats}/run"
+   exit_in_the_load
+ 
+-  PYTHONPATH=. run -4 --separate-stderr masking_sigchld purba test_held.py 3>&-
++  run -4 --separate-stderr masking_sigchld purba test_held.py 3>&-
+   end_the_process
+ 
+   diff -u - <(printf '%s\n' "${output}") <<'LINES'
+@@ -487,7 +487,7 @@ sys.exit(subprocess.run(sys.argv[1:]).returncode)' "$@"
+     '    atexit.register(leave)' '    os.kill(os.getppid(), signal.SIGKILL)' \
+     '    assert 1 == 1' >test_dies.py
+ 
+-  PYTHONPATH=. run -0 --separate-stderr adopting purba test_dies.py 3>&-
++  run -0 --separate-stderr adopting purba test_dies.py 3>&-
+   end_the_process
+ 
+   [[ "${output}" == $'test_dies.py::test_one passed\n1 case: 1 passed' ]] || false
+@@ -686,7 +686,7 @@ LINES
+     'def test_one():' '    faulthandler.dump_traceback_later(5, exit=True)' \
+     '    got = 41' '    assert got == 41' >test_early.py
+ 
+-  run -4 --separate-stderr env PYTHONPATH="${PWD}" purba test_early.py
++  run -4 --separate-stderr purba test_early.py
+ 
+   diff -u - <(printf '%s\n' "${output}") <<'LINES'
+ test_early.py::test_one passed

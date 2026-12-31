@@ -161,11 +161,12 @@ pub enum Handed<T> {
 pub fn hand<T: Clone + Display, B>(
     root: &Path,
     folder: &Path,
+    pythonpath: Vec<PathBuf>,
     seed: u32,
     modules: Vec<(Module, Vec<Test<T>>)>,
     mut each: impl FnMut(Handed<T>) -> ControlFlow<B>,
 ) -> ControlFlow<B, bool> {
-    crate::attach(root, folder, seed, |purba: &Purba<'_>| {
+    crate::attach(root, folder, pythonpath, seed, |purba: &Purba<'_>| {
         let mut ran = false;
         let mut blocked = Vec::new();
         for (module, tests) in modules {

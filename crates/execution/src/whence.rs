@@ -4,7 +4,7 @@ use pyo3::types::{PyAnyMethods, PyStringMethods};
 use pyo3::{Bound, IntoPyObject, PyAny, PyErr, PyResult, Python};
 use std::path::PathBuf;
 
-/// The two folders of a run that the line of a raise reads.
+/// The folders of a run.
 #[derive(Clone)]
 pub struct Folders {
     /// The root, which the path of each raise starts from.
@@ -12,6 +12,8 @@ pub struct Folders {
     /// The folder that the run started in, which a relative file name resolves
     /// against.
     pub run: PathBuf,
+    /// The folders of `pythonpath`.
+    pub pythonpath: Vec<PathBuf>,
 }
 
 /// `file`, as Python names it, from the root when it sits under the root, and

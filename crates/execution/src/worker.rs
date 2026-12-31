@@ -821,8 +821,15 @@ impl<'py> Worker<'py> {
             .watch
             .load(&read, module.suppressing_load_warnings, || {
                 let shown = module.path.as_path();
-                purba_assertion::load_shown(py, &read, shown, &module.rewrite, starts)
-                    .map_err(|err| error(&err))
+                purba_assertion::load_shown(
+                    py,
+                    &read,
+                    shown,
+                    &module.rewrite,
+                    &self.folders.pythonpath,
+                    starts,
+                )
+                .map_err(|err| error(&err))
             });
         self.loaded = match step::decide(own, met)? {
             Gives::Own(loaded) => loaded,
