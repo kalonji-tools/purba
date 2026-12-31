@@ -1,0 +1,15 @@
+collected 2 items
+
+  0/2  ⣷  test_finds_the_biggest_picture
+Exception ignored while calling weakref callback <function Album.add.<locals>.forget at 0x70894f42ae50>:
+Traceback (most recent call last):
+  File "/tmp/tmp.oH1OktiYuf/shop/shop/album.py", line 21, in forget
+    del self.sizes[name]
+KeyError: 'cat.png'
+
+════════════════════════════════════════════════════════════════════════════════════════════════════
+  2 passed
+════════════════════════════════════════════════════════════════════════════════════════════════════
+  tip   2 assertions without messages  (--tips to expand)
+════════════════════════════════════════════════════════════════════════════════════════════════════
+[exit 0]

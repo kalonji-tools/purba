@@ -1,0 +1,13 @@
+test_reader.py::test_reads_the_header project error: [ignored-exception] line 6 gave ValueError: 2 rows were never read
+(shop/reader.py:14), and Python ignored it in rows
+    wrote:
+      Exception ignored while closing generator <generator object rows at 0x7904b712c5e0>:
+      Traceback (most recent call last):
+        File "/tmp/tmp.Qj87EqSumE/shop/shop/reader.py", line 14, in rows
+          raise ValueError(f"{left} rows were never read")
+      ValueError: 2 rows were never read
+test_reader.py::test_counts_the_rows passed
+2 cases: 1 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 324278753
+--random-seed 324278753 repeats any random values of this run
+[exit 4]

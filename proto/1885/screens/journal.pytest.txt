@@ -1,0 +1,15 @@
+================================================= test session starts ==================================================
+platform linux -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0
+rootdir: /tmp/tmp.cINn4iGPUB/shop
+configfile: pyproject.toml
+collected 2 items
+
+test_journal.py ..                                                                                               [100%]
+
+================================================== 2 passed in 0.02s ===================================================
+Exception ignored in atexit callback <bound method Journal.save of <shop.journal.Journal object at 0x7521eaa69d30>>:
+Traceback (most recent call last):
+  File "/tmp/tmp.cINn4iGPUB/shop/shop/journal.py", line 19, in save
+    raise LookupError(f"no file for {len(self.notes)} notes")
+LookupError: no file for 1 notes
+[exit 0]

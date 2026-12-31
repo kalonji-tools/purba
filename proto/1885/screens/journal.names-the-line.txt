@@ -1,0 +1,15 @@
+test_journal.py::test_counts_the_first_note passed
+test_journal.py::test_counts_the_first_note project error: [ignored-exception] the end of its process gave LookupError:
+no file for 1 notes (shop/journal.py:19), and Python ignored it in Journal.save
+    wrote:
+      Exception ignored in atexit callback <bound method Journal.save of <shop.journal.Journal object at 0x789de91ede80>
+>:
+      Traceback (most recent call last):
+        File "/tmp/tmp.n3fbmpvUji/shop/shop/journal.py", line 19, in save
+          raise LookupError(f"no file for {len(self.notes)} notes")
+      LookupError: no file for 1 notes
+test_journal.py::test_starts_empty passed
+2 cases: 2 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 2104169560
+--random-seed 2104169560 repeats any random values of this run
+[exit 4]

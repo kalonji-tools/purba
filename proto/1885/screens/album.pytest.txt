@@ -1,0 +1,25 @@
+================================================= test session starts ==================================================
+platform linux -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0
+rootdir: /tmp/tmp.Tk9IyDecky/shop
+configfile: pyproject.toml
+collected 2 items
+
+test_album.py ..                                                                                                 [100%]
+
+=================================================== warnings summary ===================================================
+test_album.py::test_finds_the_biggest_picture
+  /tmp/claude-1967/venv-other/lib/python3.14/site-packages/_pytest/unraisableexception.py:63: PytestUnraisableExceptionW
+arning: Exception ignored while calling weakref callback <function Album.add.<locals>.forget at 0x7f1e399cd2d0>: None
+
+  Traceback (most recent call last):
+    File "/tmp/tmp.Tk9IyDecky/shop/shop/album.py", line 21, in forget
+      del self.sizes[name]
+          ~~~~~~~~~~^^^^^^
+  KeyError: 'cat.png'
+
+
+    warnings.warn(pytest.PytestUnraisableExceptionWarning(msg))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================================= 2 passed, 1 warning in 0.03s =============================================
+[exit 0]

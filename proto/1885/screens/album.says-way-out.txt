@@ -1,0 +1,13 @@
+test_album.py::test_finds_the_biggest_picture project error: [ignored-exception] Album.add.<locals>.forget raised KeyErr
+or: 'cat.png' (shop/album.py:21) at line 6, where no code can catch it: fix that raise, or call that cleanup in the test
+    wrote:
+      Exception ignored while calling weakref callback <function Album.add.<locals>.forget at 0x703354143740>:
+      Traceback (most recent call last):
+        File "/tmp/tmp.nfdpDHplRB/shop/shop/album.py", line 21, in forget
+          del self.sizes[name]
+      KeyError: 'cat.png'
+test_album.py::test_finds_the_only_picture passed
+2 cases: 1 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 1651353139
+--random-seed 1651353139 repeats any random values of this run
+[exit 4]
