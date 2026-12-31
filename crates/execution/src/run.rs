@@ -168,6 +168,7 @@ pub fn hand<T: Clone + Display, B>(
     mut each: impl FnMut(Handed<T>) -> ControlFlow<B>,
 ) -> ControlFlow<B, bool> {
     crate::attach(root, folder, pythonpath, seed, |purba: &Purba<'_>| {
+        let _guard = process::Guard::start();
         let mut ran = false;
         let mut blocked = Vec::new();
         for (module, tests) in modules {
@@ -449,7 +450,7 @@ impl Purba<'_> {
     /// # Errors
     ///
     /// A project error when the operating system refused a pipe or the fork, or when
-    /// a debugger raised as it forked.
+    /// a debugger raised before it forked.
     fn forked(&self, module: &Module, load: bool) -> Result<Zygote, Error> {
         let fork_error = |error: io::Error| Error::project(format!("purba cannot fork: {error}"));
         let (tests_in, tests_out) = pipe().map_err(fork_error)?;
@@ -507,7 +508,7 @@ impl Zygote {
 
     /// Waits for the next event. On the way, it takes the messages that every caller
     /// takes alike: an interrupt that a child kept, the fork of a test's process or of a
-    /// replay, its pid, and the pid of a reader.
+    /// replay, and its pid.
     ///
     /// Once the module's process ended, purba reads on while the test's process
     /// runs, since that one still sends what it found. Once purba read its pid, purba
@@ -526,7 +527,6 @@ impl Zygote {
                     self.forking = false;
                     process::follow_test(pid);
                 }
-                Some(Message::Reader(pid)) => process::follow_reader(pid),
                 Some(message) => return Event::Frame(message),
                 None => {
                     self.reaped = self.reaped.or_else(|| self.child.ended());

@@ -28,6 +28,42 @@ saw_twice() {
   diff -u - ../seen <<<"${wanted}"$'\n'"${wanted}"
 }
 
+# Whether two tests print the same with no debugger, and with one whose os.fork ends with
+# the line <last> in the zygote. purba stops as the zygote forks, and a helper process lets
+# it go on 0.4 seconds later. So the frame of `test_long` fills the pipe, and the test's
+# process still writes it as <last> runs.
+same_when_late() {
+  local last=$1
+  mkdir late
+  cat >late/sitecustomize.py <<PY
+import os, signal, time
+fork, purba = os.fork, os.getpid()
+def late():
+    if os.getpid() == purba:
+        return fork()
+    os.kill(purba, signal.SIGSTOP)
+    if fork() == 0:
+        time.sleep(0.4)
+        os.kill(purba, signal.SIGCONT)
+        os._exit(0)
+    child = fork()
+    if child:
+        time.sleep(0.2)
+        ${last}
+    return child
+os.fork = late
+PY
+  printf '%s\n' 'def test_long():' '    raise ValueError("x" * 300_000)' 'def test_two():' \
+    '    assert 1 == 1' >test_late.py
+  run -4 --separate-stderr purba test_late.py
+  local plain=${output}
+
+  PYTHONPATH="${PWD}/late" run -4 --separate-stderr purba test_late.py
+
+  [[ -z "${stderr}" ]] || return 1
+  diff -u <(printf '%s\n' "${plain}") <(printf '%s\n' "${output}")
+}
+
 @test "a debugger sees the test, its stock and its atexit function, and nothing of purba" {
   run -0 --separate-stderr purba 'test_seen.py::test_holds'
 
@@ -459,35 +495,12 @@ LINES
   [[ "${output}" == $'test_dies.py::test_one passed\n1 case: 1 passed' ]] || false
 }
 
-# purba stops as the zygote forks, and a helper process lets it go on 0.4 seconds later.
-# So the frame of `test_long` fills the pipe, and the test's process still writes it as
-# the fork returns in the zygote.
 @test "a debugger whose os.fork returns late in the zygote changes no line" {
-  mkdir late
-  cat >late/sitecustomize.py <<'PY'
-import os, signal, time
-fork, purba = os.fork, os.getpid()
-def late():
-    if os.getpid() == purba:
-        return fork()
-    os.kill(purba, signal.SIGSTOP)
-    if fork() == 0:
-        time.sleep(0.4)
-        os.kill(purba, signal.SIGCONT)
-        os._exit(0)
-    child = fork()
-    time.sleep(0.2 if child else 0)
-    return child
-os.fork = late
-PY
-  printf '%s\n' 'def test_long():' '    raise ValueError("x" * 300_000)' 'def test_two():' \
-    '    assert 1 == 1' >test_late.py
-  run -4 --separate-stderr purba test_late.py
-  local plain=${output}
+  same_when_late 'return child'
+}
 
-  PYTHONPATH="${PWD}/late" run -4 --separate-stderr purba test_late.py
-
-  [[ "${output}" == "${plain}" ]] || false
+@test "a debugger whose os.fork raises late in the zygote changes no line" {
+  same_when_late 'raise OSError("cannot attach")'
 }
 
 @test "a SIGTERM as a module loads ends the run by SIGTERM, though a debugger replaces os.fork" {
@@ -516,6 +529,28 @@ PY
     LOST="${child}" run -0 --separate-stderr purba 'test_starts.py::test_fixture'
 
     [[ "${output}" == $'test_starts.py::test_fixture passed\n1 case: 1 passed' ]] || false
+  done
+}
+
+@test "a debugger that raises after it forked the zygote or the case stops neither" {
+  follow
+  local child
+  for child in zygote case; do
+    RAISED="${child}" run -0 --separate-stderr purba 'test_starts.py::test_fixture'
+
+    [[ "${output}" == $'test_starts.py::test_fixture passed\n1 case: 1 passed' ]] || false
+    [[ -z "${stderr}" ]] || false
+  done
+}
+
+@test "a debugger whose os.fork gives None for the zygote or the case stops neither" {
+  follow
+  local child
+  for child in zygote case; do
+    UNNAMED="${child}" run -0 --separate-stderr purba 'test_starts.py::test_fixture'
+
+    [[ "${output}" == $'test_starts.py::test_fixture passed\n1 case: 1 passed' ]] || false
+    [[ -z "${stderr}" ]] || false
   done
 }
 

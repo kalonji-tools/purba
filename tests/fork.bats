@@ -74,6 +74,25 @@ rerun 2 blocked: purba @.purba/failed.q
 LINES
 }
 
+# purba forks its guard first, and not through `os.fork`. So the stand-in lets each fork
+# after that one pass.
+@test "a run goes on without its guard when the operating system refuses that fork" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
+  mkdir ../allows
+  printf '%s\n' 'import os' 'from pathlib import Path' 'fork = os.fork' 'def allows():' \
+    '    Path("../refuse").unlink(missing_ok=True)' '    return fork()' 'os.fork = allows' \
+    >../allows/sitecustomize.py
+  printf '%s\n' 'def test_one():' '    assert 1 == 1' >test_arm.py
+  : >../refuse
+
+  PYTHONPATH=../allows run -0 --separate-stderr refusing
+  check <<LINES
+test_arm.py::test_one passed
+1 case: 1 passed
+LINES
+  [[ ! -e ../refuse ]]
+}
+
 @test "a load that an interrupt lands in, with a thread alive, forks no second zygote" {
   cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import signal, threading' \

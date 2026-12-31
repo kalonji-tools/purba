@@ -22,11 +22,15 @@ def answer() -> None:
     Path(f"../{name} answers").touch()
 
 
-def fork() -> int:
+def fork() -> int | None:
     child = NAMES[1]
     if os.environ.get("REFUSED") == child:
         raise BlockingIOError(errno.EAGAIN, os.strerror(errno.EAGAIN))
     pid = FORK()
+    if pid and os.environ.get("RAISED") == child:
+        raise ConnectionRefusedError(errno.ECONNREFUSED, os.strerror(errno.ECONNREFUSED))
+    if pid and os.environ.get("UNNAMED") == child:
+        return None
     if not pid:
         del NAMES[0]
         with Path("../seen").open("a") as seen:
