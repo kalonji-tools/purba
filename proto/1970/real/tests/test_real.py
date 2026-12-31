@@ -1,9 +1,9 @@
 import asyncio
 import contextvars
-import os
 import sys
 import threading
 
+import forks
 from purba import Fingerprints, Samples, use
 
 var = contextvars.ContextVar("var", default=0)
@@ -54,11 +54,8 @@ async def test_executor():
 
 
 async def test_fork():
-    pid = os.fork()
-    if pid == 0:
-        os._exit(7)
-    _, status = os.waitpid(pid, 0)
-    assert os.waitstatus_to_exitcode(status) == 7
+    code = forks.exit_code(7)
+    assert code == 7
 
 
 async def child():
@@ -87,7 +84,7 @@ async def test_queue():
         await queue.put(item)
     await task
     assert seen == [1, 2]
-    assert queue.empty()
+    assert queue.empty() is True
 
 
 async def test_uncancel():

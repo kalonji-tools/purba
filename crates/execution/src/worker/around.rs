@@ -11,7 +11,7 @@ use pyo3::types::PyAnyMethods;
 use pyo3::{Bound, Py, PyAny, PyErr, PyResult, Python};
 
 use purba_fixtures::{Stocks, Undoing, Watched};
-use purba_kit::Next;
+use purba_kit::{DebuggerOff, Next};
 
 use super::send;
 use crate::frame::Message;
@@ -150,6 +150,7 @@ fn start(py: Python<'_>, when: When, text: &str) -> PyResult<()> {
 ///
 /// As for [`after`].
 pub fn awaits(py: Python<'_>) -> PyResult<Option<Bound<'_, PyAny>>> {
+    let _off = DebuggerOff::new(py);
     let next = held().as_mut().and_then(|held| held.next.take());
     let take = next.and_then(|(when, text)| Take::new(when, &text));
     take.map(|take| purba_kit::awaits(py, take.on(py)?))
@@ -194,6 +195,7 @@ impl Take {
             {
                 let gave = gave.clone().unbind();
                 let then = move |py: Python<'_>, gave: PyResult<Py<PyAny>>| {
+                    let _off = DebuggerOff::new(py);
                     let gave = gave.map(|gave| gave.into_bound(py));
                     if self.took(py, index, gave, kept)? {
                         self.on(py)

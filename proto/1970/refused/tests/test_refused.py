@@ -35,6 +35,9 @@ class Plain(Samples[list], Fingerprints):
     def sample(self):
         return cache()
 
+    def discard(self, value):
+        pass
+
     def fingerprint(self, value):
         return 1
 
@@ -42,6 +45,9 @@ class Plain(Samples[list], Fingerprints):
 class Yields(Samples[list], Fingerprints):
     async def sample(self):
         yield 1
+
+    async def discard(self, value):
+        pass
 
     def fingerprint(self, value):
         return 1
@@ -60,7 +66,8 @@ def test_sync_through(got=use(through)):
 
 
 async def test_through(got=use(through)):
-    assert got == 1
+    more = await asyncio.sleep(0, got + 1)
+    assert more == 2
 
 
 async def test_coro(got=use(coro)):

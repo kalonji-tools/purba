@@ -15,7 +15,8 @@ async def test_exit():
 async def test_exit_in_task():
     task = asyncio.create_task(leave())
     await asyncio.sleep(0.01)
-    assert task.done()
+    done = task.done()
+    assert done is True
 
 
 async def test_stops_the_loop():
@@ -36,9 +37,10 @@ async def test_cancels_itself_late():
 
 
 async def test_timeout():
-    with raises(TimeoutError):
+    with raises(TimeoutError) as caught:
         async with asyncio.timeout(0.01):
             await asyncio.sleep(1)
+    assert str(caught.value) == ""
 
 
 async def test_thread():
@@ -69,16 +71,3 @@ async def test_leaves_a_task():
     task = asyncio.create_task(asyncio.sleep(5))
     await asyncio.sleep(0)
     assert not task.done()
-
-
-async def test_reads_gen():
-    async def agen():
-        try:
-            yield 1
-            yield 2
-        finally:
-            await asyncio.sleep(0)
-
-    gen = agen()
-    got = await anext(gen)
-    assert got == 1

@@ -53,8 +53,8 @@ async def test_one(pool=use(pool)):
 
 
 async def test_loop(same=use(sync_reads_loop)):
-    await asyncio.sleep(0)
-    assert same
+    here = [same, asyncio.get_running_loop().is_running()]
+    assert here == [True, True]
 
 
 async def test_users(users=use(Users)):

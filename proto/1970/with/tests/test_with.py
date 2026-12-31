@@ -2,6 +2,7 @@ import asyncio
 import contextlib
 import warnings
 
+from helpers import fetch
 from purba import Fingerprints, Samples, case, raises, use, warns
 
 
@@ -143,19 +144,12 @@ async def test_reading_raises(users=use(Users)):
     assert users == ["boom"]
 
 
-async def fetch(n):
-    await asyncio.sleep(0)
-    if n < 0:
-        raise ValueError("negative")
-    return n * 2
-
-
 async def test_double(n, want):
     got = await fetch(n)
     assert got == want
 
 
-one = case(test_double, 1, want=2)
+one = case(test_double, n=1, want=2)
 two = case(test_double, n=2, want=5)
 
 

@@ -1527,7 +1527,7 @@ impl Watched {
             Ok(print) => Ok(Ok(print.unbind())),
             Err(Lost::Interrupt(err)) => Err(err),
             Err(Lost::Raised(_, Some(err)))
-                if purba_kit::of_a_handler(py, &err) || is_cancel(py, &err) =>
+                if purba_kit::of_a_handler(py, &err) || purba_kit::is_cancel(py, &err) =>
             {
                 Err(err)
             }
@@ -1561,14 +1561,6 @@ impl Watched {
         }
         Ok(None)
     }
-}
-
-/// Whether `err` is the cancel of a task.
-fn is_cancel(py: Python<'_>, err: &PyErr) -> bool {
-    py.import(intern!(py, "sys"))
-        .and_then(|sys| sys.getattr(intern!(py, "modules"))?.get_item("asyncio"))
-        .and_then(|asyncio| asyncio.getattr(intern!(py, "CancelledError")))
-        .is_ok_and(|cancel| err.is_instance(py, &cancel))
 }
 
 /// What `run` gave, or the raise that is the stock's own.

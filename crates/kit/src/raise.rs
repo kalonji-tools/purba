@@ -23,6 +23,16 @@ pub fn own<T>(py: Python<'_>, gave: PyResult<T>) -> PyResult<PyResult<T>> {
     }
 }
 
+/// Whether `err` is the cancel of a task. It imports nothing, since no task runs without
+/// `asyncio`.
+#[must_use]
+pub fn is_cancel(py: Python<'_>, err: &PyErr) -> bool {
+    py.import("sys")
+        .and_then(|sys| sys.getattr("modules")?.get_item("asyncio"))
+        .and_then(|asyncio| asyncio.getattr("CancelledError"))
+        .is_ok_and(|cancel| err.is_instance(py, &cancel))
+}
+
 /// Whether a signal handler raised `err`, which a frame of the traceback shows.
 ///
 /// shortcut: this misses the signal handlers that the Downside of

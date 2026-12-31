@@ -3,8 +3,10 @@
 //! It adds no frame of Python, so no traceback and no stack of the tester names it.
 
 use pyo3::exceptions::PyStopIteration;
+use pyo3::panic::PanicException;
 use pyo3::types::PyAnyMethods;
 use pyo3::{Bound, Py, PyAny, PyErr, PyResult, Python, intern, pyclass, pymethods};
+use std::panic::AssertUnwindSafe;
 use std::sync::{Mutex, PoisonError};
 
 /// What an awaitable does next.
@@ -45,7 +47,7 @@ pub fn awaits(py: Python<'_>, next: Next) -> PyResult<Bound<'_, PyAny>> {
 }
 
 /// The iterator that drives `awaited`. A coroutine drives itself, so that its frame stays
-/// in reach of [`Awaits::cr_await`].
+/// in reach of [`Awaits::awaited`].
 fn iterator(awaited: &Bound<'_, PyAny>) -> PyResult<Py<PyAny>> {
     if awaited.hasattr(intern!(awaited.py(), "cr_frame"))? {
         return Ok(awaited.clone().unbind());
@@ -88,7 +90,7 @@ impl Awaits {
                 .map(|(_, then)| then)
         };
         hold(&driven, then);
-        let mut gave = step(driven.bind(py));
+        let mut gave = caught(|| step(driven.bind(py)));
         loop {
             let ended_with = match gave {
                 Ok(waits) => return Ok(waits),
@@ -108,9 +110,23 @@ impl Awaits {
                 }
             }
             hold(&driven, then);
-            gave = send(driven.bind(py), None);
+            gave = caught(|| send(driven.bind(py), None));
         }
     }
+}
+
+/// What `call` gave, or its panic as the raise that Python has for one.
+///
+/// # Errors
+///
+/// The raise of `call`, or its panic.
+pub fn caught<T>(call: impl FnOnce() -> PyResult<T>) -> PyResult<T> {
+    std::panic::catch_unwind(AssertUnwindSafe(call)).unwrap_or_else(|payload| {
+        let text = payload.downcast_ref::<&str>().map(ToString::to_string);
+        let words = payload.downcast_ref::<String>().cloned().or(text);
+        let words = words.unwrap_or_default();
+        Err(PanicException::new_err((words,)))
+    })
 }
 
 /// The raise that ends an awaitable with `value`.
@@ -181,10 +197,10 @@ impl Awaits {
         }
     }
 
-    /// What it awaits now, as `cr_await` of a coroutine gives it, for a walk down the stack
-    /// of a task that waits.
+    /// What it awaits now, for a walk down the stack of a task that waits. It has no name of
+    /// a coroutine, because Python then also asks for a frame.
     #[getter]
-    fn cr_await(&self, py: Python<'_>) -> Option<Py<PyAny>> {
+    fn awaited(&self, py: Python<'_>) -> Option<Py<PyAny>> {
         self.now
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
