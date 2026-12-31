@@ -36,6 +36,9 @@ while True:
     elif items and items[0] == "^C":
         items.pop(0)
         os.write(terminal, b"\x03")
+    if b"name? " in shown and not answered:
+        answered = 1
+        os.write(terminal, b"Ada\n")
     if shown.count(b"(Pdb) ") > answered and items and items[0] != "^C":
         answered += 1
         os.write(terminal, items.pop(0).encode() + b"\n")

@@ -1,0 +1,99 @@
+== 1-stops
+HIDDEN of the case before
+test_stops.py::test_quiet passed
+before the stop
+> test_stops.py(18)test_breakpoint()
+-> breakpoint()
+(Pdb) c
+after the stop
+test_stops.py::test_breakpoint passed
+> test_stops.py(25)test_set_trace_and_later_expectations()
+-> pdb.set_trace()
+(Pdb) c
+test_stops.py::test_set_trace_and_later_expectations passed
+> test_stops.py(5)count()
+-> pdb.set_trace()
+(Pdb) c
+> test_stops.py(5)count()
+-> pdb.set_trace()
+(Pdb) c
+> test_stops.py(5)count()
+-> pdb.set_trace()
+(Pdb) c
+> test_stops.py(5)count()
+-> pdb.set_trace()
+(Pdb) c
+test_stops.py::test_set_trace_in_a_later_expectation passed
+held again
+test_stops.py::test_after failed
+    assert got == 2
+      expected  2
+      reading   1
+5 cases: 4 passed, 1 failed
+rerun 1 failed: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[ended: 1; prompts: 6]
+== 2-load
+the load says this
+> test_stops_in_the_load.py(4)<module>()
+-> breakpoint()
+(Pdb) c
+the load goes on
+held
+test_stops_in_the_load.py::test_one failed
+    assert got == 2
+      expected  2
+      reading   1
+before the stop
+> test_stops_in_the_load.py(17)test_two()
+-> pdb.set_trace()
+(Pdb) c
+test_stops_in_the_load.py::test_two passed
+2 cases: 1 passed, 1 failed
+rerun 1 failed: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[ended: 1; prompts: 2]
+== 3-doctest
+HIDDEN of a pass
+test_runs_doctest.py::test_doctest_starts_no_debugger passed
+1 case: 1 passed
+[ended: 0; prompts: 0]
+== 4-second-interrupt
+connecting
+^Cpurba: interrupt: SIGINT; a second interrupt exits at once
+caught one
+^C[ended: -2; prompts: 0]
+== 5-stdout-is-a-file
+[TIMED OUT: -9; prompts: 0]
+== 6-breakpoint-0
+before the stop
+after the stop
+test_stops.py::test_breakpoint passed
+1 case: 1 passed
+[ended: 0; prompts: 0]
+== 7-no-terminal
+before the stop
+> test_stops.py(18)test_breakpoint()
+-> breakpoint()
+(Pdb) 
+Quitting pdb will kill the process. Quit anyway? [y/n] 
+test_stops.py::test_breakpoint raised: SystemExit: 1
+1 case: 1 raised
+rerun 1 raised: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[ended: 4; prompts: 1]
+== 8-one-interrupt
+connecting
+^Cpurba: interrupt: SIGINT; a second interrupt exits at once
+test_hangs_once.py::test_hangs interrupted
+2 cases: 1 interrupted, 1 unreached
+rerun: purba test_hangs_once.py --random-seed 1
+--random-seed 1 repeats any random values of this run
+[ended: -2; prompts: 0]
+== 9-own-hook
+before the hook
+name? Ada
+the hook asks: Ada
+test_own_hook.py::test_own_hook passed
+1 case: 1 passed
+[ended: 0; prompts: 0]

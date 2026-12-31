@@ -1,0 +1,10 @@
+== test_ends_the_module.py
+test_hidden_kinds.py
+test_load_again.py
+test_load_fails.py
+test_load_passes.py
+test_load_thread.py
+test_load_warns.py
+test_shows.py
+[exit 3]
+stderr: purba: invocation error: column 25: expected &, | or the end of the query

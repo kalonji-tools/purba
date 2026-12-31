@@ -1,4 +1,4 @@
-#### proto5 on CPython 3.14.4
+#### CPython 3.14.4
 == 1-stops
 test_stops.py::test_quiet passed
 before the stop
@@ -93,7 +93,14 @@ test_hangs_once.py::test_hangs interrupted
 rerun: purba test_hangs_once.py --random-seed 1
 --random-seed 1 repeats any random values of this run
 [ended: -2; prompts: 0]
-#### proto5 on CPython 3.13.13
+== 9-own-hook
+before the hook
+name? Ada
+the hook asks: Ada
+test_own_hook.py::test_own_hook passed
+1 case: 1 passed
+[ended: 0; prompts: 0]
+#### CPython 313
 == 1-stops
 test_stops.py::test_quiet passed
 before the stop
@@ -187,7 +194,14 @@ test_hangs_once.py::test_hangs interrupted
 rerun: purba test_hangs_once.py --random-seed 1
 --random-seed 1 repeats any random values of this run
 [ended: -2; prompts: 0]
-#### proto5 on CPython 3.12.14
+== 9-own-hook
+before the hook
+name? Ada
+the hook asks: Ada
+test_own_hook.py::test_own_hook passed
+1 case: 1 passed
+[ended: 0; prompts: 0]
+#### CPython 312
 == 1-stops
 test_stops.py::test_quiet passed
 before the stop
@@ -281,3 +295,10 @@ test_hangs_once.py::test_hangs interrupted
 rerun: purba test_hangs_once.py --random-seed 1
 --random-seed 1 repeats any random values of this run
 [ended: -2; prompts: 0]
+== 9-own-hook
+before the hook
+name? Ada
+the hook asks: Ada
+test_own_hook.py::test_own_hook passed
+1 case: 1 passed
+[ended: 0; prompts: 0]
