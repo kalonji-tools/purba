@@ -72,6 +72,9 @@ jobs:
               fi
               pkill -KILL -f "$bin"
               wait "$pid" 2>/dev/null
+              # A test that was killed leaves a folder that nobody can read.
+              chmod -R u+rwx "$RUNNER_TEMP/target-$tree/tmp" 2>/dev/null
+              find "$RUNNER_TEMP/target-$tree/tmp" -type d ! -perm -u+rwx -exec chmod u+rwx {} +
             elif wait "$pid"; then
               ok=$((ok + 1))
             else
