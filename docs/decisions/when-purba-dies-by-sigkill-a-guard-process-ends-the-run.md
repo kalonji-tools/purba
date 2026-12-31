@@ -43,7 +43,6 @@ That is a judgement.
 
 **When purba dies by SIGKILL, a [guard](../../CONTEXT.md#guard) process ends the run.**
 Else the test runs on, and a second run can fail on the stock that the test changed.
-No build lands on today's execution.
 
 - **The test's process gets SIGTERM, and SIGKILL after a grace.** So the undo of its stocks runs. The undo of one that sits on a `Shared` stock fails, as [the cases of a run can share one stock](the-cases-of-a-run-can-share-one-stock.md#decision-outcome) says.
 - **Linux and macOS get the same promise.** The guard ended the run in each scenario on both.
@@ -81,7 +80,7 @@ The guard works in this way:
 
 - **It runs no Python, and blocks each signal that it can block, except SIGTSTP.** So a Ctrl-C does not end it. A Ctrl-Z stops it and its clock with the rest of the run.
 - **It reads a pipe whose write end only purba holds.** This pipe ends only when purba ends. The pipe of test names cannot show that purba ended, because purba closes it as each module ends ([`zygote.rs` L641-L644 at `70e222b2`](https://github.com/kalonji-tools/purba/blob/70e222b2/crates/execution/src/zygote.rs#L641-L644)).
-- **It holds the pid of each holder, the zygote, each test's process, each [replay](../../CONTEXT.md#replay) and each fork that reads one expectation alone.** It holds the pid of each process that holds a `Shared` stock too, as [the cases of a run can share one stock](the-cases-of-a-run-can-share-one-stock.md#decision-outcome) says. When purba ended and none of them is alive, it ends at once.
+- **It holds the pid of each holder, the zygote, each test's process, each [replay](../../CONTEXT.md#replay) and each fork that reads one expectation alone.** It holds the pid of each process that holds a `Shared` stock too, as [the cases of a run can share one stock](the-cases-of-a-run-can-share-one-stock.md#decision-outcome) says. When purba ended, the guard ends once it found none of them alive for 0.1 s. A zygote can fork as it ends, which is a judgement.
 - **When purba ended, the guard sends each of them SIGTERM, which each takes as a first interrupt.** [An interrupt stops the run, and a second one exits at once](an-interrupt-stops-the-run-and-a-second-one-exits-at-once.md#decision-outcome) says what a first interrupt does. After 10 s, the guard sends SIGKILL to each one still alive.
 - **Once it saw a process end, it sends that pid no signal again.** The operating system can give that pid to another process.
 
@@ -89,21 +88,33 @@ The guard works in this way:
 
 **Downside:**
 
-- **Each run has one process more, with memory of its own.** When a run ends by itself, the guard outlives purba for a moment. It does so after a second interrupt too, as an exception to [an interrupt stops the run, and a second one exits at once](an-interrupt-stops-the-run-and-a-second-one-exits-at-once.md#decision-outcome) and to [a first interrupt stops each case that runs, and a second one ends each process of the run](a-first-interrupt-stops-each-case-that-runs-and-a-second-one-ends-each-process-of-the-run.md#decision-outcome). That is a judgement.
+- **Each run has one process more, with memory of its own.** After a second interrupt, the guard outlives purba for a moment, as an exception to [an interrupt stops the run, and a second one exits at once](an-interrupt-stops-the-run-and-a-second-one-exits-at-once.md#decision-outcome) and to [a first interrupt stops each case that runs, and a second one ends each process of the run](a-first-interrupt-stops-each-case-that-runs-and-a-second-one-ends-each-process-of-the-run.md#decision-outcome). That is a judgement.
 - **A test that hangs in C code, or that blocks SIGTERM, lives up to 10 s more, and then its stock stays changed.** The next run can fail on it.
 - **After the guard's SIGKILL, each child of the test lives on, and the case's temporary directory stays.**
 - **The case's temporary directory stays after the guard's SIGTERM too.** purba's own process removes it, as [purba checks a stock's undo, gives each case a temporary directory of its own, and watches the tree](purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md#decision-outcome) says. A dead purba removes nothing.
-- **Without its guard, a run whose purba dies by SIGKILL leaves its processes alive, as on `main`.** The operating system can refuse the guard, and something can kill it. No line says that the run has no guard. No run looked at what stays alive when purba dies after its guard. So it is a judgement that the processes then stay alive.
+- **Without its guard, a run whose purba dies by SIGKILL leaves its processes alive.** The operating system can refuse the guard, and something can kill it. No line says that the run has no guard. No run looked at what stays alive when purba dies after its guard. So it is a judgement that the processes then stay alive.
 - **The guard can signal a process that is not of the run.** Between the end of a process and the guard's next look at its pid, the operating system can give that pid to another process. That is a judgement.
-- **No run used a grace of 10 s.** Each run of the prototype used a shorter one.
-- **No run tested that the guard sends no signal to the pid of an ended process.** After the grace, the guard of the prototype sends SIGKILL to each pid that it holds, even one whose process ended ([`death.rs` L114-L122 at 9a95e4ba](../evidence/when-purba-dies-by-sigkill-a-guard-process-ends-the-run/guard-prototype/death.rs#L114-L122)).
 
 ## Confirmation
 
-No command checks it yet.
+`mise run test:wheel` runs `tests/guard.bats`, which ends purba by SIGKILL.
+It does so while a test, a load or a replay runs, and while a process reads one expectation alone.
+It checks that the run ends, that purba's output ends with it, and that the undo of each stock runs.
+It checks that a test that blocks SIGTERM ends 10 s later, and that its stock stays changed.
+It checks that those 10 s stand still during a Ctrl-Z.
+
+`tests/guard.bats` also checks that a signal to each process of the run does not end the guard.
+It checks that the guard of a run that ends by itself ends before purba.
+
+`mise run test:wheel` also checks, in `tests/fork.bats`, that a run goes on when the operating system refuses the guard.
+
+`mise run test:rust` runs the tests of `crates/execution/src/process/guard.rs`.
+They check that the guard sends no signal to the pid of an ended process.
+
+No command checks the guard with a holder, with a `Shared` stock or with cases side by side yet.
+[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds them.
 [Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) puts the guard in the module `process` of execution.
 [purba waits in one loop, and the guard holds the clock](purba-waits-in-one-loop-and-the-guard-holds-the-clock.md#decision-outcome) gives the guard a second job.
-[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds the guard.
 
 [Do the zygote and the test's process end when purba dies by SIGKILL?](https://github.com/kalonji-tools/purba/issues/1821) decided this record.
 [Do the candidates for a run whose purba dies by SIGKILL hold?](https://github.com/kalonji-tools/purba/issues/1874) measured the guard, the zygote that polls, its thread and `PR_SET_PDEATHSIG`.

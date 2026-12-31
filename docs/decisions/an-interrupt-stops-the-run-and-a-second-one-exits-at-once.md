@@ -147,6 +147,7 @@ It checks that an interrupt that ends the load as purba forks the zygote gives n
 It checks that purba waits for a thread of a test that an interrupt stopped.
 
 `mise run test:wheel` also checks that a second interrupt ends purba at once when the first lands while a test runs C code.
+It checks that a second interrupt ends a test's process that runs a fork hook of the module.
 
 `mise run test:wheel` also checks that a first interrupt ends the fork that reads one expectation alone, and that the `finally` of the reading runs.
 It checks the same for a SIGINT and a SIGTERM that another process sends to purba alone.

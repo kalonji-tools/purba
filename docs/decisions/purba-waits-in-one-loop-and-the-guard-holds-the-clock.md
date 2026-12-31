@@ -48,7 +48,7 @@ The loop wakes for whatever comes first: a frame of any case, the end of a proce
 **Downside:**
 
 - **Without its guard, a run has no time limit.** The operating system can refuse the guard, and something can kill it. No line says that the run has no guard.
-- **The guard has two jobs.** It holds the clock, and it ends the run when purba dies. No run killed purba while a Ctrl-Z held the guard.
+- **The guard has two jobs.** It holds the clock, and it ends the run when purba dies.
 - **No prototype ran the one loop.** That it saves the time of the replays is a judgement.
 - **No run on macOS had the clock of a case stand still.**
 
