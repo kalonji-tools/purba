@@ -69,7 +69,7 @@ The debugger is off by default, so new work of purba's needs no guard once the t
 
 **Downside:**
 
-- **`pdb.set_trace()` still stops in a replay, at a prompt that nobody sees, and in a process that reads an expectation alone.** So does a direct call of `sys.breakpointhook()`, and a `breakpoint` that the tester's code kept under another name. A hook that the tester set still runs in both. A debugger that is neither of the two stops there too. [A test's stdout and stderr are never a terminal, and its stdin is empty, until it calls the debugger](a-tests-stdout-and-stderr-are-never-a-terminal-and-its-stdin-is-empty.md#decision-outcome) decides that `pdb.set_trace()` stops in neither process, and no build lands it yet.
+- **A hook that the tester set still runs in a replay and in a process that reads an expectation alone.** A debugger other than `pdb` stops there too. [A test's stdout and stderr are never a terminal, and its stdin is empty, until it calls the debugger](a-tests-stdout-and-stderr-are-never-a-terminal-and-its-stdin-is-empty.md#decision-outcome) says that `pdb.set_trace()` stops in neither.
 - **purba can block a right test that reads `builtins.breakpoint` itself.** Its expectation then reads purba's function alone, and Python's own in the case. Fewer tests read this name than `sys.breakpointhook`.
 - **The debugger is off in other code of the tester that purba calls in its own work.** Examples are the text of an exception that a test raised, and the compare of two fingerprints. A debugger that ends there comes back. A `breakpoint()` there still stops, and `n` then goes on into purba's work.
 - **From CPython 3.14 on, a debugger on another thread of the test sees purba's look at the warning filters.** An import there, and a call that changes the filters, then runs Python functions of `warnings`.
@@ -98,7 +98,7 @@ It checks that a hook and a tracer of the test's own read the same in each expec
 It checks that a run goes on where other tools leave only the tool ID that purba watches with.
 It checks that a test finds each tool ID free but the one that purba watches with.
 
-In the later tests of that file, a stand-in replaces `os.fork`.
+In other tests of that file, a stand-in replaces `os.fork`.
 They check that it follows each zygote and the case, but no replay, and no process that reads an expectation alone.
 They check that it answers in each process while a test runs.
 They check that it answers in purba and in the zygote while a module loads.

@@ -32,8 +32,9 @@ It can also change into another kind in the line that reporting writes, or in th
 **A case of each kind checks that no failure prints as another kind.**
 
 - **No case of a kind prints a line, uses a stream or sets an exit code that the records do not give its kind.** A project error and a test that raised still share one exit code.
-- **`tests/kinds.bats` runs one case of each kind on an installed wheel, in one run for each case.** It reads what a tester reads. It matches the exit code and the whole stdout. It matches the whole stderr of each case except the panic case.
-- **`tests/kinds.bats` matches only the last two lines of the panic case's stderr.** It builds them from purba's version, the Python's version and ABI flags, the OS and the architecture of the run. Rust's hook and the Python traceback above them change with each edit and each Python version.
+- **`tests/kinds.bats` runs one case of each kind on an installed wheel, in one run for each case.** It reads what a tester reads. It matches the exit code, the whole stdout and the whole stderr of each case, but for a part of the text of the panic.
+- **The text of the panic stands on stdout, below the line of its test.** `tests/kinds.bats` leaves out the frames of the Python traceback, and the place in Rust's hook. They change with each edit and each Python version.
+- **`tests/kinds.bats` builds the two lines on stderr of the panic case.** They hold purba's version, the Python's version and ABI flags, the OS and the architecture of the run.
 - **The module of the panic case also holds a test that passes, one that fails and one that raises.** purba prints the line of each of them. The run exits 125.
 - **The panic case's test sets `PURBA_FAULT=assert` around its own assert, and takes it away after.** The switch needs no new code. The test runs second, so two tests run after it.
 - **The `wheel` job of `ci.yml` builds the `fault` wheel and runs `tests/kinds.bats` on Linux, on each Python version.** `CI` stops a merge through `Sign-off`. The `wheel` job of `daily.yml` does the same on macOS, and stops no merge.
@@ -44,7 +45,7 @@ It can also change into another kind in the line that reporting writes, or in th
 - **`tests/kinds.bats` misses a shape of a kind that it holds no case of.** A thread's exception, a module named after a loaded module and a panic while a module loads are some of them.
 - **`tests/kinds.bats` misses a defect of purba that a part sees as a failed assert.** The `fault` switch causes a panic or an error that purba never expects, and never a wrong answer.
 - **`tests/kinds.bats` misses a defect in the code that `fault` adds.** That code runs only in the `fault` wheel.
-- **`tests/kinds.bats` misses a line above the last two on the panic case's stderr.** It does not read that line.
+- **`tests/kinds.bats` misses a wrong frame in the traceback of the panic.** It leaves each frame out.
 
 ## Confirmation
 

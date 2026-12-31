@@ -87,7 +87,10 @@ It checks that a Ctrl-C ends the wait for a thread that a test left alive, and l
 
 It checks that a first interrupt prints the count, and then the two lines of the seed.
 
-No command checks the lines and the count that a second interrupt prints, because no build lands them yet. `mise run test:wheel` still checks that a second interrupt prints nothing more.
+In `tests/held_output.bats`, `mise run test:wheel` checks that a second interrupt prints the text of the case or of the load that runs, and nothing more. It checks there that purba ends within 2 s when nobody reads that text.
+In `crates/execution/src/process/held.rs`, `mise run test:rust` checks that purba writes none of that text once the 1 s runs out.
+
+No command checks the lines and the count that a second interrupt prints, because no build lands them yet.
 [Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) lets reporting print them.
 [Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds them.
 [What does the tester see of what tests write while cases run side by side?](https://github.com/kalonji-tools/purba/issues/1808) decided that a second interrupt prints those lines and the count.

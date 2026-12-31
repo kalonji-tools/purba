@@ -47,7 +47,8 @@ The person picked it over a run that lets the warning pass, which prints nothing
 - **A fork or a replay that reads an expectation alone adds no warning.**
 - **The check sits in the practice tier.** A suppression with a reason lets the case run. Each warning then shows under the case as a suppressed verdict.
 - **The refusal joins row 5 of the order of a case's line, beside `swallowed-raise`.** A raise that ends the call ranks above it.
-- **A warning as the module loads is a project error of the module, and blocks each test of the module.** It counts only when a line of the module leads to it, or a line of the `__init__.py` of a package around the module. A warning as the module compiles does not count, and CPython shows it. A module's suppression of `unexpected-warning` lets the tests run. Each case then shows the warnings of the load as a suppressed verdict.
+- **A warning as the module loads is a project error of the module, and blocks each test of the module.** It counts only when a line of the module leads to it, or a line of the `__init__.py` of a package around the module. The next bullet holds the one exception. A warning as the module compiles does not count, and CPython shows it. A module's suppression of `unexpected-warning` lets the tests run. Each case then shows the warnings of the load as a suppressed verdict.
+- **purba collects garbage once as a load ends, and each warning then charges the module.** The load can leave an object in a cycle, such as a file that it never closed. Otherwise that object charges each test. [An exception that CPython ignores is a project error](of-the-exceptions-cpython-ignores-only-a-threads-is-a-project-error.md#decision-outcome) holds what that costs.
 
 | where it warned | its line |
 |---|---|
@@ -64,6 +65,7 @@ The person picked it over a run that lets the warning pass, which prints nothing
 - **A test whose setup gives a library's warning needs a suppression.** When the library no longer warns, the suppression suppresses nothing, and the run fails.
 - **A replaced `warnings.showwarning` hides a warning from the check, and purba does not guard it.**
 - **A warning after the undo of the last stock does not count,** such as a `ResourceWarning` as the process exits.
+- **Where CPython itself closes an object that the load left in a cycle, the warning names no place.** No line of the tester's runs then. A `__del__` that warns there names its own line.
 - **A warning in a thread that a stock keeps from one fingerprint to the next names the call of the test.**
 - **A warning that a `warns` sends on names the line of the `with`, and not the statement inside it.**
 - **A warning as the module compiles shows only in the text of the load, on stdout, and fails no case.** The `SyntaxWarning` of an invalid escape like `"\d"` is one. [purba hides what a case wrote, unless the case counts against the run, CPython itself wrote in it, or `passed-output` is on](purba-hides-what-a-case-wrote-unless-the-case-counts-against-the-run.md#decision-outcome) says when that text shows.
@@ -75,6 +77,7 @@ The person picked it over a run that lets the warning pass, which prints nothing
 It checks a suppression, the load, a fork that adds no warning, and a `SyntaxWarning` in each stage of the case.
 `mise run test:wheel` checks the figure, a case of the check, and a `SyntaxWarning` on the installed purba.
 It checks in `tests/stock_reading.bats` that a warning of a fingerprint before or after a reading names the fingerprint.
+It checks in `tests/ignored_exception.bats` that a warning of what a load left in a cycle charges the module.
 It checks in `tests/imports.bats` that a warning as an `__init__.py` runs is a project error of the test module.
 
 [Does a warning that the test does not expect fail its case?](https://github.com/kalonji-tools/purba/issues/1603) decided the rule.

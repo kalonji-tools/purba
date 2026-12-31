@@ -1,0 +1,10 @@
+set 1
+20 rounds
+041fe17c: median 42.3 ms, least 41.2 ms
+912c09ac: median 69.7 ms, least 67.6 ms
+d77bede5: median 63.1 ms, least 61.7 ms
+set 2
+20 rounds
+041fe17c: median 41.8 ms, least 41.3 ms
+912c09ac: median 71.0 ms, least 67.7 ms
+d77bede5: median 64.1 ms, least 61.6 ms

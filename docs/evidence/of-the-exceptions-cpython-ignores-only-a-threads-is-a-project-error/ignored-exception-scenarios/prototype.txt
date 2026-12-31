@@ -1,0 +1,162 @@
+== test_ends.py
+test_ends.py::test_undo project error: [ignored-exception] Leaky.__del__ raised RuntimeError: never closed (test_ends.py:10) at line 21 of Drawer.restore, and Python ignored it
+    wrote:
+      Exception ignored while calling deallocator <function Leaky.__del__ at 0x…>:
+      Traceback (most recent call last):
+        File "test_ends.py", line 10, in __del__
+          raise RuntimeError("never closed")
+      RuntimeError: never closed
+test_ends.py::test_at_exit passed
+test_ends.py::test_at_exit project error: [ignored-exception] save raised LookupError: no file (test_ends.py:28) as its process ended, and Python ignored it
+    wrote:
+      Exception ignored in atexit callback <function save at 0x…>:
+      Traceback (most recent call last):
+        File "test_ends.py", line 28, in save
+          raise LookupError("no file")
+      LookupError: no file
+test_ends.py::test_at_exit_suppressed passed
+    ⚠ suppressed [ignored-exception] save raised LookupError: no file (test_ends.py:28) as its process ended, and Python ignored it
+      reason: the library saves nothing
+test_ends.py::test_at_exit_fails failed
+    assert got == 2
+      expected  2
+      reading   1
+test_ends.py::test_at_exit_fails project error: [ignored-exception] save raised LookupError: no file (test_ends.py:28) as its process ended, and Python ignored it
+    wrote:
+      Exception ignored in atexit callback <function save at 0x…>:
+      Traceback (most recent call last):
+        File "test_ends.py", line 28, in save
+          raise LookupError("no file")
+      LookupError: no file
+4 cases: 2 passed, 1 failed, 1 blocked; 3 project errors; 1 suppressed
+rerun 1 failed, 1 blocked, 2 project errors: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[exit 1]
+== test_garbage.py
+test_garbage.py project error: [ignored-exception] Leaky.__del__ raised RuntimeError: the load left it (test_garbage.py:11) as the file loaded, and Python ignored it
+test_garbage.py::test_makes_many_lists blocked: test_garbage.py did not load
+test_garbage.py::test_collects blocked: test_garbage.py did not load
+test_garbage.py::test_does_little blocked: test_garbage.py did not load
+3 cases: 3 blocked; 1 project error
+rerun 3 blocked: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[exit 4]
+== test_garbage_warns.py
+test_garbage_warns.py project error: [unexpected-warning] importing the file gave UserWarning: the load left it (test_garbage_warns.py:9)
+test_garbage_warns.py::test_does_little blocked: test_garbage_warns.py did not load
+test_garbage_warns.py::test_does_little_too blocked: test_garbage_warns.py did not load
+2 cases: 2 blocked; 1 project error
+rerun 2 blocked: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[exit 4]
+== test_load.py
+test_load.py project error: [ignored-exception] Leaky.__del__ raised RuntimeError: never closed (test_load.py:6) as the file loaded, and Python ignored it
+test_load.py::test_one blocked: test_load.py did not load
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[exit 4]
+== test_places.py
+test_places.py::test_in_a_thread project error: [ignored-exception] Leaky.__del__ raised RuntimeError: ink was never closed (test_places.py:15) in the call of the test, and Python ignored it
+    wrote:
+      Exception ignored while calling deallocator <function Leaky.__del__ at 0x…>:
+      Traceback (most recent call last):
+        File "test_places.py", line 15, in __del__
+          raise RuntimeError(f"{self.name} was never closed")
+      RuntimeError: ink was never closed
+test_places.py::test_in_a_fixture project error: [ignored-exception] Leaky.__del__ raised RuntimeError: shelf was never closed (test_places.py:15) at line 23 of shelf, and Python ignored it
+    wrote:
+      Exception ignored while calling deallocator <function Leaky.__del__ at 0x…>:
+      Traceback (most recent call last):
+        File "test_places.py", line 15, in __del__
+          raise RuntimeError(f"{self.name} was never closed")
+      RuntimeError: shelf was never closed
+test_places.py::test_in_a_with project error: [ignored-exception] Leaky.__del__ raised RuntimeError: desk was never closed (test_places.py:15) at line 47 of the test, and Python ignored it
+    wrote:
+      Exception ignored while calling deallocator <function Leaky.__del__ at 0x…>:
+      Traceback (most recent call last):
+        File "test_places.py", line 15, in __del__
+          raise RuntimeError(f"{self.name} was never closed")
+      RuntimeError: desk was never closed
+3 cases: 3 blocked; 3 project errors
+rerun 3 blocked: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[exit 4]
+== test_ranks.py
+test_ranks.py::test_own_raise raised: LookupError: ink
+    raised in drop_and_raise() at test_ranks.py:21
+    wrote:
+      Exception ignored while calling deallocator <function Leaky.__del__ at 0x…>:
+      Traceback (most recent call last):
+        File "test_ranks.py", line 11, in __del__
+          raise RuntimeError(f"{self.name} was never closed")
+      RuntimeError: ink was never closed
+test_ranks.py::test_does_not_hold project error: [ignored-exception] Leaky.__del__ raised RuntimeError: ink was never closed (test_ranks.py:11) at line 30 of the test, and Python ignored it
+    wrote:
+      Exception ignored while calling deallocator <function Leaky.__del__ at 0x…>:
+      Traceback (most recent call last):
+        File "test_ranks.py", line 11, in __del__
+          raise RuntimeError(f"{self.name} was never closed")
+      RuntimeError: ink was never closed
+test_ranks.py::test_two project error: [ignored-exception] Leaky.__del__ raised RuntimeError: ink was never closed (test_ranks.py:11) at line 35 of the test; Leaky.__del__ raised RuntimeError: pen was never closed (test_ranks.py:11) at line 36 of the test, and Python ignored it
+    wrote:
+      Exception ignored while calling deallocator <function Leaky.__del__ at 0x…>:
+      Traceback (most recent call last):
+        File "test_ranks.py", line 11, in __del__
+          raise RuntimeError(f"{self.name} was never closed")
+      RuntimeError: ink was never closed
+      Exception ignored while calling deallocator <function Leaky.__del__ at 0x…>:
+      Traceback (most recent call last):
+        File "test_ranks.py", line 11, in __del__
+          raise RuntimeError(f"{self.name} was never closed")
+      RuntimeError: pen was never closed
+test_ranks.py::test_twice_the_same project error: [ignored-exception] Leaky.__del__ raised RuntimeError: ink was never closed (test_ranks.py:11) at line 43 of the test, and Python ignored it
+    wrote:
+      Exception ignored while calling deallocator <function Leaky.__del__ at 0x…>:
+      Traceback (most recent call last):
+        File "test_ranks.py", line 11, in __del__
+          raise RuntimeError(f"{self.name} was never closed")
+      RuntimeError: ink was never closed
+      Exception ignored while calling deallocator <function Leaky.__del__ at 0x…>:
+      Traceback (most recent call last):
+        File "test_ranks.py", line 11, in __del__
+          raise RuntimeError(f"{self.name} was never closed")
+      RuntimeError: ink was never closed
+test_ranks.py::test_known_failure project error: [ignored-exception] Leaky.__del__ raised RuntimeError: ink was never closed (test_ranks.py:11) at line 49 of the test, and Python ignored it
+    wrote:
+      Exception ignored while calling deallocator <function Leaky.__del__ at 0x…>:
+      Traceback (most recent call last):
+        File "test_ranks.py", line 11, in __del__
+          raise RuntimeError(f"{self.name} was never closed")
+      RuntimeError: ink was never closed
+test_ranks.py::test_suppressed passed
+    ⚠ suppressed [ignored-exception] Leaky.__del__ raised RuntimeError: ink was never closed (test_ranks.py:11) at line 55 of the test, and Python ignored it
+      reason: the library drops it
+test_ranks.py::test_nothing_to_suppress passed
+test_ranks.py::test_in_a_reading project error: [ignored-exception] Leaky.__del__ raised RuntimeError: ink was never closed (test_ranks.py:11) at line 67 of the test, and Python ignored it
+    wrote:
+      Exception ignored while calling deallocator <function Leaky.__del__ at 0x…>:
+      Traceback (most recent call last):
+        File "test_ranks.py", line 11, in __del__
+          raise RuntimeError(f"{self.name} was never closed")
+      RuntimeError: ink was never closed
+test_ranks.py::test_three_expectations project error: [ignored-exception] Leaky.__del__ raised RuntimeError: ink was never closed (test_ranks.py:11) at line 71 of the test, and Python ignored it
+    wrote:
+      Exception ignored while calling deallocator <function Leaky.__del__ at 0x…>:
+      Traceback (most recent call last):
+        File "test_ranks.py", line 11, in __del__
+          raise RuntimeError(f"{self.name} was never closed")
+      RuntimeError: ink was never closed
+test_ranks.py::test_drops_to_the_end project error: [ignored-exception] Leaky.__del__ raised RuntimeError: ink was never closed (test_ranks.py:11) in the call of the test, and Python ignored it
+    wrote:
+      Exception ignored while calling deallocator <function Leaky.__del__ at 0x…>:
+      Traceback (most recent call last):
+        File "test_ranks.py", line 11, in __del__
+          raise RuntimeError(f"{self.name} was never closed")
+      RuntimeError: ink was never closed
+test_ranks.py::test_a_cycle passed
+test_ranks.py project error: line 59 suppresses ignored-exception, which test_nothing_to_suppress does not break
+11 cases: 3 passed, 1 raised, 7 blocked; 8 project errors; 1 suppressed
+rerun 1 raised, 7 blocked, 1 project error: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[exit 4]
