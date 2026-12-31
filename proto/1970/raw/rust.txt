@@ -1,0 +1,27 @@
+# cargo test --all-targets --workspace --no-fail-fast, on 6c7959fd with the two new fields in crates/fixtures/tests/inputs_and_undo.rs
+820 passed, 19 failed
+test a_name_that_an_async_def_binds_is_no_test_of_the_rewrite ... FAILED
+error: test failed, to rerun pass `-p purba-assertion --test rewrite`
+test a_module_whose_every_test_is_refused_does_not_load ... FAILED
+test a_refused_line_is_written_before_any_test_runs ... FAILED
+test a_test_that_selection_refuses_prints_above_the_tests_that_run ... FAILED
+test a_test_whose_own_error_blocks_it_keeps_its_project_error_line ... FAILED
+test the_line_of_the_platform_prints_above_a_refused_test ... FAILED
+error: test failed, to rerun pass `-p purba-command --test run`
+test the_asserts_at_the_end_of_a_with_before_them_come_first ... FAILED
+error: test failed, to rerun pass `-p purba-parsing --test parse`
+test a_name_defined_twice_gives_one_line_at_its_first_def ... FAILED
+test the_line_sorts_in_source_order_among_the_refused_tests ... FAILED
+error: test failed, to rerun pass `-p purba-selection --test name_near`
+test a_name_bound_with_no_def_keeps_its_place_among_refused_tests ... FAILED
+test a_parameter_with_no_default_is_refused ... FAILED
+test a_refused_line_sits_at_the_first_def_when_that_def_is_under_a_statement ... FAILED
+test a_refused_test_judges_its_suppressions_unless_purba_cannot_call_it ... FAILED
+test a_test_in_a_class_gives_every_reason_of_its_def_and_is_one_test_for_each_name ... FAILED
+test a_test_that_carries_a_decorator_is_refused ... FAILED
+test a_test_that_purba_cannot_call_is_refused_with_its_reason ... FAILED
+test a_test_under_a_statement_at_the_modules_level_is_refused ... FAILED
+test a_yield_in_the_tests_own_body_makes_it_a_generator ... FAILED
+error: test failed, to rerun pass `-p purba-selection --test select`
+test a_registered_tag_that_no_test_carries_is_an_error_of_a_run_that_reads_each_test_file ... FAILED
+error: test failed, to rerun pass `-p purba-selection --test tag`

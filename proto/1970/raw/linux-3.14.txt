@@ -1,0 +1,247 @@
+######## basic
+tests/test_basic.py::test_one passed
+tests/test_basic.py::test_loop passed
+tests/test_basic.py::test_users passed
+tests/test_basic.py::test_temp passed
+tests/test_basic.py::test_fails failed
+    assert got == 4
+      expected  4
+      reading   3
+    assert len(users) == 2
+      expected  2
+      reading   1
+tests/test_basic.py::test_raises raised: ValueError: no
+tests/test_basic.py::test_await_in_expectation failed
+    assert await asyncio.sleep(0, 5) == 6
+      expected  6
+      reading   5
+tests/test_basic.py::test_changes_in_reading project error: [stock-changed-in-reading] the stock Users changed while purba read assert users.append("z") is None; change it in the act, and assert the result
+    before  ('a',)
+    after   ('a', 'z')
+8 cases: 4 passed, 2 failed, 1 raised, 1 blocked; 1 project error
+rerun 2 failed, 1 raised, 1 blocked: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+exit 1
+######## debugger
+> debugger/tests/test_dbg.py(10)test_debugger()
+-> breakpoint()
+(Pdb) > debugger/tests/test_dbg.py(11)test_debugger()
+-> got = await fetch()
+(Pdb) > debugger/tests/test_dbg.py(12)test_debugger()
+-> more = got + 1
+(Pdb) > debugger/tests/test_dbg.py(13)test_debugger()
+-> assert more == 4
+(Pdb) > debugger/tests/test_dbg.py(14)test_debugger()
+-> assert got == 3
+(Pdb) tests/test_dbg.py::test_debugger passed
+['tasks.py:create_task', 'base_events.py:create_task', 'base_events.py:_check_closed', 'base_events.py:get_debug', 'base_events.py:call_soon', 'base_events.py:_check_closed', 'base_events.py:_call_soon', 'events.py:__init__', 'base_events.py:get_debug', 'base_events.py:_run_once', 'selectors.py:select', 'selector_events.py:_process_events', 'base_events.py:time', 'events.py:_run', 'test_trace.py:fetch', 'tasks.py:sleep', 'tasks.py:__sleep0', 'base_events.py:call_soon', 'base_events.py:_check_closed', 'base_events.py:_call_soon', 'events.py:__init__', 'base_events.py:get_debug', 'base_events.py:_run_once', 'selectors.py:select', 'selector_events.py:_process_events', 'base_events.py:time', 'events.py:_run', 'test_trace.py:fetch', 'tasks.py:sleep', 'tasks.py:__sleep0', 'base_events.py:call_soon', 'base_events.py:_check_closed', 'base_events.py:_call_soon', 'events.py:__init__', 'base_events.py:get_debug', 'base_events.py:_run_once', 'selectors.py:select', 'selector_events.py:_process_events', 'base_events.py:time', 'events.py:_run', 'test_trace.py:test_trace']
+tests/test_trace.py::test_trace passed
+2 cases: 2 passed
+exit 0
+######## escape
+tests/test_escape.py::test_exit raised: SystemExit: 3
+tests/test_escape.py::test_exit_in_task raised: SystemExit: 3
+    raised in leave() at tests/test_escape.py:8
+tests/test_escape.py::test_stops_the_loop raised: RuntimeError: Event loop stopped before Future completed.
+tests/test_escape.py::test_cancels_itself raised: CancelledError:
+tests/test_escape.py::test_cancels_itself_late passed
+tests/test_escape.py::test_timeout passed
+tests/test_escape.py::test_thread passed
+tests/test_escape.py::test_after passed
+tests/test_escape.py::test_group failed
+    the cleanup of the with at line 61 raised ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)
+tests/test_escape.py::test_stop_iteration raised: RuntimeError: coroutine raised StopIteration
+tests/test_escape.py::test_leaves_a_task passed
+11 cases: 5 passed, 1 failed, 5 raised
+rerun 1 failed, 5 raised: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+exit 1
+######## interrupt-test_input
+purba: interrupt: SIGINT; a second interrupt exits at once
+tests/test_stop.py::test_input interrupted
+1 case: 1 interrupted
+rerun: purba tests/test_stop.py::test_input --random-seed 1
+--random-seed 1 repeats any random values of this run
+exit 130
+-- log
+ready
+discard []
+######## interrupt-test_sleeps
+purba: interrupt: SIGINT; a second interrupt exits at once
+tests/test_stop.py::test_sleeps interrupted
+1 case: 1 interrupted
+rerun: purba tests/test_stop.py::test_sleeps --random-seed 1
+--random-seed 1 repeats any random values of this run
+exit 130
+-- log
+ready
+discard ['sleeps']
+######## interrupt-test_swallows
+purba: interrupt: SIGINT; a second interrupt exits at once
+tests/test_stop.py::test_swallows interrupted
+1 case: 1 interrupted
+rerun: purba tests/test_stop.py::test_swallows --random-seed 1
+--random-seed 1 repeats any random values of this run
+exit 130
+-- log
+ready
+swallows 
+discard ['swallows']
+######## interrupt-test_undo
+purba: interrupt: SIGINT; a second interrupt exits at once
+tests/test_stop.py::test_undo interrupted
+1 case: 1 interrupted
+rerun: purba tests/test_stop.py::test_undo --random-seed 1
+--random-seed 1 repeats any random values of this run
+exit 130
+-- log
+ready
+slow undo starts
+discard ['undo']
+######## interrupt-test_waits
+purba: interrupt: SIGINT; a second interrupt exits at once
+tests/test_stop.py::test_waits interrupted
+1 case: 1 interrupted
+rerun: purba tests/test_stop.py::test_waits --random-seed 1
+--random-seed 1 repeats any random values of this run
+exit 130
+-- log
+ready
+waits finally
+discard ['waits']
+######## limit
+tests/test_hangs.py::test_print_hangs timed out: 1 s
+    in fingerprint() at tests/test_hangs.py:18
+    in test_print_hangs() at tests/test_hangs.py:33
+tests/test_hangs.py::test_entry_hangs timed out: 1 s
+    in __aenter__() at tests/test_hangs.py:24
+    in test_entry_hangs() at tests/test_hangs.py:37
+ignored 
+tests/test_hangs.py::test_leaves_one_that_ignores passed
+tests/test_limit.py::test_waits timed out: 1 s
+    in deep() at tests/test_limit.py:29
+    in test_waits() at tests/test_limit.py:40
+tests/test_limit.py::test_spins timed out: 1 s
+    in test_spins() at tests/test_limit.py:51
+tests/test_limit.py::test_other_task_spins timed out: 1 s
+    in spin() at tests/test_limit.py:62
+tests/test_limit.py::test_swallows timed out: 1 s; it went on when asked to stop, so purba killed it
+    in deep() at tests/test_limit.py:29
+    in test_swallows() at tests/test_limit.py:75
+tests/test_limit.py::test_input timed out: 1 s
+    in deep() at tests/test_limit.py:29
+    in slow() at tests/test_limit.py:33
+tests/test_limit.py::test_group timed out: 1 s
+    in test_group() at tests/test_limit.py:88
+9 cases: 1 passed, 8 timed out
+rerun 8 timed out: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+exit 4
+-- log
+waits finally
+discard ['waits']
+spins finally
+discard ['spins']
+other finally
+discard ['other']
+swallowed 
+discard []
+discard ['group']
+######## paths
+tests/test_paths.py::test_awaited project error: [second-path] line 44 reaches line 8 of helper, which went one way only, and the lines before the first expectation take one path; [second-path] line 44 reaches line 10 of helper, which did not run, and the lines before the first expectation take one path
+tests/test_paths.py::test_awaited_deep project error: [second-path] line 49 reaches line 8 of helper, which went one way only, and the lines before the first expectation take one path; [second-path] line 49 reaches line 10 of helper, which did not run, and the lines before the first expectation take one path
+tests/test_paths.py::test_task project error: [second-path] line 54 reaches line 8 of helper, which went one way only, and the lines before the first expectation take one path; [second-path] line 54 reaches line 10 of helper, which did not run, and the lines before the first expectation take one path
+tests/test_paths.py::test_gather_both passed
+tests/test_paths.py::test_group project error: [second-path] line 65 reaches line 8 of helper, which went one way only, and the lines before the first expectation take one path; [second-path] line 65 reaches line 10 of helper, which did not run, and the lines before the first expectation take one path
+tests/test_paths.py::test_with project error: [second-path] line 70 reaches line 19 of opened, which went one way only, and the lines before the first expectation take one path
+tests/test_paths.py::test_async_for project error: [second-path] line 75 reaches line 27 of numbers, which went one way only, and the lines before the first expectation take one path; [second-path] line 75 reaches line 28 of numbers, which did not run, and the lines before the first expectation take one path
+tests/test_paths.py::test_run project error: [second-path] line 80 reaches line 8 of helper, which went one way only, and the lines before the first expectation take one path; [second-path] line 80 reaches line 10 of helper, which did not run, and the lines before the first expectation take one path
+tests/test_paths.py::test_fixture_task_is_free passed
+9 cases: 2 passed, 7 blocked; 7 project errors
+rerun 7 blocked: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+exit 4
+######## real
+Exception in callback Task.task_wakeup()
+handle: <Handle Task.task_wakeup()>
+Traceback (most recent call last):
+  File "~/.local/share/uv/python/cpython-3.14.4-linux-x86_64-gnu/lib/python3.14/asyncio/events.py", line 94, in _run
+    self._context.run(self._callback, *self._args)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: loop <_UnixSelectorEventLoop running=True closed=False debug=False> is not the running loop
+discard
+tests/test_fork.py::test_child_returns passed
+tests/test_real.py::test_echo passed
+tests/test_real.py::test_subprocess passed
+tests/test_real.py::test_executor passed
+tests/test_real.py::test_fork passed
+tests/test_real.py::test_context passed
+tests/test_real.py::test_queue passed
+tests/test_real.py::test_uncancel passed
+tests/test_real.py::test_random_loop passed
+9 cases: 9 passed
+exit 0
+######## refused
+tests/test_refused.py::test_generator project error: the test is a generator, and purba does not iterate it
+tests/test_refused.py::test_all project error: [not-one-comparison] line 122 is an all() with an await, and an all() takes one for, no if
+tests/test_refused.py::test_return project error: [returned-value] the test returns a value, and purba does not read it
+tests/test_refused.py::test_sync project error: cache at tests/test_refused.py:6, the fixture of cache, is async, and test_sync is not: make test_sync async
+tests/test_refused.py::test_sync_through project error: cache at tests/test_refused.py:6, the fixture of got through through, is async, and test_sync_through is not: make test_sync_through async
+tests/test_refused.py::test_through passed
+tests/test_refused.py::test_coro project error: coro at tests/test_refused.py:10, the fixture of got, gave a coroutine: make coro async, and await the coroutine
+tests/test_refused.py::test_yields project error: yields, the fixture of got, yields at tests/test_refused.py:16, and purba runs nothing after a yield: return the value, or make yields a class of Samples and Fingerprints, with the rest in discard
+tests/test_refused.py::test_nested project error: nested raised RuntimeError: asyncio.run at test_refused.py:20 opens a loop inside the loop of the case: await the coroutine instead
+    raised in nested() at tests/test_refused.py:20
+tests/test_refused.py::test_backend project error: Backend.sample at tests/test_refused.py:24 gave a coroutine, and test_backend is not async: make test_backend async; Backend.discard at tests/test_refused.py:27 gave a coroutine, and test_backend is not async: make test_backend async
+tests/test_refused.py::test_plain project error: Plain.sample at tests/test_refused.py:35 gave a coroutine: make sample async, and await the coroutine
+tests/test_refused.py::test_yielding_stock project error: Yields.sample yields at tests/test_refused.py:47: return the value, and undo it in discard
+tests/test_refused.py::test_run raised: RuntimeError: asyncio.run at test_refused.py:98 opens a loop inside the loop of the case: await the coroutine instead
+tests/test_refused.py::test_until_complete raised: RuntimeError: loop.run_until_complete at test_refused.py:105 runs a loop inside the loop of the case: await the coroutine instead
+tests/test_refused.py::test_forgot project error: [unexpected-warning] line 112 gave RuntimeWarning: coroutine 'cache' was never awaited (tests/test_refused.py:112), and a test expects a warning by warns
+15 cases: 1 passed, 2 raised, 12 blocked; 12 project errors
+rerun 2 raised, 12 blocked: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+exit 4
+######## with
+tests/test_with.py::test_session passed
+tests/test_with.py::test_expectation_inside passed
+tests/test_with.py::test_expectation_fails_inside failed
+    assert session.closed is True
+      expected  is True
+      reading   False
+tests/test_with.py::test_swallows_a_raise project error: [second-path] line 101 went one way only, and the lines before the first expectation take one path
+tests/test_with.py::test_swallows_in_reading failed
+    assert int("x") == 1
+      raised ValueError: invalid literal for int() with base 10: 'x'
+      the with at line 107 swallowed it
+tests/test_with.py::test_bad_exit failed
+    the cleanup of the with at line 112 raised OSError: bad exit
+tests/test_with.py::test_bad_entry failed
+    the entry of the with at line 118 raised OSError: bad entry
+tests/test_with.py::test_not_async raised: TypeError: 'test_with.NotAsync' object does not support the asynchronous context manager protocol (missed __aexit__ method) but it supports the context manager protocol. Did you mean to use 'with'?
+tests/test_with.py::test_two passed
+tests/test_with.py::test_exit_stack passed
+tests/test_with.py::test_reading_raises project error: Users.fingerprint raised KeyError: 'rows'
+    before purba read assert users == ["boom"]
+    raised in fingerprint() at tests/test_with.py:75
+tests/test_with.py::test_double::one passed
+tests/test_with.py::test_double::two failed
+    assert got == want
+      expected  5
+      reading   4
+tests/test_with.py::test_raises passed
+tests/test_with.py::test_raises_not failed
+    the raises at line 162 expects ValueError matching 'negative', and the statement did not raise it
+tests/test_with.py::test_warns passed
+tests/test_with.py::test_noisy project error: [unexpected-warning] line 178 gave DeprecationWarning: old (tests/test_with.py:168), and a test expects a warning by warns
+tests/test_with.py::test_noisy_task project error: [unexpected-warning] the call of the test gave DeprecationWarning: old (tests/test_with.py:168), and a test expects a warning by warns
+tests/test_with.py::test_try passed
+tests/test_with.py::test_in_order failed
+    assert any(x == 2 for x in got)
+      none of 1 item holds  x == 2
+      [0]  1
+tests/test_with.py::test_walrus_await passed
+21 cases: 9 passed, 7 failed, 1 raised, 4 blocked; 4 project errors
+rerun 7 failed, 1 raised, 4 blocked: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+exit 1

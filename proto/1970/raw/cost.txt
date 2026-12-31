@@ -1,0 +1,9 @@
+# proto/1970/cost/count.sh: user instructions in millions, three runs, CPython 3.14.4; main is 912c09ac, head is 6c7959fd
+head 949 949 949 test_async
+head 3644 3642 3642 test_async3
+head 619 620 619 test_sync
+main 618 618 618 test_sync
+main 5101 5100 5100 test_sync3
+head 5103 5102 5103 test_sync3
+main 10742 10742 10742 test_calls
+head 11572 11572 11572 test_calls

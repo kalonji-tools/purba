@@ -1,0 +1,147 @@
+######## basic
+tests/test_basic.py::test_one project error: purba cannot run an async test yet
+tests/test_basic.py::test_loop project error: purba cannot run an async test yet
+tests/test_basic.py::test_users project error: purba cannot run an async test yet
+tests/test_basic.py::test_temp project error: purba cannot run an async test yet
+tests/test_basic.py::test_fails project error: purba cannot run an async test yet
+tests/test_basic.py::test_raises project error: purba cannot run an async test yet
+tests/test_basic.py::test_await_in_expectation project error: purba cannot run an async test yet
+tests/test_basic.py::test_changes_in_reading project error: purba cannot run an async test yet
+8 cases: 8 blocked; 8 project errors
+rerun 8 blocked: purba @.purba/failed.q
+exit 4
+######## debugger
+tests/test_dbg.py::test_debugger project error: purba cannot run an async test yet
+tests/test_trace.py::test_trace project error: purba cannot run an async test yet
+2 cases: 2 blocked; 2 project errors
+rerun 2 blocked: purba @.purba/failed.q
+exit 4
+######## escape
+tests/test_escape.py::test_exit project error: purba cannot run an async test yet
+tests/test_escape.py::test_exit_in_task project error: purba cannot run an async test yet
+tests/test_escape.py::test_stops_the_loop project error: purba cannot run an async test yet
+tests/test_escape.py::test_cancels_itself project error: purba cannot run an async test yet
+tests/test_escape.py::test_cancels_itself_late project error: purba cannot run an async test yet
+tests/test_escape.py::test_timeout project error: purba cannot run an async test yet
+tests/test_escape.py::test_thread project error: purba cannot run an async test yet
+tests/test_escape.py::test_after project error: purba cannot run an async test yet
+tests/test_escape.py::test_group project error: purba cannot run an async test yet
+tests/test_escape.py::test_stop_iteration project error: purba cannot run an async test yet
+tests/test_escape.py::test_leaves_a_task project error: purba cannot run an async test yet
+11 cases: 11 blocked; 11 project errors
+rerun 11 blocked: purba @.purba/failed.q
+exit 4
+######## interrupt-test_input
+tests/test_stop.py::test_input project error: purba cannot run an async test yet
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+exit 4
+-- log
+######## interrupt-test_sleeps
+tests/test_stop.py::test_sleeps project error: purba cannot run an async test yet
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+exit 4
+-- log
+######## interrupt-test_swallows
+tests/test_stop.py::test_swallows project error: purba cannot run an async test yet
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+exit 4
+-- log
+######## interrupt-test_undo
+tests/test_stop.py::test_undo project error: purba cannot run an async test yet
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+exit 4
+-- log
+######## interrupt-test_waits
+tests/test_stop.py::test_waits project error: purba cannot run an async test yet
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+exit 4
+-- log
+######## limit
+tests/test_hangs.py::test_print_hangs project error: purba cannot run an async test yet
+tests/test_hangs.py::test_entry_hangs project error: purba cannot run an async test yet
+tests/test_hangs.py::test_leaves_one_that_ignores project error: purba cannot run an async test yet
+tests/test_limit.py::test_waits project error: purba cannot run an async test yet
+tests/test_limit.py::test_spins project error: purba cannot run an async test yet
+tests/test_limit.py::test_other_task_spins project error: purba cannot run an async test yet
+tests/test_limit.py::test_swallows project error: purba cannot run an async test yet
+tests/test_limit.py::test_input project error: purba cannot run an async test yet
+tests/test_limit.py::test_group project error: purba cannot run an async test yet
+9 cases: 9 blocked; 9 project errors
+rerun 9 blocked: purba @.purba/failed.q
+exit 4
+######## paths
+tests/test_paths.py::test_awaited project error: purba cannot run an async test yet
+tests/test_paths.py::test_awaited_deep project error: purba cannot run an async test yet
+tests/test_paths.py::test_task project error: purba cannot run an async test yet
+tests/test_paths.py::test_gather_both project error: purba cannot run an async test yet
+tests/test_paths.py::test_group project error: purba cannot run an async test yet
+tests/test_paths.py::test_with project error: purba cannot run an async test yet
+tests/test_paths.py::test_async_for project error: purba cannot run an async test yet
+tests/test_paths.py::test_fixture_task_is_free project error: purba cannot run an async test yet
+tests/test_paths.py::test_run passed
+9 cases: 1 passed, 8 blocked; 8 project errors
+rerun 8 blocked: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+exit 4
+######## real
+tests/test_fork.py::test_child_returns project error: purba cannot run an async test yet
+tests/test_real.py::test_echo project error: purba cannot run an async test yet
+tests/test_real.py::test_subprocess project error: purba cannot run an async test yet
+tests/test_real.py::test_executor project error: purba cannot run an async test yet
+tests/test_real.py::test_fork project error: purba cannot run an async test yet
+tests/test_real.py::test_context project error: purba cannot run an async test yet
+tests/test_real.py::test_queue project error: purba cannot run an async test yet
+tests/test_real.py::test_uncancel project error: purba cannot run an async test yet
+tests/test_real.py::test_random_loop project error: purba cannot run an async test yet
+9 cases: 9 blocked; 9 project errors
+rerun 9 blocked: purba @.purba/failed.q
+exit 4
+######## refused
+tests/test_refused.py::test_through project error: purba cannot run an async test yet
+tests/test_refused.py::test_coro project error: purba cannot run an async test yet
+tests/test_refused.py::test_yields project error: purba cannot run an async test yet
+tests/test_refused.py::test_nested project error: purba cannot run an async test yet
+tests/test_refused.py::test_plain project error: purba cannot run an async test yet
+tests/test_refused.py::test_yielding_stock project error: purba cannot run an async test yet
+tests/test_refused.py::test_run project error: purba cannot run an async test yet
+tests/test_refused.py::test_until_complete project error: purba cannot run an async test yet
+tests/test_refused.py::test_forgot project error: purba cannot run an async test yet
+tests/test_refused.py::test_generator project error: purba cannot run an async test yet
+tests/test_refused.py::test_all project error: purba cannot run an async test yet; [computed-expected] line 122 compares to the name x, and an expected value is a literal
+tests/test_refused.py::test_return project error: purba cannot run an async test yet; [returned-value] the test returns a value, and purba does not read it
+tests/test_refused.py::test_sync project error: cache at tests/test_refused.py:6, the fixture of cache, is async, and purba runs no async fixture yet: make cache a sync function
+tests/test_refused.py::test_sync_through project error: cache at tests/test_refused.py:6, the fixture of got through through, is async, and purba runs no async fixture yet: make cache a sync function
+tests/test_refused.py::test_backend project error: Backend.sample at tests/test_refused.py:24 is async: make sample a plain def; Backend.discard at tests/test_refused.py:27 is async: make discard a plain def
+15 cases: 15 blocked; 15 project errors
+rerun 15 blocked: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+exit 4
+######## with
+tests/test_with.py::test_session project error: purba cannot run an async test yet
+tests/test_with.py::test_expectation_inside project error: purba cannot run an async test yet
+tests/test_with.py::test_expectation_fails_inside project error: purba cannot run an async test yet
+tests/test_with.py::test_swallows_a_raise project error: purba cannot run an async test yet
+tests/test_with.py::test_swallows_in_reading project error: purba cannot run an async test yet
+tests/test_with.py::test_bad_exit project error: purba cannot run an async test yet
+tests/test_with.py::test_bad_entry project error: purba cannot run an async test yet
+tests/test_with.py::test_not_async project error: purba cannot run an async test yet
+tests/test_with.py::test_two project error: purba cannot run an async test yet
+tests/test_with.py::test_exit_stack project error: purba cannot run an async test yet
+tests/test_with.py::test_reading_raises project error: purba cannot run an async test yet
+tests/test_with.py::test_double project error: purba cannot run an async test yet
+tests/test_with.py::test_raises project error: purba cannot run an async test yet
+tests/test_with.py::test_raises_not project error: purba cannot run an async test yet
+tests/test_with.py::test_warns project error: purba cannot run an async test yet
+tests/test_with.py::test_noisy project error: purba cannot run an async test yet
+tests/test_with.py::test_noisy_task project error: purba cannot run an async test yet
+tests/test_with.py::test_try project error: purba cannot run an async test yet
+tests/test_with.py::test_in_order project error: purba cannot run an async test yet
+tests/test_with.py::test_walrus_await project error: purba cannot run an async test yet
+20 cases: 20 blocked; 20 project errors
+rerun 20 blocked: purba @.purba/failed.q
+exit 4

@@ -1,0 +1,22 @@
+# tests/*.bats on the wheel of 6c7959fd, CPython 3.14.4, 8 files at once
+head files: 50; ok 1089; not ok 17
+debugger.bats: not ok 13 a debugger sees nothing of purba after an interrupt, but the undo of the stock
+fault.bats: not ok 14 the fault wheel blocks the selected tests when PURBA_FAULT is rewrite
+fault.bats: not ok 16 the wheel without fault runs the module when PURBA_FAULT is rewrite or parse
+interrupt.bats: not ok 95 a child that a test forks has the signal handlers that Python has without purba
+name_near.bats: not ok 4 the line of a name near test sorts in source order among the refused tests
+skeleton.bats: not ok 15 a test that selection refuses prints above the tests that run, and is never called
+stage_one.bats: not ok 26 a test that selection refuses in one file prints before a test of another file runs
+stock.bats: not ok 7 each broken stock is a project error of each case that takes it, and no fixture runs
+stock.bats: not ok 8 a broken stock names each of its faults, joined by ; and each with its exact way out
+stock.bats: not ok 22 a case whose undo gives a coroutine gets no replay
+stock_reading.bats: not ok 3 a fingerprint that raises around a reading is a project error in place of the outcome
+strictness.bats: not ok 44 an async test is refused with no name
+suppress.bats: not ok 8 a module suppression that one test uses, and one above an async test, print no line
+use.bats: not ok 5 a fixture that gives a coroutine only in a replay gives the refusal of a coroutine
+use_refused.bats: not ok 2 an async fixture, and a fixture that gives a coroutine or an async generator, are refused
+use_refused.bats: not ok 3 a method of a stock that gives a coroutine refuses its case, or is an error beside it
+zygote.bats: not ok 28 a test that leaves a process executor and a thread executor open ends
+# the two that a parallel run starts with SIGINT ignored, each alone
+debugger.bats: ok 1 a debugger sees nothing of purba after an interrupt, but the undo of the stock
+interrupt.bats: ok 1 a child that a test forks has the signal handlers that Python has without purba

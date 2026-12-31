@@ -1,0 +1,27 @@
+# good.py and bad.py of proto/1970/types, against the purba.pyi of 6c7959fd
+## ty 0.0.113, good.py
+All checks passed!
+## mypy 2.5.0 (compiled: yes), --strict, good.py
+Success: no issues found in 1 source file
+## basedpyright 1.40.3, strict, good.py
+0 errors, 0 warnings, 0 notes
+## ty 0.0.113, bad.py
+bad.py:4:20: error[invalid-parameter-default] Default value of type `Pool` is not assignable to annotated parameter type `int`
+bad.py:5:7: error[no-matching-overload] No overload of function `case` matches arguments
+Found 2 diagnostics
+## mypy 2.5.0 (compiled: yes), --strict, bad.py
+bad.py:4: error: Incompatible default for parameter "n" (default has type "Pool", parameter has type "int")  [assignment]
+bad.py:5: error: No overload variant of "case" matches argument types "Callable[[int, Pool], Coroutine[Any, Any, None]]", "str"  [call-overload]
+bad.py:5: note: Possible overload variants:
+bad.py:5: note:     def [P] case(Callable[P, None], /, *args: P.args, **kwargs: P.kwargs) -> object
+bad.py:5: note:     def [P] case(Callable[P, Coroutine[Any, Any, None]], /, *args: P.args, **kwargs: P.kwargs) -> object
+Found 2 errors in 1 file (checked 1 source file)
+## basedpyright 1.40.3, strict, bad.py
+bad.py
+  bad.py:4:29 - error: Expression of type "Pool" cannot be assigned to parameter of type "int"
+    "Pool" is not assignable to "int" (reportArgumentType)
+  bad.py:5:1 - error: Type of "two" is unknown (reportUnknownVariableType)
+  bad.py:5:7 - error: No overloads for "case" match the provided arguments (reportCallIssue)
+  bad.py:5:22 - error: Argument of type "Literal['x']" cannot be assigned to parameter "n" of type "int"
+    "Literal['x']" is not assignable to "int" (reportArgumentType)
+4 errors, 0 warnings, 0 notes
