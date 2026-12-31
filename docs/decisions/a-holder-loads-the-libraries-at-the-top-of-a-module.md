@@ -85,7 +85,6 @@ No build lands on today's execution.
 - **In the prototype, neither the guard nor a first interrupt signals a holder that waits for purba.** No run showed it. That holder ends when purba closes its socket ([issuecomment-8149397560.md L6](../evidence/a-holder-loads-the-libraries-at-the-top-of-a-module/shared-load-prototype/issuecomment-8149397560.md)).
 - **A holder does not share an import below another statement.** An `if TYPE_CHECKING:` or a `try:` above it ends the list.
 - **A `random.seed(0)` that a library calls as it loads does not reach the top of the module.** Each case gets its own seed, with a holder and without one.
-- **A judgement: a library in a holder does not see a file in the base folder that hides a module which the library imports.** No run showed it.
 - **A run with holders needs more memory than a run on `main`'s way.** pydantic's modules took 164 MB in place of 23 MB. No run measured it on macOS, or with several cases at a time.
 - **No run took a whole real suite, a time limit, free-threaded CPython, or a holder for a lone module on macOS.**
 

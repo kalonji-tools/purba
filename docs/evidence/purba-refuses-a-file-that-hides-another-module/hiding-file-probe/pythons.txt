@@ -1,0 +1,4 @@
+3.12.15 holds test: False - lists it: False - math is built in: True
+3.13.13 holds test: False - lists it: False - math is built in: True
+3.14.4 holds test: False - lists it: False - math is built in: True
+3.13.18 holds test: True - lists it: False - math is built in: False
