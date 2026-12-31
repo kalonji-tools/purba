@@ -42,13 +42,13 @@ def fork_and_signal() -> int:
     if pid == 0:
         os.kill(os.getpid(), signal.SIGUSR1)
         time.sleep(5)
-    return os.waitpid(pid, 0)[1]
+    return int(os.waitpid(pid, 0)[1] == signal.SIGUSR1)
 
 
 # purba: suppress[second-path] a fork takes both
 def test_forks_a_child_that_dies_by_the_signal() -> None:
     status = fork_and_signal()
-    assert status == 10
+    assert status == 1
 
 
 def test_starts_a_program_that_dies_by_the_signal() -> None:

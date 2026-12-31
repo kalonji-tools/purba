@@ -1,0 +1,3 @@
+KeyboardInterrupt: left after 0.6 s
+Asked: left after 3.0 s
+SystemExit: left after 3.0 s

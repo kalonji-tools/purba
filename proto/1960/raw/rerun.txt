@@ -1,0 +1,6 @@
+$ timeout -s INT 0.6 purba --timeout 30s test_it.py
+purba: interrupt: SIGINT; a second interrupt exits at once
+test_it.py::test_a interrupted
+1 case: 1 interrupted
+rerun: purba test_it.py --timeout 30s --random-seed 2007636223
+--random-seed 2007636223 repeats any random values of this run

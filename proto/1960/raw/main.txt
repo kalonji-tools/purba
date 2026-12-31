@@ -1,0 +1,37 @@
+The wheel of `main` at 041fe17c, on Linux and CPython 3.14.4.
+
+$ timeout -s KILL 20 purba test_it.py
+[exit 137]
+
+$ purba --timeout 60s test_it.py
+purba: invocation error: usage: purba [--random-seed <number>] [<query>]
+[exit 3]
+
+$ PURBA_TIMEOUT=60s purba test_it.py::test_ends
+test_it.py::test_ends passed
+1 case: 1 passed
+[exit 0]
+
+$ purba test_comment.py
+test_comment.py::test_ends project error: line 1 is a purba comment that reads as no tag, no known failure and no suppression; a tag reads # purba: tag[<word>], a known failure # purba: known_failure[<reason>], and a suppression # purba: suppress[<check>] <reason>
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+[exit 4]
+
+$ purba test_it.py::test_ends, with timeout = "60 s" under [tool.purba]
+pyproject.toml project error: timeout under [tool.purba] is no setting of purba
+0 cases; 1 project error
+[exit 4]
+
+$ timeout -s KILL 20 purba test_load_waits.py    # a load hangs in Python
+[exit 137]
+
+$ timeout -s KILL 20 purba test_atexit.py    # the atexit function of a module hangs
+test_atexit.py::test_ends passed
+[exit 137]
+
+$ timeout -s KILL 20 purba test_replay.py    # a replay hangs
+[exit 137]
+
+$ timeout -s KILL 20 purba test_reader.py    # a process that reads one expectation alone hangs
+[exit 137]

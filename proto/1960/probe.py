@@ -8,6 +8,7 @@ kill comes 10 s after the ask.
 """
 
 import concurrent.futures
+import contextlib
 import os
 import pathlib
 import pty
@@ -183,7 +184,8 @@ def run(purba: str, name: str) -> str:
         except OSError:
             break
     for one, _ in left:
-        os.kill(one, signal.SIGKILL)
+        with contextlib.suppress(ProcessLookupError):
+            os.kill(one, signal.SIGKILL)
     try:
         os.write(resume[1], b"x")
         os.kill(pid, signal.SIGKILL)
