@@ -1,0 +1,15 @@
+collected 2 items
+
+  0/2  ⣷  test_reads_the_header
+Exception ignored while closing generator <generator object rows at 0x707eac55c4f0>:
+Traceback (most recent call last):
+  File "/tmp/tmp.fu0T13iEUd/shop/shop/reader.py", line 14, in rows
+    raise ValueError(f"{left} rows were never read")
+ValueError: 2 rows were never read
+
+════════════════════════════════════════════════════════════════════════════════════════════════════
+  2 passed
+════════════════════════════════════════════════════════════════════════════════════════════════════
+  tip   2 assertions without messages  (--tips to expand)
+════════════════════════════════════════════════════════════════════════════════════════════════════
+[exit 0]

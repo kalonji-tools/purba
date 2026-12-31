@@ -1,0 +1,18 @@
+collected 2 items
+
+  0/2  ⣷  test_announces_a_word
+send to db-1: Hello
+Exception ignored while calling deallocator <function Connection.__del__ at 0x7aeb8f55de80>:
+Traceback (most recent call last):
+  File "/tmp/tmp.Ft736xtnVP/shop/shop/post.py", line 18, in __del__
+    raise RuntimeError(f"the connection to {self.host} was never closed")
+RuntimeError: the connection to db-1 was never closed
+  1/2  ⣷  test_whispers_a_word
+send to db-2: hi
+
+════════════════════════════════════════════════════════════════════════════════════════════════════
+  2 passed
+════════════════════════════════════════════════════════════════════════════════════════════════════
+  tip   2 assertions without messages  (--tips to expand)
+════════════════════════════════════════════════════════════════════════════════════════════════════
+[exit 0]

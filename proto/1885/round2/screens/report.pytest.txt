@@ -1,0 +1,28 @@
+================================================= test session starts ==================================================
+platform linux -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0
+rootdir: /tmp/tmp.1ikoAbOphC/shop
+configfile: pyproject.toml
+collected 2 items
+
+test_report.py ..                                                                                                [100%]
+
+=================================================== warnings summary ===================================================
+test_report.py::test_writes_the_report
+  /tmp/claude-1967/venv-other/lib/python3.14/site-packages/_pytest/unraisableexception.py:63: PytestUnraisableExceptionW
+arning: Exception ignored while finalizing file <_io.TextIOWrapper name='/dev/full' mode='w' encoding='utf-8'>: None
+
+  OSError: [Errno 28] No space left on device
+
+  During handling of the above exception, another exception occurred:
+
+  Traceback (most recent call last):
+    File "/tmp/tmp.1ikoAbOphC/shop/test_report.py", line 5, in test_writes_the_report
+      written = write_report("/dev/full", "12 pens sold")
+  OSError: [Errno 28] No space left on device
+
+
+    warnings.warn(pytest.PytestUnraisableExceptionWarning(msg))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================================= 2 passed, 1 warning in 0.02s =============================================
+[exit 0]

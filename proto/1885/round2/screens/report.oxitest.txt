@@ -1,0 +1,16 @@
+collected 2 items
+
+  0/2  ⣷  test_writes_the_report
+Exception ignored while finalizing file <_io.TextIOWrapper name='/dev/full' mode='w' encoding='utf-8'>:
+Traceback (most recent call last):
+  File "/tmp/tmp.Rxz3A1dhyV/shop/test_report.py", line 5, in test_writes_the_report
+    written = write_report("/dev/full", "12 pens sold")
+OSError: [Errno 28] No space left on device
+
+════════════════════════════════════════════════════════════════════════════════════════════════════
+  1 passed · 1 warning
+════════════════════════════════════════════════════════════════════════════════════════════════════
+  tip   2 assertions without messages  (--tips to expand)
+  1 warning  (--warnings to expand)
+════════════════════════════════════════════════════════════════════════════════════════════════════
+[exit 0]
