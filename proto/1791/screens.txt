@@ -441,3 +441,24 @@ exit 137
     [5006 ms]
     files left: none
     processes left: 0
+--- base  test_s_replay_warns
+test_s_replay_warns.py::test_only_a_replay_warns_and_fails_in_a_thread passed
+1 case: 1 passed
+exit 0
+    [60 ms]
+    files left: none
+    processes left: 0
+--- to-the-end  test_s_replay_warns
+test_s_replay_warns.py::test_only_a_replay_warns_and_fails_in_a_thread passed
+1 case: 1 passed
+exit 0
+    [73 ms]
+    files left: none
+    processes left: 0
+--- once  test_s_replay_warns
+test_s_replay_warns.py::test_only_a_replay_warns_and_fails_in_a_thread passed
+1 case: 1 passed
+exit 0
+    [81 ms]
+    files left: none
+    processes left: 0
