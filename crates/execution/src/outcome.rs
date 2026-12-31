@@ -536,6 +536,13 @@ fn path_faults(facts: &Facts) -> Vec<(&'static str, String, bool)> {
                 .collect();
             (line, None, warnings.join("; "), "unexpected-warning", false)
         }))
+        // PROTOTYPE of #1885: it joins row 5 of the order, so a raise wins.
+        .chain(
+            facts
+                .ignored
+                .iter()
+                .map(|(line, words)| (*line, None, words.clone(), "ignored-exception", false)),
+        )
         .collect();
     faults.sort();
     faults.dedup();

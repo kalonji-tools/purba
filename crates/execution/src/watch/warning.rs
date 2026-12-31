@@ -174,7 +174,7 @@ impl Recorder {
         // packages led to it. In the call, a warning that no line of the test led
         // to belongs to the call.
         let unled = files.is_none().then_some(At::Call);
-        let Ok(mut frame) = py.import("sys")?.call_method1("_getframe", (0,)) else {
+        let Some(mut frame) = running(py) else {
             return Ok(unled);
         };
         while !frame.is_none() {
@@ -213,7 +213,7 @@ impl Recorder {
             return Ok(if undo { At::Undo } else { At::Build });
         };
         let mut line = None;
-        let mut frame = py.import("sys")?.call_method1("_getframe", (0,)).ok();
+        let mut frame = running(py);
         while let Some(held) = frame.filter(|frame| !frame.is_none()) {
             if let Some(code) = &code
                 && held.getattr("f_code")?.is(code)
@@ -262,6 +262,15 @@ impl Recorder {
         self.set(Stage::Off);
         std::mem::take(&mut *self.kept.lock().unwrap_or_else(PoisonError::into_inner))
     }
+}
+
+/// The frame that runs, if any does. As the last frame of a test lets go of its
+/// locals, `sys._getframe` gives a frame of `CPython`'s own to a hook in Rust, and
+/// a read of that frame crashes.
+pub fn running(py: Python<'_>) -> Option<Bound<'_, PyAny>> {
+    // SAFETY: `py` shows that this thread holds the GIL. The call gives a borrowed
+    // reference, or null when no frame runs.
+    unsafe { Bound::from_borrowed_ptr_or_opt(py, pyo3::ffi::PyEval_GetFrame().cast()) }
 }
 
 static RECORDER: PyOnceLock<Py<Recorder>> = PyOnceLock::new();

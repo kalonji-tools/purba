@@ -137,6 +137,10 @@ impl<'py> Watch<'py> {
                         filters::RULE
                     )));
                 }
+                // PROTOTYPE of #1885: a cycle that the load left would else go in each test.
+                py.import("gc")
+                    .and_then(|gc| gc.call_method0("collect"))
+                    .map_err(|err| error(&err))?;
                 Ok(loaded)
             })?;
             let warned: Vec<String> = warning::said(self.folders, &recorder.take())
@@ -150,7 +154,7 @@ impl<'py> Watch<'py> {
                 )));
             }
             // PROTOTYPE of #1885: it stops the module, as a warning does.
-            if let Some(words) = ignored::take(self.folders) {
+            if let Some((_, words)) = ignored::take(self.folders, Some("as the file loaded")) {
                 return Err(Error::project(format!("[{}] {words}", ignored::CHECK)));
             }
             self.warned_as_it_loaded.replace(warned);
@@ -258,7 +262,7 @@ impl<'py> Watch<'py> {
 
     /// PROTOTYPE of #1885: the line of what `CPython` ignored after the undo.
     pub fn ignored(&self) -> Option<Line> {
-        ignored::take(self.folders).map(|words| Line {
+        ignored::take(self.folders, Some("as its process ended")).map(|(_, words)| Line {
             check: Some(ignored::CHECK.to_owned()),
             words,
             rows: None,
@@ -327,10 +331,7 @@ impl Case<'_, '_> {
         }
         if matches!(step, CaseStep::Undo) {
             self.saw.borrow_mut().warned = warning::said(self.watch.folders, &recorder.take());
-            // PROTOTYPE of #1885: a fault of the form, after each other one.
-            if let Some(words) = ignored::take(self.watch.folders) {
-                self.keeps(vec![(ignored::CHECK, words)]);
-            }
+            self.saw.borrow_mut().ignored = ignored::take(self.watch.folders, None);
         }
         gave
     }

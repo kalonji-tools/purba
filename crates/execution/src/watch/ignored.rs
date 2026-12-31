@@ -86,7 +86,9 @@ pub fn keep(args: &Bound<'_, PyAny>) -> PyResult<()> {
 
 /// Whether `frame` still runs, so that `CPython` took it for want of a frame that raised.
 fn runs(frame: &Bound<'_, PyAny>) -> PyResult<bool> {
-    let mut one = frame.py().import("sys")?.getattr("_getframe")?.call0()?;
+    let Some(mut one) = warning::running(frame.py()) else {
+        return Ok(false);
+    };
     while !one.is_none() {
         if one.is(frame) {
             return Ok(true);
@@ -96,9 +98,19 @@ fn runs(frame: &Bound<'_, PyAny>) -> PyResult<bool> {
     Ok(false)
 }
 
-/// The words of the line for each exception kept since the last take, if any was.
-pub fn take(folders: &whence::Folders) -> Option<String> {
-    let kept = std::mem::take(&mut *KEPT.lock().unwrap_or_else(PoisonError::into_inner));
+/// The words of the line for each exception kept since the last take, if any was,
+/// beside the line of the test that the first sorts at.
+/// `unled` says when it came, for each one that no stage names. With no `unled`, such a
+/// one does not count.
+pub fn take(folders: &whence::Folders, unled: Option<&str>) -> Option<(usize, String)> {
+    let mut kept = std::mem::take(&mut *KEPT.lock().unwrap_or_else(PoisonError::into_inner));
+    kept.retain(|one| one.at.is_some() || unled.is_some());
+    let sorts = kept.first().map_or(0, |one| match &one.at {
+        Some(At::Load | At::Build | At::Fixture { .. }) => 0,
+        Some(At::Line(line)) => *line,
+        Some(At::Call) => usize::MAX - 1,
+        Some(At::Undo) | None => usize::MAX,
+    });
     let form = std::env::var("PURBA_PROTO_WORDS").unwrap_or_default();
     let mut said: Vec<String> = Vec::new();
     for one in &kept {
@@ -135,9 +147,9 @@ pub fn take(folders: &whence::Folders) -> Option<String> {
                     |line| format!("at line {line} of {name}"),
                 ),
                 Some(At::Line(line)) => format!("at line {line}"),
-                Some(At::Call) => "as the test ended".to_owned(),
+                Some(At::Call) => "in the call of the test".to_owned(),
                 Some(At::Undo) => "as its stocks were undone".to_owned(),
-                None => "as its process ended".to_owned(),
+                None => unled.unwrap_or_default().to_owned(),
             };
             // Not rated: `names-raiser-or-step` mends what the raters found in `names-the-raiser`.
             if form == "names-raiser-or-step" {
@@ -164,5 +176,5 @@ pub fn take(folders: &whence::Folders) -> Option<String> {
         }
         _ => ", and Python ignored it",
     };
-    (!said.is_empty()).then(|| format!("{}{tail}", said.join("; ")))
+    (!said.is_empty()).then(|| (sorts, format!("{}{tail}", said.join("; "))))
 }

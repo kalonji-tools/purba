@@ -117,6 +117,9 @@ pub struct Facts {
     pub pieces: usize,
     pub loaded: Vec<String>,
     pub warned: Vec<(usize, String)>,
+    /// PROTOTYPE of #1885: the words of what `CPython` ignored in the case, beside
+    /// the line that the first sorts at.
+    pub ignored: Option<(usize, String)>,
 }
 
 /// What a replay read of its expectation. A value that did not hold is the
