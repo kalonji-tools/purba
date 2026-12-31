@@ -14,7 +14,7 @@ use crate::frame::{
     frame, in_cleanup, in_the_act, place, raised_in_the_act, ran_in_the_act, reach,
 };
 use crate::judge::{class_of, judge};
-use crate::readers::{Alone, Ends, Reached, Readers, Replaced, Stop, Verdict};
+use crate::readers::{Alone, Ends, Reached, Readers, Reads, Replaced, Stop, Verdict};
 use crate::rewrite::{Body, Expectation, Mark};
 use crate::{MISSED, RAN, READ};
 
@@ -198,8 +198,8 @@ pub struct State {
     pub readers: Option<&'static dyn Readers>,
     pub ends: Option<&'static dyn Ends>,
     pub reader: Option<usize>,
-    /// Whether this process, a replay, reads each expectation before its own.
-    pub in_order: bool,
+    /// What this process reads, when it is a replay.
+    pub replay: Option<Reads>,
     pub started: bool,
     pub reading: bool,
     /// The expectation that this process began to read, and has no verdict of.
@@ -321,10 +321,13 @@ impl Read {
         state.ends.is_some() && state.reading
     }
 
-    /// How this process ends, when it is a reader or a replay.
+    /// How this process ends at its expectation, when it is a reader. A replay runs on.
     fn reader(&self) -> Option<&'static dyn Ends> {
         let state = self.state();
-        state.reader.and(state.ends)
+        state
+            .reader
+            .and(state.ends)
+            .filter(|_| state.replay.is_none())
     }
 
     /// Whether this process, a reader or a replay, reads its own expectation
@@ -492,7 +495,8 @@ impl Read {
         let test = self.known(index)?.test.clone();
         let mut state = self.state();
         if let Some(reader) = state.reader {
-            return Ok(index == reader || (state.in_order && index < reader));
+            let before = state.replay == Some(Reads::InOrder) && index < reader;
+            return Ok(index == reader || before);
         }
         if state.started {
             return Ok(true);
@@ -626,7 +630,8 @@ impl Read {
             let mut state = self.state();
             state.reading = false;
             let act = state.act.take() == Some(index);
-            (state.ends.filter(|_| !act), state.reader == Some(index))
+            let ends_here = state.reader == Some(index) && state.replay.is_none();
+            (state.ends.filter(|_| !act), ends_here)
         };
         if let Some(ends) = ends
             && let Ok(Some(_)) = &judged

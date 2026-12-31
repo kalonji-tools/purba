@@ -105,7 +105,7 @@ pub fn first<'a>(sent: Sent, marks: &'a Marks<'a>) -> Next<'a> {
     if case.facts.is_none() && case.errors.is_empty() && sent.taken {
         case.errors.push(Error::project(REAPED.to_owned()));
     }
-    case.next(0, marks)
+    case.next(0, marks, || None)
 }
 
 impl<'a> Reading<'a> {
@@ -114,8 +114,9 @@ impl<'a> Reading<'a> {
     ///
     /// The first of these counts: an error, an interrupt, then what the replay
     /// read or what kept that away. A replay that ended with no word of what it
-    /// read did not read its expectation, so it raised.
-    pub fn gave(self, mut sent: Sent) -> Next<'a> {
+    /// read did not read its expectation, so it raised. When no reading is left,
+    /// `after` gives a last line of the case.
+    pub fn gave(self, mut sent: Sent, after: impl FnOnce() -> Option<Line>) -> Next<'a> {
         let Self {
             mut case,
             at,
@@ -143,7 +144,7 @@ impl<'a> Reading<'a> {
                 Err(refusal) => case.refusal = Some(refusal),
             }
         }
-        case.next(if extra { usize::MAX } else { at + 1 }, marks)
+        case.next(if extra { usize::MAX } else { at + 1 }, marks, after)
     }
 }
 
@@ -213,7 +214,12 @@ impl Case {
     /// The next expectation that a replay must read alone, from the place
     /// `from` on, then the next extra run, or the outcome when none is left or
     /// something ended the readings.
-    fn next<'a>(mut self, from: usize, marks: &'a Marks<'a>) -> Next<'a> {
+    fn next<'a>(
+        mut self,
+        from: usize,
+        marks: &'a Marks<'a>,
+        after: impl FnOnce() -> Option<Line>,
+    ) -> Next<'a> {
         let owed = self
             .facts
             .iter()
@@ -237,6 +243,7 @@ impl Case {
                 case: self,
             }));
         }
+        self.lines.extend(after());
         let decided = order(self, &marks.suppressions);
         Next::Decided(Decided {
             own: marked(decided.own, marks.known_failure),
@@ -1318,7 +1325,7 @@ mod tests {
             ),
         ];
         for (row, case, asks) in rows {
-            let asked = match case.next(0, &Marks::default()) {
+            let asked = match case.next(0, &Marks::default(), || None) {
                 Next::Read(reading) => vec![(reading.index, reading.text)],
                 Next::Decided(_) => Vec::new(),
             };
@@ -1344,7 +1351,7 @@ mod tests {
                     let Some(sent) = replays.next() else {
                         panic!("the case asks for more readings than the test holds: {asked:?}");
                     };
-                    next = reading.gave(sent);
+                    next = reading.gave(sent, || None);
                 }
                 Next::Decided(decided) => return (asked, decided),
             }
@@ -1428,7 +1435,7 @@ mod tests {
                     let Some(sent) = replays.next() else {
                         panic!("the case asks for more runs than the test holds: {asked:?}");
                     };
-                    next = reading.gave(sent);
+                    next = reading.gave(sent, || None);
                 }
                 Next::Decided(decided) => {
                     let lines = decided

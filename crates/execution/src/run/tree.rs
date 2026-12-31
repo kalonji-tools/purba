@@ -76,6 +76,11 @@ impl Tree {
         tree
     }
 
+    /// Whether the process of each case loads the module.
+    pub const fn reloads(&self) -> bool {
+        self.reloads
+    }
+
     /// Walks again, and forgets what each walk before saw.
     pub fn again(&mut self) {
         self.unloaded = None;

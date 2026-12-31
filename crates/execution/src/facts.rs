@@ -139,6 +139,43 @@ pub struct Raise {
 }
 
 impl Found {
+    /// What the `facts` of a replay say of the expectation at `index`, its own. A
+    /// `with` that swallowed the raise of the reading leaves none to name.
+    pub fn of(facts: Facts, index: usize) -> Self {
+        if facts
+            .form
+            .iter()
+            .any(|(check, _)| check == "assert-in-reading")
+        {
+            return Self::Refused;
+        }
+        let read = facts
+            .expectations
+            .into_iter()
+            .find(|expectation| expectation.index == index);
+        match (read.map(|read| (read.in_order, read.shown)), facts.called) {
+            (Some((Some(true), _)), _) => Self::Holds,
+            (Some((Some(false), Some(Shown::Notes(_)))), _) => Self::Raises(None),
+            (Some((Some(false), Some(Shown::Values { reading, .. }))), _) => {
+                Self::Fails(Some(reading))
+            }
+            (Some((Some(false), _)), _) => Self::Fails(None),
+            (
+                _,
+                Called::Raised {
+                    exception,
+                    notes,
+                    whence,
+                    ..
+                },
+            ) => Self::Raises(Some(Raise {
+                exception,
+                rows: purba_kit::under(&notes, whence),
+            })),
+            _ => Self::Raises(None),
+        }
+    }
+
     /// The verdict of the reading.
     #[must_use]
     pub const fn verdict(&self) -> Verdict {

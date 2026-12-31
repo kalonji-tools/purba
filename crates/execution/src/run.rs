@@ -771,12 +771,8 @@ impl Case<'_> {
     /// of one that stays. The line ends the replays, unless the test suppresses it.
     fn remove_directory(&mut self, zygote: &mut Zygote) -> Option<Line> {
         const LEFT: &str = "temporary-directory-left";
-        let of = match self.reading {
-            Some(_) => directory::Of::Replay,
-            None => directory::Of::Case,
-        };
         let directory = self.directory.take()?;
-        let words = directory::remove(&directory, of).err()?;
+        let words = directory::remove(&directory).err()?;
         if let Some(tree) = &mut zygote.tree {
             tree.passes_by(&directory);
         }
@@ -811,10 +807,21 @@ impl Case<'_> {
     fn next(&mut self, zygote: &mut Zygote) -> Option<Gave> {
         let mut sent = std::mem::replace(&mut self.sent, Sent::nothing(Ok(0)));
         sent.lines.extend(self.remove_directory(zygote));
-        let replayed = self.reading.is_some();
         let next = if let Some(reading) = self.reading.take() {
+            let suppressions = &self.marks.suppressions;
+            for line in &mut sent.lines {
+                line.ends_replays |= line.check.as_deref() == Some("process-left-alive")
+                    && !suppressions
+                        .iter()
+                        .any(|(check, _)| *check == "process-left-alive");
+            }
+            // The next replay loads the module, and the walk after that load would hide
+            // what this one changed.
+            if zygote.tree.as_ref().is_some_and(tree::Tree::reloads) {
+                sent.lines.extend(self.changed_files(zygote));
+            }
             let sent = with_row(sent, &reading.text, reading.reads);
-            reading.gave(sent)
+            reading.gave(sent, || self.changed_files(zygote))
         } else {
             if let Some(Facts {
                 called: Called::Blocked(words),
@@ -855,9 +862,6 @@ impl Case<'_> {
                 None
             }
             Next::Decided(decided) => {
-                if replayed {
-                    zygote.walks_again();
-                }
                 zygote.named = decided.ended;
                 Some(Gave::Ran(Ran {
                     result: decided.own.map(crate::outcome),
