@@ -1,0 +1,80 @@
+READS FROM THE SCREEN ALONE (written before opening shop/)
+
+Name in [ ]: U, W, Y print [ignored-exception]. Expectation: an exception happened and somebody did not act on it.
+ First reading: "somebody ignored an exception" (perhaps my own bare except). Second: "Python ignored it". The tail
+ "and Python ignored it" settles it. V and X print no name in [ ]. X prints the class PytestUnraisableExceptionWarning.
+
+POST
+U  What: RuntimeError, connection to db-1 never closed. When: at line 5 "of the test" (announce("Hello")). Whose: raised in
+   Connection.__del__, shop/post.py:18, so code under test (announce does not close). "project error" also says "my project".
+   Result counts? "1 passed, 1 blocked": the test is blocked, not passed, not failed. I do not know if its assert held.
+   Next: open shop/post.py, close the connection in announce.
+W  Same, but "at line 5" with "(shop/post.py:18)" right before it: line 5 of post.py, or of the test? I had to guess.
+Y  "line 5 gave RuntimeError ... (shop/post.py:18), and Python ignored it in Connection.__del__". Line 5 comes first, no file:
+   line 5 of what? "gave" is vague (raised? caused?). "ignored it in Connection.__del__" can read as "the ignoring took
+   place in __del__", i.e. __del__ has the except.
+V  Raw Python text in the flow under "0/2 test_announces_a_word", then "2 passed", exit 0. Test: by position only. Line of the
+   test: not said. Result counts: yes, passed. Last lines tell of NO problem.
+X  "test_post.py::test_announces_a_word" + PytestUnraisableExceptionWarning + traceback. Line of the test: not said. First path
+   is the runner's own unraisableexception.py:63, and ": None" says nothing. Last line "2 passed, 1 warning", exit 0.
+
+READER
+U  rows raised ValueError "2 rows were never read" (shop/reader.py:14) at line 6 of the test (header(lines)). Whose: rows / header
+   in the code under test; or my test passes too many lines? Next: open shop/reader.py. Row below says "while closing generator".
+W  Same, "at line 6" bare after (shop/reader.py:14): line 6 of reader.py or of the test?
+Y  "line 6 gave ValueError ... ignored it in rows". "in rows" next to "2 rows were never read" reads as data rows. Needs the
+   traceback to know that rows is a generator function.
+V  Raw text under the test's name, "2 passed", exit 0. No line of the test.
+X  Warning with a test id. Only X shows the GeneratorExit at line 11 (yield) first: the generator was stopped half way.
+   "2 passed, 1 warning", exit 0.
+
+ALBUM
+U  Album.add.<locals>.forget raised KeyError 'cat.png' (shop/album.py:21) at line 6 of the test. Two pictures have the same name.
+   Whose: Album, forget deletes the same name twice. Next: forget must bear a missing name / album must not key by name.
+   Cause "weakref callback" is only in the rows below.
+W  Same, "at line 6" bare.
+Y  "line 6 gave KeyError: 'cat.png' ..., and Python ignored it in Album.add.<locals>.forget". Same facts, function last.
+V  Raw text, "2 passed", exit 0.
+X  Warning, with ~~~^^^ marks under self.sizes[name]. "2 passed, 1 warning", exit 0.
+
+JOURNAL
+U, W (identical line)  "... passed", then a second row for the same test: "Journal.save raised LookupError ... as its process ended".
+   When: after the test, at process exit. "its" = the test's process (or Journal.save's?). Whose: the code under test (atexit).
+   Result counts: yes, "2 passed; 1 project error". Next: open shop/journal.py, why does save run at exit.
+Y  "the end of its process gave LookupError ... ignored it in Journal.save". Clumsy: an end of a process does not give an error.
+V  Text AFTER the summary box, "2 passed", exit 0. No test named. I cannot tell which test did it.
+X  Text AFTER "2 passed in 0.02s"; no warning count at all, exit 0. No test named.
+
+REPORT
+U  "OSError: [Errno 28] No space left on device came at line 5 of the test, while finalizing file <... name='/dev/full' ...>".
+   What: Python could not write out a file as it closed it. When: line 5. Whose: does not name a function; the file name points
+   to write_report("/dev/full"). Next: write_report should close its file (with). Clear that no code of mine "raised" it.
+W  "test_writes_the_report raised OSError ... (test_report.py:5) at line 5". Says that MY TEST raised it: I expect a failed test.
+   Line 5 given twice. File name only in the rows below.
+Y  "line 5 gave OSError ... (test_report.py:5), and Python ignored it in test_writes_the_report". Line 5 twice, test name twice.
+   Says nothing about a file.
+V  Raw text, then "1 passed . 1 warning" for 2 items: one test lost its "passed"? "--warnings to expand". Exit 0.
+X  Warning; OSError shown twice ("During handling of the above exception"). "2 passed, 1 warning", exit 0.
+
+NO PROBLEM TOLD: the second test of every file, all letters: "passed" (U, W, Y by name; V, X in the count only).
+
+AFTER READING shop/
+POST    Right in all: Connection.__del__ at post.py:18. Silent in all: the function that forgot close() is announce (post.py:23);
+        U/W/Y give the call by line of the test, V and X do not. W/Y "line 5" with no file: post.py:5 is `def __init__`, a dead end.
+READER  Right: rows, reader.py:14. Silent: header (reader.py:18) stops after one row. W/Y "line 6" could be reader.py:6 `def rows(...)`,
+        which exists and looks plausible: wrong way for a minute.
+ALBUM   Right: forget, album.py:21. W/Y "line 6" could be album.py:6 `class Picture:`: a dead end. All silent on "two pictures, one key".
+JOURNAL Right: Journal.save, at process end. V/X silent on the test. All silent on journal.py:11 atexit.register (row says "atexit callback").
+REPORT  U right: a file was finalized, name of file given. Silent on report.py:5 open() in all letters.
+        W wrong: the test function raised nothing. Y half wrong: "ignored it in test_writes_the_report" sends me to the test file.
+
+CHANGES TRIED
+post: close() in announce. reader: header takes lines[0]. album: pop(name, None). journal: save returns with no path.
+mine: PRICES.get(x, 0). All: problem gone, exit 0 (U V W X Y; mine in V W Y).
+report: `with open(...)` in write_report: the ignored exception is gone and the real OSError now fails the test (all five).
+report, wrong way (what "test_writes_the_report raised OSError" made me want): try/except OSError in the test, in W and Y: no change,
+the same project error, now at line 6.
+
+MINE (qsort callback, ctypes) from the screen
+U "by_price raised KeyError: 7 (shop/shelf.py:10) at line 6 of the test": clear. W "at line 6": shelf.py:6 is PRICES = {...}, so
+the wrong reading looks right. Y "ignored it in by_price". V raw text, "1 passed", exit 0. X marks the second lookup, "1 passed, 1 warning".

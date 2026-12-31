@@ -68,7 +68,7 @@ Three raters, each in a fresh context, score each form on two criteria. pytest 9
 
 ## After the rating
 
-`names-raiser-or-step` is not rated. It mends the first two findings on `names-the-raiser`.
+`names-raiser-or-step` mends the first two findings on `names-the-raiser`. [A second rating](round2/README.md) scored it.
 `mended/` holds its screens on CPython 3.14.4 and 3.12.14.
 
 - `at line 5 of the test` names the file of the second line number.

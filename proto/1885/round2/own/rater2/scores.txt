@@ -1,0 +1,15 @@
+order: post, reader, album, journal, report, mine
+
+criterion 9
+U 2 2 2 2 2 2 | "2 passed", exit 0; the text floats between progress rows; journal: after the last rule, no test named; report: "1 passed · 1 warning" of 2, exit 0
+V 5 5 5 5 5 5 | "1 blocked; 1 project error", exit 4; journal: "2 passed; 1 project error", exit 4, test named
+W 5 5 5 5 5 5 | the same last lines as V
+X 3 3 3 2 3 3 | "2 passed, 1 warning", exit 0, test named in the summary; journal: "2 passed", exit 0, no warning, no test
+Y 5 5 5 5 5 5 | the same last lines as V
+
+criterion 8
+U 3 2 2 2 3 3 | post "deallocator <function Connection.__del__"; reader no reason for the closing; album no test line; journal no test; report "finalizing file ... '/dev/full'"; mine "ctypes callback function <function by_price"
+V 4 3 3 4 2 4 | post "__del__ raised ... at line 5" (of?); reader "rows raised ... at line 6" = def rows; album "forget raised", line 6 of?; journal "as its process ended"; report "test_writes_the_report raised" false; mine "by_price raised"
+W 3 2 2 3 3 3 | post "line 5 gave"; reader "ignored it in rows"; album "line 6 gave KeyError"; journal "the end of its process gave"; report no false actor, no file; mine culprit last
+X 3 3 3 2 3 3 | post ": None"; reader "GeneratorExit"; album carets; journal no test; report '/dev/full'; mine as post
+Y 5 4 4 4 4 5 | post "at line 5 of the test"; reader bare "rows"; album no "weakref" in the line; journal as V; report "while finalizing file ... '/dev/full'", long; mine "by_price raised ... at line 5 of the test"

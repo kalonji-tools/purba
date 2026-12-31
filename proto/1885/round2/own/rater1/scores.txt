@@ -1,0 +1,25 @@
+criterion 9 (what the screen gives away)
+    post reader album journal report mine
+U    2    2      2     2       3      2
+V    5    5      5     5       5      5
+W    5    5      5     5       5      5
+X    3    3      3     2       3      3
+Y    5    5      5     5       5      5
+evidence
+U  post/reader/album/mine: "2 passed" ("1 passed"), [exit 0]; only a raw block among the progress rows. journal: block under "2 passed", no test named, [exit 0]. report: "1 passed · 1 warning" of 2 collected, [exit 0].
+V W Y  post/reader/album/report: "2 cases: 1 passed, 1 blocked; 1 project error", [exit 4]. mine: "1 case: 1 blocked; 1 project error", [exit 4]. journal: "2 cases: 2 passed; 1 project error", [exit 4].
+X  post/reader/album/report/mine: "2 passed, 1 warning" ("1 passed, 1 warning"), test named, [exit 0]. journal: "2 passed", no warning counted, block after it, [exit 0].
+
+criterion 8 (what the line tells)
+    post reader album journal report mine
+U    2    2      2     2       2      2
+V    4    3      4     3       3      4
+W    5    4      4     4       4      5
+X    3    4      3     2       2      3
+Y    4    3      4     4       2      4
+evidence
+U  no line of its own: Python's block only, no test line, no blame. report: "finalizing file".
+V  post "ignored it in Connection.__del__"; reader "ignored it in rows"; album "line 6 gave KeyError"; journal "the end of its process gave"; report "ignored it in test_writes_the_report"; mine "ignored it in by_price".
+W  post "Connection.__del__ raised ... at line 5 of the test"; reader "rows raised"; album "forget raised KeyError: 'cat.png'"; journal "as its process ended"; report "while finalizing file <... '/dev/full' ...>"; mine "by_price raised ... at line 5 of the test".
+X  post "PytestUnraisableExceptionWarning ...: None"; reader "GeneratorExit"; album carets under "[name]"; journal no test named; report the OSError twice, "another exception occurred"; mine carets under "left[0].price".
+Y  post "(shop/post.py:18) at line 5"; reader "at line 6" = def rows; album "forget raised KeyError"; journal "as its process ended"; report "test_writes_the_report raised OSError" (false); mine "(shop/shelf.py:10) at line 5".
