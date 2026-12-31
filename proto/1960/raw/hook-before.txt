@@ -1,0 +1,4 @@
+A hook that `os.register_at_fork(before=…)` registers, and that hangs.
+
+$ timeout -s KILL 20 purba --timeout 1s test_before.py
+[exit 137]
