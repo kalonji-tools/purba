@@ -76,12 +76,14 @@ No test of the six suites comes near the limit.
 - `one clock covers the input and the body of a test, and a replay and a reading have others` gives each process its clock.
 - `a load in the process of a test has the time limit of the run, and the test then a new one` gives such a load and its test two limits.
 
+It also runs `each wrong key and value of the two files is a project error, in one run` in `tests/passed_output.bats`, which sets a limit in the user's file.
+
 `mise run test:rust` runs `a_run_whose_time_limit_nobody_sets_has_60_seconds` in `crates/command/src/lib.rs`.
 It also runs `crates/config/tests/seconds.rs`, which reads the values, and `crates/selection/tests/timeout.rs`, which reads the comment.
 
 No command checks the limit of an import in a holder, or of a call of a `Shared` stock, because no build lands them yet.
 [Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds both.
-No command checks the refusal in the user's file or in the system's file, because purba reads neither file yet.
+No command checks the refusal in the system's file, because that file belongs to the machine.
 
 [How long may a test run, who sets the limit, and what does purba print and undo when it stops a test?](https://github.com/kalonji-tools/purba/issues/1822) decided this record.
 

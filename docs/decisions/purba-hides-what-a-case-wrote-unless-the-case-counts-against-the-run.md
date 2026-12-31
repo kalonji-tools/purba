@@ -43,7 +43,6 @@ That is a judgement.
 
 **purba hides what a case wrote, unless the case counts against the run, CPython itself wrote in it, or `passed-output` is on.**
 On each file of the first rating, the raters scored both forms that hide the text of a pass above the form of `main`.
-No build lands on today's execution.
 
 - **purba shows what a case wrote when the case counts against the run. Such a case failed, raised, timed out or was interrupted, or it met a project error, also under a pass. A pass and a known failure show nothing.** An [internal error](../../CONTEXT.md#internal-error) counts against the run too. A skipped case hides what it wrote, as a pass does.
 - **A pass in which CPython itself wrote a warning or an exception that it ignores shows its whole text.**
@@ -51,7 +50,7 @@ No build lands on today's execution.
 - **One [dial](../../CONTEXT.md#dial), `passed-output`, off by default, also shows the text of a case that purba would hide.** The name uses the word that purba prints for a pass.
 - **A test that hangs shows its text when it ends, by an interrupt or by the time limit. A SIGKILL to purba loses it.** One rule then holds for each count of cases at once. [purba stops a test that runs past a time limit](purba-stops-a-test-that-runs-past-a-time-limit.md#decision-outcome) holds the limit.
 - **At a second interrupt, purba applies the same rules to the text of each case that started, and then dies.** [An interrupted run prints its count, and dies by the signal](an-interrupted-run-prints-its-count-and-dies-by-the-signal.md#decision-outcome) says which lines it prints.
-- **purba holds stdout and stderr together, in their order, and prints both on stdout.** Into a pipe, `main` changes that order.
+- **purba holds stdout and stderr together, in their order, and prints both on stdout.** Without that, a pipe changes the order.
 - **What purba reads again, in a [replay](../../CONTEXT.md#replay) or in an expectation that it reads alone, prints nothing.** The case already wrote that text once.
 - **The text of a panic of purba in a case goes with the text of that case.** So it moves from stderr to stdout.
 
@@ -69,7 +68,7 @@ So each [configuration level](../../CONTEXT.md#configuration-level) but code may
 
 [What a case wrote prints under its line, below `wrote:` and after six spaces](what-a-case-wrote-prints-under-its-line-below-wrote.md#decision-outcome) says how the text prints.
 [A test's stdout and stderr are never a terminal, and its stdin is empty, until it calls the debugger](a-tests-stdout-and-stderr-are-never-a-terminal-and-its-stdin-is-empty.md#decision-outcome) says what a test reads.
-It also names an exception: once a case calls the debugger, its text shows in the terminal, under a pass too.
+It also names two exceptions. Once a case calls the debugger, its text shows in the terminal, under a pass too. Under a `pdb` that started before purba, purba holds no text.
 
 **Downside:**
 
@@ -78,18 +77,35 @@ It also names an exception: once a case calls the debugger, its text shows in th
 - **At a second interrupt, purba can take up to 1 s to exit.** It writes the text first, and a write can block. [An interrupted run prints its count, and dies by the signal](an-interrupted-run-prints-its-count-and-dies-by-the-signal.md#decision-outcome) sets that limit.
 - **A pass hides a warning that the test itself logs.**
 - **`passed-output` does not show what a module prints as its load passes.** It shows only the text of a case.
-- **A child of the test that runs `echo … > /dev/stdout` empties the file that holds the text.** In the prototype, a file held it.
-- **In the prototype, each case and each module took more time than on `main`.** The findings say that one import of `pdb` takes most of the time that a module adds. It lets `pdb.set_trace()` reach purba. That share is an estimate. The times in the table are no bound.
-- **`--passed-output` is a fourth flag, beside `--random-seed`, `--timeout` and `--cases-at-once`.** [A tester reads a line for each case](a-tester-runs-purba-on-one-module-and-reads-one-line-for-each-test.md#decision-outcome) names each.
+- **A child of the test that runs `echo … > /dev/stdout` empties the file that holds the text.** That loses the text before it.
+- **A thread of the load can write while a case runs, and that text goes with the text of the case.** So does the text of a process that an earlier case left. The cases of a module write to one file.
+- **A module takes more time than at `041fe17c`, and so does a case that writes much.** purba reads none of a text that it hides. So a hidden text of 1 KB costs nothing that a run could measure. Two sets of 14 rounds on a machine with other load gave these medians on CPython 3.14.4 ([`cost.txt`](../evidence/purba-hides-what-a-case-wrote-unless-the-case-counts-against-the-run/held-text-cost/cost.txt)):
+
+  | what purba runs | how much more time one takes than at `041fe17c`, in each set |
+  |---|---|
+  | a case that writes nothing | -0.6 ms, -0.5 ms |
+  | a case that passes and writes 1 KB | -0.7 ms, -0.6 ms |
+  | a module of one test | 1.2 ms, 0.8 ms |
+  | a case that passes and writes 100 MB | 45 ms, 35 ms |
+  | a case that fails and writes 100 MB | 338 ms, 277 ms |
+
+- **`--passed-output` is one flag more.** [A tester reads a line for each case](a-tester-runs-purba-on-one-module-and-reads-one-line-for-each-test.md#decision-outcome) names each flag.
 - **The first rating put each screen through a pipe, where `main` changes the order of stdout and stderr.** Each rater counted that against `main` ([`README.md` L43 at `2c277edc`](../evidence/purba-hides-what-a-case-wrote-unless-the-case-counts-against-the-run/first-output-rating/README.md)).
-- **No rating scored the line that purba prints for a wrong value of `passed-output`.** The build writes it in the form of the lines of [purba runs one case of a module at a time, unless a flag, a variable or the project raises `cases-at-once`](purba-runs-one-case-of-a-module-at-a-time-unless-a-flag-a-variable-or-the-project-raises-cases-at-once.md#decision-outcome).
-- **No probe ran on macOS, under a time limit, with several cases at once, or with a full temporary folder.**
+- **No rating scored the line that purba prints for a wrong value of `passed-output`.** purba writes it in the form of the lines of [purba runs one case of a module at a time, unless a flag, a variable or the project raises `cases-at-once`](purba-runs-one-case-of-a-module-at-a-time-unless-a-flag-a-variable-or-the-project-raises-cases-at-once.md#decision-outcome).
+- **No probe ran on macOS, with several cases at once, or with a full temporary folder.**
 
 ## Confirmation
 
-No command checks it yet.
+In `tests/held_output.bats`, `mise run test:wheel` checks which text of a case and of a load shows, where it stands, and that a hidden text prints nothing.
+It checks there what a first and a second interrupt print, and that what purba reads again prints nothing.
+In `tests/timeout.bats`, it checks the text of a case, of a load and of an end that ran past the time limit.
+In `tests/passed_output.bats`, it checks each level of `passed-output` but the system's, their order, and the line of each wrong value.
+
+In `crates/config/tests/machine_file.rs`, `mise run test:rust` checks where purba looks for the user's file and the system's file, and how it reads one.
+In `crates/execution/src/process/held.rs`, it checks that a text ends where the file ended as purba took it.
+No command checks a run with a `/etc/purba/purba.toml`, because that file belongs to the machine.
+
 [Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) puts the text in the module `run` of execution, and lets reporting say whether it prints.
-[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds what this record decides.
 
 [Does purba hide what a passing test writes?](https://github.com/kalonji-tools/purba/issues/1810) decided this record.
 [Do the candidates for what a test writes and reads hold?](https://github.com/kalonji-tools/purba/issues/1878) measured what purba hides, and what that costs.
@@ -102,4 +118,5 @@ No command checks it yet.
 - **[passes-that-write](../evidence/purba-hides-what-a-case-wrote-unless-the-case-counts-against-the-run/passes-that-write/).** A count of what each case of six suites wrote, from the same branch. A plugin of pytest counted it, and each `.json` is its output for one suite.
 - **[first-output-rating](../evidence/purba-hides-what-a-case-wrote-unless-the-case-counts-against-the-run/first-output-rating/).** The means of the blind rating of [How do raters who know nothing of the design score the screen of a run that hides what a passing test wrote, and the name of the dial that shows it?](https://github.com/kalonji-tools/purba/issues/1881), from the branch `proto/1881-output-rating`. `README.md` says how three raters of one model scored five screens and four names, and names the limits.
 - **[second-output-rating](../evidence/purba-hides-what-a-case-wrote-unless-the-case-counts-against-the-run/second-output-rating/).** The means of the blind rating of [How do raters who know nothing of the design score a heading over the text of a failing test, and the name `passed-output` for the dial that shows the text of a pass?](https://github.com/kalonji-tools/purba/issues/1883), from the folder `proto/1881-second` of the same branch. `README.md` says how three new raters of one model scored four screens and three names, and names the limits.
+- **[held-text-cost](../evidence/purba-hides-what-a-case-wrote-unless-the-case-counts-against-the-run/held-text-cost/).** Two sets of runs of `cost.py`, on Linux with CPython 3.14.4. Each of the 14 rounds of a set ran two wheels on the same project. `cost.txt` calls the wheel of `041fe17c` `main`, and that of `71a9cd3e` `head`. `cost.txt` gives the median time of each, and the median of what `head` adds in a round. No file here holds the number of rounds.
 - **[runner-output-research](../evidence/purba-hides-what-a-case-wrote-unless-the-case-counts-against-the-run/runner-output-research/).** The agent's answer on [What do test runners show of what a test wrote, and does the test see a terminal?](https://github.com/kalonji-tools/purba/issues/1875), as it read on 2026-12-28. It ran some runners, and read the source or the documentation of the others.

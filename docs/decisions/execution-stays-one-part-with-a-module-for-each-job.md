@@ -56,10 +56,10 @@ Each job sits in one module, so a change to a job starts there.
 
 | module | what it holds on `main` | what is decided, and not built |
 |---|---|---|
-| `run` | the loop over the modules and their tests, the walk of the tree | cases side by side, the order of their lines, the turn of the debugger, the text of each case, when a `Shared` stock starts and stops |
-| `process` | each fork, pid, signal and wait, and the guard with its clock | the holder, the streams of a test |
+| `run` | the loop over the modules and their tests, the walk of the tree, the text of each case and of each load | cases side by side, the order of their lines, the turn of the debugger, when a `Shared` stock starts and stops |
+| `process` | each fork, pid, signal and wait, the guard with its clock, and the streams of a test | the holder, a file for the text of each case that runs beside another |
 | `worker` | the seeds, the load, the inputs, the temporary directory, the call, the fingerprints around a reading, the undo, the reader and the replay | the task of an async case |
-| `watch` | the paths, the threads, the children, the file descriptors, the mappings, the warnings, their filters and the hooks | the tasks |
+| `watch` | the paths, the threads, the children, the file descriptors, the mappings, the warnings, their filters, the exceptions that CPython ignores and the hooks | the tasks |
 | `outcome` | the next reading, the extra runs of `not-repeatable`, the order that decides, the suppressions, the known failure, `timed out` | |
 | `frame` | each message between two processes | |
 
@@ -90,7 +90,7 @@ These records hold the rest of the shape:
 
 - **Execution stays the largest part.** It held about a third of the crates' source.
 - **The commits that support this decision are older than the new shape, so they can stop supporting it.** [A line beside an outcome travels whole](a-line-beside-an-outcome-travels-whole.md#decision-outcome) lets a new line change fewer files. [Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) asks again, once two builds land, whether the decision of an outcome leaves execution.
-- **Execution hands on the text of each pass, also when the run never prints it.** What that costs is unmeasured.
+- **Execution hands on the text of each pass, also when the run never prints it.** It hands on the file, and reads none of the text. [purba hides what a case wrote, unless the case counts against the run, CPython itself wrote in it, or `passed-output` is on](purba-hides-what-a-case-wrote-unless-the-case-counts-against-the-run.md#decision-outcome) holds what a run then costs.
 - **A gate keeps only the forks, the signals to another process and the waits in their module.** The reviewer keeps each other job in its module.
 - **A test of the whole run reaches a moment in the middle of a run less easily than a test that takes each step.**
 - **The raters are weak evidence.** They are three agents of one model. Each one recognised purba, and had notes about it in its context. Small programs stood in for execution.

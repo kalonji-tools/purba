@@ -1,0 +1,3 @@
+[] 5342 objects; first 0.7 ms, median 0.5 ms
+['asyncio', 'email.message', 'http.client', 'unittest.mock', 'xml.dom', 'sqlite3', 'multiprocessing', 'decimal'] 21184 objects; first 5.2 ms, median 3.5 ms
+['pytest'] 28833 objects; first 8.8 ms, median 6.3 ms

@@ -94,12 +94,13 @@ The guard works in this way:
 - **The case's temporary directory stays after the guard's SIGTERM too.** purba's own process removes it, as [purba checks a stock's undo, gives each case a temporary directory of its own, and watches the tree](purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md#decision-outcome) says. A dead purba removes nothing.
 - **Without its guard, a run whose purba dies by SIGKILL leaves its processes alive.** The operating system can refuse the guard, and something can kill it. No line says that the run has no guard. No run looked at what stays alive when purba dies after its guard. So it is a judgement that the processes then stay alive.
 - **The guard can signal a process that is not of the run.** Between the end of a process and the guard's next look at its pid, the operating system can give that pid to another process. That is a judgement.
+- **A shell that reads purba's output goes on before the undo ends.** The processes of the run write to a file of purba's, so none of them holds purba's stdout. The guard still ends them, and the undo still runs.
 
 ## Confirmation
 
 `mise run test:wheel` runs `tests/guard.bats`, which ends purba by SIGKILL.
 It does so while a test, a load or a replay runs, and while a process reads one expectation alone.
-It checks that the run ends, that purba's output ends with it, and that the undo of each stock runs.
+It checks that the run ends, and that the undo of each stock runs.
 It checks that a test that blocks SIGTERM ends 10 s later, and that its stock stays changed.
 It checks that those 10 s stand still during a Ctrl-Z.
 

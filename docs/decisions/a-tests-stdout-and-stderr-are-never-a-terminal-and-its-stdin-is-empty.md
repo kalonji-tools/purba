@@ -34,11 +34,11 @@ That is a judgement.
 
 **A test's stdout and stderr are never a terminal, and its stdin is empty, until it calls the debugger.**
 In the prototype, fewer tests than on `main` had an outcome that depended on where purba ran.
-No build lands on today's execution.
 
 - **A test's stdout and stderr are never a terminal, wherever purba runs.** So a case and its replay read the same.
 - **A test's stdin is always empty.** So no test waits for a tester who does not know of it.
 - **`breakpoint()` and `pdb.set_trace()` give the case its terminal back, until the case ends. Neither a replay nor a process that reads an expectation alone stops there.** Before the prompt, purba shows in the terminal what the case wrote so far, so the order holds. Without a terminal, purba has none to give back. [One case at a time has the debugger, and a line names the case at each stop](one-case-at-a-time-has-the-debugger-and-a-line-names-the-case-at-each-stop.md#decision-outcome) says whose turn it is, and which line comes first.
+- **Under a debugger built on `bdb` that started before purba, each case keeps purba's own streams.** `python -m pdb` starts purba so, and its prompt reads them. purba then holds no text, and what a case writes prints as the case runs. A debugger of an editor has a connection of its own, so the rules above hold under it. No probe ran one.
 
 [purba hides what a case wrote, unless the case counts against the run, CPython itself wrote in it, or `passed-output` is on](purba-hides-what-a-case-wrote-unless-the-case-counts-against-the-run.md#decision-outcome) says what purba shows of the text.
 As an exception to it, the text of a case that calls the debugger shows in the terminal, under a pass too.
@@ -46,17 +46,32 @@ As an exception to it, the text of a case that calls the debugger shows in the t
 
 **Downside:**
 
-- **`input()` raises `EOFError`.** On `main`, it waits for the tester.
+- **`input()` raises `EOFError`.** It never waits for the tester.
 - **A test can still tell where purba runs.** It can open `/dev/tty`, and read `COLUMNS` and `TERM`.
 - **What a case writes after `breakpoint()` goes to the terminal, and purba holds none of it.** Where the stdout of purba is a file, the file holds neither that text nor what the case wrote before the call.
-- **On CPython 3.13.13, `breakpoint()` stops inside `importlib` and not in the test, in the prototype.** [A debugger stops only in the tester's code, and in the process of the case](a-debugger-stops-only-in-the-testers-code-and-in-the-process-of-the-case.md#decision-outcome) ended that fault on `main`.
+- **A command that a pipe sends to `pdb` does not reach it.** Where purba's own stdin is no terminal, `pdb` reads an empty stdin, and the call of the debugger raises. The text of the case shows what `pdb` said.
+- **Python's stdout in a test writes each line as it comes.** Otherwise purba loses the order of stdout and stderr. What that costs a test that prints many lines is unmeasured.
+- **A module that points its stdout at a file, and stops in its load, does not keep that file as its stdout.** Its tests then write where each other test writes.
+- **From CPython 3.14, a second `pdb.set_trace()` can show no prompt.** It shows none where the test put its own stdout back after the first. CPython starts its last debugger again there, and tells nobody. A second `breakpoint()` shows its prompt.
+- **Under such a debugger, a test that reads its terminal can get the project error `not-repeatable`.** The case has the terminal of purba, and a process that reads an expectation again writes to `/dev/null`.
+- **Each audit event of a test costs more.** purba sees a debugger start by an audit hook, and each `id()` gives an event. So a test that makes many deep copies takes longer. [At its time limit, purba asks a case to stop, and kills it 10 s later](at-its-time-limit-purba-asks-a-case-to-stop-and-kills-it-10-s-later.md#decision-outcome) needs that hook too, so one hook does both jobs. Two sets of 20 rounds gave these medians ([`cost.txt`](../evidence/a-tests-stdout-and-stderr-are-never-a-terminal-and-its-stdin-is-empty/audit-hook-cost/cost.txt)):
+
+  | a deep copy of 20,000 small dictionaries | in each set |
+  |---|---|
+  | at `041fe17c`, with no hook | 42.3 ms, 41.8 ms |
+  | at `912c09ac`, with a hook for the time limit alone | 69.7 ms, 71.0 ms |
+  | at `d77bede5`, with one hook for both jobs | 63.1 ms, 64.1 ms |
+
 - **No probe ran on macOS.**
 
 ## Confirmation
 
-No command checks it yet.
+In `tests/held_output.bats`, `mise run test:wheel` checks that a test and a load read an empty stdin and write to no terminal. It runs purba in a terminal and out of one.
+
+In `tests/debugger.bats`, it checks that a case or a load that calls the debugger gets the terminal, and the next case does not.
+It checks there that `pdb.set_trace()` stops in neither a replay nor a process that reads an expectation alone.
+It also starts `pdb` before purba. There it checks that a case stops at a breakpoint, and that purba holds no text.
 [Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) puts the streams of a test in the module `process` of execution.
-[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds them.
 
 [Does purba hide what a passing test writes?](https://github.com/kalonji-tools/purba/issues/1810) decided this record.
 [What shape, design and architecture does execution take, once the open questions of this map are decided?](https://github.com/kalonji-tools/purba/issues/1785) decided that `pdb.set_trace()` does not stop in a process that reads an expectation alone.
@@ -64,6 +79,7 @@ No command checks it yet.
 
 ## Evidence
 
+- **[audit-hook-cost](../evidence/a-tests-stdout-and-stderr-are-never-a-terminal-and-its-stdin-is-empty/audit-hook-cost/).** Two sets of runs of `cost.py`, on Linux with CPython 3.14.4, on a machine with other load. Each round of a set ran the wheels of three commits. `cost.txt` gives the median and the least time of each.
 - **[output-answers](../evidence/a-tests-stdout-and-stderr-are-never-a-terminal-and-its-stdin-is-empty/output-answers/).** The agent's table of the answers on [Does purba hide what a passing test writes?](https://github.com/kalonji-tools/purba/issues/1810), as it read on 2026-12-28. Its rows D9 to D11 hold the decision of this record.
 - **[output-decision](../evidence/a-tests-stdout-and-stderr-are-never-a-terminal-and-its-stdin-is-empty/output-decision/).** The agent's spec on [Does purba hide what a passing test writes?](https://github.com/kalonji-tools/purba/issues/1810), as it read on 2026-12-28. It reads `main` at `533e3822`. A mark at its end says that post pass 1 found breaches in it.
 - **[held-output-prototype](../evidence/a-tests-stdout-and-stderr-are-never-a-terminal-and-its-stdin-is-empty/held-output-prototype/).** The agent's findings on [Do the candidates for what a test writes and reads hold?](https://github.com/kalonji-tools/purba/issues/1878), as they read on 2026-12-28. `README.md` of the branch `proto/1878-held-output` says how each file was made. Each other file here is one that it names `raw/…` or `raw/<python>/…`. Each comes from CPython 3.12.15, but for two rows of `columns.txt`, from 3.13 and 3.14. The findings say that 3.12.15, 3.13.13 and 3.14.4 differ only in tracebacks, in the text of `pdb`, and in the fault on 3.13.13.

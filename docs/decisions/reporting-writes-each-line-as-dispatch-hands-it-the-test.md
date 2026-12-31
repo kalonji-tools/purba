@@ -27,7 +27,7 @@ A crash inside a test then left the tester no line, though the tests before it r
 
 **Reporting writes each line as execution hands it the test.**
 
-- **Execution calls command's function once for each module that stops before its tests, and once for every other test and every other thread's error.** It also calls it once for the tests left after the end of a module's process. Command names no type of an outcome. The parts diagram draws each call. The function returns `ControlFlow`, and no test runs after a `Break`.
+- **Execution calls command's function once for each module that stops before its tests, and once for every other test and every other thread's error.** It also calls it once for the tests left after the end of a module's process. It calls it once more for each text that a case, a load that passed or the end of a module's process wrote. Command names no type of an outcome. The parts diagram draws each call. The function returns `ControlFlow`, and no test runs after a `Break`.
 
   ```mermaid
   sequenceDiagram
@@ -36,22 +36,25 @@ A crash inside a test then left the tester no line, though the tests before it r
     participant function as command's function
     alt a zygote forks a process for each test
       execution->>function: the error of each thread the load took
+      execution->>function: what the load wrote
       loop each test
         worker->>execution: its outcome or error
         execution->>function: that outcome or error
         execution->>function: the error of each thread the test took
+        execution->>function: what the test wrote
       end
+      execution->>function: what the module's process wrote as it ended
     else the module stops before its tests
-      execution->>function: the module, its error, the error of each thread the load took, and its tests
+      execution->>function: the module, its error, the error of each thread the load took, what the load wrote, and its tests
       Note over execution: it runs none of the tests
     end
   ```
 
-- **Reporting's `stopped` writes the lines of a module that stopped before its tests.** It writes the module's error once, then each thread's error, then each test as blocked. Command calls it for each module that execution hands as stopped, and for a module whose suppression has a fault or whose rewrite panicked.
+- **Reporting's `stopped` writes the lines of a module that stopped before its tests.** It writes the module's error once, then each thread's error, then what the load wrote, then each test as blocked. Command calls it for each module that execution hands as stopped, and for a module whose suppression has a fault or whose rewrite panicked.
 
 - **Parsing and selection keep returning what they find, and command hands it on at once.**
 - **A line from the parse, selection or the rewrite never reaches execution.** [Command hands reporting each line from before execution takes the module](command-hands-reporting-each-line-from-before-dispatch-takes-the-module.md#decision-outcome) says which lines.
-- **Reporting writes and flushes each line as it takes it, and keeps only two tallies and the names for a rerun until the count.** The second tally counts each error that blocks no test, and that has such a name. A name is the id of a case or a blocked test, or the path of a test file with an error of its own.
+- **Reporting writes and flushes each line as it takes it.** Until the count, it keeps only two tallies, the names for a rerun, and what decides whether a text shows. The second tally counts each error that blocks no test, and that has such a name. A name is the id of a case or a blocked test, or the path of a test file with an error of its own. The value of `passed-output`, and whether the last case counts against the run, decide whether a text shows. [purba hides what a case wrote, unless the case counts against the run, CPython itself wrote in it, or `passed-output` is on](purba-hides-what-a-case-wrote-unless-the-case-counts-against-the-run.md#decision-outcome) holds that rule.
 - **A refused write stops the run at once, and purba exits 3, or 125 when the run met an internal error.** [The record of the kinds](a-failures-kind-is-what-the-part-that-first-sees-it-observes.md#decision-outcome) names a refused write an invocation error, and [an error stops only the work that depends on it](an-error-stops-only-the-work-that-depends-on-it.md#decision-outcome) stops the run for one. Where cases run side by side, [purba interrupts each case that still runs at a refused write](purba-interrupts-each-case-that-still-runs-at-a-refused-write.md#decision-outcome). So the run stops as soon as each case stops.
 
 **Downside:**

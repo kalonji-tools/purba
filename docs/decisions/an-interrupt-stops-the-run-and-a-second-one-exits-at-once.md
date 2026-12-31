@@ -89,7 +89,7 @@ The guard of [when purba dies by SIGKILL, a guard process ends the run](when-pur
 
 - **A second interrupt leaves built what the skipped cleanup would tear down.**
 - **A purba that starts in the background does not give the terminal back its settings, even if it comes to the foreground later.** The settings that it finds as it starts can be those of the shell's own prompt.
-- **purba puts back no setting of a terminal that is not both its stdin and its stdout.** The prompt of `pdb` changes none there. A test that turns the echo off itself can leave it off.
+- **Where purba's stdout is no terminal, purba puts back the settings only after a debugger got the terminal.** Another program, such as `less`, can own the settings there. So a test that turns the echo off itself can leave it off. After a debugger in `purba | less`, purba can put back the settings of `less`, and the echo then stays off.
 - **purba also puts back settings that another program changed just before purba started.** The echo is then off after a second interrupt, if that program turned it off.
 - **When a program calls `_main` twice, a second interrupt gives the terminal the settings that the first run found.** A setting that the program changed between the runs is then lost.
 - **A Ctrl-C during a test that installed its own signal handler, in Python or below it, does not stop that test.** The test's signal handler takes it, as the test asked. A test that registers `faulthandler` for SIGINT can then pass. The run stops when the test returns.
@@ -192,6 +192,8 @@ It checks that a raise of the test's own signal handler reaches the test while p
 It checks that a raise of that signal handler as a `warns` ends reaches the test after the cleanup of the `warns`.
 It checks that a raise of a module's own signal handler as purba compares the filters ends the load.
 
+`mise run test:wheel` also checks that purba imports nothing while a test runs. CPython can lose an interrupt that lands in an import.
+
 `mise run test:wheel` also checks that a raise of a signal handler reaches the test where purba runs the tester's code.
 It checks this for a signal handler that is an object, a method or a `partial`.
 It checks this for a function that deletes what Python handed it.
@@ -207,6 +209,7 @@ It checks that a value whose `__iter__` raises is no iterator.
 It checks that a `with` item whose class raises as purba looks up its entry runs as Python runs it.
 
 `mise run test:wheel` also checks that a second interrupt at the prompt of `pdb` puts the settings of the terminal back.
+It checks that for a stdout that is a terminal, and for one that is not.
 It checks that a first interrupt keeps the settings that a test gave the terminal.
 It checks that a second interrupt ends a purba that moved to the background, and changes no setting of the terminal.
 It checks that a purba that started in the background changes no setting at a second interrupt.

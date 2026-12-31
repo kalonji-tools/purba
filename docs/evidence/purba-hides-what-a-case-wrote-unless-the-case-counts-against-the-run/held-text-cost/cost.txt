@@ -1,0 +1,32 @@
+set 1, load 3.87
+30 silent cases:
+  main     median   437.8 ms, least   417.0 ms, adds         0 us each
+  head     median   412.5 ms, least   402.0 ms, adds      -606 us each
+30 cases of 1 KB:
+  main     median   566.1 ms, least   527.3 ms, adds         0 us each
+  head     median   553.9 ms, least   509.5 ms, adds      -726 us each
+20 modules:
+  main     median   621.2 ms, least   477.4 ms, adds         0 us each
+  head     median   540.4 ms, least   490.7 ms, adds      1227 us each
+a pass of 100 MB:
+  main     median   104.4 ms, least    96.4 ms, adds         0 us each
+  head     median   154.2 ms, least   130.9 ms, adds     44990 us each
+a failure of 100 MB:
+  main     median   111.3 ms, least    88.7 ms, adds         0 us each
+  head     median   450.6 ms, least   414.5 ms, adds    338125 us each
+set 2, load 4.36
+30 silent cases:
+  main     median   711.2 ms, least   603.4 ms, adds         0 us each
+  head     median   707.7 ms, least   615.9 ms, adds      -482 us each
+30 cases of 1 KB:
+  main     median   623.0 ms, least   606.5 ms, adds         0 us each
+  head     median   612.9 ms, least   592.7 ms, adds      -599 us each
+20 modules:
+  main     median   555.4 ms, least   455.5 ms, adds         0 us each
+  head     median   586.4 ms, least   468.3 ms, adds       754 us each
+a pass of 100 MB:
+  main     median    81.8 ms, least    74.9 ms, adds         0 us each
+  head     median   115.5 ms, least   105.9 ms, adds     34593 us each
+a failure of 100 MB:
+  main     median    85.8 ms, least    77.6 ms, adds         0 us each
+  head     median   363.0 ms, least   326.4 ms, adds    276751 us each

@@ -59,22 +59,20 @@ That is a judgement.
 Two of the raters also name its labelled blocks of that text, and `wrote:` is a label too.
 
 [Does a failed assert say on which line of the file it stands?](https://github.com/kalonji-tools/purba/issues/1884) holds a part of what pytest shows at a fault.
-[Does the end of a run say that CPython ignored an exception in a case that passed?](https://github.com/kalonji-tools/purba/issues/1885) holds the count.
 
 **Downside:**
 
-- **`wrote:` over an exception that CPython ignored makes a fault read as ordinary text.** Each rater of the second rating said so.
+- **`wrote:` over an exception that CPython ignored makes a fault read as ordinary text.** Each rater of the second rating said so. [An exception that CPython ignores is a project error](of-the-exceptions-cpython-ignores-only-a-threads-is-a-project-error.md#decision-outcome) gives such a case a line of its own. So this holds only where a suppression lets the exception pass, or where a raise ends the call.
 - **Each case that shows its text takes one line more.**
-- **The prototype read the whole text to set it in.** The row of the 100 MB gives the memory that this took.
 - **An escape that moves the cursor up can still write over a line of purba.** That is a judgement.
-- **No rating scored a case with a project error, the text of a load that fails, or a text that prints alone.** In the prototype, the text of a case that passed beside a project error came before the line of that error.
+- **No rating scored a case with a project error, the text of a load that fails, or a text that prints alone.**
 - **Each rating used three raters of one model, and each screen went through a pipe.** Two raters of the second rating say that they had notes of the purba project in their context ([`README.md` L19-L23 at `2c277edc`](../evidence/what-a-case-wrote-prints-under-its-line-below-wrote/second-output-rating/README.md)).
 
 ## Confirmation
 
-No command checks it yet.
+In `tests/held_output.bats`, `mise run test:wheel` checks the place and the form of the text of a case and of a load that fails. It checks a text that prints alone too.
+In `crates/reporting/tests/wrote.rs`, `mise run test:rust` checks the spaces after a `\r`, the end of a colour and the newline. It cuts the text at each byte.
 [Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) lets reporting print the text.
-[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds what this record decides.
 
 [Does purba hide what a passing test writes?](https://github.com/kalonji-tools/purba/issues/1810) decided this record.
 [Do the candidates for what a test writes and reads hold?](https://github.com/kalonji-tools/purba/issues/1878) built the forms.

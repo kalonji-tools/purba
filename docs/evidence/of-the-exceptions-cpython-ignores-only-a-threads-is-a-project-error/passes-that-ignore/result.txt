@@ -1,0 +1,11 @@
+suite commit python cases passed ignored
+attrs https://github.com/python-attrs/attrs.git 7bfc49e9b22d5ba25b6e429524c3d49fee27cb36 3.13.13 1386 1380 0
+click https://github.com/pallets/click.git cf19179e8e2fd54c601378cec9e0d21bb12b6fb1 3.13.13 2459 2434 0
+jinja2 https://github.com/pallets/jinja.git 15206881c006c79667fe5154fe80c01c65410679 3.13.13 909 909 0
+networkx https://github.com/networkx/networkx.git 49ca2290b80c1389eb4d8d8e49dcba73f8fec016 3.13.13 10117 9320 0
+pydantic https://github.com/pydantic/pydantic.git 1642a816171707dd8c58da6fff8061a59348402c 3.13.13 11992 11596 0
+rich https://github.com/Textualize/rich.git 6ac483cbea39cab124dfd3483bba70ffafb71050 3.13.13 981 956 0
+all 27844 26595 0
+control r-n2.gw0.json 2 2 [('test_control.py::test_natural', False)]
+control r-n2.gw1.json 1 1 [('test_control.py::test_cycle', True)]
+control r.one.json 3 3 [('test_control.py::test_natural', False), ('test_control.py::test_cycle', True)]
