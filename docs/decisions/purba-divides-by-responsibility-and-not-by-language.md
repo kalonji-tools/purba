@@ -58,7 +58,6 @@ Each [part](../../CONTEXT.md#part) may hold Rust, Python or both.
 **Downside:**
 
 - **The cost of the seam spreads over several parts.** Each part whose job needs a live Python object crosses the seam, and no single part holds that cost.
-- **A test that hangs has no timeout yet.** A hung test threatens an honest outcome.
 
 ## Confirmation
 

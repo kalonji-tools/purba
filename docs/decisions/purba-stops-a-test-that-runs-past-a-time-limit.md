@@ -31,7 +31,6 @@ No title on `main` answers whether purba stops a test at a time limit.
 
 **purba stops a test that runs past a time limit.**
 Without one, a test that hangs while nobody sends an interrupt keeps the run and its processes alive.
-No build lands on today's execution.
 
 **Downside:**
 
@@ -39,10 +38,9 @@ No build lands on today's execution.
 
 ## Confirmation
 
-No command checks it yet.
+`mise run test:wheel` runs `a test, an input, a catch and a loop past the time limit end at the ask, and the undo runs` in `tests/timeout.bats`.
+`mise run test:rust` runs `a_process_past_its_limit_gets_the_ask_and_a_sigkill_10_seconds_later` in `crates/execution/src/process/clock.rs`.
 [At its time limit, purba asks a case to stop, and kills it 10 s later](at-its-time-limit-purba-asks-a-case-to-stop-and-kills-it-10-s-later.md#decision-outcome) says how purba stops a test.
-[Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) puts it in the module `process` of execution.
-[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds it.
 [When purba dies by SIGKILL, a guard process ends the run](when-purba-dies-by-sigkill-a-guard-process-ends-the-run.md#decision-outcome) decides what ends a process that outlives purba.
 
 [Does purba stop a test that runs past a time limit?](https://github.com/kalonji-tools/purba/issues/1782) decided this record.

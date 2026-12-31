@@ -60,7 +60,7 @@ def test_get(url: Url = use(Server)) -> None: ...
 
 - **A server that a fixture starts needs a fingerprint,** because the fixture of a stock always subclasses `Fingerprints`.
 - **A fixture that has no base of a stock, and that leaves a child of the case's process alive, charges its case with `process-left-alive`.**
-- **A thread that is not a daemon and that a fixture starts holds the run,** as [the record of what an interrupt puts back](an-interrupt-puts-back-no-more-than-a-normal-end-does.md#decision-outcome) says of a test's thread.
+- **A thread that is not a daemon and that a fixture starts holds the run.** [The record of what an interrupt puts back](an-interrupt-puts-back-no-more-than-a-normal-end-does.md#decision-outcome) says how long a test's thread holds it.
 - **A function that a fixture registers with `atexit` runs in the process of the case.** [Each test runs in a process of its own](each-test-runs-in-a-process-of-its-own.md#decision-outcome) says so of a test's `atexit` function. purba does not see what the function does.
 - **A second interrupt skips the undo of a stock that the case changed.** A later run does not know that the stock changed, as [the record of a stock's undo](purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md#decision-outcome) says.
 

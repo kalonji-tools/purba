@@ -57,7 +57,7 @@ Each test that never started because of the interrupt is an [unreached test](../
 
 **Downside:**
 
-- **A thread that is not a daemon and that a test leaves alive holds the run before the line of that test.** The tester reads no line for that test while the thread runs.
+- **A thread that is not a daemon and that a test leaves alive holds the run before the line of that test.** The tester reads no line for that test while the thread runs, or until the time limit.
 - **A Ctrl-C that ends the wait for that thread makes a run whose tests all passed die by SIGINT.**
 - **A second interrupt skips the flush of `sys.stdout`.** The tester loses what Python still holds there of the text of a case. purba writes the rest, as [purba hides what a case wrote, unless the case counts against the run, CPython itself wrote in it, or `passed-output` is on](purba-hides-what-a-case-wrote-unless-the-case-counts-against-the-run.md#decision-outcome) says.
 - **A program that calls purba's `_main` and goes on keeps purba's signal handlers.** Its next Ctrl-C reaches purba's signal handler, not its own. After an interrupted run, its next interrupt ends it.
