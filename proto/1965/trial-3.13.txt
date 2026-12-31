@@ -1,0 +1,191 @@
+== h-above
+test_a.py project error: [hides-a-module] <work>/h-above/json.py hides the standard module json: rename <work>/h-above/json.py
+test_a.py::test_one blocked: test_a.py did not load
+1 case: 1 blocked; 1 project error
+exit 4
+== h-builtin
+tests/test_a.py::test_one passed
+1 case: 1 passed
+exit 0
+== h-calendar
+tests/test_a.py project error: [hides-a-module] tests/calendar.py hides the standard module calendar: rename tests/calendar.py
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+exit 4
+== h-flat-copy
+tests/test_a.py project error: [hides-a-module] shop hides the installed module shop
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+exit 4
+== h-inside-package
+tests/test_a.py::test_one passed
+1 case: 1 passed
+exit 0
+== h-installed-copy
+tests/test_a.py project error: [hides-a-module] src/shop hides the installed module shop
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+exit 4
+== h-installed-tests
+tests/test_a.py project error: [hides-a-module] tests hides the installed module tests
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+exit 4
+== h-link
+tests/test_a.py::test_one passed
+1 case: 1 passed
+exit 0
+== h-mirror
+tests/shop/test_a.py project error: [hides-a-module] tests/shop hides the installed module shop
+tests/shop/test_a.py::test_one blocked: tests/shop/test_a.py did not load
+1 case: 1 blocked; 1 project error
+exit 4
+== h-mirror-src
+tests/shop/test_a.py project error: ModuleNotFoundError: No module named 'shop.cart'
+tests/shop/test_a.py::test_one blocked: tests/shop/test_a.py did not load
+1 case: 1 blocked; 1 project error
+exit 4
+== h-namespace
+tests/test_a.py project error: [hides-a-module] tests/google hides the installed module google
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+exit 4
+== h-no-init
+tests/test_a.py::test_one passed
+1 case: 1 passed
+exit 0
+== h-no-module
+tests/test_a.py::test_one passed
+1 case: 1 passed
+exit 0
+== h-package
+tests/test_a.py project error: [hides-a-module] tests/email hides the standard module email: rename tests/email
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+exit 4
+== h-pythonpath
+tests/test_a.py project error: [hides-a-module] src/json.py hides the standard module json: rename src/json.py
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+tests/test_b.py project error: [hides-a-module] src/json.py hides the standard module json: rename src/json.py
+tests/test_b.py::test_one blocked: tests/test_b.py did not load
+2 cases: 2 blocked; 2 project errors
+exit 4
+== h-several
+tests/test_a.py project error: [hides-a-module] tests/ast.py hides the standard module ast: rename tests/ast.py; tests/inspect.py hides the standard module inspect: rename tests/inspect.py; tests/token.py hides the standard module token: rename tests/token.py
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+exit 4
+== h-test-file
+tests/test_a.py::test_one passed
+1 case: 1 passed
+exit 0
+== h-test-module
+tests/test.py::test_one passed
+1 case: 1 passed
+exit 0
+== h-test-package
+test/test_a.py::test_one passed
+1 case: 1 passed
+exit 0
+== h-thread
+tests/test_a.py project error: [hides-a-module] tests/calendar.py hides the standard module calendar: rename tests/calendar.py
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+exit 4
+== h-unimported
+other/test_c.py::test_one passed
+tests/test_a.py project error: [hides-a-module] tests/calendar.py hides the standard module calendar: rename tests/calendar.py
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+tests/test_b.py project error: [hides-a-module] tests/calendar.py hides the standard module calendar: rename tests/calendar.py
+tests/test_b.py::test_one blocked: tests/test_b.py did not load
+3 cases: 1 passed, 2 blocked; 2 project errors
+exit 4
+== m-above
+tests/unit/test_a.py project error: ModuleNotFoundError: No module named 'helper'; found helper in tests: add "tests" to pythonpath under [tool.purba] of pyproject.toml
+tests/unit/test_a.py::test_one blocked: tests/unit/test_a.py did not load
+1 case: 1 blocked; 1 project error
+exit 4
+== m-body
+tests/test_a.py::test_one raised: ModuleNotFoundError: No module named 'shop'
+1 case: 1 raised
+exit 4
+== m-build
+tests/test_a.py project error: ModuleNotFoundError: No module named 'shop'; found shop in src: add "src" to pythonpath under [tool.purba] of pyproject.toml
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+exit 4
+== m-caught
+tests/test_a.py::test_one passed
+1 case: 1 passed
+exit 0
+== m-deep
+tests/test_a.py project error: ModuleNotFoundError: No module named 'shop'; found shop in packages/shop/src: add "packages/shop/src" to pythonpath under [tool.purba] of pyproject.toml
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+exit 4
+== m-flat
+tests/test_a.py project error: ModuleNotFoundError: No module named 'shop'; found shop in .: add "." to pythonpath under [tool.purba] of pyproject.toml
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+exit 4
+== m-halted
+tests/test_a.py project error: ModuleNotFoundError: import of shop halted; None in sys.modules
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+exit 4
+== m-helper
+tests/test_a.py project error: ModuleNotFoundError: No module named 'shop'; found shop in src: add "src" to pythonpath under [tool.purba] of pyproject.toml
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+exit 4
+== m-init
+tests/test_a.py project error: ModuleNotFoundError: No module named 'shop'; found shop in src: add "src" to pythonpath under [tool.purba] of pyproject.toml
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+exit 4
+== m-in-package
+tests/test_a.py project error: ModuleNotFoundError: No module named 'yaml'
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+exit 4
+== m-no-init
+tests/test_a.py project error: ModuleNotFoundError: No module named 'shop'
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+exit 4
+== m-no-name
+tests/test_a.py project error: ModuleNotFoundError: own words
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+exit 4
+== m-notes
+tests/test_a.py project error: ModuleNotFoundError: No module named 'shop'; found shop in src: add "src" to pythonpath under [tool.purba] of pyproject.toml
+    a note
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+exit 4
+== m-nowhere
+tests/test_a.py project error: ModuleNotFoundError: No module named 'shop'
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+exit 4
+== m-src
+tests/test_a.py project error: ModuleNotFoundError: No module named 'shop'; found shop in src: add "src" to pythonpath under [tool.purba] of pyproject.toml
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+exit 4
+== m-submodule
+tests/test_a.py project error: ModuleNotFoundError: No module named 'shop.cart'
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+exit 4
+== m-two
+tests/test_a.py project error: ModuleNotFoundError: No module named 'shop'; found shop in lib: add "lib" to pythonpath under [tool.purba] of pyproject.toml
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+exit 4
+== m-venv
+tests/test_a.py project error: ModuleNotFoundError: No module named 'shop'
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+exit 4

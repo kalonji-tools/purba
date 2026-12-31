@@ -1,0 +1,179 @@
+== h-above
+test_a.py::test_one passed
+1 case: 1 passed
+exit 0
+== h-builtin
+tests/test_a.py::test_one passed
+1 case: 1 passed
+exit 0
+== h-calendar
+tests/test_a.py project error: ImportError: cannot import name 'timegm' from 'calendar' (<work>/h-calendar/tests/calendar.py)
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+exit 4
+== h-flat-copy
+tests/test_a.py::test_one passed
+1 case: 1 passed
+exit 0
+== h-inside-package
+tests/test_a.py::test_one passed
+1 case: 1 passed
+exit 0
+== h-installed-copy
+tests/test_a.py::test_one passed
+1 case: 1 passed
+exit 0
+== h-installed-tests
+tests/test_a.py::test_one passed
+1 case: 1 passed
+exit 0
+== h-link
+tests/test_a.py::test_one passed
+1 case: 1 passed
+exit 0
+== h-mirror
+tests/shop/test_a.py project error: ModuleNotFoundError: No module named 'shop.cart'
+tests/shop/test_a.py::test_one blocked: tests/shop/test_a.py did not load
+1 case: 1 blocked; 1 project error
+exit 4
+== h-mirror-src
+tests/shop/test_a.py project error: ModuleNotFoundError: No module named 'shop.cart'
+tests/shop/test_a.py::test_one blocked: tests/shop/test_a.py did not load
+1 case: 1 blocked; 1 project error
+exit 4
+== h-namespace
+tests/test_a.py::test_one passed
+1 case: 1 passed
+exit 0
+== h-no-init
+tests/test_a.py::test_one passed
+1 case: 1 passed
+exit 0
+== h-no-module
+tests/test_a.py::test_one passed
+1 case: 1 passed
+exit 0
+== h-package
+tests/test_a.py::test_one passed
+1 case: 1 passed
+exit 0
+== h-pythonpath
+tests/test_a.py::test_one passed
+tests/test_b.py::test_one passed
+2 cases: 2 passed
+exit 0
+== h-several
+tests/test_a.py::test_one project error: AttributeError: module 'inspect' has no attribute 'signature'
+1 case: 1 blocked; 1 project error
+exit 4
+== h-test-file
+tests/test_a.py::test_one passed
+1 case: 1 passed
+exit 0
+== h-test-module
+tests/test.py::test_one passed
+1 case: 1 passed
+exit 0
+== h-test-package
+test/test_a.py::test_one passed
+1 case: 1 passed
+exit 0
+== h-thread
+tests/test_a.py::test_one passed
+1 case: 1 passed
+exit 0
+== h-unimported
+other/test_c.py::test_one passed
+tests/test_a.py::test_one passed
+tests/test_b.py::test_one passed
+3 cases: 3 passed
+exit 0
+== m-above
+tests/unit/test_a.py project error: ModuleNotFoundError: No module named 'helper'
+tests/unit/test_a.py::test_one blocked: tests/unit/test_a.py did not load
+1 case: 1 blocked; 1 project error
+exit 4
+== m-body
+tests/test_a.py::test_one raised: ModuleNotFoundError: No module named 'shop'
+1 case: 1 raised
+exit 4
+== m-build
+tests/test_a.py project error: ModuleNotFoundError: No module named 'shop'
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+exit 4
+== m-caught
+tests/test_a.py::test_one passed
+1 case: 1 passed
+exit 0
+== m-deep
+tests/test_a.py project error: ModuleNotFoundError: No module named 'shop'
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+exit 4
+== m-flat
+tests/test_a.py project error: ModuleNotFoundError: No module named 'shop'
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+exit 4
+== m-halted
+tests/test_a.py project error: ModuleNotFoundError: import of shop halted; None in sys.modules
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+exit 4
+== m-helper
+tests/test_a.py project error: ModuleNotFoundError: No module named 'shop'
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+exit 4
+== m-init
+tests/test_a.py project error: ModuleNotFoundError: No module named 'shop'
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+exit 4
+== m-in-package
+tests/test_a.py project error: ModuleNotFoundError: No module named 'yaml'
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+exit 4
+== m-no-init
+tests/test_a.py project error: ModuleNotFoundError: No module named 'shop'
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+exit 4
+== m-no-name
+tests/test_a.py project error: ModuleNotFoundError: own words
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+exit 4
+== m-notes
+tests/test_a.py project error: ModuleNotFoundError: No module named 'shop'
+    a note
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+exit 4
+== m-nowhere
+tests/test_a.py project error: ModuleNotFoundError: No module named 'shop'
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+exit 4
+== m-src
+tests/test_a.py project error: ModuleNotFoundError: No module named 'shop'
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+exit 4
+== m-submodule
+tests/test_a.py project error: ModuleNotFoundError: No module named 'shop.cart'
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+exit 4
+== m-two
+tests/test_a.py project error: ModuleNotFoundError: No module named 'shop'
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+exit 4
+== m-venv
+tests/test_a.py project error: ModuleNotFoundError: No module named 'shop'
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+exit 4

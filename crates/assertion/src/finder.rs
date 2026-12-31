@@ -57,7 +57,14 @@ pub fn hidden(
         .flatten()
         .flatten()
         .filter_map(|entry| Some(entry.file_name().to_str()?.split('.').next()?.to_owned()))
-        .filter(|name| !matches!(name.as_str(), "" | "__init__" | "__main__" | "__pycache__"))
+        // Some builds of Python hold `test`, and Python lists it as no standard module:
+        // https://docs.python.org/3.14/library/sys.html#sys.stdlib_module_names
+        .filter(|name| {
+            !matches!(
+                name.as_str(),
+                "" | "__init__" | "__main__" | "__pycache__" | "test"
+            )
+        })
         .collect();
     let mut others = Vec::new();
     for name in names {
@@ -91,14 +98,11 @@ pub fn hidden(
             &own
         };
         let own = own.strip_prefix(root).unwrap_or(own).display();
-        let kind = if standard.contains(&name)? {
-            "standard"
+        said.push(if standard.contains(&name)? {
+            format!("{own} hides the standard module {name}: rename {own}")
         } else {
-            "installed"
-        };
-        said.push(format!(
-            "{own} hides the {kind} module {name}: rename {own}"
-        ));
+            format!("{own} hides the installed module {name}")
+        });
     }
     sys.setattr("path", before)?;
     Ok((!said.is_empty()).then(|| format!("[hides-a-module] {}", said.join("; "))))
