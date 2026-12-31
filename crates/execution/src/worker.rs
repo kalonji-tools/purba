@@ -29,7 +29,7 @@ use purba_fixtures::{Changed, Held};
 use crate::facts::{Called, Expectation, Facts, Found, Line, Step};
 use crate::frame::Message;
 use crate::limit::{self, Past};
-use crate::process::{Forked, Role, Timed, flush, fork, pid, waiting};
+use crate::process::{Forked, Role, Timed, clock, flush, fork, pid, waiting};
 use crate::step::{Gives, Met};
 use crate::watch::{self, Case, CaseStep, Watch};
 use crate::{Error, Module, Purba, caught, error, interrupt, step, whence};
@@ -182,7 +182,12 @@ fn live_as_zygote(
                 (tests, frames),
             ),
             Ok(Forked::Parent(child)) => {
+                let first = children.first(Seconds::new(limit));
+                limit::start_forked(py, Timed::Test, child.pid(), first);
                 let status = waiting(py, || child.wait());
+                // purba can take the clock late, and the guard must not signal the pid of
+                // a process that ended.
+                clock(Timed::Test).end(child.pid());
                 if status.is_none() {
                     send(&mut frames, &Message::Taken);
                 }
@@ -222,6 +227,13 @@ struct Children<'m> {
     limit: Seconds,
 }
 
+impl Children<'_> {
+    /// The limit that a child starts with, whose test has `limit`.
+    const fn first(&self, limit: Seconds) -> Seconds {
+        if self.loads { self.limit } else { limit }
+    }
+}
+
 /// What a message asks of a child: the test's function, the name of its case,
 /// the stocks that block it, and the checks that its suppressions reach.
 type Asked<'a> = (&'a str, Option<&'a str>, &'a [Changed], &'a [String]);
@@ -256,12 +268,7 @@ fn live_as_child(
     (mut tests, mut frames): (File, File),
 ) -> ! {
     let own = pid();
-    let first = if children.loads {
-        children.limit
-    } else {
-        limit
-    };
-    limit::start(py, Timed::Test, first);
+    limit::start(py, Timed::Test, children.first(limit));
     send(&mut frames, &Message::Forked(own));
     if let Way::Replay(..) = way {
         silence();
@@ -614,10 +621,13 @@ fn read(py: Python<'_>, later: Range<usize>, first: Option<&First>) -> Alone {
                     exit(RAISES);
                 }
                 around::reads();
-                limit::start_reader(py);
+                limit::start_reader(py, pid());
                 return Alone::Reader(index);
             }
-            Ok(Forked::Parent(reader)) => reader,
+            Ok(Forked::Parent(reader)) => {
+                limit::start_reader(py, reader.pid());
+                reader
+            }
             Err(error) => {
                 let refused = Stop::Refused(format!("{CANNOT_READ}: {error}"));
                 return Alone::Read(verdicts, Some(refused));

@@ -56,7 +56,7 @@ impl Hook {
     fn unraisable(&self, args: &Bound<'_, PyAny>) -> PyResult<()> {
         let py = args.py();
         // The line of the time limit says what this traceback would.
-        if crate::limit::stopped_exit() {
+        if crate::limit::stopped_hook() {
             return Ok(());
         }
         let kept = (|| {

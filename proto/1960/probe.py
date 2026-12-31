@@ -71,6 +71,7 @@ both(
 both("PYTHONBREAKPOINT=0", ["prompts"], PYTHONBREAKPOINT="0")
 both("pdb.set_trace and pdb.post_mortem", ["debuggers"], [PROMPT, 2.0, "c\n", PROMPT, 2.0, "c\n"])
 both("a load calls the debugger", ["debugs_load"], [PROMPT, 2.0, "c\n"])
+both("a fork hook hangs", ["hooks"])
 
 
 def alive(group: str) -> list[tuple[int, str]]:

@@ -99,6 +99,17 @@ impl Face {
         }
     }
 
+    /// The face of the process `pid` as its `limit` starts.
+    const fn runs(pid: libc::pid_t, limit: Seconds) -> Self {
+        Self {
+            pid,
+            stage: Stage::Runs,
+            interrupted: false,
+            // The first turn can come at once, and one turn more never stops a process early.
+            left: limit.get().saturating_mul(SECOND).saturating_add(1),
+        }
+    }
+
     /// Whether the guard asked the process to stop.
     fn asked(self) -> bool {
         self.stage > Stage::Runs
@@ -137,16 +148,24 @@ impl Clock {
         if self.asked(pid) {
             return;
         }
-        let runs = Face {
-            pid,
-            stage: Stage::Runs,
-            interrupted: false,
-            // The first turn can come at once, and one turn more never stops a process early.
-            left: limit.get().saturating_mul(SECOND).saturating_add(1),
-        };
         self.still.store(false, SeqCst);
         self.limit.store(limit.get(), SeqCst);
-        self.face.store(runs.pack(), SeqCst);
+        self.face.store(Face::runs(pid, limit).pack(), SeqCst);
+    }
+
+    /// Starts the clock of the process `pid` from the process that forked it, unless `pid`
+    /// did so itself. The fork hooks of a module run before `pid` can.
+    pub fn start_forked(&self, pid: libc::pid_t, limit: Seconds) {
+        let packed = self.face.load(SeqCst);
+        let runs = Face::runs(pid, limit).pack();
+        if Face::of(packed).pid != pid
+            && self
+                .face
+                .compare_exchange(packed, runs, SeqCst, SeqCst)
+                .is_ok()
+        {
+            self.limit.store(limit.get(), SeqCst);
+        }
     }
 
     /// Ends the limit of the process `pid`. What the guard asked stays for [`Clock::take`],
@@ -178,6 +197,8 @@ impl Clock {
     /// Takes what the limit did, once the process, or its load, ended.
     pub fn take(&self) -> Option<Stopped> {
         let was = Face::of(self.face.swap(0, SeqCst));
+        // A process that was killed as it held its clock left it so.
+        self.still.store(false, SeqCst);
         was.asked().then(|| Stopped {
             limit: self.limit.load(SeqCst),
             killed: was.stage == Stage::Killed,

@@ -93,15 +93,33 @@ fn mine() -> &'static Clock {
 pub fn start(py: Python<'_>, timed: Timed, limit: Seconds) {
     MINE.store(timed as u8, SeqCst);
     LIMIT.store(limit.get(), SeqCst);
-    if !LIFTED.load(SeqCst) && !process::followed(py) && !purba_kit::debugged(py) {
+    if holds(py) {
         process::clock(timed).start(pid(), limit);
     }
 }
 
-/// Starts the limit of this process, which reads one expectation alone. It has the limit of
-/// the case.
-pub fn start_reader(py: Python<'_>) {
-    start(py, Timed::Reader, Seconds::new(LIMIT.load(SeqCst)));
+/// Whether a limit holds here, since no debugger runs.
+fn holds(py: Python<'_>) -> bool {
+    !LIFTED.load(SeqCst) && !process::followed(py) && !purba_kit::debugged(py)
+}
+
+/// Starts the limit of what is `timed` in the process `child`, which this one just forked.
+/// So a fork hook that hangs has a limit too.
+pub fn start_forked(py: Python<'_>, timed: Timed, child: libc::pid_t, limit: Seconds) {
+    if holds(py) {
+        process::clock(timed).start_forked(child, limit);
+    }
+}
+
+/// Starts the limit of the process `reader`, which reads one expectation alone: this one, or
+/// one that it just forked. It has the limit of the case.
+pub fn start_reader(py: Python<'_>, reader: libc::pid_t) {
+    let limit = Seconds::new(LIMIT.load(SeqCst));
+    if reader == pid() {
+        start(py, Timed::Reader, limit);
+    } else {
+        start_forked(py, Timed::Reader, reader, limit);
+    }
 }
 
 /// Ends the limit of this process. What passed stays for [`taken`].
@@ -145,9 +163,15 @@ pub fn exiting<R>(functions: impl FnOnce() -> R) -> R {
     done
 }
 
-/// Whether the ask stopped an `atexit` function that runs now.
-pub fn stopped_exit() -> bool {
-    EXITS.load(SeqCst) && asked()
+/// Whether an `atexit` function or a fork hook of purba's own fork runs now. The ask stops
+/// it, and no interrupt does.
+fn hooks() -> bool {
+    EXITS.load(SeqCst) || process::own()
+}
+
+/// Whether the ask stopped an `atexit` function or a fork hook that runs now.
+pub fn stopped_hook() -> bool {
+    hooks() && asked()
 }
 
 /// Takes what the limit did to the process of what is `timed`, once that ended.
@@ -239,7 +263,7 @@ impl Ask {
             return Ok(());
         }
         ASKED.store(true, SeqCst);
-        let cuts = interrupt::calls() || EXITS.load(SeqCst);
+        let cuts = interrupt::calls() || hooks();
         if cuts && !UNDOES.load(SeqCst) {
             return Err(raise());
         }

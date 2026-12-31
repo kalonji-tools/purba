@@ -184,6 +184,10 @@ pub fn in_child() {
 }
 
 impl Child {
+    pub const fn pid(&self) -> libc::pid_t {
+        self.pid
+    }
+
     /// Waits for the process to end, and gives its wait status, or `None` when
     /// another wait of this process took it. purba never waits for a zygote here:
     /// it asks [`Child::ended`].
