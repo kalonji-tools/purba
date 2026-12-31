@@ -377,12 +377,10 @@ fn send_lines(worker: &Worker<'_>, frames: &mut File) {
     }
 }
 
-/// Writes `message`, and ends the process when the pipe refuses it: purba no
-/// longer reads.
+/// Writes `message`. The pipe refuses it once purba died. The process then goes on, so
+/// that its undo and its `atexit` functions still run, and the guard ends it.
 fn send(frames: &mut File, message: &Message) {
-    if message.write(frames).is_err() {
-        exit(0);
-    }
+    drop(message.write(frames));
 }
 
 /// Calls `function` of the module `atexit`. Its error has no test to charge.
