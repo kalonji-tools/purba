@@ -1,0 +1,14 @@
+test_post.py::test_announces_a_word project error: [ignored-exception] Connection.__del__ raised RuntimeError: the conne
+ction to db-1 was never closed (shop/post.py:18) at line 5 of the test, and Python ignored it
+    wrote:
+      send to db-1: Hello
+      Exception ignored in: <function Connection.__del__ at 0x7bd9a1920a40>
+      Traceback (most recent call last):
+        File "/tmp/tmp.4kHoEl4IML/shop/shop/post.py", line 18, in __del__
+          raise RuntimeError(f"the connection to {self.host} was never closed")
+      RuntimeError: the connection to db-1 was never closed
+test_post.py::test_whispers_a_word passed
+2 cases: 1 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 2700175732
+--random-seed 2700175732 repeats any random values of this run
+[exit 4]

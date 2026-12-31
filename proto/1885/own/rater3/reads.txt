@@ -1,0 +1,91 @@
+STEP 1: reads from the screen alone (shop/ not read yet)
+Fields: NAME = what [ ] made me expect | WHAT | WHEN | WHO | COUNTS? = does the test's result still count | NEXT
+
+== test_post.py ==
+U  "project error: [ignored-exception] line 5 gave RuntimeError: the connection to db-1 was never closed (shop/post.py:18), and Python ignored it in Connection.__del__"
+  NAME   an exception that somebody ignored. First guess: a bare `except: pass` in my code; the end of the line corrects it: Python did.
+  WHAT   a connection was never closed; its __del__ raised.
+  WHEN   "line 5" - of which file? Only the test file has a line 5 that fits (announce call). "gave" reads as if line 5 itself raised.
+  WHO    code under test (shop/post.py:18) - or the test, which "gave" it. Python only swallowed it.
+  COUNTS no: "1 blocked", exit 4. "blocked" is not explained; the line itself says "project error", not "blocked".
+  NEXT   open shop/post.py:18, see who should close the connection.
+V  "Connection.__del__ raised RuntimeError: ... never closed (shop/post.py:18) at line 5, and Python ignored it"
+  same as U, but who raised comes first. "(shop/post.py:18) at line 5": two line numbers next to each other, second has no file.
+  NEXT   as U.
+X  "Connection.__del__ raised RuntimeError ... at line 5, where no code can catch it: fix that raise, or call that cleanup in the test"
+  WHAT/WHO as V. Does not say Python ignored it on the line; the block below and the name do.
+  "where no code can catch it" explains why a try/except round line 5 will not help.
+  NEXT   told: "fix that raise" = change line 18 (remove the raise? fix its reason?) or "call that cleanup in the test" = call __del__ / close in the test. Would first look for a close().
+W  no line about a problem by the runner. Python's own "Exception ignored while calling deallocator" stands under "0/2 test_announces_a_word". End: "2 passed", exit 0.
+  WHO    Connection.__del__ in shop/post.py:18. WHEN: during or after the first test, by position only.
+  COUNTS yes, says "2 passed". NEXT: likely nothing; the last lines speak of a tip about assertion messages.
+Y  "warnings summary / test_post.py::test_announces_a_word / PytestUnraisableExceptionWarning: Exception ignored while calling deallocator ...: None"
+  NAME (class) "unraisable": Python jargon; not clear. ": None" is noise. Path of the runner's own file unraisableexception.py:63 stands first.
+  WHAT/WHO Connection.__del__ at shop/post.py:18. WHEN: the test is named, no test line. 
+  COUNTS yes: "2 passed, 1 warning", exit 0. NEXT: open post.py:18, or the docs link on how to capture warnings (which tells how to hide it).
+
+== test_reader.py ==
+U  "line 6 gave ValueError: 2 rows were never read (shop/reader.py:14), and Python ignored it in rows"
+  WHAT   2 rows left unread. "in rows": a name or the plain word "rows"? right after "2 rows were never read" it reads as prose.
+  WHEN   line 6 = header(lines). WHO: rows() in shop/reader.py, or header() that stops early. COUNTS no (blocked, 4). NEXT open reader.py:14.
+V  "rows raised ValueError: 2 rows were never read (shop/reader.py:14) at line 6, and Python ignored it"
+  "rows raised" makes it a function. Rest as U.
+X  "... at line 6, where no code can catch it: fix that raise, or call that cleanup in the test"
+  "that cleanup" - which one? A generator has no cleanup named on the screen. "closing generator" in the block hints at .close(). NEXT: line 14.
+W  Python's text only, under the test's name. "2 passed", exit 0. COUNTS yes.
+Y  warning with test name; also shows "yield line.strip()" + GeneratorExit: the generator was stopped while it waited at line 11. The only screen that shows this. "2 passed, 1 warning", exit 0.
+
+== test_album.py ==
+U  "line 6 gave KeyError: 'cat.png' (shop/album.py:21), and Python ignored it in Album.add.<locals>.forget"
+  WHAT   key 'cat.png' removed twice or never there. WHEN line 6 = biggest(...). WHO Album.add's inner forget; or my test, which uses "cat.png" twice.
+  COUNTS no. NEXT album.py:21.
+V  "Album.add.<locals>.forget raised KeyError: 'cat.png' (shop/album.py:21) at line 6, and Python ignored it" as U.
+X  + "where no code can catch it: fix that raise, or call that cleanup in the test"
+  "fix that raise": there is no raise statement, it is a `del`. "call that cleanup": a local function cannot be called from the test. NEXT: line 21 anyway.
+W  Python's text under the test's name; "weakref callback" is the only hint to the kind. "2 passed", exit 0.
+Y  warning with the test's name, carets under self.sizes[name]. "2 passed, 1 warning", exit 0.
+
+== test_journal.py ==
+U  "test_counts_the_first_note passed", then the same test "project error: [ignored-exception] the end of its process gave LookupError: no file for 1 notes (shop/journal.py:19), and Python ignored it in Journal.save"
+  WHEN   after the test, as its process ended. "the end gave" is odd. WHO Journal.save, atexit (from the block). 
+  COUNTS yes for the test: "2 passed; 1 project error", but exit 4: the run does not. NEXT journal.py:19; who registers save.
+V  "Journal.save raised LookupError: no file for 1 notes (shop/journal.py:19) as its process ended, and Python ignored it"
+  clearer: who, what, where, when in reading order. "its" = the test's process.
+X  "... as its process ended, where no code can catch it: fix that raise, or call that cleanup in the test"
+  NEXT   call Journal.save in the test? That would raise in the test. Or fix the raise.
+W  Python's text AFTER the summary box, under no test's name. "2 passed", exit 0. WHO: Journal.save; which test: not told.
+Y  Same as W: after "2 passed in 0.02s", no warning counted, no test name, exit 0.
+  No runner line for W and Y here: the runner itself tells of no problem.
+
+== second tests of each file (whispers, counts_the_rows, only_picture, starts_empty) ==
+U V X: "passed", no problem told. W Y: no problem told.
+
+STEP 2: after reading shop/ (same code in all five copies)
+post    REAL CAUSE: announce() never calls close() (shop/post.py:22-23); the raise at :18 is a correct guard.
+  U V   right: what, who raised, where, which test line. Silent: that announce() is the place to fix. Not wrong.
+  X     right as V. WRONG WAY: "fix that raise" - I replaced it by self.close(): screen green, exit 0, announce() still leaks and nobody hears of it.
+        "call that cleanup in the test": not possible, announce() keeps the connection to itself.
+  W Y   right (Python's text); silent on the test line. W's last word "2 passed" is the wrong way.
+  TRIED V: connection.close() in announce -> 2 passed, exit 0: gone.  X: raise -> self.close() -> gone from the screen, fault still there.
+reader  REAL CAUSE: header() takes one row and drops the generator; rows() raises from `finally` when it is dropped.
+  U V   right. Silent on "dropped half-way" on the line (block: "while closing generator").
+  X     "fix that raise" right here: raise out of the finally -> gone. "that cleanup": nothing on screen to call.
+  Y     only one to show line 11 + GeneratorExit = stopped half-way.
+  TRIED U: header() closes the generator itself -> "raised: ValueError ... raised inside the generator rows() at shop/reader.py:14": now a real failure, good. X: raise removed -> gone.
+album   REAL CAUSE: two pictures with one name; the second forget() finds the key gone. `del` should be pop(name, None), or names be unique.
+  U V   right: album.py:21 is the line to fix.
+  X     "fix that raise" = right line, but there is no `raise` there. "call that cleanup in the test": tried `del pictures` in the test -> same project error, now "at line 8". Not gone.
+  TRIED U: pop(name, None) -> gone.
+journal REAL CAUSE: Journal() without a path registers save() with atexit; save() then raises.
+  U V   right. atexit only in the block, not on the line.
+  X     "call that cleanup in the test": tried journal.save() in the test -> the test now "raised: LookupError" AND the project error stays. Worse.
+  W Y   no test named; right on Journal.save.
+  TRIED V: raise -> return -> gone (the notes are still lost, silently).
+
+STEP 3: test_mine.py + shop/report.py: write_report("/dev/full", ...) opens a file, writes, never closes; Python's flush as it finalizes the file meets a full disk (OSError 28). No Python code raises.
+  U  "line 5 gave OSError ... (test_mine.py:5), and Python ignored it in test_writes_the_report"  - mostly true; the file is only in the block.
+  V  "test_writes_the_report raised OSError ... (test_mine.py:5) at line 5, and Python ignored it" - false subject: the test raised nothing. Same line said twice.
+  X  as V + "fix that raise, or call that cleanup in the test" - there is no raise; the test has no handle on the file.
+  W  Python's text; box says "1 warning", no "1 passed"; --warnings expands to nothing more. exit 0.
+  Y  warning with the test's name, "1 passed, 1 warning", exit 0; OSError twice "During handling of the above".
+  TRIED V: `with open(...)` in write_report -> "raised: OSError ... raised in write_report() at shop/report.py:5": now a real failure that names the right line.

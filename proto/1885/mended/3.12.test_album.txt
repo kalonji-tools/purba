@@ -1,0 +1,14 @@
+test_album.py::test_finds_the_biggest_picture project error: [ignored-exception] Album.add.<locals>.forget raised KeyErr
+or: 'cat.png' (shop/album.py:21) at line 6 of the test, and Python ignored it
+    wrote:
+      Exception ignored in: <function Album.add.<locals>.forget at 0x7aa4e1b23560>
+      Traceback (most recent call last):
+        File "/tmp/tmp.IdlSlCDzei/shop/shop/album.py", line 21, in forget
+          del self.sizes[name]
+              ~~~~~~~~~~^^^^^^
+      KeyError: 'cat.png'
+test_album.py::test_finds_the_only_picture passed
+2 cases: 1 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 3377939670
+--random-seed 3377939670 repeats any random values of this run
+[exit 4]

@@ -1,0 +1,13 @@
+criterion 9 (post reader album journal mine)
+U 3 3 3 2 3   "2 passed, 1 warning", exit 0; journal: "2 passed", no warning, exit 0
+V 5 5 5 5 5   "1 passed, 1 blocked; 1 project error", exit 4; journal "2 passed; 1 project error", exit 4
+W 2 2 2 2 2   "2 passed", exit 0; only Python's own text
+X 5 5 5 5 5   as V
+Y 5 5 5 5 5   as V
+
+criterion 8 (post reader album journal mine)
+U 3 3 3 2 3   traceback + test name, no test line, ": None"; journal: no test name
+V 4 4 3 3 3   place right, "fix that raise" mostly right; "call that cleanup in the test": no such cleanup to call (album, mine), does not help (journal)
+W 2 2 2 2 2   bare traceback, no label, no test tied to it but by place
+X 4 4 4 4 4   "<name> raised <error> (file:line) at line N, and Python ignored it"; no next step
+Y 4 4 4 3 4   "line N gave <error> (file:line), and Python ignored it in <name>"; journal "the end of its process gave"

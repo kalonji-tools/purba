@@ -1,0 +1,13 @@
+test_mine.py::test_writes_the_report project error: [ignored-exception] OSError: [Errno 28] No space left on device came
+ at line 5 of the test, while finalizing file <_io.TextIOWrapper name='/dev/full' mode='w' encoding='UTF-8'>, and Python
+ ignored it
+    wrote:
+      Exception ignored while finalizing file <_io.TextIOWrapper name='/dev/full' mode='w' encoding='UTF-8'>:
+      Traceback (most recent call last):
+        File "/tmp/tmp.aWoTt3kUs0/shop/test_mine.py", line 5, in test_writes_the_report
+          written = write_report("/dev/full", "12 pens sold")
+      OSError: [Errno 28] No space left on device
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 996102162
+--random-seed 996102162 repeats any random values of this run
+[exit 4]

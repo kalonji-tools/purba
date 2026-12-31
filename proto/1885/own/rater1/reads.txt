@@ -1,0 +1,97 @@
+STEP 1 - FROM THE SCREEN ALONE (written before shop/ was opened)
+================================================================
+
+--- test_post.py ---
+U  (no name in [ ] ; section "warnings summary", "PytestUnraisableExceptionWarning: Exception ignored while calling deallocator <function Connection.__del__ ...>: None")
+   [ ] name     : none. The class name "Unraisable" tells little. The ": None" at the end of the first line says nothing.
+   went wrong   : a Connection was dropped without a close; its __del__ raised RuntimeError "the connection to db-1 was never closed".
+   when         : some time in/after test_announces_a_word. No line of the test. "in __del__" only.
+   whose doing  : code under test (shop/post.py:18 is the frame) - or whoever should have closed it. First path on the row is _pytest/unraisableexception.py:63, which is noise.
+   result counts: yes. "2 passed, 1 warning", exit 0. Nothing asks me to act.
+   next         : open shop/post.py:18, look for the caller that does not close. Easy to put off: it is a warning.
+V  ([ignored-exception] ... "at line 5, where no code can catch it: fix that raise, or call that cleanup in the test")
+   [ ] name     : an exception that something ignored. Not clear who ignored it (Python? my code with a bare except?). The row under it says "Exception ignored while calling deallocator".
+   went wrong   : Connection.__del__ raised RuntimeError, never closed.
+   when         : at line 5. Of which file? Read as the test file (test name is at the left), but (shop/post.py:18) stands directly before "at line 5", so one can stop for a second.
+   whose doing  : "project error" = my project, not the runner. Shop code, or the test that does not clean up.
+   result counts: test is "blocked", 1 passed 1 blocked, exit 4. So it does not count as a pass. "blocked" is not explained: did the test run to its end or not?
+   next         : line offers two: "fix that raise" or "call that cleanup in the test". "fix that raise" = remove/repair the raise at post.py:18. The message says "never closed", so what I would really do is close the connection. "call that cleanup" = call __del__() in the test?? "that cleanup" has nothing before it that it points at.
+W  (no line of the runner's own; Python's text straight to the terminal between two progress rows)
+   [ ] name     : none.
+   went wrong   : same traceback of Python, unlabelled.
+   when         : stands under "0/2 test_announces_a_word", so during that test. Placement only.
+   whose doing  : shop/post.py:18; nothing says so.
+   result counts: "2 passed", exit 0. The last lines say all is well, and give a tip on assertion messages: the tip is the only thing asked of me.
+   next         : nothing, if I only read the end. If I read all: open post.py:18.
+X  ([ignored-exception] ... "at line 5, and Python ignored it")
+   [ ] name     : an exception that was ignored; the line's end says who: Python.
+   went wrong   : same as V.
+   when         : at line 5 (same small doubt which file).
+   whose doing  : project error; Connection.__del__ in shop/post.py:18; Python ignored it.
+   result counts: blocked, exit 4.
+   next         : no advice. I open post.py:18 and line 5. "never closed" says close it.
+Y  ([ignored-exception] "line 5 gave RuntimeError: ... (shop/post.py:18), and Python ignored it in Connection.__del__")
+   [ ] name     : as X.
+   went wrong   : line 5 led to RuntimeError; Python ignored it in Connection.__del__.
+   when         : line 5, first thing in the line, before any other file is named, so clearly the test's line.
+   whose doing  : reads as if line 5 of the test is the start of it, and the raise is in shop. "ignored it in Connection.__del__": could be read as "__del__ is where it was swallowed" and not "__del__ raised it"; the traceback settles it.
+   result counts: blocked, exit 4.
+   next         : no advice. Look at line 5 (announce) and post.py:18.
+
+--- test_reader.py ---
+U  [ ] none. "Exception ignored while closing generator <generator object rows ...>: None", then GeneratorExit at reader.py:11, "During handling of the above exception, another exception occurred", ValueError at reader.py:14 "2 rows were never read".
+   when: no test line. whose: shop/reader.py. result: 2 passed 1 warning, exit 0.
+   next: reader.py:11-14. Only U shows line 11 (the yield) and GeneratorExit: that tells me the generator was closed at a yield, before it was read to the end.
+V  "rows raised ValueError: 2 rows were never read (shop/reader.py:14) at line 6, where no code can catch it: fix that raise, or call that cleanup in the test"
+   [ ]: ignored exception. "rows" alone: not clear that it is a function or a generator; the row under it "while closing generator" says so.
+   when: line 6 (header(lines)). whose: project. result: blocked, exit 4.
+   next: "fix that raise" -> reader.py:14, good. "call that cleanup in the test": which cleanup? rows is not a cleanup and I have no handle on the generator. Half the advice does not fit.
+W  Python's text only, under "0/2 test_reads_the_header". 2 passed, exit 0. next: none from the last lines.
+X  "rows raised ValueError ... at line 6, and Python ignored it". blocked, exit 4. next: open reader.py:14.
+Y  "line 6 gave ValueError ... (shop/reader.py:14), and Python ignored it in rows". "in rows" can read as "in the rows (data)", more so because the message also says "2 rows". blocked, exit 4.
+
+--- test_album.py ---
+U  [ ] none. "Exception ignored while calling weakref callback <function Album.add.<locals>.forget ...>: None", KeyError 'cat.png' at album.py:21 with ^^^^ under the key. 2 passed 1 warning, exit 0. No test line. next: album.py:21, why is the name not there (two pictures have the same name).
+V  "Album.add.<locals>.forget raised KeyError: 'cat.png' (shop/album.py:21) at line 6, where no code can catch it: fix that raise, or call that cleanup in the test"
+   whose: project; code under test. The test passes the same name twice, so I look at the code for that. blocked, exit 4.
+   next: "fix that raise": there is no raise statement, it is `del self.sizes[name]`; understood as "the thing that raised". "call that cleanup in the test": forget is a local function, a test cannot call it. Wrong half.
+W  Python's text only. 2 passed, exit 0.
+X  same as V up to "at line 6", then "and Python ignored it". blocked, exit 4. next: album.py:21.
+Y  "line 6 gave KeyError: 'cat.png' (shop/album.py:21), and Python ignored it in Album.add.<locals>.forget". blocked, exit 4. next: album.py:21. "line 6 gave KeyError" at first reads as if biggest(...) raised KeyError at me.
+
+--- test_journal.py ---
+U  no line of the runner. After the last line "2 passed", Python prints "Exception ignored in atexit callback <bound method Journal.save ...>", LookupError "no file for 1 notes", journal.py:19. exit 0.
+   when: at the exit of the process, from the word "atexit" and from its place. Which test? not said. result: 2 passed, not even a warning.
+   next: journal.py:19. Which test made the Journal: I must search.
+V  "test_counts_the_first_note passed", then "test_counts_the_first_note project error: [ignored-exception] Journal.save raised LookupError: no file for 1 notes (shop/journal.py:19) as its process ended, where no code can catch it: fix that raise, or call that cleanup in the test"
+   when: as the test's process ended. Which test: named. result: test counts (2 passed), but the run does not (1 project error, exit 4).
+   whose: project. next: "call that cleanup in the test" = call journal.save() in the test? That raises LookupError in the test; and does not stop the atexit call. Doubtful advice.
+W  same place as U: after the summary "2 passed", raw text. exit 0. No test name.
+X  as V, ends "as its process ended, and Python ignored it". "its" = the test's process.
+Y  "the end of its process gave LookupError: no file for 1 notes (shop/journal.py:19), and Python ignored it in Journal.save". "its process": the thing it points at (the test) is far to the left; "the end of its process gave" is odd English, but it is understood.
+
+--- screens (or tests) that tell of no problem ---
+test_whispers_a_word, test_counts_the_rows, test_finds_the_only_picture, test_starts_empty:
+U: a dot each; V, X, Y: "<test> passed"; W: a progress row at most, no name after the end. No letter blames the second test for the first one's fault. Right, as far as the screen shows.
+
+STEP 2 - AFTER READING shop/ AND TRYING CHANGES
+===============================================
+Test line: V, X, Y gave the right line each time (post 5, reader 6, album 6, mine 6; journal "process ended"). U and W never give one.
+
+post   Truth: announce() never closes its Connection; the raise in __del__ is a guard that does its work.
+       Right: all on post.py:18 and "never closed". Wrong way: V "fix that raise" sends me to the guard, not to announce().
+       Tried: V raise -> self.close(): report gone. X, U, W close in announce(): gone. V "call that cleanup in the test": own Connection + close(): gone, but it no longer tests announce();
+       taken by the letter, connection.__del__(): same project error, now "as the test ended".
+reader Truth: header() drops rows() half read; rows() raises in its finally.
+       Right: reader.py:14. Silent: V, W, X, Y do not show that a GeneratorExit at line 11 started it; U does. "at line 6" (V, X): line 6 of shop/reader.py is `def rows`, so it can be read as that line; Y is not open to that.
+       Tried: V raise removed: gone. X, U, W read all rows: gone. V reader.close() in the test: the test now raises ValueError (visible, not solved).
+album  Truth: two pictures with one name; the second forget() finds no key.
+       Right: album.py:21. V: no raise statement there; forget is a local function, a test cannot call it.
+       Tried: V sizes.pop(name, None): gone. X, U, W one key for each picture: gone.
+journal Truth: Journal() with no path registers save() at exit, and save() raises.
+       Right: journal.py:19. Silent: U, W on which test.
+       Tried: V return in place of raise: gone. X, U, W register only with a path: gone. V journal.save() in the test: LookupError fails the test AND the project error stays. Wrong way.
+mine   qsort of the C library calls by_price through ctypes; KeyError 7; Python ignores it; the list keeps its length, so the test passes.
+       Right: shelf.py:10, all. V "that cleanup": there is no cleanup. U alone marks with ^^^^ which of the two look-ups failed.
+       Tried: X PRICES.get(..., 0): gone.
+rerun command of V, X, Y, as printed, on journal: works, same report, exit 4.

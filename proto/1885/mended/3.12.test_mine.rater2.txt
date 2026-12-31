@@ -1,0 +1,12 @@
+test_mine.py::test_finds_the_cheapest_price project error: [ignored-exception] compare raised ValueError: a price of 0 c
+annot be compared (shop/shelf.py:10) at line 5 of the test, and Python ignored it
+    wrote:
+      Exception ignored on calling ctypes callback function: <function compare at 0x7ccc25924900>
+      Traceback (most recent call last):
+        File "/tmp/tmp.cIvKuQmiAq/shop/shop/shelf.py", line 10, in compare
+          raise ValueError("a price of 0 cannot be compared")
+      ValueError: a price of 0 cannot be compared
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 1635322590
+--random-seed 1635322590 repeats any random values of this run
+[exit 4]

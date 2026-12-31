@@ -1,0 +1,13 @@
+test_mine.py::test_keeps_every_item project error: [ignored-exception] by_price raised KeyError: 7 (shop/shelf.py:10) at
+ line 6 of the test, and Python ignored it
+    wrote:
+      Exception ignored on calling ctypes callback function: <function by_price at 0x7e6662d20680>
+      Traceback (most recent call last):
+        File "/tmp/tmp.6L0CXk8vQ1/shop/shop/shelf.py", line 10, in by_price
+          return PRICES[left[0]] - PRICES[right[0]]
+                                   ~~~~~~^^^^^^^^^^
+      KeyError: 7
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 956914025
+--random-seed 956914025 repeats any random values of this run
+[exit 4]

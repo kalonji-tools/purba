@@ -1,0 +1,6 @@
+test_mine.py::test_writes_the_report project error: [unexpected-warning] line 5 gave ResourceWarning: unclosed file <_io
+.TextIOWrapper name='/dev/full' mode='w' encoding='UTF-8'> (test_mine.py:5), and a test expects a warning by warns
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 1545434
+--random-seed 1545434 repeats any random values of this run
+[exit 4]

@@ -1,0 +1,13 @@
+criterion 9        post reader album journal mine
+U                  5    5      5     5       5    "1 blocked; 1 project error" / "2 passed; 1 project error", [exit 4]
+V                  3    3      3     2       3    "2 passed, 1 warning", [exit 0]; journal: text after "2 passed in 0.02s", no test named
+W                  5    5      5     5       5    as U
+X                  5    5      5     5       5    as U
+Y                  2    2      2     2       2    "2 passed", [exit 0]; Python's own text only
+
+criterion 8        post reader album journal mine
+U                  4    4      4     4       4    "Connection.__del__ raised RuntimeError: ... (shop/post.py:18) at line 5"; no next step
+V                  3    3      3     2       3    full traceback, but first path is _pytest/unraisableexception.py:63, no test line; journal names no test
+W                  4    4      3     3       4    "line 5 gave" clear on when; "line 6 gave KeyError: 'cat.png'" blames the test; "the end of its process gave"
+X                  4    3      3     2       3    facts of U; "call that cleanup in the test" fits post only by close(); on journal it adds a second problem
+Y                  2    2      2     2       2    Python's traceback; nothing on result, test line or fault

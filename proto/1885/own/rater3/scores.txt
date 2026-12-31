@@ -1,0 +1,15 @@
+criterion 9
+  | post | reader | album | journal | mine
+U | 5 | 5 | 5 | 5 | 5   "2 cases: 1 passed, 1 blocked; 1 project error" [exit 4]; journal "2 passed; 1 project error" [exit 4]
+V | 5 | 5 | 5 | 5 | 5   same last lines as U
+W | 2 | 2 | 2 | 2 | 3   "2 passed" [exit 0]; journal: text after the box, no test named; mine: "1 warning", no "passed" [exit 0]
+X | 5 | 5 | 5 | 5 | 5   same last lines as U
+Y | 3 | 3 | 3 | 2 | 3   "2 passed, 1 warning" [exit 0]; journal "2 passed in 0.02s", nothing counted
+
+criterion 8
+  | post | reader | album | journal | mine
+U | 4 | 3 | 4 | 3 | 3   post "in Connection.__del__"; reader "ignored it in rows" reads as prose; journal "the end of its process gave"; mine "line 5 gave"
+V | 4 | 4 | 4 | 4 | 2   "Connection.__del__ raised"; "rows raised"; journal "Journal.save raised ... as its process ended"; mine "test_writes_the_report raised" is false
+W | 2 | 2 | 2 | 2 | 2   only Python's own text; no test line, no blame, no next step
+X | 3 | 4 | 3 | 3 | 2   post "fix that raise" hides the leak; reader "fix that raise" is right; album/journal "call that cleanup in the test" did not help; mine no raise to fix
+Y | 3 | 4 | 3 | 2 | 3   "PytestUnraisableExceptionWarning ...: None"; reader shows GeneratorExit at line 11; journal no line of its own
