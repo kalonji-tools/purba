@@ -1,10 +1,134 @@
 == test_ends_the_module.py
-test_hidden_kinds.py
-test_load_again.py
-test_load_fails.py
-test_load_passes.py
-test_load_thread.py
-test_load_warns.py
-test_shows.py
-[exit 3]
-stderr: purba: invocation error: column 25: expected &, | or the end of the query
+HIDDEN of a pass
+test_ends_the_module.py::test_one passed
+the module's own atexit function
+1 case: 1 passed
+[exit 0]
+stderr: Exception ignored in atexit callback <function fails at 0x7a8021133ab0>:
+stderr: Traceback (most recent call last):
+stderr:   File "test_ends_the_module.py", line 8, in fails
+stderr:     raise OSError("cannot remove the lock")
+stderr: OSError: cannot remove the lock
+== test_hidden_kinds.py
+HIDDEN of a known failure
+test_hidden_kinds.py::test_known_failure known failure: the shop rounds down
+beside a warning of CPython
+test_hidden_kinds.py::test_known_failure_and_cpython_warns known failure: the shop rounds down
+2 cases: 2 known failures
+[exit 0]
+stderr: made.py:1: SyntaxWarning: "is" with 'int' literal. Did you mean "=="?
+== test_load_again.py
+HIDDEN of each load
+HIDDEN of each load
+of the first case
+test_load_again.py::test_one failed
+    assert got == 2
+      expected  2
+      reading   1
+HIDDEN of each load
+HIDDEN of the second case
+test_load_again.py::test_two passed
+2 cases: 1 passed, 1 failed
+rerun 1 failed: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[exit 1]
+== test_load_fails.py
+before the load fails
+as the module's process ends
+test_load_fails.py project error: RuntimeError: no database
+test_load_fails.py::test_never blocked: test_load_fails.py did not load
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[exit 4]
+== test_load_passes.py
+HIDDEN of a load
+HIDDEN with no newlinetest_load_passes.py::test_one passed
+of the case
+test_load_passes.py::test_two failed
+    assert got == 2
+      expected  2
+      reading   1
+2 cases: 1 passed, 1 failed
+rerun 1 failed: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[exit 1]
+== test_load_thread.py
+test_load_thread.py project error: thread loader raised OSError: disk full
+before the thread
+test_load_thread.py::test_one passed
+1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[exit 4]
+stderr: Exception in thread loader:
+stderr: Traceback (most recent call last):
+stderr:   File "<python>/lib/python3.14/threading.py", line 1082, in _bootstrap_inner
+stderr:     self._context.run(self.run)
+stderr:     ~~~~~~~~~~~~~~~~~^^^^^^^^^^
+stderr:   File "<python>/lib/python3.14/threading.py", line 1024, in run
+stderr:     self._target(*self._args, **self._kwargs)
+stderr:     ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+stderr:   File "test_load_thread.py", line 5, in work
+stderr:     raise OSError("disk full")
+stderr: OSError: disk full
+== test_load_warns.py
+the module says this
+HIDDEN of a pass
+test_load_warns.py::test_one passed
+1 case: 1 passed
+[exit 0]
+stderr: made.py:1: SyntaxWarning: "is" with 'int' literal. Did you mean "=="?
+== test_shows.py
+HIDDEN of a pass
+test_shows.py::test_passes_and_writes passed
+from a child
+to stdout first
+to stdout third
+test_shows.py::test_fails_and_writes failed
+    assert got == 2
+      expected  2
+      reading   1
+^[[31mred, with no newlinetest_shows.py::test_raises_and_leaves_a_colour_on raised: ValueError: no
+row 1^Mrow 2^Mrow 3
+
+after an empty line
+test_shows.py::test_writes_carriage_returns failed
+    assert got == 2
+      expected  2
+      reading   1
+HIDDEN of a known failure
+test_shows.py::test_known_failure known failure: the shop rounds down
+before the thread
+test_shows.py::test_passes_beside_an_error_of_a_thread passed
+test_shows.py::test_passes_beside_an_error_of_a_thread project error: thread worker raised OSError: disk full
+before the compile
+test_shows.py::test_passes_and_cpython_warns_of_a_source passed
+test_shows.py::test_reads_an_empty_stdin passed
+ONCE
+ONCE
+ONCE
+test_shows.py::test_reads_twice failed
+    assert loud() == 2
+      expected  2
+      reading   1
+before the end
+test_shows.py::test_dies raised: its process exited 3 before its outcome
+    M-bM-^ZM-  line 84 reads the private name _exit
+10 cases: 4 passed, 3 failed, 2 raised, 1 known failure; 1 project error
+rerun 3 failed, 2 raised, 1 project error: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[exit 1]
+stderr: to stderr second
+stderr: Exception in thread worker:
+stderr: Traceback (most recent call last):
+stderr:   File "<python>/lib/python3.14/threading.py", line 1082, in _bootstrap_inner
+stderr:     self._context.run(self.run)
+stderr:     ~~~~~~~~~~~~~~~~~^^^^^^^^^^
+stderr:   File "<python>/lib/python3.14/threading.py", line 1024, in run
+stderr:     self._target(*self._args, **self._kwargs)
+stderr:     ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+stderr:   File "test_shows.py", line 45, in work
+stderr:     raise OSError("disk full")
+stderr: OSError: disk full
+stderr: made.py:1: SyntaxWarning: "is" with 'int' literal. Did you mean "=="?
