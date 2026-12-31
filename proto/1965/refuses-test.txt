@@ -1,3 +1,4 @@
+# a wheel of 55c189e6, on the CPython 3.13.18 of Nix, which ships the package test
 == h-test-file
 tests/test_a.py project error: [hides-a-module] tests/test.py hides the installed module test: rename tests/test.py
 tests/test_a.py::test_one blocked: tests/test_a.py did not load
@@ -13,3 +14,17 @@ test/test_a.py project error: [hides-a-module] test hides the installed module t
 test/test_a.py::test_one blocked: test/test_a.py did not load
 1 case: 1 blocked; 1 project error
 exit 4
+
+# the same wheel, on the CPython 3.12.15 of uv, which does not
+== h-test-file
+tests/test_a.py::test_one passed
+1 case: 1 passed
+exit 0
+== h-test-module
+tests/test.py::test_one passed
+1 case: 1 passed
+exit 0
+== h-test-package
+test/test_a.py::test_one passed
+1 case: 1 passed
+exit 0
