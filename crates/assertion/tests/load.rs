@@ -669,6 +669,14 @@ impl Ends for NoReader {
     fn passed(&self, _py: Python<'_>, _line: usize) -> PyResult<Option<String>> {
         Ok(None)
     }
+
+    fn before(&self, _py: Python<'_>, _text: &str) -> PyResult<()> {
+        Ok(())
+    }
+
+    fn after(&self, _py: Python<'_>, _text: &str) -> PyResult<()> {
+        Ok(())
+    }
 }
 
 impl Readers for NoReader {
@@ -689,6 +697,14 @@ impl Ends for Failing {
 
     fn passed(&self, _py: Python<'_>, _line: usize) -> PyResult<Option<String>> {
         Ok(None)
+    }
+
+    fn before(&self, _py: Python<'_>, _text: &str) -> PyResult<()> {
+        Ok(())
+    }
+
+    fn after(&self, _py: Python<'_>, _text: &str) -> PyResult<()> {
+        Ok(())
     }
 }
 
@@ -777,6 +793,14 @@ impl Ends for Refusing {
 
     fn passed(&self, _py: Python<'_>, _line: usize) -> PyResult<Option<String>> {
         Ok(None)
+    }
+
+    fn before(&self, _py: Python<'_>, _text: &str) -> PyResult<()> {
+        Ok(())
+    }
+
+    fn after(&self, _py: Python<'_>, _text: &str) -> PyResult<()> {
+        Ok(())
     }
 }
 
@@ -1507,6 +1531,14 @@ impl Ends for Ending {
     fn passed(&self, _py: Python<'_>, _line: usize) -> PyResult<Option<String>> {
         Ok(None)
     }
+
+    fn before(&self, _py: Python<'_>, _text: &str) -> PyResult<()> {
+        Ok(())
+    }
+
+    fn after(&self, _py: Python<'_>, _text: &str) -> PyResult<()> {
+        Ok(())
+    }
 }
 
 #[test]
@@ -1950,6 +1982,14 @@ impl Ends for Telling {
 
     fn passed(&self, _py: Python<'_>, _line: usize) -> PyResult<Option<String>> {
         Ok(None)
+    }
+
+    fn before(&self, _py: Python<'_>, _text: &str) -> PyResult<()> {
+        Ok(())
+    }
+
+    fn after(&self, _py: Python<'_>, _text: &str) -> PyResult<()> {
+        Ok(())
     }
 }
 
@@ -2833,6 +2873,70 @@ fn a_check_of_each_item_that_reads_no_item_is_a_fault_unless_it_is_an_any() {
     );
 }
 
+/// Readers whose process keeps each call around a reading.
+struct Around(Mutex<Vec<String>>);
+
+static AROUND: Around = Around(Mutex::new(Vec::new()));
+
+impl Around {
+    fn note(&self, call: String) {
+        self.0.lock().unwrap().push(call);
+    }
+}
+
+impl Ends for Around {
+    fn end(&self, _reached: &Reached<'_, '_>) -> ! {
+        unreachable!("no process is a reader")
+    }
+
+    fn passed(&self, _py: Python<'_>, _line: usize) -> PyResult<Option<String>> {
+        Ok(None)
+    }
+
+    fn before(&self, _py: Python<'_>, text: &str) -> PyResult<()> {
+        self.note(format!("before {text}"));
+        Ok(())
+    }
+
+    fn after(&self, _py: Python<'_>, text: &str) -> PyResult<()> {
+        self.note(format!("after {text}"));
+        Ok(())
+    }
+}
+
+impl Readers for Around {
+    fn alone(&self, _py: Python<'_>, _later: Range<usize>) -> PyResult<Alone> {
+        Ok(Alone::Replay)
+    }
+}
+
+#[test]
+fn the_process_hears_of_each_reading_and_no_end_of_one_that_raises() {
+    drop(faults(
+        &AROUND,
+        "class Odd:\n    def __eq__(self, other):\n        raise ValueError\n\n\
+         def test_two():\n    got = 1\n    assert got == 1\n    assert got == 2\n\n\
+         def test_value():\n    got = 'x'\n    assert int(got) == 1\n\n\
+         def test_comparison():\n    got = Odd()\n    assert got == 3\n",
+        "test_around.py",
+        &["test_two", "test_value", "test_comparison"],
+    ));
+
+    assert_eq!(
+        *AROUND.0.lock().unwrap(),
+        [
+            "before assert got == 1",
+            "after assert got == 1",
+            "before assert got == 2",
+            "after assert got == 2",
+            "before assert int(got) == 1",
+            "before assert got == 3",
+        ],
+        "an expectation that does not hold ends its reading, and one that raises, in its value \
+         or in its comparison, does not"
+    );
+}
+
 /// Readers whose process says, at each step of the act, that the case replaced
 /// the hook `sys.excepthook`.
 struct Replacing;
@@ -2846,6 +2950,14 @@ impl Ends for Replacing {
 
     fn passed(&self, _py: Python<'_>, _line: usize) -> PyResult<Option<String>> {
         Ok(None)
+    }
+
+    fn before(&self, _py: Python<'_>, _text: &str) -> PyResult<()> {
+        Ok(())
+    }
+
+    fn after(&self, _py: Python<'_>, _text: &str) -> PyResult<()> {
+        Ok(())
     }
 }
 

@@ -11,6 +11,7 @@ use std::panic::AssertUnwindSafe;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
 
+mod around;
 pub mod directory;
 mod seeds;
 
@@ -233,6 +234,7 @@ fn live_as_child(
     } else {
         READERS.hold(own, &frames, directory);
     }
+    around::hold(own, &frames);
     watch::start();
     call_atexit(py, "_clear");
     let mut facts = None;
@@ -417,9 +419,9 @@ fn exit(code: libc::c_int) -> ! {
 
 /// The readers of a case: a process that the case's process forks for each
 /// expectation after the first, before any reading, to read that expectation
-/// alone. A reader ends with its verdict as its exit code. Each simple statement
-/// of the test before the first expectation also asks here what the case
-/// replaced, and the watch hears here of the first expectation.
+/// alone. A reader ends with its verdict as its exit code, or with [`SENT`]. Each
+/// simple statement of the test before the first expectation also asks here what
+/// the case replaced, and the watch hears here of the first expectation.
 struct Forks {
     frames: Mutex<Option<(libc::pid_t, File)>>,
     /// The temporary directory of the case, and the pid of the case's process.
@@ -470,6 +472,8 @@ const HOLDS: libc::c_int = 0;
 const FAILS: libc::c_int = 1;
 const RAISES: libc::c_int = 2;
 const REFUSED: libc::c_int = 3;
+/// The reader sent the error that takes the place of the outcome of its case.
+const SENT: libc::c_int = 4;
 
 /// The refusal of a fork of a reader or of a replay, before the operating
 /// system's error.
@@ -477,6 +481,9 @@ const CANNOT_READ: &str = "purba cannot fork to read an expectation alone";
 
 impl Ends for Forks {
     fn end(&self, reached: &Reached<'_, '_>) -> ! {
+        if around::sent() {
+            exit(SENT);
+        }
         exit(match reached.verdict() {
             Verdict::Holds => HOLDS,
             Verdict::Fails => FAILS,
@@ -487,6 +494,14 @@ impl Ends for Forks {
 
     fn passed(&self, py: Python<'_>, line: usize) -> PyResult<Option<String>> {
         watch::passed(py, line)
+    }
+
+    fn before(&self, py: Python<'_>, text: &str) -> PyResult<()> {
+        around::before(py, text)
+    }
+
+    fn after(&self, py: Python<'_>, text: &str) -> PyResult<()> {
+        around::after(py, text)
     }
 }
 
@@ -526,7 +541,8 @@ impl Readers for Forks {
 /// Gives [`Alone::Reader`] in a reader. In the process that forked them, it gives
 /// the verdict of each, and why it forked no more: a refused fork, or a reader
 /// that another wait took. After a first interrupt that the test's own signal
-/// handler did not take, or a put-back that failed, it forks no more.
+/// handler did not take, a put-back that failed, or a fault that a reader sent, it
+/// forks no more.
 fn read(py: Python<'_>, later: Range<usize>, first: Option<&First>) -> Alone {
     let case = pid();
     let mut verdicts = Vec::new();
@@ -542,6 +558,7 @@ fn read(py: Python<'_>, later: Range<usize>, first: Option<&First>) -> Alone {
                     exit(RAISES);
                 }
                 READERS.tell(case, &Message::Reader(pid()));
+                around::reads();
                 return Alone::Reader(index);
             }
             Ok(Forked::Parent(reader)) => reader,
@@ -557,6 +574,10 @@ fn read(py: Python<'_>, later: Range<usize>, first: Option<&First>) -> Alone {
             return Alone::Read(verdicts, Some(Stop::Reaped(index)));
         };
         verdicts.push((index, verdict(status)));
+        if libc::WIFEXITED(status) && libc::WEXITSTATUS(status) == SENT {
+            around::reader_sent();
+            break;
+        }
         if let Err(words) = back {
             *READERS
                 .not_back
@@ -641,6 +662,7 @@ impl Replays {
     /// does, with the fingerprint after each `restore`, and gives what the
     /// undo gave.
     fn undo(&self, py: Python<'_>) -> purba_fixtures::Undone {
+        around::let_go();
         let kept = self
             .stocks
             .lock()
@@ -684,6 +706,14 @@ impl Ends for Replays {
 
     fn passed(&self, py: Python<'_>, line: usize) -> PyResult<Option<String>> {
         watch::passed(py, line)
+    }
+
+    fn before(&self, py: Python<'_>, text: &str) -> PyResult<()> {
+        around::before(py, text)
+    }
+
+    fn after(&self, py: Python<'_>, text: &str) -> PyResult<()> {
+        around::after(py, text)
     }
 }
 
@@ -920,6 +950,7 @@ impl<'py> Worker<'py> {
             ControlFlow::Break(given) => return given,
         };
         case.keeps(inputs.suppressed);
+        around::keep(py, &stocks, self.folders);
         let call = CaseStep::Call {
             test: &test,
             before: tested.first_expectation().unwrap_or(usize::MAX),
@@ -964,7 +995,10 @@ impl<'py> Worker<'py> {
             let (called, with) = gave(py, self.folders, err, &raised, ended.as_ref(), &test);
             (lost, called, with, stopped)
         });
-        case.around(CaseStep::LetGo, || drop((result, unread, raised, ended)));
+        case.around(CaseStep::LetGo, || {
+            drop((result, unread, raised, ended));
+            around::let_go();
+        });
         landed |= case.around(CaseStep::Undo, || self.undo(stocks));
         if let Some(given) = stopped {
             return (given, landed);
@@ -1116,6 +1150,7 @@ impl<'py> Worker<'py> {
             // suppression let through, so the replay lets each through too.
             let (built, stocks) =
                 purba_fixtures::inputs(&test, case, &[], &purba_fixtures::SUPPRESSIBLE, &undoing);
+            around::keep(py, &stocks, self.folders);
             REPLAYS.keep(&test, stocks, self.folders);
             let inputs = built?;
             watch::put_filters_back(py);

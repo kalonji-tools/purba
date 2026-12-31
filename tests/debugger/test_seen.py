@@ -62,7 +62,13 @@ class Shelves(Samples[Shelf], Fingerprints[Shelf]):
         value.books = 0
 
     def fingerprint(self, value: Shelf, /) -> object:
-        return value.books
+        return Count(value.books)
+
+
+# purba compares two of them, and no debugger sees that.
+class Count(int):
+    def __ne__(self, other: object) -> bool:
+        return int(self) != other
 
 
 class Traced(Shelves):
