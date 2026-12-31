@@ -9,3 +9,8 @@ warnings = "deny"
 
 [env]
 CLIPPY_CONF_DIR = { value = ".cargo", relative = true, force = true }
+
+# Two runs of purba in one process can wait for each other without end, so the tests of a
+# file run one at a time.
+# https://doc.rust-lang.org/rustc/tests/index.html#--test-threads-num_threads
+RUST_TEST_THREADS = "1"

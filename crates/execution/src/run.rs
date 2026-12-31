@@ -24,17 +24,16 @@ use std::ops::ControlFlow;
 use std::os::fd::OwnedFd;
 use std::path::{Path, PathBuf};
 
-use pyo3::Python;
-
 use purba_assertion::Reads;
-use purba_config::FromRoot;
+use purba_config::{FromRoot, Seconds};
 use purba_errors::{Error, Outcome, Suppressed};
 use purba_fixtures::Changed;
 
 use crate::facts::{Called, Facts, Line, Step};
 use crate::frame::Message;
+use crate::limit;
 use crate::outcome::{Next, Reading, Sent};
-use crate::process::{Child, Forked, Role, Wake, fork, gone, lost, waiting, wake};
+use crate::process::{Child, Forked, Role, Timed, Wake, fork, gone, lost, waiting, wake};
 use crate::worker::{self, directory};
 use crate::{Module, Purba, interrupt, outcome, process};
 
@@ -51,6 +50,8 @@ pub struct Test<T> {
     pub suppressions: Vec<(&'static str, String)>,
     pub known_failure: Option<String>,
     pub case: Option<String>,
+    /// The time limit that the test sets for each of its cases, if it sets one.
+    pub limit: Option<Seconds>,
 }
 
 impl<T> Test<T> {
@@ -63,11 +64,13 @@ impl<T> Test<T> {
             suppressions: Vec::new(),
             known_failure: None,
             case: None,
+            limit: None,
         }
     }
 
-    /// What the test carries into its run, beside each stock of `blocked`.
-    fn marks<'a>(&'a self, blocked: &'a [Changed]) -> Marks<'a> {
+    /// What the test carries into its run, beside each stock of `blocked`. `limit` is the
+    /// time limit of the run.
+    fn marks<'a>(&'a self, blocked: &'a [Changed], limit: Seconds) -> Marks<'a> {
         Marks {
             suppressions: self
                 .suppressions
@@ -77,6 +80,7 @@ impl<T> Test<T> {
             known_failure: self.known_failure.as_deref(),
             case: self.case.as_deref(),
             blocked,
+            limit: self.limit.unwrap_or(limit).get(),
         }
     }
 }
@@ -125,7 +129,8 @@ pub enum Handed<T> {
 /// The path of each module starts at `root`. `folder` is the folder that the
 /// run started in, and `pythonpath` holds the folders that each load puts on
 /// `sys.path`. See [`attach`](crate::attach). `seed` is the seed of the run,
-/// which each generator that a test leaves unseeded follows.
+/// which each generator that a test leaves unseeded follows. `limit` is the time limit of
+/// each load, of each end, and of each case that sets none.
 ///
 /// The zygote loads the module once. When the load leaves a Python thread or a
 /// process alive, a file descriptor or a shared mapping, each test's process loads the
@@ -164,45 +169,56 @@ pub fn hand<T: Clone + Display, B>(
     folder: &Path,
     pythonpath: Vec<PathBuf>,
     seed: u32,
+    limit: Seconds,
     modules: Vec<(Module, Vec<Test<T>>)>,
     mut each: impl FnMut(Handed<T>) -> ControlFlow<B>,
 ) -> ControlFlow<B, bool> {
-    crate::attach(root, folder, pythonpath, seed, |purba: &Purba<'_>| {
-        let _guard = process::Guard::start();
-        let mut ran = false;
-        let mut blocked = Vec::new();
-        for (module, tests) in modules {
-            if tests.is_empty() {
-                continue;
-            }
-            let path = module.path.clone();
-            match purba.zygote(&module, &mut ran) {
-                Started::Loaded(mut zygote, threads) => {
-                    run(
-                        purba.py,
-                        &mut zygote,
-                        path,
-                        threads,
-                        tests,
-                        &mut blocked,
-                        &mut each,
-                    )?;
+    crate::attach(
+        root,
+        folder,
+        pythonpath,
+        seed,
+        limit,
+        |purba: &Purba<'_>| {
+            let _guard = process::Guard::start();
+            let mut ran = false;
+            let mut blocked = Vec::new();
+            for (module, tests) in modules {
+                if tests.is_empty() {
+                    continue;
                 }
-                Started::Stopped(Stop { error, threads }) => each(Handed::Stopped {
-                    path,
-                    error,
-                    threads,
-                    tests: tests.into_iter().map(|test| test.id).collect(),
-                })?,
-                Started::Unreached => {
-                    for test in tests {
-                        each(Handed::Unreached(test.id))?;
+                let path = module.path.clone();
+                match purba.zygote(&module, &mut ran) {
+                    Started::Loaded(mut zygote, threads) => {
+                        run(
+                            purba,
+                            &mut zygote,
+                            path.clone(),
+                            threads,
+                            tests,
+                            &mut blocked,
+                            &mut each,
+                        )?;
+                        if let Some(error) = waiting(purba.py, || zygote.ends()) {
+                            each(Handed::ModuleLine(path, error))?;
+                        }
+                    }
+                    Started::Stopped(Stop { error, threads }) => each(Handed::Stopped {
+                        path,
+                        error,
+                        threads,
+                        tests: tests.into_iter().map(|test| test.id).collect(),
+                    })?,
+                    Started::Unreached => {
+                        for test in tests {
+                            each(Handed::Unreached(test.id))?;
+                        }
                     }
                 }
             }
-        }
-        ControlFlow::Continue(ran)
-    })
+            ControlFlow::Continue(ran)
+        },
+    )
 }
 
 /// Hands `each` the error of each thread that the load of the module at `path`
@@ -212,7 +228,7 @@ pub fn hand<T: Clone + Display, B>(
 /// changed or unchecked, and gains each stock that a test of this module
 /// leaves changed or unchecked, which names that test.
 fn run<T: Clone + Display, B>(
-    py: Python<'_>,
+    purba: &Purba<'_>,
     zygote: &mut Zygote,
     path: FromRoot,
     threads: Vec<Error>,
@@ -225,8 +241,8 @@ fn run<T: Clone + Display, B>(
     }
     let mut tests = tests.into_iter();
     while let Some(test) = tests.next() {
-        let (function, marks) = (test.function.as_str(), test.marks(blocked));
-        match waiting(py, || zygote.run(function, &marks)) {
+        let (function, marks) = (test.function.as_str(), test.marks(blocked, purba.limit));
+        match waiting(purba.py, || zygote.run(function, &marks)) {
             Gave::Ran(Ran {
                 result,
                 suppressed,
@@ -358,6 +374,8 @@ pub struct Marks<'a> {
     pub known_failure: Option<&'a str>,
     pub case: Option<&'a str>,
     pub blocked: &'a [Changed],
+    /// The time limit of the case, in seconds.
+    pub limit: u32,
 }
 
 /// What the load of a zygote gave: whether the code of the module ran, its
@@ -412,11 +430,12 @@ impl Purba<'_> {
         let Load {
             ran: started,
             result,
-            threads,
+            mut threads,
             reloads,
         } = self.loaded(&mut zygote);
         *ran |= started;
         if let Err(error) = result {
+            threads.extend(self.ends(&mut zygote));
             return Started::Stopped(Stop { error, threads });
         }
         // Once an interrupt is kept, `run` asks no zygote, so the ended one serves.
@@ -424,6 +443,7 @@ impl Purba<'_> {
             zygote.tree = Some(Tree::walked(&self.folders.run, false));
             return Started::Loaded(Box::new(zygote), threads);
         }
+        threads.extend(self.ends(&mut zygote));
         drop(zygote);
         let mut zygote = match self.forked(module, false) {
             Ok(zygote) => zygote,
@@ -441,6 +461,11 @@ impl Purba<'_> {
     /// Waits for `zygote` to load, and gives what the load gave.
     fn loaded(&self, zygote: &mut Zygote) -> Load {
         waiting(self.py, || zygote.loaded())
+    }
+
+    /// Waits for `zygote` to end, and gives the error of an end past the time limit.
+    fn ends(&self, zygote: &mut Zygote) -> Option<Error> {
+        waiting(self.py, || zygote.ends())
     }
 
     /// Forks a zygote for `module`. With `load`, the zygote loads the module
@@ -624,7 +649,24 @@ impl Zygote {
             }
             None
         });
+        if let Some(past) = limit::taken(Timed::Load)
+            && !past.interrupted
+        {
+            load.result = Err(past.error("its load"));
+        }
         load
+    }
+
+    /// Tells the zygote that no test is left, and waits for it to end. Gives the error of
+    /// an end that ran past the time limit.
+    fn ends(&mut self) -> Option<Error> {
+        self.tests = None;
+        if self.ended.is_none() {
+            self.until(|_, event| matches!(event, Event::Ended(..)).then_some(()));
+        }
+        limit::taken(Timed::End)
+            .filter(|past| !past.interrupted)
+            .map(|past| past.error("Python's exit"))
     }
 
     /// Asks the zygote to fork a process for the test `function`, which
@@ -669,6 +711,7 @@ impl Zygote {
                 .map(|(check, _)| (*check).to_owned())
                 .collect(),
             directory: directory.clone().into_os_string(),
+            limit: marks.limit,
         });
         let mut case = Case {
             function,
@@ -676,6 +719,7 @@ impl Zygote {
             reading: None,
             sent: Sent::nothing(Ok(0)),
             changed: Vec::new(),
+            open: Vec::new(),
             directory: Some(directory),
             took: Vec::new(),
         };
@@ -703,10 +747,7 @@ impl Zygote {
 impl Drop for Zygote {
     /// Tells the zygote that no test is left, and waits for it to end.
     fn drop(&mut self) {
-        self.tests = None;
-        if self.ended.is_none() {
-            self.until(|_, event| matches!(event, Event::Ended(..)).then_some(()));
-        }
+        self.ends();
     }
 }
 
@@ -722,6 +763,8 @@ struct Case<'a> {
     sent: Sent,
     /// Each stock that the undo of a process of the case left changed or unchecked.
     changed: Vec<Changed>,
+    /// Each stock that the process that runs now opened and did not undo yet.
+    open: Vec<Changed>,
     /// The temporary directory of the process that runs now, until purba removes it.
     directory: Option<PathBuf>,
     /// Each fixture that the case took, by its name.
@@ -752,6 +795,9 @@ impl Case<'_> {
             Event::Frame(Message::Error(error)) => sent.errors.push(error),
             Event::Frame(Message::Beside(line)) => sent.lines.push(line),
             Event::Frame(Message::Changed(stock)) => self.changed.push(stock),
+            Event::Frame(Message::Opens(stock)) => self.open.push(stock),
+            Event::Frame(Message::Undid(key)) => self.open.retain(|stock| stock.key != key),
+            Event::Frame(Message::Past(past)) => sent.past = Some(past),
             Event::Interrupt => sent.arrived = true,
             Event::Frame(Message::Ended(status)) => {
                 zygote.forking = false;
@@ -808,6 +854,15 @@ impl Case<'_> {
     /// ran ended. Gives what the test gave when the outcome needs none.
     fn next(&mut self, zygote: &mut Zygote) -> Option<Gave> {
         let mut sent = std::mem::replace(&mut self.sent, Sent::nothing(Ok(0)));
+        sent.past = limit::taken(Timed::Test).or(sent.past);
+        let open = std::mem::take(&mut self.open);
+        if sent.past.as_ref().is_some_and(|past| past.killed) {
+            for stock in open {
+                if !self.changed.iter().any(|known| known.key == stock.key) {
+                    self.changed.push(stock);
+                }
+            }
+        }
         sent.lines.extend(self.remove_directory(zygote));
         let next = if let Some(reading) = self.reading.take() {
             let suppressions = &self.marks.suppressions;
@@ -868,6 +923,7 @@ impl Case<'_> {
                     reads: reading.reads,
                     met: interrupt::met(),
                     directory: directory.clone().into_os_string(),
+                    limit: self.marks.limit,
                 });
                 self.directory = Some(directory);
                 self.reading = Some(reading);
@@ -910,6 +966,7 @@ fn with_row(sent: Sent, text: &str, reads: Reads) -> Sent {
                 ..line
             })
             .collect(),
+        past: sent.past.map(|past| past.under(&row)),
         ..sent
     }
 }

@@ -135,6 +135,7 @@ fn undoing<'a>(py: Python<'a>, folders: &'a whence::Folders) -> Undoing<'a> {
         frame: Box::new(move |err: &PyErr| whence::of(py, folders, err, None)),
         kept: Box::new(interrupt::kept_now),
         calls: Box::new(move |name, function| watch::prints(py, name, function)),
+        holds: Box::new(|_| ()),
     }
 }
 

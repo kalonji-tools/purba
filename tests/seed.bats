@@ -183,7 +183,8 @@ ${error} PURBA_RANDOM_SEED ${range}, not def: ${variable}" \
 
 @test "a second --random-seed and a second query are invocation errors" {
   draw
-  local usage='purba: invocation error: usage: purba [--random-seed <number>] [<query>]'
+  local usage='purba: invocation error: usage: purba [--random-seed <number>] '
+  usage+='[--timeout <number>s] [<query>]'
 
   refuses "${usage}" purba --random-seed 81 --random-seed 81
   refuses "${usage}" purba --random-seed 81 test_draw.py test_draw.py

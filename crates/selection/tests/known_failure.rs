@@ -225,10 +225,10 @@ def test_parenthesis():
 ";
     let unread = |line: usize| {
         format!(
-            "line {line} is a purba comment that reads as no tag, no known failure and no \
-             suppression; a tag reads # purba: tag[<word>], a known failure \
-             # purba: known_failure[<reason>], and a suppression # purba: suppress[<check>] \
-             <reason>"
+            "line {line} is a purba comment that reads as no tag, no known failure, no time \
+             limit and no suppression; a tag reads # purba: tag[<word>], a known failure \
+             # purba: known_failure[<reason>], a time limit # purba: timeout[<number> s], and a \
+             suppression # purba: suppress[<check>] <reason>"
         )
     };
     assert_eq!(

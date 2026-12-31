@@ -5,14 +5,13 @@
 use std::io::{self, ErrorKind};
 use std::os::fd::{AsRawFd, IntoRawFd, RawFd};
 use std::ptr;
-use std::sync::atomic::{AtomicI32, AtomicPtr, Ordering};
-use std::thread::sleep;
-use std::time::Duration;
+use std::sync::atomic::{AtomicBool, AtomicI32, AtomicPtr, Ordering};
 
+use super::clock::{Clock, TURN, Timed};
 use super::{exists, signal, wait};
 
-/// The time between two looks of the guard.
-const PAUSE: Duration = Duration::from_millis(10);
+/// The time between two looks of the guard, in milliseconds.
+const PAUSE: libc::c_int = 10;
 
 /// The looks of the guard between SIGTERM and SIGKILL, which take 10 s. The guard
 /// counts them, and reads no clock, since a clock goes on while a Ctrl-Z holds it.
@@ -22,7 +21,8 @@ const GRACE: u32 = 1_000;
 /// made can take a moment to put its pid on the page.
 const EMPTY: u32 = 10;
 
-/// The pid of each process of a run but purba and the guard, or 0.
+/// The pid of each process of a run but purba and the guard, or 0, and the clocks of
+/// their time limits.
 pub struct Pids {
     /// The zygote that runs now.
     pub zygote: AtomicI32,
@@ -30,6 +30,13 @@ pub struct Pids {
     pub test: AtomicI32,
     /// The process that reads one expectation alone now.
     pub reader: AtomicI32,
+    /// The clock of each [`Timed`].
+    clocks: [Clock; 4],
+    /// Whether an interrupt reached the run.
+    pub interrupted: AtomicBool,
+    /// The pipe that takes the stack of a process that the guard asks to stop: the end to
+    /// read, and the end to write, or -1.
+    pub stacks: [AtomicI32; 2],
 }
 
 impl Pids {
@@ -38,7 +45,15 @@ impl Pids {
             zygote: AtomicI32::new(0),
             test: AtomicI32::new(0),
             reader: AtomicI32::new(0),
+            clocks: [const { Clock::none() }; 4],
+            interrupted: AtomicBool::new(false),
+            stacks: [const { AtomicI32::new(-1) }; 2],
         }
+    }
+
+    /// The clock of what is `timed`.
+    pub const fn clock(&self, timed: Timed) -> &Clock {
+        &self.clocks[timed as usize]
     }
 
     /// Each pid now. The test's process comes first, so that a signal to each reaches it
@@ -114,7 +129,23 @@ impl Guard {
             "purba cannot share a page: {}",
             io::Error::last_os_error()
         );
-        let outer = SHARED.swap(page.cast(), Ordering::SeqCst);
+        let page: *mut Pids = page.cast();
+        // SAFETY: the page is new, it holds the size of `Pids`, and only this process has it.
+        unsafe { page.write(Pids::none()) };
+        let outer = SHARED.swap(page, Ordering::SeqCst);
+        // Without the pipe, a case that the limit stops has no rows.
+        if let Ok((read, write)) = io::pipe() {
+            for (end, fd) in pids()
+                .stacks
+                .iter()
+                .zip([read.into_raw_fd(), write.into_raw_fd()])
+            {
+                // SAFETY: `fd` is open, and `F_SETFL` sets only its flags. A process that the
+                // guard asks to stop must never wait on a full pipe, nor purba on an empty one.
+                unsafe { libc::fcntl(fd, libc::F_SETFL, libc::O_NONBLOCK) };
+                end.store(fd, Ordering::SeqCst);
+            }
+        }
         Self {
             pid: Self::fork().unwrap_or(0),
             outer,
@@ -151,13 +182,21 @@ impl Drop for Guard {
             drop(wait(self.pid, 0));
         }
         leave();
+        for end in &pids().stacks {
+            let fd = end.load(Ordering::SeqCst);
+            if fd >= 0 {
+                // SAFETY: `fd` is open, and only the page of this run holds it.
+                unsafe { libc::close(fd) };
+            }
+        }
         let page = SHARED.swap(self.outer, Ordering::SeqCst);
         // SAFETY: `page` is the page of this run, and no process of the run is left.
         unsafe { libc::munmap(page.cast(), size_of::<Pids>()) };
     }
 }
 
-/// The guard's life. It waits for the end of the pipe `life`, and then ends the run.
+/// The guard's life. It turns each clock until the end of the pipe `life`, and then ends
+/// the run.
 fn watch(life: RawFd) -> ! {
     // SAFETY: `sigfillset` initializes the set.
     unsafe {
@@ -175,6 +214,20 @@ fn watch(life: RawFd) -> ! {
     // A purba that starts with no stderr can get the pipe as its stderr, and write its
     // interrupt line there. So only the end of the pipe says that purba died.
     loop {
+        match waited(Some(life), TURN) {
+            0 => {
+                let interrupted = pids().interrupted.load(Ordering::SeqCst);
+                for clock in &pids().clocks {
+                    if let Some((pid, signum)) = clock.turn(interrupted) {
+                        signal(pid, signum);
+                    }
+                }
+                continue;
+            }
+            // A Ctrl-Z ended the wait early, so no turn passed.
+            ..0 => continue,
+            _ => {}
+        }
         // SAFETY: `read` writes at most one byte into `byte`.
         let got = unsafe { libc::read(life, (&raw mut byte).cast(), 1) };
         if got == 0 || got < 0 && io::Error::last_os_error().kind() != ErrorKind::Interrupted {
@@ -187,10 +240,30 @@ fn watch(life: RawFd) -> ! {
         |pid, signum| {
             signal(pid, signum);
         },
-        || sleep(PAUSE),
+        || {
+            waited(None, PAUSE);
+        },
     );
     // SAFETY: `_exit` takes any code, and ends the process.
     unsafe { libc::_exit(0) }
+}
+
+/// Waits for `ms` milliseconds, or until `life` holds a byte or its end. Gives 0 after
+/// the whole wait, and a negative number when a signal ended it. The guard counts its
+/// waits, and on macOS a `nanosleep` of 10 ms can take 30 ms.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the guard is a process of its own, and waits outside purba's one loop"
+)]
+fn waited(life: Option<RawFd>, ms: libc::c_int) -> libc::c_int {
+    let mut wait = libc::pollfd {
+        // `poll` ignores an entry whose descriptor is negative.
+        fd: life.unwrap_or(-1),
+        events: libc::POLLIN,
+        revents: 0,
+    };
+    // SAFETY: `wait` is one live entry.
+    unsafe { libc::poll(&raw mut wait, 1, ms) }
 }
 
 /// Sends each process of `pids` SIGTERM, and SIGKILL after [`GRACE`] looks. It ends after
