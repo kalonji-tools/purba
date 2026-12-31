@@ -300,7 +300,11 @@ impl<W: Write> Report<W> {
         self.tally.add(result);
         if matches!(
             result,
-            Ok(Kind::Failed { .. } | Kind::Raised { .. } | Kind::KnownFailurePassed) | Err(_)
+            Ok(Kind::Failed { .. }
+                | Kind::Raised { .. }
+                | Kind::KnownFailurePassed
+                | Kind::TimedOut { .. })
+                | Err(_)
         ) {
             self.failures.push(test.to_string());
         }
@@ -353,6 +357,21 @@ impl<W: Write> Report<W> {
                 "{test} failed: a known failure passed, so remove its mark"
             ),
             Ok(Kind::Skipped { reason }) => writeln!(out, "{test} skipped: {}", one_line(reason)),
+            Ok(Kind::TimedOut {
+                limit,
+                killed,
+                rows,
+            }) => {
+                let mut lines = format!("{test} timed out: {limit} s");
+                if *killed {
+                    lines.push_str("; it went on when asked to stop, so purba killed it");
+                }
+                lines.push('\n');
+                for row in rows.iter().flat_map(|rows| rows.lines()) {
+                    let _ = writeln!(lines, "    {}", one_line(row));
+                }
+                out.write_all(lines.as_bytes())
+            }
             Ok(Kind::Interrupted) => writeln!(out, "{test} interrupted"),
             Err(error) => writeln!(out, "{test} {}", Reason(error)),
         };
@@ -398,15 +417,20 @@ impl<W: Write> Report<W> {
             let &Tally {
                 failed,
                 raised,
+                timed_out,
                 blocked,
                 ..
             } = &self.tally;
-            let mut counted: Vec<String> =
-                [(failed, "failed"), (raised, "raised"), (blocked, "blocked")]
-                    .into_iter()
-                    .filter(|&(count, _)| count > 0)
-                    .map(|(count, outcome)| format!("{count} {outcome}"))
-                    .collect();
+            let mut counted: Vec<String> = [
+                (failed, "failed"),
+                (raised, "raised"),
+                (timed_out, "timed out"),
+                (blocked, "blocked"),
+            ]
+            .into_iter()
+            .filter(|&(count, _)| count > 0)
+            .map(|(count, outcome)| format!("{count} {outcome}"))
+            .collect();
             counted.extend(errors(&self.beside));
             let counted = (!self.failures.is_empty()).then(|| counted.join(", "));
             let written = self
@@ -450,6 +474,7 @@ fn count_line(tally: &Tally) -> String {
         raised,
         known_failures,
         skipped,
+        timed_out,
         interrupted,
         blocked,
         unreached,
@@ -467,6 +492,7 @@ fn count_line(tally: &Tally) -> String {
         (failed, "failed"),
         (raised, "raised"),
         (known_failures, known.as_str()),
+        (timed_out, "timed out"),
         (interrupted, "interrupted"),
         (blocked, "blocked"),
         (unreached, "unreached"),
@@ -497,6 +523,7 @@ const fn exit_code(tally: &Tally) -> u8 {
         passed,
         failed,
         raised,
+        timed_out,
         project_errors,
         internal_errors,
         invocation_errors,
@@ -518,7 +545,7 @@ const fn exit_code(tally: &Tally) -> u8 {
         3
     } else if failed > 0 {
         1
-    } else if raised > 0 || project_errors > 0 {
+    } else if raised > 0 || timed_out > 0 || project_errors > 0 {
         4
     } else if passed == 0 && known_failures == 0 {
         2
@@ -1294,6 +1321,7 @@ mod tests {
             failed,
             raised,
             skipped: 0,
+            timed_out: 0,
             interrupted: 0,
             blocked: 0,
             project_errors,

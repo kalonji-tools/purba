@@ -74,6 +74,15 @@ pub enum Kind {
     KnownFailurePassed,
     /// `skip_if` switched the case off, so its call never ran: the reason.
     Skipped { reason: String },
+    /// A process of the case ran past the time limit, whatever it did then. `limit` is that
+    /// limit in seconds, and `killed` says that the process went on when purba asked it to
+    /// stop. `rows` holds each call of the project's own code that ran then, the innermost
+    /// first.
+    TimedOut {
+        limit: u32,
+        killed: bool,
+        rows: Option<String>,
+    },
     /// The first interrupt landed during the test's step: its lookup or its
     /// call. The test has this outcome whether it then passed, failed or raised.
     Interrupted,
@@ -273,6 +282,7 @@ pub struct Tally {
     pub raised: usize,
     pub known_failures: usize,
     pub skipped: usize,
+    pub timed_out: usize,
     pub interrupted: usize,
     pub blocked: usize,
     /// Cases that the run never reached, because an interrupt stopped the run.
@@ -296,6 +306,7 @@ impl Tally {
             Ok(Kind::Raised { .. }) => self.raised += 1,
             Ok(Kind::KnownFailure { .. }) => self.known_failures += 1,
             Ok(Kind::Skipped { .. }) => self.skipped += 1,
+            Ok(Kind::TimedOut { .. }) => self.timed_out += 1,
             Ok(Kind::Interrupted) => self.interrupted += 1,
             Err(error) => {
                 self.blocked += 1;
@@ -314,6 +325,7 @@ impl Tally {
             + self.raised
             + self.known_failures
             + self.skipped
+            + self.timed_out
             + self.interrupted
             + self.blocked
             + self.unreached

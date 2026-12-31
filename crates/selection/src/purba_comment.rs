@@ -3,6 +3,7 @@
 
 use std::collections::{HashMap, HashSet};
 
+use purba_config::Seconds;
 use purba_parsing::{Facts, Module};
 use ruff_python_ast::{Expr, Stmt, StmtFunctionDef};
 use ruff_text_size::{Ranged, TextSize};
@@ -47,6 +48,9 @@ pub struct Sites {
     /// The reason of each known failure above each `def` of a test, by the
     /// offset where it starts: the line, and the reason.
     known_failures: HashMap<TextSize, Vec<(usize, String)>>,
+    /// The time limits above each `def` of a test, by the offset where it starts: the
+    /// line, and the limit as the comment writes it.
+    limits: HashMap<TextSize, Vec<(usize, String)>>,
     /// The suppressions of the module.
     module: Vec<Suppression>,
     /// The faults of the module's suppressions, and of each `# purba:` comment
@@ -66,6 +70,8 @@ pub struct Carried {
     pub tags: Vec<String>,
     /// The reason of its known failure.
     pub known_failure: Option<String>,
+    /// Its time limit.
+    pub limit: Option<Seconds>,
 }
 
 impl Sites {
@@ -79,6 +85,9 @@ impl Sites {
             suppressions: self.of(defs),
             tags,
             known_failure: self.known_failure_of(defs),
+            limit: once(&self.limits, defs, text)
+                .first()
+                .and_then(|(_, limit)| Seconds::read(limit)),
         }
     }
 
@@ -108,6 +117,9 @@ impl Sites {
             .collect();
         if let Some((line, _)) = once(&self.known_failures, &defs, text).get(1) {
             faults.push((*line, "a known failure stands twice on the test".to_owned()));
+        }
+        if let Some((line, _)) = once(&self.limits, &defs, text).get(1) {
+            faults.push((*line, "a time limit stands twice on the test".to_owned()));
         }
         faults.sort_by_key(|(line, _)| *line);
         faults.into_iter().map(|(_, words)| words).collect()
@@ -219,9 +231,11 @@ enum Read<'a> {
     /// A known failure, as `# purba: known_failure[<reason>]`, with its
     /// reason, trimmed, which can be empty.
     KnownFailure(&'a str),
+    /// A time limit, as `# purba: timeout[300 s]`, with what the brackets hold, trimmed.
+    Timeout(&'a str),
     /// A comment whose prefix is near `purba:`, with the words of its fault.
     Near(String),
-    /// No suppression, no tag and no known failure.
+    /// No suppression, no tag, no known failure and no time limit.
     Unread,
 }
 
@@ -246,6 +260,12 @@ fn read(text: &str) -> Option<Read<'_>> {
             rest.trim_end()
                 .strip_suffix(']')
                 .map_or(Read::Unread, |reason| Read::KnownFailure(reason.trim())),
+        );
+    } else if let Some(rest) = rest.strip_prefix("timeout[") {
+        return Some(
+            rest.trim_end()
+                .strip_suffix(']')
+                .map_or(Read::Unread, |limit| Read::Timeout(limit.trim())),
         );
     } else {
         return Some(Read::Unread);
@@ -323,6 +343,9 @@ pub fn sites(facts: &Facts<'_>, tests: &[TextSize]) -> Sites {
             (Read::Tag(word), test) => sites.tag(line, word, test, def.map(|def| def.name)),
             (Read::KnownFailure(reason), test) => {
                 sites.known_failure(line, reason, test, def.map(|def| def.name));
+            }
+            (Read::Timeout(limit), test) => {
+                sites.limit(line, limit, test, def.map(|def| def.name));
             }
             (Read::Near(words), Some(test)) => push(&mut sites.test_faults, test, line, words),
             (Read::Near(words), None) => sites.module_faults.push((line, words)),
@@ -428,6 +451,36 @@ impl Sites {
         }
     }
 
+    /// Keeps the time limit `limit` of the comment at `line` above the test whose `def`
+    /// starts at `test`. A wrong value gives a fault in its place. Above no test, the
+    /// comment is a fault of the module, whose words name the function `name` below it, if
+    /// any.
+    fn limit(&mut self, line: usize, limit: &str, test: Option<TextSize>, name: Option<&str>) {
+        let Some(test) = test else {
+            let words = name.map_or_else(
+                || format!("line {line} sets a time limit above no test"),
+                |name| format!("line {line} sets a time limit above {name}, which is no test"),
+            );
+            self.module_faults.push((line, words));
+            return;
+        };
+        if Seconds::read(limit).is_some() {
+            push(&mut self.limits, test, line, limit.to_owned());
+        } else {
+            let not = if limit.is_empty() {
+                String::new()
+            } else {
+                format!(", not {limit}")
+            };
+            let words = format!(
+                "timeout at line {line} must be {}{not}: write # purba: timeout[{}]",
+                Seconds::MUST_BE,
+                Seconds::meant(limit)
+            );
+            push(&mut self.test_faults, test, line, words);
+        }
+    }
+
     /// Keeps the suppression of `check` with `reason` at `line` of `site`, above
     /// the test `name`, or the module's when `name` is `None`, or its fault.
     fn settle(&mut self, site: Site, name: Option<&str>, line: usize, check: &str, reason: &str) {
@@ -513,7 +566,7 @@ fn fault(line: usize, check: &str, reason: &str, named: &[Suppression]) -> Optio
 
 /// The words of the fault of the comment `text` at `line`. Its prefix is
 /// [`purba_errors::near`] `purba:`, in upper or lower case. Its rest reads as a
-/// tag, a known failure or a suppression. Any other comment gives `None`.
+/// tag, a known failure, a time limit or a suppression. Any other comment gives `None`.
 fn near(line: usize, text: &str) -> Option<String> {
     let body = text.strip_prefix('#')?.trim_start();
     let end = body.find(char::is_whitespace).unwrap_or(body.len());
@@ -527,18 +580,19 @@ fn near(line: usize, text: &str) -> Option<String> {
     let fixed = format!("# purba: {}", rest.trim());
     matches!(
         read(&fixed)?,
-        Read::Tag(_) | Read::KnownFailure(_) | Read::Suppress { .. }
+        Read::Tag(_) | Read::KnownFailure(_) | Read::Timeout(_) | Read::Suppress { .. }
     )
     .then(|| format!("line {line} starts # {prefix}; did you mean {fixed}?"))
 }
 
 /// The words of a `# purba:` comment at `line` that reads as no tag, no known
-/// failure and no suppression.
+/// failure, no time limit and no suppression.
 fn unread(line: usize) -> String {
     format!(
-        "line {line} is a purba comment that reads as no tag, no known failure and no \
-         suppression; a tag reads # purba: tag[<word>], a known failure \
-         # purba: known_failure[<reason>], and a suppression # purba: suppress[<check>] <reason>"
+        "line {line} is a purba comment that reads as no tag, no known failure, no time limit \
+         and no suppression; a tag reads # purba: tag[<word>], a known failure \
+         # purba: known_failure[<reason>], a time limit # purba: timeout[<number> s], and a \
+         suppression # purba: suppress[<check>] <reason>"
     )
 }
 

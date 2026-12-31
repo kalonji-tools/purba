@@ -10,8 +10,8 @@ use std::io::{self, Write};
 use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
 
-use purba_config::{CommandLine, FromRoot, Walk};
-use purba_execution::{Handed, Module, RANDOM_SEED, Test};
+use purba_config::{CommandLine, FromRoot, Level, Resolved, Seconds, Walk};
+use purba_execution::{Handed, Module, RANDOM_SEED, TIMEOUT, Test};
 use purba_reporting::Rerun;
 use purba_selection::{Query, Reached, Selected, Stop, TestId, Unnamed, Unparsed};
 
@@ -84,8 +84,9 @@ impl fmt::Display for Error {
         match self {
             Self::Usage => write!(
                 formatter,
-                "usage: purba [{} <number>] [<query>]",
-                RANDOM_SEED.name()
+                "usage: purba [{} <number>] [{} <number>s] [<query>]",
+                RANDOM_SEED.name(),
+                TIMEOUT.name()
             ),
             Self::Replaced { holds, given } => write!(
                 formatter,
@@ -282,6 +283,7 @@ pub fn run_with(
         query,
         implicit,
         seed: given,
+        limit,
     } = given(arguments, variables)?;
     let seed = given.or(drawn).unwrap_or_else(draw);
     let out = out.map_err(Error::Write)?;
@@ -309,10 +311,19 @@ pub fn run_with(
             (step.into_folder(), Default::default())
         }
     };
-    let (dials, pythonpath) = match dials(&root, settings) {
+    let (dials, pythonpath, of_the_project) = match dials(&root, settings) {
         Ok(dials) => dials,
         Err(errors) => return refused(&file, errors, report),
     };
+    // The command that repeats the run repeats the flag.
+    let flag = limit
+        .value
+        .filter(|_| limit.level == Level::CommandLine)
+        .map(|limit| format!("{} {}s", TIMEOUT.name(), limit.get()));
+    let limit = limit
+        .value
+        .or(of_the_project)
+        .unwrap_or(purba_execution::DEFAULT);
     let reruns = query.as_ref().is_some_and(|query| {
         purba_selection::files_read(query, &dials)
             .iter()
@@ -341,7 +352,7 @@ pub fn run_with(
         &root,
         folder,
         pythonpath,
-        seed,
+        (seed, limit),
         modules,
         &mut reached,
         &mut report,
@@ -352,7 +363,13 @@ pub fn run_with(
     for error in reached.unused_tags() {
         report.error(&file.display(), &error)?;
     }
-    let typed = typed.as_deref().map_or_default(quoted);
+    let typed: Vec<String> = typed
+        .as_deref()
+        .map(quoted)
+        .into_iter()
+        .chain(flag)
+        .collect();
+    let typed = typed.join(" ");
     let mut rerun = Rerun {
         file: Some(FAILED),
         typed: &typed,
@@ -548,7 +565,8 @@ fn before_the_run(
 /// Hands each of `modules` to execution in one call, and reports what
 /// execution hands on. The path of each module starts at `root`, and `folder`
 /// is the folder that the run started in. Each load puts the folders of
-/// `pythonpath` on `sys.path`. `seed` is the seed of the run. `reached` judges
+/// `pythonpath` on `sys.path`. `seed` is the seed of the run, and `limit` its time limit.
+/// `reached` judges
 /// the suppressions of each test that ran. Gives whether the code of a module
 /// ran.
 ///
@@ -559,12 +577,12 @@ fn hand(
     root: &Path,
     folder: &Path,
     pythonpath: Vec<PathBuf>,
-    seed: u32,
+    (seed, limit): (u32, Seconds),
     modules: ToRun,
     reached: &mut Reached,
     report: &mut purba_reporting::Report<impl Write>,
 ) -> Result<bool, Error> {
-    let flow = purba_execution::hand(root, folder, pythonpath, seed, modules, |handed| {
+    let flow = purba_execution::hand(root, folder, pythonpath, seed, limit, modules, |handed| {
         match handed {
             Handed::Test(test, result, suppressed) => {
                 reached.judge(&test, &suppressed);
@@ -625,6 +643,8 @@ struct Given {
     implicit: bool,
     /// The seed that the tester gives.
     seed: Option<u32>,
+    /// The time limit that the tester gives.
+    limit: Resolved<Option<Seconds>>,
 }
 
 /// What `arguments`, after the script's name, and `variables` give.
@@ -636,7 +656,7 @@ struct Given {
 /// variable near one that purba reads.
 fn given(arguments: &[String], variables: &[(OsString, OsString)]) -> Result<Given, Error> {
     let arguments = arguments.get(1..).unwrap_or_default();
-    let (line, mut queries) = CommandLine::new(arguments, &[RANDOM_SEED.name()]);
+    let (line, mut queries) = CommandLine::new(arguments, &[RANDOM_SEED.name(), TIMEOUT.name()]);
     if line.repeats() || queries.len() > 1 {
         return Err(Error::Usage);
     }
@@ -647,16 +667,24 @@ fn given(arguments: &[String], variables: &[(OsString, OsString)]) -> Result<Giv
         .transpose()
         .map_err(Error::Query)?;
     let environment = purba_config::Environment::new(variables.iter().cloned());
-    let mut errors = environment.near(&[IMPLICIT_ROOT.name(), RANDOM_SEED.variable().name()]);
+    let mut errors = environment.near(&[
+        IMPLICIT_ROOT.name(),
+        RANDOM_SEED.variable().name(),
+        TIMEOUT.variable().name(),
+    ]);
     let mut refuse = |mut words: Vec<String>| errors.append(&mut words);
     let implicit = environment.resolve(&IMPLICIT_ROOT).map_err(&mut refuse);
-    let seed = line.resolve(&RANDOM_SEED, &environment).map_err(refuse);
-    if let (Ok(implicit), Ok(seed), true) = (implicit, seed, errors.is_empty()) {
+    let seed = line
+        .resolve(&RANDOM_SEED, &environment)
+        .map_err(&mut refuse);
+    let limit = line.resolve(&TIMEOUT, &environment).map_err(refuse);
+    if let (Ok(implicit), Ok(seed), Ok(limit), true) = (implicit, seed, limit, errors.is_empty()) {
         return Ok(Given {
             typed,
             query,
             implicit: implicit.value,
             seed: seed.value,
+            limit,
         });
     }
     // Each line starts with the name of its flag or of its variable.
@@ -664,13 +692,13 @@ fn given(arguments: &[String], variables: &[(OsString, OsString)]) -> Result<Giv
     Err(Error::Environment(errors))
 }
 
-/// The dials of selection and the folders of `pythonpath` that the table
+/// The dials of selection, the folders of `pythonpath` and the time limit that the table
 /// `settings` under `[tool.purba]` sets, or the words of each error: of a dial,
 /// then of a key that no dial owns, then of a folder.
 fn dials(
     root: &Path,
     settings: toml::Table,
-) -> Result<(purba_selection::Dials, Vec<PathBuf>), Vec<String>> {
+) -> Result<(purba_selection::Dials, Vec<PathBuf>, Option<Seconds>), Vec<String>> {
     let mut gather = purba_config::Gather::new(purba_config::Project::new(settings));
     let dials = purba_selection::Dials {
         patterns: gather.take(&purba_selection::TEST_FILES),
@@ -679,9 +707,10 @@ fn dials(
         tags: gather.take(&purba_selection::TAGS),
     };
     gather.take(&purba_execution::NO_RANDOM_SEED);
+    let limit = gather.take(&purba_execution::PROJECT_TIMEOUT);
     let folders = purba_assertion::folders(root, &gather.take(&purba_assertion::PYTHONPATH));
     match (gather.finish(dials), folders) {
-        (Ok(dials), Ok(folders)) => Ok((dials, folders)),
+        (Ok(dials), Ok(folders)) => Ok((dials, folders, limit)),
         (dials, folders) => Err([dials.err(), folders.err()]
             .into_iter()
             .flatten()
@@ -904,6 +933,7 @@ fn test(id: TestId) -> Test<TestId> {
             .collect(),
         known_failure: id.known_failure().map(ToOwned::to_owned),
         case: id.case().map(ToOwned::to_owned),
+        limit: id.limit(),
         id,
     }
 }
@@ -953,7 +983,8 @@ mod tests {
 
     #[test]
     fn two_or_more_arguments_are_the_usage_error() {
-        let usage = Err("usage: purba [--random-seed <number>] [<query>]".to_owned());
+        let usage =
+            Err("usage: purba [--random-seed <number>] [--timeout <number>s] [<query>]".to_owned());
         assert_eq!(query_of(&["a.py", "b.py"]), usage, "two arguments");
         assert_eq!(query_of(&["a", "b", "c"]), usage, "three arguments");
         assert_eq!(

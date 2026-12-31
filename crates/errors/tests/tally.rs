@@ -42,6 +42,7 @@ fn a_tally_adds_each_kind_and_each_error_by_its_kind() {
             failed: 1,
             raised: 1,
             skipped: 1,
+            timed_out: 0,
             interrupted: 1,
             blocked: 2,
             project_errors: 1,
@@ -155,11 +156,12 @@ fn a_tally_counts_its_cases_and_no_error_or_suppression() {
         suppressed: 512,
         known_failures: 1024,
         skipped: 2048,
+        timed_out: 4096,
     };
     assert_eq!(
         tally.cases(),
-        3135,
-        "a case passed, failed, raised, is a known failure, is skipped, is interrupted, is \
+        7231,
+        "a case passed, failed, raised, is a known failure, is skipped, timed out, is interrupted, is \
          blocked or is unreached; an error and a suppression are no case"
     );
 }

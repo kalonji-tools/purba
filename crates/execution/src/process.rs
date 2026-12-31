@@ -23,8 +23,10 @@ use pyo3::{Py, PyAny, PyResult, Python};
 
 use crate::interrupt;
 
+mod clock;
 mod guard;
 
+pub use clock::{ASK, Clock, Timed};
 pub use guard::Guard;
 use guard::{Pids, pids};
 
@@ -420,6 +422,11 @@ fn following(py: Python<'_>) -> Option<&'static Py<PyAny>> {
         .as_ref()
 }
 
+/// Whether a debugger follows each process that purba forks.
+pub fn followed(py: Python<'_>) -> bool {
+    following(py).is_some()
+}
+
 /// Runs `work`, which waits for another process. The threads of a debugger that
 /// follows purba's forks run in the meantime, so that it still answers.
 pub fn waiting<R: Send>(py: Python<'_>, work: impl FnOnce() -> R + Send) -> R {
@@ -490,6 +497,38 @@ fn quiet(py: Python<'_>, fork: impl FnOnce() -> PyResult<Py<PyAny>>) -> PyResult
 /// Whether purba's own fork runs now.
 pub fn own() -> bool {
     !OWN.load(Ordering::SeqCst).is_null()
+}
+
+/// The clock of what is `timed` in this run.
+pub fn clock(timed: Timed) -> &'static Clock {
+    pids().clock(timed)
+}
+
+/// Notes that an interrupt reached the run. It calls only functions that a signal handler
+/// may call.
+pub fn note_interrupt() {
+    pids().interrupted.store(true, Ordering::SeqCst);
+}
+
+/// The end to write of the pipe that takes the stack of a process that the guard asks to
+/// stop, or -1.
+pub fn stacks() -> libc::c_int {
+    pids().stacks[1].load(Ordering::SeqCst)
+}
+
+/// Takes what the pipe of the stacks holds.
+pub fn take_stacks() -> Vec<u8> {
+    let read = pids().stacks[0].load(Ordering::SeqCst);
+    let mut taken = Vec::new();
+    let mut chunk = [0_u8; 4096];
+    loop {
+        // SAFETY: `read` writes at most the length of `chunk` into it.
+        let got = unsafe { libc::read(read, chunk.as_mut_ptr().cast(), chunk.len()) };
+        match usize::try_from(got) {
+            Ok(length @ 1..) => taken.extend_from_slice(&chunk[..length]),
+            _ => return taken,
+        }
+    }
 }
 
 /// The pid of this process.

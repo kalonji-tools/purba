@@ -133,9 +133,21 @@ pub struct Undoing<'a> {
     /// function, just before fixtures calls it. Its error, the raise of a signal
     /// handler, stands for a raise of that function.
     pub calls: Calls<'a>,
+    /// Hears that a stock is about to open, and that its undo ended.
+    pub holds: Holds<'a>,
 }
 
 type Frame<'a> = Box<dyn Fn(&PyErr) -> Option<String> + 'a>;
+
+type Holds<'a> = Box<dyn Fn(Held) + 'a>;
+
+/// What fixtures says of a `Checkpoints` stock of the case.
+pub enum Held {
+    /// The case is about to open the stock, which stays unchecked when the process dies.
+    Opens(Changed),
+    /// The undo of the stock of this key ended.
+    Undid(String),
+}
 
 type Calls<'a> = Box<dyn Fn(String, &Bound<'_, PyAny>) -> PyResult<()> + 'a>;
 
@@ -1298,6 +1310,12 @@ impl Stocks {
         let (value, mark) = match base {
             Base::Samples => (call(SAMPLE, PyTuple::empty(py))?, None),
             Base::Checkpoints => {
+                (undoing.holds)(Held::Opens(Changed {
+                    key: key.to_owned(),
+                    name: name.clone(),
+                    unchecked: true,
+                    case: String::new(),
+                }));
                 let value = call(OPEN, PyTuple::empty(py))?;
                 let first = call(FINGERPRINT, PyTuple::new(py, [&value])?)?;
                 let mark = call(CHECKPOINT, PyTuple::new(py, [&value])?)?;
@@ -1389,6 +1407,8 @@ impl Stocks {
                     unchecked: false,
                     case: String::new(),
                 });
+            } else {
+                (undoing.holds)(Held::Undid(key));
             }
         }
         undone

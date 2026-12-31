@@ -22,12 +22,14 @@ use pyo3::{Bound, Py, PyAny, PyErr, PyResult, Python};
 use purba_assertion::{
     Alone, Ends, Loaded, Readers, Readings, Reads, Replaced, Stop, Unread, Verdict, Watched,
 };
+use purba_config::Seconds;
 use purba_errors::{Shown, catch};
-use purba_fixtures::Changed;
+use purba_fixtures::{Changed, Held};
 
 use crate::facts::{Called, Expectation, Facts, Found, Line, Step};
 use crate::frame::Message;
-use crate::process::{Forked, Role, flush, fork, pid, waiting};
+use crate::limit::{self, Past};
+use crate::process::{Forked, Role, Timed, flush, fork, pid, waiting};
 use crate::step::{Gives, Met};
 use crate::watch::{self, Case, CaseStep, Watch};
 use crate::{Error, Module, Purba, caught, error, interrupt, step, whence};
@@ -52,6 +54,7 @@ pub fn zygote(
             Worker::new(purba.py, purba.hook, &purba.folders, purba.seed),
             module,
             load,
+            purba.limit,
             File::from(tests_in),
             File::from(frames_out),
         );
@@ -69,11 +72,14 @@ fn live_as_zygote(
     mut worker: Worker<'_>,
     module: &Module,
     load: bool,
+    limit: Seconds,
     mut tests: File,
     mut frames: File,
 ) -> ! {
     let py = worker.py;
     call_atexit(py, "_clear");
+    // A Python that refuses the handler dies at the ask, so its case has no undo.
+    drop(limit::arm(py));
     // Python can keep a descriptor of `/dev/urandom` as it imports `random`:
     // https://github.com/python/cpython/blob/v3.14.4/Python/bootstrap_hash.c#L329-L354
     // So this comes before the watch lists what the zygote holds. An error comes
@@ -81,9 +87,11 @@ fn live_as_zygote(
     drop(worker.seed_load(module));
     if load {
         watch::start();
+        limit::start(py, Timed::Load, limit);
         let result = catch("execution", || {
             worker.load(module, || send(&mut frames, &Message::Starts))
         });
+        limit::end();
         let failed = result.is_err();
         send(
             &mut frames,
@@ -93,13 +101,13 @@ fn live_as_zygote(
         send_kept(&mut frames);
         if failed {
             send(&mut frames, &Message::Ready);
-            end(py);
+            end(py, limit);
         }
         // When Python cannot list the threads, a fork cannot stand for this process.
         // Nor can one stand for the parent of a process that the load left alive.
         if watch::shares(py).unwrap_or(true) || worker.watch.load_left_a_process() {
             send(&mut frames, &Message::Reloads);
-            end(py);
+            end(py, limit);
         }
     }
     // A process that a later test's process leaves before its own mark is not the load's.
@@ -109,16 +117,26 @@ fn live_as_zygote(
     let children = Children {
         module,
         loads: !load,
+        limit,
     };
     while let Ok(Some(Ok(message))) = waiting(py, || Message::read(&mut tests)) {
-        let (function, named, way, blocked, suppressed, directory) = match message {
+        let (function, named, way, blocked, suppressed, directory, limit) = match message {
             Message::Test {
                 function,
                 case,
                 blocked,
                 suppressed,
                 directory,
-            } => (function, case, Way::Test, blocked, suppressed, directory),
+                limit,
+            } => (
+                function,
+                case,
+                Way::Test,
+                blocked,
+                suppressed,
+                directory,
+                limit,
+            ),
             Message::Replay {
                 function,
                 case,
@@ -126,6 +144,7 @@ fn live_as_zygote(
                 reads,
                 met,
                 directory,
+                limit,
             } => {
                 if met {
                     interrupt::meet();
@@ -134,7 +153,15 @@ fn live_as_zygote(
                 // The case that a replay repeats ran with each fault that a
                 // suppression let through, so the replay lets each through too.
                 let suppressed = purba_fixtures::SUPPRESSIBLE.map(str::to_owned).to_vec();
-                (function, case, way, Vec::new(), suppressed, directory)
+                (
+                    function,
+                    case,
+                    way,
+                    Vec::new(),
+                    suppressed,
+                    directory,
+                    limit,
+                )
             }
             // The process of a test that waited for it died before it read this.
             Message::Walked => continue,
@@ -151,7 +178,7 @@ fn live_as_zygote(
                 &children,
                 (&function, named.as_deref(), &blocked, &suppressed),
                 way,
-                Path::new(&directory),
+                (Path::new(&directory), Seconds::new(limit)),
                 (tests, frames),
             ),
             Ok(Forked::Parent(child)) => {
@@ -173,7 +200,7 @@ fn live_as_zygote(
             }
         }
     }
-    end(py)
+    end(py, limit)
 }
 
 /// What the zygote asks of a child: to run a test, or to replay it and read
@@ -191,6 +218,8 @@ enum Way {
 struct Children<'m> {
     module: &'m Module,
     loads: bool,
+    /// The time limit of that load.
+    limit: Seconds,
 }
 
 /// What a message asks of a child: the test's function, the name of its case,
@@ -223,16 +252,23 @@ fn live_as_child(
     children: &Children<'_>,
     (function, named, blocked, suppressed): Asked<'_>,
     way: Way,
-    directory: &Path,
+    (directory, limit): (&Path, Seconds),
     (mut tests, mut frames): (File, File),
 ) -> ! {
     let own = pid();
+    let first = if children.loads {
+        children.limit
+    } else {
+        limit
+    };
+    limit::start(py, Timed::Test, first);
     send(&mut frames, &Message::Forked(own));
     if let Way::Replay(..) = way {
         silence();
         purba_kit::no_debugger(py);
+        READERS.hold(own, &frames, None);
     } else {
-        READERS.hold(own, &frames, directory);
+        READERS.hold(own, &frames, Some(directory));
     }
     around::hold(own, &frames);
     watch::start();
@@ -249,7 +285,8 @@ fn live_as_child(
             // process that the load forked asks for no walk, and leaves the answer alone.
             if pid() == own {
                 send(&mut frames, &Message::Loaded);
-                drop(waiting(py, || Message::read(&mut tests)));
+                drop(limit::still(|| waiting(py, || Message::read(&mut tests))));
+                limit::start(py, Timed::Test, limit);
             }
             loaded?;
             // The load in the first zygote already handed on the errors of these
@@ -309,7 +346,7 @@ fn live_as_child(
         send(&mut frames, &Message::Interrupted);
     }
     let unlisted = worker.watch.join();
-    call_atexit(py, "_run_exitfuncs");
+    limit::exiting(|| call_atexit(py, "_run_exitfuncs"));
     if matches!(way, Way::Test) {
         if let Some(line) = unlisted {
             send(&mut frames, &Message::Beside(line));
@@ -378,9 +415,10 @@ fn send_lines(worker: &Worker<'_>, frames: &mut File) {
 }
 
 /// Writes `message`. The pipe refuses it once purba died. The process then goes on, so
-/// that its undo and its `atexit` functions still run, and the guard ends it.
+/// that its undo and its `atexit` functions still run, and the guard ends it. The process
+/// waits while purba reads nothing, so its clock stands still.
 fn send(frames: &mut File, message: &Message) {
-    drop(message.write(frames));
+    limit::still(|| drop(message.write(frames)));
 }
 
 /// Calls `function` of the module `atexit`. Its error has no test to charge.
@@ -394,16 +432,18 @@ fn call_atexit(py: Python<'_>, function: &str) {
 
 /// Ends the zygote: ends each process that its load left alive, runs each
 /// `atexit` function that its load registered, and writes what Python buffered.
-/// `multiprocessing` registers one that waits for its processes.
-fn end(py: Python<'_>) -> ! {
+/// `multiprocessing` registers one that waits for its processes. It has the time `limit`.
+fn end(py: Python<'_>, limit: Seconds) -> ! {
+    limit::start(py, Timed::End, limit);
     drop(watch::end_children(py));
-    call_atexit(py, "_run_exitfuncs");
+    limit::exiting(|| call_atexit(py, "_run_exitfuncs"));
     flush(py);
     exit(0)
 }
 
 /// Ends the process now, with no `atexit` function and no wait for threads.
 fn exit(code: libc::c_int) -> ! {
+    limit::end();
     // SAFETY: `_exit` takes any code, and ends the process.
     unsafe { libc::_exit(code) }
 }
@@ -420,22 +460,26 @@ struct Forks {
     /// The expectation whose reader changed that directory so that purba could not
     /// put it back, and the words that follow its text.
     not_back: Mutex<Option<(usize, String)>>,
+    /// The expectation whose reader ran past the time limit, and what the limit did.
+    past: Mutex<Option<(usize, Past)>>,
 }
 
 static READERS: Forks = Forks {
     frames: Mutex::new(None),
     directory: Mutex::new(None),
     not_back: Mutex::new(None),
+    past: Mutex::new(None),
 };
 
 impl Forks {
-    /// Holds a copy of the pipe of frames of the test's process `pid`, and its
-    /// temporary `directory`.
-    fn hold(&self, pid: libc::pid_t, frames: &File, directory: &Path) {
+    /// Holds a copy of the pipe of frames of the process `pid` of a test or of a replay,
+    /// and the temporary `directory` of a test.
+    fn hold(&self, pid: libc::pid_t, frames: &File, directory: Option<&Path>) {
         *self
             .directory
             .lock()
-            .unwrap_or_else(PoisonError::into_inner) = Some((pid, directory.to_path_buf()));
+            .unwrap_or_else(PoisonError::into_inner) =
+            directory.map(|directory| (pid, directory.to_path_buf()));
         if let Ok(copy) = frames.try_clone() {
             *self.frames.lock().unwrap_or_else(PoisonError::into_inner) = Some((pid, copy));
         }
@@ -447,6 +491,20 @@ impl Forks {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .take()
+    }
+
+    /// Takes the expectation whose reader ran past the time limit.
+    fn past(&self) -> Option<(usize, Past)> {
+        self.past
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .take()
+    }
+
+    /// Whether a reader ran past the time limit.
+    fn is_past(&self) -> bool {
+        let past = self.past.lock().unwrap_or_else(PoisonError::into_inner);
+        past.is_some()
     }
 
     /// Sends `message` to purba. `case` is the pid of the test's process. A process that
@@ -506,7 +564,7 @@ impl Readers for Forks {
         }
         // A child can hold a file of the directory open, and a put-back removes each file.
         if !watch::living_children().is_empty() {
-            return Ok(read(py, later, None));
+            return in_time(read(py, later, None));
         }
         let held = self
             .directory
@@ -519,12 +577,20 @@ impl Readers for Forks {
             return Ok(Alone::Replay);
         };
         drop(held);
-        Ok(read(py, later, Some(&first)))
+        in_time(read(py, later, Some(&first)))
     }
 
     fn replaced(&self, py: Python<'_>) -> Option<Replaced> {
         watch::replaced(py)
     }
+}
+
+/// `alone`, or the raise that stops the case, when a reader ran past the time limit.
+fn in_time(alone: Alone) -> PyResult<Alone> {
+    if READERS.is_past() {
+        return Err(limit::raise());
+    }
+    Ok(alone)
 }
 
 /// Forks a reader for each expectation in `later`, one at a time, and waits
@@ -537,7 +603,7 @@ impl Readers for Forks {
 fn read(py: Python<'_>, later: Range<usize>, first: Option<&First>) -> Alone {
     let mut verdicts = Vec::new();
     for index in later {
-        if interrupt::first() != 0 {
+        if interrupt::first() != 0 || limit::asked() {
             break;
         }
         let reader = match fork(py, Role::Reader, || {}) {
@@ -548,6 +614,7 @@ fn read(py: Python<'_>, later: Range<usize>, first: Option<&First>) -> Alone {
                     exit(RAISES);
                 }
                 around::reads();
+                limit::start_reader(py);
                 return Alone::Reader(index);
             }
             Ok(Forked::Parent(reader)) => reader,
@@ -556,7 +623,12 @@ fn read(py: Python<'_>, later: Range<usize>, first: Option<&First>) -> Alone {
                 return Alone::Read(verdicts, Some(refused));
             }
         };
-        let status = waiting(py, || reader.wait());
+        // The reader has a clock of its own.
+        let status = limit::still(|| waiting(py, || reader.wait()));
+        if let Some(past) = limit::taken(Timed::Reader) {
+            *READERS.past.lock().unwrap_or_else(PoisonError::into_inner) = Some((index, past));
+            break;
+        }
         let back = first.map_or(Ok(()), First::put_back);
         let Some(status) = status else {
             return Alone::Read(verdicts, Some(Stop::Reaped(index)));
@@ -853,6 +925,10 @@ impl<'py> Worker<'py> {
             let (called, with) = gave(py, self.folders, err, &raised, ended.as_ref(), &test);
             (lost, called, with, stopped)
         });
+        if let Some((index, past)) = READERS.past() {
+            let row = format!("as purba read {} alone", tested.text(index));
+            READERS.tell(pid(), &Message::Past(past.under(&row)));
+        }
         case.around(CaseStep::LetGo, || {
             drop((result, unread, raised, ended));
             around::let_go();
@@ -910,7 +986,7 @@ impl<'py> Worker<'py> {
             Ok(bound) => bound,
             Err(error) => return ControlFlow::Break((Err(error), case.interrupted())),
         };
-        let undoing = self.undoing();
+        let undoing = self.undoing(interrupt::kept_now);
         let suppressed: Vec<&str> = suppressed.iter().map(String::as_str).collect();
         let (started, _) = interrupt::starting(self.py, || {
             let bound = bound.as_ref().map(|(name, object)| (*name, object));
@@ -945,8 +1021,11 @@ impl<'py> Worker<'py> {
     /// stops the method that it lands in alone. Keeps what the undo gives for
     /// [`Worker::undone`], and says whether the first interrupt landed in it.
     fn undo(&self, stocks: purba_fixtures::Stocks) -> bool {
-        let undoing = self.undoing();
-        let (undone, landed) = interrupt::calling(self.py, || stocks.undo(self.py, true, &undoing));
+        // The ask never raises in an undo, so only an interrupt can cut one.
+        let undoing = self.undoing(interrupt::kept_signal);
+        let (undone, landed) = interrupt::calling(self.py, || {
+            limit::undoing(|| stocks.undo(self.py, true, &undoing))
+        });
         let mut kept = self.undone.borrow_mut();
         kept.errors.extend(undone.errors);
         kept.changed.extend(undone.changed);
@@ -954,17 +1033,24 @@ impl<'py> Worker<'py> {
     }
 
     /// What fixtures reads from this process: each file from the root, the
-    /// line of the frame that a raise came from, and whether purba's signal
-    /// handler kept the first interrupt.
-    fn undoing(&self) -> purba_fixtures::Undoing<'py> {
+    /// line of the frame that a raise came from, and whether an interrupt that
+    /// can raise in the code of a fixture came, as `kept` says.
+    fn undoing(&self, kept: fn() -> bool) -> purba_fixtures::Undoing<'py> {
         let (py, folders) = (self.py, self.folders);
         purba_fixtures::Undoing {
             shown: Box::new(move |file: &str| whence::from_root(folders, file)),
             frame: Box::new(move |err: &PyErr| whence::of(py, folders, err, None)),
-            kept: Box::new(interrupt::kept_now),
+            kept: Box::new(kept),
             calls: Box::new(move |name, function| {
                 READERS.tell(pid(), &Message::Takes(fixture_of(&name).to_owned()));
                 watch::calls(py, name, function)
+            }),
+            holds: Box::new(|held| {
+                let message = match held {
+                    Held::Opens(stock) => Message::Opens(stock),
+                    Held::Undid(key) => Message::Undid(key),
+                };
+                READERS.tell(pid(), &message);
             }),
         }
     }
@@ -1133,7 +1219,7 @@ mod tests {
         let (mut told, frames) = std::io::pipe().expect("a pipe opens");
         let directory = directory::make().expect("purba makes a directory");
         let first = First::copy(&directory).expect("purba copies the directory");
-        READERS.hold(pid(), &File::from(OwnedFd::from(frames)), &directory);
+        READERS.hold(pid(), &File::from(OwnedFd::from(frames)), Some(&directory));
         Python::initialize();
         let alone = Python::attach(|py| match read(py, 1..2, Some(&first)) {
             Alone::Reader(_) => READERS.end(Verdict::Refused),

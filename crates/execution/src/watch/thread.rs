@@ -55,6 +55,10 @@ impl Hook {
     /// <https://github.com/python/cpython/blob/v3.14.0/Modules/_threadmodule.c#L365-L366>
     fn unraisable(&self, args: &Bound<'_, PyAny>) -> PyResult<()> {
         let py = args.py();
+        // The line of the time limit says what this traceback would.
+        if crate::limit::stopped_exit() {
+            return Ok(());
+        }
         let kept = (|| {
             let message = args.getattr("err_msg")?;
             if message.is_none()

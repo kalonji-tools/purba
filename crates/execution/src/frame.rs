@@ -10,6 +10,7 @@ use purba_fixtures::Changed;
 use serde::{Deserialize, Serialize};
 
 use crate::facts::{Facts, Found, Line};
+use crate::limit::Past;
 use crate::{Error, internal, panic};
 
 /// Each message that crosses a pipe between purba, a zygote, a test's process
@@ -27,6 +28,8 @@ pub enum Message {
         blocked: Vec<Changed>,
         suppressed: Vec<String>,
         directory: OsString,
+        /// The time limit of the case, in seconds.
+        limit: u32,
     },
     /// purba asks for a replay of the test `function`, of its `case`, that
     /// reads the expectation at `index`, as `reads` says. `met` says whether
@@ -39,6 +42,8 @@ pub enum Message {
         reads: Reads,
         met: bool,
         directory: OsString,
+        /// The time limit of the replay, in seconds.
+        limit: u32,
     },
     /// The code of the module, or of its package, runs from now on.
     Starts,
@@ -60,6 +65,13 @@ pub enum Message {
     Walked,
     /// Fixtures calls a fixture for the case: its name.
     Takes(String),
+    /// The case is about to open a stock. A process that the time limit kills leaves it
+    /// unchecked.
+    Opens(Changed),
+    /// The case undid the stock of this key.
+    Undid(String),
+    /// The process that read one expectation alone ran past the time limit.
+    Past(Past),
     /// The facts of the case, from which purba decides its outcome.
     Facts(Box<Facts>),
     /// The first interrupt landed in the test's step. It comes after the
@@ -293,6 +305,7 @@ pub mod tests {
                 reads: Reads::Alone,
                 met: true,
                 directory: text("/tmp/purba-XXXXXX").into(),
+                limit: 60,
             },
             Message::Replay {
                 function: text("test_one"),
@@ -301,7 +314,21 @@ pub mod tests {
                 reads: Reads::InOrder,
                 met: false,
                 directory: OsString::new(),
+                limit: 60,
             },
+            Message::Opens(Changed {
+                key: text("stocks:Users"),
+                name: text("Users"),
+                unchecked: true,
+                case: String::new(),
+            }),
+            Message::Undid(text("stocks:Users")),
+            Message::Past(Past {
+                limit: 60,
+                killed: true,
+                interrupted: false,
+                rows: Some(text("in send() at shop/report.py:7")),
+            }),
             Message::Starts,
             Message::Ready,
             Message::Reloads,
@@ -454,6 +481,7 @@ pub mod tests {
                 blocked: Vec::new(),
                 suppressed: Vec::new(),
                 directory: OsString::new(),
+                limit: 60,
             },
             Message::Test {
                 function: text("test_one"),
@@ -466,6 +494,7 @@ pub mod tests {
                 }],
                 suppressed: vec![text("value-by-position"), text("stock-parameter-set")],
                 directory: text("/tmp/purba-XXXXXX").into(),
+                limit: 60,
             },
             Message::Test {
                 function: text("test_one"),
@@ -473,6 +502,7 @@ pub mod tests {
                 blocked: Vec::new(),
                 suppressed: vec![text("stock-parameter-set")],
                 directory: OsString::from_vec(b"/tmp/\xff".to_vec()),
+                limit: 60,
             },
         ]
     }
@@ -507,7 +537,7 @@ pub mod tests {
     }
 
     /// The number of arms of `variant`, one for each variant of `Message`.
-    const VARIANTS: usize = 20;
+    const VARIANTS: usize = 23;
 
     /// The name of the variant of `message`. A variant that this match lacks
     /// fails to compile. The count above it must then grow, and
@@ -524,6 +554,9 @@ pub mod tests {
             Message::Forked(_) => "Forked",
             Message::Walked => "Walked",
             Message::Takes(_) => "Takes",
+            Message::Opens(_) => "Opens",
+            Message::Undid(_) => "Undid",
+            Message::Past(_) => "Past",
             Message::Facts(_) => "Facts",
             Message::Interrupted => "Interrupted",
             Message::Error(_) => "Error",
@@ -600,6 +633,7 @@ pub mod tests {
             reads: Reads::Alone,
             met: false,
             directory: OsString::new(),
+            limit: 60,
         });
         let frames: [(&[u8], &str); 8] = [
             (&[], "no byte"),

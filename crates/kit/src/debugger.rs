@@ -180,6 +180,21 @@ pub fn no_debugger(py: Python<'_>) {
     drop(quiet(py));
 }
 
+/// Whether a debugger watches this process now.
+#[must_use]
+pub fn debugged(py: Python<'_>) -> bool {
+    let watches = || -> PyResult<bool> {
+        let functions = functions(py)?;
+        let now = functions.gettrace.call0(py)?;
+        let off = OFF.with_borrow(|off| off.tracer.as_ref().map(|tracer| tracer.clone_ref(py)));
+        let tool = functions.monitoring.bind(py);
+        Ok(!tool.call_method1("get_tool", (DEBUGGER,))?.is_none()
+            || is_debugger(py, &now).unwrap_or(false)
+            || off.is_some_and(|tracer| is_debugger(py, &tracer).unwrap_or(false)))
+    };
+    watches().unwrap_or(false)
+}
+
 /// Whether `tracer` is a method of a `bdb.Bdb`, as the one of `pdb` is.
 fn is_debugger(py: Python<'_>, tracer: &Py<PyAny>) -> PyResult<bool> {
     let modules = py.import("sys")?.getattr("modules")?;
