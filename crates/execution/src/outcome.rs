@@ -105,7 +105,7 @@ pub fn first<'a>(sent: Sent, marks: &'a Marks<'a>) -> Next<'a> {
     if case.facts.is_none() && case.errors.is_empty() && sent.taken {
         case.errors.push(Error::project(REAPED.to_owned()));
     }
-    case.next(0, marks)
+    case.next(0, marks, || None)
 }
 
 impl<'a> Reading<'a> {
@@ -114,8 +114,9 @@ impl<'a> Reading<'a> {
     ///
     /// The first of these counts: an error, an interrupt, then what the replay
     /// read or what kept that away. A replay that ended with no word of what it
-    /// read did not read its expectation, so it raised.
-    pub fn gave(self, mut sent: Sent) -> Next<'a> {
+    /// read counts as one that raised. When no reading is left, `after` gives a last
+    /// line of the case.
+    pub fn gave(self, mut sent: Sent, after: impl FnOnce() -> Option<Line>) -> Next<'a> {
         let Self {
             mut case,
             at,
@@ -124,7 +125,7 @@ impl<'a> Reading<'a> {
             marks,
             ..
         } = self;
-        case.lines.append(&mut sent.lines);
+        case.adds(std::mem::take(&mut sent.lines));
         if let Some(error) = sent.errors.pop() {
             case.errors.push(error);
         } else if sent.arrived {
@@ -143,7 +144,7 @@ impl<'a> Reading<'a> {
                 Err(refusal) => case.refusal = Some(refusal),
             }
         }
-        case.next(if extra { usize::MAX } else { at + 1 }, marks)
+        case.next(if extra { usize::MAX } else { at + 1 }, marks, after)
     }
 }
 
@@ -210,10 +211,38 @@ impl Refusal {
 }
 
 impl Case {
+    /// Adds the `lines` of a replay. A line of what it left goes when an earlier
+    /// process of the case left the same kind: one change of the test mends both.
+    fn adds(&mut self, lines: Vec<Line>) {
+        const LEFT: [&str; 3] = [
+            "process-left-alive",
+            "temporary-directory-left",
+            "file-changed-in-tree",
+        ];
+        for line in lines {
+            let known = self.lines.iter_mut().find(|known| {
+                known.check == line.check
+                    && line
+                        .check
+                        .as_deref()
+                        .is_some_and(|check| LEFT.contains(&check))
+            });
+            match known {
+                Some(known) => known.ends_replays |= line.ends_replays,
+                None => self.lines.push(line),
+            }
+        }
+    }
+
     /// The next expectation that a replay must read alone, from the place
     /// `from` on, then the next extra run, or the outcome when none is left or
     /// something ended the readings.
-    fn next<'a>(mut self, from: usize, marks: &'a Marks<'a>) -> Next<'a> {
+    fn next<'a>(
+        mut self,
+        from: usize,
+        marks: &'a Marks<'a>,
+        after: impl FnOnce() -> Option<Line>,
+    ) -> Next<'a> {
         let owed = self
             .facts
             .iter()
@@ -237,6 +266,7 @@ impl Case {
                 case: self,
             }));
         }
+        self.adds(after().into_iter().collect());
         let decided = order(self, &marks.suppressions);
         Next::Decided(Decided {
             own: marked(decided.own, marks.known_failure),
@@ -1318,7 +1348,7 @@ mod tests {
             ),
         ];
         for (row, case, asks) in rows {
-            let asked = match case.next(0, &Marks::default()) {
+            let asked = match case.next(0, &Marks::default(), || None) {
                 Next::Read(reading) => vec![(reading.index, reading.text)],
                 Next::Decided(_) => Vec::new(),
             };
@@ -1344,7 +1374,7 @@ mod tests {
                     let Some(sent) = replays.next() else {
                         panic!("the case asks for more readings than the test holds: {asked:?}");
                     };
-                    next = reading.gave(sent);
+                    next = reading.gave(sent, || None);
                 }
                 Next::Decided(decided) => return (asked, decided),
             }
@@ -1428,7 +1458,7 @@ mod tests {
                     let Some(sent) = replays.next() else {
                         panic!("the case asks for more runs than the test holds: {asked:?}");
                     };
-                    next = reading.gave(sent);
+                    next = reading.gave(sent, || None);
                 }
                 Next::Decided(decided) => {
                     let lines = decided
@@ -1439,6 +1469,47 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn a_replay_adds_no_breach_that_its_case_said_but_ends_the_replays_as_that_breach_does() {
+        let line = |check: Option<&str>, words: &str, ends_replays| crate::facts::Line {
+            check: check.map(str::to_owned),
+            words: words.to_owned(),
+            rows: None,
+            charges: Step::Test,
+            ends_replays,
+        };
+        let mut case = Case::of(held());
+        case.lines = vec![line(Some("process-left-alive"), "of the case", false)];
+        case.adds(vec![
+            line(Some("process-left-alive"), "of the replay", true),
+            line(Some("temporary-directory-left"), "of the replay", false),
+            line(None, "a discard raised", false),
+        ]);
+        case.adds(vec![
+            line(Some("temporary-directory-left"), "of a later replay", false),
+            line(None, "a discard raised", false),
+        ]);
+        let lines = case.lines.into_iter();
+        assert_eq!(
+            lines
+                .map(|line| (line.ends_replays, line.error().line()))
+                .collect::<Vec<_>>(),
+            [
+                (
+                    true,
+                    "project error: [process-left-alive] of the case".to_owned()
+                ),
+                (
+                    false,
+                    "project error: [temporary-directory-left] of the replay".to_owned()
+                ),
+                (false, "project error: a discard raised".to_owned()),
+                (false, "project error: a discard raised".to_owned()),
+            ],
+            "the first line of each breach stays, and each line of no breach stays"
+        );
     }
 
     /// The error of the case of [`two_readings`] whose every run repeats, when

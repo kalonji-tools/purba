@@ -15,9 +15,8 @@ def test_makes_a_new_file() -> None:
     assert got[0] == "r"
 
 
-# A replay ends at its expectation, inside the `with`, so the folder is still locked.
-def test_ends_inside_a_with() -> None:
-    count("inside")
+def test_unlocks_its_folder() -> None:
+    count("unlocks")
     replayed()
     with locked(own() / "box") as box:
         assert (box / "key").read_text() == "1"

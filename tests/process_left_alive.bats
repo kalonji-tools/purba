@@ -143,7 +143,8 @@ test_stock.py::test_takes passed
 1 case: 1 passed
 LINES
   [[ -z "${stderr}" ]] || false
-  gone ../pids 1
+  # The process of the case, and that of its replay.
+  gone ../pids 2
 }
 
 @test "a build that raises still ends the process of an earlier fixture" {
@@ -380,10 +381,10 @@ rerun 1 project error: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
-  gone ../pids 1
+  # The process of the case, and that of its replay.
+  gone ../pids 2
 }
 
-# purba ends no process that a replay leaves, so only the first one is gone.
 @test "a case that leaves a process alive still replays its later expectations" {
   run -4 --separate-stderr purba test_replayed.py
 
@@ -397,8 +398,8 @@ rerun 1 blocked, 1 project error: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]] || false
-  head -n 1 ../pids >../first
-  gone ../first 1
+  # The process of the case, and that of its replay, which ends the replays.
+  gone ../pids 2
 }
 
 # Python gives 0 for a process whose status something else took.

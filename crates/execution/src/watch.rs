@@ -401,13 +401,6 @@ pub fn passed(py: Python<'_>, line: usize) -> PyResult<Option<String>> {
     filters::passed(py, line)
 }
 
-/// Puts back the warning filters that a step of a replay changed, which no
-/// [`Case::around`] runs. No code of the tester runs here, so a raise of a signal
-/// handler ends nothing.
-pub fn put_filters_back(py: Python<'_>) {
-    drop(filters::put_back(py));
-}
-
 /// The line of `words` about a thread, which charges `step`.
 const fn of_a_thread(words: String, step: Step) -> Line {
     Line {

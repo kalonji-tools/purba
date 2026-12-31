@@ -9,7 +9,7 @@ use std::sync::Mutex;
 
 use crate::folders::Place;
 use crate::hooks::{Ran, Read, Readings, State, Swallowed, Unread};
-use crate::readers::{Ends, Reached, Readers, Reads};
+use crate::readers::{Ends, Readers, Reads, Verdict};
 use crate::rewrite::{Expectation, Rewrite, Tested, Try};
 use crate::{ENTERS, MISSED, RAN, READ, READS, STEP, WITH};
 
@@ -140,9 +140,9 @@ impl<'py> Loaded<'py> {
     }
 
     /// Runs `call` as a replay of the expectation at `index`, which reads that
-    /// one alone or after each one before it, as `reads` says. It ends the
-    /// process through `ends` with what it reached there. When `call` ends
-    /// before that, the replay ends with the raise of `call`, if it raised.
+    /// one alone or after each one before it, as `reads` says. It passes by each
+    /// other one, and gives what [`Self::watch`] gives. `ends` hears of each step
+    /// and of each reading.
     pub fn replay<T>(
         &self,
         ends: &'static dyn Ends,
@@ -167,7 +167,7 @@ impl<'py> Loaded<'py> {
             readers,
             ends: Some(ends),
             reader: replay.map(|(index, _)| index),
-            in_order: matches!(replay, Some((_, Reads::InOrder))),
+            replay: replay.map(|(_, reads)| reads),
             started: replay.is_some(),
             ..State::default()
         };
@@ -179,8 +179,8 @@ impl<'py> Loaded<'py> {
             (_, Err(err)) => bind(&self.module, &self.ran, &self.read).and(Err(err)),
         };
         let state = std::mem::take(&mut *read.state());
-        if state.reader.is_some() {
-            ends.end(&Reached::Raises(result.as_ref().err()));
+        if state.reader.is_some() && replay.is_none() {
+            ends.end(Verdict::Raises);
         }
         let mark = ran
             .take()

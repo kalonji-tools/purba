@@ -16,3 +16,4 @@ def server() -> int:
 def test_takes(port: int = use(server)) -> None:
     got = port + 1
     assert got == 8002
+    assert got > 8000

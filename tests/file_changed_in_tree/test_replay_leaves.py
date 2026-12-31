@@ -14,7 +14,6 @@ def scratch() -> Iterator[Path]:
         path.unlink()
 
 
-# The case removes its file. The replay ends at its expectation, inside the `with`.
 def test_replayed() -> None:
     threading.Thread(target=threading.Event().wait, daemon=True).start()
     with scratch() as path:
@@ -24,8 +23,8 @@ def test_replayed() -> None:
 
 
 def test_next() -> None:
-    got = Path("scratch.txt").read_text()
-    assert got == "a"
+    got = Path("scratch.txt").exists()
+    assert got is False
 
 
 def test_makes() -> None:

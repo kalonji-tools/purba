@@ -292,7 +292,7 @@ struct NoReader;
 static NO_READER: NoReader = NoReader;
 
 impl purba_assertion::Ends for NoReader {
-    fn end(&self, _reached: &purba_assertion::Reached<'_, '_>) -> ! {
+    fn end(&self, _verdict: purba_assertion::Verdict) -> ! {
         unreachable!("no process is a reader")
     }
 

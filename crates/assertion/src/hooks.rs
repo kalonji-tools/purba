@@ -14,7 +14,7 @@ use crate::frame::{
     frame, in_cleanup, in_the_act, place, raised_in_the_act, ran_in_the_act, reach,
 };
 use crate::judge::{class_of, judge};
-use crate::readers::{Alone, Ends, Reached, Readers, Replaced, Stop, Verdict};
+use crate::readers::{Alone, Ends, Readers, Reads, Replaced, Stop, Verdict};
 use crate::rewrite::{Body, Expectation, Mark};
 use crate::{MISSED, RAN, READ};
 
@@ -79,8 +79,8 @@ impl Ran {
     /// While a case runs before its first expectation, it also records the
     /// assert as a fault of the form, unless it runs in the cleanup of a
     /// `with`. Inside a reading, it records the assert as a fault of the form,
-    /// and a reader or a replay ends there. It met that assert when it reads
-    /// its own expectation, and no verdict when it reads one before it.
+    /// but a reader ends there. A replay records it only in the reading of its
+    /// own expectation.
     ///
     /// # Errors
     ///
@@ -103,19 +103,17 @@ impl Ran {
         let line = mark.line;
         if read.inside_a_reading() {
             if let Some(ends) = read.reader() {
-                ends.end(&if read.reads_its_own() {
-                    Reached::Refused
-                } else {
-                    Reached::Raises(None)
-                });
+                ends.end(Verdict::Refused);
             }
-            read.fault(
-                "assert-in-reading",
-                format!(
-                    "{} asserts inside a reading, and only an expectation asserts",
-                    place(py, line, read.file.bind(py))?
-                ),
-            );
+            if read.answers_for_the_reading() {
+                read.fault(
+                    "assert-in-reading",
+                    format!(
+                        "{} asserts inside a reading, and only an expectation asserts",
+                        place(py, line, read.file.bind(py))?
+                    ),
+                );
+            }
         } else if read.before_the_first_expectation() && !in_cleanup(py)? {
             read.fault(
                 "assert-before-expectation",
@@ -198,8 +196,8 @@ pub struct State {
     pub readers: Option<&'static dyn Readers>,
     pub ends: Option<&'static dyn Ends>,
     pub reader: Option<usize>,
-    /// Whether this process, a replay, reads each expectation before its own.
-    pub in_order: bool,
+    /// What this process reads, when it is a replay.
+    pub replay: Option<Reads>,
     pub started: bool,
     pub reading: bool,
     /// The expectation that this process began to read, and has no verdict of.
@@ -321,27 +319,29 @@ impl Read {
         state.ends.is_some() && state.reading
     }
 
-    /// How this process ends, when it is a reader or a replay.
+    /// How this process ends at its expectation, when it is a reader. A replay runs on.
     fn reader(&self) -> Option<&'static dyn Ends> {
         let state = self.state();
-        state.reader.and(state.ends)
+        state
+            .reader
+            .and(state.ends)
+            .filter(|_| state.replay.is_none())
     }
 
-    /// Whether this process, a reader or a replay, reads its own expectation
-    /// now.
-    fn reads_its_own(&self) -> bool {
+    /// Whether what the open reading meets counts here. In a replay, only its own
+    /// reading counts, and not one before it.
+    fn answers_for_the_reading(&self) -> bool {
         let state = self.state();
-        state.reader.is_some() && state.reader == state.open
+        state.replay.is_none() || state.reader == state.open
     }
 
     /// Closes the reading of the expectation at `index`, whose call handed
-    /// values that do not match its check. A reader or a replay ends, as one
-    /// that raised. Any other process panics, since the rewrite writes no such
-    /// call.
+    /// values that do not match its check. A reader ends, as one that raised. Any
+    /// other process panics, since the rewrite writes no such call.
     fn mismatched(&self, index: usize) -> ! {
         self.state().reading = false;
         if let Some(ends) = self.reader() {
-            ends.end(&Reached::Raises(None));
+            ends.end(Verdict::Raises);
         }
         panic!("{READ}({index}): the values do not match the check of the expectation");
     }
@@ -492,7 +492,8 @@ impl Read {
         let test = self.known(index)?.test.clone();
         let mut state = self.state();
         if let Some(reader) = state.reader {
-            return Ok(index == reader || (state.in_order && index < reader));
+            let before = state.replay == Some(Reads::InOrder) && index < reader;
+            return Ok(index == reader || before);
         }
         if state.started {
             return Ok(true);
@@ -586,8 +587,8 @@ impl Read {
     }
 
     /// Records whether `value` held as the reading of the expectation at
-    /// `index`, and closes the reading. A reader or a replay ends at its own
-    /// expectation, with what it reached, unless the assert is inside a piece.
+    /// `index`, and closes the reading. A reader ends at its own expectation,
+    /// with its verdict, unless the assert is inside a piece.
     /// With one more value in `rest`, the expectation compares `value` and that
     /// value by its own operator, and when they do not hold, it records what it
     /// shows. A side can be `None`, so the right side comes in `rest`, where it
@@ -601,7 +602,7 @@ impl Read {
     /// # Panics
     ///
     /// It panics when the values do not match the check of the expectation. A
-    /// reader or a replay ends instead, as one that raised. It also panics in a
+    /// reader ends instead, as one that raised. It also panics in a
     /// build with the feature `fault`, when `PURBA_FAULT` is `assert`.
     #[pyo3(signature = (index, value, *rest))]
     fn __call__(
@@ -622,11 +623,12 @@ impl Read {
         {
             self.fault("no-item", words.to_owned());
         }
-        let (ends, own) = {
+        let (ends, ends_here) = {
             let mut state = self.state();
             state.reading = false;
             let act = state.act.take() == Some(index);
-            (state.ends.filter(|_| !act), state.reader == Some(index))
+            let ends_here = state.reader == Some(index) && state.replay.is_none();
+            (state.ends.filter(|_| !act), ends_here)
         };
         if let Some(ends) = ends
             && let Ok(Some(_)) = &judged
@@ -634,12 +636,11 @@ impl Read {
             let _off = DebuggerOff::new(value.py());
             ends.after(value.py(), &self.known(index)?.text)?;
         }
-        if let Some(ends) = ends.filter(|_| own) {
-            ends.end(&match &judged {
-                Ok(Some(judged)) if judged.held => Reached::Holds,
-                Ok(Some(judged)) => Reached::Fails(judged),
-                Ok(None) => Reached::Raises(None),
-                Err(err) => Reached::Raises(Some(err)),
+        if let Some(ends) = ends.filter(|_| ends_here) {
+            ends.end(match &judged {
+                Ok(Some(judged)) if judged.held => Verdict::Holds,
+                Ok(Some(_)) => Verdict::Fails,
+                Ok(None) | Err(_) => Verdict::Raises,
             });
         }
         fault();
