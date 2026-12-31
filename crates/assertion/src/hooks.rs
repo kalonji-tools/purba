@@ -1,9 +1,11 @@
 //! The objects of each hook, which record what each case did.
 
 use purba_errors::Shown;
-use purba_kit::{Approx, DebuggerOff, article, holds_approx, own, plain};
+use purba_kit::{Approx, DebuggerOff, Next, article, awaits, holds_approx, own, plain};
 use pyo3::exceptions::{PyAssertionError, PyAttributeError, PyIndexError};
-use pyo3::types::{PyAnyMethods, PyBytes, PyFloat, PyInt, PyString, PyTuple, PyTupleMethods};
+use pyo3::types::{
+    PyAnyMethods, PyBool, PyBytes, PyFloat, PyInt, PyString, PyTuple, PyTupleMethods,
+};
 use pyo3::{Bound, Py, PyAny, PyErr, PyResult, Python, pyclass, pymethods};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -661,6 +663,29 @@ impl Read {
         self.passed(value.py(), self.known(index)?.line)
     }
 
+    /// What an async test awaits before its reading and after it: the work of purba that
+    /// [`Ends::awaits`] gives, during which no reading is open. It gives `True`.
+    ///
+    /// # Errors
+    ///
+    /// The error of [`Ends::awaits`].
+    fn around(slf: &Bound<'_, Self>) -> PyResult<Py<PyAny>> {
+        let py = slf.py();
+        let yes = |py: Python<'_>| PyBool::new(py, true).to_owned().into_any().unbind();
+        let ends = slf.get().state().ends;
+        let Some(work) = ends.map_or(Ok(None), |ends| ends.awaits(py))? else {
+            return awaits(py, Next::Gives(yes(py))).map(Bound::unbind);
+        };
+        let reading = std::mem::replace(&mut slf.get().state().reading, false);
+        let read = slf.clone().unbind();
+        let then = Box::new(move |py: Python<'_>, gave: PyResult<Py<PyAny>>| {
+            read.get().state().reading = reading;
+            gave?;
+            Ok(Next::Gives(yes(py)))
+        });
+        awaits(py, Next::Awaits(work.unbind(), then)).map(Bound::unbind)
+    }
+
     /// Records the `try` at `index` as missed: its one statement did not raise.
     ///
     /// # Errors
@@ -733,36 +758,48 @@ impl Read {
         }
     }
 
-    /// Wraps `manager`, an item of the `with` at `line`, so that the case sees
-    /// its entry and its cleanup. A `manager` whose type gives no `__enter__` or
-    /// no `__exit__` stays as it is, so that Python runs it, or refuses it in its
-    /// own words.
+    /// Wraps `manager`, an item of the `with` at `line`, or of the `async with` there when
+    /// `is_async` says so, so that the case sees its entry and its cleanup. A `manager`
+    /// whose type gives no method for one of the two stays as it is, so that Python runs
+    /// it, or refuses it in its own words.
     ///
     /// # Errors
     ///
     /// A raise that belongs to the test, as [`own`] says, as Python looked up
     /// either name.
-    fn wrap(slf: &Bound<'_, Self>, line: usize, manager: Bound<'_, PyAny>) -> PyResult<Py<PyAny>> {
+    #[pyo3(signature = (line, manager, is_async = false))]
+    fn wrap(
+        slf: &Bound<'_, Self>,
+        line: usize,
+        manager: Bound<'_, PyAny>,
+        is_async: bool,
+    ) -> PyResult<Py<PyAny>> {
         let py = slf.py();
         let kind = manager.get_type();
         let named = |name: &str| own(py, kind.getattr(name));
-        let (Ok(enter), Ok(exit)) = (named("__enter__")?, named("__exit__")?) else {
+        let (enter, exit) = if is_async {
+            ("__aenter__", "__aexit__")
+        } else {
+            ("__enter__", "__exit__")
+        };
+        let (Ok(enter), Ok(exit)) = (named(enter)?, named(exit)?) else {
             return Ok(manager.unbind());
         };
-        let piece = purba_kit::piece(&kind);
-        Ok(Bound::new(
-            py,
-            With {
-                manager: manager.unbind(),
-                enter: enter.unbind(),
-                exit: exit.unbind(),
-                line,
-                piece,
-                read: slf.clone().unbind(),
-            },
-        )?
-        .into_any()
-        .unbind())
+        let with = With {
+            manager: manager.unbind(),
+            enter: enter.unbind(),
+            exit: exit.unbind(),
+            line,
+            piece: purba_kit::piece(&kind),
+            read: slf.clone().unbind(),
+        };
+        if is_async {
+            let with = AsyncWith {
+                with: Bound::new(py, with)?.unbind(),
+            };
+            return Ok(Bound::new(py, with)?.into_any().unbind());
+        }
+        Ok(Bound::new(py, with)?.into_any().unbind())
     }
 }
 
@@ -933,6 +970,25 @@ impl With {
         let left = self.exit.call1(py, (&self.manager, kind, value, traceback));
         // The cleanup ran, so a raise of a signal handler can now end the case.
         kept?;
+        self.cleaned(left, value, traceback)
+    }
+}
+
+impl With {
+    /// Keeps what the cleanup of this `with` gave or raised, `left`, after `value`, with
+    /// `traceback`, left its body. Gives what `__exit__` gives.
+    ///
+    /// # Errors
+    ///
+    /// The raise of the cleanup, or the error of [`Self::left`].
+    fn cleaned(
+        &self,
+        left: PyResult<Py<PyAny>>,
+        value: &Bound<'_, PyAny>,
+        traceback: &Bound<'_, PyAny>,
+    ) -> PyResult<Py<PyAny>> {
+        let py = value.py();
+        let read = self.read.get();
         if let Err(err) = &left {
             self.cleanup_raised(py, err, value, traceback)?;
         }
@@ -978,5 +1034,72 @@ impl With {
             read.passed(py, self.line)?;
         }
         Ok(result)
+    }
+}
+
+/// An item of an `async with` of a test, which enters and leaves its manager as [`With`]
+/// does. No piece of the kit is one.
+#[pyclass(frozen)]
+pub struct AsyncWith {
+    with: Py<With>,
+}
+
+#[pymethods]
+impl AsyncWith {
+    fn __aenter__(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
+        let with = self.with.get();
+        with.read.get().after_a_piece(with.line);
+        let entry = with
+            .enter
+            .call1(py, (&with.manager,))
+            .map_err(|err| with.keep(py, err, "entry"))?;
+        let held = self.with.clone_ref(py);
+        let entered = move |py: Python<'_>, entered: PyResult<Py<PyAny>>| {
+            let with = held.get();
+            let entered = entered.map_err(|err| with.keep(py, err, "entry"))?;
+            let Err(err) = with.read.get().passed(py, with.line) else {
+                return Ok(Next::Gives(entered));
+            };
+            // Python cleans up no `async with` whose entry raises, and the manager entered.
+            let value = err.value(py);
+            let cleanup = with
+                .exit
+                .call1(
+                    py,
+                    (&with.manager, value.get_type(), value, err.traceback(py)),
+                )
+                .map_err(|err| with.keep(py, err, "cleanup"))?;
+            let held = held.clone_ref(py);
+            let cleaned = move |py: Python<'_>, cleaned: PyResult<Py<PyAny>>| {
+                cleaned.map_err(|err| held.get().keep(py, err, "cleanup"))?;
+                Err(err)
+            };
+            Ok(Next::Awaits(cleanup, Box::new(cleaned)))
+        };
+        awaits(py, Next::Awaits(entry, Box::new(entered))).map(Bound::unbind)
+    }
+
+    fn __aexit__(
+        &self,
+        py: Python<'_>,
+        kind: &Bound<'_, PyAny>,
+        value: &Bound<'_, PyAny>,
+        traceback: &Bound<'_, PyAny>,
+    ) -> PyResult<Py<PyAny>> {
+        let with = self.with.get();
+        // A reading that raised ends here, inside the `with` that holds it.
+        with.read.get().state().reading = false;
+        let cleanup = match with.exit.call1(py, (&with.manager, kind, value, traceback)) {
+            Ok(cleanup) => cleanup,
+            Err(err) => return with.cleaned(Err(err), value, traceback),
+        };
+        let held = self.with.clone_ref(py);
+        let (value, traceback) = (value.clone().unbind(), traceback.clone().unbind());
+        let cleaned = move |py: Python<'_>, left: PyResult<Py<PyAny>>| {
+            held.get()
+                .cleaned(left, value.bind(py), traceback.bind(py))
+                .map(Next::Gives)
+        };
+        awaits(py, Next::Awaits(cleanup, Box::new(cleaned))).map(Bound::unbind)
     }
 }

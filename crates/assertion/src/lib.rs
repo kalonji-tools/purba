@@ -30,6 +30,8 @@ const RAN: &str = "_purba_ran";
 const READ: &str = "_purba_read";
 /// The name that each expectation calls first, to learn whether it reads.
 const READS: &str = "_purba_reads";
+/// The name that each expectation of an async test awaits, before its reading and after it.
+const AROUND: &str = "_purba_around";
 /// The name that a test calls after each statement before its first
 /// expectation, with the line of the statement.
 const STEP: &str = "_purba_step";

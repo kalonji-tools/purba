@@ -11,7 +11,7 @@ use std::collections::{HashMap, HashSet};
 use std::iter;
 use std::ops::{Range, RangeInclusive};
 
-use crate::{ENTERS, MISSED, RAN, READ, READS, STEP, WITH};
+use crate::{AROUND, ENTERS, MISSED, RAN, READ, READS, STEP, WITH};
 
 /// The name of the parameter of the function that gives each item of an
 /// `all()` or an `any()` with the parts of its check.
@@ -61,11 +61,12 @@ pub struct Expectation {
     pub(crate) test: Range<usize>,
 }
 
-/// A test of the rewrite: its name, the line of its `def`, the indexes of its
-/// expectations, and each `try` of it, in source order.
+/// A test of the rewrite: its name, whether it is an `async def`, the line of its
+/// `def`, the indexes of its expectations, and each `try` of it, in source order.
 #[derive(Clone, Debug)]
 pub struct Tested {
     pub(crate) name: String,
+    pub(crate) is_async: bool,
     pub(crate) def: usize,
     pub(crate) expectations: Range<usize>,
     pub(crate) tries: Vec<Try>,
@@ -303,9 +304,8 @@ struct Written<'m, 'f> {
 
 /// Each test of `facts` at the module's level, in no class and under no
 /// statement, whose name `tests` names. They come in the order of the `def`
-/// that binds each, and that `def` is no `async def`. Its expectations are the
-/// asserts at the end of its body, except each tuple assert, which the rewrite
-/// leaves as written.
+/// that binds each. Its expectations are the asserts at the end of its body, except
+/// each tuple assert, which the rewrite leaves as written.
 fn written<'m, 'f>(facts: &'f Facts<'m>, tests: &[&str]) -> Vec<Written<'m, 'f>> {
     let mut found: Vec<Written<'m, 'f>> = facts
         .tests()
@@ -313,7 +313,7 @@ fn written<'m, 'f>(facts: &'f Facts<'m>, tests: &[&str]) -> Vec<Written<'m, 'f>>
         .filter(|test| test.classes.is_empty() && test.under.is_none())
         .filter_map(|test| {
             let function = *test.defs.last()?;
-            if function.is_async || !tests.contains(&function.name.as_str()) {
+            if !tests.contains(&function.name.as_str()) {
                 return None;
             }
             let own = test.facts();
@@ -428,11 +428,16 @@ pub fn rewrite(facts: &Facts<'_>, tests: &[&str]) -> Rewrite {
         text.push(')');
         edits.push(Edit::replace(assert.test.range(), text));
     }
-    let shaped = by_test
-        .iter()
-        .flat_map(|written| written.expectations.iter().copied());
-    for (index, (assert, shape)) in shaped.enumerate() {
-        edits.push(read_edit(index, assert, shape, source));
+    let shaped = by_test.iter().flat_map(|written| {
+        let is_async = written.function.is_async;
+        written
+            .expectations
+            .iter()
+            .map(move |&(assert, shape)| (is_async, assert, shape))
+    });
+    for (index, (is_async, assert, shape)) in shaped.enumerate() {
+        let edit = read_edit(index, assert, shape, source);
+        edits.push(if is_async { awaited(index, edit) } else { edit });
     }
     let bodies = watch_each_test(module, &by_test, &expected, &mut edits);
     wrap_each_other_with(module, &by_test, &mut edits);
@@ -475,6 +480,7 @@ pub fn rewrite(facts: &Facts<'_>, tests: &[&str]) -> Rewrite {
         }
         tested.push(Tested {
             name: written.function.name.to_string(),
+            is_async: written.function.is_async,
             def: line(written.function.name.start()),
             expectations: range,
             tries,
@@ -561,6 +567,18 @@ fn read_edit(index: usize, assert: &StmtAssert, shape: Shape<'_>, source: &str) 
     push_breaks(&mut text, &source[TextRange::new(copied, whole.end())]);
     text.push(')');
     Edit::replace(whole, text)
+}
+
+/// `edit`, the call of the hook of the expectation at `index`, in an async test: it awaits
+/// what purba does before and after the reading.
+fn awaited(index: usize, mut edit: Edit) -> Edit {
+    let reads = format!("{READS}({index}) and ");
+    let read = edit
+        .text
+        .strip_prefix(&reads)
+        .expect("each expectation first asks whether this process reads it");
+    edit.text = format!("{reads}await {AROUND}() and ({read}, await {AROUND}())");
+    edit
 }
 
 /// Writes the condition of `assert`.
@@ -726,15 +744,16 @@ fn wrap_each_other_with(module: &Module, by_test: &[Written<'_, '_>], edits: &mu
 }
 
 /// Adds to `edits` a call of `hook` around each item `m` of `with`, at `line`:
-/// `hook(line, m)`.
+/// `hook(line, m)`, or `hook(line, m, True)` in an `async with`.
 fn wrap_items(with: &StmtWith, hook: &str, line: usize, edits: &mut Vec<Edit>) {
+    let end = if with.is_async { ", True)" } else { ")" };
     for item in &with.items {
         let context = item.context_expr.range();
         edits.push(Edit::insert(
             context.start().to_usize(),
             format!("{hook}({line}, "),
         ));
-        edits.push(Edit::insert(context.end().to_usize(), ")".to_owned()));
+        edits.push(Edit::insert(context.end().to_usize(), end.to_owned()));
     }
 }
 

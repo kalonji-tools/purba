@@ -6,8 +6,7 @@ use ruff_python_ast::{Stmt, StmtAssert};
 ///
 /// The walk starts at the last statement of `body`, and goes up. It stops at
 /// the first statement that is not an assert. When that statement is a `with`,
-/// the walk goes on from the end of the `with`'s body. An `async with` stops
-/// the walk.
+/// the walk goes on from the end of the `with`'s body.
 #[must_use]
 pub fn ending(body: &[Stmt]) -> Vec<&StmtAssert> {
     let mut segments: Vec<Vec<&StmtAssert>> = Vec::new();
@@ -25,7 +24,7 @@ pub fn ending(body: &[Stmt]) -> Vec<&StmtAssert> {
         let before = current.len() - asserts.len();
         segments.push(asserts);
         match before.checked_sub(1).map(|last| &current[last]) {
-            Some(Stmt::With(with)) if !with.is_async => current = &with.body,
+            Some(Stmt::With(with)) => current = &with.body,
             _ => break,
         }
     }

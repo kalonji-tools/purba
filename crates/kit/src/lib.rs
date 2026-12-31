@@ -15,11 +15,13 @@ mod approx;
 mod debugger;
 mod expect;
 mod raise;
+mod then;
 
 pub use approx::{Approx, holds_approx};
 pub use debugger::{DebuggerOff, debugged, no_debugger, runs_tester, tester};
 pub use expect::{RAISES, WARNS, filters, owned, piece, set_filters};
 pub use raise::{of_a_handler, own, plain, said};
+pub use then::{Awaits, Next, Then, awaits};
 
 /// The name of the module that a test imports the kit from.
 pub const MODULE: &str = "purba";
@@ -396,9 +398,8 @@ pub enum Broken {
         base: &'static str,
         method: &'static str,
     },
-    /// This method is `async`, and an `async` generator function when
-    /// `yields` holds.
-    Async { method: &'static str, yields: bool },
+    /// This method is a coroutine function, and the test is not `async`.
+    Async(&'static str),
     /// This method yields.
     Yields(&'static str),
     /// `inspect` raised as it read a method: its words.
@@ -484,12 +485,13 @@ pub fn under(notes: &[String], frame: Option<String>) -> Option<String> {
 }
 
 /// The base of the stock that `fixture` names, or `None` when `fixture` is no
-/// class of a stock.
+/// class of a stock. `is_async` says whether the test is `async`, whose stock can
+/// have a method that is a coroutine function.
 ///
 /// # Errors
 ///
 /// Each fault of the stock, in the order that it finds them.
-pub fn stock(fixture: &Bound<'_, PyAny>) -> Result<Option<Base>, Vec<Broken>> {
+pub fn stock(fixture: &Bound<'_, PyAny>, is_async: bool) -> Result<Option<Base>, Vec<Broken>> {
     let Ok(class) = fixture.cast::<PyType>() else {
         return Ok(None);
     };
@@ -526,7 +528,7 @@ pub fn stock(fixture: &Bound<'_, PyAny>) -> Result<Option<Base>, Vec<Broken>> {
                 .map(|(base, method)| Broken::Lacks { base, method }),
         )
         .collect();
-    if let Err(unread) = kinds(class, &held, &mut broken) {
+    if let Err(unread) = kinds(class, &held, is_async, &mut broken) {
         broken.push(unread);
     }
     if broken.is_empty() {
@@ -536,8 +538,8 @@ pub fn stock(fixture: &Bound<'_, PyAny>) -> Result<Option<Base>, Vec<Broken>> {
     }
 }
 
-/// Adds to `broken` an `Async` or a `Yields` fault for each method of `held`
-/// that is `async` or yields.
+/// Adds to `broken` a `Yields` fault for each method of `held` that yields, and an
+/// `Async` one for each other that is `async`, unless `is_async` says that the test is.
 ///
 /// # Errors
 ///
@@ -545,6 +547,7 @@ pub fn stock(fixture: &Bound<'_, PyAny>) -> Result<Option<Base>, Vec<Broken>> {
 fn kinds(
     class: &Bound<'_, PyType>,
     held: &[(&'static str, &'static str)],
+    is_async: bool,
     broken: &mut Vec<Broken>,
 ) -> Result<(), Broken> {
     let py = class.py();
@@ -559,16 +562,10 @@ fn kinds(
                 .map_err(unread)
         };
         if asks("iscoroutinefunction")? {
-            broken.push(Broken::Async {
-                method,
-                yields: false,
-            });
-        } else if asks("isasyncgenfunction")? {
-            broken.push(Broken::Async {
-                method,
-                yields: true,
-            });
-        } else if asks("isgeneratorfunction")? {
+            if !is_async {
+                broken.push(Broken::Async(method));
+            }
+        } else if asks("isasyncgenfunction")? || asks("isgeneratorfunction")? {
             broken.push(Broken::Yields(method));
         }
     }

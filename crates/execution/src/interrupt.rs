@@ -35,6 +35,7 @@ use pyo3::{Bound, Py, PyAny, PyResult, Python, pyclass, pymethods};
 
 use crate::limit;
 use crate::process::{self, forward, is_purba};
+use crate::worker::task;
 
 /// The number of the first signal that the signal handler took, or 0.
 static KEPT: AtomicI32 = AtomicI32::new(0);
@@ -134,7 +135,9 @@ impl SignalHandler {
             // stderr may refuse the write. The run stops either way.
             let _ = io::stderr().write_all(interrupt_line(signum));
         }
-        if CALLING.load(Ordering::SeqCst) {
+        // A raise in the loop of an async case can end in asyncio's own code, so a cancel
+        // stops its task.
+        if CALLING.load(Ordering::SeqCst) && task::stop(py, false)?.is_none() {
             return Err(PyKeyboardInterrupt::new_err(()));
         }
         Ok(())

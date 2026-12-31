@@ -14,6 +14,7 @@ use pyo3::{Bound, Py, PyAny, PyErr, PyResult, Python, pyclass, pymethods};
 use serde::{Deserialize, Serialize};
 
 use crate::process::{self, ASK, Clock, Timed, pid};
+use crate::worker::task;
 use crate::{Error, interrupt, whence};
 
 /// What the time limit did to a process.
@@ -265,8 +266,9 @@ impl Ask {
             return Ok(());
         }
         ASKED.store(true, SeqCst);
+        task::show(py)?;
         let cuts = interrupt::calls() || hooks();
-        if cuts && !UNDOES.load(SeqCst) {
+        if cuts && !UNDOES.load(SeqCst) && task::stop(py, true)?.unwrap_or(true) {
             return Err(raise());
         }
         Ok(())

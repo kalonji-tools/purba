@@ -54,7 +54,7 @@ pub fn raised_in_the_act(
         let line: Option<usize> = at.getattr("tb_lineno")?.extract()?;
         let code = at.getattr("tb_frame")?.getattr("f_code")?;
         let name: String = code.getattr("co_name")?.extract()?;
-        if name == "__exit__" {
+        if CLEANUPS.contains(&name.as_str()) {
             break;
         }
         if code.getattr("co_filename")?.eq(file)?
@@ -91,15 +91,15 @@ pub fn reach(py: Python<'_>, file: &Bound<'_, PyAny>) -> PyResult<Option<(usize,
     Ok(Some((reaches, name)))
 }
 
-/// Whether a frame of the call that runs now, from the innermost out, runs an
-/// `__exit__`: the cleanup of a `with`.
+/// The names of the methods that clean up a `with` and an `async with`.
+const CLEANUPS: [&str; 2] = ["__exit__", "__aexit__"];
+
+/// Whether a frame of the call that runs now, from the innermost out, runs the
+/// cleanup of a `with` or of an `async with`.
 pub fn in_cleanup(py: Python<'_>) -> PyResult<bool> {
     for frame in frames(&frame(py)?)? {
-        if frame
-            .getattr("f_code")?
-            .getattr("co_name")?
-            .eq("__exit__")?
-        {
+        let name: String = frame.getattr("f_code")?.getattr("co_name")?.extract()?;
+        if CLEANUPS.contains(&name.as_str()) {
             return Ok(true);
         }
     }

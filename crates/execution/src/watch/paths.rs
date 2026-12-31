@@ -12,7 +12,9 @@
 //! `contextlib.contextmanager` is part of the case when code that is part of
 //! the case enters it, through a `with` or through `ExitStack.enter_context`.
 //! The lines after the `yield` where it waits at the first expectation are its
-//! cleanup. The watch does not judge them.
+//! cleanup. The watch does not judge them. An async one has the same rule.
+//! A coroutine is part of the case when code that is part of the case called its
+//! function by name, whoever starts it: a loop starts the one of a task.
 //! Other code is free: a function of the test module that C code calls back,
 //! such as `sorted` with `key=`, or that a library calls back, and a module that
 //! the test imports, since only the test module's code is watched.
@@ -24,8 +26,8 @@ use std::thread::{self, ThreadId};
 
 use purba_assertion::{Loaded, Replaced};
 use pyo3::sync::PyOnceLock;
-use pyo3::types::{PyAnyMethods, PyDict, PyTuple, PyType};
-use pyo3::{Bound, Py, PyAny, PyResult, Python, pyclass, pymethods};
+use pyo3::types::{PyAnyMethods, PyDict, PyFunction, PyTuple, PyType};
+use pyo3::{Bound, Py, PyAny, PyResult, Python, intern, pyclass, pymethods};
 
 use crate::Error;
 use crate::facts::{How, PathFault};
@@ -40,6 +42,9 @@ struct Tool {
 
 static TOOL: PyOnceLock<Option<Tool>> = PyOnceLock::new();
 
+/// The line of the test that reached a code object, and the name of its function.
+type Reached = (usize, String);
+
 /// What one case's watch saw, on the thread that runs the case.
 struct Case {
     /// The code object of the test.
@@ -52,10 +57,13 @@ struct Case {
     codes: HashMap<usize, Py<PyAny>>,
     /// For each code object but the test's, the line of the test that ran
     /// when the code object first started, and the name of its function.
-    reached: HashMap<usize, (usize, String)>,
+    reached: HashMap<usize, Reached>,
     /// For each code object of the case, the callable of the last call that it
     /// made.
     calls: HashMap<usize, Py<PyAny>>,
+    /// Each code object of a coroutine that the case called by name and that no loop
+    /// started yet, beside what [`Self::reached`] holds of it.
+    made: HashMap<usize, (Py<PyAny>, Option<Reached>)>,
     /// Each generator that a `with` of the case entered.
     managers: HashSet<usize>,
     /// The line of the `yield` where each such generator waits.
@@ -122,7 +130,10 @@ impl Event {
                 started(code)?;
                 false
             }
-            Kind::Call => to.is_some_and(|callable| !called(code, callable)),
+            Kind::Call => match to {
+                Some(callable) => !called(code, callable)?,
+                None => false,
+            },
             Kind::Line => line(code, at),
             Kind::Branch => {
                 let to = to.map(PyAnyMethods::extract).transpose()?;
@@ -155,11 +166,12 @@ fn on_this_thread<R>(act: impl FnOnce(&mut Case) -> R) -> Option<R> {
         .map(act)
 }
 
-/// The code of `__enter__` of a generator under `contextlib.contextmanager`,
-/// and of `ExitStack.enter_context`.
-static ENTERS: PyOnceLock<(Py<PyAny>, Py<PyAny>)> = PyOnceLock::new();
+/// The code of the entry of a generator under `contextlib.contextmanager` and under
+/// `contextlib.asynccontextmanager`, and of `ExitStack.enter_context` and
+/// `AsyncExitStack.enter_async_context`.
+static ENTERS: PyOnceLock<[[Py<PyAny>; 2]; 2]> = PyOnceLock::new();
 
-fn enters(py: Python<'_>) -> PyResult<&(Py<PyAny>, Py<PyAny>)> {
+fn enters(py: Python<'_>) -> PyResult<&[[Py<PyAny>; 2]; 2]> {
     ENTERS.get_or_try_init(py, || {
         let contextlib = py.import("contextlib")?;
         let code = |class: &str, method: &str| -> PyResult<Py<PyAny>> {
@@ -169,11 +181,38 @@ fn enters(py: Python<'_>) -> PyResult<&(Py<PyAny>, Py<PyAny>)> {
                 .getattr("__code__")?
                 .unbind())
         };
-        Ok((
-            code("_GeneratorContextManager", "__enter__")?,
-            code("ExitStack", "enter_context")?,
-        ))
+        Ok([
+            [
+                code("_GeneratorContextManager", "__enter__")?,
+                code("_AsyncGeneratorContextManager", "__aenter__")?,
+            ],
+            [
+                code("ExitStack", "enter_context")?,
+                code("AsyncExitStack", "enter_async_context")?,
+            ],
+        ])
     })
+}
+
+/// Whether `frame` is one that runs a code object of `codes`.
+fn runs(frame: &Bound<'_, PyAny>, codes: &[Py<PyAny>]) -> PyResult<bool> {
+    if frame.is_none() {
+        return Ok(false);
+    }
+    let code = frame.getattr("f_code")?;
+    Ok(codes.iter().any(|one| code.is(one)))
+}
+
+/// The line that the test runs now, as the innermost frame from `frame` out that runs the
+/// code object `test` gives it.
+fn line_of(test: usize, mut frame: Bound<'_, PyAny>) -> PyResult<Option<usize>> {
+    while !frame.is_none() {
+        if key(&frame.getattr("f_code")?) == test {
+            return frame.getattr("f_lineno")?.extract().map(Some);
+        }
+        frame = frame.getattr("f_back")?;
+    }
+    Ok(None)
 }
 
 /// Makes `code` part of the case when the test or code that is part of the
@@ -181,9 +220,19 @@ fn enters(py: Python<'_>) -> PyResult<&(Py<PyAny>, Py<PyAny>)> {
 /// Keeps the line that the test runs, and the name of `code`.
 fn started(code: &Bound<'_, PyAny>) -> PyResult<()> {
     let id = key(code);
-    let Some(Some(test)) =
-        on_this_thread(|case| (case.on && !case.codes.contains_key(&id)).then_some(case.test))
-    else {
+    let Some(Some(test)) = on_this_thread(|case| {
+        if !case.on || case.codes.contains_key(&id) {
+            return None;
+        }
+        let Some((code, reached)) = case.made.remove(&id) else {
+            return Some(case.test);
+        };
+        case.codes.insert(id, code);
+        if let Some(reached) = reached {
+            case.reached.insert(id, reached);
+        }
+        None
+    }) else {
         return Ok(());
     };
     let py = code.py();
@@ -196,11 +245,11 @@ fn started(code: &Bound<'_, PyAny>) -> PyResult<()> {
     }
     let mut caller = frame.getattr("f_back")?;
     let mut manager = false;
-    let (enter, enter_context) = enters(py)?;
-    if !caller.is_none() && caller.getattr("f_code")?.is(enter.bind(py)) {
+    let [enter, enter_context] = enters(py)?;
+    if runs(&caller, enter)? {
         manager = true;
         caller = caller.getattr("f_back")?;
-        if !caller.is_none() && caller.getattr("f_code")?.is(enter_context.bind(py)) {
+        if runs(&caller, enter_context)? {
             caller = caller.getattr("f_back")?;
         }
     }
@@ -218,23 +267,15 @@ fn started(code: &Bound<'_, PyAny>) -> PyResult<()> {
             return Ok(());
         }
     }
-    let mut reached = None;
-    while !frame.is_none() {
-        if key(&frame.getattr("f_code")?) == test {
-            reached = Some((
-                frame.getattr("f_lineno")?.extract()?,
-                code.getattr("co_name")?.extract()?,
-            ));
-            break;
-        }
-        frame = frame.getattr("f_back")?;
-    }
+    let line = line_of(test, frame)?;
+    let name: String = code.getattr("co_name")?.extract()?;
     let code = code.clone().unbind();
     on_this_thread(|case| {
         if case.codes.contains_key(&caller) {
             case.codes.insert(id, code);
-            if let Some(reached) = reached {
-                case.reached.insert(id, reached);
+            // The code of a task has no frame of the test under it.
+            if let Some(line) = line.or_else(|| case.reached.get(&caller).map(|(line, _)| *line)) {
+                case.reached.insert(id, (line, name));
             }
             if manager {
                 case.managers.insert(id);
@@ -245,18 +286,73 @@ fn started(code: &Bound<'_, PyAny>) -> PyResult<()> {
 }
 
 /// Keeps `callable` as the last call of `code`, when `code` is part of the
-/// case. Gives whether it is.
-fn called(code: &Bound<'_, PyAny>, callable: &Bound<'_, PyAny>) -> bool {
+/// case, and the coroutine that it makes. Gives whether `code` is.
+fn called(code: &Bound<'_, PyAny>, callable: &Bound<'_, PyAny>) -> PyResult<bool> {
     let id = key(code);
-    on_this_thread(|case| {
+    let Some(Some((test, again))) = on_this_thread(|case| {
         if !case.on || !case.codes.contains_key(&id) {
-            return false;
+            return None;
         }
-        case.calls.insert(id, callable.clone().unbind());
-        true
-    })
-    .unwrap_or(false)
+        let last = case.calls.insert(id, callable.clone().unbind());
+        let again = last.is_some_and(|last| last.is(callable));
+        Some((case.test, again))
+    }) else {
+        return Ok(false);
+    };
+    if again {
+        return Ok(true);
+    }
+    let py = code.py();
+    if let Some(coroutine) = coroutine(callable)? {
+        let line = line_of(test, py.import("sys")?.getattr("_getframe")?.call0()?)?;
+        let name: String = coroutine.getattr("co_name")?.extract()?;
+        on_this_thread(|case| {
+            let line = line.or_else(|| case.reached.get(&id).map(|(line, _)| *line));
+            if !case.codes.contains_key(&key(&coroutine)) {
+                case.made
+                    .entry(key(&coroutine))
+                    .or_insert_with(|| (coroutine.unbind(), line.map(|line| (line, name))));
+            }
+        });
+    }
+    Ok(true)
 }
+
+/// The attribute `name` of `from`, or its raise when that is no raise of the test's own.
+fn look<'py>(from: &Bound<'py, PyAny>, name: &str) -> PyResult<PyResult<Bound<'py, PyAny>>> {
+    purba_kit::own(from.py(), from.getattr(name))
+}
+
+/// The code of the function, or of the function of the bound method, that `callable` is,
+/// when a call of it makes a coroutine.
+fn coroutine<'py>(callable: &Bound<'py, PyAny>) -> PyResult<Option<Bound<'py, PyAny>>> {
+    // Each call of the case comes here, so a type tells what a lookup that raises would.
+    let function = if callable.is_instance_of::<PyFunction>() {
+        callable.clone()
+    } else if callable.get_type().is(method(callable.py())?) {
+        callable.getattr("__func__")?
+    } else {
+        return Ok(None);
+    };
+    if !function.is_instance_of::<PyFunction>() {
+        return Ok(None);
+    }
+    let code = function.getattr(intern!(function.py(), "__code__"))?;
+    let flags: u32 = code
+        .getattr(intern!(function.py(), "co_flags"))?
+        .extract()?;
+    Ok((flags & COROUTINE != 0).then_some(code))
+}
+
+/// The type of a bound method.
+fn method(py: Python<'_>) -> PyResult<&Bound<'_, PyType>> {
+    static METHOD: PyOnceLock<Py<PyType>> = PyOnceLock::new();
+    METHOD.import(py, "types", "MethodType")
+}
+
+/// The flag of the code object of an `async def` with no `yield`.
+/// <https://docs.python.org/3.12/library/inspect.html#code-objects-bit-flags>
+const COROUTINE: u32 = 0x80;
 
 /// The flags of a code object that runs as a generator, a coroutine or an
 /// asynchronous generator: `CO_GENERATOR`, `CO_COROUTINE`,
@@ -272,9 +368,6 @@ const RESUMES: u32 = 0x20 | 0x80 | 0x100 | 0x200;
 ///
 /// A raise that belongs to the test, as [`purba_kit::own`] says.
 fn by_name(callable: &Bound<'_, PyAny>, code: &Bound<'_, PyAny>) -> PyResult<bool> {
-    fn look<'py>(from: &Bound<'py, PyAny>, name: &str) -> PyResult<PyResult<Bound<'py, PyAny>>> {
-        purba_kit::own(from.py(), from.getattr(name))
-    }
     let runs = |function: &Bound<'_, PyAny>| -> PyResult<bool> {
         let function = look(function, "__func__")?.unwrap_or_else(|_| function.clone());
         Ok(look(&function, "__code__")?.is_ok_and(|function_code| function_code.is(code)))
@@ -715,6 +808,7 @@ fn start(py: Python<'_>, test: &Bound<'_, PyAny>, before: usize) {
             on: true,
             codes: HashMap::from([(key(test), test.clone().unbind())]),
             reached: HashMap::new(),
+            made: HashMap::new(),
             calls: HashMap::new(),
             managers: HashSet::new(),
             waiting: HashMap::new(),

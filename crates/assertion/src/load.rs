@@ -11,7 +11,7 @@ use crate::folders::Place;
 use crate::hooks::{Ran, Read, Readings, State, Swallowed, Unread};
 use crate::readers::{Ends, Readers, Reads, Verdict};
 use crate::rewrite::{Expectation, Rewrite, Tested, Try};
-use crate::{ENTERS, MISSED, RAN, READ, READS, STEP, WITH};
+use crate::{AROUND, ENTERS, MISSED, RAN, READ, READS, STEP, WITH};
 
 /// A module that `load` made from a rewritten text.
 pub struct Loaded<'py> {
@@ -30,6 +30,12 @@ pub struct LoadedTest<'l> {
 }
 
 impl LoadedTest<'_> {
+    /// Whether it is an `async def`.
+    #[must_use]
+    pub fn is_async(&self) -> bool {
+        self.tested.is_some_and(|tested| tested.is_async)
+    }
+
     /// The line of its `def`, or `None` when it is no test of the rewrite.
     #[must_use]
     pub fn def(&self) -> Option<usize> {
@@ -123,6 +129,12 @@ impl<'py> Loaded<'py> {
         }
     }
 
+    /// Whether one of its tests is an `async def`.
+    #[must_use]
+    pub fn has_async(&self) -> bool {
+        self.tests.iter().any(|tested| tested.is_async)
+    }
+
     /// Runs `call` with no assert and no reading recorded, with `readers` for
     /// the expectations. Gives its result, the last mark, the readings, and
     /// what the steps, the marks and the `with`s of the case saw.
@@ -210,10 +222,11 @@ enum Holder {
 /// Each hook: the name that the rewrite calls, the object that holds it, the
 /// method of that object that it is, if any, and what the error of a module
 /// that binds its name calls it.
-const HOOKS: [(&str, Holder, Option<&str>, &str); 7] = [
+const HOOKS: [(&str, Holder, Option<&str>, &str); 8] = [
     (RAN, Holder::Ran, None, "assert hook"),
     (READ, Holder::Read, None, "expectation hook"),
     (READS, Holder::Read, Some("reads"), "expectation hook"),
+    (AROUND, Holder::Read, Some("around"), "expectation hook"),
     (STEP, Holder::Read, Some("step"), "step hook"),
     (WITH, Holder::Read, Some("wrap"), "with hook"),
     (ENTERS, Holder::Ran, Some("enters"), "with hook"),
