@@ -1,0 +1,8 @@
+beside 0 files               main        32002 us
+beside 0 files               trial      32072 us
+beside 100 files             main        32211 us
+beside 100 files             trial      34613 us
+beside 1000 files            main        39615 us
+beside 1000 files            trial      56781 us
+a missing module, 2000 folders main        46516 us
+a missing module, 2000 folders trial      57684 us

@@ -1,0 +1,24 @@
+The Rust tests on this branch: 817 passed, 0 failed
+
+tests/*.bats on a wheel of this branch, on Linux with CPython 3.12.15: 996 of 1004 passed with bats --jobs 16.
+The eight that failed, alone and with no --jobs, since a job of --jobs starts with SIGINT ignored:
+
+on a wheel of 4f00dbe8
+ok 1 a debugger sees nothing of purba after an interrupt, but the undo of the stock
+ok 2 a case that dies while it waits for the walk blocks no later case
+ok 3 a spawn child runs the test module, and not another file of that name
+ok 4 a test module imports nothing from the base folder of another one
+ok 5 a child that a test forks has the signal handlers that Python has without purba
+ok 6 a module named after a module that is not loaded yet loads
+ok 7 a stock left changed blocks no stock of its name in another file of that name
+not ok 8 a test that leaves a process executor and a thread executor open ends
+
+on a wheel of this branch
+ok 1 a debugger sees nothing of purba after an interrupt, but the undo of the stock
+ok 2 a case that dies while it waits for the walk blocks no later case
+not ok 3 a spawn child runs the test module, and not another file of that name
+not ok 4 a test module imports nothing from the base folder of another one
+ok 5 a child that a test forks has the signal handlers that Python has without purba
+not ok 6 a module named after a module that is not loaded yet loads
+not ok 7 a stock left changed blocks no stock of its name in another file of that name
+not ok 8 a test that leaves a process executor and a thread executor open ends

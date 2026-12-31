@@ -1,0 +1,27 @@
+== hatch-copy-flat
+tests/test_a.py project error: [hides-a-module] shop hides the installed module shop
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+shop shop-1.dist-info
+== hatch-copy-src
+tests/test_a.py project error: [hides-a-module] src/shop hides the installed module shop
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+shop shop-1.dist-info
+== hatch-editable-flat
+tests/test_a.py project error: [hides-a-module] tests/conftest.py hides the installed module conftest
+tests/test_a.py::test_one blocked: tests/test_a.py did not load
+1 case: 1 blocked; 1 project error
+_editable_impl_shop.pth shop-1.dist-info
+== hatch-editable-src
+tests/test_a.py::test_one passed
+1 case: 1 passed
+_editable_impl_shop.pth shop-1.dist-info
+== setuptools-editable-flat
+tests/test_a.py::test_one passed
+1 case: 1 passed
+__editable___shop_1_finder.py __editable__.shop-1.pth shop-1.dist-info
+== setuptools-editable-src
+tests/test_a.py::test_one passed
+1 case: 1 passed
+__editable__.shop-1.pth shop-1.dist-info
