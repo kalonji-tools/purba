@@ -61,7 +61,7 @@ pub const TOLERANCE_BY_HAND: Check = check("tolerance-by-hand", Tier::Practice, 
 pub const NOT_REPEATABLE: Check = check("not-repeatable", Tier::Practice, Seen::Run);
 
 /// Each strict check, once.
-const CHECKS: [Check; 42] = [
+const CHECKS: [Check; 43] = [
     FOREIGN_DECORATOR,
     FOREIGN_FRAMEWORK,
     NAME_BOUND_AGAIN,
@@ -80,6 +80,7 @@ const CHECKS: [Check; 42] = [
     check("hook-replaced", Tier::Outcome, Seen::Run),
     check("no-item", Tier::Outcome, Seen::Run),
     check("stock-without-fingerprints", Tier::Outcome, Seen::Run),
+    check("stock-changed-in-reading", Tier::Outcome, Seen::Run),
     check("stock-left-changed", Tier::Outcome, Seen::Run),
     check("stock-parameter-set", Tier::Practice, Seen::Run),
     check("act-after-piece", Tier::Practice, Seen::Run),

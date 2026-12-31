@@ -35,8 +35,14 @@ saw_twice() {
   saw_twice <<'SEEN'
 test_seen.py test_holds in the case
 test_seen.py count in the case
+test_seen.py fingerprint in the case
+test_seen.py fingerprint in the case
+test_seen.py fingerprint in the case
 test_seen.py __eq__ in the case
+test_seen.py fingerprint in the case
+test_seen.py fingerprint in the case
 test_seen.py count in the case
+test_seen.py fingerprint in the case
 test_seen.py discard in the case
 test_seen.py close in the case
 SEEN
@@ -50,6 +56,8 @@ SEEN
 test_seen.py test_raises in the case
 test_seen.py drop in the case
 test_seen.py __str__ in the case
+test_seen.py fingerprint in the case
+test_seen.py fingerprint in the case
 test_seen.py discard in the case
 SEEN
 }
@@ -62,6 +70,8 @@ SEEN
 test_seen.py test_warns in the case
 test_seen.py bend in the case
 test_seen.py __str__ in the case
+test_seen.py fingerprint in the case
+test_seen.py fingerprint in the case
 test_seen.py discard in the case
 SEEN
 }
@@ -83,7 +93,9 @@ SEEN
   [[ -z "${stderr}" ]] || false
   saw_twice <<'SEEN'
 test_seen.py test_fails in the case
+test_seen.py fingerprint in the case
 test_seen.py __eq__ in the case
+test_seen.py fingerprint in the case
 test_seen.py __repr__ in the case
 test_seen.py discard in the case
 SEEN
@@ -105,6 +117,8 @@ SEEN
 test_starts.py fingerprint in the case
 test_starts.py checkpoint in the case
 test_starts.py test_marked in the case
+test_starts.py fingerprint in the case
+test_starts.py fingerprint in the case
 test_starts.py restore in the case
 test_starts.py fingerprint in the case
 SEEN

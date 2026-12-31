@@ -96,7 +96,7 @@ LINES
   local stream="Streamy.sample at kept.py:70 gave an async generator, ${yet} sample ${value}"
   local discard="Leaky.discard at kept.py:61 gave a coroutine, ${yet} discard ${undo}"
   local restore="Stuck.restore at kept.py:88 gave a coroutine, ${yet} restore ${undo}"
-  local print="Twice.fingerprint at kept.py:109 gave a coroutine after restore, ${yet}"
+  local print="Twice.fingerprint at kept.py:110 gave a coroutine after restore, ${yet}"
   print+=" fingerprint ${value}"
   local open="Opened.open at kept.py:130 gave a coroutine, ${yet} open ${value}"
   # The first fingerprint, as the stock opens, says no "after restore".

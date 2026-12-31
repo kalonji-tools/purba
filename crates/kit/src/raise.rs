@@ -28,7 +28,7 @@ pub fn own<T>(py: Python<'_>, gave: PyResult<T>) -> PyResult<PyResult<T>> {
 /// shortcut: this misses the signal handlers that the Downside of
 /// `docs/decisions/an-interrupt-stops-the-run-and-a-second-one-exits-at-once.md`
 /// names; look into the object of the signal handler once a tester meets one.
-fn of_a_handler(py: Python<'_>, err: &PyErr) -> bool {
+pub fn of_a_handler(py: Python<'_>, err: &PyErr) -> bool {
     let look = || -> PyResult<bool> {
         let handlers = handlers(py).unwrap_or_default();
         let mut at = err.traceback(py).map(Bound::into_any);

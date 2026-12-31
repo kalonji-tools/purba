@@ -550,7 +550,8 @@ impl Read {
     /// # Errors
     ///
     /// `IndexError` when no expectation has `index`, or the error of
-    /// [`Readers::alone`], or of the read of a value that the expectation names.
+    /// [`Readers::alone`], of the read of a value that the expectation names, or of
+    /// [`Ends::before`].
     fn reads(&self, py: Python<'_>, index: usize) -> PyResult<bool> {
         let (in_a_piece, first) = {
             let state = self.state();
@@ -573,10 +574,14 @@ impl Read {
             self.iterators(py, index)?;
             self.immutables(py, index)?;
         }
-        self.state().reading = reads;
         if self.state().reader.is_some() {
             purba_kit::no_debugger(py);
         }
+        let ends = self.state().ends;
+        if let Some(ends) = ends.filter(|_| reads) {
+            ends.before(py, &self.known(index)?.text)?;
+        }
+        self.state().reading = reads;
         Ok(reads)
     }
 
@@ -590,8 +595,8 @@ impl Read {
     ///
     /// # Errors
     ///
-    /// `IndexError` when no expectation has `index`, or the error that the check
-    /// of `value` raised.
+    /// `IndexError` when no expectation has `index`, the error that the check of
+    /// `value` raised, or the error of [`Ends::after`].
     ///
     /// # Panics
     ///
@@ -617,13 +622,19 @@ impl Read {
         {
             self.fault("no-item", words.to_owned());
         }
-        let ends = {
+        let (ends, own) = {
             let mut state = self.state();
             state.reading = false;
             let act = state.act.take() == Some(index);
-            state.ends.filter(|_| state.reader == Some(index) && !act)
+            (state.ends.filter(|_| !act), state.reader == Some(index))
         };
-        if let Some(ends) = ends {
+        if let Some(ends) = ends
+            && let Ok(Some(_)) = &judged
+        {
+            let _off = DebuggerOff::new(value.py());
+            ends.after(value.py(), &self.known(index)?.text)?;
+        }
+        if let Some(ends) = ends.filter(|_| own) {
             ends.end(&match &judged {
                 Ok(Some(judged)) if judged.held => Reached::Holds,
                 Ok(Some(judged)) => Reached::Fails(judged),

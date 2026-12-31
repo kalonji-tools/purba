@@ -74,7 +74,7 @@ impl Reached<'_, '_> {
 }
 
 /// How a process that reads one expectation ends: a reader, or a replay. Also what
-/// it does after each step of the test.
+/// it does after each step of the test, and around each reading.
 pub trait Ends: Sync {
     /// Ends the process, with what it `reached`.
     fn end(&self, reached: &Reached<'_, '_>) -> !;
@@ -87,6 +87,22 @@ pub trait Ends: Sync {
     ///
     /// A signal handler raised, or Python could not compare the warning filters.
     fn passed(&self, py: Python<'_>, line: usize) -> PyResult<Option<String>>;
+
+    /// Says that this process reads the expectation `text` next.
+    ///
+    /// # Errors
+    ///
+    /// A raise that belongs to the test landed in what the process did before the
+    /// reading: the first interrupt, or a raise of a signal handler.
+    fn before(&self, py: Python<'_>, text: &str) -> PyResult<()>;
+
+    /// Says that this process read the expectation `text`, and that the reading
+    /// did not raise.
+    ///
+    /// # Errors
+    ///
+    /// As for [`Self::before`].
+    fn after(&self, py: Python<'_>, text: &str) -> PyResult<()>;
 }
 
 /// What the expectations and the steps of one case need from the process that
@@ -103,6 +119,14 @@ pub trait Ends: Sync {
 ///
 ///     fn passed(&self, _: pyo3::Python<'_>, _: usize) -> pyo3::PyResult<Option<String>> {
 ///         Ok(None)
+///     }
+///
+///     fn before(&self, _: pyo3::Python<'_>, _: &str) -> pyo3::PyResult<()> {
+///         Ok(())
+///     }
+///
+///     fn after(&self, _: pyo3::Python<'_>, _: &str) -> pyo3::PyResult<()> {
+///         Ok(())
 ///     }
 /// }
 ///

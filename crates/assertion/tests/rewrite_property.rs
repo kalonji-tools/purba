@@ -299,6 +299,14 @@ impl purba_assertion::Ends for NoReader {
     fn passed(&self, _py: pyo3::Python<'_>, _line: usize) -> pyo3::PyResult<Option<String>> {
         Ok(None)
     }
+
+    fn before(&self, _: pyo3::Python<'_>, _: &str) -> pyo3::PyResult<()> {
+        Ok(())
+    }
+
+    fn after(&self, _: pyo3::Python<'_>, _: &str) -> pyo3::PyResult<()> {
+        Ok(())
+    }
 }
 
 impl purba_assertion::Readers for NoReader {

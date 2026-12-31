@@ -92,6 +92,12 @@ pub fn said(folders: &whence::Folders, warned: &[Warned]) -> Vec<(usize, String)
     said
 }
 
+/// What fixtures called: its name, its code when it has one, and each thread of the
+/// test that ran before a fingerprint around a reading.
+// shortcut: a thread that a stock keeps from one fingerprint to the next counts as the
+// test's; ask what started a thread once a tester meets such a warning.
+type Called = (String, Option<Py<PyAny>>, Vec<Py<PyAny>>);
+
 /// Takes the place of `warnings._showwarnmsg_impl`, which `CPython` calls for
 /// each warning that its filters show, unless the test replaced
 /// `warnings.showwarning`:
@@ -111,9 +117,8 @@ pub struct Recorder {
     shown: Py<PyAny>,
     context: Option<Py<PyAny>>,
     stage: Mutex<Stage>,
-    /// What fixtures called last in this stage: its name, and its code when it
-    /// has one.
-    called: Mutex<Option<(String, Option<Py<PyAny>>)>>,
+    /// What fixtures called last in this stage.
+    called: Mutex<Option<Called>>,
     kept: Mutex<Vec<Warned>>,
 }
 
@@ -156,11 +161,13 @@ impl Recorder {
 impl Recorder {
     /// What led to a warning now, or `None` when it does not count.
     fn at(&self, py: Python<'_>) -> PyResult<Option<At>> {
+        let calling = self.calling(py)?;
         let (file, code) = match &*self.stage.lock().unwrap_or_else(PoisonError::into_inner) {
             Stage::Off => return Ok(None),
             Stage::Build => return self.fixture(py, false).map(Some),
             Stage::Undo => return self.fixture(py, true).map(Some),
             Stage::Load(file) => (Some(file.clone()), None),
+            Stage::Call(_) if calling => return self.fixture(py, false).map(Some),
             Stage::Call(code) => (None, code.as_ref().map(|code| code.clone_ref(py))),
         };
         // A warning at the load that no frame of the module led to does not
@@ -201,7 +208,7 @@ impl Recorder {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .as_ref()
-            .map(|(name, code)| (name.clone(), code.as_ref().map(|code| code.clone_ref(py))));
+            .map(|(name, code, _)| (name.clone(), code.as_ref().map(|code| code.clone_ref(py))));
         let Some((name, code)) = called else {
             return Ok(if undo { At::Undo } else { At::Build });
         };
@@ -218,15 +225,34 @@ impl Recorder {
         Ok(At::Fixture { name, line, undo })
     }
 
-    /// Keeps what fixtures calls next.
-    pub fn calls(&self, name: String, code: Option<Py<PyAny>>) {
-        *self.called.lock().unwrap_or_else(PoisonError::into_inner) = Some((name, code));
+    /// Keeps what fixtures calls next, beside the threads that run already.
+    pub fn calls(&self, name: String, code: Option<Py<PyAny>>, beside: Vec<Py<PyAny>>) {
+        let called = Some((name, code, beside));
+        *self.called.lock().unwrap_or_else(PoisonError::into_inner) = called;
+    }
+
+    /// Whether what fixtures called since the stage began, or since
+    /// [`Recorder::returned`], runs in this thread. It can start threads of its own, and
+    /// each thread that ran before it is the test's.
+    fn calling(&self, py: Python<'_>) -> PyResult<bool> {
+        let beside: Vec<_> = match &*self.called.lock().unwrap_or_else(PoisonError::into_inner) {
+            Some((_, _, beside)) if beside.is_empty() => return Ok(true),
+            Some((_, _, beside)) => beside.iter().map(|thread| thread.clone_ref(py)).collect(),
+            None => return Ok(false),
+        };
+        let thread = py.import("threading")?.call_method0("current_thread")?;
+        Ok(!beside.iter().any(|one| one.is(&thread)))
+    }
+
+    /// Forgets what fixtures called last.
+    pub fn returned(&self) {
+        *self.called.lock().unwrap_or_else(PoisonError::into_inner) = None;
     }
 
     /// Sets the stage that each later warning meets, in which fixtures called
     /// nothing yet.
     pub fn set(&self, stage: Stage) {
-        *self.called.lock().unwrap_or_else(PoisonError::into_inner) = None;
+        self.returned();
         *self.stage.lock().unwrap_or_else(PoisonError::into_inner) = stage;
     }
 

@@ -19,7 +19,7 @@ mod raise;
 pub use approx::{Approx, holds_approx};
 pub use debugger::{DebuggerOff, no_debugger, runs_tester, tester};
 pub use expect::{RAISES, WARNS, filters, owned, piece, set_filters};
-pub use raise::{own, plain, said};
+pub use raise::{of_a_handler, own, plain, said};
 
 /// The name of the module that a test imports the kit from.
 pub const MODULE: &str = "purba";

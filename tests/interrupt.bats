@@ -458,6 +458,10 @@ LINES
   diff -u - ../log.txt <<'LINES'
 Server.sample
 Slow.fingerprint
+Server.fingerprint
+Slow.fingerprint
+Server.fingerprint
+Slow.fingerprint
 Slow.restore
 Slow.fingerprint
 Server.discard url
@@ -478,6 +482,8 @@ LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
   diff -u - ../log.txt <<'LINES'
 Server.sample
+Server.fingerprint
+Server.fingerprint
 SlowDrop.discard
 Server.discard url
 LINES
@@ -525,6 +531,14 @@ Users.__init__ url
 Users.open
 Users.fingerprint
 Users.checkpoint
+Server.fingerprint
+Users.fingerprint
+Server.fingerprint
+Users.fingerprint
+Server.fingerprint
+Users.fingerprint
+Server.fingerprint
+Users.fingerprint
 Users.restore
 Users.fingerprint
 Server.discard url

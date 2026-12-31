@@ -342,7 +342,35 @@ impl Case<'_, '_> {
 ///
 /// A signal handler raised, or Python could not compare the warning filters.
 pub fn calls(py: Python<'_>, name: String, function: &Bound<'_, PyAny>) -> PyResult<()> {
-    let code = function
+    let code = code_of(function);
+    filters::calls(py, code.as_ref())?;
+    warning::recorder(py).calls(name, code.map(Bound::unbind), Vec::new());
+    Ok(())
+}
+
+/// Says that fixtures calls the fingerprint `function` next, or compares two that it
+/// gave, around a reading. A line names it as `name`. Until [`printed`], each warning
+/// names it, but in a thread that runs already. A change of the warning filters still
+/// names the test.
+///
+/// # Errors
+///
+/// Python could not list the threads, or a signal handler raised meanwhile.
+pub fn prints(py: Python<'_>, name: String, function: &Bound<'_, PyAny>) -> PyResult<()> {
+    let beside = hook(py)?.get().others(py)?;
+    warning::recorder(py).calls(name, code_of(function).map(Bound::unbind), beside);
+    Ok(())
+}
+
+/// Says that the test goes on, after the fingerprints before or after a reading.
+pub fn printed(py: Python<'_>) {
+    warning::recorder(py).returned();
+}
+
+/// The code of `function` when it has a line in a file, or of the `__init__` of a
+/// class.
+fn code_of<'py>(function: &Bound<'py, PyAny>) -> Option<Bound<'py, PyAny>> {
+    function
         .getattr("__code__")
         .or_else(|_| function.getattr("__init__")?.getattr("__code__"))
         .ok()
@@ -350,10 +378,7 @@ pub fn calls(py: Python<'_>, name: String, function: &Bound<'_, PyAny>) -> PyRes
             code.getattr("co_filename")
                 .and_then(|file| file.extract::<String>())
                 .is_ok_and(|file| !file.starts_with('<'))
-        });
-    filters::calls(py, code.as_ref())?;
-    warning::recorder(py).calls(name, code.map(Bound::unbind));
-    Ok(())
+        })
 }
 
 /// Says that the statement, the entry of a `with` or the reading at `line` of the
