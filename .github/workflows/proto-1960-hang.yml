@@ -1,0 +1,93 @@
+# PROTOTYPE (#1960), throwaway: root.rs again and again on the ARM Mac, before and after the time limit, with the stacks of a run that hangs. It runs on this branch alone.
+name: proto-1960-hang
+on:
+  push:
+    branches: [proto/1960-time-limit]
+    paths: ['proto/1960/hang-run.txt']
+permissions:
+  contents: read
+jobs:
+  hang:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: 58fa867f65b68b45944516e4dc3280a5f4fbacc9
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.9.14
+          cache_max_age_days: 0
+      - name: Build root.rs of both
+        shell: bash
+        run: |
+          set -euo pipefail
+          build() {
+            CARGO_TARGET_DIR="$RUNNER_TEMP/target-$1" mise exec -- cargo test -p purba-command --test root --no-run
+            find "$RUNNER_TEMP/target-$1/debug" -type f -name 'root-*' -perm -u+x ! -name '*.d' | head -1 > "$RUNNER_TEMP/$1.path"
+            cat "$RUNNER_TEMP/$1.path"
+          }
+          mise exec -- python -c 'import sysconfig; print(sysconfig.get_config_var("LIBDIR"))' > "$RUNNER_TEMP/libdir"
+          git log --oneline -1
+          build after
+          # `main` does not compile here, so it takes the one repair of its compile.
+          git diff e2b165c0^ e2b165c0 > "$RUNNER_TEMP/compile.diff"
+          git checkout --quiet 041fe17c
+          git apply "$RUNNER_TEMP/compile.diff"
+          git log --oneline -1
+          git diff --stat
+          build before
+      - name: Both, in turns
+        shell: bash
+        run: |
+          set -uo pipefail
+          DYLD_FALLBACK_LIBRARY_PATH=$(cat "$RUNNER_TEMP/libdir")
+          export DYLD_FALLBACK_LIBRARY_PATH
+          cd crates/command
+          for tree in before after; do printf '0 0 0\n' > "$RUNNER_TEMP/$tree.count"; done
+          sampled=0
+          once() {
+            local tree=$1 bin pid rc ok bad hung
+            bin=$(cat "$RUNNER_TEMP/$tree.path")
+            read -r ok bad hung < "$RUNNER_TEMP/$tree.count"
+            "$bin" > "$RUNNER_TEMP/$tree.out" 2>&1 &
+            pid=$!
+            for _ in $(seq 100); do
+              kill -0 "$pid" 2>/dev/null || break
+              sleep 0.2
+            done
+            if kill -0 "$pid" 2>/dev/null; then
+              hung=$((hung + 1))
+              echo "== $tree hung, round $round"
+              cat "$RUNNER_TEMP/$tree.out"
+              ps -axo pid,ppid,stat,etime,command | grep "$bin" | grep -v grep
+              if [ "$sampled" -lt 4 ]; then
+                sampled=$((sampled + 1))
+                for each in $(pgrep -f "$bin"); do
+                  echo "-- stacks of $each"
+                  sudo sample "$each" 1 -mayDie 2>&1 | sed -n '/Call graph/,/Total number/p' | head -150
+                done
+              fi
+              pkill -KILL -f "$bin"
+              wait "$pid" 2>/dev/null
+            elif wait "$pid"; then
+              ok=$((ok + 1))
+            else
+              bad=$((bad + 1))
+              echo "== $tree failed, round $round"
+              grep -vE ' ok$' "$RUNNER_TEMP/$tree.out" | head -40
+            fi
+            echo "$ok $bad $hung" > "$RUNNER_TEMP/$tree.count"
+          }
+          round=0
+          while [ "$SECONDS" -lt 960 ]; do
+            round=$((round + 1))
+            once before
+            once after
+          done
+          for tree in before after; do
+            read -r ok bad hung < "$RUNNER_TEMP/$tree.count"
+            echo "RESULT $tree: $ok ok, $bad failed, $hung hung"
+          done
