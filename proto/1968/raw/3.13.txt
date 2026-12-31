@@ -1,0 +1,657 @@
+=== twice, venv-main-3.13
+before the first stop
+> test_twice.py(3)test_twice()
+-> breakpoint()
+(Pdb) c
+between the stops
+> test_twice.py(5)test_twice()
+-> breakpoint()
+(Pdb) c
+test_twice.py::test_twice passed
+1 case: 1 passed
+exit 0
+
+=== twice, venv-proto-3.13
+test_twice.py::test_twice in the debugger
+before the first stop
+> test_twice.py(3)test_twice()
+-> breakpoint()
+(Pdb) c
+between the stops
+test_twice.py::test_twice in the debugger
+> test_twice.py(5)test_twice()
+-> breakpoint()
+(Pdb) c
+test_twice.py::test_twice passed
+1 case: 1 passed
+exit 0
+
+=== two-cases, venv-main-3.13
+> test_cases_flat.py(5)check()
+-> breakpoint()
+(Pdb) c
+test_cases_flat.py::test_words::ada passed
+> test_cases_flat.py(5)check()
+-> breakpoint()
+(Pdb) c
+test_cases_flat.py::test_words::bob passed
+2 cases: 2 passed
+exit 0
+
+=== two-cases, venv-proto-3.13
+test_cases_flat.py::test_words::ada in the debugger
+> test_cases_flat.py(5)check()
+-> breakpoint()
+(Pdb) c
+test_cases_flat.py::test_words::ada passed
+test_cases_flat.py::test_words::bob in the debugger
+> test_cases_flat.py(5)check()
+-> breakpoint()
+(Pdb) c
+test_cases_flat.py::test_words::bob passed
+2 cases: 2 passed
+exit 0
+
+=== set-trace-in-a-loop, venv-main-3.13
+turn 0
+the header
+> test_set_trace.py(7)test_set_trace()
+-> pdb.set_trace(header="the header")
+(Pdb) c
+turn 1
+the header
+> test_set_trace.py(7)test_set_trace()
+-> pdb.set_trace(header="the header")
+(Pdb) c
+turn 2
+the header
+> test_set_trace.py(7)test_set_trace()
+-> pdb.set_trace(header="the header")
+(Pdb) c
+test_set_trace.py::test_set_trace passed
+1 case: 1 passed
+exit 0
+
+=== set-trace-in-a-loop, venv-proto-3.13
+test_set_trace.py::test_set_trace in the debugger
+turn 0
+the header
+> test_set_trace.py(7)test_set_trace()
+-> pdb.set_trace(header="the header")
+(Pdb) c
+turn 1
+test_set_trace.py::test_set_trace in the debugger
+the header
+> test_set_trace.py(7)test_set_trace()
+-> pdb.set_trace(header="the header")
+(Pdb) c
+turn 2
+test_set_trace.py::test_set_trace in the debugger
+the header
+> test_set_trace.py(7)test_set_trace()
+-> pdb.set_trace(header="the header")
+(Pdb) c
+test_set_trace.py::test_set_trace passed
+1 case: 1 passed
+exit 0
+
+=== own-pdb, venv-main-3.13
+> test_own_pdb.py(13)test_reuses_its_own()
+-> mine.set_trace()
+(Pdb) c
+between
+> test_own_pdb.py(15)test_reuses_its_own()
+-> mine.set_trace()
+(Pdb) c
+test_own_pdb.py::test_reuses_its_own passed
+test_own_pdb.py::test_reuses_the_one_of_the_load raised: BdbQuit:
+    wrote:
+      before
+      > test_own_pdb.py(21)test_reuses_the_one_of_the_load()
+      -> at_the_top.set_trace()
+      (Pdb) 
+> test_own_pdb.py(26)test_holds_none()
+-> pdb.Pdb().set_trace()
+(Pdb) c
+> test_own_pdb.py(8)set_trace()
+-> super().set_trace(*args, **kwargs)
+(Pdb) c
+test_own_pdb.py::test_holds_none passed
+3 cases: 2 passed, 1 raised
+rerun 1 raised: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 4
+
+=== own-pdb, venv-proto-3.13
+test_own_pdb.py::test_reuses_its_own in the debugger
+> test_own_pdb.py(13)test_reuses_its_own()
+-> mine.set_trace()
+(Pdb) c
+between
+test_own_pdb.py::test_reuses_its_own in the debugger
+> test_own_pdb.py(15)test_reuses_its_own()
+-> mine.set_trace()
+(Pdb) c
+test_own_pdb.py::test_reuses_its_own passed
+test_own_pdb.py::test_reuses_the_one_of_the_load in the debugger
+before
+> test_own_pdb.py(21)test_reuses_the_one_of_the_load()
+-> at_the_top.set_trace()
+(Pdb) c
+test_own_pdb.py::test_reuses_the_one_of_the_load passed
+test_own_pdb.py::test_holds_none in the debugger
+> test_own_pdb.py(26)test_holds_none()
+-> pdb.Pdb().set_trace()
+(Pdb) c
+test_own_pdb.py::test_holds_none in the debugger
+> test_own_pdb.py(8)set_trace()
+-> super().set_trace(*args, **kwargs)
+(Pdb) c
+test_own_pdb.py::test_holds_none passed
+3 cases: 3 passed
+exit 0
+
+=== post-mortem, venv-main-3.13
+caught one
+> test_post_mortem.py(7)test_post_mortem()
+-> int(word)
+(Pdb) q
+caught two
+> test_post_mortem.py(7)test_post_mortem()
+-> int(word)
+(Pdb) q
+test_post_mortem.py::test_post_mortem passed
+1 case: 1 passed
+exit 0
+
+=== post-mortem, venv-proto-3.13
+test_post_mortem.py::test_post_mortem in the debugger
+caught one
+> test_post_mortem.py(7)test_post_mortem()
+-> int(word)
+(Pdb) q
+caught two
+test_post_mortem.py::test_post_mortem in the debugger
+> test_post_mortem.py(7)test_post_mortem()
+-> int(word)
+(Pdb) q
+test_post_mortem.py::test_post_mortem passed
+1 case: 1 passed
+exit 0
+
+=== variable-names-pdb, venv-main-3.13
+before
+> test_plain.py(3)test_plain()
+-> breakpoint()
+(Pdb) c
+after
+> test_plain.py(5)test_plain()
+-> breakpoint()
+(Pdb) c
+test_plain.py::test_plain passed
+1 case: 1 passed
+exit 0
+
+=== variable-names-pdb, venv-proto-3.13
+test_plain.py::test_plain in the debugger
+before
+> test_plain.py(3)test_plain()
+-> breakpoint()
+(Pdb) c
+after
+test_plain.py::test_plain in the debugger
+> test_plain.py(5)test_plain()
+-> breakpoint()
+(Pdb) c
+test_plain.py::test_plain passed
+1 case: 1 passed
+exit 0
+
+=== variable-names-a-wrapper, venv-main-3.13
+before
+> hooks.py(9)wraps()
+-> pdb.set_trace()
+(Pdb) c
+after
+> hooks.py(9)wraps()
+-> pdb.set_trace()
+(Pdb) c
+test_plain.py::test_plain passed
+1 case: 1 passed
+exit 0
+
+=== variable-names-a-wrapper, venv-proto-3.13
+test_plain.py::test_plain in the debugger
+before
+> hooks.py(9)wraps()
+-> pdb.set_trace()
+(Pdb) c
+after
+test_plain.py::test_plain in the debugger
+> hooks.py(9)wraps()
+-> pdb.set_trace()
+(Pdb) c
+test_plain.py::test_plain passed
+1 case: 1 passed
+exit 0
+
+=== variable-names-a-hook, venv-main-3.13
+before
+name? Ada
+the hook heard Ada
+after
+name? Bob
+the hook heard Bob
+test_plain.py::test_plain passed
+1 case: 1 passed
+exit 0
+
+=== variable-names-a-hook, venv-proto-3.13
+test_plain.py::test_plain in the debugger
+before
+name? Ada
+the hook heard Ada
+after
+test_plain.py::test_plain in the debugger
+name? Bob
+the hook heard Bob
+test_plain.py::test_plain passed
+1 case: 1 passed
+exit 0
+
+=== hook-then-pdb, venv-main-3.13
+the hook starts nothing
+> test_mixed.py(7)test_mixed()
+-> pdb.set_trace()
+(Pdb) c
+the hook starts nothing
+> test_mixed.py(7)test_mixed()
+-> pdb.set_trace()
+(Pdb) c
+test_mixed.py::test_mixed passed
+1 case: 1 passed
+exit 0
+
+=== hook-then-pdb, venv-proto-3.13
+test_mixed.py::test_mixed in the debugger
+the hook starts nothing
+test_mixed.py::test_mixed in the debugger
+> test_mixed.py(7)test_mixed()
+-> pdb.set_trace()
+(Pdb) c
+test_mixed.py::test_mixed in the debugger
+the hook starts nothing
+test_mixed.py::test_mixed in the debugger
+> test_mixed.py(7)test_mixed()
+-> pdb.set_trace()
+(Pdb) c
+test_mixed.py::test_mixed passed
+1 case: 1 passed
+exit 0
+
+=== variable-is-0, venv-main-3.13
+test_plain.py::test_plain passed
+1 case: 1 passed
+exit 0
+
+=== variable-is-0, venv-proto-3.13: the same
+=== stdout-is-a-file, venv-main-3.13
+before the first stop
+> test_twice.py(3)test_twice()
+-> breakpoint()
+(Pdb) c
+between the stops
+> test_twice.py(5)test_twice()
+-> breakpoint()
+(Pdb) c
+
+FILE
+test_twice.py::test_twice passed
+1 case: 1 passed
+exit 0
+
+=== stdout-is-a-file, venv-proto-3.13
+test_twice.py::test_twice in the debugger
+before the first stop
+> test_twice.py(3)test_twice()
+-> breakpoint()
+(Pdb) c
+between the stops
+test_twice.py::test_twice in the debugger
+> test_twice.py(5)test_twice()
+-> breakpoint()
+(Pdb) c
+
+FILE
+test_twice.py::test_twice passed
+1 case: 1 passed
+exit 0
+
+=== stdin-is-no-terminal, venv-main-3.13
+test_twice.py::test_twice raised: BdbQuit:
+    wrote:
+      before the first stop
+      > test_twice.py(3)test_twice()
+      -> breakpoint()
+      (Pdb) 
+1 case: 1 raised
+rerun 1 raised: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 4
+
+=== stdin-is-no-terminal, venv-proto-3.13: the same
+=== load, venv-main-3.13
+the module before its stop
+> test_load.py(2)<module>()
+-> breakpoint()
+(Pdb) c
+the module after its stop
+the test before its stop
+> test_load.py(8)test_of_the_load()
+-> breakpoint()
+(Pdb) c
+test_load.py::test_of_the_load passed
+test_load.py::test_that_stops_nowhere failed
+    assert 1 == 2
+      expected  2
+      reading   1
+2 cases: 1 passed, 1 failed
+rerun 1 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 1
+
+=== load, venv-proto-3.13
+the module before its stop
+> test_load.py(2)<module>()
+-> breakpoint()
+(Pdb) c
+the module after its stop
+test_load.py::test_of_the_load in the debugger
+the test before its stop
+> test_load.py(8)test_of_the_load()
+-> breakpoint()
+(Pdb) c
+test_load.py::test_of_the_load passed
+test_load.py::test_that_stops_nowhere failed
+    assert 1 == 2
+      expected  2
+      reading   1
+2 cases: 1 passed, 1 failed
+rerun 1 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 1
+
+=== each-test-loads, venv-main-3.13
+> test_reload.py(4)<module>()
+-> breakpoint()
+(Pdb) c
+> test_reload.py(4)<module>()
+-> breakpoint()
+(Pdb) c
+test_reload.py::test_one passed
+> test_reload.py(4)<module>()
+-> breakpoint()
+(Pdb) c
+> test_reload.py(12)test_two()
+-> breakpoint()
+(Pdb) c
+test_reload.py::test_two passed
+2 cases: 2 passed
+exit 0
+
+=== each-test-loads, venv-proto-3.13
+> test_reload.py(4)<module>()
+-> breakpoint()
+(Pdb) c
+test_reload.py::test_one in the debugger
+> test_reload.py(4)<module>()
+-> breakpoint()
+(Pdb) c
+test_reload.py::test_one passed
+test_reload.py::test_two in the debugger
+> test_reload.py(4)<module>()
+-> breakpoint()
+(Pdb) c
+test_reload.py::test_two in the debugger
+> test_reload.py(12)test_two()
+-> breakpoint()
+(Pdb) c
+test_reload.py::test_two passed
+2 cases: 2 passed
+exit 0
+
+=== reads-again, venv-main-3.13
+> test_reads_again.py(7)count()
+-> pdb.set_trace()
+(Pdb) c
+> test_reads_again.py(7)count()
+-> pdb.set_trace()
+(Pdb) c
+test_reads_again.py::test_alone passed
+> test_reads_again.py(21)test_replays()
+-> mine.set_trace()
+(Pdb) c
+> test_reads_again.py(7)count()
+-> pdb.set_trace()
+(Pdb) c
+test_reads_again.py::test_replays passed
+2 cases: 2 passed
+NOT TYPED: c c
+exit 0
+
+=== reads-again, venv-proto-3.13
+test_reads_again.py::test_alone in the debugger
+> test_reads_again.py(7)count()
+-> pdb.set_trace()
+(Pdb) c
+test_reads_again.py::test_alone in the debugger
+> test_reads_again.py(7)count()
+-> pdb.set_trace()
+(Pdb) c
+test_reads_again.py::test_alone passed
+test_reads_again.py::test_replays in the debugger
+> test_reads_again.py(21)test_replays()
+-> mine.set_trace()
+(Pdb) c
+test_reads_again.py::test_replays in the debugger
+> test_reads_again.py(7)count()
+-> pdb.set_trace()
+(Pdb) c
+test_reads_again.py::test_replays passed
+2 cases: 2 passed
+NOT TYPED: c c
+exit 0
+
+=== no-newline, venv-main-3.13
+first> test_no_newline.py(3)test_no_newline()
+-> breakpoint()
+(Pdb) c
+second> test_no_newline.py(5)test_no_newline()
+-> breakpoint()
+(Pdb) c
+test_no_newline.py::test_no_newline passed
+1 case: 1 passed
+exit 0
+
+=== no-newline, venv-proto-3.13
+test_no_newline.py::test_no_newline in the debugger
+first> test_no_newline.py(3)test_no_newline()
+-> breakpoint()
+(Pdb) c
+secondtest_no_newline.py::test_no_newline in the debugger
+> test_no_newline.py(5)test_no_newline()
+-> breakpoint()
+(Pdb) c
+test_no_newline.py::test_no_newline passed
+1 case: 1 passed
+exit 0
+
+=== puts-stdout-back, venv-main-3.13
+> test_puts_back.py(9)act()
+-> pdb.set_trace()
+(Pdb) c
+between the stops
+> test_puts_back.py(19)test_puts_back()
+-> pdb.set_trace()
+(Pdb) c
+test_puts_back.py::test_puts_back passed
+1 case: 1 passed
+exit 0
+
+=== puts-stdout-back, venv-proto-3.13
+test_puts_back.py::test_puts_back in the debugger
+> test_puts_back.py(9)act()
+-> pdb.set_trace()
+(Pdb) c
+between the stops
+test_puts_back.py::test_puts_back in the debugger
+> test_puts_back.py(19)test_puts_back()
+-> pdb.set_trace()
+(Pdb) c
+test_puts_back.py::test_puts_back passed
+1 case: 1 passed
+exit 0
+
+=== elsewhere, venv-main-3.13
+> test_elsewhere.py(8)numbers()
+-> breakpoint()
+(Pdb) c
+test_elsewhere.py::test_fixture passed
+> test_elsewhere.py(18)late()
+-> breakpoint()
+(Pdb) c
+test_elsewhere.py::test_atexit passed
+> test_elsewhere.py(29)forks()
+-> breakpoint()
+(Pdb) c
+test_elsewhere.py::test_child project error: [second-path] line 35 reaches line 28 of forks, which went one way only, and the lines before the first expectation take one path; [second-path] line 35 reaches line 29 of forks, which did not run, and the lines before the first expectation take one path; [second-path] line 35 reaches line 30 of forks, which did not run, and the lines before the first expectation take one path
+3 cases: 2 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 4
+
+=== elsewhere, venv-proto-3.13
+test_elsewhere.py::test_fixture in the debugger
+> test_elsewhere.py(8)numbers()
+-> breakpoint()
+(Pdb) c
+test_elsewhere.py::test_fixture passed
+test_elsewhere.py::test_atexit in the debugger
+> test_elsewhere.py(18)late()
+-> breakpoint()
+(Pdb) c
+test_elsewhere.py::test_atexit passed
+test_elsewhere.py::test_child in the debugger
+> test_elsewhere.py(29)forks()
+-> breakpoint()
+(Pdb) c
+test_elsewhere.py::test_child project error: [second-path] line 35 reaches line 28 of forks, which went one way only, and the lines before the first expectation take one path; [second-path] line 35 reaches line 29 of forks, which did not run, and the lines before the first expectation take one path; [second-path] line 35 reaches line 30 of forks, which did not run, and the lines before the first expectation take one path
+3 cases: 2 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 4
+
+=== thread, venv-main-3.13
+> threading.py(995)run()
+-> self._target(*self._args, **self._kwargs)
+(Pdb) c
+test_threads.py::test_thread passed
+1 case: 1 passed
+exit 0
+
+=== thread, venv-proto-3.13
+test_threads.py::test_thread in the debugger
+> threading.py(995)run()
+-> self._target(*self._args, **self._kwargs)
+(Pdb) c
+test_threads.py::test_thread passed
+1 case: 1 passed
+exit 0
+
+=== garbage, venv-main-3.13
+> test_garbage.py(11)act()
+-> pdb.set_trace()
+(Pdb) c
+let go
+after the act
+test_garbage.py::test_garbage passed
+1 case: 1 passed
+exit 0
+
+=== garbage, venv-proto-3.13
+test_garbage.py::test_garbage in the debugger
+> test_garbage.py(11)act()
+-> pdb.set_trace()
+(Pdb) c
+let go
+after the act
+test_garbage.py::test_garbage passed
+1 case: 1 passed
+exit 0
+
+=== colours, venv-main-3.13
+before the first stop
+> test_twice.py(3)test_twice()
+-> breakpoint()
+(Pdb) c
+between the stops
+> test_twice.py(5)test_twice()
+-> breakpoint()
+(Pdb) c
+test_twice.py::test_twice passed
+1 case: 1 passed
+exit 0
+
+=== colours, venv-proto-3.13
+test_twice.py::test_twice in the debugger
+before the first stop
+> test_twice.py(3)test_twice()
+-> breakpoint()
+(Pdb) c
+between the stops
+test_twice.py::test_twice in the debugger
+> test_twice.py(5)test_twice()
+-> breakpoint()
+(Pdb) c
+test_twice.py::test_twice passed
+1 case: 1 passed
+exit 0
+
+=== pdb-before-purba, venv-main-3.13
+before
+> test_plain.py(3)test_plain()
+-> breakpoint()
+(Pdb) c
+after
+> test_plain.py(5)test_plain()
+-> breakpoint()
+(Pdb) c
+test_plain.py::test_plain passed
+1 case: 1 passed
+The program exited via sys.exit(). Exit status: 0
+The program finished and will be restarted
+> /tmp/claude-1968/venv-main-3.13/bin/purba(2)<module>()
+-> import sys
+(Pdb) q
+exit 0
+
+=== pdb-before-purba, venv-proto-3.13
+test_plain.py::test_plain in the debugger
+before
+> test_plain.py(3)test_plain()
+-> breakpoint()
+(Pdb) c
+after
+test_plain.py::test_plain in the debugger
+> test_plain.py(5)test_plain()
+-> breakpoint()
+(Pdb) c
+test_plain.py::test_plain passed
+1 case: 1 passed
+The program exited via sys.exit(). Exit status: 0
+The program finished and will be restarted
+> /tmp/claude-1968/venv-proto-3.13/bin/purba(2)<module>()
+-> import sys
+(Pdb) q
+exit 0
+

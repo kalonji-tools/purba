@@ -1,0 +1,86 @@
+=== ipdb, venv-main-ipdb
+turn 0
+> ESC[32mrun/test_ipdb.pyESC[39m(ESC[92m7ESC[39m)ESC[36mtest_ipdbESC[39mESC[34m()ESC[39m
+ESC[32m      6ESC[39m         print(ESC[33m"turn"ESC[39m, n)
+ESC[32m----> 7ESC[39m         ipdb.set_trace()
+ESC[32m      8ESC[39m     ESC[38;5;28;01massertESC[39;00m ESC[32m1ESC[39m == ESC[32m1ESC[39m
+
+ipdb> c
+turn 1
+> ESC[32mrun/test_ipdb.pyESC[39m(ESC[92m7ESC[39m)ESC[36mtest_ipdbESC[39mESC[34m()ESC[39m
+ESC[32m      6ESC[39m         print(ESC[33m"turn"ESC[39m, n)
+ESC[32m----> 7ESC[39m         ipdb.set_trace()
+ESC[32m      8ESC[39m     ESC[38;5;28;01massertESC[39;00m ESC[32m1ESC[39m == ESC[32m1ESC[39m
+
+ipdb> c
+test_ipdb.py::test_ipdb passed
+1 case: 1 passed
+exit 0
+
+=== ipdb, venv-proto-ipdb
+test_ipdb.py::test_ipdb in the debugger
+turn 0
+> ESC[32mrun/test_ipdb.pyESC[39m(ESC[92m7ESC[39m)ESC[36mtest_ipdbESC[39mESC[34m()ESC[39m
+ESC[32m      6ESC[39m         print(ESC[33m"turn"ESC[39m, n)
+ESC[32m----> 7ESC[39m         ipdb.set_trace()
+ESC[32m      8ESC[39m     ESC[38;5;28;01massertESC[39;00m ESC[32m1ESC[39m == ESC[32m1ESC[39m
+
+ipdb> c
+turn 1
+test_ipdb.py::test_ipdb in the debugger
+> ESC[32mrun/test_ipdb.pyESC[39m(ESC[92m7ESC[39m)ESC[36mtest_ipdbESC[39mESC[34m()ESC[39m
+ESC[32m      6ESC[39m         print(ESC[33m"turn"ESC[39m, n)
+ESC[32m----> 7ESC[39m         ipdb.set_trace()
+ESC[32m      8ESC[39m     ESC[38;5;28;01massertESC[39;00m ESC[32m1ESC[39m == ESC[32m1ESC[39m
+
+ipdb> c
+test_ipdb.py::test_ipdb passed
+1 case: 1 passed
+exit 0
+
+=== ipdb-by-the-variable, venv-main-ipdb
+before
+ESC[?12lESC[?25h> ESC[32mrun/test_plain.pyESC[39m(ESC[92m3ESC[39m)ESC[36mtest_plainESC[39mESC[34m()ESC[39m
+ESC[32m      2ESC[39m     print(ESC[33m"before"ESC[39m)
+ESC[32m----> 3ESC[39m     breakpoint()
+ESC[32m      4ESC[39m     print(ESC[33m"after"ESC[39m)
+
+ipdb> c
+after
+> ESC[32mrun/test_plain.pyESC[39m(ESC[92m5ESC[39m)ESC[36mtest_plainESC[39mESC[34m()ESC[39m
+ESC[32m      4ESC[39m     print(ESC[33m"after"ESC[39m)
+ESC[32m----> 5ESC[39m     breakpoint()
+ESC[32m      6ESC[39m     ESC[38;5;28;01massertESC[39;00m ESC[32m1ESC[39m == ESC[32m1ESC[39m
+
+ipdb> c
+~/.local/share/uv/python/cpython-3.14.4-linux-x86_64-gnu/lib/python3.14/asyncio/base_events.py:758: ResourceWarning: unclosed event loop <_UnixSelectorEventLoop running=False closed=False debug=False>
+  _warn(f"unclosed event loop {self!r}", ResourceWarning, source=self)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+test_plain.py::test_plain passed
+1 case: 1 passed
+exit 0
+
+=== ipdb-by-the-variable, venv-proto-ipdb
+test_plain.py::test_plain in the debugger
+before
+ESC[?12lESC[?25h> ESC[32mrun/test_plain.pyESC[39m(ESC[92m3ESC[39m)ESC[36mtest_plainESC[39mESC[34m()ESC[39m
+ESC[32m      2ESC[39m     print(ESC[33m"before"ESC[39m)
+ESC[32m----> 3ESC[39m     breakpoint()
+ESC[32m      4ESC[39m     print(ESC[33m"after"ESC[39m)
+
+ipdb> c
+after
+test_plain.py::test_plain in the debugger
+> ESC[32mrun/test_plain.pyESC[39m(ESC[92m5ESC[39m)ESC[36mtest_plainESC[39mESC[34m()ESC[39m
+ESC[32m      4ESC[39m     print(ESC[33m"after"ESC[39m)
+ESC[32m----> 5ESC[39m     breakpoint()
+ESC[32m      6ESC[39m     ESC[38;5;28;01massertESC[39;00m ESC[32m1ESC[39m == ESC[32m1ESC[39m
+
+ipdb> c
+~/.local/share/uv/python/cpython-3.14.4-linux-x86_64-gnu/lib/python3.14/asyncio/base_events.py:758: ResourceWarning: unclosed event loop <_UnixSelectorEventLoop running=False closed=False debug=False>
+  _warn(f"unclosed event loop {self!r}", ResourceWarning, source=self)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+test_plain.py::test_plain passed
+1 case: 1 passed
+exit 0
+
