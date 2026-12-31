@@ -1,0 +1,7 @@
+load average: 4,38, 6,71, 6,75
+number  1 expectations: main 13.8 ms a case, the build 13.6 ms, -0.2 ms
+number  5 expectations: main 21.8 ms a case, the build 23.0 ms, +1.3 ms
+hash    1 expectations: main 16.1 ms a case, the build 17.8 ms, +1.6 ms
+hash    5 expectations: main 21.7 ms a case, the build 36.6 ms, +14.9 ms
+rows    1 expectations: main 13.4 ms a case, the build 14.6 ms, +1.2 ms
+rows    5 expectations: main 20.8 ms a case, the build 32.4 ms, +11.6 ms
