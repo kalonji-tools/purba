@@ -21,6 +21,11 @@ fn a_tally_adds_each_kind_and_each_error_by_its_kind() {
     let skipped = Kind::Skipped {
         reason: "needs a POSIX pipe".to_owned(),
     };
+    let timed_out = Kind::TimedOut {
+        limit: 60,
+        killed: false,
+        rows: None,
+    };
     let project = Error::project("TypeError: 'int' object is not callable".to_owned());
     let internal = internal("execution");
     let mut tally = Tally::default();
@@ -29,6 +34,7 @@ fn a_tally_adds_each_kind_and_each_error_by_its_kind() {
         Ok(&failed),
         Ok(&raised),
         Ok(&skipped),
+        Ok(&timed_out),
         Ok(&Kind::Interrupted),
         Err(&project),
         Err(&internal),
@@ -42,6 +48,7 @@ fn a_tally_adds_each_kind_and_each_error_by_its_kind() {
             failed: 1,
             raised: 1,
             skipped: 1,
+            timed_out: 1,
             interrupted: 1,
             blocked: 2,
             project_errors: 1,
@@ -155,12 +162,13 @@ fn a_tally_counts_its_cases_and_no_error_or_suppression() {
         suppressed: 512,
         known_failures: 1024,
         skipped: 2048,
+        timed_out: 4096,
     };
     assert_eq!(
         tally.cases(),
-        3135,
-        "a case passed, failed, raised, is a known failure, is skipped, is interrupted, is \
-         blocked or is unreached; an error and a suppression are no case"
+        7231,
+        "a case passed, failed, raised, is a known failure, is skipped, timed out, is \
+         interrupted, is blocked or is unreached; an error and a suppression are no case"
     );
 }
 

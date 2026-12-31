@@ -33,6 +33,7 @@ use pyo3::sync::PyOnceLock;
 use pyo3::types::{PyAnyMethods, PyCFunction, PyDict, PyDictMethods};
 use pyo3::{Bound, Py, PyAny, PyResult, Python, pyclass, pymethods};
 
+use crate::limit;
 use crate::process::{self, forward, is_purba};
 
 /// The number of the first signal that the signal handler took, or 0.
@@ -153,6 +154,11 @@ fn remember(list: &Mutex<Vec<i32>>, signum: i32) {
     if !list.contains(&signum) {
         list.push(signum);
     }
+}
+
+/// Whether a test's call or a load runs now, which an interrupt stops.
+pub fn calls() -> bool {
+    CALLING.load(Ordering::SeqCst)
 }
 
 /// Whether the thread's mask holds `signum`.
@@ -307,6 +313,9 @@ fn arrive(signum: libc::c_int) -> bool {
     let first = ARRIVED
         .compare_exchange(0, signum, Ordering::SeqCst, Ordering::SeqCst)
         .is_ok();
+    if first {
+        process::note_interrupt();
+    }
     if first && signum == libc::SIGHUP && is_purba() && RUNNING.load(Ordering::SeqCst) {
         BEFORE_ALARM.store(action(libc::SIGALRM), Ordering::SeqCst);
         TIMED.store(true, Ordering::SeqCst);
@@ -590,6 +599,7 @@ fn give_back_in_child(py: Python<'_>) -> PyResult<()> {
     if process::own() {
         return Ok(());
     }
+    drop(limit::give_back(py));
     let (Some(handler), Some(functions)) = (SIGNAL_HANDLER.get(py), FUNCTIONS.get(py)) else {
         return Ok(());
     };
@@ -623,14 +633,19 @@ pub fn kept(py: Python<'_>) -> bool {
 /// Whether a first interrupt came to this process, or to the one that forked it,
 /// even if no signal handler kept it. Python's hooks drop a signal that waits
 /// during a fork, and the child then ignores each later one. An interrupt that
-/// the case met before its replays does not count.
+/// the case met before its replays does not count. An ask of the time limit does.
 pub fn came(py: Python<'_>) -> bool {
-    (kept(py) || first() != 0) && !met()
+    (kept(py) || first() != 0) && !met() || limit::asked()
 }
 
-/// Whether the signal handler kept a signal. It runs no Python, so a signal
-/// that waits still waits after it.
+/// Whether the signal handler kept a signal, or the time limit asked this process to
+/// stop. It runs no Python, so a signal that waits still waits after it.
 pub fn kept_now() -> bool {
+    kept_signal() || limit::asked()
+}
+
+/// Whether the signal handler kept a signal, as [`kept_now`] says.
+pub fn kept_signal() -> bool {
     KEPT.load(Ordering::SeqCst) != 0
 }
 

@@ -1,0 +1,2 @@
+[tool.purba]
+timeout = "2 s"

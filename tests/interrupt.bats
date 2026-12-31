@@ -576,6 +576,65 @@ Server.discard url
 LINES
 }
 
+# Makes the module <name> of the lines <line>, beside the stocks of tests/timeout. The time
+# limit there is 2 seconds, and the undo of `LateRows` takes 3.
+#
+#   in_timeout <name> <line>...
+in_timeout() {
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run" || return
+  cp "${BATS_TEST_DIRNAME}/timeout/"{own.py,pyproject.toml} .
+  printf '%s\n' 'import time' 'from pathlib import Path' 'from own import LateRows' \
+    'from purba import use' "${@:2}" >"$1"
+}
+
+@test "a test that a Ctrl-C reached is interrupted, though its undo runs past the time limit" {
+  in_timeout test_late.py 'def test_sleeps(rows: Path = use(LateRows)):' \
+    '    rows.write_text("left")' '    Path("../marker").touch()' '    time.sleep(60)' \
+    '    assert 1 == 1'
+
+  run -0 --separate-stderr interrupt test_late.py 0
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_late.py::test_sleeps interrupted
+1 case: 1 interrupted
+rerun: purba test_late.py --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+  [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
+  [[ -f ../rows && ! -s ../rows ]]
+}
+
+@test "after one Ctrl-C, a test in C code ends at its time limit, and is interrupted" {
+  in_timeout test_c_code.py 'from own import runs_c_code' 'def test_runs_c_code():' \
+    '    Path("../marker").touch()' '    assert runs_c_code() == 1'
+
+  run -0 --separate-stderr interrupt test_c_code.py 0
+
+  [[ "${lines[0]}" == 'test_c_code.py::test_runs_c_code interrupted' ]] || false
+  [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]]
+}
+
+@test "a Ctrl-C after the ask of the time limit cuts the undo, and the test is timed out" {
+  in_timeout test_grace.py 'class Rows(LateRows):' '    def restore(self, value, checkpoint, /):' \
+    '        Path("../marker").touch()' '        super().restore(value, checkpoint)' \
+    'def test_sleeps(rows: Path = use(Rows)):' '    rows.write_text("left")' \
+    '    time.sleep(60)' '    assert 1 == 1' 'def test_two():' '    assert 1 == 1'
+
+  run -0 --separate-stderr interrupt test_grace.py 0
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_grace.py::test_sleeps timed out: 2 s
+    in test_sleeps() at test_grace.py:11
+test_grace.py::test_sleeps project error: [stock-left-changed] Rows after restore at test_grace.py:6
+    expected  ''
+    reading   'left'
+2 cases: 1 timed out, 1 unreached; 1 project error
+rerun: purba test_grace.py --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+  [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]]
+}
+
 # Prints the start of a module whose `late()` waits for the file `sent` of
 # `interrupt`, 30 seconds at most, and then makes the file `finally`.
 late() {
@@ -2232,7 +2291,7 @@ LINES
   printf '%s\n' 'import os, signal, sys' \
     'def exit_now(code):' '    os._exit(code)' \
     'READ = ("import signal as s; "' \
-    '        "print([s.getsignal(n) for n in (s.SIGINT, s.SIGTERM, s.SIGHUP)])")' \
+    '        "print([s.getsignal(n) for n in (s.SIGINT, s.SIGTERM, s.SIGHUP, s.SIGUSR1)])")' \
     'def in_child(write):' '    os.dup2(write, 1)' '    exec(READ)' \
     '    sys.stdout.flush()' '    exit_now(0)' \
     'def test_handlers():' \
@@ -2240,7 +2299,8 @@ LINES
     '    os.close(write)' '    os.waitpid(pid, 0)' \
     '    with os.fdopen(read) as child:' '        got = child.read()' \
     '    assert got == ("[<built-in function default_int_handler>, "' \
-    '                   "<Handlers.SIG_DFL: 0>, <Handlers.SIG_DFL: 0>]\n")' >test_fork_handlers.py
+    '                   "<Handlers.SIG_DFL: 0>, <Handlers.SIG_DFL: 0>, "' \
+    '                   "<Handlers.SIG_DFL: 0>]\n")' >test_fork_handlers.py
 
   run -0 --separate-stderr purba test_fork_handlers.py
 

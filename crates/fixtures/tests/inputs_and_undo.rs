@@ -101,6 +101,7 @@ fn undoing() -> Undoing<'static> {
         frame: Box::new(|_: &PyErr| Some("the frame".to_owned())),
         kept: Box::new(|| false),
         calls: Box::new(|_, _| Ok(())),
+        holds: Box::new(|_| ()),
     }
 }
 

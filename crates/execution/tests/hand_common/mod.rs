@@ -17,8 +17,16 @@ pub fn hand<T: Clone + std::fmt::Display, B>(
     each: impl FnMut(Handed<T>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
     let folder = std::env::current_dir().expect("the test reads its working folder");
-    purba_execution::hand(Path::new(""), &folder, Vec::new(), 81, modules, each)
-        .map_continue(|_| ())
+    purba_execution::hand(
+        Path::new(""),
+        &folder,
+        Vec::new(),
+        81,
+        purba_config::Seconds::new(60),
+        modules,
+        each,
+    )
+    .map_continue(|_| ())
 }
 
 /// A test by the name of its function.

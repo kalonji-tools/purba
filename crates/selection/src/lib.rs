@@ -5,7 +5,7 @@
 use std::collections::HashSet;
 use std::fmt;
 
-use purba_config::FromRoot;
+use purba_config::{FromRoot, Seconds};
 use purba_errors::Warning;
 use purba_parsing::{Facts, Lookup, Origin};
 use ruff_text_size::{Ranged, TextSize};
@@ -81,6 +81,7 @@ use with_cases::CaseFault;
 ///         notices: Vec::new(),
 ///         tags: Vec::new(),
 ///         known_failure: None,
+///         limit: None,
 ///         case: None,
 ///     }
 /// }
@@ -108,6 +109,7 @@ pub struct TestId {
     notices: Vec<String>,
     tags: Vec<String>,
     known_failure: Option<String>,
+    limit: Option<Seconds>,
     case: Option<String>,
 }
 
@@ -126,6 +128,7 @@ impl TestId {
             notices: Vec::new(),
             tags: Vec::new(),
             known_failure: None,
+            limit: None,
         }
     }
 
@@ -141,6 +144,12 @@ impl TestId {
     #[must_use]
     pub fn known_failure(&self) -> Option<&str> {
         self.known_failure.as_deref()
+    }
+
+    /// The time limit that the test sets for each of its cases, if it sets one.
+    #[must_use]
+    pub const fn limit(&self) -> Option<Seconds> {
+        self.limit
     }
 
     /// Each verdict of selection that a suppression turned into a warning, one
@@ -357,6 +366,7 @@ fn select_by(
         reasons.extend(carried.tag_faults.into_iter().map(Reason::Tag));
         test.tags = carried.tags;
         test.known_failure = carried.known_failure;
+        test.limit = carried.limit;
         let own = found.facts();
         let lookup = Lookup::new(&function.body, &own.locals, imported, &outside.bound);
         reasons.extend(faults_of(function, own, module, &lookup, &outside));

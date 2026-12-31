@@ -10,6 +10,7 @@ use purba_assertion::{Reads, Verdict};
 use purba_errors::Shown;
 
 use crate::facts::{Called, Expectation, Facts, Found, How, Line, Step};
+use crate::limit::Past;
 use crate::process::{gone, lost};
 use crate::run::Marks;
 use crate::{Error, ErrorKind, Kind, Quote, SUPPRESSIBLE, Suppressed, Warning};
@@ -32,6 +33,8 @@ pub struct Sent {
     pub arrived: bool,
     pub lines: Vec<Line>,
     pub end: Result<libc::c_int, libc::c_int>,
+    /// What the time limit did to the child, or to a reader of it.
+    pub past: Option<Past>,
 }
 
 impl Sent {
@@ -47,6 +50,7 @@ impl Sent {
             arrived: false,
             lines: Vec::new(),
             end,
+            past: None,
         }
     }
 }
@@ -101,6 +105,7 @@ pub fn first<'a>(sent: Sent, marks: &'a Marks<'a>) -> Next<'a> {
         alone: Vec::new(),
         extra: Vec::new(),
         lines: sent.lines,
+        past: sent.past,
     };
     if case.facts.is_none() && case.errors.is_empty() && sent.taken {
         case.errors.push(Error::project(REAPED.to_owned()));
@@ -112,10 +117,11 @@ impl<'a> Reading<'a> {
     /// What the case needs next, after the replay that read the expectation
     /// sent `sent`.
     ///
-    /// The first of these counts: an error, an interrupt, then what the replay
-    /// read or what kept that away. A replay that ended with no word of what it
-    /// read counts as one that raised. When no reading is left, `after` gives a last
-    /// line of the case.
+    /// What the time limit did to the replay always counts. Beside it, the first of
+    /// these counts: an error, an interrupt, then, in a replay within its limit, what it
+    /// read or what kept that away. A replay that ended with no word of what it read
+    /// counts as one that raised. When no reading is left, `after` gives a last line of
+    /// the case.
     pub fn gave(self, mut sent: Sent, after: impl FnOnce() -> Option<Line>) -> Next<'a> {
         let Self {
             mut case,
@@ -126,11 +132,12 @@ impl<'a> Reading<'a> {
             ..
         } = self;
         case.adds(std::mem::take(&mut sent.lines));
+        case.past = sent.past.take();
         if let Some(error) = sent.errors.pop() {
             case.errors.push(error);
         } else if sent.arrived {
             case.landed = true;
-        } else {
+        } else if case.past.is_none() {
             let found = match (sent.taken, sent.refused, sent.found, sent.end) {
                 (true, _, Some(found), _) | (false, None, Some(found), _) => Ok(found),
                 (true, _, None, _) => Err(Refusal::Taken(text)),
@@ -181,6 +188,8 @@ struct Case {
     extra: Vec<Found>,
     /// Each line beside the outcome, in the order that purba read it.
     lines: Vec<Line>,
+    /// What the time limit did to a process of the case.
+    past: Option<Past>,
 }
 
 /// Why no replay read an expectation alone: the zygote could not fork it, the
@@ -350,6 +359,7 @@ impl Case {
     /// line that says so.
     fn ends_the_readings(&self) -> bool {
         !self.errors.is_empty()
+            || self.past.is_some()
             || self.landed
             || self.end.is_err()
             || self.refusal.is_some()
@@ -369,6 +379,7 @@ impl Case {
             alone: Vec::new(),
             extra: Vec::new(),
             lines: Vec::new(),
+            past: None,
         }
     }
 }
@@ -627,6 +638,8 @@ pub struct Decided {
 /// of these wins, numbered as the record's table numbers them:
 ///
 /// 0. the error that purba read last of those that are not a project error;
+///    then `timed out` when a process of the case ran past the time limit, unless an
+///    interrupt reached the run before that;
 /// 1. `interrupted` when the first interrupt landed in the test's step or
 ///    arrived during its replays;
 /// 2. the project error that the test's step or a replay gave, or that purba
@@ -689,7 +702,13 @@ fn order(mut case: Case, suppressions: &[(&str, &str)]) -> Decided {
     let mut ended = false;
     let own = if let Some(at) = internal {
         Err(case.errors.swap_remove(at))
-    } else if case.landed {
+    } else if let Some(past) = case.past.take_if(|past| !past.interrupted) {
+        Ok(Kind::TimedOut {
+            limit: past.limit,
+            killed: past.killed,
+            rows: past.rows,
+        })
+    } else if case.landed || case.past.is_some() {
         Ok(Kind::Interrupted)
     } else if let Some(error) = case.errors.pop() {
         Err(error)
@@ -951,6 +970,7 @@ mod tests {
             Ok(Kind::KnownFailure { reason }) => format!("known failure: {reason}"),
             Ok(Kind::KnownFailurePassed) => "a known failure passed".to_owned(),
             Ok(Kind::Skipped { reason }) => format!("skipped: {reason}"),
+            Ok(Kind::TimedOut { limit, .. }) => format!("timed out: {limit} s"),
             Ok(Kind::Interrupted) => "interrupted".to_owned(),
             Err(error) => error.line(),
         }

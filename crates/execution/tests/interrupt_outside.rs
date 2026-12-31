@@ -15,8 +15,13 @@ use pyo3::Python;
 fn purbas_signal_handler_keeps_a_signal_outside_a_call_and_raises_nothing() {
     // No module loads, so no path reads the root or the folder of the run.
     let nowhere = std::path::Path::new("");
-    let (outside, kept) =
-        purba_execution::attach(nowhere, nowhere, Vec::new(), 81, |_: &Purba<'_>| {
+    let (outside, kept) = purba_execution::attach(
+        nowhere,
+        nowhere,
+        Vec::new(),
+        81,
+        purba_config::Seconds::new(60),
+        |_: &Purba<'_>| {
             purba_execution::set_hooks().expect("purba's signal handler takes SIGINT");
             let outside = Python::attach(|py| {
                 py.run(
@@ -27,7 +32,8 @@ fn purbas_signal_handler_keeps_a_signal_outside_a_call_and_raises_nothing() {
             })
             .map_err(|error| error.to_string());
             (outside, purba_execution::interrupted())
-        });
+        },
+    );
     assert_eq!(
         (outside, kept),
         (Ok(()), true),

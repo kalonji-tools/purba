@@ -7,11 +7,13 @@ compile_error!("purba runs on Linux and macOS. On Windows, run it under WSL2.");
 mod facts;
 mod frame;
 mod interrupt;
+mod limit;
 mod outcome;
 mod process;
 mod run;
 mod seed;
 mod step;
+mod timeout;
 mod watch;
 mod whence;
 mod worker;
@@ -20,12 +22,13 @@ use std::any::Any;
 use std::path::{Path, PathBuf};
 
 use purba_assertion::Rewrite;
-use purba_config::FromRoot;
+use purba_config::{FromRoot, Seconds};
 use purba_errors::{Error, ErrorKind, Kind, Outcome, Quote, Suppressed, Warning, panic};
 use pyo3::types::PyAnyMethods;
 use pyo3::{Py, PyErr, PyResult, Python};
 pub use run::{Handed, Test, hand};
 pub use seed::{NO_RANDOM_SEED, RANDOM_SEED};
+pub use timeout::{PROJECT_TIMEOUT, TIMEOUT};
 
 /// A module that [`hand`] loads.
 pub struct Module {
@@ -89,6 +92,8 @@ pub struct Purba<'py> {
     hook: &'static Py<watch::Hook>,
     folders: whence::Folders,
     seed: u32,
+    /// The time limit of a load, of an end, and of a case that sets none.
+    limit: Seconds,
 }
 
 /// Gives `work` purba's process for as long as it runs.
@@ -96,7 +101,7 @@ pub struct Purba<'py> {
 /// The path of each module starts at `root`, and so does the path in the line
 /// of each raise. A relative file name in that line resolves against
 /// `folder`, the folder that the run started in. Each load puts the folders of
-/// `pythonpath` on `sys.path`. `seed` is the seed of the run.
+/// `pythonpath` on `sys.path`. `seed` is the seed of the run, and `limit` its time limit.
 ///
 /// Before `work`, it hooks `threading.excepthook` and `sys.unraisablehook`,
 /// for the life of the process. So each run imports `threading`. Each zygote
@@ -111,6 +116,7 @@ pub fn attach<R>(
     folder: &Path,
     pythonpath: Vec<PathBuf>,
     seed: u32,
+    limit: Seconds,
     work: impl for<'py> FnOnce(&Purba<'py>) -> R,
 ) -> R {
     Python::initialize();
@@ -118,15 +124,18 @@ pub fn attach<R>(
         let hook = watch::hook(py)
             .expect("the hook takes the place of threading.excepthook and sys.unraisablehook");
         drop(call_back(py));
+        let folders = whence::Folders {
+            root: root.to_path_buf(),
+            run: folder.to_path_buf(),
+            pythonpath,
+        };
+        limit::shows(&folders);
         work(&Purba {
             py,
             hook,
-            folders: whence::Folders {
-                root: root.to_path_buf(),
-                run: folder.to_path_buf(),
-                pythonpath,
-            },
+            folders,
             seed,
+            limit,
         })
     })
 }

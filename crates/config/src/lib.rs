@@ -10,6 +10,10 @@ use std::ffi::{OsStr, OsString};
 use std::fs;
 use std::path::{Path, PathBuf};
 
+mod seconds;
+
+pub use seconds::Seconds;
+
 /// A setting that a part declares: its key under `[tool.purba]`, the function
 /// of the part that reads a value, and its default.
 pub struct Dial<T> {
