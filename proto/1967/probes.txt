@@ -11,3 +11,6 @@ a reader: exit -2 after 0.00 s, 300001 bytes
 main 19 MB at most in one process
 proto4 219 MB at most in one process
 proto5 19 MB at most in one process
+== audit.py: one audit event in a test
+main: 2858 ns an event, from 2409 to 3922
+proto5: 2993 ns an event, from 2625 to 3719

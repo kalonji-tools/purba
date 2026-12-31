@@ -132,3 +132,15 @@ stderr:   File "test_shows.py", line 45, in work
 stderr:     raise OSError("disk full")
 stderr: OSError: disk full
 stderr: made.py:1: SyntaxWarning: "is" with 'int' literal. Did you mean "=="?
+== test_load_goes_on.py
+of the case
+a thread of the load
+a thread of the load
+test_load_goes_on.py::test_fails failed
+    assert got == 2
+      expected  2
+      reading   1
+1 case: 1 failed
+rerun 1 failed: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[exit 1]

@@ -8,5 +8,10 @@ The prototype of [the build of the streams, the text and the dial](https://githu
 | `terminal.txt`, `terminal.main.txt` | the tests of `terminal/`, which `terminal.py` runs in a terminal of its own |
 | `dial.txt` | what `dial.sh` prints: each level, and each wrong value |
 | `cost.txt` | what `cost.py` prints: 14 rounds, and 6 for the 100 MB |
-| `probes.txt` | a SIGKILL of purba (`killed.sh`), a stdout that nobody reads (`blocked.py`), and the memory (`memory.py`) |
+| `probes.txt` | a SIGKILL of purba (`killed.sh`), a stdout that nobody reads (`blocked.py`), the memory (`memory.py`), and an audit event (`audit.py`) |
 | `turned.txt` | the 55 tests of `tests/*.bats` that fail on the prototype, each with why |
+
+Each screen and each suite ran on wheels built at `f777bb05`. The later commits change no code.
+
+- `tests/*.bats`: 1,010 pass and 55 fail.
+- `cargo test --workspace --all-targets`: 821 pass and 1 fails. `each_strict_check_has_a_case_in_the_file_of_strictness` asks for a case of `ignored-exception` in `tests/strictness.bats`.
