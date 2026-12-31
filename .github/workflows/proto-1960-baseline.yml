@@ -35,12 +35,13 @@ jobs:
           mise exec -- maturin build --quiet
           python -m venv "$RUNNER_TEMP/v"
           "$RUNNER_TEMP/v/bin/python" -m pip install -q --no-index --find-links target/wheels purba
-      - name: Five rounds
+      - name: Sixty rounds of the two tests that failed once
         run: |
           rc=0
-          for round in 1 2 3 4 5; do
+          for round in $(seq 60); do
             echo "round $round"
             PATH="$RUNNER_TEMP/v/bin:$PATH" mise exec -- bats --print-output-on-failure \
-              tests/process_left_alive.bats tests/temporary_directory.bats || rc=1
+              -f 'still gets the status of a process|waits for a process that a thread ends' \
+              tests/process_left_alive.bats || rc=1
           done
           exit $rc
