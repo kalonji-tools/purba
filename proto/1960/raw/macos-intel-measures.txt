@@ -1,28 +1,28 @@
-5 passed, after 971 to 1066 ms
-34 timed out, after 1022 to 1095 ms
+7 passed, after 972 to 1074 ms
+32 timed out, after 1017 to 1113 ms
 1 stopped before they wrote their time
 test_it.py::test_hands_in_a_long_reading failed
     assert text == "b"
       expected  'b'
       reading   'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 1 case: 1 failed
-rerun 1 failed: purba @.purba/failed.q --random-seed 2201810061
---random-seed 2201810061 repeats any random values of this run
+rerun 1 failed: purba @.purba/failed.q --random-seed 1046039400
+--random-seed 1046039400 repeats any random values of this run
 
 test_it.py::test_hangs timed out: 1 s
     in test_hangs() at test_it.py:15
 1 case: 1 timed out
-rerun 1 timed out: purba @.purba/failed.q --random-seed 4207827326
---random-seed 4207827326 repeats any random values of this run
+rerun 1 timed out: purba @.purba/failed.q --random-seed 4026595638
+--random-seed 4026595638 repeats any random values of this run
 
 80 of 80: timed out: 1 s
-test_waits: exit 4 after 61.1 s
+test_waits: exit 4 after 60.9 s
 test_it.py::test_waits timed out: 60 s
     in test_waits() at test_it.py:6
 1 case: 1 timed out
 rerun 1 timed out: purba @.purba/failed.q
 
-test_runs_c_code: exit 4 after 71.2 s
+test_runs_c_code: exit 4 after 71.0 s
 test_it.py::test_runs_c_code timed out: 60 s; it went on when asked to stop, so purba killed it
     in test_runs_c_code() at test_it.py:12
 1 case: 1 timed out
