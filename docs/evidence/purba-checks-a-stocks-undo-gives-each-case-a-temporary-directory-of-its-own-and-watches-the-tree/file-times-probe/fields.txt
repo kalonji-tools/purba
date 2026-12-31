@@ -1,0 +1,18 @@
+fields.py, on Linux 7.3.9, CPython 3.14.4, ext2/ext3
+read it                                    size -        mtime -        ctime -       
+write the same bytes                       size -        mtime differs  ctime differs 
+write other bytes of one size              size -        mtime differs  ctime differs 
+append                                     size differs  mtime differs  ctime differs 
+open to append, write nothing              size -        mtime -        ctime -       
+chmod                                      size -        mtime -        ctime differs 
+chmod and back                             size -        mtime -        ctime differs 
+a hard link to it, made and removed        size -        mtime -        ctime differs 
+rename and back                            size -        mtime -        ctime differs 
+change, then copy back with copy2          size -        mtime -        ctime differs 
+change, then copy back with copy           size -        mtime differs  ctime differs 
+copy2 of another file of one size over it  size -        mtime differs  ctime differs 
+other bytes of one size, mtime set back    size -        mtime -        ctime differs 
+touch                                      size -        mtime differs  ctime differs 
+sqlite: read                               size -        mtime -        ctime -       
+sqlite: insert, then rollback              size -        mtime -        ctime -       
+two writes of one size, a stat between them: the same time in 0 of 3000
