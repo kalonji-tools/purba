@@ -140,6 +140,9 @@ impl Recorder {
             self.at(py)?
         };
         let Some(at) = at else {
+            if !recorded {
+                crate::held::spoke();
+            }
             return self.shown.call1(py, (warning,)).map(drop);
         };
         let text = |of: &Bound<'_, PyAny>| of.str().map(|text| plain(&text));

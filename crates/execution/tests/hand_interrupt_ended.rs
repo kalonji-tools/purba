@@ -22,6 +22,9 @@ fn an_interrupt_beats_the_end_of_the_modules_process_for_each_test_left() {
     let mut seen = Vec::new();
     let flow: ControlFlow<()> = hand_common::hand(vec![ended::ended()], |handed| {
         seen.push(match handed {
+            Handed::Wrote(_) | Handed::LoadWrote { .. } => {
+                return std::ops::ControlFlow::Continue(());
+            }
             Handed::Test(test, ..) => {
                 if test.0 == "test_one" {
                     // SAFETY: `raise` takes a signal number.

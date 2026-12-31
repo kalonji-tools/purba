@@ -25,6 +25,7 @@ static KEPT: Mutex<Vec<Ignored>> = Mutex::new(Vec::new());
 /// Keeps the exception of `args`, which `sys.unraisablehook` takes.
 pub fn keep(args: &Bound<'_, PyAny>) -> PyResult<()> {
     let py = args.py();
+    crate::held::spoke();
     let object = args.getattr("object")?;
     // CPython 3.14 gives no object, so the function that CPython called comes first.
     let first = args.getattr("exc_traceback")?;

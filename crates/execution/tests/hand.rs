@@ -31,6 +31,9 @@ fn seen(module: WithTests<Named>) -> Vec<Seen> {
     let mut seen = Vec::new();
     let flow: ControlFlow<()> = hand_common::hand(vec![module], |handed| {
         seen.push(match handed {
+            Handed::Wrote(_) | Handed::LoadWrote { .. } => {
+                return std::ops::ControlFlow::Continue(());
+            }
             Handed::Test(test, result, _) => Seen::Test(
                 test.0,
                 result
@@ -42,6 +45,7 @@ fn seen(module: WithTests<Named>) -> Vec<Seen> {
                 error,
                 threads,
                 tests,
+                ..
             } => Seen::Stopped(
                 path.as_path().to_path_buf(),
                 error.line(),

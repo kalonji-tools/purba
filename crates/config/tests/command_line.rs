@@ -22,7 +22,7 @@ fn number(name: &str, value: Option<&str>) -> Result<i64, Vec<String>> {
 
 fn typed(arguments: &[&str]) -> (CommandLine, Vec<String>) {
     let arguments: Vec<String> = arguments.iter().map(|&word| word.to_owned()).collect();
-    CommandLine::new(&arguments, &[WORKERS.name()])
+    CommandLine::new(&arguments, &[WORKERS.name()], &[])
 }
 
 /// The value of the dial and its level, where the tester types `arguments` and

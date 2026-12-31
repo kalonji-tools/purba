@@ -5,7 +5,7 @@
 use std::io::{self, ErrorKind};
 use std::os::fd::{AsRawFd, IntoRawFd, RawFd};
 use std::ptr;
-use std::sync::atomic::{AtomicI32, AtomicPtr, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI32, AtomicPtr, Ordering};
 use std::thread::sleep;
 use std::time::Duration;
 
@@ -30,6 +30,8 @@ pub struct Pids {
     pub test: AtomicI32,
     /// The process that reads one expectation alone now.
     pub reader: AtomicI32,
+    /// PROTOTYPE: whether `CPython` itself wrote in the text of the case or load.
+    pub spoke: AtomicBool,
 }
 
 impl Pids {
@@ -38,6 +40,7 @@ impl Pids {
             zygote: AtomicI32::new(0),
             test: AtomicI32::new(0),
             reader: AtomicI32::new(0),
+            spoke: AtomicBool::new(false),
         }
     }
 

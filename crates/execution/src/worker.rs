@@ -229,7 +229,7 @@ fn live_as_child(
     let own = pid();
     send(&mut frames, &Message::Forked(own));
     if let Way::Replay(..) = way {
-        silence();
+        crate::held::again(py);
         purba_kit::no_debugger(py);
     } else {
         READERS.hold(own, &frames, directory);
@@ -245,6 +245,10 @@ fn live_as_child(
     let result = catch("execution", || {
         if children.loads {
             let loaded = worker.load(children.module, || ());
+            if loaded.is_ok() && pid() == own {
+                // PROTOTYPE: the load in the first zygote wrote this text already.
+                crate::held::forget_load(py);
+            }
             // purba charges no case with a file that a load changed, so it walks now. A
             // process that the load forked asks for no walk, and leaves the answer alone.
             if pid() == own {
@@ -331,18 +335,6 @@ fn fixture_of(name: &str) -> &str {
     match name.rsplit_once('.') {
         Some((stock, method)) if purba_kit::is_method(method) => stock,
         _ => name,
-    }
-}
-
-/// Points stdout and stderr at `/dev/null`.
-fn silence() {
-    if let Ok(null) = File::options().write(true).open("/dev/null") {
-        use std::os::fd::AsRawFd;
-        for target in [libc::STDOUT_FILENO, libc::STDERR_FILENO] {
-            // SAFETY: both descriptors are open, and `dup2` only points
-            // `target` at the file of `null`.
-            unsafe { libc::dup2(null.as_raw_fd(), target) };
-        }
     }
 }
 
@@ -552,7 +544,7 @@ fn read(py: Python<'_>, later: Range<usize>, first: Option<&First>) -> Alone {
                 }
                 around::reads();
                 // PROTOTYPE: the case wrote this text already, or will.
-                silence();
+                crate::held::again(py);
                 return Alone::Reader(index);
             }
             Ok(Forked::Parent(reader)) => reader,
@@ -682,8 +674,11 @@ impl<'py> Worker<'py> {
                 if let Some(words) = hidden.map_err(|err| error(&err))? {
                     return Err(Error::project(words));
                 }
-                purba_assertion::load_shown(py, &read, shown, &module.rewrite, folders, starts)
-                    .map_err(|err| unloaded(py, &err, root))
+                let loaded =
+                    purba_assertion::load_shown(py, &read, shown, &module.rewrite, folders, starts)
+                        .map_err(|err| unloaded(py, &err, root));
+                crate::held::take_back(py);
+                loaded
             });
         self.loaded = match step::decide(own, met)? {
             Gives::Own(loaded) => loaded,

@@ -1,0 +1,15 @@
+30 silent cases:
+  main     median   850.9 ms, least   825.8 ms, adds         0 us each
+  proto5   median   806.8 ms, least   770.3 ms, adds     -1202 us each
+30 cases of 1 KB:
+  main     median   866.6 ms, least   836.9 ms, adds         0 us each
+  proto5   median   839.4 ms, least   797.2 ms, adds      -749 us each
+20 modules:
+  main     median   809.2 ms, least   787.0 ms, adds         0 us each
+  proto5   median   851.6 ms, least   817.6 ms, adds      2701 us each
+a pass of 100 MB:
+  main     median    93.7 ms, least    82.9 ms, adds         0 us each
+  proto5   median   139.4 ms, least   132.9 ms, adds     42713 us each
+a failure of 100 MB:
+  main     median    97.8 ms, least    95.7 ms, adds         0 us each
+  proto5   median   390.6 ms, least   378.7 ms, adds    291281 us each

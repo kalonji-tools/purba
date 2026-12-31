@@ -346,6 +346,8 @@ extern "C" fn overdue(_: libc::c_int) {
 /// functions that a signal handler may call.
 fn end_by(signum: libc::c_int) -> ! {
     end_children();
+    // PROTOTYPE: a second interrupt shows what the case that runs wrote.
+    crate::held::dump();
     set_action(signum, libc::SIG_DFL);
     change_mask(libc::SIG_UNBLOCK, &[signum]);
     // SAFETY: `signum` is one of `SIGNALS`. `exit` may not run in a signal
@@ -728,6 +730,8 @@ extern "C" fn die() {
 /// Ends purba by the signal `signum`.
 fn die_by(signum: i32) -> ! {
     end_children();
+    // PROTOTYPE: a second interrupt shows what the case that runs wrote.
+    crate::held::dump();
     // SAFETY: `signal` takes a signal number that the kernel sent.
     unsafe { libc::signal(signum, libc::SIG_DFL) };
     // A mask can hold the signal: the parent's, which `put_back` gave back, or

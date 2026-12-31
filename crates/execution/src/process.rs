@@ -26,7 +26,8 @@ use crate::interrupt;
 mod guard;
 
 pub use guard::Guard;
-use guard::{Pids, pids};
+use guard::Pids;
+pub use guard::pids;
 
 /// The pid of purba, which `keep_purba` keeps. A zygote and a test's process
 /// inherit it, so each knows that it is not purba.
@@ -743,6 +744,19 @@ fn restore(old: &libc::sigaction) {
 
 /// Writes what Python buffered for stdout and stderr, so that no child writes
 /// it again. A stream that is gone or that refuses the write keeps its buffer.
+/// PROTOTYPE of #1967: opens `/dev/null` in place of each standard descriptor that the
+/// program closed. Else a pipe of purba takes its number, and a zygote writes over it.
+pub fn fill_standard() {
+    for fd in 0..3 {
+        // SAFETY: `fcntl` only reads, and `open` takes the lowest number, which is `fd`.
+        unsafe {
+            if libc::fcntl(fd, libc::F_GETFD) < 0 {
+                libc::open(c"/dev/null".as_ptr(), libc::O_RDWR);
+            }
+        }
+    }
+}
+
 pub fn flush(py: Python<'_>) {
     if let Ok(sys) = py.import("sys") {
         for name in ["stdout", "stderr"] {

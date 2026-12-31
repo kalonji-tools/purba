@@ -10,9 +10,9 @@ use std::io::{self, Write};
 use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
 
-use purba_config::{CommandLine, FromRoot, Walk};
+use purba_config::{CommandLine, FromRoot, Level, Own, Walk};
 use purba_execution::{Handed, Module, RANDOM_SEED, Test};
-use purba_reporting::Rerun;
+use purba_reporting::{PASSED_OUTPUT, Rerun};
 use purba_selection::{Query, Reached, Selected, Stop, TestId, Unnamed, Unparsed};
 
 /// Each module of a run, beside the tests that execution runs in it.
@@ -282,6 +282,7 @@ pub fn run_with(
         query,
         implicit,
         seed: given,
+        passed_output,
     } = given(arguments, variables)?;
     let seed = given.or(drawn).unwrap_or_else(draw);
     let out = out.map_err(Error::Write)?;
@@ -309,10 +310,18 @@ pub fn run_with(
             (step.into_folder(), Default::default())
         }
     };
-    let (dials, pythonpath) = match dials(&root, settings) {
-        Ok(dials) => dials,
-        Err(errors) => return refused(&file, errors, report),
+    // PROTOTYPE of #1967: each file gives each of its errors before purba stops.
+    let (own, mut errors) = files_of_the_machine(variables);
+    let (dials, pythonpath, in_the_project) = match (dials(&root, settings), errors.is_empty()) {
+        (Ok(dials), true) => dials,
+        (dials, _) => {
+            if let Err(words) = dials {
+                errors.insert(0, (file, words));
+            }
+            return refused_each(errors, report);
+        }
     };
+    report.show_hidden(passed_output.or(in_the_project).or(own).unwrap_or(false));
     let reruns = query.as_ref().is_some_and(|query| {
         purba_selection::files_read(query, &dials)
             .iter()
@@ -580,8 +589,9 @@ fn hand(
                 path,
                 error,
                 threads,
+                wrote,
                 tests,
-            } => report.stopped(&path.display(), &error, &threads, &tests),
+            } => report.stopped_with(&path.display(), &error, &threads, wrote, &tests),
             Handed::Ended {
                 path,
                 error,
@@ -593,7 +603,18 @@ fn hand(
             }
             Handed::TestLine(test, error) => report.error_beside(&test, &test, &error),
             Handed::Blocked(test, words) => report.blocked(&test, words),
-            Handed::Wrote(text) => report.wrote(text),
+            Handed::Wrote(wrote) => {
+                let by_cpython = wrote.by_cpython;
+                report.wrote(wrote, by_cpython)
+            }
+            Handed::LoadWrote {
+                wrote,
+                lined,
+                interrupted,
+            } => {
+                let shows = wrote.by_cpython || interrupted;
+                report.load_wrote(wrote, lined, shows)
+            }
             Handed::Unreached(_) => {
                 report.unreached();
                 Ok(())
@@ -626,6 +647,8 @@ struct Given {
     implicit: bool,
     /// The seed that the tester gives.
     seed: Option<u32>,
+    /// PROTOTYPE: `passed-output`, where the tester sets it.
+    passed_output: Option<bool>,
 }
 
 /// What `arguments`, after the script's name, and `variables` give.
@@ -637,7 +660,8 @@ struct Given {
 /// variable near one that purba reads.
 fn given(arguments: &[String], variables: &[(OsString, OsString)]) -> Result<Given, Error> {
     let arguments = arguments.get(1..).unwrap_or_default();
-    let (line, mut queries) = CommandLine::new(arguments, &[RANDOM_SEED.name()]);
+    let (line, mut queries) =
+        CommandLine::new(arguments, &[RANDOM_SEED.name()], &[PASSED_OUTPUT.name()]);
     if line.repeats() || queries.len() > 1 {
         return Err(Error::Usage);
     }
@@ -648,16 +672,25 @@ fn given(arguments: &[String], variables: &[(OsString, OsString)]) -> Result<Giv
         .transpose()
         .map_err(Error::Query)?;
     let environment = purba_config::Environment::new(variables.iter().cloned());
-    let mut errors = environment.near(&[IMPLICIT_ROOT.name(), RANDOM_SEED.variable().name()]);
+    let mut errors = environment.near(&[
+        IMPLICIT_ROOT.name(),
+        RANDOM_SEED.variable().name(),
+        PASSED_OUTPUT.variable().name(),
+    ]);
     let mut refuse = |mut words: Vec<String>| errors.append(&mut words);
     let implicit = environment.resolve(&IMPLICIT_ROOT).map_err(&mut refuse);
+    let passed = line
+        .resolve(&PASSED_OUTPUT, &environment)
+        .map_err(&mut refuse);
     let seed = line.resolve(&RANDOM_SEED, &environment).map_err(refuse);
-    if let (Ok(implicit), Ok(seed), true) = (implicit, seed, errors.is_empty()) {
+    if let (Ok(implicit), Ok(seed), Ok(passed), true) = (implicit, seed, passed, errors.is_empty())
+    {
         return Ok(Given {
             typed,
             query,
             implicit: implicit.value,
             seed: seed.value,
+            passed_output: passed.value,
         });
     }
     // Each line starts with the name of its flag or of its variable.
@@ -671,7 +704,7 @@ fn given(arguments: &[String], variables: &[(OsString, OsString)]) -> Result<Giv
 fn dials(
     root: &Path,
     settings: toml::Table,
-) -> Result<(purba_selection::Dials, Vec<PathBuf>), Vec<String>> {
+) -> Result<(purba_selection::Dials, Vec<PathBuf>, Option<bool>), Vec<String>> {
     let mut gather = purba_config::Gather::new(purba_config::Project::new(settings));
     let dials = purba_selection::Dials {
         patterns: gather.take(&purba_selection::TEST_FILES),
@@ -680,15 +713,68 @@ fn dials(
         tags: gather.take(&purba_selection::TAGS),
     };
     gather.take(&purba_execution::NO_RANDOM_SEED);
+    let passed = gather.take(&purba_reporting::IN_THE_PROJECT);
     let folders = purba_assertion::folders(root, &gather.take(&purba_assertion::PYTHONPATH));
     match (gather.finish(dials), folders) {
-        (Ok(dials), Ok(folders)) => Ok((dials, folders)),
+        (Ok(dials), Ok(folders)) => Ok((dials, folders, passed)),
         (dials, folders) => Err([dials.err(), folders.err()]
             .into_iter()
             .flatten()
             .flatten()
             .collect()),
     }
+}
+
+/// PROTOTYPE of #1967: `passed-output` as the user's file sets it, or else the
+/// system's, and the errors of each, by the path that a line names.
+fn files_of_the_machine(
+    variables: &[(OsString, OsString)],
+) -> (Option<bool>, Vec<(PathBuf, Vec<String>)>) {
+    const OWN: &str = "passed-output";
+    let others = [
+        purba_selection::TEST_FILES.key(),
+        purba_selection::QUERIES.key(),
+        purba_selection::PLATFORM.key(),
+        purba_selection::TAGS.key(),
+        purba_assertion::PYTHONPATH.key(),
+        "random-seed",
+    ];
+    let home = home(variables);
+    let shown = |path: &Path| PathBuf::from(tilde(path, home.as_deref()));
+    let (mut value, mut errors) = (None, Vec::new());
+    let users = purba_config::users_file(variables).map(|path| (path, Level::User));
+    let systems = Some((PathBuf::from(purba_config::SYSTEMS_FILE), Level::System));
+    for (path, level) in users.into_iter().chain(systems) {
+        match Own::read(path, level) {
+            Ok(None) => {}
+            Ok(Some(file)) => {
+                let mut words = file.refused(&[OWN], &others);
+                match file.resolve(&purba_reporting::IN_A_FILE_OF_THE_MACHINE) {
+                    Ok(set) => value = value.or(set.and_then(|set| set.value)),
+                    Err(mut wrong) => words.append(&mut wrong),
+                }
+                if !words.is_empty() {
+                    errors.push((shown(&file.path), words));
+                }
+            }
+            Err((path, words)) => errors.push((shown(&path), words)),
+        }
+    }
+    (value, errors)
+}
+
+/// [`refused`], for the errors of several files.
+fn refused_each(
+    errors: Vec<(PathBuf, Vec<String>)>,
+    mut report: purba_reporting::Report<impl Write>,
+) -> Result<u8, Error> {
+    not_interrupted()?;
+    for (file, words) in errors {
+        for words in words {
+            report.error(&file.display(), &purba_errors::Error::project(words))?;
+        }
+    }
+    Ok(report.finish()?)
 }
 
 /// Writes each of `errors` as a project error of the project's file at `file`,

@@ -1,0 +1,73 @@
+== no level
+test_a.py::test_one passed
+1 case: 1 passed
+[exit 0]
+== the flag, before a query
+test_a.py::test_one passed
+    wrote:
+      of the pass
+1 case: 1 passed
+[exit 0]
+== the variable
+test_a.py::test_one passed
+    wrote:
+      of the pass
+1 case: 1 passed
+[exit 0]
+== the flag beats the variable
+test_a.py::test_one passed
+    wrote:
+      of the pass
+1 case: 1 passed
+[exit 0]
+== the project
+test_a.py::test_one passed
+    wrote:
+      of the pass
+1 case: 1 passed
+[exit 0]
+== the variable 0 beats the project
+test_a.py::test_one passed
+1 case: 1 passed
+[exit 0]
+== an empty variable leaves the project
+test_a.py::test_one passed
+    wrote:
+      of the pass
+1 case: 1 passed
+[exit 0]
+== the user
+test_a.py::test_one passed
+    wrote:
+      of the pass
+1 case: 1 passed
+[exit 0]
+== the project beats the user
+test_a.py::test_one passed
+1 case: 1 passed
+[exit 0]
+== wrong values in both files
+pyproject.toml project error: passed-output under [tool.purba] must be true or false, not "yes": write passed-output = true
+~/.config/purba/purba.toml project error: pased-output is no setting of purba; the nearest is passed-output
+~/.config/purba/purba.toml project error: test-files can change an outcome, so this file may not set it: move it to [tool.purba] of pyproject.toml
+~/.config/purba/purba.toml project error: passed-output must be true or false, not 1: write passed-output = true
+0 cases; 4 project errors
+[exit 4]
+== a file of the user that is not TOML
+pyproject.toml project error: passed-output under [tool.purba] must be true or false, not "yes": write passed-output = true
+~/.config/purba/purba.toml project error: TOML parse error at line 1, column 17: string values must be quoted, expected literal string
+0 cases; 2 project errors
+[exit 4]
+== a flag with a value
+purba: invocation error: --passed-output takes no value, not 1: pass --passed-output to show what each hidden case wrote
+[exit 3]
+== a wrong variable, and a near one
+purba: invocation error: PURBA_PASED_OUTPUT is no variable of purba; the nearest is PURBA_PASSED_OUTPUT
+purba: invocation error: PURBA_PASSED_OUTPUT must be 1 or 0, not yes: set 1 to show what each hidden case wrote
+[exit 3]
+== XDG_CONFIG_HOME
+test_a.py::test_one passed
+    wrote:
+      of the pass
+1 case: 1 passed
+[exit 0]

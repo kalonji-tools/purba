@@ -6,6 +6,10 @@
 //! `interrupted` for a test that an interrupt landed in. It prints no line for
 //! an unreached test. The count names it.
 
+mod held;
+
+pub use held::{IN_A_FILE_OF_THE_MACHINE, IN_THE_PROJECT, PASSED_OUTPUT};
+
 use std::fmt::{self, Display, Write as _};
 use std::io::{self, Write};
 use std::iter;
@@ -78,39 +82,58 @@ pub struct Report<W: Write> {
     beside: Tally,
     /// PROTOTYPE: whether the last case counts against the run.
     counts: bool,
+    /// PROTOTYPE: the value of `passed-output`.
+    shows_hidden: bool,
 }
 
 impl<W: Write> Report<W> {
-    /// PROTOTYPE: writes `text`, what the last case wrote, below `wrote:`, when the
-    /// case counts against the run or `PURBA_PROTO_PASSED_OUTPUT` is set.
+    /// PROTOTYPE: whether `passed-output` shows the text of a case that purba hides.
+    pub const fn show_hidden(&mut self, shows: bool) {
+        self.shows_hidden = shows;
+    }
+
+    /// PROTOTYPE: takes `text`, what the last case wrote. Writes it when the case counts
+    /// against the run, when `CPython` itself wrote in it, or under `passed-output`.
     ///
     /// # Errors
     ///
     /// When `out` refuses the write or the flush.
-    pub fn wrote(&mut self, mut text: Vec<u8>) -> Result<(), Refused> {
-        if !self.counts && std::env::var_os("PURBA_PROTO_PASSED_OUTPUT").is_none() {
-            return Ok(());
+    pub fn wrote(&mut self, text: impl io::Read, by_cpython: bool) -> Result<(), Refused> {
+        if self.counts || by_cpython || self.shows_hidden {
+            self.under(text)
+        } else {
+            Ok(())
         }
-        // A colour that the test leaves on ends with its text.
-        if text.contains(&b'\x1b') {
-            if text.last() == Some(&b'\n') {
-                text.pop();
-            }
-            text.extend_from_slice(b"\x1b[0m");
+    }
+
+    /// PROTOTYPE: takes `text`, what a load that passed wrote. `lined` says whether a
+    /// line of the module stands above it, and `shows` whether `CPython` itself wrote
+    /// in it or an interrupt landed in the load.
+    ///
+    /// # Errors
+    ///
+    /// When `out` refuses the write or the flush.
+    pub fn load_wrote(
+        &mut self,
+        text: impl io::Read,
+        lined: bool,
+        shows: bool,
+    ) -> Result<(), Refused> {
+        if lined {
+            self.under(text)
+        } else if shows {
+            let written = held::copy(text, &mut self.out, b"");
+            self.flushed(written)
+        } else {
+            Ok(())
         }
-        if text.last() != Some(&b'\n') {
-            text.push(b'\n');
-        }
-        let mut lines = b"    wrote:\n".to_vec();
-        let mut starts = true;
-        for (index, byte) in text.iter().enumerate() {
-            if starts {
-                lines.extend_from_slice(b"      ");
-            }
-            lines.push(*byte);
-            starts = *byte == b'\n' || (*byte == b'\r' && text.get(index + 1) != Some(&b'\n'));
-        }
-        let written = self.out.write_all(&lines);
+    }
+
+    fn under(&mut self, text: impl io::Read) -> Result<(), Refused> {
+        let written = self
+            .out
+            .write_all(b"    wrote:\n")
+            .and_then(|()| held::copy(text, &mut self.out, b"      "));
         self.flushed(written)
     }
 
@@ -122,6 +145,7 @@ impl<W: Write> Report<W> {
             failures: Vec::new(),
             beside: Tally::default(),
             counts: false,
+            shows_hidden: false,
         }
     }
 
@@ -261,11 +285,30 @@ impl<W: Write> Report<W> {
         threads: &[Error],
         tests: &[T],
     ) -> Result<(), Refused> {
+        self.stopped_with(module, error, threads, None::<io::Empty>, tests)
+    }
+
+    /// PROTOTYPE: [`Report::stopped`], and `wrote`, the text of the load.
+    ///
+    /// # Errors
+    ///
+    /// Those of [`Report::stopped`].
+    pub fn stopped_with<M: Display, T: Display>(
+        &mut self,
+        module: &M,
+        error: &Error,
+        threads: &[Error],
+        wrote: Option<impl io::Read>,
+        tests: &[T],
+    ) -> Result<(), Refused> {
         self.error(module, error)?;
         for thread in threads {
             // The tests that `error` blocked bring this error back too.
             self.beside.add_error(thread);
             self.error(module, thread)?;
+        }
+        if let Some(wrote) = wrote {
+            self.under(wrote)?;
         }
         for test in tests {
             self.blocked(test, format_args!("{module} did not load"))?;

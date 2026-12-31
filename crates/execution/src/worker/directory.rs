@@ -87,14 +87,16 @@ impl Failed {
 /// <https://github.com/python/cpython/blob/v3.14.4/Lib/tempfile.py#L157-L181>
 /// Gives the words of the last refusal when none does.
 pub fn make() -> Result<PathBuf, String> {
-    let named = ["TMPDIR", "TEMP", "TMP"]
+    make_in_first(folders())
+}
+
+/// The first five folders that `tempfile` tries.
+pub fn folders() -> impl Iterator<Item = PathBuf> {
+    ["TMPDIR", "TEMP", "TMP"]
         .into_iter()
-        .filter_map(env::var_os);
-    make_in_first(
-        named
-            .map(PathBuf::from)
-            .chain(["/tmp".into(), "/var/tmp".into()]),
-    )
+        .filter_map(env::var_os)
+        .map(PathBuf::from)
+        .chain(["/tmp".into(), "/var/tmp".into()])
 }
 
 fn make_in_first(folders: impl Iterator<Item = PathBuf>) -> Result<PathBuf, String> {

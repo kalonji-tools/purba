@@ -33,6 +33,7 @@ use purba_fixtures::Changed;
 
 use crate::facts::{Called, Facts, Line, Step};
 use crate::frame::Message;
+use crate::held::{Held, Wrote};
 use crate::outcome::{Next, Reading, Sent};
 use crate::process::{Child, Forked, Role, Wake, fork, gone, lost, waiting, wake};
 use crate::worker::{self, directory};
@@ -95,6 +96,8 @@ pub enum Handed<T> {
         path: FromRoot,
         error: Error,
         threads: Vec<Error>,
+        /// PROTOTYPE: what the load wrote.
+        wrote: Option<Wrote>,
         tests: Vec<T>,
     },
     /// The tests of a module that no call reached, because the module's process
@@ -118,7 +121,15 @@ pub enum Handed<T> {
     /// unchecked, beside the words that block it. It never ran.
     Blocked(T, String),
     /// PROTOTYPE: what the last case wrote, after each of its lines.
-    Wrote(Vec<u8>),
+    Wrote(Wrote),
+    /// PROTOTYPE: what a load that passed wrote, after each of its lines, or what the
+    /// module's process wrote as it ended. It also says whether a line of the module
+    /// stands above it, and whether an interrupt landed in the load.
+    LoadWrote {
+        wrote: Wrote,
+        lined: bool,
+        interrupted: bool,
+    },
 }
 
 /// Asks for a loaded zygote for each module of `modules` that has a test.
@@ -170,6 +181,7 @@ pub fn hand<T: Clone + Display, B>(
     mut each: impl FnMut(Handed<T>) -> ControlFlow<B>,
 ) -> ControlFlow<B, bool> {
     crate::attach(root, folder, pythonpath, seed, |purba: &Purba<'_>| {
+        process::fill_standard();
         let _guard = process::Guard::start();
         let mut ran = false;
         let mut blocked = Vec::new();
@@ -179,21 +191,38 @@ pub fn hand<T: Clone + Display, B>(
             }
             let path = module.path.clone();
             match purba.zygote(&module, &mut ran) {
-                Started::Loaded(mut zygote, threads) => {
-                    run(
-                        purba.py,
-                        &mut zygote,
-                        path,
-                        threads,
-                        tests,
-                        &mut blocked,
-                        &mut each,
-                    )?;
+                Started::Loaded(mut zygote, threads, wrote) => {
+                    let (lined, interrupted) = (!threads.is_empty(), zygote.interrupted);
+                    for error in threads {
+                        each(Handed::ModuleLine(path.clone(), error))?;
+                    }
+                    if let Some(wrote) = wrote {
+                        each(Handed::LoadWrote {
+                            wrote,
+                            lined,
+                            interrupted,
+                        })?;
+                        zygote.held.empty();
+                    }
+                    run(purba.py, &mut zygote, path, tests, &mut blocked, &mut each)?;
+                    zygote.held.starts();
+                    if let Some(wrote) = purba.ends(&mut zygote) {
+                        each(Handed::LoadWrote {
+                            wrote,
+                            lined: false,
+                            interrupted: false,
+                        })?;
+                    }
                 }
-                Started::Stopped(Stop { error, threads }) => each(Handed::Stopped {
+                Started::Stopped(Stop {
+                    error,
+                    threads,
+                    wrote,
+                }) => each(Handed::Stopped {
                     path,
                     error,
                     threads,
+                    wrote,
                     tests: tests.into_iter().map(|test| test.id).collect(),
                 })?,
                 Started::Unreached => {
@@ -217,20 +246,17 @@ fn run<T: Clone + Display, B>(
     py: Python<'_>,
     zygote: &mut Zygote,
     path: FromRoot,
-    threads: Vec<Error>,
     tests: Vec<Test<T>>,
     blocked: &mut Vec<Changed>,
     each: &mut impl FnMut(Handed<T>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
-    for error in threads {
-        each(Handed::ModuleLine(path.clone(), error))?;
-    }
     let mut tests = tests.into_iter();
     while let Some(test) = tests.next() {
         let (function, marks) = (test.function.as_str(), test.marks(blocked));
-        // PROTOTYPE: what the load wrote is not the case's.
-        drop(zygote.wrote());
-        match waiting(py, || zygote.run(function, &marks)) {
+        zygote.held.starts();
+        let gave = waiting(py, || zygote.run(function, &marks));
+        let wrote = zygote.held.text();
+        match gave {
             Gave::Ran(Ran {
                 result,
                 suppressed,
@@ -245,9 +271,9 @@ fn run<T: Clone + Display, B>(
                         Step::Load => Handed::ModuleLine(path.clone(), line.error()),
                     })?;
                 }
-                let text = zygote.wrote();
-                if !text.is_empty() {
-                    each(Handed::Wrote(text))?;
+                if let Some(wrote) = wrote {
+                    each(Handed::Wrote(wrote))?;
+                    zygote.held.empty();
                 }
             }
             Gave::Blocked(words) => each(Handed::Blocked(test.id, words))?,
@@ -295,7 +321,7 @@ struct Zygote {
     /// The files of the folder where the run starts, once the module loaded.
     tree: Option<Tree>,
     /// PROTOTYPE: what the processes of the module write.
-    held: Option<File>,
+    held: Held,
 }
 
 /// What purba waits for in a zygote. The first of them to come ends the wait.
@@ -321,8 +347,8 @@ struct End {
 
 /// What `Purba::zygote` gives for a module.
 enum Started {
-    /// The zygote, and the error of each thread that the load took.
-    Loaded(Box<Zygote>, Vec<Error>),
+    /// The zygote, the error of each thread that the load took, and what it wrote.
+    Loaded(Box<Zygote>, Vec<Error>, Option<Wrote>),
     /// What stopped the module before its tests.
     Stopped(Stop),
     /// An interrupt is kept, so nothing loads.
@@ -382,11 +408,11 @@ struct Load {
 }
 
 /// What stopped a module before its tests: the error, and the error of each
-/// thread that its load took.
-#[derive(Debug)]
+/// thread that its load took, and what the load wrote.
 struct Stop {
     error: Error,
     threads: Vec<Error>,
+    wrote: Option<Wrote>,
 }
 
 impl Purba<'_> {
@@ -416,6 +442,7 @@ impl Purba<'_> {
                 return Started::Stopped(Stop {
                     error,
                     threads: Vec::new(),
+                    wrote: None,
                 });
             }
         };
@@ -427,25 +454,52 @@ impl Purba<'_> {
         } = self.loaded(&mut zygote);
         *ran |= started;
         if let Err(error) = result {
-            return Started::Stopped(Stop { error, threads });
+            // The `atexit` functions of the load write too, so purba waits for them.
+            return Started::Stopped(Stop {
+                error,
+                threads,
+                wrote: self.ends(&mut zygote),
+            });
         }
         // Once an interrupt is kept, `run` asks no zygote, so the ended one serves.
         if !reloads || interrupt::kept(self.py) {
             zygote.tree = Some(Tree::walked(&self.folders.run, false));
-            return Started::Loaded(Box::new(zygote), threads);
+            let wrote = if reloads {
+                self.ends(&mut zygote)
+            } else {
+                zygote.held.text()
+            };
+            return Started::Loaded(Box::new(zygote), threads, wrote);
         }
+        let wrote = self.ends(&mut zygote);
         drop(zygote);
         let mut zygote = match self.forked(module, false) {
             Ok(zygote) => zygote,
-            Err(error) => return Started::Stopped(Stop { error, threads }),
+            Err(error) => {
+                return Started::Stopped(Stop {
+                    error,
+                    threads,
+                    wrote,
+                });
+            }
         };
         match self.loaded(&mut zygote).result {
             Ok(()) => {
                 zygote.tree = Some(Tree::walked(&self.folders.run, true));
-                Started::Loaded(Box::new(zygote), threads)
+                Started::Loaded(Box::new(zygote), threads, wrote)
             }
-            Err(error) => Started::Stopped(Stop { error, threads }),
+            Err(error) => Started::Stopped(Stop {
+                error,
+                threads,
+                wrote,
+            }),
         }
+    }
+
+    /// PROTOTYPE: waits for `zygote` to end, and gives what it wrote.
+    fn ends(&self, zygote: &mut Zygote) -> Option<Wrote> {
+        waiting(self.py, || zygote.end());
+        zygote.held.text()
     }
 
     /// Waits for `zygote` to load, and gives what the load gave.
@@ -466,7 +520,8 @@ impl Purba<'_> {
         let (tests_in, tests_out) = pipe().map_err(fork_error)?;
         let (frames_in, frames_out) = pipe().map_err(fork_error)?;
         let wake = wake().map_err(fork_error)?;
-        let held = crate::held::open().map_err(fork_error)?;
+        let held = Held::open().map_err(fork_error)?;
+        held.starts();
         match fork(self.py, Role::Zygote, || {}).map_err(fork_error)? {
             Forked::Child => {
                 crate::held::start(self.py, &held);
@@ -479,11 +534,7 @@ impl Purba<'_> {
                     (frames_in, frames_out),
                 )
             }
-            Forked::Parent(child) => {
-                let mut zygote = Zygote::new(child, wake, tests_out, frames_in);
-                zygote.held = Some(held);
-                Ok(zygote)
-            }
+            Forked::Parent(child) => Ok(Zygote::new(child, wake, tests_out, frames_in, held)),
         }
     }
 }
@@ -497,7 +548,7 @@ const LOOK: libc::c_int = 50;
 impl Zygote {
     /// The zygote `child`, which purba asks on `tests`, and which it reads on
     /// `frames`.
-    fn new(child: Child, wake: &'static Wake, tests: OwnedFd, frames: OwnedFd) -> Self {
+    fn new(child: Child, wake: &'static Wake, tests: OwnedFd, frames: OwnedFd, held: Held) -> Self {
         Self {
             child,
             wake,
@@ -511,16 +562,16 @@ impl Zygote {
             interrupted: false,
             named: false,
             tree: None,
-            held: None,
+            held,
         }
     }
 
-    /// PROTOTYPE: takes what the processes of the module wrote since the last take.
-    fn wrote(&self) -> Vec<u8> {
-        self.held
-            .as_ref()
-            .map(crate::held::take)
-            .unwrap_or_default()
+    /// Tells the zygote that no test is left, and waits for it to end.
+    fn end(&mut self) {
+        self.tests = None;
+        if self.ended.is_none() {
+            self.until(|_, event| matches!(event, Event::Ended(..)).then_some(()));
+        }
     }
 
     /// purba's one loop: it hands `takes` each event, until `takes` has what it
@@ -729,12 +780,8 @@ impl Zygote {
 }
 
 impl Drop for Zygote {
-    /// Tells the zygote that no test is left, and waits for it to end.
     fn drop(&mut self) {
-        self.tests = None;
-        if self.ended.is_none() {
-            self.until(|_, event| matches!(event, Event::Ended(..)).then_some(()));
-        }
+        self.end();
     }
 }
 
@@ -774,8 +821,6 @@ impl Case<'_> {
                 if let Some(tree) = &mut zygote.tree {
                     tree.loaded();
                 }
-                // PROTOTYPE: the load in the first zygote wrote this text already.
-                drop(zygote.wrote());
                 zygote.ask(&Message::Walked);
             }
             Event::Frame(Message::Interrupted) => sent.landed = true,
@@ -1130,7 +1175,8 @@ mod tests {
             wake.ring();
             sender_done.send(held).ok();
         });
-        let zygote = Zygote::new(child, wake, tests_out.into(), frames_in);
+        let held = Held::open().expect("a file");
+        let zygote = Zygote::new(child, wake, tests_out.into(), frames_in, held);
         (zygote, sent)
     }
 

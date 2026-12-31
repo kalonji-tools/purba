@@ -119,6 +119,10 @@ pub enum Level {
     Environment,
     /// The project's file, under `[tool.purba]`.
     Project,
+    /// The user's file.
+    User,
+    /// The system's file.
+    System,
 }
 
 /// The level of the environment: each variable whose name starts with
@@ -194,7 +198,11 @@ impl CommandLine {
     /// `=` or from the next argument. Gives the level, and each other argument
     /// in turn.
     #[must_use]
-    pub fn new(arguments: &[String], names: &[&'static str]) -> (Self, Vec<String>) {
+    pub fn new(
+        arguments: &[String],
+        names: &[&'static str],
+        switches: &[&'static str],
+    ) -> (Self, Vec<String>) {
         let (mut flags, mut rest) = (Vec::new(), Vec::new());
         let mut arguments = arguments.iter();
         while let Some(argument) = arguments.next() {
@@ -202,6 +210,11 @@ impl CommandLine {
                 Some((typed, value)) => (typed, Some(value.to_owned())),
                 None => (argument.as_str(), None),
             };
+            // PROTOTYPE of #1967: a switch takes no value from the next argument.
+            if let Some(name) = switches.iter().find(|&&name| name == typed) {
+                flags.push((*name, value));
+                continue;
+            }
             match names.iter().find(|&&name| name == typed) {
                 Some(name) => flags.push((*name, value.or_else(|| arguments.next().cloned()))),
                 None => rest.push(argument.clone()),
@@ -549,3 +562,81 @@ impl FromRoot {
         self.0.display()
     }
 }
+
+/// PROTOTYPE of #1967: a file of the machine, `purba.toml` of the user or of the
+/// system, whose dials stand at the top of the file.
+#[derive(Debug, Clone)]
+pub struct Own {
+    /// The path of the file.
+    pub path: PathBuf,
+    level: Level,
+    table: toml::Table,
+}
+
+impl Own {
+    /// The file at `path`, or `None` when no file is there.
+    ///
+    /// # Errors
+    ///
+    /// The words of the error of a file that cannot be read, or that is not TOML.
+    pub fn read(path: PathBuf, level: Level) -> Result<Option<Self>, (PathBuf, Vec<String>)> {
+        if !path.exists() {
+            return Ok(None);
+        }
+        match read(&path) {
+            Ok(table) => Ok(Some(Self { path, level, table })),
+            Err(words) => Err((path, vec![words])),
+        }
+    }
+
+    /// The value that the file sets for `dial`, with its level, if it sets one.
+    ///
+    /// # Errors
+    ///
+    /// The words of each error of the value.
+    pub fn resolve<T>(&self, dial: &Dial<T>) -> Result<Option<Resolved<T>>, Vec<String>> {
+        let value = self.table.get(dial.key).map(dial.read).transpose()?;
+        Ok(value.map(|value| Resolved {
+            value,
+            level: self.level,
+        }))
+    }
+
+    /// The words of each key that is not one of `own`, the dials that change no
+    /// outcome: of a dial of `others`, or of no dial.
+    #[must_use]
+    pub fn refused(&self, own: &[&str], others: &[&str]) -> Vec<String> {
+        self.table
+            .keys()
+            .filter(|key| !own.contains(&key.as_str()))
+            .map(|key| {
+                if others.contains(&key.as_str()) {
+                    return format!(
+                        "{key} can change an outcome, so this file may not set it: move it to \
+                         [tool.purba] of pyproject.toml"
+                    );
+                }
+                let line = format!("{key} is no setting of purba");
+                match purba_errors::either(&purba_errors::near(key, own)) {
+                    Some(near) => format!("{line}; the nearest is {near}"),
+                    None => line,
+                }
+            })
+            .collect()
+    }
+}
+
+/// The path of the user's file, from `XDG_CONFIG_HOME` or else from `HOME`:
+/// <https://specifications.freedesktop.org/basedir-spec/0.8/#variables>
+#[must_use]
+pub fn users_file(variables: &[(OsString, OsString)]) -> Option<PathBuf> {
+    let folder = |wanted: &str| {
+        let (_, value) = variables.iter().find(|(name, _)| name == wanted)?;
+        Some(PathBuf::from(value)).filter(|path| path.is_absolute())
+    };
+    let config = folder("XDG_CONFIG_HOME").or_else(|| Some(folder("HOME")?.join(".config")))?;
+    Some(config.join("purba/purba.toml"))
+}
+
+/// The path of the system's file.
+pub const SYSTEMS_FILE: &str = "/etc/purba/purba.toml";

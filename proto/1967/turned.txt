@@ -1,0 +1,55 @@
+aliases: an alias in the user's file changes nothing
+debugger: a line that a module prints prints once, though a debugger replaces os.fork
+debugger: a Pdb of the test's own stops at the line of its call
+debugger: a Pdb stops at the line of its call where other tools leave two tool ids free
+debugger: breakpoint() in a later expectation stops once, though the test clears PYTHONBREAKPOINT
+debugger: n of pdb goes from line to line of the test, across an expectation
+exception_words: a thread's exception prints the suggestion, and no note
+fault: a fixture that catches the panic and then raises still gives the test its internal error
+fault: a module that catches the panic and then raises as it loads gets its internal error
+fault: a module that catches the panic while it loads gets its internal error, and no test runs
+fault: an internal error keeps 125 and asks for a report when purba cannot write .purba/failed.q
+fault: a test that catches the panic still gets its internal error, and the next test its own
+fault: the fault wheel names execution for purba's own PanicException that a test raises
+fault: the fault wheel panics in the assert hook when PURBA_FAULT is assert
+fault: the report of an internal error ignores a test that changed sys.abiflags
+fault: the report of an internal error names the flag when sys.abiflags is missing
+file_changed_in_tree: the files that purba's own stdout and stderr go to charge no case
+fork: a load that an interrupt lands in keeps its thread's error, and forks no second zygote
+guard: a run below a script that a Ctrl-Z stopped for 11 seconds undoes the stock at fg
+interrupt: a first interrupt keeps the settings that a test gave the terminal
+interrupt: a test that ran purba itself still gets one interrupt from a signal that reaches it twice
+interrupt: the error of a thread in the test that a Ctrl-C lands in prints after that test's line
+interrupt: the error of the join of the threads prints before the error of a thread
+kinds: a panic stops only its test, each other test keeps its line, and the run exits 125
+rules: a thread that raised still leaves each later expectation to a replay
+skeleton: a late thread charges its test when unread code replaced threading.main_thread
+skeleton: an exception of a thread that _thread starts prints a project error, and CPython's text
+skeleton: an exception that a __del__ raises in a test gives no error, and CPython prints it
+skeleton: a thread's exception in a test prints a project error, and the test keeps its outcome
+skeleton: a thread that is not a daemon and raises after its test returns charges that test
+skeleton: a tuple assert in a helper keeps CPython's warning
+skeleton: with a suppressed tuple assert at a test's end, the asserts above it are the expectations
+stock: a line of an undo ends the replays, before or after the line of a thread
+stock: what the frames of a raise hold goes before the undo of the stocks
+swallowed_expectation: a tuple assert whose raise a with swallowed is no assert in the act
+swallowed_expectation: a warning of the text of a swallowed raise does not count, as that of any raise
+tag: a table in the user's file changes nothing
+test_files: test-files in the user's file or in the environment changes nothing
+unexpected_warning: a file that a fixture lends and leaves open does not count, and CPython shows its warning
+unexpected_warning: a SyntaxWarning never counts, as a helper compiles or as the test compiles a source
+unexpected_warning: a warning after a fixture that raised does not count, and CPython shows it
+unexpected_warning: a warning after a load that raised does not count, and CPython shows it
+unexpected_warning: a warning after the undo does not count, and CPython shows it
+unexpected_warning: a warning of the text of a raise that ends the call does not count, and CPython shows it
+zygote: a line that a module prints as it loads prints once
+zygote: a load that raises only in a test's process still gives the error of its thread
+zygote: a test that leaves a process executor and a thread executor open ends
+zygote: a thread that opens the first executor after the test returned charges the test
+zygote: the error of a daemon thread that waited for the main thread charges the test
+zygote: the error of a thread charges the test whose fixture raised after it started the thread
+zygote: the error of a thread that a fork hook starts before the load charges the test
+zygote: the error of a thread that a late thread starts charges the test, down a chain of three
+zygote: the error of a thread that an atexit function of the test starts charges the test
+zygote: the error of a thread that waited for the main thread charges the test
+zygote: two threads that wait for the main thread at once add no error, and hide none

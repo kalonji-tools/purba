@@ -90,6 +90,7 @@ impl Hook {
         if kind.is(py.get_type::<PySystemExit>()) {
             return Ok(());
         }
+        crate::held::spoke();
         let name = if thread.is_none() {
             py.import("threading")?
                 .getattr("get_ident")?

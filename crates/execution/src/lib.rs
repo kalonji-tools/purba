@@ -20,6 +20,7 @@ mod worker;
 use std::any::Any;
 use std::path::{Path, PathBuf};
 
+pub use held::Wrote;
 use purba_assertion::Rewrite;
 use purba_config::FromRoot;
 use purba_errors::{Error, ErrorKind, Kind, Outcome, Quote, Suppressed, Warning, panic};

@@ -1,0 +1,283 @@
+#### proto5 on CPython 3.14.4
+== 1-stops
+test_stops.py::test_quiet passed
+before the stop
+> test_stops.py(18)test_breakpoint()
+-> breakpoint()
+(Pdb) c
+after the stop
+test_stops.py::test_breakpoint passed
+> test_stops.py(25)test_set_trace_and_later_expectations()
+-> pdb.set_trace()
+(Pdb) c
+test_stops.py::test_set_trace_and_later_expectations passed
+> test_stops.py(5)count()
+-> pdb.set_trace()
+(Pdb) c
+> test_stops.py(5)count()
+-> pdb.set_trace()
+(Pdb) c
+test_stops.py::test_set_trace_in_a_later_expectation passed
+test_stops.py::test_after failed
+    assert got == 2
+      expected  2
+      reading   1
+    wrote:
+      held again
+5 cases: 4 passed, 1 failed
+rerun 1 failed: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[ended: 1; prompts: 4]
+== 2-load
+the load says this
+> test_stops_in_the_load.py(4)<module>()
+-> breakpoint()
+(Pdb) c
+the load goes on
+test_stops_in_the_load.py::test_one failed
+    assert got == 2
+      expected  2
+      reading   1
+    wrote:
+      held
+before the stop
+> test_stops_in_the_load.py(17)test_two()
+-> pdb.set_trace()
+(Pdb) c
+test_stops_in_the_load.py::test_two passed
+2 cases: 1 passed, 1 failed
+rerun 1 failed: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[ended: 1; prompts: 2]
+== 3-doctest
+test_runs_doctest.py::test_doctest_starts_no_debugger passed
+1 case: 1 passed
+[ended: 0; prompts: 0]
+== 4-second-interrupt
+^Cpurba: interrupt: SIGINT; a second interrupt exits at once
+^Cconnecting
+caught one
+[ended: -2; prompts: 0]
+== 5-stdout-is-a-file
+before the stop
+> test_stops.py(18)test_breakpoint()
+-> breakpoint()
+(Pdb) c
+after the stop
+--- the file:
+test_stops.py::test_breakpoint passed
+1 case: 1 passed
+[ended: 0; prompts: 1]
+== 6-breakpoint-0
+test_stops.py::test_breakpoint passed
+1 case: 1 passed
+[ended: 0; prompts: 0]
+== 7-no-terminal
+test_stops.py::test_breakpoint raised: SystemExit: 1
+    wrote:
+      before the stop
+      > test_stops.py(18)test_breakpoint()
+      -> breakpoint()
+      (Pdb) 
+      Quitting pdb will kill the process. Quit anyway? [y/n] 
+1 case: 1 raised
+rerun 1 raised: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[ended: 4; prompts: 1]
+== 8-one-interrupt
+^Cpurba: interrupt: SIGINT; a second interrupt exits at once
+test_hangs_once.py::test_hangs interrupted
+    wrote:
+      connecting
+2 cases: 1 interrupted, 1 unreached
+rerun: purba test_hangs_once.py --random-seed 1
+--random-seed 1 repeats any random values of this run
+[ended: -2; prompts: 0]
+#### proto5 on CPython 3.13.13
+== 1-stops
+test_stops.py::test_quiet passed
+before the stop
+> test_stops.py(18)test_breakpoint()
+-> breakpoint()
+(Pdb) c
+after the stop
+test_stops.py::test_breakpoint passed
+> test_stops.py(25)test_set_trace_and_later_expectations()
+-> pdb.set_trace()
+(Pdb) c
+test_stops.py::test_set_trace_and_later_expectations passed
+> test_stops.py(5)count()
+-> pdb.set_trace()
+(Pdb) c
+> test_stops.py(5)count()
+-> pdb.set_trace()
+(Pdb) c
+test_stops.py::test_set_trace_in_a_later_expectation passed
+test_stops.py::test_after failed
+    assert got == 2
+      expected  2
+      reading   1
+    wrote:
+      held again
+5 cases: 4 passed, 1 failed
+rerun 1 failed: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[ended: 1; prompts: 4]
+== 2-load
+the load says this
+> test_stops_in_the_load.py(4)<module>()
+-> breakpoint()
+(Pdb) c
+the load goes on
+test_stops_in_the_load.py::test_one failed
+    assert got == 2
+      expected  2
+      reading   1
+    wrote:
+      held
+before the stop
+> test_stops_in_the_load.py(17)test_two()
+-> pdb.set_trace()
+(Pdb) c
+test_stops_in_the_load.py::test_two passed
+2 cases: 1 passed, 1 failed
+rerun 1 failed: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[ended: 1; prompts: 2]
+== 3-doctest
+test_runs_doctest.py::test_doctest_starts_no_debugger passed
+1 case: 1 passed
+[ended: 0; prompts: 0]
+== 4-second-interrupt
+^Cpurba: interrupt: SIGINT; a second interrupt exits at once
+^Cconnecting
+caught one
+[ended: -2; prompts: 0]
+== 5-stdout-is-a-file
+before the stop
+> test_stops.py(18)test_breakpoint()
+-> breakpoint()
+(Pdb) c
+after the stop
+--- the file:
+test_stops.py::test_breakpoint passed
+1 case: 1 passed
+[ended: 0; prompts: 1]
+== 6-breakpoint-0
+test_stops.py::test_breakpoint passed
+1 case: 1 passed
+[ended: 0; prompts: 0]
+== 7-no-terminal
+test_stops.py::test_breakpoint raised: BdbQuit:
+    wrote:
+      before the stop
+      > test_stops.py(18)test_breakpoint()
+      -> breakpoint()
+      (Pdb) 
+1 case: 1 raised
+rerun 1 raised: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[ended: 4; prompts: 1]
+== 8-one-interrupt
+^Cpurba: interrupt: SIGINT; a second interrupt exits at once
+test_hangs_once.py::test_hangs interrupted
+    wrote:
+      connecting
+2 cases: 1 interrupted, 1 unreached
+rerun: purba test_hangs_once.py --random-seed 1
+--random-seed 1 repeats any random values of this run
+[ended: -2; prompts: 0]
+#### proto5 on CPython 3.12.14
+== 1-stops
+test_stops.py::test_quiet passed
+before the stop
+> test_stops.py(19)test_breakpoint()
+-> print("after the stop")
+(Pdb) c
+after the stop
+test_stops.py::test_breakpoint passed
+> test_stops.py(26)test_set_trace_and_later_expectations()
+-> assert got == 1
+(Pdb) c
+test_stops.py::test_set_trace_and_later_expectations passed
+> test_stops.py(6)count()
+-> return 3
+(Pdb) c
+> test_stops.py(6)count()
+-> return 3
+(Pdb) c
+test_stops.py::test_set_trace_in_a_later_expectation passed
+test_stops.py::test_after failed
+    assert got == 2
+      expected  2
+      reading   1
+    wrote:
+      held again
+5 cases: 4 passed, 1 failed
+rerun 1 failed: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[ended: 1; prompts: 4]
+== 2-load
+the load says this
+> test_stops_in_the_load.py(5)<module>()
+-> print("the load goes on")
+(Pdb) c
+the load goes on
+test_stops_in_the_load.py::test_one failed
+    assert got == 2
+      expected  2
+      reading   1
+    wrote:
+      held
+before the stop
+> test_stops_in_the_load.py(18)test_two()
+-> assert got == 1
+(Pdb) c
+test_stops_in_the_load.py::test_two passed
+2 cases: 1 passed, 1 failed
+rerun 1 failed: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[ended: 1; prompts: 2]
+== 3-doctest
+test_runs_doctest.py::test_doctest_starts_no_debugger passed
+1 case: 1 passed
+[ended: 0; prompts: 0]
+== 4-second-interrupt
+^Cpurba: interrupt: SIGINT; a second interrupt exits at once
+^Cconnecting
+caught one
+[ended: -2; prompts: 0]
+== 5-stdout-is-a-file
+before the stop
+> test_stops.py(19)test_breakpoint()
+-> print("after the stop")
+(Pdb) c
+after the stop
+--- the file:
+test_stops.py::test_breakpoint passed
+1 case: 1 passed
+[ended: 0; prompts: 1]
+== 6-breakpoint-0
+test_stops.py::test_breakpoint passed
+1 case: 1 passed
+[ended: 0; prompts: 0]
+== 7-no-terminal
+test_stops.py::test_breakpoint raised: BdbQuit:
+    wrote:
+      before the stop
+      > test_stops.py(19)test_breakpoint()
+      -> print("after the stop")
+      (Pdb) 
+1 case: 1 raised
+rerun 1 raised: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[ended: 4; prompts: 1]
+== 8-one-interrupt
+^Cpurba: interrupt: SIGINT; a second interrupt exits at once
+test_hangs_once.py::test_hangs interrupted
+    wrote:
+      connecting
+2 cases: 1 interrupted, 1 unreached
+rerun: purba test_hangs_once.py --random-seed 1
+--random-seed 1 repeats any random values of this run
+[ended: -2; prompts: 0]

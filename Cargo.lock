@@ -644,7 +644,9 @@ dependencies = [
 name = "purba-reporting"
 version = "0.0.0"
 dependencies = [
+ "purba-config",
  "purba-errors",
+ "toml",
 ]
 
 [[package]]
