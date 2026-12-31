@@ -3,7 +3,7 @@ name: proto-1960
 on:
   push:
     branches: [proto/1960-time-limit]
-    paths-ignore: ['proto/1960/raw/**', 'proto/1960/README.md']
+    paths: ['proto/1960/macos-run.txt']
 permissions:
   contents: read
 concurrency:

@@ -1,0 +1,22 @@
+# PROTOTYPE (#1960), throwaway: how long a short wait takes on macOS. It runs on this branch alone.
+name: proto-1960-sleeps
+on:
+  push:
+    branches: [proto/1960-time-limit]
+    paths: ['proto/1960/sleeps.py']
+permissions:
+  contents: read
+jobs:
+  sleeps:
+    name: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26-intel, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 -I proto/1960/sleeps.py
