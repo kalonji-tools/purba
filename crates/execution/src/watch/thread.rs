@@ -63,7 +63,7 @@ impl Hook {
                     .to_string()
                     .starts_with("Exception ignored in thread started by")
             {
-                return Ok(());
+                return super::ignored::keep(args);
             }
             self.keep(
                 &args.getattr("exc_type")?,

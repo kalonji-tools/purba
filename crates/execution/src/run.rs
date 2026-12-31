@@ -117,6 +117,8 @@ pub enum Handed<T> {
     /// A test that takes a stock that an earlier case left changed or
     /// unchecked, beside the words that block it. It never ran.
     Blocked(T, String),
+    /// PROTOTYPE: what the last case wrote, after each of its lines.
+    Wrote(Vec<u8>),
 }
 
 /// Asks for a loaded zygote for each module of `modules` that has a test.
@@ -226,6 +228,8 @@ fn run<T: Clone + Display, B>(
     let mut tests = tests.into_iter();
     while let Some(test) = tests.next() {
         let (function, marks) = (test.function.as_str(), test.marks(blocked));
+        // PROTOTYPE: what the load wrote is not the case's.
+        drop(zygote.wrote());
         match waiting(py, || zygote.run(function, &marks)) {
             Gave::Ran(Ran {
                 result,
@@ -240,6 +244,10 @@ fn run<T: Clone + Display, B>(
                         Step::Test => Handed::TestLine(test.id.clone(), line.error()),
                         Step::Load => Handed::ModuleLine(path.clone(), line.error()),
                     })?;
+                }
+                let text = zygote.wrote();
+                if !text.is_empty() {
+                    each(Handed::Wrote(text))?;
                 }
             }
             Gave::Blocked(words) => each(Handed::Blocked(test.id, words))?,
@@ -286,6 +294,8 @@ struct Zygote {
     named: bool,
     /// The files of the folder where the run starts, once the module loaded.
     tree: Option<Tree>,
+    /// PROTOTYPE: what the processes of the module write.
+    held: Option<File>,
 }
 
 /// What purba waits for in a zygote. The first of them to come ends the wait.
@@ -456,15 +466,24 @@ impl Purba<'_> {
         let (tests_in, tests_out) = pipe().map_err(fork_error)?;
         let (frames_in, frames_out) = pipe().map_err(fork_error)?;
         let wake = wake().map_err(fork_error)?;
+        let held = crate::held::open().map_err(fork_error)?;
         match fork(self.py, Role::Zygote, || {}).map_err(fork_error)? {
-            Forked::Child => worker::zygote(
-                self,
-                module,
-                load,
-                (tests_in, tests_out),
-                (frames_in, frames_out),
-            ),
-            Forked::Parent(child) => Ok(Zygote::new(child, wake, tests_out, frames_in)),
+            Forked::Child => {
+                crate::held::start(self.py, &held);
+                drop(held);
+                worker::zygote(
+                    self,
+                    module,
+                    load,
+                    (tests_in, tests_out),
+                    (frames_in, frames_out),
+                )
+            }
+            Forked::Parent(child) => {
+                let mut zygote = Zygote::new(child, wake, tests_out, frames_in);
+                zygote.held = Some(held);
+                Ok(zygote)
+            }
         }
     }
 }
@@ -492,7 +511,16 @@ impl Zygote {
             interrupted: false,
             named: false,
             tree: None,
+            held: None,
         }
+    }
+
+    /// PROTOTYPE: takes what the processes of the module wrote since the last take.
+    fn wrote(&self) -> Vec<u8> {
+        self.held
+            .as_ref()
+            .map(crate::held::take)
+            .unwrap_or_default()
     }
 
     /// purba's one loop: it hands `takes` each event, until `takes` has what it
@@ -746,6 +774,8 @@ impl Case<'_> {
                 if let Some(tree) = &mut zygote.tree {
                     tree.loaded();
                 }
+                // PROTOTYPE: the load in the first zygote wrote this text already.
+                drop(zygote.wrote());
                 zygote.ask(&Message::Walked);
             }
             Event::Frame(Message::Interrupted) => sent.landed = true,

@@ -4,6 +4,7 @@
 mod children;
 mod descriptors;
 mod filters;
+mod ignored;
 mod mappings;
 mod paths;
 mod thread;
@@ -148,6 +149,10 @@ impl<'py> Watch<'py> {
                     warned.join("; ")
                 )));
             }
+            // PROTOTYPE of #1885: it stops the module, as a warning does.
+            if let Some(words) = ignored::take(self.folders) {
+                return Err(Error::project(format!("[{}] {words}", ignored::CHECK)));
+            }
             self.warned_as_it_loaded.replace(warned);
             Ok(loaded)
         });
@@ -251,6 +256,17 @@ impl<'py> Watch<'py> {
             .collect()
     }
 
+    /// PROTOTYPE of #1885: the line of what `CPython` ignored after the undo.
+    pub fn ignored(&self) -> Option<Line> {
+        ignored::take(self.folders).map(|words| Line {
+            check: Some(ignored::CHECK.to_owned()),
+            words,
+            rows: None,
+            charges: Step::Test,
+            ends_replays: false,
+        })
+    }
+
     /// Joins each thread of the test in an interrupt window, as [`Hook::join`]
     /// says. Gives the line of a test whose threads Python could not list.
     pub fn join(&self) -> Option<Line> {
@@ -311,6 +327,10 @@ impl Case<'_, '_> {
         }
         if matches!(step, CaseStep::Undo) {
             self.saw.borrow_mut().warned = warning::said(self.watch.folders, &recorder.take());
+            // PROTOTYPE of #1885: a fault of the form, after each other one.
+            if let Some(words) = ignored::take(self.watch.folders) {
+                self.keeps(vec![(ignored::CHECK, words)]);
+            }
         }
         gave
     }

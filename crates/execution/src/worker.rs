@@ -315,6 +315,9 @@ fn live_as_child(
             send(&mut frames, &Message::Beside(line));
         }
         send_lines(worker, &mut frames);
+        if let Some(line) = worker.watch.ignored() {
+            send(&mut frames, &Message::Beside(line));
+        }
     }
     send_kept(&mut frames);
     flush(py);
@@ -548,6 +551,8 @@ fn read(py: Python<'_>, later: Range<usize>, first: Option<&First>) -> Alone {
                     exit(RAISES);
                 }
                 around::reads();
+                // PROTOTYPE: the case wrote this text already, or will.
+                silence();
                 return Alone::Reader(index);
             }
             Ok(Forked::Parent(reader)) => reader,

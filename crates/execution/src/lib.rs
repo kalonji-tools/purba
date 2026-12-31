@@ -6,6 +6,7 @@ compile_error!("purba runs on Linux and macOS. On Windows, run it under WSL2.");
 
 mod facts;
 mod frame;
+mod held;
 mod interrupt;
 mod outcome;
 mod process;
@@ -149,7 +150,8 @@ fn call_back(py: Python<'_>) -> PyResult<()> {
 /// The checks that execution sees, of those that a suppression turns into a
 /// warning. Selection's table names the same checks, and a test of command
 /// compares the two.
-pub const SUPPRESSIBLE: [&str; 14] = [
+pub const SUPPRESSIBLE: [&str; 15] = [
+    "ignored-exception",
     "second-path",
     "assert-before-expectation",
     "swallowed-raise",

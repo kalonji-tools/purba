@@ -593,6 +593,7 @@ fn hand(
             }
             Handed::TestLine(test, error) => report.error_beside(&test, &test, &error),
             Handed::Blocked(test, words) => report.blocked(&test, words),
+            Handed::Wrote(text) => report.wrote(text),
             Handed::Unreached(_) => {
                 report.unreached();
                 Ok(())

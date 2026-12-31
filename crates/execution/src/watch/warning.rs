@@ -160,7 +160,7 @@ impl Recorder {
 
 impl Recorder {
     /// What led to a warning now, or `None` when it does not count.
-    fn at(&self, py: Python<'_>) -> PyResult<Option<At>> {
+    pub fn at(&self, py: Python<'_>) -> PyResult<Option<At>> {
         let calling = self.calling(py)?;
         let (files, code) = match &*self.stage.lock().unwrap_or_else(PoisonError::into_inner) {
             Stage::Off => return Ok(None),

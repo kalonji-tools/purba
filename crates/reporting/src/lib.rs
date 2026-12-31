@@ -76,9 +76,44 @@ pub struct Report<W: Write> {
     failures: Vec<String>,
     /// The errors that blocked no test, of the cases and files in `failures`.
     beside: Tally,
+    /// PROTOTYPE: whether the last case counts against the run.
+    counts: bool,
 }
 
 impl<W: Write> Report<W> {
+    /// PROTOTYPE: writes `text`, what the last case wrote, below `wrote:`, when the
+    /// case counts against the run or `PURBA_PROTO_PASSED_OUTPUT` is set.
+    ///
+    /// # Errors
+    ///
+    /// When `out` refuses the write or the flush.
+    pub fn wrote(&mut self, mut text: Vec<u8>) -> Result<(), Refused> {
+        if !self.counts && std::env::var_os("PURBA_PROTO_PASSED_OUTPUT").is_none() {
+            return Ok(());
+        }
+        // A colour that the test leaves on ends with its text.
+        if text.contains(&b'\x1b') {
+            if text.last() == Some(&b'\n') {
+                text.pop();
+            }
+            text.extend_from_slice(b"\x1b[0m");
+        }
+        if text.last() != Some(&b'\n') {
+            text.push(b'\n');
+        }
+        let mut lines = b"    wrote:\n".to_vec();
+        let mut starts = true;
+        for (index, byte) in text.iter().enumerate() {
+            if starts {
+                lines.extend_from_slice(b"      ");
+            }
+            lines.push(*byte);
+            starts = *byte == b'\n' || (*byte == b'\r' && text.get(index + 1) != Some(&b'\n'));
+        }
+        let written = self.out.write_all(&lines);
+        self.flushed(written)
+    }
+
     /// A report that prints to `out`.
     pub fn new(out: W) -> Self {
         Self {
@@ -86,6 +121,7 @@ impl<W: Write> Report<W> {
             tally: Tally::default(),
             failures: Vec::new(),
             beside: Tally::default(),
+            counts: false,
         }
     }
 
@@ -123,6 +159,10 @@ impl<W: Write> Report<W> {
         selected: &[Warning],
         executed: &[Warning],
     ) -> Result<(), Refused> {
+        self.counts = !matches!(
+            result.as_ref().map(Outcome::kind),
+            Ok(Kind::Passed | Kind::KnownFailure { .. } | Kind::Skipped { .. })
+        );
         self.line(test, result)?;
         for notice in notices {
             self.noticed(notice)?;
@@ -170,6 +210,7 @@ impl<W: Write> Report<W> {
         rerun: &impl Display,
         error: &Error,
     ) -> Result<(), Refused> {
+        self.counts = true;
         self.beside.add_error(error);
         let rerun = rerun.to_string();
         if !self.failures.contains(&rerun) {
