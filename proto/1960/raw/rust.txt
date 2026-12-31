@@ -3,7 +3,7 @@ test a_known_failure_comment_that_reads_as_none_refuses_its_test ... FAILED
 test result: FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 test a_fault_of_a_suppression_that_sits_above_no_test_is_the_modules ... FAILED
 test each_fault_of_a_suppression_directly_above_a_test_refuses_that_test ... FAILED
-test result: FAILED. 112 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.52s
+test result: FAILED. 112 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.50s
 test a_tag_comment_that_reads_as_no_tag_refuses_its_test ... FAILED
 test result: FAILED. 15 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 826 tests passed

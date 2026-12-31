@@ -3,12 +3,12 @@ test_it.py::test_hands_in_a_long_reading failed
       expected  'b'
       reading   'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 1 case: 1 failed
-rerun 1 failed: purba @.purba/failed.q --random-seed 2126756507
---random-seed 2126756507 repeats any random values of this run
+rerun 1 failed: purba @.purba/failed.q --random-seed 58180576
+--random-seed 58180576 repeats any random values of this run
 
 test_it.py::test_hangs timed out: 1 s
     in test_hangs() at test_it.py:15
 1 case: 1 timed out
-rerun 1 timed out: purba @.purba/failed.q --random-seed 176416917
---random-seed 176416917 repeats any random values of this run
+rerun 1 timed out: purba @.purba/failed.q --random-seed 2362447775
+--random-seed 2362447775 repeats any random values of this run
 

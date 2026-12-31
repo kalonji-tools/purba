@@ -1,9 +1,9 @@
-15 passed, after 913 to 1096 ms
-25 timed out, after 1012 to 1105 ms
+15 passed, after 910 to 1094 ms
+25 timed out, after 1014 to 1104 ms
 0 stopped before they wrote their time
-15 passed, after 911 to 1095 ms
-25 timed out, after 1012 to 1105 ms
+15 passed, after 911 to 1094 ms
+25 timed out, after 1006 to 1089 ms
 0 stopped before they wrote their time
-14 passed, after 913 to 1065 ms
-26 timed out, after 1013 to 1085 ms
+15 passed, after 917 to 1074 ms
+25 timed out, after 1011 to 1090 ms
 0 stopped before they wrote their time

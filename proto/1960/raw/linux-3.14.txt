@@ -1,5 +1,5 @@
 ## a test, an input and an undo hang
-[exit 4, 13.5 s]
+[exit 4, 13.4 s]
 | test_waits.py::test_ends passed
 | the test wrote this
 | undo: rows back to 0
@@ -13,8 +13,8 @@
 |     in restore() at own.py:44
 | test_waits.py::test_ends_too passed
 | 6 cases: 3 passed, 3 timed out
-| rerun 3 timed out: purba @.purba/failed.q --random-seed 3934690060
-| --random-seed 3934690060 repeats any random values of this run
+| rerun 3 timed out: purba @.purba/failed.q --random-seed 2133562982
+| --random-seed 2133562982 repeats any random values of this run
 rows.txt after the run: ''
 
 ## tests that a soft stop does not end
@@ -33,8 +33,8 @@ rows.txt after the run: ''
 | test_refuses.py::test_uses_the_signal_itself timed out: 1 s; it went on when asked to stop, so purba killed it
 | test_refuses.py::test_ends passed
 | 7 cases: 1 passed, 6 timed out
-| rerun 6 timed out: purba @.purba/failed.q --random-seed 1019219624
-| --random-seed 1019219624 repeats any random values of this run
+| rerun 6 timed out: purba @.purba/failed.q --random-seed 2726859416
+| --random-seed 2726859416 repeats any random values of this run
 
 ## loops in the body of a test
 [exit 4, 3.4 s]
@@ -47,11 +47,11 @@ rows.txt after the run: ''
 |     in test_calls_a_loop() at test_loops.py:29
 | test_loops.py::test_ends passed
 | 4 cases: 1 passed, 3 timed out
-| rerun 3 timed out: purba @.purba/failed.q --random-seed 2966951062
-| --random-seed 2966951062 repeats any random values of this run
+| rerun 3 timed out: purba @.purba/failed.q --random-seed 1237095254
+| --random-seed 1237095254 repeats any random values of this run
 
 ## the first module of the docs of the outcome
-[exit 4, 14.7 s]
+[exit 4, 14.6 s]
 | test_audit.py::test_logs passed
 | test_audit.py project error: Python's exit ran past 1 s
 |     in flush() at shop/audit.py:10
@@ -69,8 +69,8 @@ rows.txt after the run: ''
 |     in test_waits_for_plums() at test_stock.py:6
 | test_stock.py::test_counts passed
 | 6 cases: 2 passed, 2 timed out, 2 blocked; 2 project errors
-| rerun 2 timed out, 2 blocked, 1 project error: purba @.purba/failed.q --random-seed 2250920574
-| --random-seed 2250920574 repeats any random values of this run
+| rerun 2 timed out, 2 blocked, 1 project error: purba @.purba/failed.q --random-seed 1693910146
+| --random-seed 1693910146 repeats any random values of this run
 
 ## a killed case leaves its stock changed
 [exit 4, 22.4 s]
@@ -82,26 +82,26 @@ rows.txt after the run: ''
 |     in restore() at own.py:92
 | test_leaves.py::test_takes_the_stuck_rows blocked: test_leaves.py::test_undo_runs_c_code left StuckRows unchecked
 | 5 cases: 1 passed, 2 timed out, 2 blocked
-| rerun 2 timed out, 2 blocked: purba @.purba/failed.q --random-seed 2254665462
-| --random-seed 2254665462 repeats any random values of this run
+| rerun 2 timed out, 2 blocked: purba @.purba/failed.q --random-seed 1076886480
+| --random-seed 1076886480 repeats any random values of this run
 rows.txt after the run: 'left by the killed case\n'
 
 ## tests that wait for a child
-[exit 4, 15.2 s]
+[exit 4, 15.1 s]
 | test_children.py::test_run timed out: 1 s
 |     in test_run() at test_children.py:10
 | test_children.py::test_popen timed out: 1 s
 |     in test_popen() at test_children.py:15
-| test_children.py::test_popen project error: [process-left-alive] the case left a process alive (pid 2889594: sleep 302), which is ended
+| test_children.py::test_popen project error: [process-left-alive] the case left a process alive (pid 3687096: sleep 302), which is ended
 | test_children.py::test_popen_in_c_code timed out: 1 s; it went on when asked to stop, so purba killed it
 |     in test_popen_in_c_code() at test_children.py:21
 | test_children.py::test_forks timed out: 1 s
 |     in test_forks() at test_children.py:30
 |     ⚠ line 29 reads the private name _exit
-| test_children.py::test_forks project error: [process-left-alive] the case left a process alive (pid 2892945: a fork of the case's process), which is ended
+| test_children.py::test_forks project error: [process-left-alive] the case left a process alive (pid 3691044: a fork of the case's process), which is ended
 | 4 cases: 4 timed out; 2 project errors
-| rerun 4 timed out, 2 project errors: purba @.purba/failed.q --random-seed 920948201
-| --random-seed 920948201 repeats any random values of this run
+| rerun 4 timed out, 2 project errors: purba @.purba/failed.q --random-seed 3508825400
+| --random-seed 3508825400 repeats any random values of this run
 left alive: sleep 303
 
 ## a load hangs in Python
@@ -111,8 +111,8 @@ left alive: sleep 303
 | test_load_waits.py::test_never_runs blocked: test_load_waits.py did not load
 | test_other.py::test_of_another_module passed
 | 2 cases: 1 passed, 1 blocked; 1 project error
-| rerun 1 blocked: purba @.purba/failed.q --random-seed 2957708970
-| --random-seed 2957708970 repeats any random values of this run
+| rerun 1 blocked: purba @.purba/failed.q --random-seed 3129818242
+| --random-seed 3129818242 repeats any random values of this run
 
 ## a load hangs in C
 [exit 4, 11.3 s]
@@ -121,16 +121,16 @@ left alive: sleep 303
 | test_load_c.py::test_never_runs blocked: test_load_c.py did not load
 | test_other.py::test_of_another_module passed
 | 2 cases: 1 passed, 1 blocked; 1 project error
-| rerun 1 blocked: purba @.purba/failed.q --random-seed 470388002
-| --random-seed 470388002 repeats any random values of this run
+| rerun 1 blocked: purba @.purba/failed.q --random-seed 189313501
+| --random-seed 189313501 repeats any random values of this run
 
 ## a load hangs in the process of each test
 [exit 4, 1.2 s]
 | test_load_again.py::test_first timed out: 1 s
 |     in <module>() at test_load_again.py:12
 | 1 case: 1 timed out
-| rerun 1 timed out: purba @.purba/failed.q --random-seed 3915794813
-| --random-seed 3915794813 repeats any random values of this run
+| rerun 1 timed out: purba @.purba/failed.q --random-seed 2943150278
+| --random-seed 2943150278 repeats any random values of this run
 
 ## a replay hangs
 [exit 4, 1.2 s]
@@ -140,11 +140,11 @@ left alive: sleep 303
 |     in test_replays() at test_replay.py:25
 | test_replay.py::test_ends passed
 | 2 cases: 1 passed, 1 timed out
-| rerun 1 timed out: purba @.purba/failed.q --random-seed 3137807768
-| --random-seed 3137807768 repeats any random values of this run
+| rerun 1 timed out: purba @.purba/failed.q --random-seed 467155751
+| --random-seed 467155751 repeats any random values of this run
 
 ## a replay goes on when asked to stop
-[exit 4, 11.3 s]
+[exit 4, 11.2 s]
 | test_replay_stubborn.py::test_replays timed out: 1 s; it went on when asked to stop, so purba killed it
 |     as purba ran the test again, for assert slow == 2 alone
 |     in stubborn() at own.py:65
@@ -152,8 +152,8 @@ left alive: sleep 303
 |     in test_replays() at test_replay_stubborn.py:25
 | test_replay_stubborn.py::test_ends passed
 | 2 cases: 1 passed, 1 timed out
-| rerun 1 timed out: purba @.purba/failed.q --random-seed 4135634790
-| --random-seed 4135634790 repeats any random values of this run
+| rerun 1 timed out: purba @.purba/failed.q --random-seed 1484393132
+| --random-seed 1484393132 repeats any random values of this run
 
 ## a reader hangs
 [exit 4, 1.2 s]
@@ -163,11 +163,11 @@ left alive: sleep 303
 |     in test_reads() at test_reader.py:22
 | test_reader.py::test_ends passed
 | 2 cases: 1 passed, 1 timed out
-| rerun 1 timed out: purba @.purba/failed.q --random-seed 1849858800
-| --random-seed 1849858800 repeats any random values of this run
+| rerun 1 timed out: purba @.purba/failed.q --random-seed 1043731827
+| --random-seed 1043731827 repeats any random values of this run
 
 ## a reader goes on when asked to stop
-[exit 4, 11.3 s]
+[exit 4, 11.2 s]
 | test_reader_stubborn.py::test_reads timed out: 1 s; it went on when asked to stop, so purba killed it
 |     as purba read assert slow == 2 alone
 |     in stubborn() at own.py:65
@@ -175,8 +175,8 @@ left alive: sleep 303
 |     in test_reads() at test_reader_stubborn.py:22
 | test_reader_stubborn.py::test_ends passed
 | 2 cases: 1 passed, 1 timed out
-| rerun 1 timed out: purba @.purba/failed.q --random-seed 2720993073
-| --random-seed 2720993073 repeats any random values of this run
+| rerun 1 timed out: purba @.purba/failed.q --random-seed 1549864000
+| --random-seed 1549864000 repeats any random values of this run
 
 ## a comment sets the limit of a test
 [exit 4, 4.2 s]
@@ -186,16 +186,16 @@ left alive: sleep 303
 |     in test_takes_the_limit_of_the_run() at test_comment.py:14
 | test_comment.py::test_writes_no_space passed
 | 3 cases: 2 passed, 1 timed out
-| rerun 1 timed out: purba @.purba/failed.q --random-seed 2893250445
-| --random-seed 2893250445 repeats any random values of this run
+| rerun 1 timed out: purba @.purba/failed.q --random-seed 3748557640
+| --random-seed 3748557640 repeats any random values of this run
 
 ## a module handles SIGUSR1 itself
 [exit 4, 11.2 s]
 | test_handles.py::test_hears_its_own_signal passed
 | test_handles.py::test_hangs timed out: 1 s; it went on when asked to stop, so purba killed it
 | 2 cases: 1 passed, 1 timed out
-| rerun 1 timed out: purba @.purba/failed.q --random-seed 2093633537
-| --random-seed 2093633537 repeats any random values of this run
+| rerun 1 timed out: purba @.purba/failed.q --random-seed 880256354
+| --random-seed 880256354 repeats any random values of this run
 
 ## names beyond ASCII, a deep stack, and a test that uses SIGUSR1
 [exit 4, 2.4 s]
@@ -310,8 +310,8 @@ left alive: sleep 303
 | test_edges.py::test_starts_a_program_that_dies_by_the_signal passed
 | test_edges.py::test_registers_faulthandler_for_the_signal passed
 | 6 cases: 3 passed, 1 raised, 2 timed out; 1 suppressed
-| rerun 1 raised, 2 timed out: purba @.purba/failed.q --random-seed 608919694
-| --random-seed 608919694 repeats any random values of this run
+| rerun 1 raised, 2 timed out: purba @.purba/failed.q --random-seed 2593925819
+| --random-seed 2593925819 repeats any random values of this run
 
 ## the process of a test hangs after the test
 [exit 4, 2.3 s]
@@ -319,8 +319,8 @@ left alive: sleep 303
 | test_after.py::test_leaves_an_atexit_function timed out: 1 s
 | test_after.py::test_ends passed
 | 3 cases: 1 passed, 2 timed out
-| rerun 2 timed out: purba @.purba/failed.q --random-seed 4135727766
-| --random-seed 4135727766 repeats any random values of this run
+| rerun 2 timed out: purba @.purba/failed.q --random-seed 2269810641
+| --random-seed 2269810641 repeats any random values of this run
 
 ## a known failure hangs
 [exit 4, 1.2 s]
@@ -328,8 +328,8 @@ left alive: sleep 303
 |     in test_known_failure_hangs() at test_known.py:6
 | test_known.py::test_ends passed
 | 2 cases: 1 passed, 1 timed out
-| rerun 1 timed out: purba @.purba/failed.q --random-seed 2805465870
-| --random-seed 2805465870 repeats any random values of this run
+| rerun 1 timed out: purba @.purba/failed.q --random-seed 2023243917
+| --random-seed 2023243917 repeats any random values of this run
 
 ## the atexit function of a module hangs
 [exit 4, 1.2 s]
@@ -338,8 +338,8 @@ left alive: sleep 303
 |     in wait() at test_atexit.py:13
 | test_other.py::test_of_another_module passed
 | 2 cases: 2 passed; 1 project error
-| rerun 1 project error: purba @.purba/failed.q --random-seed 2924647863
-| --random-seed 2924647863 repeats any random values of this run
+| rerun 1 project error: purba @.purba/failed.q --random-seed 2933733442
+| --random-seed 2933733442 repeats any random values of this run
 
 ## Ctrl-Z for 3 s, then fg
 [exit 4, 4.5 s, stopped 1 time]
@@ -347,8 +347,8 @@ left alive: sleep 303
 | test_naps.py::test_sleeps timed out: 1 s
 |     in test_sleeps() at test_naps.py:15
 | 2 cases: 1 passed, 1 timed out
-| rerun 1 timed out: purba @.purba/failed.q --random-seed 1894298199
-| --random-seed 1894298199 repeats any random values of this run
+| rerun 1 timed out: purba @.purba/failed.q --random-seed 2589571924
+| --random-seed 2589571924 repeats any random values of this run
 
 ## the limit passes as an undo of 0.8 s runs
 [exit 4, 2.3 s]
@@ -359,18 +359,18 @@ left alive: sleep 303
 | undo: rows back to 0
 | test_undoes.py::test_takes_the_rows passed
 | 2 cases: 1 passed, 1 timed out
-| rerun 1 timed out: purba @.purba/failed.q --random-seed 1427681396
-| --random-seed 1427681396 repeats any random values of this run
+| rerun 1 timed out: purba @.purba/failed.q --random-seed 2931837742
+| --random-seed 2931837742 repeats any random values of this run
 rows.txt after the run: ''
 
 ## an undo hangs
-[exit 4, 11.3 s]
+[exit 4, 11.2 s]
 | test_undo_hangs.py::test_undo_hangs timed out: 1 s; it went on when asked to stop, so purba killed it
 |     in restore() at own.py:44
 | test_undo_hangs.py::test_takes_the_rows blocked: test_undo_hangs.py::test_undo_hangs left SlowRows unchecked
 | 2 cases: 1 timed out, 1 blocked
-| rerun 1 timed out, 1 blocked: purba @.purba/failed.q --random-seed 2320259411
-| --random-seed 2320259411 repeats any random values of this run
+| rerun 1 timed out, 1 blocked: purba @.purba/failed.q --random-seed 3237531610
+| --random-seed 3237531610 repeats any random values of this run
 rows.txt after the run: ''
 
 ## Ctrl-C 0.5 s before the limit, then an undo of 0.8 s
@@ -379,8 +379,8 @@ rows.txt after the run: ''
 | undo: rows back to 0
 | test_grace.py::test_undoes_late interrupted
 | 2 cases: 1 interrupted, 1 unreached
-| rerun: purba test_grace.py --random-seed 1353963251
-| --random-seed 1353963251 repeats any random values of this run
+| rerun: purba test_grace.py --random-seed 984786810
+| --random-seed 984786810 repeats any random values of this run
 rows.txt after the run: ''
 
 ## Ctrl-C as the undo runs in the grace
@@ -392,8 +392,8 @@ rows.txt after the run: ''
 |     expected  []
 |     reading   ['left by test_undoes_late']
 | 2 cases: 1 timed out, 1 unreached; 1 project error
-| rerun: purba test_grace.py --random-seed 1010148323
-| --random-seed 1010148323 repeats any random values of this run
+| rerun: purba test_grace.py --random-seed 2095179167
+| --random-seed 2095179167 repeats any random values of this run
 rows.txt after the run: 'left by test_undoes_late\n'
 
 ## Ctrl-C twice as the undo runs in the grace
@@ -405,8 +405,8 @@ rows.txt after the run: 'left by test_undoes_late\n'
 |     expected  []
 |     reading   ['left by test_undoes_late']
 | 2 cases: 1 timed out, 1 unreached; 1 project error
-| rerun: purba test_grace.py --random-seed 3343785099
-| --random-seed 3343785099 repeats any random values of this run
+| rerun: purba test_grace.py --random-seed 1615330086
+| --random-seed 1615330086 repeats any random values of this run
 rows.txt after the run: 'left by test_undoes_late\n'
 
 ## Ctrl-C in the grace of a test in C
@@ -415,8 +415,8 @@ rows.txt after the run: 'left by test_undoes_late\n'
 | test_leaves.py::test_changes_and_runs_c_code timed out: 1 s; it went on when asked to stop, so purba killed it
 |     in test_changes_and_runs_c_code() at test_leaves.py:13
 | 5 cases: 1 timed out, 4 unreached
-| rerun: purba test_leaves.py --random-seed 3626181913
-| --random-seed 3626181913 repeats any random values of this run
+| rerun: purba test_leaves.py --random-seed 1775502548
+| --random-seed 1775502548 repeats any random values of this run
 rows.txt after the run: 'left by the killed case\n'
 
 ## Ctrl-C before the limit of a test in C
@@ -424,8 +424,8 @@ rows.txt after the run: 'left by the killed case\n'
 | ^Cpurba: interrupt: SIGINT; a second interrupt exits at once
 | test_leaves.py::test_changes_and_runs_c_code interrupted
 | 5 cases: 1 interrupted, 4 unreached
-| rerun: purba test_leaves.py --random-seed 3097960690
-| --random-seed 3097960690 repeats any random values of this run
+| rerun: purba test_leaves.py --random-seed 2304739945
+| --random-seed 2304739945 repeats any random values of this run
 rows.txt after the run: 'left by the killed case\n'
 
 ## Ctrl-C twice in the grace of a test in C
@@ -433,7 +433,7 @@ rows.txt after the run: 'left by the killed case\n'
 | ^Cpurba: interrupt: SIGINT; a second interrupt exits at once
 | ^C
 left alive: python /tmp/claude-1960/venv-proto/bin/purba test_leaves.py
-left in the temporary folder: purba-8Zu7ou
+left in the temporary folder: purba-Zv1AiL
 rows.txt after the run: 'left by the killed case\n'
 
 ## two prompts past the limit
@@ -453,8 +453,8 @@ rows.txt after the run: 'left by the killed case\n'
 | test_prompts.py::test_sleeps timed out: 1 s
 |     in test_sleeps() at test_prompts.py:19
 | 3 cases: 2 passed, 1 timed out
-| rerun 1 timed out: purba @.purba/failed.q --random-seed 367486677
-| --random-seed 367486677 repeats any random values of this run
+| rerun 1 timed out: purba @.purba/failed.q --random-seed 3261197947
+| --random-seed 3261197947 repeats any random values of this run
 
 ## PYTHONBREAKPOINT=0
 [exit 4, 1.2 s]
@@ -463,11 +463,11 @@ rows.txt after the run: 'left by the killed case\n'
 | test_prompts.py::test_sleeps timed out: 1 s
 |     in test_sleeps() at test_prompts.py:19
 | 3 cases: 2 passed, 1 timed out
-| rerun 1 timed out: purba @.purba/failed.q --random-seed 3995896768
-| --random-seed 3995896768 repeats any random values of this run
+| rerun 1 timed out: purba @.purba/failed.q --random-seed 1733570140
+| --random-seed 1733570140 repeats any random values of this run
 
 ## pdb.set_trace and pdb.post_mortem
-[exit 4, 7.0 s]
+[exit 4, 6.8 s]
 | > test_debuggers.py(9)test_set_trace()
 | -> pdb.set_trace()
 | (Pdb) c
@@ -479,14 +479,27 @@ rows.txt after the run: 'left by the killed case\n'
 | test_debuggers.py::test_calls_none_and_hangs timed out: 1 s
 |     in test_calls_none_and_hangs() at test_debuggers.py:28
 | 3 cases: 2 passed, 1 timed out
-| rerun 1 timed out: purba @.purba/failed.q --random-seed 1388271213
-| --random-seed 1388271213 repeats any random values of this run
+| rerun 1 timed out: purba @.purba/failed.q --random-seed 3404778287
+| --random-seed 3404778287 repeats any random values of this run
 
 ## a load calls the debugger
-[exit 0, 3.8 s]
+[exit 0, 3.7 s]
 | > test_debugs_load.py(6)<module>()
 | -> breakpoint()
 | (Pdb) c
 | test_debugs_load.py::test_runs_past_the_limit passed
 | 1 case: 1 passed
+
+## a fork hook hangs
+[exit 4, 2.3 s]
+| test_hooks.py::test_never_starts timed out: 1 s
+|     in counts() at test_hooks.py:14
+| test_hooks.py::test_reads_two timed out: 1 s
+|     as purba read assert got == 1 alone
+|     in counts() at test_hooks.py:14
+|     in test_reads_two() at test_hooks.py:27
+| test_hooks.py::test_ends passed
+| 3 cases: 1 passed, 2 timed out
+| rerun 2 timed out: purba @.purba/failed.q --random-seed 4150306453
+| --random-seed 4150306453 repeats any random values of this run
 

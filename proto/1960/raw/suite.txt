@@ -1,4 +1,4 @@
-proto files: 49; ok 1059; not ok 6; 54 s; suite3-proto-FYjr
+proto files: 49; ok 1059; not ok 6; 55 s; suite3-proto-87Fj
 debugger.bats.log:proto not ok 13 a debugger sees nothing of purba after an interrupt, but the undo of the stock
 interrupt.bats.log:proto not ok 92 a child that a test forks has the signal handlers that Python has without purba
 seed.bats.log:proto not ok 10 a second --random-seed and a second query are invocation errors
