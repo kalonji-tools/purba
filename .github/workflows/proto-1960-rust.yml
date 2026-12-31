@@ -1,0 +1,35 @@
+# PROTOTYPE (#1960), throwaway: every Rust test on the ARM Mac, and then root.rs fifty times. It runs on this branch alone.
+name: proto-1960-rust
+on:
+  push:
+    branches: [proto/1960-time-limit]
+    paths: ['proto/1960/rust-run.txt']
+permissions:
+  contents: read
+jobs:
+  rust:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: f96dc3b1e888005a05ca039fd99217a668b65e22
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.9.14
+          cache_max_age_days: 0
+      - name: Every Rust test
+        run: |
+          git log --oneline -1
+          mise run test:rust
+      - name: The file that hung, fifty times
+        shell: bash
+        run: |
+          DYLD_FALLBACK_LIBRARY_PATH=$(mise exec -- python -c 'import sysconfig; print(sysconfig.get_config_var("LIBDIR"))')
+          export DYLD_FALLBACK_LIBRARY_PATH
+          cargo=$(mise which cargo)
+          for round in $(seq 50); do
+            echo "round $round"
+            "$cargo" test -p purba-command --test root 2>/dev/null | grep 'test result' || exit 1
+          done
