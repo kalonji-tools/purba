@@ -1,4 +1,4 @@
-# PROTOTYPE (#1960), throwaway: the tests of the time limit on macOS. It runs on this branch alone.
+# PROTOTYPE (#1960), throwaway: every test of feat/1960-time-limit on macOS. It runs on this branch alone.
 name: proto-1960
 on:
   push:
@@ -9,9 +9,11 @@ permissions:
 concurrency:
   group: proto-1960
   cancel-in-progress: true
+env:
+  REF: b1290fae8d189478f21dc7558cd2e162721f9ba7
 jobs:
-  macos:
-    name: ${{ matrix.os }}
+  rust:
+    name: rust ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
@@ -19,33 +21,65 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
-      # The head of the branch feat/1960-time-limit.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: f4385d68cd00e1bc4e2b2ca8d86d1bec518d39ae
+          ref: ${{ env.REF }}
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.9.14
+          cache_max_age_days: 0
+      - run: mise run test:rust
+  wheel:
+    name: wheel ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26-intel, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.REF }}
           persist-credentials: false
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           version: 2026.9.14
           cache_max_age_days: 0
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        id: python
         with:
           python-version: '3.13'
-      - name: Build
+      - name: Build both wheels
         id: build
+        shell: bash
+        env:
+          PYTHON: ${{ steps.python.outputs.python-path }}
         run: |
-          sw_vers
-          sysctl -n hw.ncpu
-          mise exec -- maturin build --quiet
-          python -m venv "$RUNNER_TEMP/v"
-          "$RUNNER_TEMP/v/bin/python" -m pip install -q --no-index --find-links target/wheels purba
-      - name: The time limit
-        run: PATH="$RUNNER_TEMP/v/bin:$PATH" mise exec -- bats --timing --print-output-on-failure tests/timeout.bats
-      - name: The time limit and an interrupt
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+          set -euo pipefail
+          mise run build --interpreter "${PYTHON}" --out target/wheels-first
+          mise run build --interpreter "${PYTHON}" --features extension-module,fault --out target/wheels-fault-first
+          "${PYTHON}" -m pip install --quiet --no-index --find-links target/wheels-first purba
+          "${PYTHON}" -m venv target/fault-venv
+          target/fault-venv/bin/python -m pip install --quiet --no-index --find-links target/wheels-fault-first purba
+          app="$("${PYTHON}" -c 'import sys; print(sys.base_prefix)')/Resources/Python.app/Contents"
+          exe=$(plutil -extract CFBundleExecutable raw "${app}/Info.plist")
+          held=("${app}"/MacOS/*)
+          [[ -e "${app}/MacOS/${exe}" ]] || sudo ln -s "$(basename "${held[0]}")" "${app}/MacOS/${exe}"
+      - name: The time limit, an interrupt and the guard
+        shell: bash
+        env:
+          PYTHON: ${{ steps.python.outputs.python-path }}
         run: |
-          PATH="$RUNNER_TEMP/v/bin:$PATH" mise exec -- \
-            bats --timing --print-output-on-failure -f 'time limit|has the signal handlers' tests/interrupt.bats
-      - name: The guard, and a debugger
+          PATH="$(dirname "${PYTHON}"):${PATH}" FAULT_PURBA="${GITHUB_WORKSPACE}/target/fault-venv/bin/purba" \
+            mise exec -- bats --timing --print-output-on-failure tests/timeout.bats tests/guard.bats tests/interrupt.bats
+      - name: Every other file
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: PATH="$RUNNER_TEMP/v/bin:$PATH" mise exec -- bats --timing --print-output-on-failure tests/guard.bats tests/debugger.bats
+        shell: bash
+        env:
+          PYTHON: ${{ steps.python.outputs.python-path }}
+        run: |
+          rm tests/timeout.bats tests/guard.bats tests/interrupt.bats
+          PATH="$(dirname "${PYTHON}"):${PATH}" FAULT_PURBA="${GITHUB_WORKSPACE}/target/fault-venv/bin/purba" \
+            mise exec -- bats --timing --print-output-on-failure tests
