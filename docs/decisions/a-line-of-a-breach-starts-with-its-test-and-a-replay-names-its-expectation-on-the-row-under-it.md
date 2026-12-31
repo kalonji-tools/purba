@@ -57,7 +57,7 @@ They also missed the checks that held, which `main` leaves out when a build stop
 - **The line names its kind after the test,** as `<test> project error: [process-left-alive] …`.
 - **The line of a case that a stock blocks names the case that left the stock, and no replay.**
 - **A build that stops in a replay gives the line of its case, which is blocked.** The row under it names the expectation too.
-- **A file that the walk after the last replay finds gives a line that names the case alone.**
+- **A file that the walk after the last replay finds gives a line that names the case alone.** When [each test loads its module](cases-run-one-at-a-time-if-each-test-loads-the-module.md#decision-outcome), purba walks after each replay, so the line names the expectation.
 
 ```text
 tests/test_blog.py::test_update passed

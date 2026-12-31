@@ -89,7 +89,7 @@ A case gets the line of the first of these that it meets. A case that `skip_if` 
 |---|---|---|
 | 0 | a panic, an error purba never expects, or a frame that holds no message, whichever purba read last | an internal error |
 | 1 | an interrupt that lands in the test's step or in its replays | `interrupted` |
-| 2 | a project error that the test's step or a replay gave, as for a module that did not load, a stock that changed in a reading, or a fingerprint that raised before or after one, other than what a replay leaves: a changed stock, a temporary directory, a process, or a raise in its undo or in a fingerprint after its `restore` | that project error |
+| 2 | a project error that the test's step or a replay gave, as for a module that did not load, a stock that changed in a reading, or a fingerprint that raised before or after one, other than what a replay leaves: a changed stock, a temporary directory, a changed file, a process, or a raise in its undo or in a fingerprint after its `restore` | that project error |
 | 3 | an assert, or a raises or a warns that a helper enters, before the first expectation or inside a reading, a hook or the filters replaced, a temporary directory that a reading changed and purba cannot put back, an `all()` of no item, an expectation that read an iterator or only inputs that no act can change, or a line of the act after a piece, whichever came first | a project error |
 | 4 | a raise that ends the call, other than the raise of a piece in the test's body that failed | `raised`, or `failed` when a `with`'s entry or cleanup raised it |
 | 5 | a line that did not run, a branch that went one way, a `with` that swallowed a raise, a warning that the test does not expect | a project error, each breach joined by `; ` |
@@ -103,7 +103,7 @@ Where the run is the cause, the case keeps the line of a later order, and the br
 
 A case that its time limit stopped before an interrupt reached it is `timed out`, in place of the line of order 1 to order 9.
 [At its time limit, purba asks a case to stop, and kills it 10 s later](at-its-time-limit-purba-asks-a-case-to-stop-and-kills-it-10-s-later.md#decision-outcome) holds that outcome.
-[A replay runs to the end of its test and undoes each stock, and what it leaves is a breach of its case](a-replay-runs-to-the-end-of-its-test-and-undoes-each-stock-and-what-it-leaves-is-a-breach-of-its-case.md#decision-outcome) holds the changed stock, the temporary directory and the process that a replay leaves, which order 2 leaves out.
+[A replay runs to the end of its test and undoes each stock, and what it leaves is a breach of its case](a-replay-runs-to-the-end-of-its-test-and-undoes-each-stock-and-what-it-leaves-is-a-breach-of-its-case.md#decision-outcome) holds the changed stock, the temporary directory, the changed file and the process that a replay leaves, which order 2 leaves out.
 [Fixtures undoes stocks in reverse order, and a stock's method that raises is a project error](fixtures-undoes-stocks-in-reverse-order-and-a-stocks-method-that-raises-is-a-project-error.md#decision-outcome) holds a raise in a replay's undo or in a fingerprint after its `restore`, which order 2 leaves out too.
 A [known failure](../../CONTEXT.md#known-failure) then turns the line of order 4 or order 8: `failed` gives `known failure`, and `passed` gives `failed`, as [a known failure is an outcome, and fails its case once each expectation holds](a-known-failure-is-an-outcome-and-fails-its-case-once-each-expectation-holds.md#decision-outcome) says.
 

@@ -38,7 +38,8 @@ The module that finds the fault gives the check, the words and the rows under th
 One kind of frame carries each such line.
 
 - **A line says whether it ends the replays.** The module that finds the fault knows whether purba can still trust a [replay](../../CONTEXT.md#replay) after it.
-- **The module `outcome` reads such a line only to apply a [suppression](../../CONTEXT.md#suppression), and to see whether it ends the replays.** So a new line changes the module that finds it, and the list of the checks that a suppression reaches.
+- **The module `outcome` reads such a line to apply a [suppression](../../CONTEXT.md#suppression), and to see whether it ends the replays.** So a new line changes the module that finds it, and the list of the checks that a suppression reaches.
+- **`outcome` also drops a replay's line of a kind that its case already has.** [A replay runs to the end of its test](a-replay-runs-to-the-end-of-its-test-and-undoes-each-stock-and-what-it-leaves-is-a-breach-of-its-case.md#decision-outcome) names each kind. `outcome` holds the list of their checks.
 - **The error of a thread and the error of an undo are such lines too.**
 - **serde derives the code that writes and reads a frame, and `postcard` writes its bytes.** `postcard` ignores the bytes left after a message, so `frame` refuses them.
 - **An error crosses as its parts, and `Error` derives no serde.** So code that asks serde for an `Error` does not compile.

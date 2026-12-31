@@ -174,7 +174,7 @@ classDiagram
 
   purba makes the directory in the first folder that takes one, of `TMPDIR`, `TEMP`, `TMP`, `/tmp` and `/var/tmp`. When none does, the case gets the project error `purba cannot make a temporary directory in <folder>: <why>`, which names the last one.
 - **When cases run one at a time, purba walks the tree of the folder where the run starts, before and after each case.** The walk records the path, the size and the `mtime` of each file. A file that the case made, changed or removed is a breach of the case. [Side by side, purba charges no case with a changed file](side-by-side-purba-charges-no-case-with-a-changed-file.md#decision-outcome) holds for cases side by side.
-- **The last walk after a case is also the walk before the next case, unless code of the tester ran between them.** Such code is the load of a module, the start or the stop of a `Shared` stock, or a second run of an earlier case. purba then walks once more, just before the next case. The `fingerprint` of a `Shared` stock does not count, because its purpose is to read. When a `fingerprint` writes a file, purba charges a case with that file.
+- **The last walk after a case is also the walk before the next case, unless code of the tester ran between them.** Such code is the load of a module, or the start or the stop of a `Shared` stock. purba then walks once more, just before the next case. The `fingerprint` of a `Shared` stock does not count, because its purpose is to read. When a `fingerprint` writes a file, purba charges a case with that file.
 - **What a load does charges no case, also where the process of the case loads the module.** That process waits for a walk after its load, before it goes on. purba then charges the case with no file that the load touched, because the end of the process can undo what the load did. When the load ends the process, purba charges no case.
 - **The walk passes by a virtual environment, each `__pycache__` folder and `.purba/`.** A virtual environment is a folder that holds `pyvenv.cfg`. The walk reads `.git/`. It also reads the folder where the run starts, when that folder is itself a virtual environment.
 - **The walk passes by the file that purba's own stdout or stderr goes to.** Otherwise `purba > out.txt` in the tree would charge the cases with purba's own lines.
@@ -248,7 +248,7 @@ sequenceDiagram
 - **A case with `n` expectations takes `4n - 2` more fingerprints of each stock,** when it has no replay, no raise and no fault. In the probe of the cost, the 18 more of a case with five expectations took 11.6 ms for 1,000 rows of SQLite, in [cost.txt L7](../evidence/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree/reading-cost/cost.txt#L7). For a hash of 1 MB they took 14.9 ms, in [cost.txt L5](../evidence/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree/reading-cost/cost.txt#L5).
 - **purba does not see a change to a server that no stock names, or a write outside the tree and outside the temporary directory.**
 - **A case that gives its temporary directory another name leaves it.** No line says so, unless the new name is in the tree and the directory holds a file.
-- **purba walks the tree after each case, once more after its last replay, and once more before a case that follows code of the tester.** Side by side, it walks only before the first case and after the last one. The walk is strict on purpose, as [purba is always strict](purba-is-always-strict.md#decision-outcome) allows. A later issue may relax the walk.
+- **purba walks the tree after each case, once more after its last replay, and once more before a case that follows code of the tester.** When [each test loads its module](cases-run-one-at-a-time-if-each-test-loads-the-module.md#decision-outcome), purba walks after the load of each replay, and after its end. Side by side, it walks only before the first case and after the last one. The walk is strict on purpose, as [purba is always strict](purba-is-always-strict.md#decision-outcome) allows. A later issue may relax the walk.
 - **Each walk takes longer in a larger tree.** The table gives the median time of 40 trivial tests, one case at a time, as [cost.txt L2-L7](../evidence/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree/walk-cost/cost.txt#L2-L7) holds each run. purba walks 41 times there.
 
   | files in the tree | with no walk | with 41 walks | about one walk |
@@ -312,7 +312,7 @@ It checks there that a test which only reads its stocks passes.
 It checks `stock-parameter-set`, and that a suppression of it lets the test pass.
 
 `mise run test:wheel` checks in `tests/file_changed_in_tree.bats` the line of a file that a case made, changed or removed, and what the walk passes by.
-It checks there that a load and a replay charge no case.
+It checks there that a load charges no case.
 It checks there that a stock in the tree charges its case, though its `restore` puts the text back.
 
 `tests/use_refused.bats` checks that a method that gives a coroutine refuses its case as the stock builds.
