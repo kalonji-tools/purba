@@ -10,6 +10,7 @@
 
 : "${BATS_TEST_DIRNAME:?set by bats}"
 bats_require_minimum_version 1.5.0
+load held_output.sh
 
 # A test that builds its module in its own folder runs it from that folder, the root.
 setup() {
@@ -196,6 +197,8 @@ LINES
   for pair in raise_and_hook hook_and_ids hook_and_warning ids_and_warning; do
     run -4 --separate-stderr purba "test_${pair}.py"
     [[ -z "${stderr}" ]] || false
+    # The line of the module, that of its test, and the three at the end.
+    [[ "${#lines[@]}" == 5 ]] || false
     printf '%s\n' "${lines[0]}" >>first.txt
   done
 
@@ -242,14 +245,17 @@ LINES
   run -4 --separate-stderr purba test_raised.py
 
   local after='holds after the expectations before it, and not when read alone'
-  diff -u - <(printf '%s\n' "${output}") <<LINES
+  screen_is <<LINES
 test_raised.py::test_one project error: [readings-differ] assert seen == [1] ${after}
 test_raised.py::test_one project error: thread T raised ValueError: boom
+    wrote:
+      Exception in thread T:
+      ValueError: boom
 1 case: 1 blocked; 2 project errors
 rerun 1 blocked, 1 project error: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  [[ "${stderr}" == *"Traceback"*"ValueError: boom"* ]]
+  [[ -z "${stderr}" ]]
 }
 
 @test "a file that two expectations read is read alone by a replay, which refuses the second" {

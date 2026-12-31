@@ -514,6 +514,10 @@ pub fn load<'py>(
         .collect();
     wrap(py).map_err(|err| crate::error(&err))?;
     let loaded = load()?;
+    // CPython ignores a `KeyboardInterrupt` that lands in a callback of `importlib`:
+    // https://github.com/python/cpython/blob/v3.14.4/Lib/importlib/_bootstrap.py#L81-L90
+    // So an import of purba's own in the call of a test can lose an interrupt.
+    enters(py).map_err(|err| crate::error(&err))?;
     if !arm(loaded.code()).map_err(|err| crate::error(&err))? {
         let took = match free.as_slice() {
             [id] => format!("the tool id {id}"),

@@ -6,6 +6,7 @@
 
 : "${BATS_TEST_DIRNAME:?set by bats}"
 bats_require_minimum_version 1.5.0
+load held_output.sh
 
 # A test that builds its module in its own folder runs it from that folder, the root.
 setup() {
@@ -177,13 +178,17 @@ LINES
 
   local one='and an expectation compares a reading by one operator, or reads not x,'
   one+=' isinstance(x, T), x.startswith(y) or x.endswith(y)'
+  local folder
+  folder=$(pwd -P)
   diff -u - <(printf '%s\n' "${output}") <<LINES
+${folder}/test_tup.py:5: SyntaxWarning: assertion is always true, perhaps remove parentheses?
+  assert (x, 1)
 test_tup.py::test_tuple passed
     ⚠ suppressed [not-one-comparison] line 5 is not one comparison, ${one}
       reason: the tuple is a known slip
 1 case: 1 passed; 1 suppressed
 LINES
-  [[ "${stderr}" == *'test_tup.py:5: SyntaxWarning: assertion is always true'* ]]
+  [[ -z "${stderr}" ]]
 }
 
 @test "a tuple assert in a helper keeps CPython's warning" {
@@ -194,11 +199,15 @@ LINES
 
   run -0 --separate-stderr purba test_tup.py
 
-  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+  local folder
+  folder=$(pwd -P)
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+${folder}/test_tup.py:2: SyntaxWarning: assertion is always true, perhaps remove parentheses?
+  assert (1 == 2, "msg")
 test_tup.py::test_one passed
 1 case: 1 passed
 LINES
-  [[ "${stderr}" == *'test_tup.py:2: SyntaxWarning: assertion is always true'* ]]
+  [[ -z "${stderr}" ]]
 }
 
 @test "a test that breaks a rule of its code prints each fault by its line, and is never called" {
@@ -421,14 +430,17 @@ LINES
 
   run -4 --separate-stderr purba test_thread.py
 
-  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+  screen_is <<'LINES'
 test_thread.py::test_thread passed
 test_thread.py::test_thread project error: thread T raised ZeroDivisionError: division by zero
+    wrote:
+      Exception in thread T:
+      ZeroDivisionError: division by zero
 1 case: 1 passed; 1 project error
 rerun 1 project error: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  [[ "${stderr}" == *"Traceback"*"ZeroDivisionError: division by zero"* ]] || false
+  [[ -z "${stderr}" ]]
 }
 
 @test "a thread that is not a daemon and raises after its test returns charges that test" {
@@ -442,9 +454,12 @@ LINES
 
   run -4 --separate-stderr purba test_late.py
 
-  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+  screen_is <<'LINES'
 test_late.py::test_a passed
 test_late.py::test_a project error: thread T raised ValueError: late
+    wrote:
+      Exception in thread T:
+      ValueError: late
 test_late.py::test_b passed
 2 cases: 2 passed; 1 project error
 rerun 1 project error: purba @.purba/failed.q --random-seed 81
@@ -463,9 +478,12 @@ LINES
 
   run -4 --separate-stderr purba test_late.py
 
-  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+  screen_is <<'LINES'
 test_late.py::test_a passed
 test_late.py::test_a project error: thread T raised ValueError: late
+    wrote:
+      Exception in thread T:
+      ValueError: late
 1 case: 1 passed; 1 project error
 rerun 1 project error: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
@@ -519,17 +537,18 @@ raw_thread() {
 
   run -4 --separate-stderr purba test_raw.py
 
-  local lines
-  lines=$(sed -E 's/thread [0-9]+ raised/thread <id> raised/' <<<"${output}")
-  diff -u - <(printf '%s\n' "${lines}") <<'LINES'
+  output=$(sed -E 's/thread [0-9]+ raised/thread <id> raised/' <<<"${output}")
+  screen_is <<'LINES'
 test_raw.py::test_one passed
 test_raw.py::test_one project error: thread <id> raised ValueError: from a raw thread
+    wrote:
+      Exception ignored …
+      ValueError: from a raw thread
 1 case: 1 passed; 1 project error
 rerun 1 project error: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  local ignored='Exception ignored in thread started by'
-  [[ "${stderr}" == *"${ignored}"*"ValueError: from a raw thread"* ]] || false
+  [[ -z "${stderr}" ]]
 }
 
 @test "a call to os._exit from a thread that _thread starts prints the test as raised alone" {
@@ -546,20 +565,26 @@ rerun 1 raised: purba @.purba/failed.q --random-seed 81
 LINES
 }
 
-@test "an exception that a __del__ raises in a test gives no error, and CPython prints it" {
+@test "an exception that a __del__ raises in a test refuses it, and CPython's text shows" {
   cd "${BATS_TEST_TMPDIR:?set by bats}"
   printf '%s\n' \
     'import gc' \
     'class Leaky:' '    def __del__(self):' '        raise ValueError("from __del__")' \
     'def test_one():' '    Leaky()' '    gc.collect()' '    assert 1 == 1' >test_del.py
 
-  run -0 --separate-stderr purba test_del.py
+  run -4 --separate-stderr purba test_del.py
 
-  diff -u - <(printf '%s\n' "${output}") <<'LINES'
-test_del.py::test_one passed
-1 case: 1 passed
+  local raised='Leaky.__del__ raised ValueError: from __del__ (test_del.py:4) at line 6 of the test'
+  screen_is <<LINES
+test_del.py::test_one project error: [ignored-exception] ${raised}, and Python ignored it
+    wrote:
+      Exception ignored …
+      ValueError: from __del__
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
-  [[ "${stderr}" == *"Exception ignored"*"ValueError: from __del__"* ]] || false
+  [[ -z "${stderr}" ]]
 }
 
 @test "a module that does not parse prints its error once, and no test of it" {

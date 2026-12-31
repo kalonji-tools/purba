@@ -7,6 +7,7 @@
 
 : "${BATS_TEST_DIRNAME:?set by bats}"
 bats_require_minimum_version 1.5.0
+load held_output.sh
 
 # A test that builds its module in its own folder runs it from that folder, the root.
 setup() {
@@ -119,13 +120,16 @@ LINES
     'def test_one():' '    assert 1 == 1' 'def test_two():' '    assert 2 == 2' >test_arm.py
 
   run -254 --separate-stderr refusing
-  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+  screen_is <<'LINES' || false
 test_arm.py project error: thread L raised ZeroDivisionError: division by zero
+    wrote:
+      Exception in thread L:
+      ZeroDivisionError: division by zero
 2 cases: 2 unreached; 1 project error
 rerun: purba test_arm.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
-  [[ "${stderr}" == *$'\npurba: interrupt: SIGINT; a second interrupt exits at once' ]]
+  [[ "${stderr}" == 'purba: interrupt: SIGINT; a second interrupt exits at once' ]]
 }
 
 @test "a refused fork of a test is a project error of its case" {

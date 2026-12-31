@@ -100,7 +100,8 @@ pub enum Called {
 /// and how many pieces held. It holds the words of each warning of the load
 /// that a suppression of the module let through, and the words of each
 /// distinct warning of the case in turn, each beside the line that it sorts
-/// at.
+/// at. It holds in the same way the words of what `CPython` ignored in the load,
+/// when a suppression of the module let it through, and then in the case.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Facts {
     pub form: Vec<(String, String)>,
@@ -117,6 +118,7 @@ pub struct Facts {
     pub pieces: usize,
     pub loaded: Vec<String>,
     pub warned: Vec<(usize, String)>,
+    pub ignored: Vec<(usize, String)>,
 }
 
 /// What a replay read of its expectation. A value that did not hold is the

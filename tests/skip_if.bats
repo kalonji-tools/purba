@@ -141,7 +141,9 @@ LINES
     run -4 --separate-stderr purba "${module}"
 
     [[ -z "${stderr}" ]] || false
-    [[ "${output}" == *"${module}::test_pipe blocked: ${module} did not load"* ]] || false
+    # The line of the module, that of its test, and the three at the end.
+    [[ "${#lines[@]}" == 5 ]] || false
+    [[ "${lines[1]}" == "${module}::test_pipe blocked: ${module} did not load" ]] || false
   done
   run -4 --separate-stderr purba test_reason_int.py
   [[ "${output}" == *'TypeError: the reason of skip_if is an int, not a str'* ]] || false

@@ -15,6 +15,7 @@
 
 : "${BATS_TEST_DIRNAME:?set by bats}"
 bats_require_minimum_version 1.5.0
+load held_output.sh
 
 # Unlocks what a test left, so that bats can remove it.
 teardown() {
@@ -505,6 +506,40 @@ LINES
 test_unexpected_warning_suppressed.py::test_suppressed passed
 ${twin}
       reason: this case shows the departure
+1 case: 1 passed; 1 suppressed
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "[ignored-exception] is refused, and a suppression with a reason lets the test pass" {
+  cd "${BATS_TEST_DIRNAME}/strictness"
+
+  run -4 --separate-stderr purba test_ignored_exception.py
+
+  local open='RuntimeError: the shelf is open'
+  local raised="[ignored-exception] Shelf.__del__ raised ${open}"
+  local ignored='of the test, and Python ignored it'
+  screen_is <<LINES || false
+test_ignored_exception.py::test_refused project error: ${raised} (test_ignored_exception.py:3) \
+at line 12 ${ignored}
+    wrote:
+      Exception ignored …
+      ${open}
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+  [[ -z "${stderr}" ]] || false
+
+  run -0 --separate-stderr purba test_ignored_exception_suppressed.py
+
+  screen_is <<LINES || false
+test_ignored_exception_suppressed.py::test_suppressed passed
+    ⚠ suppressed ${raised} (test_ignored_exception_suppressed.py:3) at line 13 ${ignored}
+      reason: this case shows the departure
+    wrote:
+      Exception ignored …
+      ${open}
 1 case: 1 passed; 1 suppressed
 LINES
   [[ -z "${stderr}" ]]

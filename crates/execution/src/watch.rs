@@ -4,6 +4,7 @@
 mod children;
 mod descriptors;
 mod filters;
+mod ignored;
 mod mappings;
 mod paths;
 mod thread;
@@ -20,7 +21,7 @@ use pyo3::{Bound, Py, PyAny, PyResult, Python};
 
 use crate::facts::{Facts, Line, Step};
 use crate::step::Met;
-use crate::{Error, error, interrupt, whence};
+use crate::{Error, LoadLets, error, interrupt, process, whence};
 
 #[cfg(target_os = "linux")]
 pub use children::adopted;
@@ -47,9 +48,9 @@ pub enum CaseStep<'a, 'py> {
 
 /// The watch of the one module that a process loads, and of its test. It
 /// decides no outcome. It keeps whether the load or the test left each thread
-/// alive, the words of each warning of the load that a suppression let
-/// through, and the file of the load beside the pid of each process that the
-/// load left alive.
+/// alive, the words of each warning and of what `CPython` ignored in the load, when
+/// a suppression let them through, and the file of the load beside the pid of each
+/// process that the load left alive.
 pub struct Watch<'py> {
     py: Python<'py>,
     hook: &'static Py<Hook>,
@@ -57,6 +58,7 @@ pub struct Watch<'py> {
     owners: RefCell<Vec<(Py<PyAny>, Step)>>,
     last: Cell<Option<Step>>,
     warned_as_it_loaded: RefCell<Vec<String>>,
+    ignored_as_it_loaded: RefCell<Option<String>>,
     left_by_load: RefCell<(String, Vec<libc::pid_t>)>,
 }
 
@@ -75,6 +77,7 @@ impl<'py> Watch<'py> {
             owners: RefCell::new(Vec::new()),
             last: Cell::new(None),
             warned_as_it_loaded: RefCell::new(Vec::new()),
+            ignored_as_it_loaded: RefCell::new(None),
             left_by_load: RefCell::new((String::new(), Vec::new())),
         }
     }
@@ -83,10 +86,10 @@ impl<'py> Watch<'py> {
     /// module that it loaded, or `None` when the first interrupt landed before
     /// it. Also gives what the load met. The load takes the note of a panic, so
     /// no later test takes it. Each thread that the load leaves alive gets the
-    /// load as its step. `lets_warnings` says whether the module suppresses the
-    /// check of a warning that no test expects. When it does, the watch keeps
-    /// the words of each warning of the load. The watch always keeps the pid of
-    /// each process that the load left alive.
+    /// load as its step. `lets` says which checks the module suppresses: that of a
+    /// warning that no test expects, and that of an exception that `CPython`
+    /// ignores. The watch keeps the words of what such a suppression let through.
+    /// It always keeps the pid of each process that the load left alive.
     ///
     /// # Errors
     ///
@@ -94,7 +97,8 @@ impl<'py> Watch<'py> {
     /// warning filters. A project error when `sys.monitoring` has no free id for the
     /// watch, before the load or after it. Also one when the module replaced a
     /// hook or the filters. Also one when the module, or the `__init__.py` of a
-    /// package around it, led to a warning that the module does not suppress.
+    /// package around it, led to a warning that the module does not suppress, and
+    /// when `CPython` ignored an exception that the module does not suppress.
     ///
     /// # Panics
     ///
@@ -102,7 +106,7 @@ impl<'py> Watch<'py> {
     pub fn load(
         &self,
         file: &Path,
-        lets_warnings: bool,
+        lets: LoadLets,
         act: impl FnOnce() -> Result<Loaded<'py>, Error>,
     ) -> (Result<Option<Loaded<'py>>, Error>, Met) {
         let py = self.py;
@@ -122,6 +126,7 @@ impl<'py> Watch<'py> {
         let (loaded, interrupted) = interrupt::starting(py, || {
             let loaded = paths::load(py, || {
                 let loaded = act()?;
+                recorder.collects(py).map_err(|err| error(&err))?;
                 if let Some(replaced) = thread::replaced(py) {
                     return Err(Error::project(format!(
                         "[hook-replaced] the module replaced {} as it loaded, and {}",
@@ -136,19 +141,32 @@ impl<'py> Watch<'py> {
                         filters::RULE
                     )));
                 }
+                // Else what the load left in a cycle goes away in each test, and charges it.
+                py.import("gc")
+                    .and_then(|gc| gc.call_method0("collect"))
+                    .map_err(|err| error(&err))?;
                 Ok(loaded)
             })?;
             let warned: Vec<String> = warning::said(self.folders, &recorder.take())
                 .into_iter()
                 .map(|(_, words)| words)
                 .collect();
-            if !warned.is_empty() && !lets_warnings {
-                return Err(Error::project(format!(
-                    "[unexpected-warning] {}",
-                    warned.join("; ")
-                )));
+            let ignored = ignored::take(py, self.folders, Some("as the file loaded"));
+            let mut faults = Vec::new();
+            if !warned.is_empty() && !lets.warnings {
+                faults.push(format!("[unexpected-warning] {}", warned.join("; ")));
+            }
+            if let Some((_, words)) = &ignored
+                && !lets.ignored_exceptions
+            {
+                faults.push(format!("[{}] {words}", ignored::CHECK));
+            }
+            if !faults.is_empty() {
+                return Err(Error::project(faults.join("; ")));
             }
             self.warned_as_it_loaded.replace(warned);
+            self.ignored_as_it_loaded
+                .replace(ignored.map(|(_, words)| words));
             Ok(loaded)
         });
         let met = self.close(&alive, Step::Load, interrupted);
@@ -183,6 +201,8 @@ impl<'py> Watch<'py> {
     pub fn case<T>(&self, act: impl FnOnce(&Case<'_, 'py>) -> (T, bool)) -> (T, Met) {
         let interrupt = interrupt::Window::open();
         let alive = self.alive();
+        // Such as an exception of a fork hook, as this process started.
+        drop(ignored::take(self.py, self.folders, None));
         let (gave, interrupted) = act(&Case {
             watch: self,
             interrupt,
@@ -198,8 +218,10 @@ impl<'py> Watch<'py> {
     /// note of a panic.
     fn close(&self, before: &[Py<PyAny>], step: Step, interrupted: bool) -> Met {
         // A load that stopped before the take of its warnings, and a case whose
-        // build stopped, leave a stage set, and can leave warnings kept.
+        // build stopped, leave a stage set, and can leave warnings and ignored
+        // exceptions kept.
         drop(warning::recorder(self.py).take());
+        ignored::forget(step);
         let alive = self.alive();
         let mut owners = self.owners.borrow_mut();
         for thread in alive {
@@ -249,6 +271,19 @@ impl<'py> Watch<'py> {
                 of_a_thread(raised.text, step)
             })
             .collect()
+    }
+
+    /// Gives the line of each exception that `CPython` ignored since the undo of the case. An
+    /// input that purba let go of gives one, and so does an `atexit` function that raised.
+    pub fn ignored(&self) -> Option<Line> {
+        let (_, words) = ignored::take(self.py, self.folders, Some("as its process ended"))?;
+        Some(Line {
+            check: Some(ignored::CHECK.to_owned()),
+            words,
+            rows: None,
+            charges: Step::Test,
+            ends_replays: false,
+        })
     }
 
     /// Joins each thread of the test in an interrupt window, as [`Hook::join`]
@@ -310,7 +345,10 @@ impl Case<'_, '_> {
             self.keeps(vec![("hook-replaced", words)]);
         }
         if matches!(step, CaseStep::Undo) {
-            self.saw.borrow_mut().warned = warning::said(self.watch.folders, &recorder.take());
+            let ignored = ignored::take(py, self.watch.folders, None);
+            let mut saw = self.saw.borrow_mut();
+            saw.warned = warning::said(self.watch.folders, &recorder.take());
+            saw.ignored = ignored.into_iter().collect();
         }
         gave
     }
@@ -330,13 +368,16 @@ impl Case<'_, '_> {
     }
 
     /// Takes each fact that the watch saw of the case: the faults of the form and of
-    /// the paths, the words of each warning of the case, and those of the load that
-    /// a suppression let through. Each other fact is empty.
+    /// the paths, the words of each warning and of what `CPython` ignored in the case,
+    /// and those of the load that a suppression let through. Each other fact is empty.
     pub fn saw(&self) -> Facts {
-        Facts {
-            loaded: self.watch.warned_as_it_loaded.borrow().clone(),
-            ..self.saw.take()
+        let mut saw = self.saw.take();
+        saw.loaded
+            .clone_from(&self.watch.warned_as_it_loaded.borrow());
+        if let Some(words) = &*self.watch.ignored_as_it_loaded.borrow() {
+            saw.ignored.insert(0, (0, words.clone()));
         }
+        saw
     }
 }
 
@@ -474,10 +515,14 @@ struct Held {
 }
 
 impl Held {
-    /// What this process holds now.
+    /// What this process holds now, but for the terminal of a debugger, which purba opened.
     fn now() -> Self {
+        let descriptors = descriptors::listed().map(|mut listed| {
+            listed.retain(|&(fd, ..)| !process::given(fd));
+            listed
+        });
         Self {
-            descriptors: descriptors::listed(),
+            descriptors,
             mappings: mappings::listed(),
         }
     }

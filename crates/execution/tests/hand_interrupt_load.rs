@@ -34,6 +34,9 @@ fn hand_hands_on_each_test_after_an_interrupt_in_a_load_as_unreached() {
     let mut seen = Vec::new();
     let flow: ControlFlow<()> = hand_common::hand(vec![first, second], |handed| {
         seen.push(match handed {
+            Handed::Wrote(_) | Handed::LoadWrote { .. } => {
+                return std::ops::ControlFlow::Continue(());
+            }
             Handed::Test(test, _, _) => Seen::Test(test.0),
             Handed::Stopped { .. } | Handed::Ended { .. } | Handed::Blocked(..) => Seen::Stopped,
             Handed::TestLine(..) | Handed::ModuleLine(..) => Seen::Thread,

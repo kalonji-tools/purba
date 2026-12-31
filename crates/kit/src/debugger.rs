@@ -183,16 +183,30 @@ pub fn no_debugger(py: Python<'_>) {
 /// Whether a debugger watches this process now.
 #[must_use]
 pub fn debugged(py: Python<'_>) -> bool {
-    let watches = || -> PyResult<bool> {
-        let functions = functions(py)?;
-        let now = functions.gettrace.call0(py)?;
-        let off = OFF.with_borrow(|off| off.tracer.as_ref().map(|tracer| tracer.clone_ref(py)));
-        let tool = functions.monitoring.bind(py);
-        Ok(!tool.call_method1("get_tool", (DEBUGGER,))?.is_none()
-            || is_debugger(py, &now).unwrap_or(false)
-            || off.is_some_and(|tracer| is_debugger(py, &tracer).unwrap_or(false)))
-    };
-    watches().unwrap_or(false)
+    watched(py, |tool| Ok(!tool.is_none())).unwrap_or(false)
+}
+
+/// Whether a debugger built on `bdb` watches this process now, as `pdb` is. Such a debugger
+/// reads its commands from the terminal or from stdin:
+/// <https://github.com/python/cpython/blob/v3.14.0/Lib/bdb.py#L42>
+#[must_use]
+pub fn prompts(py: Python<'_>) -> bool {
+    watched(py, |tool| tool.eq("bdbtracer")).unwrap_or(false)
+}
+
+/// Whether `is_one` holds for the name of the tool of a debugger, or `None`, or whether a
+/// debugger watches through `sys.settrace`.
+fn watched(
+    py: Python<'_>,
+    is_one: impl FnOnce(&Bound<'_, PyAny>) -> PyResult<bool>,
+) -> PyResult<bool> {
+    let functions = functions(py)?;
+    let now = functions.gettrace.call0(py)?;
+    let off = OFF.with_borrow(|off| off.tracer.as_ref().map(|tracer| tracer.clone_ref(py)));
+    let monitoring = functions.monitoring.bind(py);
+    Ok(is_one(&monitoring.call_method1("get_tool", (DEBUGGER,))?)?
+        || is_debugger(py, &now).unwrap_or(false)
+        || off.is_some_and(|tracer| is_debugger(py, &tracer).unwrap_or(false)))
 }
 
 /// Whether `tracer` is a method of a `bdb.Bdb`, as the one of `pdb` is.

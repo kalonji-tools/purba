@@ -99,7 +99,8 @@ static FUNCTIONS: PyOnceLock<Functions> = PyOnceLock::new();
 static MET: AtomicBool = AtomicBool::new(false);
 
 /// The settings of the terminal on stdin as purba started in its foreground.
-static TERMINAL: OnceLock<libc::termios> = OnceLock::new();
+/// Beside them, whether purba's stdout was a terminal.
+static TERMINAL: OnceLock<(libc::termios, bool)> = OnceLock::new();
 
 /// The interrupt signals.
 const SIGNALS: [libc::c_int; 3] = [libc::SIGINT, libc::SIGTERM, libc::SIGHUP];
@@ -351,10 +352,11 @@ extern "C" fn overdue(_: libc::c_int) {
     end_by(libc::SIGHUP);
 }
 
-/// Calls `end_children`, and then ends purba by the signal `signum`. It calls only
-/// functions that a signal handler may call.
+/// Calls `end_children`, shows what the case or the load that runs wrote, and then ends
+/// purba by the signal `signum`. It calls only functions that a signal handler may call.
 fn end_by(signum: libc::c_int) -> ! {
     end_children();
+    process::show_now();
     set_action(signum, libc::SIG_DFL);
     change_mask(libc::SIG_UNBLOCK, &[signum]);
     // SAFETY: `signum` is one of `SIGNALS`. `exit` may not run in a signal
@@ -380,24 +382,24 @@ fn in_foreground() -> bool {
 }
 
 /// Keeps the settings of the terminal for `put_back_terminal`, if purba is in the
-/// foreground and its stdout is a terminal too.
+/// foreground, and whether its stdout is a terminal too.
 fn keep_terminal() {
     // SAFETY: `tcgetattr` writes only to `settings`, which `zeroed` initialized.
     unsafe {
         let mut settings = std::mem::zeroed::<libc::termios>();
-        if in_foreground()
-            && libc::isatty(libc::STDOUT_FILENO) == 1
-            && libc::tcgetattr(libc::STDIN_FILENO, &raw mut settings) == 0
-        {
-            let _ = TERMINAL.set(settings);
+        if in_foreground() && libc::tcgetattr(libc::STDIN_FILENO, &raw mut settings) == 0 {
+            let _ = TERMINAL.set((settings, libc::isatty(libc::STDOUT_FILENO) == 1));
         }
     }
 }
 
-/// Gives the terminal back the settings that `keep_terminal` kept, if purba is in
-/// the foreground. It calls only functions that a signal handler may call.
+/// Gives the terminal back the settings that `keep_terminal` kept, if purba is in the
+/// foreground. Where its stdout is no terminal, another program such as `less` can own the
+/// settings, so purba does it only after a debugger got the terminal. It calls only functions
+/// that a signal handler may call.
 fn put_back_terminal() {
-    if let Some(settings) = TERMINAL.get()
+    if let Some((settings, to_terminal)) = TERMINAL.get()
+        && (*to_terminal || process::debugged())
         && in_foreground()
     {
         // SAFETY: `tcsetattr` only reads `settings`.
@@ -740,9 +742,10 @@ extern "C" fn die() {
     }
 }
 
-/// Ends purba by the signal `signum`.
+/// Shows what the case or the load that runs wrote, and ends purba by the signal `signum`.
 fn die_by(signum: i32) -> ! {
     end_children();
+    process::show_now();
     // SAFETY: `signal` takes a signal number that the kernel sent.
     unsafe { libc::signal(signum, libc::SIG_DFL) };
     // A mask can hold the signal: the parent's, which `put_back` gave back, or

@@ -1,13 +1,15 @@
-//! The crate of the configuration concern: walks to the project's file,
-//! resolves each dial from its levels, keeps the level of each value, and
-//! names each key that no dial owns and each variable whose name is near a
-//! dial's. It also holds the type of a path from the root.
+//! The crate of the configuration concern: walks to the project's file, reads
+//! the user's file and the system's, resolves each dial from its levels, keeps
+//! the level of each value, and names each key that no dial owns and each
+//! variable whose name is near a dial's. It also holds the type of a path from
+//! the root.
 //!
 //! [`Gather`] gives command each value without its level.
 
 use std::collections::BTreeMap;
 use std::ffi::{OsStr, OsString};
 use std::fs;
+use std::io::ErrorKind::{NotADirectory, NotFound};
 use std::path::{Path, PathBuf};
 
 mod seconds;
@@ -123,6 +125,10 @@ pub enum Level {
     Environment,
     /// The project's file, under `[tool.purba]`.
     Project,
+    /// The user's file.
+    User,
+    /// The system's file.
+    System,
 }
 
 /// The level of the environment: each variable whose name starts with
@@ -195,10 +201,15 @@ pub struct CommandLine {
 
 impl CommandLine {
     /// Reads each flag of `names` in `arguments`, with its value from after a
-    /// `=` or from the next argument. Gives the level, and each other argument
-    /// in turn.
+    /// `=` or from the next argument, and each flag of `switches`, which takes no
+    /// value from the next argument. Gives the level, and each other argument in
+    /// turn.
     #[must_use]
-    pub fn new(arguments: &[String], names: &[&'static str]) -> (Self, Vec<String>) {
+    pub fn new(
+        arguments: &[String],
+        names: &[&'static str],
+        switches: &[&'static str],
+    ) -> (Self, Vec<String>) {
         let (mut flags, mut rest) = (Vec::new(), Vec::new());
         let mut arguments = arguments.iter();
         while let Some(argument) = arguments.next() {
@@ -206,6 +217,10 @@ impl CommandLine {
                 Some((typed, value)) => (typed, Some(value.to_owned())),
                 None => (argument.as_str(), None),
             };
+            if let Some(name) = switches.iter().find(|&&name| name == typed) {
+                flags.push((*name, value));
+                continue;
+            }
             match names.iter().find(|&&name| name == typed) {
                 Some(name) => flags.push((*name, value.or_else(|| arguments.next().cloned()))),
                 None => rest.push(argument.clone()),
@@ -493,7 +508,11 @@ fn shown(up: &Path) -> PathBuf {
 
 /// The table that the TOML file at `file` holds, or the words of its error.
 fn read(file: &Path) -> Result<toml::Table, String> {
-    let text = fs::read_to_string(file).map_err(|error| error.to_string())?;
+    parsed(&fs::read_to_string(file).map_err(|error| error.to_string())?)
+}
+
+/// The table that the TOML of `text` holds, or the words of its error.
+fn parsed(text: &str) -> Result<toml::Table, String> {
     text.parse::<toml::Table>().map_err(|error| {
         let at = error.span().map_or(0, |span| span.start);
         let before = text.get(..at).unwrap_or_default();
@@ -551,5 +570,87 @@ impl FromRoot {
     #[must_use]
     pub fn display(&self) -> std::path::Display<'_> {
         self.0.display()
+    }
+}
+
+/// The path and the level of the user's file, where `variables` name a folder for it, and
+/// then of the system's file. An earlier one overwrites a later one.
+#[must_use]
+pub fn machine_files(variables: &[(OsString, OsString)]) -> Vec<(PathBuf, Level)> {
+    let users = users_file(variables).map(|path| (path, Level::User));
+    let systems = (PathBuf::from("/etc/purba/purba.toml"), Level::System);
+    users.into_iter().chain([systems]).collect()
+}
+
+/// The path of the user's file, from `XDG_CONFIG_HOME` or else from `HOME` in `variables`:
+/// <https://specifications.freedesktop.org/basedir/0.8/#variables>
+fn users_file(variables: &[(OsString, OsString)]) -> Option<PathBuf> {
+    let folder = |wanted: &str| {
+        let (_, value) = variables.iter().find(|(name, _)| name == wanted)?;
+        Some(PathBuf::from(value)).filter(|path| path.is_absolute())
+    };
+    let config = folder("XDG_CONFIG_HOME").or_else(|| Some(folder("HOME")?.join(".config")))?;
+    Some(config.join("purba/purba.toml"))
+}
+
+/// The user's file or the system's file. Its dials stand at the top of the file.
+#[derive(Debug, Clone)]
+pub struct MachineFile {
+    level: Level,
+    table: toml::Table,
+}
+
+impl MachineFile {
+    /// The file at `path`, or `None` when no file is there.
+    ///
+    /// # Errors
+    ///
+    /// The words of the error of a file that cannot be read, or that is not TOML.
+    pub fn read(path: &Path, level: Level) -> Result<Option<Self>, String> {
+        match fs::read_to_string(path) {
+            Ok(text) => Ok(Some(Self {
+                level,
+                table: parsed(&text)?,
+            })),
+            // A folder on the path can be a file.
+            Err(error) if matches!(error.kind(), NotFound | NotADirectory) => Ok(None),
+            Err(error) => Err(error.to_string()),
+        }
+    }
+
+    /// The value that the file sets for `dial`, with its level, if it sets one.
+    ///
+    /// # Errors
+    ///
+    /// The words of each error of the value.
+    pub fn resolve<T>(&self, dial: &Dial<T>) -> Result<Option<Resolved<T>>, Vec<String>> {
+        let value = self.table.get(dial.key).map(dial.read).transpose()?;
+        Ok(value.map(|value| Resolved {
+            value,
+            level: self.level,
+        }))
+    }
+
+    /// The words of each key that the file may not set, sorted by key. `own` holds the keys
+    /// that it may set. `others` holds each other key of purba, which can change an outcome,
+    /// beside what to do in place of it.
+    #[must_use]
+    pub fn refused(&self, own: &[&str], others: &[(&str, &str)]) -> Vec<String> {
+        self.table
+            .keys()
+            .filter(|key| !own.contains(&key.as_str()))
+            .map(|key| {
+                if let Some((_, advice)) = others.iter().find(|(other, _)| other == key) {
+                    return format!(
+                        "{key} can change an outcome, so this file may not set it: {advice}"
+                    );
+                }
+                let line = format!("{key} is no setting of purba");
+                match purba_errors::either(&purba_errors::near(key, own)) {
+                    Some(near) => format!("{line}; the nearest is {near}"),
+                    None => line,
+                }
+            })
+            .collect()
     }
 }

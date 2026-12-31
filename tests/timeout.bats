@@ -10,6 +10,8 @@
 
 : "${BATS_TEST_DIRNAME:?set by bats}"
 bats_require_minimum_version 1.5.0
+load held_output.sh
+load terminal.sh
 
 # What the line adds when purba killed the process.
 setup() {
@@ -42,13 +44,15 @@ runs() {
   cd "${folder}/run" || return
   # `pdb` runs each line of a `.pdbrc` in the home folder.
   export TMPDIR="${folder}/tmp" HOME="${folder}/home"
-  { answers "$1" || true; } | {
-    local code=0
-    SECONDS=0
+  local code=0
+  SECONDS=0
+  if [[ "$1" == test_debugger* ]]; then
+    PAUSE=3 typing 'c c c' purba "$2" >../out 2>../err || code=$?
+  else
     bounded "$2" >../out 2>../err || code=$?
-    echo "${code}" >../code
-    echo "${SECONDS}" >../took
-  }
+  fi
+  echo "${code}" >../code
+  echo "${SECONDS}" >../took
 }
 
 # Runs purba, which gets a SIGALRM after a minute. The guard then ends the rest of the run.
@@ -60,16 +64,6 @@ bounded() {
 signal.signal(signal.SIGALRM, signal.SIG_DFL)
 signal.alarm(60)
 os.execv(sys.argv[1], sys.argv[1:])' "${purba}" "$@"
-}
-
-# Answers three prompts of a debugger, each after 3 seconds.
-answers() {
-  local _
-  [[ "$1" == test_debugger* ]] || return 0
-  for _ in 1 2 3; do
-    sleep 3
-    echo c
-  done
 }
 
 # Checks that the run <name> exited with <code>, that it printed the lines of stdin above
@@ -251,6 +245,48 @@ test_load.py::test_never_runs blocked: test_load.py did not load
 LINES
 }
 
+@test "a case, a load and an end past the time limit show what each wrote, also after the ask" {
+  steady <"${BATS_FILE_TMPDIR}/test_writes/out" >"${BATS_FILE_TMPDIR}/test_writes/steady"
+  mv "${BATS_FILE_TMPDIR}/test_writes/steady" "${BATS_FILE_TMPDIR}/test_writes/out"
+  printed test_writes 4 <<LINES || false
+test_writes.py::test_waits timed out: 2 s
+    in test_waits() at test_writes.py:11
+    wrote:
+      before the ask
+test_writes.py::test_waits_in_a_del timed out: 2 s
+    in __del__() at test_writes.py:6
+    in test_waits_in_a_del() at test_writes.py:19
+    wrote:
+      before the ask
+      Exception ignored …
+      KeyboardInterrupt: purba stopped this at its time limit
+      after the ask
+test_writes.py::test_goes_on timed out: 2 s${KILLED}
+    in test_goes_on() at test_writes.py:30
+    wrote:
+      before the ask
+      after the ask: purba stopped this at its time limit
+test_writes.py::test_passes passed
+4 cases: 1 passed, 3 timed out
+LINES
+  printed test_writes_in_the_load 4 <<'LINES' || false
+test_writes_in_the_load.py project error: its load ran past 2 s
+    in <module>() at test_writes_in_the_load.py:4
+    wrote:
+      of the load
+test_writes_in_the_load.py::test_passes blocked: test_writes_in_the_load.py did not load
+1 case: 1 blocked; 1 project error
+LINES
+  printed test_writes_at_the_end 4 <<'LINES'
+test_writes_at_the_end.py::test_passes passed
+test_writes_at_the_end.py project error: Python's exit ran past 2 s
+    in ends() at test_writes_at_the_end.py:8
+    wrote:
+      of the end
+1 case: 1 passed; 1 project error
+LINES
+}
+
 @test "a load in C code past the time limit is killed" {
   printed test_load_c 4 <<LINES
 test_load_c.py project error: its load ran past 2 s${KILLED}
@@ -306,7 +342,9 @@ LINES
 @test "a test whose own process loads the module past the time limit is timed out" {
   printed test_load_again 4 <<'LINES'
 test_load_again.py::test_never_runs timed out: 2 s
-    in <module>() at test_load_again.py:10
+    in <module>() at test_load_again.py:11
+    wrote:
+      the second load waits
 1 case: 1 timed out
 LINES
 }
@@ -486,6 +524,13 @@ PDB
   [[ "${output}" == *'1 case: 1 passed' ]]
 }
 
+@test "a debugger of the tester's own has no time limit, also where purba has no terminal" {
+  printed test_own_debugger 0 <<'LINES'
+test_own_debugger.py::test_waits_longer_than_the_limit passed
+1 case: 1 passed
+LINES
+}
+
 @test "a breakpoint() that PYTHONBREAKPOINT=0 switches off keeps the time limit" {
   printed test_no_debugger 4 <<'LINES'
 test_no_debugger.py::test_breakpoint_that_does_nothing timed out: 2 s
@@ -581,8 +626,8 @@ PY
   refuses "${error} --timeout ${must}: pass --timeout 60s" purba --timeout
   refuses "${error} PURBA_TIMEOUTS is no variable of purba; the nearest is PURBA_TIMEOUT" \
     env PURBA_TIMEOUTS=60s purba
-  refuses "${error} usage: purba [--random-seed <number>] [--timeout <number>s] [<query>]" \
-    purba --timeout 1s --timeout 1s
+  local usage='usage: purba [--random-seed <number>] [--timeout <number>s] [--passed-output]'
+  refuses "${error} ${usage} [<query>]" purba --timeout 1s --timeout 1s
 }
 
 @test "a wrong time limit in the project's file is a project error, and no test runs" {

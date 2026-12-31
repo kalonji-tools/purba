@@ -35,6 +35,9 @@ fn a_signal_in_a_load_interrupts_it_and_a_modules_signal_handler_lives_only_for_
     let mut steps: Vec<Step> = Vec::new();
     let flow: ControlFlow<()> = hand_common::hand(modules, |handed| {
         let gave = match handed {
+            Handed::Wrote(_) | Handed::LoadWrote { .. } => {
+                return std::ops::ControlFlow::Continue(());
+            }
             Handed::Test(_, result, _) => Some(
                 result
                     .map(|outcome| outcome.kind().clone())

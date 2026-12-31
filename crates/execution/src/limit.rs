@@ -9,7 +9,7 @@ use std::sync::{Mutex, PoisonError};
 use purba_config::Seconds;
 use pyo3::exceptions::PyKeyboardInterrupt;
 use pyo3::sync::PyOnceLock;
-use pyo3::types::{PyAnyMethods, PyCFunction, PyDict, PyDictMethods, PyModule, PyStringMethods};
+use pyo3::types::{PyAnyMethods, PyDict, PyDictMethods, PyModule};
 use pyo3::{Bound, Py, PyAny, PyErr, PyResult, Python, pyclass, pymethods};
 use serde::{Deserialize, Serialize};
 
@@ -286,7 +286,7 @@ impl Ask {
 ///
 /// # Errors
 ///
-/// Python refused the handler or the hook.
+/// Python refused the handler.
 pub fn arm(py: Python<'_>) -> PyResult<()> {
     let signal = py.import("_signal")?;
     let set = signal.getattr("signal")?;
@@ -314,7 +314,7 @@ pub fn arm(py: Python<'_>) -> PyResult<()> {
             .call((ASK,), Some(&kwargs))?;
     }
     drop(HANDLER.set(py, ask));
-    lifts(py)
+    Ok(())
 }
 
 /// Gives [`ASK`] back its handler in a process that the tester's code forks.
@@ -330,28 +330,8 @@ pub fn give_back(py: Python<'_>) -> PyResult<()> {
     }
 }
 
-/// Takes the limit away once the tester's code calls a debugger. `breakpoint()` and each
-/// `pdb.Pdb` tell an audit hook:
-/// <https://docs.python.org/3.14/library/audit_events.html>
-fn lifts(py: Python<'_>) -> PyResult<()> {
-    let hook = PyCFunction::new_closure(py, None, None, |args, _kwargs| -> PyResult<()> {
-        let event = args.get_item(0)?;
-        let event = event.cast::<pyo3::types::PyString>()?.to_cow()?;
-        let calls = match &*event {
-            "builtins.breakpoint" => {
-                std::env::var_os("PYTHONBREAKPOINT").is_none_or(|named| named != "0")
-            }
-            "pdb.Pdb" => true,
-            _ => false,
-        };
-        if calls {
-            LIFTED.store(true, SeqCst);
-            end();
-        }
-        Ok(())
-    })?;
-    py.import("sys")?
-        .getattr("addaudithook")?
-        .call1((hook,))
-        .map(drop)
+/// Takes the limit away, since the tester's code called a debugger.
+pub fn lift() {
+    LIFTED.store(true, SeqCst);
+    end();
 }

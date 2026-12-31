@@ -324,11 +324,24 @@ unknown_far() {
   printed '0 cases; 1 project error'
 }
 
-@test "test-files in the user's file or in the environment changes nothing" {
+@test "test-files in the user's file is a project error, which names pyproject.toml" {
   project
   two_files
   mkdir -p "${XDG_CONFIG_HOME}/purba"
   printf '%s\n' 'test-files = ["*_test.py"]' >"${XDG_CONFIG_HOME}/purba/purba.toml"
+  cd "${root}"
+
+  run -4 --separate-stderr purba
+
+  local line='.config/purba/purba.toml project error: test-files can change an outcome, so this'
+  line+=' file may not set it: move it to [tool.purba] of pyproject.toml'
+  # shellcheck disable=SC2088 # the line shows the tilde
+  printed "~/${line}" '0 cases; 1 project error'
+}
+
+@test "test-files in the environment changes nothing" {
+  project
+  two_files
   cd "${root}"
 
   PURBA_TEST_FILES='*_test.py' run -0 --separate-stderr purba

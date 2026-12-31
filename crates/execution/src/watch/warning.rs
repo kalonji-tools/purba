@@ -8,6 +8,7 @@ use pyo3::sync::PyOnceLock;
 use pyo3::types::{PyAnyMethods, PyType, PyTypeMethods};
 use pyo3::{Bound, Py, PyAny, PyErr, PyResult, Python, pyclass, pymethods};
 
+use crate::process::cpython_writes;
 use crate::whence;
 
 /// Where a process stands, for each warning that `CPython` shows.
@@ -18,6 +19,10 @@ pub enum Stage {
     /// package around it, by one of these texts. A warning counts when a frame of
     /// such a file runs, so a warning as the module compiles does not.
     Load(Vec<String>),
+    /// The code of the module ended, and purba collects what it left in a cycle. So each
+    /// warning is the load's. It holds the line that runs meanwhile, which is none of the
+    /// tester's.
+    Collect(Option<Place>),
     /// The inputs of the test build.
     Build,
     /// The test runs, with the code of its function when it has one.
@@ -25,6 +30,9 @@ pub enum Stage {
     /// The stocks of the test undo.
     Undo,
 }
+
+/// A file and a line of it.
+type Place = (String, usize);
 
 /// What led to a warning that counts.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -48,13 +56,27 @@ pub enum At {
     Undo,
 }
 
+impl At {
+    /// The line that it sorts at: the load and the build first, the call with no line of the
+    /// test after each line, and the undo last.
+    pub const fn sorts_at(&self) -> usize {
+        match self {
+            Self::Load | Self::Build | Self::Fixture { undo: false, .. } => 0,
+            Self::Line(line) => *line,
+            Self::Call => usize::MAX - 1,
+            Self::Undo | Self::Fixture { undo: true, .. } => usize::MAX,
+        }
+    }
+}
+
 /// A warning that counts: what led to it, and what `CPython` would show of it.
 pub struct Warned {
     pub at: At,
     pub category: String,
     pub message: String,
-    pub file: String,
-    pub line: usize,
+    /// The line that warned. `CPython` names the line that runs as it closes a file, so there is
+    /// none where only purba runs.
+    pub place: Option<Place>,
 }
 
 /// The words of each distinct warning of `warned` in turn, beside the line it
@@ -64,27 +86,25 @@ pub struct Warned {
 pub fn said(folders: &whence::Folders, warned: &[Warned]) -> Vec<(usize, String)> {
     let mut said: Vec<(usize, String)> = Vec::new();
     for warning in warned {
-        let (line, led) = match &warning.at {
-            At::Load => (0, "importing the file gave".to_owned()),
-            At::Build => (0, "the build of its inputs gave".to_owned()),
-            At::Fixture { name, line, undo } => (
-                if *undo { usize::MAX } else { 0 },
-                line.map_or_else(
-                    || format!("{name} gave"),
-                    |line| format!("line {line} of {name} gave"),
-                ),
+        let line = warning.at.sorts_at();
+        let led = match &warning.at {
+            At::Load => "importing the file gave".to_owned(),
+            At::Build => "the build of its inputs gave".to_owned(),
+            At::Fixture { name, line, .. } => line.map_or_else(
+                || format!("{name} gave"),
+                |line| format!("line {line} of {name} gave"),
             ),
-            At::Line(line) => (*line, format!("line {line} gave")),
-            At::Call => (usize::MAX - 1, "the call of the test gave".to_owned()),
-            At::Undo => (usize::MAX, "the undo of its stocks gave".to_owned()),
+            At::Line(line) => format!("line {line} gave"),
+            At::Call => "the call of the test gave".to_owned(),
+            At::Undo => "the undo of its stocks gave".to_owned(),
         };
-        let words = format!(
-            "{led} {}: {} ({}:{})",
-            warning.category,
-            warning.message,
-            whence::from_root(folders, &warning.file),
-            warning.line
-        );
+        let place = warning
+            .place
+            .as_ref()
+            .map_or_else(String::new, |(file, line)| {
+                format!(" ({}:{line})", whence::from_root(folders, file))
+            });
+        let words = format!("{led} {}: {}{place}", warning.category, warning.message);
         if !said.iter().any(|(_, held)| *held == words) {
             said.push((line, words));
         }
@@ -140,15 +160,22 @@ impl Recorder {
             self.at(py)?
         };
         let Some(at) = at else {
+            if !recorded {
+                cpython_writes();
+            }
             return self.shown.call1(py, (warning,)).map(drop);
         };
         let text = |of: &Bound<'_, PyAny>| of.str().map(|text| plain(&text));
+        let place = (
+            text(&warning.getattr("filename")?)?,
+            warning.getattr("lineno")?.extract()?,
+        );
+        let place = Some(place).filter(|place| !self.collects_at(place));
         let kept = Warned {
             at,
             category: text(&warning.getattr("category")?.getattr("__name__")?)?,
             message: text(&warning.getattr("message")?)?,
-            file: text(&warning.getattr("filename")?)?,
-            line: warning.getattr("lineno")?.extract()?,
+            place,
         };
         self.kept
             .lock()
@@ -159,11 +186,17 @@ impl Recorder {
 }
 
 impl Recorder {
-    /// What led to a warning now, or `None` when it does not count.
-    fn at(&self, py: Python<'_>) -> PyResult<Option<At>> {
+    fn collects_at(&self, place: &Place) -> bool {
+        let stage = self.stage.lock().unwrap_or_else(PoisonError::into_inner);
+        matches!(&*stage, Stage::Collect(Some(line)) if line == place)
+    }
+
+    /// What led to a warning or an ignored exception now, or `None` when it does not count.
+    pub fn at(&self, py: Python<'_>) -> PyResult<Option<At>> {
         let calling = self.calling(py)?;
         let (files, code) = match &*self.stage.lock().unwrap_or_else(PoisonError::into_inner) {
             Stage::Off => return Ok(None),
+            Stage::Collect(_) => return Ok(Some(At::Load)),
             Stage::Build => return self.fixture(py, false).map(Some),
             Stage::Undo => return self.fixture(py, true).map(Some),
             Stage::Load(files) => (Some(files.clone()), None),
@@ -174,7 +207,7 @@ impl Recorder {
         // packages led to it. In the call, a warning that no line of the test led
         // to belongs to the call.
         let unled = files.is_none().then_some(At::Call);
-        let Ok(mut frame) = py.import("sys")?.call_method1("_getframe", (0,)) else {
+        let Some(mut frame) = whence::running(py) else {
             return Ok(unled);
         };
         while !frame.is_none() {
@@ -213,7 +246,7 @@ impl Recorder {
             return Ok(if undo { At::Undo } else { At::Build });
         };
         let mut line = None;
-        let mut frame = py.import("sys")?.call_method1("_getframe", (0,)).ok();
+        let mut frame = whence::running(py);
         while let Some(held) = frame.filter(|frame| !frame.is_none()) {
             if let Some(code) = &code
                 && held.getattr("f_code")?.is(code)
@@ -254,6 +287,20 @@ impl Recorder {
     pub fn set(&self, stage: Stage) {
         self.returned();
         *self.stage.lock().unwrap_or_else(PoisonError::into_inner) = stage;
+    }
+
+    /// Sets the stage in which purba collects what the load left in a cycle.
+    ///
+    /// # Errors
+    ///
+    /// Python could not name the line that runs.
+    pub fn collects(&self, py: Python<'_>) -> PyResult<()> {
+        let line = whence::running(py).map(|frame| -> PyResult<_> {
+            let file = frame.getattr("f_code")?.getattr("co_filename")?;
+            Ok((plain(&file.str()?), frame.getattr("f_lineno")?.extract()?))
+        });
+        self.set(Stage::Collect(line.transpose()?));
+        Ok(())
     }
 
     /// Each warning kept since the last take, in the order they came. Each

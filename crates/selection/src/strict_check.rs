@@ -61,7 +61,8 @@ pub const TOLERANCE_BY_HAND: Check = check("tolerance-by-hand", Tier::Practice, 
 pub const NOT_REPEATABLE: Check = check("not-repeatable", Tier::Practice, Seen::Run);
 
 /// Each strict check, once.
-const CHECKS: [Check; 43] = [
+const CHECKS: [Check; 44] = [
+    check("ignored-exception", Tier::Practice, Seen::Run),
     FOREIGN_DECORATOR,
     FOREIGN_FRAMEWORK,
     NAME_BOUND_AGAIN,
