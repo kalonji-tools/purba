@@ -1,0 +1,183 @@
+## the project says 1 s
+[exit 4]
+| test_it.py::test_waits timed out: 1 s
+|     in test_waits() at test_it.py:5
+| 1 case: 1 timed out
+| rerun 1 timed out: purba @.purba/failed.q
+
+## the variable says 60s over the project's 1 s
+[exit 0]
+| test_it.py::test_waits passed
+| 1 case: 1 passed
+
+## the variable says 1s over the project's 60 s
+[exit 4]
+| test_it.py::test_waits timed out: 1 s
+|     in test_waits() at test_it.py:5
+| 1 case: 1 timed out
+| rerun 1 timed out: purba @.purba/failed.q
+
+## the flag says 1s over the variable's 60s
+[exit 4]
+| test_it.py::test_waits timed out: 1 s
+|     in test_waits() at test_it.py:5
+| 1 case: 1 timed out
+| rerun 1 timed out: purba @.purba/failed.q
+
+## the flag as one word
+[exit 4]
+| test_it.py::test_waits timed out: 1 s
+|     in test_waits() at test_it.py:5
+| 1 case: 1 timed out
+| rerun 1 timed out: purba @.purba/failed.q
+
+## the comment says 60 s over the flag's 1s
+[exit 0]
+| test_it.py::test_waits passed
+| 1 case: 1 passed
+
+## the comment says 1 s over the flag's 60s
+[exit 4]
+| test_it.py::test_waits timed out: 1 s
+|     in test_waits() at test_it.py:6
+| 1 case: 1 timed out
+| rerun 1 timed out: purba @.purba/failed.q
+
+## --timeout 60
+[exit 3]
+| purba: invocation error: --timeout must be a whole number of seconds, 1 or more, with its unit, not 60: pass --timeout 60s
+
+## --timeout 0
+[exit 3]
+| purba: invocation error: --timeout must be a whole number of seconds, 1 or more, with its unit, not 0: pass --timeout 60s
+
+## --timeout 0s
+[exit 3]
+| purba: invocation error: --timeout must be a whole number of seconds, 1 or more, with its unit, not 0s: pass --timeout 60s
+
+## --timeout 1.5s
+[exit 3]
+| purba: invocation error: --timeout must be a whole number of seconds, 1 or more, with its unit, not 1.5s: pass --timeout 60s
+
+## --timeout 1m
+[exit 3]
+| purba: invocation error: --timeout must be a whole number of seconds, 1 or more, with its unit, not 1m: pass --timeout 60s
+
+## --timeout -1s
+[exit 3]
+| purba: invocation error: --timeout must be a whole number of seconds, 1 or more, with its unit, not -1s: pass --timeout 60s
+
+## --timeout abc
+[exit 3]
+| purba: invocation error: --timeout must be a whole number of seconds, 1 or more, with its unit, not abc: pass --timeout 60s
+
+## --timeout with no value
+[exit 3]
+| purba: invocation error: --timeout must be a whole number of seconds, 1 or more, with its unit: pass --timeout 60s
+
+## --timeout twice
+[exit 3]
+| purba: invocation error: usage: purba [--random-seed <number>] [--timeout <number>s] [<query>]
+
+## PURBA_TIMEOUT=60
+[exit 3]
+| purba: invocation error: PURBA_TIMEOUT must be a whole number of seconds, 1 or more, with its unit, not 60: set PURBA_TIMEOUT=60s
+
+## an empty PURBA_TIMEOUT
+[exit 0]
+| test_it.py::test_waits passed
+| 1 case: 1 passed
+
+## PURBA_TIMEOUTS=60s
+[exit 3]
+| purba: invocation error: PURBA_TIMEOUTS is no variable of purba; the nearest is PURBA_TIMEOUT
+
+## timeout = 60
+[exit 4]
+| pyproject.toml project error: timeout under [tool.purba] must be a whole number of seconds, 1 or more, with its unit, not 60: write timeout = "60 s"
+| 0 cases; 1 project error
+
+## timeout = "60"
+[exit 4]
+| pyproject.toml project error: timeout under [tool.purba] must be a whole number of seconds, 1 or more, with its unit, not "60": write timeout = "60 s"
+| 0 cases; 1 project error
+
+## timeout = 0
+[exit 4]
+| pyproject.toml project error: timeout under [tool.purba] must be a whole number of seconds, 1 or more, with its unit, not 0: write timeout = "60 s"
+| 0 cases; 1 project error
+
+## timeout = "0 s"
+[exit 4]
+| pyproject.toml project error: timeout under [tool.purba] must be a whole number of seconds, 1 or more, with its unit, not "0 s": write timeout = "60 s"
+| 0 cases; 1 project error
+
+## timeout = 1.5
+[exit 4]
+| pyproject.toml project error: timeout under [tool.purba] must be a whole number of seconds, 1 or more, with its unit, not 1.5: write timeout = "60 s"
+| 0 cases; 1 project error
+
+## timeout = "1 min"
+[exit 4]
+| pyproject.toml project error: timeout under [tool.purba] must be a whole number of seconds, 1 or more, with its unit, not "1 min": write timeout = "60 s"
+| 0 cases; 1 project error
+
+## timeout = true
+[exit 4]
+| pyproject.toml project error: timeout under [tool.purba] must be a whole number of seconds, 1 or more, with its unit, not a boolean: write timeout = "60 s"
+| 0 cases; 1 project error
+
+## timeout = [60]
+[exit 4]
+| pyproject.toml project error: timeout under [tool.purba] must be a whole number of seconds, 1 or more, with its unit, not a list: write timeout = "60 s"
+| 0 cases; 1 project error
+
+## timeout[60]
+[exit 4]
+| test_it.py::test_waits project error: timeout at line 4 must be a whole number of seconds, 1 or more, with its unit, not 60: write # purba: timeout[60 s]
+| 1 case: 1 blocked; 1 project error
+| rerun 1 blocked: purba @.purba/failed.q
+
+## timeout[0 s]
+[exit 4]
+| test_it.py::test_waits project error: timeout at line 4 must be a whole number of seconds, 1 or more, with its unit, not 0 s: write # purba: timeout[60 s]
+| 1 case: 1 blocked; 1 project error
+| rerun 1 blocked: purba @.purba/failed.q
+
+## timeout[]
+[exit 4]
+| test_it.py::test_waits project error: timeout at line 4 must be a whole number of seconds, 1 or more, with its unit: write # purba: timeout[60 s]
+| 1 case: 1 blocked; 1 project error
+| rerun 1 blocked: purba @.purba/failed.q
+
+## timeout[5 min]
+[exit 4]
+| test_it.py::test_waits project error: timeout at line 4 must be a whole number of seconds, 1 or more, with its unit, not 5 min: write # purba: timeout[60 s]
+| 1 case: 1 blocked; 1 project error
+| rerun 1 blocked: purba @.purba/failed.q
+
+## two comments
+[exit 4]
+| test_it.py::test_waits project error: a time limit stands twice on the test
+| 1 case: 1 blocked; 1 project error
+| rerun 1 blocked: purba @.purba/failed.q
+
+## a comment above no test
+[exit 4]
+| test_it.py project error: line 4 sets a time limit above no test
+| test_it.py::test_waits blocked: test_it.py did not load
+| 1 case: 1 blocked; 1 project error
+| rerun 1 blocked: purba @.purba/failed.q
+
+## a comment with no bracket at its end
+[exit 4]
+| test_it.py::test_waits project error: line 4 is a purba comment that reads as no tag, no known failure, no time limit and no suppression; a tag reads # purba: tag[<word>], a known failure # purba: known_failure[<reason>], a time limit # purba: timeout[<number> s], and a suppression # purba: suppress[<check>] <reason>
+| 1 case: 1 blocked; 1 project error
+| rerun 1 blocked: purba @.purba/failed.q
+
+## a comment near purba
+[exit 4]
+| test_it.py::test_waits project error: line 4 starts # purb:; did you mean # purba: timeout[60 s]?
+| 1 case: 1 blocked; 1 project error
+| rerun 1 blocked: purba @.purba/failed.q
+

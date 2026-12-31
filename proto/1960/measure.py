@@ -3,12 +3,17 @@
 Usage: measure.py near <purba>            40 tests that sleep from 0.90 s to 1.29 s, under a limit of 1 s
        measure.py long <purba>            the limit of 60 s that nobody set, then the 10 s to the kill
        measure.py cost <purba> <purba>    120 tests that do nothing, and one that asks for 200,000 frames, on both
+       measure.py loops <purba>           80 tests that compute in their own body and never end
+       measure.py stuck <purba>           a case that hands in its result while purba stands still
        measure.py dial <purba>            each level of the dial, and each wrong value
 """
 
+import collections
+import concurrent.futures
 import os
 import pathlib
 import re
+import signal
 import statistics
 import subprocess
 import sys
@@ -65,12 +70,66 @@ def near(purba: str) -> None:
     kept = tempfile.mkdtemp(prefix="purba-1960-kept-")
     out = ran(purba, folder, "--timeout", "1s", KEPT=kept)[1]
     lived: dict[str, list[float]] = {"passed": [], "timed out": []}
+    torn = 0
     for i, how in re.findall(r"^test_it.py::test_(\d\d) (passed|timed out)", out, re.M):
-        text = pathlib.Path(kept, f"{(90 + int(i)) / 100:.2f}").read_text()
-        if text:  # the stop can land in the write
+        wrote = pathlib.Path(kept, f"{(90 + int(i)) / 100:.2f}")
+        text = wrote.read_text() if wrote.exists() else ""
+        if text:
             lived[how].append(1000 * float(text))
+        else:
+            torn += 1  # the stop landed before the test wrote its time
     for how, times in lived.items():
         print(f"{len(times)} {how}, after {min(times):.0f} to {max(times):.0f} ms")
+    print(f"{torn} stopped before they wrote their time")
+
+
+HANDS = """import os
+import pathlib
+import time
+
+
+def test_hands_in_a_long_reading() -> None:
+    pathlib.Path(os.environ["KEPT"], "began").write_text("")
+    time.sleep(0.3)
+    text = "a" * 400_000
+    assert text == "b"
+
+
+def test_hangs() -> None:
+    pathlib.Path(os.environ["KEPT"], "began").write_text("")
+    time.sleep(300)
+    got = 1
+    assert got == 1
+"""
+
+
+def stuck(purba: str) -> None:
+    """Stops purba alone for 4 s, so that nobody reads what the case hands in. The limit is 1 s."""
+    for test in ("test_hands_in_a_long_reading", "test_hangs"):
+        kept = pathlib.Path(tempfile.mkdtemp(prefix="purba-1960-kept-"))
+        env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "KEPT": str(kept)}
+        asked = [purba, "--timeout", "1s", f"test_it.py::{test}"]
+        started = subprocess.Popen(asked, cwd=project(HANDS), env=env, stdout=subprocess.PIPE, text=True)
+        while not (kept / "began").exists():
+            time.sleep(0.01)
+        os.kill(started.pid, signal.SIGSTOP)
+        time.sleep(4)
+        os.kill(started.pid, signal.SIGCONT)
+        out = started.communicate()[0]
+        print("\n".join(line[:100] for line in out.splitlines()) + "\n", flush=True)
+
+
+LOOPS = "def test_{i}() -> None:\n    n = 0\n    while n >= 0:\n        n += 1\n    assert n == 1\n"
+
+
+def loops(purba: str) -> None:
+    """80 tests whose own body computes and never ends: 8 runs at once, of 10 tests each."""
+    folder = project("\n\n".join(LOOPS.format(i=i) for i in range(10)))
+    with concurrent.futures.ThreadPoolExecutor(8) as pool:
+        outs = [out for _, out in pool.map(lambda _: ran(purba, folder, "--timeout", "1s"), range(8))]
+    told = [line.split(" ", 1)[1] for out in outs for line in out.splitlines() if line.startswith("test_it.py::")]
+    for line, count in collections.Counter(told).items():
+        print(f"{count} of {len(told)}: {line}")
 
 
 LONG = """import itertools
@@ -170,4 +229,4 @@ def dial(purba: str) -> None:
 
 
 if __name__ == "__main__":
-    {"near": near, "long": long, "cost": cost, "dial": dial}[sys.argv[1]](*sys.argv[2:])
+    {"near": near, "long": long, "cost": cost, "loops": loops, "stuck": stuck, "dial": dial}[sys.argv[1]](*sys.argv[2:])

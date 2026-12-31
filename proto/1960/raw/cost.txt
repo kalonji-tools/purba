@@ -1,0 +1,2 @@
+venv-main    120 tests: median  3368 ms, from  3303 to  3414; a call of sys._getframe:  210 ns
+venv-proto   120 tests: median  3396 ms, from  3296 to  3438; a call of sys._getframe:  426 ns

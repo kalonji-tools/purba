@@ -1,0 +1,12 @@
+test_waits: exit 4 after 60.5 s
+test_it.py::test_waits timed out: 60 s
+    in test_waits() at test_it.py:6
+1 case: 1 timed out
+rerun 1 timed out: purba @.purba/failed.q
+
+test_runs_c_code: exit 4 after 70.5 s
+test_it.py::test_runs_c_code timed out: 60 s; it went on when asked to stop, so purba killed it
+    in test_runs_c_code() at test_it.py:12
+1 case: 1 timed out
+rerun 1 timed out: purba @.purba/failed.q
+

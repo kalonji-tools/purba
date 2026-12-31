@@ -1,0 +1,12 @@
+main
+-2 1 left at once; none after 112 ms
+-2 1 left at once; none after 121 ms
+-2 1 left at once; none after 130 ms
+-2 1 left at once; none after 122 ms
+-2 1 left at once; none after 110 ms
+this branch, --timeout 1s
+-2 1 left at once; none after 118 ms
+-2 1 left at once; none after 124 ms
+-2 1 left at once; none after 119 ms
+-2 1 left at once; none after 117 ms
+-2 1 left at once; none after 108 ms

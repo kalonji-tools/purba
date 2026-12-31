@@ -10,6 +10,6 @@ It answers how [purba stops a case, a load or an end that runs past its time lim
 
 `python probe.py <purba>` runs each scenario on a terminal of its own, with a limit of 1 s.
 `PROBE_SCALE=3` makes each limit three times as long, for a slow machine.
-`python measure.py near|long|dial <purba>` and `python measure.py cost <purba of main> <purba>` measure the rest.
+`python measure.py near|long|loops|stuck|dial <purba>` and `python measure.py cost <purba of main> <purba>` measure the rest.
 
 `raw/` holds the output on the wheel of this branch.

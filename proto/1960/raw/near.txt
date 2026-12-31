@@ -1,0 +1,9 @@
+15 passed, after 913 to 1096 ms
+25 timed out, after 1012 to 1105 ms
+0 stopped before they wrote their time
+15 passed, after 911 to 1095 ms
+25 timed out, after 1012 to 1105 ms
+0 stopped before they wrote their time
+14 passed, after 913 to 1065 ms
+26 timed out, after 1013 to 1085 ms
+0 stopped before they wrote their time

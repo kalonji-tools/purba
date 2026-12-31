@@ -29,6 +29,7 @@ jobs:
         with:
           python-version: '3.13'
       - name: Build
+        id: build
         run: |
           sw_vers
           mise exec -- maturin build --release --quiet
@@ -36,8 +37,10 @@ jobs:
           "$RUNNER_TEMP/v/bin/python" -m pip install -q --no-index --find-links target/wheels purba
       - name: Scenarios
         run: PROBE_SCALE=3 PROBE_JOBS=6 "$RUNNER_TEMP/v/bin/python" proto/1960/probe.py "$RUNNER_TEMP/v/bin/purba"
-      - name: Close to the limit, and the 60 s that nobody set
-        if: always()
+      - name: Close to the limit, a purba that stands still, loops, and the 60 s that nobody set
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
           "$RUNNER_TEMP/v/bin/python" proto/1960/measure.py near "$RUNNER_TEMP/v/bin/purba"
+          "$RUNNER_TEMP/v/bin/python" proto/1960/measure.py stuck "$RUNNER_TEMP/v/bin/purba"
+          "$RUNNER_TEMP/v/bin/python" proto/1960/measure.py loops "$RUNNER_TEMP/v/bin/purba"
           "$RUNNER_TEMP/v/bin/python" proto/1960/measure.py long "$RUNNER_TEMP/v/bin/purba"
