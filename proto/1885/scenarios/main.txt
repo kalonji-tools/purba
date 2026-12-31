@@ -1,0 +1,128 @@
+== test_garbage.py
+Exception ignored while calling deallocator <function Leaky.__del__ at 0x…>:
+Traceback (most recent call last):
+  File "test_garbage.py", line 11, in __del__
+    raise RuntimeError("the load left it")
+RuntimeError: the load left it
+test_garbage.py::test_makes_many_lists passed
+Exception ignored while calling deallocator <function Leaky.__del__ at 0x…>:
+Traceback (most recent call last):
+  File "test_garbage.py", line 11, in __del__
+    raise RuntimeError("the load left it")
+RuntimeError: the load left it
+test_garbage.py::test_collects passed
+Exception ignored while calling deallocator <function Leaky.__del__ at 0x…>:
+Traceback (most recent call last):
+  File "test_garbage.py", line 11, in __del__
+    raise RuntimeError("the load left it")
+RuntimeError: the load left it
+test_garbage.py::test_does_little passed
+3 cases: 3 passed
+[exit 0]
+== test_garbage_warns.py
+test_garbage_warns.py::test_does_little project error: [unexpected-warning] the build of its inputs gave UserWarning: the load left it (test_garbage_warns.py:9)
+test_garbage_warns.py::test_does_little_too project error: [unexpected-warning] the build of its inputs gave UserWarning: the load left it (test_garbage_warns.py:9)
+2 cases: 2 blocked; 2 project errors
+rerun 2 blocked: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[exit 4]
+== test_load.py
+Exception ignored while calling deallocator <function Leaky.__del__ at 0x…>:
+Traceback (most recent call last):
+  File "test_load.py", line 6, in __del__
+    raise RuntimeError("never closed")
+RuntimeError: never closed
+test_load.py::test_one passed
+1 case: 1 passed
+[exit 0]
+== test_places.py
+Exception ignored while calling deallocator <function Leaky.__del__ at 0x…>:
+Traceback (most recent call last):
+  File "test_places.py", line 15, in __del__
+    raise RuntimeError(f"{self.name} was never closed")
+RuntimeError: ink was never closed
+test_places.py::test_in_a_thread passed
+Exception ignored while calling deallocator <function Leaky.__del__ at 0x…>:
+Traceback (most recent call last):
+  File "test_places.py", line 15, in __del__
+    raise RuntimeError(f"{self.name} was never closed")
+RuntimeError: shelf was never closed
+test_places.py::test_in_a_fixture passed
+Exception ignored while calling deallocator <function Leaky.__del__ at 0x…>:
+Traceback (most recent call last):
+  File "test_places.py", line 15, in __del__
+    raise RuntimeError(f"{self.name} was never closed")
+RuntimeError: desk was never closed
+test_places.py::test_in_a_with passed
+3 cases: 3 passed
+[exit 0]
+== test_ranks.py
+test_ranks.py::test_suppressed project error: line 53 suppresses ignored-exception, which is no strict check
+test_ranks.py::test_nothing_to_suppress project error: line 59 suppresses ignored-exception, which is no strict check
+Exception ignored while calling deallocator <function Leaky.__del__ at 0x…>:
+Traceback (most recent call last):
+  File "test_ranks.py", line 11, in __del__
+    raise RuntimeError(f"{self.name} was never closed")
+RuntimeError: ink was never closed
+test_ranks.py::test_own_raise raised: LookupError: ink
+    raised in drop_and_raise() at test_ranks.py:21
+Exception ignored while calling deallocator <function Leaky.__del__ at 0x…>:
+Traceback (most recent call last):
+  File "test_ranks.py", line 11, in __del__
+    raise RuntimeError(f"{self.name} was never closed")
+RuntimeError: ink was never closed
+test_ranks.py::test_does_not_hold failed
+    assert size == 4
+      expected  4
+      reading   3
+Exception ignored while calling deallocator <function Leaky.__del__ at 0x…>:
+Traceback (most recent call last):
+  File "test_ranks.py", line 11, in __del__
+    raise RuntimeError(f"{self.name} was never closed")
+RuntimeError: ink was never closed
+Exception ignored while calling deallocator <function Leaky.__del__ at 0x…>:
+Traceback (most recent call last):
+  File "test_ranks.py", line 11, in __del__
+    raise RuntimeError(f"{self.name} was never closed")
+RuntimeError: pen was never closed
+test_ranks.py::test_two passed
+Exception ignored while calling deallocator <function Leaky.__del__ at 0x…>:
+Traceback (most recent call last):
+  File "test_ranks.py", line 11, in __del__
+    raise RuntimeError(f"{self.name} was never closed")
+RuntimeError: ink was never closed
+Exception ignored while calling deallocator <function Leaky.__del__ at 0x…>:
+Traceback (most recent call last):
+  File "test_ranks.py", line 11, in __del__
+    raise RuntimeError(f"{self.name} was never closed")
+RuntimeError: ink was never closed
+test_ranks.py::test_twice_the_same passed
+Exception ignored while calling deallocator <function Leaky.__del__ at 0x…>:
+Traceback (most recent call last):
+  File "test_ranks.py", line 11, in __del__
+    raise RuntimeError(f"{self.name} was never closed")
+RuntimeError: ink was never closed
+test_ranks.py::test_known_failure known failure: the size is wrong
+Exception ignored while calling deallocator <function Leaky.__del__ at 0x…>:
+Traceback (most recent call last):
+  File "test_ranks.py", line 11, in __del__
+    raise RuntimeError(f"{self.name} was never closed")
+RuntimeError: ink was never closed
+test_ranks.py::test_in_a_reading passed
+Exception ignored while calling deallocator <function Leaky.__del__ at 0x…>:
+Traceback (most recent call last):
+  File "test_ranks.py", line 11, in __del__
+    raise RuntimeError(f"{self.name} was never closed")
+RuntimeError: ink was never closed
+test_ranks.py::test_three_expectations passed
+Exception ignored while calling deallocator <function Leaky.__del__ at 0x…>:
+Traceback (most recent call last):
+  File "test_ranks.py", line 11, in __del__
+    raise RuntimeError(f"{self.name} was never closed")
+RuntimeError: ink was never closed
+test_ranks.py::test_drops_to_the_end passed
+test_ranks.py::test_a_cycle passed
+11 cases: 6 passed, 1 failed, 1 raised, 1 known failure, 2 blocked; 2 project errors
+rerun 1 failed, 1 raised, 2 blocked: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+[exit 1]
