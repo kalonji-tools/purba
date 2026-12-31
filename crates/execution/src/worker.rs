@@ -677,15 +677,22 @@ impl<'py> Worker<'py> {
             .watch
             .load(&read, module.suppressing_load_warnings, || {
                 let shown = module.path.as_path();
-                purba_assertion::load_shown(
-                    py,
-                    &read,
-                    shown,
-                    &module.rewrite,
-                    &self.folders.pythonpath,
-                    starts,
-                )
-                .map_err(|err| error(&err))
+                let (root, folders) = (&self.folders.root, &self.folders.pythonpath);
+                let hidden = purba_assertion::hidden(py, &read, root, folders);
+                if let Some(words) = hidden.map_err(|err| error(&err))? {
+                    return Err(Error::project(words));
+                }
+                purba_assertion::load_shown(py, &read, shown, &module.rewrite, folders, starts)
+                    .map_err(|err| {
+                        let raised = error(&err);
+                        let under = raised.frame().map(str::to_owned);
+                        match purba_assertion::missing(py, &err, root) {
+                            Some(found) => {
+                                Error::project(format!("{raised}; {found}")).raised_in(under)
+                            }
+                            None => raised,
+                        }
+                    })
             });
         self.loaded = match step::decide(own, met)? {
             Gives::Own(loaded) => loaded,
