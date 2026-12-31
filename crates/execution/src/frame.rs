@@ -56,9 +56,6 @@ pub enum Message {
     Forking,
     /// The process of a test or of a replay started: its pid.
     Forked(libc::pid_t),
-    /// A process that reads one expectation alone started: its pid. Or it
-    /// ended: 0.
-    Reader(libc::pid_t),
     /// purba walked the tree after the load in the process of a test, which goes on.
     Walked,
     /// Fixtures calls a fixture for the case: its name.
@@ -311,7 +308,6 @@ pub mod tests {
             Message::Loaded,
             Message::Forking,
             Message::Forked(4321),
-            Message::Reader(4322),
             Message::Walked,
             Message::Takes(text("report")),
             Message::Facts(Box::new(Facts {
@@ -526,7 +522,6 @@ pub mod tests {
             Message::Loaded => "Loaded",
             Message::Forking => "Forking",
             Message::Forked(_) => "Forked",
-            Message::Reader(_) => "Reader",
             Message::Walked => "Walked",
             Message::Takes(_) => "Takes",
             Message::Facts(_) => "Facts",

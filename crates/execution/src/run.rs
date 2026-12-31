@@ -168,6 +168,7 @@ pub fn hand<T: Clone + Display, B>(
     mut each: impl FnMut(Handed<T>) -> ControlFlow<B>,
 ) -> ControlFlow<B, bool> {
     crate::attach(root, folder, pythonpath, seed, |purba: &Purba<'_>| {
+        let _guard = process::Guard::start();
         let mut ran = false;
         let mut blocked = Vec::new();
         for (module, tests) in modules {
@@ -526,7 +527,6 @@ impl Zygote {
                     self.forking = false;
                     process::follow_test(pid);
                 }
-                Some(Message::Reader(pid)) => process::follow_reader(pid),
                 Some(message) => return Event::Frame(message),
                 None => {
                     self.reaped = self.reaped.or_else(|| self.child.ended());

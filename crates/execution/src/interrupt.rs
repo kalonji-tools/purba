@@ -586,6 +586,7 @@ pub fn install() -> PyResult<()> {
 /// to give back, and keeps purba's. A zygote and a test's process, which purba
 /// forks itself, keep purba's signal handlers.
 fn give_back_in_child(py: Python<'_>) -> PyResult<()> {
+    process::in_child();
     if process::own() {
         return Ok(());
     }

@@ -10,10 +10,11 @@
 //! buffers, and names how a process ended.
 
 use std::fs::File;
-use std::io::{self, ErrorKind};
+use std::io::{self, ErrorKind, Read, Write};
 use std::os::fd::{AsRawFd, IntoRawFd};
+use std::ptr;
 use std::sync::OnceLock;
-use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI32, AtomicPtr, Ordering};
 
 use pyo3::exceptions::PyDeprecationWarning;
 use pyo3::sync::PyOnceLock;
@@ -22,6 +23,11 @@ use pyo3::{Py, PyAny, PyResult, Python};
 
 use crate::interrupt;
 
+mod guard;
+
+pub use guard::Guard;
+use guard::{Pids, pids};
+
 /// The pid of purba, which `keep_purba` keeps. A zygote and a test's process
 /// inherit it, so each knows that it is not purba.
 static PURBA: AtomicI32 = AtomicI32::new(0);
@@ -29,16 +35,6 @@ static PURBA: AtomicI32 = AtomicI32::new(0);
 /// Whether the process of purba adopted before the run, which [`run_ended`] gives back.
 #[cfg(target_os = "linux")]
 static ADOPTED_BEFORE: AtomicBool = AtomicBool::new(false);
-
-/// The pid of the zygote that runs now, or 0.
-static ZYGOTE: AtomicI32 = AtomicI32::new(0);
-
-/// The pid of the test's process that runs now, or 0.
-static TEST: AtomicI32 = AtomicI32::new(0);
-
-/// The pid of the reader that runs now, the process that reads one expectation
-/// alone, or 0. purba and the test's process each keep it.
-static READER: AtomicI32 = AtomicI32::new(0);
 
 /// The action of `SIGCHLD` that purba's own process started with, and whether
 /// its mask held the signal. Each zygote puts both back. purba's own process
@@ -51,9 +47,9 @@ static INHERITED: OnceLock<(libc::sigaction, bool)> = OnceLock::new();
 /// What wakes purba's own process, from its first zygote on.
 static WAKE: Wake = Wake::none();
 
-/// Whether purba's own fork runs now. The child inherits it until the hooks
-/// that run after the fork return.
-static OWN: AtomicBool = AtomicBool::new(false);
+/// Where the child of purba's own fork that runs now keeps its pid, or null while none
+/// runs. The child inherits it until the hooks that run after the fork return.
+static OWN: AtomicPtr<AtomicI32> = AtomicPtr::new(ptr::null_mut());
 
 /// What a process of a run is for.
 #[derive(Clone, Copy)]
@@ -66,6 +62,17 @@ pub enum Role {
     Replay,
     /// It reads one expectation alone, from the test's process that forked it.
     Reader,
+}
+
+impl Role {
+    /// Where `pids` holds the pid of a process of this role.
+    const fn of(self, pids: &Pids) -> &AtomicI32 {
+        match self {
+            Self::Zygote => &pids.zygote,
+            Self::Test | Self::Replay => &pids.test,
+            Self::Reader => &pids.reader,
+        }
+    }
 }
 
 /// The side of a fork that a process is on.
@@ -116,8 +123,8 @@ pub fn fork(py: Python<'_>, role: Role, forking: impl FnOnce()) -> io::Result<Fo
         (action, Some(action))
     };
     let forked = match role {
-        Role::Zygote | Role::Test => fork_followed(py, forking),
-        Role::Replay | Role::Reader => fork_unfollowed(py, forking),
+        Role::Zygote | Role::Test => fork_followed(py, role, forking),
+        Role::Replay | Role::Reader => fork_unfollowed(py, role, forking),
     };
     match forked {
         Ok(None) => {
@@ -146,14 +153,26 @@ pub fn fork(py: Python<'_>, role: Role, forking: impl FnOnce()) -> io::Result<Fo
     }
 }
 
-/// Keeps `pid` as the process of `role` that this process forked, or 0 once it
-/// ended. A zygote keeps no pid: purba reads the pid of a test's process and of
-/// a replay from a frame, and signals each of them itself.
+/// Keeps `pid` as the process of `role` that this process forked, or 0 once it ended.
+/// A first interrupt that arrived before this call found no zygote or reader to go to,
+/// so that process gets it here. purba sends it to the process of a test itself, as
+/// [`follow_test`] says.
 fn follow(role: Role, pid: libc::pid_t) {
-    match role {
-        Role::Zygote => follow_zygote(pid),
-        Role::Test | Role::Replay => {}
-        Role::Reader => follow_reader(pid),
+    role.of(pids()).store(pid, Ordering::SeqCst);
+    let signum = interrupt::arrived();
+    if signum != 0 && matches!(role, Role::Zygote | Role::Reader) {
+        signal(pid, signum);
+    }
+}
+
+/// Runs in each process that `os.fork` makes, before each hook that a module registered.
+/// A process that purba forks keeps its pid here, so that a signal to each process of
+/// the run reaches it while such a hook runs.
+pub fn in_child() {
+    guard::leave();
+    // SAFETY: `OWN` is null, or points into the page of the run or into a static.
+    if let Some(kept) = unsafe { OWN.load(Ordering::SeqCst).as_ref() } {
+        kept.store(pid(), Ordering::SeqCst);
     }
 }
 
@@ -327,6 +346,7 @@ fn child_ended_action() -> libc::sighandler_t {
 /// `SIGCHLD` again if purba's parent did.
 fn leave_purba() {
     WAKE.close();
+    guard::leave();
     if INHERITED.get().is_some_and(|(_, masked)| *masked) {
         interrupt::change_mask(libc::SIG_BLOCK, &[libc::SIGCHLD]);
     }
@@ -355,9 +375,13 @@ fn unmask_child() -> bool {
     clippy::disallowed_methods,
     reason = "this module forks each process of a run"
 )]
-fn fork_unfollowed(py: Python<'_>, forking: impl FnOnce()) -> io::Result<Option<libc::pid_t>> {
+fn fork_unfollowed(
+    py: Python<'_>,
+    role: Role,
+    forking: impl FnOnce(),
+) -> io::Result<Option<libc::pid_t>> {
     flush(py);
-    OWN.store(true, Ordering::SeqCst);
+    OWN.store(ptr::from_ref(role.of(pids())).cast_mut(), Ordering::SeqCst);
     // SAFETY: the caller holds the GIL, which `PyOS_BeforeFork` needs.
     unsafe { pyo3::ffi::PyOS_BeforeFork() };
     forking();
@@ -367,13 +391,13 @@ fn fork_unfollowed(py: Python<'_>, forking: impl FnOnce()) -> io::Result<Option<
     if pid == 0 {
         // SAFETY: this is the child of the fork that `PyOS_BeforeFork` opened.
         unsafe { pyo3::ffi::PyOS_AfterFork_Child() };
-        OWN.store(false, Ordering::SeqCst);
+        OWN.store(ptr::null_mut(), Ordering::SeqCst);
         return Ok(None);
     }
     let error = io::Error::last_os_error();
     // SAFETY: this is the parent of the fork that `PyOS_BeforeFork` opened.
     unsafe { pyo3::ffi::PyOS_AfterFork_Parent() };
-    OWN.store(false, Ordering::SeqCst);
+    OWN.store(ptr::null_mut(), Ordering::SeqCst);
     if pid < 0 { Err(error) } else { Ok(Some(pid)) }
 }
 
@@ -404,26 +428,42 @@ pub fn waiting<R: Send>(py: Python<'_>, work: impl FnOnce() -> R + Send) -> R {
 }
 
 /// Forks as [`fork_unfollowed`] does, but through the `os.fork` of a debugger,
-/// if one follows, so that it attaches to the child.
+/// if one follows, so that it attaches to the child. The child waits until the debugger
+/// returned in this process. When it raised here, the child ends, and runs nothing.
 ///
 /// # Errors
 ///
 /// The operating system refused the fork, or the debugger raised in this process.
-fn fork_followed(py: Python<'_>, forking: impl FnOnce()) -> io::Result<Option<libc::pid_t>> {
+fn fork_followed(
+    py: Python<'_>,
+    role: Role,
+    forking: impl FnOnce(),
+) -> io::Result<Option<libc::pid_t>> {
     let Some(following) = following(py) else {
-        return fork_unfollowed(py, forking);
+        return fork_unfollowed(py, role, forking);
     };
+    let (mut hears, mut says) = io::pipe()?;
     let parent = pid();
     flush(py);
-    OWN.store(true, Ordering::SeqCst);
+    OWN.store(ptr::from_ref(role.of(pids())).cast_mut(), Ordering::SeqCst);
     forking();
     let forked = quiet(py, || following.call0(py)).and_then(|pid| pid.extract(py));
-    OWN.store(false, Ordering::SeqCst);
+    OWN.store(ptr::null_mut(), Ordering::SeqCst);
     // A debugger that cannot attach raises in the child too, so what it gave
     // does not say which side this is.
     if pid() != parent {
+        drop(says);
+        let mut goes = [0];
+        let heard = py.detach(|| hears.read_exact(&mut goes));
+        if heard.is_err() || goes == [0] {
+            // SAFETY: `_exit` takes any code, and ends the process.
+            unsafe { libc::_exit(0) }
+        }
         return Ok(None);
     }
+    // The debugger can have forked a process of its own, which holds the pipe open. So
+    // the byte says it, and not the end of the pipe.
+    drop(says.write_all(&[u8::from(forked.is_ok())]));
     forked.map(Some).map_err(io::Error::other)
 }
 
@@ -445,7 +485,7 @@ fn quiet(py: Python<'_>, fork: impl FnOnce() -> PyResult<Py<PyAny>>) -> PyResult
 
 /// Whether purba's own fork runs now.
 pub fn own() -> bool {
-    OWN.load(Ordering::SeqCst)
+    !OWN.load(Ordering::SeqCst).is_null()
 }
 
 /// The pid of this process.
@@ -505,7 +545,7 @@ pub fn purba() -> libc::pid_t {
 #[cfg(target_os = "linux")]
 pub fn clear(adopted: Vec<libc::pid_t>) {
     if is_purba() {
-        let zygote = ZYGOTE.load(Ordering::SeqCst);
+        let zygote = pids().zygote.load(Ordering::SeqCst);
         for pid in adopted.into_iter().filter(|&pid| pid != zygote) {
             drop(wait(pid, libc::WNOHANG));
         }
@@ -517,24 +557,16 @@ pub fn is_purba() -> bool {
     PURBA.load(Ordering::SeqCst) == pid()
 }
 
-/// Keeps `pid` as the zygote that runs now, or 0 once it ended. A first interrupt
-/// that arrived before this call found no zygote to go to, so the zygote gets it
-/// here.
-fn follow_zygote(pid: libc::pid_t) {
-    ZYGOTE.store(pid, Ordering::SeqCst);
-    let signum = interrupt::arrived();
-    if signum != 0 && pid != 0 {
-        forward(signum);
-    }
-}
-
 /// Keeps `pid` as the test's process that runs now, or 0 once it ended. A
 /// test's process that starts has no reader yet, and one that ended has none. A
 /// first interrupt that arrived before this call went to the zygote, so the
 /// test's process gets it here. A replay does not, when its case met it.
 pub fn follow_test(pid: libc::pid_t) {
-    TEST.store(pid, Ordering::SeqCst);
-    READER.store(0, Ordering::SeqCst);
+    let pids = pids();
+    pids.test.store(pid, Ordering::SeqCst);
+    if pid == 0 {
+        pids.reader.store(0, Ordering::SeqCst);
+    }
     let signum = interrupt::arrived();
     if signum != 0 && pid != 0 && !interrupt::met() {
         forward(signum);
@@ -545,40 +577,26 @@ pub fn follow_test(pid: libc::pid_t) {
 /// purba asks this after the zygote ended, since no frame then says that the process ended.
 /// If purba adopted that process, the process has its pid until [`clear`].
 pub fn test_runs() -> bool {
-    let test = TEST.load(Ordering::SeqCst);
+    let test = pids().test.load(Ordering::SeqCst);
     test != 0 && exists(test)
 }
 
-/// Keeps `pid` as the reader that runs now, or 0 once it ended. In the test's
-/// process, a first interrupt that arrived before this call found no reader to
-/// go to, so the reader gets it here.
-pub fn follow_reader(pid: libc::pid_t) {
-    READER.store(pid, Ordering::SeqCst);
-    let signum = interrupt::arrived();
-    if signum != 0 && !is_purba() {
-        forward(signum);
-    }
-}
-
-/// The pid that `follow_reader` keeps.
+/// The pid of the reader that runs now, or 0.
 #[cfg(test)]
 pub fn reader() -> libc::pid_t {
-    READER.load(Ordering::SeqCst)
+    pids().reader.load(Ordering::SeqCst)
 }
 
 /// Sends `signum` from purba to the test's process that runs now, or else to
-/// the zygote. The test's process sends it to its reader. It calls only
-/// functions that a signal handler may call.
+/// the zygote. The test's process sends it to its reader. Each other process sends it
+/// to nobody. It calls only functions that a signal handler may call.
 pub fn forward(signum: libc::c_int) {
-    let pid = if is_purba() {
-        match TEST.load(Ordering::SeqCst) {
-            0 => ZYGOTE.load(Ordering::SeqCst),
-            test => test,
-        }
-    } else {
-        READER.load(Ordering::SeqCst)
-    };
-    signal(pid, signum);
+    let [test, zygote, reader] = pids().now();
+    if is_purba() {
+        signal(if test == 0 { zygote } else { test }, signum);
+    } else if test == pid() {
+        signal(reader, signum);
+    }
 }
 
 /// Kills the test's process, the zygote and the reader that run now, and says
@@ -586,8 +604,8 @@ pub fn forward(signum: libc::c_int) {
 /// reader. It calls only functions that a signal handler may call.
 pub fn kill_each() -> bool {
     let mut killed = false;
-    for process in [&TEST, &ZYGOTE, &READER] {
-        killed |= signal(process.load(Ordering::SeqCst), libc::SIGKILL);
+    for pid in pids().now() {
+        killed |= signal(pid, libc::SIGKILL);
     }
     killed
 }
@@ -779,7 +797,7 @@ mod tests {
         let (mut zygote, mut daemon) = (ended("exit 3"), ended("exit 4"));
         mark(false);
         let pid = libc::pid_t::try_from(zygote.id()).expect("a pid fits");
-        ZYGOTE.store(pid, Ordering::SeqCst);
+        pids().zygote.store(pid, Ordering::SeqCst);
 
         clear(adopted());
 

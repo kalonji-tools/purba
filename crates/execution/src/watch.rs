@@ -419,6 +419,13 @@ static STARTED: Mutex<Held> = Mutex::new(Held {
     mappings: None,
 });
 
+/// The number of each file descriptor that this process holds and that reaches no
+/// folder, or of none when it cannot list them.
+pub fn held() -> Vec<std::os::fd::RawFd> {
+    let listed = descriptors::listed().unwrap_or_default();
+    listed.into_iter().map(|(fd, _, _)| fd).collect()
+}
+
 /// Notes what this process holds as it starts, which [`shares`] compares with
 /// what it holds later. It also marks this process, as [`mark`] says.
 pub fn start() {
