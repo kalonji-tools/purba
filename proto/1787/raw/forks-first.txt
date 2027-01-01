@@ -1,0 +1,20 @@
+     40 test_child_raises load-3.12: passed, exit 0
+     36 test_child_raises load-3.14: passed, exit 0
+      4 test_child_raises load-3.14: passed, exit 4
+     40 test_child_raises main-3.12: passed, exit 0
+     39 test_child_raises main-3.14: passed, exit 0
+      1 test_child_raises main-3.14: passed, exit 4
+     40 test_fork load-3.12: passed, exit 0
+     40 test_fork load-3.14: passed, exit 0
+     40 test_fork main-3.12: passed, exit 0
+     39 test_fork main-3.14: passed, exit 0
+      1 test_fork main-3.14: passed, exit 4
+     35 test_parent_raises load-3.12: error on the test, exit 4
+      5 test_parent_raises load-3.12: passed, exit 0
+      2 test_parent_raises load-3.14: error on the module, exit 4
+     16 test_parent_raises load-3.14: error on the test, exit 4
+     22 test_parent_raises load-3.14: passed, exit 0
+     10 test_parent_raises main-3.12: error on the module, exit 4
+     30 test_parent_raises main-3.12: error on the test, exit 4
+     28 test_parent_raises main-3.14: error on the test, exit 4
+     12 test_parent_raises main-3.14: passed, exit 0

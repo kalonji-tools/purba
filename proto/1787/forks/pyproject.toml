@@ -1,0 +1,2 @@
+[tool.purba]
+pythonpath = ["lib_in"]

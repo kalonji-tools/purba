@@ -1,0 +1,50 @@
+== bats, 913e41ae
+both-3.12: ok 1258 not ok 40 of 1298
+both-3.13: ok 1258 not ok 40 of 1298
+both-3.14: ok 1259 not ok 39 of 1298
+== bats, 188847f6, the 13 files that hold each failure
+main-3.12: ok 454 not ok 0 of 454
+== cargo test --all-targets, 913e41ae
+exec: 210 passed, 0 failed
+rest: 664 passed, 0 failed
+== the failures on CPython 3.12
+  not ok: a condition that is no bool fails the load
+  not ok: a condition that raises fails the load, and blocks each test of the module
+  not ok: a distribution with no metadata gets Python's line alone
+  not ok: a file that a module writes as it loads charges no case, in whichever process it loads
+  not ok: a load that a test's own process runs again shows its text only where it fails
+  not ok: a load that fails leaves no process alive, and prints no line of it
+  not ok: a load that fails only in the test's process gives the line of its process too
+  not ok: a load that raises only in a test's process still gives the error of its thread
+  not ok: a missing module that is a folder with no __init__.py gets Python's line alone
+  not ok: a missing module that sits in a folder of the root names the folder to add
+  not ok: a missing module that sits inside a package gets Python's line alone
+  not ok: a missing module that sits in the root names the root as a dot
+  not ok: a missing module that sits nowhere in the root gets Python's line alone
+  not ok: a missing module three folders down names the whole path from the root
+  not ok: a missing submodule names the folder to add, when its package is a bare folder to Python
+  not ok: a misused approx in a case blocks each other test of its module
+  not ok: a ModuleNotFoundError that the module raises with no name gets its own words alone
+  not ok: a module that a helper or an __init__.py does not find names the folder too
+  not ok: a module that a package lacks gets Python's line alone
+  not ok: a module that breaks two rules as it loads is refused for the first that purba checks
+  not ok: a module that changes the events of a tool id that no tool holds does not load
+  not ok: a module that did not load prints its error once, and each of its tests as blocked
+  not ok: a module that raises as it loads prints the suggestion and each note
+  not ok: a module that raises at its load stops only itself
+  not ok: an annotation that names nothing prints the suggestion, and a note only at the load
+  not ok: an __init__.py can import its test module, but no name from it
+  not ok: an __init__.py that raises stops the load of each test module of its package
+  not ok: a note of the error stays under the line that names the folder
+  not ok: a reason that is empty, or only white space, fails the load
+  not ok: a reason that is no str fails the load, and blocks each test of the module
+  not ok: a replay whose own load raises gives the case the error of that load
+  not ok: a test module imports nothing from the base folder of another one
+  not ok: a warning after a load that raised does not count, and CPython shows it
+  not ok: each refused value names its type, and a reason by keyword fails the load
+  not ok: purba looks for no module in a virtual environment, node_modules or a dotted folder
+  not ok: purba started in a folder of the root names each path from the root
+  not ok: the folder nearest to the root wins, and then the first by name
+  not ok: the search for a missing module follows no link, so it ends also when links make a loop
+  not ok: the text of a load that fails stands under the line of its module
+  not ok: what the terminal showed prints once, also where its case or its load fails

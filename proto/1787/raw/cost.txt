@@ -1,0 +1,6 @@
+test_deep.py 188847f6: 15 runs, median 55.5 ms, from 50.1 to 65.9; median 207 million instructions, from 138 to 249
+test_deep.py 913e41ae: 15 runs, median 71.5 ms, from 61.9 to 79.6; median 353 million instructions, from 266 to 376
+test_function.py 188847f6: 15 runs, median 49.3 ms, from 43.4 to 55.1; median 171 million instructions, from 140 to 202
+test_function.py 913e41ae: 15 runs, median 53.8 ms, from 47 to 61.8; median 194 million instructions, from 146 to 220
+test_top.py 188847f6: 15 runs, median 80.6 ms, from 67.8 to 94.9; median 193 million instructions, from 135 to 201
+test_top.py 913e41ae: 15 runs, median 70.4 ms, from 50 to 348.8; median 193 million instructions, from 131 to 218

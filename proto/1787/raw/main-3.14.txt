@@ -1,0 +1,153 @@
+== outer.inner.test_nested.py
+outer/inner/test_nested.py project error: ModuleNotFoundError: No module named 'nowhere'
+1 case: 1 blocked; 1 project error
+exit 4
+== pkg_helper.test_in_pkg_helper.py
+pkg_helper/test_in_pkg_helper.py project error: RuntimeError: deep
+1 case: 1 blocked; 1 project error
+exit 4
+== pkg_library.test_in_pkg_library.py
+pkg_library/test_in_pkg_library.py project error: InvalidVersion: Invalid version: 'x y'
+1 case: 1 blocked; 1 project error
+exit 4
+== pkg_raises.test_in_pkg_raises.py
+pkg_raises/test_in_pkg_raises.py project error: RuntimeError: in the package
+1 case: 1 blocked; 1 project error
+exit 4
+== sub.test_sub.py
+sub/test_sub.py project error: RuntimeError: in a folder
+1 case: 1 blocked; 1 project error
+exit 4
+== test_assert_in.py
+test_assert_in.py project error: AssertionError: sizes differ
+1 case: 1 blocked; 1 project error
+exit 4
+== test_assert.py
+test_assert.py project error: AssertionError:
+1 case: 1 blocked; 1 project error
+exit 4
+== test_case_form.py
+test_case_form.py::test_two project error: the condition of skip_if is a literal
+test_case_form.py project error: TypeError: the condition of skip_if is an int, not a bool
+2 cases: 2 blocked; 2 project errors
+exit 4
+== test_chdir.py
+test_chdir.py project error: RuntimeError: elsewhere
+1 case: 1 blocked; 1 project error
+exit 4
+== test_class.py
+test_class.py project error: ZeroDivisionError: division by zero
+1 case: 1 blocked; 1 project error
+exit 4
+== test_deep.py
+test_deep.py project error: RecursionError: maximum recursion depth exceeded
+1 case: 1 blocked; 1 project error
+exit 4
+== test_exec.py
+test_exec.py project error: ZeroDivisionError: division by zero
+1 case: 1 blocked; 1 project error
+exit 4
+== test_exit.py
+test_exit.py project error: SystemExit: 3
+1 case: 1 blocked; 1 project error
+exit 4
+== test_fork.py
+test_fork.py::test_one passed
+test_fork.py::test_two passed
+2 cases: 2 passed
+exit 0
+== test_from.py
+test_from.py project error: RuntimeError: from
+1 case: 1 blocked; 1 project error
+exit 4
+== test_function.py
+test_function.py project error: RuntimeError: in a function
+1 case: 1 blocked; 1 project error
+exit 4
+== test_generator.py
+test_generator.py project error: RuntimeError: in a generator
+1 case: 1 blocked; 1 project error
+exit 4
+== test_genexpr.py
+test_genexpr.py project error: ZeroDivisionError: division by zero
+1 case: 1 blocked; 1 project error
+exit 4
+== test_group.py
+test_group.py project error: ExceptionGroup: two (2 sub-exceptions)
+1 case: 1 blocked; 1 project error
+exit 4
+== test_import_calls.py
+test_import_calls.py project error: RuntimeError: deep
+1 case: 1 blocked; 1 project error
+exit 4
+== test_importlib.py
+test_importlib.py project error: RuntimeError: seeded
+1 case: 1 blocked; 1 project error
+exit 4
+== test_import_raises.py
+test_import_raises.py project error: RuntimeError: seeded
+1 case: 1 blocked; 1 project error
+exit 4
+== test_import_syntax.py
+test_import_syntax.py project error: SyntaxError: invalid syntax (broken.py, line 1)
+1 case: 1 blocked; 1 project error
+exit 4
+== test_kept.py
+test_kept.py project error: ZeroDivisionError: division by zero
+1 case: 1 blocked; 1 project error
+exit 4
+== test_lambda.py
+test_lambda.py project error: ZeroDivisionError: division by zero
+1 case: 1 blocked; 1 project error
+exit 4
+== test_library.py
+test_library.py project error: InvalidVersion: Invalid version: 'x y'
+1 case: 1 blocked; 1 project error
+exit 4
+== test_linked.py
+test_function.py project error: RuntimeError: in a function
+1 case: 1 blocked; 1 project error
+exit 4
+== test_listcomp.py
+test_listcomp.py project error: ZeroDivisionError: division by zero
+1 case: 1 blocked; 1 project error
+exit 4
+== test_missing_inside.py
+test_missing_inside.py project error: ModuleNotFoundError: No module named 'not_there_at_all'
+1 case: 1 blocked; 1 project error
+exit 4
+== test_missing.py
+test_missing.py project error: ModuleNotFoundError: No module named 'nowhere'
+1 case: 1 blocked; 1 project error
+exit 4
+== test_multiline.py
+test_multiline.py project error: ZeroDivisionError: division by zero
+1 case: 1 blocked; 1 project error
+exit 4
+== test_no_name.py
+test_no_name.py project error: ImportError: cannot import name 'absent' from 'calls' (<root>/lib_in/calls.py)
+1 case: 1 blocked; 1 project error
+exit 4
+== test_notes.py
+test_notes.py project error: RuntimeError: noted
+    first note
+    second note
+1 case: 1 blocked; 1 project error
+exit 4
+== test_own_syntax.py
+test_own_syntax.py project error: SyntaxError: 'return' outside function (test_own_syntax.py, line 1)
+1 case: 1 blocked; 1 project error
+exit 4
+== test_second_load.py
+test_second_load.py::test_one project error: ValueError: the second load
+    as purba ran the test again, for assert 2 == 2 alone
+1 case: 1 blocked; 1 project error
+exit 4
+== test_stdlib.py
+test_stdlib.py project error: JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)
+1 case: 1 blocked; 1 project error
+exit 4
+== test_top.py
+test_top.py project error: RuntimeError: at the top
+1 case: 1 blocked; 1 project error
+exit 4
