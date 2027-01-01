@@ -1,0 +1,25 @@
+== pull request, 1 Ctrl-C
+test_tidy.py::test_tidy interrupted
+1 case: 1 interrupted
+rerun: purba test_tidy.py --random-seed 7
+--random-seed 7 repeats any random values of this run
+row.txt left: False
+== pull request, 2 Ctrl-C
+test_tidy.py::test_tidy interrupted
+1 case: 1 interrupted
+rerun: purba test_tidy.py --random-seed 7
+--random-seed 7 repeats any random values of this run
+row.txt left: True
+== look first, 1 Ctrl-C
+test_tidy.py::test_tidy interrupted
+1 case: 1 interrupted
+rerun: purba test_tidy.py --random-seed 7
+--random-seed 7 repeats any random values of this run
+row.txt left: False
+== look first, 2 Ctrl-C
+test_tidy.py::test_tidy interrupted
+test_tidy.py::test_tidy project error: [file-changed-in-tree] the case made row.txt: delete it, then write it in a temporary directory
+1 case: 1 interrupted; 1 project error
+rerun: purba test_tidy.py --random-seed 7
+--random-seed 7 repeats any random values of this run
+row.txt left: True

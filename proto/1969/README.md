@@ -13,3 +13,13 @@
 - `raw/macos-arm/` and `raw/macos-intel/`: the same on macOS 26.7.3 with CPython 3.13.17, at `838db580`. `suite.txt` there holds `tests/interrupt.bats` and `tests/held_output.bats` alone. A storm that holds a traceback stopped early: `killpg` gives EPERM there for a group that ended.
 - `raw/first-version/`: two faults of the version before `8824a18a`, a wrong test that passed and a process that purba ended.
 - `wheel.sh <tree> <name> [fault]` builds the wheel and its three venvs.
+
+## Two options, measured after the post pass
+
+Each runs on Linux with CPython 3.14.4, on a wheel of `08e65eb7`, and on one of `08e65eb7` with a patch.
+
+- `options/repair.patch`: a case is `interrupted` when a process that reads an expectation alone raises after a first interrupt. `options/last-reader/last.sh <folder> <name=venv>...` runs its seven cases on `main` at `76ce1344`, on `08e65eb7` and on the patch. `raw/options/last-reader.txt` holds what they gave.
+- `options/look-first.patch`: purba looks for changed files after a second interrupt too.
+  - `options/look-first/look.py <files> <repeats> <venv>...` times two Ctrl-C in a tree of that many files. `raw/options/look-first.txt` holds five runs for each size. The files were in the cache of the system.
+  - `options/look-first/tidy.py <venv> <1 or 2>` sends one or two Ctrl-C to a test that removes its own file in a `finally`. `raw/options/tidy.txt` holds what it gave.
+  - In both files, "pull request" and "look first" stand for the names of the two wheels.

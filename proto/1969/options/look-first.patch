@@ -1,0 +1,12 @@
+--- a/crates/execution/src/run.rs
++++ b/crates/execution/src/run.rs
+@@ -938,9 +938,6 @@
+     /// A line that the test suppresses ends no replay.
+     fn changed_files(&self, zygote: &mut Zygote) -> Option<Line> {
+         const CHANGED: &str = "file-changed-in-tree";
+-        if process::killed() {
+-            return None;
+-        }
+         let words = zygote.tree.as_mut()?.changed()?;
+         let suppressions = &self.marks.suppressions;
+         Some(Line {

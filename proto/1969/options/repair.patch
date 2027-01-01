@@ -1,0 +1,16 @@
+--- a/crates/execution/src/worker.rs
++++ b/crates/execution/src/worker.rs
+@@ -723,7 +723,12 @@
+         let Some(status) = status else {
+             return Alone::Read(verdicts, Some(Stop::Reaped(index)));
+         };
+-        verdicts.push((index, verdict(status)));
++        let verdict = verdict(status);
++        // The interrupt can be why the reader raised, and nobody then read this one alone.
++        if stopped() != 0 && matches!(verdict, Verdict::Raises) {
++            READERS.cut.store(true, Ordering::SeqCst);
++        }
++        verdicts.push((index, verdict));
+         if libc::WIFEXITED(status) && libc::WEXITSTATUS(status) == SENT {
+             around::reader_sent();
+             break;
