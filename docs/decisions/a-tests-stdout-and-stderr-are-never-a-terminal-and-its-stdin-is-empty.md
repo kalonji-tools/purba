@@ -52,7 +52,6 @@ As an exception to it, the text of a case that calls the debugger shows in the t
 - **A command that a pipe sends to `pdb` does not reach it.** Where purba's own stdin is no terminal, `pdb` reads an empty stdin, and the call of the debugger raises. The text of the case shows what `pdb` said.
 - **Python's stdout in a test writes each line as it comes.** Otherwise purba loses the order of stdout and stderr. What that costs a test that prints many lines is unmeasured.
 - **A module that points its stdout at a file, and stops in its load, does not keep that file as its stdout.** Its tests then write where each other test writes.
-- **From CPython 3.14, a second `pdb.set_trace()` can show no prompt.** It shows none where the test put its own stdout back after the first. CPython starts its last debugger again there, and tells nobody. A second `breakpoint()` shows its prompt.
 - **Under such a debugger, a test that reads its terminal can get the project error `not-repeatable`.** The case has the terminal of purba, and a process that reads an expectation again writes to `/dev/null`.
 - **Each audit event of a test costs more.** purba sees a debugger start by an audit hook, and each `id()` gives an event. So a test that makes many deep copies takes longer. [At its time limit, purba asks a case to stop, and kills it 10 s later](at-its-time-limit-purba-asks-a-case-to-stop-and-kills-it-10-s-later.md#decision-outcome) needs that hook too, so one hook does both jobs. Two sets of 20 rounds gave these medians ([`cost.txt`](../evidence/a-tests-stdout-and-stderr-are-never-a-terminal-and-its-stdin-is-empty/audit-hook-cost/cost.txt)):
 
@@ -70,6 +69,7 @@ In `tests/held_output.bats`, `mise run test:wheel` checks that a test and a load
 
 In `tests/debugger.bats`, it checks that a case or a load that calls the debugger gets the terminal, and the next case does not.
 It checks there that `pdb.set_trace()` stops in neither a replay nor a process that reads an expectation alone.
+It checks that a second stop shows its prompt, though the case put its stdout back after the first.
 It also starts `pdb` before purba. There it checks that a case stops at a breakpoint, and that purba holds no text.
 [Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) puts the streams of a test in the module `process` of execution.
 

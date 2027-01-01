@@ -43,11 +43,11 @@ Each score is a mean of three raters on what the line tells, and 5 is best.
 
 **One case at a time has the debugger, and a line names the case at each stop.**
 Else several cases read one terminal, and the tester cannot tell whose prompt it is.
-No build lands on today's execution.
+The line is built. The turn is not, because purba runs one case at a time. So no case waits yet.
 
 - **A case has the terminal from its first `breakpoint()` until it ends.** Another case that calls `breakpoint()` waits until no case has it.
 - **The other cases run on, and further tests start.** While a case has the terminal, purba prints no line of another case. When the case that has it ends, the lines that are ready print before the next prompt, in the order of the tests. [An interrupted run prints its count, and dies by the signal](an-interrupted-run-prints-its-count-and-dies-by-the-signal.md#decision-outcome) names the exception, an interrupt.
-- **At each `breakpoint()` and `pdb.set_trace()`, the line `<case> in the debugger` prints above the prompt, also at a second one in the same case.** It prints in the terminal, also when purba's stdout is a file. At the first stop, the line comes before what the case wrote. At a later stop, it comes after what the case wrote since its last stop. The line names no outcome, as an exception to [A tester reads a line for each case](a-tester-runs-purba-on-one-module-and-reads-one-line-for-each-test.md#decision-outcome).
+- **At each `breakpoint()`, `pdb.set_trace()` and `pdb.post_mortem()`, the line `<case> in the debugger` prints above the prompt, also at a second one in the same case.** It prints in the terminal, also when purba's stdout is a file. At the first stop, the line comes before what the case wrote. At a later stop, it comes after what the case wrote since its last stop. The line names no outcome, as an exception to [A tester reads a line for each case](a-tester-runs-purba-on-one-module-and-reads-one-line-for-each-test.md#decision-outcome).
 - **A case that calls the debugger has no time limit from then on, also while it waits for its turn,** as [at its time limit, purba asks a case to stop, and kills it 10 s later](at-its-time-limit-purba-asks-a-case-to-stop-and-kills-it-10-s-later.md#decision-outcome) says.
 - **One rule holds for each number of cases at once.**
 
@@ -86,13 +86,24 @@ In a loop, the line at each stop only costs one more row.
 - **A case that takes a stock waits until the case that has the debugger ends, as [a case that takes a stock runs alone](a-case-that-takes-a-stock-runs-alone.md#decision-outcome) asks.**
 - **After a load that makes each test load the module, each later case also waits until the case with the debugger ends, as [cases run one at a time if each test loads the module](cases-run-one-at-a-time-if-each-test-loads-the-module.md#decision-outcome) asks.**
 - **A test that a suppression of `file-changed-in-tree` sits above also waits until the case that has the debugger ends, as [side by side, purba charges no case with a changed file](side-by-side-purba-charges-no-case-with-a-changed-file.md#decision-outcome) asks.**
-- **No run took place on macOS, or on CPython 3.12 or 3.14.**
+- **Under a `pdb` that started before purba, what the case wrote stands above the line at its first stop too.** purba holds no text there.
+- **Where a test makes a `Pdb` itself, what it wrote stands above the line at its first stop too.** The `Pdb` gets the terminal as the test makes it, because purba does not see each later stop. [`runcall()` stops with no `set_trace()`](https://github.com/python/cpython/blob/v3.14.4/Lib/bdb.py#L947-L963).
+- **A text with no line end runs into the line at a later stop.** It goes straight to the terminal, so purba does not know where its line ended.
+- **From CPython 3.14, the text of `header=` stands above the line at a later stop.** [`pdb` prints it before it stops](https://github.com/python/cpython/blob/v3.14.4/Lib/pdb.py#L2694-L2700).
+- **Only a call of the debugger in the tester's code gets the line.** A stop at a breakpoint that the tester gave to `pdb` gets none.
+- **A `Pdb` that a test makes itself gets the line at its `set_trace()` alone.** `pdb.run()` and `pdb.runcall()` get the terminal, and no line.
+- **A `Pdb` that a module makes as the zygote loads it gets the terminal at its `set_trace()` alone.** In a test, its `runcall()` reads an empty stdin and gives `None`.
+- **A test that reads `pdb.Pdb.set_trace` can read a function of purba's.** purba puts it there as a `Pdb` starts, because a `Pdb` that stops again gives no audit event.
+- **A debugger that is no `Pdb`, and that no `breakpoint()` calls, gets no line and no terminal.** No probe ran one.
+- **No run took place on macOS.**
 
 ## Confirmation
 
-No command checks it yet.
-[Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) puts it in the module `run` of execution.
-[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds it.
+In `tests/debugger.bats`, `mise run test:wheel` checks the line at each stop, and its place, in a terminal of its own.
+It checks there that a load that the zygote runs, a replay and a process that reads an expectation alone print none.
+No command checks the turn yet.
+[Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) puts the line in the module `process` of execution, and the turn in `run`.
+[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds the turn.
 [What does the tester see of what tests write while cases run side by side?](https://github.com/kalonji-tools/purba/issues/1808) decided this record.
 
 ## Evidence

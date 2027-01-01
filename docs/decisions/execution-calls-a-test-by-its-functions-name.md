@@ -37,7 +37,7 @@ sequenceDiagram
   participant reporting
   Note over selection: constructs each identity alone, because its fields are private
   selection-->>command: each selected test, as its identity
-  command->>execution: execution's module, and for each test its identity, the name of its function, each suppression that reaches it for a check that execution sees, and the reason of its known failure and the name of its case, each if it has one
+  command->>execution: execution's module, and for each test its identity, the name of its function, each suppression that reaches it for a check that execution sees, the reason of its known failure, the name of its case and its time limit, each if it has one, and the line that names it at each stop of a debugger
   Note over execution: a module holds the path of its file from the root, and assertion's rewrite of it
   Note over execution: the zygote's worker loads the module once
   loop each selected test
