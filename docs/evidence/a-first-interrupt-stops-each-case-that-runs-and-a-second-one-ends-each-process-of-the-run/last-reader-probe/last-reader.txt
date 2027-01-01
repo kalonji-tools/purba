@@ -1,0 +1,158 @@
+== test_default_action.py, main
+test_default_action.py::test_one passed
+test_default_action.py::test_one project error: [not-repeatable] assert slow == 3 holds, and raises when purba reads it again
+test_default_action.py::test_two passed
+2 cases: 2 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 7
+--random-seed 7 repeats any random values of this run
+exit 4
+== test_default_action.py, pull-request
+test_default_action.py::test_one passed
+test_default_action.py::test_one project error: [not-repeatable] assert slow == 3 holds, and raises when purba reads it again
+test_default_action.py::test_two passed
+2 cases: 2 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 7
+--random-seed 7 repeats any random values of this run
+exit 4
+== test_default_action.py, repair
+test_default_action.py::test_one passed
+test_default_action.py::test_one project error: [not-repeatable] assert slow == 3 holds, and raises when purba reads it again
+test_default_action.py::test_two passed
+2 cases: 2 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 7
+--random-seed 7 repeats any random values of this run
+exit 4
+== test_handler_raises_earlier.py, main
+purba: interrupt: SIGINT; a second interrupt exits at once
+test_handler_raises_earlier.py::test_one raised: Stop:
+    raised in stop() at test_handler_raises_earlier.py:14
+2 cases: 1 raised, 1 unreached
+rerun: purba test_handler_raises_earlier.py --random-seed 7
+--random-seed 7 repeats any random values of this run
+exit -2
+== test_handler_raises_earlier.py, pull-request
+purba: interrupt: SIGINT; a second interrupt exits at once
+test_handler_raises_earlier.py::test_one interrupted
+2 cases: 1 interrupted, 1 unreached
+rerun: purba test_handler_raises_earlier.py --random-seed 7
+--random-seed 7 repeats any random values of this run
+exit -2
+== test_handler_raises_earlier.py, repair
+purba: interrupt: SIGINT; a second interrupt exits at once
+test_handler_raises_earlier.py::test_one interrupted
+2 cases: 1 interrupted, 1 unreached
+rerun: purba test_handler_raises_earlier.py --random-seed 7
+--random-seed 7 repeats any random values of this run
+exit -2
+== test_handler_raises.py, main
+purba: interrupt: SIGINT; a second interrupt exits at once
+test_handler_raises.py::test_one raised: Stop:
+    raised in stop() at test_handler_raises.py:14
+2 cases: 1 raised, 1 unreached
+rerun: purba test_handler_raises.py --random-seed 7
+--random-seed 7 repeats any random values of this run
+exit -2
+== test_handler_raises.py, pull-request
+purba: interrupt: SIGINT; a second interrupt exits at once
+test_handler_raises.py::test_one raised: Stop:
+    raised in stop() at test_handler_raises.py:14
+2 cases: 1 raised, 1 unreached
+rerun: purba test_handler_raises.py --random-seed 7
+--random-seed 7 repeats any random values of this run
+exit -2
+== test_handler_raises.py, repair
+purba: interrupt: SIGINT; a second interrupt exits at once
+test_handler_raises.py::test_one interrupted
+2 cases: 1 interrupted, 1 unreached
+rerun: purba test_handler_raises.py --random-seed 7
+--random-seed 7 repeats any random values of this run
+exit -2
+== test_last_unmasks.py, main
+test_last_unmasks.py::test_one passed
+test_last_unmasks.py::test_one project error: [not-repeatable] assert slow == 3 holds, and raises when purba reads it again
+test_last_unmasks.py::test_two passed
+2 cases: 2 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 7
+--random-seed 7 repeats any random values of this run
+exit 4
+== test_last_unmasks.py, pull-request
+purba: interrupt: SIGINT; a second interrupt exits at once
+test_last_unmasks.py::test_one passed
+test_last_unmasks.py::test_one project error: [not-repeatable] assert slow == 3 holds, and raises when purba reads it again
+2 cases: 1 passed, 1 unreached; 1 project error
+rerun: purba test_last_unmasks.py --random-seed 7
+--random-seed 7 repeats any random values of this run
+exit -2
+== test_last_unmasks.py, repair
+purba: interrupt: SIGINT; a second interrupt exits at once
+test_last_unmasks.py::test_one interrupted
+2 cases: 1 interrupted, 1 unreached
+rerun: purba test_last_unmasks.py --random-seed 7
+--random-seed 7 repeats any random values of this run
+exit -2
+== test_own_raise.py, main
+purba: interrupt: SIGINT; a second interrupt exits at once
+test_own_raise.py::test_one raised: ValueError: its own
+    raised in __eq__() at test_own_raise.py:15
+2 cases: 1 raised, 1 unreached
+rerun: purba test_own_raise.py --random-seed 7
+--random-seed 7 repeats any random values of this run
+exit -2
+== test_own_raise.py, pull-request
+purba: interrupt: SIGINT; a second interrupt exits at once
+test_own_raise.py::test_one raised: ValueError: its own
+    raised in __eq__() at test_own_raise.py:15
+2 cases: 1 raised, 1 unreached
+rerun: purba test_own_raise.py --random-seed 7
+--random-seed 7 repeats any random values of this run
+exit -2
+== test_own_raise.py, repair
+purba: interrupt: SIGINT; a second interrupt exits at once
+test_own_raise.py::test_one interrupted
+2 cases: 1 interrupted, 1 unreached
+rerun: purba test_own_raise.py --random-seed 7
+--random-seed 7 repeats any random values of this run
+exit -2
+== test_quiet_handler.py, main
+purba: interrupt: SIGINT; a second interrupt exits at once
+test_quiet_handler.py::test_one passed
+2 cases: 1 passed, 1 unreached
+rerun: purba test_quiet_handler.py --random-seed 7
+--random-seed 7 repeats any random values of this run
+exit -2
+== test_quiet_handler.py, pull-request
+purba: interrupt: SIGINT; a second interrupt exits at once
+test_quiet_handler.py::test_one passed
+2 cases: 1 passed, 1 unreached
+rerun: purba test_quiet_handler.py --random-seed 7
+--random-seed 7 repeats any random values of this run
+exit -2
+== test_quiet_handler.py, repair
+purba: interrupt: SIGINT; a second interrupt exits at once
+test_quiet_handler.py::test_one passed
+2 cases: 1 passed, 1 unreached
+rerun: purba test_quiet_handler.py --random-seed 7
+--random-seed 7 repeats any random values of this run
+exit -2
+== test_second_unmasks.py, main
+test_second_unmasks.py::test_one passed
+test_second_unmasks.py::test_one project error: [not-repeatable] assert slow == 2 holds, and raises when purba reads it again
+test_second_unmasks.py::test_two passed
+2 cases: 2 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 7
+--random-seed 7 repeats any random values of this run
+exit 4
+== test_second_unmasks.py, pull-request
+purba: interrupt: SIGINT; a second interrupt exits at once
+test_second_unmasks.py::test_one interrupted
+2 cases: 1 interrupted, 1 unreached
+rerun: purba test_second_unmasks.py --random-seed 7
+--random-seed 7 repeats any random values of this run
+exit -2
+== test_second_unmasks.py, repair
+purba: interrupt: SIGINT; a second interrupt exits at once
+test_second_unmasks.py::test_one interrupted
+2 cases: 1 interrupted, 1 unreached
+rerun: purba test_second_unmasks.py --random-seed 7
+--random-seed 7 repeats any random values of this run
+exit -2

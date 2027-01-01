@@ -1,0 +1,62 @@
+== 1000 files (a walk in Python takes 0.00 s, 1003 entries)
+-- pull request: 0.00 s to the end, from 0.00 to 0.00
+   5 of 5, exit -2
+     | test_hangs.py::test_hangs interrupted
+     | 1 case: 1 interrupted
+     | rerun: purba test_hangs.py --random-seed 7
+     | --random-seed 7 repeats any random values of this run
+-- look first: 0.01 s to the end, from 0.01 to 0.01
+   5 of 5, exit -2
+     | test_hangs.py::test_hangs interrupted
+     | test_hangs.py::test_hangs project error: [file-changed-in-tree] the case made made-by-the-test.txt: delete it, then write it in a temporary directory
+     | 1 case: 1 interrupted; 1 project error
+     | rerun: purba test_hangs.py --random-seed 7
+     | --random-seed 7 repeats any random values of this run
+== 60000 files (a walk in Python takes 0.10 s, 60122 entries)
+-- pull request: 0.00 s to the end, from 0.00 to 0.01
+   5 of 5, exit -2
+     | test_hangs.py::test_hangs interrupted
+     | 1 case: 1 interrupted
+     | rerun: purba test_hangs.py --random-seed 7
+     | --random-seed 7 repeats any random values of this run
+-- look first: 0.52 s to the end, from 0.51 to 0.53
+   5 of 5, exit -2
+     | test_hangs.py::test_hangs interrupted
+     | test_hangs.py::test_hangs project error: [file-changed-in-tree] the case made made-by-the-test.txt: delete it, then write it in a temporary directory
+     | 1 case: 1 interrupted; 1 project error
+     | rerun: purba test_hangs.py --random-seed 7
+     | --random-seed 7 repeats any random values of this run
+== 100000 files (a walk in Python takes 0.17 s, 100202 entries)
+-- pull request: 0.00 s to the end, from 0.00 to 0.01
+   5 of 5, exit -2
+     | test_hangs.py::test_hangs interrupted
+     | 1 case: 1 interrupted
+     | rerun: purba test_hangs.py --random-seed 7
+     | --random-seed 7 repeats any random values of this run
+-- look first: 0.92 s to the end, from 0.90 to 0.94
+   5 of 5, exit -2
+     | test_hangs.py::test_hangs interrupted
+     | test_hangs.py::test_hangs project error: [file-changed-in-tree] the case made made-by-the-test.txt: delete it, then write it in a temporary directory
+     | 1 case: 1 interrupted; 1 project error
+     | rerun: purba test_hangs.py --random-seed 7
+     | --random-seed 7 repeats any random values of this run
+== 120000 files (a walk in Python takes 0.22 s, 120243 entries)
+-- pull request: 0.01 s to the end, from 0.00 to 0.01
+   5 of 5, exit -2
+     | test_hangs.py::test_hangs interrupted
+     | 1 case: 1 interrupted
+     | rerun: purba test_hangs.py --random-seed 7
+     | --random-seed 7 repeats any random values of this run
+-- look first: 1.00 s to the end, from 1.00 to 1.00
+   5 of 5, exit -2
+     | (nothing)
+== 200000 files (a walk in Python takes 0.35 s, 200404 entries)
+-- pull request: 0.01 s to the end, from 0.01 to 0.01
+   5 of 5, exit -2
+     | test_hangs.py::test_hangs interrupted
+     | 1 case: 1 interrupted
+     | rerun: purba test_hangs.py --random-seed 7
+     | --random-seed 7 repeats any random values of this run
+-- look first: 1.01 s to the end, from 1.01 to 1.01
+   5 of 5, exit -2
+     | (nothing)
