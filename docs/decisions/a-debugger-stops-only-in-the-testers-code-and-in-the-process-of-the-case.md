@@ -54,7 +54,7 @@ The debugger is off by default, so new work of purba's needs no guard once the t
 | purba calls the tester's code: the load of the module, a fixture, a method of a [stock](../../CONTEXT.md#stock) of one case, the test, an `atexit` function, the `__str__` that `match=` reads | on, as the tester last left it |
 | that code returns to purba | off |
 | an async case awaits the tester's code, and other tasks of the loop run | on until that code returns |
-| the tester's code calls purba: the check after a statement, the check before an expectation, `raises`, `warns`, the look at the warning filters on the thread of the test | off until purba returns |
+| the tester's code calls purba: the check after a statement, the check before an expectation, `raises`, `warns`, the look at the warning filters on the thread of the test, the look at an error that asyncio gives the handler of its loop | off until purba returns |
 | an expectation runs the tester's code, or purba shows the `__repr__` of a failed one | on |
 | a process that reads an expectation alone, a replay, and the process of a stock that [the cases of a run share](the-cases-of-a-run-can-share-one-stock.md#decision-outcome) | off until the process ends, and `breakpoint()` does nothing |
 
@@ -90,7 +90,7 @@ The debugger is off by default, so new work of purba's needs no guard once the t
 ## Confirmation
 
 `mise run test:wheel` runs `tests/debugger.bats`.
-It checks the functions that a debugger sees, and the process of each, under `sys.settrace` and under `sys.monitoring`. It checks those of an async test too.
+It checks the functions that a debugger sees, and the process of each, under `sys.settrace` and under `sys.monitoring`. It checks those of an async test too, also as asyncio tells its handler of a raise.
 It checks that `n` of `pdb` goes from line to line of a test, across an expectation, and across an `await` of an async one.
 It checks that a `Pdb` of the test's own stops at the line of its call, also where other tools leave two tool IDs free.
 

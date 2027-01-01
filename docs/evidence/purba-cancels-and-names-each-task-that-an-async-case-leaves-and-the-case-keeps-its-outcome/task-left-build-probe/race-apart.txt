@@ -1,0 +1,132 @@
+== test_race.py
+test_race.py::test_1 passed
+test_race.py::test_1 project error: [task-raised] test_race.py:13 started a task of racer, which raised RuntimeError: raced the test, and nothing awaited it
+    raised in racer() at test_race.py:9
+test_race.py::test_1 project error: [task-left-pending] test_race.py:13 started a task of racer, which was pending when the test returned and is cancelled
+    as purba ran the test again, for assert got[1] == 2 alone
+    wrote:
+      Task exception was never retrieved
+      future: <Task finished name='Task-2' coro=<racer() done, defined at test_race.py:7> exception=RuntimeError('raced the test')>
+      Traceback (most recent call last):
+        File "test_race.py", line 9, in racer
+          raise RuntimeError("raced the test")
+      RuntimeError: raced the test
+test_race.py::test_2 passed
+test_race.py::test_2 project error: [task-raised] test_race.py:13 started a task of racer, which raised RuntimeError: raced the test, and nothing awaited it
+    raised in racer() at test_race.py:9
+test_race.py::test_2 project error: [task-left-pending] test_race.py:13 started a task of racer, which was pending when the test returned and is cancelled
+    as purba ran the test again, for assert got[2] == 3 alone
+    wrote:
+      Task exception was never retrieved
+      future: <Task finished name='Task-2' coro=<racer() done, defined at test_race.py:7> exception=RuntimeError('raced the test')>
+      Traceback (most recent call last):
+        File "test_race.py", line 9, in racer
+          raise RuntimeError("raced the test")
+      RuntimeError: raced the test
+test_race.py::test_3 project error: [second-path] line 33 reaches line 9 of racer, which did not run, and the lines before the first expectation take one path
+test_race.py::test_3 project error: [task-left-pending] test_race.py:13 started a task of racer, which was pending when the test returned and is cancelled
+test_race.py::test_3 project error: [task-raised] test_race.py:13 started a task of racer, which raised RuntimeError: raced the test, and nothing awaited it
+    as purba ran the test again, for assert got[2] == 3 alone
+    raised in racer() at test_race.py:9
+test_race.py::test_4 project error: [second-path] line 40 reaches line 9 of racer, which did not run, and the lines before the first expectation take one path
+test_race.py::test_4 project error: [task-left-pending] test_race.py:13 started a task of racer, which was pending when the test returned and is cancelled
+test_race.py::test_4 project error: [task-raised] test_race.py:13 started a task of racer, which raised RuntimeError: raced the test, and nothing awaited it
+    as purba ran the test again, for assert got[1] == 2 alone
+    raised in racer() at test_race.py:9
+test_race.py::test_5 project error: [second-path] line 47 reaches line 9 of racer, which did not run, and the lines before the first expectation take one path
+test_race.py::test_5 project error: [task-left-pending] test_race.py:13 started a task of racer, which was pending when the test returned and is cancelled
+test_race.py::test_5 project error: [task-raised] test_race.py:13 started a task of racer, which raised RuntimeError: raced the test, and nothing awaited it
+    as purba ran the test again, for assert got[1] == 2 alone
+    raised in racer() at test_race.py:9
+test_race.py::test_6 project error: [second-path] line 54 reaches line 9 of racer, which did not run, and the lines before the first expectation take one path
+test_race.py::test_6 project error: [task-left-pending] test_race.py:13 started a task of racer, which was pending when the test returned and is cancelled
+test_race.py::test_6 project error: [task-raised] test_race.py:13 started a task of racer, which raised RuntimeError: raced the test, and nothing awaited it
+    as purba ran the test again, for assert got[1] == 2 alone
+    raised in racer() at test_race.py:9
+test_race.py::test_7 passed
+test_race.py::test_7 project error: [task-raised] test_race.py:13 started a task of racer, which raised RuntimeError: raced the test, and nothing awaited it
+    raised in racer() at test_race.py:9
+    wrote:
+      Task exception was never retrieved
+      future: <Task finished name='Task-2' coro=<racer() done, defined at test_race.py:7> exception=RuntimeError('raced the test')>
+      Traceback (most recent call last):
+        File "test_race.py", line 9, in racer
+          raise RuntimeError("raced the test")
+      RuntimeError: raced the test
+test_race.py::test_8 project error: [second-path] line 68 reaches line 9 of racer, which did not run, and the lines before the first expectation take one path
+test_race.py::test_8 project error: [task-left-pending] test_race.py:13 started a task of racer, which was pending when the test returned and is cancelled
+test_race.py::test_8 project error: [task-raised] test_race.py:13 started a task of racer, which raised RuntimeError: raced the test, and nothing awaited it
+    as purba ran the test again, for assert got[1] == 2 alone
+    raised in racer() at test_race.py:9
+test_race.py::test_9 project error: [second-path] line 75 reaches line 9 of racer, which did not run, and the lines before the first expectation take one path
+test_race.py::test_9 project error: [task-left-pending] test_race.py:13 started a task of racer, which was pending when the test returned and is cancelled
+test_race.py::test_10 project error: [second-path] line 82 reaches line 9 of racer, which did not run, and the lines before the first expectation take one path
+test_race.py::test_10 project error: [task-left-pending] test_race.py:13 started a task of racer, which was pending when the test returned and is cancelled
+test_race.py::test_11 passed
+test_race.py::test_11 project error: [task-raised] test_race.py:13 started a task of racer, which raised RuntimeError: raced the test, and nothing awaited it
+    raised in racer() at test_race.py:9
+test_race.py::test_11 project error: [task-left-pending] test_race.py:13 started a task of racer, which was pending when the test returned and is cancelled
+    as purba ran the test again, for assert got[2] == 3 alone
+    wrote:
+      Task exception was never retrieved
+      future: <Task finished name='Task-2' coro=<racer() done, defined at test_race.py:7> exception=RuntimeError('raced the test')>
+      Traceback (most recent call last):
+        File "test_race.py", line 9, in racer
+          raise RuntimeError("raced the test")
+      RuntimeError: raced the test
+test_race.py::test_12 project error: [second-path] line 96 reaches line 9 of racer, which did not run, and the lines before the first expectation take one path
+test_race.py::test_12 project error: [task-left-pending] test_race.py:13 started a task of racer, which was pending when the test returned and is cancelled
+test_race.py::test_12 project error: [task-raised] test_race.py:13 started a task of racer, which raised RuntimeError: raced the test, and nothing awaited it
+    as purba ran the test again, for assert got[1] == 2 alone
+    raised in racer() at test_race.py:9
+test_race.py::test_13 passed
+test_race.py::test_13 project error: [task-raised] test_race.py:13 started a task of racer, which raised RuntimeError: raced the test, and nothing awaited it
+    raised in racer() at test_race.py:9
+test_race.py::test_13 project error: [task-left-pending] test_race.py:13 started a task of racer, which was pending when the test returned and is cancelled
+    as purba ran the test again, for assert got[1] == 2 alone
+    wrote:
+      Task exception was never retrieved
+      future: <Task finished name='Task-2' coro=<racer() done, defined at test_race.py:7> exception=RuntimeError('raced the test')>
+      Traceback (most recent call last):
+        File "test_race.py", line 9, in racer
+          raise RuntimeError("raced the test")
+      RuntimeError: raced the test
+test_race.py::test_14 project error: [second-path] line 110 reaches line 9 of racer, which did not run, and the lines before the first expectation take one path
+test_race.py::test_14 project error: [task-left-pending] test_race.py:13 started a task of racer, which was pending when the test returned and is cancelled
+test_race.py::test_14 project error: [task-raised] test_race.py:13 started a task of racer, which raised RuntimeError: raced the test, and nothing awaited it
+    as purba ran the test again, for assert got[2] == 3 alone
+    raised in racer() at test_race.py:9
+test_race.py::test_15 project error: [second-path] line 117 reaches line 9 of racer, which did not run, and the lines before the first expectation take one path
+test_race.py::test_15 project error: [task-left-pending] test_race.py:13 started a task of racer, which was pending when the test returned and is cancelled
+test_race.py::test_15 project error: [task-raised] test_race.py:13 started a task of racer, which raised RuntimeError: raced the test, and nothing awaited it
+    as purba ran the test again, for assert got[2] == 3 alone
+    raised in racer() at test_race.py:9
+test_race.py::test_16 project error: [second-path] line 124 reaches line 9 of racer, which did not run, and the lines before the first expectation take one path
+test_race.py::test_16 project error: [task-left-pending] test_race.py:13 started a task of racer, which was pending when the test returned and is cancelled
+test_race.py::test_16 project error: [task-raised] test_race.py:13 started a task of racer, which raised RuntimeError: raced the test, and nothing awaited it
+    as purba ran the test again, for assert got[1] == 2 alone
+    raised in racer() at test_race.py:9
+test_race.py::test_17 project error: [second-path] line 131 reaches line 9 of racer, which did not run, and the lines before the first expectation take one path
+test_race.py::test_17 project error: [task-left-pending] test_race.py:13 started a task of racer, which was pending when the test returned and is cancelled
+test_race.py::test_17 project error: [task-raised] test_race.py:13 started a task of racer, which raised RuntimeError: raced the test, and nothing awaited it
+    as purba ran the test again, for assert got[2] == 3 alone
+    raised in racer() at test_race.py:9
+test_race.py::test_18 project error: [second-path] line 138 reaches line 9 of racer, which did not run, and the lines before the first expectation take one path
+test_race.py::test_18 project error: [task-left-pending] test_race.py:13 started a task of racer, which was pending when the test returned and is cancelled
+test_race.py::test_18 project error: [task-raised] test_race.py:13 started a task of racer, which raised RuntimeError: raced the test, and nothing awaited it
+    as purba ran the test again, for assert got[1] == 2 alone
+    raised in racer() at test_race.py:9
+test_race.py::test_19 project error: [second-path] line 145 reaches line 9 of racer, which did not run, and the lines before the first expectation take one path
+test_race.py::test_19 project error: [task-left-pending] test_race.py:13 started a task of racer, which was pending when the test returned and is cancelled
+test_race.py::test_19 project error: [task-raised] test_race.py:13 started a task of racer, which raised RuntimeError: raced the test, and nothing awaited it
+    as purba ran the test again, for assert got[2] == 3 alone
+    raised in racer() at test_race.py:9
+test_race.py::test_20 project error: [second-path] line 152 reaches line 9 of racer, which did not run, and the lines before the first expectation take one path
+test_race.py::test_20 project error: [task-left-pending] test_race.py:13 started a task of racer, which was pending when the test returned and is cancelled
+test_race.py::test_20 project error: [task-raised] test_race.py:13 started a task of racer, which raised RuntimeError: raced the test, and nothing awaited it
+    as purba ran the test again, for assert got[1] == 2 alone
+    raised in racer() at test_race.py:9
+20 cases: 5 passed, 15 blocked; 52 project errors
+rerun 15 blocked, 37 project errors: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+exit 4

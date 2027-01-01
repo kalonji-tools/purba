@@ -1,0 +1,12 @@
+test_far.py::test_five_references passed
+test_far.py::test_five_references project error: [task-left-pending] test_far.py:7 started a task of waits, which was pending when the test returned and is cancelled
+test_far.py::test_six_references project error: [unexpected-warning] the call of the test gave RuntimeWarning: coroutine 'reads' was never awaited (/tmp/claude-1971/venv-c8-3.14/bin/purba:6), and a test expects a warning by warns
+test_far.py::test_six_references project error: [task-left-pending] test_far.py:14 started a task of waits, which was pending when the test returned and is cancelled
+test_far.py::test_beside_20000_rows project error: [unexpected-warning] the call of the test gave RuntimeWarning: coroutine 'reads' was never awaited (/tmp/claude-1971/venv-c8-3.14/bin/purba:6), and a test expects a warning by warns
+test_far.py::test_beside_20000_rows project error: [task-left-pending] test_far.py:21 started a task of waits, which was pending when the test returned and is cancelled
+test_far.py::test_forgets passed
+test_far.py::test_forgets project error: [task-left-pending] test_far.py:28 started a task of forgets, which was pending when the test returned and is cancelled
+4 cases: 2 passed, 2 blocked; 6 project errors
+rerun 2 blocked, 4 project errors: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+exit 4
