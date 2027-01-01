@@ -1,0 +1,4 @@
+-- exit -9, 0.00 s after the last signal
+-- left: none
+-- files that the cases wrote:
+started-1 started-2 started-3 started-4 undone-1 undone-2 undone-3 undone-4 

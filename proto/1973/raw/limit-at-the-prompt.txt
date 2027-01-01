@@ -1,0 +1,32 @@
+test_turns.py::test_second in the debugger
+second before
+> /tmp/claude-1973/sc-yBGf/limit-at-the-prompt/run/test_turns.py(19)test_second()
+-> breakpoint()
+(Pdb) c
+test_turns.py::test_first in the debugger
+first before
+> /tmp/claude-1973/sc-yBGf/limit-at-the-prompt/run/test_turns.py(6)test_first()
+-> breakpoint()
+(Pdb) c
+first after
+test_turns.py::test_first passed
+test_turns.py::test_quick failed
+    assert 2 == 3
+      expected  3
+      reading   2
+    wrote:
+      quick
+test_turns.py::test_second passed
+test_turns.py::test_later passed
+test_turns.py::test_last in the debugger
+> /tmp/claude-1973/sc-yBGf/limit-at-the-prompt/run/test_turns.py(29)test_last()
+-> breakpoint()
+(Pdb) c
+test_turns.py::test_last in the debugger
+> /tmp/claude-1973/sc-yBGf/limit-at-the-prompt/run/test_turns.py(30)test_last()
+-> breakpoint()
+(Pdb) c
+test_turns.py::test_last passed
+5 cases: 4 passed, 1 failed
+rerun 1 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run

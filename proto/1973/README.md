@@ -9,7 +9,7 @@ Each file of `raw/` comes from a release wheel of `1456ac27`, on Linux with 22 p
 | file in `raw/` | command | what it shows |
 |---|---|---|
 | `dial` | `dial.sh proto` | each way to set the count, and each line that refuses one |
-| `speed`, `alone`, `turns`, `interrupt`, `second-interrupt`, `interrupt-at-the-prompt`, `refused-write`, `internal-error`, `limits`, `reload`, `big`, `descriptors`, `zygote-dies`, `under-pdb` | `scenarios.sh proto` | one scenario each, on the module of `scenarios/` that the script names |
+| `speed`, `alone`, `turns`, `interrupt`, `second-interrupt`, `interrupt-at-the-prompt`, `refused-write`, `internal-error`, `limits`, `reload`, `big`, `descriptors`, `zygote-dies`, `under-pdb`, `killed`, `limit-at-the-prompt` | `scenarios.sh proto` | one scenario each, on the module of `scenarios/` that the script names |
 | `suite-at-1`, `suite-at-4`, `suite-3.12-at-1`, `suite-3.13-at-4` | `suite.sh` with `PURBA_CASES_AT_ONCE` set | the bats suite of `main`, which expects one case at a time |
 | `rust` | `cargo test --workspace` | the Rust tests |
 | `bench`, `bench-lean` | `bench.py`, `bench.py lean` | the time of a module at each count, beside `main` |

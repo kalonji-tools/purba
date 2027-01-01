@@ -25,6 +25,8 @@ scene reload test_reload.py "$run"'r --cases-at-once 3 test_reload.py; "$here/ov
 scene big test_big.py 'for n in 1 6; do purba --random-seed 81 --cases-at-once $n test_big.py | grep -v "^rerun" >../big.$n; wc -c <../big.$n; done; cmp ../big.1 ../big.6 && echo "the same bytes"'
 scene descriptors test_many.py 'for l in 256 1024; do for n in 30 60 200 400; do (ulimit -n $l; purba --random-seed 81 --cases-at-once $n >../o 2>&1; echo "$l descriptors, $n at once: exit $?: $(grep -E "error|cases:" ../o | head -2 | tr "\n" " ")"); done; done'
 scene zygote-dies test_die.py "$run"'for n in 1 4; do r --cases-at-once $n; done'
+scene killed test_undo.py 'python "$here/sig.py" KILL 1 purba --random-seed 81 --cases-at-once 4 test_undo.py; echo "-- files that the cases wrote:"; command ls | grep -vE "py$|toml" | tr "\n" " "'
+scene limit-at-the-prompt test_turns.py '. "$here/terminal.sh"; PAUSE=1.5 typing "c c c c c c" purba --random-seed 81 --cases-at-once 8 --timeout 1s test_turns.py'
 scene under-pdb test_order.py 'n=$(grep -n "assert waits(.a.)" test_order.py | cut -d: -f1); for c in "p 1" "b $PWD/test_order.py:$n, False"; do rm -f ../order.log made.txt; echo "== pdb starts purba, and its first command, before continue, is: ${c//$PWD\//}"; python -m pdb -c "$c" -c continue "$(command -v purba)" --random-seed 81 --cases-at-once 4 test_order.py </dev/null | grep -E "cases:"; "$here/overlap.sh" ../order.log; done'
 wait
 grep -l 'Traceback\|internal error' "$here"/raw/*.txt
