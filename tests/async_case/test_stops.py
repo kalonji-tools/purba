@@ -101,3 +101,15 @@ async def test_catches(notes: list[str] = use(Notes)) -> None:
     except asyncio.CancelledError:
         log("caught")
     assert notes == ["catches"]
+
+
+async def test_leaves_a_task() -> None:
+    asyncio.create_task(hangs())
+    got = await stops()
+    assert got == 1
+
+
+async def test_past_the_limit() -> None:
+    asyncio.create_task(hangs())
+    got = await hangs()
+    assert got == 1

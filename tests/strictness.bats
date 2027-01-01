@@ -588,6 +588,63 @@ LINES
   ended
 }
 
+@test "[task-left-pending] is refused, and a suppression with a reason lets the test pass" {
+  cd "${BATS_TEST_DIRNAME}/strictness"
+
+  run -4 --separate-stderr purba test_task_left_pending.py
+
+  local file=test_task_left_pending.py
+  local words='started a task of sleep, which was pending when the test returned and is cancelled'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+${file}::test_refused passed
+${file}::test_refused project error: [task-left-pending] ${file}:5 ${words}
+1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+  [[ -z "${stderr}" ]] || false
+
+  run -0 --separate-stderr purba test_task_left_pending_suppressed.py
+
+  file=test_task_left_pending_suppressed.py
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+${file}::test_suppressed passed
+    ⚠ suppressed [task-left-pending] ${file}:6 ${words}
+      reason: this case shows the departure
+1 case: 1 passed; 1 suppressed
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+@test "[task-raised] is refused, and a suppression with a reason lets the test pass" {
+  cd "${BATS_TEST_DIRNAME}/strictness"
+
+  run -4 --separate-stderr purba test_task_raised.py
+
+  local file=test_task_raised.py
+  local words='started a task of boom, which raised RuntimeError: no room, and nothing awaited it'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+${file}::test_refused passed
+${file}::test_refused project error: [task-raised] ${file}:11 ${words}
+    raised in boom() at ${file}:7
+1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+  [[ -z "${stderr}" ]] || false
+
+  run -0 --separate-stderr purba test_task_raised_suppressed.py
+
+  file=test_task_raised_suppressed.py
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+${file}::test_suppressed passed
+    ⚠ suppressed [task-raised] ${file}:12 ${words}
+      reason: this case shows the departure
+1 case: 1 passed; 1 suppressed
+LINES
+  [[ -z "${stderr}" ]]
+}
+
 # The refused case leaves a file, so each run starts in a copy.
 @test "[file-changed-in-tree] is refused, and a suppression with a reason lets the test pass" {
   cp "${BATS_TEST_DIRNAME}"/strictness/{pyproject.toml,test_file_changed_in_tree*.py} \

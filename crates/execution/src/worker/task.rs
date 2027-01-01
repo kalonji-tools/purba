@@ -14,6 +14,7 @@ use pyo3::types::{PyAnyMethods, PyBytes, PyBytesMethods, PyDict, PyModule, PyTup
 use pyo3::{Bound, Py, PyAny, PyErr, PyResult, Python, intern};
 
 use crate::process;
+use crate::watch::Tasks;
 
 /// What the task calls.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -50,9 +51,13 @@ struct Open {
     calling: AtomicBool,
     /// Whether an interrupt or the time limit stopped the case.
     stopped: AtomicBool,
+    tasks: Arc<Tasks>,
 }
 
 static OPEN: Mutex<Option<Arc<Open>>> = Mutex::new(None);
+
+/// What [`raised_late`] says.
+static LATE: AtomicBool = AtomicBool::new(false);
 
 /// The functions of `task.py`, and what purba takes from `asyncio`, `inspect` and `types`.
 struct Functions {
@@ -120,6 +125,7 @@ impl Open {
             gave: Mutex::new(None),
             calling: AtomicBool::new(false),
             stopped: AtomicBool::new(false),
+            tasks: Tasks::of(asyncio, &events)?,
             runner: runner.unbind(),
             events: events.clone().unbind(),
         });
@@ -161,6 +167,10 @@ impl Open {
         let function = step.function.bind(py);
         let is_async = functions.is_async.call1(py, (function,))?.is_truthy(py)?;
         self.calling.store(true, SeqCst);
+        let token = match step.calls {
+            Calls::Test => Some(self.tasks.calls_test(py)?),
+            _ => None,
+        };
         purba_kit::enters(py);
         let gave = purba_kit::caught(|| {
             if step.calls != Calls::Undo && self.stopped.load(SeqCst) {
@@ -184,22 +194,32 @@ impl Open {
                 let open = Arc::clone(self);
                 let done = step.done;
                 let then = move |py: Python<'_>, gave: PyResult<Py<PyAny>>| {
-                    open.ends(py, &done, gave)?;
+                    open.ends(py, &done, gave, token.as_ref())?;
                     open.takes(py)
                 };
                 Ok(Next::Awaits(coroutine, Box::new(then)))
             }
             gave => {
-                self.ends(py, &step.done, gave)?;
+                self.ends(py, &step.done, gave, token.as_ref())?;
                 self.takes(py)
             }
         }
     }
 
-    /// Keeps what a step `gave`, and ends its future `done`.
-    fn ends(&self, py: Python<'_>, done: &Py<PyAny>, gave: PyResult<Py<PyAny>>) -> PyResult<()> {
+    /// Keeps what a step `gave`, and ends its future `done`. After the test, `token` is what
+    /// [`Tasks::calls_test`] gave.
+    fn ends(
+        &self,
+        py: Python<'_>,
+        done: &Py<PyAny>,
+        gave: PyResult<Py<PyAny>>,
+        token: Option<&Py<PyAny>>,
+    ) -> PyResult<()> {
         purba_kit::leaves(py);
         self.calling.store(false, SeqCst);
+        if let Some(token) = token {
+            self.tasks.returned(py, token)?;
+        }
         self.uncancel(py)?;
         *held(&self.gave) = Some(gave);
         done.call_method1(py, intern!(py, "set_result"), (py.None(),))?;
@@ -254,11 +274,26 @@ impl Open {
                     let gave = held(&self.gave).take().unwrap_or(Err(err));
                     return gave.map(|gave| gave.into_bound(py));
                 }
-                // Another task raised `SystemExit` or `KeyboardInterrupt`, or stopped the loop.
+                if self.tasks.brought(py, &err) {
+                    continue;
+                }
+                // Another task or a callback raised `SystemExit` or `KeyboardInterrupt`, or stopped
+                // the loop.
                 escaped.get_or_insert(err);
                 self.task(py).call_method0("cancel")?;
             }
         }
+        if calls == Calls::Test {
+            let raised = self.tasks.waits(py)?;
+            if escaped.is_none() && matches!(&*held(&self.gave), Some(Ok(_))) {
+                LATE.store(raised.is_some(), SeqCst);
+                escaped = raised;
+            }
+        }
+        if let Some(err) = &escaped {
+            self.tasks.escapes(py, err);
+        }
+        self.tasks.tells(py)?;
         let gave = held(&self.gave).take();
         if let Some(escaped) = escaped {
             return Err(escaped);
@@ -292,26 +327,13 @@ impl Open {
 
     /// Ends the task and closes the loop.
     fn close(self: Arc<Self>, py: Python<'_>) -> PyResult<()> {
-        let events = self.events.bind(py);
         self.wakes.call_method1(py, "put_nowait", (py.None(),))?;
-        events.call_method1("run_until_complete", (self.task(py),))?;
-        let asyncio = functions(py)?.asyncio.bind(py);
-        let left = asyncio.call_method1("all_tasks", (events,))?;
-        if left.is_truthy()? {
-            // shortcut: no line names a task that the case left, until the check of them.
-            for task in left.try_iter()? {
-                task?.call_method0("cancel")?;
-            }
-            let wait = PyDict::new(py);
-            wait.set_item("timeout", 0.1)?;
-            let ended = asyncio.call_method("wait", (left,), Some(&wait))?;
-            let ended =
-                purba_kit::tester(py, || events.call_method1("run_until_complete", (ended,)))?;
-            if ended.get_item(1)?.is_truthy()? {
-                // Python logs a loop and a task that it drops, so both stay until the exit.
-                std::mem::forget(self);
-                return Ok(());
-            }
+        let own = self.task(py);
+        drop(self.tasks.runs(&own, false)?);
+        if !self.tasks.ends(py, &own)? {
+            // Python logs a loop and a task that it drops, so both stay until the exit.
+            std::mem::forget(self);
+            return Ok(());
         }
         self.runner.call_method0(py, "close").map(drop)
     }
@@ -392,6 +414,19 @@ pub fn stop(py: Python<'_>, held: Option<&Bound<'_, PyAny>>) -> PyResult<Option<
     case.events
         .call_method1(py, "call_soon_threadsafe", (nothing,))?;
     Ok(Some(raises))
+}
+
+/// Whether the raise that ended the call of the test came after the test returned, as purba waited
+/// for its tasks.
+pub fn raised_late() -> bool {
+    LATE.load(SeqCst)
+}
+
+/// Lets go of what no task of the test awaits, once the test let go of its tasks.
+pub fn lets_go(py: Python<'_>) {
+    if let Some(open) = open() {
+        open.tasks.lets_go(py);
+    }
 }
 
 /// Adds the stack of the task to the one that `faulthandler` wrote, when the loop waits. `held`

@@ -7,6 +7,7 @@ mod filters;
 mod ignored;
 mod mappings;
 mod paths;
+mod tasks;
 mod thread;
 mod warning;
 
@@ -26,6 +27,7 @@ use crate::{Error, LoadLets, error, interrupt, process, whence};
 #[cfg(target_os = "linux")]
 pub use children::adopted;
 pub use children::{alive as living_children, end as end_children, mark};
+pub use tasks::Tasks;
 pub use thread::{Hook, hook};
 
 /// A step of a case. [`Case::around`] runs one.
@@ -191,6 +193,11 @@ impl<'py> Watch<'py> {
             charges: Step::Test,
             ends_replays: false,
         })
+    }
+
+    /// Takes the line of each task that the case left on its loop.
+    pub fn tasks(&self) -> Vec<Line> {
+        tasks::lines(self.py, self.folders)
     }
 
     /// Runs `act` as a case. `act` runs each step through [`Case::around`], and

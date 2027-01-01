@@ -63,7 +63,7 @@ pub const TOLERANCE_BY_HAND: Check = check("tolerance-by-hand", Tier::Practice, 
 pub const NOT_REPEATABLE: Check = check("not-repeatable", Tier::Practice, Seen::Run);
 
 /// Each strict check, once.
-const CHECKS: [Check; 45] = [
+const CHECKS: [Check; 47] = [
     check("ignored-exception", Tier::Practice, Seen::Run),
     FOREIGN_DECORATOR,
     FOREIGN_FRAMEWORK,
@@ -93,6 +93,8 @@ const CHECKS: [Check; 45] = [
     check("piece-in-helper", Tier::Practice, Seen::Run),
     check("piece-in-reading", Tier::Outcome, Seen::Run),
     check("process-left-alive", Tier::Practice, Seen::Run),
+    check("task-left-pending", Tier::Practice, Seen::Run),
+    check("task-raised", Tier::Practice, Seen::Run),
     check("temporary-directory-left", Tier::Practice, Seen::Run),
     check(
         "temporary-directory-changed-in-reading",
