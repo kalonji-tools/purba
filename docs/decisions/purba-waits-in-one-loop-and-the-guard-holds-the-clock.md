@@ -41,6 +41,7 @@ The loop wakes for whatever comes first: a frame of any case, the end of a proce
 - **A Ctrl-Z stops the guard with the rest of the run.** So the clock of each case stands still until `fg`.
 - **A case gets its replays as soon as its own result is in, also while an earlier case runs.** The lines still print in the order of the tests.
 - **The same loop serves a run of one case at a time, and a run of several cases at once.**
+- **Outside the loop, purba waits for the process of a stock that [the cases of a run share](the-cases-of-a-run-can-share-one-stock.md#decision-outcome).** It waits there for an answer and for the end of that process. [A case that takes a stock runs alone](a-case-that-takes-a-stock-runs-alone.md#decision-outcome), so no other case waits then.
 
 [Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) names the modules, and the one that ends each process.
 [When purba dies by SIGKILL, a guard process ends the run](when-purba-dies-by-sigkill-a-guard-process-ends-the-run.md#decision-outcome) holds the other job of the guard.

@@ -121,6 +121,9 @@ It checks that a stock that a replay leaves changed blocks each later case of th
 It checks that purba then asks for no later replay.
 It checks both for the undo after a build that stops in a replay.
 
+`mise run test:wheel` checks in `tests/shared_stock.bats` that a replay takes the `Shared` stock of its case.
+It checks there that no later replay follows a case or a replay that changed the stock.
+
 `mise run test:wheel` checks in `tests/stock_reading.bats` that a stock that changed in the reading of a replay is a breach of the case.
 
 `mise run test:wheel` checks in `tests/temporary_directory.bats` that each replay gets a temporary directory of its own.

@@ -56,9 +56,9 @@ Each job sits in one module, so a change to a job starts there.
 
 | module | what it holds on `main` | what is decided, and not built |
 |---|---|---|
-| `run` | the loop over the modules and their tests, the walk of the tree, the text of each case and of each load | cases side by side, the order of their lines, the turn of the debugger, when a `Shared` stock starts and stops |
+| `run` | the loop over the modules and their tests, the walk of the tree, the text of each case and of each load, when a `Shared` stock starts and stops | cases side by side, the order of their lines, the turn of the debugger |
 | `process` | each fork, pid, signal and wait, the guard with its clock, the streams of a test, and the line at each stop of a debugger | the holder, a file for the text of each case that runs beside another |
-| `worker` | the seeds, the load, the inputs, the temporary directory, the call, the fingerprints around a reading, the undo, the reader, the replay and the task of an async case | |
+| `worker` | the seeds, the load, the inputs, the temporary directory, the call, the fingerprints around a reading, the undo, the reader, the replay, the task of an async case, and the calls of a `Shared` stock | |
 | `watch` | the paths, the threads, the children, the file descriptors, the mappings, the warnings, their filters, the exceptions that CPython ignores and the hooks | the tasks |
 | `outcome` | the next reading, the extra runs of `not-repeatable`, the order that decides, the suppressions, the known failure, `timed out` | |
 | `frame` | each message between two processes | |

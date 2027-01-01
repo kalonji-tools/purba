@@ -51,12 +51,12 @@ The debugger is off by default, so new work of purba's needs no guard once the t
 
 | when | the debugger |
 |---|---|
-| purba calls the tester's code: the load of the module, a fixture, a method of a [stock](../../CONTEXT.md#stock), the test, an `atexit` function, the `__str__` that `match=` reads | on, as the tester last left it |
+| purba calls the tester's code: the load of the module, a fixture, a method of a [stock](../../CONTEXT.md#stock) of one case, the test, an `atexit` function, the `__str__` that `match=` reads | on, as the tester last left it |
 | that code returns to purba | off |
 | an async case awaits the tester's code, and other tasks of the loop run | on until that code returns |
 | the tester's code calls purba: the check after a statement, the check before an expectation, `raises`, `warns`, the look at the warning filters on the thread of the test | off until purba returns |
 | an expectation runs the tester's code, or purba shows the `__repr__` of a failed one | on |
-| a process that reads an expectation alone, and a replay | off until the process ends, and `breakpoint()` does nothing |
+| a process that reads an expectation alone, a replay, and the process of a stock that [the cases of a run share](the-cases-of-a-run-can-share-one-stock.md#decision-outcome) | off until the process ends, and `breakpoint()` does nothing |
 
 - **A debugger is a method of a `bdb.Bdb` in `sys.settrace`, or the tool `sys.monitoring.DEBUGGER_ID`.** `pdb` uses these two. Each other tracer is off during purba's own work too. It stays in a process that reads an expectation alone, because the expectation can read it.
 - **`breakpoint()` does nothing there because purba puts a function of its own in `builtins.breakpoint`.** The function calls Python's own when the test set a hook, in `sys.breakpointhook` or by `PYTHONBREAKPOINT`, because an expectation can read what the hook gives.

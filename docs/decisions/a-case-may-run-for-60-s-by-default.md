@@ -81,8 +81,10 @@ It also runs `each wrong key and value of the two files is a project error, in o
 `mise run test:rust` runs `a_run_whose_time_limit_nobody_sets_has_60_seconds` in `crates/command/src/lib.rs`.
 It also runs `crates/config/tests/seconds.rs`, which reads the values, and `crates/selection/tests/timeout.rs`, which reads the comment.
 
-No command checks the limit of an import in a holder, or of a call of a `Shared` stock, because no build lands them yet.
-[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds both.
+`tests/shared_stock.bats` checks that each call of a `Shared` stock has the limit of the run.
+
+No command checks the limit of an import in a holder, because no build lands it yet.
+[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds it.
 No command checks the refusal in the system's file, because that file belongs to the machine.
 
 [How long may a test run, who sets the limit, and what does purba print and undo when it stops a test?](https://github.com/kalonji-tools/purba/issues/1822) decided this record.

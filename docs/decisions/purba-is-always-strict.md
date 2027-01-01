@@ -47,7 +47,7 @@ purba buys that right with a [suppression](../../CONTEXT.md#suppression).
 **Downside:**
 
 - **A false positive of a check of the practice tier costs the tester a suppression and its reason until a fix ships.**
-- **A false positive of a check of the other two tiers blocks the test until a fix ships.** No suppression reaches such a check.
+- **A false positive of a check of another tier blocks the test until a fix ships.** No suppression reaches such a check.
 - **A check that warns and does not block needs a category beside the checks that block, and not a separate channel.** A separate channel of suggestions failed in rustc.
 - **Each demotion states its trigger.**
 - **A removed check keeps its name and states why it went.**
