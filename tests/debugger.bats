@@ -337,6 +337,10 @@ test_pdb.py(3)test_pdb()
 test_pdb.py(4)test_pdb()
 test_pdb.py(5)test_pdb()
 STOPS
+  # Only the call of `breakpoint()` gets the line that names the case.
+  [[ "${lines[0]}" == *'in the debugger' ]] || false
+  stops=$(grep 'in the debugger$' <<<"${output}")
+  [[ "${stops}" == 'test_pdb.py::test_pdb in the debugger' ]]
 }
 
 @test "n of pdb goes from line to line of an async test, across an await and an expectation" {
@@ -695,6 +699,7 @@ SEEN
 
   stops <<'LINES'
 test_stops.py::test_quiet passed
+test_stops.py::test_stops in the debugger
 before the stop
 > test_stops.py test_stops
 (Pdb) c
@@ -716,11 +721,14 @@ LINES
   run -0 typing 'c c c c c c' purba test_set_trace.py
 
   stops <<'LINES'
+test_set_trace.py::test_in_the_act in the debugger
 > test_set_trace.py count
 (Pdb) c
 test_set_trace.py::test_in_the_act passed
+test_set_trace.py::test_in_later_expectations in the debugger
 > test_set_trace.py count
 (Pdb) c
+test_set_trace.py::test_in_later_expectations in the debugger
 > test_set_trace.py count
 (Pdb) c
 test_set_trace.py::test_in_later_expectations passed
@@ -743,6 +751,7 @@ test_load_stops.py::test_one failed
       reading   1
     wrote:
       held
+test_load_stops.py::test_two in the debugger
 before its own stop
 > test_load_stops.py test_two
 (Pdb) c
@@ -757,11 +766,114 @@ LINES
   PYTHONBREAKPOINT=debugger.ask run -0 typing 'Ada' purba test_own_hook.py
 
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_own_hook.py::test_own_hook in the debugger
 before the hook
 name? Ada
 the hook heard Ada
 test_own_hook.py::test_own_hook passed
 1 case: 1 passed
+LINES
+}
+
+@test "a hook that starts pdb gets one line, and a later stop gets a line of its own" {
+  PYTHONBREAKPOINT=hook.enter run -0 typing 'c c' purba test_hook_then_pdb.py
+
+  stops <<'LINES'
+test_hook_then_pdb.py::test_hook_then_pdb in the debugger
+> test_hook_then_pdb.py test_hook_then_pdb
+(Pdb) c
+between the stops
+test_hook_then_pdb.py::test_hook_then_pdb in the debugger
+> test_hook_then_pdb.py test_hook_then_pdb
+(Pdb) c
+test_hook_then_pdb.py::test_hook_then_pdb passed
+1 case: 1 passed
+LINES
+}
+
+@test "a hook that starts no debugger gets the line, and so does the stop after it" {
+  PYTHONBREAKPOINT=debugger.ask run -0 typing 'Ada c' purba test_hook_then_pdb.py
+
+  stops <<'LINES'
+test_hook_then_pdb.py::test_hook_then_pdb in the debugger
+name? Ada
+the hook heard Ada
+between the stops
+test_hook_then_pdb.py::test_hook_then_pdb in the debugger
+> test_hook_then_pdb.py test_hook_then_pdb
+(Pdb) c
+test_hook_then_pdb.py::test_hook_then_pdb passed
+1 case: 1 passed
+LINES
+}
+
+@test "a stop in another function gets the line, after a hook that a function called ended" {
+  PYTHONBREAKPOINT=hook.note run -0 typing 'c' purba test_hook_in_turn.py
+
+  stops <<'LINES'
+test_hook_in_turn.py::test_in_turn in the debugger
+the hook starts nothing
+test_hook_in_turn.py::test_in_turn in the debugger
+> test_hook_in_turn.py desk
+(Pdb) c
+test_hook_in_turn.py::test_in_turn passed
+1 case: 1 passed
+LINES
+}
+
+@test "a hook that calls pdb.set_trace() gets one line at each breakpoint()" {
+  PYTHONBREAKPOINT=hook.trace run -0 typing 'c c' purba test_twice.py
+
+  stops <<'LINES'
+test_twice.py::test_twice in the debugger
+before the first stop
+> hook.py trace
+(Pdb) c
+the hook goes on
+between the stops
+test_twice.py::test_twice in the debugger
+> hook.py trace
+(Pdb) c
+the hook goes on
+test_twice.py::test_twice passed
+1 case: 1 passed
+LINES
+}
+
+@test "a hook in sys.breakpointhook gets the terminal, and the line at each breakpoint()" {
+  unset PYTHONBREAKPOINT
+  run -0 typing 'Ada Bob' purba test_sys_hook.py
+
+  stops <<'LINES'
+test_sys_hook.py::test_sys_hook in the debugger
+before the first stop
+name? Ada
+the hook heard Ada
+between the stops
+test_sys_hook.py::test_sys_hook in the debugger
+name? Bob
+the hook heard Bob
+test_sys_hook.py::test_sys_hook passed
+1 case: 1 passed
+LINES
+}
+
+@test "a hook gets no line in a process that reads an expectation alone, or in a replay" {
+  unset PYTHONBREAKPOINT
+  run -0 typing '' purba test_hook_again.py
+
+  stops <<'LINES'
+test_hook_again.py::test_alone in the debugger
+the hook starts nothing
+test_hook_again.py::test_alone in the debugger
+the hook starts nothing
+test_hook_again.py::test_alone passed
+test_hook_again.py::test_replays in the debugger
+the hook starts nothing
+test_hook_again.py::test_replays in the debugger
+the hook starts nothing
+test_hook_again.py::test_replays passed
+2 cases: 2 passed
 LINES
 }
 
@@ -780,6 +892,7 @@ LINES
   run -0 typing 'c' sh -c 'purba test_stops.py::test_stops >../out.txt'
 
   stops <<'LINES' || false
+test_stops.py::test_stops in the debugger
 before the stop
 > test_stops.py test_stops
 (Pdb) c
@@ -796,6 +909,7 @@ LINES
   run -0 typing 'c' purba test_counts_acts.py
 
   stops <<'LINES' || false
+test_counts_acts.py::test_acts in the debugger
 > test_counts_acts.py act
 (Pdb) c
 test_counts_acts.py::test_acts passed
@@ -810,6 +924,7 @@ LINES
   run -0 typing 'c' purba test_own_stdout.py
 
   stops <<'LINES' || false
+test_own_stdout.py::test_stops in the debugger
 > test_own_stdout.py test_stops
 (Pdb) c
 test_own_stdout.py::test_stops passed
@@ -823,13 +938,49 @@ LINES
   run -0 typing 'c c' purba test_captures.py
 
   stops <<'LINES'
+test_captures.py::test_reads_what_it_wrote::stdout in the debugger
 > test_captures.py written
 (Pdb) c
 test_captures.py::test_reads_what_it_wrote::stdout passed
+test_captures.py::test_reads_what_it_wrote::stderr in the debugger
 > test_captures.py written
 (Pdb) c
 test_captures.py::test_reads_what_it_wrote::stderr passed
 2 cases: 2 passed
+LINES
+}
+
+@test "the line prints above what the case wrote at its first breakpoint(), and below it later" {
+  unset PYTHONBREAKPOINT
+  run -0 typing 'c c' purba test_twice.py
+
+  stops <<'LINES'
+test_twice.py::test_twice in the debugger
+before the first stop
+> test_twice.py test_twice
+(Pdb) c
+between the stops
+test_twice.py::test_twice in the debugger
+> test_twice.py test_twice
+(Pdb) c
+test_twice.py::test_twice passed
+1 case: 1 passed
+LINES
+}
+
+@test "a text with no line end shows before the line of the next stop" {
+  unset PYTHONBREAKPOINT
+  run -0 typing 'c c' purba test_no_line_end.py
+
+  stops <<'LINES'
+test_no_line_end.py::test_no_line_end in the debugger
+> test_no_line_end.py test_no_line_end
+(Pdb) c
+no line end, test_no_line_end.py::test_no_line_end in the debugger
+> test_no_line_end.py test_no_line_end
+(Pdb) c
+test_no_line_end.py::test_no_line_end passed
+1 case: 1 passed
 LINES
 }
 
@@ -838,13 +989,171 @@ LINES
   run -0 typing 'c c' purba test_stops_again.py
 
   stops <<'LINES'
+test_stops_again.py::test_stops_again in the debugger
 > test_stops_again.py act
 (Pdb) c
 between the stops
+test_stops_again.py::test_stops_again in the debugger
 > test_stops_again.py test_stops_again
 (Pdb) c
 test_stops_again.py::test_stops_again passed
 1 case: 1 passed
+LINES
+}
+
+@test "a second pdb.set_trace() shows its prompt too, after the case put its stdout back" {
+  run -0 typing 'c c' purba test_set_trace_again.py
+
+  stops <<'LINES'
+test_set_trace_again.py::test_set_trace_again in the debugger
+> test_set_trace_again.py act
+(Pdb) c
+between the stops
+test_set_trace_again.py::test_set_trace_again in the debugger
+> test_set_trace_again.py test_set_trace_again
+(Pdb) c
+test_set_trace_again.py::test_set_trace_again passed
+1 case: 1 passed
+LINES
+}
+
+@test "a Pdb that the load made gets the terminal in a test" {
+  run -0 typing 'c' purba test_each_pdb.py::test_pdb_of_the_load
+
+  stops <<'LINES'
+test_each_pdb.py::test_pdb_of_the_load in the debugger
+before the stop
+> test_each_pdb.py test_pdb_of_the_load
+(Pdb) c
+test_each_pdb.py::test_pdb_of_the_load passed
+1 case: 1 passed
+LINES
+}
+
+@test "a Pdb of the test's own gets the line at each stop" {
+  run -0 typing 'c c' purba test_each_pdb.py::test_own_pdb
+
+  stops <<'LINES'
+test_each_pdb.py::test_own_pdb in the debugger
+> test_each_pdb.py test_own_pdb
+(Pdb) c
+between the stops
+test_each_pdb.py::test_own_pdb in the debugger
+> test_each_pdb.py test_own_pdb
+(Pdb) c
+test_each_pdb.py::test_own_pdb passed
+1 case: 1 passed
+LINES
+}
+
+@test "a class that inherits from Pdb gets the line at each stop" {
+  run -0 typing 'c c' purba test_each_pdb.py::test_subclass
+
+  stops <<'LINES'
+test_each_pdb.py::test_subclass in the debugger
+> test_each_pdb.py test_subclass
+(Pdb) c
+between the stops
+test_each_pdb.py::test_subclass in the debugger
+> test_each_pdb.py test_subclass
+(Pdb) c
+test_each_pdb.py::test_subclass passed
+1 case: 1 passed
+LINES
+}
+
+@test "a Pdb gets the line as it stops, and none as it starts" {
+  run -0 typing 'c c' purba test_two_pdbs.py
+
+  stops <<'LINES'
+before the first stop
+test_two_pdbs.py::test_two_pdbs in the debugger
+> test_two_pdbs.py test_two_pdbs
+(Pdb) c
+between the stops
+test_two_pdbs.py::test_two_pdbs in the debugger
+> test_two_pdbs.py test_two_pdbs
+(Pdb) c
+test_two_pdbs.py::test_two_pdbs passed
+1 case: 1 passed
+LINES
+}
+
+@test "a Pdb that the load made stops in neither a replay nor a process that reads alone" {
+  run -0 typing 'c c c' purba test_load_pdb_again.py
+
+  stops <<'LINES'
+test_load_pdb_again.py::test_alone in the debugger
+> test_load_pdb_again.py count
+(Pdb) c
+test_load_pdb_again.py::test_alone in the debugger
+> test_load_pdb_again.py count
+(Pdb) c
+test_load_pdb_again.py::test_alone passed
+test_load_pdb_again.py::test_replays in the debugger
+> test_load_pdb_again.py count
+(Pdb) c
+test_load_pdb_again.py::test_replays passed
+2 cases: 2 passed
+LINES
+}
+
+@test "pdb.post_mortem() gets the line at each call" {
+  run -0 typing 'c c' purba test_each_pdb.py::test_post_mortem
+
+  stops <<'LINES'
+test_each_pdb.py::test_post_mortem in the debugger
+caught one
+> test_each_pdb.py test_post_mortem
+(Pdb) c
+caught two
+test_each_pdb.py::test_post_mortem in the debugger
+> test_each_pdb.py test_post_mortem
+(Pdb) c
+test_each_pdb.py::test_post_mortem passed
+1 case: 1 passed
+LINES
+}
+
+@test "the line names the case in a fixture, in a child of the test, and as its process ends" {
+  unset PYTHONBREAKPOINT
+  run -0 typing 'c c c' purba test_stops_elsewhere.py
+
+  stops <<'LINES'
+test_stops_elsewhere.py::test_fixture in the debugger
+> test_stops_elsewhere.py numbers
+(Pdb) c
+test_stops_elsewhere.py::test_fixture passed
+test_stops_elsewhere.py::test_child in the debugger
+> test_stops_elsewhere.py stop
+(Pdb) c
+after the stop
+test_stops_elsewhere.py::test_child passed
+test_stops_elsewhere.py::test_end in the debugger
+> test_stops_elsewhere.py stop
+(Pdb) c
+after the stop
+test_stops_elsewhere.py::test_end passed
+3 cases: 3 passed
+LINES
+}
+
+@test "a load that the process of each test repeats gets the line of that test" {
+  unset PYTHONBREAKPOINT
+  run -0 typing 'c c c' purba test_each_loads.py
+
+  stops <<'LINES'
+> test_each_loads.py <module>
+(Pdb) c
+test_each_loads.py::test_one in the debugger
+> test_each_loads.py <module>
+(Pdb) c
+test_each_loads.py::test_one passed
+test_each_loads.py::test_two in the debugger
+> test_each_loads.py <module>
+(Pdb) c
+test_each_loads.py::test_two passed
+2 cases: 2 passed
 LINES
 }
 
@@ -887,6 +1196,57 @@ test_outer.py::test_goes_on passed
 LINES
 }
 
+@test "under a pdb that starts before purba, each breakpoint() gets the line below the text" {
+  unset PYTHONBREAKPOINT
+  local purba
+  purba=$(command -v purba)
+
+  run -0 typing 'c c c q' env PYTHONPATH=. "${purba%/*}/python" -m pdb \
+    -c 'break test_twice.py:2' -c continue "${purba}" test_twice.py
+
+  output=$(sed -e '/^Breakpoint 1 at /d' -e '/^The program exited /,$d' <<<"${output}")
+  stops <<'LINES'
+> test_twice.py test_twice
+(Pdb) c
+before the first stop
+test_twice.py::test_twice in the debugger
+> test_twice.py test_twice
+(Pdb) c
+between the stops
+test_twice.py::test_twice in the debugger
+> test_twice.py test_twice
+(Pdb) c
+test_twice.py::test_twice passed
+1 case: 1 passed
+LINES
+}
+
+@test "a test that runs purba itself gets one line at each stop, and so does the inner run" {
+  unset PYTHONBREAKPOINT
+  run -0 typing 'c c c c' purba test_runs_a_stop.py
+
+  stops <<'LINES'
+test_runs_a_stop.py::test_runs_a_stop in the debugger
+> test_runs_a_stop.py test_runs_a_stop
+(Pdb) c
+test_twice.py::test_twice in the debugger
+before the first stop
+> test_twice.py test_twice
+(Pdb) c
+between the stops
+test_twice.py::test_twice in the debugger
+> test_twice.py test_twice
+(Pdb) c
+test_twice.py::test_twice passed
+1 case: 1 passed
+test_runs_a_stop.py::test_runs_a_stop in the debugger
+> test_runs_a_stop.py test_runs_a_stop
+(Pdb) c
+test_runs_a_stop.py::test_runs_a_stop passed
+1 case: 1 passed
+LINES
+}
+
 @test "a run of purba in a test under a debugger empties no text of that test" {
   run -0 --separate-stderr purba --passed-output test_runs_purba.py
 
@@ -901,6 +1261,7 @@ LINES
   [[ "${lines[0]}" == 'test_stops.py::test_stops raised: '* ]] || false
   diff -u - <(printf '%s\n' "${lines[@]:1:2}") <<<$'    wrote:\n      before the stop' || false
   grep -Fxq '      (Pdb) ' <<<"${output}" || false
+  [[ "${output}" != *'in the debugger'* ]] || false
   [[ -z "${stderr}" ]]
 }
 
@@ -909,6 +1270,7 @@ LINES
   run -1 typing 'c' purba test_stops_and_fails.py
 
   stops <<'LINES' || false
+test_stops_and_fails.py::test_fails in the debugger
 before the stop
 > test_stops_and_fails.py test_fails
 (Pdb) c
@@ -934,6 +1296,7 @@ LINES
 test_stops.py::test_quiet passed
     wrote:
       HIDDEN of a pass
+test_stops.py::test_stops in the debugger
 before the stop
 > test_stops.py test_stops
 (Pdb) c
@@ -971,6 +1334,7 @@ LINES
   run -241 typing 'c' purba test_struck_after_a_stop.py
 
   stops <<'LINES'
+test_struck_after_a_stop.py::test_one in the debugger
 before the stop
 > test_struck_after_a_stop.py test_one
 (Pdb) c
@@ -983,6 +1347,7 @@ LINES
   run -0 typing 'c c c' purba test_set_trace_replays.py
 
   stops <<'LINES'
+test_set_trace_replays.py::test_replays in the debugger
 > test_set_trace_replays.py count
 (Pdb) c
 test_set_trace_replays.py::test_replays passed

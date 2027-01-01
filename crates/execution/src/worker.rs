@@ -32,8 +32,8 @@ use crate::facts::{Called, Expectation, Facts, Found, Line, Step};
 use crate::frame::Message;
 use crate::limit::{self, Past};
 use crate::process::{
-    Forked, Role, Timed, clock, flush, forget_load, fork, pid, read_again, see_debuggers,
-    take_back, waiting,
+    Forked, Role, Timed, clock, flush, forget_load, fork, name_stops, pid, read_again,
+    see_debuggers, take_back, waiting,
 };
 use crate::step::{Gives, Met};
 use crate::watch::{self, Case, CaseStep, Watch};
@@ -192,6 +192,8 @@ struct Request {
     suppressed: Vec<String>,
     directory: OsString,
     limit: Seconds,
+    /// The line of each stop of the case, or no text for a replay.
+    stop_line: String,
 }
 
 impl Request {
@@ -205,6 +207,7 @@ impl Request {
                 suppressed,
                 directory,
                 limit,
+                stop_line,
             } => Some(Self {
                 function,
                 named: case,
@@ -213,6 +216,7 @@ impl Request {
                 suppressed,
                 directory,
                 limit: Seconds::new(limit),
+                stop_line,
             }),
             Message::Replay {
                 function,
@@ -236,6 +240,7 @@ impl Request {
                     suppressed: purba_fixtures::SUPPRESSIBLE.map(str::to_owned).to_vec(),
                     directory,
                     limit: Seconds::new(limit),
+                    stop_line: String::new(),
                 })
             }
             _ => None,
@@ -300,14 +305,16 @@ fn live_as_child(
         suppressed,
         directory,
         limit,
+        stop_line,
     } = request;
     let (way, named, limit) = (*way, named.as_deref(), *limit);
+    name_stops(stop_line);
     let directory = Path::new(directory);
     let own = pid();
     limit::start(py, Timed::Test, children.first(limit));
     send(&mut frames, &Message::Forked(own));
     if let Way::Replay(..) = way {
-        read_again(py);
+        read_again();
         purba_kit::no_debugger(py);
         READERS.hold(own, &frames, None);
     } else {
@@ -678,7 +685,7 @@ fn read(py: Python<'_>, later: Range<usize>, first: Option<&First>) -> Alone {
                 }
                 around::reads();
                 limit::start_reader(py, pid());
-                read_again(py);
+                read_again();
                 return Alone::Reader(index);
             }
             Ok(Forked::Parent(reader)) => {

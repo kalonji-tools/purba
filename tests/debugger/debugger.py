@@ -2,6 +2,7 @@ import bdb
 import os
 import sys
 import time
+from collections.abc import Callable
 from pathlib import Path
 from types import CodeType, FrameType
 
@@ -81,6 +82,14 @@ def answers(count: int) -> list[str]:
             break
         time.sleep(0.01)
     return got
+
+
+def in_a_child(act: Callable[[], None]) -> int:
+    child = os.fork()
+    if child == 0:
+        act()
+        os._exit(0)
+    return os.waitpid(child, 0)[1]
 
 
 def ask() -> None:

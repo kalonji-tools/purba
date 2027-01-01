@@ -37,7 +37,7 @@ use guard::{Page, page};
 pub use held::{
     Held, Wrote, cpython_writes, fill_streams, forget_load, read_again, show_now, write_to,
 };
-pub use terminal::{debugged, given, see_debuggers, take_back};
+pub use terminal::{debugged, given, name_stops, see_debuggers, take_back};
 
 /// The pid of purba, which `keep_purba` keeps. A zygote and a test's process
 /// inherit it, so each knows that it is not purba.

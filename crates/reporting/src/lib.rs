@@ -38,6 +38,12 @@ impl Display for Reason<'_> {
     }
 }
 
+/// The line that names `test` each time that its case calls a debugger. The process of the
+/// case writes it to the terminal, since the case still runs.
+pub fn in_the_debugger(test: &impl Display) -> String {
+    format!("{test} in the debugger\n")
+}
+
 /// How a tester runs the tests of the run again.
 #[derive(Debug, Clone, Copy)]
 pub struct Rerun<'a> {
