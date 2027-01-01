@@ -123,7 +123,7 @@ LINES
 test_relative.py::test_moves passed
 1 case: 1 passed
 LINES
-  export TMPDIR="${PWD}/tmp"
+  TMPDIR=$(pwd -P)/tmp
   seen 1 || false
   stay 0
 }
@@ -267,14 +267,29 @@ LINES
   stay 0
 }
 
+@test "a case replays too when its working directory is gone" {
+  run -0 --separate-stderr purba test_gone.py
+
+  prints <<LINES || false
+test_gone.py::test_a_working_directory_that_is_gone passed
+test_gone.py::test_one_outside_the_temporary_directory passed
+2 cases: 2 passed
+LINES
+  ran gone 2 || false
+  ran outside 2 || false
+  stay 0
+}
+
 @test "a live child keeps the file that it holds, and a replay ends its child" {
   run -0 --separate-stderr purba test_child.py
 
   prints <<LINES || false
 test_child.py::test_a_child_that_logs passed
+test_child.py::test_a_child_beside_a_folder_that_is_gone passed
 test_child.py::test_a_child_of_a_replay passed
-2 cases: 2 passed
+3 cases: 3 passed
 LINES
+  ran beside 1 || false
   stay 0
 }
 
