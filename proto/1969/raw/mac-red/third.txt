@@ -1,0 +1,71 @@
+######## a plain Python, run 1
+    0.11 s b'> /private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.QjTZTiLj1Z/plain.py(1)<module>()\r\n-> breakpoint()\r\n'
+    0.11 s b'(Pdb) '
+    0.62 s one Ctrl-C
+    0.62 s b'--KeyboardInterrupt--\r\n'
+    0.62 s b'(Pdb) '
+   it still runs
+######## main, run 1
+    0.14 s b'test_prompt.py::test_one in the debugger\r\n'
+    0.14 s b'> /private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.CqDAWM8Uer/test_prompt.py(2)test_one()\r\n-> breakpoint()\r\n'
+    0.14 s b'(Pdb) '
+    0.70 s one Ctrl-C
+    0.70 s b'purba: interrupt: SIGINT; a second interrupt exits at once\r\n--KeyboardInterrupt--\r\n'
+   exit -2
+######## takes-the-stop, run 1
+    0.10 s b'test_prompt.py::test_one in the debugger\r\n'
+    0.10 s b'> /private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.4HgAXoa6kH/test_prompt.py(2)test_one()\r\n-> breakpoint()\r\n'
+    0.10 s b'(Pdb) '
+    0.62 s one Ctrl-C
+    0.62 s b'purba: interrupt: SIGINT; a second interrupt exits at once\r\n'
+    0.62 s b'test_prompt.py::test_one interrupted\r\n'
+    0.62 s b'1 case: 1 interrupted\r\nrerun: purba test_prompt.py --random-seed 3268668066\r\n--random-seed 3268668066 repeats any random values of this run\r\n'
+   exit -2
+######## a plain Python, run 2
+    0.07 s b'> /private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.QRJYJZP3W8/plain.py(1)<module>()\r\n-> breakpoint()'
+    0.07 s b'\r\n'
+    0.07 s b'(Pdb) '
+    0.65 s one Ctrl-C
+    0.65 s b'--KeyboardInterrupt--\r\n'
+    0.65 s b'(Pdb) '
+   it still runs
+######## main, run 2
+    0.09 s b'test_prompt.py::test_one in the debugger\r\n'
+    0.09 s b'> /private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.JvGM3aW6rk/test_prompt.py(2)test_one()\r\n-> breakpoint()\r\n'
+    0.09 s b'(Pdb) '
+    0.60 s one Ctrl-C
+    0.60 s b'purba: interrupt: SIGINT; a second interrupt exits at once\r\n'
+   exit -2
+######## takes-the-stop, run 2
+    0.09 s b'test_prompt.py::test_one in the debugger\r\n'
+    0.09 s b'> /private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.G98kV6bbcf/test_prompt.py(2)test_one()\r\n-> breakpoint()\r\n'
+    0.09 s b'(Pdb) '
+    0.64 s one Ctrl-C
+    0.64 s b'purba: interrupt: SIGINT; a second interrupt exits at once\r\n'
+    0.64 s b'test_prompt.py::test_one interrupted\r\n'
+    0.64 s b'1 case: 1 interrupted\r\nrerun: purba test_prompt.py --random-seed 2558655999\r\n--random-seed 2558655999 repeats any random values of this run\r\n'
+   exit -2
+######## a plain Python, run 3
+    0.07 s b'> /private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.aENtx5XNaf/plain.py(1)<module>()\r\n-> breakpoint()\r\n'
+    0.07 s b'(Pdb) '
+    0.62 s one Ctrl-C
+    0.62 s b'--KeyboardInterrupt--\r\n'
+    0.62 s b'(Pdb) '
+   it still runs
+######## main, run 3
+    0.13 s b'test_prompt.py::test_one in the debugger\r\n'
+    0.14 s b'> /private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.AvDa7p9fbY/test_prompt.py(2)test_one()\r\n-> breakpoint()\r\n'
+    0.14 s b'(Pdb) '
+    0.71 s one Ctrl-C
+    0.71 s b'purba: interrupt: SIGINT; a second interrupt exits at once\r\n'
+    0.71 s b'--KeyboardInterrupt--\r\n'
+   exit -2
+######## takes-the-stop, run 3
+    0.13 s b'test_prompt.py::test_one in the debugger\r\n'
+    0.14 s b'> /private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.NIRM8AkKai/test_prompt.py(2)test_one()\r\n-> breakpoint()\r\n'
+    0.14 s b'(Pdb) '
+    0.67 s one Ctrl-C
+    0.67 s b'purba: interrupt: SIGINT; a second interrupt exits at once\r\n'
+    0.67 s b'--KeyboardInterrupt--\r\n'
+    0.67 s b'(Pdb) '
+   it still runs

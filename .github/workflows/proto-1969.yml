@@ -52,8 +52,14 @@ jobs:
             python -m venv "$RUNNER_TEMP/v-$name"
             "$RUNNER_TEMP/v-$name/bin/python" -m pip install -q --no-index --find-links "$RUNNER_TEMP/w-$name" purba
           done
-      - name: The probes
+      - name: The test at the prompt, 10 times on each build
+        working-directory: feat
         run: |
-          pairs=()
-          for name in main takes-the-stop; do pairs+=("$name=$RUNNER_TEMP/v-$name/bin/python"); done
-          proto/1969/mac-red/all3.sh "${pairs[@]}" 2>&1
+          export MISE_TRUSTED_CONFIG_PATHS="$GITHUB_WORKSPACE"
+          git apply "$GITHUB_WORKSPACE/proto/1969/mac-red/prompt-test.patch"
+          for turn in 1 2 3 4 5 6 7 8 9 10; do
+            for name in main takes-the-stop; do
+              echo "######## $name, run $turn"
+              PATH="$RUNNER_TEMP/v-$name/bin:$PATH" mise exec -- bats --print-output-on-failure -f 'second interrupt at the prompt of a debugger' tests/debugger.bats 2>&1 || true
+            done
+          done

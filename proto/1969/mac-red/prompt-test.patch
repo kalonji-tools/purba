@@ -1,0 +1,32 @@
+diff --git a/tests/debugger.bats b/tests/debugger.bats
+index b631bc01..2d2d1760 100644
+--- a/tests/debugger.bats
++++ b/tests/debugger.bats
+@@ -1352,7 +1352,9 @@ LINES
+   # The prompt is there before the first signal, however slow the machine is.
+   run -241 typing 'strike()' purba test_struck_at_the_prompt.py
+ 
+-  diff -u - <(printf '%s\n' "${output##*(Pdb) }") <<'LINES'
++  # The prompt may not show again between two signals.
++  last=$(tail -n 4 <<<"${output}")
++  diff -u - <(printf '%s\n' "${last##*(Pdb) }") <<'LINES'
+ test_struck_at_the_prompt.py::test_one interrupted
+ 1 case: 1 interrupted
+ rerun: purba test_struck_at_the_prompt.py --random-seed 81
+diff --git a/tests/debugger/test_struck_at_the_prompt.py b/tests/debugger/test_struck_at_the_prompt.py
+index a6967047..16144dda 100644
+--- a/tests/debugger/test_struck_at_the_prompt.py
++++ b/tests/debugger/test_struck_at_the_prompt.py
+@@ -5,8 +5,11 @@ PURBA = os.getppid()
+ STRIKES = "sleep 1; kill -TERM $0; sleep 1; kill -TERM $0"
+ 
+ 
++# On macOS, the prompt sends the first signal to its whole process group again:
++# https://github.com/apple-oss-distributions/libedit/blob/6e1e17138f/src/sig.c#L106
++# That can be the second interrupt, and it must not end the shell.
+ def strike() -> None:
+-    subprocess.Popen(["sh", "-c", STRIKES, str(PURBA)])
++    subprocess.Popen(["sh", "-c", STRIKES, str(PURBA)], start_new_session=True)
+ 
+ 
+ def test_one() -> None:
