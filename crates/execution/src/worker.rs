@@ -1315,6 +1315,7 @@ fn record<'r>(
 mod tests {
     use std::fs::File;
     use std::os::fd::OwnedFd;
+    use std::process::Command;
     use std::sync::PoisonError;
 
     use purba_assertion::{Alone, Ends, Readers, Stop, Verdict};
@@ -1341,9 +1342,28 @@ mod tests {
     }
 
     // One test checks the verdict and the pid, since the tests of this crate
-    // share the pid that `process` keeps, and can run at once.
+    // share the pid that `process` keeps, and can run at once. Its hook waits for any child, also
+    // for one of another test. So the test runs its own binary again, and the inner run makes
+    // the checks.
     #[test]
     fn the_process_that_forks_a_reader_gets_its_verdict_and_forgets_its_pid() {
+        const INNER: &str = "PURBA_READER_VERDICT";
+        const TEST_NAME: &str =
+            "worker::tests::the_process_that_forks_a_reader_gets_its_verdict_and_forgets_its_pid";
+        if std::env::var_os(INNER).is_none() {
+            let inner = Command::new(std::env::current_exe().expect("the test knows its binary"))
+                .args(["--exact", TEST_NAME, "--nocapture"])
+                .env(INNER, "1")
+                .output()
+                .expect("the inner run starts");
+            let said = String::from_utf8_lossy(&inner.stdout);
+            assert!(
+                inner.status.success() && said.contains("1 passed"),
+                "the inner run passes: {said}{}",
+                String::from_utf8_lossy(&inner.stderr)
+            );
+            return;
+        }
         let (mut told, frames) = std::io::pipe().expect("a pipe opens");
         let directory = directory::make().expect("purba makes a directory");
         let first = First::copy(&directory).expect("purba copies the directory");

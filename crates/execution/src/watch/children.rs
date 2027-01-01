@@ -9,6 +9,8 @@ use pyo3::Python;
 
 #[cfg(target_os = "linux")]
 use crate::process::purba;
+#[cfg(target_os = "macos")]
+use crate::process::runs;
 use crate::process::{pid, signal};
 
 /// The longest of each wait: for each process to end by itself, for each to end
@@ -253,29 +255,6 @@ fn listed() -> Vec<libc::pid_t> {
     }
 }
 
-/// Whether the process `pid` has not ended. The short form also reads a process
-/// of another user:
-/// <https://github.com/apple-oss-distributions/xnu/blob/ac9718fb/bsd/kern/proc_info.c#L2228-L2240>
-#[cfg(target_os = "macos")]
-fn runs(pid: libc::pid_t) -> bool {
-    let mut info = std::mem::MaybeUninit::<libc::proc_bsdshortinfo>::uninit();
-    let Ok(size) = libc::c_int::try_from(size_of::<libc::proc_bsdshortinfo>()) else {
-        return false;
-    };
-    // SAFETY: the call writes at most `size` bytes, the size of `info`.
-    let wrote = unsafe {
-        libc::proc_pidinfo(
-            pid,
-            libc::PROC_PIDT_SHORTBSDINFO,
-            0,
-            info.as_mut_ptr().cast(),
-            size,
-        )
-    };
-    // SAFETY: the call wrote each field of `info` when it gives its size.
-    wrote == size && unsafe { info.assume_init() }.pbsi_status != libc::SZOMB
-}
-
 /// The arguments that the process `pid` shows now, or nothing when the kernel does not
 /// give them. The buffer holds the most that a process can have. In a smaller one, the
 /// kernel can put the end of what does not fit, which holds the environment:
@@ -341,6 +320,9 @@ fn of_procargs(bytes: &[u8]) -> String {
 
 #[cfg(test)]
 mod tests {
+    use std::process::Command;
+    use std::time::{Duration, Instant};
+
     use super::{named, of_procargs, spaced};
 
     #[test]
@@ -379,6 +361,25 @@ mod tests {
             "a program with one empty argument does not hide its arguments"
         );
         assert_eq!(of_procargs(b"\x01"), "", "a cut answer gives no argument");
+    }
+
+    #[test]
+    fn a_child_that_runs_no_more_has_its_status() {
+        for round in 0..200 {
+            let mut child = Command::new("sleep")
+                .arg("20")
+                .spawn()
+                .expect("a sleep starts");
+            let pid = libc::pid_t::try_from(child.id()).expect("a pid fits");
+            assert!(super::runs(pid), "round {round}: the sleep runs");
+            child.kill().expect("the sleep takes the signal");
+            let limit = Instant::now() + Duration::from_secs(10);
+            while super::runs(pid) {
+                assert!(Instant::now() < limit, "round {round}: the sleep ends");
+            }
+            let status = child.try_wait().expect("nothing took the status");
+            assert!(status.is_some(), "round {round}: a wait gives the status");
+        }
     }
 
     #[test]

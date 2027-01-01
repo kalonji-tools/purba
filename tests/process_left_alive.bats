@@ -6,8 +6,9 @@
 # A process that a case or a load leaves alive, in the modules of
 # tests/process_left_alive. Each test runs a copy of that folder, since a module can
 # write the pids of its processes to the file `../pids`. A process that a module leaves
-# alive lives 19 or 20 seconds when nothing ends it, and 2 in `test_wait_limit.py`. That
-# of `test_cut_name.py`, and the shell of `two_modules/test_first.py`, have no limit.
+# alive lives 19 or 20 seconds when nothing ends it, and 2 in `test_wait_limit.py`. Those
+# of `test_cut_name.py` and `test_stopped.py`, and the shell of `two_modules/test_first.py`,
+# have no limit.
 # Each run matches the exit code and the whole stdout and stderr, and `N` stands for
 # each pid.
 #
@@ -106,6 +107,21 @@ rerun 1 project error: purba @.purba/failed.q --random-seed 81
 LINES
   [[ -z "${stderr}" ]] || false
   gone ../pids 2
+}
+
+@test "a process that only stopped is one that the case left, and purba ends it" {
+  run -4 --separate-stderr purba test_stopped.py
+
+  prints <<LINES || false
+test_stopped.py::test_leaves passed
+test_stopped.py::test_leaves project error: [process-left-alive] \
+the case left a process alive (pid N: sleep 20), which is ended
+1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+  [[ -z "${stderr}" ]] || false
+  gone ../pids 1
 }
 
 @test "a process that ends within the wait gives no line" {
