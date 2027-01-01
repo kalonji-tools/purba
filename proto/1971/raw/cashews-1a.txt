@@ -1,0 +1,22 @@
+tests/cashews/test_add_prefix.py::test_add_prefix_get::get_memory passed
+tests/cashews/test_add_prefix.py::test_add_prefix_get::get_transactional passed
+tests/cashews/test_add_prefix.py::test_add_prefix_set::set_memory passed
+tests/cashews/test_add_prefix.py::test_add_prefix_set::set_memory project error: [task-left-pending] tests/cashews/test_add_prefix.py:87 started a task of CommandsTagsWrapper.set, which was pending when the test returned and is cancelled
+tests/cashews/test_add_prefix.py::test_add_prefix_set::set_transactional passed
+tests/cashews/test_add_prefix.py::test_add_prefix_set::set_transactional project error: [task-left-pending] tests/cashews/test_add_prefix.py:87 started a task of CommandsTagsWrapper.set, which was pending when the test returned and is cancelled
+tests/cashews/test_add_prefix.py::test_add_prefix_ping::ping_memory passed
+tests/cashews/test_add_prefix.py::test_add_prefix_ping::ping_transactional passed
+tests/cashews/test_add_prefix.py::test_add_prefix_get_many::get_many_memory passed
+tests/cashews/test_add_prefix.py::test_add_prefix_get_many::get_many_transactional passed
+tests/cashews/test_add_prefix.py::test_add_prefix_set_many::set_many_memory passed
+tests/cashews/test_add_prefix.py::test_add_prefix_set_many::set_many_transactional passed
+tests/cashews/test_add_prefix.py::test_add_prefix_delete::delete_memory passed
+tests/cashews/test_add_prefix.py::test_add_prefix_delete::delete_transactional passed
+tests/cashews/test_add_prefix.py::test_add_prefix_delete_match::delete_match_memory passed
+tests/cashews/test_add_prefix.py::test_add_prefix_delete_match::delete_match_transactional passed
+tests/cashews/test_add_prefix.py::test_add_prefix_delete_many::delete_many_memory passed
+tests/cashews/test_add_prefix.py::test_add_prefix_delete_many::delete_many_transactional passed
+16 cases: 16 passed; 2 project errors
+rerun 2 project errors: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+exit 4

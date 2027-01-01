@@ -11,7 +11,7 @@ for v in main-3.14 p3-3.14; do ./debugger.sh "$v" >"raw/debugger-$v.txt" & done
 for seed in none 1a; do
   (
     d=$(mktemp -d /tmp/claude-1971/cashews-XXXX) f=tests/cashews/test_add_prefix.py
-    git archive aa8a7f92:proto/1829/ports/candidate | tar -x -C "$d"
+    git -C "$(git rev-parse --show-toplevel)" archive aa8a7f92:proto/1829/ports/candidate | tar -x -C "$d"
     cd "$d" || exit 1
     [ "$seed" = none ] || sed -i 's/^from unittest.mock import Mock/import asyncio\nfrom unittest.mock import Mock/; 0,/^    await cache.set(key="key", value="value")$/s//    await cache.set(key="key", value="value")\n    asyncio.create_task(cache.set(key="later", value="v"))/' "$f"
     timeout 60 /tmp/claude-1971/venv-p3-3.14/bin/purba "$f" --random-seed 1 2>&1

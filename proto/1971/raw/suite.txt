@@ -1,0 +1,2 @@
+p3-3.14: ok 1234 not ok 1 of 1235  /tmp/claude-1971/run-p3-3.14-B6GI
+  not ok: a test that ends or stops the loop, or leaves a task, still gets its outcome and its undo

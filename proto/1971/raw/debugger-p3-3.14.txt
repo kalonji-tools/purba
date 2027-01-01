@@ -1,0 +1,23 @@
+s
+s
+s
+c
+test_d.py::test_stops in the debugger
+> test_d.py(9)test_stops()
+-> [36mbreakpoint[0m[0m([0m[0m)[0m
+(Pdb) s
+> test_d.py(10)test_stops()
+-> task [0m=[0m asyncio[0m.[0mcreate_task[0m([0mhangs[0m([0m[0m)[0m[0m)[0m
+(Pdb) s
+--Call--
+> ~/.local/share/uv/python/cpython-3.14.4-linux-x86_64-gnu/lib/python3.14/asyncio/tasks.py(389)create_task()
+-> [1;34mdef[0m [1mcreate_task[0m[0m([0mcoro[0m,[0m [0m**[0mkwargs[0m)[0m[0m:[0m
+(Pdb) s
+> ~/.local/share/uv/python/cpython-3.14.4-linux-x86_64-gnu/lib/python3.14/asyncio/tasks.py(394)create_task()
+-> loop [0m=[0m events[0m.[0mget_running_loop[0m([0m[0m)[0m
+(Pdb) c
+test_d.py::test_stops passed
+test_d.py::test_stops project error: [task-left-pending] test_d.py:10 started a task of hangs, which was pending when the test returned and is cancelled
+1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 2170674146
+--random-seed 2170674146 repeats any random values of this run
