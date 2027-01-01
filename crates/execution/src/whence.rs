@@ -85,6 +85,30 @@ pub fn of_frames(py: Python<'_>, folders: &Folders, frames: &Frames) -> Option<S
     line(py, folders, frames, None).ok().flatten()
 }
 
+/// The lines that name where a load raised `err`, or `None` when no frame lies outside
+/// Python's standard library, as for a module that `CPython` cannot compile. The first names
+/// the line that ran at the top of the module, or of the `__init__.py` of a package around
+/// it. The second is that of [`of`], unless the raise came from that top itself.
+pub fn of_load(py: Python<'_>, folders: &Folders, err: &PyErr) -> Option<String> {
+    let rows = || -> PyResult<Option<String>> {
+        let frames = frames(py, err)?;
+        let files = Files::new(py, folders)?;
+        let outside = files.outside(py, &frames)?;
+        let (Some((top, lineno)), Some((code, _))) = (outside.first(), outside.last()) else {
+            return Ok(None);
+        };
+        let at = format!("at {}:{lineno}", files.shown(top, folders)?);
+        let raised = if code.is(top) {
+            None
+        } else {
+            line(py, folders, &frames, None)?
+        };
+        let rows: Vec<String> = std::iter::once(at).chain(raised).collect();
+        Ok(Some(rows.join("\n")))
+    };
+    rows().ok().flatten()
+}
+
 fn line(
     py: Python<'_>,
     folders: &Folders,
@@ -92,28 +116,16 @@ fn line(
     test: Option<&Bound<'_, PyAny>>,
 ) -> PyResult<Option<String>> {
     let files = Files::new(py, folders)?;
-    let start = folders.root.as_path().into_pyobject(py)?.into_any();
-    let mut innermost = None;
-    for (code, lineno) in frames {
-        let code = code.bind(py);
-        if !files.in_library(&code.getattr("co_filename")?.str()?)? {
-            innermost = Some((code, lineno));
-        }
-    }
-    let Some((code, lineno)) = innermost else {
+    let Some((code, lineno)) = files.outside(py, frames)?.pop() else {
         return Ok(None);
     };
     if test.is_some_and(|test| {
         test.getattr("__code__")
-            .is_ok_and(|own| is_own(&own, code).unwrap_or(false))
+            .is_ok_and(|own| is_own(&own, &code).unwrap_or(false))
     }) {
         return Ok(None);
     }
-    let file = files.real(&code.getattr("co_filename")?)?;
-    let folder = files.real(&start)?;
-    let shown = file
-        .strip_prefix(&format!("{folder}/"))
-        .map_or_else(|| file.clone(), str::to_owned);
+    let shown = files.shown(&code, folders)?;
     let function: String = code.getattr("co_name")?.extract()?;
     let flags: u32 = code.getattr("co_flags")?.extract()?;
     Ok(Some(if flags & GENERATOR == 0 {
@@ -163,6 +175,32 @@ impl<'py> Files<'py> {
             files.library.push(format!("{folder}/"));
         }
         Ok(files)
+    }
+
+    /// Each of `frames` outside Python's standard library.
+    fn outside(
+        &self,
+        py: Python<'py>,
+        frames: &Frames,
+    ) -> PyResult<Vec<(Bound<'py, PyAny>, usize)>> {
+        let mut outside = Vec::new();
+        for (code, lineno) in frames {
+            let code = code.bind(py);
+            if !self.in_library(&code.getattr("co_filename")?.str()?)? {
+                outside.push((code.clone(), *lineno));
+            }
+        }
+        Ok(outside)
+    }
+
+    /// The file of `code`, from the root of `folders` when it sits under it.
+    fn shown(&self, code: &Bound<'py, PyAny>, folders: &Folders) -> PyResult<String> {
+        let root = folders.root.as_path().into_pyobject(code.py())?.into_any();
+        let file = self.real(&code.getattr("co_filename")?)?;
+        let folder = self.real(&root)?;
+        Ok(file
+            .strip_prefix(&format!("{folder}/"))
+            .map_or_else(|| file.clone(), str::to_owned))
     }
 
     /// `name` with each symbolic link resolved. A relative name resolves against the folder

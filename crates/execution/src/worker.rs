@@ -852,7 +852,7 @@ impl<'py> Worker<'py> {
                 return Err(Error::project(words));
             }
             purba_assertion::load_shown(py, &read, shown, &module.rewrite, folders, starts)
-                .map_err(|err| unloaded(py, &err, root))
+                .map_err(|err| unloaded(py, &err, self.folders))
         });
         take_back(py);
         self.loaded = match step::decide(own, met)? {
@@ -1230,15 +1230,17 @@ fn run_test<'py>(
     }))
 }
 
-/// The error of a load that raised `err`. Where a folder of `root` holds the module
-/// that the load did not find, the words of that folder follow Python's message.
-fn unloaded(py: Python<'_>, err: &PyErr, root: &Path) -> Error {
-    let raised = error(err);
-    let Some(found) = purba_assertion::missing(py, err, root) else {
-        return raised;
+/// The error of a load that raised `err`, with the lines of [`whence::of_load`] under it.
+/// Where a folder of the root holds the module that the load did not find, the words of that
+/// folder follow Python's message.
+fn unloaded(py: Python<'_>, err: &PyErr, folders: &whence::Folders) -> Error {
+    let told = purba_kit::told(err);
+    let text = match purba_assertion::missing(py, err, &folders.root) {
+        Some(found) => format!("{}; {found}", told.text),
+        None => told.text,
     };
-    let under = raised.frame().map(str::to_owned);
-    Error::project(format!("{raised}; {found}")).raised_in(under)
+    let rows = whence::of_load(py, folders, err);
+    Error::project(text).raised_in(purba_kit::under(&told.notes, rows))
 }
 
 /// What the call of `test` gave, which raised `err` or returned, and the text of
