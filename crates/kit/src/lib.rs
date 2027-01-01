@@ -395,6 +395,9 @@ pub enum Broken {
     Neither,
     /// It subclasses this base, and no `Fingerprints`.
     Unprinted(Base),
+    /// PROTOTYPE: its name does not give it in its file, so the key of a changed
+    /// stock cannot tell it from another class.
+    Unnamed,
     /// It lacks this method of this base.
     Lacks {
         base: &'static str,
@@ -524,6 +527,7 @@ pub fn stock(fixture: &Bound<'_, PyAny>, is_async: bool) -> Result<Option<Base>,
     let mut broken: Vec<Broken> = (!fingerprints)
         .then_some(Broken::Unprinted(base))
         .into_iter()
+        .chain((base == Base::Checkpoints && unnamed(class)).then_some(Broken::Unnamed))
         .chain(
             lacked
                 .into_iter()
@@ -538,6 +542,26 @@ pub fn stock(fixture: &Bound<'_, PyAny>, is_async: bool) -> Result<Option<Base>,
     } else {
         Err(broken)
     }
+}
+
+/// PROTOTYPE: whether the qualified name of `class` gives another object in its module, or
+/// none. A module that `sys.modules` no longer holds tells nothing.
+fn unnamed(class: &Bound<'_, PyType>) -> bool {
+    let name = qualname(class.as_any());
+    if name.contains("<locals>") {
+        return true;
+    }
+    let py = class.py();
+    let module = class.getattr(intern!(py, "__module__")).and_then(|module| {
+        py.import(intern!(py, "sys"))?
+            .getattr(intern!(py, "modules"))?
+            .get_item(module)
+    });
+    module.is_ok_and(|module| {
+        name.split('.')
+            .try_fold(module, |held, part| held.getattr(part))
+            .map_or(true, |found| !found.is(class))
+    })
 }
 
 /// Adds to `broken` a `Yields` fault for each method of `held` that yields, and an `Async`

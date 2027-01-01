@@ -1039,6 +1039,13 @@ fn fault_words(
                  Fingerprints: add Fingerprints{def}"
             )
         }
+        Broken::Unnamed if name.contains("<locals>") => {
+            format!("{name}{class} is made by a function: write its class at the top of the file")
+        }
+        Broken::Unnamed => format!(
+            "{name}{class} is not what the name {name} gives in its file: write its class at the \
+             top of the file, under a name of its own"
+        ),
         Broken::Lacks { base, method } => {
             let own = own_functions(fixture);
             let names: Vec<&str> = own.iter().map(String::as_str).collect();
