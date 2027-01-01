@@ -94,7 +94,7 @@ LINES
 @test "each byte prints as it is, set in after a carriage return, and a colour ends with it" {
   run -4 --separate-stderr purba test_bytes.py
 
-  output=$(cat -e <<<"${output}")
+  output=$(LC_ALL=C cat -e <<<"${output}")
   diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
 test_bytes.py::test_leaves_a_colour_on raised: ValueError: no$
     wrote:$
