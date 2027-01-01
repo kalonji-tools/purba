@@ -15,6 +15,7 @@ Where does purba check macOS while GitHub runs short of Macs, so that the pushes
 | from 2026-11-11 to 2026-12-23, 4 real defects failed only on macOS, and each was fixed on its branch before the merge | [issuecomment-8010911383.md L23-L32](../evidence/macos-is-checked-by-a-daily-check-and-no-gate-runs-on-macos/own-levers/issuecomment-8010911383.md) |
 | on `macos-26-intel`, 0 of 18 attempts lost a job, and the p90 from a push to the end of `CI` was 1,633 s | [issuecomment-8073302569.md L9-L10](../evidence/macos-is-checked-by-a-daily-check-and-no-gate-runs-on-macos/intel-probe/issuecomment-8073302569.md) |
 | GitHub delays a `schedule` at the start of each hour, and can drop one | [the `schedule` event](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) |
+| when a run joins a concurrency group, GitHub cancels the run that waits there, and `queue: max` lets up to 100 wait | [the concurrency of a workflow](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency) |
 
 ## Considered Options
 
@@ -38,6 +39,8 @@ A pull request then waits for no Mac, and a break that only macOS shows appears 
 - **A red day reports through `report-run-failure.sh`, as bump, release and publish do.** It opens one issue, "The daily check failed", and each later red day comments on it. Its body links the run and the commits since the last green run. It names nobody, and a person closes it. A day that is red and lost is red.
 - **A [lost job](../../CONTEXT.md#lost-job) waits for the next day.** Three scheduled runs in a row whose first attempt lost a job open a second issue through the same script. Its title is "The daily check lost its jobs 3 nights in a row". A person closes it.
 - **The bar counts a person's act on the daily check.** The act is a rerun, or a run started by hand, after an attempt that lost a job. A rerun after a red attempt counts nothing. An act counts on a weekday, against the weekday pushes of pull requests. So `daily.yml` takes `workflow_dispatch`.
+- **An author can run the 5 jobs on a branch before it merges,** with `gh workflow run daily.yml --ref <branch>`. That run opens no issue and comments on none, because the issue of a red day says that `main` broke. No pull request waits for it, so the bar counts no act on it.
+- **A newer run never cancels a run that waits.** By default, GitHub cancels the run that waits, and two runs by hand could then cancel the scheduled one. `queue: max` lets each run wait for its turn.
 - **`cargo-scripts.yml` fills no macOS cache.** Its macOS job would be the only one on a push to `main`, and a lost one invites a rerun that the bar counts. `Quality-macOS` and `Scripts-macOS` save their own cache when its key misses.
 - **macOS comes back to each push when a probe shows that GitHub has enough Macs again.** A probe that meets its pass line files a build issue at once, which brings macOS back and deletes `daily.yml`. A miss moves the probe to the first Monday of the next month.
 
@@ -56,6 +59,7 @@ A pull request then waits for no Mac, and a break that only macOS shows appears 
 - **A break that only macOS shows can merge.**
 - **The daily check cannot show the end of the shortage.** At its hour, GitHub lost no macOS job even during the shortage, so only the probe reads the end.
 - **`daily.yml` repeats the steps of its jobs from `ci.yml`.** A change to a step in one file must reach the other by hand.
+- **A scheduled run waits behind a run on a branch.**
 
 ## Confirmation
 
@@ -64,15 +68,17 @@ It also refuses more than 5 macOS jobs in `daily.yml`, because the Free plan run
 `scripts/test/check-macos-jobs.bats` tests both caps.
 `scripts/test/judge-daily-check.bats` tests how `.github/scripts/judge-daily-check.sh` tells a red attempt from a lost job, and finds the third night in a row that lost one.
 `scripts/test/report-run-failure.bats` tests the two issues of the daily check.
+No command checks that a run on a branch reports nothing, or that a newer run cancels no run that waits.
 
 [From 2027-03-01: does macos-latest meet the pass line again on a probe draft pull request?](https://github.com/kalonji-tools/purba/issues/1825) is the probe that this record waits on.
 
-Four issues decided this record:
+Five issues decided this record:
 
 - [Which of purba's own levers bring CI under the bar, inside the Free plan, GitHub-hosted runners and GitHub Actions?](https://github.com/kalonji-tools/purba/issues/1743)
 - [Does macos-26-intel meet the pass line on a probe draft pull request?](https://github.com/kalonji-tools/purba/issues/1745)
 - [What does the run of macOS on main each day do when it ends red, when it loses its jobs night after night, and when a person reruns it?](https://github.com/kalonji-tools/purba/issues/1820)
 - [Does macOS come back to each push of a pull request when GitHub has enough Macs again, and which reading shows that it may?](https://github.com/kalonji-tools/purba/issues/1819)
+- [A person can run the macOS jobs on a branch before it merges](https://github.com/kalonji-tools/purba/issues/2039)
 ## Evidence
 
 - **[own-levers](../evidence/macos-is-checked-by-a-daily-check-and-no-gate-runs-on-macos/own-levers/).** The agent's resolution of [Which of purba's own levers bring CI under the bar, inside the Free plan, GitHub-hosted runners and GitHub Actions?](https://github.com/kalonji-tools/purba/issues/1743), as it read on 2026-12-25. It measured the jobs of `ci.yml` from 2026-11-11 to 2026-12-23.
