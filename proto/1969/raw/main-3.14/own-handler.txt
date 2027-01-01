@@ -1,0 +1,48 @@
+=== own handler, a right test, no interrupt
+test_own.py::test_own passed
+1 case: 1 passed
+[exit 0] T s after the last signal, 0 processes left
+=== own handler, a right test, an interrupt
+purba: interrupt: SIGINT; a second interrupt exits at once
+test_own.py::test_own passed
+1 case: 1 passed
+rerun: purba test_own.py --random-seed 7
+--random-seed 7 repeats any random values of this run
+[exit -2] T s after the last signal, 0 processes left
+=== own handler, a wrong test, no interrupt
+test_own.py::test_own project error: [readings-differ] assert box.opened == 1 holds after the expectations before it, and not when read alone
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 7
+--random-seed 7 repeats any random values of this run
+[exit 4] T s after the last signal, 0 processes left
+=== own handler, a wrong test, an interrupt
+purba: interrupt: SIGINT; a second interrupt exits at once
+test_own.py::test_own project error: [readings-differ] assert box.opened == 1 holds after the expectations before it, and not when read alone
+1 case: 1 blocked; 1 project error
+rerun: purba test_own.py --random-seed 7
+--random-seed 7 repeats any random values of this run
+[exit -2] T s after the last signal, 0 processes left
+=== own mask, a right test, no interrupt
+test_own.py::test_own passed
+1 case: 1 passed
+[exit 0] T s after the last signal, 0 processes left
+=== own mask, a right test, an interrupt
+purba: interrupt: SIGINT; a second interrupt exits at once
+test_own.py::test_own passed
+1 case: 1 passed
+rerun: purba test_own.py --random-seed 7
+--random-seed 7 repeats any random values of this run
+[exit -2] T s after the last signal, 0 processes left
+=== own mask, a wrong test, no interrupt
+test_own.py::test_own project error: [readings-differ] assert box.opened == 1 holds after the expectations before it, and not when read alone
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 7
+--random-seed 7 repeats any random values of this run
+[exit 4] T s after the last signal, 0 processes left
+=== own mask, a wrong test, an interrupt
+purba: interrupt: SIGINT; a second interrupt exits at once
+test_own.py::test_own project error: [readings-differ] assert box.opened == 1 holds after the expectations before it, and not when read alone
+1 case: 1 blocked; 1 project error
+rerun: purba test_own.py --random-seed 7
+--random-seed 7 repeats any random values of this run
+[exit -2] T s after the last signal, 0 processes left

@@ -1,0 +1,6 @@
+  93 exit -2, count [passed, interrupted, unreached], stderr '<line>'  e.g. [2, 3, 4]
+  32 exit 0, count [passed], stderr ''  e.g. [0, 8, 10]
+  13 exit -2, count [interrupted, unreached], stderr '<line>'  e.g. [21, 33, 39]
+  10 exit -2, count [passed, unreached], stderr '<line>'  e.g. [1, 13, 18]
+   1 exit -2, count [unreached], stderr '<line>'  e.g. [43]
+   1 exit -2, no count, stderr ''  e.g. [66]

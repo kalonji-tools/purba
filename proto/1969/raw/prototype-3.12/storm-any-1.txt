@@ -1,0 +1,7 @@
+  86 exit -2, count [passed, interrupted, unreached], stderr '<line>'  e.g. [2, 3, 5]
+  29 exit 0, count [passed], stderr ''  e.g. [0, 9, 10]
+  17 exit -2, count [interrupted, unreached], stderr '<line>'  e.g. [1, 8, 18]
+  11 exit -2, count [passed, unreached], stderr '<line>'  e.g. [4, 37, 52]
+   5 exit -2, count [unreached], stderr '<line>'  e.g. [14, 31, 67]
+   1 exit 1, no count, stderr 'Fatal Python error: init_import_site: Failed to import the site module\nPython runtime state: initialized\nTraceback (most recent call last):\n  File "<frozen impo'  e.g. [55]
+   1 exit -2, no count, stderr 'Traceback (most recent call last):\n  File "/tmp/claude-1969/venv-p3-3.12/bin/purba", line 3, in <module>\n    import re\n  File "<frozen importlib._bootstrap>", l'  e.g. [91]

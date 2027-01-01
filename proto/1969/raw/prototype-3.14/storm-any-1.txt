@@ -1,0 +1,7 @@
+  81 exit -2, count [passed, interrupted, unreached], stderr '<line>'  e.g. [1, 2, 3]
+  26 exit 0, count [passed], stderr ''  e.g. [0, 9, 10]
+  24 exit -2, count [interrupted, unreached], stderr '<line>'  e.g. [8, 18, 21]
+  12 exit -2, count [passed, unreached], stderr '<line>'  e.g. [24, 27, 39]
+   5 exit -2, count [unreached], stderr '<line>'  e.g. [59, 112, 117]
+   1 exit -2, no count, stderr ''  e.g. [80]
+   1 exit 1, no count, stderr 'Fatal Python error: init_import_site: Failed to import the site module\nPython runtime state: initialized\nTraceback (most recent call last):\n  File "<frozen impo'  e.g. [121]

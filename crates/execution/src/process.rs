@@ -15,9 +15,7 @@ use std::io::{self, ErrorKind, Read, Write};
 use std::os::fd::{AsRawFd, IntoRawFd};
 use std::ptr;
 use std::sync::OnceLock;
-#[cfg(any(target_os = "linux", test))]
-use std::sync::atomic::AtomicBool;
-use std::sync::atomic::{AtomicI32, AtomicPtr, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI32, AtomicPtr, Ordering};
 
 use pyo3::exceptions::PyDeprecationWarning;
 use pyo3::sync::PyOnceLock;

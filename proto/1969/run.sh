@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # run.sh <purba> <out folder>: each scenario, one script after the other, in about a minute
 set -u
-here=$(cd "$(dirname "$0")" && pwd) purba=$1 out=$2
+mkdir -p "$2"
+here=$(cd "$(dirname "$0")" && pwd) purba=$1 out=$(cd "$2" && pwd)
 python=${purba%/*}/python
-mkdir -p "$out"
 cd "$here" || exit 1
 say() { # <file> <script> <arguments...>
   local file=$1

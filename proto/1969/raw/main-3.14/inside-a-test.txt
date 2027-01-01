@@ -1,0 +1,36 @@
+=== to the inner purba alone
+purba: interrupt: SIGINT; a second interrupt exits at once
+test_outer.py::test_outer interrupted
+    wrote:
+      test_in.py::test_in passed
+      1 case: 1 passed
+      rerun: purba test_in.py --random-seed 7
+      --random-seed 7 repeats any random values of this run
+2 cases: 1 interrupted, 1 unreached
+rerun: purba test_outer.py --random-seed 7
+--random-seed 7 repeats any random values of this run
+[exit -2] T s after the last signal, 0 processes left
+=== to the outer purba alone
+purba: interrupt: SIGINT; a second interrupt exits at once
+test_outer.py::test_outer interrupted
+    wrote:
+      test_in.py::test_in passed
+      1 case: 1 passed
+      rerun: purba test_in.py --random-seed 7
+      --random-seed 7 repeats any random values of this run
+2 cases: 1 interrupted, 1 unreached
+rerun: purba test_outer.py --random-seed 7
+--random-seed 7 repeats any random values of this run
+[exit -2] T s after the last signal, 0 processes left
+=== to the group
+purba: interrupt: SIGINT; a second interrupt exits at once
+test_outer.py::test_outer interrupted
+    wrote:
+      test_in.py::test_in interrupted
+      1 case: 1 interrupted
+      rerun: purba test_in.py --random-seed 7
+      --random-seed 7 repeats any random values of this run
+2 cases: 1 interrupted, 1 unreached
+rerun: purba test_outer.py --random-seed 7
+--random-seed 7 repeats any random values of this run
+[exit -2] T s after the last signal, 0 processes left

@@ -1,0 +1,8 @@
+12 test 0 no count -2
+12 test 0.002 no count -2
+5 test 0.005 count -2
+7 test 0.005 no count -2
+12 test 0.01 count -2
+12 test 0.02 count -2
+12 test 0.04 count -2
+12 test 0.08 count -2

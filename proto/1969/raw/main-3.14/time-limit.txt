@@ -1,0 +1,4 @@
+=== past its limit, then two
+purba: interrupt: SIGINT; a second interrupt exits at once
+slow
+[exit -2] T s after the last signal, 1 processes left
