@@ -9,6 +9,8 @@ pub enum Tier {
     Outcome,
     /// It cannot help: purba reads no expectation of such a test.
     NoExpectation,
+    /// It cannot help: the selection says which module the line of the check sits on.
+    AnotherModule,
 }
 
 /// Where a breach of a strict check shows.
@@ -61,7 +63,7 @@ pub const TOLERANCE_BY_HAND: Check = check("tolerance-by-hand", Tier::Practice, 
 pub const NOT_REPEATABLE: Check = check("not-repeatable", Tier::Practice, Seen::Run);
 
 /// Each strict check, once.
-const CHECKS: [Check; 44] = [
+const CHECKS: [Check; 45] = [
     check("ignored-exception", Tier::Practice, Seen::Run),
     FOREIGN_DECORATOR,
     FOREIGN_FRAMEWORK,
@@ -83,6 +85,7 @@ const CHECKS: [Check; 44] = [
     check("stock-without-fingerprints", Tier::Outcome, Seen::Run),
     check("stock-changed-in-reading", Tier::Outcome, Seen::Run),
     check("stock-left-changed", Tier::Outcome, Seen::Run),
+    check("stock-left-process", Tier::AnotherModule, Seen::Run),
     check("stock-parameter-set", Tier::Practice, Seen::Run),
     check("act-after-piece", Tier::Practice, Seen::Run),
     check("unexpected-warning", Tier::Practice, Seen::Run),

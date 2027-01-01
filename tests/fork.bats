@@ -204,6 +204,28 @@ LINES
   diff -u - ../handler < <(printf '<Handlers.SIG_DFL: 0>')
 }
 
+@test "a refused fork of the process of a shared stock is a project error of its case" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
+  # The start of First refuses the fork for Second.
+  printf '%s\n' 'from pathlib import Path' 'from purba import Fingerprints, Shared, use' \
+    'class First(Shared[int], Fingerprints[int]):' '    def start(self) -> int:' \
+    '        Path("../refuse").touch()' '        return 1' \
+    '    def stop(self, value: int, /) -> None:' '        Path("../stopped").touch()' \
+    '    def fingerprint(self, value: int, /) -> object:' '        return 0' \
+    'class Second(First):' '    pass' \
+    'def test_one(a: int = use(First), b: int = use(Second)) -> None:' '    got = a + b' \
+    '    assert got == 2' >test_arm.py
+
+  run -4 --separate-stderr refusing
+  check <<LINES
+test_arm.py::test_one project error: purba cannot fork: ${EAGAIN}
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+  [[ -e ../stopped ]]
+}
+
 @test "a refused fork of a replay, while a thread is alive, is a project error" {
   cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import threading' 'def test_one():' \

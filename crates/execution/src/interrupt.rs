@@ -8,14 +8,15 @@
 //! of the C handler of `CPython`. As the first interrupt signal arrives, the
 //! native handler prints purba's interrupt line, even while purba or a test runs
 //! C code. The first process of the run that the signal reaches sends it to each other
-//! one, but never to purba. A SIGHUP after a SIGHUP is no second interrupt. A second
-//! interrupt ends each process of the run, and purba then prints what is left, and dies.
+//! one, but never to purba, and to that of a shared stock only while its `start` or its
+//! `fingerprint` runs. A SIGHUP after a SIGHUP is no second interrupt. A second interrupt
+//! ends each process of the run, and purba then prints what is left, and dies.
 //! 10 seconds after a first SIGHUP, a run that still goes on ends as at a second interrupt.
 //! Once Python finalizes, purba dies by the interrupt that it kept, or else by
 //! the one that arrived.
 //!
-//! A zygote, a test's process and a reader inherit purba's signal handlers. They
-//! print no line, and they ignore each interrupt after their first.
+//! A zygote, a test's process, a reader and the process of a shared stock inherit purba's
+//! signal handlers. They print no line, and they ignore each interrupt after their first.
 //!
 //! `docs/decisions/a-process-that-a-test-forks-has-the-signal-handlers-it-has-without-purba.md`
 //! says what a process that a test forks gets for a signal.
@@ -277,9 +278,9 @@ const fn interrupt_line(signum: i32) -> &'static [u8] {
 /// signal handler runs at the next line of Python:
 /// <https://github.com/python/cpython/blob/v3.15.2/Modules/signalmodule.c#L338-L369>
 /// So a second interrupt ends each process of the run at once, as `end_run` says, but for a
-/// SIGHUP after a SIGHUP. A zygote, a test's process and a reader ignore each interrupt
-/// after their first, since one Ctrl-C can reach them twice: from the group, and from the
-/// process that it reached first. The handler gives the interrupted code back its
+/// SIGHUP after a SIGHUP. Each other process of the run ignores each interrupt after its
+/// first, since one Ctrl-C can reach it twice: from the group, and from the process that it
+/// reached first. The handler gives the interrupted code back its
 /// `errno`, as the C handler of `CPython` does.
 pub extern "C" fn native_handler(signum: libc::c_int) {
     let errno = errno();

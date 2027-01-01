@@ -547,6 +547,11 @@ fn fault(line: usize, check: &str, reason: &str, named: &[Suppression]) -> Optio
             "line {line} suppresses {check}, and a suppression cannot help: \
              purba reads no expectation of such a test"
         ))
+    } else if tier == Some(Tier::AnotherModule) {
+        Some(format!(
+            "line {line} suppresses {check}, and a suppression cannot help: \
+             another selection puts its line on another module"
+        ))
     } else if tier.is_none() {
         Some(format!(
             "line {line} suppresses {check}, which is no strict check"

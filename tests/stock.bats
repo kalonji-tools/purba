@@ -162,8 +162,8 @@ LINES
   run -4 --separate-stderr purba test_broken.py
 
   local both='Both at test_broken.py:12 subclasses Samples and Checkpoints: drop one of them'
-  local neither='Neither at test_broken.py:50 subclasses Fingerprints, and neither Samples nor'
-  neither+=' Checkpoints: add Samples or Checkpoints'
+  local neither='Neither at test_broken.py:50 subclasses Fingerprints, and none of Samples,'
+  neither+=' Checkpoints and Shared: add Samples, Checkpoints or Shared'
   local samples='[stock-without-fingerprints] BareSamples at test_broken.py:55 subclasses Samples'
   samples+=' and no Fingerprints: add Fingerprints and def fingerprint(self, value, /)'
   local lacking='Lacking at test_broken.py:120 lacks restore of Checkpoints:'
@@ -259,8 +259,8 @@ LINES
   checkpointed+=' drop Samples, as Checkpointed has no method of it'
   local methodless='Methodless at test_faults.py:139 subclasses Samples and Checkpoints:'
   methodless+=' drop one of them'
-  local print_only='PrintOnly at test_faults.py:144 subclasses Fingerprints, and neither'
-  print_only+=' Samples nor Checkpoints: add Samples or Checkpoints'
+  local print_only='PrintOnly at test_faults.py:144 subclasses Fingerprints, and none of'
+  print_only+=' Samples, Checkpoints and Shared: add Samples, Checkpoints or Shared'
   # card is three edits from discard, past a third of its seven letters.
   local carded='Carded at test_faults.py:180 lacks discard of Samples:'
   carded+=' add def discard(self, value, /)'
@@ -297,6 +297,31 @@ LINES
 test_elsewhere.py::test_elsewhere project error: ${unwatched}
 1 case: 1 blocked; 1 project error
 rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+  [[ -z "${stderr}" ]]
+}
+
+# purba names a stock by its class and its file. Two classes with one name would share the
+# block of a later case.
+@test "a Checkpoints class that its own name does not give is refused, and no other class is" {
+  run -4 --separate-stderr purba test_made.py
+
+  local made='make.<locals>.Db at test_made.py:5 is made by a function: write its class at the'
+  made+=' top of the file'
+  local way='its file: write its class at the top of the file, under a name of its own'
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_made.py::test_one project error: ${made}
+test_made.py::test_two project error: ${made}
+test_made.py::test_typed project error: Typing is not what the name Typing gives in ${way}
+test_made.py::test_first project error: Same at test_made.py:51 is not what the name Same gives in \
+${way}
+test_made.py::test_same passed
+test_made.py::test_top passed
+test_made.py::test_nested passed
+test_made.py::test_drawn passed
+8 cases: 4 passed, 4 blocked; 4 project errors
+rerun 4 blocked: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ -z "${stderr}" ]]

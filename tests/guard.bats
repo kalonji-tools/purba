@@ -115,6 +115,20 @@ undone() {
   diff -u - ../row < <(printf 'clean')
 }
 
+# Whether each process of the stock of shared_stock/test_signals.py ends within 5 seconds. It
+# leads a group of its own, which `killed` does not watch.
+stock_ended() {
+  local pid tries
+  [[ -s ../pids ]] || return 1
+  for pid in $(<../pids); do
+    for ((tries = 0; tries < 250; tries++)); do
+      kill -0 "${pid}" 2>/dev/null || continue 2
+      sleep 0.02
+    done
+    return 1
+  done
+}
+
 @test "a SIGKILL of purba ends the test that runs, after its undo and its atexit function" {
   run -0 --separate-stderr killed test_runs.py::test_call
 
@@ -143,6 +157,35 @@ undone() {
   run -0 --separate-stderr killed test_runs.py::test_replay
 
   undone
+}
+
+@test "a SIGKILL of purba stops a stock that the cases share, and ends its process" {
+  cp "${BATS_TEST_DIRNAME}"/shared_stock/{stocks,test_signals}.py .
+
+  HANGS='later test' run -0 --separate-stderr killed test_signals.py::test_later
+
+  [[ -z "${output}${stderr}" ]] || false
+  stock_ended || false
+  # The test and the process of the stock end side by side, so either can log first.
+  run -0 grep -v interrupted ../log.txt
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+start
+fingerprint
+the later test
+stop
+stopped
+LINES
+}
+
+@test "a SIGKILL of purba in the start of a shared stock ends that call, and its process" {
+  cp "${BATS_TEST_DIRNAME}"/shared_stock/{stocks,test_signals}.py .
+
+  HANGS=start run -0 --separate-stderr killed test_signals.py::test_takes
+
+  [[ -z "${output}${stderr}" ]] || false
+  (($(<../took) < 5)) || false
+  stock_ended || false
+  diff -u - ../log.txt < <(printf '%s\n' start interrupted)
 }
 
 @test "a SIGKILL of purba ends the load of a module" {

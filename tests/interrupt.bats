@@ -170,6 +170,36 @@ ends_in_hook() {
   [[ ! -e ../ended ]]
 }
 
+# Runs `interrupt` on <test> of tests/shared_stock/test_signals.py, whose stock Served says in
+# `../pids` which processes it has. The run hangs at <place>, and with ` twice` after it the
+# test goes on after a first signal. purba must have printed the line of the signal alone on
+# stderr, and no process of the stock may live 5 seconds after purba. The stock must have
+# started.
+#
+#   in_shared_stock <place> <test> <signal> [what `interrupt` takes]...
+in_shared_stock() {
+  cp -R "${BATS_TEST_DIRNAME}/shared_stock/." "${BATS_TEST_TMPDIR:?set by bats}/run"
+  cd "${BATS_TEST_TMPDIR}/run" || return
+  local place=$1 tests=$2 name=$3 pid tries
+  shift 3
+  HANGS="${place}" run -0 --separate-stderr interrupt "${tests}" 0 "$@"
+  [[ "${stderr}" == "purba: interrupt: SIG${name}${SECOND}"$'\n'"purba ended by SIG${name}" ]] ||
+    return 1
+  [[ -s ../pids ]] || return 1
+  for pid in $(<../pids); do
+    for ((tries = 0; tries < 250; tries++)); do
+      kill -0 "${pid}" 2>/dev/null || continue 2
+      sleep 0.02
+    done
+    return 1
+  done
+}
+
+# Whether the log of the calls of test_signals.py holds the lines given, and no other.
+served() {
+  diff -u - ../log.txt < <(printf '%s\n' "$@")
+}
+
 @test "a Ctrl-C while purba writes a line starts no later test, and purba dies by SIGINT" {
   cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'from pathlib import Path' \
@@ -457,6 +487,126 @@ Users.restore
 Users.fingerprint
 Server.discard url
 LINES
+}
+
+@test "a Ctrl-C in a test undoes its stock, and then stops the stock that the cases share" {
+  in_shared_stock test 'test_signals.py::test_hangs | test_signals.py::test_later' INT
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_signals.py::test_hangs interrupted
+2 cases: 1 interrupted, 1 unreached
+rerun: purba 'test_signals.py::test_hangs | test_signals.py::test_later' --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+  served start fingerprint 'the test' interrupted restore stop stopped
+}
+
+@test "a SIGTERM to purba alone stops the stock that the cases share after the undo" {
+  in_shared_stock test test_signals.py::test_hangs TERM alone TERM
+
+  served start fingerprint 'the test' interrupted restore stop stopped
+}
+
+@test "after a Ctrl-C, purba takes no fingerprint of a shared stock, and prints no line of it" {
+  in_shared_stock test test_signals.py::test_changes INT
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_signals.py::test_changes interrupted
+1 case: 1 interrupted
+rerun: purba test_signals.py::test_changes --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+  served start fingerprint interrupted stop stopped
+}
+
+@test "a Ctrl-C in the start of a shared stock ends that call, and the test never starts" {
+  in_shared_stock start test_signals.py::test_hangs INT
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_signals.py::test_hangs interrupted
+1 case: 1 interrupted
+rerun: purba test_signals.py::test_hangs --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+  (($(<../took) < 5)) || false
+  served start interrupted
+}
+
+@test "a Ctrl-C in the fingerprint of a shared stock ends that call, and purba stops the stock" {
+  in_shared_stock fingerprint test_signals.py::test_hangs INT
+
+  [[ "${output}" == 'test_signals.py::test_hangs interrupted'* ]] || false
+  (($(<../took) < 5)) || false
+  served start fingerprint interrupted stop stopped
+}
+
+@test "a second Ctrl-C in a test ends the process of a shared stock, and its stop never runs" {
+  in_shared_stock 'test twice' test_signals.py::test_hangs INT INT INT
+
+  (($(<../took) < 5)) || false
+  served start fingerprint 'the test' interrupted
+}
+
+@test "a second Ctrl-C in the start, or the fingerprint, of a shared stock ends its process" {
+  in_shared_stock 'start twice' test_signals.py::test_hangs INT INT INT
+
+  (($(<../took) < 5)) || false
+  served start interrupted || false
+
+  rm ../log.txt ../marker ../pids
+  in_shared_stock 'fingerprint twice' test_signals.py::test_hangs INT INT INT
+
+  (($(<../took) < 5)) || false
+  served start fingerprint interrupted
+}
+
+@test "a call of a shared stock that interrupts itself stops the run, and gives no line" {
+  cp -R "${BATS_TEST_DIRNAME}/shared_stock/." "${BATS_TEST_TMPDIR:?set by bats}/run"
+  cd "${BATS_TEST_TMPDIR}/run"
+
+  run -0 --separate-stderr interrupt test_signals.py::test_interrupted_start 0 none
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_signals.py::test_interrupted_start interrupted
+1 case: 1 interrupted
+rerun: purba test_signals.py::test_interrupted_start --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+  [[ "${stderr}" == "purba: interrupt: SIGINT${SECOND}"$'\n'"purba ended by SIGINT" ]] || false
+  [[ ! -e ../log.txt ]] || false
+
+  run -0 --separate-stderr interrupt test_signals.py::test_interrupted_fingerprint 0 none
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_signals.py::test_interrupted_fingerprint passed
+1 case: 1 passed
+rerun: purba test_signals.py::test_interrupted_fingerprint --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+  served start stop stopped
+}
+
+# The run of test_changes_again alone sleeps, and purba looks there for what changed the stock.
+@test "a Ctrl-C while purba runs a test again prints no line of the shared stock, and stops it" {
+  in_shared_stock again 'test_signals.py::test_takes | test_signals.py::test_changes_again' INT
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_signals.py::test_takes passed
+test_signals.py::test_changes_again passed
+2 cases: 2 passed
+rerun: purba 'test_signals.py::test_takes | test_signals.py::test_changes_again' --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+  (($(<../took) < 5)) || false
+  served start fingerprint fingerprint fingerprint fingerprint stop stopped start fingerprint \
+    stop stopped
+}
+
+@test "a Ctrl-C lets the stop of a shared stock go on, and a second one ends its process" {
+  in_shared_stock stop test_signals.py::test_later INT INT INT
+
+  (($(<../took) < 5)) || false
+  served start fingerprint 'the later test' fingerprint stop
 }
 
 @test "a Ctrl-C in a fixture undoes each stock built before it, and the call never starts" {
