@@ -1035,9 +1035,11 @@ fn module(
 }
 
 /// The test `id`, with what it carries: each suppression that reaches it, the
-/// reason of its known failure, and the name of its case.
+/// reason of its known failure, the name of its case, its time limit, and the
+/// line of its stops.
 fn test(id: TestId) -> Test<TestId> {
     Test {
+        stop_line: purba_reporting::in_the_debugger(&id),
         function: id.function().to_owned(),
         suppressions: id
             .suppressions()
