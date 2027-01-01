@@ -210,6 +210,19 @@ test_async.py discard in the case
 SEEN
 }
 
+@test "a debugger sees asyncio tell its handler of a raise, and not purba read which handler" {
+  run -0 --separate-stderr purba 'test_async.py::test_drops_a_raise'
+
+  [[ -z "${stderr}" ]] || false
+  run -0 grep exception_handler ../seen
+  diff -u - <(printf '%s\n' "${output}") <<'SEEN'
+base_events.py set_exception_handler in the case
+base_events.py call_exception_handler in the case
+base_events.py set_exception_handler in the case
+base_events.py call_exception_handler in the case
+SEEN
+}
+
 @test "a debugger that a fixture starts sees the fixture after it" {
   run -0 --separate-stderr purba 'test_starts.py::test_fixture'
 

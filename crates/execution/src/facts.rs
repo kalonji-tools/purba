@@ -121,6 +121,16 @@ pub struct Facts {
     pub ignored: Vec<(usize, String)>,
 }
 
+impl Facts {
+    /// Whether an expectation or a piece of the test failed, or a `try` of one path missed.
+    pub fn failed(&self) -> bool {
+        let mut read = self.expectations.iter();
+        // A raise that a `with` swallowed shows, and gives no reading in order.
+        !self.missed.is_empty()
+            || read.any(|read| read.in_order == Some(false) || read.shown.is_some())
+    }
+}
+
 /// What a replay read of its expectation. A value that did not hold is the
 /// `repr` that its failure shows, for a check that shows one.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

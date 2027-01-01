@@ -386,6 +386,7 @@ fn live_as_child(
     if pid() != own {
         exit(0);
     }
+    let tasks = worker.watch.tasks();
     let left = worker.watch.children();
     if let Some(facts) = facts {
         send(
@@ -397,7 +398,7 @@ fn live_as_child(
         );
     }
     send_undone(&mut frames, worker.undone());
-    if let Some(line) = left {
+    for line in tasks.into_iter().chain(left) {
         send(&mut frames, &Message::Beside(line));
     }
     send_met(&mut frames, result, met, way);
@@ -1032,6 +1033,7 @@ impl<'py> Worker<'py> {
         case.around(CaseStep::LetGo, || {
             drop((result, unread, raised, ended));
             around::let_go();
+            task::lets_go(py);
         });
         landed |= case.around(CaseStep::Undo, || self.undo(stocks, sync));
         if let Some(given) = stopped {
@@ -1061,7 +1063,7 @@ impl<'py> Worker<'py> {
             pieces,
             ..case.saw()
         };
-        (Ok(Some(facts)), landed)
+        (Ok(Some(hides_no_failure(facts))), landed)
     }
 
     /// The inputs of `test` and its stocks, which fixtures builds in an
@@ -1125,8 +1127,7 @@ impl<'py> Worker<'py> {
         let (undone, landed) = interrupt::calling(self.py, || {
             limit::undoing(|| {
                 let undone = stocks.undo(self.py, true, &undoing);
-                // shortcut: a raise as the loop closes is dropped, until the check of the
-                // tasks that a case leaves.
+                // shortcut: a raise as the loop closes is dropped, until a check names it.
                 drop(task::close(self.py));
                 undone
             })
@@ -1269,6 +1270,18 @@ fn gave(
         assertion: err.is_instance_of::<PyAssertionError>(py),
     };
     (called, with)
+}
+
+/// `facts`, without the raise that came as purba waited for the tasks of a test that had failed.
+fn hides_no_failure(facts: Facts) -> Facts {
+    if !task::raised_late() || !facts.failed() {
+        return facts;
+    }
+    watch::Tasks::failed();
+    Facts {
+        called: Called::Returned,
+        ..facts
+    }
 }
 
 /// The rows of `lost`, an expectation of `test`, as [`Shown::Notes`] names them.

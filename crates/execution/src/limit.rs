@@ -212,9 +212,8 @@ fn rows(folders: &whence::Folders, stacks: &str) -> Option<String> {
                 .split_once("\", line ")?;
             let (line, name) = at.split_once(" in ")?;
             let shown = whence::from_root(folders, &unescaped(file));
-            // A path under the root starts at the root.
-            let own = !shown.starts_with(['/', '<']) && !shown.contains("-packages/");
-            own.then(|| format!("in {}() at {shown}:{line}", unescaped(name)))
+            whence::is_testers(&shown)
+                .then(|| format!("in {}() at {shown}:{line}", unescaped(name)))
         })
         .collect();
     (!rows.is_empty()).then(|| rows.join("\n"))

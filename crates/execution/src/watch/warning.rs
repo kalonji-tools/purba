@@ -1,5 +1,6 @@
 //! The recorder of each warning that `CPython` shows, until the watch takes it.
 
+use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
 use std::sync::{Mutex, PoisonError};
 
 use purba_kit::plain;
@@ -140,12 +141,20 @@ pub struct Recorder {
     /// What fixtures called last in this stage.
     called: Mutex<Option<Called>>,
     kept: Mutex<Vec<Warned>>,
+    /// Whether [`Recorder::lets_go`] runs.
+    lets_go: AtomicBool,
 }
 
 #[pymethods]
 impl Recorder {
     fn __call__(&self, warning: &Bound<'_, PyAny>) -> PyResult<()> {
         let py = warning.py();
+        if self.lets_go.load(SeqCst) {
+            let message = warning.getattr("message")?.str()?;
+            if message.contains("was never awaited")? {
+                return Ok(());
+            }
+        }
         let compiled = warning
             .getattr("category")?
             .cast::<PyType>()?
@@ -277,6 +286,14 @@ impl Recorder {
         Ok(!beside.iter().any(|one| one.is(&thread)))
     }
 
+    /// Lets go of `held`, which purba kept from a task that it cancelled, with no warning that
+    /// nothing awaited it. What other code still holds goes on to warn.
+    pub fn lets_go(&self, held: Vec<Py<PyAny>>) {
+        self.lets_go.store(true, SeqCst);
+        drop(held);
+        self.lets_go.store(false, SeqCst);
+    }
+
     /// Forgets what fixtures called last.
     pub fn returned(&self) {
         *self.called.lock().unwrap_or_else(PoisonError::into_inner) = None;
@@ -331,6 +348,7 @@ pub fn recorder(py: Python<'_>) -> &'static Recorder {
                     stage: Mutex::new(Stage::Off),
                     called: Mutex::new(None),
                     kept: Mutex::new(Vec::new()),
+                    lets_go: AtomicBool::new(false),
                 },
             )?;
             warnings.setattr("_showwarnmsg_impl", &recorder)?;

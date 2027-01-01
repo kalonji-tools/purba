@@ -223,19 +223,24 @@ impl Case {
     /// Adds the `lines` of a replay. A line of what it left goes when an earlier
     /// process of the case left the same kind: one change of the test mends both.
     fn adds(&mut self, lines: Vec<Line>) {
-        const LEFT: [&str; 3] = [
+        const LEFT: [&str; 4] = [
             "process-left-alive",
+            "task-left-pending",
             "temporary-directory-left",
             "file-changed-in-tree",
         ];
+        // A task that ends near the return of the test raises in one run, and is pending in
+        // another.
+        let kind = |line: &Line| match line.check.as_deref() {
+            Some("task-raised") => Some("task-left-pending"),
+            check => LEFT.into_iter().find(|left| check == Some(*left)),
+        };
+        // One replay can leave several tasks.
+        let before = self.lines.len();
         for line in lines {
-            let known = self.lines.iter_mut().find(|known| {
-                known.check == line.check
-                    && line
-                        .check
-                        .as_deref()
-                        .is_some_and(|check| LEFT.contains(&check))
-            });
+            let left = kind(&line);
+            let mut earlier = self.lines.iter_mut().take(before);
+            let known = earlier.find(|known| left.is_some() && kind(known) == left);
             match known {
                 Some(known) => known.ends_replays |= line.ends_replays,
                 None => self.lines.push(line),
@@ -1562,6 +1567,64 @@ mod tests {
             ],
             "the first line of each breach stays, and each line of no breach stays"
         );
+    }
+
+    #[test]
+    fn a_replay_adds_a_line_for_each_task_that_it_alone_leaves() {
+        let line = |check: &str, words: &str| crate::facts::Line {
+            check: Some(check.to_owned()),
+            words: words.to_owned(),
+            rows: None,
+            charges: Step::Test,
+            ends_replays: false,
+        };
+        let mut case = Case::of(held());
+        case.adds(vec![
+            line("task-left-pending", "the first"),
+            line("task-left-pending", "the second"),
+            line("task-raised", "the third"),
+        ]);
+        case.adds(vec![line("task-left-pending", "of a later replay")]);
+        let lines = case.lines.into_iter().map(|line| line.error().line());
+        assert_eq!(
+            lines.collect::<Vec<_>>(),
+            [
+                "project error: [task-left-pending] the first",
+                "project error: [task-left-pending] the second",
+                "project error: [task-raised] the third",
+            ],
+        );
+    }
+
+    #[test]
+    fn a_replay_adds_no_line_of_a_task_when_its_case_has_one_of_either_check() {
+        let line = |check: &str, words: &str| crate::facts::Line {
+            check: Some(check.to_owned()),
+            words: words.to_owned(),
+            rows: None,
+            charges: Step::Test,
+            ends_replays: false,
+        };
+        let checks = ["task-left-pending", "task-raised"];
+        for (first, later) in [(0, 0), (0, 1), (1, 0), (1, 1)] {
+            let mut case = Case::of(held());
+            case.adds(vec![line(checks[first], "of the case")]);
+            case.adds(vec![
+                line(checks[later], "of the replay"),
+                line("process-left-alive", "of the replay"),
+            ]);
+            let lines = case.lines.into_iter().map(|line| line.error().line());
+            assert_eq!(
+                lines.collect::<Vec<_>>(),
+                [
+                    format!("project error: [{}] of the case", checks[first]),
+                    "project error: [process-left-alive] of the replay".to_owned(),
+                ],
+                "{} after {}",
+                checks[later],
+                checks[first]
+            );
+        }
     }
 
     /// The error of the case of [`two_readings`] whose every run repeats, when

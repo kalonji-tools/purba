@@ -1,5 +1,6 @@
 import asyncio
 import os
+import time
 from pathlib import Path
 
 from purba import Checkpoints, Fingerprints, Samples
@@ -9,6 +10,7 @@ LOG = Path("../log.txt")
 # The process of purba, whose child loads this module.
 PURBA = os.getppid()
 FIRST: list[object] = []
+MONOTONIC = time.monotonic
 
 
 def log(line: str) -> None:
@@ -101,3 +103,30 @@ class Notes(Samples[list[str]], Fingerprints[list[str]]):
 
     def fingerprint(self, value: list[str], /) -> object:
         return tuple(value)
+
+
+# Its undo sets the event, and then waits.
+class Bells(Samples[asyncio.Event], Fingerprints[asyncio.Event]):
+    async def sample(self) -> asyncio.Event:
+        return asyncio.Event()
+
+    async def discard(self, value: asyncio.Event, /) -> None:
+        value.set()
+        await asyncio.sleep(0.01)
+
+    def fingerprint(self, value: asyncio.Event, /) -> object:
+        return value.is_set()
+
+
+# It stops the clock of the loop, as freezegun does, and its undo starts it again.
+class Clocks(Samples[float], Fingerprints[float]):
+    def sample(self) -> float:
+        now = MONOTONIC()
+        time.monotonic = lambda: now
+        return now
+
+    def discard(self, value: float, /) -> None:
+        time.monotonic = MONOTONIC
+
+    def fingerprint(self, value: float, /) -> object:
+        return value

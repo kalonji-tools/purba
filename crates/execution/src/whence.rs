@@ -2,7 +2,7 @@
 //! `CPython` ignored names it, and the frame that runs now.
 
 use pyo3::types::{PyAnyMethods, PyModule, PyString, PyStringMethods};
-use pyo3::{Bound, IntoPyObject, PyAny, PyErr, PyResult, Python};
+use pyo3::{Bound, IntoPyObject, Py, PyAny, PyErr, PyResult, Python};
 use std::path::PathBuf;
 
 /// The folders of a run.
@@ -30,6 +30,12 @@ pub fn from_root(folders: &Folders, file: &str) -> String {
     }
 }
 
+/// Whether `shown`, a file as [`from_root`] gives it, is the tester's own. A path under the root
+/// starts at the root.
+pub fn is_testers(shown: &str) -> bool {
+    !shown.starts_with(['/', '<']) && !shown.contains("-packages/")
+}
+
 /// The flag of the code of a generator function.
 /// <https://docs.python.org/3.12/library/inspect.html#inspect.CO_GENERATOR>
 const GENERATOR: u32 = 0x20;
@@ -54,32 +60,52 @@ pub fn of(
     err: &PyErr,
     test: Option<&Bound<'_, PyAny>>,
 ) -> Option<String> {
-    line(py, folders, err, test).ok().flatten()
+    line(py, folders, &frames(py, err).ok()?, test)
+        .ok()
+        .flatten()
+}
+
+/// The code and the line of each frame of a raise or of a stack, the innermost last.
+pub type Frames = Vec<(Py<PyAny>, usize)>;
+
+/// The frames of `err`, which hold none of what the code held.
+pub fn frames(py: Python<'_>, err: &PyErr) -> PyResult<Frames> {
+    let mut frames = Vec::new();
+    let mut traceback = err.traceback(py).map(Bound::into_any);
+    while let Some(entry) = traceback {
+        let code = entry.getattr("tb_frame")?.getattr("f_code")?;
+        frames.push((code.unbind(), entry.getattr("tb_lineno")?.extract()?));
+        traceback = Some(entry.getattr("tb_next")?).filter(|next| !next.is_none());
+    }
+    Ok(frames)
+}
+
+/// What [`of`] says of the raise whose frames [`frames`] gave.
+pub fn of_frames(py: Python<'_>, folders: &Folders, frames: &Frames) -> Option<String> {
+    line(py, folders, frames, None).ok().flatten()
 }
 
 fn line(
     py: Python<'_>,
     folders: &Folders,
-    err: &PyErr,
+    frames: &Frames,
     test: Option<&Bound<'_, PyAny>>,
 ) -> PyResult<Option<String>> {
     let files = Files::new(py, folders)?;
     let start = folders.root.as_path().into_pyobject(py)?.into_any();
     let mut innermost = None;
-    let mut traceback = err.traceback(py).map(Bound::into_any);
-    while let Some(entry) = traceback {
-        let code = entry.getattr("tb_frame")?.getattr("f_code")?;
+    for (code, lineno) in frames {
+        let code = code.bind(py);
         if !files.in_library(&code.getattr("co_filename")?.str()?)? {
-            innermost = Some((code, entry.getattr("tb_lineno")?.extract::<usize>()?));
+            innermost = Some((code, lineno));
         }
-        traceback = Some(entry.getattr("tb_next")?).filter(|next| !next.is_none());
     }
     let Some((code, lineno)) = innermost else {
         return Ok(None);
     };
     if test.is_some_and(|test| {
         test.getattr("__code__")
-            .is_ok_and(|own| is_own(&own, &code).unwrap_or(false))
+            .is_ok_and(|own| is_own(&own, code).unwrap_or(false))
     }) {
         return Ok(None);
     }
