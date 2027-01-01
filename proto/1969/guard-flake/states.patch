@@ -1,0 +1,30 @@
+--- a/tests/guard.bats
++++ b/tests/guard.bats
+@@ -94,6 +94,19 @@
+     open("../resumed", "w").close()
+     os.killpg(child.pid, signal.SIGCONT)
+ start = time.monotonic()
++import threading
++def dump():
++    with open("../states", "w") as states:
++        for pid in group():
++            try:
++                lines = open(f"/proc/{pid}/status").read().split("\n")
++                keep = [l.replace("\t", " ") for l in lines if l.split(":")[0] in ("PPid", "State", "SigPnd", "ShdPnd", "SigBlk", "SigIgn", "SigCgt")]
++                states.write(f"{pid} {' | '.join(keep)} | wchan {open(f'/proc/{pid}/wchan').read()}\n")
++            except OSError as error:
++                states.write(f"{pid} {error}\n")
++late = threading.Timer(4, dump)
++late.daemon = True
++late.start()
+ try:
+     out, err = child.communicate(timeout=20)
+ except subprocess.TimeoutExpired:
+@@ -110,6 +123,7 @@
+ # Whether the run ended well before the guard's SIGKILL, printed nothing, and undid the
+ # stock.
+ undone() {
++  cat ../states 2>/dev/null; echo "took $(<../took) s, row $(<../row), stdout <${output}>, stderr <${stderr}>"
+   (($(<../took) < 5)) || return 1
+   [[ -z "${output}${stderr}" ]] || return 1
+   diff -u - ../row < <(printf 'clean')

@@ -38,3 +38,7 @@ Each runs on Linux with CPython 3.14.4, on a wheel of `08e65eb7`, and on one of 
 ## When the guard ends
 
 `guard-end/ends.py <name=purba>...` sends two or three SIGTERM to purba, and says when purba, its guard, the zygote and the test end. `raw/guard-end.txt` holds what it gave on Linux with CPython 3.14.4. "main" is a wheel of `76ce1344`, and "pull-request" is one of `564b2b30`.
+
+## A guard test that loses its signal
+
+`guard-flake/loop.sh <runs> <side by side> <venv>...` runs one test of `tests/guard.bats` on two builds in turns. `states.patch` prints the state of each process when a run hangs, and `short-sleeps.patch` cuts the long sleep of the test. `raw/guard-flake.txt` holds the result: "main" is a wheel of `76ce1344`, and "pull-request" one of `96fa779b`.

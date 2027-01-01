@@ -1,0 +1,12 @@
+--- a/tests/guard/test_runs.py
++++ b/tests/guard/test_runs.py
+@@ -42,7 +42,8 @@
+ # Says that the test got here, and outlives each wait of `killed`.
+ def hangs() -> None:
+     Path("../marker").touch()
+-    time.sleep(60)
++    for _ in range(6000):
++        time.sleep(0.01)
+ 
+ 
+ def test_call(row: Path = use(Row)) -> None:
