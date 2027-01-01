@@ -12,7 +12,7 @@ It answers [Two stock classes that one function makes share a key, so a change t
 | `bash proto/1972/made.sh <name>` | `raw/made-<name>-<version>.txt`, the three files of `made/` on that wheel |
 | `mise exec -- bash proto/1972/suite.sh tests <venv> <fault venv> [files]` | the bats files on that wheel |
 
-`raw/made-main-*.txt` ran on a wheel of `main` at `06eda900`, and `raw/made-refuse-*.txt` on a wheel of this commit. Each ran on Linux.
+`raw/made-main-*.txt` ran on a wheel of `main` at `06eda900`, `raw/made-refuse-*.txt` on one of `8a666680`, and `raw/made-share-*.txt` on one of `47ef9f3a`. Each ran on Linux.
 
 ## The stock that the cases share
 

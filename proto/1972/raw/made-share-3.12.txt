@@ -1,0 +1,28 @@
+$ purba test_x.py
+test_x.py::test_a project error: make.<locals>.Db at test_x.py:5 is made by a function: write its class at the top of the file
+test_x.py::test_b project error: make.<locals>.Db at test_x.py:5 is made by a function: write its class at the top of the file
+2 cases: 2 blocked; 2 project errors
+rerun 2 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+[exit 4]
+$ purba test_top.py
+test_top.py::test_a passed
+test_top.py::test_a project error: [stock-left-changed] One after restore at test_x.py:12
+    expected  []
+    reading   ['row']
+test_top.py::test_b passed
+2 cases: 2 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+[exit 4]
+$ purba test_type.py
+test_type.py::test_type_a project error: Db is not what the name Db gives in its file: write its class at the top of the file, under a name of its own
+test_type.py::test_type_b project error: Db is not what the name Db gives in its file: write its class at the top of the file, under a name of its own
+test_type.py::test_same_name_a project error: Same at test_type.py:21 is not what the name Same gives in its file: write its class at the top of the file, under a name of its own
+test_type.py::test_same_name_b passed
+test_type.py::test_nested passed
+test_type.py::test_samples passed
+6 cases: 3 passed, 3 blocked; 3 project errors
+rerun 3 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+[exit 4]
