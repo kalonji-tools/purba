@@ -5,10 +5,10 @@
 use std::io::{self, ErrorKind};
 use std::os::fd::{AsRawFd, IntoRawFd, RawFd};
 use std::ptr;
-use std::sync::atomic::{AtomicBool, AtomicI32, AtomicPtr, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI32, AtomicPtr, AtomicUsize, Ordering};
 
 use super::clock::{Clock, TURN, Timed};
-use super::{exists, signal, wait};
+use super::{exists, kill, signal, wait};
 
 /// The time between two looks of the guard, in milliseconds.
 const PAUSE: libc::c_int = 10;
@@ -20,6 +20,13 @@ const GRACE: u32 = 1_000;
 /// The looks that find no process before the guard ends. A process that a fork just
 /// made can take a moment to put its pid on the page.
 const EMPTY: u32 = 10;
+
+/// The most shared stocks that a run can hold at once.
+// shortcut: a run that needs more gets a project error; let the page grow once one does.
+pub const STOCKS: usize = 64;
+
+/// How many pids [`Page::now`] gives: those of the stocks come last.
+const PIDS: usize = 3 + STOCKS;
 
 /// What the processes of a run share: the pid of each one but the guard, or 0, the page of
 /// the run whose test runs this one, the first interrupt, the clocks of their time limits,
@@ -35,8 +42,12 @@ pub struct Page {
     pub test: AtomicI32,
     /// The process that reads one expectation alone now.
     pub reader: AtomicI32,
+    /// Each process that holds a shared stock. It leads a process group of its own.
+    pub stocks: [AtomicI32; STOCKS],
+    /// The place in `stocks` of the one whose `start` or `fingerprint` runs now, or `STOCKS`.
+    pub calls: AtomicUsize,
     /// The clock of each [`Timed`].
-    clocks: [Clock; 4],
+    clocks: [Clock; 5],
     /// The number of the first interrupt signal that reached the run, or 0.
     pub first: AtomicI32,
     /// Whether a second interrupt ended each process of the run.
@@ -58,7 +69,9 @@ impl Page {
             zygote: AtomicI32::new(0),
             test: AtomicI32::new(0),
             reader: AtomicI32::new(0),
-            clocks: [const { Clock::none() }; 4],
+            stocks: [const { AtomicI32::new(0) }; STOCKS],
+            calls: AtomicUsize::new(STOCKS),
+            clocks: [const { Clock::none() }; 5],
             first: AtomicI32::new(0),
             killed: AtomicBool::new(false),
             stacks: [const { AtomicI32::new(-1) }; 2],
@@ -74,8 +87,28 @@ impl Page {
 
     /// Each pid now. The test's process comes first, so that a signal to each reaches it
     /// before it forks a further reader.
-    pub fn now(&self) -> [libc::pid_t; 3] {
-        [&self.test, &self.zygote, &self.reader].map(|pid| pid.load(Ordering::SeqCst))
+    pub fn now(&self) -> [libc::pid_t; PIDS] {
+        let mut pids = [0; PIDS];
+        let each = [&self.test, &self.zygote, &self.reader];
+        for (pid, at) in pids.iter_mut().zip(each.into_iter().chain(&self.stocks)) {
+            *pid = at.load(Ordering::SeqCst);
+        }
+        pids
+    }
+
+    /// Whether `pid` is the pid of a process that holds a shared stock.
+    pub fn is_stock(&self, pid: libc::pid_t) -> bool {
+        pid > 0
+            && self
+                .stocks
+                .iter()
+                .any(|at| at.load(Ordering::SeqCst) == pid)
+    }
+
+    /// The first place that holds no shared stock, or `None` when each holds one.
+    pub fn free(&self) -> Option<usize> {
+        let free = |at: &AtomicI32| at.load(Ordering::SeqCst) == 0;
+        self.stocks.iter().position(free)
     }
 
     /// Takes `pid` off the page. A process calls this for its child before it reaps that child.
@@ -87,6 +120,9 @@ impl Page {
         };
         off(&self.zygote);
         off(&self.reader);
+        for stock in &self.stocks {
+            off(stock);
+        }
         if off(&self.test) {
             self.reader.store(0, Ordering::SeqCst);
         }
@@ -94,8 +130,10 @@ impl Page {
 
     /// Notes that the interrupt `signum` reached the process `own`, and sends it through
     /// `signal` to each other process of the run but purba, when no interrupt reached the run
-    /// before. A process that is on no page signals nobody. A test can run purba, so the run that
-    /// holds that test gets the interrupt too.
+    /// before. Of the processes that hold a shared stock, only the one that `calls` names gets
+    /// it, so that the undo of a case still finds each stock. A process that is on no page
+    /// signals nobody. A test can run purba, so the run that holds that test gets the interrupt
+    /// too.
     pub fn reached(
         &self,
         own: libc::pid_t,
@@ -113,7 +151,10 @@ impl Page {
                     .compare_exchange(0, signum, Ordering::SeqCst, Ordering::SeqCst)
                     .is_ok()
             {
-                for pid in at.now().into_iter().filter(|&pid| pid != own) {
+                let calls = at.stocks.get(at.calls.load(Ordering::SeqCst));
+                let calls = calls.map_or(0, |pid| pid.load(Ordering::SeqCst));
+                let others = at.now().into_iter().filter(|&pid| pid > 0 && pid != own);
+                for pid in others.filter(|&pid| pid == calls || !at.is_stock(pid)) {
                     signal(pid, signum);
                 }
             }
@@ -292,7 +333,11 @@ fn watch(life: RawFd) -> ! {
         page(),
         exists,
         |pid, signum| {
-            signal(pid, signum);
+            if signum == libc::SIGKILL {
+                kill(pid);
+            } else {
+                signal(pid, signum);
+            }
         },
         || {
             waited(None, PAUSE);
@@ -328,8 +373,8 @@ fn end(
     mut signal: impl FnMut(libc::pid_t, libc::c_int),
     mut pause: impl FnMut(),
 ) {
-    let mut asked = [0; 3];
-    let mut ended = [0; 3];
+    let mut asked = [0; PIDS];
+    let mut ended = [0; PIDS];
     let mut empty = 0;
     for look in 0..=GRACE {
         let mut alive = false;
@@ -362,7 +407,7 @@ mod tests {
     use std::cell::Cell;
     use std::sync::atomic::Ordering;
 
-    use super::{GRACE, Page, end};
+    use super::{GRACE, Page, STOCKS, end};
 
     /// Each signal that the guard sends, with the look at which it sends it, where
     /// `alive` says at each look whether the process of a pid is alive. `forks` runs
@@ -462,14 +507,18 @@ mod tests {
         pids.reader.store(13, Ordering::SeqCst);
 
         pids.takes_off(14);
-        assert_eq!(pids.now(), [11, 12, 13], "no process of the run ended");
+        assert_eq!(pids.now()[..3], [11, 12, 13], "no process of the run ended");
 
         pids.takes_off(13);
-        assert_eq!(pids.now(), [11, 12, 0]);
+        assert_eq!(pids.now()[..3], [11, 12, 0]);
 
         pids.reader.store(15, Ordering::SeqCst);
         pids.takes_off(11);
-        assert_eq!(pids.now(), [0, 12, 0], "a test that ended has no reader");
+        assert_eq!(
+            pids.now()[..3],
+            [0, 12, 0],
+            "a test that ended has no reader"
+        );
     }
 
     /// Each signal that the first and then the second process of `reach` sends, where the
@@ -522,5 +571,73 @@ mod tests {
         inner.reached(21, libc::SIGINT, |pid, _| sent.push(pid));
 
         assert_eq!(sent, [11, 12, 13, 22, 23]);
+    }
+
+    /// The page of [`reached`], with two processes that hold a shared stock: 14 and 15.
+    fn with_stocks() -> Page {
+        let pids = pids(11, 12);
+        pids.purba.store(10, Ordering::SeqCst);
+        pids.stocks[0].store(14, Ordering::SeqCst);
+        pids.stocks[1].store(15, Ordering::SeqCst);
+        pids
+    }
+
+    #[test]
+    fn an_interrupt_signals_a_shared_stock_only_while_its_start_or_its_fingerprint_runs() {
+        for (calls, first, others) in [
+            (STOCKS, 10, vec![11, 12]),
+            (1, 10, vec![11, 12, 15]),
+            (1, 11, vec![12, 15]),
+            (1, 15, vec![11, 12]),
+            (STOCKS, 14, vec![11, 12]),
+        ] {
+            let pids = with_stocks();
+            pids.calls.store(calls, Ordering::SeqCst);
+            let mut sent = Vec::new();
+
+            pids.reached(first, libc::SIGINT, |pid, _| sent.push(pid));
+
+            assert_eq!(sent, others, "{first} is first, and the place {calls} runs");
+        }
+    }
+
+    #[test]
+    fn the_guard_ends_each_process_that_holds_a_shared_stock() {
+        let alive = |look, pid| pid > 12 && (look == 0 || pid == 15);
+
+        assert_eq!(
+            sent(&with_stocks(), alive, |_| ()),
+            [
+                (0, 14, libc::SIGTERM),
+                (0, 15, libc::SIGTERM),
+                (GRACE, 15, libc::SIGKILL),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_page_has_a_place_for_64_shared_stocks_and_each_that_ended_gives_its_place_back() {
+        let pids = Page::none();
+        for (place, pid) in (100..164).enumerate() {
+            assert_eq!(pids.free(), Some(place));
+            pids.stocks[place].store(pid, Ordering::SeqCst);
+        }
+        assert_eq!(pids.free(), None, "each place holds a stock");
+
+        pids.takes_off(120);
+
+        assert_eq!(pids.free(), Some(20), "120 sat at the place 20");
+    }
+
+    #[test]
+    fn a_shared_stock_that_ended_leaves_its_place_and_no_other() {
+        let pids = with_stocks();
+
+        pids.takes_off(14);
+
+        assert_eq!(pids.now()[..5], [11, 12, 0, 0, 15]);
+        assert!(!pids.is_stock(14), "14 ended");
+        assert!(pids.is_stock(15), "15 still holds its stock");
+        assert!(!pids.is_stock(0), "an empty place holds no stock");
     }
 }

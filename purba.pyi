@@ -35,6 +35,12 @@ class Checkpoints[T, M]:
     @abstractmethod
     def restore(self, value: T, mark: M, /) -> None | Coroutine[Any, Any, None]: ...
 
+class Shared[T]:
+    @abstractmethod
+    def start(self) -> T: ...
+    @abstractmethod
+    def stop(self, value: T, /) -> None: ...
+
 class Fingerprints[T]:
     @abstractmethod
     def fingerprint(self, value: T, /) -> object: ...
@@ -47,6 +53,8 @@ def use[**P, T](
 def use[**P, T, M](
     fixture: Callable[P, Checkpoints[T, M]], /, *args: P.args, **kwargs: P.kwargs
 ) -> T: ...
+@overload
+def use[**P, T](fixture: Callable[P, Shared[T]], /, *args: P.args, **kwargs: P.kwargs) -> T: ...
 @overload
 def use[**P, T](
     fixture: Callable[P, Coroutine[Any, Any, T]], /, *args: P.args, **kwargs: P.kwargs

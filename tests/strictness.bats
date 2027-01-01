@@ -1089,6 +1089,37 @@ LINES
   [[ -z "${stderr}" ]]
 }
 
+# `PID` stands for the process that `stop` left.
+@test "[stock-left-process] is refused, and a suppression of it cannot help" {
+  cd "${BATS_TEST_DIRNAME}/strictness"
+  local shown
+
+  run -4 --separate-stderr purba test_stock_left_process.py
+
+  local refused='[stock-left-process] Server.stop left sleep alive (pid PID: sleep 60): end it in'
+  refused+=' stop'
+  shown=$(sed -E 's/pid [0-9]+/pid PID/' <<<"${output}")
+  diff -u - <(printf '%s\n' "${shown}") <<LINES || false
+test_stock_left_process.py::test_refused passed
+test_stock_left_process.py project error: ${refused}
+1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+  [[ -z "${stderr}" ]] || false
+
+  run -4 --separate-stderr purba test_stock_left_process_suppressed.py
+
+  local twin='line 21 suppresses stock-left-process, and a suppression cannot help: another'
+  twin+=' selection puts its line on another module'
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_stock_left_process_suppressed.py::test_suppressed project error: ${twin}
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q
+LINES
+  [[ -z "${stderr}" ]]
+}
+
 # `DIRECTORY` stands for the directory of the case.
 @test "[temporary-directory-changed-in-reading] is refused, and no outcome stands without it" {
   cd "${BATS_TEST_DIRNAME}/strictness"

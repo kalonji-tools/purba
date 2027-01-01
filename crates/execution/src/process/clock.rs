@@ -31,6 +31,8 @@ pub enum Timed {
     Test,
     /// The process that reads one expectation alone.
     Reader,
+    /// One call of a method of a shared stock. purba asks one stock at a time.
+    Stock,
 }
 
 /// How the time limit stopped a process.

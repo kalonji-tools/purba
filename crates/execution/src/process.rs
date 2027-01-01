@@ -31,6 +31,7 @@ mod terminal;
 
 pub use clock::{ASK, Clock, Timed};
 pub use guard::Guard;
+pub use guard::STOCKS;
 use guard::{Page, page};
 pub use held::{Held, Wrote, cpython_writes, fill_streams, forget_load, read_again, write_to};
 pub use terminal::{debugged, given, name_stops, see_debuggers, take_back};
@@ -73,6 +74,8 @@ pub enum Role {
     Replay,
     /// It reads one expectation alone, from the test's process that forked it.
     Reader,
+    /// It holds a shared stock, whose pid sits at this place of the page.
+    Stock(usize),
 }
 
 impl Role {
@@ -82,6 +85,7 @@ impl Role {
             Self::Zygote => &page.zygote,
             Self::Test | Self::Replay => &page.test,
             Self::Reader => &page.reader,
+            Self::Stock(at) => &page.stocks[at],
         }
     }
 }
@@ -122,10 +126,10 @@ pub struct Child {
 ///
 /// The operating system refused the fork, or the debugger raised before it forked.
 pub fn fork(py: Python<'_>, role: Role, forking: impl FnOnce()) -> io::Result<Forked> {
-    let zygote = matches!(role, Role::Zygote);
-    let (action, replaced) = if zygote {
-        // Each fork that makes a zygote does this, since a program that calls `_main` twice can
-        // take the signal between the runs.
+    let of_purba = matches!(role, Role::Zygote | Role::Stock(_));
+    let (action, replaced) = if of_purba {
+        // Each fork of purba itself does this, since a program that calls `_main` twice can take
+        // the signal between the runs.
         let found = (hold(child_ended_action()), unmask_child());
         (INHERITED.get_or_init(|| found).0, None)
     } else {
@@ -134,19 +138,28 @@ pub fn fork(py: Python<'_>, role: Role, forking: impl FnOnce()) -> io::Result<Fo
     };
     let forked = match role {
         Role::Zygote | Role::Test => fork_followed(py, role, forking),
-        Role::Replay | Role::Reader => fork_unfollowed(py, role, forking),
+        Role::Replay | Role::Reader | Role::Stock(_) => fork_unfollowed(py, role, forking),
+    };
+    let leads = |pid: libc::pid_t| {
+        if matches!(role, Role::Stock(_)) {
+            // Both sides call this, so that neither signals the group before it is there.
+            // SAFETY: `setpgid` takes this process or its child, and changes only its group.
+            unsafe { libc::setpgid(pid, 0) };
+        }
     };
     match forked {
         Ok(None) => {
             restore(&action);
-            if zygote {
+            if of_purba {
                 leave_purba();
             }
+            leads(0);
             Ok(Forked::Child)
         }
         Ok(Some(pid)) => {
             // The child can take a moment to put its own pid there.
             role.of(page()).store(pid, Ordering::SeqCst);
+            leads(pid);
             Ok(Forked::Parent(Child {
                 pid,
                 replaced,
@@ -223,6 +236,16 @@ impl Child {
             return ended.load(Ordering::SeqCst).then_some(0);
         }
         wait(self.pid, libc::WNOHANG).unwrap_or(Some(0))
+    }
+
+    /// What [`Child::ended`] gives for a process that held a shared stock. Once that ended,
+    /// this kills what is left of its process group, before another process can get its pid.
+    pub fn stock_ended(&self) -> Option<libc::c_int> {
+        let status = wait_then(self.pid, libc::WNOHANG, |pid| {
+            kill(pid);
+            page().takes_off(pid);
+        });
+        status.unwrap_or(Some(0))
     }
 
     /// The stand-in zygote of a test, which ends with the status 0 once `ended`
@@ -591,13 +614,14 @@ pub fn purba() -> libc::pid_t {
 }
 
 /// Takes the status of each process in `adopted` that ended, so that its pid goes away.
-/// It leaves the status of the zygote to [`Child::ended`]. A purba that runs in the
-/// process of a test adopts nothing, so it takes no status here.
+/// It leaves the status of the zygote and of each shared stock to [`Child::ended`]. A purba
+/// that runs in the process of a test adopts nothing, so it takes no status here.
 #[cfg(target_os = "linux")]
 pub fn clear(adopted: Vec<libc::pid_t>) {
     if is_purba() {
         let zygote = page().zygote.load(Ordering::SeqCst);
-        for pid in adopted.into_iter().filter(|&pid| pid != zygote) {
+        let mine = |pid: &libc::pid_t| *pid == zygote || page().is_stock(*pid);
+        for pid in adopted.into_iter().filter(|pid| !mine(pid)) {
             drop(wait(pid, libc::WNOHANG));
         }
     }
@@ -645,16 +669,45 @@ pub fn killed() -> bool {
     page().killed.load(Ordering::SeqCst)
 }
 
-/// Kills the test's process, the zygote and the reader that run now, and says
-/// whether one ran. The test's process goes first, so that it forks no further
-/// reader. It calls only functions that a signal handler may call.
+/// Kills the test's process, the zygote, the reader and the process group of each shared
+/// stock that run now, and says whether one ran. The test's process goes first, so that it
+/// forks no further reader. It calls only functions that a signal handler may call.
 pub fn kill_each() -> bool {
     page().killed.store(true, Ordering::SeqCst);
     let mut killed = false;
     for pid in page().now() {
-        killed |= signal(pid, libc::SIGKILL);
+        killed |= kill(pid);
     }
     killed
+}
+
+/// The first place of the page that holds no shared stock, or `None` when each holds one.
+pub fn place_of_a_stock() -> Option<usize> {
+    page().free()
+}
+
+/// Notes that the `start` or the `fingerprint` of the shared stock at `place` runs from now
+/// on, so that an interrupt stops it, or that none runs. Says whether an interrupt reached the
+/// run before that, which then stops no such call.
+pub fn calls_stock(place: Option<usize>) -> bool {
+    page()
+        .calls
+        .store(place.unwrap_or(STOCKS), Ordering::SeqCst);
+    stopped() != 0
+}
+
+/// Kills the process `pid`, and its process group when it holds a shared stock. It says
+/// whether there was one. It calls only functions that a signal handler may call.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "this module signals each process of a run"
+)]
+fn kill(pid: libc::pid_t) -> bool {
+    if page().is_stock(pid) {
+        // SAFETY: the group of a process that holds a stock holds only what the stock started.
+        unsafe { libc::kill(-pid, libc::SIGKILL) };
+    }
+    signal(pid, libc::SIGKILL)
 }
 
 /// Sends `signum` to the process `pid`, and says whether there was one: 0 is

@@ -241,6 +241,20 @@ LINES
   (($(<"${BATS_FILE_TMPDIR}/test_goes_on/took") >= 11))
 }
 
+@test "a test that is killed leaves no shared stock unchecked, and the next test takes it" {
+  printed test_goes_on_shared 4 <<LINES
+test_goes_on_shared.py::test_goes_on timed out: 2 s${KILLED}
+    in goes_on() at own.py:61
+    in test_goes_on() at test_goes_on_shared.py:22
+test_goes_on_shared.py::test_goes_on project error: [stock-left-changed] Rows after the case: give \
+test_goes_on a stock of its own on Rows, which undoes the change
+    expected  ''
+    reading   'left by test_goes_on'
+test_goes_on_shared.py::test_takes_the_rows passed
+2 cases: 1 passed, 1 timed out; 1 project error
+LINES
+}
+
 @test "a test in C code past the time limit is killed, and the line names its calls" {
   printed test_c_code 4 <<LINES
 test_c_code.py::test_runs_c_code timed out: 2 s${KILLED}

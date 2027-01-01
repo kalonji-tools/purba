@@ -284,6 +284,7 @@ fn undoing<'a>(py: Python<'a>, folders: &'a whence::Folders) -> Undoing<'a> {
         kept: Box::new(interrupt::kept_now),
         calls: Box::new(move |name, function| watch::prints(py, name, function)),
         holds: Box::new(|_| ()),
+        shares: Box::new(|_| Ok(Vec::new())),
     }
 }
 

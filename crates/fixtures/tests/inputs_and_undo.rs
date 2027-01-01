@@ -1,13 +1,14 @@
-use std::ffi::CStr;
+use std::ffi::{CStr, CString};
 
+use purba_fixtures::shared::{Print, Shared, Values};
 use purba_fixtures::{Inputs, Unbuilt, Undoing};
-use pyo3::types::{PyAnyMethods, PyModule};
+use pyo3::types::{PyAnyMethods, PyModule, PyModuleMethods};
 use pyo3::{Bound, PyAny, PyErr, Python};
 
 /// The module of the tests. `sample` and `discard` of `First` and `Second`
 /// write their names to `LOG`.
 const CASES: &CStr = c"
-from purba import Checkpoints, Fingerprints, Samples, use
+from purba import Checkpoints, Fingerprints, Samples, Shared, use
 
 LOG = []
 
@@ -69,6 +70,36 @@ def test_leaky(rows: list = use(Leaky)):
 
 def test_later(rows: list = use(Leaky)):
     pass
+
+GIVES = None
+
+class Kept(Shared[str], Fingerprints[str]):
+    def start(self):
+        return 'up'
+
+    def stop(self, value, /):
+        pass
+
+    def fingerprint(self, value, /):
+        return GIVES
+
+class Unpickled:
+    def __init__(self, name):
+        self.name, self.code = name, lambda: name
+
+    def __repr__(self):
+        return f'Unpickled({self.name!r})'
+
+class Uncrossed(Shared[object], Fingerprints[object]):
+    def start(self):
+        LOG.append('Uncrossed.start')
+        return lambda: 1
+
+    def stop(self, value, /):
+        LOG.append('Uncrossed.stop')
+
+    def fingerprint(self, value, /):
+        return 0
 ";
 
 /// Runs `check` on a module of `CASES` in `cases.py`, named `name`, once a
@@ -104,6 +135,7 @@ fn undoing() -> Undoing<'static> {
         kept: Box::new(|| false),
         calls: Box::new(|_, _| Ok(())),
         holds: Box::new(|_| ()),
+        shares: Box::new(|_| Ok(Vec::new())),
     }
 }
 
@@ -297,6 +329,77 @@ fn a_stock_that_restore_leaves_changed_names_the_file_of_restore_by_the_value() 
             changed,
             [("cases.py:Leaky", false)],
             "the undo leaves Leaky changed, and checked"
+        );
+    });
+}
+
+/// The text of both first fingerprints, when a second start of `Kept` whose fingerprint gives
+/// `then` differs from a first start whose fingerprint gives `first`. Both are Python code.
+fn starts(cases: &Bound<'_, PyModule>, first: &str, then: &str) -> Option<(String, String)> {
+    let (py, view) = (cases.py(), undoing());
+    let start = |gives: &str| {
+        let gives = py
+            .eval(
+                &CString::new(gives).expect("the code holds no zero"),
+                Some(&cases.dict()),
+                None,
+            )
+            .expect("the code gives a fingerprint");
+        cases
+            .setattr("GIVES", gives)
+            .expect("the module takes GIVES");
+        let (started, value) = Shared::start(&test(cases, "Kept"), &Values::new(), &view);
+        value.unwrap_or_else(|(words, _)| panic!("Kept starts: {words}"));
+        started.expect("a start that gave a value gives its stock")
+    };
+    let take = |mut shared: Shared, was: Option<&Print>| {
+        shared
+            .first(py, was, &view)
+            .unwrap_or_else(|(words, _)| panic!("the fingerprint of Kept reads: {words}"))
+    };
+    let (print, differs) = take(start(first), None);
+    assert_eq!(differs, None, "a first start has nothing to compare with");
+    take(start(then), Some(&print)).1
+}
+
+#[test]
+fn a_new_start_compares_its_first_fingerprint_with_that_of_the_first_start() {
+    with_cases(c"new_start", |cases| {
+        let text = |first: &str, now: &str| Some((first.to_owned(), now.to_owned()));
+        for (first, then, differs) in [
+            ("[1, 2]", "[1, 2]", None),
+            ("[1, 2]", "[1]", text("[1, 2]", "[1]")),
+            // Two values that are equal, and whose text differs.
+            ("1", "1.0", None),
+            // No pickle takes a lambda, and its text stands for it.
+            ("Unpickled('a')", "Unpickled('a')", None),
+            (
+                "Unpickled('a')",
+                "Unpickled('b')",
+                text("Unpickled('a')", "Unpickled('b')"),
+            ),
+        ] {
+            assert_eq!(starts(cases, first, then), differs, "{first}, then {then}");
+        }
+    });
+}
+
+#[test]
+fn a_shared_stock_whose_value_cannot_cross_comes_back_for_its_stop() {
+    with_cases(c"cannot_cross", |cases| {
+        let (py, view) = (cases.py(), undoing());
+        let (started, value) = Shared::start(&test(cases, "Uncrossed"), &Values::new(), &view);
+        let (words, _) = value.expect_err("no pickle takes a lambda");
+        assert!(
+            words.starts_with("Uncrossed.start gave a function, which cannot reach the process"),
+            "the words name the value: {words}"
+        );
+        let raised = started.expect("start ran to its end").stop(py, &view);
+        assert_eq!(raised, None, "stop raises nothing");
+        assert_eq!(
+            log(cases),
+            ["Uncrossed.start", "Uncrossed.stop"],
+            "stop ends what start began"
         );
     });
 }

@@ -2492,6 +2492,22 @@ fn a_fault_of_a_suppression_that_sits_above_no_test_is_the_modules() {
 }
 
 #[test]
+fn a_suppression_of_a_check_whose_line_moves_with_the_selection_cannot_help_its_module() {
+    let text = concat!(
+        "# purba: suppress-module[stock-left-process] the server lives on\n",
+        "import json\n",
+    );
+
+    assert_eq!(
+        module_fault("test_module_process.py", text).as_deref(),
+        Some(
+            "line 1 suppresses stock-left-process, and a suppression cannot help: another \
+             selection puts its line on another module"
+        )
+    );
+}
+
+#[test]
 fn a_comment_that_is_not_purbas_and_a_string_are_no_suppression() {
     let text = concat!(
         "# see purba: the docs\n",
