@@ -282,10 +282,9 @@ impl First {
         fill(directory, &copy).ok()?;
         set_times(&is, directory).ok()?;
         let whole = fs::canonicalize(directory).ok()?;
-        let working = env::current_dir()
-            .ok()
-            .filter(|working| working.starts_with(whole));
-        // A process can stay in a folder that it cannot enter again.
+        // A process can stay in a folder that it cannot enter again, whose path macOS does
+        // not give, or in one that is gone, which has no path.
+        let working = Some(env::current_dir().ok()?).filter(|working| working.starts_with(whole));
         if let Some(working) = &working {
             env::set_current_dir(working).ok()?;
         }

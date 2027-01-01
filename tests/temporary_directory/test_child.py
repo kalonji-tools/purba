@@ -1,10 +1,11 @@
+import os
 import subprocess
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-from folders import own, replayed
+from folders import count, own, replayed
 
 
 @contextmanager
@@ -32,6 +33,18 @@ def test_a_child_that_logs() -> None:
         assert soon(here / "log", 0) is True
         assert soon(here / "log", 10) is True
         assert here.is_dir() is True
+
+
+# A replay would start a second child beside the first.
+def test_a_child_beside_a_folder_that_is_gone() -> None:
+    count("beside")
+    with child("exec sleep 20") as here:
+        box = here / "box"
+        box.mkdir()
+        os.chdir(box)
+        box.rmdir()
+        assert box.name == "box"
+        assert box.exists() is False
 
 
 # A replay ends its child too, so the child writes nothing as purba removes the directory.
