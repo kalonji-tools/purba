@@ -1,0 +1,4 @@
+a million lists: no, the task: ends, ms: 816
+a million lists: no, the task: left, ms: 1476
+a million lists: yes, the task: ends, ms: 2588
+a million lists: yes, the task: left, ms: 14551

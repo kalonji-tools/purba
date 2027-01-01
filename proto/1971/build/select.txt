@@ -1,0 +1,8 @@
+test_select.py::test_fails_twice raised: ValueError: the queue is gone
+    raised in select() at test_select.py:17
+test_select.py::test_fails_twice project error: [task-left-pending] test_select.py:24 started a task of closes, which was pending when the test returned and did not end when cancelled
+test_select.py::test_exits_each_time timed out: 2 s; it went on when asked to stop, so purba killed it
+2 cases: 1 raised, 1 timed out; 1 project error
+rerun 1 raised, 1 timed out, 1 project error: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+exit 4
