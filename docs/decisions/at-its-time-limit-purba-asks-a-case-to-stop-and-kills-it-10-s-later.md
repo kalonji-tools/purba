@@ -119,8 +119,10 @@ It also runs these tests in `tests/interrupt.bats`:
 
 `mise run test:rust` runs the tests of the clock in `crates/execution/src/process/clock.rs`, which pass the 10 s with no wait.
 
-No command checks a killed case that had a `Shared` stock open, or a case that waits for the debugger, because no build lands either.
-[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds both.
+`tests/timeout.bats` checks a killed case that had a `Shared` stock open.
+
+No command checks a case that waits for the debugger, because no build lands it yet.
+[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds it.
 [purba waits in one loop, and the guard holds the clock](purba-waits-in-one-loop-and-the-guard-holds-the-clock.md#decision-outcome) says when the clock of a case stands still.
 
 [How long may a test run, who sets the limit, and what does purba print and undo when it stops a test?](https://github.com/kalonji-tools/purba/issues/1822) decided this record.

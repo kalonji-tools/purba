@@ -1,0 +1,25 @@
+$ purba test_random.py --timeout 1s --random-seed 81
+test_random.py::test_a passed
+test_random.py::test_a project error: [stock-left-changed] Random after the case: give test_a a stock of its own on Random, which undoes the change
+    expected  '007213fff93b4829bd409828c890bee9'
+    reading   'c14288990d6e4a3593cc1db2f41eb808'
+test_random.py::test_b blocked: test_random.py::test_a left Random changed, and a new start of Random gives another fingerprint: expected '007213fff93b4829bd409828c890bee9', reading '6793bb31428c47b8b6a6368f3ae39d2d': let stop remove what start reads
+2 cases: 1 passed, 1 blocked; 1 project error
+rerun 1 blocked, 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 4
+$ purba test_hangs.py --timeout 1s --random-seed 81
+test_hangs.py::test_before passed
+test_hangs.py::test_hangs timed out: 1 s
+    in test_hangs() at test_hangs.py:17
+test_hangs.py::test_hangs project error: [stock-left-changed] Web after the case: give test_hangs a stock of its own on Web, which undoes the change
+    expected  ''
+    reading   'x'
+test_hangs.py::test_after passed
+3 cases: 2 passed, 1 timed out; 1 project error
+rerun 1 timed out, 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 4
+$ cat ../log.txt
+test_hangs starts
+test_hangs starts

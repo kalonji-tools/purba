@@ -97,7 +97,10 @@ It checks that a second interrupt leaves no process of the run alive, and does n
 In `crates/execution/src/process/guard.rs`, `mise run test:rust` checks which processes each process signals, and that a process that is not on the list signals nobody.
 In `crates/execution/src/process.rs`, it checks that a process takes the pid of its child off the list before it reaps that child.
 
-No command checks the rules for cases side by side, for a holder, or for the process that holds a `Shared` stock.
+`tests/interrupt.bats` checks a first and a second interrupt with a `Shared` stock: in the case, in `start`, in `fingerprint` and in `stop`.
+A test in `crates/execution/src/process/guard.rs` checks that a first one signals the process that holds the stock only while its `start` or its `fingerprint` runs.
+
+No command checks the rules for cases side by side, or for a holder.
 No build lands them yet.
 [Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) puts them in the module `process` of execution.
 [Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds them.

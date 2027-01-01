@@ -4,7 +4,7 @@
 
 [purba is always strict](purba-is-always-strict.md#decision-outcome) lets a tester turn a strict check into a warning only with a suppression and its reason.
 [A suppression is an outcome and not a switch](a-suppression-is-an-outcome-and-not-a-switch.md#decision-outcome) gives each check a tier.
-A tester can suppress a check of the practice tier, and cannot suppress a check of the other two tiers.
+A tester can suppress a check of the practice tier, and cannot suppress a check of another tier.
 A case that a test sends to the installed purba shows a tester's screen for its check, and for the suppression of that check.
 
 | fact | source |
@@ -29,9 +29,9 @@ A Rust test of selection fails when a check has no case in the file.
 
 - **One test for each check, with two runs.** The first run sends the refused case. The second run sends the twin of that case. The twin carries a suppression and its reason. The test matches the exit code, the whole stdout and an empty stderr of each run.
 - **The twin of a check of the practice tier passes.** purba prints the warning and the reason under the line of the test. The run exits 0.
-- **For the twin of a check of the other two tiers, purba prints the fault of the suppression.** The run exits 4. The twin of `name-without-def` puts its suppression at the top of the module, because a suppression above the binding is above no test.
+- **For the twin of a check of another tier, purba prints the fault of the suppression.** The run exits 4. The twin of `name-without-def` puts its suppression at the top of the module, because a suppression above the binding is above no test.
 - **A refusal with no name, the read of a private name and a test that checks through a helper have one run each.** The refusals with no name that selection sees are a generator and a test in a class. They are also a parameter with no default of a test with no `case(…)`, and a case that leaves out an input with no default. A case of a fixture is one too, and so is a `case(…)` with no name of its own. So are an input that `*` or `**` unpacks in a `case(…)`, and a key that the test does not take.
-- **The Rust test searches `tests/strictness.bats` for `@test "[name]`, the start of a title.** It fails when no line holds that text for a check of the three tiers. Its message names each such check.
+- **The Rust test searches `tests/strictness.bats` for `@test "[name]`, the start of a title.** It fails when no line holds that text for a check of any tier. Its message names each such check.
 - **The text `@test "[name]` decides whether a check has a case, and a line of a screen does not.** The case of a test that checks through a helper also prints `[no-expectation]` and `[assert-before-expectation]`.
 - **The files that already send a case of a check keep it.**
 - **The warning of `-O` stays in `tests/optimize.bats`.** Its cases run purba with `PYTHONOPTIMIZE` at 1, 256 and 2.
