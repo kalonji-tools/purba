@@ -97,6 +97,8 @@ fn with_cases(name: &CStr, check: impl FnOnce(&Bound<'_, PyModule>)) {
 /// raise the line `the frame`, and has kept no interrupt.
 fn undoing() -> Undoing<'static> {
     Undoing {
+        sync: Some("test".to_owned()),
+        runs: Box::new(|function, args, kwargs| function.call(args, kwargs)),
         shown: Box::new(|file: &str| format!("shown/{file}")),
         frame: Box::new(|_: &PyErr| Some("the frame".to_owned())),
         kept: Box::new(|| false),

@@ -504,8 +504,8 @@ fn each_item_of_a_with_outside_the_body_of_a_test_goes_through_a_hook() {
             "                pass\n",
             "\n",
             "class Shop:\n",
-            "    def close(self):\n",
-            "        with lock:\n",
+            "    async def close(self):\n",
+            "        async with lock:\n",
             "            pass\n",
             "\n",
             "def test_one():\n",
@@ -533,8 +533,8 @@ fn each_item_of_a_with_outside_the_body_of_a_test_goes_through_a_hook() {
             "                pass\n",
             "\n",
             "class Shop:\n",
-            "    def close(self):\n",
-            "        with _purba_enters(9, lock):\n",
+            "    async def close(self):\n",
+            "        async with _purba_enters(9, lock):\n",
             "            pass\n",
             "\n",
             "def test_one():\n",
@@ -548,9 +548,9 @@ fn each_item_of_a_with_outside_the_body_of_a_test_goes_through_a_hook() {
             "with _purba_enters(20, lock):\n",
             "    pass\n",
         ),
-        "each item of a with in a helper, in a block and a with inside it, in a method, in a \
-         def inside a test and at the module's level names its line to the hook, and a with \
-         of the test's body keeps its wrap"
+        "each item of a with in a helper, in a block and a with inside it, in a def inside a \
+         test and at the module's level, and of an async with in a method, names its line to \
+         the hook, and a with of the test's body keeps its wrap"
     );
 }
 
@@ -788,14 +788,14 @@ fn of_a_name_that_two_defs_bind_only_the_last_def_is_a_test_of_the_rewrite() {
 }
 
 #[test]
-fn a_name_that_an_async_def_binds_is_no_test_of_the_rewrite() {
+fn an_async_test_awaits_purba_around_each_reading_and_an_async_with_says_so() {
     let rewritten = purba_assertion::Rewrite::of_source(
         concat!(
-            "def test_x():\n",
-            "    assert 1 == 1\n",
-            "\n",
             "async def test_x():\n",
-            "    assert 2 == 2\n",
+            "    async with a() as b, c():\n",
+            "        with d():\n",
+            "            assert await b() == 1\n",
+            "    assert not b\n",
         ),
         &["test_x"],
     )
@@ -804,17 +804,19 @@ fn a_name_that_an_async_def_binds_is_no_test_of_the_rewrite() {
     assert_eq!(
         rewritten.text(),
         concat!(
-            "def test_x():\n",
-            "    assert _purba_ran(0, 1 == 1)\n",
-            "\n",
             "async def test_x():\n",
-            "    assert _purba_ran(1, 2 == 2)\n",
+            "    async with _purba_with(2, a(), True) as b, _purba_with(2, c(), True):\n",
+            "        with _purba_with(3, d()):\n",
+            "            _purba_reads(0) and await _purba_around() and \
+             (_purba_read(0, (await b()), (1)), await _purba_around())\n",
+            "    _purba_reads(1) and await _purba_around() and \
+             (_purba_read(1, (b)), await _purba_around())\n",
         ),
-        "the async def binds the name, and purba calls no async def, so each assert keeps \
-         a mark"
+        "each expectation awaits purba before its reading and after it, on its own line"
     );
-    assert!(
-        rewritten.expectations("test_x").is_empty(),
-        "the name gives no expectation"
+    assert_eq!(
+        rewritten.expectations("test_x"),
+        ["assert await b() == 1", "assert not b"],
+        "the asserts at the end of an async test are its expectations"
     );
 }

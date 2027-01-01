@@ -90,7 +90,7 @@ LINES
 
 @test "the line of a name near test sorts in source order among the refused tests" {
   printf '%s\n' \
-    'async def test_wait():' '    ...' '' \
+    'def test_wait():' '    yield' '' \
     'def tset_sub():' '    pass' '' \
     'def test_mul(x):' '    ...' '' \
     'def test_add():' '    assert 1 + 1 == 2' >"${root}/tests/test_a.py"
@@ -103,7 +103,7 @@ LINES
   run -4 --separate-stderr purba
 
   diff -u - <(printf '%s\n' "${output}") <<LINES
-tests/test_a.py::test_wait project error: purba cannot run an async test yet
+tests/test_a.py::test_wait project error: the test is a generator, and purba does not iterate it
 ${line}
 ${mul}
 tests/test_a.py::test_add passed

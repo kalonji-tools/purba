@@ -181,13 +181,14 @@ fn a_name_defined_twice_gives_one_line_at_its_first_def() {
             "test_near_twice.py",
             concat!(
                 "def tset_a():\n    pass\n\n",
-                "async def test_wait():\n    ...\n\n",
+                "def test_wait():\n    yield\n\n",
                 "def tset_a():\n    pass\n",
             ),
         ),
         [
             near("tset_a"),
-            "test_m.py::test_wait purba cannot run an async test yet".to_owned(),
+            "test_m.py::test_wait the test is a generator, and purba does not iterate it"
+                .to_owned(),
         ],
         "one line for the name, above the refused test between its two defs"
     );
@@ -199,14 +200,15 @@ fn the_line_sorts_in_source_order_among_the_refused_tests() {
         lines(
             "test_near_order.py",
             concat!(
-                "async def test_wait():\n    ...\n\n",
+                "def test_wait():\n    yield\n\n",
                 "def tset_sub():\n    pass\n\n",
                 "def test_mul(x):\n    ...\n\n",
                 "def test_add():\n    assert 1 + 1 == 2\n",
             ),
         ),
         [
-            "test_m.py::test_wait purba cannot run an async test yet".to_owned(),
+            "test_m.py::test_wait the test is a generator, and purba does not iterate it"
+                .to_owned(),
             near("tset_sub"),
             "test_m.py::test_mul the parameter x has no default, \
              and purba cannot see which fixture builds it"

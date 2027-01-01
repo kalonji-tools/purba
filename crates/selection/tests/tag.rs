@@ -718,7 +718,7 @@ fn a_registered_tag_that_no_test_carries_is_an_error_of_a_run_that_reads_each_te
         Ok(strings(&["tests/test_a.py::test_a"])),
         "a platform that leaves a test file out leaves the table unjudged"
     );
-    let refused = "# purba: tag[network]\nasync def test_wait():\n    pass\n";
+    let refused = "# purba: tag[network]\ndef test_wait():\n    yield\n";
     assert_eq!(
         run_files(
             "unused-refused",
@@ -728,7 +728,8 @@ fn a_registered_tag_that_no_test_carries_is_an_error_of_a_run_that_reads_each_te
         ),
         Ok(strings(&[
             "tests/test_a.py::test_a",
-            "tests/test_b.py::test_wait refused: purba cannot run an async test yet",
+            "tests/test_b.py::test_wait refused: the test is a generator, \
+             and purba does not iterate it",
             "table: no test carries the tag \"flaky\" of [tool.purba.tags]"
         ])),
         "a test that selection refuses still carries its tag, in a run that judges the table"

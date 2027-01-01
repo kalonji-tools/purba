@@ -1,6 +1,6 @@
 //! What a case's expectations need from the process that reads them.
 
-use pyo3::{PyResult, Python};
+use pyo3::{Bound, PyAny, PyResult, Python};
 use serde::{Deserialize, Serialize};
 use std::ops::Range;
 
@@ -75,6 +75,16 @@ pub trait Ends: Sync {
     ///
     /// As for [`Self::before`].
     fn after(&self, py: Python<'_>, text: &str) -> PyResult<()>;
+
+    /// What an async test awaits to end the last [`Self::before`] or [`Self::after`], if
+    /// anything.
+    ///
+    /// # Errors
+    ///
+    /// As for [`Self::before`].
+    fn awaits<'py>(&self, _py: Python<'py>) -> PyResult<Option<Bound<'py, PyAny>>> {
+        Ok(None)
+    }
 }
 
 /// What the expectations and the steps of one case need from the process that

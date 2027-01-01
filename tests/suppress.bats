@@ -174,7 +174,7 @@ LINES
   [[ -z "${stderr}" ]]
 }
 
-@test "a module suppression that one test uses, and one above an async test, print no line" {
+@test "a module suppression that one test uses, and one above a generator, print no line" {
   cd "${BATS_TEST_DIRNAME}/suppress"
 
   run -4 --separate-stderr purba test_judged.py
@@ -182,7 +182,7 @@ LINES
   local computed='⚠ suppressed [computed-expected] line 7 computes os.sep'
   computed+=', and an expected value is a literal'
   diff -u - <(printf '%s\n' "${output}") <<LINES
-test_judged.py::test_async project error: purba cannot run an async test yet
+test_judged.py::test_generator project error: the test is a generator, and purba does not iterate it
 test_judged.py::test_reads passed
     ${computed}
       reason: one test computes its expected value

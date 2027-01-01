@@ -171,6 +171,51 @@ test_then.py::test_catches_each_exception timed out: 2 s
 LINES
 }
 
+@test "an async test past the time limit ends at the ask in each place, and its undo runs" {
+  printed test_async 4 <<'LINES'
+test_async.py::test_awaits timed out: 2 s
+    in sleeps() at test_async.py:12
+    in test_awaits() at test_async.py:20
+test_async.py::test_holds_the_loop timed out: 2 s
+    in test_holds_the_loop() at test_async.py:33
+test_async.py::test_starts_a_task_that_holds_the_loop timed out: 2 s
+    in holds() at test_async.py:41
+test_async.py::test_input timed out: 2 s
+    in sleeps() at test_async.py:12
+test_async.py::test_group timed out: 2 s
+    in test_group() at test_async.py:55
+test_async.py::test_fingerprint timed out: 2 s
+    in sleeps() at test_async.py:12
+    in fingerprint() at test_async.py:69
+    in test_fingerprint() at test_async.py:74
+test_async.py::test_undoes_late timed out: 2 s
+    in discard() at test_async.py:80
+test_async.py::test_for timed out: 2 s
+    in sleeps() at test_async.py:12
+    in numbers() at test_async.py:93
+    in test_for() at test_async.py:97
+test_async.py::test_waits_as_a_callback_holds_the_loop timed out: 2 s
+    in spins() at test_async.py:102
+test_async.py::test_takes_the_rows passed
+10 cases: 1 passed, 9 timed out
+LINES
+  # What a cleanup or an undo leaves as its last await ends.
+  local left
+  for left in cleaned let_go discarded undone; do
+    [[ -e "${BATS_FILE_TMPDIR}/test_async/${left}" ]] || return 1
+  done
+}
+
+@test "an async test that catches the cancel and goes on is killed 10 seconds later" {
+  printed test_async_goes_on 4 <<LINES
+test_async_goes_on.py::test_goes_on timed out: 2 s${KILLED}
+    in goes_on() at test_async_goes_on.py:7
+    in test_goes_on() at test_async_goes_on.py:13
+test_async_goes_on.py::test_ends passed
+2 cases: 1 passed, 1 timed out
+LINES
+}
+
 @test "the rerun line of a run counts each case that timed out, and .purba/failed.q names it" {
   local folder="${BATS_FILE_TMPDIR}/test_goes_on"
 

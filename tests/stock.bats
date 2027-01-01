@@ -170,10 +170,12 @@ LINES
   lacking+=' add def restore(self, value, mark, /)'
   local no_print='NoPrint at test_broken.py:63 lacks fingerprint of Fingerprints:'
   no_print+=' add def fingerprint(self, value, /)'
-  local async_sample='Async.sample at test_broken.py:132 is async: make sample a plain def'
-  local async_open='AsyncOpen.open at test_broken.py:75 is async: make open a plain def'
-  local async_gen='AsyncGen.discard at test_broken.py:146 is async and yields:'
-  async_gen+=' make discard a plain def'
+  # Of the two async methods of Async, the line names the first alone.
+  local async_sample='Async.sample at test_broken.py:132 gave a coroutine, and test_async is not'
+  async_sample+=' async: make test_async async'
+  local async_open='AsyncOpen.open at test_broken.py:75 gave a coroutine, and test_async_open is'
+  async_open+=' not async: make test_async_open async'
+  local async_gen='AsyncGen.discard yields at test_broken.py:147: make discard a plain def'
   local gen='Gen.restore yields at test_broken.py:161: make restore a plain def'
   local gen_checkpoint='GenCheckpoint.checkpoint yields at test_broken.py:172:'
   gen_checkpoint+=' make checkpoint a plain def'
@@ -181,10 +183,10 @@ LINES
   gen_sample+=' return the value, and undo it in discard'
   local gen_open='GenOpen.open yields at test_broken.py:195:'
   gen_open+=' return the value, and undo it in restore'
-  local async_gen_sample='AsyncGenSample.sample at test_broken.py:208 is async and yields:'
-  async_gen_sample+=' make sample a plain def that returns the value'
-  local async_gen_open='AsyncGenOpen.open at test_broken.py:219 is async and yields:'
-  async_gen_open+=' make open a plain def that returns the value'
+  local async_gen_sample='AsyncGenSample.sample yields at test_broken.py:209:'
+  async_gen_sample+=' return the value, and undo it in discard'
+  local async_gen_open='AsyncGenOpen.open yields at test_broken.py:220:'
+  async_gen_open+=' return the value, and undo it in restore'
   local no_sample='NoSample at test_broken.py:232 lacks sample of Samples: add def sample(self)'
   local no_discard='NoDiscard at test_broken.py:240 lacks discard of Samples:'
   no_discard+=' add def discard(self, value, /)'
@@ -251,8 +253,8 @@ LINES
   lacked+=' add def checkpoint(self, value, /); TwoLacked at test_faults.py:102 lacks'
   lacked+=' restore of Checkpoints: add def restore(self, value, mark, /)'
   local kinds='TwoKinds.sample yields at test_faults.py:112: return the value, and undo it'
-  kinds+=' in discard; TwoKinds.discard at test_faults.py:114 is async: make discard a'
-  kinds+=' plain def'
+  kinds+=' in discard; TwoKinds.discard at test_faults.py:114 gave a coroutine, and'
+  kinds+=' test_two_kinds is not async: make test_two_kinds async'
   local checkpointed='Checkpointed at test_faults.py:125 subclasses Samples and Checkpoints:'
   checkpointed+=' drop Samples, as Checkpointed has no method of it'
   local methodless='Methodless at test_faults.py:139 subclasses Samples and Checkpoints:'
@@ -683,8 +685,8 @@ LINES
 @test "a case whose undo gives a coroutine gets no replay" {
   run -4 --separate-stderr purba test_undo_coroutine.py
 
-  local lazy='Lazy.discard at test_undo_coroutine.py:16 gave a coroutine, and purba runs no async'
-  lazy+=' method yet: make discard do its work with no coroutine'
+  local lazy='Lazy.discard at test_undo_coroutine.py:16 gave a coroutine, and test_lazy is not'
+  lazy+=' async: make test_lazy async'
   diff -u - <(printf '%s\n' "${output}") <<LINES
 test_undo_coroutine.py::test_lazy passed
 test_undo_coroutine.py::test_lazy project error: ${lazy}

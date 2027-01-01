@@ -14,7 +14,6 @@ pub enum Reason {
     /// A piece of the kit on the test that selection refuses: its words.
     Piece(&'static str),
     Decorated(Vec<String>),
-    Async,
     Generator,
     ReturnsValue,
     NoDefault(Vec<String>),
@@ -87,7 +86,6 @@ impl Reason {
             Self::Fault(_)
             | Self::Tag(_)
             | Self::Piece(_)
-            | Self::Async
             | Self::Generator
             | Self::NoDefault(_)
             | Self::Method => {
@@ -128,7 +126,7 @@ impl Reason {
     /// build a case of it.
     pub const fn cannot_call(&self) -> bool {
         match self {
-            Self::Async | Self::Generator | Self::NoDefault(_) | Self::Method => true,
+            Self::Generator | Self::NoDefault(_) | Self::Method => true,
             Self::Case(fault) => fault.check().is_none(),
             _ => false,
         }
@@ -150,7 +148,6 @@ impl fmt::Display for Reason {
                 "the decorators {} are not purba's, and purba cannot see what they do",
                 names.join(", ")
             ),
-            Self::Async => formatter.write_str("purba cannot run an async test yet"),
             Self::Generator => {
                 formatter.write_str("the test is a generator, and purba does not iterate it")
             }

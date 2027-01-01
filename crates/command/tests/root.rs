@@ -315,7 +315,7 @@ fn run_with_an_unread_folder(top: &Path, folder: &str) -> Option<(Result<u8, Err
     write(
         top,
         "tests/test_a.py",
-        "async def test_async():\n    assert True\n\ndef test_add():\n    assert 1 + 1 == 2\n",
+        "def test_generator():\n    yield\n\ndef test_add():\n    assert 1 + 1 == 2\n",
     );
     write(top, &format!("{folder}/test_z.py"), PASSING);
     let unread = top.join(folder);
@@ -339,7 +339,7 @@ fn a_folder_that_stage_one_cannot_read_after_the_last_file_prints_after_its_line
     assert_eq!(
         kinds(&stdout),
         [
-            ("tests/test_a.py::test_async", "project error"),
+            ("tests/test_a.py::test_generator", "project error"),
             ("zz", "project error"),
             ("tests/test_a.py::test_add", "passed"),
         ],
@@ -360,7 +360,7 @@ fn a_folder_that_stage_one_cannot_read_before_a_file_prints_before_its_lines() {
         kinds(&stdout),
         [
             ("aa", "project error"),
-            ("tests/test_a.py::test_async", "project error"),
+            ("tests/test_a.py::test_generator", "project error"),
             ("tests/test_a.py::test_add", "passed"),
         ],
         "a folder that sorts before a test file prints before that file's lines: {stdout}"

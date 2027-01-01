@@ -13,6 +13,7 @@ def test_plain():
 
 
 # purba: suppress[computed-expected] purba cannot call the test
-async def test_async():
+def test_generator():
     value = 1
     assert value == 1
+    yield

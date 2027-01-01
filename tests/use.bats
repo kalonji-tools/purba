@@ -93,8 +93,8 @@ LINES
 
   run -4 --separate-stderr purba test_replay_coroutine.py
 
-  local lazy='lazy at test_replay_coroutine.py:13, the fixture of n, gave a coroutine, and purba'
-  lazy+=' runs no async fixture yet: make lazy return the value'
+  local lazy='lazy at test_replay_coroutine.py:13, the fixture of n, gave a coroutine:'
+  lazy+=' make lazy async, and await the coroutine'
   diff -u - <(printf '%s\n' "${output}") <<LINES
 test_replay_coroutine.py::test_replayed project error: ${lazy}
     as purba ran the test again, for assert got == 2 alone

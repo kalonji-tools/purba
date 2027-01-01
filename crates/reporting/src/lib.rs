@@ -1220,8 +1220,8 @@ mod tests {
         let mut report = Report::new(&mut out);
         for (test, text) in [
             (
-                "test_a.py::test_async",
-                "purba cannot run an async test yet",
+                "test_a.py::test_generator",
+                "the test is a generator, and purba does not iterate it",
             ),
             (
                 "test_a.py::test_five",
@@ -1235,7 +1235,8 @@ mod tests {
         let code = report.finish().expect("a Vec takes every write");
         assert_eq!(
             String::from_utf8(out).expect("reporting writes UTF-8"),
-            "test_a.py::test_async project error: purba cannot run an async test yet\n\
+            "test_a.py::test_generator project error: the test is a generator, and purba does \
+             not iterate it\n\
              test_a.py::test_five project error: TypeError: 'int' object is not callable\n\
              2 cases: 2 blocked; 2 project errors\n",
             "each line keeps project error, and each test counts as blocked and as an error"

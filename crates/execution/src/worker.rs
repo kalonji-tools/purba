@@ -15,9 +15,10 @@ use std::sync::{Mutex, PoisonError};
 mod around;
 pub mod directory;
 mod seeds;
+pub mod task;
 
 use pyo3::exceptions::PyAssertionError;
-use pyo3::types::PyAnyMethods;
+use pyo3::types::{PyAnyMethods, PyDict, PyTuple};
 use pyo3::{Bound, Py, PyAny, PyErr, PyResult, Python};
 
 use purba_assertion::{
@@ -38,6 +39,7 @@ use crate::step::{Gives, Met};
 use crate::watch::{self, Case, CaseStep, Watch};
 use crate::{Error, Module, Purba, caught, error, interrupt, step, whence};
 use directory::First;
+use task::Calls;
 
 /// The zygote's arm of the fork that purba makes for `module`: it lives as the
 /// zygote on `tests_in` and `frames_out`, the ends that it keeps, and ends the
@@ -114,6 +116,11 @@ fn live_as_zygote(
             send(&mut frames, &Message::Reloads);
             end(py, limit);
         }
+    }
+    // Each case of an async test then forks with `asyncio` imported. An error comes again
+    // in the first call of a case, which hands it on.
+    if worker.loaded.as_ref().is_some_and(Loaded::has_async) {
+        drop(task::prepare(py));
     }
     // A process that a later test's process leaves before its own mark is not the load's.
     // Its limit still differs from that of purba, so purba clears it.
@@ -604,6 +611,10 @@ impl Ends for Forks {
     fn after(&self, py: Python<'_>, text: &str) -> PyResult<()> {
         around::after(py, text)
     }
+
+    fn awaits<'p>(&self, py: Python<'p>) -> PyResult<Option<Bound<'p, PyAny>>> {
+        around::awaits(py)
+    }
 }
 
 impl Readers for Forks {
@@ -925,13 +936,16 @@ impl<'py> Worker<'py> {
         let step = CaseStep::Build {
             def: tested.def().unwrap_or_default(),
         };
-        let built = case.around(step, || self.build(case, &test, named, blocked, suppressed));
+        let sync = (!tested.is_async()).then_some(function);
+        let built = case.around(step, || {
+            self.build(case, &test, sync, named, blocked, suppressed)
+        });
         let (inputs, stocks) = match built {
             ControlFlow::Continue(built) => built,
             ControlFlow::Break(given) => return given,
         };
         case.keeps(inputs.suppressed);
-        around::keep(py, &stocks, self.folders);
+        around::keep(py, &stocks, sync, self.folders);
         let call = CaseStep::Call {
             test: &test,
             before: tested.first_expectation().unwrap_or(usize::MAX),
@@ -940,9 +954,7 @@ impl<'py> Worker<'py> {
         let watched = case.around(call, || {
             let act = || {
                 let (called, inside) = interrupt::starting(py, || {
-                    std::panic::catch_unwind(AssertUnwindSafe(|| {
-                        purba_kit::tester(py, || test.call(&inputs.args, Some(&inputs.kwargs)))
-                    }))
+                    run_test(&test, &inputs.args, &inputs.kwargs, tested.is_async())
                 });
                 landed = inside;
                 Ok(called)
@@ -985,7 +997,7 @@ impl<'py> Worker<'py> {
             drop((result, unread, raised, ended));
             around::let_go();
         });
-        landed |= case.around(CaseStep::Undo, || self.undo(stocks));
+        landed |= case.around(CaseStep::Undo, || self.undo(stocks, sync));
         if let Some(given) = stopped {
             return (given, landed);
         }
@@ -1027,6 +1039,7 @@ impl<'py> Worker<'py> {
         &self,
         case: &Case<'_, 'py>,
         test: &Bound<'py, PyAny>,
+        sync: Option<&str>,
         named: Option<&str>,
         blocked: &[Changed],
         suppressed: &[String],
@@ -1035,7 +1048,7 @@ impl<'py> Worker<'py> {
             Ok(bound) => bound,
             Err(error) => return ControlFlow::Break((Err(error), case.interrupted())),
         };
-        let undoing = self.undoing(interrupt::kept_now);
+        let undoing = self.undoing(interrupt::kept_now, sync, Calls::Input);
         let suppressed: Vec<&str> = suppressed.iter().map(String::as_str).collect();
         let (started, _) = interrupt::starting(self.py, || {
             let bound = bound.as_ref().map(|(name, object)| (*name, object));
@@ -1062,18 +1075,25 @@ impl<'py> Worker<'py> {
                 }
             }
         };
-        self.undo(stocks);
+        self.undo(stocks, sync);
         ControlFlow::Break(given)
     }
 
     /// Undoes `stocks` in an interrupt window, so that the first interrupt
     /// stops the method that it lands in alone. Keeps what the undo gives for
-    /// [`Worker::undone`], and says whether the first interrupt landed in it.
-    fn undo(&self, stocks: purba_fixtures::Stocks) -> bool {
+    /// [`Worker::undone`], and says whether the first interrupt landed in it. Then closes
+    /// the loop of an async case. `sync` names the test, unless it is `async`.
+    fn undo(&self, stocks: purba_fixtures::Stocks, sync: Option<&str>) -> bool {
         // The ask never raises in an undo, so only an interrupt can cut one.
-        let undoing = self.undoing(interrupt::kept_signal);
+        let undoing = self.undoing(interrupt::kept_signal, sync, Calls::Undo);
         let (undone, landed) = interrupt::calling(self.py, || {
-            limit::undoing(|| stocks.undo(self.py, true, &undoing))
+            limit::undoing(|| {
+                let undone = stocks.undo(self.py, true, &undoing);
+                // shortcut: a raise as the loop closes is dropped, until the check of the
+                // tasks that a case leaves.
+                drop(task::close(self.py));
+                undone
+            })
         });
         let mut kept = self.undone.borrow_mut();
         kept.errors.extend(undone.errors);
@@ -1083,10 +1103,24 @@ impl<'py> Worker<'py> {
 
     /// What fixtures reads from this process: each file from the root, the
     /// line of the frame that a raise came from, and whether an interrupt that
-    /// can raise in the code of a fixture came, as `kept` says.
-    fn undoing(&self, kept: fn() -> bool) -> purba_fixtures::Undoing<'py> {
+    /// can raise in the code of a fixture came, as `kept` says. `sync` names the test,
+    /// unless it is `async`. An async one makes each call in its task, as `calls` says.
+    fn undoing(
+        &self,
+        kept: fn() -> bool,
+        sync: Option<&str>,
+        calls: Calls,
+    ) -> purba_fixtures::Undoing<'py> {
         let (py, folders) = (self.py, self.folders);
+        let is_async = sync.is_none();
         purba_fixtures::Undoing {
+            sync: sync.map(str::to_owned),
+            runs: Box::new(move |function, args, kwargs| {
+                if is_async {
+                    return task::run(function, args, kwargs, calls);
+                }
+                purba_kit::tester(function.py(), || function.call(args, kwargs))
+            }),
             shown: Box::new(move |file: &str| whence::from_root(folders, file)),
             frame: Box::new(move |err: &PyErr| whence::of(py, folders, err, None)),
             kept: Box::new(kept),
@@ -1108,6 +1142,22 @@ impl<'py> Worker<'py> {
     fn undone(&self) -> purba_fixtures::Undone {
         std::mem::take(&mut self.undone.borrow_mut())
     }
+}
+
+/// Calls `test` with its inputs, in the task of its case when it `is_async`, and catches a
+/// panic of the call.
+fn run_test<'py>(
+    test: &Bound<'py, PyAny>,
+    args: &Bound<'py, PyTuple>,
+    kwargs: &Bound<'py, PyDict>,
+    is_async: bool,
+) -> std::thread::Result<PyResult<Bound<'py, PyAny>>> {
+    std::panic::catch_unwind(AssertUnwindSafe(|| {
+        if is_async {
+            return task::run(test, args, Some(kwargs), Calls::Test);
+        }
+        purba_kit::tester(test.py(), || test.call(args, Some(kwargs)))
+    }))
 }
 
 /// The error of a load that raised `err`. Where a folder of `root` holds the module

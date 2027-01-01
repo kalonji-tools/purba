@@ -257,12 +257,12 @@ LINES
   cd "${BATS_TEST_TMPDIR:?set by bats}"
   printf '%s\n' \
     'def test_d():' '    assert 1 == 1' \
-    'async def test_a():' '    ...' >test_refused.py
+    'def test_a():' '    yield' >test_refused.py
 
   run -4 --separate-stderr purba test_refused.py
 
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
-test_refused.py::test_a project error: purba cannot run an async test yet
+test_refused.py::test_a project error: the test is a generator, and purba does not iterate it
 test_refused.py::test_d passed
 2 cases: 1 passed, 1 blocked; 1 project error
 rerun 1 blocked: purba @.purba/failed.q --random-seed 81
