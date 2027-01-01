@@ -1,0 +1,469 @@
+######## waits
+   waitid gave posix.waitid_result(si_pid=5867, si_uid=0, si_signo=20, si_status=18, si_code=5) after 1.5 s, and the child lives: True
+######## ctrlz, main, run 1
+   -- the test runs
+      5943 (of 5941) S< s/runner/work/_temp/v-main/bin/purba test_runs.py::test_slow
+      5944 (of 5943) S< s/runner/work/_temp/v-main/bin/purba test_runs.py::test_slow
+      5945 (of 5944) S< s/runner/work/_temp/v-main/bin/purba test_runs.py::test_slow
+      5946 (of 5944) S< s/runner/work/_temp/v-main/bin/purba test_runs.py::test_slow
+      5947 (of 5946) S< s/runner/work/_temp/v-main/bin/purba test_runs.py::test_slow
+   -- after the Ctrl-Z
+      5943 (of 5941) T< s/runner/work/_temp/v-main/bin/purba test_runs.py::test_slow
+      5944 (of 5943) T< s/runner/work/_temp/v-main/bin/purba test_runs.py::test_slow
+      5945 (of 5944) T< s/runner/work/_temp/v-main/bin/purba test_runs.py::test_slow
+      5946 (of 5944) T< s/runner/work/_temp/v-main/bin/purba test_runs.py::test_slow
+      5947 (of 5946) T< s/runner/work/_temp/v-main/bin/purba test_runs.py::test_slow
+   the undo started: True, 0.09 s after the fg
+   -- after the fg
+      5943 (of 5941) S< s/runner/work/_temp/v-main/bin/purba test_runs.py::test_slow
+      5945 (of 1) S< s/runner/work/_temp/v-main/bin/purba test_runs.py::test_slow
+      5946 (of 1) S< s/runner/work/_temp/v-main/bin/purba test_runs.py::test_slow
+      5947 (of 5946) S< s/runner/work/_temp/v-main/bin/purba test_runs.py::test_slow
+      5954 (of 5943) S< sleep 0.1
+######## atprompt, main, run 1
+    0.08 s b'test_struck_at_the_prompt.py::test_one in the debugger\r\n'
+    0.10 s b'> /private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.hO0nk6pQpa/run/test_struck_at_the_prompt.py(13)test_one()\r\n-> breakpoint()\r\n'
+    0.10 s b'(Pdb) '
+    0.10 s b'strik'
+    0.10 s b'e()\r\n'
+    0.10 s b'(Pdb) '
+    1.15 s b'purba: interrupt: SIGTERM; a second interrupt exits at once\r\n'
+    1.15 s b'--KeyboardInterrupt--\r\n'
+   exit -15
+######## ctrlz, main, run 2
+   -- the test runs
+      5982 (of 5980) S< s/runner/work/_temp/v-main/bin/purba test_runs.py::test_slow
+      5983 (of 5982) S< s/runner/work/_temp/v-main/bin/purba test_runs.py::test_slow
+      5984 (of 5983) S< s/runner/work/_temp/v-main/bin/purba test_runs.py::test_slow
+      5985 (of 5983) S< s/runner/work/_temp/v-main/bin/purba test_runs.py::test_slow
+      5986 (of 5985) S< s/runner/work/_temp/v-main/bin/purba test_runs.py::test_slow
+   -- after the Ctrl-Z
+      5982 (of 5980) T< s/runner/work/_temp/v-main/bin/purba test_runs.py::test_slow
+      5983 (of 5982) T< s/runner/work/_temp/v-main/bin/purba test_runs.py::test_slow
+      5984 (of 5983) T< s/runner/work/_temp/v-main/bin/purba test_runs.py::test_slow
+      5985 (of 5983) T< s/runner/work/_temp/v-main/bin/purba test_runs.py::test_slow
+      5986 (of 5985) T< s/runner/work/_temp/v-main/bin/purba test_runs.py::test_slow
+   the undo started: True, 0.05 s after the fg
+   -- after the fg
+      5982 (of 5980) S< s/runner/work/_temp/v-main/bin/purba test_runs.py::test_slow
+      5984 (of 1) S< s/runner/work/_temp/v-main/bin/purba test_runs.py::test_slow
+      5985 (of 1) S< s/runner/work/_temp/v-main/bin/purba test_runs.py::test_slow
+      5986 (of 5985) S< s/runner/work/_temp/v-main/bin/purba test_runs.py::test_slow
+      5999 (of 5982) S< sleep 0.1
+######## atprompt, main, run 2
+    0.08 s b'test_struck_at_the_prompt.py::test_one in the debugger\r\n'
+    0.08 s b'> /private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.PiN1ginpah/run/test_struck_at_the_prompt.py(13)test_one()\r\n-> breakpoint()\r\n'
+    0.08 s b'(Pdb) '
+    0.08 s b'strike()\r\n'
+    0.09 s b'(Pdb) '
+    1.17 s b'purba: interrupt: SIGTERM; a second interrupt exits at once\r\n'
+   exit -15
+######## ctrlz, feat, run 1
+   -- the test runs
+      6031 (of 6029) S< s/runner/work/_temp/v-feat/bin/purba test_runs.py::test_slow
+      6032 (of 6031) S< s/runner/work/_temp/v-feat/bin/purba test_runs.py::test_slow
+      6033 (of 6032) S< s/runner/work/_temp/v-feat/bin/purba test_runs.py::test_slow
+      6034 (of 6032) S< s/runner/work/_temp/v-feat/bin/purba test_runs.py::test_slow
+      6035 (of 6034) S< s/runner/work/_temp/v-feat/bin/purba test_runs.py::test_slow
+   -- after the Ctrl-Z
+      6031 (of 6029) T< s/runner/work/_temp/v-feat/bin/purba test_runs.py::test_slow
+      6032 (of 6031) T< s/runner/work/_temp/v-feat/bin/purba test_runs.py::test_slow
+      6033 (of 6032) T< s/runner/work/_temp/v-feat/bin/purba test_runs.py::test_slow
+      6034 (of 6032) T< s/runner/work/_temp/v-feat/bin/purba test_runs.py::test_slow
+      6035 (of 6034) T< s/runner/work/_temp/v-feat/bin/purba test_runs.py::test_slow
+   the undo started: False, 4.05 s after the fg
+   -- after the fg
+      6031 (of 6029) S< s/runner/work/_temp/v-feat/bin/purba test_runs.py::test_slow
+      6033 (of 1) S< s/runner/work/_temp/v-feat/bin/purba test_runs.py::test_slow
+      6034 (of 1) S< s/runner/work/_temp/v-feat/bin/purba test_runs.py::test_slow
+      6035 (of 6034) S< s/runner/work/_temp/v-feat/bin/purba test_runs.py::test_slow
+      6336 (of 6031) S< (sleep)
+      == the stack of 6031
+                          23 ???  (in bash)  load address 0x1024cc000 + 0x1e3a0  [0x1024ea3a0]
+                            23 ???  (in bash)  load address 0x1024cc000 + 0x1eaf0  [0x1024eaaf0]
+                              23 ???  (in bash)  load address 0x1024cc000 + 0x1f9b4  [0x1024eb9b4]
+                                23 ???  (in bash)  load address 0x1024cc000 + 0x3b0d0  [0x1025070d0]
+                                  23 ???  (in bash)  load address 0x1024cc000 + 0x38a00  [0x102504a00]
+                                    23 ???  (in bash)  load address 0x1024cc000 + 0x38404  [0x102504404]
+                                      23 ???  (in bash)  load address 0x1024cc000 + 0x3c314  [0x102508314]
+                                        21 ???  (in bash)  load address 0x1024cc000 + 0x39c84  [0x102505c84]
+                                        ! 21 ???  (in bash)  load address 0x1024cc000 + 0x6f9dc  [0x10253b9dc]
+                                        !   21 read  (in libsystem_kernel.dylib) + 8  [0x18fa4591c]
+                                        2 ???  (in bash)  load address 0x1024cc000 + 0x39c14  [0x102505c14]
+                                          2 ???  (in bash)  load address 0x1024cc000 + 0x2831c  [0x1024f431c]
+                                            2 fork  (in libsystem_c.dylib) + 56  [0x18f9391c0]
+                                              2 __fork  (in libsystem_kernel.dylib) + 20  [0x18fa4c900]
+      == the stack of 6033
+                                    684 _PyEval_EvalFrameDefault  (in Python) + 35944  [0x105df450c]
+                                      684 cfunction_vectorcall_NOARGS  (in Python) + 100  [0x105cc6080]
+                                        684 _RINvNtNtCse3KKX5cKBru_4pyo35impl_10trampoline6noargsNtNvMCsaDCZPozb7WJ_5purbaNtNtBT_4main7MakeDef9__PYO3_DEF3De
+                                          684 _RNvCsaDCZPozb7WJ_5purba17___pyfunction_main  (in purba.abi3.so) + 3508  [0x10a9907c8]
+                                            684 _RINvCskC2txyjsKhS_13purba_command3runNtNtNtCsezL1sFbJekm_3std2io5stdio6StdoutECsaDCZPozb7WJ_5purba  (in pur
+                                              684 _RINvCskC2txyjsKhS_13purba_command8run_withNtNtNtCsezL1sFbJekm_3std2io5stdio6StdoutNvNtCsgG0yV4F4ybu_15pur
+                                                684 _RINvCsfngFWGyBT6n_15purba_execution6attachINtNtNtCsgeotuXJ7ukx_4core3ops12control_flow11ControlFlowNtCs
+                                                  684 _RNCINvNtCsfngFWGyBT6n_15purba_execution3run4handNtCslbUwEowyRZk_15purba_selection6TestIdNtCsiflXJCLtk
+                                                    684 _RNvMs_NtNtCsfngFWGyBT6n_15purba_execution7process5guardNtB4_5Guard5start  (in purba.abi3.so) + 632 
+                                                      684 _RNvNtNtCsfngFWGyBT6n_15purba_execution7process5guard5watch  (in purba.abi3.so) + 1340  [0x10ab399
+                                                        675 _RINvNtNtCsfngFWGyBT6n_15purba_execution7process5guard3endNvB4_6existsNCNvB2_5watchs_0NCB17_s0_0
+                                                        + 675 poll  (in libsystem_kernel.dylib) + 8  [0x18fa4d6f8]
+                                                        9 _RINvNtNtCsfngFWGyBT6n_15purba_execution7process5guard3endNvB4_6existsNCNvB2_5watchs_0NCB17_s0_0EB
+                                                          9 __kill  (in libsystem_kernel.dylib) + 8  [0x18fa4d008]
+      == the stack of 6034
+
+      == the stack of 6035
+                                                                717 _RNvNtCsfngFWGyBT6n_15purba_execution6worker13live_as_child  (in purba.abi3.so) + 756  [
+                                                                  717 _RINvCsd31lwbMpB7v_12purba_errors5catchuNCNvNtCsfngFWGyBT6n_15purba_execution6worker13
+                                                                    717 _RINvMNtCsfngFWGyBT6n_15purba_execution5watchNtB3_5Watch4caseINtNtCsgeotuXJ7ukx_4cor
+                                                                      717 _RNvMs3_NtCsfngFWGyBT6n_15purba_execution6workerNtB5_6Worker4call  (in purba.abi3.
+                                                                        717 _RINvMs_NtCsfngFWGyBT6n_15purba_execution5watchNtB5_4Case6aroundINtNtCsgG0yV4F4y
+                                                                          717 _RINvMs_NtCsgG0yV4F4ybu_15purba_assertion4loadNtB5_6Loaded7observeINtNtCsgeotu
+                                                                            717 _RINvNtCsfngFWGyBT6n_15purba_execution9interrupt7callingINtNtCsgeotuXJ7ukx_4
+                                                                              717 _RINvNtCsgGLtCoSyBPR_9purba_kit8debugger6testerINtNtCsgeotuXJ7ukx_4core6re
+                                                                                717 PyObject_Call  (in Python) + 292  [0x105c3c880]
+                                                                                  717 _PyEval_EvalFrameDefault  (in Python) + 35944  [0x105df450c]
+                                                                                    717 cfunction_vectorcall_O  (in Python) + 104  [0x105cc61e4]
+                                                                                      717 time_sleep  (in Python) + 264  [0x105f47318]
+                                                                                        717 nanosleep  (in libsystem_c.dylib) + 220  [0x18f923cc0]
+                                                                                          717 __semwait_signal  (in libsystem_kernel.dylib) + 8  [0x18fa4830
+######## atprompt, feat, run 1
+    0.08 s b'test_struck_at_the_prompt.py::test_one in the debugger\r\n'
+    0.08 s b'> /private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.fUEpVHwpLJ/run/test_struck_at_the_prompt.py(13)test_one()\r\n-> breakpoint()\r\n'
+    0.08 s b'(Pdb) '
+    0.08 s b'strike'
+    0.08 s b'()\r\n'
+    0.08 s b'(Pdb) '
+    1.20 s b'purba: interrupt: SIGTERM; a second interrupt exits at once\r\n'
+    1.20 s b'test_struck_at_the_prompt.py::test_one interrupted\r\n'
+    1.20 s b'1 case: 1 interrupted\r\nrerun: purba test_struck_at_the_prompt.py --random-seed 153589151\r\n--random-seed 153589151 repeats any random values of this run\r\n'
+   exit -15
+######## ctrlz, feat, run 2
+   -- the test runs
+      6810 (of 6808) S< s/runner/work/_temp/v-feat/bin/purba test_runs.py::test_slow
+      6811 (of 6810) S< s/runner/work/_temp/v-feat/bin/purba test_runs.py::test_slow
+      6812 (of 6811) S< s/runner/work/_temp/v-feat/bin/purba test_runs.py::test_slow
+      6813 (of 6811) S< s/runner/work/_temp/v-feat/bin/purba test_runs.py::test_slow
+      6814 (of 6813) S< s/runner/work/_temp/v-feat/bin/purba test_runs.py::test_slow
+   -- after the Ctrl-Z
+      6810 (of 6808) T< s/runner/work/_temp/v-feat/bin/purba test_runs.py::test_slow
+      6811 (of 6810) T< s/runner/work/_temp/v-feat/bin/purba test_runs.py::test_slow
+      6812 (of 6811) T< s/runner/work/_temp/v-feat/bin/purba test_runs.py::test_slow
+      6813 (of 6811) T< s/runner/work/_temp/v-feat/bin/purba test_runs.py::test_slow
+      6814 (of 6813) T< s/runner/work/_temp/v-feat/bin/purba test_runs.py::test_slow
+   the undo started: False, 4.11 s after the fg
+   -- after the fg
+      6810 (of 6808) S< s/runner/work/_temp/v-feat/bin/purba test_runs.py::test_slow
+      6812 (of 1) S< s/runner/work/_temp/v-feat/bin/purba test_runs.py::test_slow
+      6813 (of 1) S< s/runner/work/_temp/v-feat/bin/purba test_runs.py::test_slow
+      6814 (of 6813) S< s/runner/work/_temp/v-feat/bin/purba test_runs.py::test_slow
+      6927 (of 6810) S< sleep 0.1
+      == the stack of 6810
+                          26 ???  (in bash)  load address 0x102d60000 + 0x1e3a0  [0x102d7e3a0]
+                            26 ???  (in bash)  load address 0x102d60000 + 0x1eaf0  [0x102d7eaf0]
+                              26 ???  (in bash)  load address 0x102d60000 + 0x1f9b4  [0x102d7f9b4]
+                                26 ???  (in bash)  load address 0x102d60000 + 0x3b0d0  [0x102d9b0d0]
+                                  26 ???  (in bash)  load address 0x102d60000 + 0x38a00  [0x102d98a00]
+                                    26 ???  (in bash)  load address 0x102d60000 + 0x38404  [0x102d98404]
+                                      26 ???  (in bash)  load address 0x102d60000 + 0x3c314  [0x102d9c314]
+                                        22 ???  (in bash)  load address 0x102d60000 + 0x39c84  [0x102d99c84]
+                                        ! 22 ???  (in bash)  load address 0x102d60000 + 0x6f9dc  [0x102dcf9dc]
+                                        !   22 read  (in libsystem_kernel.dylib) + 8  [0x18fa4591c]
+                                        4 ???  (in bash)  load address 0x102d60000 + 0x39c14  [0x102d99c14]
+                                          4 ???  (in bash)  load address 0x102d60000 + 0x2831c  [0x102d8831c]
+                                            4 fork  (in libsystem_c.dylib) + 56  [0x18f9391c0]
+                                              4 __fork  (in libsystem_kernel.dylib) + 20  [0x18fa4c900]
+      == the stack of 6812
+                                    786 _PyEval_EvalFrameDefault  (in Python) + 35944  [0x10533050c]
+                                      786 cfunction_vectorcall_NOARGS  (in Python) + 100  [0x105202080]
+                                        786 _RINvNtNtCse3KKX5cKBru_4pyo35impl_10trampoline6noargsNtNvMCsaDCZPozb7WJ_5purbaNtNtBT_4main7MakeDef9__PYO3_DEF3De
+                                          786 _RNvCsaDCZPozb7WJ_5purba17___pyfunction_main  (in purba.abi3.so) + 3508  [0x109ecc7c8]
+                                            786 _RINvCskC2txyjsKhS_13purba_command3runNtNtNtCsezL1sFbJekm_3std2io5stdio6StdoutECsaDCZPozb7WJ_5purba  (in pur
+                                              786 _RINvCskC2txyjsKhS_13purba_command8run_withNtNtNtCsezL1sFbJekm_3std2io5stdio6StdoutNvNtCsgG0yV4F4ybu_15pur
+                                                786 _RINvCsfngFWGyBT6n_15purba_execution6attachINtNtNtCsgeotuXJ7ukx_4core3ops12control_flow11ControlFlowNtCs
+                                                  786 _RNCINvNtCsfngFWGyBT6n_15purba_execution3run4handNtCslbUwEowyRZk_15purba_selection6TestIdNtCsiflXJCLtk
+                                                    786 _RNvMs_NtNtCsfngFWGyBT6n_15purba_execution7process5guardNtB4_5Guard5start  (in purba.abi3.so) + 632 
+                                                      786 _RNvNtNtCsfngFWGyBT6n_15purba_execution7process5guard5watch  (in purba.abi3.so) + 1340  [0x10a0759
+                                                        774 _RINvNtNtCsfngFWGyBT6n_15purba_execution7process5guard3endNvB4_6existsNCNvB2_5watchs_0NCB17_s0_0
+                                                        + 774 poll  (in libsystem_kernel.dylib) + 8  [0x18fa4d6f8]
+                                                        12 _RINvNtNtCsfngFWGyBT6n_15purba_execution7process5guard3endNvB4_6existsNCNvB2_5watchs_0NCB17_s0_0E
+                                                          12 __kill  (in libsystem_kernel.dylib) + 8  [0x18fa4d008]
+      == the stack of 6813
+                                            792 _RINvCskC2txyjsKhS_13purba_command3runNtNtNtCsezL1sFbJekm_3std2io5stdio6StdoutECsaDCZPozb7WJ_5purba  (in pur
+                                              792 _RINvCskC2txyjsKhS_13purba_command8run_withNtNtNtCsezL1sFbJekm_3std2io5stdio6StdoutNvNtCsgG0yV4F4ybu_15pur
+                                                792 _RINvCsfngFWGyBT6n_15purba_execution6attachINtNtNtCsgeotuXJ7ukx_4core3ops12control_flow11ControlFlowNtCs
+                                                  792 _RNCINvNtCsfngFWGyBT6n_15purba_execution3run4handNtCslbUwEowyRZk_15purba_selection6TestIdNtCsiflXJCLtk
+                                                    792 _RNvMs_NtCsfngFWGyBT6n_15purba_execution3runNtB6_5Purba6zygote  (in purba.abi3.so) + 96  [0x10a051a3
+                                                      792 _RNvMs_NtCsfngFWGyBT6n_15purba_execution3runNtB6_5Purba6forked  (in purba.abi3.so) + 1016  [0x10a0
+                                                        792 _RNvNtCsfngFWGyBT6n_15purba_execution6worker6zygote  (in purba.abi3.so) + 124  [0x10a054df8]
+                                                          792 _RNvXsm_NtNtCsgeotuXJ7ukx_4core5panic11unwind_safeINtB5_16AssertUnwindSafeNCNvNtCsfngFWGyBT6n_
+                                                            792 _RNCNvNtCsfngFWGyBT6n_15purba_execution6worker6zygote0B5_  (in purba.abi3.so) + 144  [0x10a0
+                                                              792 _RNvNtCsfngFWGyBT6n_15purba_execution6worker14live_as_zygote  (in purba.abi3.so) + 1688  [
+                                                                792 <deduplicated_symbol>  (in purba.abi3.so) + 164  [0x10a05dd78]
+                                                                  792 _RNvMs_NtCsfngFWGyBT6n_15purba_execution7processNtB4_5Child4wait  (in purba.abi3.so) +
+                                                                    792 _RNvNtCsfngFWGyBT6n_15purba_execution7process4wait  (in purba.abi3.so) + 324  [0x10a
+                                                                      792 __wait4  (in libsystem_kernel.dylib) + 8  [0x18fa4c478]
+      == the stack of 6814
+                                                                795 _RNvNtCsfngFWGyBT6n_15purba_execution6worker13live_as_child  (in purba.abi3.so) + 756  [
+                                                                  795 _RINvCsd31lwbMpB7v_12purba_errors5catchuNCNvNtCsfngFWGyBT6n_15purba_execution6worker13
+                                                                    795 _RINvMNtCsfngFWGyBT6n_15purba_execution5watchNtB3_5Watch4caseINtNtCsgeotuXJ7ukx_4cor
+                                                                      795 _RNvMs3_NtCsfngFWGyBT6n_15purba_execution6workerNtB5_6Worker4call  (in purba.abi3.
+                                                                        795 _RINvMs_NtCsfngFWGyBT6n_15purba_execution5watchNtB5_4Case6aroundINtNtCsgG0yV4F4y
+                                                                          795 _RINvMs_NtCsgG0yV4F4ybu_15purba_assertion4loadNtB5_6Loaded7observeINtNtCsgeotu
+                                                                            795 _RINvNtCsfngFWGyBT6n_15purba_execution9interrupt7callingINtNtCsgeotuXJ7ukx_4
+                                                                              795 _RINvNtCsgGLtCoSyBPR_9purba_kit8debugger6testerINtNtCsgeotuXJ7ukx_4core6re
+                                                                                795 PyObject_Call  (in Python) + 292  [0x105178880]
+                                                                                  795 _PyEval_EvalFrameDefault  (in Python) + 35944  [0x10533050c]
+                                                                                    795 cfunction_vectorcall_O  (in Python) + 104  [0x1052021e4]
+                                                                                      795 time_sleep  (in Python) + 264  [0x105483318]
+                                                                                        795 nanosleep  (in libsystem_c.dylib) + 220  [0x18f923cc0]
+                                                                                          795 __semwait_signal  (in libsystem_kernel.dylib) + 8  [0x18fa4830
+######## atprompt, feat, run 2
+    0.08 s b'test_struck_at_the_prompt.py::test_one in the debugger\r\n'
+    0.08 s b'> /private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.XvrfiZjDxx/run/test_struck_at_the_prompt.py(13)test_one()\r\n-> breakpoint()\r\n'
+    0.08 s b'(Pdb) '
+    0.08 s b'strike()\r\n'
+    0.08 s b'(Pdb) '
+    1.23 s b'purba: interrupt: SIGTERM; a second interrupt exits at once\r\n'
+    1.23 s b'test_struck_at_the_prompt.py::test_one interrupted\r\n'
+    1.23 s b'1 case: 1 interrupted\r\nrerun: purba test_struck_at_the_prompt.py --random-seed 2538216169\r\n--random-seed 2538216169 repeats any random values of this run\r\n'
+   exit -15
+######## ctrlz, plain-wait, run 1
+   -- the test runs
+      7254 (of 7252) S< er/work/_temp/v-plain-wait/bin/purba test_runs.py::test_slow
+      7255 (of 7254) S< er/work/_temp/v-plain-wait/bin/purba test_runs.py::test_slow
+      7256 (of 7255) S< er/work/_temp/v-plain-wait/bin/purba test_runs.py::test_slow
+      7257 (of 7255) S< er/work/_temp/v-plain-wait/bin/purba test_runs.py::test_slow
+      7258 (of 7257) S< er/work/_temp/v-plain-wait/bin/purba test_runs.py::test_slow
+   -- after the Ctrl-Z
+      7254 (of 7252) T< er/work/_temp/v-plain-wait/bin/purba test_runs.py::test_slow
+      7255 (of 7254) T< er/work/_temp/v-plain-wait/bin/purba test_runs.py::test_slow
+      7256 (of 7255) T< er/work/_temp/v-plain-wait/bin/purba test_runs.py::test_slow
+      7257 (of 7255) T< er/work/_temp/v-plain-wait/bin/purba test_runs.py::test_slow
+      7258 (of 7257) T< er/work/_temp/v-plain-wait/bin/purba test_runs.py::test_slow
+   the undo started: True, 0.04 s after the fg
+   -- after the fg
+      7254 (of 7252) S< er/work/_temp/v-plain-wait/bin/purba test_runs.py::test_slow
+      7256 (of 1) S< er/work/_temp/v-plain-wait/bin/purba test_runs.py::test_slow
+      7257 (of 1) S< er/work/_temp/v-plain-wait/bin/purba test_runs.py::test_slow
+      7258 (of 7257) S< er/work/_temp/v-plain-wait/bin/purba test_runs.py::test_slow
+      7268 (of 7254) S< sleep 0.1
+######## atprompt, plain-wait, run 1
+    0.08 s b'test_struck_at_the_prompt.py::test_one in the debugger\r\n'
+    0.08 s b'> /private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.sRBiorltJ7/run/test_struck_at_the_prompt.py(13)test_one()\r\n-> breakpoint()\r\n'
+    0.08 s b'(Pdb) '
+    0.08 s b'strike()'
+    0.08 s b'\r\n'
+    0.08 s b'(Pdb) '
+    1.24 s b'purba: interrupt: SIGTERM; a second interrupt exits at once\r\n'
+    1.24 s b'--KeyboardInterrupt--\r\n'
+    1.24 s b'test_struck_at_the_prompt.py::test_one interrupted\r\n1 case: 1 interrupted\r\nrerun: purba test_struck_at_the_prompt.py --random-seed 1301846225\r\n--random-seed 1301846225 repeats any random values of this run\r\n'
+   exit -15
+######## ctrlz, plain-wait, run 2
+   -- the test runs
+      7294 (of 7292) S< er/work/_temp/v-plain-wait/bin/purba test_runs.py::test_slow
+      7295 (of 7294) S< er/work/_temp/v-plain-wait/bin/purba test_runs.py::test_slow
+      7296 (of 7295) S< er/work/_temp/v-plain-wait/bin/purba test_runs.py::test_slow
+      7297 (of 7295) S< er/work/_temp/v-plain-wait/bin/purba test_runs.py::test_slow
+      7299 (of 7297) S< er/work/_temp/v-plain-wait/bin/purba test_runs.py::test_slow
+   -- after the Ctrl-Z
+      7294 (of 7292) T< er/work/_temp/v-plain-wait/bin/purba test_runs.py::test_slow
+      7295 (of 7294) T< er/work/_temp/v-plain-wait/bin/purba test_runs.py::test_slow
+      7296 (of 7295) T< er/work/_temp/v-plain-wait/bin/purba test_runs.py::test_slow
+      7297 (of 7295) T< er/work/_temp/v-plain-wait/bin/purba test_runs.py::test_slow
+      7299 (of 7297) T< er/work/_temp/v-plain-wait/bin/purba test_runs.py::test_slow
+   the undo started: True, 0.17 s after the fg
+   -- after the fg
+      7294 (of 7292) S< er/work/_temp/v-plain-wait/bin/purba test_runs.py::test_slow
+      7296 (of 1) S< er/work/_temp/v-plain-wait/bin/purba test_runs.py::test_slow
+      7297 (of 1) S< er/work/_temp/v-plain-wait/bin/purba test_runs.py::test_slow
+      7299 (of 7297) S< er/work/_temp/v-plain-wait/bin/purba test_runs.py::test_slow
+      7310 (of 7294) S< (sleep)
+######## atprompt, plain-wait, run 2
+    0.09 s b'test_struck_at_the_prompt.py::test_one in the debugger\r\n'
+    0.09 s b'> /private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.bJ5rPZdsrv/run/test_struck_at_the_prompt.py(13)test_one()\r\n-> breakpoint()\r\n'
+    0.09 s b'(Pdb) '
+    0.09 s b'strike()\r\n'
+    0.09 s b'(Pdb) '
+    1.22 s b'purba: interrupt: SIGTERM; a second interrupt exits at once\r\n'
+    1.22 s b'test_struck_at_the_prompt.py::test_one interrupted\r\n'
+    1.22 s b'1 case: 1 interrupted\r\nrerun: purba test_struck_at_the_prompt.py --random-seed 3860991346\r\n--random-seed 3860991346 repeats any random values of this run\r\n'
+   exit -15
+######## ctrlz, no-relay, run 1
+   -- the test runs
+      7504 (of 7494) S< nner/work/_temp/v-no-relay/bin/purba test_runs.py::test_slow
+      7509 (of 7504) S< nner/work/_temp/v-no-relay/bin/purba test_runs.py::test_slow
+      7534 (of 7509) S< nner/work/_temp/v-no-relay/bin/purba test_runs.py::test_slow
+      7535 (of 7509) S< nner/work/_temp/v-no-relay/bin/purba test_runs.py::test_slow
+      7541 (of 7535) S< nner/work/_temp/v-no-relay/bin/purba test_runs.py::test_slow
+   -- after the Ctrl-Z
+      7504 (of 7494) T< nner/work/_temp/v-no-relay/bin/purba test_runs.py::test_slow
+      7509 (of 7504) T< nner/work/_temp/v-no-relay/bin/purba test_runs.py::test_slow
+      7534 (of 7509) T< nner/work/_temp/v-no-relay/bin/purba test_runs.py::test_slow
+      7535 (of 7509) T< nner/work/_temp/v-no-relay/bin/purba test_runs.py::test_slow
+      7541 (of 7535) T< nner/work/_temp/v-no-relay/bin/purba test_runs.py::test_slow
+   the undo started: False, 4.01 s after the fg
+   -- after the fg
+      7504 (of 7494) S< nner/work/_temp/v-no-relay/bin/purba test_runs.py::test_slow
+      7534 (of 1) S< nner/work/_temp/v-no-relay/bin/purba test_runs.py::test_slow
+      7535 (of 1) S< nner/work/_temp/v-no-relay/bin/purba test_runs.py::test_slow
+      7541 (of 7535) S< nner/work/_temp/v-no-relay/bin/purba test_runs.py::test_slow
+      7637 (of 7504) S< (sleep)
+      == the stack of 7504
+                                      24 ???  (in bash)  load address 0x102f90000 + 0x3c314  [0x102fcc314]
+                                        22 ???  (in bash)  load address 0x102f90000 + 0x39c84  [0x102fc9c84]
+                                        ! 22 ???  (in bash)  load address 0x102f90000 + 0x6f9dc  [0x102fff9dc]
+                                        !   22 read  (in libsystem_kernel.dylib) + 8  [0x18fa4591c]
+                                        2 ???  (in bash)  load address 0x102f90000 + 0x39c14  [0x102fc9c14]
+                                          2 ???  (in bash)  load address 0x102f90000 + 0x2831c  [0x102fb831c]
+                                            1 fork  (in libsystem_c.dylib) + 36  [0x18f9391ac]
+                                            : 1 libSystem_atfork_prepare  (in libSystem.B.dylib) + 24  [0x19f8f61b8]
+                                            :   1 dyld4::APIs::_dyld_before_fork_dlopen()  (in dyld) + 0  [0x18f6abdc0]
+                                            1 fork  (in libsystem_c.dylib) + 112  [0x18f9391f8]
+                                              1 libSystem_atfork_parent  (in libSystem.B.dylib) + 44  [0x19f8f6224]
+                                                1 dispatch_atfork_parent  (in libdispatch.dylib) + 16  [0x18f8cc188]
+                                                  1 _objc_atfork_parent  (in libobjc.A.dylib) + 32  [0x18f631a44]
+                                                    1 os_unfair_recursive_lock_unlock  (in libsystem_platform.dylib) + 16  [0x18fa8f964]
+      == the stack of 7534
+                                    782 _PyEval_EvalFrameDefault  (in Python) + 35944  [0x1013c450c]
+                                      782 cfunction_vectorcall_NOARGS  (in Python) + 100  [0x101296080]
+                                        782 _RINvNtNtCse3KKX5cKBru_4pyo35impl_10trampoline6noargsNtNvMCsaDCZPozb7WJ_5purbaNtNtBT_4main7MakeDef9__PYO3_DEF3De
+                                          782 _RNvCsaDCZPozb7WJ_5purba17___pyfunction_main  (in purba.abi3.so) + 3508  [0x105f607c8]
+                                            782 _RINvCskC2txyjsKhS_13purba_command3runNtNtNtCsezL1sFbJekm_3std2io5stdio6StdoutECsaDCZPozb7WJ_5purba  (in pur
+                                              782 _RINvCskC2txyjsKhS_13purba_command8run_withNtNtNtCsezL1sFbJekm_3std2io5stdio6StdoutNvNtCsgG0yV4F4ybu_15pur
+                                                782 _RINvCsfngFWGyBT6n_15purba_execution6attachINtNtNtCsgeotuXJ7ukx_4core3ops12control_flow11ControlFlowNtCs
+                                                  782 _RNCINvNtCsfngFWGyBT6n_15purba_execution3run4handNtCslbUwEowyRZk_15purba_selection6TestIdNtCsiflXJCLtk
+                                                    782 _RNvMs_NtNtCsfngFWGyBT6n_15purba_execution7process5guardNtB4_5Guard5start  (in purba.abi3.so) + 632 
+                                                      782 _RNvNtNtCsfngFWGyBT6n_15purba_execution7process5guard5watch  (in purba.abi3.so) + 1340  [0x1061022
+                                                        763 _RINvNtNtCsfngFWGyBT6n_15purba_execution7process5guard3endNvB4_6existsNCNvB2_5watchs_0NCB17_s0_0
+                                                        + 763 poll  (in libsystem_kernel.dylib) + 8  [0x18fa4d6f8]
+                                                        19 _RINvNtNtCsfngFWGyBT6n_15purba_execution7process5guard3endNvB4_6existsNCNvB2_5watchs_0NCB17_s0_0E
+                                                          19 __kill  (in libsystem_kernel.dylib) + 8  [0x18fa4d008]
+      == the stack of 7535
+                                            787 _RINvCskC2txyjsKhS_13purba_command3runNtNtNtCsezL1sFbJekm_3std2io5stdio6StdoutECsaDCZPozb7WJ_5purba  (in pur
+                                              787 _RINvCskC2txyjsKhS_13purba_command8run_withNtNtNtCsezL1sFbJekm_3std2io5stdio6StdoutNvNtCsgG0yV4F4ybu_15pur
+                                                787 _RINvCsfngFWGyBT6n_15purba_execution6attachINtNtNtCsgeotuXJ7ukx_4core3ops12control_flow11ControlFlowNtCs
+                                                  787 _RNCINvNtCsfngFWGyBT6n_15purba_execution3run4handNtCslbUwEowyRZk_15purba_selection6TestIdNtCsiflXJCLtk
+                                                    787 _RNvMs_NtCsfngFWGyBT6n_15purba_execution3runNtB6_5Purba6zygote  (in purba.abi3.so) + 96  [0x1060e5a3
+                                                      787 _RNvMs_NtCsfngFWGyBT6n_15purba_execution3runNtB6_5Purba6forked  (in purba.abi3.so) + 1016  [0x1060
+                                                        787 _RNvNtCsfngFWGyBT6n_15purba_execution6worker6zygote  (in purba.abi3.so) + 124  [0x1060e8df8]
+                                                          787 _RNvXsm_NtNtCsgeotuXJ7ukx_4core5panic11unwind_safeINtB5_16AssertUnwindSafeNCNvNtCsfngFWGyBT6n_
+                                                            787 _RNCNvNtCsfngFWGyBT6n_15purba_execution6worker6zygote0B5_  (in purba.abi3.so) + 144  [0x1060
+                                                              787 _RNvNtCsfngFWGyBT6n_15purba_execution6worker14live_as_zygote  (in purba.abi3.so) + 1688  [
+                                                                787 <deduplicated_symbol>  (in purba.abi3.so) + 164  [0x1060f1d78]
+                                                                  787 _RNvMs_NtCsfngFWGyBT6n_15purba_execution7processNtB4_5Child4wait  (in purba.abi3.so) +
+                                                                    787 _RNvNtCsfngFWGyBT6n_15purba_execution7process4wait  (in purba.abi3.so) + 324  [0x106
+                                                                      787 __wait4  (in libsystem_kernel.dylib) + 8  [0x18fa4c478]
+      == the stack of 7541
+                                                                764 _RNvNtCsfngFWGyBT6n_15purba_execution6worker13live_as_child  (in purba.abi3.so) + 756  [
+                                                                  764 _RINvCsd31lwbMpB7v_12purba_errors5catchuNCNvNtCsfngFWGyBT6n_15purba_execution6worker13
+                                                                    764 _RINvMNtCsfngFWGyBT6n_15purba_execution5watchNtB3_5Watch4caseINtNtCsgeotuXJ7ukx_4cor
+                                                                      764 _RNvMs3_NtCsfngFWGyBT6n_15purba_execution6workerNtB5_6Worker4call  (in purba.abi3.
+                                                                        764 _RINvMs_NtCsfngFWGyBT6n_15purba_execution5watchNtB5_4Case6aroundINtNtCsgG0yV4F4y
+                                                                          764 _RINvMs_NtCsgG0yV4F4ybu_15purba_assertion4loadNtB5_6Loaded7observeINtNtCsgeotu
+                                                                            764 _RINvNtCsfngFWGyBT6n_15purba_execution9interrupt7callingINtNtCsgeotuXJ7ukx_4
+                                                                              764 _RINvNtCsgGLtCoSyBPR_9purba_kit8debugger6testerINtNtCsgeotuXJ7ukx_4core6re
+                                                                                764 PyObject_Call  (in Python) + 292  [0x10120c880]
+                                                                                  764 _PyEval_EvalFrameDefault  (in Python) + 35944  [0x1013c450c]
+                                                                                    764 cfunction_vectorcall_O  (in Python) + 104  [0x1012961e4]
+                                                                                      764 time_sleep  (in Python) + 264  [0x101517318]
+                                                                                        764 nanosleep  (in libsystem_c.dylib) + 220  [0x18f923cc0]
+                                                                                          764 __semwait_signal  (in libsystem_kernel.dylib) + 8  [0x18fa4830
+######## atprompt, no-relay, run 1
+    0.09 s b'test_struck_at_the_prompt.py::test_one in the debugger\r\n'
+    0.09 s b'> /private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.CPKLVSM83K/run/test_struck_at_the_prompt.py(13)test_one()\r\n-> breakpoint()\r\n'
+    0.09 s b'(Pdb) '
+    0.09 s b'strike()\r\n'
+    0.10 s b'(Pdb) '
+    1.12 s b'purba: interrupt: SIGTERM; a second interrupt exits at once\r\n'
+    1.12 s b'test_struck_at_the_prompt.py::test_one interrupted\r\n1 case: 1 interrupted\r\nrerun: purba test_struck_at_the_prompt.py --random-seed 1223038202\r\n--random-seed 1223038202 repeats any random values of this run\r\n'
+   exit -15
+######## ctrlz, no-relay, run 2
+   -- the test runs
+      7976 (of 7973) S< nner/work/_temp/v-no-relay/bin/purba test_runs.py::test_slow
+      7977 (of 7976) S< nner/work/_temp/v-no-relay/bin/purba test_runs.py::test_slow
+      7980 (of 7977) S< nner/work/_temp/v-no-relay/bin/purba test_runs.py::test_slow
+      7981 (of 7977) S< nner/work/_temp/v-no-relay/bin/purba test_runs.py::test_slow
+      7982 (of 7981) S< nner/work/_temp/v-no-relay/bin/purba test_runs.py::test_slow
+   -- after the Ctrl-Z
+      7976 (of 7973) T< nner/work/_temp/v-no-relay/bin/purba test_runs.py::test_slow
+      7977 (of 7976) T< nner/work/_temp/v-no-relay/bin/purba test_runs.py::test_slow
+      7980 (of 7977) T< nner/work/_temp/v-no-relay/bin/purba test_runs.py::test_slow
+      7981 (of 7977) T< nner/work/_temp/v-no-relay/bin/purba test_runs.py::test_slow
+      7982 (of 7981) T< nner/work/_temp/v-no-relay/bin/purba test_runs.py::test_slow
+   the undo started: False, 4.03 s after the fg
+   -- after the fg
+      7976 (of 7973) S< nner/work/_temp/v-no-relay/bin/purba test_runs.py::test_slow
+      7980 (of 1) S< nner/work/_temp/v-no-relay/bin/purba test_runs.py::test_slow
+      7981 (of 1) S< nner/work/_temp/v-no-relay/bin/purba test_runs.py::test_slow
+      7982 (of 7981) S< nner/work/_temp/v-no-relay/bin/purba test_runs.py::test_slow
+      8091 (of 7976) S< sleep 0.1
+      == the stack of 7976
+                              !         : 2 ???  (in bash)  load address 0x104f54000 + 0x2831c  [0x104f7c31c]
+                              !         :   2 fork  (in libsystem_c.dylib) + 56  [0x18f9391c0]
+                              !         :     2 __fork  (in libsystem_kernel.dylib) + 20  [0x18fa4c900]
+                              !         1 ???  (in bash)  load address 0x104f54000 + 0x39e6c  [0x104f8de6c]
+                              !           1 ???  (in bash)  load address 0x104f54000 + 0x28be0  [0x104f7cbe0]
+                              !             1 ???  (in bash)  load address 0x104f54000 + 0x29828  [0x104f7d828]
+                              !               1 __wait4  (in libsystem_kernel.dylib) + 8  [0x18fa4c478]
+                              1 ???  (in bash)  load address 0x104f54000 + 0x1fed4  [0x104f73ed4]
+                                1 ???  (in bash)  load address 0x104f54000 + 0x23474  [0x104f77474]
+                                  1 ???  (in bash)  load address 0x104f54000 + 0x1b05c  [0x104f6f05c]
+                                    1 ???  (in bash)  load address 0x104f54000 + 0xee10  [0x104f62e10]
+                                      1 ???  (in bash)  load address 0x104f54000 + 0x6e8f8  [0x104fc28f8]
+                                        1 ???  (in bash)  load address 0x104f54000 + 0x47ab0  [0x104f9bab0]
+                                          1 _xzm_xzone_malloc_tiny  (in libsystem_malloc.dylib) + 764  [0x18f8aa238]
+      == the stack of 7980
+                                      763 cfunction_vectorcall_NOARGS  (in Python) + 100  [0x10598a080]
+                                        763 _RINvNtNtCse3KKX5cKBru_4pyo35impl_10trampoline6noargsNtNvMCsaDCZPozb7WJ_5purbaNtNtBT_4main7MakeDef9__PYO3_DEF3De
+                                          763 _RNvCsaDCZPozb7WJ_5purba17___pyfunction_main  (in purba.abi3.so) + 3508  [0x10a6547c8]
+                                            763 _RINvCskC2txyjsKhS_13purba_command3runNtNtNtCsezL1sFbJekm_3std2io5stdio6StdoutECsaDCZPozb7WJ_5purba  (in pur
+                                              763 _RINvCskC2txyjsKhS_13purba_command8run_withNtNtNtCsezL1sFbJekm_3std2io5stdio6StdoutNvNtCsgG0yV4F4ybu_15pur
+                                                763 _RINvCsfngFWGyBT6n_15purba_execution6attachINtNtNtCsgeotuXJ7ukx_4core3ops12control_flow11ControlFlowNtCs
+                                                  763 _RNCINvNtCsfngFWGyBT6n_15purba_execution3run4handNtCslbUwEowyRZk_15purba_selection6TestIdNtCsiflXJCLtk
+                                                    763 _RNvMs_NtNtCsfngFWGyBT6n_15purba_execution7process5guardNtB4_5Guard5start  (in purba.abi3.so) + 632 
+                                                      763 _RNvNtNtCsfngFWGyBT6n_15purba_execution7process5guard5watch  (in purba.abi3.so) + 1340  [0x10a7f62
+                                                        739 _RINvNtNtCsfngFWGyBT6n_15purba_execution7process5guard3endNvB4_6existsNCNvB2_5watchs_0NCB17_s0_0
+                                                        + 739 poll  (in libsystem_kernel.dylib) + 8  [0x18fa4d6f8]
+                                                        23 _RINvNtNtCsfngFWGyBT6n_15purba_execution7process5guard3endNvB4_6existsNCNvB2_5watchs_0NCB17_s0_0E
+                                                        + 23 __kill  (in libsystem_kernel.dylib) + 8  [0x18fa4d008]
+                                                        1 _RINvNtNtCsfngFWGyBT6n_15purba_execution7process5guard3endNvB4_6existsNCNvB2_5watchs_0NCB17_s0_0EB
+      == the stack of 7981
+                                            796 _RINvCskC2txyjsKhS_13purba_command3runNtNtNtCsezL1sFbJekm_3std2io5stdio6StdoutECsaDCZPozb7WJ_5purba  (in pur
+                                              796 _RINvCskC2txyjsKhS_13purba_command8run_withNtNtNtCsezL1sFbJekm_3std2io5stdio6StdoutNvNtCsgG0yV4F4ybu_15pur
+                                                796 _RINvCsfngFWGyBT6n_15purba_execution6attachINtNtNtCsgeotuXJ7ukx_4core3ops12control_flow11ControlFlowNtCs
+                                                  796 _RNCINvNtCsfngFWGyBT6n_15purba_execution3run4handNtCslbUwEowyRZk_15purba_selection6TestIdNtCsiflXJCLtk
+                                                    796 _RNvMs_NtCsfngFWGyBT6n_15purba_execution3runNtB6_5Purba6zygote  (in purba.abi3.so) + 96  [0x10a7d9a3
+                                                      796 _RNvMs_NtCsfngFWGyBT6n_15purba_execution3runNtB6_5Purba6forked  (in purba.abi3.so) + 1016  [0x10a7
+                                                        796 _RNvNtCsfngFWGyBT6n_15purba_execution6worker6zygote  (in purba.abi3.so) + 124  [0x10a7dcdf8]
+                                                          796 _RNvXsm_NtNtCsgeotuXJ7ukx_4core5panic11unwind_safeINtB5_16AssertUnwindSafeNCNvNtCsfngFWGyBT6n_
+                                                            796 _RNCNvNtCsfngFWGyBT6n_15purba_execution6worker6zygote0B5_  (in purba.abi3.so) + 144  [0x10a7
+                                                              796 _RNvNtCsfngFWGyBT6n_15purba_execution6worker14live_as_zygote  (in purba.abi3.so) + 1688  [
+                                                                796 <deduplicated_symbol>  (in purba.abi3.so) + 164  [0x10a7e5d78]
+                                                                  796 _RNvMs_NtCsfngFWGyBT6n_15purba_execution7processNtB4_5Child4wait  (in purba.abi3.so) +
+                                                                    796 _RNvNtCsfngFWGyBT6n_15purba_execution7process4wait  (in purba.abi3.so) + 324  [0x10a
+                                                                      796 __wait4  (in libsystem_kernel.dylib) + 8  [0x18fa4c478]
+      == the stack of 7982
+                                                                753 _RNvNtCsfngFWGyBT6n_15purba_execution6worker13live_as_child  (in purba.abi3.so) + 756  [
+                                                                  753 _RINvCsd31lwbMpB7v_12purba_errors5catchuNCNvNtCsfngFWGyBT6n_15purba_execution6worker13
+                                                                    753 _RINvMNtCsfngFWGyBT6n_15purba_execution5watchNtB3_5Watch4caseINtNtCsgeotuXJ7ukx_4cor
+                                                                      753 _RNvMs3_NtCsfngFWGyBT6n_15purba_execution6workerNtB5_6Worker4call  (in purba.abi3.
+                                                                        753 _RINvMs_NtCsfngFWGyBT6n_15purba_execution5watchNtB5_4Case6aroundINtNtCsgG0yV4F4y
+                                                                          753 _RINvMs_NtCsgG0yV4F4ybu_15purba_assertion4loadNtB5_6Loaded7observeINtNtCsgeotu
+                                                                            753 _RINvNtCsfngFWGyBT6n_15purba_execution9interrupt7callingINtNtCsgeotuXJ7ukx_4
+                                                                              753 _RINvNtCsgGLtCoSyBPR_9purba_kit8debugger6testerINtNtCsgeotuXJ7ukx_4core6re
+                                                                                753 PyObject_Call  (in Python) + 292  [0x105900880]
+                                                                                  753 _PyEval_EvalFrameDefault  (in Python) + 35944  [0x105ab850c]
+                                                                                    753 cfunction_vectorcall_O  (in Python) + 104  [0x10598a1e4]
+                                                                                      753 time_sleep  (in Python) + 264  [0x105c0b318]
+                                                                                        753 nanosleep  (in libsystem_c.dylib) + 220  [0x18f923cc0]
+                                                                                          753 __semwait_signal  (in libsystem_kernel.dylib) + 8  [0x18fa4830
+######## atprompt, no-relay, run 2
+    0.09 s b'test_struck_at_the_prompt.py::test_one in the debugger\r\n'
+    0.09 s b'> /private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.CyMbTTpWQi/run/test_struck_at_the_prompt.py(13)test_one()\r\n-> breakpoint()\r\n'
+    0.09 s b'(Pdb) '
+    0.09 s b'strike('
+    0.09 s b')\r\n'
+    0.09 s b'(Pdb) '
+    1.14 s b'purba: interrupt: SIGTERM; a second interrupt exits at once\r\n'
+    1.14 s b'test_struck_at_the_prompt.py::test_one interrupted\r\n'
+    1.14 s b'1 case: 1 interrupted\r\nrerun: purba test_struck_at_the_prompt.py --random-seed 154906725\r\n--random-seed 154906725 repeats any random values of this run\r\n'
+   exit -15

@@ -37,7 +37,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.13'
-      - name: Build three wheels
+      - name: Build two wheels
         run: |
           sw_vers
           python -c 'import readline, sys; print(sys.version, getattr(readline, "backend", "?"))'
@@ -46,7 +46,7 @@ jobs:
             (cd "$name" && git apply "$GITHUB_WORKSPACE/proto/1969/mac-red/$name.patch")
           done
           export MISE_TRUSTED_CONFIG_PATHS="$GITHUB_WORKSPACE"
-          for name in main feat takes-the-stop; do
+          for name in main takes-the-stop; do
             find "$name/crates" -name '*.rs' -exec touch {} +
             (cd "$name" && mise exec -- maturin build --release --quiet --out "$RUNNER_TEMP/w-$name")
             python -m venv "$RUNNER_TEMP/v-$name"
@@ -55,12 +55,5 @@ jobs:
       - name: The probes
         run: |
           pairs=()
-          for name in main feat takes-the-stop; do pairs+=("$name=$RUNNER_TEMP/v-$name/bin/python"); done
-          proto/1969/mac-red/all2.sh "$GITHUB_WORKSPACE/feat/tests" "${pairs[@]}" 2>&1
-      - name: The tests of a Ctrl-Z and of the guard on the candidate
-        if: always()
-        working-directory: feat
-        run: |
-          export MISE_TRUSTED_CONFIG_PATHS="$GITHUB_WORKSPACE"
-          PATH="$RUNNER_TEMP/v-takes-the-stop/bin:$PATH" mise exec -- bats --print-output-on-failure tests/guard.bats || true
-          PATH="$RUNNER_TEMP/v-takes-the-stop/bin:$PATH" mise exec -- bats --print-output-on-failure -f 'Ctrl-Z|last expectation raises alone|last reading alone' tests/interrupt.bats tests/timeout.bats tests/debugger.bats || true
+          for name in main takes-the-stop; do pairs+=("$name=$RUNNER_TEMP/v-$name/bin/python"); done
+          proto/1969/mac-red/all3.sh "${pairs[@]}" 2>&1

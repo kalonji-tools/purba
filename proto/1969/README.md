@@ -23,3 +23,10 @@ Each runs on Linux with CPython 3.14.4, on a wheel of `08e65eb7`, and on one of 
   - `options/look-first/look.py <files> <repeats> <venv>...` times two Ctrl-C in a tree of that many files. `raw/options/look-first.txt` holds five runs for each size. The files were in the cache of the system.
   - `options/look-first/tidy.py <venv> <1 or 2>` sends one or two Ctrl-C to a test that removes its own file in a `finally`. `raw/options/tidy.txt` holds what it gave.
   - In both files, "pull request" and "look first" stand for the names of the two wheels.
+
+## Two tests that failed on macOS alone
+
+`mac-red/` holds the probes, and `raw/mac-red/` what they gave on macOS 26.7.3 with CPython 3.13. "main" is `d3cae9bd`, and "feat" is `7a832c90`. Each other build is "feat" with the patch of its name.
+
+- `first.txt`: `waitid` with `WEXITED` and `WNOWAIT` gives a child that only stopped. "feat" then takes a live test off the page, so the guard never signals it. The patch `plain-wait` undoes that wait, and the undo starts again. `no-relay` changes nothing.
+- `second.txt`: a wait that takes the status of the stop is quiet again, and the patch `takes-the-stop` repairs the run. One SIGTERM at the prompt of `pdb` ends "main" too.

@@ -1,0 +1,211 @@
+######## waits2
+   waits again: after stop 1, 34 returns, [(5, 18)]
+   waits again: after SIGCONT, 34 returns, [(5, 18)]
+   waits again: after stop 2, 69 returns, [(5, 18)]
+   waits again: after SIGCONT, 69 returns, [(5, 18)]
+   waits again: with WNOHANG, while it runs: None
+   waits again: after SIGKILL, 70 returns, the last is [(2, 9)]; waitpid 9
+   takes the stop with waitid: after stop 1, 1 returns, [(5, 18)]
+   takes the stop with waitid: after SIGCONT, 1 returns, [(5, 18)]
+   takes the stop with waitid: after stop 2, 2 returns, [(5, 18)]
+   takes the stop with waitid: after SIGCONT, 2 returns, [(5, 18)]
+   takes the stop with waitid: with WNOHANG, while it runs: None
+   takes the stop with waitid: after SIGKILL, 3 returns, the last is [(2, 9)]; waitpid 9
+   takes the stop with waitpid: after stop 1, 1 returns, [(5, 18)]
+   takes the stop with waitpid: after SIGCONT, 1 returns, [(5, 18)]
+   takes the stop with waitpid: after stop 2, 2 returns, [(5, 18)]
+   takes the stop with waitpid: after SIGCONT, 2 returns, [(5, 18)]
+   takes the stop with waitpid: with WNOHANG, while it runs: None
+   takes the stop with waitpid: after SIGKILL, 3 returns, the last is [(2, 9)]; waitpid 9
+######## a plain Python at the prompt, 1 SIGTERM, run 1
+    0.08 s b'> /private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.4KvoYTR2Lp/run/plain.py(5)<module>()\r\n-> breakpoint()\r\n'
+    0.08 s b'(Pdb) '
+    0.08 s b'strike()\r\n'
+    0.09 s b'(Pdb) '
+    1.16 s b'--KeyboardInterrupt--\r\n'
+    1.16 s b'(Pdb) '
+   it still runs after 11 s
+   ['kill 09:24:31', '']
+######## main at the prompt, 1 SIGTERM, run 1
+    0.14 s b'test_prompt.py::test_one in the debugger\r\n'
+    0.15 s b'> /private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.CBbrY3dD5X/run/test_prompt.py(6)test_one()\r\n-> breakpoint()\r\n'
+    0.15 s b'(Pdb) '
+    0.15 s b'strike()\r\n'
+    0.15 s b'(Pdb) '
+    1.23 s b'purba: interrupt: SIGTERM; a second interrupt exits at once\r\n'
+   exit -15
+   ['kill 09:24:43', '']
+######## feat at the prompt, 1 SIGTERM, run 1
+    0.12 s b'test_prompt.py::test_one in the debugger\r\n'
+    0.12 s b'> /private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.d2Qlgv501a/run/test_prompt.py(6)test_one()\r\n-> breakpoint()\r\n'
+    0.12 s b'(Pdb) '
+    0.12 s b'str'
+    0.12 s b'ike'
+    0.12 s b'()\r\n'
+    0.13 s b'(Pdb) '
+    1.17 s b'purba: interrupt: SIGTERM; a second interrupt exits at once\r\n'
+    1.17 s b'test_prompt.py::test_one interrupted\r\n'
+    1.18 s b'1 case: 1 interrupted\r\nrerun: purba test_prompt.py --random-seed 1114120952\r\n--random-seed 1114120952 repeats any random values of this run\r\n'
+   it still runs after 11 s
+   ['kill 09:24:44', '']
+######## takes-the-stop at the prompt, 1 SIGTERM, run 1
+    0.11 s b'test_prompt.py::test_one in the debugger\r\n'
+    0.12 s b'> /private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.na26fpARVv/run/test_prompt.py(6)test_one()\r\n-> breakpoint()\r\n'
+    0.12 s b'(Pdb) '
+    0.12 s b'strike()'
+    0.12 s b'\r\n'
+    0.12 s b'(Pdb) '
+    1.14 s b'purba: interrupt: SIGTERM; a second interrupt exits at once\r\n'
+    1.14 s b'test_prompt.py::test_one interrupted\r\n'
+    1.14 s b'1 case: 1 interrupted\r\nrerun: purba test_prompt.py --random-seed 3601459323\r\n--random-seed 3601459323 repeats any random values of this run\r\n'
+   exit -15
+   ['kill 09:24:45', '']
+######## a plain Python at the prompt, 1 SIGTERM, run 2
+    0.04 s b'> /private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.gq5BGNFDRt/run/plain.py(5)<module>()\r\n-> breakpoint()\r\n'
+    0.04 s b'(Pdb) '
+    0.04 s b'strike()\r\n'
+    0.05 s b'(Pdb) '
+    1.14 s b'--KeyboardInterrupt--\r\n'
+    1.14 s b'(Pdb) '
+   it still runs after 11 s
+   ['kill 09:24:46', '']
+######## main at the prompt, 1 SIGTERM, run 2
+    0.11 s b'test_prompt.py::test_one in the debugger\r\n'
+    0.12 s b'> /private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.cpJfw6JPrp/run/test_prompt.py(6)test_one()\r\n-> breakpoint()\r\n'
+    0.12 s b'(Pdb) '
+    0.12 s b'strike()\r\n'
+    0.13 s b'(Pdb) '
+    1.24 s b'purba: interrupt: SIGTERM; a second interrupt exits at once\r\n'
+   exit -15
+   ['kill 09:24:57', '']
+######## feat at the prompt, 1 SIGTERM, run 2
+    0.14 s b'test_prompt.py::test_one in the debugger\r\n'
+    0.14 s b'> /private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.Fv6UTTLWiZ/run/test_prompt.py(6)test_one()\r\n-> breakpoint()\r\n'
+    0.14 s b'(Pdb) '
+    0.14 s b'strike('
+    0.14 s b')\r\n'
+    0.16 s b'(Pdb) '
+    1.26 s b'purba: interrupt: SIGTERM; a second interrupt exits at once\r\n'
+    1.26 s b'test_prompt.py::test_one interrupted\r\n'
+    1.26 s b'1 case: 1 interrupted\r\n'
+    1.26 s b'rerun: purba test_prompt.py --random-seed 1716939853\r\n--random-seed 1716939853 repeats any random values of this run\r\n'
+   it still runs after 11 s
+   ['kill 09:24:59', '']
+######## takes-the-stop at the prompt, 1 SIGTERM, run 2
+    0.09 s b'test_prompt.py::test_one in the debugger\r\n'
+    0.09 s b'> /private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.FNHdwLX7T8/run/test_prompt.py(6)test_one()\r\n-> breakpoint()\r\n'
+    0.09 s b'(Pdb) '
+    0.09 s b'strik'
+    0.09 s b'e()\r\n'
+    0.09 s b'(Pdb) '
+    1.17 s b'purba: interrupt: SIGTERM; a second interrupt exits at once\r\n'
+    1.17 s b'test_prompt.py::test_one interrupted\r\n'
+    1.17 s b'1 case: 1 interrupted\r\nrerun: purba test_prompt.py --random-seed 2949628074\r\n--random-seed 2949628074 repeats any random values of this run\r\n'
+   exit -15
+   ['kill 09:25:00', '']
+######## a plain Python at the prompt, 2 SIGTERM, run 1
+    0.07 s b'> /private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.FywXFRZbRR/run/plain.py(5)<module>()\r\n-> breakpoint()\r\n'
+    0.07 s b'(Pdb) '
+    0.07 s b'strike()\r\n'
+    0.07 s b'(Pdb) '
+    1.10 s b'--KeyboardInterrupt--\r\n'
+    1.10 s b'(Pdb) '
+   it still runs after 11 s
+   ['kill 09:25:01', '']
+######## main at the prompt, 2 SIGTERM, run 1
+    0.09 s b'test_prompt.py::test_one in the debugger\r\n'
+    0.09 s b'> /private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.ZYF0EgAyhu/run/test_prompt.py(6)test_one()\r\n-> breakpoint()\r\n'
+    0.09 s b'(Pdb) '
+    0.09 s b'strike'
+    0.09 s b'()\r\n'
+    0.09 s b'(Pdb) '
+    1.17 s b'purba: interrupt: SIGTERM; a second interrupt exits at once\r\n'
+    1.17 s b'--KeyboardInterrupt--\r\n'
+   it still runs after 11 s
+   ['kill 09:25:12', '']
+######## feat at the prompt, 2 SIGTERM, run 1
+    0.08 s b'test_prompt.py::test_one in the debugger\r\n'
+    0.08 s b'> /private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.2tRrk1tClI/run/test_prompt.py(6)test_one()\r\n-> breakpoint()\r\n'
+    0.08 s b'(Pdb) '
+    0.08 s b'str'
+    0.08 s b'i'
+    0.08 s b'ke'
+    0.08 s b'()\r\n'
+    0.09 s b'(Pdb) '
+    1.15 s b'purba: interrupt: SIGTERM; a second interrupt exits at once\r\n'
+    1.15 s b'test_prompt.py::test_one interrupted\r\n'
+    1.15 s b'1 case: 1 interrupted\r\nrerun: purba test_prompt.py --random-seed 3460704860\r\n--random-seed 3460704860 repeats any random values of this run\r\n'
+   exit -15
+   ['kill 09:25:14', '']
+######## takes-the-stop at the prompt, 2 SIGTERM, run 1
+    0.08 s b'test_prompt.py::test_one in the debugger\r\n'
+    0.08 s b'> /private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.VTfXSwGdzp/run/test_prompt.py(6)test_one()\r\n-> breakpoint()\r\n'
+    0.08 s b'(Pdb) '
+    0.08 s b'st'
+    0.08 s b'r'
+    0.08 s b'i'
+    0.08 s b'ke()\r\n'
+    0.09 s b'(Pdb) '
+    1.13 s b'purba: interrupt: SIGTERM; a second interrupt exits at once\r\n'
+    1.13 s b'test_prompt.py::test_one interrupted\r\n'
+    1.13 s b'1 case: 1 interrupted\r\nrerun: purba test_prompt.py --random-seed 1687282620\r\n--random-seed 1687282620 repeats any random values of this run\r\n'
+   it still runs after 11 s
+   ['kill 09:25:15', '']
+######## a plain Python at the prompt, 2 SIGTERM, run 2
+    0.06 s b'> /private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.3U6OdDr1Rn/run/plain.py(5)<module>()\r\n-> breakpoint()\r\n'
+    0.06 s b'(Pdb) '
+    0.06 s b'strike()\r\n'
+    0.07 s b'(Pdb) '
+    1.08 s b'--KeyboardInterrupt--\r\n'
+    1.09 s b'(Pdb) '
+   it still runs after 11 s
+   ['kill 09:25:16', '']
+######## main at the prompt, 2 SIGTERM, run 2
+    0.09 s b'test_prompt.py::test_one in the debugger\r\n'
+    0.09 s b'> /private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.D3O9Kz0ATK/run/test_prompt.py(6)test_one()\r\n-> breakpoint()\r\n'
+    0.09 s b'(Pdb) '
+    0.09 s b'strike()\r\n'
+    0.11 s b'(Pdb) '
+    1.18 s b'purba: interrupt: SIGTERM; a second interrupt exits at once\r\n'
+    1.18 s b'--KeyboardInterrupt--\r\n'
+   exit -15
+   ['kill 09:25:27', '']
+######## feat at the prompt, 2 SIGTERM, run 2
+    0.10 s b'test_prompt.py::test_one in the debugger\r\n'
+    0.10 s b'> /private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.6MUU9mZErR/run/test_prompt.py(6)test_one()\r\n-> breakpoint()\r\n'
+    0.10 s b'(Pdb) '
+    0.10 s b'strik'
+    0.10 s b'e'
+    0.10 s b'()\r\n'
+    0.10 s b'(Pdb) '
+    1.22 s b'purba: interrupt: SIGTERM; a second interrupt exits at once\r\n'
+    1.22 s b'--KeyboardInterrupt--\r\n'
+    1.23 s b'test_prompt.py::test_one interrupted\r\n'
+    1.23 s b'1 case: 1 interrupted\r\n'
+    1.23 s b'rerun: purba test_prompt.py --random-seed 3255172129\r\n--random-seed 3255172129 repeats any random values of this run\r\n'
+   it still runs after 11 s
+   ['kill 09:25:28', '']
+######## takes-the-stop at the prompt, 2 SIGTERM, run 2
+    0.10 s b'test_prompt.py::test_one in the debugger\r\n'
+    0.10 s b'> /private/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.ShYmcn4hCZ/run/test_prompt.py(6)test_one()\r\n-> breakpoint()\r\n'
+    0.10 s b'(Pdb) '
+    0.10 s b'strike'
+    0.10 s b'()\r\n'
+    0.10 s b'(Pdb) '
+    1.24 s b'purba: interrupt: SIGTERM; a second interrupt exits at once\r\n'
+    1.24 s b'--KeyboardInterrupt--\r\ntest_prompt.py::test_one interrupted\r\n'
+    1.25 s b'1 case: 1 interrupted\r\nrerun: purba test_prompt.py --random-seed 464487814\r\n--random-seed 464487814 repeats any random values of this run\r\n'
+   exit -15
+   ['kill 09:25:30', '']
+######## ctrlz, main, run 1
+   the undo started: True, 0.04 s after the fg
+######## ctrlz, main, run 2
+   the undo started: True, 0.17 s after the fg
+######## ctrlz, feat, run 1
+   the undo started: False, 4.05 s after the fg
+######## ctrlz, feat, run 2
+   the undo started: False, 4.12 s after the fg
+######## ctrlz, takes-the-stop, run 1
+   the undo started: True, 0.02 s after the fg
+######## ctrlz, takes-the-stop, run 2
+   the undo started: True, 0.14 s after the fg
