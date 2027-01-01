@@ -43,6 +43,7 @@ pub fn add(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<expect::Caught>()?;
     module.add_class::<Samples>()?;
     module.add_class::<Checkpoints>()?;
+    module.add_class::<Shared>()?;
     module.add_class::<Fingerprints>()
 }
 
@@ -273,6 +274,12 @@ pub struct Samples;
 #[pyclass(subclass, generic, frozen, module = "purba")]
 pub struct Checkpoints;
 
+/// `purba.Shared`: the base of a stock that the cases of a run share. purba gives
+/// its value through `start`, once for the run, and ends it through `stop`, after the
+/// last case.
+#[pyclass(subclass, generic, frozen, module = "purba")]
+pub struct Shared;
+
 /// `purba.Fingerprints`: the base through which a stock reads what it holds,
 /// through `fingerprint`.
 #[pyclass(subclass, generic, frozen, module = "purba")]
@@ -314,13 +321,15 @@ macro_rules! base {
 
 base!(Samples);
 base!(Checkpoints);
+base!(Shared);
 base!(Fingerprints);
 
-/// Which of `Samples` and `Checkpoints` a stock subclasses.
+/// Which of `Samples`, `Checkpoints` and `Shared` a stock subclasses.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Base {
     Samples,
     Checkpoints,
+    Shared,
 }
 
 /// The method of `Samples` that gives a new value for each case.
@@ -338,13 +347,20 @@ pub const CHECKPOINT: &str = "checkpoint";
 /// The method of `Checkpoints` that restores the value to its mark after the case.
 pub const RESTORE: &str = "restore";
 
+/// The method of `Shared` that gives the value, once for the run.
+pub const START: &str = "start";
+
+/// The method of `Shared` that ends what `start` began, after the last case.
+pub const STOP: &str = "stop";
+
 /// The method of `Fingerprints` that reads what the stock holds.
 pub const FINGERPRINT: &str = "fingerprint";
 
 /// The name of each base, and the name of each method of it, in order.
-const METHODS: [(&str, &[&str]); 3] = [
+const METHODS: [(&str, &[&str]); 4] = [
     ("Samples", &[SAMPLE, DISCARD]),
     ("Checkpoints", &[OPEN, CHECKPOINT, RESTORE]),
+    ("Shared", &[START, STOP]),
     ("Fingerprints", &[FINGERPRINT]),
 ];
 
@@ -355,6 +371,7 @@ fn methods(class: &Bound<'_, PyType>) -> Vec<(&'static str, &'static str)> {
     [
         Samples::type_object(py),
         Checkpoints::type_object(py),
+        Shared::type_object(py),
         Fingerprints::type_object(py),
     ]
     .into_iter()
@@ -388,10 +405,14 @@ fn lacks(class: &Bound<'_, PyType>) -> PyResult<Option<(&'static str, &'static s
 /// What breaks a stock, in the order that [`stock`] checks it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Broken {
-    /// It subclasses both `Samples` and `Checkpoints`. `drop` names the one of
-    /// them that it has no method of, when it has a method of the other.
-    Both { drop: Option<&'static str> },
-    /// It subclasses `Fingerprints`, and neither `Samples` nor `Checkpoints`.
+    /// It subclasses more than one of `Samples`, `Checkpoints` and `Shared`, which `bases`
+    /// names. `drop` names the one of two that it has no method of, when it has a method of
+    /// the other.
+    Many {
+        bases: Vec<&'static str>,
+        drop: Option<&'static str>,
+    },
+    /// It subclasses `Fingerprints`, and none of `Samples`, `Checkpoints` and `Shared`.
     Neither,
     /// It subclasses this base, and no `Fingerprints`.
     Unprinted(Base),
@@ -503,23 +524,36 @@ pub fn stock(fixture: &Bound<'_, PyAny>, is_async: bool) -> Result<Option<Base>,
     let py = class.py();
     let of = |base: Bound<'_, PyType>| class.is_subclass(&base).unwrap_or(false);
     let has = |method: &str| class.hasattr(method).unwrap_or(false);
-    let samples = of(Samples::type_object(py));
-    let checkpoints = of(Checkpoints::type_object(py));
     let fingerprints = of(Fingerprints::type_object(py));
-    let base = match (samples, checkpoints, fingerprints) {
-        (false, false, false) => return Ok(None),
-        (true, true, _) => {
-            let none_of = |(_, methods): (&str, &[&str])| !methods.iter().any(|method| has(method));
-            let drop = match (none_of(METHODS[0]), none_of(METHODS[1])) {
-                (false, true) => Some(METHODS[1].0),
-                (true, false) => Some(METHODS[0].0),
+    let held: Vec<(Base, (&'static str, &[&str]))> = [
+        (Base::Samples, Samples::type_object(py)),
+        (Base::Checkpoints, Checkpoints::type_object(py)),
+        (Base::Shared, Shared::type_object(py)),
+    ]
+    .into_iter()
+    .zip(METHODS)
+    .filter(|((_, object), _)| of(object.clone()))
+    .map(|((base, _), methods)| (base, methods))
+    .collect();
+    let base = match held[..] {
+        [] if !fingerprints => return Ok(None),
+        [] => return Err(vec![Broken::Neither]),
+        [(base, _)] => base,
+        _ => {
+            let none_of = |methods: &[&str]| !methods.iter().any(|method| has(method));
+            let drop = match held[..] {
+                [(_, (one, first)), (_, (two, second))] => {
+                    match (none_of(first), none_of(second)) {
+                        (false, true) => Some(two),
+                        (true, false) => Some(one),
+                        _ => None,
+                    }
+                }
                 _ => None,
             };
-            return Err(vec![Broken::Both { drop }]);
+            let bases = held.iter().map(|(_, (name, _))| *name).collect();
+            return Err(vec![Broken::Many { bases, drop }]);
         }
-        (false, false, true) => return Err(vec![Broken::Neither]),
-        (true, false, _) => Base::Samples,
-        (false, true, _) => Base::Checkpoints,
     };
     let (held, lacked): (Vec<_>, Vec<_>) = methods(class)
         .into_iter()
@@ -527,14 +561,15 @@ pub fn stock(fixture: &Bound<'_, PyAny>, is_async: bool) -> Result<Option<Base>,
     let mut broken: Vec<Broken> = (!fingerprints)
         .then_some(Broken::Unprinted(base))
         .into_iter()
-        .chain((base == Base::Checkpoints && unnamed(class)).then_some(Broken::Unnamed))
+        .chain((base != Base::Samples && unnamed(class)).then_some(Broken::Unnamed))
         .chain(
             lacked
                 .into_iter()
                 .map(|(base, method)| Broken::Lacks { base, method }),
         )
         .collect();
-    if let Err(unread) = kinds(class, &held, is_async, &mut broken) {
+    // No task runs in the process that holds a `Shared` stock.
+    if let Err(unread) = kinds(class, &held, is_async && base != Base::Shared, &mut broken) {
         broken.push(unread);
     }
     if broken.is_empty() {
@@ -542,6 +577,16 @@ pub fn stock(fixture: &Bound<'_, PyAny>, is_async: bool) -> Result<Option<Base>,
     } else {
         Err(broken)
     }
+}
+
+/// Whether `class` is a class of `Shared`, whose stock the cases of a run share.
+#[must_use]
+pub fn shares(class: &Bound<'_, PyAny>) -> bool {
+    class.cast::<PyType>().is_ok_and(|class| {
+        class
+            .is_subclass(&Shared::type_object(class.py()))
+            .unwrap_or(false)
+    })
 }
 
 /// PROTOTYPE: whether the qualified name of `class` gives another object in its module, or

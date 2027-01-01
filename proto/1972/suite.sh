@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# suite.sh <tests folder> <venv> <fault venv> [files...]: the bats files, split in parts of about 11 tests, 16 parts
+# suite.sh <tests folder> <venv> <fault venv> [files...]: the bats files, split in parts of about 5 tests, 40 parts
 # at a time. bats parses a whole file for each test, so a part is a file. Tests write in their own folder, such as
 # tests/case/.purba, so each part has a copy of that folder. Each run has a new folder, and removes nothing.
 # The executor test gets an empty /dev/shm of its own: issue 2012 leaves names there that it then meets.
@@ -14,7 +14,7 @@ cd "$tests/.." || exit 1
 [ $# -gt 0 ] || set -- tests/*.bats
 for file in "$@"; do
   base=$(basename "$file" .bats)
-  k=$(($(grep -c '^@test "' "$file") / 11 + 1))
+  k=$(($(grep -c '^@test "' "$file") / 5 + 1))
   for ((s = 0; s < k; s++)); do
     part=$OUT/parts/$base.$s
     mkdir -p "$part"
@@ -34,7 +34,7 @@ for file in "$@"; do
   done
 done
 find "$OUT/parts" -mindepth 2 -maxdepth 2 -name '*.bats' -printf '%s %p\n' | sort -rn | cut -d' ' -f2 |
-  xargs -P 16 -I{} sh -c '
+  xargs -P 40 -I{} sh -c '
     file=$1; shift
     if grep -qF "@test \"$POOL\"" "$file"; then
       set -- unshare -rm sh -c "mount -t tmpfs none /dev/shm && exec \"\$@\"" sh

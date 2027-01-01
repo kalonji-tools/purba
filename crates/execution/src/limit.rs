@@ -84,7 +84,13 @@ pub fn shows(folders: &whence::Folders) {
     *FOLDERS.lock().unwrap_or_else(PoisonError::into_inner) = Some(folders.clone());
 }
 
-const EACH: [Timed; 4] = [Timed::Load, Timed::End, Timed::Test, Timed::Reader];
+const EACH: [Timed; 5] = [
+    Timed::Load,
+    Timed::End,
+    Timed::Test,
+    Timed::Reader,
+    Timed::Stock,
+];
 
 fn mine() -> &'static Clock {
     process::clock(EACH[usize::from(MINE.load(SeqCst))])

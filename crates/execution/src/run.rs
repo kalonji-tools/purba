@@ -23,14 +23,16 @@ use std::io::{self, ErrorKind, Read};
 use std::ops::ControlFlow;
 use std::os::fd::OwnedFd;
 use std::path::{Path, PathBuf};
+use std::time::Instant;
 
 use purba_assertion::Reads;
 use purba_config::{FromRoot, Seconds};
 use purba_errors::{Error, Outcome, Suppressed};
 use purba_fixtures::Changed;
+use purba_fixtures::shared::Want;
 
 use crate::facts::{Called, Facts, Line, Step};
-use crate::frame::Message;
+use crate::frame::{Message, Share};
 use crate::limit;
 use crate::outcome::{Next, Reading, Sent};
 use crate::process::{
@@ -39,8 +41,10 @@ use crate::process::{
 use crate::worker::{self, directory};
 use crate::{Module, Purba, interrupt, outcome, process};
 
+mod shared;
 mod tree;
 
+use shared::{Charges, Gives, Seen, Shared, Taker};
 use tree::Tree;
 
 /// A selected test, as its caller hands it: its identity, which comes back
@@ -87,6 +91,8 @@ impl<T> Test<T> {
             blocked,
             limit: self.limit.unwrap_or(limit).get(),
             stop_line: &self.stop_line,
+            at: 0,
+            label: String::new(),
         }
     }
 }
@@ -200,6 +206,7 @@ pub fn hand<T: Clone + Display, B>(
             process::fill_streams();
             interrupt::counts();
             let _guard = process::Guard::start();
+            let mut shared = Shared::new(purba);
             let mut ran = false;
             let mut blocked = Vec::new();
             for (module, tests) in modules {
@@ -207,7 +214,7 @@ pub fn hand<T: Clone + Display, B>(
                     continue;
                 }
                 let path = module.path.clone();
-                match purba.zygote(&module, &mut ran) {
+                match purba.zygote(&module, &mut ran, &shared) {
                     Started::Loaded(mut zygote, threads, wrote) => {
                         let (lined, interrupted) = (!threads.is_empty(), zygote.interrupted);
                         for error in threads {
@@ -224,9 +231,10 @@ pub fn hand<T: Clone + Display, B>(
                         run(
                             purba,
                             &mut zygote,
-                            path.clone(),
+                            &module,
                             tests,
                             &mut blocked,
+                            &mut shared,
                             &mut each,
                         )?;
                         Held::starts();
@@ -261,6 +269,8 @@ pub fn hand<T: Clone + Display, B>(
                     }
                 }
             }
+            shared.ends();
+            beside(&mut shared, &[] as &[T], &mut each)?;
             ControlFlow::Continue(ran)
         },
     )
@@ -275,16 +285,25 @@ pub fn hand<T: Clone + Display, B>(
 fn run<T: Clone + Display, B>(
     purba: &Purba<'_>,
     zygote: &mut Zygote,
-    path: FromRoot,
+    module: &Module,
     tests: Vec<Test<T>>,
     blocked: &mut Vec<Changed>,
+    shared: &mut Shared,
     each: &mut impl FnMut(Handed<T>) -> ControlFlow<B>,
 ) -> ControlFlow<B> {
+    let path = module.path.clone();
+    let mut ids = Vec::new();
     let mut tests = tests.into_iter();
     while let Some(test) = tests.next() {
-        let (function, marks) = (test.function.as_str(), test.marks(blocked, purba.limit));
+        let marks = Marks {
+            at: ids.len(),
+            label: test.id.to_string(),
+            ..test.marks(blocked, purba.limit)
+        };
+        ids.push(test.id.clone());
         Held::starts();
-        let gave = waiting(purba.py, || zygote.run(function, &marks));
+        let run = || zygote.run(&test.function, &marks, Some((&mut *shared, module)));
+        let gave = waiting(purba.py, run);
         let wrote = zygote.held.text();
         match gave {
             Gave::Ran(Ran {
@@ -320,6 +339,26 @@ fn run<T: Clone + Display, B>(
                 });
             }
         }
+        beside(shared, &ids, each)?;
+    }
+    ControlFlow::Continue(())
+}
+
+/// Hands `each` what stands beside the outcome of no test that runs now: each line of a shared
+/// stock, and what that stock wrote. `ids` holds each test of the module that ran.
+fn beside<T: Clone, B>(
+    shared: &mut Shared,
+    ids: &[T],
+    each: &mut impl FnMut(Handed<T>) -> ControlFlow<B>,
+) -> ControlFlow<B> {
+    for (charges, error) in std::mem::take(&mut shared.beside) {
+        each(match charges {
+            Charges::Test(at) => Handed::TestLine(ids[at].clone(), error),
+            Charges::Module(path) => Handed::ModuleLine(path, error),
+        })?;
+    }
+    for wrote in std::mem::take(&mut shared.wrote) {
+        each(Handed::Wrote(wrote))?;
     }
     ControlFlow::Continue(())
 }
@@ -428,6 +467,10 @@ pub struct Marks<'a> {
     pub limit: u32,
     /// The line that the terminal shows each time that the case calls a debugger.
     pub stop_line: &'a str,
+    /// The place of the test among those of its module that purba asked for.
+    pub at: usize,
+    /// The identity of the test, as a line shows it.
+    pub label: String,
 }
 
 /// What the load of a zygote gave: whether the code of the module ran, its
@@ -466,11 +509,11 @@ impl Purba<'_> {
     /// The module stops when purba cannot fork a zygote, when the load fails, or
     /// when a zygote ends before it is ready. `ran` turns true once the code of the
     /// module ran.
-    fn zygote(&self, module: &Module, ran: &mut bool) -> Started {
+    fn zygote(&self, module: &Module, ran: &mut bool, shared: &Shared) -> Started {
         if interrupt::kept(self.py) {
             return Started::Unreached;
         }
-        let mut zygote = match self.forked(module, true) {
+        let mut zygote = match self.forked(module, true, shared) {
             Ok(zygote) => zygote,
             Err(error) => {
                 return Started::Stopped(Stop {
@@ -513,7 +556,7 @@ impl Purba<'_> {
         let (past, wrote) = self.ends(&mut zygote);
         threads.extend(past);
         drop(zygote);
-        let mut zygote = match self.forked(module, false) {
+        let mut zygote = match self.forked(module, false, shared) {
             Ok(zygote) => zygote,
             Err(error) => {
                 return Started::Stopped(Stop {
@@ -556,7 +599,7 @@ impl Purba<'_> {
     ///
     /// A project error when the operating system refused a pipe, the file for what the
     /// module writes or the fork, or when a debugger raised before it forked.
-    fn forked(&self, module: &Module, load: bool) -> Result<Zygote, Error> {
+    fn forked(&self, module: &Module, load: bool, shared: &Shared) -> Result<Zygote, Error> {
         let fork_error = |error: io::Error| Error::project(format!("purba cannot fork: {error}"));
         let (tests_in, tests_out) = pipe().map_err(fork_error)?;
         let (frames_in, frames_out) = pipe().map_err(fork_error)?;
@@ -565,6 +608,7 @@ impl Purba<'_> {
         Held::starts();
         match fork(self.py, Role::Zygote, || {}).map_err(fork_error)? {
             Forked::Child => {
+                shared.leaves();
                 write_to(self.py, held);
                 worker::zygote(
                     self,
@@ -766,7 +810,12 @@ impl Zygote {
     ///
     /// A test that takes a stock of `marks.blocked` gives `Blocked` with its
     /// words, and its process builds nothing.
-    fn run(&mut self, function: &str, marks: &Marks<'_>) -> Gave {
+    fn run(
+        &mut self,
+        function: &str,
+        marks: &Marks<'_>,
+        shared: Option<(&mut Shared, &Module)>,
+    ) -> Gave {
         if crate::interrupted() {
             return Gave::Unreached;
         }
@@ -776,31 +825,6 @@ impl Zygote {
                 named: self.named,
             });
         }
-        let directory = match directory::make() {
-            Ok(directory) => directory,
-            Err(words) => {
-                return Gave::Ran(Ran {
-                    result: Err(Error::project(words)),
-                    suppressed: Suppressed::default(),
-                    lines: Vec::new(),
-                    changed: Vec::new(),
-                });
-            }
-        };
-        self.ask(&Message::Test {
-            function: function.to_owned(),
-            case: marks.case.map(ToOwned::to_owned),
-            blocked: marks.blocked.to_vec(),
-            suppressed: marks
-                .suppressions
-                .iter()
-                .filter(|(check, _)| purba_fixtures::SUPPRESSIBLE.contains(check))
-                .map(|(check, _)| (*check).to_owned())
-                .collect(),
-            directory: directory.clone().into_os_string(),
-            limit: marks.limit,
-            stop_line: marks.stop_line.to_owned(),
-        });
         let mut case = Case {
             function,
             marks,
@@ -808,9 +832,15 @@ impl Zygote {
             sent: Sent::nothing(Ok(0)),
             changed: Vec::new(),
             open: Vec::new(),
-            directory: Some(directory),
+            directory: None,
             took: Vec::new(),
+            shared,
+            late: None,
+            began: Instant::now(),
         };
+        if let Some(gave) = case.starts(self) {
+            return gave;
+        }
         self.until(|zygote, event| case.takes(zygote, event))
     }
 
@@ -856,9 +886,61 @@ struct Case<'a> {
     directory: Option<PathBuf>,
     /// Each fixture that the case took, by its name.
     took: Vec<String>,
+    /// The shared stocks of the run, and the module of the case.
+    shared: Option<(&'a mut Shared, &'a Module)>,
+    /// The shared stock that an earlier test changed late, until purba looked for that test.
+    late: Option<(usize, Seen)>,
+    /// When the test's own process asked for its shared stocks.
+    began: Instant,
 }
 
 impl Case<'_> {
+    /// Asks for the test's own process. Gives what the test gave when purba can make no
+    /// temporary directory for it.
+    fn starts(&mut self, zygote: &mut Zygote) -> Option<Gave> {
+        let directory = match directory::make() {
+            Ok(directory) => directory,
+            Err(words) => {
+                return Some(Gave::Ran(Ran {
+                    result: Err(Error::project(words)),
+                    suppressed: Suppressed::default(),
+                    lines: Vec::new(),
+                    changed: Vec::new(),
+                }));
+            }
+        };
+        let marks = self.marks;
+        zygote.ask(&Message::Test {
+            function: self.function.to_owned(),
+            case: marks.case.map(ToOwned::to_owned),
+            blocked: marks.blocked.to_vec(),
+            suppressed: marks
+                .suppressions
+                .iter()
+                .filter(|(check, _)| purba_fixtures::SUPPRESSIBLE.contains(check))
+                .map(|(check, _)| (*check).to_owned())
+                .collect(),
+            directory: directory.clone().into_os_string(),
+            limit: marks.limit,
+            stop_line: marks.stop_line.to_owned(),
+        });
+        self.directory = Some(directory);
+        None
+    }
+
+    /// The case as a shared stock keeps it, which starts now.
+    fn taker(&self, module: &Module) -> Taker {
+        Taker {
+            at: self.marks.at,
+            label: self.marks.label.clone(),
+            function: self.function.to_owned(),
+            case: self.marks.case.map(ToOwned::to_owned),
+            limit: self.marks.limit,
+            module: module.path.clone(),
+            started: self.began,
+        }
+    }
+
     /// Takes `event`. Once the outcome is decided, gives what the test gave.
     fn takes(&mut self, zygote: &mut Zygote, event: Event) -> Option<Gave> {
         let sent = &mut self.sent;
@@ -878,6 +960,7 @@ impl Case<'_> {
                 }
                 zygote.ask(&Message::Walked);
             }
+            Event::Frame(Message::Wants { wants, path }) => self.wants(zygote, &wants, &path),
             Event::Frame(Message::Interrupted) => sent.landed = true,
             Event::Frame(Message::Error(error)) => sent.errors.push(error),
             Event::Frame(Message::Beside(line)) => sent.lines.push(line),
@@ -912,6 +995,65 @@ impl Case<'_> {
             Event::Frame(_) => {}
         }
         None
+    }
+
+    /// Gives the process that runs now each shared stock of `wants`.
+    fn wants(&mut self, zygote: &mut Zygote, wants: &[Want], path: &[String]) {
+        if self.reading.is_none() {
+            self.began = Instant::now();
+        }
+        let Some(module) = self.shared.as_ref().map(|(_, module)| *module) else {
+            return;
+        };
+        let by = self.taker(module);
+        let compares = self.reading.is_none();
+        if let Some((shared, _)) = &mut self.shared {
+            let share = match shared.gives(zygote, module, (wants, path), &by, compares) {
+                Gives::Share(share) => share,
+                Gives::Late(at, seen) => {
+                    self.late = Some((at, seen));
+                    Share::Again
+                }
+            };
+            // What a start writes in the tree charges no case.
+            if std::mem::take(&mut shared.moved)
+                && let Some(tree) = &mut zygote.tree
+            {
+                tree.stocked();
+            }
+            zygote.ask(&Message::Shares(share));
+        }
+    }
+
+    /// The line of each shared stock that the process that ended left changed.
+    fn changed_stocks(&mut self, zygote: &mut Zygote) -> Vec<Line> {
+        let Some(module) = self.shared.as_ref().map(|(_, module)| *module) else {
+            return Vec::new();
+        };
+        let by = self.taker(module);
+        if interrupt::first() != 0 {
+            return Vec::new();
+        }
+        let differing = self.shared.as_mut().map(|(shared, _)| shared.differing());
+        let Some(differing) = differing.filter(|differing| !differing.is_empty()) else {
+            return Vec::new();
+        };
+        // What the stop of a stock writes charges no case. So purba first looks for what the
+        // replays left.
+        let files = self.changed_files(zygote).map(|line| Line {
+            ends_replays: false,
+            ..line
+        });
+        let Some((shared, _)) = &mut self.shared else {
+            return Vec::new();
+        };
+        let of_stocks = shared.after(zygote, module, &by, &self.changed, differing);
+        let lines = files.into_iter().chain(of_stocks).collect();
+        shared.moved = false;
+        if let Some(tree) = &mut zygote.tree {
+            tree.stocked();
+        }
+        lines
     }
 
     /// Removes the temporary directory of the process that ran, and gives the line
@@ -984,6 +1126,7 @@ impl Case<'_> {
                         ..line
                     }));
             }
+            sent.lines.extend(self.changed_stocks(zygote));
             let sent = with_row(sent, &reading.text, reading.reads);
             reading.gave(sent, || {
                 if reloads {
@@ -1001,12 +1144,20 @@ impl Case<'_> {
                 zygote.named = false;
                 // The process of the case can load the module, and that charges no case.
                 zygote.walks_again();
+                if let Some((at, seen)) = self.late.take()
+                    && let Some((shared, module)) = &mut self.shared
+                {
+                    shared.settles(zygote, module, at, seen);
+                    zygote.walks_again();
+                    return self.starts(zygote);
+                }
                 return Some(Gave::Blocked(words));
             }
+            sent.lines.extend(self.changed_files(zygote));
+            sent.lines.extend(self.changed_stocks(zygote));
             if zygote.interrupted {
                 interrupt::meet();
             }
-            sent.lines.extend(self.changed_files(zygote));
             outcome::first(sent, self.marks)
         };
         match next {
@@ -1034,6 +1185,12 @@ impl Case<'_> {
             }
             Next::Decided(decided) => {
                 zygote.named = decided.ended;
+                if let Some(module) = self.shared.as_ref().map(|(_, module)| *module) {
+                    let by = self.taker(module);
+                    if let Some((shared, _)) = &mut self.shared {
+                        shared.ran(&by);
+                    }
+                }
                 Some(Gave::Ran(Ran {
                     result: decided.own.map(crate::outcome),
                     suppressed: decided.suppressed,
@@ -1160,7 +1317,7 @@ mod tests {
         let (done, outcome) = mpsc::channel();
         let (release, released) = mpsc::channel::<()>();
         std::thread::spawn(move || {
-            drop(done.send(outcome_of(zygote.run("test_one", &Marks::default()))));
+            drop(done.send(outcome_of(zygote.run("test_one", &Marks::default(), None))));
             released.recv().ok();
         });
         let outcome = outcome
@@ -1443,7 +1600,7 @@ mod tests {
         let (mut zygote, _sent) = zygote_on(frames, Ends::Never);
         let (done, ran) = mpsc::channel();
         std::thread::spawn(move || {
-            let Gave::Ran(ran) = zygote.run("test_one", &Marks::default()) else {
+            let Gave::Ran(ran) = zygote.run("test_one", &Marks::default(), None) else {
                 panic!("the test runs");
             };
             let outcome = ran
@@ -1765,7 +1922,7 @@ mod tests {
         let (done, outcomes) = mpsc::channel();
         std::thread::spawn(move || {
             for _ in 0..2 {
-                drop(done.send(outcome_of(zygote.run("test_one", &Marks::default()))));
+                drop(done.send(outcome_of(zygote.run("test_one", &Marks::default(), None))));
             }
         });
         let next = || {
@@ -1952,8 +2109,8 @@ mod tests {
     ) -> (Result<Kind, String>, Option<(String, bool)>) {
         let (done, ran) = mpsc::channel();
         std::thread::spawn(move || {
-            let outcome = outcome_of(zygote.run("test_one", &Marks::default()));
-            let end = match zygote.run("test_two", &Marks::default()) {
+            let outcome = outcome_of(zygote.run("test_one", &Marks::default(), None));
+            let end = match zygote.run("test_two", &Marks::default(), None) {
                 Gave::Ended(end) => Some((end.error.line(), end.named)),
                 Gave::Ran(_) | Gave::Unreached | Gave::Blocked(_) => None,
             };
@@ -2166,7 +2323,7 @@ mod tests {
         let (mut zygote, _sent) = zygote_on(frames, Ends::Never);
         let (done, ran) = mpsc::channel();
         std::thread::spawn(move || {
-            let Gave::Ran(ran) = zygote.run("test_one", &marks) else {
+            let Gave::Ran(ran) = zygote.run("test_one", &marks, None) else {
                 panic!("the test runs");
             };
             drop(done.send(ran));

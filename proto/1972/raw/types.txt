@@ -1,0 +1,29 @@
+## mise exec -- ty check
+error[invalid-parameter-default]: Default value of type `str` is not assignable to annotated parameter type `int`
+  --> proto/1972/types/test_types.py:39:22
+error[no-matching-overload]: No overload of function `use` matches arguments
+  --> proto/1972/types/test_types.py:43:37
+  --> purba.pyi:48:1
+error[no-matching-overload]: No overload of function `use` matches arguments
+  --> proto/1972/types/test_types.py:47:39
+  --> purba.pyi:48:1
+error[incompatible-method-override]: Invalid override of method `start`
+  --> proto/1972/types/test_types.py:52:9
+error[incompatible-method-override]: Invalid override of method `stop`
+  --> proto/1972/types/test_types.py:55:9
+## uvx -q mypy@2.5.0 --strict
+proto/1972/types/test_types.py:39: error: Incompatible default for parameter "url" (default has type "str", parameter has type "int")  [assignment]
+proto/1972/types/test_types.py:43: error: No overload variant of "use" matches argument types "type[Web]", "str"  [call-overload]
+proto/1972/types/test_types.py:47: error: No overload variant of "use" matches argument types "type[Web]", "int"  [call-overload]
+proto/1972/types/test_types.py:52: error: Return type "int" of "start" incompatible with return type "str" in supertype "purba.Shared"  [override]
+proto/1972/types/test_types.py:55: error: Argument 1 of "stop" is incompatible with supertype "purba.Shared"; supertype defines the argument type as "str"  [override]
+Found 5 errors in 1 file (checked 1 source file)
+## uvx -q basedpyright
+  proto/1972/types/test_types.py:39:33 - error: Expression of type "str" cannot be assigned to parameter of type "int"
+  proto/1972/types/test_types.py:43:37 - error: No overloads for "use" match the provided arguments (reportCallIssue)
+  proto/1972/types/test_types.py:43:51 - error: Argument of type "Literal['x']" cannot be assigned to parameter "port" of type "int"
+  proto/1972/types/test_types.py:47:39 - error: No overloads for "use" match the provided arguments (reportCallIssue)
+  proto/1972/types/test_types.py:47:48 - error: No parameter named "host" (reportCallIssue)
+  proto/1972/types/test_types.py:52:9 - error: Method "start" overrides class "Shared" in an incompatible manner
+  proto/1972/types/test_types.py:55:9 - error: Method "stop" overrides class "Shared" in an incompatible manner
+7 errors, 17 warnings, 0 notes

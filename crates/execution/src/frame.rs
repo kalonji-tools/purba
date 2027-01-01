@@ -7,6 +7,7 @@ use std::io::{self, ErrorKind, Read, Write};
 
 use purba_assertion::Reads;
 use purba_fixtures::Changed;
+use purba_fixtures::shared::{Print, Values, Want};
 use serde::{Deserialize, Serialize};
 
 use crate::facts::{Facts, Found, Line};
@@ -68,6 +69,20 @@ pub enum Message {
     Unreached,
     /// purba walked the tree after the load in the process of a test, which goes on.
     Walked,
+    /// The case takes these shared stocks, and waits for `Shares` before its first input.
+    /// `path` is the `sys.path` of its process.
+    Wants { wants: Vec<Want>, path: Vec<String> },
+    /// What purba gives for `Wants`.
+    Shares(Share),
+    /// purba asks the process that holds a stock for the first fingerprint of this start, to
+    /// compare it with that of the first start, if this is a new one.
+    First(Option<Print>),
+    /// purba asks it to compare a fingerprint with the first one.
+    Compare,
+    /// purba asks it to stop the stock, and to end.
+    Stop,
+    /// What it answers.
+    Said(Said),
     /// Fixtures calls a fixture for the case: its name.
     Takes(String),
     /// The case is about to open a stock. A process that the time limit kills leaves it
@@ -102,6 +117,40 @@ pub enum Message {
     Taken,
     /// The test's process or the replay ended: its wait status.
     Ended(libc::c_int),
+}
+
+/// What purba gives a case for the shared stocks that it takes.
+#[derive(Debug, Serialize, Deserialize)]
+pub enum Share {
+    Values(Values),
+    /// A stock did not start: the words and the rows of its project error.
+    Failed(String, Option<String>),
+    /// The words that block the case.
+    Blocked(String),
+    /// An earlier test changed a stock late. purba looks for that test once this process
+    /// ended, and then starts the case again.
+    Again,
+    /// An interrupt ended the start or the fingerprint.
+    Interrupted,
+}
+
+/// What a process that holds a shared stock answers.
+#[derive(Debug, Serialize, Deserialize)]
+pub enum Said {
+    /// The pickle of the value that `start` gave.
+    Started(Vec<u8>),
+    /// The first fingerprint of this start, and the text of both when it differs from that of
+    /// the first start.
+    First(Print, Option<(String, String)>),
+    Same,
+    Differs(String, String),
+    /// The words and the rows of a raise.
+    Raised(String, Option<String>),
+    /// What `stop` raised, and the name of each process that it left alive.
+    Stopped {
+        raised: Option<(String, Option<String>)>,
+        left: Vec<String>,
+    },
 }
 
 /// How an error crosses. The decision:
@@ -303,6 +352,7 @@ pub mod tests {
         let text = |words: &str| format!("{words}\0\n é");
         let mut each = tests_of_each_shape(text);
         each.extend(replays_of_each_shape(text));
+        each.extend(asks_for_a_shared_stock(text));
         each.extend([
             Message::Opens(Changed {
                 key: text("stocks:Users"),
@@ -460,6 +510,42 @@ pub mod tests {
         ]
     }
 
+    /// Each message between a case, purba and a process that holds a shared stock.
+    fn asks_for_a_shared_stock(text: impl Fn(&str) -> String) -> Vec<Message> {
+        vec![
+            Message::Wants {
+                wants: vec![Want {
+                    key: text("lib/web.py:Web"),
+                    name: text("Web"),
+                    module: text("web"),
+                    file: Some("lib/web.py".into()),
+                    needs: vec![text("lib/web.py:Folder")],
+                    holds: vec![text("test_web.py:Row")],
+                }],
+                path: vec![text("lib")],
+            },
+            Message::Shares(Share::Values(vec![(text("lib/web.py:Web"), vec![0, 255])])),
+            Message::Shares(Share::Failed(
+                text("Web.start raised"),
+                Some(text("raised in")),
+            )),
+            Message::Shares(Share::Blocked(text("Web did not start"))),
+            Message::Shares(Share::Again),
+            Message::Shares(Share::Interrupted),
+            Message::First(None),
+            Message::Compare,
+            Message::Stop,
+            Message::Said(Said::Started(vec![0, 255])),
+            Message::Said(Said::Same),
+            Message::Said(Said::Differs(text("0"), text("1"))),
+            Message::Said(Said::Raised(text("Web.start raised"), None)),
+            Message::Said(Said::Stopped {
+                raised: Some((text("Web.stop raised"), None)),
+                left: vec![text("pid 7: sleep 60")],
+            }),
+        ]
+    }
+
     /// The message of a replay with a case, and with none.
     fn replays_of_each_shape(text: impl Fn(&str) -> String) -> [Message; 2] {
         [
@@ -553,7 +639,7 @@ pub mod tests {
     }
 
     /// The number of arms of `variant`, one for each variant of `Message`.
-    const VARIANTS: usize = 24;
+    const VARIANTS: usize = 30;
 
     /// The name of the variant of `message`. A variant that this match lacks
     /// fails to compile. The count above it must then grow, and
@@ -570,6 +656,12 @@ pub mod tests {
             Message::Forked => "Forked",
             Message::Unreached => "Unreached",
             Message::Walked => "Walked",
+            Message::Wants { .. } => "Wants",
+            Message::Shares(_) => "Shares",
+            Message::First(_) => "First",
+            Message::Compare => "Compare",
+            Message::Stop => "Stop",
+            Message::Said(_) => "Said",
             Message::Takes(_) => "Takes",
             Message::Opens(_) => "Opens",
             Message::Undid(_) => "Undid",

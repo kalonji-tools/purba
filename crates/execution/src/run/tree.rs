@@ -93,6 +93,12 @@ impl Tree {
         self.unloaded = Some(std::mem::replace(&mut self.last, now));
     }
 
+    /// Walks again after a shared stock started or stopped. What that changed charges no
+    /// case, and what the load in the process of the case changed still charges none.
+    pub fn stocked(&mut self) {
+        self.last = self.walk();
+    }
+
     /// Passes by `directory`, a temporary directory that purba could not remove.
     pub fn passes_by(&mut self, directory: &Path) {
         self.left.extend(directory.canonicalize());

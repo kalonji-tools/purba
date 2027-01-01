@@ -104,6 +104,7 @@ fn undoing() -> Undoing<'static> {
         kept: Box::new(|| false),
         calls: Box::new(|_, _| Ok(())),
         holds: Box::new(|_| ()),
+        shares: Box::new(|_| Ok(Vec::new())),
     }
 }
 

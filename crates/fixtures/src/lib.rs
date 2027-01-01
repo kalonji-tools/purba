@@ -2,12 +2,16 @@
 //! that its `use(…)` names, or from the value that its case gives, and undoes
 //! each stock after the case.
 
-use purba_kit::{Base, Broken, CHECKPOINT, DISCARD, FINGERPRINT, OPEN, RESTORE, SAMPLE};
+use purba_kit::{
+    Base, Broken, CHECKPOINT, DISCARD, FINGERPRINT, OPEN, RESTORE, SAMPLE, START, STOP,
+};
 use pyo3::exceptions::PyKeyboardInterrupt;
 use pyo3::types::{PyAnyMethods, PyDict, PyDictMethods, PyTuple, PyTupleMethods};
 use pyo3::{Bound, Py, PyAny, PyErr, PyResult, Python, intern};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
+
+pub mod shared;
 
 /// The checks of the practice tier that fixtures sees before it calls any
 /// fixture. A suppression of one lets the case run with its values.
@@ -139,7 +143,12 @@ pub struct Undoing<'a> {
     pub calls: Calls<'a>,
     /// Hears that a stock is about to open, and that its undo ended.
     pub holds: Holds<'a>,
+    /// Hears each shared stock that the case takes, also when it takes none, just before the
+    /// first input. Gives the value of each.
+    pub shares: Shares<'a>,
 }
+
+type Shares<'a> = Box<dyn Fn(Vec<shared::Want>) -> Result<shared::Values, Unbuilt> + 'a>;
 
 type Runs<'a> = Box<
     dyn for<'py> Fn(
@@ -276,7 +285,7 @@ fn build<'py>(
     undoing: &Undoing<'_>,
     stocks: &mut Stocks,
 ) -> Result<Inputs<'py>, Unbuilt> {
-    let (shown, frame) = (&*undoing.shown, &*undoing.frame);
+    let shown = &*undoing.shown;
     // A replay can start with an interrupt that its case met. That one stops nothing.
     let met = (undoing.kept)();
     let py = test.py();
@@ -311,7 +320,10 @@ fn build<'py>(
     for (input, fixture, at) in wants.fixtures() {
         walk.walk(fixture, at, input, &mut Vec::new())?;
     }
-    let Walk { order, faults, .. } = walk;
+    let Walk {
+        order, mut faults, ..
+    } = walk;
+    let shares = shared::wants(&signature, &order, &settings, &mut faults, undoing)?;
     let (suppressed, refused): (Vec<Fault>, Vec<Fault>) = faults
         .into_iter()
         .partition(|fault| fault.check.is_some_and(|check| suppressed.contains(&check)));
@@ -329,31 +341,23 @@ fn build<'py>(
             .collect();
         return Err(Unbuilt::Refused(words.join("; ")));
     }
+    let values = (undoing.shares)(shares)?;
+    let needed = shared::reached(&order, &wants, false);
     let mut built = Vec::new();
     for takes in &order {
+        // The process that holds a shared stock builds what only that stock takes.
+        if !needed.iter().any(|need| need.function.is(&takes.function)) {
+            continue;
+        }
         // The fixture before this one can catch the interrupt.
         if !met && (undoing.kept)() {
             return Err(PyKeyboardInterrupt::new_err(()).into());
         }
-        let (args, kwargs) = arguments(takes, &built)?;
-        let value = (undoing.calls)(named(&takes.function), &takes.function)
-            .and_then(|()| (undoing.runs)(&takes.function, &args, Some(&kwargs)))
-            .map_err(|err| raised(&named(&takes.function), &err, frame))?;
-        if let Some(gave) = awaitable(&value) {
-            let name = named(&takes.function);
-            let at = located(def_place(&takes.function), shown);
-            let fix = match gave {
-                COROUTINE if asks(&takes.function, "iscoroutinefunction") => {
-                    format!("await the coroutine in {name}")
-                }
-                COROUTINE => format!("make {name} async, and await the coroutine"),
-                _ => format!("make {name} return the value"),
-            };
-            return Err(Unbuilt::Refused(format!(
-                "{name}{at}, {}, gave {gave}: {fix}",
-                takes.of
-            )));
+        if shared::is_shared(takes) {
+            built.push((takes.function.clone(), shared::value(takes, &values)?));
+            continue;
         }
+        let value = made(takes, &built, undoing)?;
         let value = match &takes.stock {
             Some((base, key)) => stocks.open(&value, *base, key, undoing)?,
             None => value,
@@ -369,6 +373,34 @@ fn build<'py>(
             .filter_map(|fault| Some((fault.check?, fault.words)))
             .collect(),
     })
+}
+
+/// What the fixture of `takes` gives, from the value of each fixture in `built`.
+fn made<'py>(
+    takes: &Takes<'py>,
+    built: &[(Bound<'py, PyAny>, Bound<'py, PyAny>)],
+    undoing: &Undoing<'_>,
+) -> Result<Bound<'py, PyAny>, Unbuilt> {
+    let (args, kwargs) = arguments(takes, built)?;
+    let value = (undoing.calls)(named(&takes.function), &takes.function)
+        .and_then(|()| (undoing.runs)(&takes.function, &args, Some(&kwargs)))
+        .map_err(|err| raised(&named(&takes.function), &err, &*undoing.frame))?;
+    if let Some(gave) = awaitable(&value) {
+        let name = named(&takes.function);
+        let at = located(def_place(&takes.function), &*undoing.shown);
+        let fix = match gave {
+            COROUTINE if asks(&takes.function, "iscoroutinefunction") => {
+                format!("await the coroutine in {name}")
+            }
+            COROUTINE => format!("make {name} async, and await the coroutine"),
+            _ => format!("make {name} return the value"),
+        };
+        return Err(Unbuilt::Refused(format!(
+            "{name}{at}, {}, gave {gave}: {fix}",
+            takes.of
+        )));
+    }
+    Ok(value)
 }
 
 const COROUTINE: &str = "a coroutine";
@@ -649,14 +681,19 @@ fn setting<'py>(
             } else {
                 "parameters"
             };
-            faults.push(Fault {
-                check: Some(STOCK_PARAMETER_SET),
-                words: format!(
-                    "use({name}, …) sets {}, {what} of the stock {stock} {at}: give each value \
-                     a stock of its own, as a subclass of {stock}",
-                    set.join(", ")
-                ),
-            });
+            let words = format!(
+                "use({name}, …) sets {}, {what} of the stock {stock} {at}: give each value \
+                 a stock of its own, as a subclass of {stock}",
+                set.join(", ")
+            );
+            // Each later case gets the value of a shared stock too, so no suppression
+            // reaches its fault.
+            let (check, words) = if purba_kit::shares(fixture) {
+                (None, format!("[{STOCK_PARAMETER_SET}] {words}"))
+            } else {
+                (Some(STOCK_PARAMETER_SET), words)
+            };
+            faults.push(Fault { check, words });
         }
     }
     Ok(Setting {
@@ -1017,16 +1054,21 @@ fn fault_words(
     let method_of = |method: &str| fixture.getattr(method).ok();
     let class = shown_at(class_place(fixture));
     match broken {
-        Broken::Both { drop: None } => {
-            format!("{name}{class} subclasses Samples and Checkpoints: drop one of them")
+        Broken::Many { bases, drop } => {
+            let way = match drop {
+                Some(base) => format!("drop {base}, as {name} has no method of it"),
+                None if bases.len() > 2 => "drop two of them".to_owned(),
+                None => "drop one of them".to_owned(),
+            };
+            let (last, first) = bases.split_last().expect("a stock has more than one base");
+            format!(
+                "{name}{class} subclasses {} and {last}: {way}",
+                first.join(", ")
+            )
         }
-        Broken::Both { drop: Some(base) } => format!(
-            "{name}{class} subclasses Samples and Checkpoints: drop {base}, as {name} has no \
-             method of it"
-        ),
         Broken::Neither => format!(
-            "{name}{class} subclasses Fingerprints, and neither Samples nor Checkpoints: add \
-             Samples or Checkpoints"
+            "{name}{class} subclasses Fingerprints, and none of Samples, Checkpoints and Shared: \
+             add Samples, Checkpoints or Shared"
         ),
         Broken::Unprinted(base) => {
             let def = if fixture.hasattr(FINGERPRINT).unwrap_or(false) {
@@ -1071,6 +1113,7 @@ fn fault_words(
             let fix = match *method {
                 SAMPLE => format!("return the value, and undo it in {DISCARD}"),
                 OPEN => format!("return the value, and undo it in {RESTORE}"),
+                START => format!("return the value, and end it in {STOP}"),
                 other => format!("make {other} a plain def"),
             };
             format!("{name}.{method} yields{yielded}: {fix}")
@@ -1082,7 +1125,7 @@ fn fault_words(
 /// The parameters of `method` of a base, as its `def` writes them.
 fn signature(method: &str) -> &'static str {
     match method {
-        SAMPLE | OPEN => "(self)",
+        SAMPLE | OPEN | START => "(self)",
         RESTORE => "(self, value, mark, /)",
         _ => "(self, value, /)",
     }
@@ -1299,22 +1342,24 @@ fn named(function: &Bound<'_, PyAny>) -> String {
 /// It reads `__file__` itself, since `inspect.getfile` runs Python code, where
 /// a raise of a signal handler could land.
 fn key(class: &Bound<'_, PyAny>) -> String {
+    let module = || -> PyResult<String> { class.getattr("__module__")?.extract() };
+    let place = file_of(class).map_or_else(
+        || module().unwrap_or_default(),
+        |file| file.display().to_string(),
+    );
+    format!("{place}:{}", purba_kit::qualname(class))
+}
+
+/// The file of the module of `class`, as [`key`] says it.
+fn file_of(class: &Bound<'_, PyAny>) -> Option<PathBuf> {
     let py = class.py();
-    let module: String = class
-        .getattr(intern!(py, "__module__"))
-        .and_then(|module| module.extract())
-        .unwrap_or_default();
     let file: PyResult<PathBuf> = py
         .import(intern!(py, "sys"))
         .and_then(|sys| sys.getattr(intern!(py, "modules")))
-        .and_then(|modules| modules.get_item(&module))
+        .and_then(|modules| modules.get_item(class.getattr(intern!(py, "__module__"))?))
         .and_then(|module| module.getattr(intern!(py, "__file__")))
         .and_then(|file| file.extract());
-    let place = file.map_or(module, |file| {
-        let real = file.canonicalize().unwrap_or(file);
-        real.display().to_string()
-    });
-    format!("{place}:{}", purba_kit::qualname(class))
+    file.ok().map(|file| file.canonicalize().unwrap_or(file))
 }
 
 impl Stocks {
@@ -1349,6 +1394,7 @@ impl Stocks {
         };
         let py = stock.py();
         let (value, mark) = match base {
+            Base::Shared => unreachable!("a process that runs no test holds a shared stock"),
             Base::Samples => (call(SAMPLE, PyTuple::empty(py))?, None),
             Base::Checkpoints => {
                 (undoing.holds)(Held::Opens(Changed {
@@ -1733,12 +1779,15 @@ fn gave_words(
         function.is_ok_and(|function| asks(&function, "iscoroutinefunction"))
     };
     let fix = match (gave, sync, method) {
+        (COROUTINE, ..) if purba_kit::shares(class) => {
+            format!(": make {method} a plain def, which can call asyncio.run")
+        }
         (COROUTINE, Some(test), _) => {
             format!(", and {test} is not async: make {test} async")
         }
         (COROUTINE, None, _) if is_async() => format!(": await the coroutine in {method}"),
         (COROUTINE, None, _) => format!(": make {method} async, and await the coroutine"),
-        (_, _, DISCARD | RESTORE) => {
+        (_, _, DISCARD | RESTORE | STOP) => {
             format!(": make {method} do its work with no async generator")
         }
         _ => format!(": make {method} return the value"),

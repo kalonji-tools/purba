@@ -13,3 +13,19 @@ It answers [Two stock classes that one function makes share a key, so a change t
 | `mise exec -- bash proto/1972/suite.sh tests <venv> <fault venv> [files]` | the bats files on that wheel |
 
 `raw/made-main-*.txt` ran on a wheel of `main` at `06eda900`, and `raw/made-refuse-*.txt` on a wheel of this commit. Each ran on Linux.
+
+## The stock that the cases share
+
+The code is in `crates/` of this branch: `fixtures/src/shared.rs`, `execution/src/worker/stock.rs` and `execution/src/run/shared.rs`.
+
+| command | what it writes |
+|---|---|
+| `proto/1972/shared/run.sh late <venv> <folder>` | `raw/shared-late.txt`: the eight orders of a late change, from the [blind rating](../../docs/evidence/the-cases-of-a-run-can-share-one-stock/shared-stock-rating/scenarios.py) |
+| `proto/1972/shared/run.sh lines <venv> <folder>` | `raw/shared-lines.txt`: each line and each life that the record decides |
+| `proto/1972/shared/run.sh open <venv> <folder>` | `raw/shared-open.txt`: what the record leaves open |
+| `<venv>/bin/python proto/1972/shared/signals.py <venv>/bin/purba <folder>` | `raw/shared-signals.txt`: interrupts, and a SIGKILL to purba |
+| `<venv>/bin/python proto/1972/shared/cost.py <purba of main> <purba of this branch>` | `raw/shared-cost.txt` |
+| `ty`, `mypy` and `basedpyright` on `types/test_types.py` | `raw/types.txt` |
+| `bash proto/1972/fault.sh <tree> <name>` | the wheel with the feature `fault`, which some bats files need |
+
+Each output ran on Linux with CPython 3.14.4, unless its name says another version.

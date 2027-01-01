@@ -8,7 +8,7 @@ use std::ptr;
 use std::sync::atomic::{AtomicBool, AtomicI32, AtomicPtr, Ordering};
 
 use super::clock::{Clock, TURN, Timed};
-use super::{exists, signal, wait};
+use super::{exists, kill, signal, wait};
 
 /// The time between two looks of the guard, in milliseconds.
 const PAUSE: libc::c_int = 10;
@@ -20,6 +20,13 @@ const GRACE: u32 = 1_000;
 /// The looks that find no process before the guard ends. A process that a fork just
 /// made can take a moment to put its pid on the page.
 const EMPTY: u32 = 10;
+
+/// The most shared stocks that a run can hold at once.
+// shortcut: a run that needs more gets a project error; let the page grow once one does.
+pub const STOCKS: usize = 64;
+
+/// How many pids [`Page::now`] gives: those of the stocks come last.
+const PIDS: usize = 3 + STOCKS;
 
 /// What the processes of a run share: the pid of each one but the guard, or 0, the page of
 /// the run whose test runs this one, the first interrupt, the clocks of their time limits,
@@ -35,8 +42,10 @@ pub struct Page {
     pub test: AtomicI32,
     /// The process that reads one expectation alone now.
     pub reader: AtomicI32,
+    /// Each process that holds a shared stock. It leads a process group of its own.
+    pub stocks: [AtomicI32; STOCKS],
     /// The clock of each [`Timed`].
-    clocks: [Clock; 4],
+    clocks: [Clock; 5],
     /// The number of the first interrupt signal that reached the run, or 0.
     pub first: AtomicI32,
     /// Whether a second interrupt ended each process of the run.
@@ -58,7 +67,8 @@ impl Page {
             zygote: AtomicI32::new(0),
             test: AtomicI32::new(0),
             reader: AtomicI32::new(0),
-            clocks: [const { Clock::none() }; 4],
+            stocks: [const { AtomicI32::new(0) }; STOCKS],
+            clocks: [const { Clock::none() }; 5],
             first: AtomicI32::new(0),
             killed: AtomicBool::new(false),
             stacks: [const { AtomicI32::new(-1) }; 2],
@@ -74,8 +84,22 @@ impl Page {
 
     /// Each pid now. The test's process comes first, so that a signal to each reaches it
     /// before it forks a further reader.
-    pub fn now(&self) -> [libc::pid_t; 3] {
-        [&self.test, &self.zygote, &self.reader].map(|pid| pid.load(Ordering::SeqCst))
+    pub fn now(&self) -> [libc::pid_t; PIDS] {
+        let mut pids = [0; PIDS];
+        let each = [&self.test, &self.zygote, &self.reader];
+        for (pid, at) in pids.iter_mut().zip(each.into_iter().chain(&self.stocks)) {
+            *pid = at.load(Ordering::SeqCst);
+        }
+        pids
+    }
+
+    /// Whether `pid` is the pid of a process that holds a shared stock.
+    pub fn is_stock(&self, pid: libc::pid_t) -> bool {
+        pid > 0
+            && self
+                .stocks
+                .iter()
+                .any(|at| at.load(Ordering::SeqCst) == pid)
     }
 
     /// Takes `pid` off the page. A process calls this for its child before it reaps that child.
@@ -87,6 +111,9 @@ impl Page {
         };
         off(&self.zygote);
         off(&self.reader);
+        for stock in &self.stocks {
+            off(stock);
+        }
         if off(&self.test) {
             self.reader.store(0, Ordering::SeqCst);
         }
@@ -113,7 +140,8 @@ impl Page {
                     .compare_exchange(0, signum, Ordering::SeqCst, Ordering::SeqCst)
                     .is_ok()
             {
-                for pid in at.now().into_iter().filter(|&pid| pid != own) {
+                let others = at.now().into_iter().filter(|&pid| pid > 0 && pid != own);
+                for pid in others {
                     signal(pid, signum);
                 }
             }
@@ -292,7 +320,11 @@ fn watch(life: RawFd) -> ! {
         page(),
         exists,
         |pid, signum| {
-            signal(pid, signum);
+            if signum == libc::SIGKILL {
+                kill(pid);
+            } else {
+                signal(pid, signum);
+            }
         },
         || {
             waited(None, PAUSE);
@@ -328,8 +360,8 @@ fn end(
     mut signal: impl FnMut(libc::pid_t, libc::c_int),
     mut pause: impl FnMut(),
 ) {
-    let mut asked = [0; 3];
-    let mut ended = [0; 3];
+    let mut asked = [0; PIDS];
+    let mut ended = [0; PIDS];
     let mut empty = 0;
     for look in 0..=GRACE {
         let mut alive = false;
@@ -462,14 +494,18 @@ mod tests {
         pids.reader.store(13, Ordering::SeqCst);
 
         pids.takes_off(14);
-        assert_eq!(pids.now(), [11, 12, 13], "no process of the run ended");
+        assert_eq!(pids.now()[..3], [11, 12, 13], "no process of the run ended");
 
         pids.takes_off(13);
-        assert_eq!(pids.now(), [11, 12, 0]);
+        assert_eq!(pids.now()[..3], [11, 12, 0]);
 
         pids.reader.store(15, Ordering::SeqCst);
         pids.takes_off(11);
-        assert_eq!(pids.now(), [0, 12, 0], "a test that ended has no reader");
+        assert_eq!(
+            pids.now()[..3],
+            [0, 12, 0],
+            "a test that ended has no reader"
+        );
     }
 
     /// Each signal that the first and then the second process of `reach` sends, where the

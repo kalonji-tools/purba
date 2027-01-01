@@ -2,7 +2,7 @@
 //! process that reads one expectation alone. `Worker` runs the steps of a test
 //! in them. purba's side of the zygote is in `run.rs`.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::ffi::OsString;
 use std::fs::File;
 use std::iter;
@@ -16,9 +16,10 @@ use std::sync::{Mutex, PoisonError};
 mod around;
 pub mod directory;
 mod seeds;
+pub mod stock;
 pub mod task;
 
-use pyo3::exceptions::PyAssertionError;
+use pyo3::exceptions::{PyAssertionError, PyKeyboardInterrupt};
 use pyo3::types::{PyAnyMethods, PyDict, PyTuple};
 use pyo3::{Bound, Py, PyAny, PyErr, PyResult, Python};
 
@@ -27,10 +28,11 @@ use purba_assertion::{
 };
 use purba_config::Seconds;
 use purba_errors::{Shown, catch};
-use purba_fixtures::{Changed, Held};
+use purba_fixtures::shared::{Values, Want};
+use purba_fixtures::{Changed, Held, Unbuilt};
 
 use crate::facts::{Called, Expectation, Facts, Found, Line, Step};
-use crate::frame::Message;
+use crate::frame::{Message, Share};
 use crate::limit::{self, Past};
 use crate::process::{
     Forked, Role, Timed, clock, flush, forget_load, fork, name_stops, pid, read_again,
@@ -134,7 +136,7 @@ fn live_as_zygote(
     };
     while let Ok(Some(Ok(message))) = waiting(py, || Message::read(&mut tests)) {
         // The process of a test that waited for it died before it read this.
-        if matches!(message, Message::Walked) {
+        if matches!(message, Message::Walked | Message::Shares(_)) {
             continue;
         }
         let Some(request) = Request::of(message) else {
@@ -355,8 +357,9 @@ fn live_as_child(
             // threads.
             drop(worker.watch.lines());
         }
-        // The test can fork a process, which must not keep the pipe.
-        drop(tests);
+        // The test can fork a process, which must not keep the pipe. So the worker lets go of
+        // it once purba gave the shared stocks, before the first input.
+        worker.tests.set(Some(tests));
         // An interrupt can land before this: in the zygote as it forks, or in a debugger
         // that follows the fork, which runs Python here.
         if interrupt::came(py) {
@@ -774,6 +777,9 @@ struct Worker<'py> {
     seed: u32,
     watch: Watch<'py>,
     undone: RefCell<purba_fixtures::Undone>,
+    /// The pipe of purba's asks in the process of a case, until purba gave the shared stocks
+    /// that the case takes.
+    tests: Cell<Option<File>>,
 }
 
 /// What `call` gives: the facts of the case, or `None` when the first interrupt
@@ -802,6 +808,7 @@ impl<'py> Worker<'py> {
                 errors: Vec::new(),
                 changed: Vec::new(),
             }),
+            tests: Cell::new(None),
         }
     }
 
@@ -1142,6 +1149,7 @@ impl<'py> Worker<'py> {
     ) -> purba_fixtures::Undoing<'py> {
         let (py, folders) = (self.py, self.folders);
         let is_async = sync.is_none();
+        let tests = Cell::new(self.tests.take());
         purba_fixtures::Undoing {
             sync: sync.map(str::to_owned),
             runs: Box::new(move |function, args, kwargs| {
@@ -1164,12 +1172,44 @@ impl<'py> Worker<'py> {
                 };
                 READERS.tell(pid(), &message);
             }),
+            shares: Box::new(move |wants| shares(py, tests.take(), wants)),
         }
     }
 
     /// What the undo of the test's stocks gave, once.
     fn undone(&self) -> purba_fixtures::Undone {
         std::mem::take(&mut self.undone.borrow_mut())
+    }
+}
+
+/// Asks purba for the value of each of `wants`, the shared stocks that the case takes, and
+/// waits for them on `tests`. The clock of the case stands still meanwhile, since each call of
+/// a method of such a stock has a clock of its own. It closes `tests` either way.
+fn shares(py: Python<'_>, tests: Option<File>, wants: Vec<Want>) -> Result<Values, Unbuilt> {
+    let Some(mut tests) = tests.filter(|_| !wants.is_empty()) else {
+        return Ok(Values::new());
+    };
+    let path = py.import("sys")?.getattr("path")?;
+    let path = path
+        .try_iter()?
+        .filter_map(|folder| folder.ok()?.extract().ok())
+        .collect();
+    READERS.tell(pid(), &Message::Wants { wants, path });
+    let given = limit::still(|| waiting(py, || Message::read(&mut tests)));
+    drop(tests);
+    // An interrupt that came meanwhile raises here.
+    py.check_signals()?;
+    match given {
+        Ok(Some(Ok(Message::Shares(share)))) => match share {
+            Share::Values(values) => Ok(values),
+            Share::Failed(words, rows) => Err(Unbuilt::Raised(words, rows)),
+            Share::Blocked(words) => Err(Unbuilt::Blocked(words)),
+            Share::Again => Err(Unbuilt::Blocked(String::new())),
+            Share::Interrupted => Err(PyKeyboardInterrupt::new_err(()).into()),
+        },
+        _ => Err(Unbuilt::Refused(
+            "purba ended before it gave a shared stock".to_owned(),
+        )),
     }
 }
 
