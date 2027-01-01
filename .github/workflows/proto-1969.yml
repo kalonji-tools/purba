@@ -1,4 +1,4 @@
-# PROTOTYPE (#1969), throwaway: the reach of an interrupt on macOS. It runs on this branch alone.
+# PROTOTYPE (#1969), throwaway: two tests that fail on macOS alone. It runs on this branch alone.
 name: proto-1969
 on:
   push:
@@ -11,17 +11,25 @@ concurrency:
   cancel-in-progress: true
 jobs:
   macos:
-    name: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-26-intel, macos-latest]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
+    name: macos-latest
+    runs-on: macos-latest
+    timeout-minutes: 30
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: 7a832c9057a1758f76215bccfabdf79a432d58cf
+          path: feat
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: d3cae9bdbd55b8b0f17c54c7aa952de36d2ddb89
+          path: main
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           version: 2026.9.14
@@ -29,16 +37,23 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.13'
-      - name: Build
+      - name: Build four wheels
         run: |
           sw_vers
-          mise exec -- maturin build --release --quiet
-          python -m venv "$RUNNER_TEMP/v"
-          "$RUNNER_TEMP/v/bin/python" -m pip install -q --no-index --find-links target/wheels purba
-      - name: Scenarios
+          python -c 'import readline, sys; print(sys.version, getattr(readline, "backend", "?"))'
+          for name in plain-wait no-relay; do
+            cp -R feat "$name"
+            (cd "$name" && git apply "$GITHUB_WORKSPACE/proto/1969/mac-red/$name.patch")
+          done
+          export MISE_TRUSTED_CONFIG_PATHS="$GITHUB_WORKSPACE"
+          for name in main feat plain-wait no-relay; do
+            find "$name/crates" -name '*.rs' -exec touch {} +
+            (cd "$name" && mise exec -- maturin build --release --quiet --out "$RUNNER_TEMP/w-$name")
+            python -m venv "$RUNNER_TEMP/v-$name"
+            "$RUNNER_TEMP/v-$name/bin/python" -m pip install -q --no-index --find-links "$RUNNER_TEMP/w-$name" purba
+          done
+      - name: The probes
         run: |
-          proto/1969/run.sh "$RUNNER_TEMP/v/bin/purba" "$RUNNER_TEMP/out"
-          for file in "$RUNNER_TEMP"/out/*.txt; do echo "######## ${file##*/}"; cat "$file"; done
-      - name: The tests of an interrupt
-        if: always()
-        run: PATH="$RUNNER_TEMP/v/bin:$PATH" mise exec -- bats tests/interrupt.bats tests/held_output.bats || true
+          pairs=()
+          for name in main feat plain-wait no-relay; do pairs+=("$name=$RUNNER_TEMP/v-$name/bin/python"); done
+          proto/1969/mac-red/all.sh "$GITHUB_WORKSPACE/feat/tests" "${pairs[@]}" 2>&1

@@ -1,0 +1,15 @@
+--- a/crates/execution/src/process/guard.rs
++++ b/crates/execution/src/process/guard.rs
+@@ -113,8 +113,10 @@
+                     .compare_exchange(0, signum, Ordering::SeqCst, Ordering::SeqCst)
+                     .is_ok()
+             {
+-                for pid in at.now().into_iter().filter(|&pid| pid != own) {
+-                    signal(pid, signum);
++                if at.purba.load(Ordering::SeqCst) == own {
++                    for pid in at.now().into_iter().filter(|&pid| pid != own) {
++                        signal(pid, signum);
++                    }
+                 }
+             }
+             // SAFETY: `outer` is null, or the page of a run that outlives this one.

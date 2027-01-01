@@ -1,0 +1,36 @@
+--- a/crates/execution/src/process.rs
++++ b/crates/execution/src/process.rs
+@@ -755,30 +755,14 @@
+     if pid == 0 {
+         return Err(io::Error::from_raw_os_error(libc::ECHILD));
+     }
+-    loop {
+-        // SAFETY: a `siginfo_t` holds only numbers and pointers, so zeros make one, and
+-        // `waitid` writes only to it. `WNOWAIT` leaves the status for `waitpid`.
+-        let (waited, ended) = unsafe {
+-            let mut ended = std::mem::zeroed::<libc::siginfo_t>();
+-            let options = libc::WEXITED | libc::WNOWAIT | options;
+-            let id = pid.unsigned_abs();
+-            let waited = libc::waitid(libc::P_PID, id, &raw mut ended, options);
+-            (waited, ended.si_pid())
+-        };
+-        match waited {
+-            0 if ended == 0 => return Ok(None),
+-            0 => break,
+-            _ if io::Error::last_os_error().kind() == ErrorKind::Interrupted => {}
+-            // `waitpid` gives the error again.
+-            _ => break,
+-        }
+-    }
+-    leaves(pid);
+     let mut status = 0;
+     loop {
+         // SAFETY: `waitpid` writes the status of `pid` into `status`.
+         let waited = unsafe { libc::waitpid(pid, &raw mut status, options) };
+         if waited >= 0 {
++            if waited > 0 {
++                leaves(pid);
++            }
+             return Ok((waited > 0).then_some(status));
+         }
+         let error = io::Error::last_os_error();
