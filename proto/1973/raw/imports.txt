@@ -1,0 +1,4 @@
+== 6 tests, 1 at once: .pyc files that each process opens, in the order of their start
+15 12 17 17 17 17 17 17 0 
+== 6 tests, 3 at once: .pyc files that each process opens, in the order of their start
+15 29 0 0 0 0 0 0 0 
