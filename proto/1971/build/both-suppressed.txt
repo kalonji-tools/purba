@@ -1,0 +1,8 @@
+test_both.py::test_both passed
+    ⚠ suppressed [task-raised] test_both.py:13 started a task of boom, which raised RuntimeError: no room, and nothing awaited it
+      reason: it can raise
+test_both.py project error: line 10 suppresses task-left-pending, which test_both does not break
+1 case: 1 passed; 1 project error; 1 suppressed
+rerun 1 project error: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+exit 4
