@@ -1,5 +1,5 @@
+import select
 import threading
-import time
 
 from processes import leave
 
@@ -9,7 +9,8 @@ def test_stops() -> None:
     leave("sleep", "2")
 
     def stop() -> None:
-        time.sleep(0.02)
+        # On macOS, a `time.sleep` of 20 ms can take 100 ms, which is how long purba waits.
+        select.poll().poll(20)
         process.terminate()
         process.wait()
 

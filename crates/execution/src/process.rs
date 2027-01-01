@@ -796,6 +796,25 @@ fn wait_then(
     }
 }
 
+/// Whether the child `pid` of this process has not ended. It takes no status, so a wait of
+/// the tester's code still gets it. `proc_pidinfo` cannot tell: it no longer shows a process
+/// that exits, while a wait gives no status yet:
+/// <https://github.com/apple-oss-distributions/xnu/blob/f6217f891a/bsd/kern/proc_info.c#L2174>
+#[cfg(target_os = "macos")]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "this module waits for each process of a run"
+)]
+pub fn runs(pid: libc::pid_t) -> bool {
+    // SAFETY: each field of a `siginfo_t` can be zero.
+    let mut info: libc::siginfo_t = unsafe { std::mem::zeroed() };
+    let options = libc::WEXITED | libc::WNOWAIT | libc::WNOHANG;
+    // SAFETY: the call writes `info` alone.
+    let waited = unsafe { libc::waitid(libc::P_PID, pid.unsigned_abs(), &raw mut info, options) };
+    // A child that only stopped can give an answer too, as [`wait_then`] says.
+    waited == 0 && (info.si_pid == 0 || info.si_code == libc::CLD_STOPPED)
+}
+
 /// Gives `SIGCHLD` the handler `handler`, and gives the action that it replaced.
 /// A child that only stops sends no signal. The signal ends a `poll` that it lands in,
 /// and a few other calls, such as `select`. Each other system call goes on.
