@@ -9,7 +9,7 @@ TEST = "".join(
     f"def test_{i}():\n    print('text {i}')\n    got = sum(range(2000))\n    assert got == 1999000\n    assert got != 1\n    assert got > 2\n\n\n"
     for i in range(12)
 )
-root = Path(tempfile.mkdtemp(prefix="storm-", dir="/tmp/claude-1969"))
+root = Path(tempfile.mkdtemp(prefix="storm-"))
 
 
 def one(seed):

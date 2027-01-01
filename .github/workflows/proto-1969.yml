@@ -1,0 +1,44 @@
+# PROTOTYPE (#1969), throwaway: the reach of an interrupt on macOS. It runs on this branch alone.
+name: proto-1969
+on:
+  push:
+    branches: [proto/1969-interrupt-reach]
+    paths-ignore: ['proto/1969/raw/**', 'proto/1969/README.md']
+permissions:
+  contents: read
+concurrency:
+  group: proto-1969
+  cancel-in-progress: true
+jobs:
+  macos:
+    name: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26-intel, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.9.14
+          cache_max_age_days: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Build
+        run: |
+          sw_vers
+          mise exec -- maturin build --release --quiet
+          python -m venv "$RUNNER_TEMP/v"
+          "$RUNNER_TEMP/v/bin/python" -m pip install -q --no-index --find-links target/wheels purba
+      - name: Scenarios
+        run: |
+          proto/1969/run.sh "$RUNNER_TEMP/v/bin/purba" "$RUNNER_TEMP/out"
+          for file in "$RUNNER_TEMP"/out/*.txt; do echo "######## ${file##*/}"; cat "$file"; done
+      - name: The tests of an interrupt
+        if: always()
+        run: PATH="$RUNNER_TEMP/v/bin:$PATH" mise exec -- bats tests/interrupt.bats tests/held_output.bats || true

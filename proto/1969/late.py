@@ -5,7 +5,7 @@ from pathlib import Path
 import probe
 purba = sys.argv[1]
 TEST = "".join(f"def test_{i}():\n    got = {i}\n    assert got == {i}\n\n\n" for i in range(3))
-root = Path(tempfile.mkdtemp(prefix="late-", dir="/tmp/claude-1969"))
+root = Path(tempfile.mkdtemp(prefix="late-"))
 def one(key):
     at, delay, n = key
     folder = root / f"{at}-{delay}-{n}"; folder.mkdir()
