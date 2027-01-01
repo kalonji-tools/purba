@@ -1,0 +1,4 @@
+purba: exit -2; test_a.py::test_waits interrupted; 2 cases: 1 interrupted, 1 unreached
+zygote: exit -2; test_a.py::test_waits interrupted; 2 cases: 1 interrupted, 1 unreached
+test: exit -2; test_a.py::test_waits interrupted; 2 cases: 1 interrupted, 1 unreached
+guard: exit 0; test_a.py::test_waits passed; test_a.py::test_later passed; 2 cases: 2 passed

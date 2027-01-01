@@ -1,0 +1,10 @@
+175 ok
+not ok 66 10 seconds after a first SIGHUP, each process of the run that still runs ends
+not ok 69 each pair of interrupts but two SIGHUPs ends purba at once by the second
+not ok 73 a second Ctrl-C ends purba at once by SIGINT, even while a finally block runs C code
+not ok 81 a second Ctrl-C ends purba at once, and the process that the case leaves lives on
+not ok 85 a test with its own signal handler gets an interrupt sent to purba alone once
+not ok 87 a second Ctrl-C ends purba at once by SIGINT, when the first lands in a test's C code
+not ok 88 SIGINT then SIGTERM end purba at once by SIGTERM, when the first lands in a test's C code
+not ok 168 each byte prints as it is, set in after a carriage return, and a colour ends with it
+not ok 183 a second interrupt prints the text of the case or of the load that runs, and no line

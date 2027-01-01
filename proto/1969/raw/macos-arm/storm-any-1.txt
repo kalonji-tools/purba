@@ -1,0 +1,8 @@
+  58 exit -2, count [passed, interrupted, unreached], stderr '<line>'  e.g. [1, 2, 3]
+  35 exit 0, count [passed], stderr ''  e.g. [0, 14, 17]
+  25 exit -2, count [unreached], stderr '<line>'  e.g. [4, 8, 12]
+  16 exit -2, count [passed, unreached], stderr '<line>'  e.g. [5, 25, 54]
+   9 exit -2, count [interrupted, unreached], stderr '<line>'  e.g. [11, 19, 64]
+   3 exit -2, count [passed, interrupted], stderr '<line>'  e.g. [42, 124, 128]
+   3 exit -2, no count, stderr 'Traceback (most recent call last):\n  File "~/work/_temp/v/bin/purba", line 3, in <module>\n    from purba import _main\n  File "~/work/_te'  e.g. [67, 79, 121]
+   1 exit -2, no count, stderr ''  e.g. [57]

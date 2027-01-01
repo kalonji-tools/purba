@@ -1,0 +1,10 @@
+=== past its limit, then two
+purba: interrupt: SIGINT; a second interrupt exits at once
+test_slow.py::test_slow timed out: 1 s
+    in test_slow() at test_slow.py:11
+    wrote:
+      slow
+2 cases: 1 timed out, 1 unreached
+rerun: purba test_slow.py --random-seed 7
+--random-seed 7 repeats any random values of this run
+[exit -2] T s after the last signal, 0 processes left
