@@ -369,8 +369,8 @@ LINES
   done
 }
 
-# The test's process ends in the hook, so it never says its pid. It forks the other process
-# there, which runs the hook too.
+# The test's process ends in the hook, so it never says that it started. It forks the other
+# process there, which runs the hook too.
 @test "a test's process that ends in a fork hook ends its case, though another process runs on" {
   cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   leave_a_process

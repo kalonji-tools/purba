@@ -61,8 +61,11 @@ pub enum Message {
     /// The zygote is about to fork the process of a test or of a replay. purba then
     /// reads on, though the zygote ends.
     Forking,
-    /// The process of a test or of a replay started: its pid.
-    Forked(libc::pid_t),
+    /// The process of a test or of a replay started, and put its pid on the page of the run.
+    Forked,
+    /// The zygote forks no process for the test or the replay, since an interrupt reached the
+    /// run first.
+    Unreached,
     /// purba walked the tree after the load in the process of a test, which goes on.
     Walked,
     /// Fixtures calls a fixture for the case: its name.
@@ -88,7 +91,7 @@ pub enum Message {
     /// A stock that the undo of the test's process or of a replay left changed
     /// or unchecked.
     Changed(Changed),
-    /// The first interrupt that the process kept: the number of its signal.
+    /// The first interrupt that reached the run: the number of its signal.
     Kept(i32),
     /// What a replay read of its expectation.
     Found(Found),
@@ -319,7 +322,8 @@ pub mod tests {
             Message::Reloads,
             Message::Loaded,
             Message::Forking,
-            Message::Forked(4321),
+            Message::Forked,
+            Message::Unreached,
             Message::Walked,
             Message::Takes(text("report")),
             Message::Facts(Box::new(Facts {
@@ -549,7 +553,7 @@ pub mod tests {
     }
 
     /// The number of arms of `variant`, one for each variant of `Message`.
-    const VARIANTS: usize = 23;
+    const VARIANTS: usize = 24;
 
     /// The name of the variant of `message`. A variant that this match lacks
     /// fails to compile. The count above it must then grow, and
@@ -563,7 +567,8 @@ pub mod tests {
             Message::Reloads => "Reloads",
             Message::Loaded => "Loaded",
             Message::Forking => "Forking",
-            Message::Forked(_) => "Forked",
+            Message::Forked => "Forked",
+            Message::Unreached => "Unreached",
             Message::Walked => "Walked",
             Message::Takes(_) => "Takes",
             Message::Opens(_) => "Opens",
@@ -636,7 +641,7 @@ pub mod tests {
             pipe[4]
         };
         let refused = kind(Message::Refused(String::new()));
-        let forked = kind(Message::Forked(0));
+        let forked = kind(Message::Forked);
         let ready = kind(Message::Ready);
         let replay = kind(Message::Replay {
             function: String::new(),

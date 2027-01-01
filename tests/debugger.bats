@@ -1340,6 +1340,25 @@ before the stop
 (Pdb) c
 purba: interrupt: SIGTERM; a second interrupt exits at once
 closing
+test_struck_after_a_stop.py::test_one interrupted
+1 case: 1 interrupted
+rerun: purba test_struck_after_a_stop.py --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+}
+
+@test "a second interrupt at the prompt of a debugger prints the line and the count" {
+  unset PYTHONBREAKPOINT
+  # The prompt is there before the first signal, however slow the machine is.
+  run -241 typing 'strike()' purba test_struck_at_the_prompt.py
+
+  # The prompt may not show again between two signals.
+  last=$(tail -n 4 <<<"${output}")
+  diff -u - <(printf '%s\n' "${last##*(Pdb) }") <<'LINES'
+test_struck_at_the_prompt.py::test_one interrupted
+1 case: 1 interrupted
+rerun: purba test_struck_at_the_prompt.py --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
 }
 

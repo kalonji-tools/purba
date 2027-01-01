@@ -21,9 +21,14 @@ const GRACE: u32 = 1_000;
 /// made can take a moment to put its pid on the page.
 const EMPTY: u32 = 10;
 
-/// What the processes of a run share: the pid of each one but purba and the guard, or 0, the
-/// clocks of their time limits, and what purba cannot read from the text of a case.
+/// What the processes of a run share: the pid of each one but the guard, or 0, the page of
+/// the run whose test runs this one, the first interrupt, the clocks of their time limits,
+/// and what purba cannot read from the text of a case.
 pub struct Page {
+    /// The process that started the run.
+    purba: AtomicI32,
+    /// The page of the run whose test runs this one, or null.
+    outer: AtomicPtr<Self>,
     /// The zygote that runs now.
     pub zygote: AtomicI32,
     /// The process of the test or of the replay that runs now.
@@ -32,8 +37,10 @@ pub struct Page {
     pub reader: AtomicI32,
     /// The clock of each [`Timed`].
     clocks: [Clock; 4],
-    /// Whether an interrupt reached the run.
-    pub interrupted: AtomicBool,
+    /// The number of the first interrupt signal that reached the run, or 0.
+    pub first: AtomicI32,
+    /// Whether a second interrupt ended each process of the run.
+    pub killed: AtomicBool,
     /// The pipe that takes the stack of a process that the guard asks to stop: the end to
     /// read, and the end to write, or -1.
     pub stacks: [AtomicI32; 2],
@@ -46,11 +53,14 @@ pub struct Page {
 impl Page {
     const fn none() -> Self {
         Self {
+            purba: AtomicI32::new(0),
+            outer: AtomicPtr::new(ptr::null_mut()),
             zygote: AtomicI32::new(0),
             test: AtomicI32::new(0),
             reader: AtomicI32::new(0),
             clocks: [const { Clock::none() }; 4],
-            interrupted: AtomicBool::new(false),
+            first: AtomicI32::new(0),
+            killed: AtomicBool::new(false),
             stacks: [const { AtomicI32::new(-1) }; 2],
             by_cpython: AtomicBool::new(false),
             debugged: AtomicBool::new(false),
@@ -68,12 +78,47 @@ impl Page {
         [&self.test, &self.zygote, &self.reader].map(|pid| pid.load(Ordering::SeqCst))
     }
 
-    /// Keeps `pid` as the test's process that runs now, or 0 once it ended. One that
-    /// ended has no reader. One that starts can have a reader before purba reads `pid`.
-    pub fn keep_test(&self, pid: libc::pid_t) {
-        self.test.store(pid, Ordering::SeqCst);
-        if pid == 0 {
+    /// Takes `pid` off the page. A process calls this for its child before it reaps that child.
+    /// A test's process that ended has no reader.
+    pub fn takes_off(&self, pid: libc::pid_t) {
+        let off = |from: &AtomicI32| {
+            let none = from.compare_exchange(pid, 0, Ordering::SeqCst, Ordering::SeqCst);
+            none.is_ok()
+        };
+        off(&self.zygote);
+        off(&self.reader);
+        if off(&self.test) {
             self.reader.store(0, Ordering::SeqCst);
+        }
+    }
+
+    /// Notes that the interrupt `signum` reached the process `own`, and sends it through
+    /// `signal` to each other process of the run but purba, when no interrupt reached the run
+    /// before. A process that is on no page signals nobody. A test can run purba, so the run that
+    /// holds that test gets the interrupt too.
+    pub fn reached(
+        &self,
+        own: libc::pid_t,
+        signum: libc::c_int,
+        mut signal: impl FnMut(libc::pid_t, libc::c_int),
+    ) {
+        let mut page = Some(self);
+        while let Some(at) = page {
+            let on = at.purba.load(Ordering::SeqCst) == own || at.now().contains(&own);
+            // A process that starts puts its pid on the page, and then reads `first`. So
+            // it is on the page here, or it sees the signal there.
+            if on
+                && at
+                    .first
+                    .compare_exchange(0, signum, Ordering::SeqCst, Ordering::SeqCst)
+                    .is_ok()
+            {
+                for pid in at.now().into_iter().filter(|&pid| pid != own) {
+                    signal(pid, signum);
+                }
+            }
+            // SAFETY: `outer` is null, or the page of a run that outlives this one.
+            page = unsafe { at.outer.load(Ordering::SeqCst).as_ref() };
         }
     }
 }
@@ -107,8 +152,6 @@ pub fn leave() {
 pub struct Guard {
     /// The pid of the guard, or 0 when the operating system refused it.
     pid: libc::pid_t,
-    /// The page of the run whose test runs this one, or null.
-    outer: *mut Page,
 }
 
 impl Guard {
@@ -138,7 +181,13 @@ impl Guard {
         let mapped: *mut Page = mapped.cast();
         // SAFETY: the page is new, it holds the size of `Page`, and only this process has it.
         unsafe { mapped.write(Page::none()) };
-        let outer = SHARED.swap(mapped, Ordering::SeqCst);
+        // SAFETY: as above.
+        let started = unsafe { &*mapped };
+        started.purba.store(super::pid(), Ordering::SeqCst);
+        started
+            .outer
+            .store(SHARED.load(Ordering::SeqCst), Ordering::SeqCst);
+        SHARED.store(mapped, Ordering::SeqCst);
         // Without the pipe, a case that the limit stops has no rows.
         if let Ok((read, write)) = io::pipe() {
             for (end, fd) in page()
@@ -154,7 +203,6 @@ impl Guard {
         }
         Self {
             pid: Self::fork().unwrap_or(0),
-            outer,
         }
     }
 
@@ -195,7 +243,7 @@ impl Drop for Guard {
                 unsafe { libc::close(fd) };
             }
         }
-        let page = SHARED.swap(self.outer, Ordering::SeqCst);
+        let page = SHARED.swap(page().outer.load(Ordering::SeqCst), Ordering::SeqCst);
         // SAFETY: `page` is the page of this run, and no process of the run is left.
         unsafe { libc::munmap(page.cast(), size_of::<Page>()) };
     }
@@ -222,7 +270,7 @@ fn watch(life: RawFd) -> ! {
     loop {
         match waited(Some(life), TURN) {
             0 => {
-                let interrupted = page().interrupted.load(Ordering::SeqCst);
+                let interrupted = page().first.load(Ordering::SeqCst) != 0;
                 for clock in &page().clocks {
                     if let Some((pid, signum)) = clock.turn(interrupted) {
                         signal(pid, signum);
@@ -409,14 +457,70 @@ mod tests {
     }
 
     #[test]
-    fn a_reader_that_runs_before_purba_reads_the_pid_of_its_test_stays_on_the_page() {
-        let pids = pids(0, 12);
+    fn a_process_leaves_the_page_alone_and_a_test_takes_its_reader_with_it() {
+        let pids = pids(11, 12);
         pids.reader.store(13, Ordering::SeqCst);
 
-        pids.keep_test(11);
-        assert_eq!(pids.now(), [11, 12, 13]);
+        pids.takes_off(14);
+        assert_eq!(pids.now(), [11, 12, 13], "no process of the run ended");
 
-        pids.keep_test(0);
+        pids.takes_off(13);
+        assert_eq!(pids.now(), [11, 12, 0]);
+
+        pids.reader.store(15, Ordering::SeqCst);
+        pids.takes_off(11);
         assert_eq!(pids.now(), [0, 12, 0], "a test that ended has no reader");
+    }
+
+    /// Each signal that the first and then the second process of `reach` sends, where the
+    /// page is that of a run that the process 10 started.
+    fn reached(reach: [libc::pid_t; 2]) -> Vec<(libc::pid_t, libc::c_int)> {
+        let pids = pids(11, 12);
+        pids.purba.store(10, Ordering::SeqCst);
+        pids.reader.store(13, Ordering::SeqCst);
+        let mut sent = Vec::new();
+        for (own, signum) in reach.into_iter().zip([libc::SIGINT, libc::SIGTERM]) {
+            pids.reached(own, signum, |pid, signum| sent.push((pid, signum)));
+        }
+        sent
+    }
+
+    #[test]
+    fn the_first_process_that_an_interrupt_reaches_signals_each_other_one_but_purba_once() {
+        for (first, others) in [
+            (10, vec![11, 12, 13]),
+            (11, vec![12, 13]),
+            (12, vec![11, 13]),
+            (13, vec![11, 12]),
+        ] {
+            let sent: Vec<_> = others.into_iter().map(|pid| (pid, libc::SIGINT)).collect();
+            assert_eq!(reached([first, 12]), sent, "the process {first} is first");
+        }
+    }
+
+    #[test]
+    fn a_process_that_is_on_no_page_signals_nobody_and_leaves_that_to_the_next() {
+        assert_eq!(
+            reached([14, 11]),
+            [(12, libc::SIGTERM), (13, libc::SIGTERM)]
+        );
+    }
+
+    #[test]
+    fn an_interrupt_in_a_run_that_a_test_started_reaches_the_run_of_that_test_too() {
+        let outer = pids(21, 22);
+        outer.purba.store(20, Ordering::SeqCst);
+        outer.reader.store(23, Ordering::SeqCst);
+        let inner = pids(11, 12);
+        inner.reader.store(13, Ordering::SeqCst);
+        inner.purba.store(21, Ordering::SeqCst);
+        inner
+            .outer
+            .store((&raw const outer).cast_mut(), Ordering::SeqCst);
+        let mut sent = Vec::new();
+
+        inner.reached(21, libc::SIGINT, |pid, _| sent.push(pid));
+
+        assert_eq!(sent, [11, 12, 13, 22, 23]);
     }
 }

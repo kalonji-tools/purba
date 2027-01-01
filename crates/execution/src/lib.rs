@@ -213,7 +213,8 @@ pub fn set_hooks() -> pyo3::PyResult<()> {
 }
 
 /// Says that the run ended, so that no timer of the run ends the process later, and so
-/// that the process adopts no process later.
+/// that the process adopts no process later. After a second interrupt, this call ends the
+/// process by that signal.
 pub fn run_ended() {
     interrupt::run_ended();
 }

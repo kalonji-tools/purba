@@ -399,14 +399,30 @@ LINES
   [[ "${stderr}" == "${struck}" ]]
 }
 
-@test "a second interrupt prints the text of the case or of the load that runs, and no line" {
-  local module
-  for module in test_struck_twice.py test_load_struck_twice.py; do
-    run -143 --separate-stderr purba "${module}"
+@test "a second interrupt shows the text of the case that runs under its line, or of the load" {
+  run -143 --separate-stderr purba test_struck_twice.py
 
-    diff -u - <(printf '%s\n' "${output}") <<<$'connecting\nclosing' || false
-    [[ "${stderr}" == "${struck}" ]] || false
-  done
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_struck_twice.py::test_one interrupted
+    wrote:
+      connecting
+      closing
+1 case: 1 interrupted
+rerun: purba test_struck_twice.py --random-seed 81
+${repeats}
+LINES
+  [[ "${stderr}" == "${struck}" ]] || false
+
+  run -143 --separate-stderr purba test_load_struck_twice.py
+
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+connecting
+closing
+1 case: 1 unreached
+rerun: purba test_load_struck_twice.py --random-seed 81
+${repeats}
+LINES
+  [[ "${stderr}" == "${struck}" ]]
 }
 
 # The reader reads nothing before the second signal is 2 seconds old. purba gives up after 1.
@@ -422,4 +438,25 @@ LINES
     }'
 
   [[ "${output}" == 143 ]]
+}
+
+# The parent masks SIGALRM, so the 1 s that a second interrupt gives purba never runs out there.
+@test "a third interrupt ends a purba whose text nobody reads" {
+  local purba
+  purba=$(command -v purba)
+  run -0 --separate-stderr "${purba%/*}/python" - "${purba}" <<'PY'
+import os, signal, subprocess, sys, time
+purba = subprocess.Popen(
+    [sys.argv[1], "test_struck_unread.py"],
+    stdout=subprocess.PIPE,
+    preexec_fn=lambda: signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGALRM}),
+)
+while not os.path.exists("../struck"):
+    time.sleep(0.01)
+time.sleep(0.5)
+purba.terminate()
+print(purba.wait(10))
+PY
+
+  [[ "${output}" == -15 ]]
 }
