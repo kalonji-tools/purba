@@ -1261,19 +1261,6 @@ LINES
   [[ -z "${stderr}" ]]
 }
 
-@test "an async test is refused with no name" {
-  cd "${BATS_TEST_DIRNAME}/strictness"
-
-  run -4 --separate-stderr purba test_async.py
-
-  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
-test_async.py::test_async project error: purba cannot run an async test yet
-1 case: 1 blocked; 1 project error
-rerun 1 blocked: purba @.purba/failed.q
-LINES
-  [[ -z "${stderr}" ]]
-}
-
 @test "a test that is a generator is refused with no name" {
   cd "${BATS_TEST_DIRNAME}/strictness"
 

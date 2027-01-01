@@ -253,8 +253,9 @@ LINES
   local fault_purba="${FAULT_PURBA:?set by mise run test:wheel and the wheel job}"
   run -125 --separate-stderr env PURBA_FAULT=rewrite "${fault_purba}" test_rewrite_panic.py
 
-  diff -u - <(printf '%s\n' "${output}") <<'LINES'
-test_rewrite_panic.py::test_refused project error: purba cannot run an async test yet
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_rewrite_panic.py::test_refused project error: the test is a generator, and purba does not \
+iterate it
 test_rewrite_panic.py internal error: assertion: PURBA_FAULT=rewrite
 test_rewrite_panic.py::test_one blocked: test_rewrite_panic.py did not load
 2 cases: 2 blocked; 1 project error, 1 internal error
@@ -292,8 +293,9 @@ LINES
   for setting in rewrite parse; do
     run -4 --separate-stderr env PURBA_FAULT="${setting}" purba test_rewrite_panic.py
 
-    diff -u - <(printf '%s\n' "${output}") <<'LINES'
-test_rewrite_panic.py::test_refused project error: purba cannot run an async test yet
+    diff -u - <(printf '%s\n' "${output}") <<LINES
+test_rewrite_panic.py::test_refused project error: the test is a generator, and purba does not \
+iterate it
 test_rewrite_panic.py::test_one passed
 2 cases: 1 passed, 1 blocked; 1 project error
 rerun 1 blocked: purba @.purba/failed.q --random-seed 81

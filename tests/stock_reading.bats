@@ -153,8 +153,8 @@ LINES
   run -4 --separate-stderr purba test_raises.py
 
   local late="project error: Late.fingerprint raised KeyError: 'rows'"
-  local lazy='project error: Lazy.fingerprint at test_raises.py:37 gave a coroutine, and purba runs'
-  lazy+=' no async method yet: make fingerprint return the value'
+  local lazy='project error: Lazy.fingerprint at test_raises.py:37 gave a coroutine, and'
+  lazy+=' test_a_coroutine is not async: make test_a_coroutine async'
   local arrays="${CHANGED} Arrays changed while purba read assert"
   local exits="${CHANGED} Exits changed while purba read assert"
   # As after a restore, two fingerprints whose `!=` raises count as changed.

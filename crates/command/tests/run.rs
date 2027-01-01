@@ -283,7 +283,7 @@ fn a_module_with_no_test_exits_2() {
 fn a_test_that_selection_refuses_prints_above_the_tests_that_run() {
     let text = concat!(
         "def test_d():\n    assert 1 == 1\n\n",
-        "async def test_a():\n    ...\n",
+        "def test_a():\n    yield\n",
     );
     let (path, kinds, code) = run_module("test_command_selection_refuses.py", text);
     assert_eq!(
@@ -310,7 +310,7 @@ fn the_line_of_the_platform_prints_above_a_refused_test() {
     .expect("the test writes the project's file");
     fs::write(
         root.join("test_r.py"),
-        "def test_d():\n    assert 1 == 1\n\nasync def test_a():\n    ...\n",
+        "def test_d():\n    assert 1 == 1\n\ndef test_a():\n    yield\n",
     )
     .expect("the test writes its module");
     fs::write(root.join("test_o.py"), "def test_o():\n    assert 1 == 1\n")
@@ -354,7 +354,7 @@ fn a_refused_line_is_written_before_any_test_runs() {
     let _ = fs::remove_file(&ran);
     let text = format!(
         "def test_d():\n    open({:?}, \"w\").close()\n    assert 1 == 1\n\n\
-         async def test_a():\n    ...\n",
+         def test_a():\n    yield\n",
         ran.to_str().expect("the path is UTF-8")
     );
     fs::write(&path, text).expect("the test writes its module");
@@ -373,7 +373,7 @@ fn a_module_whose_every_test_is_refused_does_not_load() {
     let sentinel = module_at("test_command_all_refused.loaded");
     let _ = fs::remove_file(&sentinel);
     let text = format!(
-        "open({:?}, \"w\").close()\n\nasync def test_a():\n    ...\n",
+        "open({:?}, \"w\").close()\n\ndef test_a():\n    yield\n",
         sentinel.to_str().expect("the path is UTF-8")
     );
     fs::write(&path, text).expect("the test writes its module");
@@ -467,7 +467,7 @@ fn a_loads_thread_that_raises_in_a_test_prints_its_error_under_the_module() {
 fn a_test_whose_own_error_blocks_it_keeps_its_project_error_line() {
     let text = concat!(
         "def test_ok():\n    assert 1 == 1\n\n",
-        "async def test_async():\n    ...\n\n",
+        "def test_generator():\n    yield\n\n",
         "def test_five():\n    pass\n\n",
         "globals()[\"test_five\"] = 5\n",
     );
@@ -475,7 +475,7 @@ fn a_test_whose_own_error_blocks_it_keeps_its_project_error_line() {
     assert_eq!(
         kinds,
         [
-            (id(&path, "test_async"), "project error"),
+            (id(&path, "test_generator"), "project error"),
             (id(&path, "test_ok"), "passed"),
             (id(&path, "test_five"), "project error"),
         ],

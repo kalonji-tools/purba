@@ -132,7 +132,7 @@ class Async(Samples[int], Fingerprints[int]):
     async def sample(self) -> int:
         return 1
 
-    def discard(self, value: int, /) -> None:
+    async def discard(self, value: int, /) -> None:
         pass
 
     def fingerprint(self, value: int, /) -> object:

@@ -1,5 +1,5 @@
-async def test_refused():
-    pass
+def test_refused():
+    yield
 
 
 def test_one():

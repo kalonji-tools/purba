@@ -160,6 +160,20 @@ pub fn tester<R>(py: Python<'_>, code: impl FnOnce() -> R) -> R {
     code()
 }
 
+/// Turns the debugger on as the tester's code starts on a loop. It stays on while that code
+/// waits, for each other task, until [`leaves`].
+pub fn enters(py: Python<'_>) {
+    drop(functions(py));
+    turn_on(py);
+    TESTER.set(true);
+}
+
+/// Turns the debugger off as the code of [`enters`] returned.
+pub fn leaves(py: Python<'_>) {
+    turn_off(py);
+    TESTER.set(false);
+}
+
 /// Whether the tester's code runs now on this thread, and is in no call into purba.
 #[must_use]
 pub fn runs_tester() -> bool {

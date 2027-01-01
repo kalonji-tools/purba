@@ -1,7 +1,7 @@
 #   the decisions, in docs/decisions: execution refuses a fixture whose function
-#   yields; execution refuses an async fixture until purba runs an async test; a
-#   test names the fixture of each input; purba checks a stock's undo. Some
-#   names are too long for a line.
+#   yields; execution refuses an async fixture in a sync test; a test names the
+#   fixture of each input; purba checks a stock's undo. Some names are too long
+#   for a line.
 #
 # What execution refuses of a fixture and of a `use(…)`, in the modules of
 # tests/use_refused. Each test runs a copy of that folder, since a stock writes
@@ -19,6 +19,56 @@ bats_require_minimum_version 1.5.0
 setup() {
   cp -R "${BATS_TEST_DIRNAME}/use_refused" "${BATS_TEST_TMPDIR:?set by bats}/run"
   cd "${BATS_TEST_TMPDIR}/run" || return
+}
+
+# Checks what purba printed of test_stock_coroutine.py, where each stock but Kept gives a
+# coroutine or an async generator. In the way out <way>, @ is the method and % the test.
+#
+#   gave <way>
+gave() {
+  local way=$1 module=test_stock_coroutine.py
+  # The line of <method> of <stock> at <line> in the test <test>.
+  line() {
+    local words="$1.$2 at kept.py:$3 gave a coroutine${5:-}${way//@/$2}"
+    printf '%s' "${words//%/$4}"
+  }
+  local sample stream discard restore print open first mark
+  sample=$(line Lazy sample 46 test_sample)
+  stream='Streamy.sample at kept.py:70 gave an async generator: make sample return the value'
+  discard=$(line Leaky discard 61 test_discard)
+  restore=$(line Stuck restore 88 test_restore)
+  print=$(line Twice fingerprint 110 test_fingerprint ' after restore')
+  open=$(line Opened open 130 test_open)
+  # The first fingerprint, as the stock opens, says no "after restore".
+  first=$(line Printed fingerprint 154 test_first)
+  mark=$(line Marked checkpoint 163 test_checkpoint)
+  # A fingerprint that gives a coroutine leaves its stock unchecked, as one that raises.
+  local later="${module}::test_fingerprint left Twice unchecked"
+  diff -u - <(printf '%s\n' "${output}") <<LINES || return 1
+${module}::test_sample project error: ${sample}
+${module}::test_stream project error: ${stream}
+${module}::test_discard passed
+${module}::test_discard project error: ${discard}
+${module}::test_restore passed
+${module}::test_restore project error: ${restore}
+${module}::test_fingerprint passed
+${module}::test_fingerprint project error: ${print}
+${module}::test_later blocked: ${later}
+${module}::test_open project error: ${open}
+${module}::test_first project error: ${first}
+${module}::test_checkpoint project error: ${mark}
+9 cases: 3 passed, 6 blocked; 8 project errors
+rerun 6 blocked, 3 project errors: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+  # Kept undoes before Lazy refuses its case, and after Leaky gives a coroutine.
+  diff -u - ../log.txt <<'LINES' || return 1
+Kept.sample
+Kept.discard
+Kept.sample
+Kept.discard
+LINES
+  [[ -z "${stderr}" ]]
 }
 
 @test "a fixture that yields is refused before any fixture runs, and its line names the way to it" {
@@ -46,23 +96,28 @@ LINES
   [[ -z "${stderr}" ]]
 }
 
-@test "an async fixture, and a fixture that gives a coroutine or an async generator, are refused" {
+# Makes each test of the module <module> async.
+make_async() {
+  sed 's/^def test_/async def test_/' "$1" >../async.py && mv ../async.py "$1"
+}
+
+@test "a sync test gets no async fixture, and no test a coroutine that its fixture gives" {
   run -4 --separate-stderr purba test_async.py
 
-  local yet='and purba runs no async fixture yet'
   # Each line names the line of the fixture's def, and a partial, which has no
   # def, names none.
-  local query="pool at test_async.py:12, the fixture of db, is async, ${yet}:"
-  query+=' make pool a sync function'
-  local rows="rows at test_async.py:16, the fixture of r, is async, ${yet}:"
-  rows+=' make rows a sync function'
-  local lazy="lazy at test_async.py:20, the fixture of db, gave a coroutine, ${yet}:"
-  lazy+=' make lazy return the value'
-  local stream="stream at test_async.py:24, the fixture of r, gave an async generator, ${yet}:"
+  local query='pool at test_async.py:12, the fixture of db, is async, and test_query is not:'
+  query+=' make test_query async'
+  local rows='rows, the fixture of r, yields at test_async.py:17, and purba runs nothing after a'
+  rows+=' yield: return the value, or make rows a class of Samples and Fingerprints, with the rest'
+  rows+=' in discard'
+  local gave='gave a coroutine: make lazy async, and await the coroutine'
+  local lazy="lazy at test_async.py:20, the fixture of db, ${gave}"
+  local stream='stream at test_async.py:24, the fixture of r, gave an async generator:'
   stream+=' make stream return the value'
-  local sized="sized_pool, the fixture of db, is async, ${yet}: make sized_pool a sync function"
-  local sized_lazy="sized_lazy, the fixture of db, gave a coroutine, ${yet}:"
-  sized_lazy+=' make sized_lazy return the value'
+  local sized='sized_pool, the fixture of db, is async, and test_sized is not:'
+  sized+=' make test_sized async'
+  local sized_lazy="sized_lazy, the fixture of db, ${gave/lazy/sized_lazy}"
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_async.py::test_query project error: ${query}
 test_async.py::test_rows project error: ${rows}
@@ -80,51 +135,56 @@ Kept.sample
 Kept.discard
 LINES
   # Python prints no RuntimeWarning for a coroutine that nobody awaited.
+  [[ -z "${stderr}" ]] || false
+
+  # An async test can take pool, so boom, which test_query names before pool, raises.
+  make_async test_async.py
+  run -4 --separate-stderr purba test_async.py
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_async.py::test_query project error: boom raised ConnectionError: a fixture ran
+    raised in boom() at test_async.py:9
+test_async.py::test_rows project error: ${rows}
+test_async.py::test_lazy project error: ${lazy}
+test_async.py::test_stream project error: ${stream}
+test_async.py::test_sized passed
+test_async.py::test_sized_lazy project error: ${sized_lazy}
+6 cases: 1 passed, 5 blocked; 5 project errors
+rerun 5 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
   [[ -z "${stderr}" ]]
 }
 
 @test "a method of a stock that gives a coroutine refuses its case, or is an error beside it" {
   run -4 --separate-stderr purba test_stock_coroutine.py
 
-  # Each line names the line of the method's def, and what to change.
-  local yet='and purba runs no async method yet: make'
-  local value='return the value'
-  local undo='do its work with no coroutine'
-  local sample="Lazy.sample at kept.py:46 gave a coroutine, ${yet} sample ${value}"
-  local stream="Streamy.sample at kept.py:70 gave an async generator, ${yet} sample ${value}"
-  local discard="Leaky.discard at kept.py:61 gave a coroutine, ${yet} discard ${undo}"
-  local restore="Stuck.restore at kept.py:88 gave a coroutine, ${yet} restore ${undo}"
-  local print="Twice.fingerprint at kept.py:110 gave a coroutine after restore, ${yet}"
-  print+=" fingerprint ${value}"
-  local open="Opened.open at kept.py:130 gave a coroutine, ${yet} open ${value}"
-  # The first fingerprint, as the stock opens, says no "after restore".
-  local first="Printed.fingerprint at kept.py:154 gave a coroutine, ${yet} fingerprint ${value}"
-  local mark="Marked.checkpoint at kept.py:163 gave a coroutine, ${yet} checkpoint ${value}"
-  # A fingerprint that gives a coroutine leaves its stock unchecked, as one that raises.
-  local later='test_stock_coroutine.py::test_fingerprint left Twice unchecked'
+  gave ', and % is not async: make % async'
+}
+
+@test "a sync method that gives a coroutine is refused in an async test too" {
+  make_async test_stock_coroutine.py
+
+  run -4 --separate-stderr purba test_stock_coroutine.py
+
+  gave ': make @ async, and await the coroutine'
+}
+
+@test "an async fixture or method that gives a coroutine is told to await it" {
+  run -4 --separate-stderr purba test_gives_later.py
+
+  local at='at test_gives_later.py' gave='gave a coroutine: await the coroutine in'
+  local pours="Pours.discard ${at}:36 gave an async generator: make discard do its work"
+  pours+=' with no async generator'
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
-test_stock_coroutine.py::test_sample project error: ${sample}
-test_stock_coroutine.py::test_stream project error: ${stream}
-test_stock_coroutine.py::test_discard passed
-test_stock_coroutine.py::test_discard project error: ${discard}
-test_stock_coroutine.py::test_restore passed
-test_stock_coroutine.py::test_restore project error: ${restore}
-test_stock_coroutine.py::test_fingerprint passed
-test_stock_coroutine.py::test_fingerprint project error: ${print}
-test_stock_coroutine.py::test_later blocked: ${later}
-test_stock_coroutine.py::test_open project error: ${open}
-test_stock_coroutine.py::test_first project error: ${first}
-test_stock_coroutine.py::test_checkpoint project error: ${mark}
-9 cases: 3 passed, 6 blocked; 8 project errors
-rerun 6 blocked, 3 project errors: purba @.purba/failed.q --random-seed 81
+test_gives_later.py::test_fixture project error: lazy ${at}:8, the fixture of n, ${gave} lazy
+test_gives_later.py::test_sample project error: Lazy.sample ${at}:17 ${gave} sample
+test_gives_later.py::test_discard passed
+test_gives_later.py::test_discard project error: Leaky.discard ${at}:31 ${gave} discard
+test_gives_later.py::test_discard_iterates passed
+test_gives_later.py::test_discard_iterates project error: ${pours}
+4 cases: 2 passed, 2 blocked; 4 project errors
+rerun 2 blocked, 2 project errors: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
-LINES
-  # Kept undoes before Lazy refuses its case, and after Leaky gives a coroutine.
-  diff -u - ../log.txt <<'LINES' || false
-Kept.sample
-Kept.discard
-Kept.sample
-Kept.discard
 LINES
   [[ -z "${stderr}" ]]
 }

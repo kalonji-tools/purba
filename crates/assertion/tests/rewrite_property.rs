@@ -182,18 +182,23 @@ const OPERATORS: [&str; 10] = [
     "==", "!=", "<", "<=", ">", ">=", "in", "not in", "is", "is not",
 ];
 
-/// A module whose one test ends with an expectation that compares two
-/// conditions by one operator. A test that is not async cannot `await`, so a
+/// A module whose one test, async or not, ends with an expectation that compares
+/// two conditions by one operator. A test that is not async cannot `await`, so a
 /// call takes the place of each `await`.
 fn compared() -> impl Strategy<Value = String> {
     (
+        any::<bool>(),
         condition(),
         prop::sample::select(&OPERATORS[..]),
         condition(),
     )
-        .prop_map(|(left, op, right)| {
-            format!("def test_case():\n    assert ({left}) {op} ({right})\n")
-                .replace("(await ", "(id ")
+        .prop_map(|(is_async, left, op, right)| {
+            let text = format!("def test_case():\n    assert ({left}) {op} ({right})\n");
+            if is_async {
+                format!("async {text}")
+            } else {
+                text.replace("(await ", "(id ")
+            }
         })
 }
 
@@ -237,7 +242,12 @@ proptest! {
         let Expr::BoolOp(both) = &*statement.value else {
             return Err(TestCaseError::fail("the expectation asks the hook whether it reads"));
         };
-        let Some(Expr::Call(call)) = both.values.last() else {
+        let read = match both.values.last() {
+            // The reading, then what an async test awaits after it.
+            Some(Expr::Tuple(read)) if test.is_async => read.elts.first(),
+            read => read,
+        };
+        let Some(Expr::Call(call)) = read else {
             return Err(TestCaseError::fail("the expectation calls the hook"));
         };
         let text = |node: &dyn Ranged| &rewritten.source()[node.range()];

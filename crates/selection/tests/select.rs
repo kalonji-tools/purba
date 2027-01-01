@@ -256,18 +256,21 @@ fn a_test_that_purba_cannot_call_is_refused_with_its_reason() {
         "test_uncallable.py",
         concat!(
             "def test_d():\n    assert 1 == 1\n\n",
-            "async def test_a():\n    ...\n\n",
+            "async def test_a():\n    assert 1 == 1\n\n",
             "def test_b():\n    yield\n\n",
             "def test_c(x):\n    ...\n\n",
             "def test_e():\n    assert 1 == 1\n    return False\n",
         ),
     );
 
-    assert_eq!(tests, ["test_m.py::test_d"], "only the test purba can call");
+    assert_eq!(
+        tests,
+        ["test_m.py::test_d", "test_m.py::test_a"],
+        "only the tests that purba can call, and an async one is"
+    );
     assert_eq!(
         refused,
         [
-            "test_m.py::test_a purba cannot run an async test yet",
             "test_m.py::test_b the test is a generator, and purba does not iterate it",
             "test_m.py::test_c the parameter x has no default, \
              and purba cannot see which fixture builds it",
@@ -309,9 +312,10 @@ fn a_yield_in_the_tests_own_body_makes_it_a_generator() {
             "test_m.py::test_never_runs the test is a generator, and purba does not iterate it",
             "test_m.py::test_from the test is a generator, and purba does not iterate it",
             "test_m.py::test_value the test is a generator, and purba does not iterate it",
-            "test_m.py::test_async_generator purba cannot run an async test yet",
+            "test_m.py::test_async_generator the test is a generator, \
+             and purba does not iterate it",
         ],
-        "a yield in a branch that never runs counts, and an async generator is async"
+        "a yield in a branch that never runs counts, and so does one in an async test"
     );
 }
 
@@ -452,8 +456,8 @@ fn a_parameter_with_no_default_is_refused() {
              and purba cannot see which fixture builds it",
             "test_m.py::test_two the parameters x, y have no default, \
              and purba cannot see which fixtures build them",
-            "test_m.py::test_async purba cannot run an async test yet; \
-             the parameter x has no default, and purba cannot see which fixture builds it",
+            "test_m.py::test_async the parameter x has no default, \
+             and purba cannot see which fixture builds it",
         ],
         "a parameter with no default is refused whatever its type, with every reason on one line"
     );
@@ -475,7 +479,7 @@ fn a_test_that_carries_a_decorator_is_refused() {
             "@keep\n@mark(reason=\"slow\")\ndef test_two():\n    assert 1 == 1\n\n",
             "@p.skip\ndef test_alias():\n    assert 1 == 1\n\n",
             "@purba.skip\ndef test_purba():\n    assert 1 == 1\n\n",
-            "@sync\nasync def test_async():\n    return 1\n\n",
+            "@sync\nasync def test_async():\n    assert 1 == 1\n\n",
             "@keep\ndef test_every(x):\n    yield\n    return 1\n",
         ),
     );
@@ -510,11 +514,7 @@ fn a_test_that_carries_a_decorator_is_refused() {
                 .to_owned(),
             format!("test_m.py::test_alias {}", not_purbas("p.skip")),
             format!("test_m.py::test_purba {}", not_purbas("purba.skip")),
-            format!(
-                "test_m.py::test_async {}; purba cannot run an async test yet; \
-                 [returned-value] the test returns a value, and purba does not read it",
-                not_purbas("sync")
-            ),
+            format!("test_m.py::test_async {}", not_purbas("sync")),
             format!(
                 "test_m.py::test_every {}; \
                  the test is a generator, and purba does not iterate it; \
@@ -765,7 +765,7 @@ fn a_name_bound_with_no_def_keeps_its_place_among_refused_tests() {
     let (tests, refused) = judged(
         "test_place.py",
         concat!(
-            "async def test_a():\n    ...\n\n",
+            "def test_a():\n    yield\n\n",
             "test_b = len\n",
             "def test_c(x):\n    ...\n",
         ),
@@ -775,7 +775,7 @@ fn a_name_bound_with_no_def_keeps_its_place_among_refused_tests() {
     assert_eq!(
         refused,
         [
-            "test_m.py::test_a purba cannot run an async test yet",
+            "test_m.py::test_a the test is a generator, and purba does not iterate it",
             "test_m.py::test_b [name-without-def] line 4 binds test_b with no def, \
              and purba cannot see what the name holds",
             "test_m.py::test_c the parameter x has no default, \
@@ -855,7 +855,7 @@ fn a_test_under_a_statement_at_the_modules_level_is_refused() {
     let (tests, refused) = judged(
         "test_under.py",
         concat!(
-            "async def test_first():\n    ...\n\n",
+            "def test_first():\n    yield\n\n",
             "if c:\n    def test_if(): assert 1 == 1\n",
             "elif d:\n    def test_elif(): assert 1 == 1\n",
             "else:\n    def test_else(): assert 1 == 1\n",
@@ -887,7 +887,8 @@ fn a_test_under_a_statement_at_the_modules_level_is_refused() {
     assert_eq!(
         refused,
         [
-            "test_m.py::test_first purba cannot run an async test yet".to_owned(),
+            "test_m.py::test_first the test is a generator, and purba does not iterate it"
+                .to_owned(),
             under("test_if", "if"),
             under("test_elif", "if"),
             under("test_else", "if"),
@@ -905,8 +906,7 @@ fn a_test_under_a_statement_at_the_modules_level_is_refused() {
             under("test_case", "match"),
             under("test_deeper", "if"),
             format!(
-                "{}; purba cannot run an async test yet; \
-                 [returned-value] the test returns a value, and purba does not read it; \
+                "{}; [returned-value] the test returns a value, and purba does not read it; \
                  the parameter x has no default, and purba cannot see which fixture builds it",
                 under("test_body", "if")
             ),
@@ -1062,7 +1062,7 @@ fn a_test_in_a_class_gives_every_reason_of_its_def_and_is_one_test_for_each_name
                  and purba cannot see what it does; \
                  the parameter x has no default, and purba cannot see which fixture builds it"
             ),
-            method("Case::test_async", "; purba cannot run an async test yet"),
+            method("Case::test_async", ""),
             method("Other::test_shared", ""),
         ],
         "one refused test for each name in each class, at its first def, \
@@ -1176,7 +1176,7 @@ fn a_refused_line_sits_at_the_first_def_when_that_def_is_under_a_statement() {
         "test_first_under.py",
         concat!(
             "if True:\n    def test_x(): assert 1 == 1\n\n",
-            "async def test_y():\n    ...\n\n",
+            "def test_y():\n    yield\n\n",
             "def test_x():\n    assert 1 == 1\n",
         ),
     );
@@ -1187,7 +1187,7 @@ fn a_refused_line_sits_at_the_first_def_when_that_def_is_under_a_statement() {
         [
             "test_m.py::test_x [name-bound-again] line 7 binds test_x again, \
              and purba cannot see what the name then holds",
-            "test_m.py::test_y purba cannot run an async test yet",
+            "test_m.py::test_y the test is a generator, and purba does not iterate it",
         ],
         "the line of test_x sits at its def under the statement, before test_y"
     );
@@ -3267,13 +3267,14 @@ fn a_module_suppression_whose_only_test_purba_cannot_call_keeps_its_line() {
         "import os\n\n\n",
         "# purba: suppress[foreign-decorator] purba cannot call the test\n",
         "@keep\n",
-        "async def test_async():\n",
+        "def test_generator():\n",
         "    value = 1\n",
         "    assert value == 1\n",
+        "    yield\n",
     );
 
     assert_eq!(
-        unused("test_only_async.py", text, |_| true, |_| Vec::new()),
+        unused("test_only_generator.py", text, |_| true, |_| Vec::new()),
         ["line 1 suppresses foreign-decorator, which each test of the module suppresses itself"],
         "the module has a test that purba cannot call, and that test carries its own suppression"
     );
@@ -3283,9 +3284,10 @@ fn a_module_suppression_whose_only_test_purba_cannot_call_keeps_its_line() {
 fn a_refused_test_judges_its_suppressions_unless_purba_cannot_call_it() {
     let text = concat!(
         "# purba: suppress[foreign-decorator] purba cannot call the test\n",
-        "async def test_async():\n",
+        "def test_generator():\n",
         "    value = 1\n",
-        "    assert value == 1\n\n\n",
+        "    assert value == 1\n",
+        "    yield\n\n\n",
         "# purba: suppress[foreign-decorator] the test was once wrapped\n",
         "def test_computes():\n",
         "    value = 1\n",
@@ -3294,8 +3296,8 @@ fn a_refused_test_judges_its_suppressions_unless_purba_cannot_call_it() {
 
     assert_eq!(
         unused("test_unused_refused.py", text, |_| true, |_| Vec::new()),
-        ["line 7 suppresses foreign-decorator, which test_computes does not break"],
-        "the test refused for a computed value judges its suppression; the async test does not"
+        ["line 8 suppresses foreign-decorator, which test_computes does not break"],
+        "the test refused for a computed value judges its suppression; the generator does not"
     );
 }
 

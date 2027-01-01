@@ -460,14 +460,14 @@ LINES
 @test "a test that selection refuses in one file prints before a test of another file runs" {
   project "${root}"
   passing "${root}/tests/test_a.py" test_add
-  printf 'async def test_b():\n    assert 1 + 1 == 2\n' >"${root}/tests/test_b.py"
+  printf 'def test_b():\n    yield\n' >"${root}/tests/test_b.py"
   track
   cd "${root}"
 
   run -4 --separate-stderr purba
 
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
-tests/test_b.py::test_b project error: purba cannot run an async test yet
+tests/test_b.py::test_b project error: the test is a generator, and purba does not iterate it
 tests/test_a.py::test_add passed
 2 cases: 1 passed, 1 blocked; 1 project error
 rerun 1 blocked: purba @.purba/failed.q --random-seed 81

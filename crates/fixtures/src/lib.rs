@@ -3,7 +3,6 @@
 //! each stock after the case.
 
 use purba_kit::{Base, Broken, CHECKPOINT, DISCARD, FINGERPRINT, OPEN, RESTORE, SAMPLE};
-use pyo3::call::PyCallArgs;
 use pyo3::exceptions::PyKeyboardInterrupt;
 use pyo3::types::{PyAnyMethods, PyDict, PyDictMethods, PyTuple, PyTupleMethods};
 use pyo3::{Bound, Py, PyAny, PyErr, PyResult, Python, intern};
@@ -123,6 +122,11 @@ impl Changed {
 /// What fixtures reads from the process that runs it, and what it tells that
 /// process.
 pub struct Undoing<'a> {
+    /// The name of the test, unless it is `async`.
+    pub sync: Option<String>,
+    /// Calls a fixture or a method of a stock. In an async case it runs in the task of the
+    /// case, which awaits what a coroutine function gives.
+    pub runs: Runs<'a>,
     /// The name of a file as a line shows it.
     pub shown: Box<dyn Fn(&str) -> String + 'a>,
     /// The line of the frame that a raise came from, if it names one.
@@ -136,6 +140,15 @@ pub struct Undoing<'a> {
     /// Hears that a stock is about to open, and that its undo ended.
     pub holds: Holds<'a>,
 }
+
+type Runs<'a> = Box<
+    dyn for<'py> Fn(
+            &Bound<'py, PyAny>,
+            &Bound<'py, PyTuple>,
+            Option<&Bound<'py, PyDict>>,
+        ) -> PyResult<Bound<'py, PyAny>>
+        + 'a,
+>;
 
 type Frame<'a> = Box<dyn Fn(&PyErr) -> Option<String> + 'a>;
 
@@ -236,7 +249,7 @@ type Settings<'py> = Vec<Setting<'py>>;
 /// two `use(…)` that set the parameters of one fixture, a parameter with no
 /// default, a cycle of fixtures, a fixture that is not callable, or a broken
 /// stock, before fixtures calls any fixture. Or, joined by `; `, they name
-/// each fixture that yields or is async, and each value by position, key that
+/// each fixture that yields, or that is async in a sync test, and each value by position, key that
 /// a fixture does not take, or key of a stock that no suppression reaches. Or
 /// they name a fixture or a method of a stock that raised, beside the line of
 /// its frame, or that gave a coroutine or an async generator. Or they block
@@ -290,6 +303,7 @@ fn build<'py>(
         signature: &signature,
         settings: &settings,
         blocked,
+        sync: undoing.sync.as_deref(),
         shown,
         order: Vec::new(),
         faults: Vec::new(),
@@ -323,16 +337,20 @@ fn build<'py>(
         }
         let (args, kwargs) = arguments(takes, &built)?;
         let value = (undoing.calls)(named(&takes.function), &takes.function)
-            .and_then(|()| {
-                purba_kit::tester(test.py(), || takes.function.call(&args, Some(&kwargs)))
-            })
+            .and_then(|()| (undoing.runs)(&takes.function, &args, Some(&kwargs)))
             .map_err(|err| raised(&named(&takes.function), &err, frame))?;
         if let Some(gave) = awaitable(&value) {
             let name = named(&takes.function);
             let at = located(def_place(&takes.function), shown);
+            let fix = match gave {
+                COROUTINE if asks(&takes.function, "iscoroutinefunction") => {
+                    format!("await the coroutine in {name}")
+                }
+                COROUTINE => format!("make {name} async, and await the coroutine"),
+                _ => format!("make {name} return the value"),
+            };
             return Err(Unbuilt::Refused(format!(
-                "{name}{at}, {}, gave {gave}, and purba runs no async fixture yet: make {name} \
-                 return the value",
+                "{name}{at}, {}, gave {gave}: {fix}",
                 takes.of
             )));
         }
@@ -353,24 +371,27 @@ fn build<'py>(
     })
 }
 
-/// `a coroutine` or `an async generator`, when `value` is one, or `None`. It
+const COROUTINE: &str = "a coroutine";
+
+/// Whether the function `test` of `inspect` holds for `object`.
+fn asks(object: &Bound<'_, PyAny>, test: &str) -> bool {
+    let py = object.py();
+    py.import(intern!(py, "inspect"))
+        .and_then(|inspect| inspect.call_method1(test, (object,)))
+        .and_then(|is| is.is_truthy())
+        .unwrap_or(false)
+}
+
+/// [`COROUTINE`] or `an async generator`, when `value` is one, or `None`. It
 /// closes a coroutine, so that Python warns of no coroutine that nobody
 /// awaited.
 fn awaitable(value: &Bound<'_, PyAny>) -> Option<&'static str> {
-    let py = value.py();
-    let inspect = py.import(intern!(py, "inspect")).ok()?;
-    let is = |test: &Bound<'_, pyo3::types::PyString>| {
-        inspect
-            .call_method1(test, (value,))
-            .and_then(|is| is.is_truthy())
-            .unwrap_or(false)
-    };
-    if is(intern!(py, "iscoroutine")) {
+    if asks(value, "iscoroutine") {
         // A coroutine that never started runs nothing as it closes.
-        let _ = value.call_method0(intern!(py, "close"));
-        return Some("a coroutine");
+        let _ = value.call_method0(intern!(value.py(), "close"));
+        return Some(COROUTINE);
     }
-    is(intern!(py, "isasyncgen")).then_some("an async generator")
+    asks(value, "isasyncgen").then_some("an async generator")
 }
 
 /// Where a line says that a `use(…)` sits: `(line 15)` in the file of the
@@ -615,7 +636,7 @@ fn setting<'py>(
             });
         }
     }
-    if matches!(purba_kit::stock(fixture), Ok(Some(_))) {
+    if matches!(purba_kit::stock(fixture, true), Ok(Some(_))) {
         for name in filled {
             if !set.contains(&name) {
                 set.push(name);
@@ -700,6 +721,8 @@ struct Walk<'a, 'py> {
     signature: &'a Bound<'py, PyAny>,
     settings: &'a Settings<'py>,
     blocked: &'a [Changed],
+    /// The name of the test, unless it is `async`.
+    sync: Option<&'a str>,
     shown: &'a dyn Fn(&str) -> String,
     /// Each fixture, after each fixture that it names.
     order: Vec<Takes<'py>>,
@@ -724,14 +747,14 @@ impl<'py> Walk<'_, 'py> {
         if self.order.iter().any(|done| done.function.is(fixture)) {
             return Ok(());
         }
-        let stock = stops(self.blocked, fixture, at, path, self.shown)?;
+        let stock = stops(self.blocked, fixture, at, path, self.sync, self.shown)?;
         let of = if path.is_empty() {
             format!("the fixture of {input}")
         } else {
             let names: Vec<String> = path.iter().map(|(on, _)| named(on)).collect();
             format!("the fixture of {input} through {}", names.join(" → "))
         };
-        if let Some(words) = kind(fixture, &of, self.shown) {
+        if let Some(words) = kind(fixture, &of, self.sync, self.shown) {
             self.faults.push(Fault { check: None, words });
         }
         let setting = self
@@ -762,26 +785,24 @@ impl<'py> Walk<'_, 'py> {
     }
 }
 
-/// The words of `fixture` when its function yields or is async, or `None`.
-/// `of` says how the line names the fixture.
-fn kind(fixture: &Bound<'_, PyAny>, of: &str, shown: &dyn Fn(&str) -> String) -> Option<String> {
-    let py = fixture.py();
-    let inspect = py.import(intern!(py, "inspect")).ok()?;
-    let is = |test: &Bound<'_, pyo3::types::PyString>| {
-        inspect
-            .call_method1(test, (fixture,))
-            .and_then(|is| is.is_truthy())
-            .unwrap_or(false)
-    };
+/// The words of `fixture` when its function yields, or is async in the test `sync`, which
+/// is not, or `None`. `of` says how the line names the fixture.
+fn kind(
+    fixture: &Bound<'_, PyAny>,
+    of: &str,
+    sync: Option<&str>,
+    shown: &dyn Fn(&str) -> String,
+) -> Option<String> {
     let name = named(fixture);
-    if is(intern!(py, "iscoroutinefunction")) || is(intern!(py, "isasyncgenfunction")) {
+    if let Some(test) = sync
+        && asks(fixture, "iscoroutinefunction")
+    {
         let at = located(def_place(fixture), shown);
         return Some(format!(
-            "{name}{at}, {of}, is async, and purba runs no async fixture yet: make {name} a \
-             sync function"
+            "{name}{at}, {of}, is async, and {test} is not: make {test} async"
         ));
     }
-    if !is(intern!(py, "isgeneratorfunction")) {
+    if !asks(fixture, "isgeneratorfunction") && !asks(fixture, "isasyncgenfunction") {
         return None;
     }
     let at = located(first_yield(fixture), shown);
@@ -801,6 +822,11 @@ fn first_yield(function: &Bound<'_, PyAny>) -> Option<(String, usize)> {
         .ok()?
         .extract()
         .ok()?;
+    // An `await` in an async generator is a `YIELD_VALUE` too. The compiler wraps the value
+    // of each `yield` there:
+    // https://docs.python.org/3.14/library/dis.html#opcode-CALL_INTRINSIC_1
+    let is_async = asks(function, "isasyncgenfunction");
+    let mut wrapped = false;
     let mut first: Option<usize> = None;
     for instruction in py
         .import(intern!(py, "dis"))
@@ -816,7 +842,15 @@ fn first_yield(function: &Bound<'_, PyAny>) -> Option<(String, usize)> {
             .ok()?
             .extract()
             .ok()?;
-        if opname != "YIELD_VALUE" {
+        let after_wrap = std::mem::replace(
+            &mut wrapped,
+            instruction
+                .getattr(intern!(py, "argrepr"))
+                .ok()?
+                .eq("INTRINSIC_ASYNC_GEN_WRAP")
+                .ok()?,
+        );
+        if opname != "YIELD_VALUE" || is_async && !after_wrap {
             continue;
         }
         let line: Option<usize> = instruction
@@ -961,11 +995,12 @@ fn source(owner: &Bound<'_, PyAny>, parameter: &str) -> Option<(usize, Option<St
 fn broken_words(
     fixture: &Bound<'_, PyAny>,
     broken: &[Broken],
+    sync: Option<&str>,
     shown: &dyn Fn(&str) -> String,
 ) -> String {
     broken
         .iter()
-        .map(|fault| fault_words(fixture, fault, shown))
+        .map(|fault| fault_words(fixture, fault, sync, shown))
         .collect::<Vec<_>>()
         .join("; ")
 }
@@ -974,6 +1009,7 @@ fn broken_words(
 fn fault_words(
     fixture: &Bound<'_, PyAny>,
     broken: &Broken,
+    sync: Option<&str>,
     shown: &dyn Fn(&str) -> String,
 ) -> String {
     let name = purba_kit::qualname(fixture);
@@ -1019,14 +1055,9 @@ fn fault_words(
             );
             format!("{name}{class} lacks {method} of {base}: {way}")
         }
-        Broken::Async { method, yields } => {
+        Broken::Async(method) => {
             let def = shown_at(method_of(method).as_ref().and_then(def_place));
-            let (and, returns) = match (*yields, *method) {
-                (false, _) => ("", ""),
-                (true, SAMPLE | OPEN) => (" and yields", " that returns the value"),
-                (true, _) => (" and yields", ""),
-            };
-            format!("{name}.{method}{def} is async{and}: make {method} a plain def{returns}")
+            gave_words(fixture, method, &def, COROUTINE, "", sync)
         }
         Broken::Yields(method) => {
             let yielded = shown_at(method_of(method).as_ref().and_then(first_yield));
@@ -1104,6 +1135,7 @@ fn stops<'py>(
     fixture: &Bound<'py, PyAny>,
     at: &At,
     path: &[(Bound<'py, PyAny>, At)],
+    sync: Option<&str>,
     shown: &dyn Fn(&str) -> String,
 ) -> Result<Option<(Base, String)>, Unbuilt> {
     if let Some(start) = path.iter().position(|(on, _)| on.is(fixture)) {
@@ -1126,8 +1158,8 @@ fn stops<'py>(
     {
         return Err(err.into());
     }
-    let Some(base) = purba_kit::stock(fixture)
-        .map_err(|broken| Unbuilt::Refused(broken_words(fixture, &broken, shown)))?
+    let Some(base) = purba_kit::stock(fixture, sync.is_none())
+        .map_err(|broken| Unbuilt::Refused(broken_words(fixture, &broken, sync, shown)))?
     else {
         return Ok(None);
     };
@@ -1296,13 +1328,15 @@ impl Stocks {
                 (undoing.calls)(format!("{name}.{method}"), &function)
             });
             let value = hears
-                .and_then(|()| purba_kit::tester(stock.py(), || stock.call_method1(method, args)))
+                .and_then(|()| (undoing.runs)(&stock.getattr(method)?, &args, None))
                 .map_err(|err| raised(&format!("{name}.{method}"), &err, frame))?;
             awaitable(&value).map_or_else(
                 || Ok(value.clone()),
                 |gave| {
                     let at = method_at(class.as_any(), method, shown);
-                    Err(Unbuilt::Refused(gave_words(&name, method, &at, gave, "")))
+                    let sync = undoing.sync.as_deref();
+                    let words = gave_words(class.as_any(), method, &at, gave, "", sync);
+                    Err(Unbuilt::Refused(words))
                 },
             )
         };
@@ -1363,16 +1397,15 @@ impl Stocks {
             let class = stock.get_type();
             let name = purba_kit::qualname(class.as_any());
             let Some((mark, first, key)) = mark else {
-                let _ = undone.call(stock, DISCARD, (value,), "", undoing);
+                let _ = undone.call(stock, DISCARD, &[value], "", undoing);
                 continue;
             };
-            let restore = (value, mark.bind(py));
-            let _ = undone.call(stock, RESTORE, restore, "", undoing);
+            let _ = undone.call(stock, RESTORE, &[value, mark.bind(py)], "", undoing);
             if !check {
                 continue;
             }
             let after = format!(" after {RESTORE}");
-            let taken = undone.call(stock, FINGERPRINT, (value,), &after, undoing);
+            let taken = undone.call(stock, FINGERPRINT, &[value], &after, undoing);
             let second = match taken {
                 Ok(second) => second,
                 Err(kept) => {
@@ -1431,31 +1464,75 @@ pub type Raised = (String, Option<String>);
 pub struct Watched(Vec<(Py<PyAny>, Py<PyAny>)>);
 
 impl Watched {
-    /// The fingerprint of each stock now, or the words of the first that raised or
-    /// gave a coroutine.
+    /// How many stocks it holds.
+    #[must_use]
+    pub const fn len(&self) -> usize {
+        self.0.len()
+    }
+
+    /// Whether it holds no stock.
+    #[must_use]
+    pub const fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
+    /// Whether the fingerprint of the stock at `index` is a coroutine function.
+    #[must_use]
+    pub fn is_async(&self, py: Python<'_>, index: usize) -> bool {
+        self.0[index]
+            .0
+            .bind(py)
+            .getattr(FINGERPRINT)
+            .is_ok_and(|print| asks(&print, "iscoroutinefunction"))
+    }
+
+    /// Calls the fingerprint of the stock at `index`, and gives what it gave.
     ///
     /// # Errors
     ///
-    /// A raise that belongs to the test: the first interrupt, or a raise of a
-    /// signal handler.
-    pub fn prints(
+    /// The raise of the fingerprint, or of `undoing.calls`.
+    pub fn starts<'py>(
+        &self,
+        py: Python<'py>,
+        index: usize,
+        undoing: &Undoing<'_>,
+    ) -> PyResult<Bound<'py, PyAny>> {
+        let (object, value) = &self.0[index];
+        let stock = object.bind(py);
+        let class = stock.get_type();
+        let name = purba_kit::qualname(class.as_any());
+        hears(class.as_any(), &name, FINGERPRINT, undoing)?;
+        let args = PyTuple::new(py, [value])?;
+        (undoing.runs)(&stock.getattr(FINGERPRINT)?, &args, None)
+    }
+
+    /// The fingerprint of the stock at `index`, from what [`Self::starts`] gave, or the words
+    /// of its raise or of the coroutine that it gave. `kept` says whether purba's signal
+    /// handler had kept an interrupt before the call.
+    ///
+    /// # Errors
+    ///
+    /// A raise that belongs to the test: the first interrupt, a raise of a signal handler, or
+    /// the cancel of the test's task.
+    pub fn ends(
         &self,
         py: Python<'_>,
+        index: usize,
+        gave: PyResult<Bound<'_, PyAny>>,
+        kept: bool,
         undoing: &Undoing<'_>,
-    ) -> PyResult<Result<Vec<Py<PyAny>>, Raised>> {
-        let mut prints = Vec::new();
-        for (object, value) in &self.0 {
-            let args = (value.bind(py),);
-            match called(object.bind(py), FINGERPRINT, args, "", undoing) {
-                Ok(print) => prints.push(print.unbind()),
-                Err(Lost::Interrupt(err)) => return Err(err),
-                Err(Lost::Raised(_, Some(err))) if purba_kit::of_a_handler(py, &err) => {
-                    return Err(err);
-                }
-                Err(Lost::Raised(raised, _)) => return Ok(Err(raised)),
+    ) -> PyResult<Result<Py<PyAny>, Raised>> {
+        let stock = self.0[index].0.bind(py);
+        match print_of(stock, FINGERPRINT, gave, "", kept, undoing) {
+            Ok(print) => Ok(Ok(print.unbind())),
+            Err(Lost::Interrupt(err)) => Err(err),
+            Err(Lost::Raised(_, Some(err)))
+                if purba_kit::of_a_handler(py, &err) || purba_kit::is_cancel(py, &err) =>
+            {
+                Err(err)
             }
+            Err(Lost::Raised(raised, _)) => Ok(Err(raised)),
         }
-        Ok(Ok(prints))
     }
 
     /// The name of the first stock whose fingerprint of `after` differs from its
@@ -1464,7 +1541,7 @@ impl Watched {
     ///
     /// # Errors
     ///
-    /// As for [`Watched::prints`].
+    /// As for [`Watched::ends`].
     pub fn changed(
         &self,
         py: Python<'_>,
@@ -1490,7 +1567,7 @@ impl Watched {
 ///
 /// # Errors
 ///
-/// As for [`Watched::prints`].
+/// As for [`Watched::ends`].
 fn owned<T>(
     py: Python<'_>,
     undoing: &Undoing<'_>,
@@ -1515,7 +1592,7 @@ fn interrupted(py: Python<'_>, err: &PyErr, kept: bool, undoing: &Undoing<'_>) -
 ///
 /// # Errors
 ///
-/// As for [`Watched::prints`].
+/// As for [`Watched::ends`].
 fn shown(print: &Bound<'_, PyAny>, undoing: &Undoing<'_>) -> PyResult<String> {
     let py = print.py();
     let text = match owned(py, undoing, || print.repr())? {
@@ -1546,7 +1623,7 @@ impl Undone {
         &mut self,
         stock: &Bound<'py, PyAny>,
         method: &str,
-        args: impl PyCallArgs<'py>,
+        args: &[&Bound<'py, PyAny>],
         after: &str,
         undoing: &Undoing<'_>,
     ) -> Result<Bound<'py, PyAny>, bool> {
@@ -1589,16 +1666,32 @@ enum Lost {
 fn called<'py>(
     stock: &Bound<'py, PyAny>,
     method: &str,
-    args: impl PyCallArgs<'py>,
+    args: &[&Bound<'py, PyAny>],
     after: &str,
     undoing: &Undoing<'_>,
 ) -> Result<Bound<'py, PyAny>, Lost> {
     let class = stock.get_type();
     let name = purba_kit::qualname(class.as_any());
     let kept = (undoing.kept)();
-    let called = hears(class.as_any(), &name, method, undoing)
-        .and_then(|()| purba_kit::tester(stock.py(), || stock.call_method1(method, args)));
-    let value = called.map_err(|err| {
+    let gave = hears(class.as_any(), &name, method, undoing).and_then(|()| {
+        let args = PyTuple::new(stock.py(), args)?;
+        (undoing.runs)(&stock.getattr(method)?, &args, None)
+    });
+    print_of(stock, method, gave, after, kept, undoing)
+}
+
+/// What [`called`] gives, from what `method` of `stock` gave.
+fn print_of<'py>(
+    stock: &Bound<'py, PyAny>,
+    method: &str,
+    gave: PyResult<Bound<'py, PyAny>>,
+    after: &str,
+    kept: bool,
+    undoing: &Undoing<'_>,
+) -> Result<Bound<'py, PyAny>, Lost> {
+    let class = stock.get_type();
+    let name = purba_kit::qualname(class.as_any());
+    let value = gave.map_err(|err| {
         if interrupted(stock.py(), &err, kept, undoing) {
             return Lost::Interrupt(err);
         }
@@ -1610,23 +1703,41 @@ fn called<'py>(
     })?;
     if let Some(gave) = awaitable(&value) {
         let at = method_at(class.as_any(), method, &*undoing.shown);
-        let words = gave_words(&name, method, &at, gave, after);
+        let sync = undoing.sync.as_deref();
+        let words = gave_words(class.as_any(), method, &at, gave, after, sync);
         return Err(Lost::Raised((words, None), None));
     }
     Ok(value)
 }
 
-/// The words of `method` of the stock `name`, which sits `at`, and gave `gave`,
-/// a coroutine or an async generator, then `after`, and what to change.
-fn gave_words(name: &str, method: &str, at: &str, gave: &str, after: &str) -> String {
-    let fix = match method {
-        DISCARD | RESTORE => "do its work with no coroutine",
-        _ => "return the value",
+/// The words of `method` of the stock `class`, which sits `at`, and gave `gave`,
+/// a coroutine or an async generator, then `after`, and what to change. `sync` names the
+/// test, unless it is `async`.
+fn gave_words(
+    class: &Bound<'_, PyAny>,
+    method: &str,
+    at: &str,
+    gave: &str,
+    after: &str,
+    sync: Option<&str>,
+) -> String {
+    let is_async = || {
+        let function = class.getattr(method);
+        function.is_ok_and(|function| asks(&function, "iscoroutinefunction"))
     };
-    format!(
-        "{name}.{method}{at} gave {gave}{after}, and purba runs no async method yet: make \
-         {method} {fix}"
-    )
+    let fix = match (gave, sync, method) {
+        (COROUTINE, Some(test), _) => {
+            format!(", and {test} is not async: make {test} async")
+        }
+        (COROUTINE, None, _) if is_async() => format!(": await the coroutine in {method}"),
+        (COROUTINE, None, _) => format!(": make {method} async, and await the coroutine"),
+        (_, _, DISCARD | RESTORE) => {
+            format!(": make {method} do its work with no async generator")
+        }
+        _ => format!(": make {method} return the value"),
+    };
+    let name = purba_kit::qualname(class);
+    format!("{name}.{method}{at} gave {gave}{after}{fix}")
 }
 
 /// ` at <file>:<line>` of the `def` of `method` of `class`, the file as

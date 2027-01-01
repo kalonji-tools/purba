@@ -14,6 +14,7 @@ use pyo3::{Bound, Py, PyAny, PyErr, PyResult, Python, pyclass, pymethods};
 use serde::{Deserialize, Serialize};
 
 use crate::process::{self, ASK, Clock, Timed, pid};
+use crate::worker::task;
 use crate::{Error, interrupt, whence};
 
 /// What the time limit did to a process.
@@ -256,7 +257,7 @@ static HANDLER: PyOnceLock<Py<Ask>> = PyOnceLock::new();
 
 #[pymethods]
 impl Ask {
-    fn __call__(&self, py: Python<'_>, signum: i32, _frame: &Bound<'_, PyAny>) -> PyResult<()> {
+    fn __call__(&self, py: Python<'_>, signum: i32, frame: &Bound<'_, PyAny>) -> PyResult<()> {
         if !EACH.iter().any(|&timed| process::clock(timed).asked(pid())) {
             // The tester's code sent the signal, and has no handler of its own.
             self.leave(py)?;
@@ -265,8 +266,9 @@ impl Ask {
             return Ok(());
         }
         ASKED.store(true, SeqCst);
+        task::show(py, frame)?;
         let cuts = interrupt::calls() || hooks();
-        if cuts && !UNDOES.load(SeqCst) {
+        if cuts && !UNDOES.load(SeqCst) && task::stop(py, Some(frame))?.unwrap_or(true) {
             return Err(raise());
         }
         Ok(())

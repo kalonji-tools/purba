@@ -1235,8 +1235,8 @@ fn the_asserts_at_the_end_of_a_with_before_them_come_first() {
     );
     assert_eq!(
         ending_of("test_async_with.py", awaited),
-        ["assert d == 2"],
-        "an async with ends the walk"
+        ["assert d == 1", "assert d == 2"],
+        "the walk enters an async with as it enters a with"
     );
 }
 
@@ -1433,6 +1433,8 @@ fn the_shape_of_a_test_names_its_check_or_why_it_has_none() {
         "assert all(v > 0 for v in xs)\n",
         "assert any(v.startswith('a') for v in xs)\n",
         "assert all(v for v in xs if v)\n",
+        "assert any(await f(v) == 1 for v in xs)\n",
+        "assert all(v == 1 for v in await f())\n",
         "assert any([v == 1 for v in xs])\n",
         "assert all(f(v) for v in xs)\n",
         "assert 0 < x < 2\n",
@@ -1454,6 +1456,8 @@ fn the_shape_of_a_test_names_its_check_or_why_it_has_none() {
             "each any=false [compare v > 0] item v > 0 for v in xs",
             "each any=true [read Start v 'a'] item v.startswith('a') for v in xs",
             "other all with an if",
+            "other any with an await",
+            "each any=false [compare v == 1] item v == 1 for v in await f()",
             "other any of a list, not a generator",
             "no check",
             "no check",

@@ -184,6 +184,32 @@ test_seen.py discard in the case
 SEEN
 }
 
+@test "a debugger sees an async test and its stock, asyncio, and nothing of purba" {
+  run -0 --separate-stderr purba 'test_async.py::test_counts'
+
+  [[ -z "${stderr}" ]] || false
+  # `sys.settrace` also gives a call as a function goes on after an await.
+  run -0 grep -vE '^(base_events|events|selector_events|selectors|tasks)\.py ' ../seen
+  diff -u - <(printf '%s\n' "${output}") <<'SEEN'
+test_async.py test_counts in the case
+test_async.py count in the case
+test_async.py test_counts in the case
+test_async.py count in the case
+test_async.py fingerprint in the case
+test_async.py count in the case
+test_async.py test_counts in the case
+test_async.py count in the case
+test_async.py fingerprint in the case
+test_async.py discard in the case
+test_async.py test_counts in the case
+test_async.py count in the case
+test_async.py fingerprint in the case
+test_async.py count in the case
+test_async.py fingerprint in the case
+test_async.py discard in the case
+SEEN
+}
+
 @test "a debugger that a fixture starts sees the fixture after it" {
   run -0 --separate-stderr purba 'test_starts.py::test_fixture'
 
@@ -310,6 +336,25 @@ test_pdb.py(2)test_pdb()
 test_pdb.py(3)test_pdb()
 test_pdb.py(4)test_pdb()
 test_pdb.py(5)test_pdb()
+STOPS
+}
+
+@test "n of pdb goes from line to line of an async test, across an await and an expectation" {
+  unset PYTHONBREAKPOINT
+  run -0 typing 'n n n n c' purba 'test_async.py::test_pdb'
+
+  local stops
+  stops=$(grep -oE '[^/ ]+\([0-9]+\)[a-z_]+\(\)' <<<"${output}")
+  if ! own_line; then
+    # The fourth `n` ends the test there, and pdb stops at no frame of purba.
+    stops=$'test_async.py(46)test_pdb()\n'"${stops}"
+  fi
+  diff -u - <(printf '%s\n' "${stops}") <<'STOPS'
+test_async.py(46)test_pdb()
+test_async.py(47)test_pdb()
+test_async.py(48)test_pdb()
+test_async.py(49)test_pdb()
+test_async.py(50)test_pdb()
 STOPS
 }
 

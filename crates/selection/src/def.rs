@@ -50,9 +50,7 @@ pub fn own_reasons(
             reasons.push(Reason::Rebound(root.to_owned(), lines));
         }
     }
-    if function.is_async {
-        reasons.push(Reason::Async);
-    } else if body.yields {
+    if body.yields {
         reasons.push(Reason::Generator);
     }
     if body.returns_value {

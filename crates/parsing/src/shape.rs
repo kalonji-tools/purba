@@ -192,18 +192,18 @@ fn read(test: &Expr) -> Option<(Reads, &Expr, Option<&Expr>)> {
     }
 }
 
-/// Whether `expr` holds a `:=` at any depth.
-fn holds_a_walrus(expr: &Expr) -> bool {
-    struct Walrus(bool);
-    impl<'a> Arms<'a> for Walrus {
+/// Whether `is` takes `expr`, or an expression in it at any depth.
+fn holds(expr: &Expr, is: fn(&Expr) -> bool) -> bool {
+    struct Holds(fn(&Expr) -> bool, bool);
+    impl<'a> Arms<'a> for Holds {
         fn expr(&mut self, expr: &'a Expr) -> Enter {
-            self.0 |= expr.is_named_expr();
-            if self.0 { Enter::Nothing } else { Enter::All }
+            self.1 |= self.0(expr);
+            if self.1 { Enter::Nothing } else { Enter::All }
         }
     }
-    let mut walrus = Walrus(false);
-    walk([Node::Expr(expr)], &mut walrus);
-    walrus.0
+    let mut holds = Holds(is, false);
+    walk([Node::Expr(expr)], &mut holds);
+    holds.1
 }
 
 /// The `all()` or the `any()` that `test` is, as `shape` gives it, or `None`.
@@ -231,7 +231,8 @@ fn each<'a>(test: &'a Expr, expected: &impl Fn(&Expr, &Expr) -> Side) -> Option<
     };
     match &*generator.generators {
         [one] if !one.ifs.is_empty() => other("with an if"),
-        [_] if holds_a_walrus(&generator.elt) => other("with a :="),
+        [_] if holds(&generator.elt, Expr::is_named_expr) => other("with a :="),
+        [_] if holds(&generator.elt, Expr::is_await_expr) => other("with an await"),
         [one] if !one.is_async => check(&generator.elt, expected).map(|check| Shape::Each {
             any,
             check,
