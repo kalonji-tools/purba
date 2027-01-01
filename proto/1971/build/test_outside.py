@@ -66,3 +66,15 @@ async def test_of_a_server_that_raises() -> None:
     await joins(raises)
     got = 1
     assert got == 1
+
+
+async def boom() -> None:
+    raise RuntimeError("no room")
+
+
+# purba does not see the raise while the code of the test holds the task.
+async def test_by_its_class_that_raised() -> None:
+    KEPT.append(asyncio.Task(boom()))
+    await asyncio.sleep(0.01)
+    got = 1
+    assert got == 1

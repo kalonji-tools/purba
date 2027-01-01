@@ -8,7 +8,8 @@ test_outside.py::test_by_its_class_first project error: [task-left-pending] a ta
 test_outside.py::test_of_a_server passed
 test_outside.py::test_of_a_server project error: [task-left-pending] a task of waits was pending when the test returned and is cancelled
 test_outside.py::test_of_a_server_that_raises passed
-5 cases: 5 passed; 5 project errors
+test_outside.py::test_by_its_class_that_raised passed
+6 cases: 6 passed; 5 project errors
 rerun 5 project errors: purba @.purba/failed.q --random-seed 1
 --random-seed 1 repeats any random values of this run
 exit 4
