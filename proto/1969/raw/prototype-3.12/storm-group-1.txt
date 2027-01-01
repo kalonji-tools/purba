@@ -1,7 +1,7 @@
   68 exit -2, count [passed, interrupted, unreached], stderr '<line>'  e.g. [0, 3, 4]
   22 exit -2, count [unreached], stderr '<line>'  e.g. [8, 14, 16]
   19 exit -2, count [interrupted, unreached], stderr '<line>'  e.g. [1, 33, 36]
-  13 exit -2, no count, stderr 'Traceback (most recent call last):\n  File "/tmp/claude-1969/venv-p3-3.12/bin/purba", line 3, in <module>\n    import re\n  File "/home/snregales/.local/share/uv/p'  e.g. [28, 32, 55]
+  13 exit -2, no count, stderr 'Traceback (most recent call last):\n  File "/tmp/claude-1969/venv-p3-3.12/bin/purba", line 3, in <module>\n    import re\n  File "~/.local/share/uv/p'  e.g. [28, 32, 55]
   12 exit -2, no count, stderr ''  e.g. [39, 49, 66]
    8 exit -2, count [passed, unreached], stderr '<line>'  e.g. [30, 38, 54]
    2 exit -2, no count, stderr 'Traceback (most recent call last):\n  File "/tmp/claude-1969/venv-p3-3.12/bin/purba", line 8, in <module>\n    sys.exit(_main())\n             ^^^^^^^\n  File "<fro'  e.g. [43, 67]

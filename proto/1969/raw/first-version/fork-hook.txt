@@ -1,0 +1,19 @@
+1..2
+not ok 1 a test's process that ends in a fork hook ends its case, though another process runs on
+# (from function `end_the_process' in file tests/zygote.bats, line 282,
+#  in test file tests/zygote.bats, line 383)
+#   `end_the_process' failed
+# tests/zygote.bats: line 282: kill: (3532996) - No such process
+# Last output:
+# test_ends.py::test_one raised: its process exited 7 before its outcome
+# 1 case: 1 raised
+# rerun 1 raised: purba @.purba/failed.q --random-seed 81
+# --random-seed 81 repeats any random values of this run
+not ok 2 a test that leaves a process executor and a thread executor open ends
+# (in test file tests/zygote.bats, line 586)
+#   `[[ "${lines[0]}" == 'test_pool.py::test_one passed' ]] || false' failed
+# Last output:
+# test_pool.py::test_one raised: FileExistsError: cannot find name for semaphore
+# 1 case: 1 raised
+# rerun 1 raised: purba @.purba/failed.q --random-seed 81
+# --random-seed 81 repeats any random values of this run

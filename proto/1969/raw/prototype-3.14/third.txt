@@ -1,0 +1,2 @@
+SIGALRM masked False: purba died 1.02 s after the second, exit -2
+SIGALRM masked True: purba still waits after 4 s, and died 0.00 s after a third, exit -2
