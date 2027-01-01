@@ -31,3 +31,6 @@ Each runs on Linux with CPython 3.14.4, on a wheel of `08e65eb7`, and on one of 
 - `first.txt`: `waitid` with `WEXITED` and `WNOWAIT` gives a child that only stopped. "feat" then takes a live test off the page, so the guard never signals it. The patch `plain-wait` undoes that wait, and the undo starts again. `no-relay` changes nothing.
 - `second.txt`: a wait that takes the status of the stop is quiet again, and the patch `takes-the-stop` repairs the run. One SIGTERM at the prompt of `pdb` ends "main" too.
 - `third.txt`: one Ctrl-C at the prompt of `pdb`. A plain Python shows its prompt again in 3 of 3 runs. "main" ends in 3 of 3 runs, and "takes-the-stop" in 2 of 3.
+- `prompt-test.txt`: `a second interrupt at the prompt of a debugger prints the line and the count`, as `prompt-test.patch` leaves it. It fails on "main" in 10 of 10 runs, and passes on "takes-the-stop" in 10 of 10.
+
+`raw/prompt-test-linux.txt` holds the same test on Linux, on "main" at `76ce1344` and on the branch at `564b2b30`, with CPython 3.12, 3.13 and 3.14.

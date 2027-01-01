@@ -1,0 +1,67 @@
+######## main, 76ce1344, 3.12.15
+1..1
+not ok 1 a second interrupt at the prompt of a debugger prints the line and the count
+# (in test file tests/debugger.bats, line 1357)
+#   `diff -u - <(printf '%s\n' "${last##*(Pdb) }") <<'LINES'' failed
+# @@ -1,4 +1 @@
+# -test_struck_at_the_prompt.py::test_one interrupted
+# -1 case: 1 interrupted
+# -rerun: purba test_struck_at_the_prompt.py --random-seed 81
+# ---random-seed 81 repeats any random values of this run
+# +
+# Last output:
+# test_struck_at_the_prompt.py::test_one in the debugger
+# --Return--
+# > /tmp/run/test_struck_at_the_prompt.py(16)test_one()->None
+# -> breakpoint()
+# (Pdb) strike()
+# (Pdb) purba: interrupt: SIGTERM; a second interrupt exits at once
+# --KeyboardInterrupt--
+# (Pdb)
+######## feat, 564b2b30, 3.12.15
+1..1
+ok 1 a second interrupt at the prompt of a debugger prints the line and the count
+######## main, 76ce1344, 3.13.13
+1..1
+not ok 1 a second interrupt at the prompt of a debugger prints the line and the count
+# (in test file tests/debugger.bats, line 1357)
+#   `diff -u - <(printf '%s\n' "${last##*(Pdb) }") <<'LINES'' failed
+# @@ -1,4 +1 @@
+# -test_struck_at_the_prompt.py::test_one interrupted
+# -1 case: 1 interrupted
+# -rerun: purba test_struck_at_the_prompt.py --random-seed 81
+# ---random-seed 81 repeats any random values of this run
+# +
+# Last output:
+# test_struck_at_the_prompt.py::test_one in the debugger
+# > /tmp/run/test_struck_at_the_prompt.py(16)test_one()
+# -> breakpoint()
+# (Pdb) strike()
+# (Pdb) purba: interrupt: SIGTERM; a second interrupt exits at once
+# --KeyboardInterrupt--
+# (Pdb)
+######## feat, 564b2b30, 3.13.13
+1..1
+ok 1 a second interrupt at the prompt of a debugger prints the line and the count
+######## main, 76ce1344, 3.14.4
+1..1
+not ok 1 a second interrupt at the prompt of a debugger prints the line and the count
+# (in test file tests/debugger.bats, line 1357)
+#   `diff -u - <(printf '%s\n' "${last##*(Pdb) }") <<'LINES'' failed
+# @@ -1,4 +1 @@
+# -test_struck_at_the_prompt.py::test_one interrupted
+# -1 case: 1 interrupted
+# -rerun: purba test_struck_at_the_prompt.py --random-seed 81
+# ---random-seed 81 repeats any random values of this run
+# +
+# Last output:
+# test_struck_at_the_prompt.py::test_one in the debugger
+# > /tmp/run/test_struck_at_the_prompt.py(16)test_one()
+# -> breakpoint()
+# (Pdb) strike()
+# (Pdb) purba: interrupt: SIGTERM; a second interrupt exits at once
+# --KeyboardInterrupt--
+# (Pdb)
+######## feat, 564b2b30, 3.14.4
+1..1
+ok 1 a second interrupt at the prompt of a debugger prints the line and the count
