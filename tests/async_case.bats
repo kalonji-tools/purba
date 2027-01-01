@@ -193,7 +193,7 @@ test_with.py::test_helper_of_a_sync_test_catches passed
 LINES
 }
 
-@test "a test that ends or stops the loop, or leaves a task, still gets its outcome and its undo" {
+@test "a test that ends, stops or breaks the loop, or leaves a task, gets its outcome and undo" {
   run -4 --separate-stderr purba test_leaves.py
 
   prints <<LINES || false
@@ -201,13 +201,15 @@ test_leaves.py::test_exits_in_a_task raised: SystemExit: 3
     raised in exits() at test_leaves.py:12
 test_leaves.py::test_stops_the_loop raised: RuntimeError: Event loop stopped before Future \
 completed.
+test_leaves.py::test_breaks_the_loop raised: ValueError: the queue is gone
+    raised in select() at test_leaves.py:32
 test_leaves.py::test_cancels_itself raised: CancelledError:
 test_leaves.py::test_cancels_itself_late passed
 test_leaves.py::test_leaves_a_task passed
 test_leaves.py::test_leaves_one_that_goes_on passed
 test_leaves.py::test_runs_a_thread passed
 test_leaves.py::test_leaves_a_generator passed
-8 cases: 5 passed, 3 raised
+9 cases: 5 passed, 4 raised
 LINES
   diff -u - ../log.txt <<'LINES'
 Notes.discard ['exits']
@@ -236,18 +238,71 @@ Notes.discard ['parent']
 LINES
 }
 
-@test "a process that an input forks builds the later inputs, and undoes those alone" {
-  local name child=$'Books.open\nBooks.checkpoint\nBooks.restore [\'a\']'
-  for name in test_input_forks test_async_input_forks; do
-    rm -f ../log.txt
-    run -0 --separate-stderr purba "test_forks.py::${name}"
+# Checks that the test <test> passes, and that the log holds the lines of stdin.
+passes() {
+  rm -f ../log.txt
+  run -0 --separate-stderr purba --timeout 10s "test_forks.py::$1"
 
-    prints <<LINES || return 1
-test_forks.py::${name} passed
+  prints <<LINES || return 1
+test_forks.py::$1 passed
 1 case: 1 passed
 LINES
-    diff -u - ../log.txt <<<"${child}"$'\n'"${child}"$'\nNotes.discard []' || return 1
+  diff -u - ../log.txt
+}
+
+# Checks that the process that an input forks builds the later inputs, and undoes those alone.
+goes_on_after_a_fork() {
+  local name books=$'Books.open\nBooks.checkpoint\nBooks.restore [\'a\']'
+  for name in test_input_forks test_async_input_forks; do
+    passes "${name}" <<LINES
+${books}
+the child exits 0
+${books}
+Notes.discard []
+LINES
   done
+}
+
+@test "a process that an input forks builds the later inputs, and undoes those alone" {
+  goes_on_after_a_fork
+}
+
+# Runs <command> where a fork closes the queue of each loop, or the descriptor of the queue.
+closing() {
+  local what=$1
+  shift
+  CLOSES=${what} PYTHONPATH=${PWD}/closed_queue "$@"
+}
+
+@test "where a fork closes the queue of the loop, the process builds the later inputs" {
+  closing queue goes_on_after_a_fork
+  closing descriptor goes_on_after_a_fork
+}
+
+@test "where a fork closes that queue, a call that awaits after it ends in the forked process" {
+  local what
+  for what in queue descriptor; do
+    # The forked process builds no later input, and undoes nothing.
+    closing "${what}" passes test_input_awaits_after_its_fork <<'LINES'
+the child exits 0
+Books.open
+Books.checkpoint
+Books.restore ['a']
+Notes.discard []
+LINES
+    closing "${what}" passes test_expectation_awaits_after_its_fork <<'LINES'
+the child exits 0
+Notes.discard []
+LINES
+  done
+}
+
+@test "a process that a test forks runs its finally when its handler raises a TimeoutError" {
+  [[ "${OSTYPE:-}" == linux* ]] || skip "only Linux leaves the queue of the loop open there"
+  passes test_handler_raises_in_a_fork <<'LINES'
+the child cleans up
+the child exits 0
+LINES
 }
 
 @test "an interrupt in an await of the test ends it there, and each undo runs" {

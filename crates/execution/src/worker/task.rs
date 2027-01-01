@@ -7,7 +7,7 @@ use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use purba_kit::{DebuggerOff, Next};
-use pyo3::exceptions::PyKeyboardInterrupt;
+use pyo3::exceptions::{PyKeyboardInterrupt, PyValueError};
 use pyo3::panic::PanicException;
 use pyo3::sync::PyOnceLock;
 use pyo3::types::{PyAnyMethods, PyBytes, PyBytesMethods, PyDict, PyModule, PyTuple};
@@ -241,6 +241,19 @@ impl Open {
         let mut escaped = None;
         while !done.call_method0("done")?.is_truthy()? {
             if let Err(err) = events.call_method1("run_until_complete", (&done,)) {
+                // On macOS, Python closes the kqueue of the loop in a process that the step
+                // forked, so the loop runs no more. CPython 3.12.0 leaves it open, and broken:
+                // <https://github.com/python/cpython/blob/v3.13.1/Modules/selectmodule.c#L1969>
+                let closed = self.pid != process::pid()
+                    && (err.is_instance_of::<PyValueError>(py)
+                        || err
+                            .value(py)
+                            .getattr("errno")
+                            .is_ok_and(|errno| errno.eq(libc::EBADF).unwrap_or(false)));
+                if closed {
+                    let gave = held(&self.gave).take().unwrap_or(Err(err));
+                    return gave.map(|gave| gave.into_bound(py));
+                }
                 // Another task raised `SystemExit` or `KeyboardInterrupt`, or stopped the loop.
                 escaped.get_or_insert(err);
                 self.task(py).call_method0("cancel")?;
