@@ -1,0 +1,39 @@
+--- a/crates/execution/src/process.rs
++++ b/crates/execution/src/process.rs
+@@ -755,19 +755,24 @@
+     if pid == 0 {
+         return Err(io::Error::from_raw_os_error(libc::ECHILD));
+     }
+-    loop {
++    let ask = |options| {
+         // SAFETY: a `siginfo_t` holds only numbers and pointers, so zeros make one, and
+-        // `waitid` writes only to it. `WNOWAIT` leaves the status for `waitpid`.
+-        let (waited, ended) = unsafe {
+-            let mut ended = std::mem::zeroed::<libc::siginfo_t>();
+-            let options = libc::WEXITED | libc::WNOWAIT | options;
+-            let id = pid.unsigned_abs();
+-            let waited = libc::waitid(libc::P_PID, id, &raw mut ended, options);
+-            (waited, ended.si_pid())
+-        };
+-        match waited {
+-            0 if ended == 0 => return Ok(None),
+-            0 => break,
++        // `waitid` writes only to it.
++        unsafe {
++            let mut met = std::mem::zeroed::<libc::siginfo_t>();
++            let waited = libc::waitid(libc::P_PID, pid.unsigned_abs(), &raw mut met, options);
++            (waited, met.si_pid(), met.si_code)
++        }
++    };
++    loop {
++        // `WNOWAIT` leaves the status for `waitpid`.
++        match ask(libc::WEXITED | libc::WNOWAIT | options) {
++            (0, 0, _) => return Ok(None),
++            // macOS 26 gives a child that a Ctrl-Z stopped too, until a wait takes that status.
++            (0, _, libc::CLD_STOPPED) => {
++                ask(libc::WSTOPPED | libc::WNOHANG);
++            }
++            (0, ..) => break,
+             _ if io::Error::last_os_error().kind() == ErrorKind::Interrupted => {}
+             // `waitpid` gives the error again.
+             _ => break,
