@@ -1,0 +1,75 @@
+$ purba --cases-at-once 1
+test_wait.py::test_a passed
+test_wait.py::test_b failed
+    assert _waits(2) == 3
+      expected  3
+      reading   2
+    wrote:
+      case 2
+test_wait.py::test_c passed
+test_wait.py::test_d failed
+    assert _waits(4) == 5
+      expected  5
+      reading   4
+    wrote:
+      case 4
+test_wait.py::test_e passed
+test_wait.py::test_f passed
+6 cases: 4 passed, 2 failed
+rerun 2 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+-- exit 1
+
+real	0m3,220s
+user	0m0,145s
+sys	0m0,076s
+$ purba --cases-at-once 4
+test_wait.py::test_a passed
+test_wait.py::test_b failed
+    assert _waits(2) == 3
+      expected  3
+      reading   2
+    wrote:
+      case 2
+test_wait.py::test_c passed
+test_wait.py::test_d failed
+    assert _waits(4) == 5
+      expected  5
+      reading   4
+    wrote:
+      case 4
+test_wait.py::test_e passed
+test_wait.py::test_f passed
+6 cases: 4 passed, 2 failed
+rerun 2 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+-- exit 1
+
+real	0m1,093s
+user	0m0,070s
+sys	0m0,047s
+$ purba --cases-at-once 16
+test_wait.py::test_a passed
+test_wait.py::test_b failed
+    assert _waits(2) == 3
+      expected  3
+      reading   2
+    wrote:
+      case 2
+test_wait.py::test_c passed
+test_wait.py::test_d failed
+    assert _waits(4) == 5
+      expected  5
+      reading   4
+    wrote:
+      case 4
+test_wait.py::test_e passed
+test_wait.py::test_f passed
+6 cases: 4 passed, 2 failed
+rerun 2 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+-- exit 1
+
+real	0m0,591s
+user	0m0,076s
+sys	0m0,039s

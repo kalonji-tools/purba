@@ -1,0 +1,6 @@
+read: test_pipe.py::test_quick passed
+stderr: purba: invocation error: cannot write to stdout: Broken pipe (os error 32)
+exit 3 0.33 s later
+-- files that the cases wrote:
+slow-started
+slow-undone

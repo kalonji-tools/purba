@@ -1,0 +1,11 @@
+$ PURBA_CASES_AT_ONCE=1 suite.sh tests proto-3.14 fault-proto-3.14    # a wheel of 1456ac27
+proto-3.14: ok 1277 not ok 9 of 1286  /tmp/claude-1973/run-proto-3.14-n4Ln
+  not ok: a program that Python reads from stdin or from -c does not start again
+  not ok: a run goes on where the system refuses the second start
+  not ok: a second --random-seed and a second query are invocation errors
+  not ok: a wrong time limit on the command line or in the environment is an invocation error
+  not ok: purba starts again once, unless PYTHONHASHSEED is set
+  not ok: the flag typed twice gives the usage, which names it
+  not ok: the order of a set of strings follows the seed
+  not ok: two paths give the usage error
+  not ok: under python -I or -E, purba does not start again, and the run goes on

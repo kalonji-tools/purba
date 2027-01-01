@@ -1,0 +1,54 @@
+$ purba --cases-at-once 1
+test_order.py::test_a passed
+test_order.py::test_b passed
+test_order.py::test_stock passed
+test_order.py::test_c passed
+test_order.py::test_by_fixture passed
+test_order.py::test_d passed
+test_order.py::test_suppressed passed
+    ⚠ suppressed [file-changed-in-tree] the case made made.txt: delete it, then write it in a temporary directory
+      reason: the next run reads the file
+test_order.py::test_e passed
+test_order.py::test_f passed
+test_order.py::test_cased::plain passed
+test_order.py::test_cased::stocked passed
+11 cases: 11 passed; 1 suppressed
+-- exit 0
+  a: alone
+  b: alone
+  STOCK: alone
+  c: alone
+  FIXTURE: alone
+  d: alone
+  SUPPRESSED: alone
+  e: alone
+  f: alone
+  plain-case: alone
+  STOCKED-CASE: alone
+$ purba --cases-at-once 4
+test_order.py::test_a passed
+test_order.py::test_b passed
+test_order.py::test_stock passed
+test_order.py::test_c passed
+test_order.py::test_by_fixture passed
+test_order.py::test_d passed
+test_order.py::test_suppressed passed
+    ⚠ suppressed [file-changed-in-tree] the case made made.txt: delete it, then write it in a temporary directory
+      reason: the next run reads the file
+test_order.py::test_e passed
+test_order.py::test_f passed
+test_order.py::test_cased::plain passed
+test_order.py::test_cased::stocked passed
+11 cases: 11 passed; 1 suppressed
+-- exit 0
+  b: beside a
+  a: beside b
+  STOCK: alone
+  c: alone
+  FIXTURE: alone
+  d: alone
+  SUPPRESSED: alone
+  f: beside e plain-case
+  e: beside f plain-case
+  plain-case: beside e f
+  STOCKED-CASE: alone

@@ -1,0 +1,8 @@
+256 descriptors, 30 at once: exit 0: 400 cases: 400 passed 
+256 descriptors, 60 at once: exit 4: test_many.py project error: purba cannot fork: Too many open files (os error 24) 400 cases: 400 blocked; 1 project error 
+256 descriptors, 200 at once: exit 4: test_many.py project error: purba cannot fork: Too many open files (os error 24) 400 cases: 400 blocked; 1 project error 
+256 descriptors, 400 at once: exit 4: test_many.py project error: purba cannot fork: Too many open files (os error 24) 400 cases: 400 blocked; 1 project error 
+1024 descriptors, 30 at once: exit 0: 400 cases: 400 passed 
+1024 descriptors, 60 at once: exit 0: 400 cases: 400 passed 
+1024 descriptors, 200 at once: exit 0: 400 cases: 400 passed 
+1024 descriptors, 400 at once: exit 4: test_many.py project error: purba cannot fork: Too many open files (os error 24) 400 cases: 400 blocked; 1 project error 

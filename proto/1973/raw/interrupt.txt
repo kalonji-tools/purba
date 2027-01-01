@@ -1,0 +1,18 @@
+purba: interrupt: SIGINT; a second interrupt exits at once
+test_sleep.py::test_1 interrupted
+    wrote:
+      undo 1
+test_sleep.py::test_2 interrupted
+    wrote:
+      undo 2
+test_sleep.py::test_3 interrupted
+    wrote:
+      undo 3
+test_sleep.py::test_4 interrupted
+    wrote:
+      undo 4
+6 cases: 4 interrupted, 2 unreached
+rerun: purba test_sleep.py --cases-at-once 4 --random-seed 81
+--random-seed 81 repeats any random values of this run
+-- exit -2, 0.04 s after the last signal
+-- left: none

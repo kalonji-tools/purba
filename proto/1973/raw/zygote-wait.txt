@@ -1,0 +1,8 @@
+$ seq 300 | xargs -P 48 -I{} ./one.sh {} main 6 | sort | uniq -c
+    274 main, the left process lives 6 s: purba took 0 s; test_held.py::test_two project error: the module's process exited 3
+     26 main, the left process lives 6 s: purba took 6 s; test_held.py::test_two project error: the module's process exited 3
+$ seq 300 | xargs -P 48 -I{} ./one.sh {} main 9 | sort | uniq -c
+    274 main, the left process lives 9 s: purba took 0 s; test_held.py::test_two project error: the module's process exited 3
+     26 main, the left process lives 9 s: purba took 9 s; test_held.py::test_two project error: the module's process exited 3
+$ seq 300 | xargs -P 48 -I{} ./one.sh {} mainfix 6 | sort | uniq -c
+    300 mainfix, the left process lives 6 s: purba took 0 s; test_held.py::test_two project error: the module's process exited 3

@@ -1,0 +1,9 @@
+$ purba --cases-at-once 3 test_reload.py
+test_reload.py::test_1 passed
+test_reload.py::test_2 passed
+test_reload.py::test_3 passed
+3 cases: 3 passed
+-- exit 0
+  1: alone
+  2: alone
+  3: alone

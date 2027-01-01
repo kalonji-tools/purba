@@ -1,0 +1,78 @@
+$ purba --cases-at-once 3 test_pipe.py
+test_pipe.py::test_quick internal error: assertion: PURBA_FAULT=assert
+    wrote:
+      
+      thread '<unnamed>' (1936374) panicked at crates/assertion/src/lib.rs:54:9:
+      PURBA_FAULT=assert
+      note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+      --- PyO3 is resuming a panic after fetching a PanicException from Python. ---
+      Python stack trace below:
+      Traceback (most recent call last):
+        File "/tmp/claude-1973/sc-D1KH/internal-error/run/test_pipe.py", line 7, in test_quick
+          assert 1 == 1
+          
+      pyo3_runtime.PanicException: PURBA_FAULT=assert
+test_pipe.py::test_second internal error: assertion: PURBA_FAULT=assert
+    wrote:
+      
+      thread '<unnamed>' (1936377) panicked at crates/assertion/src/lib.rs:54:9:
+      PURBA_FAULT=assert
+      note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+      --- PyO3 is resuming a panic after fetching a PanicException from Python. ---
+      Python stack trace below:
+      Traceback (most recent call last):
+        File "/tmp/claude-1973/sc-D1KH/internal-error/run/test_pipe.py", line 12, in test_second
+          assert 1 == 1
+          
+      pyo3_runtime.PanicException: PURBA_FAULT=assert
+test_pipe.py::test_slow internal error: assertion: PURBA_FAULT=assert
+    wrote:
+      
+      thread '<unnamed>' (1936379) panicked at crates/assertion/src/lib.rs:54:9:
+      PURBA_FAULT=assert
+      note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+      --- PyO3 is resuming a panic after fetching a PanicException from Python. ---
+      Python stack trace below:
+      Traceback (most recent call last):
+        File "/tmp/claude-1973/sc-D1KH/internal-error/run/test_pipe.py", line 21, in test_slow
+          assert 2 == 2
+          
+      pyo3_runtime.PanicException: PURBA_FAULT=assert
+test_pipe.py::test_beside internal error: assertion: PURBA_FAULT=assert
+    wrote:
+      
+      thread '<unnamed>' (1936484) panicked at crates/assertion/src/lib.rs:54:9:
+      PURBA_FAULT=assert
+      note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+      --- PyO3 is resuming a panic after fetching a PanicException from Python. ---
+      Python stack trace below:
+      Traceback (most recent call last):
+        File "/tmp/claude-1973/sc-D1KH/internal-error/run/test_pipe.py", line 27, in test_beside
+          assert 3 == 3
+          
+      pyo3_runtime.PanicException: PURBA_FAULT=assert
+test_pipe.py::test_never internal error: assertion: PURBA_FAULT=assert
+    wrote:
+      
+      thread '<unnamed>' (1936622) panicked at crates/assertion/src/lib.rs:54:9:
+      PURBA_FAULT=assert
+      note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+      --- PyO3 is resuming a panic after fetching a PanicException from Python. ---
+      Python stack trace below:
+      Traceback (most recent call last):
+        File "/tmp/claude-1973/sc-D1KH/internal-error/run/test_pipe.py", line 33, in test_never
+          assert 3 == 3
+          
+      pyo3_runtime.PanicException: PURBA_FAULT=assert
+5 cases: 5 blocked; 5 internal errors
+rerun 5 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+purba: an internal error is a bug in purba 0.0.0, on CPython 3.14.4, linux x86_64.
+purba: report it at https://github.com/kalonji-tools/purba/issues/new?template=defect.md
+-- exit 125
+== stdout closes after one line
+read: test_pipe.py::test_quick internal error: assertion: PURBA_FAULT=assert
+stderr: purba: invocation error: cannot write to stdout: Broken pipe (os error 32)
+purba: an internal error is a bug in purba 0.0.0, on CPython 3.14.4, linux x86_64.
+purba: report it at https://github.com/kalonji-tools/purba/issues/new?template=defect.md
+exit 125 0.33 s later

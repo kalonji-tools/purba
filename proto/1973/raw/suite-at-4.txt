@@ -1,0 +1,92 @@
+$ PURBA_CASES_AT_ONCE=4 suite.sh tests proto-3.14 fault-proto-3.14    # a wheel of 1456ac27
+proto-3.14: ok 1196 not ok 90 of 1286  /tmp/claude-1973/run-proto-3.14-vHv7
+  not ok: a case keeps its outcome beside the line, and the next case gets no line for its file
+  not ok: a case that leaves a process alive keeps its outcome, and purba ends the process
+  not ok: a case that makes a folder a virtual environment gets no line for the files in it
+  not ok: a case that puts each file back with its time gets no line
+  not ok: a Ctrl-C in a fixture cuts it short, the test is interrupted, and its call never starts
+  not ok: a Ctrl-C in a test's call makes the test interrupted, and its finally block runs
+  not ok: a Ctrl-C in a test that unmasks a signal the parent masks ends purba by SIGINT
+  not ok: a Ctrl-C that a fixture catches makes the test interrupted, and its call never starts
+  not ok: a Ctrl-C that a test's mask holds stops the run, though the test has its own handler
+  not ok: a Ctrl-C that a test's mask holds stops the run when the call returns
+  not ok: a Ctrl-C that ends a test by SIGINT makes it interrupted, and purba dies after the count
+  not ok: a Ctrl-C that lands as purba ends a process stops the run, and the process still ends
+  not ok: a Ctrl-C that lands while purba lists the threads stops the test
+  not ok: a Ctrl-C that only a replay keeps ends purba by SIGINT
+  not ok: a Ctrl-C that reaches a process of the run after purba forwarded it counts once
+  not ok: a Ctrl-C while purba calls __str__ keeps the exception's text, and purba dies by SIGINT
+  not ok: a Ctrl-C while purba looks a test up makes the test interrupted, and its call never starts
+  not ok: a Ctrl-C while purba writes a line starts no later test, and purba dies by SIGINT
+  not ok: a file in a folder that a case locks or unlocks charges no case
+  not ok: a file in the temporary directory of a case charges no case, though that is in the tree
+  not ok: a file that a module writes as it loads charges no case, in whichever process it loads
+  not ok: a file that only an extra run leaves charges its case, and not the next one
+  not ok: a file that only a replay leaves charges its case, and not the next one
+  not ok: a file that the end of a case makes charges that case, and not the next one
+  not ok: a first interrupt ends the reading of an expectation alone, and starts no other
+  not ok: a first interrupt in a case still ends the process that the case leaves alive
+  not ok: a fork hook of a module past the time limit ends its test
+  not ok: after an interrupt that reaches the zygote alone between two tests, no test starts
+  not ok: a hook gets no line in a process that reads an expectation alone, or in a replay
+  not ok: a link is a file of its own, and the walk does not follow it
+  not ok: a load that stops shows its text in the terminal, and each case is held again
+  not ok: a mask that a module puts on SIGINT lives only for its load
+  not ok: a mask that a test puts on SIGINT lives only for its call
+  not ok: an expectation that is the cause gets six extra runs, in order or alone
+  not ok: an ignore that a test gives SIGINT below Python lives only for its call
+  not ok: an interrupt during a replay whose module's process ends makes the test interrupted
+  not ok: an interrupted run names the typed --timeout in its rerun line
+  not ok: an interrupted run prints an unused suppression above a test that it did not reach
+  not ok: an interrupt sent to purba alone makes the test interrupted, and its finally block runs
+  not ok: an interrupt that lands as purba looks a case up starts no fixture
+  not ok: an interrupt that reaches a fork that reads alone, and no other process, stops the run
+  not ok: an interrupt that reaches purba alone as it forks a test makes the test interrupted
+  not ok: an interrupt that reaches the zygote alone stops the test that runs, and the run
+  not ok: an interrupt to a purba that runs in a test, or to the purba of that test, stops both runs
+  not ok: a process that ends the replays hides no file, and the next test gets no line
+  not ok: a program that Python reads from stdin or from -c does not start again
+  not ok: a replay leaves the with of its test, so the file goes, and charges no case
+  not ok: a replay runs the atexit functions of its test
+  not ok: a row names each fixture that the case took, also when no code of purba ran after it
+  not ok: a run goes on where the system refuses the second start
+  not ok: a second Ctrl-C after the ask of the time limit leaves the test timed out
+  not ok: a second Ctrl-C ends purba at once, and the process that the case leaves lives on
+  not ok: a second Ctrl-C ends purba at once by SIGINT, even while a finally block runs C code
+  not ok: a second Ctrl-C ends purba at once by SIGINT, when the first lands in a test's C code
+  not ok: a second --random-seed and a second query are invocation errors
+  not ok: a server that a with stops in a replay leaves its port to the next test
+  not ok: a signal handler that a module installs lives only for its load
+  not ok: a signal handler that a test installs below Python lives only for its call
+  not ok: a signal handler that a test installs lives only for its call
+  not ok: a stop keeps no pipe open that the case writes its stdout or its stderr to
+  not ok: a temporary directory in the tree that purba cannot remove gives one line
+  not ok: a test keeps its outcome when a Ctrl-C lands after its call and before its replays
+  not ok: a test's signal handler lives only for its call, though the test patches signal.signal
+  not ok: a test that takes an interrupt itself keeps its outcome after its last reading alone
+  not ok: a test whose last expectation raises alone after an interrupt is interrupted
+  not ok: a test with its own signal handler keeps its outcome, though each fork runs Python
+  not ok: a test with its own signal handler keeps its outcome, though each replay builds its inputs
+  not ok: a test with its own signal handler keeps its outcome through its replays
+  not ok: a wrong time limit on the command line or in the environment is an invocation error
+  not ok: a zygote that dies as it forks a test leaves the case its outcome
+  not ok: a zygote that dies before a replay gives the case the end, and blocks each later test
+  not ok: a zygote that dies during a replay keeps the verdict that the replay sends
+  not ok: a zygote that dies during a replay that sends its verdict blocks each later test
+  not ok: a zygote that dies ends its case, though a process that the test forked runs on
+  not ok: each process with the test's own signal handler gets an interrupt sent to purba alone once
+  not ok: no replay follows the line, and each replay follows a suppressed one
+  not ok: purba starts again once, unless PYTHONHASHSEED is set
+  not ok: SIGINT then SIGTERM end purba at once by SIGTERM, when the first lands in a test's C code
+  not ok: SIGTERM and SIGHUP make the test they land in interrupted, and purba dies by that signal
+  not ok: the error of a thread in the test that a Ctrl-C lands in prints after that test's line
+  not ok: the files that purba's own stdout and stderr go to charge no case
+  not ok: the flag that signal.siginterrupt gives SIGINT lives only for its call
+  not ok: the flag typed twice gives the usage, which names it
+  not ok: the line names each file by what the case did, and says how to undo it
+  not ok: the line names the case in a fixture, in a child of the test, and as its process ends
+  not ok: the order of a set of strings follows the seed
+  not ok: two paths give the usage error
+  not ok: two SIGHUPs of one closed terminal let the finally block of the test finish
+  not ok: two signals that wait at once in a test's process count as one interrupt
+  not ok: under python -I or -E, purba does not start again, and the run goes on

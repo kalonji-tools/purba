@@ -1,0 +1,67 @@
+$ purba --cases-at-once 0
+purba: invocation error: --cases-at-once must be a whole number of 1 or more, not 0: pass --cases-at-once 1 to run one case at a time, or 4 to run 4 at once
+-- exit 3
+$ purba --cases-at-once auto
+purba: invocation error: --cases-at-once must be a whole number of 1 or more, not auto: purba has no "auto"; pass --cases-at-once 4
+-- exit 3
+$ purba --cases-at-once 2.5
+purba: invocation error: --cases-at-once must be a whole number of 1 or more, not 2.5: pass --cases-at-once 1 to run one case at a time, or 4 to run 4 at once
+-- exit 3
+$ purba --cases-at-once -3
+purba: invocation error: --cases-at-once must be a whole number of 1 or more, not -3: pass --cases-at-once 1 to run one case at a time, or 4 to run 4 at once
+-- exit 3
+$ purba --cases-at-once 4
+test_one.py::test_one passed
+1 case: 1 passed
+-- exit 0
+$ purba --cases-at-once
+purba: invocation error: --cases-at-once must be a whole number of 1 or more: pass --cases-at-once 1 to run one case at a time, or 4 to run 4 at once
+-- exit 3
+$ purba --cases-at-once 2 --cases-at-once 3
+purba: invocation error: usage: purba [--random-seed <number>] [--timeout <number>s] [--cases-at-once <number>] [--passed-output] [<query>]
+-- exit 3
+$ env PURBA_CASES_AT_ONCE=0 purba
+purba: invocation error: PURBA_CASES_AT_ONCE must be a whole number of 1 or more, not 0: set PURBA_CASES_AT_ONCE=1 to run one case at a time, or 4 to run 4 at once
+-- exit 3
+$ env PURBA_CASES_AT_ONCE=auto purba
+purba: invocation error: PURBA_CASES_AT_ONCE must be a whole number of 1 or more, not auto: purba has no "auto"; set PURBA_CASES_AT_ONCE=4
+-- exit 3
+$ env PURBA_CASES_AT_ONCE=4 purba
+test_one.py::test_one passed
+1 case: 1 passed
+-- exit 0
+== pyproject.toml: cases-at-once = 0
+$ purba
+pyproject.toml project error: cases-at-once under [tool.purba] must be a whole number of 1 or more, not 0: write cases-at-once = 1 to run one case at a time, or 4 to run 4 at once
+0 cases; 1 project error
+-- exit 4
+== pyproject.toml: cases-at-once = "auto"
+$ purba
+pyproject.toml project error: cases-at-once under [tool.purba] must be a whole number of 1 or more, not "auto": purba has no "auto"; write cases-at-once = 4
+0 cases; 1 project error
+-- exit 4
+== pyproject.toml: cases-at-once = 2.5
+$ purba
+pyproject.toml project error: cases-at-once under [tool.purba] must be a whole number of 1 or more, not 2.5: write cases-at-once = 1 to run one case at a time, or 4 to run 4 at once
+0 cases; 1 project error
+-- exit 4
+== pyproject.toml: cases-at-once = true
+$ purba
+pyproject.toml project error: cases-at-once under [tool.purba] must be a whole number of 1 or more, not a boolean: write cases-at-once = 1 to run one case at a time, or 4 to run 4 at once
+0 cases; 1 project error
+-- exit 4
+== pyproject.toml: cases-at-once = "4"
+$ purba
+pyproject.toml project error: cases-at-once under [tool.purba] must be a whole number of 1 or more, not "4": write cases-at-once = 1 to run one case at a time, or 4 to run 4 at once
+0 cases; 1 project error
+-- exit 4
+== pyproject.toml: cases-at-once = 4
+$ purba
+test_one.py::test_one passed
+1 case: 1 passed
+-- exit 0
+== ~/.config/purba/purba.toml: cases-at-once = 4
+$ purba
+~/.config/purba/purba.toml project error: cases-at-once can change an outcome, so this file may not set it: move it to [tool.purba] of pyproject.toml, or pass --cases-at-once
+0 cases; 1 project error
+-- exit 4

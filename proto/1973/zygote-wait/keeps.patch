@@ -1,0 +1,30 @@
+diff --git a/crates/execution/src/process.rs b/crates/execution/src/process.rs
+index 155f28d7..d1bd4d58 100644
+--- a/crates/execution/src/process.rs
++++ b/crates/execution/src/process.rs
+@@ -420,6 +420,8 @@ fn fork_unfollowed(
+     starts(role);
+     // SAFETY: the caller holds the GIL, which `PyOS_BeforeFork` needs.
+     unsafe { pyo3::ffi::PyOS_BeforeFork() };
++    // A process that a hook forked until here is no process of the run.
++    KEEPS.store(false, Ordering::SeqCst);
+     forking();
+     // SAFETY: the child runs only Python and purba's own code, which Python's
+     // hooks after the fork made safe to run.
+@@ -487,6 +489,7 @@ fn fork_followed(
+     let parent = pid();
+     flush(py);
+     starts(role);
++    KEEPS.store(false, Ordering::SeqCst);
+     forking();
+     let forked = quiet(py, || following.call0(py)).and_then(|pid| pid.extract(py));
+     OWN.store(ptr::null_mut(), Ordering::SeqCst);
+@@ -527,7 +530,7 @@ fn quiet(py: Python<'_>, fork: impl FnOnce() -> PyResult<Py<PyAny>>) -> PyResult
+ 
+ /// Says that purba's own fork of a process of `role` runs now.
+ fn starts(role: Role) {
+-    KEEPS.store(false, Ordering::SeqCst);
++    KEEPS.store(true, Ordering::SeqCst);
+     OWN.store(ptr::from_ref(role.of(page())).cast_mut(), Ordering::SeqCst);
+ }
+ 

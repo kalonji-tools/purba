@@ -1,0 +1,30 @@
+$ purba --cases-at-once 5 --timeout 2s test_hang.py
+test_hang.py::test_1 timed out: 2 s
+    in hang_1() at test_hang.py:5
+    in test_1() at test_hang.py:10
+    wrote:
+      text 1
+test_hang.py::test_2 timed out: 2 s
+    in hang_2() at test_hang.py:14
+    in test_2() at test_hang.py:19
+    wrote:
+      text 2
+test_hang.py::test_3 timed out: 2 s
+    in hang_3() at test_hang.py:23
+    in test_3() at test_hang.py:28
+    wrote:
+      text 3
+test_hang.py::test_4 timed out: 2 s
+    in hang_4() at test_hang.py:32
+    in test_4() at test_hang.py:37
+    wrote:
+      text 4
+test_hang.py::test_ok passed
+5 cases: 1 passed, 4 timed out
+rerun 4 timed out: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+-- exit 4
+
+real	0m2,171s
+user	0m0,131s
+sys	0m0,046s

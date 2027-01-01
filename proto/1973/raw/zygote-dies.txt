@@ -1,0 +1,33 @@
+$ purba --cases-at-once 1
+test_die.py::test_kills passed
+test_die.py project error: the module's process died by SIGKILL
+test_die.py::test_needs_a_replay blocked: the module's process died by SIGKILL
+test_die.py::test_needs_too blocked: the module's process died by SIGKILL
+test_die.py::test_passes blocked: the module's process died by SIGKILL
+test_die.py::test_left blocked: the module's process died by SIGKILL
+test_die.py::test_left_2 blocked: the module's process died by SIGKILL
+6 cases: 1 passed, 5 blocked; 1 project error
+rerun 5 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+-- exit 4
+$ purba --cases-at-once 4
+test_die.py::test_kills passed
+test_die.py::test_needs_a_replay failed
+    assert got == [2]
+      expected  [2]
+      reading   [1]
+    assert got == [3]
+      expected  [3]
+      reading   [1]
+test_die.py::test_needs_too failed
+    assert got == [3]
+      expected  [3]
+      reading   [1]
+test_die.py::test_passes passed
+test_die.py project error: the module's process died by SIGKILL
+test_die.py::test_left blocked: the module's process died by SIGKILL
+test_die.py::test_left_2 blocked: the module's process died by SIGKILL
+6 cases: 2 passed, 2 failed, 2 blocked; 1 project error
+rerun 2 failed, 2 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+-- exit 1
