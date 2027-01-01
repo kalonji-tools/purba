@@ -98,9 +98,14 @@ fn live_as_zygote(
     if load {
         watch::start();
         limit::start(py, Timed::Load, limit);
+        let own = pid();
         let result = catch("execution", || {
             worker.load(module, || send(&mut frames, &Message::Starts))
         });
+        // A process that the load forked says nothing of the load, and runs no test.
+        if pid() != own {
+            exit(0);
+        }
         limit::end();
         let failed = result.is_err();
         send(
