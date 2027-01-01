@@ -1,0 +1,24 @@
+$ purba --cases-at-once 1
+test_refused.py::test_a passed
+test_refused.py::test_dict project error: ValueError: no signature found for builtin type <class 'dict'>
+test_refused.py::test_type project error: ValueError: no signature found for builtin <class 'type'>
+test_refused.py::test_broken project error: [stock-without-fingerprints] Broken at test_refused.py:6 subclasses Samples and no Fingerprints: add Fingerprints and def fingerprint(self, value, /); Broken at test_refused.py:6 lacks sample of Samples: add def sample(self); Broken at test_refused.py:6 lacks discard of Samples: add def discard(self, value, /)
+test_refused.py::test_b passed
+5 cases: 2 passed, 3 blocked; 3 project errors
+rerun 3 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+-- exit 4
+  a: alone
+  b: alone
+$ purba --cases-at-once 8
+test_refused.py::test_a passed
+test_refused.py::test_dict project error: ValueError: no signature found for builtin type <class 'dict'>
+test_refused.py::test_type project error: ValueError: no signature found for builtin <class 'type'>
+test_refused.py::test_broken project error: [stock-without-fingerprints] Broken at test_refused.py:6 subclasses Samples and no Fingerprints: add Fingerprints and def fingerprint(self, value, /); Broken at test_refused.py:6 lacks sample of Samples: add def sample(self); Broken at test_refused.py:6 lacks discard of Samples: add def discard(self, value, /)
+test_refused.py::test_b passed
+5 cases: 2 passed, 3 blocked; 3 project errors
+rerun 3 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+-- exit 4
+  a: alone
+  b: alone
