@@ -1,4 +1,4 @@
-# Execution refuses an async fixture until purba runs an async test
+# Execution refuses an async fixture in a sync test
 
 ## Context and Problem Statement
 
@@ -28,11 +28,9 @@ No record says whether purba builds an async fixture.
 
 **Area:** fixtures, execution
 
-**Execution refuses an async fixture until purba runs an async test.**
-No loop and no task run an async fixture yet.
-[purba runs an async case on a loop of its own, in one task from its first input to its last undo](purba-runs-an-async-case-on-a-loop-of-its-own-in-one-task-from-its-first-input-to-its-last-undo.md#decision-outcome) picks the loop and the task.
-Its build lifts this refusal only where an async test reaches an `async def` fixture that does not yield.
-[purba runs an async test, and designs it before version 1](purba-runs-an-async-test-and-designs-it-before-version-1.md#decision-outcome) holds that purba runs an async test.
+**Execution refuses an async fixture in a sync test.**
+A sync test has no loop of purba's, and the value of an async fixture fails in the test's own `asyncio.run`.
+In an async test, [purba runs an async case on a loop of its own, in one task from its first input to its last undo](purba-runs-an-async-case-on-a-loop-of-its-own-in-one-task-from-its-first-input-to-its-last-undo.md#decision-outcome) says which loop and which task run the fixture.
 
 ```python
 async def pool() -> Pool:
@@ -41,23 +39,25 @@ async def pool() -> Pool:
 def lazy() -> Pool:
     return pool()                                   # gives a coroutine
 
-def test_query(db: Pool = use(pool)) -> None: ...   # refused before any input builds
-def test_lazy(db: Pool = use(lazy)) -> None: ...    # refused after lazy returns
+async def test_rows(db: Pool = use(pool)) -> None: ...    # runs
+def test_query(db: Pool = use(pool)) -> None: ...         # refused before any input builds
+async def test_lazy(db: Pool = use(lazy)) -> None: ...    # refused after lazy returns
 ```
 
-- **Before fixtures builds the first input of a case, execution checks each fixture that the case reaches.** It refuses the case when one is a coroutine function or an async generator function. So fixtures builds no input for a case that execution refuses by its fixture.
-- **After fixtures calls a fixture, execution refuses the case when the value is a coroutine or an async generator.** A sync fixture that gives one passes the first check.
+- **Before fixtures builds the first input of a case, execution checks each fixture that the case reaches.** It refuses a sync case when one is a coroutine function, and each case when one is an async generator function. So fixtures builds no input for a case that execution refuses by its fixture.
+- **After fixtures calls a sync fixture, execution refuses the case when the value is a coroutine or an async generator.** Such a fixture passes the first check. The refusal holds in an async test too, because a tester who forgets an `async` there gets a coroutine in place of the value.
+- **An async generator fixture gets the line of [a fixture that yields](execution-refuses-a-fixture-whose-function-yields.md#decision-outcome).** purba runs nothing after a `yield`, in an async test too.
 - **The case is a [project error](../../CONTEXT.md#project-error).** purba cannot build such a case, so its refusal has no name and no bracket.
-- **The line names the fixture, the file and line of its `def`, and its input.** It names the input as the line of [a fixture that yields](execution-refuses-a-fixture-whose-function-yields.md#decision-outcome) does. Fixtures closes a coroutine, so Python warns of no coroutine that nobody awaited. The person picked these words after a blind rating, in [issuecomment-7751349626.md L5, L10-L11](../evidence/execution-refuses-an-async-fixture-until-purba-runs-an-async-test/async-fixture-lines-rating/issuecomment-7751349626.md).
+- **The line names the fixture, the file and line of its `def`, and its input.** It names the input as the line of [a fixture that yields](execution-refuses-a-fixture-whose-function-yields.md#decision-outcome) does. Fixtures closes a coroutine, so Python warns of no coroutine that nobody awaited. [The record of an async case](purba-runs-an-async-case-on-a-loop-of-its-own-in-one-task-from-its-first-input-to-its-last-undo.md#decision-outcome) holds these words and their blind rating.
 
 ```text
-tests/test_db.py::test_query project error: pool at tests/test_db.py:1, the fixture of db, is async, and purba runs no async fixture yet: make pool a sync function
-tests/test_db.py::test_lazy project error: lazy at tests/test_db.py:4, the fixture of db, gave a coroutine, and purba runs no async fixture yet: make lazy return the value
+tests/test_db.py::test_query project error: pool at tests/test_db.py:1, the fixture of db, is async, and test_query is not: make test_query async
+tests/test_db.py::test_lazy project error: lazy at tests/test_db.py:4, the fixture of db, gave a coroutine: make lazy async, and await the coroutine
 ```
 
 **Downside:**
 
-- **A test that names an async fixture does not run until purba runs an async test.** The tester writes the fixture as a sync one.
+- **A sync test cannot name an async fixture, so the tester makes the test async.**
 - **Execution finds an async fixture in the process of a case, and not before the run.** purba prints the refusal for each case of the test.
 - **Fixtures builds the inputs of a sync fixture that gives a coroutine, and calls it, before execution refuses its value.**
 - **A decorated fixture names the line of its first decorator,** as the probe of post pass 1 shows, in [issuecomment-7752324332.md L9, L56, L63](../evidence/execution-refuses-an-async-fixture-until-purba-runs-an-async-test/picked-words-post-pass/issuecomment-7752324332.md).
@@ -65,13 +65,14 @@ tests/test_db.py::test_lazy project error: lazy at tests/test_db.py:4, the fixtu
 
 ## Confirmation
 
-`mise run test:wheel` checks in `tests/use_refused.bats` that execution refuses an async fixture and an async generator function before any fixture runs.
+`mise run test:wheel` checks in `tests/use_refused.bats` that execution refuses an async fixture of a sync test, and an async generator function, before any fixture runs.
 It checks that execution refuses a fixture that gives a coroutine or an async generator, and undoes the stock built before it.
+It checks that an async test gets the same refusal of such a fixture.
 It checks that Python prints no warning of the coroutine.
 It checks that each line names the line of the fixture's `def`, and that a `functools.partial` names none.
+In `tests/async_case.bats`, it checks that an async test runs its async fixtures.
 
-[purba checks a stock's undo, gives each case a temporary directory of its own, and watches the tree](purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md#decision-outcome) refuses a stock whose method is an `async def`. purba lifts that refusal when it lifts the refusal of an async fixture.
-[A test returns nothing, and the first part that sees a breach of a test refuses it](a-test-returns-nothing-and-the-first-part-that-sees-a-breach-refuses-it.md#decision-outcome) refuses an `async def` test.
+[purba checks a stock's undo, gives each case a temporary directory of its own, and watches the tree](purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md#decision-outcome) says when execution refuses a stock whose method is an `async def`.
 
 ## Evidence
 

@@ -53,10 +53,12 @@ def use[**P, T, M](fixture: Callable[P, Checkpoints[T, M]], /, *args: P.args, **
 @overload
 def use[**P, T](fixture: Callable[P, Shared[T]], /, *args: P.args, **kwargs: P.kwargs) -> T: ...
 @overload
+def use[**P, T](fixture: Callable[P, Coroutine[Any, Any, T]], /, *args: P.args, **kwargs: P.kwargs) -> T: ...
+@overload
 def use[**P, T](fixture: Callable[P, T], /, *args: P.args, **kwargs: P.kwargs) -> T: ...
 ```
 
-The first three overloads take the class of a [stock](../../CONTEXT.md#stock), and give the stock's value.
+The first three overloads take the class of a [stock](../../CONTEXT.md#stock), and give the stock's value. The fourth takes an `async` fixture, and gives what it returns.
 [purba checks a stock's undo, gives each case a temporary directory of its own, and watches the tree](purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md#decision-outcome) holds the bases of a stock.
 
 - **Each parameter of a fixture has a default: a `use(…)`, or a value.** So fixtures can call each fixture with no value from the test.

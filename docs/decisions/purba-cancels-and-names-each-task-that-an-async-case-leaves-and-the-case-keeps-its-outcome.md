@@ -81,7 +81,7 @@ No build lands on today's execution.
   tests/cashews/test_add_prefix.py::test_expiring project error: [task-left-pending] tests/cashews/test_add_prefix.py:203 started a task of Memory._remove_expired, which was pending at the end of the case and is cancelled
   ```
 
-- **S1 may also get `second-path`, once that check watches a task that the test creates,** as [the record of an async case, L68 at `e7075189`](https://github.com/kalonji-tools/purba/blob/e7075189/docs/decisions/purba-runs-an-async-case-on-a-loop-of-its-own-in-one-task-from-its-first-input-to-its-last-undo.md?plain=1#L68) says it will. That is a judgement.
+- **S1 may also get `second-path`, since that check watches a task that the test creates,** as [the record of an async case](purba-runs-an-async-case-on-a-loop-of-its-own-in-one-task-from-its-first-input-to-its-last-undo.md#decision-outcome) says. That is a judgement.
 
 **Downside:**
 
@@ -98,7 +98,8 @@ No build lands on today's execution.
 
 ## Confirmation
 
-No command checks it yet.
+`mise run test:wheel` checks in `tests/async_case.bats` that purba cancels a task that a case leaves, and that a task that goes on holds no run.
+No command checks a line that names a task yet.
 [Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) puts it in the module `watch` of execution.
 [Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds it.
 

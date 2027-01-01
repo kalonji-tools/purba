@@ -63,7 +63,7 @@ No record says what an interrupt stops, what a second one does, or which signals
 **An [interrupt](../../CONTEXT.md#interrupt) stops the run, and a second one exits at once.**
 
 - **The first interrupt stops the run wherever it lands.** No test or module carries it. No test starts after it, and no module loads. It is no [kind of failure](a-failures-kind-is-what-the-part-that-first-sees-it-observes.md#decision-outcome).
-- **Each test that runs stops at once, unless its own signal handler, flag or mask holds the interrupt back.** Python unwinds it, so its `finally` runs.
+- **Each test that runs stops at once, unless its own signal handler, flag or mask holds the interrupt back.** Python unwinds it, so its `finally` runs. An async test stops at its next `await` instead, as [purba runs an async case on a loop of its own](purba-runs-an-async-case-on-a-loop-of-its-own-in-one-task-from-its-first-input-to-its-last-undo.md#decision-outcome) says.
 - **A raise of a signal handler inside purba's own code reaches the test that runs.** This holds for purba's signal handler, and for one that the test installed. Where purba runs the tester's code, such as a `__repr__`, it knows such a raise by the traceback. Python hands a signal handler the number of the signal and the frame that it interrupted. purba also knows a function or a method that deleted one of the two, while it handles the signal.
 - **SIGTERM and SIGHUP do what SIGINT does.** A CI cancel and a closed terminal each get the cleanup.
 - **One closed terminal is one interrupt.** purba can get two SIGHUPs from it: the shell sends one, and the kernel sends one. So while the run goes on, a SIGHUP after a first SIGHUP is no second interrupt.

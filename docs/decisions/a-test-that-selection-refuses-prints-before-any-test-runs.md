@@ -27,7 +27,7 @@ Selection judges each test before any test runs.
 The refused lines keep source order, and the lines of the selected tests follow them.
 
 - **Selection judges the last `def` of a name at the top of the module.** When each `def` of the name sits under a statement, selection judges the last of them. Import binds the name to the last `def` that runs. The refused line keeps the place of the first `def`, as the line of a selected test does. Selection refuses a test whose name the module binds again after that first `def`, as [a test carries only purba's own decorators](a-test-carries-only-purbas-own-decorators.md#decision-outcome) says.
-- **A refused line names every reason that selection sees, except a reason that a suppression turns into a warning.** That warning prints under the line. A part names every error it finds, as [an error stops only the work that depends on it](an-error-stops-only-the-work-that-depends-on-it.md#decision-outcome) says. An `async def` with a `yield` names only that the test is async, because purba cannot call it either way.
+- **A refused line names every reason that selection sees, except a reason that a suppression turns into a warning.** That warning prints under the line. A part names every error it finds, as [an error stops only the work that depends on it](an-error-stops-only-the-work-that-depends-on-it.md#decision-outcome) says.
 - **A module does not load when selection refuses every test of it.**
 
 **Downside:**
@@ -38,7 +38,7 @@ The refused lines keep source order, and the lines of the selected tests follow 
 ## Confirmation
 
 `mise run test:rust` checks which tests selection refuses, and the words of each reason, in `crates/selection/tests/select.rs`.
-It checks in `crates/command/tests/run.rs` that the line of one refused async test prints before any test runs.
+It checks in `crates/command/tests/run.rs` that the line of one refused generator prints before any test runs.
 `mise run test:wheel` checks the line of that refused test, the count and the exit code on the installed `purba`.
 It checks there that the lines of two tests that selection refuses keep source order.
 

@@ -60,11 +60,14 @@ emma  = case(test_member, member=use(cat, library=use(stocked, ("Emma",))))     
 The stub of `case`:
 
 ```python
+@overload
 def case[**P](test: Callable[P, None], /, *args: P.args, **kwargs: P.kwargs) -> object: ...
+@overload
+def case[**P](test: Callable[P, Coroutine[Any, Any, None]], /, *args: P.args, **kwargs: P.kwargs) -> object: ...
 ```
 
 - **`case(…)` sits at the module's level, bound to a name.** Python builds its object as the module loads, an object of a frozen class with no state that changes. Outside a run, `case(…)` returns that object and runs nothing.
-- **The stub takes a test that returns `None`, and returns `object`.** pyright and ty then flag a case of a fixture that returns a value. They also flag a case of an `async` test, and of a test that returns a value.
+- **The stub takes a test that returns `None`, `async` or not, and returns `object`.** pyright and ty then flag a case of a fixture that returns a value, and of a test that returns one.
 - **Selection reads only the text of a `case(…)`.** It reads the name of the case's test, the name that binds the `case(…)`, each key, and the syntax tree of each value.
 - **Each mark of a test covers each of its cases:** `skip_if`, a [known failure](../../CONTEXT.md#known-failure), a [tag](../../CONTEXT.md#tag), a [`timeout`](a-case-may-run-for-60-s-by-default.md#decision-outcome) and a [suppression](../../CONTEXT.md#suppression). To mark one case alone, the tester gives the case a test of its own, as [a case under a condition](an-id-spells-a-case-by-the-name-that-binds-it.md#decision-outcome) does.
 - **An input that the test compares to is an expected value, and each case gives it as a literal.** An [`approx`](a-test-compares-a-computed-float-by-an-approx.md#decision-outcome) of a literal counts as one. [A test returns nothing, and the first part that sees a breach of a test refuses it](a-test-returns-nothing-and-the-first-part-that-sees-a-breach-refuses-it.md#decision-outcome) holds the line of `computed-expected`. An input in `match=` is one exception, and [a test expects a raise by raises and a warning by warns](a-test-expects-a-raise-by-raises-and-a-warning-by-warns.md#decision-outcome) refuses it. An input that an `isinstance` takes as its type is the other exception: each case gives it a class by its name, as [`isinstance` takes a class by its name, and `startswith` and `endswith` take an expected value](isinstance-takes-a-class-by-its-name-and-startswith-and-endswith-take-an-expected-value.md#decision-outcome) says.
