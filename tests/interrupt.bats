@@ -509,6 +509,20 @@ Server.discard url
 LINES
 }
 
+@test "a Ctrl-C in the undo after a fixture raised makes the test interrupted" {
+  in_stock
+
+  run -0 --separate-stderr interrupt test_stopped_undo_of_a_raise.py 0
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_stopped_undo_of_a_raise.py::test_stopped interrupted
+1 case: 1 interrupted
+rerun: purba test_stopped_undo_of_a_raise.py --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+  [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]]
+}
+
 @test "a Ctrl-C in a discard stops it alone, and each other undo still runs" {
   in_stock
 
@@ -648,6 +662,26 @@ test_grace.py::test_sleeps project error: [stock-left-changed] Rows after restor
     reading   'left'
 2 cases: 1 timed out, 1 unreached; 1 project error
 rerun: purba test_grace.py --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+  [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]]
+}
+
+@test "a second Ctrl-C after the ask of the time limit leaves the test timed out" {
+  in_timeout test_hangs.py 'def test_hangs():' '    print("slow")' '    while True:' \
+    '        try:' '            time.sleep(60)' '        except BaseException:' \
+    '            Path("../marker").touch()' '    assert 1 == 1' \
+    'def test_two():' '    assert 1 == 1'
+
+  run -0 --separate-stderr interrupt test_hangs.py 0 INT INT
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_hangs.py::test_hangs timed out: 2 s
+    in test_hangs() at test_hangs.py:9
+    wrote:
+      slow
+2 cases: 1 timed out, 1 unreached
+rerun: purba test_hangs.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]]
@@ -1648,14 +1682,14 @@ LINES
     '        except KeyboardInterrupt:' '            time.sleep(16)' '        return True' \
     'def test_one():' '    Path("../group").write_text(str(os.getpgrp()))' \
     '    n, slow = 1, Slow()' '    assert n == 1' '    assert slow == 2' >reading/test_end.py
-  # purba learns of this first SIGHUP from the test's process alone.
+  # purba learns of this first SIGHUP from the zygote alone.
   printf '%s\n' 'import atexit, os, signal, time' 'from pathlib import Path' \
     'Path("../group").write_text(str(os.getpgrp()))' \
     'def slow():' '    Path("../marker").touch()' '    time.sleep(25)' \
     'atexit.register(slow)' \
     'def test_one():' '    atexit.unregister(slow)' \
     '    os.kill(os.getpid(), signal.SIGHUP)' >zygote/test_end.py
-  # purba gets this SIGHUP itself, and 4 seconds later from the test's process.
+  # purba gets this SIGHUP itself, and 4 seconds later from the zygote.
   printf '%s\n' 'import atexit, os, time' 'from pathlib import Path' \
     'Path("../group").write_text(str(os.getpgrp()))' \
     'def slow():' '    time.sleep(25)' \
@@ -1678,12 +1712,21 @@ LINES
 purba: interrupt: SIGHUP${SECOND}
 purba ended by SIGHUP
 LINES
+    local shown='test_end.py::test_one interrupted'
+    case "${name}" in
+      load) shown='1 case: 1 unreached' ;;
+      call) shown+=$'\n    wrote:\n      connecting\n1 case: 1 interrupted' ;;
+      *) shown+=$'\n1 case: 1 interrupted' ;;
+    esac
+    diff -u - out <<LINES
+${shown}
+rerun: purba test_end.py --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
     # The test of `zygote` sent its SIGHUP half a second before `took` starts.
     case "${name}" in
       zygote) [[ "$(<took)" =~ ^[89]$ ]] || false ;;
-      both) [[ "$(<took)" =~ ^1[01]$ ]] || false ;;
-      call) [[ "$(<out)" == connecting && "$(<took)" =~ ^1[01]$ ]] || false ;;
-      *) [[ ! -s out && "$(<took)" =~ ^1[01]$ ]] || false ;;
+      *) [[ "$(<took)" =~ ^1[01]$ ]] || false ;;
     esac
     local group tries=0
     group=$(<group)
@@ -1789,9 +1832,47 @@ LINES
 purba: interrupt: SIG${pair%-*}${SECOND}
 purba ended by SIG${pair#*-}
 LINES
-    [[ ! -s "${pair}/out" ]] || false
+    diff -u - "${pair}/out" <<'LINES'
+test_pair.py::test_one interrupted
+1 case: 1 interrupted
+rerun: purba test_pair.py --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
     [[ ! -e "${pair}/finally" ]] || false
   done
+}
+
+@test "a SIGTERM after a SIGHUP ends a purba whose text nobody reads within 3 seconds" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
+  printf '%s\n' 'import time' 'from pathlib import Path' 'def test_one():' \
+    '    print("x" * 300000)' '    Path("../marker").touch()' '    try:' '        time.sleep(3)' \
+    '    finally:' '        time.sleep(20)' >test_unread.py
+
+  run -0 --separate-stderr interrupt test_unread.py 3 HUP TERM
+
+  [[ "${stderr}" == "purba: interrupt: SIGHUP${SECOND}"$'\npurba ended by SIGTERM' ]] || false
+  # A purba that still lived would write the rest once somebody reads.
+  ((${#output} < 300000))
+}
+
+@test "a second interrupt leaves the case's temporary directory, and checks no file of the tree" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
+  mkdir ../tmp
+  printf 'old' >data.txt
+  printf '%s\n' 'import tempfile' 'import time' 'from pathlib import Path' 'def test_one():' \
+    '    (Path(tempfile.gettempdir()) / "row").touch()' '    Path("data.txt").write_text("new")' \
+    '    Path("../marker").touch()' '    try:' '        time.sleep(3)' '    finally:' \
+    '        time.sleep(20)' >test_cut.py
+
+  TMPDIR="${BATS_TEST_TMPDIR}/tmp" run -0 --separate-stderr interrupt test_cut.py 0 INT INT
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_cut.py::test_one interrupted
+1 case: 1 interrupted
+rerun: purba test_cut.py --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+  compgen -G '../tmp/*/row'
 }
 
 @test "a finally block that takes 13 seconds after a Ctrl-C or a SIGTERM finishes" {
@@ -1847,11 +1928,18 @@ LINES
   printf '%s\n' 'import time' 'from pathlib import Path' \
     'def test_one():' '    assert 1 == 1' \
     'def test_two():' '    try:' '        Path("../marker").touch()' '        time.sleep(3)' \
-    '    finally:' '        sum(range(10**10))' '        Path("../finally").touch()' >test_second.py
+    '    finally:' '        sum(range(10**10))' '        Path("../finally").touch()' \
+    'def test_three():' '    assert 1 == 1' >test_second.py
 
   run -0 --separate-stderr interrupt test_second.py 0 INT INT
 
-  [[ "${output}" == 'test_second.py::test_one passed' ]] || false
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_second.py::test_one passed
+test_second.py::test_two interrupted
+3 cases: 1 passed, 1 interrupted, 1 unreached
+rerun: purba test_second.py --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
   [[ ! -e ../finally ]]
 }
@@ -1986,7 +2074,12 @@ LINES
 
   # The `kill` fails when the process ended.
   kill -KILL "$(<../pid)"
-  [[ -z "${output}" ]] || false
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_leaves.py::test_one interrupted
+2 cases: 1 interrupted, 1 unreached
+rerun: purba test_leaves.py --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
   (($(<../took) < 5))
 }
@@ -2086,9 +2179,9 @@ LINES
   (($(<../took) < 5))
 }
 
-# The signal lands while a fork reads `slow == 2` alone. Python calls the test's
-# signal handler when the test's process goes on, after both forks.
-@test "a test with its own signal handler gets an interrupt sent to purba alone once" {
+# The signal lands while a fork reads `slow == 2` alone, and that fork has the test's signal
+# handler too. Python calls the handler of the test's process when that process goes on.
+@test "each process with the test's own signal handler gets an interrupt sent to purba alone once" {
   cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import signal, time' 'from pathlib import Path' \
     'def log(name):' '    with Path("../log").open("a") as log:' '        log.write(name + "\n")' \
@@ -2102,20 +2195,222 @@ LINES
   run -0 --separate-stderr interrupt test_own_alone.py 0 alone INT
 
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
-test_own_alone.py::test_one passed
-2 cases: 1 passed, 1 unreached
+test_own_alone.py::test_one interrupted
+2 cases: 1 interrupted, 1 unreached
 rerun: purba test_own_alone.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
   [[ ! -e ../two ]] || false
   diff -u - ../log <<'LINES'
+handled
 read 2
-read 3
 handled
 read 2
 read 3
 LINES
+}
+
+# The last expectation is true only after the one before it, so it fails where a fork reads it
+# alone.
+@test "a test that takes an interrupt itself does not pass with an expectation nobody read alone" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
+  mkdir handler mask
+  local name holds
+  for name in handler mask; do
+    holds='signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGINT})'
+    [[ "${name}" == mask ]] || holds='signal.signal(signal.SIGINT, lambda signum, frame: None)'
+    printf '%s\n' 'import signal, time' 'from pathlib import Path' \
+      'class Box:' '    opened = 0' '    def open(self):' '        self.opened += 1' \
+      '        Path("../marker").touch()' '        time.sleep(1.5)' '        return 1' \
+      'def test_one():' "    ${holds}" '    box = Box()' '    assert box.opened == 0' \
+      '    assert box.open() == 1' '    assert box.opened == 1' >"${name}/test_own.py"
+    beside "${name}" test_own.py 0 alone INT
+  done
+  wait
+
+  for name in handler mask; do
+    diff -u - "${name}/out" <<'LINES'
+test_own.py::test_one interrupted
+1 case: 1 interrupted
+rerun: purba test_own.py --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+    [[ "$(<"${name}/err")" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
+  done
+}
+
+# Writes `test_last.py` in the new folder <folder>. Its `test_one` runs <line>, and `slow == 3`
+# is its last expectation. The other arguments are the lines that `__eq__` runs.
+last_reading() {
+  local folder=$1 line=$2
+  shift 2
+  mkdir "${folder}"
+  {
+    slow "$@"
+    printf '%s\n' 'import signal' 'def stop(signum, frame):' '    raise ValueError("stop")' \
+      'def quiet(signum, frame):' '    pass' \
+      'def test_one():' '    CASE.append(os.getpid())' "    ${line}" '    n, slow = 1, Slow()' \
+      '    assert n == 1' '    assert slow == 2' '    assert slow == 3' \
+      'def test_two():' '    Path("../two").touch()'
+  } >"${folder}/test_last.py"
+}
+
+# The interrupt lands while a fork reads `slow == 3` alone. In `unmasks`, the parent masks it,
+# and only that fork takes it. In `raises`, the signal handler of the test raises. In `dies`, the
+# signal ends the fork.
+@test "a test whose last expectation raises alone after an interrupt is interrupted" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
+  local name last='        if where == "alone" and other == 3:'
+  local reads=('            Path("../marker").touch()' '            time.sleep(1.5)')
+  last_reading unmasks pass "${last}" '            os.kill(os.getpid(), signal.SIGINT)' \
+    '            signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGINT})'
+  last_reading raises 'signal.signal(signal.SIGINT, stop)' "${last}" "${reads[@]}"
+  last_reading dies 'signal.signal(signal.SIGINT, quiet)' "${last}" \
+    '            signal.signal(signal.SIGINT, signal.SIG_DFL)' "${reads[@]}"
+
+  beside unmasks test_last.py 0 masked
+  beside raises test_last.py 0 alone INT
+  beside dies test_last.py 0 alone INT
+  wait
+
+  for name in unmasks raises dies; do
+    diff -u - "${name}/out" <<'LINES'
+test_last.py::test_one interrupted
+2 cases: 1 interrupted, 1 unreached
+rerun: purba test_last.py --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+    [[ "$(<"${name}/err")" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
+    [[ -e "${name}/alone-3" && ! -e "${name}/two" ]] || false
+  done
+}
+
+# The signal handler of the test does nothing. In `holds`, `fails` and `changes`, the interrupt
+# lands while a fork reads the last expectation alone, and that fork reads to its end. In `after`,
+# that fork raised before the interrupt, which lands while the test reads the same expectation.
+@test "a test that takes an interrupt itself keeps its outcome after its last reading alone" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
+  local name quiet='signal.signal(signal.SIGINT, quiet)'
+  local last='        if where == "alone" and other == 3:'
+  local reads=('            Path("../marker").touch()' '            time.sleep(1.5)')
+  last_reading holds "${quiet}" "${last}" "${reads[@]}"
+  last_reading fails "${quiet}" "${last}" "${reads[@]}" '        if other == 3: return False'
+  last_reading after "${quiet}" "${last}" '            raise ValueError("its own")' \
+    '        if other == 3:' "${reads[@]}"
+  mkdir changes
+  cp "${BATS_TEST_DIRNAME:?set by bats}/stock_reading/stocks.py" changes
+  printf '%s\n' 'import os, signal, time' 'from pathlib import Path' 'from purba import use' \
+    'from stocks import Jobs, Queue' 'CASE = []' \
+    'def pops(jobs):' '    if os.getpid() not in CASE:' '        Path("../marker").touch()' \
+    '        time.sleep(1.5)' '    return jobs.pop()' \
+    'def test_one(jobs: Queue = use(Jobs)):' '    CASE.append(os.getpid())' \
+    '    signal.signal(signal.SIGINT, lambda signum, frame: None)' '    jobs.put("mail")' \
+    '    assert len(jobs.items()) == 1' '    assert pops(jobs) == "mail"' \
+    'def test_two():' '    Path("../two").touch()' >changes/test_last.py
+  for name in holds fails after changes; do
+    beside "${name}" test_last.py 0 alone INT
+  done
+  wait
+
+  diff -u - holds/out <<'LINES'
+test_last.py::test_one passed
+2 cases: 1 passed, 1 unreached
+rerun: purba test_last.py --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+  [[ "$(<fails/out)" == *'::test_one failed'*$'\n2 cases: 1 failed, 1 unreached\n'* ]] || false
+  [[ "$(<after/out)" == *'::test_one passed'*'[not-repeatable] assert slow == 3 holds'* ]] || false
+  [[ "$(<changes/out)" == *'::test_one project error: [stock-changed-in-reading]'* ]] || false
+  for name in holds fails after changes; do
+    [[ "$(<"${name}/err")" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
+    [[ ! -e "${name}/two" ]] || false
+  done
+}
+
+@test "an interrupt that reaches the zygote alone stops the test that runs, and the run" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
+  printf '%s\n' 'import os, signal, time' 'from pathlib import Path' \
+    'def test_one():' '    os.kill(os.getppid(), signal.SIGINT)' '    time.sleep(3)' \
+    '    assert 1 == 1' 'def test_two():' '    Path("../two").touch()' >test_zygote.py
+
+  run -0 --separate-stderr interrupt test_zygote.py 0 none
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_zygote.py::test_one interrupted
+2 cases: 1 interrupted, 1 unreached
+rerun: purba test_zygote.py --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+  [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
+  [[ ! -e ../two ]]
+}
+
+@test "an interrupt that reaches a fork that reads alone, and no other process, stops the run" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
+  {
+    slow '        if where == "alone":' '            os.kill(os.getpid(), 2)' \
+      '            time.sleep(3)'
+    printf '%s\n' 'def test_one():' '    CASE.append(os.getpid())' '    n, slow = 1, Slow()' \
+      '    assert n == 1' '    assert slow == 2' '    assert slow == 3' \
+      'def test_two():' '    Path("../two").touch()'
+  } >test_reader.py
+
+  run -0 --separate-stderr interrupt test_reader.py 0 none
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_reader.py::test_one interrupted
+2 cases: 1 interrupted, 1 unreached
+rerun: purba test_reader.py --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+  [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
+  [[ -e ../alone-2 && ! -e ../alone-3 && ! -e ../two ]]
+}
+
+# Sends SIGTERM to the zygote of `test_gap.py` while no case runs. Once the pipe holds the
+# start of the line of `test_one`, the process of that test ended, and purba waits in its
+# write. The arguments are the lines of the module after that test. The file `code` holds the
+# exit code of purba.
+strike_the_idle_zygote() {
+  printf '%s\n' 'import os' 'from pathlib import Path' \
+    'Path("../zygote").write_text(f"{os.getpid()}\n")' \
+    'def test_one():' '    raise ValueError("x" * 300000)' "$@" >test_gap.py
+  # shellcheck disable=SC2016 # the inner shell expands each name
+  run -0 --separate-stderr bash -c '{ purba test_gap.py; echo "$?" >../code; } | {
+    IFS= read -r -n 1 start
+    kill -TERM "$(<../zygote)"
+    sleep 0.5
+    printf %s "${start}"
+    cat
+  }'
+}
+
+@test "after an interrupt that reaches the zygote alone between two tests, no test starts" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
+  strike_the_idle_zygote 'def test_two():' '    Path("../two").touch()' '    assert 1 == 1'
+
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_gap.py::test_one raised: ValueError: ${XS}
+2 cases: 1 raised, 1 unreached
+rerun: purba test_gap.py --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+  [[ "$(<../code)" == 143 ]] || false
+  [[ ! -e ../two ]]
+}
+
+@test "an interrupt that reaches the zygote alone after the last test ends purba by that signal" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
+  strike_the_idle_zygote
+
+  diff -u - <(printf '%s\n' "${output}") <<LINES || false
+test_gap.py::test_one raised: ValueError: ${XS}
+1 case: 1 raised
+rerun: purba test_gap.py --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+  [[ "$(<../code)" == 143 ]]
 }
 
 @test "a module's own signal handler gets one copy of an interrupt right after the fork" {
@@ -2144,7 +2439,12 @@ LINES
 
   run -0 --separate-stderr interrupt test_c_first.py 0 INT INT
 
-  [[ -z "${output}" ]] || false
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_c_first.py::test_one interrupted
+2 cases: 1 interrupted, 1 unreached
+rerun: purba test_c_first.py --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
   [[ ! -e ../two ]]
 }
@@ -2157,7 +2457,12 @@ LINES
 
   run -0 --separate-stderr interrupt test_c_then_term.py 0 INT TERM
 
-  [[ -z "${output}" ]] || false
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_c_then_term.py::test_one interrupted
+2 cases: 1 interrupted, 1 unreached
+rerun: purba test_c_then_term.py --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGTERM' ]] || false
   [[ ! -e ../two ]]
 }
@@ -2372,6 +2677,43 @@ rerun: purba test_fork.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ ! -e ../ended ]] || false
+}
+
+@test "an interrupt that reaches the zygote alone as it forks a test makes the test interrupted" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
+  # The hook is a C function that runs in the zygote, before the zygote keeps the pid of the test.
+  printf '%s\n' 'import os' 'import signal' 'import time' 'from functools import partial' \
+    'from pathlib import Path' \
+    'os.register_at_fork(after_in_parent=partial(os.kill, os.getpid(), signal.SIGTERM))' \
+    'def test_one():' '    time.sleep(1)' '    Path("../ended").touch()' '    assert 1 == 1' \
+    'def test_two():' '    assert 1 == 1' >test_fork.py
+
+  run -143 --separate-stderr purba test_fork.py
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_fork.py::test_one interrupted
+2 cases: 1 interrupted, 1 unreached
+rerun: purba test_fork.py --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+  [[ ! -e ../ended ]]
+}
+
+@test "an interrupt that reaches a test alone as it forks a process that reads alone ends both" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
+  printf '%s\n' 'import os, signal, time' 'from pathlib import Path' 'CASE = []' \
+    'class Slow:' '    def __eq__(self, other):' '        if os.getpid() not in CASE:' \
+    '            time.sleep(1)' '            Path("../ended").touch()' '        return True' \
+    'def strike():' '    if os.getpid() in CASE:' '        os.kill(os.getpid(), signal.SIGTERM)' \
+    'os.register_at_fork(after_in_parent=strike)' \
+    'def test_one():' '    CASE.append(os.getpid())' '    n, slow = 1, Slow()' \
+    '    assert n == 1' '    assert slow == 2' >test_fork.py
+
+  run -143 --separate-stderr purba test_fork.py
+
+  # Python prints the exception that the hook raised, so only the first line is always the same.
+  [[ "${lines[0]}" == 'test_fork.py::test_one interrupted' ]] || false
+  [[ ! -e ../ended ]]
 }
 
 @test "an interrupt that reaches purba alone before the fork of a test makes the test interrupted" {
@@ -2604,6 +2946,38 @@ rerun: purba test_outer.py --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
   [[ -e ../finished ]] || false
+}
+
+@test "an interrupt to a purba that runs in a test, or to the purba of that test, stops both runs" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run"
+  mkdir inner
+  cp pyproject.toml inner
+  printf '%s\n' 'import os, signal, time' 'from pathlib import Path' \
+    'def test_inner():' '    os.kill(int(os.environ["STRUCK"]), signal.SIGTERM)' \
+    '    time.sleep(3)' '    Path("../../slept").touch()' '    assert 1 == 1' >inner/test_inner.py
+  printf '%s\n' 'import os' 'import sys' 'import purba' 'OUTER = os.getppid()' 'def run():' \
+    '    pids = {"inner": os.getpid(), "outer": OUTER}' \
+    '    os.environ["STRUCK"] = str(pids[os.environ["STRIKES"]])' '    os.chdir("inner")' \
+    '    sys.argv[1:] = ["test_inner.py"]' '    return purba._main()' >nested.py
+  printf '%s\n' 'import nested' 'def test_outer():' '    code = nested.run()' \
+    '    assert code == 0' 'def test_later():' '    assert 1 == 1' >test_outer.py
+  local struck
+  for struck in inner outer; do
+    STRIKES=${struck} run -143 --separate-stderr purba test_outer.py
+
+    diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_outer.py::test_outer interrupted
+    wrote:
+      test_inner.py::test_inner interrupted
+      1 case: 1 interrupted
+      rerun: purba test_inner.py --random-seed 81
+      --random-seed 81 repeats any random values of this run
+2 cases: 1 interrupted, 1 unreached
+rerun: purba test_outer.py --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+    [[ ! -e ../slept ]] || false
+  done
 }
 
 # Writes `struck.py`. `strike(<module>, <name>)` makes the process that next looks
@@ -2946,6 +3320,12 @@ LINES
   # A replay that outlives purba would write its file by then.
   sleep 2
 
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_second.py::test_one interrupted
+1 case: 1 interrupted
+rerun: purba test_second.py --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
   [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
   [[ -e '../ended False' ]] || false
   [[ ! -e '../ended True' ]] || false

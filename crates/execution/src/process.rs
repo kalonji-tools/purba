@@ -15,9 +15,7 @@ use std::io::{self, ErrorKind, Read, Write};
 use std::os::fd::{AsRawFd, IntoRawFd};
 use std::ptr;
 use std::sync::OnceLock;
-#[cfg(any(target_os = "linux", test))]
-use std::sync::atomic::AtomicBool;
-use std::sync::atomic::{AtomicI32, AtomicPtr, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI32, AtomicPtr, Ordering};
 
 use pyo3::exceptions::PyDeprecationWarning;
 use pyo3::sync::PyOnceLock;
@@ -34,9 +32,7 @@ mod terminal;
 pub use clock::{ASK, Clock, Timed};
 pub use guard::Guard;
 use guard::{Page, page};
-pub use held::{
-    Held, Wrote, cpython_writes, fill_streams, forget_load, read_again, show_now, write_to,
-};
+pub use held::{Held, Wrote, cpython_writes, fill_streams, forget_load, read_again, write_to};
 pub use terminal::{debugged, given, name_stops, see_debuggers, take_back};
 
 /// The pid of purba, which `keep_purba` keeps. A zygote and a test's process
@@ -62,8 +58,9 @@ static WAKE: Wake = Wake::none();
 /// runs. The child inherits it until the hooks that run after the fork return.
 static OWN: AtomicPtr<AtomicI32> = AtomicPtr::new(ptr::null_mut());
 
-/// The process that this one sent the first interrupt to last, or 0.
-static SENT: AtomicI32 = AtomicI32::new(0);
+/// Whether this process is the child of purba's own fork, and kept its pid. A hook after
+/// that fork can fork too, and the process that the hook makes is no process of the run.
+static KEEPS: AtomicBool = AtomicBool::new(false);
 
 /// What a process of a run is for.
 #[derive(Clone, Copy)]
@@ -99,7 +96,6 @@ pub enum Forked {
 #[must_use = "a child that nothing waits for stays a zombie"]
 pub struct Child {
     pid: libc::pid_t,
-    role: Role,
     /// The action of `SIGCHLD` that the wait puts back, or `None` for a
     /// zygote, as `INHERITED` says.
     replaced: Option<libc::sigaction>,
@@ -149,10 +145,10 @@ pub fn fork(py: Python<'_>, role: Role, forking: impl FnOnce()) -> io::Result<Fo
             Ok(Forked::Child)
         }
         Ok(Some(pid)) => {
-            follow(role, pid);
+            // The child can take a moment to put its own pid there.
+            role.of(page()).store(pid, Ordering::SeqCst);
             Ok(Forked::Parent(Child {
                 pid,
-                role,
                 replaced,
                 #[cfg(test)]
                 stand_in: None,
@@ -167,26 +163,29 @@ pub fn fork(py: Python<'_>, role: Role, forking: impl FnOnce()) -> io::Result<Fo
     }
 }
 
-/// Keeps `pid` as the process of `role` that this process forked, or 0 once it ended.
-/// A first interrupt that arrived before this call can have found no zygote or reader to
-/// go to, so that process gets it here. purba sends it to the process of a test itself,
-/// as [`follow_test`] says.
-fn follow(role: Role, pid: libc::pid_t) {
-    role.of(page()).store(pid, Ordering::SeqCst);
-    let signum = interrupt::arrived();
-    if signum != 0 && matches!(role, Role::Zygote | Role::Reader) {
-        hand_on(pid, signum);
-    }
-}
-
 /// Runs in each process that `os.fork` makes, before each hook that a module registered.
 /// A process that purba forks keeps its pid here, so that a signal to each process of
-/// the run reaches it while such a hook runs.
+/// the run reaches it while such a hook runs. An interrupt that came during the fork found
+/// no pid here, so the process sends itself that interrupt now. After a second interrupt,
+/// the process ends.
 pub fn in_child() {
     guard::leave();
     // SAFETY: `OWN` is null, or points into the page of the run or into a static.
-    if let Some(kept) = unsafe { OWN.load(Ordering::SeqCst).as_ref() } {
-        kept.store(pid(), Ordering::SeqCst);
+    let Some(kept) = (unsafe { OWN.load(Ordering::SeqCst).as_ref() }) else {
+        return;
+    };
+    if KEEPS.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    kept.store(pid(), Ordering::SeqCst);
+    if killed() {
+        // SAFETY: `_exit` takes any code, and ends the process.
+        unsafe { libc::_exit(0) }
+    }
+    let signum = stopped();
+    if signum != 0 && interrupt::arrived() == 0 && !interrupt::met() {
+        // SAFETY: `raise` takes the number of an interrupt signal.
+        unsafe { libc::raise(signum) };
     }
 }
 
@@ -204,7 +203,6 @@ impl Child {
     /// `waitpid` failed in another way.
     pub fn wait(&self) -> Option<libc::c_int> {
         let waited = wait(self.pid, 0);
-        follow(self.role, 0);
         if let Some(replaced) = &self.replaced {
             restore(replaced);
         }
@@ -224,9 +222,7 @@ impl Child {
         if let Some(ended) = &self.stand_in {
             return ended.load(Ordering::SeqCst).then_some(0);
         }
-        let status = wait(self.pid, libc::WNOHANG).unwrap_or(Some(0))?;
-        follow(self.role, 0);
-        Some(status)
+        wait(self.pid, libc::WNOHANG).unwrap_or(Some(0))
     }
 
     /// The stand-in zygote of a test, which ends with the status 0 once `ended`
@@ -235,7 +231,6 @@ impl Child {
     pub const fn stand_in(ended: std::sync::Arc<AtomicBool>) -> Self {
         Self {
             pid: 0,
-            role: Role::Zygote,
             replaced: None,
             stand_in: Some(ended),
         }
@@ -399,7 +394,7 @@ fn fork_unfollowed(
     forking: impl FnOnce(),
 ) -> io::Result<Option<libc::pid_t>> {
     flush(py);
-    OWN.store(ptr::from_ref(role.of(page())).cast_mut(), Ordering::SeqCst);
+    starts(role);
     // SAFETY: the caller holds the GIL, which `PyOS_BeforeFork` needs.
     unsafe { pyo3::ffi::PyOS_BeforeFork() };
     forking();
@@ -468,7 +463,7 @@ fn fork_followed(
     let (mut learns, mut tells) = io::pipe()?;
     let parent = pid();
     flush(py);
-    OWN.store(ptr::from_ref(role.of(page())).cast_mut(), Ordering::SeqCst);
+    starts(role);
     forking();
     let forked = quiet(py, || following.call0(py)).and_then(|pid| pid.extract(py));
     OWN.store(ptr::null_mut(), Ordering::SeqCst);
@@ -507,6 +502,12 @@ fn quiet(py: Python<'_>, fork: impl FnOnce() -> PyResult<Py<PyAny>>) -> PyResult
     forked
 }
 
+/// Says that purba's own fork of a process of `role` runs now.
+fn starts(role: Role) {
+    KEEPS.store(false, Ordering::SeqCst);
+    OWN.store(ptr::from_ref(role.of(page())).cast_mut(), Ordering::SeqCst);
+}
+
 /// Whether purba's own fork runs now.
 pub fn own() -> bool {
     !OWN.load(Ordering::SeqCst).is_null()
@@ -515,12 +516,6 @@ pub fn own() -> bool {
 /// The clock of what is `timed` in this run.
 pub fn clock(timed: Timed) -> &'static Clock {
     page().clock(timed)
-}
-
-/// Notes that an interrupt reached the run. It calls only functions that a signal handler
-/// may call.
-pub fn note_interrupt() {
-    page().interrupted.store(true, Ordering::SeqCst);
 }
 
 /// The end to write of the pipe that takes the stack of a process that the guard asks to
@@ -613,23 +608,17 @@ pub fn is_purba() -> bool {
     PURBA.load(Ordering::SeqCst) == pid()
 }
 
-/// Keeps `pid` as the test's process that runs now, or 0 once it ended. A
-/// first interrupt that arrived before this call can have gone to the zygote, so the
-/// test's process gets it here. A replay does not, when its case met it.
-pub fn follow_test(pid: libc::pid_t) {
-    page().keep_test(pid);
-    let signum = interrupt::arrived();
-    if signum != 0 && pid != 0 && !interrupt::met() {
-        forward(signum);
-    }
-}
-
 /// Whether the process of a test or of a replay still runs, once the page holds its pid.
 /// purba asks this after the zygote ended, since no frame then says that the process ended.
-/// If purba adopted that process, the process has its pid until [`clear`].
+/// If purba adopted that process, the process has its pid until [`clear`]. Else nobody took
+/// that pid off the page, so this does.
 pub fn test_runs() -> bool {
     let test = page().test.load(Ordering::SeqCst);
-    test != 0 && exists(test)
+    let runs = test != 0 && exists(test);
+    if test != 0 && !runs {
+        page().takes_off(test);
+    }
+    runs
 }
 
 /// The pid of the reader that runs now, or 0.
@@ -638,31 +627,29 @@ pub fn reader() -> libc::pid_t {
     page().reader.load(Ordering::SeqCst)
 }
 
-/// Sends `signum` from purba to the test's process that runs now, or else to
-/// the zygote. The test's process sends it to its reader. Each other process sends it
-/// to nobody. It calls only functions that a signal handler may call.
-pub fn forward(signum: libc::c_int) {
-    let [test, zygote, reader] = page().now();
-    if is_purba() {
-        hand_on(if test == 0 { zygote } else { test }, signum);
-    } else if test == pid() {
-        hand_on(reader, signum);
-    }
+/// Notes that the interrupt `signum` reached this process, as [`Page::reached`] says. It
+/// calls only functions that a signal handler may call.
+pub fn reached(signum: libc::c_int) {
+    page().reached(pid(), signum, |pid, signum| {
+        signal(pid, signum);
+    });
 }
 
-/// Sends `signum`, the first interrupt, to the process `pid` once. A child puts its pid
-/// on the page itself, so the signal handler can find it before [`follow`] or
-/// [`follow_test`] looks for that interrupt.
-fn hand_on(pid: libc::pid_t, signum: libc::c_int) {
-    if pid != 0 && SENT.swap(pid, Ordering::SeqCst) != pid {
-        signal(pid, signum);
-    }
+/// The number of the first interrupt signal that reached a process of the run, or 0.
+pub fn stopped() -> libc::c_int {
+    page().first.load(Ordering::SeqCst)
+}
+
+/// Whether a second interrupt ended each process of the run.
+pub fn killed() -> bool {
+    page().killed.load(Ordering::SeqCst)
 }
 
 /// Kills the test's process, the zygote and the reader that run now, and says
 /// whether one ran. The test's process goes first, so that it forks no further
 /// reader. It calls only functions that a signal handler may call.
 pub fn kill_each() -> bool {
+    page().killed.store(true, Ordering::SeqCst);
     let mut killed = false;
     for pid in page().now() {
         killed |= signal(pid, libc::SIGKILL);
@@ -750,14 +737,51 @@ fn signal_name(signum: libc::c_int) -> String {
 /// of `waitpid` but `EINTR`. With `WNOHANG` in `options`, it gives `None` for a
 /// child that still runs. No child has the pid 0, which `waitpid` takes for each child
 /// of the process group, the guard too.
+fn wait(pid: libc::pid_t, options: libc::c_int) -> io::Result<Option<libc::c_int>> {
+    wait_then(pid, options, |pid| page().takes_off(pid))
+}
+
+/// Waits as [`wait`] does, and calls `leaves` after the child ended and before the reap. The
+/// system can give the pid to another process only after the reap.
+///
+/// On macOS 26.7, `waitid` also gives a child that a Ctrl-Z stopped, until a wait takes that
+/// status. The published kernel of macOS 26 skips such a child:
+/// <https://github.com/apple-oss-distributions/xnu/blob/ac9718fb/bsd/kern/kern_exit.c#L3412-L3419>
 #[expect(
     clippy::disallowed_methods,
     reason = "this module waits for each process of a run"
 )]
-fn wait(pid: libc::pid_t, options: libc::c_int) -> io::Result<Option<libc::c_int>> {
+fn wait_then(
+    pid: libc::pid_t,
+    options: libc::c_int,
+    leaves: impl FnOnce(libc::pid_t),
+) -> io::Result<Option<libc::c_int>> {
     if pid == 0 {
         return Err(io::Error::from_raw_os_error(libc::ECHILD));
     }
+    let ask = |options| {
+        // SAFETY: a `siginfo_t` holds only numbers and pointers, so zeros make one, and
+        // `waitid` writes only to it.
+        unsafe {
+            let mut met = std::mem::zeroed::<libc::siginfo_t>();
+            let waited = libc::waitid(libc::P_PID, pid.unsigned_abs(), &raw mut met, options);
+            (waited, met.si_pid(), met.si_code)
+        }
+    };
+    loop {
+        // `WNOWAIT` leaves the status for `waitpid`.
+        match ask(libc::WEXITED | libc::WNOWAIT | options) {
+            (0, 0, _) => return Ok(None),
+            (0, _, libc::CLD_STOPPED) => {
+                ask(libc::WSTOPPED | libc::WNOHANG);
+            }
+            (0, ..) => break,
+            _ if io::Error::last_os_error().kind() == ErrorKind::Interrupted => {}
+            // `waitpid` gives the error again.
+            _ => break,
+        }
+    }
+    leaves(pid);
     let mut status = 0;
     loop {
         // SAFETY: `waitpid` writes the status of `pid` into `status`.
@@ -871,6 +895,20 @@ mod tests {
         assert_eq!(status.code(), Some(3), "its end can still name its code");
         let gone = daemon.wait().expect_err("nothing is left to wait for");
         assert_eq!(gone.raw_os_error(), Some(libc::ECHILD), "its pid went away");
+    }
+
+    #[test]
+    fn a_pid_leaves_the_page_while_the_system_still_holds_it() {
+        let child = std::process::Command::new("sh")
+            .args(["-c", "exit 3"])
+            .spawn();
+        let pid = libc::pid_t::try_from(child.expect("a shell starts").id()).expect("a pid fits");
+        let mut held = None;
+
+        let status = wait_then(pid, 0, |pid| held = Some(exists(pid)));
+
+        assert_eq!(held, Some(true), "no other process can have the pid yet");
+        assert_eq!(status.expect("the shell ended"), Some(3 << 8));
     }
 
     #[test]

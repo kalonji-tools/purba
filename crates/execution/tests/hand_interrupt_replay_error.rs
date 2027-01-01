@@ -26,7 +26,7 @@ fn source(ran: &str, purba: u32) -> String {
 // purba's signal handler keeps the first signal for the life of the process.
 // So the one signal of this binary lives in this one test.
 #[test]
-fn an_error_of_a_replay_beats_a_sigint_that_arrives_in_it() {
+fn a_sigint_that_arrives_in_a_replay_beats_the_project_error_of_the_replay() {
     purba_execution::set_hooks().expect("purba's signal handler takes SIGINT");
     let ran = std::env::temp_dir().join(format!("purba-replay-error-{}", std::process::id()));
     std::fs::remove_file(&ran).ok();
@@ -50,10 +50,7 @@ fn an_error_of_a_replay_beats_a_sigint_that_arrives_in_it() {
     std::fs::remove_file(&ran).ok();
     assert_eq!(
         (seen, purba_execution::interrupted()),
-        (
-            vec![Err("ValueError: the load of the replay".to_owned())],
-            true
-        ),
-        "the error of the replay is the line of the case, though purba keeps the SIGINT"
+        (vec![Ok(Kind::Interrupted)], true),
+        "the case is interrupted, though the load of its replay raised"
     );
 }
