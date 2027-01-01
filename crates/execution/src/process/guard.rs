@@ -25,75 +25,112 @@ const EMPTY: u32 = 10;
 // shortcut: a run that needs more gets a project error; let the page grow once one does.
 pub const STOCKS: usize = 64;
 
-/// How many pids [`Page::now`] gives: those of the stocks come last.
-const PIDS: usize = 3 + STOCKS;
-
 /// What the processes of a run share: the pid of each one but the guard, or 0, the page of
 /// the run whose test runs this one, the first interrupt, the clocks of their time limits,
 /// and what purba cannot read from the text of a case.
 pub struct Page {
+    /// A seat for each case that can run at once.
+    pub seats: &'static [Seat],
     /// The process that started the run.
     purba: AtomicI32,
     /// The page of the run whose test runs this one, or null.
     outer: AtomicPtr<Self>,
     /// The zygote that runs now.
     pub zygote: AtomicI32,
-    /// The process of the test or of the replay that runs now.
-    pub test: AtomicI32,
-    /// The process that reads one expectation alone now.
-    pub reader: AtomicI32,
     /// Each process that holds a shared stock. It leads a process group of its own.
     pub stocks: [AtomicI32; STOCKS],
     /// The place in `stocks` of the one whose `start` or `fingerprint` runs now, or `STOCKS`.
     pub calls: AtomicUsize,
-    /// The clock of each [`Timed`].
-    clocks: [Clock; 5],
+    /// The clock of a load, of an end, and of a call of a shared stock.
+    clocks: [Clock; 3],
     /// The number of the first interrupt signal that reached the run, or 0.
     pub first: AtomicI32,
     /// Whether a second interrupt ended each process of the run.
     pub killed: AtomicBool,
+    /// Whether a debugger got the terminal in the run.
+    pub debugged: AtomicBool,
+}
+
+/// What the page holds for one of the cases that run at once. A load, and a case that runs
+/// alone, have the first seat.
+pub struct Seat {
+    /// The process of the test or of the replay that runs now.
+    pub test: AtomicI32,
+    /// The process that reads one expectation alone now.
+    pub reader: AtomicI32,
+    /// The clock of each of the two.
+    clocks: [Clock; 2],
     /// The pipe that takes the stack of a process that the guard asks to stop: the end to
     /// read, and the end to write, or -1.
     pub stacks: [AtomicI32; 2],
     /// Whether `CPython` itself wrote in the text of the case or of the load that runs now.
     pub by_cpython: AtomicBool,
-    /// Whether a debugger got the terminal in the run.
-    pub debugged: AtomicBool,
+    /// Whether the case has its turn of the debugger.
+    pub turn: AtomicBool,
+}
+
+impl Seat {
+    const fn none() -> Self {
+        Self {
+            test: AtomicI32::new(0),
+            reader: AtomicI32::new(0),
+            clocks: [const { Clock::none() }; 2],
+            stacks: [const { AtomicI32::new(-1) }; 2],
+            by_cpython: AtomicBool::new(false),
+            turn: AtomicBool::new(false),
+        }
+    }
 }
 
 impl Page {
-    const fn none() -> Self {
+    const fn none(seats: &'static [Seat]) -> Self {
         Self {
+            seats,
             purba: AtomicI32::new(0),
             outer: AtomicPtr::new(ptr::null_mut()),
             zygote: AtomicI32::new(0),
-            test: AtomicI32::new(0),
-            reader: AtomicI32::new(0),
             stocks: [const { AtomicI32::new(0) }; STOCKS],
             calls: AtomicUsize::new(STOCKS),
-            clocks: [const { Clock::none() }; 5],
+            clocks: [const { Clock::none() }; 3],
             first: AtomicI32::new(0),
             killed: AtomicBool::new(false),
-            stacks: [const { AtomicI32::new(-1) }; 2],
-            by_cpython: AtomicBool::new(false),
             debugged: AtomicBool::new(false),
         }
     }
 
-    /// The clock of what is `timed`.
-    pub const fn clock(&self, timed: Timed) -> &Clock {
-        &self.clocks[timed as usize]
+    /// The clock of what is `timed`, at `seat` when a case is.
+    pub const fn clock(&self, timed: Timed, seat: usize) -> &Clock {
+        match timed {
+            Timed::Load => &self.clocks[0],
+            Timed::End => &self.clocks[1],
+            Timed::Stock => &self.clocks[2],
+            Timed::Test => &self.seats[seat].clocks[0],
+            Timed::Reader => &self.seats[seat].clocks[1],
+        }
     }
 
-    /// Each pid now. The test's process comes first, so that a signal to each reaches it
-    /// before it forks a further reader.
-    pub fn now(&self) -> [libc::pid_t; PIDS] {
-        let mut pids = [0; PIDS];
-        let each = [&self.test, &self.zygote, &self.reader];
-        for (pid, at) in pids.iter_mut().zip(each.into_iter().chain(&self.stocks)) {
-            *pid = at.load(Ordering::SeqCst);
-        }
-        pids
+    /// Each clock.
+    fn clocks(&self) -> impl Iterator<Item = &Clock> {
+        let of_cases = self.seats.iter().flat_map(|seat| &seat.clocks);
+        self.clocks.iter().chain(of_cases)
+    }
+
+    /// Each pid now, or 0. The process of each test comes first, so that a signal to each
+    /// reaches it before it forks a further reader. Those of the stocks come last. A signal
+    /// handler may call it.
+    pub fn now(&self) -> impl Iterator<Item = libc::pid_t> {
+        let tests = self.seats.iter().map(|seat| &seat.test);
+        let readers = self.seats.iter().map(|seat| &seat.reader);
+        tests
+            .chain([&self.zygote])
+            .chain(readers)
+            .chain(&self.stocks)
+            .map(|at| at.load(Ordering::SeqCst))
+    }
+
+    /// How many pids [`Page::now`] gives.
+    const fn pids(&self) -> usize {
+        2 * self.seats.len() + 1 + STOCKS
     }
 
     /// Whether `pid` is the pid of a process that holds a shared stock.
@@ -119,12 +156,14 @@ impl Page {
             none.is_ok()
         };
         off(&self.zygote);
-        off(&self.reader);
         for stock in &self.stocks {
             off(stock);
         }
-        if off(&self.test) {
-            self.reader.store(0, Ordering::SeqCst);
+        for seat in self.seats {
+            off(&seat.reader);
+            if off(&seat.test) {
+                seat.reader.store(0, Ordering::SeqCst);
+            }
         }
     }
 
@@ -142,7 +181,7 @@ impl Page {
     ) {
         let mut page = Some(self);
         while let Some(at) = page {
-            let on = at.purba.load(Ordering::SeqCst) == own || at.now().contains(&own);
+            let on = at.purba.load(Ordering::SeqCst) == own || at.now().any(|pid| pid == own);
             // A process that starts puts its pid on the page, and then reads `first`. So
             // it is on the page here, or it sees the signal there.
             if on
@@ -153,7 +192,7 @@ impl Page {
             {
                 let calls = at.stocks.get(at.calls.load(Ordering::SeqCst));
                 let calls = calls.map_or(0, |pid| pid.load(Ordering::SeqCst));
-                let others = at.now().into_iter().filter(|&pid| pid > 0 && pid != own);
+                let others = at.now().filter(|&pid| pid > 0 && pid != own);
                 for pid in others.filter(|&pid| pid == calls || !at.is_stock(pid)) {
                     signal(pid, signum);
                 }
@@ -168,7 +207,8 @@ impl Page {
 static SHARED: AtomicPtr<Page> = AtomicPtr::new(ptr::null_mut());
 
 /// The page that a process keeps for itself while no run goes on.
-static ALONE: Page = Page::none();
+static ALONE: Page = Page::none(&LONE);
+static LONE: [Seat; 1] = [Seat::none()];
 
 /// The write end of the pipe that the guard reads, or -1.
 static LIFE: AtomicI32 = AtomicI32::new(-1);
@@ -196,18 +236,18 @@ pub struct Guard {
 }
 
 impl Guard {
-    /// Forks the guard of the run that starts now. When the operating system refuses
-    /// it, the run goes on without one.
+    /// Forks the guard of the run that starts now, which runs at most `cases` at once. When
+    /// the operating system refuses it, the run goes on without one.
     ///
     /// # Panics
     ///
     /// The operating system gave no page.
-    pub fn start() -> Self {
-        // SAFETY: the call maps a new page of zeros, and touches no other memory.
+    pub fn start(cases: usize) -> Self {
+        // SAFETY: the call maps new memory of zeros, and touches no other memory.
         let mapped = unsafe {
             libc::mmap(
                 ptr::null_mut(),
-                size_of::<Page>(),
+                size(cases),
                 libc::PROT_READ | libc::PROT_WRITE,
                 libc::MAP_SHARED | libc::MAP_ANON,
                 -1,
@@ -220,8 +260,15 @@ impl Guard {
             io::Error::last_os_error()
         );
         let mapped: *mut Page = mapped.cast();
-        // SAFETY: the page is new, it holds the size of `Page`, and only this process has it.
-        unsafe { mapped.write(Page::none()) };
+        // SAFETY: the memory is new, only this process has it, and it holds the page and then
+        // each seat, whose alignment is no larger. It stays until the run ends.
+        unsafe {
+            let seats: *mut Seat = mapped.add(1).cast();
+            for at in 0..cases {
+                seats.add(at).write(Seat::none());
+            }
+            mapped.write(Page::none(std::slice::from_raw_parts(seats, cases)));
+        }
         // SAFETY: as above.
         let started = unsafe { &*mapped };
         started.purba.store(super::pid(), Ordering::SeqCst);
@@ -230,8 +277,9 @@ impl Guard {
             .store(SHARED.load(Ordering::SeqCst), Ordering::SeqCst);
         SHARED.store(mapped, Ordering::SeqCst);
         // Without the pipe, a case that the limit stops has no rows.
-        if let Ok((read, write)) = io::pipe() {
-            for (end, fd) in page()
+        for seat in page().seats {
+            let Ok((read, write)) = io::pipe() else { break };
+            for (end, fd) in seat
                 .stacks
                 .iter()
                 .zip([read.into_raw_fd(), write.into_raw_fd()])
@@ -253,12 +301,14 @@ impl Guard {
     )]
     fn fork() -> io::Result<libc::pid_t> {
         let (read, write) = io::pipe()?;
+        // The guard takes no memory, since another thread can hold the lock of it.
+        let met = (vec![0; page().pids()], vec![0; page().pids()]);
         // SAFETY: the child runs no Python, and calls only functions that take no lock,
         // so a lock that another thread held does not stop it.
         match unsafe { libc::fork() } {
             0 => {
                 drop(write);
-                watch(read.as_raw_fd())
+                watch(read.as_raw_fd(), met)
             }
             pid if pid < 0 => Err(io::Error::last_os_error()),
             pid => {
@@ -277,22 +327,31 @@ impl Drop for Guard {
             drop(wait(self.pid, 0));
         }
         leave();
-        for end in &page().stacks {
+        for end in page().seats.iter().flat_map(|seat| &seat.stacks) {
             let fd = end.load(Ordering::SeqCst);
             if fd >= 0 {
                 // SAFETY: `fd` is open, and only the page of this run holds it.
                 unsafe { libc::close(fd) };
             }
         }
+        let cases = page().seats.len();
         let page = SHARED.swap(page().outer.load(Ordering::SeqCst), Ordering::SeqCst);
         // SAFETY: `page` is the page of this run, and no process of the run is left.
-        unsafe { libc::munmap(page.cast(), size_of::<Page>()) };
+        unsafe { libc::munmap(page.cast(), size(cases)) };
     }
 }
 
+/// The size of a page with a seat for each of `cases`.
+const fn size(cases: usize) -> usize {
+    size_of::<Page>() + cases * size_of::<Seat>()
+}
+
+/// For each pid of [`Page::now`], the one that the guard asked to end, and the one that ended.
+type Met = (Vec<libc::pid_t>, Vec<libc::pid_t>);
+
 /// The guard's life. It turns each clock until the end of the pipe `life`, and then ends
 /// the run.
-fn watch(life: RawFd) -> ! {
+fn watch(life: RawFd, met: Met) -> ! {
     // SAFETY: `sigfillset` initializes the set.
     unsafe {
         let mut all = std::mem::zeroed::<libc::sigset_t>();
@@ -312,7 +371,7 @@ fn watch(life: RawFd) -> ! {
         match waited(Some(life), TURN) {
             0 => {
                 let interrupted = page().first.load(Ordering::SeqCst) != 0;
-                for clock in &page().clocks {
+                for clock in page().clocks() {
                     if let Some((pid, signum)) = clock.turn(interrupted) {
                         signal(pid, signum);
                     }
@@ -331,6 +390,7 @@ fn watch(life: RawFd) -> ! {
     }
     end(
         page(),
+        met,
         exists,
         |pid, signum| {
             if signum == libc::SIGKILL {
@@ -369,16 +429,15 @@ fn waited(life: Option<RawFd>, ms: libc::c_int) -> libc::c_int {
 /// [`EMPTY`] looks in a row that find none alive, or after that SIGKILL.
 fn end(
     pids: &Page,
+    (mut asked, mut ended): Met,
     exists: impl Fn(libc::pid_t) -> bool,
     mut signal: impl FnMut(libc::pid_t, libc::c_int),
     mut pause: impl FnMut(),
 ) {
-    let mut asked = [0; PIDS];
-    let mut ended = [0; PIDS];
     let mut empty = 0;
     for look in 0..=GRACE {
         let mut alive = false;
-        for (at, pid) in pids.now().into_iter().enumerate() {
+        for (at, pid) in pids.now().enumerate() {
             if pid == 0 || pid == ended[at] {
                 continue;
             }
@@ -407,7 +466,7 @@ mod tests {
     use std::cell::Cell;
     use std::sync::atomic::Ordering;
 
-    use super::{GRACE, Page, STOCKS, end};
+    use super::{GRACE, Page, STOCKS, Seat, end};
 
     /// Each signal that the guard sends, with the look at which it sends it, where
     /// `alive` says at each look whether the process of a pid is alive. `forks` runs
@@ -421,6 +480,7 @@ mod tests {
         let mut sent = Vec::new();
         end(
             pids,
+            (vec![0; pids.pids()], vec![0; pids.pids()]),
             |pid| alive(look.get(), pid),
             |pid, signum| sent.push((look.get(), pid, signum)),
             || {
@@ -431,9 +491,19 @@ mod tests {
         sent
     }
 
+    /// A page with a seat for each of `cases`.
+    fn page_of(cases: usize) -> Page {
+        let seats: Vec<Seat> = (0..cases).map(|_| Seat::none()).collect();
+        Page::none(seats.leak())
+    }
+
+    fn now(pids: &Page) -> Vec<libc::pid_t> {
+        pids.now().collect()
+    }
+
     fn pids(test: libc::pid_t, zygote: libc::pid_t) -> Page {
-        let pids = Page::none();
-        pids.test.store(test, Ordering::SeqCst);
+        let pids = page_of(1);
+        pids.seats[0].test.store(test, Ordering::SeqCst);
         pids.zygote.store(zygote, Ordering::SeqCst);
         pids
     }
@@ -441,7 +511,7 @@ mod tests {
     #[test]
     fn each_process_gets_one_sigterm_and_a_sigkill_after_the_grace() {
         let pids = pids(11, 12);
-        pids.reader.store(13, Ordering::SeqCst);
+        pids.seats[0].reader.store(13, Ordering::SeqCst);
 
         assert_eq!(
             sent(&pids, |_, _| true, |_| ()),
@@ -480,7 +550,7 @@ mod tests {
         let alive = |look, pid| pid == 12 && look == 0 || pid == 13 && look == 5;
         let forks = |look| {
             if look == 4 {
-                pids.test.store(13, Ordering::SeqCst);
+                pids.seats[0].test.store(13, Ordering::SeqCst);
             }
         };
 
@@ -504,18 +574,18 @@ mod tests {
     #[test]
     fn a_process_leaves_the_page_alone_and_a_test_takes_its_reader_with_it() {
         let pids = pids(11, 12);
-        pids.reader.store(13, Ordering::SeqCst);
+        pids.seats[0].reader.store(13, Ordering::SeqCst);
 
         pids.takes_off(14);
-        assert_eq!(pids.now()[..3], [11, 12, 13], "no process of the run ended");
+        assert_eq!(now(&pids)[..3], [11, 12, 13], "no process of the run ended");
 
         pids.takes_off(13);
-        assert_eq!(pids.now()[..3], [11, 12, 0]);
+        assert_eq!(now(&pids)[..3], [11, 12, 0]);
 
-        pids.reader.store(15, Ordering::SeqCst);
+        pids.seats[0].reader.store(15, Ordering::SeqCst);
         pids.takes_off(11);
         assert_eq!(
-            pids.now()[..3],
+            now(&pids)[..3],
             [0, 12, 0],
             "a test that ended has no reader"
         );
@@ -526,7 +596,7 @@ mod tests {
     fn reached(reach: [libc::pid_t; 2]) -> Vec<(libc::pid_t, libc::c_int)> {
         let pids = pids(11, 12);
         pids.purba.store(10, Ordering::SeqCst);
-        pids.reader.store(13, Ordering::SeqCst);
+        pids.seats[0].reader.store(13, Ordering::SeqCst);
         let mut sent = Vec::new();
         for (own, signum) in reach.into_iter().zip([libc::SIGINT, libc::SIGTERM]) {
             pids.reached(own, signum, |pid, signum| sent.push((pid, signum)));
@@ -559,9 +629,9 @@ mod tests {
     fn an_interrupt_in_a_run_that_a_test_started_reaches_the_run_of_that_test_too() {
         let outer = pids(21, 22);
         outer.purba.store(20, Ordering::SeqCst);
-        outer.reader.store(23, Ordering::SeqCst);
+        outer.seats[0].reader.store(23, Ordering::SeqCst);
         let inner = pids(11, 12);
-        inner.reader.store(13, Ordering::SeqCst);
+        inner.seats[0].reader.store(13, Ordering::SeqCst);
         inner.purba.store(21, Ordering::SeqCst);
         inner
             .outer
@@ -617,7 +687,7 @@ mod tests {
 
     #[test]
     fn a_page_has_a_place_for_64_shared_stocks_and_each_that_ended_gives_its_place_back() {
-        let pids = Page::none();
+        let pids = page_of(1);
         for (place, pid) in (100..164).enumerate() {
             assert_eq!(pids.free(), Some(place));
             pids.stocks[place].store(pid, Ordering::SeqCst);
@@ -635,7 +705,7 @@ mod tests {
 
         pids.takes_off(14);
 
-        assert_eq!(pids.now()[..5], [11, 12, 0, 0, 15]);
+        assert_eq!(now(&pids)[..5], [11, 12, 0, 0, 15]);
         assert!(!pids.is_stock(14), "14 ended");
         assert!(pids.is_stock(15), "15 still holds its stock");
         assert!(!pids.is_stock(0), "an empty place holds no stock");

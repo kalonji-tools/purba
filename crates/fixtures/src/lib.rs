@@ -277,17 +277,39 @@ pub fn inputs<'py>(
     (built, stocks)
 }
 
-fn build<'py>(
+/// Whether `test`, as its `case` gives its inputs, takes a stock: itself, or through a fixture.
+///
+/// It calls no fixture. One that fixtures refuses counts as one that does. `sync` names the
+/// test, unless it is `async`.
+#[must_use]
+pub fn takes_a_stock(
+    test: &Bound<'_, PyAny>,
+    case: Option<(&str, &Bound<'_, PyAny>)>,
+    sync: Option<&str>,
+) -> bool {
+    plan(test, case, &[], sync, &str::to_owned).map_or(true, |plan| {
+        plan.order.iter().any(|takes| takes.stock.is_some())
+    })
+}
+
+/// What a case takes, before fixtures calls anything.
+struct Plan<'py> {
+    signature: Bound<'py, PyAny>,
+    settings: Settings<'py>,
+    /// What the test itself takes.
+    wants: Takes<'py>,
+    /// Each fixture that the case reaches, after those that it takes.
+    order: Vec<Takes<'py>>,
+    faults: Vec<Fault>,
+}
+
+fn plan<'py>(
     test: &Bound<'py, PyAny>,
     case: Option<(&str, &Bound<'py, PyAny>)>,
     blocked: &[Changed],
-    suppressed: &[&str],
-    undoing: &Undoing<'_>,
-    stocks: &mut Stocks,
-) -> Result<Inputs<'py>, Unbuilt> {
-    let shown = &*undoing.shown;
-    // A replay can start with an interrupt that its case met. That one stops nothing.
-    let met = (undoing.kept)();
+    sync: Option<&str>,
+    shown: &dyn Fn(&str) -> String,
+) -> Result<Plan<'py>, Unbuilt> {
     let py = test.py();
     let signature = py
         .import(intern!(py, "inspect"))?
@@ -312,7 +334,7 @@ fn build<'py>(
         signature: &signature,
         settings: &settings,
         blocked,
-        sync: undoing.sync.as_deref(),
+        sync,
         shown,
         order: Vec::new(),
         faults: Vec::new(),
@@ -320,9 +342,39 @@ fn build<'py>(
     for (input, fixture, at) in wants.fixtures() {
         walk.walk(fixture, at, input, &mut Vec::new())?;
     }
-    let Walk {
-        order, mut faults, ..
-    } = walk;
+    let Walk { order, faults, .. } = walk;
+    Ok(Plan {
+        signature,
+        settings,
+        wants,
+        order,
+        faults,
+    })
+}
+
+fn build<'py>(
+    test: &Bound<'py, PyAny>,
+    case: Option<(&str, &Bound<'py, PyAny>)>,
+    blocked: &[Changed],
+    suppressed: &[&str],
+    undoing: &Undoing<'_>,
+    stocks: &mut Stocks,
+) -> Result<Inputs<'py>, Unbuilt> {
+    // A replay can start with an interrupt that its case met. That one stops nothing.
+    let met = (undoing.kept)();
+    let Plan {
+        signature,
+        settings,
+        wants,
+        order,
+        mut faults,
+    } = plan(
+        test,
+        case,
+        blocked,
+        undoing.sync.as_deref(),
+        &*undoing.shown,
+    )?;
     let shares = shared::wants(&signature, &order, &settings, &mut faults, undoing)?;
     let (suppressed, refused): (Vec<Fault>, Vec<Fault>) = faults
         .into_iter()

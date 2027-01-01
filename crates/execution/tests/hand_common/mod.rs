@@ -21,8 +21,11 @@ pub fn hand<T: Clone + std::fmt::Display, B>(
         Path::new(""),
         &folder,
         Vec::new(),
-        81,
-        purba_config::Seconds::new(60),
+        purba_execution::Dials {
+            seed: 81,
+            limit: purba_config::Seconds::new(60),
+            cases: 1,
+        },
         modules,
         each,
     )

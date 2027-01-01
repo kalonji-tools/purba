@@ -6,14 +6,16 @@ use std::io::{self, Write};
 use std::os::fd::RawFd;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, PoisonError};
+use std::thread::sleep;
+use std::time::Duration;
 
 use pyo3::types::{PyAnyMethods, PyDict, PyTuple, PyTupleMethods};
 use pyo3::{Bound, Py, PyAny, PyResult, Python, pyclass, pyfunction, pymethods, wrap_pyfunction};
 
 use super::guard::page;
 use super::held::{point, reads_again, with_held};
-use super::{flush, pid};
-use crate::{limit, whence};
+use super::{flush, has_turn, pid};
+use crate::{limit, whence, worker};
 
 /// Whether purba's stdin was a terminal as it forked the zygote.
 static TERMINAL: AtomicBool = AtomicBool::new(false);
@@ -68,35 +70,73 @@ pub fn see_debuggers(py: Python<'_>) {
 /// Sees each `breakpoint()`, and each `pdb.Pdb` that reads the stdin of the process:
 /// <https://docs.python.org/3.14/library/audit_events.html>
 /// <https://github.com/python/cpython/blob/v3.12.0/Lib/pdb.py#L235>
+///
+/// # Errors
+///
+/// A signal handler raised while the case waited for its turn.
 #[pyfunction]
-fn audit(event: &str, args: &Bound<'_, PyAny>) {
+fn audit(event: &str, args: &Bound<'_, PyAny>) -> PyResult<()> {
+    let py = args.py();
     match event {
         "builtins.breakpoint" => {
             if std::env::var_os("PYTHONBREAKPOINT").is_none_or(|named| named != "0") {
                 limit::lift();
             }
-            drop(hook_starts(args));
+            if let Ok(other) = calls_other(args) {
+                if other {
+                    wait_for_turn(py)?;
+                }
+                drop(hook_starts(py, other));
+            }
         }
         "pdb.Pdb" => {
             limit::lift();
-            drop(pdb_starts(args.py()));
+            if let Ok(Some(locals)) = pdb_locals(py) {
+                wait_for_turn(py)?;
+                drop(pdb_starts(&locals));
+            }
         }
         // Each `id()` of a test comes here too.
         _ => {}
     }
+    Ok(())
 }
 
-/// `args` holds `sys.breakpointhook`. Python's own hook stops through a `Pdb`, which
-/// [`pdb_starts`] sees, unless `PYTHONBREAKPOINT` names another debugger or is `0`.
-fn hook_starts(args: &Bound<'_, PyAny>) -> PyResult<()> {
-    let py = args.py();
-    let own = py.import("sys")?.getattr("__breakpointhook__")?;
+/// How often a case that waits for its turn looks whether it has it.
+const LOOK: Duration = Duration::from_millis(5);
+
+/// Waits until no other case of the run has the debugger. A case keeps its turn until it ends.
+///
+/// # Errors
+///
+/// A signal handler raised meanwhile, such as purba's own at an interrupt.
+fn wait_for_turn(py: Python<'_>) -> PyResult<()> {
+    if reads_again() || !TERMINAL.load(Ordering::SeqCst) || has_turn() || !worker::stops() {
+        return Ok(());
+    }
+    while !has_turn() {
+        py.check_signals()?;
+        py.detach(|| sleep(LOOK));
+    }
+    Ok(())
+}
+
+/// Whether a `breakpoint()` calls another debugger than Python's own, as `args` and
+/// `PYTHONBREAKPOINT` say. `args` holds `sys.breakpointhook`. Python's own hook stops through
+/// a `Pdb`, which [`pdb_starts`] sees.
+fn calls_other(args: &Bound<'_, PyAny>) -> PyResult<bool> {
+    let own = args.py().import("sys")?.getattr("__breakpointhook__")?;
     let named = std::env::var_os("PYTHONBREAKPOINT").unwrap_or_default();
-    let called = if args.get_item(0)?.is(&own) && (named.is_empty() || named == "0") {
-        None
-    } else {
+    Ok(!args.get_item(0)?.is(&own) || !(named.is_empty() || named == "0"))
+}
+
+/// A `breakpoint()` runs, which calls an `other` debugger than Python's own, or not.
+fn hook_starts(py: Python<'_>, other: bool) -> PyResult<()> {
+    let called = if other {
         stops(py);
         whence::running(py).map(|frame| place(&frame)).transpose()?
+    } else {
+        None
     };
     *CALLED.lock().unwrap_or_else(PoisonError::into_inner) = called;
     Ok(())
@@ -137,17 +177,22 @@ fn runs(py: Python<'_>, is_one: impl Fn(&Bound<'_, PyAny>) -> PyResult<bool>) ->
     false
 }
 
-/// `Pdb.__init__` runs. A caller such as `doctest` gives it a stdout of its own. The start
-/// gives it the terminal, since `runcall` then stops with no `set_trace`:
-/// <https://github.com/python/cpython/blob/v3.14.4/Lib/bdb.py#L947>
-fn pdb_starts(py: Python<'_>) -> PyResult<()> {
+/// The locals of the `Pdb.__init__` that runs, unless its caller gives it a stream of its own,
+/// as `doctest` does.
+fn pdb_locals(py: Python<'_>) -> PyResult<Option<Bound<'_, PyAny>>> {
     let Some(frame) = whence::running(py) else {
-        return Ok(());
+        return Ok(None);
     };
     let locals = frame.getattr("f_locals")?;
-    if !locals.get_item("stdin")?.is_none() || !locals.get_item("stdout")?.is_none() {
-        return Ok(());
-    }
+    let own = locals.get_item("stdin")?.is_none() && locals.get_item("stdout")?.is_none();
+    Ok(own.then_some(locals))
+}
+
+/// `Pdb.__init__` runs, with `locals`. The start gives it the terminal, since `runcall` then
+/// stops with no `set_trace`:
+/// <https://github.com/python/cpython/blob/v3.14.4/Lib/bdb.py#L947>
+fn pdb_starts(locals: &Bound<'_, PyAny>) -> PyResult<()> {
+    let py = locals.py();
     let class = py
         .import("sys")?
         .getattr("modules")?
@@ -219,6 +264,7 @@ impl SetTrace {
                 return Ok(py.None());
             }
             limit::lift();
+            wait_for_turn(py)?;
             pdb.setattr(NAMED, 0)?;
             if !named.eq(pid())? && !in_called(py) {
                 stops(py);

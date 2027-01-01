@@ -14,8 +14,8 @@ use std::fs::File;
 use std::io::{self, ErrorKind, Read, Write};
 use std::os::fd::{AsRawFd, IntoRawFd};
 use std::ptr;
-use std::sync::OnceLock;
-use std::sync::atomic::{AtomicBool, AtomicI32, AtomicPtr, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI32, AtomicPtr, AtomicUsize, Ordering};
+use std::sync::{Mutex, OnceLock, PoisonError};
 
 use pyo3::exceptions::PyDeprecationWarning;
 use pyo3::sync::PyOnceLock;
@@ -35,6 +35,14 @@ pub use guard::STOCKS;
 use guard::{Page, page};
 pub use held::{Held, Wrote, cpython_writes, fill_streams, forget_load, read_again, write_to};
 pub use terminal::{debugged, given, name_stops, see_debuggers, take_back};
+
+/// The seat of the case that this process runs. A zygote sets it before each fork, and the
+/// process that it forks inherits it.
+static SEAT: AtomicUsize = AtomicUsize::new(0);
+
+/// The action of `SIGCHLD` that the module of a zygote left, once the zygote forked. The
+/// children of a zygote can overlap, so only its end gives the action back.
+static OF_MODULE: Mutex<Option<libc::sigaction>> = Mutex::new(None);
 
 /// The pid of purba, which `keep_purba` keeps. A zygote and a test's process
 /// inherit it, so each knows that it is not purba.
@@ -80,11 +88,11 @@ pub enum Role {
 
 impl Role {
     /// Where `page` holds the pid of a process of this role.
-    const fn of(self, page: &Page) -> &AtomicI32 {
+    fn of(self, page: &Page) -> &AtomicI32 {
         match self {
             Self::Zygote => &page.zygote,
-            Self::Test | Self::Replay => &page.test,
-            Self::Reader => &page.reader,
+            Self::Test | Self::Replay => &page.seats[seat()].test,
+            Self::Reader => &page.seats[seat()].reader,
             Self::Stock(at) => &page.stocks[at],
         }
     }
@@ -115,8 +123,8 @@ pub struct Child {
 /// This process does not ignore `SIGCHLD` while the child runs, since one that
 /// ignores it keeps no status of a child for `waitpid`:
 /// <https://pubs.opengroup.org/onlinepubs/9799919799/functions/wait.html>
-/// For a zygote, the signal rings purba's [`Wake`]. The child gets back the action
-/// that was replaced.
+/// The end of a zygote, of a test's process or of a replay rings the [`Wake`] of the process
+/// that forked it. The child gets back the action that was replaced.
 ///
 /// It calls `forking` just before the fork, after the `before` hooks of
 /// `os.register_at_fork`. Under a debugger that follows the fork, it calls `forking`
@@ -132,6 +140,10 @@ pub fn fork(py: Python<'_>, role: Role, forking: impl FnOnce()) -> io::Result<Fo
         // the signal between the runs.
         let found = (hold(child_ended_action()), unmask_child());
         (INHERITED.get_or_init(|| found).0, None)
+    } else if matches!(role, Role::Test | Role::Replay) {
+        let found = hold(child_ended_action());
+        let mut of_module = OF_MODULE.lock().unwrap_or_else(PoisonError::into_inner);
+        (*of_module.get_or_insert(found), None)
     } else {
         let action = hold(libc::SIG_DFL);
         (action, Some(action))
@@ -152,6 +164,11 @@ pub fn fork(py: Python<'_>, role: Role, forking: impl FnOnce()) -> io::Result<Fo
             restore(&action);
             if of_purba {
                 leave_purba();
+            } else if matches!(role, Role::Test | Role::Replay) {
+                WAKE.close();
+                // A test can run purba, whose zygotes have modules of their own.
+                *OF_MODULE.lock().unwrap_or_else(PoisonError::into_inner) = None;
+                sit();
             }
             leads(0);
             Ok(Forked::Child)
@@ -224,6 +241,15 @@ impl Child {
             Err(error) if error.raw_os_error() == Some(libc::ECHILD) => None,
             Err(error) => panic!("purba cannot wait for its child {}: {error}", self.pid),
         }
+    }
+
+    /// The wait status of the process once it ended, or `None` while it runs.
+    ///
+    /// # Errors
+    ///
+    /// Another part of the program took the status.
+    pub fn now(&self) -> io::Result<Option<libc::c_int>> {
+        wait(self.pid, libc::WNOHANG)
     }
 
     /// The wait status of the process once it ended, or `None` while it runs. It
@@ -321,32 +347,50 @@ impl Wake {
         }
     }
 
-    /// Waits until `frames` holds bytes or its end, until the wake rings, or for
-    /// `limit` milliseconds, where -1 is no limit. Says whether `frames` holds
-    /// bytes or its end. Each other end of the wait gives `false`, a signal too.
-    #[expect(clippy::disallowed_methods, reason = "purba's one loop waits here")]
-    pub fn wait(&self, frames: Option<&File>, limit: libc::c_int) -> bool {
+    /// Waits until one of `pipes` holds bytes or its end, until the wake rings, or for
+    /// `limit` milliseconds, where -1 is no limit. Gives the place of each pipe that holds
+    /// bytes or its end. Each other end of the wait gives none, a signal too.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "purba's one loop waits here, and so does a zygote"
+    )]
+    pub fn wait<'f>(
+        &self,
+        pipes: impl IntoIterator<Item = Option<&'f File>>,
+        limit: libc::c_int,
+    ) -> Vec<usize> {
         let read = self.read.load(Ordering::SeqCst);
         // `poll` passes by a negative descriptor:
         // <https://pubs.opengroup.org/onlinepubs/9799919799/functions/poll.html>
-        let mut waits = [read, frames.map_or(-1, AsRawFd::as_raw_fd)].map(|fd| libc::pollfd {
-            fd,
-            events: libc::POLLIN,
-            revents: 0,
-        });
-        // SAFETY: `waits` holds two live entries.
-        let woke = unsafe { libc::poll(waits.as_mut_ptr(), 2, limit) } > 0;
-        let [rung, sent] = waits.map(|wait| woke && wait.revents != 0);
-        if rung {
+        let pipes = pipes
+            .into_iter()
+            .map(|pipe| pipe.map_or(-1, AsRawFd::as_raw_fd));
+        let mut waits: Vec<_> = std::iter::once(read)
+            .chain(pipes)
+            .map(|fd| libc::pollfd {
+                fd,
+                events: libc::POLLIN,
+                revents: 0,
+            })
+            .collect();
+        let count = libc::nfds_t::try_from(waits.len()).unwrap_or(libc::nfds_t::MAX);
+        // SAFETY: `waits` holds `count` live entries.
+        if unsafe { libc::poll(waits.as_mut_ptr(), count, limit) } <= 0 {
+            return Vec::new();
+        }
+        if waits[0].revents != 0 {
             // SAFETY: `read` writes at most 64 bytes into a live array. What it leaves
             // wakes the next wait.
             unsafe { libc::read(read, [0_u8; 64].as_mut_ptr().cast(), 64) };
         }
-        sent
+        let sent = waits[1..].iter().enumerate();
+        sent.filter(|(_, wait)| wait.revents != 0)
+            .map(|(at, _)| at)
+            .collect()
     }
 }
 
-/// The wake of purba's own process, whose pipe it opens once.
+/// The wake of purba's own process, or of a zygote, whose pipe it opens once.
 ///
 /// # Errors
 ///
@@ -362,7 +406,7 @@ pub fn ring() {
     WAKE.ring();
 }
 
-/// Runs in purba as its zygote ends. It gives the interrupted code back its
+/// Runs in purba as its zygote ends, and in a zygote as one of its children ends. It gives the interrupted code back its
 /// `errno`.
 extern "C" fn child_ended(_: libc::c_int) {
     let errno = interrupt::errno();
@@ -536,20 +580,68 @@ pub fn own() -> bool {
     !OWN.load(Ordering::SeqCst).is_null()
 }
 
-/// The clock of what is `timed` in this run.
-pub fn clock(timed: Timed) -> &'static Clock {
-    page().clock(timed)
+/// The clock of what is `timed` in this run, of the case at `seat` when a case is.
+pub fn clock(timed: Timed, seat: usize) -> &'static Clock {
+    page().clock(timed, seat)
 }
 
-/// The end to write of the pipe that takes the stack of a process that the guard asks to
-/// stop, or -1.
+/// The seat of the case that this process runs.
+pub fn seat() -> usize {
+    SEAT.load(Ordering::SeqCst)
+}
+
+/// Says that this zygote forks a process for the case at `seat` from now on, and points the
+/// streams of both at `held`, which takes what the case writes. So what a fork hook of the
+/// module writes stands below the case that it runs for.
+pub fn forks_for(seat: usize, held: &Held) {
+    SEAT.store(seat, Ordering::SeqCst);
+    held::sit(held);
+}
+
+/// In a process that a zygote just forked: points the pipe of its stack at that of its seat.
+fn sit() {
+    let own = page().seats[seat()].stacks[1].load(Ordering::SeqCst);
+    if own >= 0 && own != stacks() {
+        // SAFETY: both are open, and `dup2` only points the second at the first.
+        unsafe {
+            libc::dup2(own, stacks());
+            libc::fcntl(stacks(), libc::F_SETFD, libc::FD_CLOEXEC);
+        }
+    }
+}
+
+/// Whether the case of this process has its turn of the debugger.
+pub fn has_turn() -> bool {
+    page().seats[seat()].turn.load(Ordering::SeqCst)
+}
+
+/// Says whether the case at `seat` has its turn of the debugger.
+pub fn give_turn(seat: usize, has: bool) {
+    page().seats[seat].turn.store(has, Ordering::SeqCst);
+}
+
+/// In a zygote that forks no further test: gives `SIGCHLD` back the action that its module
+/// left.
+pub fn forks_no_more() {
+    let of_module = OF_MODULE
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .take();
+    if let Some(action) = of_module {
+        restore(&action);
+    }
+}
+
+/// The end to write of the pipe that takes the stack of this process as the guard asks it to
+/// stop, or -1. Python keeps the number from before the fork, so [`sit`] points that one at
+/// the pipe of the seat.
 pub fn stacks() -> libc::c_int {
-    page().stacks[1].load(Ordering::SeqCst)
+    page().seats[0].stacks[1].load(Ordering::SeqCst)
 }
 
-/// Takes what the pipe of the stacks holds.
-pub fn take_stacks() -> Vec<u8> {
-    let read = page().stacks[0].load(Ordering::SeqCst);
+/// Takes what the pipe of the stacks of `seat` holds.
+pub fn take_stacks(seat: usize) -> Vec<u8> {
+    let read = page().seats[seat].stacks[0].load(Ordering::SeqCst);
     let mut taken = Vec::new();
     let mut chunk = [0_u8; 4096];
     loop {
@@ -637,18 +729,22 @@ pub fn is_purba() -> bool {
 /// If purba adopted that process, the process has its pid until [`clear`]. Else nobody took
 /// that pid off the page, so this does.
 pub fn test_runs() -> bool {
-    let test = page().test.load(Ordering::SeqCst);
-    let runs = test != 0 && exists(test);
-    if test != 0 && !runs {
-        page().takes_off(test);
+    let mut one_runs = false;
+    for seat in page().seats {
+        let test = seat.test.load(Ordering::SeqCst);
+        let runs = test != 0 && exists(test);
+        if test != 0 && !runs {
+            page().takes_off(test);
+        }
+        one_runs |= runs;
     }
-    runs
+    one_runs
 }
 
 /// The pid of the reader that runs now, or 0.
 #[cfg(test)]
 pub fn reader() -> libc::pid_t {
-    page().reader.load(Ordering::SeqCst)
+    page().seats[seat()].reader.load(Ordering::SeqCst)
 }
 
 /// Notes that the interrupt `signum` reached this process, as [`Page::reached`] says. It
@@ -992,7 +1088,7 @@ mod tests {
                 wake.ring();
             }
             let start = Instant::now();
-            assert!(!wake.wait(None, 10_000), "no frame came");
+            assert!(wake.wait(None, 10_000).is_empty(), "no frame came");
             assert!(
                 start.elapsed() < Duration::from_secs(5),
                 "a wait after {rings} rings ends at once"
@@ -1005,7 +1101,7 @@ mod tests {
         let wake = wake().expect("a pipe opens");
         child_ended(libc::SIGCHLD);
         let start = Instant::now();
-        assert!(!wake.wait(None, 10_000), "no frame came");
+        assert!(wake.wait(None, 10_000).is_empty(), "no frame came");
         assert!(
             start.elapsed() < Duration::from_secs(5),
             "the wait ends at once"

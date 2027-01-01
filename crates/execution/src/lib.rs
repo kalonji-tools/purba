@@ -4,6 +4,7 @@
 #[cfg(not(any(target_os = "linux", target_os = "macos")))]
 compile_error!("purba runs on Linux and macOS. On Windows, run it under WSL2.");
 
+mod cases;
 mod facts;
 mod frame;
 mod interrupt;
@@ -21,6 +22,7 @@ mod worker;
 use std::any::Any;
 use std::path::{Path, PathBuf};
 
+pub use cases::{CASES_AT_ONCE, PROJECT_CASES_AT_ONCE};
 pub use process::Wrote;
 use purba_assertion::Rewrite;
 use purba_config::{FromRoot, Seconds};
@@ -103,6 +105,18 @@ const fn outcome(kind: Kind) -> Outcome {
 fn error(err: &PyErr) -> Error {
     let told = purba_kit::told(err);
     Error::project(told.text).raised_in(purba_kit::under(&told.notes, None))
+}
+
+/// What the dials of execution set for a run.
+#[derive(Clone, Copy)]
+pub struct Dials {
+    /// The seed, which each generator that a test leaves unseeded follows.
+    pub seed: u32,
+    /// The time limit of each load, of each end, of each call of a shared stock, and of each
+    /// case that sets none.
+    pub limit: Seconds,
+    /// How many cases of a module can run at once.
+    pub cases: usize,
 }
 
 /// purba's own process, which forks a zygote for each module.

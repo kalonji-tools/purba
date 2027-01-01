@@ -2,7 +2,7 @@
 //! their stdout and stderr. purba opens it before it forks the zygote, and each process that
 //! the zygote forks inherits it. purba reads it after each case, and then empties it.
 
-use std::fs::File;
+use std::fs::{File, Metadata};
 use std::io::{self, Read};
 use std::os::fd::{AsRawFd, FromRawFd, RawFd};
 use std::os::unix::ffi::OsStrExt;
@@ -14,12 +14,16 @@ use std::sync::{Arc, Mutex, PoisonError};
 use pyo3::Python;
 use pyo3::types::{PyAnyMethods, PyDict};
 
-use super::flush;
 use super::guard::page;
 use super::terminal;
+use super::{flush, seat};
 
-/// The file that holds what the processes of one module write.
-pub struct Held(Arc<File>);
+/// The file that holds what the processes of one seat write, one case after the other.
+#[derive(Clone)]
+pub struct Held {
+    file: Arc<File>,
+    seat: usize,
+}
 
 /// What a case or a load wrote to stdout and stderr, to read from its start. purba empties
 /// the file before the next case runs.
@@ -45,39 +49,60 @@ impl Read for Wrote {
 }
 
 impl Held {
-    /// A new file in `folder`.
-    pub fn open(folder: &Path) -> io::Result<Self> {
-        unnamed(folder).map(|file| Self(Arc::new(file)))
+    /// A new file in `folder`, for `seat`.
+    pub fn open(folder: &Path, seat: usize) -> io::Result<Self> {
+        unnamed(folder).map(|file| Self {
+            file: Arc::new(file),
+            seat,
+        })
     }
 
     /// Says that a case or a load writes from now on.
-    pub fn starts() {
-        page().by_cpython.store(false, Ordering::SeqCst);
+    pub fn starts(&self) {
+        let by_cpython = &page().seats[self.seat].by_cpython;
+        by_cpython.store(false, Ordering::SeqCst);
     }
 
     /// What the case or the load wrote, or `None` when it wrote nothing.
     pub fn text(&self) -> Option<Wrote> {
-        let end = self.0.metadata().map_or(0, |file| file.len());
+        let end = self.len();
         (end > 0).then(|| Wrote {
-            file: Arc::clone(&self.0),
+            file: Arc::clone(&self.file),
             at: 0,
             end,
-            by_cpython: page().by_cpython.load(Ordering::SeqCst),
+            by_cpython: page().seats[self.seat].by_cpython.load(Ordering::SeqCst),
         })
+    }
+
+    /// Adds `wrote` to this file, where it stays while another case writes to its own. A full
+    /// disk cuts it short.
+    pub fn keeps(&self, mut wrote: Wrote) -> Wrote {
+        let at = self.len();
+        drop(io::copy(&mut wrote, &mut &*self.file));
+        Wrote {
+            file: Arc::clone(&self.file),
+            at,
+            end: self.len(),
+            by_cpython: wrote.by_cpython,
+        }
+    }
+
+    fn len(&self) -> u64 {
+        self.file.metadata().map_or(0, |file| file.len())
     }
 
     /// Empties the file, so that the next case starts a text of its own.
     pub fn empty(&self) {
-        drop(self.0.set_len(0));
+        drop(self.file.set_len(0));
     }
 
     /// Points each descriptor of `targets` at the file.
     pub fn takes(&self, targets: &[RawFd]) {
-        point(&*self.0, targets);
+        point(&*self.file, targets);
     }
 
     fn inode(&self) -> Option<Inode> {
-        self.0.metadata().ok().map(|file| (file.dev(), file.ino()))
+        self.file.metadata().ok().map(|file| inode_of(&file))
     }
 }
 
@@ -116,6 +141,10 @@ static AGAIN: AtomicBool = AtomicBool::new(false);
 
 /// The device and the inode of a file.
 type Inode = (u64, u64);
+
+fn inode_of(file: &Metadata) -> Inode {
+    (file.dev(), file.ino())
+}
 
 /// The held file of this process.
 static OWN: Mutex<Option<(Held, Inode)>> = Mutex::new(None);
@@ -157,6 +186,36 @@ pub fn write_to(py: Python<'_>, held: Held) {
     }));
 }
 
+/// In a zygote: points each stream that still goes to the file of the last case at `held`. The
+/// code of the module can have pointed one at a file of its own.
+pub fn sit(held: &Held) {
+    let mut own = OWN.lock().unwrap_or_else(PoisonError::into_inner);
+    let (Some((_, last)), Some(next)) = (&*own, held.inode()) else {
+        return;
+    };
+    if *last == next {
+        return;
+    }
+    let goes = |&stream: &RawFd| {
+        // SAFETY: `fstat` writes the one live `stat`, whose fields can each be zero.
+        let (told, stat) = unsafe {
+            let mut stat = std::mem::zeroed::<libc::stat>();
+            (libc::fstat(stream, &raw mut stat), stat)
+        };
+        #[allow(
+            clippy::cast_sign_loss,
+            clippy::unnecessary_cast,
+            reason = "macOS has an i32"
+        )]
+        let inode = (stat.st_dev as u64, stat.st_ino as u64);
+        told == 0 && inode == *last
+    };
+    let streams = [libc::STDOUT_FILENO, libc::STDERR_FILENO];
+    let streams: Vec<RawFd> = streams.into_iter().filter(goes).collect();
+    held.takes(&streams);
+    *own = Some((held.clone(), next));
+}
+
 /// In a replay, and in a process that reads an expectation alone: nothing shows what it
 /// writes, and no `set_trace` of a `Pdb` that reads the stdin of the process stops in it.
 pub fn read_again() {
@@ -175,7 +234,9 @@ pub fn reads_again() -> bool {
 /// Says that `CPython` itself writes in the text of the case or of the load from now on.
 pub fn cpython_writes() {
     if !reads_again() {
-        page().by_cpython.store(true, Ordering::SeqCst);
+        page().seats[seat()]
+            .by_cpython
+            .store(true, Ordering::SeqCst);
     }
 }
 
@@ -186,7 +247,9 @@ pub fn forget_load(py: Python<'_>) {
         return;
     }
     flush(py);
-    page().by_cpython.store(false, Ordering::SeqCst);
+    page().seats[seat()]
+        .by_cpython
+        .store(false, Ordering::SeqCst);
     with_held(Held::empty);
 }
 
@@ -219,8 +282,12 @@ mod tests {
 
     #[test]
     fn a_text_ends_where_the_file_ended_as_purba_took_it() {
-        let held = Held::open(&std::env::temp_dir()).expect("the folder takes a file");
-        let writes = |text: &[u8]| (&*held.0).write_all(text).expect("the file takes a write");
+        let held = Held::open(&std::env::temp_dir(), 0).expect("the folder takes a file");
+        let writes = |text: &[u8]| {
+            (&*held.file)
+                .write_all(text)
+                .expect("the file takes a write");
+        };
         writes(b"of the case");
 
         let mut text = held.text().expect("the file holds a text");
@@ -237,11 +304,11 @@ mod tests {
 
     #[test]
     fn each_text_starts_at_the_start_of_the_file() {
-        let held = Held::open(&std::env::temp_dir()).expect("the folder takes a file");
+        let held = Held::open(&std::env::temp_dir(), 0).expect("the folder takes a file");
 
         assert!(held.text().is_none(), "nothing wrote yet");
         for (text, whole) in [("one", "one"), (" two", "one two")] {
-            (&*held.0)
+            (&*held.file)
                 .write_all(text.as_bytes())
                 .expect("the file takes a write");
             let mut shown = String::new();
