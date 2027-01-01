@@ -28,6 +28,10 @@ class Row(Checkpoints[str, int], Fingerprints[str]):
         return get(value + "/get")
 '''
 ONE = {
+    "a-value-of-a-class-of-the-module": "import dataclasses\n" + HEAD + "\n\n@dataclasses.dataclass(frozen=True)\nclass Address:\n    port: int\n\n\nclass Db(Shared[Address], Fingerprints[Address]):\n    def start(self) -> Address:\n        return Address(7)\n\n    def stop(self, value: Address, /) -> None:\n        pass\n\n    def fingerprint(self, value: Address, /) -> object:\n        return value\n\n\ndef test_a(value: Address = use(Db)) -> None:\n    one = (isinstance(value, Address), value.port)\n    assert one == (True, 7)\n",
+    "a-breakpoint-in-start": HEAD + small("Db", "breakpoint(); return 1") + takes("test_a", "Db"),
+    "start-changes-the-environment": HEAD + small("Db", "os.environ['DB'] = 'up'; return 1") + "\n\ndef test_a(value: object = use(Db)) -> None:\n    one = (str(value), os.environ.get('DB'))\n    assert one == ('1', None)\n",
+    "an-earlier-case-ends-the-server-late": HEAD + test("test_kills_late", "/die?300") + test("test_slow", body="    time.sleep(0.6)\n").replace("said = get(url + \"/get\")\n    assert said != \"\"", "one = len(url)\n    assert one != 0") + test("test_b"),
     "a-new-start-fails": HEAD + small("Db", ROWS.replace("return ", "path = ") + "\n        if os.path.exists(path):\n            raise OSError('the folder is not empty')\n        return path", print_="return open(value).read() if os.path.exists(value) else ''") + takes("test_quiet", "Db") + takes("test_adds", "Db", ADD) + takes("test_b", "Db"),
     "a-rerun-cannot-judge": HEAD + small("Db", ROWS, print_="return open(value).read() if os.path.exists(value) else ''") + takes("test_quiet", "Db") + takes("test_adds", "Db", ADD) + takes("test_b", "Db"),
     "a-fingerprint-that-never-repeats": HEAD + small("Db", print_="return time.monotonic_ns() > 0 and os.urandom(2).hex()") + takes("test_a", "Db") + takes("test_b", "Db") + takes("test_c", "Db"),

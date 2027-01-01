@@ -1,9 +1,10 @@
-"""PROTOTYPE (#1972): cost.py MAIN_PURBA SHARE_PURBA: the time of a run with a server for each case, and with one that the cases share. Median of 5 runs, one at a time."""
+"""PROTOTYPE (#1972): cost.py MAIN_PURBA SHARE_PURBA: the time of a run with a server for each case, and with one that the cases share. Median of 5 runs, one at a time.
+cost.py --write OUT writes the projects alone, for count.sh."""
 import importlib.util, statistics, subprocess, sys, tempfile, time
 from pathlib import Path
 
 main, share = sys.argv[1:3]
-out = Path(tempfile.mkdtemp(prefix="cost-1972-"))
+out = Path(share) if main == "--write" else Path(tempfile.mkdtemp(prefix="cost-1972-"))
 sys.argv = [sys.argv[0], tempfile.mkdtemp()]
 spec = importlib.util.spec_from_file_location("lines", Path(__file__).resolve().parent / "lines.py")
 lines = importlib.util.module_from_spec(spec)
@@ -18,6 +19,8 @@ for at, (name, text) in enumerate(PROJECTS.items()):
     (out / name / "tests").mkdir(parents=True)
     (out / name / "pyproject.toml").write_text("[tool.purba]\n")
     (out / name / "tests/test_web.py").write_text(text)
+if main == "--write":
+    sys.exit()
 for _ in range(5):
     for name, wheel, purba in RUNS:
         began = time.perf_counter()

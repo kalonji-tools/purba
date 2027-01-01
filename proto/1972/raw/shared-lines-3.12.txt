@@ -1,0 +1,289 @@
+## a-case-ends-the-server
+tests/test_web.py::test_a passed
+tests/test_web.py::test_ends passed
+tests/test_web.py::test_ends project error: Web.fingerprint raised URLError: <urlopen error [Errno 111] Connection refused> after the case: look in test_ends for what ends Web
+    raised in get() at tests/test_web.py:7
+tests/test_web.py::test_b passed
+3 cases: 3 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 4
+the server: end 1
+the server: start 3
+
+## a-case-past-its-limit-changed-it
+tests/test_web.py::test_hangs timed out: 1 s
+    in test_hangs() at tests/test_web.py:28
+tests/test_web.py::test_hangs project error: [stock-left-changed] Web after the case: give test_hangs a stock of its own on Web, which undoes the change
+    expected  '0'
+    reading   '1'
+tests/test_web.py::test_b passed
+2 cases: 1 passed, 1 timed out; 1 project error
+rerun 1 timed out, 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 4
+the server: end 2
+the server: start 2
+
+## a-case-past-its-limit-left-it-as-it-was
+tests/test_web.py::test_hangs timed out: 1 s
+    in test_hangs() at tests/test_web.py:27
+tests/test_web.py::test_b passed
+2 cases: 1 passed, 1 timed out
+rerun 1 timed out: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 4
+the server: end 1
+the server: start 1
+
+## a-case-sets-a-fixture-below
+tests/test_web.py::test_a project error: [stock-parameter-set] use(port, …) sets number of port, which Db takes, and the cases of a run share Db: give the case a fixture of its own
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 4
+
+## a-case-sets-a-parameter
+tests/test_web.py::test_a project error: [stock-parameter-set] use(Db, …) sets port, a parameter of the stock Db (line 40): give each value a stock of its own, as a subclass of Db
+tests/test_web.py::test_b project error: [stock-parameter-set] use(Db, …) sets port, a parameter of the stock Db (line 46): give each value a stock of its own, as a subclass of Db
+2 cases: 2 blocked; 2 project errors
+rerun 2 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 4
+
+## a-class-of-a-function
+tests/test_web.py::test_a project error: make.<locals>.Db at tests/test_web.py:27 is made by a function: write its class at the top of the file
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 4
+
+## a-fingerprint-past-its-limit
+tests/test_web.py::test_a passed
+tests/test_web.py::test_a project error: Db.fingerprint ran past 1 s after the case: look in test_a for what ends Db
+    in fingerprint() at tests/test_web.py:34
+1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 4
+
+## a-fixture-below-runs-in-the-stock
+tests/test_web.py::test_a passed
+1 case: 1 passed
+exit 0
+
+## an-async-case
+tests/test_web.py::test_a passed
+1 case: 1 passed
+exit 0
+the server: end 1
+the server: start 1
+
+## a-new-start-differs
+tests/test_web.py::test_a passed
+tests/test_web.py::test_a project error: [stock-left-changed] Db after the case: give test_a a stock of its own on Db, which undoes the change
+    expected  False
+    reading   True
+tests/test_web.py::test_b blocked: tests/test_web.py::test_a left Db changed, and a new start of Db gives another fingerprint: expected False, reading True: let stop remove what start reads
+tests/test_web.py::test_c blocked: tests/test_web.py::test_a left Db changed, and a new start of Db gives another fingerprint: expected False, reading True: let stop remove what start reads
+3 cases: 1 passed, 2 blocked; 1 project error
+rerun 2 blocked, 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 4
+
+## a-shared-stock-takes-one-of-a-case
+tests/test_web.py::test_a project error: Db, which the cases of a run share, takes Folder, a stock of one case: give Db a value that outlives a case
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 4
+
+## a-start-past-its-limit
+tests/test_web.py::test_a project error: Db.start ran past 1 s
+    in start() at tests/test_web.py:28
+tests/test_web.py::test_b blocked: Db did not start for tests/test_web.py::test_a
+2 cases: 2 blocked; 1 project error
+rerun 2 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 4
+
+## a-stock-on-a-stock
+tests/test_web.py::test_a passed
+tests/test_web.py::test_adds passed
+tests/test_web.py::test_adds project error: [stock-left-changed] Web after the case: give test_adds a stock of its own on Web, which undoes the change
+    expected  '0'
+    reading   '1'
+tests/test_web.py::test_b passed
+tests/test_web.py::test_c passed
+4 cases: 4 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 4
+the server: end 3
+the server: start 3
+
+## a-stop-past-its-limit
+tests/test_web.py::test_a passed
+tests/test_web.py project error: Db.stop ran past 1 s
+    in stop() at tests/test_web.py:31
+1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 4
+
+## no-fingerprints
+tests/test_web.py::test_a project error: [stock-without-fingerprints] Db at tests/test_web.py:26 subclasses Shared and no Fingerprints: add Fingerprints and def fingerprint(self, value, /)
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 4
+
+## one-start-for-the-run
+tests/test_web.py::test_a passed
+tests/test_web.py::test_b passed
+tests/test_web.py::test_c passed
+3 cases: 3 passed
+exit 0
+the server: end 1
+the server: start 1
+
+## replays-take-the-same-start
+tests/test_web.py::test_a passed
+tests/test_web.py::test_b passed
+2 cases: 2 passed
+exit 0
+the server: end 1
+the server: start 1
+
+## start-gives-a-process
+tests/test_web.py::test_a project error: Db.start gave a Popen, which cannot reach the process of a case: TypeError: cannot pickle '_thread.lock' object; give an address, and let each case connect
+tests/test_web.py::test_b blocked: Db did not start for tests/test_web.py::test_a
+2 cases: 2 blocked; 1 project error
+rerun 2 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 4
+
+## start-is-async
+tests/test_web.py::test_a project error: Db.start at tests/test_web.py:27 gave a coroutine: make start a plain def, which can call asyncio.run
+tests/test_web.py::test_b project error: Db.start at tests/test_web.py:27 gave a coroutine: make start a plain def, which can call asyncio.run
+2 cases: 2 blocked; 2 project errors
+rerun 2 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 4
+
+## start-is-missing
+tests/test_web.py::test_a project error: Db at tests/test_web.py:26 lacks start of Shared: add def start(self)
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 4
+
+## start-raises
+tests/test_web.py::test_a project error: Db.start raised OSError: no port
+    raised in start() at tests/test_web.py:28
+tests/test_web.py::test_b blocked: Db did not start for tests/test_web.py::test_a
+2 cases: 2 blocked; 1 project error
+rerun 2 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 4
+
+## start-writes-and-raises
+tests/test_web.py::test_a project error: Db.start raised OSError: no port
+    raised in start() at tests/test_web.py:28
+    wrote:
+      looking for a port
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 4
+
+## start-writes-in-the-tree
+tests/test_web.py::test_a passed
+tests/test_web.py::test_b passed
+2 cases: 2 passed
+exit 0
+
+## stop-leaves-a-process
+tests/test_web.py::test_a passed
+tests/test_web.py project error: [stock-left-process] Db.stop left sleep alive (pid N: sleep 61): end it in stop
+    wrote:
+      cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess N is still running
+        _warn("subprocess %s is still running" % self.pid,
+      ResourceWarning: Enable tracemalloc to get the object allocation traceback
+1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 4
+
+## stop-leaves-two-processes
+tests/test_web.py::test_a passed
+tests/test_web.py project error: [stock-left-process] Db.stop left 2 processes alive (pid N: sleep 61; pid N: sleep 62): end them in stop
+    wrote:
+      cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess N is still running
+        _warn("subprocess %s is still running" % self.pid,
+      ResourceWarning: Enable tracemalloc to get the object allocation traceback
+      cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess N is still running
+        _warn("subprocess %s is still running" % self.pid,
+      ResourceWarning: Enable tracemalloc to get the object allocation traceback
+1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 4
+
+## stop-raises
+tests/test_web.py::test_a passed
+tests/test_web.py project error: Db.stop raised OSError: still busy
+    raised in stop() at tests/test_web.py:31
+1 case: 1 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 4
+
+## the-load-leaves-a-thread
+tests/test_web.py::test_a passed
+tests/test_web.py::test_adds passed
+tests/test_web.py::test_adds project error: [stock-left-changed] Web after the case: give test_adds a stock of its own on Web, which undoes the change
+    expected  '0'
+    reading   '1'
+tests/test_web.py::test_b passed
+3 cases: 3 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 4
+the server: end 3
+the server: start 3
+
+## the-process-of-the-stock-dies
+tests/test_web.py::test_kills passed
+tests/test_web.py::test_kills project error: Db: its process died by SIGKILL after the case: look in test_kills for what ends Db
+tests/test_web.py::test_b passed
+2 cases: 2 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 4
+
+## two-bases
+tests/test_web.py::test_a project error: Db at tests/test_web.py:26 subclasses Samples and Shared: drop Samples, as Db has no method of it
+1 case: 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 4
+
+## two-files-beside-the-class
+tests/test_a.py::test_one passed
+tests/test_b.py::test_two passed
+2 cases: 2 passed
+exit 0
+the server: end 1
+the server: start 1
+
+## two-modules-share-one-start
+tests/test_a.py::test_one passed
+tests/test_a.py::test_two passed
+tests/test_b.py::test_three passed
+tests/test_b.py::test_four passed
+4 cases: 4 passed
+exit 0
+the server: end 1
+the server: start 1
+

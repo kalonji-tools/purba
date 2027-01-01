@@ -1,0 +1,5 @@
+100 tests, no stock        main     3964   3965
+100 tests, no stock        share    3965   3964
+40 tests, a server each    main     8003   8003
+40 tests, a server each    share    8003   8003
+40 tests, one server       share    2553   2553

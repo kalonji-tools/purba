@@ -1,0 +1,109 @@
+## ctrl-c-in-a-case
+exit -2, under 2 s after the first signal
+said
+    purba: interrupt: SIGINT; a second interrupt exits at once
+    tests/test_web.py::test_a interrupted
+    2 cases: 1 interrupted, 1 unreached
+    rerun: purba --random-seed 81
+    --random-seed 81 repeats any random values of this run
+log
+    start runs
+    start N
+    the case runs
+    the undo of the case reached the server
+    stop runs
+    end SIGTERM N
+    stop ended
+left at the exit: 0, left 3 s later: []
+
+## sigterm-to-purba-in-a-case
+exit -15, under 2 s after the first signal
+said
+    purba: interrupt: SIGTERM; a second interrupt exits at once
+    tests/test_web.py::test_a interrupted
+    2 cases: 1 interrupted, 1 unreached
+    rerun: purba --random-seed 81
+    --random-seed 81 repeats any random values of this run
+log
+    start runs
+    start N
+    the case runs
+    the undo of the case reached the server
+    stop runs
+    end SIGTERM N
+    stop ended
+left at the exit: 0, left 3 s later: []
+
+## ctrl-c-in-start
+exit -2, under 2 s after the first signal
+said
+    purba: interrupt: SIGINT; a second interrupt exits at once
+    tests/test_web.py::test_a interrupted
+    2 cases: 1 interrupted, 1 unreached
+    rerun: purba --random-seed 81
+    --random-seed 81 repeats any random values of this run
+log
+    start runs
+left at the exit: 0, left 3 s later: []
+
+## ctrl-c-in-a-fingerprint
+exit -2, under 2 s after the first signal
+said
+    purba: interrupt: SIGINT; a second interrupt exits at once
+    tests/test_web.py::test_a interrupted
+    2 cases: 1 interrupted, 1 unreached
+    rerun: purba --random-seed 81
+    --random-seed 81 repeats any random values of this run
+log
+    start runs
+    start N
+    print runs
+    stop runs
+    end SIGTERM N
+    stop ended
+left at the exit: 0, left 3 s later: []
+
+## ctrl-c-twice-in-a-case
+exit -2, under 2 s after the first signal
+said
+    purba: interrupt: SIGINT; a second interrupt exits at once
+    tests/test_web.py::test_a interrupted
+    2 cases: 1 interrupted, 1 unreached
+    rerun: purba --random-seed 81
+    --random-seed 81 repeats any random values of this run
+log
+    start runs
+    start N
+    the case runs
+left at the exit: 0, left 3 s later: []
+
+## ctrl-c-twice-in-stop
+exit -2, under 2 s after the first signal
+said
+    tests/test_web.py::test_a passed
+    tests/test_web.py::test_b passed
+    purba: interrupt: SIGINT; a second interrupt exits at once
+    2 cases: 2 passed
+    rerun: purba --random-seed 81
+    --random-seed 81 repeats any random values of this run
+log
+    start runs
+    start N
+    the case runs
+    the undo of the case reached the server
+    stop runs
+left at the exit: 0, left 3 s later: []
+
+## sigkill-to-purba-in-a-case
+exit -9, under 2 s after the first signal
+said
+
+log
+    start runs
+    start N
+    the case runs
+    stop runs
+    end SIGTERM N
+    stop ended
+left at the exit: 1, left 3 s later: []
+

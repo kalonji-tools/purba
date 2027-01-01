@@ -14,7 +14,7 @@ one() {
     code=$?
     {
         echo "## $name"
-        sed -E "s|$out/projects/$name/||g; s|$out||g; s/pid [0-9]+/pid N/g; s/[0-9]+ms|[0-9]+\.[0-9]+ ?s\b/T/g" "$out/$name.txt"
+        sed -E "s|$out/projects/$name/||g; s|$out||g; s/pid [0-9]+/pid N/g; s/subprocess [0-9]+ is/subprocess N is/g; s|/home/[^/]+/.local/share/uv/python/||g; s/[0-9]+ms|[0-9]+\.[0-9]+ ?s\b/T/g" "$out/$name.txt"
         echo "exit $code"
         [ -f "$PROJECT.log" ] && awk '{n[$1]++} END {for (w in n) printf "the server: %s %d\n", w, n[w]}' "$PROJECT.log" | sort
         echo

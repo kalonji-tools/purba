@@ -1,0 +1,221 @@
+## a-breakpoint-in-start
+tests/test_web.py::test_a passed
+1 case: 1 passed
+exit 0
+
+## a-case-that-hangs-runs-again-past-its-limit
+tests/test_web.py::test_a passed
+tests/test_web.py::test_hangs timed out: 1 s
+    in test_hangs() at tests/test_web.py:33
+tests/test_web.py::test_hangs project error: [stock-left-changed] Web after the case: give test_hangs a stock of its own on Web, which undoes the change
+    expected  '0'
+    reading   '1'
+tests/test_web.py::test_b passed
+3 cases: 2 passed, 1 timed out; 1 project error
+rerun 1 timed out, 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 4
+the server: end 3
+the server: start 3
+
+## a-fingerprint-that-never-repeats
+tests/test_web.py::test_a passed
+tests/test_web.py::test_a project error: [stock-left-changed] Db after the case: give test_a a stock of its own on Db, which undoes the change
+    expected  '11de'
+    reading   '244c'
+tests/test_web.py::test_b blocked: tests/test_web.py::test_a left Db changed, and a new start of Db gives another fingerprint: expected '11de', reading '41ad': let stop remove what start reads
+tests/test_web.py::test_c blocked: tests/test_web.py::test_a left Db changed, and a new start of Db gives another fingerprint: expected '11de', reading '41ad': let stop remove what start reads
+3 cases: 1 passed, 2 blocked; 1 project error
+rerun 2 blocked, 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 4
+
+## an-earlier-case-ends-the-server-late
+tests/test_web.py::test_kills_late passed
+tests/test_web.py::test_slow passed
+tests/test_web.py::test_kills_late project error: Web.fingerprint raised URLError: <urlopen error [Errno 111] Connection refused> after the case, late: look in test_kills_late for what ends Web
+    raised in get() at tests/test_web.py:7
+tests/test_web.py::test_b passed
+3 cases: 3 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 4
+the server: end 2
+the server: start 4
+
+## a-new-start-fails
+tests/test_web.py::test_quiet passed
+tests/test_web.py::test_adds passed
+tests/test_web.py::test_adds project error: [stock-left-changed] Db after the case, and a new start of Db fails: let stop free what start needs
+    expected  ''
+    reading   'x'
+tests/test_web.py::test_adds project error: Db.start raised OSError: the folder is not empty
+    raised in start() at tests/test_web.py:30
+tests/test_web.py::test_b blocked: Db did not start for tests/test_web.py::test_adds
+3 cases: 2 passed, 1 blocked; 2 project errors
+rerun 1 blocked, 2 project errors: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 4
+
+## a-replay-leaves-a-file-and-changes-it
+tests/test_web.py::test_a passed
+tests/test_web.py::test_a project error: [file-changed-in-tree] the case made left.txt: delete it, then write it in a temporary directory
+tests/test_web.py::test_a project error: [stock-left-changed] Web after the case: give test_a a stock of its own on Web, which undoes the change
+    expected  '0'
+    reading   '1'
+tests/test_web.py::test_b passed
+2 cases: 2 passed; 2 project errors
+rerun 2 project errors: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 4
+the server: end 2
+the server: start 2
+
+## a-rerun-cannot-judge
+tests/test_web.py::test_quiet passed
+tests/test_web.py::test_adds passed
+tests/test_web.py::test_adds project error: [stock-left-changed] Db after the case, and a new start of Db gives another fingerprint: let stop remove what start reads
+    expected  ''
+    reading   'x'
+tests/test_web.py::test_b blocked: tests/test_web.py::test_adds left Db changed, and a new start of Db gives another fingerprint: expected '', reading 'x': let stop remove what start reads
+3 cases: 2 passed, 1 blocked; 1 project error
+rerun 1 blocked, 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 4
+
+## a-restore-that-raises
+tests/test_web.py::test_adds passed
+tests/test_web.py::test_adds project error: Row.restore raised OSError: no undo
+    raised in restore() at tests/test_web.py:37
+tests/test_web.py::test_adds project error: [stock-left-changed] Row after restore at tests/test_web.py:36
+    expected  '0'
+    reading   '1'
+tests/test_web.py::test_b blocked: tests/test_web.py::test_adds left Row changed
+tests/test_web.py::test_c passed
+3 cases: 2 passed, 1 blocked; 2 project errors
+rerun 1 blocked, 2 project errors: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 4
+the server: end 2
+the server: start 2
+
+## a-restore-that-works
+tests/test_web.py::test_adds passed
+tests/test_web.py::test_b passed
+tests/test_web.py::test_c passed
+3 cases: 3 passed
+exit 0
+the server: end 1
+the server: start 1
+
+## a-suppressed-change
+tests/test_web.py::test_adds project error: line 26 suppresses stock-left-changed, and an outcome cannot stand without that check
+tests/test_web.py::test_b passed
+2 cases: 1 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 4
+the server: end 1
+the server: start 1
+
+## a-value-of-a-class-of-the-module
+tests/test_web.py::test_a passed
+1 case: 1 passed
+exit 0
+
+## no-selected-case-takes-it
+tests/test_web.py::test_a passed
+1 case: 1 passed
+exit 0
+
+## one-change-in-two-shared-stocks
+tests/test_web.py::test_quiet passed
+tests/test_web.py::test_adds passed
+tests/test_web.py::test_adds project error: [stock-left-changed] Shop after the case: give test_adds a stock of its own on Shop, which undoes the change
+    expected  '0'
+    reading   '1'
+tests/test_web.py::test_adds project error: [stock-left-changed] Web after the case: give test_adds a stock of its own on Web, which undoes the change
+    expected  '0'
+    reading   '1'
+tests/test_web.py::test_b passed
+3 cases: 3 passed; 2 project errors
+rerun 2 project errors: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 4
+the server: end 4
+the server: start 4
+
+## only-a-replay-changes-it
+tests/test_web.py::test_a project error: [second-path] line 28 went one way only, and the lines before the first expectation take one path; [second-path] line 29 did not run, and the lines before the first expectation take one path
+tests/test_web.py::test_a project error: [stock-left-changed] Web after the case: give test_a a stock of its own on Web, which undoes the change
+    as purba ran the test again, for assert len(said) == 1 alone
+    expected  '0'
+    reading   '1'
+tests/test_web.py::test_b passed
+2 cases: 1 passed, 1 blocked; 2 project errors
+rerun 1 blocked, 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 4
+the server: end 2
+the server: start 2
+
+## start-changes-the-environment
+tests/test_web.py::test_a passed
+1 case: 1 passed
+exit 0
+
+## the-server-writes-as-a-case-fails
+tests/test_web.py::test_a failed
+    assert said == '5'
+      expected  '5'
+      reading   '0'
+1 case: 1 failed
+rerun 1 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 1
+the server: end 1
+the server: start 1
+
+## the-stock-writes-a-line
+tests/test_web.py::test_a passed
+tests/test_web.py::test_b failed
+    assert one == '2'
+      expected  '2'
+      reading   '1'
+2 cases: 1 passed, 1 failed
+rerun 1 failed: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 1
+
+## the-test-fails-too
+tests/test_web.py::test_a failed
+    assert said == '5'
+      expected  '5'
+      reading   '1'
+tests/test_web.py::test_a project error: [stock-left-changed] Web after the case: give test_a a stock of its own on Web, which undoes the change
+    expected  '0'
+    reading   '1'
+tests/test_web.py::test_b passed
+2 cases: 1 passed, 1 failed; 1 project error
+rerun 1 failed, 1 project error: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 1
+the server: end 2
+the server: start 2
+
+## two-shared-stocks-one-changed
+tests/test_web.py::test_a passed
+tests/test_web.py::test_a project error: [stock-left-changed] Other after the case: give test_a a stock of its own on Other, which undoes the change
+    expected  '0'
+    reading   '1'
+tests/test_web.py::test_b passed
+tests/test_web.py::test_b project error: [stock-left-changed] Other after the case: give test_b a stock of its own on Other, which undoes the change
+    expected  '0'
+    reading   '1'
+2 cases: 2 passed; 2 project errors
+rerun 2 project errors: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+exit 4
+the server: end 3
+the server: start 3
+

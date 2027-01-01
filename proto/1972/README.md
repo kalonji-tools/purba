@@ -24,8 +24,10 @@ The code is in `crates/` of this branch: `fixtures/src/shared.rs`, `execution/sr
 | `proto/1972/shared/run.sh lines <venv> <folder>` | `raw/shared-lines.txt`: each line and each life that the record decides |
 | `proto/1972/shared/run.sh open <venv> <folder>` | `raw/shared-open.txt`: what the record leaves open |
 | `<venv>/bin/python proto/1972/shared/signals.py <venv>/bin/purba <folder>` | `raw/shared-signals.txt`: interrupts, and a SIGKILL to purba |
-| `<venv>/bin/python proto/1972/shared/cost.py <purba of main> <purba of this branch>` | `raw/shared-cost.txt` |
+| `proto/1972/shared/count.sh <perf> <core> main=<purba of main> share=<purba of this branch>` | `raw/shared-cost.txt`: the user instructions of two runs, in millions. `cost.py` measures the time instead, which other work on the machine changed |
 | `ty`, `mypy` and `basedpyright` on `types/test_types.py` | `raw/types.txt` |
 | `bash proto/1972/fault.sh <tree> <name>` | the wheel with the feature `fault`, which some bats files need |
 
 Each output ran on Linux with CPython 3.14.4, unless its name says another version.
+
+`raw/suite.txt` and `raw/rust.txt` hold the results of the bats files and of the Rust tests. The wheel of each is that of `47ef9f3a`. `raw/shared-cost.txt` compares it with a wheel of `main` at `06eda900`.

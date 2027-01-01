@@ -1,0 +1,3 @@
+bats, on the wheel of 47ef9f3a, CPython 3.14.4: 1238 of 1240 passed. Not:
+  not ok: a broken stock names each of its faults, joined by ; and each with its exact way out
+  not ok: each broken stock is a project error of each case that takes it, and no fixture runs
