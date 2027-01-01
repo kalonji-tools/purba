@@ -73,7 +73,7 @@ test_shop.py::test_closed project error: [piece-in-helper] line 18 reaches the r
 - **A suppression of `piece-in-helper` lets a type alone in the helper pass, because `type-alone` reads only the test's body.**
 - **The line names no change to make.**
 - **In a fork or a replay, a piece in a helper ends no reading.** So a piece that only a fork or a replay reaches passes.
-- **A piece that a thread of the test enters passes, because no frame of the test calls its helper.**
+- **A piece that a thread or a task of the test enters passes, because no frame of the test calls its helper.**
 - **The run sees a piece that a `with` enters, and not one that `ExitStack.enter_context` enters.**
 
 ## Confirmation

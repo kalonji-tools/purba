@@ -1,0 +1,50 @@
+$ timeout 10 python own.py
+Exception in callback <_asyncio.TaskStepMethWrapper object at 0x71793049c9a0>()
+handle: <Handle <_asyncio.TaskStepMethWrapper object at 0x71793049c9a0>()>
+Traceback (most recent call last):
+  File "lib/python3.14/asyncio/events.py", line 94, in _run
+    self._context.run(self._callback, *self._args)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: loop <_UnixSelectorEventLoop running=True closed=False debug=False> is not the running loop
+Exception in callback <_asyncio.TaskStepMethWrapper object at 0x71793049cfd0>()
+handle: <Handle <_asyncio.TaskStepMethWrapper object at 0x71793049cfd0>()>
+Traceback (most recent call last):
+  File "lib/python3.14/asyncio/events.py", line 94, in _run
+    self._context.run(self._callback, *self._args)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: loop <_UnixSelectorEventLoop running=True closed=False debug=False> is not the running loop
+exits 124
+$ purba --timeout 2s test_forks.py
+test_forks.py::test_goes_on failed
+    assert name == "neither"
+      expected  'neither'
+      reading   'parent'
+    wrote:
+      Exception in callback <_asyncio.TaskStepMethWrapper object at 0x7d02acc519c0>()
+      handle: <Handle <_asyncio.TaskStepMethWrapper object at 0x7d02acc519c0>()>
+      Traceback (most recent call last):
+        File "lib/python3.14/asyncio/events.py", line 94, in _run
+          self._context.run(self._callback, *self._args)
+          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      RuntimeError: loop <_UnixSelectorEventLoop running=True closed=False debug=False> is not the running loop
+test_forks.py::test_awaits timed out: 2 s; it went on when asked to stop, so purba killed it
+    in forks() at own.py:11
+    in test_awaits() at test_forks.py:10
+    wrote:
+      Exception in callback <_asyncio.TaskStepMethWrapper object at 0x7d02acc51720>()
+      handle: <Handle <_asyncio.TaskStepMethWrapper object at 0x7d02acc51720>()>
+      Traceback (most recent call last):
+        File "lib/python3.14/asyncio/events.py", line 94, in _run
+          self._context.run(self._callback, *self._args)
+          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      RuntimeError: loop <_UnixSelectorEventLoop running=True closed=False debug=False> is not the running loop
+      Exception in callback <_asyncio.TaskStepMethWrapper object at 0x7d02acc51ba0>()
+      handle: <Handle <_asyncio.TaskStepMethWrapper object at 0x7d02acc51ba0>()>
+      Traceback (most recent call last):
+        File "lib/python3.14/asyncio/events.py", line 94, in _run
+          self._context.run(self._callback, *self._args)
+          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      RuntimeError: loop <_UnixSelectorEventLoop running=True closed=False debug=False> is not the running loop
+2 cases: 1 failed, 1 timed out
+rerun 1 failed, 1 timed out: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run

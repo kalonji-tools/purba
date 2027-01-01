@@ -57,7 +57,7 @@ Each score is a mean of three raters on what the line tells, and 5 is best.
 **At its time limit, purba asks a case to stop, and kills it 10 s later.**
 The ask lets the undo of the case run, and the kill ends a case that goes on.
 
-- **purba asks first, so the undo of the case runs.** In a sync test, the ask raises an exception that `except Exception` does not catch. In an async test, it cancels the test's task. When a task holds the loop, as `time.sleep` does, the ask raises in that task too.
+- **purba asks first, so the undo of the case runs.** In a sync test, the ask raises an exception that `except Exception` does not catch. In an async test, it cancels the test's task. When a task or a callback holds the loop, as `time.sleep` does, the ask raises in it. When that is the test's own task, purba does not cancel it too, as [the record of an async case](purba-runs-an-async-case-on-a-loop-of-its-own-in-one-task-from-its-first-input-to-its-last-undo.md#decision-outcome) says.
 - **The ask never cuts an undo that already runs.** The undo has the 10 s to end.
 - **A process still alive 10 s after the ask gets SIGKILL.** No dial sets the 10 s. [The guard](when-purba-dies-by-sigkill-a-guard-process-ends-the-run.md#decision-outcome) gives the same 10 s when purba dies. purba then blocks each later case of a stock that the killed case had open. A `Shared` stock is an exception, as [the cases of a run can share one stock](the-cases-of-a-run-can-share-one-stock.md#decision-outcome) says.
 - **The case has the [outcome](../../CONTEXT.md#outcome) `timed out`, whatever it does after the ask.** So a test that catches the ask and passes is `timed out`, and so is a [known failure](../../CONTEXT.md#known-failure). The run goes on. It exits 4 unless a case failed. It names the case in its rerun.
@@ -108,7 +108,7 @@ On the other four files, pytest never ended.
 ## Confirmation
 
 `mise run test:wheel` runs `tests/timeout.bats`.
-There, a test, a load, an end, a replay and a reading alone each run past a limit of 2 s.
+There, a test, an async test, a load, an end, a replay and a reading alone each run past a limit of 2 s.
 The test `a test that goes on after the ask is killed 10 seconds later, and its stock is unchecked` waits for the kill.
 
 It also runs these tests in `tests/interrupt.bats`:
@@ -119,9 +119,8 @@ It also runs these tests in `tests/interrupt.bats`:
 
 `mise run test:rust` runs the tests of the clock in `crates/execution/src/process/clock.rs`, which pass the 10 s with no wait.
 
-No command checks an async test, because purba runs none yet.
 No command checks a killed case that had a `Shared` stock open, or a case that waits for the debugger, because no build lands either.
-[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds each of the three.
+[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds both.
 [purba waits in one loop, and the guard holds the clock](purba-waits-in-one-loop-and-the-guard-holds-the-clock.md#decision-outcome) says when the clock of a case stands still.
 
 [How long may a test run, who sets the limit, and what does purba print and undo when it stops a test?](https://github.com/kalonji-tools/purba/issues/1822) decided this record.

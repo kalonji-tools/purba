@@ -80,17 +80,17 @@ The stub of the bases:
 ```python
 class Samples[T]:
     @abstractmethod
-    def sample(self) -> T: ...
+    def sample(self) -> T | Coroutine[Any, Any, T]: ...
     @abstractmethod
-    def discard(self, value: T, /) -> None: ...
+    def discard(self, value: T, /) -> None | Coroutine[Any, Any, None]: ...
 
 class Checkpoints[T, M]:
     @abstractmethod
-    def open(self) -> T: ...
+    def open(self) -> T | Coroutine[Any, Any, T]: ...
     @abstractmethod
-    def checkpoint(self, value: T, /) -> M: ...
+    def checkpoint(self, value: T, /) -> M | Coroutine[Any, Any, M]: ...
     @abstractmethod
-    def restore(self, value: T, mark: M, /) -> None: ...
+    def restore(self, value: T, mark: M, /) -> None | Coroutine[Any, Any, None]: ...
 
 class Shared[T]:
     @abstractmethod
@@ -108,10 +108,12 @@ class Fingerprints[T]:
 - **A stock that lacks a method of its base is a [project error](../../CONTEXT.md#project-error) with no name and no bracket.** Execution refuses it before fixtures builds the first input of the case. PyO3 has no abstract method, so the kit checks each method by hand. Outside a run, the class of a stock is a plain class. The kit refuses to build a stock that lacks a method.
 - **A stock may name another stock, or a fixture, through a `use(…)` in a parameter of its `__init__`.** Fixtures builds that input before the stock, and undoes the stock before that input. Execution refuses such a parameter with no default, and a cycle, as for the parameter of a fixture.
 - **A value that a case sets for a parameter of a stock's `__init__`, also through a nested `use(…)`, is `stock-parameter-set`.** A key or a value by position in a stock's `use(…)` is `stock-parameter-set` wherever that `use(…)` sits. It sets the parameter for the whole case. Its line ends with `give each value a stock of its own, as a subclass of <stock>`, words that the person picked after a blind rating, in [issuecomment-7751349626.md L5, L15](../evidence/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree/stock-parameter-set-rating/issuecomment-7751349626.md).
-- **Execution refuses a stock with a method that is an `async def`, an async generator function or a generator function.** It refuses the stock before fixtures builds the first input of the case. It also refuses the case when a method gives a coroutine or an async generator as fixtures builds the stock. Where `discard`, `restore` or the fingerprint after `restore` gives one, its line is a project error beside the outcome. A fingerprint after `restore` that gives one leaves its stock unchecked, as one that raises does. Where a fingerprint before or after a reading gives one, its line takes the place of the outcome.
+- **Execution refuses a stock with a method that yields, and in a sync test one with an `async` method.** It refuses the stock before fixtures builds the first input of the case. It also refuses the case when a method gives a coroutine or an async generator in place of its value, as fixtures builds the stock. Where `discard`, `restore` or the fingerprint after `restore` gives one, its line is a project error beside the outcome. A fingerprint after `restore` that gives one leaves its stock unchecked, as one that raises does. Where a fingerprint before or after a reading gives one, its line takes the place of the outcome.
 
-  The refusal of an `async` method lifts when purba runs an async test, as [the refusal of an async fixture](execution-refuses-an-async-fixture-until-purba-runs-an-async-test.md#decision-outcome) does. The refusal of a method that yields stays, since `discard` and `restore` undo the stock.
-- **Each refusal of a broken stock names each of its faults, where each sits, and what to change.** A stock that subclasses more than one, or none, of `Samples`, `Checkpoints` and `Shared` has that fault alone. Each other stock has its faults in this order: no `Fingerprints`, each lacked method of its bases, then each method that is `async` or yields. A raise of `inspect` as it reads a method ends the faults. No rating scored that judgement. The faults join by `; `, as the faults of a case do.
+  In an async test, purba awaits an `async` method, as it awaits an async fixture. A sync test has no loop of purba's, as [the refusal of an async fixture](execution-refuses-an-async-fixture-until-purba-runs-an-async-test.md#decision-outcome) says. The refusal of a method that yields holds in each test, since `discard` and `restore` undo the stock.
+- **Each refusal of a broken stock names each of its faults, where each sits, and what to change.** A stock that subclasses more than one, or none, of `Samples`, `Checkpoints` and `Shared` has that fault alone. Each other stock has its faults in this order: no `Fingerprints`, each lacked method of its bases, then each method that yields or is `async`. A raise of `inspect` as it reads a method ends the faults. No rating scored that judgement. The faults join by `; `, as the faults of a case do.
+
+  An `async` method is a fault in a sync test alone. One change of the test mends each such method, so the line names the first alone.
 
   The line names the line of the stock's `class`, of an `async` method's `def`, or of a method's first `yield`. A rename names the line of the `def` that it renames. So a stock that spells `discard` as `discad` gives `App at tests/test_blog.py:22 lacks discard of Samples: rename discad at tests/test_blog.py:39 to discard`.
 
@@ -119,8 +121,8 @@ class Fingerprints[T]:
 
   A lacked method gets `rename <name> at <line> to <method>`. `<name>` is each function near the method among the functions of the class's own body, as [purba names every name the fewest edits from an unknown word](purba-names-every-name-the-fewest-edits-from-an-unknown-word-within-a-third-of-it-outside-a-query.md#decision-outcome) finds it. The search skips each function that has the name of a method of a base. Where it finds none, the way out is `add def` with the parameters of the lacked method.
 
-  A method that is `async`, or that yields and is no `sample` or `open`, gets `make <method> a plain def`. The line tells a `sample` that yields to `return the value, and undo it in discard`. It tells an `open` that yields to `return the value, and undo it in restore`. A method that is an `async` generator function gets `is async and yields`. The line tells a `sample` or an `open` that is one to `make <method> a plain def that returns the value`. The person picked these words, and each fault and its exact way out, after two blind ratings, in [issuecomment-7734639349.md L3, L17-L19](../evidence/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree/stock-lines-rating/issuecomment-7734639349.md) and [issuecomment-7766127049.md L3, L34](../evidence/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree/stock-fault-rating/issuecomment-7766127049.md).
-- **The line of a method that gives a coroutine or an async generator names the line of its `def`, and what to change.** So for a `sample` that gives a coroutine, purba prints `App.sample at tests/flaskr/test_blog.py:34 gave a coroutine, and purba runs no async method yet: make sample return the value`. `discard` and `restore` end with `make <method> do its work with no coroutine`. The fingerprint after `restore` says `gave a coroutine after restore`.
+  A method that yields and is no `sample` or `open` gets `make <method> a plain def`. The line tells a `sample` that yields to `return the value, and undo it in discard`. It tells an `open` that yields to `return the value, and undo it in restore`. The person picked these words, and each fault and its exact way out, after two blind ratings, in [issuecomment-7734639349.md L3, L17-L19](../evidence/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree/stock-lines-rating/issuecomment-7734639349.md) and [issuecomment-7766127049.md L3, L34](../evidence/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree/stock-fault-rating/issuecomment-7766127049.md).
+- **The line of a method that gives a coroutine or an async generator names the line of its `def`, and what to change.** An `async` method gets this line too, and [the record of an async case](purba-runs-an-async-case-on-a-loop-of-its-own-in-one-task-from-its-first-input-to-its-last-undo.md#decision-outcome) holds its rating. So in a sync test, purba prints `App.sample at tests/flaskr/test_blog.py:34 gave a coroutine, and test_blog is not async: make test_blog async`. In an async test, the line of a plain method ends with `gave a coroutine: make sample async, and await the coroutine`. The line of an `async def` ends with `gave a coroutine: await the coroutine in sample`. The fingerprint after `restore` says `gave a coroutine after restore`.
 
   The person picked the words of `sample` and `discard` after a blind rating, in [issuecomment-7751349626.md L5, L12-L13](../evidence/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree/stock-parameter-set-rating/issuecomment-7751349626.md). No seed of that rating made another method give a coroutine. The words of `open`, `checkpoint`, `restore` and each fingerprint follow the words of those two.
 - **A case that passes shows no stock.** A known failure, a tag and a suppression fit beside a stock. The bases add no kind of outcome, take no name that the tester invents, give a query no term, and reach no dial.
@@ -218,7 +220,7 @@ sequenceDiagram
 | the fixture of a stock subclasses more than one, or none, of `Samples`, `Checkpoints` and `Shared` | execution, before the first input of the case builds | a project error of each test that takes the stock | none, and no bracket |
 | the fixture of a stock subclasses no `Fingerprints` | execution, before the first input of the case builds | the same | `stock-without-fingerprints` |
 | the stock lacks a method of its base | execution, before the first input of the case builds | the same | none, and no bracket |
-| a method of the stock is `async` or yields | execution, before the first input of the case builds | a project error of the case | none, and no bracket |
+| a method of the stock yields, or is `async` in a sync test | execution, before the first input of the case builds | a project error of the case | none, and no bracket |
 | a `Samples` or a `Checkpoints` stock changed in a reading | execution | a project error in place of the outcome, as `readings-differ` is | `stock-changed-in-reading` |
 | the fingerprint after `restore` differs from the fingerprint that purba took as the case opened the stock | fixtures | a project error of the case, which keeps its outcome | `stock-left-changed` |
 | purba cannot remove the temporary directory of the case | execution | the same | `temporary-directory-left` |
