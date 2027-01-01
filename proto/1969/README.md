@@ -34,3 +34,7 @@ Each runs on Linux with CPython 3.14.4, on a wheel of `08e65eb7`, and on one of 
 - `prompt-test.txt`: `a second interrupt at the prompt of a debugger prints the line and the count`, as `prompt-test.patch` leaves it. It fails on "main" in 10 of 10 runs, and passes on "takes-the-stop" in 10 of 10.
 
 `raw/prompt-test-linux.txt` holds the same test on Linux, on "main" at `76ce1344` and on the branch at `564b2b30`, with CPython 3.12, 3.13 and 3.14.
+
+## When the guard ends
+
+`guard-end/ends.py <name=purba>...` sends two or three SIGTERM to purba, and says when purba, its guard, the zygote and the test end. `raw/guard-end.txt` holds what it gave on Linux with CPython 3.14.4. "main" is a wheel of `76ce1344`, and "pull-request" is one of `564b2b30`.
