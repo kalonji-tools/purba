@@ -168,10 +168,16 @@ FAKE
   [[ "${output}" != *"${refused}"* ]]
 }
 
+# On macOS, `mktemp -d` reads TMPDIR only when the system gives no temporary folder, so a
+# wrong TMPDIR does not make it fail:
+# https://github.com/apple-oss-distributions/shell_cmds/blob/298787009e/mktemp/mktemp.c#L144-L155
 @test "a scratch directory that cannot be made exits 2, and refuses no commit" {
   commit "guard publish refs"
+  fake mktemp <<'FAKE'
+exit 1
+FAKE
 
-  TMPDIR="${BATS_TEST_TMPDIR}/nowhere" run "${script}" main work
+  run "${script}" main work
 
   [[ "${status}" -eq 2 ]]
   [[ "${output}" == *"the scratch directory of the subject check could not be made."* ]]

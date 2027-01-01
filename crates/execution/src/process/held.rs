@@ -95,6 +95,15 @@ impl Drop for Held {
     }
 }
 
+// The crate `libc` has no `mkostemp` of macOS, whose C library has one:
+// https://github.com/apple-oss-distributions/Libc/blob/71bbe350ab/stdio/FreeBSD/mktemp.c#L120
+#[cfg(target_os = "macos")]
+unsafe extern "C" {
+    fn mkostemp(template: *mut libc::c_char, flags: libc::c_int) -> libc::c_int;
+}
+#[cfg(not(target_os = "macos"))]
+use libc::mkostemp;
+
 /// A new file in `folder` that has no name, and where each write goes to the end.
 fn unnamed(folder: &Path) -> io::Result<File> {
     let template = std::path::absolute(folder)?.join("purba-XXXXXX");
@@ -103,7 +112,7 @@ fn unnamed(folder: &Path) -> io::Result<File> {
     // SAFETY: `path` ends in a zero byte, and `mkostemp` writes only over its six `X`. A
     // descriptor that it gives is new, so nothing else owns it.
     let file = unsafe {
-        let fd = libc::mkostemp(path.as_mut_ptr().cast(), libc::O_APPEND | libc::O_CLOEXEC);
+        let fd = mkostemp(path.as_mut_ptr().cast(), libc::O_APPEND | libc::O_CLOEXEC);
         if fd < 0 {
             return Err(io::Error::last_os_error());
         }

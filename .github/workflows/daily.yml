@@ -22,9 +22,13 @@ permissions:
 
 # A run that a person starts during another one waits for it, so the two never
 # ask for more macOS jobs than the Free plan runs at once.
+# Without `queue: max`, GitHub cancels the run that waits when a newer one joins the group:
+# editorconfig-checker-disable-next-line
+# https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency
 concurrency:
   group: daily
   cancel-in-progress: false
+  queue: max
 
 env:
   MISE_VERSION: 2026.9.14
@@ -59,7 +63,7 @@ jobs:
       - name: Refuse a lint, a formatting difference or a broken record
         run: mise run lint
         env:
-          # A daily check reads `main` as it stands, so it compares it with itself.
+          # A run reads its branch as it stands, so it compares the branch with itself.
           PURBA_BASE: HEAD
           GITHUB_TOKEN: ${{ github.token }}
 
@@ -241,11 +245,12 @@ jobs:
             FAULT_PURBA="${GITHUB_WORKSPACE}/target/fault-venv-${TAG}/bin/purba" \
             bats --print-output-on-failure tests
 
-  # The judge runs on each attempt, also after a job that GitHub lost.
+  # The judge runs on each attempt on `main`, also after a job that GitHub lost.
+  # The issue of a red day says that `main` broke, and a run on a branch cannot show that.
   report:
     name: Report
     needs: [quality-macos, scripts-macos, rust, wheel]
-    if: always()
+    if: always() && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
