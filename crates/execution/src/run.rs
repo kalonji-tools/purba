@@ -194,6 +194,7 @@ pub fn hand<T: Clone + Display, B>(
         limit,
         |purba: &Purba<'_>| {
             process::fill_streams();
+            interrupt::counts();
             let _guard = process::Guard::start();
             let mut ran = false;
             let mut blocked = Vec::new();
@@ -224,7 +225,7 @@ pub fn hand<T: Clone + Display, B>(
                             &mut blocked,
                             &mut each,
                         )?;
-                        zygote.held.starts();
+                        Held::starts();
                         let (past, wrote) = purba.ends(&mut zygote);
                         let lined = past.is_some();
                         if let Some(error) = past {
@@ -278,7 +279,7 @@ fn run<T: Clone + Display, B>(
     let mut tests = tests.into_iter();
     while let Some(test) = tests.next() {
         let (function, marks) = (test.function.as_str(), test.marks(blocked, purba.limit));
-        zygote.held.starts();
+        Held::starts();
         let gave = waiting(purba.py, || zygote.run(function, &marks));
         let wrote = zygote.held.text();
         match gave {
@@ -490,9 +491,11 @@ impl Purba<'_> {
                 wrote,
             });
         }
-        // Once an interrupt is kept, `run` asks no zygote, so the ended one serves.
-        if !reloads || interrupt::kept(self.py) {
-            zygote.tree = Some(Tree::walked(&self.folders.run, false));
+        // Once an interrupt is kept, `run` asks no zygote, so the ended one serves, and no
+        // case needs the tree.
+        let stops = interrupt::kept(self.py);
+        if !reloads || stops {
+            zygote.tree = (!stops).then(|| Tree::walked(&self.folders.run, false));
             let (past, wrote) = if reloads {
                 self.ends(&mut zygote)
             } else {
@@ -553,7 +556,7 @@ impl Purba<'_> {
         let (frames_in, frames_out) = pipe().map_err(fork_error)?;
         let wake = wake().map_err(fork_error)?;
         let held = directory::made_in_first("file", Held::open).map_err(Error::project)?;
-        held.starts();
+        Held::starts();
         match fork(self.py, Role::Zygote, || {}).map_err(fork_error)? {
             Forked::Child => {
                 write_to(self.py, held);
@@ -625,10 +628,7 @@ impl Zygote {
             match self.message() {
                 Some(Message::Kept(signum)) => interrupt::adopt(signum),
                 Some(Message::Forking) => self.forking = true,
-                Some(Message::Forked(pid)) => {
-                    self.forking = false;
-                    process::follow_test(pid);
-                }
+                Some(Message::Forked) => self.forking = false,
                 Some(message) => return Event::Frame(message),
                 None => {
                     self.reaped = self.reaped.or_else(|| self.child.ended());
@@ -637,7 +637,9 @@ impl Zygote {
                     // This comes before the read, so that the read finds each byte that
                     // a process wrote before its end.
                     let last = self.reaped.filter(|_| {
-                        self.frames.is_none() || !(self.forking || process::test_runs())
+                        self.frames.is_none()
+                            || process::killed()
+                            || !(self.forking || process::test_runs())
                     });
                     let limit = match (last, self.reaped) {
                         (Some(_), _) => 0,
@@ -646,12 +648,14 @@ impl Zygote {
                     };
                     if self.wake.wait(self.frames.as_ref(), limit) {
                         self.read();
-                    } else if let Some(status) = last
-                        && !self.interrupt_waits()
-                    {
-                        self.ended = last;
-                        process::follow_test(0);
-                        return Event::Ended(self.unreadable.take(), status);
+                    } else if let Some(status) = last {
+                        // The module's process ended, so it sends no interrupt that reached
+                        // another process.
+                        interrupt::adopt(process::stopped());
+                        if !self.interrupt_waits() {
+                            self.ended = last;
+                            return Event::Ended(self.unreadable.take(), status);
+                        }
                     }
                 }
             }
@@ -713,11 +717,11 @@ impl Zygote {
                 Event::Frame(Message::Error(error)) => load.result = Err(error),
                 Event::Frame(Message::Beside(line)) => load.threads.push(line.error()),
                 Event::Frame(_) | Event::Interrupt => {}
-                Event::Ended(Some(unreadable), _) => {
+                Event::Ended(Some(unreadable), _) if !process::killed() => {
                     load.result = Err(unreadable);
                     return Some(());
                 }
-                Event::Ended(None, status) => {
+                Event::Ended(_, status) => {
                     if load.result.is_ok() && !zygote.interrupted {
                         load.result = Err(Error::project(lost(status, "its load ended")));
                     }
@@ -877,12 +881,24 @@ impl Case<'_> {
             Event::Interrupt => sent.arrived = true,
             Event::Frame(Message::Ended(status)) => {
                 zygote.forking = false;
-                process::follow_test(0);
                 sent.end = Ok(status);
                 return self.next(zygote);
             }
+            Event::Frame(Message::Unreached) => {
+                if self.reading.is_some() {
+                    sent.arrived = true;
+                    return self.next(zygote);
+                }
+                drop(self.remove_directory(zygote));
+                return Some(Gave::Unreached);
+            }
             Event::Ended(unreadable, status) => {
-                sent.errors.extend(unreadable);
+                if process::killed() {
+                    // The SIGKILL can cut a frame.
+                    (sent.landed, sent.arrived) = (true, true);
+                } else {
+                    sent.errors.extend(unreadable);
+                }
                 sent.end = Err(status);
                 return self.next(zygote);
             }
@@ -895,7 +911,8 @@ impl Case<'_> {
     /// of one that stays. The line ends the replays, unless the test suppresses it.
     fn remove_directory(&mut self, zygote: &mut Zygote) -> Option<Line> {
         const LEFT: &str = "temporary-directory-left";
-        let directory = self.directory.take()?;
+        // A second interrupt skips each cleanup left.
+        let directory = self.directory.take().filter(|_| !process::killed())?;
         let words = directory::remove(&directory).err()?;
         if let Some(tree) = &mut zygote.tree {
             tree.passes_by(&directory);
@@ -914,6 +931,9 @@ impl Case<'_> {
     /// A line that the test suppresses ends no replay.
     fn changed_files(&self, zygote: &mut Zygote) -> Option<Line> {
         const CHANGED: &str = "file-changed-in-tree";
+        if process::killed() {
+            return None;
+        }
         let words = zygote.tree.as_mut()?.changed()?;
         let suppressions = &self.marks.suppressions;
         Some(Line {
@@ -1309,7 +1329,7 @@ mod tests {
     #[test]
     fn a_replay_keeps_what_each_line_charges_and_names_its_expectation_under_it() {
         let ran = replay_on(vec![
-            frame_of(&Message::Forked(0)),
+            frame_of(&Message::Forked),
             frame_of(&Message::Beside(line(Some("a row"), Step::Test))),
             frame_of(&Message::Beside(line(None, Step::Load))),
             frame_of(&Message::Found(Found::Holds)),
@@ -1342,7 +1362,7 @@ mod tests {
             replayed(Found::Fails(None))
                 .into_iter()
                 .chain([
-                    frame_of(&Message::Forked(0)),
+                    frame_of(&Message::Forked),
                     frame_of(&Message::Beside(line(Some("a row"), Step::Test))),
                     frame_of(&Message::Found(Found::Fails(Some("2".to_owned())))),
                     frame_of(&Message::Ended(0)),
@@ -1597,7 +1617,7 @@ mod tests {
     /// The frames of a replay that sends what it `found`, and ends.
     fn replayed(found: Found) -> [Vec<u8>; 3] {
         [
-            frame_of(&Message::Forked(0)),
+            frame_of(&Message::Forked),
             frame_of(&Message::Found(found)),
             frame_of(&Message::Ended(0)),
         ]
@@ -1763,7 +1783,7 @@ mod tests {
         let (no_message, error) = holding_no_message();
         let frames = case(sent)
             .into_iter()
-            .chain([frame_of(&Message::Forked(0)), no_message])
+            .chain([frame_of(&Message::Forked), no_message])
             .collect();
         let ran = run_on(frames);
         assert_eq!(
@@ -1899,7 +1919,7 @@ mod tests {
     fn a_replay_that_ends_with_no_verdict_reads_as_one_that_raised() {
         let error = "[readings-differ] assert x == 1 holds after the expectations before it, and \
                      raises when read alone";
-        let no_verdict = [frame_of(&Message::Forked(0)), frame_of(&Message::Ended(0))];
+        let no_verdict = [frame_of(&Message::Forked), frame_of(&Message::Ended(0))];
         let again = repeated(&no_verdict);
         let ran = run_on(replay_of([]).into_iter().chain(again).collect());
         assert_eq!(
@@ -2085,7 +2105,7 @@ mod tests {
     /// sees end with the exit code of a panic.
     fn replay_with(error: Error) -> [Vec<u8>; 3] {
         [
-            frame_of(&Message::Forked(0)),
+            frame_of(&Message::Forked),
             frame_of(&Message::Error(error)),
             frame_of(&Message::Ended(125 << 8)),
         ]
@@ -2157,7 +2177,7 @@ mod tests {
         };
         case(sent)
             .into_iter()
-            .chain([frame_of(&Message::Forked(0))])
+            .chain([frame_of(&Message::Forked)])
             .chain(messages.into_iter().map(|message| frame_of(&message)))
             .chain([frame_of(&Message::Ended(0))])
             .collect()
@@ -2180,7 +2200,7 @@ mod tests {
             expectations: vec![held_at(0), owed(held_at(1)), owed(held_at(2))],
             ..held()
         };
-        let taken = [Message::Forked(0), Message::Taken, Message::Ended(0)];
+        let taken = [Message::Forked, Message::Taken, Message::Ended(0)];
         let frames = case(sent)
             .into_iter()
             .chain(replayed(Found::Refused))

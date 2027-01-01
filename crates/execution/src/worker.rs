@@ -10,6 +10,7 @@ use std::ops::{ControlFlow, Range};
 use std::os::fd::OwnedFd;
 use std::panic::AssertUnwindSafe;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, PoisonError};
 
 mod around;
@@ -32,7 +33,7 @@ use crate::facts::{Called, Expectation, Facts, Found, Line, Step};
 use crate::frame::Message;
 use crate::limit::{self, Past};
 use crate::process::{
-    Forked, Role, Timed, clock, flush, forget_load, fork, pid, read_again, see_debuggers,
+    Forked, Role, Timed, clock, flush, forget_load, fork, pid, read_again, see_debuggers, stopped,
     take_back, waiting,
 };
 use crate::step::{Gives, Met};
@@ -139,6 +140,12 @@ fn live_as_zygote(
         let Some(request) = Request::of(message) else {
             break;
         };
+        // purba can ask just before the first interrupt reaches it.
+        if stopped() != 0 && !interrupt::met() {
+            send_kept(&mut frames);
+            send(&mut frames, &Message::Unreached);
+            continue;
+        }
         let role = match request.way {
             Way::Test => Role::Test,
             Way::Replay(..) => Role::Replay,
@@ -157,6 +164,7 @@ fn live_as_zygote(
                 if status.is_none() {
                     send(&mut frames, &Message::Taken);
                 }
+                send_kept(&mut frames);
                 send(&mut frames, &Message::Ended(status.unwrap_or(0)));
             }
             Err(error) => {
@@ -305,7 +313,7 @@ fn live_as_child(
     let directory = Path::new(directory);
     let own = pid();
     limit::start(py, Timed::Test, children.first(limit));
-    send(&mut frames, &Message::Forked(own));
+    send(&mut frames, &Message::Forked);
     if let Way::Replay(..) = way {
         read_again(py);
         purba_kit::no_debugger(py);
@@ -394,7 +402,6 @@ fn live_as_child(
             send(&mut frames, &Message::Beside(line));
         }
     }
-    send_kept(&mut frames);
     flush(py);
     exit(0)
 }
@@ -410,7 +417,8 @@ fn fixture_of(name: &str) -> &str {
 }
 
 /// Writes what the step of a child met: its own error, a panic that the hook noted, and for
-/// a test whether the first interrupt landed in it.
+/// a test whether the first interrupt landed in it. The test's own signal handler can take
+/// that interrupt, and the test then ends with an expectation that no process read alone.
 fn send_met(frames: &mut File, result: Result<(), Error>, met: Met, way: Way) {
     if let Err(error) = result {
         send(frames, &Message::Error(error));
@@ -419,14 +427,16 @@ fn send_met(frames: &mut File, result: Result<(), Error>, met: Met, way: Way) {
         let panicked = crate::internal(noted.caught_by("execution"));
         send(frames, &Message::Error(panicked));
     }
-    if matches!(way, Way::Test) && met.interrupted {
+    let landed = met.interrupted || READERS.cut.load(Ordering::SeqCst);
+    if matches!(way, Way::Test) && landed {
         send(frames, &Message::Interrupted);
     }
 }
 
-/// Writes the first interrupt that the process kept, if it kept one.
+/// Writes the first interrupt that reached the run, if one did. purba can be the one process
+/// that it did not reach.
 fn send_kept(frames: &mut File) {
-    let signum = interrupt::first();
+    let signum = stopped();
     if signum != 0 {
         send(frames, &Message::Kept(signum));
     }
@@ -506,6 +516,8 @@ struct Forks {
     not_back: Mutex<Option<(usize, String)>>,
     /// The expectation whose reader ran past the time limit, and what the limit did.
     past: Mutex<Option<(usize, Past)>>,
+    /// Whether an interrupt left an expectation that no process read alone.
+    cut: AtomicBool,
 }
 
 static READERS: Forks = Forks {
@@ -513,6 +525,7 @@ static READERS: Forks = Forks {
     directory: Mutex::new(None),
     not_back: Mutex::new(None),
     past: Mutex::new(None),
+    cut: AtomicBool::new(false),
 };
 
 impl Forks {
@@ -660,13 +673,16 @@ fn in_time(alone: Alone) -> PyResult<Alone> {
 /// for each. After each, it puts the temporary directory back as `first` was, if any.
 /// Gives [`Alone::Reader`] in a reader. In the process that forked them, it gives
 /// the verdict of each, and why it forked no more: a refused fork, or a reader
-/// that another wait took. After a first interrupt that the test's own signal
-/// handler did not take, a put-back that failed, or a fault that a reader sent, it
-/// forks no more.
+/// that another wait took. After a first interrupt, a put-back that failed, or a fault
+/// that a reader sent, it forks no more.
 fn read(py: Python<'_>, later: Range<usize>, first: Option<&First>) -> Alone {
     let mut verdicts = Vec::new();
     for index in later {
-        if interrupt::first() != 0 || limit::asked() {
+        if stopped() != 0 {
+            READERS.cut.store(true, Ordering::SeqCst);
+            break;
+        }
+        if limit::asked() {
             break;
         }
         let reader = match fork(py, Role::Reader, || {}) {
@@ -1057,7 +1073,7 @@ impl<'py> Worker<'py> {
         let Some((built, stocks)) = started else {
             return ControlFlow::Break((Ok(None), true));
         };
-        let given = if case.interrupted() {
+        let (given, landed) = if case.interrupted() {
             (Ok(None), true)
         } else {
             match built {
@@ -1075,8 +1091,8 @@ impl<'py> Worker<'py> {
                 }
             }
         };
-        self.undo(stocks, sync);
-        ControlFlow::Break(given)
+        let undoing = self.undo(stocks, sync);
+        ControlFlow::Break((given, landed || undoing))
     }
 
     /// Undoes `stocks` in an interrupt window, so that the first interrupt

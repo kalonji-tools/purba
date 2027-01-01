@@ -118,10 +118,10 @@ impl<'a> Reading<'a> {
     /// sent `sent`.
     ///
     /// What the time limit did to the replay always counts. Beside it, the first of
-    /// these counts: an error, an interrupt, then, in a replay within its limit, what it
-    /// read or what kept that away. A replay that ended with no word of what it read
-    /// counts as one that raised. When no reading is left, `after` gives a last line of
-    /// the case.
+    /// these counts: an internal error, an interrupt, a project error, then, in a replay
+    /// within its limit, what it read or what kept that away. A replay that ended with no
+    /// word of what it read counts as one that raised. When no reading is left, `after` gives
+    /// a last line of the case.
     pub fn gave(self, mut sent: Sent, after: impl FnOnce() -> Option<Line>) -> Next<'a> {
         let Self {
             mut case,
@@ -133,11 +133,11 @@ impl<'a> Reading<'a> {
         } = self;
         case.adds(std::mem::take(&mut sent.lines));
         case.past = sent.past.take();
-        if let Some(error) = sent.errors.pop() {
-            case.errors.push(error);
-        } else if sent.arrived {
-            case.landed = true;
-        } else if case.past.is_none() {
+        let error = sent.errors.pop();
+        let decided = error.is_some() || sent.arrived || case.past.is_some();
+        case.errors.extend(error);
+        case.landed |= sent.arrived;
+        if !decided {
             let found = match (sent.taken, sent.refused, sent.found, sent.end) {
                 (true, _, Some(found), _) | (false, None, Some(found), _) => Ok(found),
                 (true, _, None, _) => Err(Refusal::Taken(text)),

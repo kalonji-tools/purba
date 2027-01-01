@@ -8,7 +8,7 @@ use std::os::fd::{AsRawFd, FromRawFd, RawFd};
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::{FileExt, MetadataExt};
 use std::path::Path;
-use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use pyo3::Python;
@@ -44,10 +44,6 @@ impl Read for Wrote {
     }
 }
 
-/// The file of the case or of the load that runs now, or -1. The handler of a second
-/// interrupt reads it.
-static RUNS: AtomicI32 = AtomicI32::new(-1);
-
 impl Held {
     /// A new file in `folder`.
     pub fn open(folder: &Path) -> io::Result<Self> {
@@ -55,14 +51,12 @@ impl Held {
     }
 
     /// Says that a case or a load writes from now on.
-    pub fn starts(&self) {
+    pub fn starts() {
         page().by_cpython.store(false, Ordering::SeqCst);
-        RUNS.store(self.0.as_raw_fd(), Ordering::SeqCst);
     }
 
     /// What the case or the load wrote, or `None` when it wrote nothing.
     pub fn text(&self) -> Option<Wrote> {
-        RUNS.store(-1, Ordering::SeqCst);
         let end = self.0.metadata().map_or(0, |file| file.len());
         (end > 0).then(|| Wrote {
             file: Arc::clone(&self.0),
@@ -87,14 +81,6 @@ impl Held {
     }
 }
 
-impl Drop for Held {
-    fn drop(&mut self) {
-        let own = self.0.as_raw_fd();
-        // Another module's file can run already.
-        let _ = RUNS.compare_exchange(own, -1, Ordering::SeqCst, Ordering::SeqCst);
-    }
-}
-
 /// A new file in `folder` that has no name, and where each write goes to the end.
 fn unnamed(folder: &Path) -> io::Result<File> {
     let template = std::path::absolute(folder)?.join("purba-XXXXXX");
@@ -114,77 +100,6 @@ fn unnamed(folder: &Path) -> io::Result<File> {
         return Err(io::Error::last_os_error());
     }
     Ok(file)
-}
-
-/// The milliseconds that the text holds a second interrupt.
-const LIMIT: i64 = 1_000;
-
-/// Writes to stdout what the case or the load that runs wrote so far, and ends its last line.
-/// It calls only functions that a signal handler may call.
-pub fn show_now() {
-    let fd = RUNS.swap(-1, Ordering::SeqCst);
-    if fd < 0 {
-        return;
-    }
-    let ends = now() + LIMIT;
-    let mut buffer = [0_u8; 4096];
-    let (mut at, mut last) = (0, b'\n');
-    // SAFETY: `pread` writes at most the length of `buffer` into it.
-    while let Ok(length @ 1..) =
-        usize::try_from(unsafe { libc::pread(fd, buffer.as_mut_ptr().cast(), buffer.len(), at) })
-    {
-        let part = &buffer[..length];
-        if !write_by(ends, part) {
-            return;
-        }
-        at += libc::off_t::try_from(length).expect("a buffer is shorter than a file can be");
-        last = part[length - 1];
-    }
-    if last != b'\n' {
-        write_by(ends, b"\n");
-    }
-}
-
-/// The milliseconds of a clock that never goes back.
-fn now() -> i64 {
-    // SAFETY: a `timespec` holds only numbers, so zeros make one, and `clock_gettime` writes
-    // only to it.
-    unsafe {
-        let mut time = std::mem::zeroed::<libc::timespec>();
-        libc::clock_gettime(libc::CLOCK_MONOTONIC, &raw mut time);
-        time.tv_sec * 1_000 + time.tv_nsec / 1_000_000
-    }
-}
-
-/// Writes `bytes` to stdout, and gives up at `ends`. Returns whether it wrote them all.
-#[expect(
-    clippy::disallowed_methods,
-    reason = "a signal handler cannot wait in the one loop"
-)]
-fn write_by(ends: i64, bytes: &[u8]) -> bool {
-    // A pipe that `poll` calls ready takes `PIPE_BUF` bytes at once, which is 512 on macOS.
-    // https://pubs.opengroup.org/onlinepubs/9799919799/functions/write.html
-    bytes.chunks(512).all(|part| {
-        let mut stdout = libc::pollfd {
-            fd: libc::STDOUT_FILENO,
-            events: libc::POLLOUT,
-            revents: 0,
-        };
-        // SIGCHLD of a process that purba just ended interrupts `poll`.
-        let ready = loop {
-            // A child of the case can write on, and a file takes each write at once.
-            let Ok(left @ 1..) = libc::c_int::try_from(ends - now()) else {
-                break false;
-            };
-            // SAFETY: `poll` writes only to `stdout`.
-            match unsafe { libc::poll(&raw mut stdout, 1, left) } {
-                -1 => {}
-                ready => break ready == 1,
-            }
-        };
-        // SAFETY: `write` reads only `part`.
-        ready && unsafe { libc::write(libc::STDOUT_FILENO, part.as_ptr().cast(), part.len()) } > 0
-    })
 }
 
 /// Whether this process reads again what its case read, so nothing shows what it writes.
@@ -211,8 +126,6 @@ pub fn with_held(takes: impl FnOnce(&Held)) {
 /// `held` as its stdout and its stderr. A debugger that started before purba can stop in the
 /// code of the tester, and its prompt needs purba's own streams, so they then stay.
 pub fn write_to(py: Python<'_>, held: Held) {
-    // Only purba shows a text at a second interrupt.
-    RUNS.store(-1, Ordering::SeqCst);
     // A test can run purba, and the file of that test is not the one of this run.
     *OWN.lock().unwrap_or_else(PoisonError::into_inner) = None;
     if purba_kit::prompts(py) {
@@ -293,7 +206,7 @@ pub fn fill_streams() {
 mod tests {
     use std::io::{Read as _, Write as _};
 
-    use super::{Held, now, write_by};
+    use super::Held;
 
     #[test]
     fn a_text_ends_where_the_file_ended_as_purba_took_it() {
@@ -310,14 +223,6 @@ mod tests {
         assert_eq!(
             shown, "of the case",
             "a child that writes on holds no line of the run"
-        );
-    }
-
-    #[test]
-    fn a_second_interrupt_writes_nothing_once_its_limit_is_over() {
-        assert!(
-            !write_by(now() - 1, b"late\n"),
-            "a stdout that takes each write holds purba no longer than the limit"
         );
     }
 
