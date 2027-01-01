@@ -453,7 +453,8 @@ impl<'a, T: Clone + Display> Group<'a, T> {
                 ControlFlow::Continue(ended) => return ControlFlow::Continue(ended),
                 ControlFlow::Break(refused) => {
                     self.zygote.refused = true;
-                    process::reached(libc::SIGINT);
+                    // The shell makes a background job ignore SIGINT.
+                    process::reached(libc::SIGTERM);
                     return ControlFlow::Break(refused);
                 }
             }
