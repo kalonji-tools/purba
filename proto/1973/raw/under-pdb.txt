@@ -1,0 +1,26 @@
+== pdb starts purba, and its first command, before continue, is: p 1
+11 cases: 11 passed; 1 suppressed
+  a: beside b
+  b: beside a
+  STOCK: alone
+  c: alone
+  FIXTURE: alone
+  d: alone
+  SUPPRESSED: alone
+  f: beside e plain-case
+  e: beside f plain-case
+  plain-case: beside e f
+  STOCKED-CASE: alone
+== pdb starts purba, and its first command, before continue, is: b test_order.py:39, False
+11 cases: 11 passed; 1 suppressed
+  a: alone
+  b: alone
+  STOCK: alone
+  c: alone
+  FIXTURE: alone
+  d: alone
+  SUPPRESSED: alone
+  e: alone
+  f: alone
+  plain-case: alone
+  STOCKED-CASE: alone
