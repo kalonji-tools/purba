@@ -97,14 +97,12 @@ A tester then gets the same values again from the command on the screen.
 
 ## Confirmation
 
-In `tests/seed.bats`, `mise run test:wheel` checks the seed, its two lines and each error. In `tests/interrupt.bats`, it checks the two lines after a first interrupt.
+In `tests/seed.bats`, `mise run test:wheel` checks the seed, its two lines and each error. In `tests/interrupt.bats`, it checks the two lines after a first interrupt, and after a second one.
 In `tests/imports.bats`, it checks the seed of a run whose `__init__.py` raises.
 In `tests/passed_output.bats`, it checks that purba refuses a `random-seed` in the user's file.
 `mise run test:rust` checks the flag, and that it beats the variable, in `crates/config/tests/command_line.rs`.
 
 No command checks a run with a `random-seed` in the system's file, because that file belongs to the machine.
-No command checks the two lines after a second interrupt, because no build lands them yet.
-[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds those two lines.
 
 [Which generators does purba seed, where does the seed of a run come from, and what line prints it?](https://github.com/kalonji-tools/purba/issues/1835) decided this record.
 

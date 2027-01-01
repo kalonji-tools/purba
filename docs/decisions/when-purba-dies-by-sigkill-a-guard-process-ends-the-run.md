@@ -88,7 +88,7 @@ The guard works in this way:
 
 **Downside:**
 
-- **Each run has one process more, with memory of its own.** After a second interrupt, the guard outlives purba for a moment, as an exception to [an interrupt stops the run, and a second one exits at once](an-interrupt-stops-the-run-and-a-second-one-exits-at-once.md#decision-outcome) and to [a first interrupt stops each case that runs, and a second one ends each process of the run](a-first-interrupt-stops-each-case-that-runs-and-a-second-one-ends-each-process-of-the-run.md#decision-outcome). That is a judgement.
+- **Each run has one process more, with memory of its own.** At a third interrupt, or when the 1 s to print after a second one runs out, the guard outlives purba for a moment. That is an exception to [an interrupt stops the run, and a second one exits at once](an-interrupt-stops-the-run-and-a-second-one-exits-at-once.md#decision-outcome) and to [a first interrupt stops each case that runs, and a second one ends each process of the run](a-first-interrupt-stops-each-case-that-runs-and-a-second-one-ends-each-process-of-the-run.md#decision-outcome).
 - **A test that hangs in C code, or that blocks SIGTERM, lives up to 10 s more, and then its stock stays changed.** The next run can fail on it.
 - **After the guard's SIGKILL, each child of the test lives on, and the case's temporary directory stays.**
 - **The case's temporary directory stays after the guard's SIGTERM too.** purba's own process removes it, as [purba checks a stock's undo, gives each case a temporary directory of its own, and watches the tree](purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md#decision-outcome) says. A dead purba removes nothing.

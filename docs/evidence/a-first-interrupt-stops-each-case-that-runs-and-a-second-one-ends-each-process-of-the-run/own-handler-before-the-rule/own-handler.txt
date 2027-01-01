@@ -1,0 +1,11 @@
+=== own handler, no interrupt
+test_own.py::test_own project error: [readings-differ] assert box.opened == 1 holds after the expectations before it, and not when read alone
+1 case: 1 blocked; 1 project error
+--random-seed 7 repeats any random values of this run
+[exit 4] 7.63 s after the last signal, 0 processes left
+=== own handler, interrupt while purba reads alone
+purba: interrupt: SIGINT; a second interrupt exits at once
+test_own.py::test_own passed
+1 case: 1 passed
+--random-seed 7 repeats any random values of this run
+[exit -2] 2.50 s after the last signal, 0 processes left

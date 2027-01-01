@@ -26,6 +26,8 @@ No record says what an interrupted run prints, or which code it exits.
 | in a second rating, these lines and the count scored 5.00 with four cases at once and 4.67 with one; the lines with no count 4.00 and 3.00; oxitest 2.67; pytest 2.00 | [`means.txt` L14-L19 at `10a77ec3`](../evidence/an-interrupted-run-prints-its-count-and-dies-by-the-signal/second-prompt-rating/means.txt#L14-L19) |
 | each rater of the first rating says that the text alone never names the test that hung | [issuecomment-8139963899.md L37](../evidence/an-interrupted-run-prints-its-count-and-dies-by-the-signal/first-prompt-rating/issuecomment-8139963899.md) |
 | each rater of the second rating says that with no count, the screen does not say whether the list is complete | [issuecomment-8140570583.md L37](../evidence/an-interrupted-run-prints-its-count-and-dies-by-the-signal/second-prompt-rating/issuecomment-8140570583.md) |
+| where purba looks for changed files after a second interrupt, it ends after 0.92 s in a tree of 100,000 files; in a tree of 120,000 files it ends after 1.00 s, with no line and no count | [`look-first.txt` L29-L52 at `1e587d6c`](../evidence/an-interrupted-run-prints-its-count-and-dies-by-the-signal/changed-file-look/look-first.txt#L29-L52) |
+| with that look, purba blames a test for a file that the `finally` of the test removes, because the second interrupt ends the test first | [`tidy.txt` L19-L25 at `1e587d6c`](../evidence/an-interrupted-run-prints-its-count-and-dies-by-the-signal/changed-file-look/tidy.txt#L19-L25) |
 
 ## Considered Options
 
@@ -74,6 +76,8 @@ test_a.py::test_three interrupted
 - **Python's `subprocess` reports an interrupted run as minus the signal, such as -2, and not as 130.** An integrator that reads `returncode` sees a negative number.
 - **The tester cannot read the name of an unreached test.** The count says how many.
 - **After a second interrupt, the lines and the count can stop short after 1 s.**
+- **Where purba's parent masks SIGALRM, the 1 s never runs out.** purba counts it with `alarm`. When nobody reads its stdout there, purba waits until a third interrupt.
+- **After a second interrupt, purba does not walk the tree for the files that the case changed.** That interrupt ends the case before its `finally`, so the walk would blame a case that removes its own file. In a big tree, the walk would also use up the 1 s. That purba does not walk the tree then is an exception to [purba checks a stock's undo, gives each case a temporary directory of its own, and watches the tree](purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md#decision-outcome).
 - **An interrupt after the last test turns a run that passed into a failure.** A CI that cancels as the run ends fails it.
 
 ## Confirmation
@@ -87,12 +91,11 @@ It checks that a Ctrl-C ends the wait for a thread that a test left alive, and l
 
 It checks that a first interrupt prints the count, and then the two lines of the seed.
 
-In `tests/held_output.bats`, `mise run test:wheel` checks that a second interrupt prints the text of the case or of the load that runs, and nothing more. It checks there that purba ends within 2 s when nobody reads that text.
-In `crates/execution/src/process/held.rs`, `mise run test:rust` checks that purba writes none of that text once the 1 s runs out.
+In `tests/interrupt.bats`, `mise run test:wheel` checks that a second interrupt prints the line of each case that started, the count and the lines of the seed. It checks that a case that its time limit stopped first is then `timed out`. It checks that purba then names no file that the case changed.
 
-No command checks the lines and the count that a second interrupt prints, because no build lands them yet.
-[Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) lets reporting print them.
-[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds them.
+In `tests/held_output.bats`, it checks that the text of the case prints under its line, and that the text of a load prints before the count. It checks there that purba ends within 2 s of a second interrupt when nobody reads that text. It checks that a third interrupt ends purba when the parent masks SIGALRM.
+In `tests/debugger.bats`, it checks the lines of a second interrupt after a stop of a debugger, and at the prompt of one.
+
 [What does the tester see of what tests write while cases run side by side?](https://github.com/kalonji-tools/purba/issues/1808) decided that a second interrupt prints those lines and the count.
 
 ## Evidence
@@ -104,3 +107,4 @@ No command checks the lines and the count that a second interrupt prints, becaus
 - **[first-prompt-rating](../evidence/an-interrupted-run-prints-its-count-and-dies-by-the-signal/first-prompt-rating/).** The agent's findings on [How do raters who know nothing of the design score the line that names the case at the prompt of the debugger, and the lines that a second Ctrl-C prints?](https://github.com/kalonji-tools/purba/issues/1895), as they read on 2026-12-28. The means of that blind rating come from the branch `proto/1895-prompt-rating`. `README.md` says how three raters of one model scored the screens, and names the limits.
 - **[second-prompt-rating](../evidence/an-interrupted-run-prints-its-count-and-dies-by-the-signal/second-prompt-rating/).** The agent's findings on [How do raters who know nothing of the design score a line that names the case at each `breakpoint()`, and a count after a second Ctrl-C?](https://github.com/kalonji-tools/purba/issues/1896), as they read on 2026-12-28. The means of that blind rating come from the same branch. `README.md` says how three new raters of one model scored the screens, and names the limits.
 - **[second-interrupt-decision](../evidence/an-interrupted-run-prints-its-count-and-dies-by-the-signal/second-interrupt-decision/).** The agent's spec on [What does the tester see of what tests write while cases run side by side?](https://github.com/kalonji-tools/purba/issues/1808), as it read on 2026-12-28. Its second part holds what a second interrupt prints. The person agreed to it. Its last line is a later mark, which links the post pass that found wrong sentences in it.
+- **[changed-file-look](../evidence/an-interrupted-run-prints-its-count-and-dies-by-the-signal/changed-file-look/).** What purba printed after one or two Ctrl-C, without and with a look for changed files after the second. It ran on Linux with CPython 3.14.4, on 2027-01-01, with the files of each tree in the cache of the system. "pull request" is a wheel of `08e65eb7`, and "look first" adds the look. The branch `proto/1969-interrupt-reach` holds the scripts and the patch in `proto/1969/options/`.

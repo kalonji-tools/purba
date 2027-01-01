@@ -1,0 +1,31 @@
+== main, 2 SIGTERM, a stdout with room
+   the test    0.003 s, killed by SIGKILL
+   the zygote  0.001 s, killed by SIGKILL
+   the guard   0.103 s, exited with 0
+   purba       0.001 s, killed by SIGTERM
+== pull-request, 2 SIGTERM, a stdout with room
+   the test    0.002 s, killed by SIGKILL
+   the zygote  0.001 s, killed by SIGKILL
+   the guard   0.003 s, killed by SIGKILL
+   purba       0.004 s, killed by SIGTERM
+== main, 2 SIGTERM, a stdout that is full and that nobody reads
+   the test    0.001 s, killed by SIGKILL
+   the zygote  0.001 s, killed by SIGKILL
+   the guard   0.094 s, exited with 0
+   purba       0.001 s, killed by SIGTERM
+== pull-request, 2 SIGTERM, a stdout that is full and that nobody reads
+   the test    0.001 s, killed by SIGKILL
+   the zygote  0.001 s, killed by SIGKILL
+   the guard   1.093 s, exited with 0
+   purba       1.001 s, killed by SIGTERM
+== main, 3 SIGTERM, a stdout that is full and that nobody reads
+   purba had ended before the last SIGTERM
+   the test   -0.149 s, killed by SIGKILL
+   the zygote -0.149 s, killed by SIGKILL
+   the guard  -0.047 s, exited with 0
+   purba      -0.149 s, killed by SIGTERM
+== pull-request, 3 SIGTERM, a stdout that is full and that nobody reads
+   the test   -0.149 s, killed by SIGKILL
+   the zygote -0.149 s, killed by SIGKILL
+   the guard   0.092 s, exited with 0
+   purba       0.001 s, killed by SIGTERM

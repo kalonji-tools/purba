@@ -67,7 +67,7 @@ It runs these tests of the clock in `tests/timeout.bats`:
 `mise run test:rust` runs `an_interrupt_ends_the_wait_once_though_no_frame_comes` in `crates/execution/src/run.rs`, which gives the loop an interrupt and no frame.
 It also runs `crates/execution/tests/interrupt_replay_arrived.rs`, where an interrupt arrives while a replay runs.
 
-`mise run lint:rust` refuses a call of `poll` outside the loop, but for the one in `crates/execution/src/process/held.rs` that carries an `#[expect]`. There, at a second interrupt, purba waits 1 s at most for somebody to read its stdout. A signal handler does that, and the loop cannot run in one. The lint misses `select`, and each other function that waits for a descriptor. The reviewer looks for one.
+`mise run lint:rust` refuses a call of `poll` outside the loop, but for the one in `crates/execution/src/process/guard.rs` that carries an `#[expect]`. The guard is a process of its own, and the loop runs only in purba. The lint misses `select`, and each other function that waits for a descriptor. The reviewer looks for one.
 
 No command yet checks a replay beside an earlier case that runs.
 [Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds it.

@@ -52,7 +52,7 @@ From what purba knows of a case, the module `outcome` names the reading that it 
 - `a_replay_is_asked_only_when_no_step_above_the_facts_decides` gives the module an error, an interrupt and the end of the module's process.
 - `the_next_expectation_comes_after_the_last_that_was_read` gives it a case whose first replay reads the third expectation.
 - `a_case_with_one_expectation_asks_for_no_reading` gives it a case that needs no replay.
-- `an_error_of_a_replay_beats_an_interrupt_and_an_interrupt_drops_each_verdict` gives it an error and an interrupt at once, and then the interrupt alone.
+- `an_internal_error_of_a_replay_beats_an_interrupt_and_an_interrupt_drops_each_verdict` gives it an internal error and an interrupt at once, and then the interrupt alone.
 - `each_case_ends_within_six_extra_runs_and_keeps_its_outcome_when_one_reads_otherwise` gives it each sequence of verdicts that a replay and six extra runs of `not-repeatable` can give.
 - `each_end_of_an_extra_run_ends_the_readings_with_its_line` gives it each end of an extra run, such as a refused fork, an interrupt and an undo that raises.
 - `a_case_that_an_earlier_step_decides_gets_no_extra_run` gives it a case that raised and one with an unexpected warning. It also gives it one whose own process could not fork, and one with a suppressed fault, which gets an extra run.
