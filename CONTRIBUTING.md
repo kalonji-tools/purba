@@ -245,6 +245,17 @@ runs the lint, the tests of the scripts, the Rust tests and the wheel on macOS,
 on `main`, once a day. It refuses no merge. When it fails, it opens the issue
 "The daily check failed", or comments on it.
 
+To run the same jobs on a branch before it merges, for example when it repairs a
+failure on macOS, bring the branch current with `main`, and start them by hand:
+
+```sh
+gh workflow run daily.yml --ref <branch>
+```
+
+You need write access, and the branch must be in this repository. The run opens
+no issue, and comments on none. GitHub takes `daily.yml` from the branch, so a
+branch older than this rule can still report a red run as a break of `main`.
+
 When a conflict refuses the merge, bring your branch current by replaying your
 commits onto the base, not by merging the base into them. Every branch in this repository refuses a merge commit. purba
 refuses one on a fork too, and the `Origin` check names it. Update with a
