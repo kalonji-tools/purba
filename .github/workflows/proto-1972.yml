@@ -1,0 +1,68 @@
+# PROTOTYPE (#1972), throwaway: five tests of a late change, many times on two builds. It runs on
+# this branch alone.
+name: proto-1972
+on:
+  push:
+    branches: [proto/1972-shared-stock]
+    paths: ['.github/workflows/proto-1972.yml']
+permissions:
+  contents: read
+concurrency:
+  group: proto-1972
+  cancel-in-progress: true
+jobs:
+  macos:
+    name: macos-latest
+    runs-on: macos-latest
+    timeout-minutes: 40
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: e5996a8a6fe71c96944f987e84c6c4a890578c8c
+          path: before
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: 8632a244a91c2a87daf4f26e09ad00af2c98e217
+          path: after
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.9.14
+          cache_max_age_days: 0
+          working_directory: after
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Build two wheels
+        run: |
+          sw_vers
+          python -VV
+          export MISE_TRUSTED_CONFIG_PATHS="$GITHUB_WORKSPACE"
+          for name in before after; do
+            find "$name/crates" -name '*.rs' -exec touch {} +
+            (cd "$name" && mise exec -- maturin build --release --quiet --out "$RUNNER_TEMP/w-$name")
+            python -m venv "$RUNNER_TEMP/v-$name"
+            "$RUNNER_TEMP/v-$name/bin/python" -m pip install -q --no-index --find-links "$RUNNER_TEMP/w-$name" purba
+          done
+      - name: Five tests of a late change, 200 times on each build, 8 at a time
+        working-directory: after
+        run: |
+          export MISE_TRUSTED_CONFIG_PATHS="$GITHUB_WORKSPACE"
+          for round in $(seq 25); do
+            for name in before after; do
+              for copy in 1 2 3 4 5 6 7 8; do
+                PATH="$RUNNER_TEMP/v-$name/bin:$PATH" mise exec -- bats --print-output-on-failure -f 'a late change|late is named' tests/shared_stock.bats >"$RUNNER_TEMP/$name.$round.$copy" 2>&1 &
+              done
+              wait
+            done
+          done
+          for name in before after; do
+            echo "######## $name: $(cat "$RUNNER_TEMP/$name".* | grep -c '^ok'), not ok $(cat "$RUNNER_TEMP/$name".* | grep -c '^not ok')"
+            cat "$RUNNER_TEMP/$name".* | grep '^not ok' | sed 's/^not ok [0-9]* //' | sort | uniq -c
+          done
+          for name in before after; do
+            for file in $(grep -l '^not ok' "$RUNNER_TEMP/$name".* | head -3); do echo "######## $file"; cat "$file"; done
+          done
