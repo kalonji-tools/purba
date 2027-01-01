@@ -27,6 +27,7 @@ The code is in `crates/` of this branch: `fixtures/src/shared.rs`, `execution/sr
 | `proto/1972/shared/count.sh <perf> <core> main=<purba of main> share=<purba of this branch>` | `raw/shared-cost.txt`: the user instructions of two runs, in millions. `cost.py` measures the time instead, which other work on the machine changed |
 | `ty`, `mypy` and `basedpyright` on `types/test_types.py` | `raw/types.txt` |
 | `bash proto/1972/fault.sh <tree> <name>` | the wheel with the feature `fault`, which some bats files need |
+| `<venv>/bin/purba --random-seed 81` in a project that holds `words/test_w.py` | `raw/shared-words.txt` |
 
 Each output ran on Linux with CPython 3.14.4, unless its name says another version.
 

@@ -1,0 +1,7 @@
+tests/test_w.py::test_three project error: Three at tests/test_w.py:6 subclasses Samples, Checkpoints and Shared: drop two of them
+tests/test_w.py::test_nothing project error: Nothing at tests/test_w.py:11 subclasses Fingerprints, and none of Samples, Checkpoints and Shared: add Samples, Checkpoints or Shared
+tests/test_w.py::test_yields project error: Yields.start yields at tests/test_w.py:18: return the value, and end it in stop
+tests/test_w.py::test_typo project error: Typo at tests/test_w.py:27 lacks start of Shared: rename strat at tests/test_w.py:28 to start
+4 cases: 4 blocked; 4 project errors
+rerun 4 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
