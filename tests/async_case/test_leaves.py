@@ -26,6 +26,20 @@ async def test_stops_the_loop(notes: list[str] = use(Notes)) -> None:
     assert 1 == 1
 
 
+# The call gives 1, and then the loop raises. An undo needs the loop, so the test takes no stock.
+async def breaks_the_loop() -> int:
+    def select(timeout: float | None) -> list[object]:
+        raise ValueError("the queue is gone")
+
+    asyncio.get_running_loop()._selector.select = select
+    return 1
+
+
+async def test_breaks_the_loop() -> None:
+    got = await breaks_the_loop()
+    assert got == 1
+
+
 async def test_cancels_itself(notes: list[str] = use(Notes)) -> None:
     notes.append("cancels")
     cancels()
