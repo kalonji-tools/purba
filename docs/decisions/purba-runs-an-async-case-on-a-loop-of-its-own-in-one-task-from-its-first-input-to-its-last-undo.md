@@ -109,7 +109,7 @@ It also runs these tests:
 
 `mise run test:rust` checks what the rewrite of an async test awaits, in `crates/assertion/tests/rewrite.rs`.
 
-[purba cancels and names each task that an async case leaves, and the case keeps its outcome](purba-cancels-and-names-each-task-that-an-async-case-leaves-and-the-case-keeps-its-outcome.md#decision-outcome) holds what purba does with a task that the test leaves pending. Its lines wait for their build, so purba cancels such a task and prints nothing.
+[purba cancels and names each task that an async case leaves, and the case keeps its outcome](purba-cancels-and-names-each-task-that-an-async-case-leaves-and-the-case-keeps-its-outcome.md#decision-outcome) holds what purba does with a task that the test leaves pending.
 [At its time limit, purba asks a case to stop, and kills it 10 s later](at-its-time-limit-purba-asks-a-case-to-stop-and-kills-it-10-s-later.md#decision-outcome) holds the lines of a stop at the limit, and which undo runs then.
 
 [On which loop and in which task does purba run an async test and an async fixture?](https://github.com/kalonji-tools/purba/issues/1781) decided this record.

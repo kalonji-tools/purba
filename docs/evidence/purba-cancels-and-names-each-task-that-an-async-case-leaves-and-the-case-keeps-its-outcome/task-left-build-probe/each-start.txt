@@ -1,0 +1,144 @@
+== test_stray.py
+test_stray.py::test_s1_pending project error: [second-path] line 23 reaches line 17 of flush_later, which did not run, and the lines before the first expectation take one path; [second-path] line 23 reaches line 18 of flush_later, which did not run, and the lines before the first expectation take one path
+test_stray.py::test_s1_pending project error: [task-left-pending] test_stray.py:23 started a task of flush_later, which was pending when the test returned and is cancelled
+test_stray.py::test_s2_raised passed
+test_stray.py::test_s2_raised project error: [task-raised] test_stray.py:34 started a task of boom, which raised RuntimeError: s2: stray task raised, and nothing awaited it
+    raised in boom() at test_stray.py:29
+    wrote:
+      Task exception was never retrieved
+      future: <Task finished name='Task-2' coro=<boom() done, defined at test_stray.py:28> exception=RuntimeError('s2: stray task raised')>
+      Traceback (most recent call last):
+        File "test_stray.py", line 29, in boom
+          raise RuntimeError("s2: stray task raised")
+      RuntimeError: s2: stray task raised
+test_stray.py::test_s3_done passed
+test_stray.py::test_s4_stubborn project error: [second-path] line 62 reaches line 56 of stubborn, which did not run, and the lines before the first expectation take one path; [second-path] line 62 reaches line 57 of stubborn, which did not run, and the lines before the first expectation take one path
+test_stray.py::test_s4_stubborn project error: [task-left-pending] test_stray.py:62 started a task of stubborn, which was pending when the test returned and did not end when cancelled
+test_stray.py::test_s5_raise_on_cancel project error: [second-path] line 78 reaches line 72 of bad_cleanup, which did not run, and the lines before the first expectation take one path; [second-path] line 78 reaches line 73 of bad_cleanup, which did not run, and the lines before the first expectation take one path
+test_stray.py::test_s5_raise_on_cancel project error: [task-left-pending] test_stray.py:78 started a task of bad_cleanup, which was pending when the test returned, is cancelled, and raised RuntimeError: s5: raised in its finally
+    raised in bad_cleanup() at test_stray.py:73
+test_stray.py::test_s6_fixture_task passed
+test_stray.py::test_s6_fixture_task project error: [task-left-pending] test_stray.py:89 started a task of pinger.<locals>.ping, which was pending at the end of the case and is cancelled
+test_stray.py::test_s7_sync_own_loop project error: [second-path] line 105 reaches line 17 of flush_later, which did not run, and the lines before the first expectation take one path; [second-path] line 105 reaches line 18 of flush_later, which did not run, and the lines before the first expectation take one path
+test_stray.py::test_s8_race passed
+test_stray.py::test_s8_race project error: [task-raised] test_stray.py:116 started a task of racer, which raised RuntimeError: s8: raced the test, and nothing awaited it
+    raised in racer() at test_stray.py:111
+    wrote:
+      Task exception was never retrieved
+      future: <Task finished name='Task-2' coro=<racer() done, defined at test_stray.py:109> exception=RuntimeError('s8: raced the test')>
+      Traceback (most recent call last):
+        File "test_stray.py", line 111, in racer
+          raise RuntimeError("s8: raced the test")
+      RuntimeError: s8: raced the test
+test_stray.py::test_s9_awaited passed
+test_stray.py::test_s10_read_raise passed
+test_stray.py::test_s11_cancelled_unawaited passed
+test_stray.py::test_s12_ends_in_undo passed
+test_stray.py::test_s12_ends_in_undo project error: [task-left-pending] test_stray.py:174 started a task of write, which was pending when the test returned and is cancelled
+test_stray.py::test_s13_undo_stops_it passed
+test_stray.py::test_s13_undo_stops_it project error: [task-left-pending] test_stray.py:197 started a task of waiter, which was pending when the test returned and is cancelled
+13 cases: 9 passed, 4 blocked; 12 project errors
+rerun 4 blocked, 8 project errors: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+exit 4
+== test_server.py
+test_server.py::test_server_keeps_a_connection project error: [unexpected-warning] the call of the test gave ResourceWarning: unclosed <StreamWriter transport=<_SelectorSocketTransport closing fd=16 read=idle write=<idle, bufsize=0>> reader=<StreamReader transport=<_SelectorSocketTransport closing fd=16 read=idle write=<idle, bufsize=0>>>> (~/.local/share/uv/python/cpython-3.14.4-linux-x86_64-gnu/lib/python3.14/asyncio/streams.py:410), and a test expects a warning by warns
+test_server.py::test_server_keeps_a_connection project error: [task-left-pending] a task of KeepAlive.sample.<locals>.answers was pending when the test returned and is cancelled
+test_server.py::test_worker_leaves_a_job passed
+test_server.py::test_worker_leaves_a_job project error: [task-left-pending] test_server.py:56 started a task of work.<locals>.one, which was pending when the test returned and is cancelled
+2 cases: 1 passed, 1 blocked; 3 project errors
+rerun 1 blocked, 2 project errors: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+exit 4
+== test_aiohttp.py
+test_aiohttp.py::test_reads_a_book passed
+test_aiohttp.py::test_reads_a_status passed
+2 cases: 2 passed
+exit 0
+== test_websockets.py
+test_websockets.py::test_closes_its_client passed
+test_websockets.py::test_closes_its_client project error: [task-left-pending] /tmp/claude-1971/venv-p3-3.14/lib/python3.14/site-packages/websockets/asyncio/server.py:406 started a task of Server.conn_handler, which was pending when the test returned and is cancelled
+test_websockets.py::test_leaves_its_client passed
+test_websockets.py::test_leaves_its_client project error: [task-left-pending] /tmp/claude-1971/venv-p3-3.14/lib/python3.14/site-packages/websockets/asyncio/server.py:406 started a task of Server.conn_handler, which was pending when the test returned and is cancelled
+test_websockets.py::test_leaves_its_client project error: [task-left-pending] /tmp/claude-1971/venv-p3-3.14/lib/python3.14/site-packages/websockets/asyncio/connection.py:856 started a task of Connection.keepalive, which was pending when the test returned and is cancelled
+test_websockets.py::test_leaves_its_client project error: [task-left-pending] test_websockets.py:52 started a task of Connection.keepalive, which was pending when the test returned and is cancelled
+2 cases: 2 passed; 4 project errors
+rerun 4 project errors: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+exit 4
+== test_more.py
+test_more.py::test_own_handler passed
+test_more.py::test_kept_raises passed
+test_more.py::test_kept_raises project error: [task-raised] test_more.py:28 started a task of boom, which raised RuntimeError: the flush failed, and nothing awaited it
+    raised in boom() at test_more.py:10
+test_more.py::test_callback_reads passed
+test_more.py::test_eager passed
+test_more.py::test_eager project error: [task-left-pending] test_more.py:45 started a task of hangs, which was pending when the test returned and is cancelled
+test_more.py::test_direct passed
+test_more.py::test_direct project error: [task-left-pending] a task of hangs was pending at the end of the case and is cancelled
+test_more.py::test_empty_context passed
+test_more.py::test_empty_context project error: [task-left-pending] test_more.py:59 started a task of hangs, which was pending when the test returned and is cancelled
+test_more.py::test_three passed
+test_more.py::test_three project error: [task-left-pending] test_more.py:67 started a task of hangs, which was pending when the test returned and is cancelled
+test_more.py::test_three_raised passed
+test_more.py::test_three_raised project error: [task-raised] test_more.py:76 started a task of boom, which raised RuntimeError: the flush failed, and nothing awaited it
+    raised in boom() at test_more.py:10
+    wrote:
+      Task exception was never retrieved
+      future: <Task finished name='Task-2' coro=<boom() done, defined at test_more.py:9> exception=RuntimeError('the flush failed')>
+      Traceback (most recent call last):
+        File "test_more.py", line 10, in boom
+          raise RuntimeError("the flush failed")
+      RuntimeError: the flush failed
+test_more.py::test_two_tasks passed
+test_more.py::test_two_tasks project error: [task-left-pending] test_more.py:85 started a task of hangs, which was pending when the test returned and is cancelled
+test_more.py::test_two_tasks project error: [task-left-pending] test_more.py:86 started a task of sleep, which was pending when the test returned and is cancelled
+test_more.py::test_fails_and_leaves failed
+    assert got is True
+      expected  is True
+      reading   False
+test_more.py::test_fails_and_leaves project error: [task-left-pending] test_more.py:93 started a task of hangs, which was pending when the test returned and is cancelled
+test_more.py::test_raises_and_leaves raised: ValueError: invalid literal for int() with base 10: 'x'
+test_more.py::test_raises_and_leaves project error: [task-left-pending] test_more.py:100 started a task of hangs, which was pending when the test returned and is cancelled
+test_more.py::test_dropped passed
+test_more.py::test_gather_leaves passed
+test_more.py::test_gather_leaves project error: [task-left-pending] test_more.py:123 started a task of hangs, which was pending when the test returned and is cancelled
+test_more.py::test_shield_leaves passed
+test_more.py::test_shield_leaves project error: [task-left-pending] test_more.py:133 started a task of hangs, which was pending when the test returned and is cancelled
+test_more.py::test_breaks_from_rows project error: [second-path] line 150 reaches line 142 of rows, which did not run, and the lines before the first expectation take one path; [second-path] line 150 reaches line 144 of rows, which did not run, and the lines before the first expectation take one path
+15 cases: 12 passed, 1 failed, 1 raised, 1 blocked; 13 project errors
+rerun 1 failed, 1 raised, 1 blocked, 12 project errors: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+exit 1
+== test_cut.py
+test_cut.py::test_awaits_later project error: [second-path] line 27 reaches line 23 of slow, which did not run, and the lines before the first expectation take one path
+test_cut.py::test_exits_in_a_task raised: SystemExit: 3
+    raised in exits() at test_cut.py:35
+test_cut.py::test_exits_when_cancelled project error: [second-path] line 52 reaches line 48 of exits_late, which did not run, and the lines before the first expectation take one path
+test_cut.py::test_exits_when_cancelled project error: [task-left-pending] test_cut.py:52 started a task of exits_late, which was pending when the test returned, is cancelled, and raised SystemExit: 4
+    raised in exits_late() at test_cut.py:48
+test_cut.py::test_many passed
+test_cut.py::test_many project error: [task-left-pending] test_cut.py:59 started a task of hangs, which was pending when the test returned and is cancelled
+test_cut.py::test_gather_unread passed
+test_cut.py::test_callback_raises passed
+test_cut.py::test_build_raises project error: Refuses.sample raised ConnectionError: refused
+    raised in sample() at test_cut.py:85
+test_cut.py::test_build_raises project error: [task-left-pending] test_cut.py:83 started a task of hangs, which was pending at the end of the case and is cancelled
+test_cut.py::test_sets_a_future passed
+test_cut.py::test_sets_a_future project error: [task-left-pending] test_cut.py:101 started a task of hangs, which was pending when the test returned and is cancelled
+test_cut.py::test_suppressed passed
+    ⚠ suppressed [task-left-pending] test_cut.py:107 started a task of hangs, which was pending when the test returned and is cancelled
+      reason: the test shows a suppression
+test_cut.py::test_raised_suppressed passed
+    ⚠ suppressed [task-raised] test_cut.py:115 started a task of boom, which raised RuntimeError: the flush failed, and nothing awaited it
+      reason: the test shows a suppression
+test_cut.py::test_past_the_limit timed out: 1 s
+    in test_past_the_limit() at test_cut.py:124
+test_cut.py::test_past_the_limit project error: [task-left-pending] test_cut.py:123 started a task of hangs, which was pending when the test returned and is cancelled
+purba: interrupt: SIGTERM; a second interrupt exits at once
+test_cut.py::test_interrupted interrupted
+test_cut.py::test_interrupted project error: [task-left-pending] test_cut.py:129 started a task of hangs, which was pending when the test returned and is cancelled
+12 cases: 6 passed, 1 raised, 1 timed out, 1 interrupted, 3 blocked; 9 project errors; 2 suppressed
+rerun: purba test_cut.py --random-seed 1
+--random-seed 1 repeats any random values of this run
+exit 143
