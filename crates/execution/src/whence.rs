@@ -116,6 +116,32 @@ pub fn outside_library<'a>(
         .map(|(file, line)| (file.as_str(), *line))
 }
 
+/// The innermost of `frames`, each the file and the line of a frame, the innermost first, in a
+/// file of the tester, or else outside Python's standard library.
+pub fn of_tester<'a>(
+    py: Python<'_>,
+    folders: &Folders,
+    frames: &'a [(String, usize)],
+) -> Option<(&'a str, usize)> {
+    let files = Files::new(py, folders).ok()?;
+    let outside = |file: &str| {
+        files
+            .in_library(&PyString::new(py, file))
+            .is_ok_and(|inside| !inside)
+    };
+    let root = folders.root.canonicalize().ok()?;
+    let own = |file: &str| {
+        folders.run.join(file).canonicalize().is_ok_and(|file| {
+            file.starts_with(&root) && !file.to_string_lossy().contains("-packages/")
+        })
+    };
+    frames
+        .iter()
+        .find(|(file, _)| own(file))
+        .or_else(|| frames.iter().find(|(file, _)| outside(file)))
+        .map(|(file, line)| (file.as_str(), *line))
+}
+
 /// The files of a run, as Python names them.
 struct Files<'py> {
     path: Bound<'py, PyModule>,

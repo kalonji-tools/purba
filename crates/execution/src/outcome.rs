@@ -223,14 +223,25 @@ impl Case {
     /// Adds the `lines` of a replay. A line of what it left goes when an earlier
     /// process of the case left the same kind: one change of the test mends both.
     fn adds(&mut self, lines: Vec<Line>) {
-        const LEFT: [&str; 3] = [
+        const LEFT: [&str; 5] = [
             "process-left-alive",
+            "task-left-pending",
+            "task-raised",
             "temporary-directory-left",
             "file-changed-in-tree",
         ];
+        // A task that ends near the return of the test raises in one run, and is pending in
+        // another.
+        let kind = |check: &Option<String>| match check.as_deref() {
+            // PROTOTYPE: `apart` keeps the line of each of the two checks.
+            Some("task-raised") if std::env::var_os("PURBA_PROTO_KINDS").is_none() => {
+                Some("task-left-pending".to_owned())
+            }
+            _ => check.clone(),
+        };
         for line in lines {
             let known = self.lines.iter_mut().find(|known| {
-                known.check == line.check
+                kind(&known.check) == kind(&line.check)
                     && line
                         .check
                         .as_deref()

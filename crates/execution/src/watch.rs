@@ -7,6 +7,7 @@ mod filters;
 mod ignored;
 mod mappings;
 mod paths;
+pub mod tasks;
 mod thread;
 mod warning;
 
@@ -191,6 +192,11 @@ impl<'py> Watch<'py> {
             charges: Step::Test,
             ends_replays: false,
         })
+    }
+
+    /// Takes the line of each task that the case left on its loop.
+    pub fn tasks(&self) -> Vec<Line> {
+        tasks::lines(self.py, self.folders)
     }
 
     /// Runs `act` as a case. `act` runs each step through [`Case::around`], and

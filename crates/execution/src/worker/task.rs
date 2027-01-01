@@ -14,6 +14,7 @@ use pyo3::types::{PyAnyMethods, PyBytes, PyBytesMethods, PyDict, PyModule, PyTup
 use pyo3::{Bound, Py, PyAny, PyErr, PyResult, Python, intern};
 
 use crate::process;
+use crate::watch::tasks::Tasks;
 
 /// What the task calls.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -50,6 +51,7 @@ struct Open {
     calling: AtomicBool,
     /// Whether an interrupt or the time limit stopped the case.
     stopped: AtomicBool,
+    tasks: Arc<Tasks>,
 }
 
 static OPEN: Mutex<Option<Arc<Open>>> = Mutex::new(None);
@@ -120,6 +122,7 @@ impl Open {
             gave: Mutex::new(None),
             calling: AtomicBool::new(false),
             stopped: AtomicBool::new(false),
+            tasks: Tasks::of(asyncio, &events)?,
             runner: runner.unbind(),
             events: events.clone().unbind(),
         });
@@ -161,6 +164,10 @@ impl Open {
         let function = step.function.bind(py);
         let is_async = functions.is_async.call1(py, (function,))?.is_truthy(py)?;
         self.calling.store(true, SeqCst);
+        let token = match step.calls {
+            Calls::Test => Some(self.tasks.calls_test(py)?),
+            _ => None,
+        };
         purba_kit::enters(py);
         let gave = purba_kit::caught(|| {
             if step.calls != Calls::Undo && self.stopped.load(SeqCst) {
@@ -184,22 +191,32 @@ impl Open {
                 let open = Arc::clone(self);
                 let done = step.done;
                 let then = move |py: Python<'_>, gave: PyResult<Py<PyAny>>| {
-                    open.ends(py, &done, gave)?;
+                    open.ends(py, &done, gave, token.as_ref())?;
                     open.takes(py)
                 };
                 Ok(Next::Awaits(coroutine, Box::new(then)))
             }
             gave => {
-                self.ends(py, &step.done, gave)?;
+                self.ends(py, &step.done, gave, token.as_ref())?;
                 self.takes(py)
             }
         }
     }
 
     /// Keeps what a step `gave`, and ends its future `done`.
-    fn ends(&self, py: Python<'_>, done: &Py<PyAny>, gave: PyResult<Py<PyAny>>) -> PyResult<()> {
+    /// `token` is that of the test, whose tasks the first check cancels here.
+    fn ends(
+        &self,
+        py: Python<'_>,
+        done: &Py<PyAny>,
+        gave: PyResult<Py<PyAny>>,
+        token: Option<&Py<PyAny>>,
+    ) -> PyResult<()> {
         purba_kit::leaves(py);
         self.calling.store(false, SeqCst);
+        if let Some(token) = token {
+            self.tasks.returned(py, token)?;
+        }
         self.uncancel(py)?;
         *held(&self.gave) = Some(gave);
         done.call_method1(py, intern!(py, "set_result"), (py.None(),))?;
@@ -241,10 +258,18 @@ impl Open {
         let mut escaped = None;
         while !done.call_method0("done")?.is_truthy()? {
             if let Err(err) = events.call_method1("run_until_complete", (&done,)) {
+                // The test returned, and a task that it left raised `SystemExit` at its cancel.
+                if held(&self.gave).is_some() {
+                    continue;
+                }
                 // Another task raised `SystemExit` or `KeyboardInterrupt`, or stopped the loop.
+                self.tasks.escapes(py, &err);
                 escaped.get_or_insert(err);
                 self.task(py).call_method0("cancel")?;
             }
+        }
+        if calls == Calls::Test {
+            self.tasks.waits(py)?;
         }
         let gave = held(&self.gave).take();
         if let Some(escaped) = escaped {
@@ -282,23 +307,10 @@ impl Open {
         let events = self.events.bind(py);
         self.wakes.call_method1(py, "put_nowait", (py.None(),))?;
         events.call_method1("run_until_complete", (self.task(py),))?;
-        let asyncio = functions(py)?.asyncio.bind(py);
-        let left = asyncio.call_method1("all_tasks", (events,))?;
-        if left.is_truthy()? {
-            // shortcut: no line names a task that the case left, until the check of them.
-            for task in left.try_iter()? {
-                task?.call_method0("cancel")?;
-            }
-            let wait = PyDict::new(py);
-            wait.set_item("timeout", 0.1)?;
-            let ended = asyncio.call_method("wait", (left,), Some(&wait))?;
-            let ended =
-                purba_kit::tester(py, || events.call_method1("run_until_complete", (ended,)))?;
-            if ended.get_item(1)?.is_truthy()? {
-                // Python logs a loop and a task that it drops, so both stay until the exit.
-                std::mem::forget(self);
-                return Ok(());
-            }
+        if !self.tasks.ends(py, &self.task(py))? {
+            // Python logs a loop and a task that it drops, so both stay until the exit.
+            std::mem::forget(self);
+            return Ok(());
         }
         self.runner.call_method0(py, "close").map(drop)
     }

@@ -383,6 +383,7 @@ fn live_as_child(
     if pid() != own {
         exit(0);
     }
+    let tasks = worker.watch.tasks();
     let left = worker.watch.children();
     if let Some(facts) = facts {
         send(
@@ -394,7 +395,7 @@ fn live_as_child(
         );
     }
     send_undone(&mut frames, worker.undone());
-    if let Some(line) = left {
+    for line in tasks.into_iter().chain(left) {
         send(&mut frames, &Message::Beside(line));
     }
     send_met(&mut frames, result, met, way);
