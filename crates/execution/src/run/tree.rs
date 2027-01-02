@@ -250,7 +250,7 @@ impl Tree {
         let mut found: Vec<(usize, Vec<&str>, Vec<String>, &Path)> = Vec::new();
         // The shapes that a blind rating scores: a line for each file, for the files of the same
         // cases, for the files of one folder, or for all the files of one deed.
-        let form = std::env::var("PROTO_1974_FORM").unwrap_or_default();
+        let form = std::env::var("PROTO_1974_FORM").unwrap_or_else(|_| "folder".to_owned());
         for path in was
             .keys()
             .chain(is.keys().filter(|path| !was.contains_key(*path)))

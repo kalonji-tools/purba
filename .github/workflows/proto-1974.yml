@@ -38,3 +38,10 @@ jobs:
         if: always()
         run: |
           "$RUNNER_TEMP/v/bin/python" proto/1974/whom.py "$RUNNER_TEMP/v/bin/purba" 60
+      - name: The seeds of the rating
+        if: always()
+        run: |
+          for s in invoices labels stock site packages; do
+            cp -r proto/1974/rating/seeds "$RUNNER_TEMP/seeds-$s"
+            (cd "$RUNNER_TEMP/seeds-$s" && PYTHONPATH=. "$RUNNER_TEMP/v/bin/purba" --cases-at-once 4 "test_$s.py") || true
+          done
