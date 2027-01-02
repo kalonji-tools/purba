@@ -177,6 +177,18 @@ stopped
 LINES
 }
 
+@test "a SIGKILL of purba ends each case that runs side by side, after its cleanup" {
+  cp "${BATS_TEST_DIRNAME}"/cases_at_once/{own,test_signals}.py .
+
+  # The cleanup of two of them takes 2 seconds longer than the one of the first.
+  HOW=slowly PURBA_CASES_AT_ONCE=3 run -0 --separate-stderr killed test_signals.py
+
+  (($(<../took) < 8)) || false
+  [[ -z "${output}${stderr}" ]] || false
+  LC_ALL=C sort -o ../log.txt ../log.txt
+  diff -u - ../log.txt < <(printf '%s\n' +one +three +two -one -three -two)
+}
+
 @test "a SIGKILL of purba in the start of a shared stock ends that call, and its process" {
   cp "${BATS_TEST_DIRNAME}"/shared_stock/{stocks,test_signals}.py .
 

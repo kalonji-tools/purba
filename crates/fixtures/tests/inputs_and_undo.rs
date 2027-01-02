@@ -1,14 +1,14 @@
 use std::ffi::{CStr, CString};
 
 use purba_fixtures::shared::{Print, Shared, Values};
-use purba_fixtures::{Inputs, Unbuilt, Undoing};
+use purba_fixtures::{Inputs, Unbuilt, Undoing, takes_a_stock};
 use pyo3::types::{PyAnyMethods, PyModule, PyModuleMethods};
 use pyo3::{Bound, PyAny, PyErr, Python};
 
 /// The module of the tests. `sample` and `discard` of `First` and `Second`
 /// write their names to `LOG`.
 const CASES: &CStr = c"
-from purba import Checkpoints, Fingerprints, Samples, Shared, use
+from purba import Checkpoints, Fingerprints, Samples, Shared, case, use
 
 LOG = []
 
@@ -71,6 +71,22 @@ def test_leaky(rows: list = use(Leaky)):
 def test_later(rows: list = use(Leaky)):
     pass
 
+def joined(first: str = use(First)):
+    LOG.append('joined')
+    return first
+
+def test_through_a_fixture(name: str = use(joined)):
+    pass
+
+def test_nested(name: str = use(joined, first=use(one))):
+    pass
+
+def test_cases(n: object):
+    pass
+
+few = case(test_cases, n=use(boom))
+many = case(test_cases, n=use(First))
+
 GIVES = None
 
 class Kept(Shared[str], Fingerprints[str]):
@@ -82,6 +98,9 @@ class Kept(Shared[str], Fingerprints[str]):
 
     def fingerprint(self, value, /):
         return GIVES
+
+def test_kept(name: str = use(Kept)):
+    pass
 
 class Unpickled:
     def __init__(self, name):
@@ -193,6 +212,35 @@ fn a_test_takes_the_value_of_a_fixture_and_of_a_stock_and_the_undo_discards_the_
             ["First.sample", "First.discard"],
             "the undo discards the sample of First"
         );
+    });
+}
+
+#[test]
+fn a_plan_says_which_case_takes_a_stock_and_calls_no_fixture() {
+    with_cases(c"a_plan", |cases| {
+        let takes = |name: &str, case: Option<&str>| {
+            let object = case.map(|case| test(cases, case));
+            takes_a_stock(&test(cases, name), case.zip(object.as_ref()), Some(name))
+        };
+
+        let of_tests = [
+            "test_used",
+            "test_leaky",
+            "test_kept",
+            "test_through_a_fixture",
+            "test_nested",
+            "test_raised",
+        ];
+        assert_eq!(
+            of_tests.map(|name| takes(name, None)),
+            [true, true, true, true, false, false],
+            "{of_tests:?}: a `use` in a `use` can take the place of a stock"
+        );
+        assert_eq!(
+            ["few", "many"].map(|case| takes("test_cases", Some(case))),
+            [false, true]
+        );
+        assert_eq!(log(cases), [""; 0], "no fixture ran");
     });
 }
 

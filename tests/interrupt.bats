@@ -195,6 +195,64 @@ in_shared_stock() {
   done
 }
 
+# Runs `interrupt` on the module <module> of tests/cases_at_once, with <count> cases at once.
+# purba must have printed the line of the signal <signal> alone on stderr.
+#
+#   side_by_side <module> <count> <signal> [what `interrupt` takes]...
+side_by_side() {
+  local module=$1 count=$2 name=$3
+  shift 3
+  cp -R "${BATS_TEST_DIRNAME}/cases_at_once/." "${BATS_TEST_TMPDIR:?set by bats}/run"
+  cd "${BATS_TEST_TMPDIR}/run" || return
+  PURBA_CASES_AT_ONCE="${count}" run -0 --separate-stderr interrupt "${module}" 0 "$@"
+  [[ "${stderr}" == "purba: interrupt: SIG${name}${SECOND}"$'\n'"purba ended by SIG${name}" ]]
+}
+
+# Whether the cases of a run side by side logged the lines given, and no other. The lines stand
+# in the order of their characters, since the cases log at once.
+logged() {
+  LC_ALL=C sort -o ../log.txt ../log.txt || return 1
+  diff -u - ../log.txt < <(printf '%s\n' "$@")
+}
+
+# Whether `output` is that of a run of test_signals.py that an interrupt stopped while its first
+# three cases ran.
+three_interrupted() {
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_signals.py::test_one interrupted
+    wrote:
+      what one wrote
+test_signals.py::test_two interrupted
+    wrote:
+      what two wrote
+test_signals.py::test_three interrupted
+    wrote:
+      what three wrote
+4 cases: 3 interrupted, 1 unreached
+rerun: purba test_signals.py --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+}
+
+# Whether `output` is that of a run of cases_at_once/test_lines_wait.py that an interrupt stopped
+# while its first and its fourth case ran.
+kept_its_line() {
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_lines_wait.py::test_hangs interrupted
+test_lines_wait.py::test_fails failed
+    assert got == 2
+      expected  2
+      reading   1
+    wrote:
+      what it wrote
+test_lines_wait.py::test_passes passed
+test_lines_wait.py::test_hangs_too interrupted
+5 cases: 1 passed, 1 failed, 2 interrupted, 1 unreached
+rerun: purba test_lines_wait.py --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+}
+
 # Whether the log of the calls of test_signals.py holds the lines given, and no other.
 served() {
   diff -u - ../log.txt < <(printf '%s\n' "$@")
@@ -487,6 +545,63 @@ Users.restore
 Users.fingerprint
 Server.discard url
 LINES
+}
+
+@test "a Ctrl-C stops each case that runs side by side, and no test starts" {
+  side_by_side test_signals.py 3 INT
+
+  three_interrupted
+  (($(<../took) < 5)) || false
+  logged +one +three +two -one -three -two
+}
+
+@test "a SIGTERM to purba alone stops each case that runs side by side" {
+  side_by_side test_signals.py 3 TERM alone TERM
+
+  three_interrupted
+  (($(<../took) < 5)) || false
+  logged +one +three +two -one -three -two
+}
+
+@test "a case that interrupts itself stops the cases beside it, and the run" {
+  HOW=itself side_by_side test_signals.py 3 TERM none
+
+  three_interrupted
+  logged +one +three +two -one -three -two
+}
+
+@test "a second Ctrl-C ends each case that runs side by side, and its cleanup" {
+  HOW='goes on' side_by_side test_signals.py 3 INT INT INT
+
+  three_interrupted
+  (($(<../took) < 5)) || false
+  logged +one +three +two
+}
+
+@test "a case that ended before an interrupt keeps its line, in its place" {
+  side_by_side test_lines_wait.py 2 INT
+
+  kept_its_line
+}
+
+@test "a case that ended before a second interrupt keeps its line, in its place" {
+  HOW='goes on' side_by_side test_lines_wait.py 2 INT INT INT
+
+  kept_its_line
+}
+
+@test "a SIGTERM to purba alone stops each process that reads an expectation alone" {
+  side_by_side test_reads_alone.py 2 TERM alone TERM
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_reads_alone.py::test_one interrupted
+test_reads_alone.py::test_two interrupted
+2 cases: 2 interrupted
+rerun: purba test_reads_alone.py --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+  (($(<../took) < 5)) || false
+  logged +one +two
 }
 
 @test "a Ctrl-C in a test undoes its stock, and then stops the stock that the cases share" {
