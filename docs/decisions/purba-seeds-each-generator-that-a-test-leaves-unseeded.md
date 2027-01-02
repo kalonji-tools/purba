@@ -94,9 +94,10 @@ The seed of a run then repeats what the test drew.
 It checks in `tests/interrupt.bats` that a Ctrl-C that lands as purba starts again ends purba.
 It checks in `tests/debugger.bats` that a debugger of a test sees no function of purba at a draw.
 
+`tests/holder.bats` checks that a library in a holder draws the same values in two runs with the same seed.
+It also checks that each test draws its own values from a generator of that library.
+
 No command runs purba with numpy, Faker, factory_boy, model_bakery or Hypothesis.
-No command checks yet that purba seeds each generator before a holder loads a library.
-[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds the holder.
 
 [Which generators does purba seed, where does the seed of a run come from, and what line prints it?](https://github.com/kalonji-tools/purba/issues/1835) decided this record.
 

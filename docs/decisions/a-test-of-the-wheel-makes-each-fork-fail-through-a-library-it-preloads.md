@@ -29,7 +29,7 @@ No test of the wheel reached any of those places.
 
 ## Decision Outcome
 
-**Reach:** `tests/fork.bats` `tests/fork/**` `crates/execution/src/process.rs` `crates/execution/src/process/guard.rs` `crates/execution/src/run.rs` `crates/execution/src/run/shared.rs` `crates/execution/src/worker.rs` `crates/assertion/src/hooks.rs` `crates/assertion/src/readers.rs`
+**Reach:** `tests/fork.bats` `tests/fork/**` `crates/execution/src/process.rs` `crates/execution/src/process/guard.rs` `crates/execution/src/process/holder.rs` `crates/execution/src/run.rs` `crates/execution/src/run/shared.rs` `crates/execution/src/worker.rs` `crates/assertion/src/hooks.rs` `crates/assertion/src/readers.rs`
 
 **Area:** errors, tooling
 
@@ -42,6 +42,9 @@ No test of the wheel reached any of those places.
   |---|---|
   | purba's main process forks the [guard](../../CONTEXT.md#guard) | before the run, until the fork of the zygote |
   | purba's main process forks the zygote | before the run |
+  | purba's main process forks a [holder](../../CONTEXT.md#holder) | in a fork hook of Python, which counts the forks, until the next fork |
+  | a holder forks a further holder | in the same hook |
+  | a holder forks the zygote | in the same hook |
   | the zygote forks a test's process | in the module's body |
   | purba's main process forks the process of a stock that [the cases of a run share](the-cases-of-a-run-can-share-one-stock.md#decision-outcome) | in the `start` of another such stock |
   | the zygote forks a [replay](../../CONTEXT.md#replay) | in the test, while a thread is alive |
@@ -62,11 +65,11 @@ No test of the wheel reached any of those places.
 
 `mise run test:wheel`, and the `wheel` job of `ci.yml` on each Linux cell, run `tests/fork.bats`.
 The `wheel` job of `daily.yml` runs it on each macOS cell.
-It checks the line of each place but the guard's, and the case of a raise before a refused replay.
-It checks that a refused guard prints no line, and that the run goes on.
+It checks the line of each place that prints one, and the case of a raise before a refused replay.
+It checks that a refused guard or a refused holder prints no line, and that the run goes on.
 Each case checks that stderr is empty, or, where an interrupt ends the run, that stderr ends with the line of the kept interrupt.
 
-A run with no file reaches each place but the process of a shared stock, and refuses no fork.
+A run with no file reaches each place but those of a holder and the process of a shared stock, and refuses no fork.
 [`load.rs` L649-L654](https://github.com/kalonji-tools/purba/blob/50a85ffe/crates/assertion/src/load.rs#L649-L654) decides that reach.
 A test with a thread alive at its first expectation replays each later one.
 A test with no thread, no file descriptor that its case opened, and no shared mapping that it made, forks to read each later one.

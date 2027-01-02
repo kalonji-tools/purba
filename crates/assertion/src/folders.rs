@@ -87,6 +87,7 @@ fn beside(root: &Path, name: &str) -> Vec<String> {
 
 /// The base folder, the dotted package and the dotted name of a test module.
 /// `package` is empty for a module in no package.
+#[derive(Clone)]
 pub struct Place {
     pub base: PathBuf,
     pub package: String,
@@ -96,6 +97,10 @@ pub struct Place {
 impl Place {
     /// The place of the module at `path`, by the rule of pytest:
     /// <https://github.com/pytest-dev/pytest/blob/9.2.0/src/_pytest/pathlib.py#L873-L887>
+    ///
+    /// # Errors
+    ///
+    /// Python could not read the name of a folder.
     pub fn of(py: Python<'_>, path: &Path) -> PyResult<Self> {
         let mut base = path.parent().unwrap_or_else(|| Path::new("")).to_owned();
         let mut folders = Vec::new();
@@ -123,6 +128,10 @@ impl Place {
     }
 
     /// Puts the base folder first on `sys.path`, and `folders` after it.
+    ///
+    /// # Errors
+    ///
+    /// The tester's code put something else in the place of `sys.path`.
     pub fn put(&self, py: Python<'_>, folders: &[PathBuf]) -> PyResult<()> {
         let path = py.import("sys")?.getattr("path")?;
         for folder in folders.iter().rev().chain([&self.base]) {

@@ -129,6 +129,27 @@ pub enum Message {
     Taken,
     /// The test's process or the replay ended: its wait status.
     Ended(libc::c_int),
+    /// purba asks a holder for a further one, which loads these libraries too. The socket of
+    /// the new one follows.
+    Hold(Vec<String>),
+    /// purba asks a holder for the zygote of the module at this place of the run. The pipe of
+    /// its asks follows, and then for each seat the pipe of frames and the file of what the
+    /// case writes.
+    Zygote {
+        module: usize,
+        load: bool,
+        seats: usize,
+    },
+    /// The pid of the process that the holder forked, or the error of the operating system.
+    Forks(Result<libc::pid_t, libc::c_int>),
+    /// The holder is about to load the library at this place of those that it was asked for.
+    Loads(usize),
+    /// What Python showed as it compiled that library.
+    Compiled(String),
+    /// The holder has each of its libraries, and takes an ask from now on.
+    Holds,
+    /// A process that the holder forked ended: its pid, and its wait status.
+    Reaped(libc::pid_t, libc::c_int),
 }
 
 /// What purba gives a case for the shared stocks that it takes.
@@ -459,7 +480,26 @@ pub mod tests {
             Message::Ended(256),
         ]);
         each.extend(facts_of_each_call(text));
+        each.extend(asks_of_a_holder(text));
         each
+    }
+
+    /// Each message between purba and a holder.
+    fn asks_of_a_holder(text: impl Fn(&str) -> String) -> [Message; 8] {
+        [
+            Message::Hold(vec![text("networkx"), String::new()]),
+            Message::Zygote {
+                module: 2,
+                load: true,
+                seats: 3,
+            },
+            Message::Forks(Ok(7)),
+            Message::Forks(Err(libc::EAGAIN)),
+            Message::Loads(1),
+            Message::Compiled(text("a.py:1: SyntaxWarning: no")),
+            Message::Holds,
+            Message::Reaped(7, 256),
+        ]
     }
 
     /// A record of an expectation with each shape of each field: an empty
@@ -662,7 +702,7 @@ pub mod tests {
     }
 
     /// The number of arms of `variant`, one for each variant of `Message`.
-    const VARIANTS: usize = 33;
+    const VARIANTS: usize = 40;
 
     /// The name of the variant of `message`. A variant that this match lacks
     /// fails to compile. The count above it must then grow, and
@@ -702,6 +742,13 @@ pub mod tests {
             Message::Refused(_) => "Refused",
             Message::Taken => "Taken",
             Message::Ended(_) => "Ended",
+            Message::Hold(_) => "Hold",
+            Message::Zygote { .. } => "Zygote",
+            Message::Forks(_) => "Forks",
+            Message::Loads(_) => "Loads",
+            Message::Compiled(_) => "Compiled",
+            Message::Holds => "Holds",
+            Message::Reaped(..) => "Reaped",
         }
     }
 

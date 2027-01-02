@@ -465,6 +465,20 @@ stopped in the case
 SEEN
 }
 
+@test "a debugger that replaces os.fork follows the load of each library" {
+  follow
+  mkdir library
+  printf '%s\n' 'from sitecustomize import NAMES' 'with open("../loaded", "a") as loaded:' \
+    '    loaded.write(f"{NAMES[0]}\n")' >library/says.py
+  printf '%s\n' 'import says' 'def test_one():' '    assert says.__name__ == "says"' |
+    tee library/test_a.py >library/test_b.py
+
+  run -0 --separate-stderr purba library
+
+  [[ "${output}" == *$'\n2 cases: 2 passed' ]] || false
+  diff -u - ../loaded <<<$'zygote\nzygote'
+}
+
 @test "a debugger that replaces os.fork follows no replay" {
   follow
   run -0 --separate-stderr purba test_replay.py
@@ -773,6 +787,48 @@ test_load_stops.py::test_two passed
 rerun 1 failed: purba @.purba/failed.q --random-seed 81
 --random-seed 81 repeats any random values of this run
 LINES
+}
+
+# A holder loads the library first, and its stop shows no prompt there.
+@test "a breakpoint() in a library stops once for each module that imports it" {
+  unset PYTHONBREAKPOINT
+  mkdir library
+  printf '%s\n' 'with open("../loads", "a") as loads: loads.write("one load\n")' \
+    'breakpoint()' 'TWO = 2' >library/breaks.py
+  printf '%s\n' 'import breaks' 'def test_one():' '    got = breaks.TWO' \
+    '    assert got == 2' | tee library/test_a.py >library/test_b.py
+
+  run -0 typing 'c c' purba library
+
+  stops <<'LINES' || false
+> breaks.py <module>
+(Pdb) c
+library/test_a.py::test_one passed
+> breaks.py <module>
+(Pdb) c
+library/test_b.py::test_one passed
+2 cases: 2 passed
+LINES
+  diff -u - ../loads <<<$'one load\none load\none load'
+}
+
+# The streams of purba then stay those of the terminal, so no holder could see that the library
+# prints. The condition of the breakpoint is false, so pdb watches and never stops.
+@test "under a pdb that starts before purba, and watches, each module loads its libraries" {
+  local purba
+  purba=$(command -v purba)
+  mkdir library
+  printf '%s\n' 'print("one load")' 'TWO = 2' >library/prints.py
+  printf '%s\n' 'import prints' 'def test_one():' '    got = prints.TWO' \
+    '    assert got == 2' | tee library/test_a.py >library/test_b.py
+
+  run -0 typing q "${purba%/*}/python" -m pdb -c "break ${PWD}/library/prints.py:2, False" \
+    -c continue "${purba}" library
+
+  grep -Fxq '2 cases: 2 passed' <<<"${output}" || false
+  local loads
+  loads=$(grep -Fxc 'one load' <<<"${output}")
+  [[ "${loads}" == 2 ]]
 }
 
 @test "a hook of the tester's own gets the terminal" {

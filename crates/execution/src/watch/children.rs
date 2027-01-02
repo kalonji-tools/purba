@@ -60,7 +60,7 @@ fn mark_of(pid: libc::pid_t) -> Option<String> {
     line.split_ascii_whitespace().next().map(str::to_owned)
 }
 
-/// Each process that purba adopted, and its zygote, with each one that ended. A child
+/// Each process that purba adopted, its zygote and its holders, with each one that ended. A child
 /// that the program of purba started has the limit of purba itself, so it is not here.
 /// Under a hard limit of 0, each process has that limit, so none is here.
 #[cfg(target_os = "linux")]

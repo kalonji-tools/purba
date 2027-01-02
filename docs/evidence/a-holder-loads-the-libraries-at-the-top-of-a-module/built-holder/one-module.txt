@@ -1,0 +1,8 @@
+networkx     main   median  221.0 ms  (201.5 to 243.0)
+networkx     proto  median  240.6 ms  (226.8 to 257.1)
+numpy        main   median  202.3 ms  (170.6 to 272.3)
+numpy        proto  median  208.1 ms  (157.3 to 252.8)
+click        main   median  100.8 ms  (87.3 to 116.3)
+click        proto  median  109.9 ms  (98.0 to 128.7)
+PIL.Image    main   median  104.9 ms  (88.5 to 128.6)
+PIL.Image    proto  median  134.1 ms  (110.5 to 149.9)

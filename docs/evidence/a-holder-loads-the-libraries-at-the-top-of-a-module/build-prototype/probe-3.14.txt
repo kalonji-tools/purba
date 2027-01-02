@@ -1,0 +1,313 @@
+submodule              main exit    4   0.2 s | folder: same 0.3 s | record: same 0.3 s | mark: same 0.3 s | folder+EXITS: same 0.3 s | folder+FREEZE: same 0.2 s
+
+environment            main exit    0   0.2 s | folder: same 0.2 s | record: same 0.2 s | mark: same 0.2 s | folder+EXITS: same 0.2 s | folder+FREEZE: same 0.2 s
+
+order                  main exit    0   0.2 s | folder: same 0.2 s | record: same 0.2 s | mark: same 0.2 s | folder+EXITS: same 0.2 s | folder+FREEZE: same 0.2 s
+
+thread                 main exit    0   0.3 s | folder: same 0.3 s | record: same 0.3 s | mark: same 0.3 s | folder+EXITS: same 0.3 s | folder+FREEZE: same 0.3 s
+
+file                   main exit    0   0.4 s | folder: same 0.2 s | record: same 0.3 s | mark: same 0.3 s | folder+EXITS: same 0.3 s | folder+FREEZE: same 0.3 s
+
+mapping                main exit    0   0.2 s | folder: same 0.2 s | record: same 0.3 s | mark: same 0.3 s | folder+EXITS: same 0.3 s | folder+FREEZE: same 0.2 s
+
+process                main exit    4   0.9 s | folder: same 1.0 s | record: same 1.1 s | mark: same 1.1 s | folder+EXITS: same 1.0 s | folder+FREEZE: same 1.0 s
+
+process-holder-dies    main exit    4   1.5 s | folder: DIFFERS in left 1.5 s | record: DIFFERS in left 1.5 s | mark: DIFFERS in left 1.5 s | folder+EXITS: DIFFERS in left 1.5 s | folder+FREEZE: DIFFERS in left 1.5 s
+    process-holder-dies folder left
+      main:  ['sleep', 'sleep']
+      folder: ['sleep', 'sleep', 'sleep']
+    process-holder-dies record left
+      main:  ['sleep', 'sleep']
+      record: ['sleep', 'sleep', 'sleep']
+    process-holder-dies mark left
+      main:  ['sleep', 'sleep']
+      mark: ['sleep', 'sleep', 'sleep']
+    process-holder-dies folder+EXITS left
+      main:  ['sleep', 'sleep']
+      folder+EXITS: ['sleep', 'sleep', 'sleep']
+    process-holder-dies folder+FREEZE left
+      main:  ['sleep', 'sleep']
+      folder+FREEZE: ['sleep', 'sleep', 'sleep']
+forks                  main exit    4   0.9 s | folder: same 1.0 s | record: same 1.0 s | mark: same 1.0 s | folder+EXITS: same 1.0 s | folder+FREEZE: same 1.0 s
+
+forks-holder-dies      main exit    4   1.5 s | folder: DIFFERS in left 1.5 s | record: DIFFERS in left 1.5 s | mark: DIFFERS in left 1.5 s | folder+EXITS: DIFFERS in left 1.4 s | folder+FREEZE: DIFFERS in left 1.5 s
+    forks-holder-dies folder left
+      main:  ['python', 'python']
+      folder: ['python', 'python', 'python']
+    forks-holder-dies record left
+      main:  ['python', 'python']
+      record: ['python', 'python', 'python']
+    forks-holder-dies mark left
+      main:  ['python', 'python']
+      mark: ['python', 'python', 'python']
+    forks-holder-dies folder+EXITS left
+      main:  ['python', 'python']
+      folder+EXITS: ['python', 'python', 'python']
+    forks-holder-dies folder+FREEZE left
+      main:  ['python', 'python']
+      folder+FREEZE: ['python', 'python', 'python']
+atexit                 main exit    0   0.2 s | folder: same 0.2 s | record: same 0.2 s | mark: same 0.2 s | folder+EXITS: same 0.2 s | folder+FREEZE: same 0.2 s
+
+atexit-chain           main exit    0   0.1 s | folder: same 0.2 s | record: same 0.2 s | mark: same 0.2 s | folder+EXITS: same 0.2 s | folder+FREEZE: same 0.1 s
+
+temp-atexit            main exit    0   0.2 s | folder: same 0.2 s | record: same 0.2 s | mark: same 0.2 s | folder+EXITS: DIFFERS in exit out 0.2 s | folder+FREEZE: same 0.2 s
+    temp-atexit folder+EXITS exit
+      main:  0
+      folder+EXITS: 1
+    temp-atexit folder+EXITS out
+      main:  'test_1.py::test_a passed\ntest_1.py::test_b passed\ntest_2.py::test_a passed\ntest_2.py::test_b passed\n4 cases: 4 passed\n'
+      folder+EXITS: 'test_1.py::test_a passed\ntest_1.py::test_b passed\ntest_2.py::test_a failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_2.py::test_b failed\n    assert got is True\n      expected  is True\n      reading   False\n4 cases: 2 passed, 2 failed\nrerun 2 failed: purba @.purba/failed.q --random-seed 7\n--random-seed 7 repeats any random values of this run\n'
+temp-finalizer         main exit    0   0.2 s | folder: same 0.3 s | record: same 0.2 s | mark: same 0.2 s | folder+EXITS: DIFFERS in exit out 0.2 s | folder+FREEZE: same 0.2 s
+    temp-finalizer folder+EXITS exit
+      main:  0
+      folder+EXITS: 1
+    temp-finalizer folder+EXITS out
+      main:  "test_1.py::test_a passed\ntest_1.py::test_b passed\n~/.local/share/uv/python/cpython-3.14.4-linux-x86_64-gnu/lib/python3.14/tempfile.py:961: ResourceWarning: Implicitly cleaning up <TemporaryDirectory '<home>/<temp>'>\n  _warnings.warn(warn_message, ResourceWarning)\ntest_2.py::test_a passed\ntest_2.py::test_b passed\n~/.local/share/uv/python/cpython-3.14.4-linux-x86_64-gnu/lib/python3.14/tempfile.py:961: ResourceWarning: Implicitly cleaning up <TemporaryDirectory '<home>/<temp>'>\n  _warnings.warn(warn_message, ResourceWarning)\n4 cases: 4 passed\n"
+      folder+EXITS: "test_1.py::test_a passed\ntest_1.py::test_b passed\n~/.local/share/uv/python/cpython-3.14.4-linux-x86_64-gnu/lib/python3.14/tempfile.py:961: ResourceWarning: Implicitly cleaning up <TemporaryDirectory '<home>/<temp>'>\n  _warnings.warn(warn_message, ResourceWarning)\ntest_2.py::test_a failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_2.py::test_b failed\n    assert got is True\n      expected  is True\n      reading   False\n~/.local/share/uv/python/cpython-3.14.4-linux-x86_64-gnu/lib/python3.14/tempfile.py:961: ResourceWarning: Implicitly cleaning up <TemporaryDirectory '<home>/<temp>'>\n  _warnings.warn(warn_message, ResourceWarning)\n4 cases: 2 passed, 2 failed\nrerun 2 failed: purba @.purba/failed.q --random-seed 7\n--random-seed 7 repeats any random values of this run\n"
+fork-hook-parent       main exit    0   0.2 s | folder: same 0.2 s | record: same 0.2 s | mark: same 0.2 s | folder+EXITS: same 0.2 s | folder+FREEZE: same 0.2 s
+
+fork-hook-child        main exit    0   0.2 s | folder: same 0.2 s | record: same 0.2 s | mark: same 0.2 s | folder+EXITS: same 0.2 s | folder+FREEZE: same 0.2 s
+
+chain-ends             main exit    0   0.2 s | folder: same 0.2 s | record: same 0.2 s | mark: same 0.2 s | folder+EXITS: same 0.2 s | folder+FREEZE: same 0.2 s
+
+cycle                  main exit    0   0.2 s | folder: same 0.2 s | record: same 0.2 s | mark: same 0.2 s | folder+EXITS: same 0.2 s | folder+FREEZE: same 0.2 s
+
+tracked                main exit    0   0.2 s | folder: same 0.2 s | record: same 0.2 s | mark: same 0.2 s | folder+EXITS: same 0.2 s | folder+FREEZE: DIFFERS in exit out 0.2 s
+    tracked folder+FREEZE exit
+      main:  0
+      folder+FREEZE: 1
+    tracked folder+FREEZE out
+      main:  'test_1.py::test_a passed\ntest_1.py::test_b passed\ntest_2.py::test_a passed\ntest_2.py::test_b passed\n4 cases: 4 passed\n'
+      folder+FREEZE: 'test_1.py::test_a failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_1.py::test_b failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_2.py::test_a failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_2.py::test_b failed\n    assert got is True\n      expected  is True\n      reading   False\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q --random-seed 7\n--random-seed 7 repeats any random values of this run\n'
+syntax-warning         main exit    0   0.2 s | folder: same 0.2 s | record: same 0.2 s | mark: same 0.2 s | folder+EXITS: same 0.2 s | folder+FREEZE: same 0.2 s
+
+syntax-warning-refused main exit    0   0.2 s | folder: same 0.2 s | record: same 0.2 s | mark: same 0.2 s | folder+EXITS: same 0.2 s | folder+FREEZE: same 0.2 s
+
+filter                 main exit    0   0.2 s | folder: same 0.2 s | record: same 0.2 s | mark: same 0.2 s | folder+EXITS: same 0.2 s | folder+FREEZE: same 0.2 s
+
+signal                 main exit    0   0.2 s | folder: same 0.2 s | record: same 0.2 s | mark: same 0.2 s | folder+EXITS: same 0.2 s | folder+FREEZE: same 0.2 s
+
+seed                   main exit    0   0.2 s | folder: DIFFERS in exit out 0.2 s | record: DIFFERS in exit out 0.2 s | mark: DIFFERS in exit out 0.2 s | folder+EXITS: DIFFERS in exit out 0.2 s | folder+FREEZE: DIFFERS in exit out 0.2 s
+    seed folder exit
+      main:  0
+      folder: 1
+    seed folder out
+      main:  'test_1.py::test_a passed\ntest_1.py::test_b passed\ntest_2.py::test_a passed\ntest_2.py::test_b passed\n4 cases: 4 passed\n'
+      folder: 'test_1.py::test_a failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_1.py::test_b failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_2.py::test_a failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_2.py::test_b failed\n    assert got is True\n      expected  is True\n      reading   False\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q --random-seed 7\n--random-seed 7 repeats any random values of this run\n'
+    seed record exit
+      main:  0
+      record: 1
+    seed record out
+      main:  'test_1.py::test_a passed\ntest_1.py::test_b passed\ntest_2.py::test_a passed\ntest_2.py::test_b passed\n4 cases: 4 passed\n'
+      record: 'test_1.py::test_a failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_1.py::test_b failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_2.py::test_a failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_2.py::test_b failed\n    assert got is True\n      expected  is True\n      reading   False\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q --random-seed 7\n--random-seed 7 repeats any random values of this run\n'
+    seed mark exit
+      main:  0
+      mark: 1
+    seed mark out
+      main:  'test_1.py::test_a passed\ntest_1.py::test_b passed\ntest_2.py::test_a passed\ntest_2.py::test_b passed\n4 cases: 4 passed\n'
+      mark: 'test_1.py::test_a failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_1.py::test_b failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_2.py::test_a failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_2.py::test_b failed\n    assert got is True\n      expected  is True\n      reading   False\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q --random-seed 7\n--random-seed 7 repeats any random values of this run\n'
+    seed folder+EXITS exit
+      main:  0
+      folder+EXITS: 1
+    seed folder+EXITS out
+      main:  'test_1.py::test_a passed\ntest_1.py::test_b passed\ntest_2.py::test_a passed\ntest_2.py::test_b passed\n4 cases: 4 passed\n'
+      folder+EXITS: 'test_1.py::test_a failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_1.py::test_b failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_2.py::test_a failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_2.py::test_b failed\n    assert got is True\n      expected  is True\n      reading   False\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q --random-seed 7\n--random-seed 7 repeats any random values of this run\n'
+    seed folder+FREEZE exit
+      main:  0
+      folder+FREEZE: 1
+    seed folder+FREEZE out
+      main:  'test_1.py::test_a passed\ntest_1.py::test_b passed\ntest_2.py::test_a passed\ntest_2.py::test_b passed\n4 cases: 4 passed\n'
+      folder+FREEZE: 'test_1.py::test_a failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_1.py::test_b failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_2.py::test_a failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_2.py::test_b failed\n    assert got is True\n      expected  is True\n      reading   False\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q --random-seed 7\n--random-seed 7 repeats any random values of this run\n'
+generator              main exit    0   0.2 s | folder: same 0.2 s | record: same 0.2 s | mark: same 0.2 s | folder+EXITS: same 0.2 s | folder+FREEZE: same 0.2 s
+
+warns                  main exit    4   0.1 s | folder: same 0.1 s | record: same 0.1 s | mark: same 0.1 s | folder+EXITS: same 0.1 s | folder+FREEZE: same 0.1 s
+
+hook                   main exit    0   0.2 s | folder: same 0.2 s | record: same 0.2 s | mark: same 0.2 s | folder+EXITS: same 0.2 s | folder+FREEZE: same 0.2 s
+
+finder                 main exit    0   0.2 s | folder: same 0.2 s | record: same 0.2 s | mark: same 0.2 s | folder+EXITS: same 0.2 s | folder+FREEZE: same 0.2 s
+
+raises                 main exit    4   0.2 s | folder: same 0.2 s | record: same 0.2 s | mark: same 0.2 s | folder+EXITS: same 0.2 s | folder+FREEZE: same 0.2 s
+
+prints                 main exit    0   0.2 s | folder: same 0.2 s | record: same 0.2 s | mark: same 0.2 s | folder+EXITS: same 0.2 s | folder+FREEZE: same 0.2 s
+
+exits                  main exit    4   0.1 s | folder: same 0.1 s | record: same 0.1 s | mark: same 0.1 s | folder+EXITS: same 0.1 s | folder+FREEZE: same 0.1 s
+
+breaks                 main exit    4   0.3 s | folder: same 0.4 s | record: same 0.5 s | mark: same 0.4 s | folder+EXITS: same 0.4 s | folder+FREEZE: same 0.5 s
+
+thread-raises          main exit    4   0.2 s | folder: same 0.3 s | record: same 0.3 s | mark: same 0.4 s | folder+EXITS: same 0.4 s | folder+FREEZE: same 0.4 s
+
+pid                    main exit    0   0.3 s | folder: DIFFERS in exit out 0.3 s | record: DIFFERS in exit out 0.3 s | mark: DIFFERS in exit out 0.3 s | folder+EXITS: DIFFERS in exit out 0.3 s | folder+FREEZE: DIFFERS in exit out 0.3 s
+    pid folder exit
+      main:  0
+      folder: 1
+    pid folder out
+      main:  'test_1.py::test_a passed\ntest_1.py::test_b passed\ntest_2.py::test_a passed\ntest_2.py::test_b passed\n4 cases: 4 passed\n'
+      folder: 'test_1.py::test_a failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_1.py::test_b failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_2.py::test_a failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_2.py::test_b failed\n    assert got is True\n      expected  is True\n      reading   False\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q --random-seed 7\n--random-seed 7 repeats any random values of this run\n'
+    pid record exit
+      main:  0
+      record: 1
+    pid record out
+      main:  'test_1.py::test_a passed\ntest_1.py::test_b passed\ntest_2.py::test_a passed\ntest_2.py::test_b passed\n4 cases: 4 passed\n'
+      record: 'test_1.py::test_a failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_1.py::test_b failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_2.py::test_a failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_2.py::test_b failed\n    assert got is True\n      expected  is True\n      reading   False\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q --random-seed 7\n--random-seed 7 repeats any random values of this run\n'
+    pid mark exit
+      main:  0
+      mark: 1
+    pid mark out
+      main:  'test_1.py::test_a passed\ntest_1.py::test_b passed\ntest_2.py::test_a passed\ntest_2.py::test_b passed\n4 cases: 4 passed\n'
+      mark: 'test_1.py::test_a failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_1.py::test_b failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_2.py::test_a failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_2.py::test_b failed\n    assert got is True\n      expected  is True\n      reading   False\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q --random-seed 7\n--random-seed 7 repeats any random values of this run\n'
+    pid folder+EXITS exit
+      main:  0
+      folder+EXITS: 1
+    pid folder+EXITS out
+      main:  'test_1.py::test_a passed\ntest_1.py::test_b passed\ntest_2.py::test_a passed\ntest_2.py::test_b passed\n4 cases: 4 passed\n'
+      folder+EXITS: 'test_1.py::test_a failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_1.py::test_b failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_2.py::test_a failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_2.py::test_b failed\n    assert got is True\n      expected  is True\n      reading   False\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q --random-seed 7\n--random-seed 7 repeats any random values of this run\n'
+    pid folder+FREEZE exit
+      main:  0
+      folder+FREEZE: 1
+    pid folder+FREEZE out
+      main:  'test_1.py::test_a passed\ntest_1.py::test_b passed\ntest_2.py::test_a passed\ntest_2.py::test_b passed\n4 cases: 4 passed\n'
+      folder+FREEZE: 'test_1.py::test_a failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_1.py::test_b failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_2.py::test_a failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_2.py::test_b failed\n    assert got is True\n      expected  is True\n      reading   False\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q --random-seed 7\n--random-seed 7 repeats any random values of this run\n'
+caller                 main exit    0   0.3 s | folder: DIFFERS in exit out 0.4 s | record: DIFFERS in exit out 0.3 s | mark: DIFFERS in exit out 0.4 s | folder+EXITS: DIFFERS in exit out 0.4 s | folder+FREEZE: DIFFERS in exit out 0.3 s
+    caller folder exit
+      main:  0
+      folder: 1
+    caller folder out
+      main:  'test_1.py::test_a passed\ntest_1.py::test_b passed\ntest_2.py::test_a passed\ntest_2.py::test_b passed\n4 cases: 4 passed\n'
+      folder: "test_1.py::test_a failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\ntest_1.py::test_b failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\ntest_2.py::test_a failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\ntest_2.py::test_b failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q --random-seed 7\n--random-seed 7 repeats any random values of this run\n"
+    caller record exit
+      main:  0
+      record: 1
+    caller record out
+      main:  'test_1.py::test_a passed\ntest_1.py::test_b passed\ntest_2.py::test_a passed\ntest_2.py::test_b passed\n4 cases: 4 passed\n'
+      record: "test_1.py::test_a failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\ntest_1.py::test_b failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\ntest_2.py::test_a failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\ntest_2.py::test_b failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q --random-seed 7\n--random-seed 7 repeats any random values of this run\n"
+    caller mark exit
+      main:  0
+      mark: 1
+    caller mark out
+      main:  'test_1.py::test_a passed\ntest_1.py::test_b passed\ntest_2.py::test_a passed\ntest_2.py::test_b passed\n4 cases: 4 passed\n'
+      mark: "test_1.py::test_a failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\ntest_1.py::test_b failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\ntest_2.py::test_a failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\ntest_2.py::test_b failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q --random-seed 7\n--random-seed 7 repeats any random values of this run\n"
+    caller folder+EXITS exit
+      main:  0
+      folder+EXITS: 1
+    caller folder+EXITS out
+      main:  'test_1.py::test_a passed\ntest_1.py::test_b passed\ntest_2.py::test_a passed\ntest_2.py::test_b passed\n4 cases: 4 passed\n'
+      folder+EXITS: "test_1.py::test_a failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\ntest_1.py::test_b failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\ntest_2.py::test_a failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\ntest_2.py::test_b failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q --random-seed 7\n--random-seed 7 repeats any random values of this run\n"
+    caller folder+FREEZE exit
+      main:  0
+      folder+FREEZE: 1
+    caller folder+FREEZE out
+      main:  'test_1.py::test_a passed\ntest_1.py::test_b passed\ntest_2.py::test_a passed\ntest_2.py::test_b passed\n4 cases: 4 passed\n'
+      folder+FREEZE: "test_1.py::test_a failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\ntest_1.py::test_b failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\ntest_2.py::test_a failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\ntest_2.py::test_b failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   ''\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q --random-seed 7\n--random-seed 7 repeats any random values of this run\n"
+modules                main exit    1   0.3 s | folder: DIFFERS in out 0.4 s | record: DIFFERS in out 0.4 s | mark: DIFFERS in out 0.3 s | folder+EXITS: DIFFERS in out 0.4 s | folder+FREEZE: DIFFERS in out 0.4 s
+    modules folder out
+      main:  'test_1.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   66\ntest_1.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   66\ntest_2.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   66\ntest_2.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   66\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q --random-seed 7\n--random-seed 7 repeats any random values of this run\n'
+      folder: 'test_1.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   61\ntest_1.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   61\ntest_2.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   61\ntest_2.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   61\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q --random-seed 7\n--random-seed 7 repeats any random values of this run\n'
+    modules record out
+      main:  'test_1.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   66\ntest_1.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   66\ntest_2.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   66\ntest_2.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   66\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q --random-seed 7\n--random-seed 7 repeats any random values of this run\n'
+      record: 'test_1.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   61\ntest_1.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   61\ntest_2.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   61\ntest_2.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   61\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q --random-seed 7\n--random-seed 7 repeats any random values of this run\n'
+    modules mark out
+      main:  'test_1.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   66\ntest_1.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   66\ntest_2.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   66\ntest_2.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   66\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q --random-seed 7\n--random-seed 7 repeats any random values of this run\n'
+      mark: 'test_1.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   61\ntest_1.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   61\ntest_2.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   61\ntest_2.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   61\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q --random-seed 7\n--random-seed 7 repeats any random values of this run\n'
+    modules folder+EXITS out
+      main:  'test_1.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   66\ntest_1.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   66\ntest_2.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   66\ntest_2.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   66\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q --random-seed 7\n--random-seed 7 repeats any random values of this run\n'
+      folder+EXITS: 'test_1.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   61\ntest_1.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   61\ntest_2.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   61\ntest_2.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   61\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q --random-seed 7\n--random-seed 7 repeats any random values of this run\n'
+    modules folder+FREEZE out
+      main:  'test_1.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   66\ntest_1.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   66\ntest_2.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   66\ntest_2.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   66\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q --random-seed 7\n--random-seed 7 repeats any random values of this run\n'
+      folder+FREEZE: 'test_1.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   61\ntest_1.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   61\ntest_2.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   61\ntest_2.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   61\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q --random-seed 7\n--random-seed 7 repeats any random values of this run\n'
+changes                main exit    0   0.3 s | folder: same 0.4 s | record: same 0.4 s | mark: same 0.4 s | folder+EXITS: same 0.4 s | folder+FREEZE: same 0.4 s
+
+loads                  main exit    0   0.4 s | folder: DIFFERS in log 0.4 s | record: DIFFERS in log 0.4 s | mark: DIFFERS in log 0.4 s | folder+EXITS: DIFFERS in log 0.4 s | folder+FREEZE: DIFFERS in log 0.4 s
+    loads folder log
+      main:  'load\nload\n'
+      folder: 'load\n'
+    loads record log
+      main:  'load\nload\n'
+      record: 'load\n'
+    loads mark log
+      main:  'load\nload\n'
+      mark: 'load\n'
+    loads folder+EXITS log
+      main:  'load\nload\n'
+      folder+EXITS: 'load\n'
+    loads folder+FREEZE log
+      main:  'load\nload\n'
+      folder+FREEZE: 'load\n'
+beside                 main exit    0   0.5 s | folder: same 0.5 s | record: same 0.5 s | mark: same 0.5 s | folder+EXITS: same 0.5 s | folder+FREEZE: same 0.5 s
+
+beside-optional        main exit    0   0.3 s | folder: same 0.4 s | record: DIFFERS in exit out 0.4 s | mark: DIFFERS in exit out 0.3 s | folder+EXITS: same 0.4 s | folder+FREEZE: same 0.4 s
+    beside-optional record exit
+      main:  0
+      record: 1
+    beside-optional record out
+      main:  'east/test_e.py::test_a passed\nwest/test_w.py::test_a passed\n2 cases: 2 passed\n'
+      record: "east/test_e.py::test_a failed\n    assert got == 'east'\n      expected  'east'\n      reading   'none'\nwest/test_w.py::test_a passed\n2 cases: 1 passed, 1 failed\nrerun 1 failed: purba @.purba/failed.q --random-seed 7\n--random-seed 7 repeats any random values of this run\n"
+    beside-optional mark exit
+      main:  0
+      mark: 1
+    beside-optional mark out
+      main:  'east/test_e.py::test_a passed\nwest/test_w.py::test_a passed\n2 cases: 2 passed\n'
+      mark: "east/test_e.py::test_a failed\n    assert got == 'east'\n      expected  'east'\n      reading   'none'\nwest/test_w.py::test_a passed\n2 cases: 1 passed, 1 failed\nrerun 1 failed: purba @.purba/failed.q --random-seed 7\n--random-seed 7 repeats any random values of this run\n"
+package-environment    main exit    0   0.4 s | folder: same 0.4 s | record: same 0.3 s | mark: same 0.4 s | folder+EXITS: same 0.4 s | folder+FREEZE: same 0.4 s
+
+package-plain          main exit    0   0.4 s | folder: same 0.3 s | record: same 0.3 s | mark: same 0.4 s | folder+EXITS: same 0.3 s | folder+FREEZE: same 0.4 s
+
+package-own            main exit    0   0.3 s | folder: same 0.4 s | record: same 0.3 s | mark: same 0.3 s | folder+EXITS: same 0.3 s | folder+FREEZE: same 0.3 s
+
+in-tree                main exit    0   0.3 s | folder: same 0.3 s | record: same 0.3 s | mark: same 0.3 s | folder+EXITS: same 0.3 s | folder+FREEZE: same 0.3 s
+
+refused-in-one-folder  main exit    4   0.4 s | folder: same 0.4 s | record: same 0.4 s | mark: same 0.4 s | folder+EXITS: same 0.4 s | folder+FREEZE: same 0.4 s
+
+pythonpath             main exit    0   0.3 s | folder: same 0.3 s | record: same 0.3 s | mark: same 0.2 s | folder+EXITS: same 0.3 s | folder+FREEZE: same 0.3 s
+
+pythonpath-hides       main exit    4   0.2 s | folder: same 0.2 s | record: same 0.2 s | mark: same 0.2 s | folder+EXITS: same 0.2 s | folder+FREEZE: same 0.2 s
+
+limit                  main exit    4   2.4 s | folder: same 3.4 s | record: same 3.5 s | mark: same 3.4 s | folder+EXITS: same 3.4 s | folder+FREEZE: same 3.5 s
+
+limit-spins            main exit    4  11.3 s | folder: same 22.4 s | record: same 22.4 s | mark: same 22.4 s | folder+EXITS: same 22.5 s | folder+FREEZE: same 22.4 s
+
+parent-dies            main exit   -9   0.2 s | folder: DIFFERS in exit out 0.2 s | record: DIFFERS in exit out 0.2 s | mark: DIFFERS in exit out 0.2 s | folder+EXITS: DIFFERS in exit out 0.2 s | folder+FREEZE: DIFFERS in exit out 0.2 s
+    parent-dies folder exit
+      main:  -9
+      folder: 0
+    parent-dies folder out
+      main:  ''
+      folder: 'test_1.py::test_a passed\ntest_2.py::test_a passed\n2 cases: 2 passed\n'
+    parent-dies record exit
+      main:  -9
+      record: 0
+    parent-dies record out
+      main:  ''
+      record: 'test_1.py::test_a passed\ntest_2.py::test_a passed\n2 cases: 2 passed\n'
+    parent-dies mark exit
+      main:  -9
+      mark: 0
+    parent-dies mark out
+      main:  ''
+      mark: 'test_1.py::test_a passed\ntest_2.py::test_a passed\n2 cases: 2 passed\n'
+    parent-dies folder+EXITS exit
+      main:  -9
+      folder+EXITS: 0
+    parent-dies folder+EXITS out
+      main:  ''
+      folder+EXITS: 'test_1.py::test_a passed\ntest_2.py::test_a passed\n2 cases: 2 passed\n'
+    parent-dies folder+FREEZE exit
+      main:  -9
+      folder+FREEZE: 0
+    parent-dies folder+FREEZE out
+      main:  ''
+      folder+FREEZE: 'test_1.py::test_a passed\ntest_2.py::test_a passed\n2 cases: 2 passed\n'
+interrupt-import       main exit   -2   1.3 s | folder: same 1.2 s | record: same 1.2 s | mark: same 1.2 s | folder+EXITS: same 1.2 s | folder+FREEZE: same 1.2 s
+
+interrupt-group        main exit   -2   1.3 s | folder: same 1.2 s | record: same 1.2 s | mark: same 1.2 s | folder+EXITS: same 1.2 s | folder+FREEZE: same 1.2 s
+
+interrupt-second       main exit   -2   1.7 s | folder: same 1.7 s | record: same 1.7 s | mark: same 1.7 s | folder+EXITS: same 1.7 s | folder+FREEZE: same 1.7 s
+
+interrupt-test         main exit   -2   1.3 s | folder: same 1.3 s | record: same 1.3 s | mark: same 1.3 s | folder+EXITS: same 1.3 s | folder+FREEZE: same 1.3 s
+
+interrupt-test-second  main exit   -2   1.7 s | folder: same 1.7 s | record: same 1.7 s | mark: same 1.7 s | folder+EXITS: same 1.7 s | folder+FREEZE: same 1.7 s
+
+kill-import            main exit   -9   1.4 s | folder: same 1.4 s | record: same 1.4 s | mark: same 1.4 s | folder+EXITS: same 1.4 s | folder+FREEZE: same 1.4 s
+
+kill-test              main exit   -9   1.4 s | folder: same 1.4 s | record: same 1.4 s | mark: same 1.4 s | folder+EXITS: same 1.4 s | folder+FREEZE: same 1.4 s
+
+57 scenarios, 45 pairs differ

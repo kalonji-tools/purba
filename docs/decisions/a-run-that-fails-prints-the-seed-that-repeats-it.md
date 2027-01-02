@@ -76,6 +76,7 @@ A tester then gets the same values again from the command on the screen.
 
   The command repeats each flag that the tester typed. A second interrupt prints the two lines too.
 - **A seed prints only where code of a test module ran.** The `__init__.py` of a package around the module counts as its code, from the start of the import. A run that purba refuses, or in which no module parses and compiles, prints no seed and no typed command. The same holds for a run that an interrupt stops before the code of a module starts. A run whose module raises as it loads prints the seed. A run that passes prints none, and so does a run that skipped each case.
+- **When an interrupt stops the run before a module loads, a library that [a holder loaded](a-holder-loads-the-libraries-at-the-top-of-a-module.md#decision-outcome) for that module counts as its code.** Without an interrupt, that library does not count.
 - **A wrong seed is an error, and its line says what to write:**
 
   ```text

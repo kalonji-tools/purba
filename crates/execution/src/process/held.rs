@@ -4,7 +4,7 @@
 //! of a case once the case ended, and then empties it.
 
 use std::fs::{File, Metadata};
-use std::io::{self, Read};
+use std::io::{self, Read, Write};
 use std::os::fd::{AsRawFd, FromRawFd, RawFd};
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::{FileExt, MetadataExt};
@@ -59,6 +59,19 @@ impl Held {
         })
     }
 
+    /// The file that purba sent to a holder, for `seat`.
+    pub fn of(file: File, seat: usize) -> Self {
+        let file = Arc::new(file);
+        Self { file, seat }
+    }
+
+    /// Adds `text`, and marks what the file holds as `CPython`'s, so that purba shows it.
+    pub fn shows(&self, text: &[u8]) {
+        drop((&*self.file).write_all(text));
+        let by_cpython = &page().seats[self.seat].by_cpython;
+        by_cpython.store(true, Ordering::SeqCst);
+    }
+
     /// Says that a case or a load writes from now on.
     pub fn starts(&self) {
         let by_cpython = &page().seats[self.seat].by_cpython;
@@ -105,6 +118,12 @@ impl Held {
 
     fn inode(&self) -> Option<Inode> {
         self.file.metadata().ok().map(|file| inode_of(&file))
+    }
+}
+
+impl AsRawFd for Held {
+    fn as_raw_fd(&self) -> RawFd {
+        self.file.as_raw_fd()
     }
 }
 
@@ -162,7 +181,7 @@ pub fn with_held(takes: impl FnOnce(&Held)) {
     }
 }
 
-/// In a new zygote, before any code of the module runs: gives it an empty stdin, and
+/// In a new zygote or holder, before any code of the tester runs: gives it an empty stdin, and
 /// `held` as its stdout and its stderr. A debugger that started before purba can stop in the
 /// code of the tester, and its prompt needs purba's own streams, so they then stay.
 pub fn write_to(py: Python<'_>, held: Held) {

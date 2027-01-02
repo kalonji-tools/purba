@@ -38,6 +38,8 @@ pub struct Module {
     path: FromRoot,
     rewrite: Rewrite,
     lets: LoadLets,
+    /// The name of each module that it imports above each other statement, in order.
+    top: Vec<String>,
 }
 
 /// What lets a module load, by a suppression for the whole module.
@@ -60,7 +62,15 @@ impl Module {
                 warnings: false,
                 ignored_exceptions: false,
             },
+            top: Vec::new(),
         }
+    }
+
+    /// The module, which imports `top` above each other statement.
+    #[must_use]
+    pub fn importing(mut self, top: Vec<String>) -> Self {
+        self.top = top;
+        self
     }
 
     /// The module, with a suppression of `unexpected-warning` for the whole
@@ -119,7 +129,7 @@ pub struct Dials {
     pub cases: usize,
 }
 
-/// purba's own process, which forks a zygote for each module.
+/// purba's own process. A zygote loads each module.
 pub struct Purba<'py> {
     py: Python<'py>,
     hook: &'static Py<watch::Hook>,

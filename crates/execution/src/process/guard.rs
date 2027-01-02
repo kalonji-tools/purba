@@ -25,18 +25,21 @@ const EMPTY: u32 = 10;
 // shortcut: a run that needs more gets a project error; let the page grow once one does.
 pub const STOCKS: usize = 64;
 
-/// What the processes of a run share: the pid of each one but the guard, or 0, the page of
-/// the run whose test runs this one, the first interrupt, the clocks of their time limits,
-/// and what purba cannot read from the text of a case.
+/// What the processes of a run share: the pid of each one but the guard and a holder that
+/// waits, or 0, the page of the run whose test runs this one, the first interrupt, the clocks
+/// of their time limits, and what purba cannot read from the text of a case.
 pub struct Page {
     /// A seat for each case that can run at once.
     pub seats: &'static [Seat],
     /// The process that started the run.
-    purba: AtomicI32,
+    pub purba: AtomicI32,
     /// The page of the run whose test runs this one, or null.
     outer: AtomicPtr<Self>,
     /// The zygote that runs now.
     pub zygote: AtomicI32,
+    /// The holder that loads a library now. One that waits for purba is not here, since it ends
+    /// once purba ended.
+    pub holder: AtomicI32,
     /// Each process that holds a shared stock. It leads a process group of its own.
     pub stocks: [AtomicI32; STOCKS],
     /// The place in `stocks` of the one whose `start` or `fingerprint` runs now, or `STOCKS`.
@@ -89,6 +92,7 @@ impl Page {
             purba: AtomicI32::new(0),
             outer: AtomicPtr::new(ptr::null_mut()),
             zygote: AtomicI32::new(0),
+            holder: AtomicI32::new(0),
             stocks: [const { AtomicI32::new(0) }; STOCKS],
             calls: AtomicUsize::new(STOCKS),
             clocks: [const { Clock::none() }; 3],
@@ -124,13 +128,14 @@ impl Page {
         tests
             .chain([&self.zygote])
             .chain(readers)
+            .chain([&self.holder])
             .chain(&self.stocks)
             .map(|at| at.load(Ordering::SeqCst))
     }
 
     /// How many pids [`Page::now`] gives.
     const fn pids(&self) -> usize {
-        2 * self.seats.len() + 1 + STOCKS
+        2 * self.seats.len() + 2 + STOCKS
     }
 
     /// Whether `pid` is the pid of a process that holds a shared stock.
@@ -156,6 +161,7 @@ impl Page {
             none.is_ok()
         };
         off(&self.zygote);
+        off(&self.holder);
         for stock in &self.stocks {
             off(stock);
         }
@@ -772,7 +778,7 @@ mod tests {
 
         pids.takes_off(14);
 
-        assert_eq!(now(&pids)[..5], [11, 12, 0, 0, 15]);
+        assert_eq!(now(&pids)[..6], [11, 12, 0, 0, 0, 15]);
         assert!(!pids.is_stock(14), "14 ended");
         assert!(pids.is_stock(15), "15 still holds its stock");
         assert!(!pids.is_stock(0), "an empty place holds no stock");

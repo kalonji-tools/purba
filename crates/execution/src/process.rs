@@ -15,7 +15,7 @@ use std::io::{self, ErrorKind, Read, Write};
 use std::os::fd::{AsRawFd, IntoRawFd};
 use std::ptr;
 use std::sync::atomic::{AtomicBool, AtomicI32, AtomicPtr, AtomicUsize, Ordering};
-use std::sync::{Mutex, OnceLock, PoisonError};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
 use pyo3::exceptions::PyDeprecationWarning;
 use pyo3::sync::PyOnceLock;
@@ -27,6 +27,7 @@ use crate::interrupt;
 mod clock;
 mod guard;
 mod held;
+mod holder;
 mod terminal;
 
 pub use clock::{ASK, Clock, Timed};
@@ -34,6 +35,8 @@ pub use guard::Guard;
 pub use guard::STOCKS;
 use guard::{Page, page};
 pub use held::{Held, Wrote, cpython_writes, fill_streams, forget_load, read_again, write_to};
+pub use holder::Holders;
+use holder::Socket;
 pub use terminal::{debugged, given, name_stops, see_debuggers, take_back};
 
 /// The seat of the case that this process runs. A zygote sets it before each fork, and the
@@ -54,13 +57,14 @@ static ADOPTED_BEFORE: AtomicBool = AtomicBool::new(false);
 
 /// The action of `SIGCHLD` that purba's own process started with, and whether
 /// its mask held the signal. Each zygote puts both back. purba's own process
-/// keeps [`child_ended`] from its first zygote on, which `exec` turns into the
+/// keeps [`child_ended`] from its first holder or zygote on, which `exec` turns into the
 /// default. Linux keeps an ignored `SIGCHLD` across `exec`, which POSIX leaves to
 /// each system:
 /// <https://pubs.opengroup.org/onlinepubs/9799919799/functions/exec.html>
 static INHERITED: OnceLock<(libc::sigaction, bool)> = OnceLock::new();
 
-/// What wakes purba's own process, from its first zygote on, or a zygote that forks tests.
+/// What wakes purba's own process, from its first holder or zygote on. It also wakes a holder,
+/// and a zygote that forks tests.
 static WAKE: Wake = Wake::none();
 
 /// Where the child of purba's own fork that runs now keeps its pid, or null while none
@@ -84,6 +88,8 @@ pub enum Role {
     Reader,
     /// It holds a shared stock, whose pid sits at this place of the page.
     Stock(usize),
+    /// It loads libraries, and forks zygotes and further holders.
+    Holder,
 }
 
 impl Role {
@@ -94,6 +100,7 @@ impl Role {
             Self::Test | Self::Replay => &page.seats[seat()].test,
             Self::Reader => &page.seats[seat()].reader,
             Self::Stock(at) => &page.stocks[at],
+            Self::Holder => &page.holder,
         }
     }
 }
@@ -104,13 +111,16 @@ pub enum Forked {
     Parent(Child),
 }
 
-/// A process that this one forked, and that it waits for once.
+/// A process that this one forked, or that a holder forked for purba, and that it waits for
+/// once.
 #[must_use = "a child that nothing waits for stays a zombie"]
 pub struct Child {
     pid: libc::pid_t,
     /// The action of `SIGCHLD` that the wait puts back, or `None` for a
     /// zygote, as `INHERITED` says.
     replaced: Option<libc::sigaction>,
+    /// The socket to the holder that forked it, if one did.
+    holder: Option<Arc<Socket>>,
     /// Whether the stand-in zygote of a test ended.
     #[cfg(test)]
     stand_in: Option<std::sync::Arc<AtomicBool>>,
@@ -123,8 +133,8 @@ pub struct Child {
 /// This process does not ignore `SIGCHLD` while the child runs, since one that
 /// ignores it keeps no status of a child for `waitpid`:
 /// <https://pubs.opengroup.org/onlinepubs/9799919799/functions/wait.html>
-/// The end of a zygote, of a test's process or of a replay rings the [`Wake`] of the process
-/// that forked it. The child gets back the action that was replaced.
+/// The end of a holder, of a zygote, of a test's process or of a replay rings the [`Wake`] of
+/// the process that forked it. The child gets back the action that was replaced.
 ///
 /// It calls `forking` just before the fork, after the `before` hooks of
 /// `os.register_at_fork`. Under a debugger that follows the fork, it calls `forking`
@@ -134,7 +144,7 @@ pub struct Child {
 ///
 /// The operating system refused the fork, or the debugger raised before it forked.
 pub fn fork(py: Python<'_>, role: Role, forking: impl FnOnce()) -> io::Result<Forked> {
-    let of_purba = matches!(role, Role::Zygote | Role::Stock(_));
+    let of_purba = matches!(role, Role::Zygote | Role::Stock(_) | Role::Holder);
     let (action, replaced) = if of_purba {
         // Each fork of purba itself does this, since a program that calls `_main` twice can take
         // the signal between the runs.
@@ -150,7 +160,9 @@ pub fn fork(py: Python<'_>, role: Role, forking: impl FnOnce()) -> io::Result<Fo
     };
     let forked = match role {
         Role::Zygote | Role::Test => fork_followed(py, role, forking),
-        Role::Replay | Role::Reader | Role::Stock(_) => fork_unfollowed(py, role, forking),
+        Role::Replay | Role::Reader | Role::Stock(_) | Role::Holder => {
+            fork_unfollowed(py, role, forking)
+        }
     };
     let leads = |pid: libc::pid_t| {
         if matches!(role, Role::Stock(_)) {
@@ -174,12 +186,16 @@ pub fn fork(py: Python<'_>, role: Role, forking: impl FnOnce()) -> io::Result<Fo
             Ok(Forked::Child)
         }
         Ok(Some(pid)) => {
-            // The child can take a moment to put its own pid there.
-            role.of(page()).store(pid, Ordering::SeqCst);
+            // The child can take a moment to put its own pid there. A holder can have taken its
+            // own pid off again.
+            if !matches!(role, Role::Holder) {
+                role.of(page()).store(pid, Ordering::SeqCst);
+            }
             leads(pid);
             Ok(Forked::Parent(Child {
                 pid,
                 replaced,
+                holder: None,
                 #[cfg(test)]
                 stand_in: None,
             }))
@@ -200,6 +216,7 @@ pub fn fork(py: Python<'_>, role: Role, forking: impl FnOnce()) -> io::Result<Fo
 /// the process ends.
 pub fn in_child() {
     guard::leave();
+    holder::leave();
     // SAFETY: `OWN` is null, or points into the page of the run or into a static.
     let Some(kept) = (unsafe { OWN.load(Ordering::SeqCst).as_ref() }) else {
         return;
@@ -261,7 +278,27 @@ impl Child {
         if let Some(ended) = &self.stand_in {
             return ended.load(Ordering::SeqCst).then_some(0);
         }
+        if let Some(holder) = &self.holder {
+            return holder.reaped(self.pid);
+        }
         wait(self.pid, libc::WNOHANG).unwrap_or(Some(0))
+    }
+
+    /// The socket on which its holder says that the process ended, while that holder runs.
+    pub fn holder(&self) -> Option<&File> {
+        self.holder.as_ref()?.open()
+    }
+
+    /// How long, in milliseconds, a wait for the end of the process can last before purba asks
+    /// [`Child::ended`] again, or -1 when that end wakes purba.
+    pub fn look(&self) -> libc::c_int {
+        /// On macOS, nothing tells purba of the end of a process whose holder ended first.
+        const LOOK: libc::c_int = 50;
+        if self.holder.is_some() && self.holder().is_none() {
+            LOOK
+        } else {
+            -1
+        }
     }
 
     /// What [`Child::ended`] gives for a process that held a shared stock. Once that ended,
@@ -281,6 +318,7 @@ impl Child {
         Self {
             pid: 0,
             replaced: None,
+            holder: None,
             stand_in: Some(ended),
         }
     }
@@ -390,7 +428,7 @@ impl Wake {
     }
 }
 
-/// The wake of purba's own process, or of a zygote, whose pipe it opens once.
+/// The wake of purba's own process, of a holder or of a zygote, whose pipe it opens once.
 ///
 /// # Errors
 ///
@@ -400,13 +438,12 @@ pub fn wake() -> io::Result<&'static Wake> {
     Ok(&WAKE)
 }
 
-/// Rings the wake of this process, which is purba's own or a zygote. It calls only
-/// functions that a signal handler may call.
+/// Rings the wake of this process. It calls only functions that a signal handler may call.
 pub fn ring() {
     WAKE.ring();
 }
 
-/// Runs in purba as its zygote ends, and in a zygote as one of its children ends. It gives the
+/// Runs in purba, in a holder and in a zygote as one of its children ends. It gives the
 /// interrupted code back its `errno`.
 extern "C" fn child_ended(_: libc::c_int) {
     let errno = interrupt::errno();
@@ -422,11 +459,12 @@ fn child_ended_action() -> libc::sighandler_t {
     child_ended as extern "C" fn(libc::c_int) as libc::sighandler_t
 }
 
-/// Runs in a zygote as it starts. It closes its copy of purba's wake, and masks
-/// `SIGCHLD` again if purba's parent did.
+/// Runs in a holder, a zygote and the process of a shared stock as each one starts. It closes
+/// its copy of purba's wake, and masks `SIGCHLD` again if purba's parent did.
 fn leave_purba() {
     WAKE.close();
     guard::leave();
+    holder::leave();
     if INHERITED.get().is_some_and(|(_, masked)| *masked) {
         interrupt::change_mask(libc::SIG_BLOCK, &[libc::SIGCHLD]);
     }
@@ -706,7 +744,8 @@ pub fn purba() -> libc::pid_t {
 }
 
 /// Takes the status of each process in `adopted` that ended, so that its pid goes away.
-/// It leaves the status of the zygote and of each shared stock to [`Child::ended`]. A purba
+/// It leaves the status of the zygote and of each shared stock to [`Child::ended`]. It can take
+/// that of a holder, which purba does not read once the libraries loaded. A purba
 /// that runs in the process of a test adopts nothing, so it takes no status here.
 #[cfg(target_os = "linux")]
 pub fn clear(adopted: Vec<libc::pid_t>) {
@@ -765,9 +804,10 @@ pub fn killed() -> bool {
     page().killed.load(Ordering::SeqCst)
 }
 
-/// Kills the test's process, the zygote, the reader and the process group of each shared
-/// stock that run now, and says whether one ran. The test's process goes first, so that it
-/// forks no further reader. It calls only functions that a signal handler may call.
+/// Kills the test's process, the zygote, the holder that loads a library, the reader and the
+/// process group of each shared stock that run now, and says whether one ran. The test's
+/// process goes first, so that it forks no further reader. It calls only functions that a
+/// signal handler may call.
 pub fn kill_each() -> bool {
     page().killed.store(true, Ordering::SeqCst);
     let mut killed = false;

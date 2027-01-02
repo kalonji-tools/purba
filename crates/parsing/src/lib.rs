@@ -18,6 +18,7 @@ mod facts;
 mod literal;
 mod lookup;
 mod shape;
+mod top;
 mod walk;
 
 pub use blocks::{blocks, keyword};
@@ -30,6 +31,7 @@ pub use facts::{
 pub use literal::{class_inputs, inputs_of, is_dotted_name, is_literal};
 pub use lookup::{Lookup, Origin};
 pub use shape::{Check, Reads, Shape, Side, shape};
+pub use top::top_imports;
 pub use walk::{Arms, Enter, Node, walk};
 
 const BYTE_ORDER_MARK: char = '\u{feff}';

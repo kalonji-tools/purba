@@ -34,13 +34,16 @@ setup_file() {
   export EAGAIN
 }
 
-# Exits 124 when purba runs 30 seconds. macOS has no `timeout`.
+# Runs what the query $1 picks, or `test_arm.py`. Exits 124 when purba runs 30 seconds. macOS
+# has no `timeout`.
 refusing() {
-  "${PYTHON}" - "${PRELOAD_VAR}=${REFUSE_LIB}" "REFUSE_FORK_FILE=${PWD%/*}/refuse" <<'PY'
+  "${PYTHON}" - "${PRELOAD_VAR}=${REFUSE_LIB}" "REFUSE_FORK_FILE=${PWD%/*}/refuse" \
+    "${1:-test_arm.py}" <<'PY'
 import os, signal, subprocess, sys
 
-env = dict(os.environ, **dict(pair.split("=", 1) for pair in sys.argv[1:]))
-child = subprocess.Popen([os.environ["PURBA"], "test_arm.py"], env=env, start_new_session=True)
+*pairs, query = sys.argv[1:]
+env = dict(os.environ, **dict(pair.split("=", 1) for pair in pairs))
+child = subprocess.Popen([os.environ["PURBA"], query], env=env, start_new_session=True)
 try:
     code = child.wait(timeout=30)
 except subprocess.TimeoutExpired:
@@ -92,6 +95,64 @@ test_arm.py::test_one passed
 1 case: 1 passed
 LINES
   [[ ! -e ../refuse ]]
+}
+
+# Makes two modules that share the library `first`, and refuses the fork number $1 alone. A
+# fork hook of Python counts the forks, and the guard's calls none. With no refusal, purba
+# forks a holder (1), which forks the zygote of `test_arm.py` (2). That one forks the test (3).
+# The holder then forks a further one (4), which forks the zygote of `test_more.py` (5).
+shares() {
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run" || return
+  mkdir ../site
+  local log='with open("../loads", "a") as loads: loads.write(f"{__name__}\n")'
+  printf '%s\n' "${log}" >../site/first.py
+  printf '%s\n' "${log}" >../site/second.py
+  printf '%s\n' 'import first' 'def test_one():' '    assert first.__name__ == "first"' >test_arm.py
+  printf '%s\n' 'import first' 'import second' 'def test_two():' \
+    '    assert second.__name__ == "second"' >test_more.py
+  printf '%s\n' 'import os' 'from itertools import count' 'from pathlib import Path' \
+    'def refuses():' '    with open("../forks", "a") as forks: forks.write("fork\n")' \
+    '    number = len(Path("../forks").read_text().splitlines())' \
+    "    if number == $1: Path('../refuse').touch()" \
+    '    else: Path("../refuse").unlink(missing_ok=True)' \
+    'os.register_at_fork(before=refuses)' >../site/sitecustomize.py
+  export PYTHONPATH=../site
+}
+
+@test "a refused fork of a holder leaves its libraries to the zygote of each module" {
+  shares 1
+  run -0 --separate-stderr refusing 'path(test_*.py)'
+  check <<'LINES'
+test_arm.py::test_one passed
+test_more.py::test_two passed
+2 cases: 2 passed
+LINES
+  diff -u - ../loads < <(printf '%s\n' first first second)
+}
+
+@test "a refused fork of a further holder leaves the library it adds to the zygote" {
+  shares 4
+  run -0 --separate-stderr refusing 'path(test_*.py)'
+  check <<'LINES'
+test_arm.py::test_one passed
+test_more.py::test_two passed
+2 cases: 2 passed
+LINES
+  diff -u - ../loads < <(printf '%s\n' first second)
+}
+
+@test "a holder's refused fork of a zygote blocks the tests of that module alone" {
+  shares 2
+  run -4 --separate-stderr refusing 'path(test_*.py)'
+  check <<LINES
+test_arm.py project error: purba cannot fork: ${EAGAIN}
+test_arm.py::test_one blocked: test_arm.py did not load
+test_more.py::test_two passed
+2 cases: 1 passed, 1 blocked; 1 project error
+rerun 1 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+  diff -u - ../loads < <(printf '%s\n' first second)
 }
 
 @test "a load that an interrupt lands in, with a thread alive, forks no second zygote" {

@@ -42,13 +42,14 @@ use crate::step::{Gives, Met};
 use crate::watch::{self, Case, CaseStep, Watch};
 use crate::{Error, Module, Purba, caught, error, interrupt, step, whence};
 use directory::First;
+pub use seeds::library as seed_library;
 use task::Calls;
 
 /// What a zygote holds for each case that can run at once: the pipe of its frames, and the
 /// file of what it writes. The messages of the zygote itself go to the first pipe.
-struct Seats {
-    frames: Vec<File>,
-    held: Vec<process::Held>,
+pub struct Seats {
+    pub frames: Vec<File>,
+    pub held: Vec<process::Held>,
 }
 
 /// A process that the zygote forked for a case beside others, and that still runs.
@@ -76,32 +77,20 @@ impl Running {
 /// signal says so: a fork hook of the module can take `SIGCHLD`.
 const LOOK: libc::c_int = 50;
 
-/// The zygote's arm of the fork that purba makes for `module`: it lives as the
-/// zygote on `tests_in` and `frames_out`, the ends that it keeps, and ends the
-/// process. `held` takes what each case writes.
-pub fn zygote(
-    purba: &Purba<'_>,
-    module: &Module,
-    load: bool,
-    (tests_in, tests_out): (OwnedFd, OwnedFd),
-    (frames_in, frames_out): (Vec<OwnedFd>, Vec<OwnedFd>),
-    held: Vec<process::Held>,
-) -> ! {
-    drop((tests_out, frames_in));
+/// The zygote's arm of the fork that purba or a holder makes for `module`: it lives as the
+/// zygote on `tests` and `seats`, and ends the process.
+pub fn zygote(purba: &Purba<'_>, module: &Module, load: bool, tests: OwnedFd, seats: Seats) -> ! {
     // The life of the child unwinds a panic before it reaches this frame, so
     // the error goes on a copy of the pipe.
-    let spare = frames_out[0].try_clone().map(File::from);
+    let spare = seats.frames[0].try_clone();
     let payload = std::panic::catch_unwind(AssertUnwindSafe(|| {
         live_as_zygote(
             Worker::new(purba.py, purba.hook, &purba.folders, purba.seed),
             module,
             load,
             purba.limit,
-            File::from(tests_in),
-            Seats {
-                frames: frames_out.into_iter().map(File::from).collect(),
-                held,
-            },
+            File::from(tests),
+            seats,
         );
     }))
     .err();
@@ -125,9 +114,6 @@ fn live_as_zygote(
     let py = worker.py;
     READERS.let_go();
     let frames = &mut seats.frames[0];
-    call_atexit(py, "_clear");
-    // A Python that refuses the handler dies at the ask, so its case has no undo.
-    drop(limit::arm(py));
     see_debuggers(py);
     // Python can keep a descriptor of `/dev/urandom` as it imports `random`:
     // https://github.com/python/cpython/blob/v3.14.4/Python/bootstrap_hash.c#L329-L354
@@ -605,10 +591,21 @@ fn call_atexit(py: Python<'_>, function: &str) {
     );
 }
 
-/// Ends the zygote: ends each process that its load left alive, runs each
-/// `atexit` function that its load registered, and writes what Python buffered.
-/// `multiprocessing` registers one that waits for its processes. It has the time `limit`.
-fn end(py: Python<'_>, limit: Seconds) -> ! {
+/// Runs in a process that purba's own process forked, before any code of the tester: forgets
+/// what Python holds of purba's own, and lets the guard ask it to stop. A zygote that a holder
+/// forked keeps what its libraries left there.
+pub fn forget_purba(py: Python<'_>) {
+    call_atexit(py, "_clear");
+    seeds::forget();
+    // A Python that refuses the handler dies at the ask, so its case has no undo.
+    drop(limit::arm(py));
+}
+
+/// Ends the zygote, or a holder that refuses a library: ends each process that its load left
+/// alive, runs each `atexit` function that the process holds, and writes what Python
+/// buffered. `multiprocessing` registers one that waits for its processes. It has the time
+/// `limit`.
+pub fn end(py: Python<'_>, limit: Seconds) -> ! {
     process::forks_no_more();
     limit::start(py, Timed::End, limit);
     drop(watch::end_children(py));
@@ -618,7 +615,7 @@ fn end(py: Python<'_>, limit: Seconds) -> ! {
 }
 
 /// Ends the process now, with no `atexit` function and no wait for threads.
-fn exit(code: libc::c_int) -> ! {
+pub fn exit(code: libc::c_int) -> ! {
     limit::end();
     // SAFETY: `_exit` takes any code, and ends the process.
     unsafe { libc::_exit(code) }

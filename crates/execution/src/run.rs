@@ -1,17 +1,18 @@
 //! The run: purba's side of each module and of each of its tests. For each
-//! module, purba forks a zygote, which loads the module once and then forks a
-//! process for each test that purba names to it. Each process writes what it found
-//! to purba as frames, on a pipe for each case that can run at once. The code that runs in
-//! those processes is in `worker.rs`.
+//! module, purba or the holder of its libraries forks a zygote, which loads the module once
+//! and then forks a process for each test that purba names to it. Each process writes what it
+//! found to purba as frames, on a pipe for each case that can run at once. The code that runs
+//! in those processes is in `worker.rs`.
 //!
 //! When a Python thread other than the main one, or a process, is alive after the load,
 //! or the load left a file descriptor or a shared mapping that the zygote did not hold
-//! before it, the zygote forks no test. purba then forks a zygote that loads
+//! before it, the zygote forks no test. The module then gets a zygote that loads
 //! nothing, and each test's process loads the module before its test.
 //!
 //! purba waits in one loop, [`Zygote::event`]. A load, the cases that run and the end of a
-//! zygote each take what it gives, one [`Event`] at a time. Only the process of a stock
-//! that the cases of a run share has a wait of its own, in `shared.rs`.
+//! zygote each take what it gives, one [`Event`] at a time. Outside the loop, purba waits for
+//! the process of a stock that the cases of a run share, in `shared.rs`. It also waits there
+//! for a holder, in `process/holder.rs`: for its libraries, its answer and its end.
 //!
 //! [`hand`] hands on what each test's process gives, each module that stopped
 //! before its tests, the tests that the end of their module's process blocked, and
@@ -38,7 +39,8 @@ use crate::frame::{Message, Share};
 use crate::limit;
 use crate::outcome::{Next, Reading, Sent};
 use crate::process::{
-    Child, Forked, Held, Role, Timed, Wake, Wrote, fork, gone, lost, waiting, wake, write_to,
+    Child, Forked, Held, Holders, Role, Timed, Wake, Wrote, fork, gone, lost, waiting, wake,
+    write_to,
 };
 use crate::worker::{self, directory};
 use crate::{Dials, Module, Purba, interrupt, outcome, process};
@@ -218,12 +220,16 @@ pub fn hand<T: Clone + Display, B>(
             let mut shared = Shared::new(purba);
             let mut ran = false;
             let mut blocked = Vec::new();
-            for (module, tests) in modules {
-                if tests.is_empty() {
-                    continue;
-                }
+            let (modules, each_tests): (Vec<Module>, Vec<Vec<Test<T>>>) = modules
+                .into_iter()
+                .filter(|(_, tests)| !tests.is_empty())
+                .unzip();
+            let mut holders = Holders::new(purba, &modules);
+            for (place, tests) in each_tests.into_iter().enumerate() {
+                let module = &modules[place];
                 let path = module.path.clone();
-                match purba.zygote(&module, seats(&tests), &mut ran, &shared) {
+                let started = purba.zygote((&mut holders, place), seats(&tests), &mut ran, &shared);
+                match started {
                     Started::Loaded(mut zygote, threads, wrote) => {
                         let (lined, interrupted) = (!threads.is_empty(), zygote.interrupted);
                         for error in threads {
@@ -240,7 +246,7 @@ pub fn hand<T: Clone + Display, B>(
                         run(
                             purba,
                             &mut zygote,
-                            &module,
+                            module,
                             &tests,
                             &mut blocked,
                             &mut shared,
@@ -271,7 +277,14 @@ pub fn hand<T: Clone + Display, B>(
                         wrote,
                         tests: tests.into_iter().map(|test| test.id).collect(),
                     })?,
-                    Started::Unreached => {
+                    Started::Unreached(wrote) => {
+                        if let Some(wrote) = wrote {
+                            each(Handed::LoadWrote {
+                                wrote,
+                                lined: false,
+                                interrupted: true,
+                            })?;
+                        }
                         for test in tests {
                             each(Handed::Unreached(test.id))?;
                         }
@@ -619,7 +632,7 @@ fn beside<T: Clone, B>(
     ControlFlow::Continue(())
 }
 
-/// A zygote that purba forked, seen from purba. A dropped zygote ends, and
+/// A zygote that purba or a holder forked, seen from purba. A dropped zygote ends, and
 /// purba waits for it.
 struct Zygote {
     child: Child,
@@ -631,7 +644,7 @@ struct Zygote {
     /// What purba holds for each case that can run at once. The zygote itself, and a case
     /// that runs alone, have the first.
     seats: Vec<Seat>,
-    /// The wait status of the zygote, once purba reaped it.
+    /// The wait status of the zygote, once purba or its holder reaped it.
     reaped: Option<libc::c_int>,
     /// The wait status that `Event::Ended` gave, once it did.
     ended: Option<libc::c_int>,
@@ -715,8 +728,8 @@ enum Started {
     Loaded(Box<Zygote>, Vec<Error>, Option<Wrote>),
     /// What stopped the module before its tests.
     Stopped(Stop),
-    /// An interrupt is kept, so nothing loads.
-    Unreached,
+    /// An interrupt is kept, so the module does not load. Its libraries wrote this.
+    Unreached(Option<Wrote>),
 }
 
 /// What `Zygote::run` gives for one test.
@@ -788,7 +801,7 @@ struct Stop {
 }
 
 impl Purba<'_> {
-    /// Forks the zygote that forks a process for each test of `module`. Gives
+    /// Forks the zygote that forks a process for each test of a module. Gives
     /// the zygote and the error of each thread that the load took, or what
     /// stopped the module, or `Unreached` when purba's signal handler kept an
     /// interrupt before the fork.
@@ -803,13 +816,22 @@ impl Purba<'_> {
     ///
     /// The module stops when purba cannot fork a zygote, when the load fails, or
     /// when a zygote ends before it is ready. `ran` turns true once the code of the
-    /// module ran. The zygote has `seats` for the cases that run at once, or one when each
-    /// test's process loads the module.
-    fn zygote(&self, module: &Module, seats: usize, ran: &mut bool, shared: &Shared) -> Started {
+    /// module ran, or an interrupt landed after the code of one of its libraries did. The
+    /// zygote has `seats` for the cases that run at once, or one when each test's process
+    /// loads the module. The module is the one at `place` of `holders`.
+    fn zygote(
+        &self,
+        (holders, place): (&mut Holders<'_>, usize),
+        seats: usize,
+        ran: &mut bool,
+        shared: &Shared,
+    ) -> Started {
+        let loaded = holders.ready(self, place, || shared.leaves());
         if interrupt::kept(self.py) {
-            return Started::Unreached;
+            *ran |= loaded;
+            return Started::Unreached(holders.stopped());
         }
-        let mut zygote = match self.forked(module, Some(seats), shared) {
+        let mut zygote = match self.forked((holders, place), Some(seats), shared) {
             Ok(zygote) => zygote,
             Err(error) => {
                 return Started::Stopped(Stop {
@@ -852,7 +874,7 @@ impl Purba<'_> {
         let (past, wrote) = self.ends(&mut zygote);
         threads.extend(past);
         drop(zygote);
-        let mut zygote = match self.forked(module, None, shared) {
+        let mut zygote = match self.forked((holders, place), None, shared) {
             Ok(zygote) => zygote,
             Err(error) => {
                 return Started::Stopped(Stop {
@@ -887,7 +909,8 @@ impl Purba<'_> {
         waiting(self.py, || zygote.loaded())
     }
 
-    /// Forks a zygote for `module`. With `seats`, the zygote loads the module
+    /// Gets a zygote for the module at `place` of `holders`. The holder of the module forks it,
+    /// or purba when the module has none. With `seats`, the zygote loads the module
     /// once, and each test's process runs its test, with a seat for each case that runs at
     /// once. Without them, each test's process loads the module, then runs its test.
     ///
@@ -897,34 +920,41 @@ impl Purba<'_> {
     /// module writes or the fork, or when a debugger raised before it forked.
     fn forked(
         &self,
-        module: &Module,
+        (holders, place): (&mut Holders<'_>, usize),
         seats: Option<usize>,
         shared: &Shared,
     ) -> Result<Zygote, Error> {
         let fork_error = |error: io::Error| Error::project(format!("purba cannot fork: {error}"));
         let (tests_in, tests_out) = pipe().map_err(fork_error)?;
-        let (mut frames_in, mut frames_out, mut held) = (Vec::new(), Vec::new(), Vec::new());
+        let (mut frames_in, mut frames, mut held) = (Vec::new(), Vec::new(), Vec::new());
         for seat in 0..seats.unwrap_or(1) {
             let (read, write) = pipe().map_err(fork_error)?;
             frames_in.push(read);
-            frames_out.push(write);
+            frames.push(File::from(write));
             let open = |folder: &Path| Held::open(folder, seat);
             held.push(directory::made_in_first("file", open).map_err(Error::project)?);
         }
         let wake = wake().map_err(fork_error)?;
         held[0].starts();
-        match fork(self.py, Role::Zygote, || {}).map_err(fork_error)? {
+        holders.show(&held[0]);
+        let of_zygote = worker::Seats {
+            frames,
+            held: held.clone(),
+        };
+        let load = seats.is_some();
+        let forked = holders
+            .zygote(place, load, &tests_in, &of_zygote)
+            .map_or_else(
+                || fork(self.py, Role::Zygote, || {}),
+                |child| child.map(Forked::Parent),
+            );
+        match forked.map_err(fork_error)? {
             Forked::Child => {
                 shared.leaves();
-                write_to(self.py, held[0].clone());
-                worker::zygote(
-                    self,
-                    module,
-                    seats.is_some(),
-                    (tests_in, tests_out),
-                    (frames_in, frames_out),
-                    held,
-                )
+                drop((tests_out, frames_in));
+                write_to(self.py, held.swap_remove(0));
+                worker::forget_purba(self.py);
+                worker::zygote(self, holders.module(place), load, tests_in, of_zygote)
             }
             Forked::Parent(child) => {
                 let seats = frames_in.into_iter().zip(held);
@@ -1008,11 +1038,14 @@ impl Zygote {
                     let limit = match (last, self.reaped) {
                         (Some(_), _) => 0,
                         (None, Some(_)) => LOOK,
-                        (None, None) => -1,
+                        (None, None) => self.child.look(),
                     };
                     let pipes = self.seats.iter().map(|seat| seat.frames.as_ref());
-                    let sent = self.wake.wait(pipes, limit);
-                    for seat in &sent {
+                    // The holder of the zygote says on this socket that the zygote ended.
+                    let holder = self.reaped.is_none().then(|| self.child.holder());
+                    let sent = self.wake.wait(pipes.chain(holder), limit);
+                    let seats = self.seats.len();
+                    for seat in sent.iter().filter(|&&at| at < seats) {
                         self.read(*seat);
                     }
                     if let Some(status) = last.filter(|_| sent.is_empty()) {

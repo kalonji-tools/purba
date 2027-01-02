@@ -1,3 +1,5 @@
+# A statement above the imports, so that purba itself forks the zygote.
+TOP = None
 import signal
 import threading
 from pathlib import Path

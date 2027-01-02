@@ -1,0 +1,5 @@
+networkx: 269 modules, 0 names left out
+  main      45.19 s (45.00 to 45.34)  screen 655258a2, exit 4  holders 0
+  folder    17.43 s (17.28 to 17.49)  screen 655258a2, exit 4  holders 0
+      networkx/algorithms/minors/tests/test_contraction.py project error: ModuleNotFoundError: No module named 'networkx'; found networkx in .: add "." to p
+  last line: 268 cases: 267 passed, 1 blocked; 1 project error

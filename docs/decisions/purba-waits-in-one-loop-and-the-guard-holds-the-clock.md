@@ -41,7 +41,7 @@ The loop wakes for whatever comes first: a frame of any case, the end of a proce
 - **A Ctrl-Z stops the guard with the rest of the run.** So the clock of each case stands still until `fg`.
 - **A case gets its replays as soon as its own result is in, also while an earlier case runs.** The lines still print in the order of the tests.
 - **The same loop serves a run of one case at a time, and a run of several cases at once.**
-- **Outside the loop, purba waits for the process of a stock that [the cases of a run share](the-cases-of-a-run-can-share-one-stock.md#decision-outcome).** It waits there for an answer and for the end of that process. [A case that takes a stock runs alone](a-case-that-takes-a-stock-runs-alone.md#decision-outcome), so no other case waits then.
+- **Outside the loop, purba waits for the process of a stock that [the cases of a run share](the-cases-of-a-run-can-share-one-stock.md#decision-outcome).** It waits there for an answer and for the end of that process. [A case that takes a stock runs alone](a-case-that-takes-a-stock-runs-alone.md#decision-outcome), so no other case waits then. purba also waits outside the loop for [a holder](a-holder-loads-the-libraries-at-the-top-of-a-module.md#decision-outcome), as it loads libraries, as it forks, and as it ends. No case runs then.
 
 [Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) names the modules, and the one that ends each process.
 [When purba dies by SIGKILL, a guard process ends the run](when-purba-dies-by-sigkill-a-guard-process-ends-the-run.md#decision-outcome) holds the other job of the guard.
@@ -68,7 +68,7 @@ It runs these tests of the clock in `tests/timeout.bats`:
 `mise run test:rust` runs `an_interrupt_ends_the_wait_once_though_no_frame_comes` in `crates/execution/src/run.rs`, which gives the loop an interrupt and no frame.
 It also runs `crates/execution/tests/interrupt_replay_arrived.rs`, where an interrupt arrives while a replay runs.
 
-`mise run lint:rust` refuses a call of `poll` outside the loop, but for the one in `crates/execution/src/process/guard.rs` that carries an `#[expect]`. The guard is a process of its own, and the loop runs only in purba. A zygote calls the function that holds the `poll` of the loop. It waits there for a request of purba, or for the end of a case. The lint misses `select`, and each other function that waits for a descriptor. The reviewer looks for one.
+`mise run lint:rust` refuses a call of `poll` outside the loop, but for the one in `crates/execution/src/process/guard.rs` that carries an `#[expect]`. The guard is a process of its own, and the loop runs only in purba. A zygote and a holder call the function that holds the `poll` of the loop. Each one waits there for a request of purba, and for the end of a process that it forked. The lint misses `select`, and each other function that waits for a descriptor. The reviewer looks for one.
 
 In `tests/cases_at_once.bats`, `the lines keep the order of the tests, and the next test starts as a case ends` checks a replay beside an earlier case that runs.
 

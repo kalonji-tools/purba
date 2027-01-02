@@ -40,7 +40,7 @@ No other candidate passes them all.
 **Downside:**
 
 - **A file in the base folder can hide a standard module or an installed one,** as [`issuecomment-8109544821.md` L3](../evidence/purba-puts-a-test-modules-base-folder-first-on-sys-path/import-research/issuecomment-8109544821.md) says. Under `folder` and `package`, `tests/calendar.py` breaks `http.cookiejar`, in [`README.md` L73, L86 at `cc2adeea`](../evidence/purba-puts-a-test-modules-base-folder-first-on-sys-path/import-prototype/README.md). [purba refuses a file that hides another module](purba-refuses-a-file-that-hides-another-module.md#decision-outcome) refuses such a file.
-- **purba runs the `__init__.py` of a package again for each test module of it,** because each module loads in a process of its own. When `__init__.py` raises, no test module of the package loads.
+- **purba runs the `__init__.py` of a package once for the test modules that share it in [a holder](a-holder-loads-the-libraries-at-the-top-of-a-module.md#decision-outcome).** It runs that file again for each other test module of the package, because each module loads in a process of its own. When `__init__.py` raises, no test module of the package loads.
 - **An `__init__.py` that imports a name from a test module stops the load of that module,** because the module's body runs later. `from . import test_a` works, and `from .test_a import test_one` fails.
 - **When each folder from a test module up to the root is a package, the base folder sits above the root.** The module's name then holds the root's name.
 
