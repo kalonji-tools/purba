@@ -114,8 +114,10 @@ They check that the guard sends no signal to the pid of an ended process.
 
 `tests/guard.bats` checks that the guard ends the process that holds a `Shared` stock, in a case and in the `start` of the stock.
 
-No command checks the guard with a holder, or with cases side by side yet.
-[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds them.
+It checks that the guard ends each case that runs side by side, after that case's own cleanup.
+
+No command checks the guard with a holder yet.
+[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds it.
 [Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) puts the guard in the module `process` of execution.
 [purba waits in one loop, and the guard holds the clock](purba-waits-in-one-loop-and-the-guard-holds-the-clock.md#decision-outcome) gives the guard a second job.
 

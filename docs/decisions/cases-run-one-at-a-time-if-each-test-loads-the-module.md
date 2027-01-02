@@ -51,9 +51,11 @@ One at a time, each run of each scenario gave the outcomes of N=1.
 
 ## Confirmation
 
-No command checks it yet.
-[Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) puts it in the module `run` of execution.
-[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds it.
+`mise run test:wheel` checks in `tests/cases_at_once.bats` that the cases run one at a time after a load that leaves a Python thread.
+It checks the same there after a load that makes an event loop, which holds file descriptors.
+It checks there that a case starts only once the case before it, and each replay of that case, ended.
+No command checks the cases after a load that leaves only a shared mapping.
+[Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) puts this rule in the module `run` of execution.
 
 [A case that takes a stock runs alone](a-case-that-takes-a-stock-runs-alone.md#decision-outcome) leans on this record for a module that each test loads.
 [Each test runs in a process of its own](each-test-runs-in-a-process-of-its-own.md#decision-outcome) holds why a Python thread makes each test load the module.

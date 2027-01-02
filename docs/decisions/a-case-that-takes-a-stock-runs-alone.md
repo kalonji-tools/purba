@@ -38,30 +38,30 @@ That is a judgement.
 
 **A case that takes a stock runs alone.**
 Where a case that takes a stock ran alone, each count gave the same summary in each run.
-No build lands on today's execution.
 
 - **purba starts a case that takes a stock after each earlier case ends, and starts no other case of the module until it ends. So "later" in [the record of a run, L41 at `314b40ab`](https://github.com/kalonji-tools/purba/blob/314b40ab/docs/decisions/execution-runs-the-modules-of-a-run.md?plain=1#L41) keeps the order of the tests, as on `main`.** A case beside a case that takes a stock can change the stock's file, and purba then charges the wrong case. That charge is a judgement. Where the next test takes no stock and has no suppression of `file-changed-in-tree`, purba starts it as soon as a case ends, as [purba starts the next test when a case ends, and prints the lines of the cases in the order of the tests](purba-starts-the-next-test-when-a-case-ends-and-prints-the-lines-of-the-cases-in-the-order-of-the-tests.md#decision-outcome) says.
-- **purba knows before it forks which tests take a stock.** After the load, the zygote reads the signature of each test and follows each `use(…)` default. It calls no fixture. It names each test that reaches the class of a stock directly, through the default of a fixture, or through another stock. A changed stock blocks a later case in the same ways ([the record of a stock's undo, L129 at `314b40ab`](https://github.com/kalonji-tools/purba/blob/314b40ab/docs/decisions/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md?plain=1#L129)). purba can then hold back a case that takes a stock until each earlier case ends.
+- **purba knows before it forks which cases take a stock.** After the load, the zygote reads the signature of each test, and follows each `use(…)` of a default and of a `case(…)`. It calls no fixture. It names each case that reaches the class of a stock directly, through the default of a fixture, or through another stock. A changed stock blocks a later case in the same ways ([the record of a stock's undo, L129 at `314b40ab`](https://github.com/kalonji-tools/purba/blob/314b40ab/docs/decisions/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md?plain=1#L129)). purba can then hold back a case that takes a stock until each earlier case ends.
 - **A test that takes a `Samples` stock runs alone too, though a `Samples` stock blocks no later case ([the record of a stock's undo, L130 at `314b40ab`](https://github.com/kalonji-tools/purba/blob/314b40ab/docs/decisions/purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md?plain=1#L130)).** Each case gets its value in a fork of the zygote, so two cases at once can get the same value. `Server.sample` returns `"url"` in each case.
+- **purba decides for each case, and not for each test, whether it runs alone.** So a `case(…)` that gives the parameter of a stock a plain value runs beside others.
+- **A case whose fixtures purba cannot follow to the end counts as one that takes a stock.** Such a case has a broken class of a stock, or a fixture whose signature `inspect` cannot read. purba never calls the test of such a case, so to run it alone changes no outcome.
 - **No line says that a case ran alone.** A run at N=4 then gives the screen of N=1, unless a file changed while cases ran side by side, as [Side by side, purba charges no case with a changed file](side-by-side-purba-charges-no-case-with-a-changed-file.md#decision-outcome) says.
-
-The walk of the prototype names a test where it meets a broken class of a stock ([`0fead672.diff` L132, L139-L141](../evidence/a-case-that-takes-a-stock-runs-alone/joint-prototype/0fead672.diff)).
-It also names a test where it passes its limit of depth ([L136-L138](../evidence/a-case-that-takes-a-stock-runs-alone/joint-prototype/0fead672.diff)).
-It finds no stock through a callable whose signature `inspect` cannot read ([`0fead672.diff` L143-L150](../evidence/a-case-that-takes-a-stock-runs-alone/joint-prototype/0fead672.diff)).
-The build decides each of these.
 
 **Downside:**
 
 - **A module whose tests each take a stock saves nothing when the count rises.** That is a judgement. The row of the 200 tests gives the times where some tests take a stock. The row of the tests among them that take a stock gives a sum, and not a measure.
 - **A test whose `Samples` stock gives a new value in each case still runs alone.** That is a judgement.
-- **The walk names a test, not a case.** A case that gives the stock's parameter a value of its own still runs alone ([`0fead672.diff` L131-L132](../evidence/a-case-that-takes-a-stock-runs-alone/joint-prototype/0fead672.diff)).
+- **An interrupt while the zygote looks for the stocks leaves each test of the module [unreached](../../CONTEXT.md#unreached-test).** With one case at a time, each case that ended before the interrupt keeps its outcome.
 - **No line tells the tester why a raised count saved less time.**
 
 ## Confirmation
 
-No command checks it yet.
-[Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) puts it in the module `run` of execution.
-[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds it.
+`mise run test:wheel` checks in `tests/cases_at_once.bats` that a case that takes a `Checkpoints`, a `Samples` or a `Shared` stock runs alone.
+It checks this for a case that takes its stock directly, through a fixture, through another stock or through a `case(…)`.
+It checks there that a case with a plain value runs beside another.
+It checks there that a case whose inputs purba refuses gives the same lines at each count.
+`mise run test:rust` checks in `crates/fixtures/tests/inputs_and_undo.rs` that the search for a stock calls no fixture.
+
+[Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) puts this rule in the module `run` of execution.
 After a load that leaves a process alive, the cases of its module run one at a time, as [cases run one at a time if a load leaves a process alive](cases-run-one-at-a-time-if-a-load-leaves-a-process-alive.md#decision-outcome) says. After any other load that makes each test load the module, they run one at a time too, as [cases run one at a time if each test loads the module](cases-run-one-at-a-time-if-each-test-loads-the-module.md#decision-outcome) says.
 [purba runs one case of a module at a time, unless a flag, a variable or the project raises `cases-at-once`](purba-runs-one-case-of-a-module-at-a-time-unless-a-flag-a-variable-or-the-project-raises-cases-at-once.md#decision-outcome) leans on this record, where a test that cannot run beside another takes a stock.
 

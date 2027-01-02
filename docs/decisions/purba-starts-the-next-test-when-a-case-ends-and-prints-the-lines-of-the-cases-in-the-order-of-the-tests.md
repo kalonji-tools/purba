@@ -36,7 +36,6 @@ That is a judgement.
 Where the next test started as a case ended, the run took about as long as its slow first test, at N=4 and at N=16.
 The tests keep their order from run to run, so the lines keep their order too.
 With the lines in the order of the tests, a run at N=4 gave the screen of N=1.
-No build lands on today's execution.
 
 - **A test that takes a stock still starts after each earlier case ends.** [A case that takes a stock runs alone](a-case-that-takes-a-stock-runs-alone.md#decision-outcome) holds that rule.
 - **After a load that makes each test load the module, each case starts after the case before it, and each replay of that case, ends.** [Cases run one at a time if each test loads the module](cases-run-one-at-a-time-if-each-test-loads-the-module.md#decision-outcome) holds that rule.
@@ -50,14 +49,15 @@ No build lands on today's execution.
 
 - **A case that runs long holds the line of each later case, though the later case ended.** The screen stays still until the long case ends.
 - **A SIGKILL to purba loses the line of each later case that ended while a case still ran.**
-- **purba holds the outcome of each later case that ended while a case still runs.** In the prototype, purba asks the zygote for no more than a set count of tests ahead ([`README.md` L16, L23 at `e169c440`](../evidence/purba-starts-the-next-test-when-a-case-ends-and-prints-the-lines-of-the-cases-in-the-order-of-the-tests/joint-prototype/README.md)). The build decides how far ahead purba asks.
+- **purba holds the outcome of each later case that ended while a case still runs.** Nothing limits how far purba runs ahead of a slow case. What the later cases wrote waits in a file.
 - **The times at N=4 of the two ways to start the next test come from two wheels.** The row of the sum rests on no wheel.
 
 ## Confirmation
 
-No command checks it yet.
-[Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) puts it in the module `run` of execution.
-[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds it.
+`mise run test:wheel` checks in `tests/cases_at_once.bats` that the next test starts as a case ends, however far that test stands behind a case that still runs.
+It checks there that the lines keep the order of the tests.
+`tests/interrupt.bats` checks that a case that ended before an interrupt, or before a second one, keeps its line, in its place.
+[Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) puts this rule in the module `run` of execution.
 
 [Which test starts when a case ends, and in which order do the lines of the cases print?](https://github.com/kalonji-tools/purba/issues/1809) decided this record.
 [Are the cases of a module side by side worth building, once execution follows their rules?](https://github.com/kalonji-tools/purba/issues/1812) measured the start of the next test and the order of the lines.

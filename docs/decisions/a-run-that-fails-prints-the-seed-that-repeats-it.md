@@ -93,7 +93,7 @@ A tester then gets the same values again from the command on the screen.
 - **The seed prints for a failure that drew nothing.**
 - **A later run replaces `.purba/failed.q`, so an older command no longer repeats its run.** purba refuses that command, as [purba picks a test by its name, and the tests of a run by one query](purba-picks-a-test-by-its-name-and-the-tests-of-a-run-by-one-query.md#decision-outcome) says.
 - **A tester who knows `--seed` from another runner meets another name.**
-- **Three lines have no score from a rating.** One refuses a `random-seed` in the user's file, in the form of the line of [`cases-at-once`](purba-runs-one-case-of-a-module-at-a-time-unless-a-flag-a-variable-or-the-project-raises-cases-at-once.md#decision-outcome). Another refuses a `--random-seed` with no number, and is the first error line above, without ", not abc". The third is `usage: purba [--random-seed <number>] [--timeout <number>s] [--passed-output] [<query>]`.
+- **Three lines have no score from a rating.** One refuses a `random-seed` in the user's file, in the form of the line of [`cases-at-once`](purba-runs-one-case-of-a-module-at-a-time-unless-a-flag-a-variable-or-the-project-raises-cases-at-once.md#decision-outcome). Another refuses a `--random-seed` with no number, and is the first error line above, without ", not abc". The third is `usage: purba [--random-seed <number>] [--timeout <number>s] [--cases-at-once <number>] [--passed-output] [<query>]`.
 
 ## Confirmation
 

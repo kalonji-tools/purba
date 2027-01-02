@@ -76,7 +76,7 @@ Else a case that hangs holds the run until its time limit or a second interrupt.
 
 - **A test that ignores the interrupt holds the run until it ends, as with one case.**
 - **A test with its own signal handler can get one Ctrl-C twice, as with one case.**
-- **After a test interrupted itself, the tester's first Ctrl-C can be the first that reaches purba.** purba takes the interrupt of that test as its own only once it reads that test's case. In the prototype, it reads the cases in the order of the tests. So a case that holds the interrupt back can need two more Ctrl-C.
+- **After a test interrupted itself, the tester's first Ctrl-C can be the first that reaches purba.** purba takes the interrupt of that test as its own only once it reads that test's case. So a case that holds the interrupt back can need two more Ctrl-C.
 - **A test whose own code raises in a fork that reads an expectation alone, after an interrupt, is `interrupted`.** Its line does not name the raise.
 - **When no process passed an interrupt on, the interrupt line can come late.** In the prototype, purba learns of that interrupt once the module's zygote ended, and prints the line then.
 - **No run measured the time that these rules cost on a real suite.**
@@ -100,8 +100,11 @@ In `crates/execution/src/process.rs`, it checks that a process takes the pid of 
 `tests/interrupt.bats` checks a first and a second interrupt with a `Shared` stock: in the case, in `start`, in `fingerprint` and in `stop`.
 A test in `crates/execution/src/process/guard.rs` checks that a first one signals the process that holds the stock only while its `start` or its `fingerprint` runs.
 
-No command checks the rules for cases side by side, or for a holder.
-No build lands them yet.
+`tests/interrupt.bats` checks a first and a second interrupt while cases run side by side.
+There, a first one is a Ctrl-C, a SIGTERM to purba alone, or the signal of a case that interrupts itself.
+`tests/interrupt.bats` also checks that a SIGTERM to purba alone stops each process that reads an expectation alone.
+
+No command checks the rules for a holder, and no build lands them yet.
 [Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) puts them in the module `process` of execution.
 [Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds them.
 

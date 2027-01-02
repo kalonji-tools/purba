@@ -48,7 +48,7 @@ test_b.py::test_two blocked: test_b.py did not load
 2 cases: 2 blocked; 1 project error
 ```
 
-A module's process that ends after a test of it ran blocks each later test. When tests of the module are left, one line of the module names that end, unless the line of that test names it:
+A module's process that ends after a test of it ran blocks each later test that did not start. [purba can run the cases of a module side by side from the module's zygote, and runs the modules in turn](purba-can-run-the-cases-of-a-module-side-by-side-from-the-modules-zygote-and-runs-the-modules-in-turn.md#decision-outcome) says how a later test that runs by then ends. When tests of the module are left, one line of the module names that end, unless the line of that test names it:
 
 ```
 test_c.py::test_one raised: ValueError: x

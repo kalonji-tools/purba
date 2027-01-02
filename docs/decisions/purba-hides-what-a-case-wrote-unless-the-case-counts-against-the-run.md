@@ -78,8 +78,8 @@ It also names two exceptions. Once a case calls the debugger, its text shows in 
 - **A pass hides a warning that the test itself logs.**
 - **`passed-output` does not show what a module prints as its load passes.** It shows only the text of a case.
 - **A child of the test that runs `echo … > /dev/stdout` empties the file that holds the text.** That loses the text before it.
-- **A thread of the load can write while a case runs, and that text goes with the text of the case.** So does the text of a process that an earlier case left. The cases of a module write to one file.
-- **A module takes more time than at `041fe17c`, and so does a case that writes much.** purba reads none of a text that it hides. So a hidden text of 1 KB costs nothing that a run could measure. Two sets of 14 rounds on a machine with other load gave these medians on CPython 3.14.4 ([`cost.txt`](../evidence/purba-hides-what-a-case-wrote-unless-the-case-counts-against-the-run/held-text-cost/cost.txt)):
+- **A thread of the load can write while a case runs, and that text goes with the text of the case.** So does the text of a process that an earlier case left. With one case at a time, the cases of a module write to one file. Side by side, each case writes to a file that a later case then uses.
+- **A module takes more time than at `041fe17c`, and so does a case that writes much.** With one case at a time, purba reads none of a text that it hides. Side by side, it copies each text once, and no run measured that cost. So a hidden text of 1 KB costs nothing that a run could measure. Two sets of 14 rounds on a machine with other load gave these medians on CPython 3.14.4 ([`cost.txt`](../evidence/purba-hides-what-a-case-wrote-unless-the-case-counts-against-the-run/held-text-cost/cost.txt)):
 
   | what purba runs | how much more time one takes than at `041fe17c`, in each set |
   |---|---|

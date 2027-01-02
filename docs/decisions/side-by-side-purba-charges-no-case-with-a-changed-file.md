@@ -42,7 +42,7 @@ That is a judgement.
 **Side by side, purba charges no case with a changed file.**
 The time of a file's last change names the cases that ran then, and cannot tell which of them wrote the file.
 With one case at a time, the walk names the case, so the line sends the tester to such a run.
-No build lands on today's execution.
+No build lands the line yet, so a file that changes while cases run side by side gets none.
 
 - **purba walks the tree before the first of the cases that run side by side starts, and after the last of them ends.** Each file that was made, changed or removed between the two walks is a project error of the module.
 - **The line names the file, and the cases that ran at its last change, in the order of the tests:**
@@ -73,7 +73,10 @@ No build lands on today's execution.
 
 ## Confirmation
 
-No command checks it yet.
+`mise run test:wheel` checks in `tests/cases_at_once.bats` that a case under a suppression of `file-changed-in-tree` runs alone.
+It checks there that purba charges no later case with a file that changed while cases ran side by side.
+No command checks the line yet.
+
 [Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) puts it in the module `run` of execution.
 [Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds it.
 [purba checks a stock's undo, gives each case a temporary directory of its own, and watches the tree](purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md#decision-outcome) says what a walk records, which folders it passes by, and which case it charges when cases run one at a time.

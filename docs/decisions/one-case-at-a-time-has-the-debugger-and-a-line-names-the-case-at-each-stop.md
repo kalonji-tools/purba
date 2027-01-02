@@ -43,7 +43,6 @@ Each score is a mean of three raters on what the line tells, and 5 is best.
 
 **One case at a time has the debugger, and a line names the case at each stop.**
 Else several cases read one terminal, and the tester cannot tell whose prompt it is.
-The line is built. The turn is not, because purba runs one case at a time. So no case waits yet.
 
 - **A case has the terminal from its first `breakpoint()` until it ends.** Another case that calls `breakpoint()` waits until no case has it.
 - **The other cases run on, and further tests start.** While a case has the terminal, purba prints no line of another case. When the case that has it ends, the lines that are ready print before the next prompt, in the order of the tests. [An interrupted run prints its count, and dies by the signal](an-interrupted-run-prints-its-count-and-dies-by-the-signal.md#decision-outcome) names the exception, an interrupt.
@@ -78,7 +77,7 @@ In a loop, the line at each stop only costs one more row.
 **Downside:**
 
 - **The line of a case that ended can wait while another case has the debugger, and nothing says so.** Two raters of the first rating named it.
-- **Any case that waits can get the debugger next, so the order of two prompts can change from run to run.** The lines of the outcomes keep the order of the tests.
+- **The case that asked first gets the debugger next, so the order of two prompts can change from run to run.** The lines of the outcomes keep the order of the tests.
 - **In a loop, the line repeats at each stop.**
 - **What a case wrote stands below the line at its first stop, and above it at a later one.** Each rater of the second rating named it.
 - **A `breakpoint()` that calls a hook of the test's own gets the line too, even when the hook starts no debugger.**
@@ -101,9 +100,12 @@ In a loop, the line at each stop only costs one more row.
 
 In `tests/debugger.bats`, `mise run test:wheel` checks the line at each stop, and its place, in a terminal of its own.
 It checks there that a load that the zygote runs, a replay and a process that reads an expectation alone print none.
-No command checks the turn yet.
+It checks there that a case waits until the one that has the debugger ends.
+It checks there that a case that waits has no time limit meanwhile.
+It checks there that the lines of the other cases wait, and that the case that asked first goes next.
+It checks there that an interrupt ends a case that waits.
+
 [Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) puts the line in the module `process` of execution, and the turn in `run`.
-[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds the turn.
 [What does the tester see of what tests write while cases run side by side?](https://github.com/kalonji-tools/purba/issues/1808) decided this record.
 
 ## Evidence

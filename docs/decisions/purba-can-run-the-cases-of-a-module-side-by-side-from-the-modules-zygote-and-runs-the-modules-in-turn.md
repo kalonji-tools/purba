@@ -35,16 +35,18 @@ The modules of a run still go in turn.
 
 **Downside:**
 
-- **When cases run side by side, the code of execution breaks in six places.** Confirmation lists the records that decide what changes when cases run side by side.
 - **The CPU of a case grows with the count of cases at once.** When 16 cases ran at once, a case that used the CPU took 2.1 to 3.5 times the CPU that it took alone.
-- **A judgement: only Linux has a pidfd.** The zygote of the prototype polls a pidfd of each child ([issuecomment-8066871512.md L81](../evidence/purba-can-run-the-cases-of-a-module-side-by-side-from-the-modules-zygote-and-runs-the-modules-in-turn/side-by-side-prototype/issuecomment-8066871512.md)).
+- **When the zygote dies, the outcomes differ from those of a run of one case at a time.** Each case that runs keeps its outcome. In a run of one case at a time, only one case runs then, so purba [blocks](../../CONTEXT.md#blocked-test) each later test.
+- **A count that needs more file descriptors than purba may open stops the module.** purba does not go on with fewer cases.
 
 ## Confirmation
 
-No command checks it yet.
-[Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) puts it in the module `run` of execution.
+`mise run test:wheel` checks in `tests/cases_at_once.bats` that cases that wait for each other pass side by side, and that the modules go in turn.
+It checks there that a dead zygote blocks only the tests that did not start, and that too few file descriptors stop the module.
+It checks there that each line beside an outcome stands where a run of one case at a time prints it.
+No command checks the time that a run saves.
+[Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) puts the cases side by side in the module `run` of execution.
 [purba waits in one loop, and the guard holds the clock](purba-waits-in-one-loop-and-the-guard-holds-the-clock.md#decision-outcome) says what purba waits for.
-[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds the cases side by side.
 
 The records below decide what changes when cases run side by side:
 
@@ -58,8 +60,10 @@ The records below decide what changes when cases run side by side:
 - [A first interrupt stops each case that runs, and a second one ends each process of the run](a-first-interrupt-stops-each-case-that-runs-and-a-second-one-ends-each-process-of-the-run.md#decision-outcome)
 - [One case at a time has the debugger, and a line names the case at each stop](one-case-at-a-time-has-the-debugger-and-a-line-names-the-case-at-each-stop.md#decision-outcome)
 
-A replay needs a pipe of its own ([issuecomment-8066871512.md L3](../evidence/purba-can-run-the-cases-of-a-module-side-by-side-from-the-modules-zygote-and-runs-the-modules-in-turn/side-by-side-prototype/issuecomment-8066871512.md)).
-A judgement: it needs nothing else, so no issue decides it.
+These records name an exception that this record makes, for a test that runs as the zygote dies:
+
+- [Each test runs in a process of its own](each-test-runs-in-a-process-of-its-own.md#decision-outcome)
+- [A blocked test has no outcome](a-blocked-test-has-no-outcome.md#decision-outcome)
 
 [Does purba run the tests of a run on many workers?](https://github.com/kalonji-tools/purba/issues/1779) decided this record.
 
