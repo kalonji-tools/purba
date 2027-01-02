@@ -687,8 +687,10 @@ fn import(
         drop(py.import("gc").and_then(|gc| gc.call_method0("collect")));
         said
     });
-    let past = limit::asked();
     limit::end();
+    // The guard can ask as the import ends, and then the signal comes late. Each process that
+    // this one forks would take that ask for its own.
+    let past = limit::asked() || super::clock(super::Timed::Load).asked(process::pid());
     process::flush(py);
     // Python compiles a file once, and then reads its `.pyc`, so the zygote would not see the
     // `SyntaxWarning` of a library again. purba shows it with the load of the module.

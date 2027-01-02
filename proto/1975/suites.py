@@ -16,6 +16,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import zlib
 from pathlib import Path
 
 main, proto, packages, project, runs = sys.argv[1:]
@@ -120,7 +121,8 @@ with tempfile.TemporaryDirectory(prefix="purba-1975-") as home:
     print(f"{project.name}: {len(files)} modules, {len(broken)} names left out")
     for way in WAYS:
         told = [] if way == "main" else start(way, PURBA_PROTO_TOLD="1").communicate()[1].splitlines()
-        same = "same screen" if screens[way] == screens[WAYS[0]] else "SCREEN DIFFERS"
+        # One number for the exit code and the text, so that runs of this script compare too.
+        same = f"screen {zlib.crc32(repr(screens[way]).encode()):08x}"
         row = f"  {way:7} {statistics.median(took[way]):7.2f} {unit} ({min(took[way]):.2f} to {max(took[way]):.2f})  {same}, exit {screens[way][0]}"
         row += f"  holders {sum('holds' in line for line in told)}"
         print(row)
