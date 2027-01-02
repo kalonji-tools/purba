@@ -1,0 +1,17 @@
+######## 1 interrupt(s), exit -2
+purba: interrupt: SIGINT; a second interrupt exits at once
+test_it.py::test_writer interrupted
+test_it.py::test_other interrupted
+test_it.py project error: [file-changed-in-tree] a.txt was made while test_writer, test_other ran: delete it, then run with --cases-at-once 1 to see which test made it
+2 cases: 2 interrupted; 1 project error
+rerun: purba test_it.py --cases-at-once 2 --random-seed 2408920988
+--random-seed 2408920988 repeats any random values of this run
+
+######## 2 interrupt(s), exit -2
+purba: interrupt: SIGINT; a second interrupt exits at once
+test_it.py::test_writer interrupted
+test_it.py::test_other interrupted
+2 cases: 2 interrupted
+rerun: purba test_it.py --cases-at-once 2 --random-seed 1001539024
+--random-seed 1001539024 repeats any random values of this run
+

@@ -26,6 +26,7 @@ Its states:
 | `rust-folder` | `7b64cba0` | `mise run test:rust` | 888 Rust tests pass |
 | `bench` | `7b64cba0`, and `main` at `ff5cb56e` | `bench.py` | what the line costs |
 | `edges`, `edges-folder` | the code of `9b66e6cb`, `7b64cba0` | `edges.sh` | cases with names, a file that a later test replaces, a program outside the run |
+| `interrupts` | `7b64cba0` | `interrupts.py` | the line after one Ctrl-C, and none after two |
 | `failed-query` | `86367836` | a loop over the seeds | what `.purba/failed.q` holds after a run at 4 and at 1 |
 
 Linux is 7.3.9 on ext4 with CPython 3.14.4. macOS ran CPython 3.13.
