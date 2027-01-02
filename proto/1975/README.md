@@ -31,3 +31,15 @@ It builds [the record of the holder](../../docs/decisions/a-holder-loads-the-lib
 The wheel of each file but `rust.txt` is that of `2e7816fe`, on Linux, on 2027-01-02. The projects are the default branches of that day. `suites.py` writes each test module again with its own imports and one trivial test, since purba refuses a module that imports pytest.
 
 Three test modules of purba have a new first statement, so that purba itself forks their zygote: they look for purba as the parent of the zygote. One Rust test counts one more place on the page of the guard.
+
+## The finished code
+
+`built/` holds the same measures of the code that the pull request builds, at `61e469c6`, beside `main` at `ff5cb56e`, on Linux, on 2027-01-02.
+There, `folder` and `proto` name that code, and `holders 0` says only that it prints no count.
+
+| file of `built/` | command |
+|---|---|
+| `suites-*.txt` | `built.sh`: five runs of each way for the four small projects, three for pydantic and networkx, in turns |
+| `memory.txt` | `MEMORY=1 WAYS="main folder" suites.py`, one run of each |
+| `one-module.txt` | `one.sh`, 30 runs of each |
+| `probe-*.txt` | `WAYS=folder SHOW=1 PROBE_JOBS=6 probe.py` |

@@ -111,7 +111,7 @@ with tempfile.TemporaryDirectory(prefix="purba-1975-") as home:
                     peak = max(peak, sum(map(pss, tree(run.pid))))
                     time.sleep(0.03)
                 took[way].append(peak / 1024)
-            out, err = run.communicate(timeout=60)
+            out, err = run.communicate(timeout=300)
             if run.returncode == 3:
                 sys.exit(err[:600])
             if not os.environ.get("MEMORY"):

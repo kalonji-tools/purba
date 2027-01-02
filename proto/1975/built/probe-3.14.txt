@@ -1,0 +1,147 @@
+submodule              main exit    4   0.1 s | folder: same 0.1 s
+
+environment            main exit    0   0.1 s | folder: same 0.1 s
+
+order                  main exit    0   0.1 s | folder: same 0.1 s
+
+thread                 main exit    0   0.1 s | folder: same 0.1 s
+
+file                   main exit    0   0.1 s | folder: same 0.1 s
+
+mapping                main exit    0   0.1 s | folder: same 0.1 s
+
+process                main exit    4   0.8 s | folder: same 0.9 s
+
+process-holder-dies    main exit    4   1.3 s | folder: DIFFERS in left 1.3 s
+    process-holder-dies folder left
+      main:  ['sleep', 'sleep']
+      folder: ['sleep', 'sleep', 'sleep']
+forks                  main exit    4   0.8 s | folder: same 0.9 s
+
+forks-holder-dies      main exit    4   1.3 s | folder: DIFFERS in left 1.3 s
+    forks-holder-dies folder left
+      main:  ['python', 'python']
+      folder: ['python', 'python', 'python']
+atexit                 main exit    0   0.1 s | folder: DIFFERS in log 0.1 s
+    atexit folder log
+      main:  'bye\nbye\n'
+      folder: 'bye\nbye\nbye\n'
+atexit-chain           main exit    0   0.1 s | folder: DIFFERS in log 0.1 s
+    atexit-chain folder log
+      main:  'bye\nbye two\nbye\n'
+      folder: 'bye\nbye\nbye two\nbye\n'
+temp-atexit            main exit    0   0.1 s | folder: same 0.1 s
+
+temp-finalizer         main exit    0   0.1 s | folder: same 0.1 s
+
+fork-hook-parent       main exit    0   0.1 s | folder: same 0.1 s
+
+fork-hook-child        main exit    0   0.1 s | folder: same 0.1 s
+
+chain-ends             main exit    0   0.1 s | folder: same 0.1 s
+
+cycle                  main exit    0   0.1 s | folder: same 0.1 s
+
+tracked                main exit    0   0.1 s | folder: same 0.1 s
+
+syntax-warning         main exit    0   0.1 s | folder: same 0.1 s
+
+syntax-warning-refused main exit    0   0.1 s | folder: same 0.1 s
+
+filter                 main exit    0   0.1 s | folder: same 0.1 s
+
+signal                 main exit    0   0.1 s | folder: same 0.1 s
+
+seed                   main exit    0   0.1 s | folder: DIFFERS in exit out 0.1 s
+    seed folder exit
+      main:  0
+      folder: 1
+    seed folder out
+      main:  'test_1.py::test_a passed\ntest_1.py::test_b passed\ntest_2.py::test_a passed\ntest_2.py::test_b passed\n4 cases: 4 passed\n'
+      folder: 'test_1.py::test_a failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_1.py::test_b failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_2.py::test_a failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_2.py::test_b failed\n    assert got is True\n      expected  is True\n      reading   False\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q --random-seed 7\n--random-seed 7 repeats any random values of this run\n'
+generator              main exit    0   0.1 s | folder: same 0.1 s
+
+warns                  main exit    4   0.1 s | folder: same 0.1 s
+
+hook                   main exit    0   0.1 s | folder: same 0.1 s
+
+finder                 main exit    0   0.1 s | folder: same 0.1 s
+
+raises                 main exit    4   0.1 s | folder: same 0.1 s
+
+prints                 main exit    0   0.1 s | folder: same 0.1 s
+
+exits                  main exit    4   0.0 s | folder: same 0.1 s
+
+breaks                 main exit    4   0.2 s | folder: same 0.2 s
+
+thread-raises          main exit    4   0.1 s | folder: same 0.1 s
+
+pid                    main exit    0   0.1 s | folder: DIFFERS in exit out 0.1 s
+    pid folder exit
+      main:  0
+      folder: 1
+    pid folder out
+      main:  'test_1.py::test_a passed\ntest_1.py::test_b passed\ntest_2.py::test_a passed\ntest_2.py::test_b passed\n4 cases: 4 passed\n'
+      folder: 'test_1.py::test_a failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_1.py::test_b failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_2.py::test_a failed\n    assert got is True\n      expected  is True\n      reading   False\ntest_2.py::test_b failed\n    assert got is True\n      expected  is True\n      reading   False\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q --random-seed 7\n--random-seed 7 repeats any random values of this run\n'
+caller                 main exit    0   0.1 s | folder: DIFFERS in exit out 0.1 s
+    caller folder exit
+      main:  0
+      folder: 1
+    caller folder out
+      main:  'test_1.py::test_a passed\ntest_1.py::test_b passed\ntest_2.py::test_a passed\ntest_2.py::test_b passed\n4 cases: 4 passed\n'
+      folder: "test_1.py::test_a failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   '__mai'\ntest_1.py::test_b failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   '__mai'\ntest_2.py::test_a failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   '__mai'\ntest_2.py::test_b failed\n    assert got == 'test_'\n      expected  'test_'\n      reading   '__mai'\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q --random-seed 7\n--random-seed 7 repeats any random values of this run\n"
+modules                main exit    1   0.1 s | folder: DIFFERS in out 0.1 s
+    modules folder out
+      main:  'test_1.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   66\ntest_1.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   66\ntest_2.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   66\ntest_2.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   66\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q --random-seed 7\n--random-seed 7 repeats any random values of this run\n'
+      folder: 'test_1.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   61\ntest_1.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   61\ntest_2.py::test_a failed\n    assert got == 0\n      expected  0\n      reading   61\ntest_2.py::test_b failed\n    assert got == 0\n      expected  0\n      reading   61\n4 cases: 4 failed\nrerun 4 failed: purba @.purba/failed.q --random-seed 7\n--random-seed 7 repeats any random values of this run\n'
+changes                main exit    0   0.1 s | folder: same 0.1 s
+
+loads                  main exit    0   0.1 s | folder: DIFFERS in log 0.1 s
+    loads folder log
+      main:  'load\nload\n'
+      folder: 'load\n'
+beside                 main exit    0   0.2 s | folder: same 0.2 s
+
+beside-optional        main exit    0   0.1 s | folder: same 0.1 s
+
+package-environment    main exit    0   0.1 s | folder: same 0.1 s
+
+package-plain          main exit    0   0.1 s | folder: same 0.1 s
+
+package-own            main exit    0   0.1 s | folder: same 0.1 s
+
+in-tree                main exit    0   0.1 s | folder: same 0.1 s
+
+refused-in-one-folder  main exit    4   0.2 s | folder: same 0.2 s
+
+pythonpath             main exit    0   0.1 s | folder: same 0.1 s
+
+pythonpath-hides       main exit    4   0.1 s | folder: same 0.1 s
+
+limit                  main exit    4   2.3 s | folder: same 3.4 s
+
+limit-spins            main exit    4  11.2 s | folder: same 22.3 s
+
+parent-dies            main exit   -9   0.2 s | folder: DIFFERS in exit out 0.1 s
+    parent-dies folder exit
+      main:  -9
+      folder: 0
+    parent-dies folder out
+      main:  ''
+      folder: 'test_1.py::test_a passed\ntest_2.py::test_a passed\n2 cases: 2 passed\n'
+interrupt-import       main exit   -2   1.2 s | folder: same 1.2 s
+
+interrupt-group        main exit   -2   1.2 s | folder: same 1.2 s
+
+interrupt-second       main exit   -2   1.7 s | folder: same 1.7 s
+
+interrupt-test         main exit   -2   1.2 s | folder: same 1.2 s
+
+interrupt-test-second  main exit   -2   1.7 s | folder: same 1.7 s
+
+kill-import            main exit   -9   1.3 s | folder: same 1.3 s
+
+kill-test              main exit   -9   1.3 s | folder: same 1.3 s
+
+57 scenarios, 10 pairs differ
