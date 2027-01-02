@@ -1,0 +1,63 @@
+######## 500-files, --cases-at-once 4: exit 4, 0.32 s
+test_it.py::test_quiet_1 passed
+test_it.py::test_quiet_2 passed
+test_it.py::test_quiet_3 passed
+test_it.py::test_writer passed
+test_it.py project error: [file-changed-in-tree] f000.txt was made while test_quiet_1, test_quiet_2, test_quiet_3, test_writer ran: delete it, then run with --cases-at-once 1 to see which test made it
+test_it.py project error: [file-changed-in-tree] f001.txt was made while test_quiet_1, test_quiet_2, test_quiet_3, test_writer ran: delete it, then run with --cases-at-once 1 to see which test made it
+test_it.py project error: [file-changed-in-tree] f002.txt was made while test_quiet_1, test_quiet_2, test_quiet_3, test_writer ran: delete it, then run with --cases-at-once 1 to see which test made it
+test_it.py project error: [file-changed-in-tree] f003.txt was made while test_quiet_1, test_quiet_2, test_quiet_3, test_writer ran: delete it, then run with --cases-at-once 1 to see which test made it
+test_it.py project error: [file-changed-in-tree] f004.txt was made while test_quiet_1, test_quiet_2, test_quiet_3, test_writer ran: delete it, then run with --cases-at-once 1 to see which test made it
+test_it.py project error: [file-changed-in-tree] f005.txt was made while test_quiet_1, test_quiet_2, test_quiet_3, test_writer ran: delete it, then run with --cases-at-once 1 to see which test made it
+... 487 lines ...
+test_it.py project error: [file-changed-in-tree] f493.txt was made while test_writer ran: delete it, then run with --cases-at-once 1 to see which test made it
+test_it.py project error: [file-changed-in-tree] f494.txt was made while test_writer ran: delete it, then run with --cases-at-once 1 to see which test made it
+test_it.py project error: [file-changed-in-tree] f495.txt was made while test_writer ran: delete it, then run with --cases-at-once 1 to see which test made it
+test_it.py project error: [file-changed-in-tree] f496.txt was made while test_writer ran: delete it, then run with --cases-at-once 1 to see which test made it
+test_it.py project error: [file-changed-in-tree] f497.txt was made while test_writer ran: delete it, then run with --cases-at-once 1 to see which test made it
+test_it.py project error: [file-changed-in-tree] f498.txt was made while test_writer ran: delete it, then run with --cases-at-once 1 to see which test made it
+test_it.py project error: [file-changed-in-tree] f499.txt was made while test_writer ran: delete it, then run with --cases-at-once 1 to see which test made it
+4 cases: 4 passed; 500 project errors
+rerun 500 project errors: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+PROBE	f000.txt	Some((1798892637, 893428532))	birth=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	file=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	coarse=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	wall=test_quiet_1,test_quiet_2,test_quiet_3,test_writer
+PROBE	f001.txt	Some((1798892637, 893614793))	birth=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	file=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	coarse=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	wall=test_quiet_1,test_quiet_2,test_quiet_3,test_writer
+PROBE	f002.txt	Some((1798892637, 893704011))	birth=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	file=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	coarse=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	wall=test_quiet_1,test_quiet_2,test_quiet_3,test_writer
+
+######## each-makes-one, --cases-at-once 4: exit 4, 0.24 s
+test_it.py::test_report_00 passed
+test_it.py::test_report_01 passed
+test_it.py::test_report_02 passed
+test_it.py::test_report_03 passed
+test_it.py::test_report_04 passed
+test_it.py::test_report_05 passed
+test_it.py::test_report_06 passed
+test_it.py::test_report_07 passed
+test_it.py::test_report_08 passed
+test_it.py::test_report_09 passed
+... 7 lines ...
+test_it.py project error: [file-changed-in-tree] report-05.txt was made while test_report_04, test_report_05, test_report_06, test_report_07 ran: delete it, then run with --cases-at-once 1 to see which test made it
+test_it.py project error: [file-changed-in-tree] report-06.txt was made while test_report_04, test_report_05, test_report_06, test_report_07 ran: delete it, then run with --cases-at-once 1 to see which test made it
+test_it.py project error: [file-changed-in-tree] report-07.txt was made while test_report_04, test_report_05, test_report_06, test_report_07 ran: delete it, then run with --cases-at-once 1 to see which test made it
+test_it.py project error: [file-changed-in-tree] report-08.txt was made while test_report_07, test_report_08, test_report_09, test_report_10 ran: delete it, then run with --cases-at-once 1 to see which test made it
+test_it.py project error: [file-changed-in-tree] report-09.txt was made while test_report_07, test_report_08, test_report_09, test_report_10 ran: delete it, then run with --cases-at-once 1 to see which test made it
+test_it.py project error: [file-changed-in-tree] report-10.txt was made while test_report_07, test_report_08, test_report_09, test_report_10 ran: delete it, then run with --cases-at-once 1 to see which test made it
+test_it.py project error: [file-changed-in-tree] report-11.txt was made while test_report_08, test_report_09, test_report_10, test_report_11 ran: delete it, then run with --cases-at-once 1 to see which test made it
+12 cases: 12 passed; 12 project errors
+rerun 12 project errors: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+PROBE	report-00.txt	Some((1798892637, 828187455))	birth=test_report_00,test_report_01,test_report_02,test_report_03	file=test_report_00,test_report_01,test_report_02,test_report_03	coarse=test_report_00,test_report_01,test_report_02,test_report_03	wall=test_report_00,test_report_01,test_report_02,test_report_03
+PROBE	report-01.txt	Some((1798892637, 829303634))	birth=test_report_00,test_report_01,test_report_02,test_report_03	file=test_report_00,test_report_01,test_report_02,test_report_03	coarse=test_report_00,test_report_01,test_report_02,test_report_03	wall=test_report_00,test_report_01,test_report_02,test_report_03
+PROBE	report-02.txt	Some((1798892637, 830121165))	birth=test_report_00,test_report_01,test_report_02,test_report_03	file=test_report_00,test_report_01,test_report_02,test_report_03	coarse=test_report_00,test_report_01,test_report_02,test_report_03	wall=test_report_00,test_report_01,test_report_02,test_report_03
+
+######## one-makes-others-append, --cases-at-once 2: exit 4, 0.62 s
+test_it.py::test_makes passed
+test_it.py::test_appends_0 passed
+test_it.py::test_appends_1 passed
+test_it.py::test_appends_2 passed
+test_it.py project error: [file-changed-in-tree] shop.log was made while test_makes, test_appends_0 ran: delete it, then run with --cases-at-once 1 to see which test made it
+4 cases: 4 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+PROBE	shop.log	Some((1798892638, 250205117))	birth=test_makes,test_appends_0	file=test_appends_2	coarse=test_appends_2	wall=test_appends_2
+

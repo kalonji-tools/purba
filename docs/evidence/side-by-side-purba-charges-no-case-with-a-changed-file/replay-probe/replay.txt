@@ -1,0 +1,19 @@
+$ purba --cases-at-once 1 test_rows.py
+test_rows.py::test_adds_a_row passed
+test_rows.py::test_adds_a_row project error: [file-changed-in-tree] the case made rows.txt: delete it, then write it in a temporary directory
+test_rows.py::test_quiet passed
+2 cases: 2 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+$ wc -l <rows.txt
+1
+$ purba --cases-at-once 2 test_rows.py
+test_rows.py::test_adds_a_row passed
+test_rows.py::test_adds_a_row project error: [not-repeatable] assert rows == "row\n" holds, and reads 'row\nrow\n' when purba runs the test again: look for a random value, a clock, a race or what the first run left behind
+test_rows.py::test_quiet passed
+test_rows.py project error: [file-changed-in-tree] rows.txt was made while test_adds_a_row, test_quiet ran: delete it, then run with --cases-at-once 1 to see which test made it
+2 cases: 2 passed; 2 project errors
+rerun 2 project errors: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+$ wc -l <rows.txt
+3
