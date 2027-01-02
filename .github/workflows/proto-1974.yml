@@ -1,0 +1,40 @@
+# PROTOTYPE (#1974), throwaway: whom a file's last change names on macOS. It runs on this branch alone.
+name: proto-1974
+on:
+  push:
+    branches: [proto/1974-changed-beside]
+    paths: ['.github/workflows/proto-1974.yml']
+permissions:
+  contents: read
+concurrency:
+  group: proto-1974
+  cancel-in-progress: true
+jobs:
+  macos:
+    name: macos-latest
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.9.14
+          cache_max_age_days: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Build the wheel
+        run: |
+          sw_vers
+          mise exec -- maturin build --release --quiet --out "$RUNNER_TEMP/w"
+          python -m venv "$RUNNER_TEMP/v"
+          "$RUNNER_TEMP/v/bin/python" -m pip install -q --no-index --find-links "$RUNNER_TEMP/w" purba
+      - name: The scenarios
+        run: |
+          "$RUNNER_TEMP/v/bin/python" proto/1974/scenarios.py "$RUNNER_TEMP/scen" "$RUNNER_TEMP/v/bin/purba"
+      - name: Whom the last change names
+        if: always()
+        run: |
+          "$RUNNER_TEMP/v/bin/python" proto/1974/whom.py "$RUNNER_TEMP/v/bin/purba" 60

@@ -47,7 +47,7 @@ mod shared;
 mod tree;
 
 use shared::{Beside, Differing, Gives, Seen, Shared, Taker};
-use tree::Tree;
+use tree::{Span, Tree};
 
 /// A selected test, as its caller hands it: its identity, which comes back
 /// beside what the test gave, the name of its function, and what it carries
@@ -306,12 +306,12 @@ fn run<T: Clone + Display, B>(
     let mut at = 0;
     while let Some(test) = tests.get(at) {
         let beside_others = alone[at..].iter().take_while(|alone| !**alone).count();
-        if beside_others > 0 {
+        // A case with no other one beside it runs alone.
+        if beside_others > 1 {
             let some = at..at + beside_others;
-            let group = Group::new(purba, zygote, &path, &tests[some.clone()], at);
+            let mut group = Group::new(purba, zygote, &path, &tests[some.clone()], at);
             let ended = group.run(each)?;
-            // What they changed in the tree charges no case that runs alone.
-            zygote.walks_again();
+            group.changed_files(each)?;
             if let Some((first, end)) = ended {
                 return each(ended_at(path, end, &ids[first..]));
             }
@@ -403,6 +403,8 @@ struct Group<'a, T> {
     turn: Option<usize>,
     /// The seat of each case that waits for it.
     waits: Vec<usize>,
+    /// When each case ran, by the place of its test.
+    spans: Vec<(usize, Span)>,
 }
 
 impl<'a, T: Clone + Display> Group<'a, T> {
@@ -425,13 +427,38 @@ impl<'a, T: Clone + Display> Group<'a, T> {
             shown: 0,
             turn: None,
             waits: Vec::new(),
+            spans: Vec::new(),
         }
+    }
+
+    /// Hands on a line of the module for each file that changed while the cases ran.
+    fn changed_files<B>(
+        &mut self,
+        each: &mut impl FnMut(Handed<T>) -> ControlFlow<B>,
+    ) -> ControlFlow<B> {
+        if process::killed() {
+            return ControlFlow::Continue(());
+        }
+        self.spans.sort_by_key(|(at, _)| *at);
+        let spans: Vec<_> = self.spans.drain(..).map(|(_, span)| span).collect();
+        let tree = self.zygote.tree.as_mut();
+        for words in tree.map_or_else(Vec::new, |tree| tree.beside(&spans)) {
+            let line = Line {
+                check: Some(CHANGED.to_owned()),
+                words,
+                rows: None,
+                charges: Step::Load,
+                ends_replays: false,
+            };
+            each(Handed::ModuleLine(self.path.clone(), line.error()))?;
+        }
+        ControlFlow::Continue(())
     }
 
     /// Runs each test. Gives the place of the first one that no call reached in the module,
     /// when the module's process ended before it.
     fn run<B>(
-        mut self,
+        &mut self,
         each: &mut impl FnMut(Handed<T>) -> ControlFlow<B>,
     ) -> ControlFlow<B, Option<(usize, End)>> {
         let marks: Vec<Marks<'_>> = self
@@ -507,6 +534,25 @@ impl<'a, T: Clone + Display> Group<'a, T> {
                     continue;
                 };
                 let at = *at;
+                if let Some((start, wall, coarse)) = case.started {
+                    let test = &self.tests[at];
+                    let function = &test.function;
+                    let name = match &test.case {
+                        Some(case) => format!("{function}::{case}"),
+                        None => function.clone(),
+                    };
+                    let end = tree::clock(libc::CLOCK_REALTIME);
+                    self.spans.push((
+                        at,
+                        Span {
+                            name,
+                            start,
+                            end,
+                            wall,
+                            coarse,
+                        },
+                    ));
+                }
                 *running = None;
                 self.waits.retain(|waits| *waits != seat);
                 if self.turn == Some(seat) {
@@ -1227,6 +1273,9 @@ struct Case<'a> {
     late: Option<(usize, Seen)>,
     /// When the test's own process asked for its shared stocks.
     began: Instant,
+    /// When purba asked for the case: by the clock of the files, the wall clock and the coarse
+    /// one.
+    started: Option<(tree::Stamp, tree::Stamp, tree::Stamp)>,
 }
 
 impl<'a> Case<'a> {
@@ -1249,6 +1298,7 @@ impl<'a> Case<'a> {
             shared,
             late: None,
             began: Instant::now(),
+            started: None,
         }
     }
 
@@ -1273,6 +1323,15 @@ impl<'a> Case<'a> {
                 }));
             }
         };
+        // purba just made the directory, so its time comes from the clock that stamps the files.
+        let met = directory.symlink_metadata().ok();
+        self.started = met.map(|met| {
+            (
+                tree::changed_at(&met),
+                tree::clock(libc::CLOCK_REALTIME),
+                tree::clock(tree::COARSE),
+            )
+        });
         let marks = self.marks;
         let test = Message::Test {
             function: self.function.to_owned(),

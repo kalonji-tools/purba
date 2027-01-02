@@ -1,0 +1,22 @@
+120 runs, linux, load 89.1
+  append   coarse: the writer and others: 24
+  append   file: the writer and others: 24
+  append   wall: the writer and others: 24
+  make     coarse: the writer alone: 1
+  make     coarse: the writer and others: 23
+  make     file: the writer alone: 1
+  make     file: the writer and others: 23
+  make     wall: the writer alone: 1
+  make     wall: the writer and others: 23
+  replace  coarse: the writer alone: 1
+  replace  coarse: the writer and others: 23
+  replace  file: the writer alone: 1
+  replace  file: the writer and others: 23
+  replace  wall: the writer alone: 1
+  replace  wall: the writer and others: 23
+  utime    coarse: the writer and others: 24
+  utime    file: the writer and others: 24
+  utime    wall: the writer and others: 24
+  copy2    coarse: the writer and others: 24
+  copy2    file: the writer and others: 24
+  copy2    wall: the writer and others: 24

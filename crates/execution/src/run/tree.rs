@@ -22,6 +22,74 @@ struct Walk {
     passed: Vec<PathBuf>,
 }
 
+/// A time since 1970, in seconds and nanoseconds.
+pub type Stamp = (i64, i64);
+
+/// When a case ran that ran beside others. `start` comes from the clock that stamps the files.
+pub struct Span {
+    pub name: String,
+    pub start: Stamp,
+    pub end: Stamp,
+    /// Probe only: the start that the wall clock gives, and the coarse clock.
+    pub wall: Stamp,
+    pub coarse: Stamp,
+}
+
+/// The time of the last change of a file, which no call of a test can set.
+pub fn changed_at(met: &Metadata) -> Stamp {
+    (met.ctime(), met.ctime_nsec())
+}
+
+/// Probe only: what `clock` says.
+pub fn clock(clock: libc::clockid_t) -> Stamp {
+    let mut time = libc::timespec {
+        tv_sec: 0,
+        tv_nsec: 0,
+    };
+    // SAFETY: `clock_gettime` writes one `timespec`.
+    unsafe { libc::clock_gettime(clock, &raw mut time) };
+    (time.tv_sec, time.tv_nsec)
+}
+
+/// Probe only: the clock that Linux stamps files with. macOS names no such clock.
+#[cfg(target_os = "linux")]
+pub const COARSE: libc::clockid_t = libc::CLOCK_REALTIME_COARSE;
+#[cfg(not(target_os = "linux"))]
+pub const COARSE: libc::clockid_t = libc::CLOCK_REALTIME;
+
+/// Probe only: the cases that each way to read a start names.
+fn probe(path: &Path, at: Option<Stamp>, spans: &[Span]) {
+    let named = |start: fn(&Span) -> Stamp| {
+        spans
+            .iter()
+            .filter(|span| at.is_some_and(|at| start(span) <= at && at <= span.end))
+            .map(|span| span.name.as_str())
+            .collect::<Vec<_>>()
+            .join(",")
+    };
+    let birth = path.symlink_metadata().and_then(|met| met.created()).ok();
+    let birth = birth.and_then(|time| time.duration_since(SystemTime::UNIX_EPOCH).ok());
+    let birth = birth.and_then(|time| {
+        Some((
+            i64::try_from(time.as_secs()).ok()?,
+            i64::from(time.subsec_nanos()),
+        ))
+    });
+    let born = spans
+        .iter()
+        .filter(|span| birth.is_some_and(|at| span.start <= at && at <= span.end))
+        .map(|span| span.name.as_str())
+        .collect::<Vec<_>>()
+        .join(",");
+    eprintln!(
+        "PROBE\t{}\t{at:?}\tbirth={born}\tfile={}\tcoarse={}\twall={}",
+        path.display(),
+        named(|span| span.start),
+        named(|span| span.coarse),
+        named(|span| span.wall),
+    );
+}
+
 /// The files below the folder where the run starts, as the last walk saw them.
 pub struct Tree {
     folder: PathBuf,
@@ -134,6 +202,53 @@ impl Tree {
             edited.copied().filter(differs).collect(),
             removed.copied().filter(differs).collect(),
         ])
+    }
+
+    /// Walks again after the cases of `spans` ran side by side. Gives the words of one line
+    /// for each file that differs from the walk before, with the cases that ran at its last
+    /// change.
+    pub fn beside(&mut self, spans: &[Span]) -> Vec<String> {
+        let now = self.walk();
+        let before = std::mem::replace(&mut self.last, now);
+        self.unloaded = None;
+        if self.last == before {
+            return Vec::new();
+        }
+        let passed: Vec<_> = before.passed.iter().chain(&self.last.passed).collect();
+        let (was, is) = (known(&before, &passed), known(&self.last, &passed));
+        let mut lines = Vec::new();
+        for path in was
+            .keys()
+            .chain(is.keys().filter(|path| !was.contains_key(*path)))
+        {
+            let (did, back, saw) = match (was.get(path), is.get(path)) {
+                (None, _) => ("was made", "delete it", "made"),
+                (_, None) => ("was removed", "put it back", "removed"),
+                (was, is) if was != is => ("changed", "put it back", "changed"),
+                _ => continue,
+            };
+            // `utime` and `copy2` set the time of the last write, and not this one.
+            let at = path.symlink_metadata().ok().map(|met| changed_at(&met));
+            let ran: Vec<_> = spans
+                .iter()
+                .filter(|span| at.is_some_and(|at| span.start <= at && at <= span.end))
+                .map(|span| span.name.as_str())
+                .collect();
+            if std::env::var_os("PROTO_1974_CLOCKS").is_some() {
+                probe(path, at, spans);
+            }
+            let ran = if ran.is_empty() {
+                String::new()
+            } else {
+                format!(" while {} ran", ran.join(", "))
+            };
+            let path = path.strip_prefix(&self.folder).unwrap_or(path).display();
+            lines.push(format!(
+                "{path} {did}{ran}: {back}, then run with --cases-at-once 1 to see which test \
+                 {saw} it"
+            ));
+        }
+        lines
     }
 
     /// The words of a line for the files of each of [`DEEDS`], when there is a file.
