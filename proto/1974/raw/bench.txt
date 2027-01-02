@@ -1,0 +1,4 @@
+300 tests that change no file, at 4: main 234 least 262 middle, prototype 232 least 274 middle
+the same in a tree of 20,000 files, at 4: main 448 least 466 middle, prototype 444 least 460 middle
+8 tests that make 500 files each, at 4: main 109 least 118 middle, prototype 125 least 133 middle
+ 14:10:34 up 17 days, 22:43,  1 user,  load average: 12,07, 17,36, 22,08

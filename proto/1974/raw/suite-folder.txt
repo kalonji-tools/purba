@@ -1,0 +1,2 @@
+final-3.14: ok 1347 not ok 0 of 1347  /tmp/claude-1974/run-final-3.14-9EZo
+ 14:08:59 up 17 days, 22:41,  1 user,  load average: 43,12, 22,39, 24,04

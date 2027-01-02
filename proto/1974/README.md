@@ -4,10 +4,11 @@ The branch `proto/1974-changed-beside` prints the line that [side by side, purba
 It answers [Side by side, purba charges no case with a changed file](https://github.com/kalonji-tools/purba/issues/1974).
 The code is in `crates/execution/src/run.rs` and `run/tree.rs`, on `main` at `ff5cb56e`. Nobody reviewed it, and it has no test of its own.
 
-It has two states:
+Its states:
 
 - `fa8b6e7a` prints one line for each file, with the cases that ran at the file's last change, as the record says.
 - The commit after it prints one line for the files that the same cases ran beside. A file that was made names the cases that ran as it was made, and a file with no such case names those of its last change. `PROTO_1974_EACH=1` printed one line for each file there. Later commits read `PROTO_1974_FORM=each` instead, or `deed` for one line for each of made, changed and removed. The commit after `9b66e6cb` adds `folder`: one line for each folder and each of made, changed and removed. There, the files of a folder that the cases made or removed whole share the line of that folder, with those of each folder below it. That commit also changes the words of a line for several files, in each shape: `delete the files`, `put the files back` and `which tests`.
+- `7b64cba0` prints the shape `folder` when `PROTO_1974_FORM` is not set. The person picked that shape after the second rating.
 
 `PROTO_1974_CLOCKS=1` prints, for each file, whom its birth time and each way to read a start name.
 
@@ -19,6 +20,13 @@ It has two states:
 | `grouped`, `each` | the commit after `fa8b6e7a` | `scenarios.py` | the two shapes, on the same modules |
 | `suite`, `suite-again` | `fa8b6e7a` | `suite.sh` | the bats suite of `main`: 1,344 of 1,347 pass at a load of 60 to 90, and the other 3 pass three times of three alone |
 | `rust` | the commit after `fa8b6e7a` | `mise run test:rust` | 888 Rust tests pass |
+| `folder` | `7b64cba0` | `scenarios.py` | the screen of each scenario, with five about folders |
+| `macos-folder` | `7b64cba0` | `scenarios.py`, `whom.py` and the five seeds, in [a run on macOS 26.7.3](https://github.com/kalonji-tools/purba/actions/runs/53301575613) | the same on a Mac, and the writer named in 920 of 920 runs |
+| `suite-folder` | `7b64cba0` | `suite.sh` | the bats suite of `main`: 1,347 of 1,347 pass |
+| `rust-folder` | `7b64cba0` | `mise run test:rust` | 888 Rust tests pass |
+| `bench` | `7b64cba0`, and `main` at `ff5cb56e` | `bench.py` | what the line costs |
+| `edges`, `edges-folder` | the code of `9b66e6cb`, `7b64cba0` | `edges.sh` | cases with names, a file that a later test replaces, a program outside the run |
+| `failed-query` | `86367836` | a loop over the seeds | what `.purba/failed.q` holds after a run at 4 and at 1 |
 
 Linux is 7.3.9 on ext4 with CPython 3.14.4. macOS ran CPython 3.13.
 
