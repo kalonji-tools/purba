@@ -1077,6 +1077,96 @@ LINES
   left_ended
 }
 
+# What the run prints when an interrupt stops the load of `test_b.py`, in the library `waits`.
+LATER_UNREACHED=$'test_a.py::test_one passed\nconnects\n2 cases: 1 passed, 1 unreached
+rerun: purba . --random-seed 81\n--random-seed 81 repeats any random values of this run'
+
+# Writes `test_a.py` and `test_b.py`, which both import `first` at their top. `test_b.py` then
+# holds the lines <line>. `first`, and the library `waits`, which prints a line, makes the file
+# `marker` and then runs the statement <waits>, add their names to the file `loads` as they
+# load. The file `pid` holds the pid of the process that loaded `first` last.
+#
+#   in_holder <waits> <line>...
+in_holder() {
+  local waits=$1 log='open("../loads", "a") as loads: loads.write(f"{__name__}\n")'
+  shift
+  cd "${BATS_TEST_TMPDIR:?set by bats}/run" || return
+  printf '%s\n' 'import os' "with ${log}" \
+    'with open("../pid", "w") as pid: pid.write(str(os.getpid()))' >first.py
+  printf '%s\n' 'import time' 'from pathlib import Path' "with ${log}" \
+    'print("connects")' 'Path("../marker").touch()' "${waits}" >waits.py
+  printf '%s\n' 'import first' 'def test_one():' '    assert 1 == 1' >test_a.py
+  printf '%s\n' 'import first' "$@" >test_b.py
+}
+
+# The holder of `test_a.py` waits by then, and a further holder loads `waits`.
+@test "a Ctrl-C while a holder loads a library leaves each later test unreached" {
+  local to waits=$'import signal\nsignal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGINT})'
+  # With `masked`, only the holder gets the signal, since its library unmasks it.
+  for to in 'INT' 'alone INT' 'masked INT'; do
+    rm -rf "${BATS_TEST_TMPDIR:?set by bats}"/{loads,marker}
+    in_holder "${waits}"$'\ntime.sleep(20)' 'import waits' 'def test_two():' '    assert 1 == 1'
+
+    # shellcheck disable=SC2086 # the words of `to` are arguments.
+    run -0 --separate-stderr interrupt . 0 ${to}
+
+    [[ "${output}" == "${LATER_UNREACHED}" ]] || false
+    [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
+    (($(<../took) < 5)) || false
+    diff -u - ../loads <<<$'first\nwaits' || false
+  done
+}
+
+@test "a second Ctrl-C ends a holder whose library goes on after the first" {
+  local goes_on=$'while True:\n    try:\n        time.sleep(20)\n    except BaseException:'
+  in_holder "${goes_on}"$'\n        pass' 'import waits' 'def test_two():' '    assert 1 == 1'
+
+  run -0 --separate-stderr interrupt . 0 INT INT
+
+  [[ "${output}" == "${LATER_UNREACHED}" ]] || false
+  [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
+  (($(<../took) < 5)) || false
+  diff -u - ../loads <<<$'first\nwaits'
+}
+
+@test "one Ctrl-C, or two, while a test runs end the holder of its module too" {
+  local interrupts
+  for interrupts in INT 'INT INT'; do
+    rm -rf "${BATS_TEST_TMPDIR:?set by bats}"/{loads,marker}
+    in_holder '' 'import time' 'from pathlib import Path' 'def test_two():' \
+      '    Path("../marker").touch()' '    try:' '        time.sleep(20)' '    finally:' \
+      "        time.sleep(${#interrupts} // 7 * 20)" '    assert 1 == 1'
+
+    # shellcheck disable=SC2086 # the words of `interrupts` are arguments.
+    run -0 --separate-stderr interrupt . 0 ${interrupts}
+
+    [[ "${output}" == 'test_a.py::test_one passed'* ]] || false
+    [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
+    (($(<../took) < 5)) || false
+    left_ended || false
+    diff -u - ../loads <<<first || false
+  done
+}
+
+# The parent of the zygote is the holder here, and purba where a module has no holder.
+@test "a SIGINT that a test sends to the holder of its module stops the run" {
+  in_holder '' 'import os, signal, time' 'PARENT = os.getppid()' 'def test_two():' \
+    '    os.kill(PARENT, signal.SIGINT)' '    time.sleep(20)' '    assert 1 == 1' \
+    'def test_three():' '    assert 1 == 1'
+
+  run -0 --separate-stderr interrupt . 0 none
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES' || false
+test_a.py::test_one passed
+test_b.py::test_two interrupted
+3 cases: 1 passed, 1 interrupted, 1 unreached
+rerun: purba . --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+  [[ "${stderr}" == "${SIGINT_LINE}"$'\npurba ended by SIGINT' ]] || false
+  diff -u - ../loads <<<first
+}
+
 @test "a Ctrl-C in a load whose process then exits leaves each test unreached, and no error" {
   cd "${BATS_TEST_TMPDIR:?set by bats}/run"
   printf '%s\n' 'import os, time' 'from pathlib import Path' \

@@ -19,16 +19,19 @@ setup() {
 }
 
 # Runs each module of tests/timeout beside the others, and three of them in one run, since a
-# process that purba kills takes 12 seconds. The starts are apart, so that no load runs past
-# the limit on a slow machine.
+# process that purba kills takes 12 seconds. The modules that share a library go in one run
+# too. The starts are apart, so that no load runs past the limit on a slow machine.
 setup_file() {
   local module
   for module in "${BATS_TEST_DIRNAME}"/timeout/test_*.py; do
     module=$(basename "${module}" .py)
+    [[ "${module}" != test_library_* ]] || continue
     runs "${module}" "${module}.py" 3>&- &
     sleep 0.3
   done
   runs three_modules 'test_atexit.py | test_load.py | test_signals.py' 3>&- &
+  runs library \
+    'test_library_a.py | test_library_b.py | test_library_c.py | test_library_d.py' 3>&- &
   wait
 }
 
@@ -388,6 +391,53 @@ test_load_catches.py project error: its load ran past 2 s
     in <module>() at test_load_catches.py:3
 test_load_catches.py::test_never_runs blocked: test_load_catches.py did not load
 1 case: 1 blocked; 1 project error
+LINES
+}
+
+# A holder that loads the library waits for the limit too, and then the load of the module does.
+@test "a library past the time limit is a project error of its module, and no later case stops" {
+  printed library 4 <<LINES || false
+test_library_a.py::test_passes passed
+test_library_b.py project error: its load ran past 2 s
+    in <module>() at catches.py:6
+    in <module>() at test_library_b.py:2
+test_library_b.py::test_never_runs blocked: test_library_b.py did not load
+test_library_c.py project error: its load ran past 2 s${KILLED}
+    in <module>() at goes_on.py:7
+    in <module>() at test_library_c.py:2
+test_library_c.py::test_never_runs blocked: test_library_c.py did not load
+test_library_d.py::test_passes passed
+4 cases: 2 passed, 2 blocked; 2 project errors
+LINES
+  diff -u - "${BATS_FILE_TMPDIR}/library/loads" <<'LINES'
+first
+catches
+catches
+goes_on
+goes_on
+LINES
+}
+
+# The library blocks the signal of the limit, so its import ends. Only the clock shows that it
+# ran past the limit.
+@test "modules share no library whose import ended past the time limit" {
+  cd "${BATS_TEST_TMPDIR:?set by bats}"
+  printf '%s\n' '[tool.purba]' 'timeout = "1 s"' >pyproject.toml
+  printf '%s\n' 'import signal, time' \
+    'signal.pthread_sigmask(signal.SIG_BLOCK, [signal.SIGUSR1])' 'time.sleep(1.5)' >masks.py
+  printf '%s\n' 'import masks' 'def test_one():' '    assert masks.__name__ == "masks"' |
+    tee test_a.py >test_b.py
+
+  run -4 --separate-stderr purba --random-seed 81
+
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_a.py project error: its load ran past 1 s
+test_a.py::test_one blocked: test_a.py did not load
+test_b.py project error: its load ran past 1 s
+test_b.py::test_one blocked: test_b.py did not load
+2 cases: 2 blocked; 2 project errors
+rerun 2 blocked: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
 LINES
 }
 

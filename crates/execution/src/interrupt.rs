@@ -15,8 +15,9 @@
 //! Once Python finalizes, purba dies by the interrupt that it kept, or else by
 //! the one that arrived.
 //!
-//! A zygote, a test's process, a reader and the process of a shared stock inherit purba's
-//! signal handlers. They print no line, and they ignore each interrupt after their first.
+//! A holder, a zygote, a test's process, a reader and the process of a shared stock inherit
+//! purba's signal handlers. They print no line, and they ignore each interrupt after their
+//! first.
 //!
 //! `docs/decisions/a-process-that-a-test-forks-has-the-signal-handlers-it-has-without-purba.md`
 //! says what a process that a test forks gets for a signal.

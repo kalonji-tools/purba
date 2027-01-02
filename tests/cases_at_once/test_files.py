@@ -2,6 +2,8 @@
 
 tests/cases_at_once.bats picks the tests of a run, and makes each file that is there before it."""
 
+# A statement above the imports, so that purba itself forks the zygote.
+TOP = None
 import os
 import shutil
 import signal

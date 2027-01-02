@@ -207,6 +207,29 @@ LINES
   (($(<../took) < 5))
 }
 
+# A holder loads `first` for both modules. It waits while the test of the second module runs,
+# or while a further holder loads `waits`.
+@test "a SIGKILL of purba ends each holder, as one loads a library and as a test runs" {
+  local log='with open("../loads", "a") as loads: loads.write(f"{__name__}\n")' where loads
+  printf '%s\n' "${log}" >first.py
+  printf '%s\n' 'import time' 'from pathlib import Path' "${log}" \
+    'Path("../marker").touch()' 'time.sleep(20)' >waits.py
+  printf '%s\n' 'import first' 'def test_one():' '    assert 1 == 1' >test_a.py
+  printf '%s\n' 'import first' 'import waits' 'def test_two():' '    assert 1 == 1' >test_load.py
+  printf '%s\n' 'import first' 'import time' 'from pathlib import Path' 'def test_two():' \
+    '    Path("../marker").touch()' '    time.sleep(20)' '    assert 1 == 1' >test_waits.py
+
+  for where in load waits; do
+    rm -rf ../loads ../marker
+    run -0 --separate-stderr killed "test_a.py | test_${where}.py"
+
+    (($(<../took) < 5)) || false
+    [[ "${output}" == 'test_a.py::test_one passed' && -z "${stderr}" ]] || false
+    loads=$(<../loads)
+    [[ "${loads}" == first || "${loads}" == $'first\nwaits' ]] || false
+  done
+}
+
 @test "a test that blocks SIGTERM ends 10 seconds after a SIGKILL of purba, with no undo" {
   run -0 --separate-stderr killed test_runs.py::test_blocks
 

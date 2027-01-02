@@ -5,6 +5,7 @@ mod children;
 mod descriptors;
 mod filters;
 mod ignored;
+mod library;
 mod mappings;
 mod paths;
 mod tasks;
@@ -27,6 +28,7 @@ use crate::{Error, LoadLets, error, interrupt, process, whence};
 #[cfg(target_os = "linux")]
 pub use children::adopted;
 pub use children::{alive as living_children, end as end_children, mark};
+pub use library::import;
 pub use tasks::Tasks;
 pub use thread::{Hook, hook};
 
@@ -466,6 +468,17 @@ static STARTED: Mutex<Held> = Mutex::new(Held {
     descriptors: None,
     mappings: None,
 });
+
+/// Begins the watch of a holder. Each of its libraries meets the warning filters of a load,
+/// and a warning that it shows is text that it writes.
+///
+/// # Errors
+///
+/// Python lacks a function that purba needs, as [`filters::begin`] says.
+pub fn holds(py: Python<'_>) -> PyResult<()> {
+    warning::recorder(py);
+    filters::begin(py, "")
+}
 
 /// Notes what this process holds as it starts, which [`shares`] compares with
 /// what it holds later. It also marks this process, as [`mark`] says.

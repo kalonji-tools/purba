@@ -59,6 +59,11 @@ extend-ignore-re = ["`tickets?`", "_Avoid_: [^\\n]*", " at [0-9a-f]{7,40}\\]"]
 ticket = "issue"
 tickets = "issues"
 
+# A field of `msghdr`, which the C library names.
+# https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/sys_socket.h.html
+[tool.typos.default.extend-identifiers]
+msg_controllen = "msg_controllen"
+
 # What lychee checks beyond its defaults, and what it skips.
 #
 #   the decision:  docs/decisions/a-gate-owns-the-mechanical.md

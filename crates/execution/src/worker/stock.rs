@@ -13,7 +13,7 @@ use purba_fixtures::shared::{Compared, Shared, Values, Want};
 use pyo3::types::{PyAnyMethods, PyModule};
 use pyo3::{Bound, Py, PyAny, PyErr, PyResult, Python};
 
-use super::{Worker, call_atexit, exit};
+use super::{Worker, call_atexit, exit, forget_purba};
 use crate::frame::{Message, Said};
 use crate::process::{Timed, flush};
 use crate::{Error, Module, interrupt, limit, watch, whence};
@@ -56,8 +56,7 @@ pub fn stock<'py>(
 
 fn live(mut worker: Worker<'_>, start: &Start<'_>, mut asks: File, mut frames: File) -> ! {
     let py = worker.py;
-    call_atexit(py, "_clear");
-    drop(limit::arm(py));
+    forget_purba(py);
     purba_kit::no_debugger(py);
     watch::mark(true);
     limit::start(py, Timed::Stock, start.limit);

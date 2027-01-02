@@ -113,6 +113,31 @@ fn of(key: u64, index: u64) -> u128 {
     u128::from(key) << 64 | u128::from(index)
 }
 
+/// Forgets each generator that purba's own process built.
+pub fn forget() {
+    let mut now = now();
+    now.built = 0;
+    now.kept.clear();
+}
+
+/// Seeds for the load of `library` in a holder, under the seed `run`. Each generator that it
+/// builds with no seed gets one in each case, as one of a module does.
+///
+/// # Errors
+///
+/// Python has no `random` with the functions that purba replaces.
+pub fn library(py: Python<'_>, run: u32, library: &str) -> PyResult<()> {
+    let own = python(py)?;
+    let key = key(run.into(), &[b"a library", library.as_bytes()]);
+    {
+        let mut now = now();
+        now.key = key;
+        // No code has an empty file name, so a seed that the library gives does not stay.
+        now.loading = Some(String::new());
+    }
+    seed_each(py, own, key)
+}
+
 /// Seeds for the load of `module`, a path from the root whose file is at
 /// `file`, under the seed `run`.
 ///
@@ -126,8 +151,6 @@ pub fn load(py: Python<'_>, run: u32, module: &Path, file: &Path) -> PyResult<()
         let mut now = now();
         now.key = key;
         now.loading = Some(file.to_string_lossy().into_owned());
-        now.built = 0;
-        now.kept.clear();
         now.random_stays = false;
         now.numpy_stays = false;
     }

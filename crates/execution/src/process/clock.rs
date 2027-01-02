@@ -295,6 +295,20 @@ mod tests {
     }
 
     #[test]
+    fn a_process_reads_after_its_end_whether_the_ask_came_first() {
+        for (turns, asked) in [(20, false), (21, true)] {
+            let clock = started();
+            let _ = sent(&clock, turns);
+
+            clock.end(11);
+
+            assert_eq!(clock.asked(11), asked, "{turns} turns");
+            assert_eq!(sent(&clock, 1_000), [], "{turns} turns");
+            assert_eq!(clock.asked(11), asked, "no turn changes it after the end");
+        }
+    }
+
+    #[test]
     fn a_process_that_ends_after_the_ask_gets_no_sigkill() {
         let clock = started();
 

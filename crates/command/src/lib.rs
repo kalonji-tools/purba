@@ -1043,8 +1043,12 @@ fn rewritten(
         return Found::Modules(Vec::new());
     }
     let names: Vec<&str> = tests.iter().map(TestId::function).collect();
+    let top = purba_parsing::top_imports(facts.module());
     match purba_errors::catch("command", || Ok(rewrite(&facts, &names))) {
-        Ok(rewrite) => Found::Modules(vec![module(path.to_owned(), rewrite, tests)]),
+        Ok(rewrite) => {
+            let (module, tests) = module(path.to_owned(), rewrite, tests);
+            Found::Modules(vec![(module.importing(top), tests)])
+        }
         Err(error) => Found::NotRewritten(error, tests),
     }
 }
