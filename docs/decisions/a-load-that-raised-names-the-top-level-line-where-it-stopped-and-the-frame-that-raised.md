@@ -3,7 +3,7 @@
 ## Context and Problem Statement
 
 A module whose load raises gives one [project error](../../CONTEXT.md#project-error), and each of its tests prints as [blocked](../../CONTEXT.md#blocked-test).
-On `main`, the project error names no line of the module.
+Before this record, the project error named no line of the module.
 
 | fact | source |
 |---|---|
@@ -20,7 +20,7 @@ On `main`, the project error names no line of the module.
 
 ## Considered Options
 
-- **No line under the project error, as on `main`.** Nothing points to the place that raised.
+- **No line under the project error, as before.** Nothing points to the place that raised.
 - **Only the innermost frame.** When a library raises, the form names only the library's frame, at an absolute path. When an imported module raises, the form does not name the line of the import.
 - **Only the line at the top of the module.** When a function or an imported module raises, the form does not name the line that raised.
 - **The last frame in the module, in place of the last frame of all.** When a library raises, the form names the line of the tester's file that calls the library, and not the library's frame. The rating scored no such form. The person accepted the first cost under the Downside in place of this form.
@@ -43,7 +43,10 @@ tests/loguru/test_add_option_format.py::test_format blocked: tests/loguru/test_a
 ```
 
 - **The first line, `at <path>:<N>`, names the line at the module's top that ran when the raise came.** Reporting indents each line under the project error by four spaces.
-- **The second line is `raised in f() at <path>:<N>`, by the rule of the line under a `raised` line.** It names the innermost frame outside Python's standard library, as [a tester reads a line for each case](a-tester-runs-purba-on-one-module-and-reads-one-line-for-each-test.md#decision-outcome) says. No second line prints when that frame is the one at the top of the module. The path is relative to the [root](../../CONTEXT.md#root), or absolute for a frame outside it.
+- **The second line is `raised in f() at <path>:<N>`, by the rule of the line under a `raised` line.** It names the innermost frame outside Python's standard library, as [a tester reads a line for each case](a-tester-runs-purba-on-one-module-and-reads-one-line-for-each-test.md#decision-outcome) says. No second line prints when the first line names that frame. The path is relative to the [root](../../CONTEXT.md#root), or absolute for a frame outside it.
+- **When an `__init__.py` around the module raises, the first line names the line at the top of that file.** purba [runs that file before the module](purba-puts-a-test-modules-base-folder-first-on-sys-path.md#decision-outcome). When that file calls a library that raises, no other line names the file. No rating scored this.
+- **A `lambda` or a generator expression at the top of the module gets the second line,** and inside a test it gets none. A `lambda` can stand far above its call, so the first line alone does not show it. No rating scored this.
+- **When each test loads the module itself, the two lines stand under the project error of the test.**
 - **When an imported module raises, the first line names the line of the import, and the second line names the frame in that module.**
 
   ```text
@@ -52,7 +55,7 @@ tests/loguru/test_add_option_format.py::test_format blocked: tests/loguru/test_a
       raised in <module>() at tests/freezegun/seeded.py:1
   ```
 
-- **A syntax error adds no line that names its own module, as CPython leaves no frame of that module.** A syntax error that ruff passes, such as `return` outside a function, prints no line under the project error. A syntax error in an imported module prints only the `at` line, at the import. CPython's text names the file and the line of the error. No wheel prints the form yet, so these lines are unmeasured.
+- **A syntax error adds no line that names its own module, as CPython leaves no frame of that module.** A syntax error that ruff passes, such as `return` outside a function, prints no line under the project error. A syntax error in a module that the test module imports at its top prints only the `at` line, at the import. CPython's text names the file and the line of the error.
 - **The rest of the shape stays.** The project error names the type and the message, each test prints `blocked: … did not load`, and the count keeps each test, as [a blocked test has no outcome](a-blocked-test-has-no-outcome.md#decision-outcome) shows. Where Python finds no module that a test module imports, [purba says where it finds a module that a test fails to import](purba-says-where-it-finds-a-module-that-a-test-fails-to-import.md#decision-outcome) adds words after the message.
 
 **Downside:**
@@ -62,8 +65,10 @@ tests/loguru/test_add_option_format.py::test_format blocked: tests/loguru/test_a
 
 ## Confirmation
 
-No command checks this record yet.
-[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds it.
+`mise run test:wheel` checks the lines on the installed `purba`.
+In `tests/skeleton.bats`, a function, a `lambda`, a generator expression and the standard library raise.
+In `tests/imports.bats`, an `__init__.py`, an imported module and a library outside the root raise, and CPython refuses an imported module.
+In `tests/zygote.bats`, a module raises when a test loads it again.
 
 [A module resets at its top, and purba has no `@before` and neither calls nor refuses `setup_module` or `setup_function`](a-module-resets-at-its-top-and-purba-has-no-before-and-neither-calls-nor-refuses-setup-module-or-setup-function.md#decision-outcome) says that a reset that raises stops the load of its module.
 

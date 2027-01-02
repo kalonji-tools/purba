@@ -21,6 +21,7 @@ When the tests of a module share one interpreter, a test can fail for what an ea
 | at `6c8764b7`, a worker that outlives its test and then gives work to its executor loses that work; the test passes, and the run exits 0 with no error | [issuecomment-8157566012.md L24](../evidence/each-test-runs-in-a-process-of-its-own/late-thread-probe/issuecomment-8157566012.md) |
 | at `e18c9447` on CPython 3.12 to 3.14, a worker of an executor that waits for the main thread holds the run; the thread of a process that an `atexit` function forks is cut off, and the run exits 0; a daemon thread that waited for the main thread, and raises while another thread runs, gives a project error | [issuecomment-8168357357.md L9-L11](../evidence/each-test-runs-in-a-process-of-its-own/main-thread-probe/issuecomment-8168357357.md) |
 | debugpy 1.8.23 drops the events of a thread that is done; at `37d9c681`, it stops neither at a breakpoint of an editor nor at a `breakpoint()` in an `atexit` function of a test, and in plain Python at neither; at `f6816afa`, it stops at both; at `f6816afa` and `f8cda6b7`, `pdb` stops at a `breakpoint()` there | debugpy's `_pydevd_sys_monitoring.py` [L307-L315](https://github.com/microsoft/debugpy/blob/v1.8.23/src/debugpy/_vendored/pydevd/_pydevd_sys_monitoring/_pydevd_sys_monitoring.py#L307-L315) and [L1511](https://github.com/microsoft/debugpy/blob/v1.8.23/src/debugpy/_vendored/pydevd/_pydevd_sys_monitoring/_pydevd_sys_monitoring.py#L1511), [issuecomment-8169417495.md L11-L12](../evidence/each-test-runs-in-a-process-of-its-own/main-thread-probe/issuecomment-8169417495.md), and [issuecomment-8168957873.md L17](../evidence/each-test-runs-in-a-process-of-its-own/main-thread-probe/issuecomment-8168957873.md) |
+| a module forks as it loads, and the process that purba started waits for the forked one and then raises; on `main` at `188847f6`, its test passes in 120 of 120 runs on CPython 3.12 to 3.14; on a prototype that ends the forked process after the load, each run gives the error of the load | [forks-main.txt L19-L21 at 62f9a3d6](../evidence/each-test-runs-in-a-process-of-its-own/forked-load-probe/forks-main.txt#L19-L21), [forks-both.txt L16-L18 at 62f9a3d6](../evidence/each-test-runs-in-a-process-of-its-own/forked-load-probe/forks-both.txt#L16-L18), [`test_waits_raises.py` at `62f9a3d6`](../evidence/each-test-runs-in-a-process-of-its-own/forked-load-probe/test_waits_raises.py) |
 
 ## Considered Options
 
@@ -43,6 +44,7 @@ A crash ends one test, and not the run.
 
 - **A [zygote](../../CONTEXT.md#zygote) of purba's own loads the module once, and forks each test.** purba sees a failed load itself.
 - **A module that fails to load gives one project error.** The zygote then forks no test.
+- **A process that a load forks says nothing of the load, and runs no test.** When it goes on to the end of the load, purba ends it there. So an error of the load, or its exit, comes from the process that purba started.
 - **macOS starts each test as Linux does.** A test that the probe's zygote forked crashed in no call to an Apple framework.
 - **A Python thread alive after the load makes each test load the module in its own process.** A fork keeps only the thread that called it. A thread of the module would not run in the test. The cases of such a module run one at a time, as [cases run one at a time if each test loads the module](cases-run-one-at-a-time-if-each-test-loads-the-module.md#decision-outcome) says.
 - **A file descriptor or a shared mapping that the load leaves does the same.** [A load that leaves a file descriptor or a shared mapping makes each test load its module](a-load-that-leaves-a-file-descriptor-or-a-shared-mapping-makes-each-test-load-its-module.md#decision-outcome) holds why.
@@ -124,6 +126,7 @@ The figure shows a module that needs no [holder](../../CONTEXT.md#holder). [A ho
 **Downside:**
 
 - **A tester pays a fork for each test.**
+- **A raise in a process that a load forked gives no line.** The run can exit 0.
 - **A module whose load leaves a Python thread alive runs its body and its `atexit` functions once more than its tests and their replays.**
 - **The time of a module whose load leaves a Python thread alive grows with the square of the number of its tests.** Each test's process loads the whole module again. In the probe of a threaded load, the time of a test grew with the number of tests in its module. The probe is in [issuecomment-7415874388.md L3](../evidence/each-test-runs-in-a-process-of-its-own/threaded-load-probe/issuecomment-7415874388.md). The square is a judgement from the three sizes that the probe measured.
 - **A thread that `threading` does not know stays in the zygote when the zygote forks.** A thread that a framework starts below Python is such a thread. A lock that it held stays locked in each test's process.
@@ -146,6 +149,9 @@ It checks that a test whose process dies by a signal, or exits before its outcom
 It checks that each other test then keeps its line.
 It checks that the error of a thread that is not a daemon charges its test, and that an endless daemon thread charges nothing.
 When a thread outlives its test and starts another, it checks that the error of the second charges the test too.
+
+When a load forks a process that goes on, it checks that each test, and each `atexit` function of the load, runs once.
+It checks that an error of such a load, or its exit, still shows.
 
 It checks that a test ends when it leaves an executor of threads open, and that no worker is alive when its `atexit` function runs.
 It checks that a test ends when it leaves an executor of processes open.
@@ -177,3 +183,4 @@ The `wheel` job runs these checks on Linux and on macOS.
 - **[threaded-load-probe](../evidence/each-test-runs-in-a-process-of-its-own/threaded-load-probe/).** The agent's probe on [A thread alive after the load makes each test load the whole module again, and no record names what that costs](https://github.com/kalonji-tools/purba/issues/1407), as it read on 2026-12-04. It times modules of 1 to 500 skipped tests on a wheel of `73894a3b`, with and without a daemon thread that outlives the load. A test takes 5.44 ms at 100 tests and 18.05 ms at 500 with the thread, and 0.99 ms and 0.90 ms without it.
 - **[late-thread-probe](../evidence/each-test-runs-in-a-process-of-its-own/late-thread-probe/).** The agent's two probes on [fix: stop the workers of an executor that a test leaves open](https://github.com/kalonji-tools/purba/pull/1920), as they read on 2026-12-28. The first ran five modules on wheels of `1fbce502` and `3070ee3b`, and under pytest 9.2.0. The second ran a sixth module, whose worker gives work to its own executor.
 - **[main-thread-probe](../evidence/each-test-runs-in-a-process-of-its-own/main-thread-probe/).** The agent's three probes on [fix: end a test whose thread waits for the main thread](https://github.com/kalonji-tools/purba/pull/1945), as they read on 2026-12-29. The first ran four modules on wheels of `f6816afa` and `e18c9447`, and three of them in plain Python. The second ran the two answers on the mark that this record does not take. The third ran debugpy on CPython 3.12 to 3.15.
+- **[forked-load-probe](../evidence/each-test-runs-in-a-process-of-its-own/forked-load-probe/).** The counts of a prototype for [A module that forks as it loads, and goes on in both processes, hangs the run](https://github.com/kalonji-tools/purba/issues/2002), the script that made them, and the module `test_waits_raises.py`. The script ran six modules that fork as they load, on wheels of `188847f6` and of the prototype at `913e41ae`. On each wheel, it ran each module 40 times on each of CPython 3.12.15, 3.13.13 and 3.14.4. It ran on Linux, on 2027-01-01.
