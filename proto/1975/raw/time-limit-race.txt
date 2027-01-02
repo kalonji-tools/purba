@@ -1,0 +1,8 @@
+$ 110 at a time: purba --timeout 1s test_stops.py::test_past_the_limit, in copies of tests/async_case, on CPython 3.14.4
+main                                        1,200 runs   0 print `interrupted`
+the prototype before its second commit      1,200 runs  21 print `interrupted`
+the prototype with its second commit        2,400 runs   0 print `interrupted`
+
+A trace showed why. The import of a library in the holder took about 1 s on the busy machine. The guard asked the
+holder to stop as that import ended, and the signal came after the holder had looked. Each process that the holder then
+forked had the mark of that ask, so the case took its own end for an interrupt.

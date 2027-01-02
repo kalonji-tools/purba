@@ -1,0 +1,164 @@
+$ cargo test --workspace --no-fail-fast    # with LD_LIBRARY_PATH as `mise run test:rust` sets it
+     Running unittests src/lib.rs (target-check/debug/build/purba/5c07378c9adb0744/out/purba-5c07378c9adb0744)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/lib.rs (target-check/debug/build/purba-assertion/cbb47da0b1b4a3e7/out/purba_assertion-cbb47da0b1b4a3e7)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/folders.rs (target-check/debug/build/purba-assertion/567332f2c1def769/out/folders-567332f2c1def769)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+     Running tests/load.rs (target-check/debug/build/purba-assertion/7aeed2563f083f05/out/load-7aeed2563f083f05)
+test result: ok. 65 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.32s
+     Running tests/rewrite.rs (target-check/debug/build/purba-assertion/9734d3ce28874cbc/out/rewrite-9734d3ce28874cbc)
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s
+     Running tests/rewrite_property.rs (target-check/debug/build/purba-assertion/73cc46f8b808c5c4/out/rewrite_property-73cc46f8b808c5c4)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.96s
+     Running unittests src/lib.rs (target-check/debug/build/purba-command/f6e9a4d5be819612/out/purba_command-f6e9a4d5be819612)
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/checks.rs (target-check/debug/build/purba-command/0d9e2c42b0d9dce8/out/checks-0d9e2c42b0d9dce8)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/failed_q.rs (target-check/debug/build/purba-command/8adaec42d84214a1/out/failed_q-8adaec42d84214a1)
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
+     Running tests/interrupt.rs (target-check/debug/build/purba-command/9eb9ca733423d793/out/interrupt-9eb9ca733423d793)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+     Running tests/interrupt_in_rewrite.rs (target-check/debug/build/purba-command/5b36937202fb1f4d/out/interrupt_in_rewrite-5b36937202fb1f4d)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+     Running tests/root.rs (target-check/debug/build/purba-command/f4fe51d9bd181c99/out/root-f4fe51d9bd181c99)
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.08s
+     Running tests/run.rs (target-check/debug/build/purba-command/b83cb8f24c9c2594/out/run-b83cb8f24c9c2594)
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.69s
+     Running tests/skip.rs (target-check/debug/build/purba-command/393418a60c0241b3/out/skip-393418a60c0241b3)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+     Running unittests src/lib.rs (target-check/debug/build/purba-config/664263a31eb5f17a/out/purba_config-664263a31eb5f17a)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/command_line.rs (target-check/debug/build/purba-config/5ccbf82ff30a4bc7/out/command_line-5ccbf82ff30a4bc7)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/environment.rs (target-check/debug/build/purba-config/af32a577bb31cf39/out/environment-af32a577bb31cf39)
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/from_root.rs (target-check/debug/build/purba-config/23bec9bb43ab5167/out/from_root-23bec9bb43ab5167)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/gather.rs (target-check/debug/build/purba-config/5fa06406a628db4a/out/gather-5fa06406a628db4a)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/machine_file.rs (target-check/debug/build/purba-config/a9b24f4cc696f38f/out/machine_file-a9b24f4cc696f38f)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/project.rs (target-check/debug/build/purba-config/8b76759a766204b3/out/project-8b76759a766204b3)
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/seconds.rs (target-check/debug/build/purba-config/10486a025219a519/out/seconds-10486a025219a519)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/walk.rs (target-check/debug/build/purba-config/47895a543165b0a8/out/walk-47895a543165b0a8)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/lib.rs (target-check/debug/build/purba-errors/a0cdb75c91574645/out/purba_errors-a0cdb75c91574645)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/near.rs (target-check/debug/build/purba-errors/1f2b2ec640a34d54/out/near-1f2b2ec640a34d54)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/outcome.rs (target-check/debug/build/purba-errors/b25037b4dcc046a5/out/outcome-b25037b4dcc046a5)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/tally.rs (target-check/debug/build/purba-errors/487182e852f8b17b/out/tally-487182e852f8b17b)
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/lib.rs (target-check/debug/build/purba-execution/fa0de114a2ee7b51/out/purba_execution-fa0de114a2ee7b51)
+test result: ok. 125 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.42s
+     Running tests/hand.rs (target-check/debug/build/purba-execution/ccf28af298e3645b/out/hand-ccf28af298e3645b)
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.04s
+     Running tests/hand_interrupt.rs (target-check/debug/build/purba-execution/0d4b20c060d65600/out/hand_interrupt-0d4b20c060d65600)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+     Running tests/hand_interrupt_ended.rs (target-check/debug/build/purba-execution/26bac4d2902ca76c/out/hand_interrupt_ended-26bac4d2902ca76c)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+     Running tests/hand_interrupt_load.rs (target-check/debug/build/purba-execution/712a219b2a9d50e7/out/hand_interrupt_load-712a219b2a9d50e7)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+     Running tests/hand_interrupt_replay_error.rs (target-check/debug/build/purba-execution/1b9a5f50661af3f2/out/hand_interrupt_replay_error-1b9a5f50661af3f2)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+     Running tests/hand_reap.rs (target-check/debug/build/purba-execution/f778e494c051a741/out/hand_reap-f778e494c051a741)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+     Running tests/hand_second_zygote.rs (target-check/debug/build/purba-execution/6aec02544e447fb7/out/hand_second_zygote-6aec02544e447fb7)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+     Running tests/hand_thread.rs (target-check/debug/build/purba-execution/6952100dba28ee19/out/hand_thread-6952100dba28ee19)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+     Running tests/interrupt.rs (target-check/debug/build/purba-execution/d068e62e6505045a/out/interrupt-d068e62e6505045a)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+     Running tests/interrupt_after_call.rs (target-check/debug/build/purba-execution/08b7d90afccae9fd/out/interrupt_after_call-08b7d90afccae9fd)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+     Running tests/interrupt_load.rs (target-check/debug/build/purba-execution/15e45321a0e66ec0/out/interrupt_load-15e45321a0e66ec0)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+     Running tests/interrupt_load_waiting.rs (target-check/debug/build/purba-execution/c1793912afcbdbc7/out/interrupt_load_waiting-c1793912afcbdbc7)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+     Running tests/interrupt_outside.rs (target-check/debug/build/purba-execution/3d09cf107780555c/out/interrupt_outside-3d09cf107780555c)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+     Running tests/interrupt_replay_arrived.rs (target-check/debug/build/purba-execution/c8c04d106faf29ae/out/interrupt_replay_arrived-c8c04d106faf29ae)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+     Running tests/interrupt_term.rs (target-check/debug/build/purba-execution/58f7d6cab70b461a/out/interrupt_term-58f7d6cab70b461a)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+     Running tests/panic.rs (target-check/debug/build/purba-execution/45bb13bf1e700fa5/out/panic-45bb13bf1e700fa5)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/run.rs (target-check/debug/build/purba-execution/01128f269ab3a498/out/run-01128f269ab3a498)
+test result: ok. 51 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.32s
+     Running tests/set_hooks.rs (target-check/debug/build/purba-execution/9a14450ae68540ae/out/set_hooks-9a14450ae68540ae)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/thread.rs (target-check/debug/build/purba-execution/27a3d6782a14a677/out/thread-27a3d6782a14a677)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
+     Running unittests src/lib.rs (target-check/debug/build/purba-fixtures/fef10267ccc026ea/out/purba_fixtures-fef10267ccc026ea)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/inputs_and_undo.rs (target-check/debug/build/purba-fixtures/b8a84e74b3f704c5/out/inputs_and_undo-b8a84e74b3f704c5)
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+     Running unittests src/lib.rs (target-check/debug/build/purba-kit/696ebac24633647a/out/purba_kit-696ebac24633647a)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/pieces.rs (target-check/debug/build/purba-kit/6c83af4d68694920/out/pieces-6c83af4d68694920)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+     Running tests/skipped.rs (target-check/debug/build/purba-kit/23c9ab2e4739a42b/out/skipped-23c9ab2e4739a42b)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/told.rs (target-check/debug/build/purba-kit/8a2fe964a642bc8e/out/told-8a2fe964a642bc8e)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+     Running unittests src/lib.rs (target-check/debug/build/purba-parsing/a39896bd469e5454/out/purba_parsing-a39896bd469e5454)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/facts.rs (target-check/debug/build/purba-parsing/e9ec113967f0d350/out/facts-e9ec113967f0d350)
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/parse.rs (target-check/debug/build/purba-parsing/07c5ad8ffb04ef59/out/parse-07c5ad8ffb04ef59)
+test result: ok. 41 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.59s
+     Running tests/utf_8.rs (target-check/debug/build/purba-parsing/a1c6fffa37139c4c/out/utf_8-a1c6fffa37139c4c)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/walk.rs (target-check/debug/build/purba-parsing/b4764e5bbc00c29a/out/walk-b4764e5bbc00c29a)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.55s
+     Running unittests src/lib.rs (target-check/debug/build/purba-query/c89815caa063d09e/out/purba_query-c89815caa063d09e)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/alias.rs (target-check/debug/build/purba-query/1ae3b45c1b1b9096/out/alias-1ae3b45c1b1b9096)
+test result: ok. 35 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+     Running tests/parse.rs (target-check/debug/build/purba-query/7104360b286bb697/out/parse-7104360b286bb697)
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running unittests src/lib.rs (target-check/debug/build/purba-reporting/0c8c3986e45a9191/out/purba_reporting-0c8c3986e45a9191)
+test result: ok. 47 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/wrote.rs (target-check/debug/build/purba-reporting/8cb6cf313c02bc96/out/wrote-8cb6cf313c02bc96)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/lib.rs (target-check/debug/build/purba-selection/16fada02fc4a9a02/out/purba_selection-16fada02fc4a9a02)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/aliases.rs (target-check/debug/build/purba-selection/54ff258a189d0e13/out/aliases-54ff258a189d0e13)
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/known_failure.rs (target-check/debug/build/purba-selection/3f47f39345f1f97a/out/known_failure-3f47f39345f1f97a)
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+     Running tests/name_near.rs (target-check/debug/build/purba-selection/9e825e51e2d28833/out/name_near-9e825e51e2d28833)
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/platform.rs (target-check/debug/build/purba-selection/ce1e72852ea3e38b/out/platform-ce1e72852ea3e38b)
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+     Running tests/query.rs (target-check/debug/build/purba-selection/ef52b0ebc236c1fc/out/query-ef52b0ebc236c1fc)
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+     Running tests/select.rs (target-check/debug/build/purba-selection/dd937e69ac3e1ed7/out/select-dd937e69ac3e1ed7)
+test result: ok. 115 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.53s
+     Running tests/skip_if.rs (target-check/debug/build/purba-selection/9c8d3ed061288c97/out/skip_if-9c8d3ed061288c97)
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/stage_one.rs (target-check/debug/build/purba-selection/9fbd179537b0c72c/out/stage_one-9fbd179537b0c72c)
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+     Running tests/tag.rs (target-check/debug/build/purba-selection/8fe5e0add80370b3/out/tag-8fe5e0add80370b3)
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+     Running tests/test_files_dial.rs (target-check/debug/build/purba-selection/c93a87381292c729/out/test_files_dial-c93a87381292c729)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/timeout.rs (target-check/debug/build/purba-selection/e4f3e39af3ca03e7/out/timeout-e4f3e39af3ca03e7)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+total: 883 passed, 0 failed

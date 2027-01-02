@@ -643,7 +643,7 @@ mod tests {
 
         pids.takes_off(14);
 
-        assert_eq!(pids.now()[..5], [11, 12, 0, 0, 15]);
+        assert_eq!(pids.now()[..6], [11, 12, 0, 0, 0, 15]);
         assert!(!pids.is_stock(14), "14 ended");
         assert!(pids.is_stock(15), "15 still holds its stock");
         assert!(!pids.is_stock(0), "an empty place holds no stock");

@@ -1,0 +1,26 @@
+== main: exit 0
+> <home>/libs/lbreaks.py(2)<module>()
+-> breakpoint()
+(Pdb) ONE ;; c
+1
+test_1.py::test_a passed
+> <home>/libs/lbreaks.py(2)<module>()
+-> breakpoint()
+(Pdb) ONE ;; c
+1
+test_2.py::test_a passed
+2 cases: 2 passed
+
+== the prototype: exit 0
+> <home>/libs/lbreaks.py(2)<module>()
+-> breakpoint()
+(Pdb) ONE ;; c
+1
+test_1.py::test_a passed
+> <home>/libs/lbreaks.py(2)<module>()
+-> breakpoint()
+(Pdb) ONE ;; c
+1
+test_2.py::test_a passed
+2 cases: 2 passed
+

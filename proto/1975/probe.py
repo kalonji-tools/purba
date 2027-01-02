@@ -64,6 +64,7 @@ LIBS = {
     "loptional.py": "try:\n    import tools\n    WHO = tools.WHO\nexcept ImportError:\n    WHO = 'none'\n",
     "lforkparent.py": "import os\nos.register_at_fork(before=lambda: None, after_in_parent=lambda: print('forks'))\n",
     "lforkchild.py": "import os\nos.register_at_fork(after_in_child=lambda: print('forked'))\n",
+    "lcycle.py": "import os\n\nclass Node:\n    def __del__(self):\n        with open(os.environ['LOG'], 'a') as f:\n            f.write('gone\\n')\n\nNODE = Node()\nNODE.me = NODE\n\ndef drop():\n    global NODE\n    del NODE\n    return 1\n\ndef tracked():\n    import gc\n    return any(one is NODE for one in gc.get_objects())\n",
     "lcompiles.py": "PATTERN = '\\d+'\n",
     "helper.py": "WHO = 'library'\n",
 }
@@ -123,6 +124,9 @@ SCENARIOS = {
         "test_2.py": "import reg\nimport two\n" + test("reg.ORDER", "['two']"),
         "test_3.py": "import vers\n" + test("vers.VERSION", "1"),
     },
+    # Two that `gc.freeze()` in a holder changes.
+    "cycle": twice("import lcycle", "lcycle.drop()", "1"),
+    "tracked": twice("import lcycle", "lcycle.tracked()", "True"),
     "syntax-warning": twice("import lcompiles", "lcompiles.__name__", "'lcompiles'"),
     "syntax-warning-refused": twice("import lcompiles\nimport lprints", "lcompiles.__name__", "'lcompiles'"),
     "filter": twice("import lfilter", "lfilter.__name__", "'lfilter'"),
@@ -272,7 +276,8 @@ def run(scenario, purba, way):
         if scenario.startswith("syntax"):
             del env["PYTHONDONTWRITEBYTECODE"]
         if way:
-            env["PURBA_PROTO_HOLDER"] = way
+            kind, *more = way.split("+")
+            env |= {"PURBA_PROTO_HOLDER": kind} | {f"PURBA_PROTO_{one}": "1" for one in more}
         start = time.monotonic()
         child = subprocess.Popen(
             [purba, "--random-seed", "7", "."], cwd=project, env=env, text=True,
@@ -328,6 +333,8 @@ with concurrent.futures.ThreadPoolExecutor(JOBS) as pool:
     differ = 0
     for name in names:
         control, took = jobs[name, ""].result()
+        if os.environ.get("SHOW") == "2":
+            print(control)
         row = [f"{name:22} main exit {control['exit']:4} {took:5.1f} s"]
         shows = []
         for way in WAYS:

@@ -1,0 +1,24 @@
+click: 82 modules, 0 names left out
+  main       4.42 s (4.27 to 6.73)  screen 911db317, exit 0  holders 0
+  record     4.21 s (3.90 to 5.59)  screen 911db317, exit 0  holders 13
+  folder     3.51 s (3.04 to 4.22)  screen 911db317, exit 0  holders 47
+  folder+FREEZE    2.78 s (2.69 to 3.09)  screen 911db317, exit 0  holders 47
+  last line: 82 cases: 82 passed
+jinja: 24 modules, 0 names left out
+  main       1.58 s (1.52 to 1.61)  screen 5311fb0b, exit 0  holders 0
+  record     0.97 s (0.94 to 1.02)  screen 5311fb0b, exit 0  holders 20
+  folder     1.06 s (1.02 to 1.15)  screen 5311fb0b, exit 0  holders 21
+  folder+FREEZE    0.79 s (0.73 to 0.80)  screen 5311fb0b, exit 0  holders 21
+  last line: 24 cases: 24 passed
+attrs: 26 modules, 0 names left out
+  main       2.89 s (2.75 to 5.05)  screen d1cb1935, exit 0  holders 0
+  record     3.73 s (2.87 to 4.00)  screen d1cb1935, exit 0  holders 1
+  folder     2.30 s (1.67 to 2.67)  screen d1cb1935, exit 0  holders 21
+  folder+FREEZE    1.27 s (1.04 to 1.71)  screen d1cb1935, exit 0  holders 21
+  last line: 26 cases: 26 passed
+rich: 63 modules, 0 names left out
+  main       3.92 s (3.91 to 5.90)  screen 3f913aaa, exit 0  holders 0
+  record     3.90 s (3.88 to 5.31)  screen 3f913aaa, exit 0  holders 0
+  folder     3.80 s (3.44 to 4.97)  screen 3f913aaa, exit 0  holders 61
+  folder+FREEZE    3.22 s (3.17 to 3.31)  screen 3f913aaa, exit 0  holders 61
+  last line: 63 cases: 63 passed

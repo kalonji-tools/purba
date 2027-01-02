@@ -1,19 +1,19 @@
 networkx: 269 modules, 0 names left out
-  main      45.13 s (45.13 to 45.13)  screen 655258a2, exit 4  holders 0
+  main      45.14 s (45.14 to 45.14)  screen 655258a2, exit 4  holders 0
       networkx/algorithms/minors/tests/test_contraction.py project error: ModuleNotFoundError: No module named 'networkx'; found networkx in .: add "." to p
   last line: 268 cases: 267 passed, 1 blocked; 1 project error
 networkx: 269 modules, 0 names left out
-  record    45.54 s (45.54 to 45.54)  screen 655258a2, exit 4  holders 0
+  record    45.06 s (45.06 to 45.06)  screen 655258a2, exit 4  holders 0
       holder: refuses networkx: it raises ModuleNotFoundError: No module named 'networkx'
       networkx/algorithms/minors/tests/test_contraction.py project error: ModuleNotFoundError: No module named 'networkx'; found networkx in .: add "." to p
   last line: 268 cases: 267 passed, 1 blocked; 1 project error
 networkx: 269 modules, 0 names left out
-  folder    17.39 s (17.39 to 17.39)  screen 655258a2, exit 4  holders 106
+  folder    17.43 s (17.43 to 17.43)  screen 655258a2, exit 4  holders 106
       holder: refuses networkx: it raises ModuleNotFoundError: No module named 'networkx'
       networkx/algorithms/minors/tests/test_contraction.py project error: ModuleNotFoundError: No module named 'networkx'; found networkx in .: add "." to p
   last line: 268 cases: 267 passed, 1 blocked; 1 project error
 networkx: 269 modules, 0 names left out
-  mark      17.48 s (17.48 to 17.48)  screen 655258a2, exit 4  holders 106
+  folder+FREEZE   10.21 s (10.21 to 10.21)  screen 655258a2, exit 4  holders 106
       holder: refuses networkx: it raises ModuleNotFoundError: No module named 'networkx'
       networkx/algorithms/minors/tests/test_contraction.py project error: ModuleNotFoundError: No module named 'networkx'; found networkx in .: add "." to p
   last line: 268 cases: 267 passed, 1 blocked; 1 project error

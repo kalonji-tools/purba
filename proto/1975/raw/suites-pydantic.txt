@@ -1,0 +1,12 @@
+pydantic: 261 modules, 40 names left out
+  main      22.48 s (22.48 to 22.48)  screen 4a4a88e6, exit 0  holders 0
+  last line: 261 cases: 261 passed
+pydantic: 261 modules, 40 names left out
+  record    22.11 s (22.11 to 22.11)  screen 4a4a88e6, exit 0  holders 0
+  last line: 261 cases: 261 passed
+pydantic: 261 modules, 40 names left out
+  folder    13.08 s (13.08 to 13.08)  screen 4a4a88e6, exit 0  holders 63
+  last line: 261 cases: 261 passed
+pydantic: 261 modules, 40 names left out
+  folder+FREEZE   11.16 s (11.16 to 11.16)  screen 4a4a88e6, exit 0  holders 63
+  last line: 261 cases: 261 passed

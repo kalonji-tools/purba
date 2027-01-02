@@ -1,0 +1,59 @@
+click: 82 modules, 0 names left out
+  main      18.18 MB (18.18 to 18.18)  screen 911db317, exit 0  holders 0
+  last line: 82 cases: 82 passed
+click: 82 modules, 0 names left out
+  folder    30.57 MB (30.57 to 30.57)  screen 911db317, exit 0  holders 47
+  last line: 82 cases: 82 passed
+click: 82 modules, 0 names left out
+  folder+KEEP  279.37 MB (279.37 to 279.37)  screen 911db317, exit 0  holders 47
+  last line: 82 cases: 82 passed
+jinja: 24 modules, 0 names left out
+  main      20.57 MB (20.57 to 20.57)  screen 5311fb0b, exit 0  holders 0
+  last line: 24 cases: 24 passed
+jinja: 24 modules, 0 names left out
+  folder    45.59 MB (45.59 to 45.59)  screen 5311fb0b, exit 0  holders 21
+  last line: 24 cases: 24 passed
+jinja: 24 modules, 0 names left out
+  folder+KEEP  135.86 MB (135.86 to 135.86)  screen 5311fb0b, exit 0  holders 21
+  last line: 24 cases: 24 passed
+attrs: 26 modules, 0 names left out
+  main      34.36 MB (34.36 to 34.36)  screen d1cb1935, exit 0  holders 0
+  last line: 26 cases: 26 passed
+attrs: 26 modules, 0 names left out
+  folder    95.04 MB (95.04 to 95.04)  screen d1cb1935, exit 0  holders 21
+  last line: 26 cases: 26 passed
+attrs: 26 modules, 0 names left out
+  folder+KEEP  168.97 MB (168.97 to 168.97)  screen d1cb1935, exit 0  holders 21
+  last line: 26 cases: 26 passed
+rich: 63 modules, 0 names left out
+  main      18.37 MB (18.37 to 18.37)  screen 3f913aaa, exit 0  holders 0
+  last line: 63 cases: 63 passed
+rich: 63 modules, 0 names left out
+  folder    39.77 MB (39.77 to 39.77)  screen 3f913aaa, exit 0  holders 61
+  last line: 63 cases: 63 passed
+rich: 63 modules, 0 names left out
+  folder+KEEP  361.89 MB (361.89 to 361.89)  screen 3f913aaa, exit 0  holders 61
+  last line: 63 cases: 63 passed
+pydantic: 261 modules, 40 names left out
+  main      41.33 MB (41.33 to 41.33)  screen 4a4a88e6, exit 0  holders 0
+  last line: 261 cases: 261 passed
+pydantic: 261 modules, 40 names left out
+  folder    99.26 MB (99.26 to 99.26)  screen 4a4a88e6, exit 0  holders 63
+  last line: 261 cases: 261 passed
+pydantic: 261 modules, 40 names left out
+  folder+KEEP  453.08 MB (453.08 to 453.08)  screen 4a4a88e6, exit 0  holders 63
+  last line: 261 cases: 261 passed
+networkx: 269 modules, 0 names left out
+  main      36.76 MB (36.76 to 36.76)  screen 655258a2, exit 4  holders 0
+      networkx/algorithms/minors/tests/test_contraction.py project error: ModuleNotFoundError: No module named 'networkx'; found networkx in .: add "." to p
+  last line: 268 cases: 267 passed, 1 blocked; 1 project error
+networkx: 269 modules, 0 names left out
+  folder    81.90 MB (81.90 to 81.90)  screen 655258a2, exit 4  holders 106
+      holder: refuses networkx: it raises ModuleNotFoundError: No module named 'networkx'
+      networkx/algorithms/minors/tests/test_contraction.py project error: ModuleNotFoundError: No module named 'networkx'; found networkx in .: add "." to p
+  last line: 268 cases: 267 passed, 1 blocked; 1 project error
+networkx: 269 modules, 0 names left out
+  folder+KEEP 1401.09 MB (1401.09 to 1401.09)  screen 655258a2, exit 4  holders 106
+      holder: refuses networkx: it raises ModuleNotFoundError: No module named 'networkx'
+      networkx/algorithms/minors/tests/test_contraction.py project error: ModuleNotFoundError: No module named 'networkx'; found networkx in .: add "." to p
+  last line: 268 cases: 267 passed, 1 blocked; 1 project error
