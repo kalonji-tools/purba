@@ -1,17 +1,25 @@
 //! The walk of the folder where the run starts. Two walks tell which files changed
-//! between them. The decision, in `docs/decisions`: purba checks a stock's undo, gives
-//! each case a temporary directory of its own, and watches the tree.
+//! between them. The decisions, in `docs/decisions`: purba checks a stock's undo, gives
+//! each case a temporary directory of its own, and watches the tree; and side by side, purba
+//! charges no case with a changed file.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs::{self, File, Metadata};
 use std::io::{self, ErrorKind};
 use std::os::fd::AsFd;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
-use std::time::SystemTime;
+use std::time::{Duration, SystemTime};
 
 /// The size of a file, and the time of its last write.
 type Seen = (u64, Option<SystemTime>);
+
+/// When a case that ran beside others started and ended.
+pub struct Span {
+    pub name: String,
+    pub start: SystemTime,
+    pub end: SystemTime,
+}
 
 /// What one walk saw.
 #[derive(Default, PartialEq, Eq)]
@@ -56,8 +64,31 @@ const DEEDS: [[&str; 3]; 3] = [
     ],
 ];
 
+/// What cases that ran side by side did to the files of a line, and how to undo that, for one
+/// file and for several, in the order of [`DEEDS`].
+const BESIDE: [[[&str; 2]; 2]; 3] = [
+    [["was made", "delete it"], ["were made", "delete the files"]],
+    [
+        ["changed", "put it back"],
+        ["changed", "put the files back"],
+    ],
+    [
+        ["was removed", "put it back"],
+        ["were removed", "put the files back"],
+    ],
+];
+
 /// How many files of each deed a line names at most.
 const NAMED: usize = 3;
+
+/// The files of one line about cases that ran side by side.
+struct Bundle<'a> {
+    deed: usize,
+    folder: &'a Path,
+    files: Vec<&'a Path>,
+    /// The place of each case that ran as one of the files changed.
+    ran: BTreeSet<usize>,
+}
 
 impl Tree {
     /// Walks `folder` for the first time. With `reloads`, the process of each case loads the
@@ -122,18 +153,98 @@ impl Tree {
         let passed: Vec<_> = before.passed.iter().chain(&self.last.passed).collect();
         let (was, is) = (known(&before, &passed), known(&self.last, &passed));
         let first = unloaded.as_ref().map(|walk| known(walk, &passed));
-        let differs = |path: &&Path| {
-            let was = was.get(*path);
-            was != is.get(*path) && first.as_ref().is_none_or(|first| first.get(*path) == was)
+        let mut files = [const { Vec::new() }; 3];
+        for (deed, path) in differing(&was, &is) {
+            if first
+                .as_ref()
+                .is_none_or(|first| first.get(path) == was.get(path))
+            {
+                files[deed].push(path);
+            }
+        }
+        self.words(files)
+    }
+
+    /// Walks again, after the cases of `spans` ran side by side. Gives the words of a line for
+    /// the files of each folder that they made, changed or removed.
+    pub fn beside(&mut self, spans: &[Span]) -> Vec<String> {
+        let now = self.walk();
+        let before = std::mem::replace(&mut self.last, now);
+        if self.last == before {
+            return Vec::new();
+        }
+        let passed: Vec<_> = before.passed.iter().chain(&self.last.passed).collect();
+        let (was, is) = (known(&before, &passed), known(&self.last, &passed));
+        let mut bundles: Vec<Bundle<'_>> = Vec::new();
+        let mut places = HashMap::new();
+        for (deed, path) in differing(&was, &is) {
+            let made = deed == 0;
+            let folder = folder_of(path, &self.folder, if made { &was } else { &is });
+            let place = *places.entry((deed, folder)).or_insert(bundles.len());
+            if place == bundles.len() {
+                bundles.push(Bundle {
+                    deed,
+                    folder,
+                    files: Vec::new(),
+                    ran: BTreeSet::new(),
+                });
+            }
+            // A folder can stand where a file was removed.
+            let met = (deed != 2).then(|| path.symlink_metadata().ok()).flatten();
+            let born = met.as_ref().filter(|_| made);
+            let born = born.and_then(|met| met.created().ok());
+            let bundle = &mut bundles[place];
+            bundle.files.push(path);
+            bundle
+                .ran
+                .extend(ran_at(spans, born, met.as_ref().and_then(changed_at)));
+        }
+        bundles
+            .iter()
+            .map(|bundle| self.words_of(bundle, spans))
+            .collect()
+    }
+
+    /// The words of the line of `bundle`.
+    fn words_of(&self, bundle: &Bundle<'_>, spans: &[Span]) -> String {
+        let one = bundle.files.len() == 1;
+        let [did, back] = BESIDE[bundle.deed][usize::from(!one)];
+        let (tests, them) = if one {
+            ("test", "it")
+        } else {
+            ("tests", "them")
         };
-        let made = is.keys().filter(|path| !was.contains_key(*path));
-        let edited = is.keys().filter(|path| was.contains_key(*path));
-        let removed = was.keys().filter(|path| !is.contains_key(*path));
-        self.words([
-            made.copied().filter(differs).collect(),
-            edited.copied().filter(differs).collect(),
-            removed.copied().filter(differs).collect(),
-        ])
+        let mut named = self.named(&bundle.files);
+        if bundle.files.len() > NAMED && bundle.folder != self.folder {
+            named = format!("{named} in {}/", self.below(bundle.folder));
+        }
+        let ran: Vec<_> = bundle.ran.iter().map(|at| &*spans[*at].name).collect();
+        let ran = if ran.is_empty() {
+            String::new()
+        } else {
+            format!(" while {} ran", ran.join(", "))
+        };
+        let deed = DEEDS[bundle.deed][0];
+        format!(
+            "{named} {did}{ran}: {back}, then run with --cases-at-once 1 to see which {tests} \
+             {deed} {them}"
+        )
+    }
+
+    /// `path` as a line names it: from the folder where the run starts.
+    fn below(&self, path: &Path) -> String {
+        let path = path.strip_prefix(&self.folder).unwrap_or(path);
+        path.display().to_string()
+    }
+
+    /// The first [`NAMED`] of `files`, and how many more there are.
+    fn named(&self, files: &[&Path]) -> String {
+        let named = files.iter().take(NAMED).map(|path| self.below(path));
+        let named = named.collect::<Vec<_>>().join(", ");
+        match files.len().saturating_sub(NAMED) {
+            0 => named,
+            more => format!("{named} and {more} more"),
+        }
     }
 
     /// The words of a line for the files of each of [`DEEDS`], when there is a file.
@@ -143,17 +254,7 @@ impl Tree {
             if files.is_empty() {
                 continue;
             }
-            let named: Vec<_> = files
-                .iter()
-                .take(NAMED)
-                .map(|path| path.strip_prefix(&self.folder).unwrap_or(path))
-                .map(|path| path.display().to_string())
-                .collect();
-            let more = match files.len() - named.len() {
-                0 => String::new(),
-                more => format!(" and {more} more"),
-            };
-            said.push(format!("{deed} {}{more}", named.join(", ")));
+            said.push(format!("{deed} {}", self.named(&files)));
             ways.push(if files.len() == 1 { *one } else { *several });
         }
         let way = match ways[..] {
@@ -219,9 +320,71 @@ impl Tree {
 fn known<'a>(walk: &'a Walk, passed: &[&PathBuf]) -> BTreeMap<&'a Path, &'a Seen> {
     walk.files
         .iter()
-        .filter(|(path, _)| !passed.iter().any(|folder| path.starts_with(folder)))
+        .filter(|(path, _)| {
+            !passed
+                .iter()
+                .any(|folder| path != *folder && path.starts_with(folder))
+        })
         .map(|(path, seen)| (path.as_path(), seen))
         .collect()
+}
+
+/// Each file that differs between two walks, with its place in [`DEEDS`]. The files go by their
+/// path, and each one that was made comes after the others.
+fn differing<'a>(
+    was: &BTreeMap<&'a Path, &Seen>,
+    is: &BTreeMap<&'a Path, &Seen>,
+) -> Vec<(usize, &'a Path)> {
+    let others = was.iter().filter_map(|(path, seen)| match is.get(path) {
+        None => Some((2, *path)),
+        Some(now) if now != seen => Some((1, *path)),
+        Some(_) => None,
+    });
+    let made = is.keys().filter(|path| !was.contains_key(*path));
+    others.chain(made.map(|path| (0, *path))).collect()
+}
+
+/// The folder whose files share a line with `path`: the topmost one below `run` that holds no
+/// file of `other`, the walk of the other side, or else the folder of `path`. So the files of a
+/// folder that a case made or removed whole share a line.
+fn folder_of<'a>(path: &'a Path, run: &'a Path, other: &BTreeMap<&Path, &Seen>) -> &'a Path {
+    let holds = |folder: &Path| {
+        let mut from = other.range(folder..);
+        from.next()
+            .is_some_and(|(file, _)| *file != folder && file.starts_with(folder))
+    };
+    path.ancestors()
+        .skip(1)
+        .take_while(|folder| *folder != run && !holds(folder))
+        .last()
+        .or_else(|| path.parent())
+        .unwrap_or(run)
+}
+
+/// The place of each case that ran as a file was made, at `born`. Where none did, or the file
+/// was not made, those that ran at its last change.
+fn ran_at(spans: &[Span], born: Option<SystemTime>, changed: Option<SystemTime>) -> Vec<usize> {
+    let during = |at: Option<SystemTime>| -> Vec<usize> {
+        let ran = |span: &Span| at.is_some_and(|at| span.start <= at && at <= span.end);
+        let spans = spans.iter().enumerate();
+        spans
+            .filter(|(_, span)| ran(span))
+            .map(|(at, _)| at)
+            .collect()
+    };
+    let made = during(born);
+    if made.is_empty() {
+        during(changed)
+    } else {
+        made
+    }
+}
+
+/// The time of the last change of a file, which no call of a test can set.
+pub fn changed_at(met: &Metadata) -> Option<SystemTime> {
+    let seconds = met.ctime().try_into().ok()?;
+    let nanoseconds = met.ctime_nsec().try_into().ok()?;
+    SystemTime::UNIX_EPOCH.checked_add(Duration::new(seconds, nanoseconds))
 }
 
 /// The device and the number of a file, which no other file has.
@@ -233,4 +396,68 @@ fn number(met: &Metadata) -> (u64, u64) {
 fn goes_to(output: &impl AsFd) -> io::Result<(u64, u64)> {
     let output = File::from(output.as_fd().try_clone_to_owned()?);
     Ok(number(&output.metadata()?))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    use crate::worker::directory;
+
+    fn at(second: u64) -> SystemTime {
+        SystemTime::UNIX_EPOCH + Duration::from_secs(second)
+    }
+
+    #[test]
+    fn a_file_shares_its_line_with_the_topmost_folder_that_the_other_walk_has_no_file_in() {
+        let seen: Seen = (0, None);
+        let other = ["/run/kept/old", "/run/kept/in/old", "/run/new-er/old"];
+        let other = other.map(|file| (Path::new(file), &seen)).into();
+        for (path, folder) in [
+            ("/run/a", "/run"),
+            ("/run/kept/a", "/run/kept"),
+            ("/run/kept/in/a", "/run/kept/in"),
+            ("/run/kept/new/a", "/run/kept/new"),
+            ("/run/new/a", "/run/new"),
+            ("/run/new/in/it/a", "/run/new"),
+        ] {
+            let shared = folder_of(Path::new(path), Path::new("/run"), &other);
+            assert_eq!(shared, Path::new(folder), "{path}");
+        }
+    }
+
+    #[test]
+    fn a_file_names_the_cases_that_ran_as_it_was_made_and_else_those_of_its_last_change() {
+        let spans = [(10, 20), (15, 30), (30, 40)].map(|(start, end)| Span {
+            name: String::new(),
+            start: at(start),
+            end: at(end),
+        });
+        for (born, changed, ran) in [
+            (Some(12), Some(35), vec![0]),
+            (Some(5), Some(17), vec![0, 1]),
+            (None, Some(30), vec![1, 2]),
+            (None, Some(9), vec![]),
+            (None, Some(10), vec![0]),
+            (None, Some(40), vec![2]),
+            (None, Some(41), vec![]),
+            (Some(5), Some(41), vec![]),
+            (None, None, vec![]),
+        ] {
+            let named = ran_at(&spans, born.map(at), changed.map(at));
+            assert_eq!(named, ran, "{born:?} {changed:?}");
+        }
+    }
+
+    #[test]
+    fn a_file_that_changed_while_no_case_ran_has_a_line_that_names_none() {
+        let folder = directory::make().expect("purba makes a directory");
+        let mut tree = Tree::walked(&folder, false);
+        fs::write(folder.join("a.txt"), "").expect("the file is made");
+        let lines = tree.beside(&[]);
+        fs::remove_dir_all(&folder).expect("the directory goes");
+        let line = "a.txt was made: delete it, then run with --cases-at-once 1 to see which test \
+                    made it";
+        assert_eq!(lines, [line]);
+    }
 }
