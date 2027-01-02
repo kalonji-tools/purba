@@ -28,7 +28,7 @@ That record says that purba does not see such a process ([L59 at `923edb01`](htt
 - **purba keeps the process, as it keeps a file that a case left in the tree.** The process holds its port, and the next case or run fails on it.
 - **The check runs after the case's `atexit` functions.** At `c11349e7`, the join of a `multiprocessing` child that is not a daemon, in an `atexit` function, holds the case with no line. So does the join of a thread that reads the process's output.
 - **The case's process adopts each double fork.** The pid of a double fork that ended stays, so a right test that waits until that pid is gone waits without end.
-- **purba adopts each double fork, and nothing says which case it comes from.** With cases side by side, the check of one case would end the double fork of another. No build runs two cases at once, so that is a judgement.
+- **purba adopts each double fork, and nothing says which case it comes from.** With cases side by side, the check of one case would end the double fork of another. That is a judgement.
 - **The check answers `unknown` where it cannot see.** Each case where the check sees no process would show `unknown`, on Linux as on macOS. A thread or an `atexit` function can start a process after the check.
 - **The check is an exception to `unknown`, as the walk is.** Its clean would claim each process that a case leaves. The check cannot see each one, and [purba is always strict](purba-is-always-strict.md#decision-outcome) never shows `unknown` as clean.
 

@@ -28,20 +28,20 @@ That is a judgement.
 
 **purba interrupts each case that still runs at a refused write, as a first interrupt does.**
 A case that hangs stops and runs its cleanup, unless it holds the interrupt back.
-No build lands on today's execution.
 
 - **purba starts no test, and exits 3, or 125 when the run met an internal error.** So the run stops as soon as each case stops. [Reporting writes each line as execution hands it the test](reporting-writes-each-line-as-dispatch-hands-it-the-test.md#decision-outcome) stops the run at once, and names this exception.
 
 **Downside:**
 
 - **A case that holds the interrupt back runs on after a refused write.** It runs until it returns, or until the time limit stops it.
-- **No probe ran a refused write while cases ran side by side.** The decision is a judgement.
 
 ## Confirmation
 
-No command checks it yet.
-[Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) puts it in the module `run` of execution.
-[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds it.
+`mise run test:wheel` checks in `tests/cases_at_once.bats` that a refused write interrupts each case that runs side by side.
+It checks there that each one runs its cleanup, and that no test starts.
+It checks there that purba exits 3, or 125 after an internal error.
+It checks there that a refused write also interrupts each case of a run that ignores SIGINT.
+[Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) puts this rule in the module `run` of execution.
 [A first interrupt stops each case that runs, and a second one ends each process of the run](a-first-interrupt-stops-each-case-that-runs-and-a-second-one-ends-each-process-of-the-run.md#decision-outcome) says how a first interrupt reaches each case, and this record follows it.
 
 [Which test starts when a case ends, and in which order do the lines of the cases print?](https://github.com/kalonji-tools/purba/issues/1809) decided this record.

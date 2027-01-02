@@ -121,8 +121,8 @@ It also runs these tests in `tests/interrupt.bats`:
 
 `tests/timeout.bats` checks a killed case that had a `Shared` stock open.
 
-No command checks a case that waits for the debugger, because no build lands it yet.
-[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds it.
+It also checks that each case that runs side by side has a clock of its own.
+`tests/debugger.bats` checks that a case that waits for the debugger has no time limit.
 [purba waits in one loop, and the guard holds the clock](purba-waits-in-one-loop-and-the-guard-holds-the-clock.md#decision-outcome) says when the clock of a case stands still.
 
 [How long may a test run, who sets the limit, and what does purba print and undo when it stops a test?](https://github.com/kalonji-tools/purba/issues/1822) decided this record.

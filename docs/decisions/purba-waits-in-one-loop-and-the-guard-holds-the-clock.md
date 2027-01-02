@@ -50,7 +50,7 @@ The loop wakes for whatever comes first: a frame of any case, the end of a proce
 
 - **Without its guard, a run has no time limit.** The operating system can refuse the guard, and something can kill it. No line says that the run has no guard.
 - **The guard has two jobs.** It holds the clock, and it ends the run when purba dies.
-- **No prototype ran the one loop.** That it saves the time of the replays is a judgement.
+- **That the one loop saves the time of the replays is a judgement.** No run measured it on a build.
 
 ## Confirmation
 
@@ -68,10 +68,9 @@ It runs these tests of the clock in `tests/timeout.bats`:
 `mise run test:rust` runs `an_interrupt_ends_the_wait_once_though_no_frame_comes` in `crates/execution/src/run.rs`, which gives the loop an interrupt and no frame.
 It also runs `crates/execution/tests/interrupt_replay_arrived.rs`, where an interrupt arrives while a replay runs.
 
-`mise run lint:rust` refuses a call of `poll` outside the loop, but for the one in `crates/execution/src/process/guard.rs` that carries an `#[expect]`. The guard is a process of its own, and the loop runs only in purba. The lint misses `select`, and each other function that waits for a descriptor. The reviewer looks for one.
+`mise run lint:rust` refuses a call of `poll` outside the loop, but for the one in `crates/execution/src/process/guard.rs` that carries an `#[expect]`. The guard is a process of its own, and the loop runs only in purba. A zygote calls the function that holds the `poll` of the loop. It waits there for a request of purba, or for the end of a case. The lint misses `select`, and each other function that waits for a descriptor. The reviewer looks for one.
 
-No command yet checks a replay beside an earlier case that runs.
-[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds it.
+In `tests/cases_at_once.bats`, `the lines keep the order of the tests, and the next test starts as a case ends` checks a replay beside an earlier case that runs.
 
 [What shape, design and architecture does execution take, once the open questions of this map are decided?](https://github.com/kalonji-tools/purba/issues/1785) decided this record.
 [Are the cases of a module side by side worth building, once execution follows their rules?](https://github.com/kalonji-tools/purba/issues/1812) and [Do the candidates for the time limit of a test hold?](https://github.com/kalonji-tools/purba/issues/1897) built the two prototypes.

@@ -50,12 +50,12 @@ That is a judgement.
 **purba runs one case of a module at a time, unless a flag, a variable or the project raises `cases-at-once`.**
 A tester who does not raise the count meets no race between the cases of a module.
 pytest-xdist, Django and JUnit also run one at a time by default.
-No build lands on today's execution.
 
 - **The count is one by default: purba runs one case of a module at a time, until a level raises it.** Four at once lets tests that share a database without a stock race in each run.
 - **The command line, `--cases-at-once`, the environment, `PURBA_CASES_AT_ONCE`, and the project, `cases-at-once` under `[tool.purba]`, may set the count. The user's file and the system's file may not, because the count can change an outcome.** A tester can raise the count for one run. A project can raise it for each of its runs. A file on one machine changes no outcome.
 - **No code beside a test sets the count. A test that cannot run beside another takes a stock.** No tester writes a new form. Where a case that takes a stock ran alone, each count gave the same summary in each run.
 - **A raised count does not reach a module that each test loads in its own process.** Its cases run one at a time at each count, as [cases run one at a time if each test loads the module](cases-run-one-at-a-time-if-each-test-loads-the-module.md#decision-outcome) says. The count does not reach a test that a suppression of `file-changed-in-tree` sits above either, as [Side by side, purba charges no case with a changed file](side-by-side-purba-charges-no-case-with-a-changed-file.md#decision-outcome) says.
+- **A raised count does not reach a run under a `pdb` that started before purba and still watches.** There, each case writes to purba's own stdout and stderr, so purba runs one at a time. A `pdb` with no breakpoint watches no more after `continue`, and the count then holds.
 - **The value is a whole number of 1 or more. purba allows a count above the cores of the machine.** A count of the cores moves with the machine.
 - **The name of the [dial](../../CONTEXT.md#dial) is `cases-at-once`.** Each rater scored it above every other name.
 - **The lines of a wrong count also say what to write. On a count of 0 and on `"auto"`, they carry the fixes of the second rating.** The lines are below. Lines that also say what to write scored higher on each seed. The fixed lines scored higher than the lines before the fixes. A wrong count in a file is a [project error](../../CONTEXT.md#project-error), and a wrong count in a flag or a variable is an [invocation error](../../CONTEXT.md#invocation-error).
@@ -97,9 +97,13 @@ The highest level that sets the count wins, in the order of [purba reads configu
 
 ## Confirmation
 
-No command checks it yet.
-[Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) puts it in the module `run` of execution, and gives the dial `cases-at-once` to execution.
-[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds what this record decides.
+`mise run test:wheel` checks in `tests/cases_at_once.bats` that a run with no count runs one case at a time.
+It checks there that each level that may set the count does.
+It checks there each line of a wrong count, and the line of a count in the user's file.
+It checks there that the cases run one at a time under a `pdb` that started before purba and still watches.
+No command checks a count in the system's file.
+
+[Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) puts this rule in the module `run` of execution, and gives the dial `cases-at-once` to execution.
 The item on a stock under Decision Outcome leans on [a case that takes a stock runs alone](a-case-that-takes-a-stock-runs-alone.md#decision-outcome).
 
 [How many cases of a module does purba run at once by default, and what raises the count?](https://github.com/kalonji-tools/purba/issues/1804) decided this record.

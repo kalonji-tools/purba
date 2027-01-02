@@ -45,9 +45,10 @@ With a fixed port or a fixed file, each run one at a time gave the outcomes of N
 
 ## Confirmation
 
-No command checks it yet.
-[Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) puts it in the module `run` of execution.
-[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds it.
+`mise run test:wheel` checks in `tests/cases_at_once.bats` a module whose load starts a process, under a suppression of `process-left-alive`.
+Its cases run one at a time.
+No command checks a double fork on macOS.
+[Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) puts this rule in the module `run` of execution.
 [Cases run one at a time if each test loads the module](cases-run-one-at-a-time-if-each-test-loads-the-module.md#decision-outcome) holds the same rule for each load that makes each test load its module.
 [A case that takes a stock runs alone](a-case-that-takes-a-stock-runs-alone.md#decision-outcome) leans on this record for a module whose load leaves a process alive.
 
