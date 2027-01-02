@@ -184,9 +184,8 @@ pub fn write_on(held: Held) {
 
 /// What the held file of this process holds, which it then holds no more.
 pub fn taken() -> String {
-    let own = OWN.lock().unwrap_or_else(PoisonError::into_inner);
     let mut bytes = Vec::new();
-    if let Some((held, _)) = own.as_ref() {
+    if let Some((held, _)) = &*OWN.lock().unwrap_or_else(PoisonError::into_inner) {
         if let Some(mut text) = held.text() {
             drop(text.read_to_end(&mut bytes));
         }

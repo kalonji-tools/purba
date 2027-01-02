@@ -247,6 +247,10 @@ impl Child {
     /// waits for nothing. An error of `waitpid`, such as when another part of the
     /// program took the status, gives the status 0, so that purba still prints its
     /// whole report.
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "the low half is the status"
+    )]
     pub fn ended(&self) -> Option<libc::c_int> {
         #[cfg(test)]
         if let Some(ended) = &self.stand_in {
@@ -255,7 +259,8 @@ impl Child {
         if let Some(sock) = self.holder {
             let told = || {
                 let end = page().zygote_end.load(Ordering::SeqCst);
-                (end >> 32 == u64::from(self.pid.unsigned_abs())).then_some(end as libc::c_int)
+                (end >> 32 == u64::from(self.pid.unsigned_abs()))
+                    .then_some((end as u32).cast_signed())
             };
             return told().or_else(|| {
                 // The holder died first. On Linux, purba then adopted the zygote.
