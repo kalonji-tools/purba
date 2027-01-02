@@ -8,6 +8,8 @@
 # editorconfig-checker-disable-next-line
 # docs/decisions/purba-starts-the-next-test-when-a-case-ends-and-prints-the-lines-of-the-cases-in-the-order-of-the-tests.md
 #   the decision:  docs/decisions/a-case-that-takes-a-stock-runs-alone.md
+#   the decision:
+# docs/decisions/side-by-side-purba-charges-no-case-with-a-changed-file.md
 #   the decision:  docs/decisions/cases-run-one-at-a-time-if-a-load-leaves-a-process-alive.md
 #   the decision:  docs/decisions/cases-run-one-at-a-time-if-each-test-loads-the-module.md
 #   the decision:  docs/decisions/purba-interrupts-each-case-that-still-runs-at-a-refused-write.md
@@ -29,6 +31,11 @@ setup() {
   unset XDG_CONFIG_HOME
   cp -R "${BATS_TEST_DIRNAME}/cases_at_once" "${BATS_TEST_TMPDIR}/run"
   cd "${BATS_TEST_TMPDIR}/run" || return
+}
+
+# bats removes the folder, and a test can lock one in it.
+teardown() {
+  chmod -R u+rwx "${BATS_TEST_TMPDIR}/run"
 }
 
 # Checks that the run printed the lines of stdin on stdout, and nothing on stderr.
@@ -116,6 +123,30 @@ PY
 # Whether each case that hung had ended its cleanup as purba ended, and no later test started.
 both_cleaned_up() {
   diff -u - ../at-exit < <(printf '%s\n' '+hangs' '+hangs too' '-hangs' '-hangs too')
+}
+
+# Runs `purba <argument>...`, and keeps its stdout in a file that a case can read.
+to_a_file() {
+  local code=0
+  purba "$@" >../screen || code=$?
+  cat ../screen
+  return "${code}"
+}
+
+# Runs the given tests of test_files.py, two at once or AT_ONCE. The lines of the module must be
+# those of stdin, each after `test_files.py project error: `. There, `{f}` stands for the name of
+# the check, and `{1}` for what to do once the files are as they were.
+#
+#   module_says <test>...
+module_says() {
+  local query
+  sed -e 's/{f}/[file-changed-in-tree]/' \
+    -e 's/{1}/then run with --cases-at-once 1 to see which/' >../wanted || return 1
+  printf -v query 'test_files.py::%s | ' "$@"
+  run -4 --separate-stderr to_a_file --cases-at-once "${AT_ONCE:-2}" "${query% | }"
+  [[ -z "${stderr}" ]] || return 1
+  sed -n 's/^test_files.py project error: //p' <<<"${output}" >../said || return 1
+  diff -u ../wanted ../said
 }
 
 @test "a run with no count runs one case at a time, and each level that sets a count runs more" {
@@ -266,18 +297,205 @@ PAIRS
   met </dev/null
 }
 
-@test "a file that a case changed side by side is no breach of a later case that runs alone" {
+@test "each set of cases has its line below it, and a case alone answers for its own file" {
+  local at_1='then run with --cases-at-once 1 to see which'
   run -4 --separate-stderr purba --cases-at-once 2 test_tree.py
 
-  met <<<'beside writes'
-  run -0 grep '^test_tree.py::' <<<"${output}"
+  met <<'PAIRS'
+beside again writes again
+beside writes
+PAIRS
   screen_is <<LINES
 test_tree.py::test_writes passed
 test_tree.py::test_beside passed
+test_tree.py project error: [file-changed-in-tree] written.txt was made while test_writes, \
+test_beside ran: delete it, ${at_1} test made it
 test_tree.py::test_alone passed
 test_tree.py::test_writes_alone passed
 test_tree.py::test_writes_alone project error: [file-changed-in-tree] the case made alone.txt: \
 delete it, then write it in a temporary directory
+    the case took Name
+test_tree.py::test_writes_between passed
+test_tree.py::test_writes_between project error: [file-changed-in-tree] the case made \
+between.txt: delete it, then write it in a temporary directory
+test_tree.py::test_alone_again passed
+test_tree.py::test_writes_again passed
+test_tree.py::test_beside_again passed
+test_tree.py project error: [file-changed-in-tree] written.txt changed while test_writes_again, \
+test_beside_again ran: put it back, ${at_1} test changed it
+8 cases: 8 passed; 4 project errors
+rerun 4 project errors: purba @.purba/failed.q --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+}
+
+@test "a file that is made, changed or removed side by side is an error of the module" {
+  touch kept.txt gone.txt
+
+  module_says test_beside test_one_of_each <<'LINES'
+{f} gone.txt was removed: put it back, {1} test removed it
+{f} kept.txt changed while test_beside, test_one_of_each ran: put it back, {1} test changed it
+{f} made.txt was made while test_beside, test_one_of_each ran: delete it, {1} test made it
+LINES
+  run -0 grep -E '^test_files.py::|cases:' <<<"${output}"
+  screen_is <<'LINES'
+test_files.py::test_beside passed
+test_files.py::test_one_of_each passed
+2 cases: 2 passed; 3 project errors
+LINES
+}
+
+@test "the files of one folder share a line, which names three of them" {
+  mkdir shelf
+  touch shelf/{a,b,c}
+
+  module_says test_beside test_several <<LINES
+{f} shelf/a, shelf/b, shelf/c changed while test_beside, test_several ran: \
+put the files back, {1} tests changed them
+{f} a.txt, b.txt, c.txt and 1 more were made while test_beside, test_several ran: \
+delete the files, {1} tests made them
+LINES
+  grep -Fxq '2 cases: 2 passed; 2 project errors' <<<"${output}"
+}
+
+@test "a folder that the cases made or removed whole shares one line with the folders in it" {
+  mkdir -p shelf/in full/in empty
+  touch {shelf,full}/{a,in/b}
+
+  module_says test_beside test_whole_folders <<LINES
+{f} full/a, full/in/b were removed: put the files back, {1} tests removed them
+{f} shelf/a, shelf/in/b were removed: put the files back, {1} tests removed them
+{f} empty/a, empty/in/b were made while test_beside, test_whole_folders ran: \
+delete the files, {1} tests made them
+{f} site/about/index, site/about/team/index, site/index and 1 more in site/ were made while \
+test_beside, test_whole_folders ran: delete the files, {1} tests made them
+LINES
+}
+
+@test "a file and a folder that take the place of each other keep the lines of both" {
+  mkdir -p shelf/in
+  touch kept.txt plain shelf/{a,in/b}
+
+  module_says test_beside test_swaps <<LINES
+{f} kept.txt, plain were removed: put the files back, {1} tests removed them
+{f} shelf/a, shelf/in/b were removed: put the files back, {1} tests removed them
+{f} kept.txt/a, kept.txt/in/b were made while test_beside, test_swaps ran: \
+delete the files, {1} tests made them
+{f} shelf was made while test_beside, test_swaps ran: delete it, {1} test made it
+LINES
+}
+
+@test "each folder that keeps a file, or had one, has a line of its own" {
+  mkdir -p box/a box/b shelf/in
+  touch box/a/old box/b/old shelf/a shelf/b shelf/in/c shelf/in/d
+
+  module_says test_beside test_parts_of_folders <<LINES
+{f} box/a/old changed while test_beside, test_parts_of_folders ran: \
+put it back, {1} test changed it
+{f} box/b/old changed while test_beside, test_parts_of_folders ran: \
+put it back, {1} test changed it
+{f} shelf/a was removed: put it back, {1} test removed it
+{f} shelf/in/c, shelf/in/d were removed: put the files back, {1} tests removed them
+{f} box/a/new was made while test_beside, test_parts_of_folders ran: delete it, {1} test made it
+{f} box/b/new was made while test_beside, test_parts_of_folders ran: delete it, {1} test made it
+LINES
+}
+
+@test "the line of a made file names the cases that ran as it was made, and not a later writer" {
+  module_says test_beside test_makes_the_log test_adds_to_the_log <<'LINES'
+{f} shop.log was made while test_beside, test_makes_the_log ran: delete it, {1} test made it
+LINES
+}
+
+@test "a line names each case that ran as one of its files was made, in the order of the tests" {
+  AT_ONCE=4 module_says test_waits test_makes_a test_makes_b <<LINES
+{f} shop/a, shop/b were made while test_waits::one, test_waits::two, test_waits::three, \
+test_makes_a, test_makes_b ran: delete the files, {1} tests made them
+LINES
+}
+
+@test "the line names no case that ended before the file changed, and keeps its form for one" {
+  touch kept.txt
+
+  module_says test_ends test_ends_too test_changes_last <<'LINES'
+{f} kept.txt changed while test_changes_last ran: put it back, {1} test changed it
+{f} made.txt was made while test_changes_last ran: delete it, {1} test made it
+LINES
+}
+
+@test "the line of a file that a case writes in a replay too names that case" {
+  touch rows.txt
+
+  module_says test_beside_a_replay test_writes_in_a_replay <<LINES
+{f} rows.txt changed while test_beside_a_replay, test_writes_in_a_replay ran: \
+put it back, {1} test changed it
+{f} made.txt was made while test_beside_a_replay, test_writes_in_a_replay ran: \
+delete it, {1} test made it
+LINES
+  grep -Fxq '2 cases: 2 passed; 2 project errors' <<<"${output}"
+}
+
+@test "a file in a folder that a case locks, or makes a virtual environment, gets no line" {
+  mkdir vault environment
+  touch vault/a environment/a
+
+  module_says test_beside test_locks <<'LINES'
+{f} made.txt was made while test_beside, test_locks ran: delete it, {1} test made it
+LINES
+}
+
+@test "a child process and a database make files of the line, and a file that is gone does not" {
+  module_says test_beside test_writes_from_afar test_removes <<LINES
+{f} child.txt, shop.db were made while test_beside, test_writes_from_afar ran: \
+delete the files, {1} tests made them
+LINES
+}
+
+@test "a file made before the run, and moved in by a case, names the cases that ran then" {
+  touch ../ready.txt
+
+  module_says test_beside test_moves_in <<'LINES'
+{f} ready.txt was made while test_beside, test_moves_in ran: delete it, {1} test made it
+LINES
+}
+
+@test "the line of a link names the cases that ran as the link was made" {
+  touch ../ready.txt
+
+  module_says test_beside test_links <<'LINES'
+{f} link.txt was made while test_beside, test_links ran: delete it, {1} test made it
+LINES
+}
+
+@test "a file with an old time that a case set names the cases that ran then" {
+  touch kept.txt
+  touch -t 200001010000 ../old.txt
+
+  module_says test_beside test_sets_old_times <<'LINES'
+{f} kept.txt changed while test_beside, test_sets_old_times ran: put it back, {1} test changed it
+{f} copied.txt was made while test_beside, test_sets_old_times ran: delete it, {1} test made it
+LINES
+}
+
+@test "the line of a changed file names a case of a test as purba prints it" {
+  module_says test_beside test_label::mug <<'LINES'
+{f} mug.txt was made while test_beside, test_label::mug ran: delete it, {1} test made it
+LINES
+}
+
+@test "the line of a changed file prints before the line of a module's process that died" {
+  module_says test_beside test_kills test_never_starts <<'LINES'
+{f} made.txt was made while test_beside, test_kills ran: delete it, {1} test made it
+the module's process died by SIGKILL
+LINES
+}
+
+@test "a line names no case that the end of the module's process kept from starting" {
+  mkdir ../tmp
+
+  TMPDIR="${BATS_TEST_TMPDIR}/tmp" \
+    module_says test_ends_at_a_sign test_kills_before_a_start test_never_starts <<'LINES'
+{f} made.txt was made while test_kills_before_a_start ran: delete it, {1} test made it
 LINES
 }
 

@@ -18,14 +18,14 @@
 //! each line beside an outcome or a load. It also hands on each test that an
 //! interrupt left unreached.
 
-use std::collections::VecDeque;
+use std::collections::{BTreeMap, VecDeque};
 use std::fmt::Display;
 use std::fs::File;
 use std::io::{self, ErrorKind, Read};
 use std::ops::ControlFlow;
 use std::os::fd::OwnedFd;
 use std::path::{Path, PathBuf};
-use std::time::Instant;
+use std::time::{Instant, SystemTime};
 
 use purba_assertion::Reads;
 use purba_config::{FromRoot, Seconds};
@@ -47,7 +47,7 @@ mod shared;
 mod tree;
 
 use shared::{Beside, Differing, Gives, Seen, Shared, Taker};
-use tree::Tree;
+use tree::{Span, Tree};
 
 /// A selected test, as its caller hands it: its identity, which comes back
 /// beside what the test gave, the name of its function, and what it carries
@@ -306,12 +306,11 @@ fn run<T: Clone + Display, B>(
     let mut at = 0;
     while let Some(test) = tests.get(at) {
         let beside_others = alone[at..].iter().take_while(|alone| !**alone).count();
-        if beside_others > 0 {
+        if beside_others > 1 {
             let some = at..at + beside_others;
-            let group = Group::new(purba, zygote, &path, &tests[some.clone()], at);
+            let mut group = Group::new(purba, zygote, &path, &tests[some.clone()], at);
             let ended = group.run(each)?;
-            // What they changed in the tree charges no case that runs alone.
-            zygote.walks_again();
+            group.changed_files(each)?;
             if let Some((first, end)) = ended {
                 return each(ended_at(path, end, &ids[first..]));
             }
@@ -403,6 +402,8 @@ struct Group<'a, T> {
     turn: Option<usize>,
     /// The seat of each case that waits for it.
     waits: Vec<usize>,
+    /// When each case ran, by the place of its test.
+    spans: BTreeMap<usize, Span>,
 }
 
 impl<'a, T: Clone + Display> Group<'a, T> {
@@ -425,13 +426,37 @@ impl<'a, T: Clone + Display> Group<'a, T> {
             shown: 0,
             turn: None,
             waits: Vec::new(),
+            spans: BTreeMap::new(),
         }
+    }
+
+    /// Hands on a line of the module for the files that changed while the cases ran.
+    fn changed_files<B>(
+        self,
+        each: &mut impl FnMut(Handed<T>) -> ControlFlow<B>,
+    ) -> ControlFlow<B> {
+        if process::killed() {
+            return ControlFlow::Continue(());
+        }
+        let spans: Vec<Span> = self.spans.into_values().collect();
+        let tree = self.zygote.tree.as_mut();
+        for words in tree.map_or_else(Vec::new, |tree| tree.beside(&spans)) {
+            let line = Line {
+                check: Some(CHANGED.to_owned()),
+                words,
+                rows: None,
+                charges: Step::Load,
+                ends_replays: false,
+            };
+            each(Handed::ModuleLine(self.path.clone(), line.error()))?;
+        }
+        ControlFlow::Continue(())
     }
 
     /// Runs each test. Gives the place of the first one that no call reached in the module,
     /// when the module's process ended before it.
     fn run<B>(
-        mut self,
+        &mut self,
         each: &mut impl FnMut(Handed<T>) -> ControlFlow<B>,
     ) -> ControlFlow<B, Option<(usize, End)>> {
         let marks: Vec<Marks<'_>> = self
@@ -507,6 +532,14 @@ impl<'a, T: Clone + Display> Group<'a, T> {
                     continue;
                 };
                 let at = *at;
+                if let Some(start) = case.started.filter(|_| self.zygote.seats[seat].started) {
+                    let Test { function, case, .. } = &self.tests[at];
+                    let name = case
+                        .as_ref()
+                        .map_or_else(|| function.clone(), |case| format!("{function}::{case}"));
+                    let end = SystemTime::now();
+                    self.spans.insert(at, Span { name, start, end });
+                }
                 *running = None;
                 self.waits.retain(|waits| *waits != seat);
                 if self.turn == Some(seat) {
@@ -624,6 +657,8 @@ struct Seat {
     asked: bool,
     /// Whether the zygote forks a process that did not say yet that it started.
     forking: bool,
+    /// Whether a process of the case said that it started.
+    started: bool,
     /// What the processes of the case write.
     held: Held,
 }
@@ -636,6 +671,7 @@ impl Seat {
             unreadable: None,
             asked: false,
             forking: false,
+            started: false,
             held,
         }
     }
@@ -953,7 +989,10 @@ impl Zygote {
                 Some((_, Message::Kept(_))) if self.refused => {}
                 Some((_, Message::Kept(signum))) => interrupt::adopt(signum),
                 Some((seat, Message::Forking)) => self.seats[seat].forking = true,
-                Some((seat, Message::Forked)) => self.seats[seat].forking = false,
+                Some((seat, Message::Forked)) => {
+                    let seat = &mut self.seats[seat];
+                    (seat.forking, seat.started) = (false, true);
+                }
                 Some((seat, message)) => return Event::Frame(seat, message),
                 None => {
                     self.reaped = self.reaped.or_else(|| self.child.ended());
@@ -1227,6 +1266,8 @@ struct Case<'a> {
     late: Option<(usize, Seen)>,
     /// When the test's own process asked for its shared stocks.
     began: Instant,
+    /// When purba asked for the test's own process.
+    started: Option<SystemTime>,
 }
 
 impl<'a> Case<'a> {
@@ -1249,6 +1290,7 @@ impl<'a> Case<'a> {
             shared,
             late: None,
             began: Instant::now(),
+            started: None,
         }
     }
 
@@ -1262,6 +1304,7 @@ impl<'a> Case<'a> {
     fn starts(&mut self, zygote: &mut Zygote) -> Option<Gave> {
         // The case that had the seat before may have had the debugger.
         process::give_turn(self.at(), false);
+        zygote.seats[self.at()].started = false;
         let directory = match directory::make() {
             Ok(directory) => directory,
             Err(words) => {
@@ -1273,6 +1316,12 @@ impl<'a> Case<'a> {
                 }));
             }
         };
+        // purba just made the directory, and the clock that stamps each file stamped it.
+        self.started = directory
+            .symlink_metadata()
+            .ok()
+            .as_ref()
+            .and_then(tree::changed_at);
         let marks = self.marks;
         let test = Message::Test {
             function: self.function.to_owned(),

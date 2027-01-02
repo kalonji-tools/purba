@@ -590,6 +590,33 @@ LINES
   kept_its_line
 }
 
+@test "a first interrupt leaves the line of a file that a case made side by side" {
+  side_by_side test_leaves_file.py 2 INT
+
+  diff -u - <(printf '%s\n' "${output}") <<LINES
+test_leaves_file.py::test_one interrupted
+test_leaves_file.py::test_two interrupted
+test_leaves_file.py project error: [file-changed-in-tree] made.txt was made while test_one, \
+test_two ran: delete it, then run with --cases-at-once 1 to see which test made it
+2 cases: 2 interrupted; 1 project error
+rerun: purba test_leaves_file.py --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+}
+
+@test "a second interrupt ends the run with no line of a file that a case made side by side" {
+  HOW='goes on' side_by_side test_leaves_file.py 2 INT INT INT
+
+  [[ -e made.txt ]] || false
+  diff -u - <(printf '%s\n' "${output}") <<'LINES'
+test_leaves_file.py::test_one interrupted
+test_leaves_file.py::test_two interrupted
+2 cases: 2 interrupted
+rerun: purba test_leaves_file.py --random-seed 81
+--random-seed 81 repeats any random values of this run
+LINES
+}
+
 @test "a SIGTERM to purba alone stops each process that reads an expectation alone" {
   side_by_side test_reads_alone.py 2 TERM alone TERM
 
