@@ -21,6 +21,13 @@ That is a judgement.
 | a second run with one case at a time named the test in 2 of 6 kinds of change, and in 6 of 6 once the folder was as before the first run | [`again.txt` L1-L18 at `07f285ae`](../evidence/side-by-side-purba-charges-no-case-with-a-changed-file/second-run-probe/again.txt), [`put-back.txt` L1-L18 at `07f285ae`](../evidence/side-by-side-purba-charges-no-case-with-a-changed-file/second-run-probe/put-back.txt) |
 | one case at a time, where a test copied a file with `shutil.copy2` or set its time with `os.utime`, the file's `mtime` named nobody, and its `ctime` named that test | [`issuecomment-8161783424.md` L29, L148-L153](../evidence/side-by-side-purba-charges-no-case-with-a-changed-file/walk-answers/issuecomment-8161783424.md) |
 | with no time of a last change, one walk around the module named each of its 8 cases | [`issuecomment-8126278775.md` L31](../evidence/side-by-side-purba-charges-no-case-with-a-changed-file/walk-prototype/issuecomment-8126278775.md) |
+| with one line for each file, a case that made 500 files gave 500 project errors | [`each.txt` L20 at `d281331e`](../evidence/side-by-side-purba-charges-no-case-with-a-changed-file/folder-line-prototype/each.txt) |
+| where eight cases in turn wrote one file, its last change named only the last of them, and the time when it was made named the one that made it and three cases beside it | [`folder.txt` L445-L458 at `d281331e`](../evidence/side-by-side-purba-charges-no-case-with-a-changed-file/folder-line-prototype/folder.txt) |
+| on criterion 8, what the line tells, 5 best, on five files and the raters' own tests: one line for each folder scored 4.00, 4.00, 4.00, 4.00, 2.67 and 3.33; one for each kind of change 4.00, 4.00, 4.00, 2.00, 4.00 and 2.67; one for each set of cases 3.00, 3.00, 4.00, 2.00, 3.00 and 2.33; one for each file 2.00, 3.33, 3.00, 2.67, 2.67 and 2.33; pytest and oxitest 1.00 to 2.00 | [`means.txt` L2-L37 at `d281331e`](../evidence/side-by-side-purba-charges-no-case-with-a-changed-file/second-folder-line-rating/means.txt) |
+| one line for each kind of change hid a folder of 14 files; two raters of three deleted only the files that it named, and the next run told them to put back files that they should delete | [`rater2.md` L29-L30 at `d281331e`](../evidence/side-by-side-purba-charges-no-case-with-a-changed-file/second-folder-line-rating/rater2.md), [`rater3.md` L18 at `d281331e`](../evidence/side-by-side-purba-charges-no-case-with-a-changed-file/second-folder-line-rating/rater3.md) |
+| in `delete them`, one rater of three read that `them` can mean the tests | [`rater1.md` L46 at `d281331e`](../evidence/side-by-side-purba-charges-no-case-with-a-changed-file/first-folder-line-rating/rater1.md) |
+| a case that appends a row to a file in the tree, and then reads it, passed at N=1 with one row in the file; at N=2 its replays read more rows, and it got a `not-repeatable` line too | [`replay.txt` L2-L19](../evidence/side-by-side-purba-charges-no-case-with-a-changed-file/replay-probe/replay.txt) |
+| in 920 runs on macOS 26.7.3, the cases that the time of the file named held the writer each time | [`macos-folder.txt` L1, L484-L514 at `d281331e`](../evidence/side-by-side-purba-charges-no-case-with-a-changed-file/folder-line-prototype/macos-folder.txt) |
 
 ## Considered Options
 
@@ -31,7 +38,10 @@ That is a judgement.
 - **A walk after each case.** It made a run of 40 trivial tests in a tree of 59,816 files 46 times as long, and still charges no single case.
 - **The line says `run with --cases-at-once 1` and no more.** Each of three raters said that it can mean that the tests must not run together.
 - **The line does not say to put the file back.** Where a test makes a file only if the file is not there, the second run then names nobody.
-- **The line of a removed file names each case between the two walks.** It can name each case of a module.
+- **The line of a removed file names each case between the two walks.** One removed file then names each case of a module that runs none alone.
+- **One line for each file.** A case that made 500 files gave 500 project errors.
+- **One line for the files of each set of cases, or for each kind of change.** Each can hide a folder behind `and 17 more` or `and 18 more`. With one line for each kind of change, two raters of three then deleted only the files that the line named.
+- **The line of a made file names the cases that ran at its last change.** Where several cases write one file, that names the last writer, and not the case that made it.
 
 ## Decision Outcome
 
@@ -42,43 +52,50 @@ That is a judgement.
 **Side by side, purba charges no case with a changed file.**
 The time of a file's last change names the cases that ran then, and cannot tell which of them wrote the file.
 With one case at a time, the walk names the case, so the line sends the tester to such a run.
-No build lands the line yet, so a file that changes while cases run side by side gets none.
 
-- **purba walks the tree before the first of the cases that run side by side starts, and after the last of them ends.** Each file that was made, changed or removed between the two walks is a project error of the module.
-- **The line names the file, and the cases that ran at its last change, in the order of the tests:**
+- **purba walks the tree before the first of the cases that run side by side starts, and after the last of them ends.** Each line for files that were made, changed or removed between the two walks is one project error of the module.
+- **In each folder, the files that were made share one line, those that changed share another, and those that were removed share a third.** A folder that held no file before the cases ran shares one line with each folder below it. So does a folder that they emptied. The lines of changed and removed files come first, in the order of their paths. The lines of made files follow, in the order of their paths.
+- **The line names at most three files, and then the cases that ran as they changed, in the order of the tests:**
 
   ```text
   test_append.py project error: [file-changed-in-tree] written.txt changed while test_quiet_4, test_quiet_5, test_quiet_6, test_writer ran: put it back, then run with --cases-at-once 1 to see which test changed it
   test_make.py project error: [file-changed-in-tree] prices.json was made while test_quiet_4, test_quiet_5, test_quiet_6, test_price ran: delete it, then run with --cases-at-once 1 to see which test made it
   test_remove.py project error: [file-changed-in-tree] kept.txt was removed: put it back, then run with --cases-at-once 1 to see which test removed it
+  test_site.py project error: [file-changed-in-tree] site/a/index, site/a/style, site/b/index and 1 more in site/ were made while test_quiet_1, test_quiet_2, test_quiet_3, test_writer ran: delete the files, then run with --cases-at-once 1 to see which tests made them
   ```
 
-  The person picked these words after two blind ratings.
+  The person picked the words for one file after two blind ratings, and the line for each folder after two more.
+- **The line of a made file names the cases that ran when the file was made.** A later case can write to a file that an earlier one made. A file that a case moved in can have a time at which no case ran. The line then names the cases that ran at its last change.
 - **The line keeps this form when it names one case.** purba does not charge a case that ran alone only by chance.
-- **A removed file has no time of a last change, so its line names no case.**
+- **A removed file has no time of a last change, so its line names no case.** A file whose time matches no case adds no case to its line.
 - **The line prints below the lines of the cases that ran side by side, and offers no suppression.** purba cannot say above which test a suppression goes.
-- **purba reads the start of a case from the clock that stamps the files, and compares it with the `ctime` of the file.** A start from another clock can come after the time of a file that the case then wrote. `shutil.copy2` and `os.utime` set the `mtime`, and not the `ctime`. A case ends when its last replay ends.
-- **purba walks before and after a case that it runs alone, and charges that case as it does when cases run one at a time.**
+- **purba reads the start of a case from the clock that stamps the files.** It compares that start with the time when the file was made, or with its `ctime`. A start from another clock can come after the time of a file that the case then wrote. `shutil.copy2` and `os.utime` set the `mtime`, and not the `ctime`. A case ends when its last replay ends.
+- **purba walks before and after a case that it runs alone, and charges that case as it does when cases run one at a time.** A case with no other one beside it, as between two cases that each take a stock, runs alone.
 - **A test that a suppression of `file-changed-in-tree` sits above runs alone,** so its suppression applies as it does when cases run one at a time. A `suppress-module[file-changed-in-tree]` makes each test of its module run alone.
 
 **Downside:**
 
-- **The tester runs purba a second time to learn which test changed the file.**
+- **The tester runs purba a second time to learn which test changed the file.** The `rerun` line of the run does not say to put the files back first.
+- **The line can name cases that wrote nothing, and leaves out a case that only wrote to a made file later.** Where a later case replaces a whole file, the line names the cases that ran then.
+- **A case that writes into eight folders that held files gives eight project errors.** The raters scored a test file with such a case. One line for each folder got 2.67 there, and one line for each kind of change got 4.00.
+- **The line of a folder can name each case of the module.** Each file that was made or changed adds the cases that ran then.
+- **A file in a folder that a case locks gets no line.** purba cannot read that folder.
 - **A file that one case made and a later one removed gives no line.**
-- **The replays of a case run on a file that the case left.** No walk sits between the case and its replays. So an expectation can read another value than it reads when cases run one at a time. No probe ran such a case.
+- **The replays of a case run on a file that the case left.** No walk sits between the case and its replays. So an expectation can read another value than it reads when cases run one at a time. The case can then get a `not-repeatable` line that it does not get at N=1.
 - **The line can name cases when a process outside the run wrote the file.**
 - **A module whose tests each suppress the check saves nothing when the count rises.**
 - **The names of the cases carry no module of their own.** The line starts with the module.
-- **No build of purba read a start from the clock that stamps the files.** A script tried it in plain Python on Linux. Nothing ran on macOS.
+- **No run measured a folder on a network drive, whose clock can differ.**
 
 ## Confirmation
 
 `mise run test:wheel` checks in `tests/cases_at_once.bats` that a case under a suppression of `file-changed-in-tree` runs alone.
+It checks there the line of each kind of change, which files share a line, and which cases it names.
 It checks there that purba charges no later case with a file that changed while cases ran side by side.
-No command checks the line yet.
+It checks in `tests/interrupt.bats` that the line prints after one interrupt, and not after a second one.
+`mise run test:rust` checks in `crates/execution/src/run/tree.rs` which folder stands for a file, and which cases a time names.
 
 [Execution stays one part, with a module for each job](execution-stays-one-part-with-a-module-for-each-job.md#decision-outcome) puts it in the module `run` of execution.
-[Wayfinder: the builds of execution, its reshape first and then each job that a record decided](https://github.com/kalonji-tools/purba/issues/1950) builds it.
 [purba checks a stock's undo, gives each case a temporary directory of its own, and watches the tree](purba-checks-a-stocks-undo-gives-each-case-a-temporary-directory-of-its-own-and-watches-the-tree.md#decision-outcome) says what a walk records, which folders it passes by, and which case it charges when cases run one at a time.
 [A case that takes a stock runs alone](a-case-that-takes-a-stock-runs-alone.md#decision-outcome), [cases run one at a time if a load leaves a process alive](cases-run-one-at-a-time-if-a-load-leaves-a-process-alive.md#decision-outcome) and [cases run one at a time if each test loads the module](cases-run-one-at-a-time-if-each-test-loads-the-module.md#decision-outcome) name the other cases that purba runs alone.
 
@@ -96,6 +113,7 @@ These records name an exception that this record makes:
 [Which case does the walk of the tree charge with a file that changed while cases ran side by side?](https://github.com/kalonji-tools/purba/issues/1806) decided this record.
 [Do the candidates for a file that changed while cases ran side by side hold?](https://github.com/kalonji-tools/purba/issues/1859) measured it.
 [How do raters who know nothing of the design score the words for a file that changed or was removed, while cases ran side by side and one at a time?](https://github.com/kalonji-tools/purba/issues/1939) rated its lines.
+[Side by side, purba charges no case with a changed file](https://github.com/kalonji-tools/purba/issues/1974) built it, and decided which files share a line.
 
 ## Evidence
 
@@ -105,3 +123,7 @@ These records name an exception that this record makes:
 - **[changed-file-line-rating](../evidence/side-by-side-purba-charges-no-case-with-a-changed-file/changed-file-line-rating/).** The agent's findings of the first round and its resolution of [How do raters who know nothing of the design score the words for a file that changed or was removed, while cases ran side by side and one at a time?](https://github.com/kalonji-tools/purba/issues/1939), as they read on 2026-12-28. Three raters scored each round blind, beside pytest and oxitest. No build printed the lines of purba.
 - **[second-run-probe](../evidence/side-by-side-purba-charges-no-case-with-a-changed-file/second-run-probe/).** Two scripts and their output, from the branch `proto/1939-tree-line-rating` at `07f285ae`. Each runs a module at N=4 and then with one case at a time, on the wheel of `cb90301e`, on Linux with CPython 3.13.13. `put-back.sh` puts the folder back between the two runs.
 - **[walk-answers](../evidence/side-by-side-purba-charges-no-case-with-a-changed-file/walk-answers/).** The agent's table of the answers on [Does purba walk the tree once around a module at N=1 too, and charge by a file's last change?](https://github.com/kalonji-tools/purba/issues/1860), with its probes, as it read on 2026-12-28. A mark at its top says that one claim in it is too wide. The probes ran on Linux with CPython 3.13.13, on a wheel of `cb90301e`.
+- **[first-folder-line-rating](../evidence/side-by-side-purba-charges-no-case-with-a-changed-file/first-folder-line-rating/).** The first blind rating of which files share a line, from `proto/1974/rating/` on the branch `proto/1974-changed-beside` at `d281331e`. Three raters scored three shapes, pytest and oxitest. It holds the prompt, the key, the means and the three reports. The raters ran the wheel of `9b66e6cb`.
+- **[second-folder-line-rating](../evidence/side-by-side-purba-charges-no-case-with-a-changed-file/second-folder-line-rating/).** The second one, from `proto/1974/rating/round-2/` at `d281331e`. Three other raters scored four shapes, pytest and oxitest, on five files that the agent wrote and a test of their own. The raters ran the wheel of `86367836`. The screens of both ratings print `purba`, so each is only partly blind.
+- **[folder-line-prototype](../evidence/side-by-side-purba-charges-no-case-with-a-changed-file/folder-line-prototype/).** Files of `proto/1974/` on the same branch at `d281331e`. `README.md` names the command and the commit of each one, and the limits of both ratings. The runs on Linux took CPython 3.14.4. `macos-folder.txt` comes from a run of CI on macOS 26.7.3.
+- **[replay-probe](../evidence/side-by-side-purba-charges-no-case-with-a-changed-file/replay-probe/).** A module whose first test appends a row to a file and leaves a thread alive, so that replays read its later expectation. `replay.txt` holds its run at N=1 and at N=2, on the wheel of `7b64cba0`, on Linux with CPython 3.14.4.

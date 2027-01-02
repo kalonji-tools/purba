@@ -1,0 +1,3 @@
+rater1 U V W X Y = deed tests oxi each pytest
+rater2 U V W X Y = each tests deed pytest oxi
+rater3 U V W X Y = deed pytest oxi tests each
