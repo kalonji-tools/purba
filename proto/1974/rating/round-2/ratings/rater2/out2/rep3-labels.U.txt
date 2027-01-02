@@ -1,0 +1,18 @@
+test_labels.py::test_the_label_of_a_mug passed
+test_labels.py::test_the_label_of_a_cup passed
+test_labels.py::test_the_label_of_a_jug passed
+test_labels.py::test_the_label_of_a_pan passed
+test_labels.py::test_the_label_of_a_pot passed
+test_labels.py::test_the_label_of_a_lid passed
+test_labels.py::test_the_label_of_a_tray passed
+test_labels.py::test_the_label_of_a_fork passed
+test_labels.py::test_the_label_of_a_dish passed
+test_labels.py::test_the_label_of_a_bowl passed
+test_labels.py project error: [file-changed-in-tree] label-bowl.txt, label-cup.txt, label-dish.txt and 7 more were made
+while test_the_label_of_a_mug, test_the_label_of_a_cup, test_the_label_of_a_jug, test_the_label_of_a_pan, test_the_label
+_of_a_pot, test_the_label_of_a_lid, test_the_label_of_a_tray, test_the_label_of_a_fork, test_the_label_of_a_dish, test_t
+he_label_of_a_bowl ran: delete the files, then run with --cases-at-once 1 to see which tests made them
+10 cases: 10 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 3326705668
+--random-seed 3326705668 repeats any random values of this run
+[exit 4]

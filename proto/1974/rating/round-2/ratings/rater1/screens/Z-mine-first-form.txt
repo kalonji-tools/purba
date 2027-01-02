@@ -1,0 +1,22 @@
+test_mine.py::test_a_dropped_package_is_gone project error: [not-one-comparison] line 21 is not one comparison, and an e
+xpectation compares a reading by one operator, or reads not x, isinstance(x, T), x.startswith(y) or x.endswith(y)
+test_mine.py::test_old_items_move_to_the_archive passed
+test_mine.py::test_five_packages_get_a_new_version passed
+test_mine.py::test_a_mug_has_four_thumbs passed
+test_mine.py::test_a_cup_has_four_thumbs passed
+test_mine.py::test_a_draft_cleans_up passed
+test_mine.py::test_a_number_stays_the_same passed
+test_mine.py project error: [file-changed-in-tree] packages/cart/package.json, packages/images/package.json, packages/ma
+il/package.json and 2 more changed while test_old_items_move_to_the_archive, test_five_packages_get_a_new_version, test_
+a_mug_has_four_thumbs, test_a_cup_has_four_thumbs ran: put the files back, then run with --cases-at-once 1 to see which
+tests changed them
+test_mine.py project error: [file-changed-in-tree] shelf/old-1.txt, shelf/old-2.txt, shelf/old-3.txt and 2 more were rem
+oved: put the files back, then run with --cases-at-once 1 to see which tests removed them
+test_mine.py project error: [file-changed-in-tree] archive/2026/old-1.txt, archive/2026/old-2.txt, archive/2026/old-3.tx
+t and 10 more were made while test_old_items_move_to_the_archive, test_five_packages_get_a_new_version, test_a_mug_has_f
+our_thumbs, test_a_cup_has_four_thumbs, test_a_draft_cleans_up, test_a_number_stays_the_same ran: delete the files, then
+ run with --cases-at-once 1 to see which tests made them
+7 cases: 6 passed, 1 blocked; 4 project errors
+rerun 1 blocked, 3 project errors: purba @.purba/failed.q --random-seed 2720434575
+--random-seed 2720434575 repeats any random values of this run
+[exit 4]

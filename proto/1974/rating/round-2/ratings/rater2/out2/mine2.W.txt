@@ -1,0 +1,23 @@
+test_mine.py::test_a_backup_has_four_days passed
+test_mine.py::test_a_journal_has_three_days passed
+test_mine.py::test_the_archive_takes_five_items passed
+test_mine.py::test_a_recount_reads_eight_packages passed
+test_mine.py::test_an_area_is_width_times_depth passed
+test_mine.py::test_the_shelf_holds_five_items failed
+    assert on_shelf() == 5
+      expected  5
+      reading   0
+test_mine.py::test_an_empty_area_is_zero passed
+test_mine.py project error: [file-changed-in-tree] packages/cart/package.json, packages/images/package.json, packages/ma
+il/package.json and 5 more changed while test_a_backup_has_four_days, test_a_journal_has_three_days, test_the_archive_ta
+kes_five_items, test_a_recount_reads_eight_packages, test_an_area_is_width_times_depth, test_the_shelf_holds_five_items,
+ test_an_empty_area_is_zero ran: put the files back, then run with --cases-at-once 1 to see which tests changed them
+test_mine.py project error: [file-changed-in-tree] shelf/old-1.txt, shelf/old-2.txt, shelf/old-3.txt and 2 more were rem
+oved: put the files back, then run with --cases-at-once 1 to see which tests removed them
+test_mine.py project error: [file-changed-in-tree] archive/old-1.txt, archive/old-2.txt, archive/old-3.txt and 9 more we
+re made while test_a_backup_has_four_days, test_a_journal_has_three_days, test_the_archive_takes_five_items, test_a_reco
+unt_reads_eight_packages ran: delete the files, then run with --cases-at-once 1 to see which tests made them
+7 cases: 6 passed, 1 failed; 3 project errors
+rerun 1 failed, 3 project errors: purba @.purba/failed.q --random-seed 387049053
+--random-seed 387049053 repeats any random values of this run
+[exit 1]

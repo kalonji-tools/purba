@@ -1,0 +1,34 @@
+test_labels.py::test_the_label_of_a_mug passed
+test_labels.py::test_the_label_of_a_mug project error: [file-changed-in-tree] the case made label-mug.txt: delete it, th
+en write it in a temporary directory
+test_labels.py::test_the_label_of_a_cup passed
+test_labels.py::test_the_label_of_a_cup project error: [file-changed-in-tree] the case made label-cup.txt: delete it, th
+en write it in a temporary directory
+test_labels.py::test_the_label_of_a_jug passed
+test_labels.py::test_the_label_of_a_jug project error: [file-changed-in-tree] the case made label-jug.txt: delete it, th
+en write it in a temporary directory
+test_labels.py::test_the_label_of_a_pan passed
+test_labels.py::test_the_label_of_a_pan project error: [file-changed-in-tree] the case made label-pan.txt: delete it, th
+en write it in a temporary directory
+test_labels.py::test_the_label_of_a_pot passed
+test_labels.py::test_the_label_of_a_pot project error: [file-changed-in-tree] the case made label-pot.txt: delete it, th
+en write it in a temporary directory
+test_labels.py::test_the_label_of_a_lid passed
+test_labels.py::test_the_label_of_a_lid project error: [file-changed-in-tree] the case made label-lid.txt: delete it, th
+en write it in a temporary directory
+test_labels.py::test_the_label_of_a_tray passed
+test_labels.py::test_the_label_of_a_tray project error: [file-changed-in-tree] the case made label-tray.txt: delete it,
+then write it in a temporary directory
+test_labels.py::test_the_label_of_a_fork passed
+test_labels.py::test_the_label_of_a_fork project error: [file-changed-in-tree] the case made label-fork.txt: delete it,
+then write it in a temporary directory
+test_labels.py::test_the_label_of_a_dish passed
+test_labels.py::test_the_label_of_a_dish project error: [file-changed-in-tree] the case made label-dish.txt: delete it,
+then write it in a temporary directory
+test_labels.py::test_the_label_of_a_bowl passed
+test_labels.py::test_the_label_of_a_bowl project error: [file-changed-in-tree] the case made label-bowl.txt: delete it,
+then write it in a temporary directory
+10 cases: 10 passed; 10 project errors
+rerun 10 project errors: purba @.purba/failed.q --random-seed 742891151
+--random-seed 742891151 repeats any random values of this run
+[exit 4]

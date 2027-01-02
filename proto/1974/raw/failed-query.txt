@@ -1,0 +1,10 @@
+--cases-at-once 4 test_invoices.py: test_invoices.py::test_a_discount_takes_ten_percent | test_invoices.py
+--cases-at-once 4 test_labels.py: test_labels.py
+--cases-at-once 4 test_stock.py: test_stock.py
+--cases-at-once 4 test_site.py: test_site.py
+--cases-at-once 4 test_packages.py: test_packages.py
+--cases-at-once 1 test_invoices.py: test_invoices.py::test_a_discount_takes_ten_percent | test_invoices.py::test_a_year_has_an_invoice_for_each_order
+--cases-at-once 1 test_labels.py: test_labels.py::test_the_label_of_a_mug | test_labels.py::test_the_label_of_a_cup | test_labels.py::test_the_label_of_a_jug | test_labels.py::test_the_label_of_a_pan | test_labels.py::test_the_label_of_a_pot | test_labels.py::test_the_label_of_a_lid | test_labels.py::test_the_label_of_a_tray | test_labels.py::test_the_label_of_a_fork | test_labels.py::test_the_label_of_a_dish | test_labels.py::test_the_label_of_a_bowl
+--cases-at-once 1 test_stock.py: test_stock.py::test_the_shelf_loses_each_old_item | test_stock.py::test_a_price_goes_up | test_stock.py::test_a_sale_of_a_mug | test_stock.py::test_a_sale_of_a_cup | test_stock.py::test_a_sale_of_a_jug
+--cases-at-once 1 test_site.py: test_site.py::test_each_page_gets_two_files | test_site.py::test_a_week_has_five_days | test_site.py::test_an_order_gets_a_receipt | test_site.py::test_a_second_order_gets_its_own
+--cases-at-once 1 test_packages.py: test_packages.py::test_each_package_is_checked | test_packages.py::test_a_release_raises_the_version

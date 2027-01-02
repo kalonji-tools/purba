@@ -1,0 +1,84 @@
+test_mine.py::test_a_backup_has_four_days passed
+test_mine.py::test_a_journal_has_three_days passed
+test_mine.py::test_the_archive_takes_five_items passed
+test_mine.py::test_a_recount_reads_eight_packages passed
+test_mine.py::test_an_area_is_width_times_depth passed
+test_mine.py::test_the_shelf_holds_five_items failed
+    assert on_shelf() == 5
+      expected  5
+      reading   0
+test_mine.py::test_an_empty_area_is_zero passed
+test_mine.py project error: [file-changed-in-tree] packages/cart/package.json changed while test_a_backup_has_four_days,
+ test_a_journal_has_three_days, test_the_archive_takes_five_items, test_a_recount_reads_eight_packages ran: put it back,
+ then run with --cases-at-once 1 to see which test changed it
+test_mine.py project error: [file-changed-in-tree] packages/images/package.json changed while test_a_backup_has_four_day
+s, test_a_journal_has_three_days, test_the_archive_takes_five_items, test_a_recount_reads_eight_packages ran: put it bac
+k, then run with --cases-at-once 1 to see which test changed it
+test_mine.py project error: [file-changed-in-tree] packages/mail/package.json changed while test_a_backup_has_four_days,
+ test_a_journal_has_three_days, test_the_archive_takes_five_items, test_a_recount_reads_eight_packages ran: put it back,
+ then run with --cases-at-once 1 to see which test changed it
+test_mine.py project error: [file-changed-in-tree] packages/reports/package.json changed while test_a_backup_has_four_da
+ys, test_a_journal_has_three_days, test_the_archive_takes_five_items, test_a_recount_reads_eight_packages ran: put it ba
+ck, then run with --cases-at-once 1 to see which test changed it
+test_mine.py project error: [file-changed-in-tree] packages/search/package.json changed while test_a_backup_has_four_day
+s, test_a_recount_reads_eight_packages, test_an_area_is_width_times_depth, test_the_shelf_holds_five_items ran: put it b
+ack, then run with --cases-at-once 1 to see which test changed it
+test_mine.py project error: [file-changed-in-tree] packages/stock/package.json changed while test_a_recount_reads_eight_
+packages, test_an_area_is_width_times_depth, test_the_shelf_holds_five_items, test_an_empty_area_is_zero ran: put it bac
+k, then run with --cases-at-once 1 to see which test changed it
+test_mine.py project error: [file-changed-in-tree] packages/tax/package.json changed while test_a_recount_reads_eight_pa
+ckages, test_an_area_is_width_times_depth, test_the_shelf_holds_five_items, test_an_empty_area_is_zero ran: put it back,
+ then run with --cases-at-once 1 to see which test changed it
+test_mine.py project error: [file-changed-in-tree] packages/users/package.json changed while test_a_recount_reads_eight_
+packages, test_an_area_is_width_times_depth, test_the_shelf_holds_five_items, test_an_empty_area_is_zero ran: put it bac
+k, then run with --cases-at-once 1 to see which test changed it
+test_mine.py project error: [file-changed-in-tree] shelf/old-1.txt was removed: put it back, then run with --cases-at-on
+ce 1 to see which test removed it
+test_mine.py project error: [file-changed-in-tree] shelf/old-2.txt was removed: put it back, then run with --cases-at-on
+ce 1 to see which test removed it
+test_mine.py project error: [file-changed-in-tree] shelf/old-3.txt was removed: put it back, then run with --cases-at-on
+ce 1 to see which test removed it
+test_mine.py project error: [file-changed-in-tree] shelf/old-4.txt was removed: put it back, then run with --cases-at-on
+ce 1 to see which test removed it
+test_mine.py project error: [file-changed-in-tree] shelf/old-5.txt was removed: put it back, then run with --cases-at-on
+ce 1 to see which test removed it
+test_mine.py project error: [file-changed-in-tree] archive/old-1.txt was made while test_a_backup_has_four_days, test_a_
+journal_has_three_days, test_the_archive_takes_five_items, test_a_recount_reads_eight_packages ran: delete it, then run
+with --cases-at-once 1 to see which test made it
+test_mine.py project error: [file-changed-in-tree] archive/old-2.txt was made while test_a_backup_has_four_days, test_a_
+journal_has_three_days, test_the_archive_takes_five_items, test_a_recount_reads_eight_packages ran: delete it, then run
+with --cases-at-once 1 to see which test made it
+test_mine.py project error: [file-changed-in-tree] archive/old-3.txt was made while test_a_backup_has_four_days, test_a_
+journal_has_three_days, test_the_archive_takes_five_items, test_a_recount_reads_eight_packages ran: delete it, then run
+with --cases-at-once 1 to see which test made it
+test_mine.py project error: [file-changed-in-tree] archive/old-4.txt was made while test_a_backup_has_four_days, test_a_
+journal_has_three_days, test_the_archive_takes_five_items, test_a_recount_reads_eight_packages ran: delete it, then run
+with --cases-at-once 1 to see which test made it
+test_mine.py project error: [file-changed-in-tree] archive/old-5.txt was made while test_a_backup_has_four_days, test_a_
+journal_has_three_days, test_the_archive_takes_five_items, test_a_recount_reads_eight_packages ran: delete it, then run
+with --cases-at-once 1 to see which test made it
+test_mine.py project error: [file-changed-in-tree] backup/log/day-1.txt was made while test_a_backup_has_four_days, test
+_a_journal_has_three_days, test_the_archive_takes_five_items, test_a_recount_reads_eight_packages ran: delete it, then r
+un with --cases-at-once 1 to see which test made it
+test_mine.py project error: [file-changed-in-tree] backup/log/day-2.txt was made while test_a_backup_has_four_days, test
+_a_journal_has_three_days, test_the_archive_takes_five_items, test_a_recount_reads_eight_packages ran: delete it, then r
+un with --cases-at-once 1 to see which test made it
+test_mine.py project error: [file-changed-in-tree] backup/log/day-3.txt was made while test_a_backup_has_four_days, test
+_a_journal_has_three_days, test_the_archive_takes_five_items, test_a_recount_reads_eight_packages ran: delete it, then r
+un with --cases-at-once 1 to see which test made it
+test_mine.py project error: [file-changed-in-tree] backup/prices-1.json was made while test_a_backup_has_four_days, test
+_a_journal_has_three_days, test_the_archive_takes_five_items, test_a_recount_reads_eight_packages ran: delete it, then r
+un with --cases-at-once 1 to see which test made it
+test_mine.py project error: [file-changed-in-tree] backup/prices-2.json was made while test_a_backup_has_four_days, test
+_a_journal_has_three_days, test_the_archive_takes_five_items, test_a_recount_reads_eight_packages ran: delete it, then r
+un with --cases-at-once 1 to see which test made it
+test_mine.py project error: [file-changed-in-tree] backup/prices-3.json was made while test_a_backup_has_four_days, test
+_a_journal_has_three_days, test_the_archive_takes_five_items, test_a_recount_reads_eight_packages ran: delete it, then r
+un with --cases-at-once 1 to see which test made it
+test_mine.py project error: [file-changed-in-tree] backup/prices-4.json was made while test_a_backup_has_four_days, test
+_a_journal_has_three_days, test_the_archive_takes_five_items, test_a_recount_reads_eight_packages ran: delete it, then r
+un with --cases-at-once 1 to see which test made it
+7 cases: 6 passed, 1 failed; 25 project errors
+rerun 1 failed, 25 project errors: purba @.purba/failed.q --random-seed 3747863531
+--random-seed 3747863531 repeats any random values of this run
+[exit 1]

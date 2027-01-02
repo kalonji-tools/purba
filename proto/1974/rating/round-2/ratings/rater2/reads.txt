@@ -1,0 +1,85 @@
+STEP 1 - READS FROM THE SCREEN ALONE (tests and shop/ not opened yet)
+=====================================================================
+
+INVOICES
+all letters: test_a_discount_takes_ten_percent is red: discount(100) gives 95, expected 90. Suspect the code of discount().
+  Next: open discount(). 
+U  "invoices/2026-001.txt ... and 57 more in invoices/ were made while <all 6 tests> ran"
+   Wrong: 60 files left in folder invoices/. Suspect test_a_year_has_an_invoice_for_each_order, by NAME only (line names all 6).
+   Separate problems: 2 (bad discount; one test that leaves files). Next: delete invoices/2026-*.txt, run --cases-at-once 1.
+   "in invoices/" tells me the 57 unseen ones are in that folder too, so I can remove the folder.
+V  60 lines, one a file. Suspect the same test: it is the only name in every line (lines 30-60 name only it and
+   test_an_empty_order_costs_nothing / the_name_of_a_customer). Problems: 2, but footer says "60 project errors".
+   Next: same. The red test is off the top: 193 rows, a 40-row window shows only the last ~19 file lines + footer.
+W  same as U but "and 57 more were made" - no folder. Problems 2. I must assume that the 57 are in invoices/.
+X  6 lines, grouped by the set of tests that ran. Suspect a_year_has_an_invoice: the only name in all six.
+   Footer says "6 project errors"; I think 2 problems. "and 22 more", "and 25 more": sums to 60 files only if I add up.
+   Next: same.
+Y  discount red: "- left: 95  + right: 90", caret under nothing useful. Nothing about files. Problems: 1. Next: fix discount().
+Z  discount red: "assert 95 == 90 / where 95 = discount(100)". Nothing about files. Problems: 1. Next: fix discount().
+
+LABELS
+U  "label-bowl.txt, label-cup.txt, label-dish.txt and 7 more were made while <all 10 tests>". 10 files, 10 tests, names match:
+   I suspect that each test leaves its own file. One cause (the label code writes in the project). Problems: 1 (or 10 tests, 1 cause).
+   Footer "1 project error". No folder word: files are in the top folder. Next: delete label-*.txt, run one at a time.
+V  10 lines, each file with 2-4 tests; label-bowl with dish+bowl; by name I match each file to its test. Problems: 1 cause, 10 tests.
+W  word for word the same as U.
+X  4 lines: {bowl,dish} {cup,jug,mug,+1} {fork,lid,tray} {pot}. Which tests overlap differs a run. Footer "4 project errors":
+   reads as 4 problems, is a product of timing. "and 1 more" hides one name to save one name. Suspect each test by name.
+Y, Z  all green. No problem told. Problems: 0. Next: nothing. 
+
+STOCK
+U  prices.json changed (4 tests; by name test_a_price_goes_up); shelf/old-1..3 "and 2 more in shelf/ were removed" (no test named;
+   by name test_the_shelf_loses_each_old_item); sales.log made (4 tests; a_sale_of_a_mug or a_sale_of_a_cup - cannot tell).
+   Problems: 3. Next: git checkout prices.json shelf/, rm sales.log, --cases-at-once 1.
+V  same, with 5 lines for shelf/old-1..5. Footer 7. I count 3.
+W  same as U without "in shelf/": "and 2 more were removed".
+X  same as W, one test more at prices.json (test_no_pan_is_in_stock). 3.
+Y, Z  green. 0 problems.
+  "were removed: put the files back, then run ..." (U V W X): the removed line names no test at all. First read: the runner knows no test.
+  The name of the test must come from the serial run.
+
+SITE
+U  3 lines: receipt-31/32 (top folder), reports/week-7-* (5), site/** (14 files). One line a folder.
+   Suspects by name: receipts -> order_gets_a_receipt + second_order; reports -> a_week_has_five_days; site -> each_page_gets_two_files.
+   Problems: 3 (4 tests). Next: rm receipt-*.txt reports/week-7-* site/, run serial.
+V  21 lines. Same read, after scrolling; the same 4 suspects. Footer 21. 
+W  1 line: receipt-31, receipt-32, reports/week-7-1.csv "and 18 more". I do NOT learn that site/ exists. I read: receipts and reports.
+   Suspect order_gets_a_receipt, second_order, a_week_has_five_days. Problems: 2-3, footer 1. MISSED site/ from the screen alone.
+X  2 lines: receipt-31, reports/week-7-1, week-7-2 "and 17 more"; receipt-32. site/ not named either. Footer 2.
+   Puts receipt-31 with reports and receipt-32 apart: looks like a clue, is timing. MISSED site/.
+Y, Z  green. 0 problems.
+
+PACKAGES
+U  9 lines: cart/package.json changed + 8 x packages/<name>/schema.json made, each with 2-4 tests. Suspects by name:
+   a_release_raises_the_version (package.json), each_package_is_checked (schema.json: in every line). Problems: 2; footer 9.
+V  the same 9 lines as U.
+W  2 lines: cart/package.json changed; "cart/schema.json, images/schema.json, mail/schema.json and 5 more". Problems: 2, footer 2. Best fit.
+X  5 lines: package.json; 4 schema; search; stock; tax+users. Problems: I think 2, footer 5.
+Y, Z  green. 0 problems.
+
+STEP 2 - WHERE THE NEXT STEP LED
+================================
+Put files back, run with --cases-at-once 1: under U V W X the SAME screen each time (diff: no difference but the seed).
+  It names the test on each line: "test_site.py::test_each_page_gets_two_files project error: ... the case made site/about/index.html,
+  site/about/style.css, site/about/team/index.html and 11 more: delete them, then write them in a temporary directory".
+  Guilty tests: invoices 1, labels 10, stock 5, site 4, packages 2, mine 4.
+Files NOT deleted first: says "the case changed label-mug.txt: put it back" - wrong for a file that did not exist. Stock: 2 tests go red.
+W site, delete only what the line names (receipts, reports): next run says "the case changed site/about/index.html ... put them back,
+  then change copies" - wrong advice, because the line never told me of site/. W mine the same for backup/.
+Printed rerun command (purba @.purba/failed.q --random-seed N), after the files are back: runs the whole file, one at a time,
+  names each test. "rerun 3 project errors" gave 5 on stock. Works as well as --cases-at-once 1.
+Y, Z: no next step. Y "--tips" added nothing to the screen.
+
+STEP 3 - AGAINST THE CODE
+=========================
+invoices: export() makes 60 files in invoices/; discount() takes 5% (// 20). Line right; U/W name 5 innocent tests; V/X name the guilty
+  test in every line, so the overlap of the lines gives it. Y/Z silent on the 60 files.
+labels: each test leaves its one file. All right. U/W hide 7 names, X 1 name (label-pan). V complete.
+stock: clear_old, raise_price, note_sale x3. "removed" line silent about the test on U V W X. sales.log line names a mug and a cup but
+  NOT test_a_sale_of_a_jug, which writes too: silent. The serial run says it.
+site: build 14 files (1 test), report 5 (1), receipt 1+1 (2). U right and complete by folder. W and X silent on site/: 14 of 21 files.
+  X sets receipt-31 apart from receipt-32: wrong way (same code, same fault).
+packages: write_schemas 8 files (1 test), release 1 (1). U V X ask for 9, 9, 5 fixes, W for 2. W right.
+mine: see report.
+Repeat runs: X gives a different number of lines: labels 4,3,4,5; packages 5,4,5,3; site 2,5,4,2; mine 5,5,6. U (labels, packages, site, mine) and V, W (mine) did not change; other repeats not run.

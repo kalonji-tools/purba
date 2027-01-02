@@ -1,0 +1,3 @@
+rater1 U V W X Y Z = each tests folder oxi pytest deed
+rater2 U V W X Y Z = folder each deed tests oxi pytest
+rater3 U V W X Y Z = deed oxi folder pytest tests each

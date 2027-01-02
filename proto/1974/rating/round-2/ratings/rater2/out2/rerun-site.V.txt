@@ -1,0 +1,18 @@
+test_site.py::test_each_page_gets_two_files | test_site.py::test_a_week_has_five_days | test_site.py::test_an_order_gets
+_a_receipt | test_site.py::test_a_second_order_gets_its_own
+test_site.py::test_each_page_gets_two_files passed
+test_site.py::test_each_page_gets_two_files project error: [file-changed-in-tree] the case made site/about/index.html, s
+ite/about/style.css, site/about/team/index.html and 11 more: delete them, then write them in a temporary directory
+test_site.py::test_a_week_has_five_days passed
+test_site.py::test_a_week_has_five_days project error: [file-changed-in-tree] the case made reports/week-7-1.csv, report
+s/week-7-2.csv, reports/week-7-3.csv and 2 more: delete them, then write them in a temporary directory
+test_site.py::test_an_order_gets_a_receipt passed
+test_site.py::test_an_order_gets_a_receipt project error: [file-changed-in-tree] the case made receipt-31.txt: delete it
+, then write it in a temporary directory
+test_site.py::test_a_second_order_gets_its_own passed
+test_site.py::test_a_second_order_gets_its_own project error: [file-changed-in-tree] the case made receipt-32.txt: delet
+e it, then write it in a temporary directory
+4 cases: 4 passed; 4 project errors
+rerun 4 project errors: purba @.purba/failed.q --random-seed 3475334812
+--random-seed 3475334812 repeats any random values of this run
+[exit 4]

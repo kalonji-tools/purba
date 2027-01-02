@@ -1,0 +1,18 @@
+Criterion 8  | invoices labels stock site packages mine
+U            | 2 3 3 3 3 3
+V            | 3 3 4 2 3 3
+W            | 4 4 4 4 3 4
+X            | 2 1 1 1 1 1
+Y            | 2 1 1 1 1 1
+Z            | 4 4 4 2 4 3
+Evidence
+U invoices 2 "60 project errors" (192 rows; the failed assert is ~150 rows up); labels 3 "10 project errors" (each file named, 42 rows);
+  stock 3 "shelf/old-1.txt was removed" x5; site 3 "21 project errors", each file named, 73 rows; packages 3 "9 project errors"; mine 3 "24 project errors", 77 rows
+V invoices 3 "2026-060.txt was made while test_a_year_has_an_invoice_for_each_order ran" but 6 lines; labels 3 "label-cup.txt, label-jug.txt, label-mug.txt and 1 more";
+  stock 4 "and 2 more were removed"; site 2 "receipt-31.txt, reports/week-7-1.csv, reports/week-7-2.csv and 17 more"; packages 3 stock/schema.json alone; mine 3 "archive/... and 8 more"
+W invoices 4 "and 57 more in invoices/"; labels 4 "and 7 more"; stock 4 "and 2 more in shelf/"; site 4 "and 11 more in site/";
+  packages 3 "9 project errors"; mine 4 "and 5 more in thumbs/" but 5 lines for package.json
+X invoices 2 "test_invoices.py:9" / silent on files; others 1 "10 passed", "7 passed", "6 passed", "5 passed", "7 passed"
+Y invoices 2 "where 95 = discount(100)" / silent on files; others 1 "10 passed", "7 passed", "6 passed", "5 passed", "7 passed"
+Z invoices 4 "and 57 more were made"; labels 4 "and 7 more"; stock 4 "and 2 more were removed"; site 2 "receipt-31.txt, receipt-32.txt, reports/week-7-1.csv and 18 more";
+  packages 4 "2 project errors", "and 5 more"; mine 3 "archive/2026/old-3.txt and 10 more" (thumbs/ not named)

@@ -1,0 +1,21 @@
+test_stock.py::test_three_mugs_are_in_stock passed
+test_stock.py::test_the_shelf_loses_each_old_item passed
+test_stock.py::test_the_shelf_loses_each_old_item project error: [file-changed-in-tree] the case removed shelf/old-1.txt
+, shelf/old-2.txt, shelf/old-3.txt and 2 more: put them back, then remove copies in a temporary directory
+test_stock.py::test_a_price_goes_up passed
+test_stock.py::test_a_price_goes_up project error: [file-changed-in-tree] the case changed prices.json: put it back, the
+n change a copy in a temporary directory
+test_stock.py::test_a_sale_of_a_mug passed
+test_stock.py::test_a_sale_of_a_mug project error: [file-changed-in-tree] the case made sales.log: delete it, then write
+ it in a temporary directory
+test_stock.py::test_no_pan_is_in_stock passed
+test_stock.py::test_a_sale_of_a_cup passed
+test_stock.py::test_a_sale_of_a_cup project error: [file-changed-in-tree] the case changed sales.log: put it back, then
+change a copy in a temporary directory
+test_stock.py::test_a_sale_of_a_jug passed
+test_stock.py::test_a_sale_of_a_jug project error: [file-changed-in-tree] the case changed sales.log: put it back, then
+change a copy in a temporary directory
+7 cases: 7 passed; 5 project errors
+rerun 5 project errors: purba @.purba/failed.q --random-seed 1038923732
+--random-seed 1038923732 repeats any random values of this run
+[exit 4]

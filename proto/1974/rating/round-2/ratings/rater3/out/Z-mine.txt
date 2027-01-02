@@ -1,0 +1,76 @@
+test_mine.py::test_five_items_are_old passed
+test_mine.py::test_a_thumbnail_is_small passed
+test_mine.py::test_the_rate_of_nl passed
+test_mine.py::test_a_year_has_four_digits passed
+test_mine.py::test_a_cover_is_wide passed
+test_mine.py::test_the_rate_of_de passed
+test_mine.py project error: [file-changed-in-tree] packages/cart/package.json changed while test_five_items_are_old, tes
+t_a_thumbnail_is_small, test_the_rate_of_nl, test_a_year_has_four_digits ran: put it back, then run with --cases-at-once
+ 1 to see which test changed it
+test_mine.py project error: [file-changed-in-tree] packages/images/package.json changed while test_five_items_are_old, t
+est_a_thumbnail_is_small, test_the_rate_of_nl, test_a_year_has_four_digits ran: put it back, then run with --cases-at-on
+ce 1 to see which test changed it
+test_mine.py project error: [file-changed-in-tree] packages/mail/package.json changed while test_five_items_are_old, tes
+t_a_thumbnail_is_small, test_the_rate_of_nl, test_a_year_has_four_digits ran: put it back, then run with --cases-at-once
+ 1 to see which test changed it
+test_mine.py project error: [file-changed-in-tree] packages/reports/package.json changed while test_five_items_are_old,
+test_a_thumbnail_is_small, test_the_rate_of_nl, test_a_year_has_four_digits ran: put it back, then run with --cases-at-o
+nce 1 to see which test changed it
+test_mine.py project error: [file-changed-in-tree] packages/search/package.json changed while test_five_items_are_old, t
+est_a_thumbnail_is_small, test_the_rate_of_nl, test_a_year_has_four_digits ran: put it back, then run with --cases-at-on
+ce 1 to see which test changed it
+test_mine.py project error: [file-changed-in-tree] packages/stock/package.json changed while test_five_items_are_old, te
+st_a_thumbnail_is_small, test_the_rate_of_nl, test_a_year_has_four_digits ran: put it back, then run with --cases-at-onc
+e 1 to see which test changed it
+test_mine.py project error: [file-changed-in-tree] packages/tax/package.json changed while test_five_items_are_old, test
+_a_thumbnail_is_small, test_a_year_has_four_digits, test_a_cover_is_wide ran: put it back, then run with --cases-at-once
+ 1 to see which test changed it
+test_mine.py project error: [file-changed-in-tree] packages/users/package.json changed while test_a_year_has_four_digits
+, test_a_cover_is_wide, test_the_rate_of_de ran: put it back, then run with --cases-at-once 1 to see which test changed
+it
+test_mine.py project error: [file-changed-in-tree] prices.json changed while test_a_year_has_four_digits, test_a_cover_i
+s_wide, test_the_rate_of_de ran: put it back, then run with --cases-at-once 1 to see which test changed it
+test_mine.py project error: [file-changed-in-tree] shelf/old-1.txt was removed: put it back, then run with --cases-at-on
+ce 1 to see which test removed it
+test_mine.py project error: [file-changed-in-tree] shelf/old-2.txt was removed: put it back, then run with --cases-at-on
+ce 1 to see which test removed it
+test_mine.py project error: [file-changed-in-tree] shelf/old-3.txt was removed: put it back, then run with --cases-at-on
+ce 1 to see which test removed it
+test_mine.py project error: [file-changed-in-tree] shelf/old-4.txt was removed: put it back, then run with --cases-at-on
+ce 1 to see which test removed it
+test_mine.py project error: [file-changed-in-tree] shelf/old-5.txt was removed: put it back, then run with --cases-at-on
+ce 1 to see which test removed it
+test_mine.py project error: [file-changed-in-tree] archive/old-1.txt was made while test_five_items_are_old, test_a_thum
+bnail_is_small, test_the_rate_of_nl, test_a_year_has_four_digits ran: delete it, then run with --cases-at-once 1 to see
+which test made it
+test_mine.py project error: [file-changed-in-tree] archive/old-2.txt was made while test_five_items_are_old, test_a_thum
+bnail_is_small, test_the_rate_of_nl, test_a_year_has_four_digits ran: delete it, then run with --cases-at-once 1 to see
+which test made it
+test_mine.py project error: [file-changed-in-tree] archive/old-3.txt was made while test_five_items_are_old, test_a_thum
+bnail_is_small, test_the_rate_of_nl, test_a_year_has_four_digits ran: delete it, then run with --cases-at-once 1 to see
+which test made it
+test_mine.py project error: [file-changed-in-tree] archive/old-4.txt was made while test_five_items_are_old, test_a_thum
+bnail_is_small, test_the_rate_of_nl, test_a_year_has_four_digits ran: delete it, then run with --cases-at-once 1 to see
+which test made it
+test_mine.py project error: [file-changed-in-tree] archive/old-5.txt was made while test_five_items_are_old, test_a_thum
+bnail_is_small, test_the_rate_of_nl, test_a_year_has_four_digits ran: delete it, then run with --cases-at-once 1 to see
+which test made it
+test_mine.py project error: [file-changed-in-tree] out/cover-1.png was made while test_a_year_has_four_digits, test_a_co
+ver_is_wide, test_the_rate_of_de ran: delete it, then run with --cases-at-once 1 to see which test made it
+test_mine.py project error: [file-changed-in-tree] out/cover-2.png was made while test_a_year_has_four_digits, test_a_co
+ver_is_wide, test_the_rate_of_de ran: delete it, then run with --cases-at-once 1 to see which test made it
+test_mine.py project error: [file-changed-in-tree] out/cover-3.png was made while test_a_cover_is_wide, test_the_rate_of
+_de ran: delete it, then run with --cases-at-once 1 to see which test made it
+test_mine.py project error: [file-changed-in-tree] out/thumb-1.png was made while test_five_items_are_old, test_a_thumbn
+ail_is_small, test_the_rate_of_nl, test_a_year_has_four_digits ran: delete it, then run with --cases-at-once 1 to see wh
+ich test made it
+test_mine.py project error: [file-changed-in-tree] out/thumb-2.png was made while test_five_items_are_old, test_a_thumbn
+ail_is_small, test_the_rate_of_nl, test_a_year_has_four_digits ran: delete it, then run with --cases-at-once 1 to see wh
+ich test made it
+test_mine.py project error: [file-changed-in-tree] out/thumb-3.png was made while test_five_items_are_old, test_a_thumbn
+ail_is_small, test_the_rate_of_nl, test_a_year_has_four_digits ran: delete it, then run with --cases-at-once 1 to see wh
+ich test made it
+6 cases: 6 passed; 25 project errors
+rerun 25 project errors: purba @.purba/failed.q --random-seed 1177593957
+--random-seed 1177593957 repeats any random values of this run
+[exit 4]

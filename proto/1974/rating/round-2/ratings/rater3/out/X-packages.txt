@@ -1,0 +1,10 @@
+================================================= test session starts ==================================================
+platform linux -- Python 3.13.13, pytest-9.2.0, pluggy-1.7.0
+rootdir: /tmp/tmp.svrWIhdmyb/shop
+configfile: pyproject.toml
+collected 5 items
+
+test_packages.py .....                                                                                           [100%]
+
+================================================== 5 passed in 0.21s ===================================================
+[exit 0]

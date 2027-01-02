@@ -1,0 +1,77 @@
+READS FROM THE SCREEN ALONE (tests and shop/ not opened yet)
+"Lines" = project error lines. "n" = how many separate problems I think the run has.
+
+== invoices ==
+U  1 failed assert: discount(100) gives 95, wants 90 -> discount code or the test is wrong; suspect is exact.
+   60 lines, each the same shape: invoices/2026-NNN.txt was made. Window of 40 rows shows only files ~045..060 + summary;
+   the failed assert is ~150 rows up, out of the window. Last line (2026-060) lists ONE test: a_year_has_an_invoice_for_each_order.
+   That test is in all 60 lists -> suspect. n = 2 (the assert; one test that makes 60 files). "60 project errors" says 60.
+   Next: fix discount; then delete invoices/, run with --cases-at-once 1.
+V  Same assert, on the same screen. 6 lines: groups by set of tests. One test is in each of the 6 lists: a_year_has... -> suspect.
+   Last line names it alone. n = 2, but the count says 6 project errors. Why six groups? The screen does not say; I guess overlap.
+   Next: same.
+W  Same assert. 1 line: 3 names "and 57 more in invoices/"; list = all 6 tests. No narrowing at all; I suspect a_year_has_an_invoice
+   from the names only. n = 2. Next: delete invoices/, run with --cases-at-once 1.
+X  Assert only, with path and line: "test_invoices.py:9", left 95 right 90. Says nothing about files. n = 1. Next: open line 9.
+Y  Assert only, with source, "where 95 = discount(100)", file:line. Nothing about files. n = 1. Next: open line 9.
+Z  Same as W without "in invoices/". All 6 tests. "57 more" - where? 3 names all in invoices/, so I guess the same folder. n = 2.
+
+== labels ==
+U  10 lines, one per label file, each with 2-5 tests. File name label-X pairs with test name the_label_of_a_X -> every test makes its own file.
+   n = 10 (or 1 shared cause in the label code). Next: --cases-at-once 1.
+V  4 lines: bowl; cup+jug+mug+1 more; dish; fork+lid+pot+1 more. Hides "pan" and "tray" by name. n = 4 by the count; 10 by names.
+   Could read "one test made these 4". Next: --cases-at-once 1.
+W  1 line, 3 names and 7 more, 10 tests. Names shown: bowl, cup, dish. No folder after "7 more". n = 1 says the count; names say 10.
+   Next: --cases-at-once 1.
+X  "10 passed". n = 0. Next: nothing.
+Y  "10 passed". n = 0. Next: nothing.
+Z  Same line as W, letter for letter (but the seed). Same read.
+
+== stock ==
+U  prices.json changed (4 tests; suspect a_price_goes_up by name); shelf/old-1..5 removed, 5 lines, NO test list ->
+   suspect the_shelf_loses_each_old_item by name; sales.log made (4 tests; suspect a_sale_of_a_mug / _cup). n = 3, count says 7.
+V  3 lines: changed / removed "and 2 more" / made. n = 3, count says 3. Same suspects.
+W  As V, "and 2 more in shelf/". n = 3.
+X  "7 passed". n = 0.   Y  "7 passed". n = 0.
+Z  As V (prices.json list has 5 tests here). n = 3.
+   In U, V, W, Z: a_sale_of_a_jug is never listed for sales.log -> I would think jug is clean. Can sales.log come from 1 or 3 tests? Silent.
+
+== site ==
+U  21 lines: receipt-31, receipt-32, reports/ (5), site/ (14). each_page_gets_two_files is in all. n = 4 by folder and test names.
+   Names of each file visible, but 42+ rows: first ones scroll off.
+V  2 lines: "receipt-31.txt, reports/week-7-1.csv, reports/week-7-2.csv and 17 more" ; receipt-32 alone (2 tests). site/ is never named!
+   n = 2 or 3. each_page_gets_two_files only hint for pages. receipt-32 -> a_second_order (good narrowing).
+W  3 lines: receipts; reports/ and 2 more; site/ and 11 more. n = 3 (receipts could be 2: an_order / a_second_order). Each folder named,
+   each maps to a test by name. Best read of the run.
+X, Y  "6 passed". n = 0.
+Z  1 line: receipt-31, receipt-32, reports/week-7-1.csv and 18 more; all 6 tests. site/ is never named. n = 1 by the count.
+
+== packages ==
+U  9 lines: cart/package.json changed (suspect a_release_raises_the_version), 8 x schema.json made (suspect each_package_is_checked, in each list).
+   n = 2, count says 9.
+V  4 lines: changed; 5 schema; stock schema; tax+users schema. each_package_is_checked in each. n = 2, count says 4.
+W  9 lines, as U: groups by folder, and each schema.json has its own folder. n = 2, count says 9.
+X, Y  "5 passed". n = 0.
+Z  2 lines: changed; "cart, images, mail schema.json and 5 more" made. n = 2, count says 2. Best read of the run.
+
+== mine (read after I wrote it) ==
+U 24 lines, 77 rows; V 4 lines, 24 rows; W 9 lines, 38 rows; X, Y "7 passed"; Z 3 lines, 21 rows. Real culprits: 5 tests.
+
+AFTER STEP 2 (commands followed)
+- "run with --cases-at-once 1" on a fresh folder: U, V, W, Z all print the same screen, one line per culprit
+  ("test_a_year_has_an_invoice_for_each_order project error: ... the case made ... and 57 more: ... write them in a temporary directory").
+  Led to the exact test each time. None gives the shop/ file or line that writes.
+- "rerun ...: purba @.purba/failed.q --random-seed N", pasted with the files left in place: stock gets 2 NEW failures
+  ("assert clear_old() == 5 / reading 0", "raise_price ... reading 11"), invoices says "changed" and "put them back" for files that the run had made.
+  The rerun line does not say "delete first". Serial with files left behind does the same. After a cleanup it gives the right screen.
+- .purba/failed.q holds ONLY the culprits on every file under U, V, W, Z, while the error lines list up to 10 suspects. No screen says that.
+- X, Y: no command for files. --tips of X is about assertion messages.
+
+AFTER STEP 3 (tests and shop/ read)
+Real: invoices 2 problems (discount, export -> 60 files); labels 10 tests, 1 shared function; stock 5 tests (clear_old, raise_price, 3 x note_sale);
+site 4 tests (build 14, report 5, receipt x 2); packages 2 tests (write_schemas 8, release).
+- Right: each list of tests held the culprit, in U, V, W, Z, on every run that I read.
+- Silent: removed files have no list of tests (U, V, W, Z). a_sale_of_a_jug also writes sales.log, no first screen lists it; "which test made it" is one test, three write it.
+- Wrong way: V's groups follow time, not cause (invoices 6 groups for one test; site receipt-31 with reports). Z on site: one line = four tests, site/ never named.
+  W on packages: nine lines for two tests. U: count of files as count of errors.
+- X, Y: silent on all files; on invoices the assert is right.

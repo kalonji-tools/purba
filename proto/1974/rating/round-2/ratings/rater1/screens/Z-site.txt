@@ -1,0 +1,14 @@
+test_site.py::test_a_title_has_capitals passed
+test_site.py::test_each_page_gets_two_files passed
+test_site.py::test_a_week_has_five_days passed
+test_site.py::test_an_order_gets_a_receipt passed
+test_site.py::test_a_second_order_gets_its_own passed
+test_site.py::test_an_empty_title_stays_empty passed
+test_site.py project error: [file-changed-in-tree] receipt-31.txt, receipt-32.txt, reports/week-7-1.csv and 18 more were
+ made while test_a_title_has_capitals, test_each_page_gets_two_files, test_a_week_has_five_days, test_an_order_gets_a_re
+ceipt, test_a_second_order_gets_its_own, test_an_empty_title_stays_empty ran: delete the files, then run with --cases-at
+-once 1 to see which tests made them
+6 cases: 6 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 784185002
+--random-seed 784185002 repeats any random values of this run
+[exit 4]

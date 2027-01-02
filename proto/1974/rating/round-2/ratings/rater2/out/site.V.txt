@@ -1,0 +1,73 @@
+test_site.py::test_a_title_has_capitals passed
+test_site.py::test_each_page_gets_two_files passed
+test_site.py::test_a_week_has_five_days passed
+test_site.py::test_an_order_gets_a_receipt passed
+test_site.py::test_a_second_order_gets_its_own passed
+test_site.py::test_an_empty_title_stays_empty passed
+test_site.py project error: [file-changed-in-tree] receipt-31.txt was made while test_a_title_has_capitals, test_each_pa
+ge_gets_two_files, test_a_week_has_five_days, test_an_order_gets_a_receipt ran: delete it, then run with --cases-at-once
+ 1 to see which test made it
+test_site.py project error: [file-changed-in-tree] receipt-32.txt was made while test_each_page_gets_two_files, test_a_w
+eek_has_five_days, test_a_second_order_gets_its_own, test_an_empty_title_stays_empty ran: delete it, then run with --cas
+es-at-once 1 to see which test made it
+test_site.py project error: [file-changed-in-tree] reports/week-7-1.csv was made while test_a_title_has_capitals, test_e
+ach_page_gets_two_files, test_a_week_has_five_days, test_an_order_gets_a_receipt ran: delete it, then run with --cases-a
+t-once 1 to see which test made it
+test_site.py project error: [file-changed-in-tree] reports/week-7-2.csv was made while test_a_title_has_capitals, test_e
+ach_page_gets_two_files, test_a_week_has_five_days, test_an_order_gets_a_receipt ran: delete it, then run with --cases-a
+t-once 1 to see which test made it
+test_site.py project error: [file-changed-in-tree] reports/week-7-3.csv was made while test_a_title_has_capitals, test_e
+ach_page_gets_two_files, test_a_week_has_five_days, test_an_order_gets_a_receipt ran: delete it, then run with --cases-a
+t-once 1 to see which test made it
+test_site.py project error: [file-changed-in-tree] reports/week-7-4.csv was made while test_a_title_has_capitals, test_e
+ach_page_gets_two_files, test_a_week_has_five_days, test_an_order_gets_a_receipt ran: delete it, then run with --cases-a
+t-once 1 to see which test made it
+test_site.py project error: [file-changed-in-tree] reports/week-7-5.csv was made while test_a_title_has_capitals, test_e
+ach_page_gets_two_files, test_a_week_has_five_days, test_an_order_gets_a_receipt ran: delete it, then run with --cases-a
+t-once 1 to see which test made it
+test_site.py project error: [file-changed-in-tree] site/about/index.html was made while test_a_title_has_capitals, test_
+each_page_gets_two_files, test_a_week_has_five_days, test_a_second_order_gets_its_own ran: delete it, then run with --ca
+ses-at-once 1 to see which test made it
+test_site.py project error: [file-changed-in-tree] site/about/style.css was made while test_a_title_has_capitals, test_e
+ach_page_gets_two_files, test_a_week_has_five_days, test_a_second_order_gets_its_own, test_an_empty_title_stays_empty ra
+n: delete it, then run with --cases-at-once 1 to see which test made it
+test_site.py project error: [file-changed-in-tree] site/about/team/index.html was made while test_each_page_gets_two_fil
+es, test_a_week_has_five_days, test_a_second_order_gets_its_own, test_an_empty_title_stays_empty ran: delete it, then ru
+n with --cases-at-once 1 to see which test made it
+test_site.py project error: [file-changed-in-tree] site/about/team/style.css was made while test_each_page_gets_two_file
+s, test_a_second_order_gets_its_own, test_an_empty_title_stays_empty ran: delete it, then run with --cases-at-once 1 to
+see which test made it
+test_site.py project error: [file-changed-in-tree] site/home/index.html was made while test_a_title_has_capitals, test_e
+ach_page_gets_two_files, test_a_week_has_five_days, test_an_order_gets_a_receipt ran: delete it, then run with --cases-a
+t-once 1 to see which test made it
+test_site.py project error: [file-changed-in-tree] site/home/style.css was made while test_a_title_has_capitals, test_ea
+ch_page_gets_two_files, test_a_week_has_five_days, test_an_order_gets_a_receipt ran: delete it, then run with --cases-at
+-once 1 to see which test made it
+test_site.py project error: [file-changed-in-tree] site/shop/cups/index.html was made while test_a_title_has_capitals, t
+est_each_page_gets_two_files, test_a_week_has_five_days, test_an_order_gets_a_receipt ran: delete it, then run with --ca
+ses-at-once 1 to see which test made it
+test_site.py project error: [file-changed-in-tree] site/shop/cups/style.css was made while test_a_title_has_capitals, te
+st_each_page_gets_two_files, test_a_week_has_five_days, test_an_order_gets_a_receipt ran: delete it, then run with --cas
+es-at-once 1 to see which test made it
+test_site.py project error: [file-changed-in-tree] site/shop/index.html was made while test_a_title_has_capitals, test_e
+ach_page_gets_two_files, test_a_week_has_five_days, test_an_order_gets_a_receipt ran: delete it, then run with --cases-a
+t-once 1 to see which test made it
+test_site.py project error: [file-changed-in-tree] site/shop/mugs/index.html was made while test_a_title_has_capitals, t
+est_each_page_gets_two_files, test_a_week_has_five_days, test_an_order_gets_a_receipt ran: delete it, then run with --ca
+ses-at-once 1 to see which test made it
+test_site.py project error: [file-changed-in-tree] site/shop/mugs/old/index.html was made while test_a_title_has_capital
+s, test_each_page_gets_two_files, test_a_week_has_five_days, test_an_order_gets_a_receipt ran: delete it, then run with
+--cases-at-once 1 to see which test made it
+test_site.py project error: [file-changed-in-tree] site/shop/mugs/old/style.css was made while test_a_title_has_capitals
+, test_each_page_gets_two_files, test_a_week_has_five_days, test_an_order_gets_a_receipt ran: delete it, then run with -
+-cases-at-once 1 to see which test made it
+test_site.py project error: [file-changed-in-tree] site/shop/mugs/style.css was made while test_a_title_has_capitals, te
+st_each_page_gets_two_files, test_a_week_has_five_days, test_an_order_gets_a_receipt ran: delete it, then run with --cas
+es-at-once 1 to see which test made it
+test_site.py project error: [file-changed-in-tree] site/shop/style.css was made while test_a_title_has_capitals, test_ea
+ch_page_gets_two_files, test_a_week_has_five_days, test_an_order_gets_a_receipt ran: delete it, then run with --cases-at
+-once 1 to see which test made it
+6 cases: 6 passed; 21 project errors
+rerun 21 project errors: purba @.purba/failed.q --random-seed 2609207605
+--random-seed 2609207605 repeats any random values of this run
+[exit 4]

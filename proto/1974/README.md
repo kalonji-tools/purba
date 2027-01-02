@@ -39,3 +39,23 @@ A round compares only with itself. Its limits:
 - The screens of the three shapes print `purba`, and the one of pytest prints `pytest`. Rater 2 says that notes in its context name purba as the user's project.
 - The tests that a line names depend on timing. Raters 2 and 3 ran the seeds of the three shapes six and four times. Rater 1 ran those of `deed` and `tests` four times, and those of `each` once.
 - No seed of loguru, or of another project, is in it. I wrote the three seeds.
+
+## The blind rating, round 2
+
+Round 1 scored `tests` under `deed`, and `deed` low where it hid a folder. So `86367836` adds `folder`, and three raters in new contexts scored six screens on the same criterion. The wheel was built from that commit. Two files are new. `site` has three folders, which suits `folder`. I made `packages` against `folder`: one test writes a file into each of eight folders that exist already. The prompt, the key, the reports and the means are in `rating/round-2/`. Each rater read the prompt from a file in its own folder.
+
+| | invoices | labels | stock | site | packages | each rater's own test |
+|---|---|---|---|---|---|---|
+| `folder`: a line for each folder | 4.00 (4 4 4) | 4.00 (4 4 4) | 4.00 (4 4 4) | 4.00 (4 4 4) | 2.67 (3 3 2) | 3.33 (4 3 3) |
+| `deed`: a line for each of made, changed, removed | 4.00 (4 4 4) | 4.00 (4 4 4) | 4.00 (4 4 4) | 2.00 (2 2 2) | 4.00 (4 4 4) | 2.67 (3 3 2) |
+| `tests`: a line for each set of tests | 3.00 (3 3 3) | 3.00 (3 3 3) | 4.00 (4 4 4) | 2.00 (2 2 2) | 3.00 (3 3 3) | 2.33 (3 2 2) |
+| `each`: a line for each file | 2.00 (2 2 2) | 3.33 (3 4 3) | 3.00 (3 3 3) | 2.67 (3 3 2) | 2.67 (3 3 2) | 2.33 (3 2 2) |
+| oxitest | 2.00 (2 2 2) | 1.00 (1 1 1) | 1.00 (1 1 1) | 1.00 (1 1 1) | 1.00 (1 1 1) | 1.33 (1 2 1) |
+| pytest | 2.00 (2 2 2) | 1.00 (1 1 1) | 1.00 (1 1 1) | 1.00 (1 1 1) | 1.00 (1 1 1) | 1.33 (1 2 1) |
+
+A round compares only with itself. Its limits:
+
+- The screens print `purba` and `pytest`. Raters 2 and 3 say that notes in their context name purba and this issue, and state no preference.
+- I wrote the five files, after I had read round 1.
+- No rater scored the words apart from the shape. All four shapes of purba have the same words.
+- Rater 1 of each round says that `.purba/failed.q` holds only the tests at fault. That is so after a run of one case at a time. After a run of four at once, it holds the module: `raw/failed-query.txt`.

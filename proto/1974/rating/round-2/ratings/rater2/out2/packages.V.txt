@@ -1,0 +1,14 @@
+test_packages.py::test_a_slug_has_no_space passed
+test_packages.py::test_each_package_is_checked passed
+test_packages.py::test_each_package_is_checked project error: [file-changed-in-tree] the case made packages/cart/schema.
+json, packages/images/schema.json, packages/mail/schema.json and 5 more: delete them, then write them in a temporary dir
+ectory
+test_packages.py::test_a_release_raises_the_version passed
+test_packages.py::test_a_release_raises_the_version project error: [file-changed-in-tree] the case changed packages/cart
+/package.json: put it back, then change a copy in a temporary directory
+test_packages.py::test_the_shop_has_eight_packages passed
+test_packages.py::test_a_slug_keeps_its_digits passed
+5 cases: 5 passed; 2 project errors
+rerun 2 project errors: purba @.purba/failed.q --random-seed 1246993029
+--random-seed 1246993029 repeats any random values of this run
+[exit 4]

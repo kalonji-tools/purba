@@ -1,0 +1,44 @@
+READS, from the screens alone (tests and shop/ not opened yet). N = separate problems I think the run has.
+
+== invoices ==
+all: discount(100) gives 95, wants 90 -> test_a_discount_takes_ten_percent, in the code under test.
+U  1 project error. invoices/2026-001..003 "and 57 more" made. Lists all 6 tests, so the line excludes nobody. Suspect test_a_year_has_an_invoice_for_each_order
+   by its NAME only. "57 more" does not say where: could be anywhere. N=2. Next: delete invoices/, run --cases-at-once 1.
+W  same as U, but "57 more in invoices/": now I know one folder to delete. Same suspect, by name. N=2. Same next.
+Y  7 project errors for one folder; ranges 1-2, 3, 4-28, 29, 30-32, 33-59, 60. First read: 7 problems. Only on reading all 7: the one test in every list
+   is test_a_year_has_an_invoice_for_each_order, and the last line (2026-060) names it ALONE. Sure of the suspect. N=2 (but the count says 1+7). Next: look at that test.
+Z  60 project errors, ~150 rows. The top (the failed assert) is gone from a 40-row window. The last line names the test alone. N=2 after the scroll. Next: same as Y.
+V  only the assert. N=1. Next: fix discount(). Nothing about files.
+X  only the assert, with "where 95 = discount(100)". N=1. Nothing about files.
+
+== labels ==
+U,W  the same line: label-bowl, label-cup, label-dish and 7 more, all 10 tests listed. "7 more" files, no folder in W either (they are in the root).
+   Guess: each test writes its label file, 10 tests 10 files. N=1 (one shared function) or 10 (each test). Next: delete label-*.txt, --cases-at-once 1.
+Y  4 errors, groups cut by time: bowl / cup jug mug +1 / dish / fork lid pot +1. The groups look like 4 causes. "bowl: dish or bowl" narrows well. N: 1 cause, 4 said.
+Z  10 errors, one per file, 2-5 tests each. File name = test name, so I pair each at once. N=10 said; I think 1 cause.
+V,X  10 passed, exit 0. N=0. Nothing to do. 
+
+== stock ==
+U,W,Y  three lines: prices.json changed / 5 files in shelf/ removed / sales.log made. Three verbs, three problems. N=3.
+   prices.json: suspect test_a_price_goes_up (name). shelf/old-*: suspect test_the_shelf_loses_each_old_item (name; the line gives NO test list). 
+   sales.log: 4 tests, suspects test_a_sale_of_a_mug / _cup / _jug. Jug is not in the list. Next: put back, delete, --cases-at-once 1.
+   U: "2 more were removed" with no place; W: "2 more in shelf/".
+Z  7 lines: one each for old-1..old-5. N said 7, I read 3.
+V,X  7 passed, N=0.
+
+== site ==
+U  1 line: receipt-31, receipt-32, reports/week-7-1.csv "and 18 more", all 6 tests. site/ is NOT NAMED AT ALL. I think of receipts + reports. N=1 said; I guess 2.
+   Suspects test_an_order_gets_a_receipt, test_a_week_has_five_days. Deleting: I would delete receipts and reports/ and miss the folder that I was not told about.
+W  3 lines: 2 receipts / reports/ 5 / site/ 14. Each maps onto a test name: receipt tests, week, each_page. N=3 (or 4: two receipt tests). Best picture of the run.
+Y  3 lines too, but mixed: "receipt-31, reports/week-7-1, -2 and 15 more"; "receipt-32, site/about/team/style.css"; "site/about/team/index.html". 
+   N=3 said, and they are NOT the three causes. I would think one test made receipt-32 and the team page. site/ is named only by its last files.
+Z  21 lines, 73 rows. All is there. N: 3-4 by reading paths. Window 40 rows: I see the bottom half only.
+V,X  6 passed, N=0.
+
+== packages ==
+all purba: packages/cart/package.json changed (suspect test_a_release_raises_the_version, by name).
+U  + 1 line: schema.json in cart, images, mail and 5 more. N=2. Suspect test_each_package_is_checked. 
+W  + 8 lines, one per package, each one the same but for the folder. N=9 said, I read 2. 33 rows.
+Y  + 4 lines (5 files / stock / tax / users). N=5 said, I read 2. The last one: each_package_is_checked or a_slug_keeps_its_digits.
+Z  + 8 lines, the same as W. N=9 said, I read 2.
+V,X  5 passed, N=0.

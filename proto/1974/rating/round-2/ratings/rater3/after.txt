@@ -1,0 +1,11 @@
+STEP 2 (followed the screens) and STEP 3 (read the code)
+- The named step "--cases-at-once 1" gives the SAME screen in U, W, Y, Z (diff of five files: same but for the seed). It names each culprit test by id, with its files and a cure.
+  invoices -> test_a_year_has_an_invoice_for_each_order; labels -> all ten; stock -> shelf, price, 3 sale tests; site -> 4 tests; packages -> 2 tests. 
+- The printed "rerun" line also works: after a parallel run failed.q holds only the file's name, and the plain command runs one at a time. Run BEFORE the files are deleted, it says
+  "changed ... put them back" for files the test makes, and test_a_release_raises_the_version fails (3, not 2).
+- U site: I deleted only what the line names. 14 files of site/ stayed, and the serial run said "the case changed site/about/index.html ...: put them back" (wrong verb).
+- U mine: the same with out/ and prices.json.
+- Lists hold only tests that ran beside: no list left out the test that MADE the file. sales.log: test_a_sale_of_a_jug appends too, and no letter lists it.
+- removed lines list no test in U, W, Y, Z.
+- Y's count changes between runs of the same tests: invoices 6-8, labels 3-5, site 2-4, packages 4-5. U, W, Z: fixed.
+- Y/Z invoices: the last line names the real culprit alone; still says "run with --cases-at-once 1 to see which test made it".

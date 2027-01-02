@@ -1,0 +1,20 @@
+Criterion 8 (1-5). No 5: no parallel screen names the guilty test itself; each needs a second run.
+   invoices labels stock site packages mine
+U  4 4 4 4 3 3
+V  2 4 3 3 3 2
+W  4 4 4 2 4 3
+X  3 3 4 2 3 2
+Y  2 1 1 1 1 2
+Z  2 1 1 1 1 2
+
+Evidence
+U invoices "and 57 more in invoices/" | labels "label-dish.txt and 7 more" | stock "2 more in shelf/ were removed"
+  site three lines, "and 11 more in site/" | packages 8 lines for one cause, "9 project errors" | mine "4 more in backup/", 8 lines packages/*
+V invoices "60 project errors", red test 190 rows up | labels "label-bowl.txt was made while ...dish, ...bowl" | stock five equal shelf lines
+  site 21 lines, 73 rows, complete | packages as U | mine "25 project errors", 84 rows, red test off the top
+W invoices "and 57 more were made" | labels as U | stock "and 2 more were removed" | site "reports/week-7-1.csv and 18 more": site/ hidden
+  packages "and 5 more", "2 project errors" = 2 causes | mine "archive/old-3.txt and 9 more": backup/ hidden
+X invoices "6 project errors", one cause | labels "and 1 more", 4 lines by timing | stock as W | site "and 17 more": site/ hidden, receipt-32 apart
+  packages "5 project errors", 2 causes | mine packages/* in 3 lines, backup/ hidden
+Y invoices "- left: 95  + right: 90", no files | labels stock site packages "passed", exit 0 | mine "- left: 0 + right: 5", no cause
+Z invoices "where 95 = discount(100)", no files | labels stock site packages "passed", exit 0 | mine "where 0 = on_shelf()", no cause

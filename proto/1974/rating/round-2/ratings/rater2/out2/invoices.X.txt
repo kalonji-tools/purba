@@ -1,0 +1,16 @@
+test_invoices.py::test_a_total_adds_each_line passed
+test_invoices.py::test_a_discount_takes_ten_percent failed
+    assert discount(100) == 90
+      expected  90
+      reading   95
+test_invoices.py::test_a_year_has_an_invoice_for_each_order passed
+test_invoices.py::test_a_year_has_an_invoice_for_each_order project error: [file-changed-in-tree] the case made invoices
+/2026-001.txt, invoices/2026-002.txt, invoices/2026-003.txt and 57 more: delete them, then write them in a temporary dir
+ectory
+test_invoices.py::test_a_number_has_three_digits passed
+test_invoices.py::test_the_name_of_a_customer_has_no_space_around_it passed
+test_invoices.py::test_an_empty_order_costs_nothing passed
+6 cases: 5 passed, 1 failed; 1 project error
+rerun 1 failed, 1 project error: purba @.purba/failed.q --random-seed 819146
+--random-seed 819146 repeats any random values of this run
+[exit 1]

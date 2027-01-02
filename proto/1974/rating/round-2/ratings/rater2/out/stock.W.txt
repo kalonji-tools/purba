@@ -1,0 +1,19 @@
+test_stock.py::test_three_mugs_are_in_stock passed
+test_stock.py::test_the_shelf_loses_each_old_item passed
+test_stock.py::test_a_price_goes_up passed
+test_stock.py::test_a_sale_of_a_mug passed
+test_stock.py::test_no_pan_is_in_stock passed
+test_stock.py::test_a_sale_of_a_cup passed
+test_stock.py::test_a_sale_of_a_jug passed
+test_stock.py project error: [file-changed-in-tree] prices.json changed while test_three_mugs_are_in_stock, test_the_she
+lf_loses_each_old_item, test_a_price_goes_up, test_a_sale_of_a_mug ran: put it back, then run with --cases-at-once 1 to
+see which test changed it
+test_stock.py project error: [file-changed-in-tree] shelf/old-1.txt, shelf/old-2.txt, shelf/old-3.txt and 2 more were re
+moved: put the files back, then run with --cases-at-once 1 to see which tests removed them
+test_stock.py project error: [file-changed-in-tree] sales.log was made while test_three_mugs_are_in_stock, test_a_sale_o
+f_a_mug, test_no_pan_is_in_stock, test_a_sale_of_a_cup ran: delete it, then run with --cases-at-once 1 to see which test
+ made it
+7 cases: 7 passed; 3 project errors
+rerun 3 project errors: purba @.purba/failed.q --random-seed 2881373767
+--random-seed 2881373767 repeats any random values of this run
+[exit 4]

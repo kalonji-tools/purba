@@ -1,0 +1,15 @@
+criterion 8     invoices labels stock site packages mine
+U               4        4      4     2    4        2
+V               2        1      1     1    1        1
+W               4        4      4     4    2        3
+X               2        1      1     1    1        1
+Y               3        3      4     2    3        2
+Z               2        3      3     2    2        2
+
+Evidence
+U invoices "invoices/2026-003.txt and 57 more" one line for one cause | labels "label-bowl.txt ... and 7 more" | stock one line per verb | site "and 18 more": site/ never named | packages 2 lines, 2 causes | mine "and 8 more": out/ never named, "6 more" hides prices.json
+V invoices "- left:  95 + right: 90", file:line, no word on 60 files | the rest "N passed", exit 0
+W invoices "57 more in invoices/" | labels same as U | stock "2 more in shelf/" | site one line per folder | packages 9 errors for 2 causes | mine all four places named, but 12 errors, 46 rows
+X invoices "where 95 = discount(100)", file:line, no word on 60 files | the rest "N passed", exit 0
+Y invoices 7 errors, last line names the culprit alone | labels 3-5 groups by time | stock same as U | site "receipt-32.txt, site/about/team/style.css" two tests in one group | packages 5 errors for 2 causes | mine "archive/old-3.txt, out/cover-1.png"
+Z invoices 60 errors, 192 rows, the failed assert off the window | labels 10 lines, 10 tests | stock 5 lines for one shelf | site 21 errors, 73 rows | packages 9 errors | mine 25 errors, 76 rows

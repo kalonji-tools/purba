@@ -1,0 +1,19 @@
+test_mine.py::test_five_items_are_old passed
+test_mine.py::test_a_thumbnail_is_small passed
+test_mine.py::test_the_rate_of_nl passed
+test_mine.py::test_a_year_has_four_digits passed
+test_mine.py::test_a_cover_is_wide passed
+test_mine.py::test_the_rate_of_de passed
+test_mine.py project error: [file-changed-in-tree] packages/cart/package.json, packages/images/package.json, packages/ma
+il/package.json and 6 more changed while test_five_items_are_old, test_a_thumbnail_is_small, test_the_rate_of_nl, test_a
+_year_has_four_digits ran: put the files back, then run with --cases-at-once 1 to see which tests changed them
+test_mine.py project error: [file-changed-in-tree] shelf/old-1.txt, shelf/old-2.txt, shelf/old-3.txt and 2 more were rem
+oved: put the files back, then run with --cases-at-once 1 to see which tests removed them
+test_mine.py project error: [file-changed-in-tree] archive/old-1.txt, archive/old-2.txt, archive/old-3.txt and 8 more we
+re made while test_five_items_are_old, test_a_thumbnail_is_small, test_the_rate_of_nl, test_a_year_has_four_digits, test
+_a_cover_is_wide, test_the_rate_of_de ran: delete the files, then run with --cases-at-once 1 to see which tests made the
+m
+6 cases: 6 passed; 3 project errors
+rerun 3 project errors: purba @.purba/failed.q --random-seed 1344959036
+--random-seed 1344959036 repeats any random values of this run
+[exit 4]

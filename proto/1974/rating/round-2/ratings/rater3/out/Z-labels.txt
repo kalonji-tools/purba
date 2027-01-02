@@ -1,0 +1,43 @@
+test_labels.py::test_the_label_of_a_mug passed
+test_labels.py::test_the_label_of_a_cup passed
+test_labels.py::test_the_label_of_a_jug passed
+test_labels.py::test_the_label_of_a_pan passed
+test_labels.py::test_the_label_of_a_pot passed
+test_labels.py::test_the_label_of_a_lid passed
+test_labels.py::test_the_label_of_a_tray passed
+test_labels.py::test_the_label_of_a_fork passed
+test_labels.py::test_the_label_of_a_dish passed
+test_labels.py::test_the_label_of_a_bowl passed
+test_labels.py project error: [file-changed-in-tree] label-bowl.txt was made while test_the_label_of_a_dish, test_the_la
+bel_of_a_bowl ran: delete it, then run with --cases-at-once 1 to see which test made it
+test_labels.py project error: [file-changed-in-tree] label-cup.txt was made while test_the_label_of_a_mug, test_the_labe
+l_of_a_cup, test_the_label_of_a_jug, test_the_label_of_a_pan ran: delete it, then run with --cases-at-once 1 to see whic
+h test made it
+test_labels.py project error: [file-changed-in-tree] label-dish.txt was made while test_the_label_of_a_lid, test_the_lab
+el_of_a_tray, test_the_label_of_a_fork, test_the_label_of_a_dish, test_the_label_of_a_bowl ran: delete it, then run with
+ --cases-at-once 1 to see which test made it
+test_labels.py project error: [file-changed-in-tree] label-fork.txt was made while test_the_label_of_a_pot, test_the_lab
+el_of_a_lid, test_the_label_of_a_tray, test_the_label_of_a_fork ran: delete it, then run with --cases-at-once 1 to see w
+hich test made it
+test_labels.py project error: [file-changed-in-tree] label-jug.txt was made while test_the_label_of_a_mug, test_the_labe
+l_of_a_cup, test_the_label_of_a_jug, test_the_label_of_a_pan ran: delete it, then run with --cases-at-once 1 to see whic
+h test made it
+test_labels.py project error: [file-changed-in-tree] label-lid.txt was made while test_the_label_of_a_pot, test_the_labe
+l_of_a_lid, test_the_label_of_a_tray, test_the_label_of_a_fork ran: delete it, then run with --cases-at-once 1 to see wh
+ich test made it
+test_labels.py project error: [file-changed-in-tree] label-mug.txt was made while test_the_label_of_a_mug, test_the_labe
+l_of_a_cup, test_the_label_of_a_jug, test_the_label_of_a_pan ran: delete it, then run with --cases-at-once 1 to see whic
+h test made it
+test_labels.py project error: [file-changed-in-tree] label-pan.txt was made while test_the_label_of_a_mug, test_the_labe
+l_of_a_cup, test_the_label_of_a_jug, test_the_label_of_a_pan ran: delete it, then run with --cases-at-once 1 to see whic
+h test made it
+test_labels.py project error: [file-changed-in-tree] label-pot.txt was made while test_the_label_of_a_cup, test_the_labe
+l_of_a_jug, test_the_label_of_a_pot, test_the_label_of_a_lid ran: delete it, then run with --cases-at-once 1 to see whic
+h test made it
+test_labels.py project error: [file-changed-in-tree] label-tray.txt was made while test_the_label_of_a_pot, test_the_lab
+el_of_a_lid, test_the_label_of_a_tray, test_the_label_of_a_fork ran: delete it, then run with --cases-at-once 1 to see w
+hich test made it
+10 cases: 10 passed; 10 project errors
+rerun 10 project errors: purba @.purba/failed.q --random-seed 2217514533
+--random-seed 2217514533 repeats any random values of this run
+[exit 4]

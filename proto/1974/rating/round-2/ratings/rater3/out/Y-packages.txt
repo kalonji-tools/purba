@@ -1,0 +1,24 @@
+test_packages.py::test_a_slug_has_no_space passed
+test_packages.py::test_each_package_is_checked passed
+test_packages.py::test_a_release_raises_the_version passed
+test_packages.py::test_the_shop_has_eight_packages passed
+test_packages.py::test_a_slug_keeps_its_digits passed
+test_packages.py project error: [file-changed-in-tree] packages/cart/package.json changed while test_a_slug_has_no_space
+, test_each_package_is_checked, test_a_release_raises_the_version, test_the_shop_has_eight_packages ran: put it back, th
+en run with --cases-at-once 1 to see which test changed it
+test_packages.py project error: [file-changed-in-tree] packages/cart/schema.json, packages/images/schema.json, packages/
+mail/schema.json and 2 more were made while test_a_slug_has_no_space, test_each_package_is_checked, test_a_release_raise
+s_the_version, test_the_shop_has_eight_packages ran: delete the files, then run with --cases-at-once 1 to see which test
+s made them
+test_packages.py project error: [file-changed-in-tree] packages/stock/schema.json was made while test_a_slug_has_no_spac
+e, test_each_package_is_checked, test_the_shop_has_eight_packages, test_a_slug_keeps_its_digits ran: delete it, then run
+ with --cases-at-once 1 to see which test made it
+test_packages.py project error: [file-changed-in-tree] packages/tax/schema.json was made while test_each_package_is_chec
+ked, test_the_shop_has_eight_packages, test_a_slug_keeps_its_digits ran: delete it, then run with --cases-at-once 1 to s
+ee which test made it
+test_packages.py project error: [file-changed-in-tree] packages/users/schema.json was made while test_each_package_is_ch
+ecked, test_a_slug_keeps_its_digits ran: delete it, then run with --cases-at-once 1 to see which test made it
+5 cases: 5 passed; 5 project errors
+rerun 5 project errors: purba @.purba/failed.q --random-seed 3628214524
+--random-seed 3628214524 repeats any random values of this run
+[exit 4]

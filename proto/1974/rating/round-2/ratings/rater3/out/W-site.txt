@@ -1,0 +1,21 @@
+test_site.py::test_a_title_has_capitals passed
+test_site.py::test_each_page_gets_two_files passed
+test_site.py::test_a_week_has_five_days passed
+test_site.py::test_an_order_gets_a_receipt passed
+test_site.py::test_a_second_order_gets_its_own passed
+test_site.py::test_an_empty_title_stays_empty passed
+test_site.py project error: [file-changed-in-tree] receipt-31.txt, receipt-32.txt were made while test_a_title_has_capit
+als, test_each_page_gets_two_files, test_a_week_has_five_days, test_an_order_gets_a_receipt, test_a_second_order_gets_it
+s_own, test_an_empty_title_stays_empty ran: delete the files, then run with --cases-at-once 1 to see which tests made th
+em
+test_site.py project error: [file-changed-in-tree] reports/week-7-1.csv, reports/week-7-2.csv, reports/week-7-3.csv and
+2 more in reports/ were made while test_a_title_has_capitals, test_each_page_gets_two_files, test_a_week_has_five_days,
+test_an_order_gets_a_receipt ran: delete the files, then run with --cases-at-once 1 to see which tests made them
+test_site.py project error: [file-changed-in-tree] site/about/index.html, site/about/style.css, site/about/team/index.ht
+ml and 11 more in site/ were made while test_a_title_has_capitals, test_each_page_gets_two_files, test_a_week_has_five_d
+ays, test_an_order_gets_a_receipt, test_a_second_order_gets_its_own, test_an_empty_title_stays_empty ran: delete the fil
+es, then run with --cases-at-once 1 to see which tests made them
+6 cases: 6 passed; 3 project errors
+rerun 3 project errors: purba @.purba/failed.q --random-seed 4059157027
+--random-seed 4059157027 repeats any random values of this run
+[exit 4]

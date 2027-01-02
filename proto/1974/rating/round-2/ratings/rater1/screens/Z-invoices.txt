@@ -1,0 +1,17 @@
+test_invoices.py::test_a_total_adds_each_line passed
+test_invoices.py::test_a_discount_takes_ten_percent failed
+    assert discount(100) == 90
+      expected  90
+      reading   95
+test_invoices.py::test_a_year_has_an_invoice_for_each_order passed
+test_invoices.py::test_a_number_has_three_digits passed
+test_invoices.py::test_the_name_of_a_customer_has_no_space_around_it passed
+test_invoices.py::test_an_empty_order_costs_nothing passed
+test_invoices.py project error: [file-changed-in-tree] invoices/2026-001.txt, invoices/2026-002.txt, invoices/2026-003.t
+xt and 57 more were made while test_a_total_adds_each_line, test_a_discount_takes_ten_percent, test_a_year_has_an_invoic
+e_for_each_order, test_a_number_has_three_digits, test_the_name_of_a_customer_has_no_space_around_it, test_an_empty_orde
+r_costs_nothing ran: delete the files, then run with --cases-at-once 1 to see which tests made them
+6 cases: 5 passed, 1 failed; 1 project error
+rerun 1 failed, 1 project error: purba @.purba/failed.q --random-seed 25867416
+--random-seed 25867416 repeats any random values of this run
+[exit 1]
