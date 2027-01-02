@@ -40,6 +40,19 @@ pub fn changed_at(met: &Metadata) -> Stamp {
     (met.ctime(), met.ctime_nsec())
 }
 
+/// The time when a file was made, where the file system keeps it.
+fn born_at(met: &Metadata) -> Option<Stamp> {
+    let since = met
+        .created()
+        .ok()?
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .ok()?;
+    Some((
+        i64::try_from(since.as_secs()).ok()?,
+        i64::from(since.subsec_nanos()),
+    ))
+}
+
 /// Probe only: what `clock` says.
 pub fn clock(clock: libc::clockid_t) -> Stamp {
     let mut time = libc::timespec {
@@ -216,39 +229,73 @@ impl Tree {
         }
         let passed: Vec<_> = before.passed.iter().chain(&self.last.passed).collect();
         let (was, is) = (known(&before, &passed), known(&self.last, &passed));
-        let mut lines = Vec::new();
+        // The deed, the cases that ran then, and each file of both.
+        let mut found: Vec<(usize, Vec<&str>, Vec<String>)> = Vec::new();
+        let alone = std::env::var_os("PROTO_1974_EACH").is_some();
         for path in was
             .keys()
             .chain(is.keys().filter(|path| !was.contains_key(*path)))
         {
-            let (did, back, saw) = match (was.get(path), is.get(path)) {
-                (None, _) => ("was made", "delete it", "made"),
-                (_, None) => ("was removed", "put it back", "removed"),
-                (was, is) if was != is => ("changed", "put it back", "changed"),
+            let deed = match (was.get(path), is.get(path)) {
+                (None, _) => 0,
+                (was, Some(is)) if was != Some(is) => 1,
+                (_, None) => 2,
                 _ => continue,
             };
             // `utime` and `copy2` set the time of the last write, and not this one.
-            let at = path.symlink_metadata().ok().map(|met| changed_at(&met));
-            let ran: Vec<_> = spans
-                .iter()
-                .filter(|span| at.is_some_and(|at| span.start <= at && at <= span.end))
-                .map(|span| span.name.as_str())
-                .collect();
+            let met = path.symlink_metadata().ok();
+            let at = met.as_ref().map(changed_at);
             if std::env::var_os("PROTO_1974_CLOCKS").is_some() {
                 probe(path, at, spans);
             }
-            let ran = if ran.is_empty() {
-                String::new()
-            } else {
-                format!(" while {} ran", ran.join(", "))
+            let during = |at: Option<Stamp>| -> Vec<&str> {
+                spans
+                    .iter()
+                    .filter(|span| at.is_some_and(|at| span.start <= at && at <= span.end))
+                    .map(|span| span.name.as_str())
+                    .collect()
             };
-            let path = path.strip_prefix(&self.folder).unwrap_or(path).display();
-            lines.push(format!(
-                "{path} {did}{ran}: {back}, then run with --cases-at-once 1 to see which test \
-                 {saw} it"
-            ));
+            // A later case can write a file that an earlier one made.
+            let born = during(met.as_ref().filter(|_| deed == 0).and_then(born_at));
+            let ran = if born.is_empty() { during(at) } else { born };
+            let path = path.strip_prefix(&self.folder).unwrap_or(path);
+            let path = path.display().to_string();
+            match found
+                .iter_mut()
+                .find(|(did, names, _)| !alone && *did == deed && *names == ran)
+            {
+                Some((_, _, paths)) => paths.push(path),
+                None => found.push((deed, ran, vec![path])),
+            }
         }
-        lines
+        found
+            .into_iter()
+            .map(|(deed, ran, paths)| {
+                let one = paths.len() == 1;
+                let (did, back) = match (deed, one) {
+                    (0, true) => ("was made", "delete it"),
+                    (0, false) => ("were made", "delete them"),
+                    (1, true) => ("changed", "put it back"),
+                    (1, false) => ("changed", "put them back"),
+                    (_, true) => ("was removed", "put it back"),
+                    (_, false) => ("were removed", "put them back"),
+                };
+                let more = match paths.len().saturating_sub(NAMED) {
+                    0 => String::new(),
+                    more => format!(" and {more} more"),
+                };
+                let named = paths[..paths.len().min(NAMED)].join(", ");
+                let ran = match ran[..] {
+                    [] => String::new(),
+                    _ => format!(" while {} ran", ran.join(", ")),
+                };
+                let (saw, them) = (DEEDS[deed][0], if one { "it" } else { "them" });
+                format!(
+                    "{named}{more} {did}{ran}: {back}, then run with --cases-at-once 1 to see \
+                     which test {saw} {them}"
+                )
+            })
+            .collect()
     }
 
     /// The words of a line for the files of each of [`DEEDS`], when there is a file.

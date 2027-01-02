@@ -1,0 +1,113 @@
+######## 500-files, --cases-at-once 4: exit 4, 0.28 s
+test_it.py::test_quiet_1 passed
+test_it.py::test_quiet_2 passed
+test_it.py::test_quiet_3 passed
+test_it.py::test_writer passed
+test_it.py project error: [file-changed-in-tree] f000.txt, f001.txt, f002.txt and 248 more were made while test_quiet_1, test_quiet_2, test_quiet_3, test_writer ran: delete them, then run with --cases-at-once 1 to see which test made them
+test_it.py project error: [file-changed-in-tree] f251.txt, f252.txt, f253.txt and 34 more were made while test_quiet_2, test_quiet_3, test_writer ran: delete them, then run with --cases-at-once 1 to see which test made them
+test_it.py project error: [file-changed-in-tree] f288.txt, f289.txt, f290.txt and 21 more were made while test_quiet_3, test_writer ran: delete them, then run with --cases-at-once 1 to see which test made them
+test_it.py project error: [file-changed-in-tree] f312.txt, f313.txt, f314.txt and 185 more were made while test_writer ran: delete them, then run with --cases-at-once 1 to see which test made them
+4 cases: 4 passed; 4 project errors
+rerun 4 project errors: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+PROBE	f000.txt	Some((1798892637, 796356117))	birth=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	file=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	coarse=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	wall=test_quiet_1,test_quiet_2,test_quiet_3,test_writer
+PROBE	f001.txt	Some((1798892637, 796565141))	birth=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	file=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	coarse=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	wall=test_quiet_1,test_quiet_2,test_quiet_3,test_writer
+PROBE	f002.txt	Some((1798892637, 796653822))	birth=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	file=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	coarse=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	wall=test_quiet_1,test_quiet_2,test_quiet_3,test_writer
+
+######## each-makes-one, --cases-at-once 4: exit 4, 0.25 s
+test_it.py::test_report_00 passed
+test_it.py::test_report_01 passed
+test_it.py::test_report_02 passed
+test_it.py::test_report_03 passed
+test_it.py::test_report_04 passed
+test_it.py::test_report_05 passed
+test_it.py::test_report_06 passed
+test_it.py::test_report_07 passed
+test_it.py::test_report_08 passed
+test_it.py::test_report_09 passed
+test_it.py::test_report_10 passed
+test_it.py::test_report_11 passed
+test_it.py project error: [file-changed-in-tree] report-00.txt, report-01.txt, report-02.txt and 1 more were made while test_report_00, test_report_01, test_report_02, test_report_03 ran: delete them, then run with --cases-at-once 1 to see which test made them
+test_it.py project error: [file-changed-in-tree] report-04.txt, report-05.txt, report-06.txt and 1 more were made while test_report_04, test_report_05, test_report_06, test_report_07 ran: delete them, then run with --cases-at-once 1 to see which test made them
+test_it.py project error: [file-changed-in-tree] report-08.txt, report-09.txt, report-10.txt and 1 more were made while test_report_08, test_report_09, test_report_10, test_report_11 ran: delete them, then run with --cases-at-once 1 to see which test made them
+12 cases: 12 passed; 3 project errors
+rerun 3 project errors: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+PROBE	report-00.txt	Some((1798892637, 772296028))	birth=test_report_00,test_report_01,test_report_02,test_report_03	file=test_report_00,test_report_01,test_report_02,test_report_03	coarse=test_report_00,test_report_01,test_report_02,test_report_03	wall=test_report_00,test_report_01,test_report_02,test_report_03
+PROBE	report-01.txt	Some((1798892637, 773100487))	birth=test_report_00,test_report_01,test_report_02,test_report_03	file=test_report_00,test_report_01,test_report_02,test_report_03	coarse=test_report_00,test_report_01,test_report_02,test_report_03	wall=test_report_00,test_report_01,test_report_02,test_report_03
+PROBE	report-02.txt	Some((1798892637, 774000742))	birth=test_report_00,test_report_01,test_report_02,test_report_03	file=test_report_00,test_report_01,test_report_02,test_report_03	coarse=test_report_00,test_report_01,test_report_02,test_report_03	wall=test_report_00,test_report_01,test_report_02,test_report_03
+
+######## one-removes-three, --cases-at-once 4: exit 4, 0.25 s
+test_it.py::test_quiet_1 passed
+test_it.py::test_quiet_2 passed
+test_it.py::test_quiet_3 passed
+test_it.py::test_writer passed
+test_it.py project error: [file-changed-in-tree] old0.txt, old1.txt, old2.txt and 2 more were removed: put them back, then run with --cases-at-once 1 to see which test removed them
+4 cases: 4 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+PROBE	old0.txt	None	birth=	file=	coarse=	wall=
+PROBE	old1.txt	None	birth=	file=	coarse=	wall=
+PROBE	old2.txt	None	birth=	file=	coarse=	wall=
+
+######## renamed, --cases-at-once 4: exit 4, 0.28 s
+test_it.py::test_quiet_1 passed
+test_it.py::test_quiet_2 passed
+test_it.py::test_quiet_3 passed
+test_it.py::test_writer passed
+test_it.py project error: [file-changed-in-tree] kept.txt was removed: put it back, then run with --cases-at-once 1 to see which test removed it
+test_it.py project error: [file-changed-in-tree] new.txt was made while test_quiet_1, test_quiet_2, test_quiet_3, test_writer ran: delete it, then run with --cases-at-once 1 to see which test made it
+4 cases: 4 passed; 2 project errors
+rerun 2 project errors: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+PROBE	kept.txt	None	birth=	file=	coarse=	wall=
+PROBE	new.txt	Some((1798892637, 844263931))	birth=	file=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	coarse=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	wall=test_quiet_1,test_quiet_2,test_quiet_3,test_writer
+
+######## one-makes-others-append, --cases-at-once 2: exit 4, 0.65 s
+test_it.py::test_makes passed
+test_it.py::test_appends_0 passed
+test_it.py::test_appends_1 passed
+test_it.py::test_appends_2 passed
+test_it.py project error: [file-changed-in-tree] shop.log was made while test_makes, test_appends_0 ran: delete it, then run with --cases-at-once 1 to see which test made it
+4 cases: 4 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+PROBE	shop.log	Some((1798892638, 237624429))	birth=test_makes,test_appends_0	file=test_appends_2	coarse=test_appends_2	wall=test_appends_2
+
+######## all-write-one-file, --cases-at-once 4: exit 4, 0.67 s
+test_it.py::test_w0 passed
+test_it.py::test_w1 passed
+test_it.py::test_w2 passed
+test_it.py::test_w3 passed
+test_it.py::test_w4 passed
+test_it.py::test_w5 passed
+test_it.py::test_w6 passed
+test_it.py::test_w7 passed
+test_it.py project error: [file-changed-in-tree] log.txt was made while test_w0, test_w1, test_w2, test_w3 ran: delete it, then run with --cases-at-once 1 to see which test made it
+8 cases: 8 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+PROBE	log.txt	Some((1798892638, 269939943))	birth=test_w0,test_w1,test_w2,test_w3	file=test_w7	coarse=test_w7	wall=test_w7
+
+######## moved-in, --cases-at-once 4: exit 4, 0.37 s
+test_it.py::test_quiet_1 passed
+test_it.py::test_quiet_2 passed
+test_it.py::test_quiet_3 passed
+test_it.py::test_writer passed
+test_it.py project error: [file-changed-in-tree] prices.json was made while test_quiet_1, test_quiet_2, test_quiet_3, test_writer ran: delete it, then run with --cases-at-once 1 to see which test made it
+4 cases: 4 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+PROBE	prices.json	Some((1798892637, 943107760))	birth=	file=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	coarse=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	wall=test_quiet_1,test_quiet_2,test_quiet_3,test_writer
+
+######## append, --cases-at-once 4: exit 4, 0.24 s
+test_it.py::test_quiet_1 passed
+test_it.py::test_quiet_2 passed
+test_it.py::test_quiet_3 passed
+test_it.py::test_writer passed
+test_it.py project error: [file-changed-in-tree] kept.txt changed while test_quiet_1, test_quiet_2, test_quiet_3, test_writer ran: put it back, then run with --cases-at-once 1 to see which test changed it
+4 cases: 4 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+PROBE	kept.txt	Some((1798892637, 814952160))	birth=	file=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	coarse=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	wall=test_quiet_1,test_quiet_2,test_quiet_3,test_writer
+

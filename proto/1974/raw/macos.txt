@@ -1,0 +1,429 @@
+######## append, --cases-at-once 4: exit 4, 0.74 s
+test_it.py::test_quiet_1 passed
+test_it.py::test_quiet_2 passed
+test_it.py::test_quiet_3 passed
+test_it.py::test_writer passed
+test_it.py project error: [file-changed-in-tree] kept.txt changed while test_quiet_1, test_quiet_2, test_quiet_3, test_writer ran: put it back, then run with --cases-at-once 1 to see which test changed it
+4 cases: 4 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+PROBE	kept.txt	Some((1798892580, 7625916))	birth=	file=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	coarse=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	wall=test_quiet_1,test_quiet_2,test_quiet_3,test_writer
+
+######## make, --cases-at-once 4: exit 4, 0.75 s
+test_it.py::test_quiet_1 passed
+test_it.py::test_quiet_2 passed
+test_it.py::test_quiet_3 passed
+test_it.py::test_writer passed
+test_it.py project error: [file-changed-in-tree] prices.json was made while test_quiet_1, test_quiet_2, test_quiet_3, test_writer ran: delete it, then run with --cases-at-once 1 to see which test made it
+4 cases: 4 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+PROBE	prices.json	Some((1798892580, 7887166))	birth=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	file=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	coarse=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	wall=test_quiet_1,test_quiet_2,test_quiet_3,test_writer
+
+######## remove, --cases-at-once 4: exit 4, 0.84 s
+test_it.py::test_quiet_1 passed
+test_it.py::test_quiet_2 passed
+test_it.py::test_quiet_3 passed
+test_it.py::test_writer passed
+test_it.py project error: [file-changed-in-tree] kept.txt was removed: put it back, then run with --cases-at-once 1 to see which test removed it
+4 cases: 4 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+PROBE	kept.txt	None	birth=	file=	coarse=	wall=
+
+######## child-writes, --cases-at-once 4: exit 4, 0.85 s
+test_it.py::test_quiet_1 passed
+test_it.py::test_quiet_2 passed
+test_it.py::test_quiet_3 passed
+test_it.py::test_writer passed
+test_it.py project error: [file-changed-in-tree] kept.txt changed while test_quiet_1, test_quiet_2, test_quiet_3, test_writer ran: put it back, then run with --cases-at-once 1 to see which test changed it
+4 cases: 4 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+PROBE	kept.txt	Some((1798892580, 88296083))	birth=	file=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	coarse=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	wall=test_quiet_1,test_quiet_2,test_quiet_3,test_writer
+
+######## sqlite, --cases-at-once 4: exit 4, 0.81 s
+test_it.py::test_quiet_1 passed
+test_it.py::test_quiet_2 passed
+test_it.py::test_quiet_3 passed
+test_it.py::test_writer passed
+test_it.py project error: [file-changed-in-tree] shop.db was made while test_quiet_1, test_quiet_2, test_quiet_3, test_writer ran: delete it, then run with --cases-at-once 1 to see which test made it
+4 cases: 4 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+PROBE	shop.db	Some((1798892580, 97170833))	birth=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	file=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	coarse=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	wall=test_quiet_1,test_quiet_2,test_quiet_3,test_writer
+
+######## copy2, --cases-at-once 4: exit 4, 0.74 s
+test_it.py::test_quiet_1 passed
+test_it.py::test_quiet_2 passed
+test_it.py::test_quiet_3 passed
+test_it.py::test_writer passed
+test_it.py project error: [file-changed-in-tree] copied.txt was made while test_quiet_1, test_quiet_2, test_quiet_3, test_writer ran: delete it, then run with --cases-at-once 1 to see which test made it
+4 cases: 4 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+PROBE	copied.txt	Some((1798892580, 83891541))	birth=	file=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	coarse=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	wall=test_quiet_1,test_quiet_2,test_quiet_3,test_writer
+
+######## utime, --cases-at-once 4: exit 4, 0.79 s
+test_it.py::test_quiet_1 passed
+test_it.py::test_quiet_2 passed
+test_it.py::test_quiet_3 passed
+test_it.py::test_writer passed
+test_it.py project error: [file-changed-in-tree] kept.txt changed while test_quiet_1, test_quiet_2, test_quiet_3, test_writer ran: put it back, then run with --cases-at-once 1 to see which test changed it
+4 cases: 4 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+PROBE	kept.txt	Some((1798892580, 89976874))	birth=	file=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	coarse=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	wall=test_quiet_1,test_quiet_2,test_quiet_3,test_writer
+
+######## replace-from-tree, --cases-at-once 4: exit 4, 0.86 s
+test_it.py::test_quiet_1 passed
+test_it.py::test_quiet_2 passed
+test_it.py::test_quiet_3 passed
+test_it.py::test_writer passed
+test_it.py project error: [file-changed-in-tree] prices.json was made while test_quiet_1, test_quiet_2, test_quiet_3, test_writer ran: delete it, then run with --cases-at-once 1 to see which test made it
+4 cases: 4 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+PROBE	prices.json	Some((1798892580, 97971541))	birth=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	file=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	coarse=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	wall=test_quiet_1,test_quiet_2,test_quiet_3,test_writer
+
+######## moved-in, --cases-at-once 4: exit 4, 0.64 s
+test_it.py::test_quiet_1 passed
+test_it.py::test_quiet_2 passed
+test_it.py::test_quiet_3 passed
+test_it.py::test_writer passed
+test_it.py project error: [file-changed-in-tree] prices.json was made while test_quiet_1, test_quiet_2, test_quiet_3, test_writer ran: delete it, then run with --cases-at-once 1 to see which test made it
+4 cases: 4 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+PROBE	prices.json	Some((1798892580, 656902541))	birth=	file=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	coarse=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	wall=test_quiet_1,test_quiet_2,test_quiet_3,test_writer
+
+######## moved-from-another-disk, --cases-at-once 4: exit 4, 0.51 s
+test_it.py::test_quiet_1 passed
+test_it.py::test_quiet_2 passed
+test_it.py::test_quiet_3 passed
+test_it.py::test_writer passed
+test_it.py project error: [file-changed-in-tree] prices.json was made while test_quiet_1, test_quiet_2, test_quiet_3, test_writer ran: delete it, then run with --cases-at-once 1 to see which test made it
+4 cases: 4 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+PROBE	prices.json	Some((1798892580, 533694708))	birth=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	file=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	coarse=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	wall=test_quiet_1,test_quiet_2,test_quiet_3,test_writer
+
+######## renamed, --cases-at-once 4: exit 4, 0.49 s
+test_it.py::test_quiet_1 passed
+test_it.py::test_quiet_2 passed
+test_it.py::test_quiet_3 passed
+test_it.py::test_writer passed
+test_it.py project error: [file-changed-in-tree] kept.txt was removed: put it back, then run with --cases-at-once 1 to see which test removed it
+test_it.py project error: [file-changed-in-tree] new.txt was made while test_quiet_1, test_quiet_2, test_quiet_3, test_writer ran: delete it, then run with --cases-at-once 1 to see which test made it
+4 cases: 4 passed; 2 project errors
+rerun 2 project errors: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+PROBE	kept.txt	None	birth=	file=	coarse=	wall=
+PROBE	new.txt	Some((1798892580, 573301749))	birth=	file=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	coarse=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	wall=test_quiet_1,test_quiet_2,test_quiet_3,test_writer
+
+######## link, --cases-at-once 4: exit 4, 0.45 s
+test_it.py::test_quiet_1 passed
+test_it.py::test_quiet_2 passed
+test_it.py::test_quiet_3 passed
+test_it.py::test_writer passed
+test_it.py project error: [file-changed-in-tree] link was made while test_quiet_1, test_quiet_2, test_quiet_3, test_writer ran: delete it, then run with --cases-at-once 1 to see which test made it
+4 cases: 4 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+PROBE	link	Some((1798892580, 554328249))	birth=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	file=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	coarse=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	wall=test_quiet_1,test_quiet_2,test_quiet_3,test_writer
+
+######## made-then-removed, --cases-at-once 5: exit 0, 0.65 s
+test_it.py::test_quiet_1 passed
+test_it.py::test_quiet_2 passed
+test_it.py::test_quiet_3 passed
+test_it.py::test_makes passed
+test_it.py::test_removes passed
+5 cases: 5 passed
+
+######## 500-files, --cases-at-once 4: exit 4, 0.70 s
+test_it.py::test_quiet_1 passed
+test_it.py::test_quiet_2 passed
+test_it.py::test_quiet_3 passed
+test_it.py::test_writer passed
+test_it.py project error: [file-changed-in-tree] f000.txt was made while test_quiet_1, test_quiet_2, test_quiet_3, test_writer ran: delete it, then run with --cases-at-once 1 to see which test made it
+test_it.py project error: [file-changed-in-tree] f001.txt was made while test_quiet_1, test_quiet_2, test_quiet_3, test_writer ran: delete it, then run with --cases-at-once 1 to see which test made it
+test_it.py project error: [file-changed-in-tree] f002.txt was made while test_quiet_1, test_quiet_2, test_quiet_3, test_writer ran: delete it, then run with --cases-at-once 1 to see which test made it
+test_it.py project error: [file-changed-in-tree] f003.txt was made while test_quiet_1, test_quiet_2, test_quiet_3, test_writer ran: delete it, then run with --cases-at-once 1 to see which test made it
+test_it.py project error: [file-changed-in-tree] f004.txt was made while test_quiet_1, test_quiet_2, test_quiet_3, test_writer ran: delete it, then run with --cases-at-once 1 to see which test made it
+test_it.py project error: [file-changed-in-tree] f005.txt was made while test_quiet_1, test_quiet_2, test_quiet_3, test_writer ran: delete it, then run with --cases-at-once 1 to see which test made it
+... 487 lines ...
+test_it.py project error: [file-changed-in-tree] f493.txt was made while test_writer ran: delete it, then run with --cases-at-once 1 to see which test made it
+test_it.py project error: [file-changed-in-tree] f494.txt was made while test_writer ran: delete it, then run with --cases-at-once 1 to see which test made it
+test_it.py project error: [file-changed-in-tree] f495.txt was made while test_writer ran: delete it, then run with --cases-at-once 1 to see which test made it
+test_it.py project error: [file-changed-in-tree] f496.txt was made while test_writer ran: delete it, then run with --cases-at-once 1 to see which test made it
+test_it.py project error: [file-changed-in-tree] f497.txt was made while test_writer ran: delete it, then run with --cases-at-once 1 to see which test made it
+test_it.py project error: [file-changed-in-tree] f498.txt was made while test_writer ran: delete it, then run with --cases-at-once 1 to see which test made it
+test_it.py project error: [file-changed-in-tree] f499.txt was made while test_writer ran: delete it, then run with --cases-at-once 1 to see which test made it
+4 cases: 4 passed; 500 project errors
+rerun 500 project errors: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+PROBE	f000.txt	Some((1798892580, 588625124))	birth=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	file=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	coarse=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	wall=test_quiet_1,test_quiet_2,test_quiet_3,test_writer
+PROBE	f001.txt	Some((1798892580, 589126874))	birth=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	file=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	coarse=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	wall=test_quiet_1,test_quiet_2,test_quiet_3,test_writer
+PROBE	f002.txt	Some((1798892580, 589450916))	birth=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	file=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	coarse=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	wall=test_quiet_1,test_quiet_2,test_quiet_3,test_writer
+
+######## cases-64, --cases-at-once 64: exit 4, 1.00 s
+test_it.py::test_reads_the_price_00 passed
+test_it.py::test_reads_the_price_01 passed
+test_it.py::test_reads_the_price_02 passed
+test_it.py::test_reads_the_price_03 passed
+test_it.py::test_reads_the_price_04 passed
+test_it.py::test_reads_the_price_05 passed
+test_it.py::test_reads_the_price_06 passed
+test_it.py::test_reads_the_price_07 passed
+test_it.py::test_reads_the_price_08 passed
+test_it.py::test_reads_the_price_09 passed
+... 48 lines ...
+test_it.py::test_reads_the_price_58 passed
+test_it.py::test_reads_the_price_59 passed
+test_it.py::test_reads_the_price_60 passed
+test_it.py::test_reads_the_price_61 passed
+test_it.py::test_reads_the_price_62 passed
+test_it.py::test_writer passed
+test_it.py project error: [file-changed-in-tree] a.txt was made while test_reads_the_price_00, test_reads_the_price_01, test_reads_the_price_02, test_reads_the_price_03, test_reads_the_price_04, test_reads_the_price_05, test_reads_the_price_06, test_reads_the_price_07, test_reads_the_price_08, test_reads_the_price_09, test_reads_the_price_10, test_reads_the_price_11, test_reads_the_price_12, test_reads_the_price_13, test_reads_the_price_14, test_reads_the_price_15, test_reads_the_price_16, test_reads_the_price_17, test_reads_the_price_18, test_reads_the_price_19, test_reads_the_price_20, test_reads_the_price_21, test_reads_the_price_22, test_reads_the_price_23, test_reads_the_price_24, test_reads_the_price_25, test_reads_the_price_26, test_reads_the_price_27, test_reads_the_price_28, test_reads_the_price_29, test_reads_the_price_30, test_reads_the_price_31, test_reads_the_price_32, test_reads_the_price_33, test_reads_the_price_34, test_reads_the_price_35, test_reads_the_price_36, test_reads_the_price_37, test_reads_the_price_38, test_reads_the_price_39, test_reads_the_price_40, test_reads_the_price_41, test_reads_the_price_42, test_reads_the_price_43, test_reads_the_price_44, test_reads_the_price_45, test_reads_the_price_46, test_reads_the_price_47, test_reads_the_price_48, test_reads_the_price_49, test_reads_the_price_50, test_reads_the_price_51, test_reads_the_price_52, test_reads_the_price_53, test_reads_the_price_54, test_reads_the_price_55, test_reads_the_price_56, test_reads_the_price_57, test_reads_the_price_58, test_reads_the_price_59, test_reads_the_price_60, test_reads_the_price_61, test_reads_the_price_62, test_writer ran: delete it, then run with --cases-at-once 1 to see which test made it
+64 cases: 64 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+PROBE	a.txt	Some((1798892580, 964002291))	birth=test_reads_the_price_00,test_reads_the_price_01,test_reads_the_price_02,test_reads_the_price_03,test_reads_the_price_04,test_reads_the_price_05,test_reads_the_price_06,test_reads_the_price_07,test_reads_the_price_08,test_reads_the_price_09,test_reads_the_price_10,test_reads_the_price_11,test_reads_the_price_12,test_reads_the_price_13,test_reads_the_price_14,test_reads_the_price_15,test_reads_the_price_16,test_reads_the_price_17,test_reads_the_price_18,test_reads_the_price_19,test_reads_the_price_20,test_reads_the_price_21,test_reads_the_price_22,test_reads_the_price_23,test_reads_the_price_24,test_reads_the_price_25,test_reads_the_price_26,test_reads_the_price_27,test_reads_the_price_28,test_reads_the_price_29,test_reads_the_price_30,test_reads_the_price_31,test_reads_the_price_32,test_reads_the_price_33,test_reads_the_price_34,test_reads_the_price_35,test_reads_the_price_36,test_reads_the_price_37,test_reads_the_price_38,test_reads_the_price_39,test_reads_the_price_40,test_reads_the_price_41,test_reads_the_price_42,test_reads_the_price_43,test_reads_the_price_44,test_reads_the_price_45,test_reads_the_price_46,test_reads_the_price_47,test_reads_the_price_48,test_reads_the_price_49,test_reads_the_price_50,test_reads_the_price_51,test_reads_the_price_52,test_reads_the_price_53,test_reads_the_price_54,test_reads_the_price_55,test_reads_the_price_56,test_reads_the_price_57,test_reads_the_price_58,test_reads_the_price_59,test_reads_the_price_60,test_reads_the_price_61,test_reads_the_price_62,test_writer	file=test_reads_the_price_00,test_reads_the_price_01,test_reads_the_price_02,test_reads_the_price_03,test_reads_the_price_04,test_reads_the_price_05,test_reads_the_price_06,test_reads_the_price_07,test_reads_the_price_08,test_reads_the_price_09,test_reads_the_price_10,test_reads_the_price_11,test_reads_the_price_12,test_reads_the_price_13,test_reads_the_price_14,test_reads_the_price_15,test_reads_the_price_16,test_reads_the_price_17,test_reads_the_price_18,test_reads_the_price_19,test_reads_the_price_20,test_reads_the_price_21,test_reads_the_price_22,test_reads_the_price_23,test_reads_the_price_24,test_reads_the_price_25,test_reads_the_price_26,test_reads_the_price_27,test_reads_the_price_28,test_reads_the_price_29,test_reads_the_price_30,test_reads_the_price_31,test_reads_the_price_32,test_reads_the_price_33,test_reads_the_price_34,test_reads_the_price_35,test_reads_the_price_36,test_reads_the_price_37,test_reads_the_price_38,test_reads_the_price_39,test_reads_the_price_40,test_reads_the_price_41,test_reads_the_price_42,test_reads_the_price_43,test_reads_the_price_44,test_reads_the_price_45,test_reads_the_price_46,test_reads_the_price_47,test_reads_the_price_48,test_reads_the_price_49,test_reads_the_price_50,test_reads_the_price_51,test_reads_the_price_52,test_reads_the_price_53,test_reads_the_price_54,test_reads_the_price_55,test_reads_the_price_56,test_reads_the_price_57,test_reads_the_price_58,test_reads_the_price_59,test_reads_the_price_60,test_reads_the_price_61,test_reads_the_price_62,test_writer	coarse=test_reads_the_price_00,test_reads_the_price_01,test_reads_the_price_02,test_reads_the_price_03,test_reads_the_price_04,test_reads_the_price_05,test_reads_the_price_06,test_reads_the_price_07,test_reads_the_price_08,test_reads_the_price_09,test_reads_the_price_10,test_reads_the_price_11,test_reads_the_price_12,test_reads_the_price_13,test_reads_the_price_14,test_reads_the_price_15,test_reads_the_price_16,test_reads_the_price_17,test_reads_the_price_18,test_reads_the_price_19,test_reads_the_price_20,test_reads_the_price_21,test_reads_the_price_22,test_reads_the_price_23,test_reads_the_price_24,test_reads_the_price_25,test_reads_the_price_26,test_reads_the_price_27,test_reads_the_price_28,test_reads_the_price_29,test_reads_the_price_30,test_reads_the_price_31,test_reads_the_price_32,test_reads_the_price_33,test_reads_the_price_34,test_reads_the_price_35,test_reads_the_price_36,test_reads_the_price_37,test_reads_the_price_38,test_reads_the_price_39,test_reads_the_price_40,test_reads_the_price_41,test_reads_the_price_42,test_reads_the_price_43,test_reads_the_price_44,test_reads_the_price_45,test_reads_the_price_46,test_reads_the_price_47,test_reads_the_price_48,test_reads_the_price_49,test_reads_the_price_50,test_reads_the_price_51,test_reads_the_price_52,test_reads_the_price_53,test_reads_the_price_54,test_reads_the_price_55,test_reads_the_price_56,test_reads_the_price_57,test_reads_the_price_58,test_reads_the_price_59,test_reads_the_price_60,test_reads_the_price_61,test_reads_the_price_62,test_writer	wall=test_reads_the_price_00,test_reads_the_price_01,test_reads_the_price_02,test_reads_the_price_03,test_reads_the_price_04,test_reads_the_price_05,test_reads_the_price_06,test_reads_the_price_07,test_reads_the_price_08,test_reads_the_price_09,test_reads_the_price_10,test_reads_the_price_11,test_reads_the_price_12,test_reads_the_price_13,test_reads_the_price_14,test_reads_the_price_15,test_reads_the_price_16,test_reads_the_price_17,test_reads_the_price_18,test_reads_the_price_19,test_reads_the_price_20,test_reads_the_price_21,test_reads_the_price_22,test_reads_the_price_23,test_reads_the_price_24,test_reads_the_price_25,test_reads_the_price_26,test_reads_the_price_27,test_reads_the_price_28,test_reads_the_price_29,test_reads_the_price_30,test_reads_the_price_31,test_reads_the_price_32,test_reads_the_price_33,test_reads_the_price_34,test_reads_the_price_35,test_reads_the_price_36,test_reads_the_price_37,test_reads_the_price_38,test_reads_the_price_39,test_reads_the_price_40,test_reads_the_price_41,test_reads_the_price_42,test_reads_the_price_43,test_reads_the_price_44,test_reads_the_price_45,test_reads_the_price_46,test_reads_the_price_47,test_reads_the_price_48,test_reads_the_price_49,test_reads_the_price_50,test_reads_the_price_51,test_reads_the_price_52,test_reads_the_price_53,test_reads_the_price_54,test_reads_the_price_55,test_reads_the_price_56,test_reads_the_price_57,test_reads_the_price_58,test_reads_the_price_59,test_reads_the_price_60,test_reads_the_price_61,test_reads_the_price_62,test_writer
+
+######## two-groups, --cases-at-once 2: exit 4, 0.48 s
+test_it.py::test_a passed
+test_it.py::test_b passed
+test_it.py project error: [file-changed-in-tree] kept.txt changed while test_a, test_b ran: put it back, then run with --cases-at-once 1 to see which test changed it
+test_it.py::test_stock project error: [stock-without-fingerprints] Name at test_it.py:5 subclasses Samples and no Fingerprints: add Fingerprints and def fingerprint(self, value, /)
+test_it.py::test_c passed
+test_it.py::test_d passed
+test_it.py project error: [file-changed-in-tree] kept.txt changed while test_c, test_d ran: put it back, then run with --cases-at-once 1 to see which test changed it
+5 cases: 4 passed, 1 blocked; 3 project errors
+rerun 1 blocked, 2 project errors: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+PROBE	kept.txt	Some((1798892580, 488239291))	birth=	file=test_a,test_b	coarse=test_a,test_b	wall=test_a,test_b
+PROBE	kept.txt	Some((1798892580, 601401541))	birth=	file=test_c,test_d	coarse=test_c,test_d	wall=test_c,test_d
+
+######## group-of-one, --cases-at-once 4: exit 4, 0.39 s
+test_it.py::test_stock project error: [stock-without-fingerprints] Name at test_it.py:5 subclasses Samples and no Fingerprints: add Fingerprints and def fingerprint(self, value, /)
+test_it.py::test_middle passed
+test_it.py::test_middle project error: [file-changed-in-tree] the case made made.txt: delete it, then write it in a temporary directory
+test_it.py::test_stock_2 project error: [stock-without-fingerprints] Name at test_it.py:5 subclasses Samples and no Fingerprints: add Fingerprints and def fingerprint(self, value, /)
+3 cases: 1 passed, 2 blocked; 3 project errors
+rerun 2 blocked, 1 project error: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+
+######## raises-in-input, --cases-at-once 4: exit 4, 0.49 s
+test_it.py::test_quiet_1 passed
+test_it.py::test_quiet_2 passed
+test_it.py::test_quiet_3 passed
+test_it.py::test_takes project error: broken raised OSError: no
+    raised in broken() at test_it.py:19
+test_it.py project error: [file-changed-in-tree] left.txt was made while test_quiet_1, test_quiet_2, test_quiet_3, test_takes ran: delete it, then run with --cases-at-once 1 to see which test made it
+4 cases: 3 passed, 1 blocked; 2 project errors
+rerun 1 blocked, 1 project error: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+PROBE	left.txt	Some((1798892581, 17299833))	birth=test_quiet_1,test_quiet_2,test_quiet_3,test_takes	file=test_quiet_1,test_quiet_2,test_quiet_3,test_takes	coarse=test_quiet_1,test_quiet_2,test_quiet_3,test_takes	wall=test_quiet_1,test_quiet_2,test_quiet_3,test_takes
+
+######## fails-and-replays, --cases-at-once 4: exit 1, 0.46 s
+test_it.py::test_quiet_1 passed
+test_it.py::test_quiet_2 passed
+test_it.py::test_quiet_3 passed
+test_it.py::test_writer failed
+    assert rows == 5
+      expected  5
+      reading   1
+test_it.py project error: [file-changed-in-tree] kept.txt was made while test_quiet_1, test_quiet_2, test_quiet_3, test_writer ran: delete it, then run with --cases-at-once 1 to see which test made it
+4 cases: 3 passed, 1 failed; 1 project error
+rerun 1 failed, 1 project error: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+PROBE	kept.txt	Some((1798892581, 14046208))	birth=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	file=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	coarse=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	wall=test_quiet_1,test_quiet_2,test_quiet_3,test_writer
+
+######## fails-and-replays-at-1, --cases-at-once 1: exit 1, 0.75 s
+test_it.py::test_quiet_1 passed
+test_it.py::test_quiet_2 passed
+test_it.py::test_quiet_3 passed
+test_it.py::test_writer failed
+    assert rows == 5
+      expected  5
+      reading   1
+test_it.py::test_writer project error: [file-changed-in-tree] the case made kept.txt: delete it, then write it in a temporary directory
+4 cases: 3 passed, 1 failed; 1 project error
+rerun 1 failed, 1 project error: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+
+######## consumes-and-replays, --cases-at-once 4: exit 4, 0.44 s
+test_it.py::test_quiet_1 passed
+test_it.py::test_quiet_2 passed
+test_it.py::test_quiet_3 passed
+test_it.py::test_writer project error: [iterator-read] line 20 reads rows, an iterator that one reading empties; make it a list in the act
+test_it.py project error: [file-changed-in-tree] kept.txt was made while test_quiet_1, test_quiet_2, test_quiet_3, test_writer ran: delete it, then run with --cases-at-once 1 to see which test made it
+4 cases: 3 passed, 1 blocked; 2 project errors
+rerun 1 blocked, 1 project error: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+PROBE	kept.txt	Some((1798892581, 46595666))	birth=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	file=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	coarse=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	wall=test_quiet_1,test_quiet_2,test_quiet_3,test_writer
+
+######## consumes-and-replays-at-1, --cases-at-once 1: exit 4, 0.62 s
+test_it.py::test_quiet_1 passed
+test_it.py::test_quiet_2 passed
+test_it.py::test_quiet_3 passed
+test_it.py::test_writer project error: [iterator-read] line 20 reads rows, an iterator that one reading empties; make it a list in the act
+test_it.py::test_writer project error: [file-changed-in-tree] the case made kept.txt: delete it, then write it in a temporary directory
+4 cases: 3 passed, 1 blocked; 2 project errors
+rerun 1 blocked, 1 project error: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+
+######## one-makes-others-append, --cases-at-once 2: exit 4, 0.70 s
+test_it.py::test_makes passed
+test_it.py::test_appends_0 passed
+test_it.py::test_appends_1 passed
+test_it.py::test_appends_2 passed
+test_it.py project error: [file-changed-in-tree] shop.log was made while test_appends_2 ran: delete it, then run with --cases-at-once 1 to see which test made it
+4 cases: 4 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+PROBE	shop.log	Some((1798892581, 602816249))	birth=test_makes,test_appends_0	file=test_appends_2	coarse=test_appends_2	wall=test_appends_2
+
+######## replay-reads-the-file, --cases-at-once 4: exit 4, 0.53 s
+test_it.py::test_quiet_1 passed
+test_it.py::test_quiet_2 passed
+test_it.py::test_quiet_3 passed
+test_it.py::test_writer passed
+test_it.py project error: [file-changed-in-tree] kept.txt was made while test_quiet_1, test_quiet_2, test_quiet_3, test_writer ran: delete it, then run with --cases-at-once 1 to see which test made it
+4 cases: 4 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+PROBE	kept.txt	Some((1798892581, 404894333))	birth=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	file=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	coarse=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	wall=test_quiet_1,test_quiet_2,test_quiet_3,test_writer
+
+######## replay-reads-the-file-at-1, --cases-at-once 1: exit 4, 0.65 s
+test_it.py::test_quiet_1 passed
+test_it.py::test_quiet_2 passed
+test_it.py::test_quiet_3 passed
+test_it.py::test_writer passed
+test_it.py::test_writer project error: [file-changed-in-tree] the case made kept.txt: delete it, then write it in a temporary directory
+4 cases: 4 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+
+######## zygote-dies, --cases-at-once 4: exit 4, 0.38 s
+test_it.py::test_quiet_1 passed
+test_it.py::test_quiet_2 passed
+test_it.py::test_quiet_3 passed
+test_it.py::test_writer passed
+test_it.py project error: [file-changed-in-tree] a.txt was made while test_quiet_1, test_quiet_2, test_quiet_3, test_writer ran: delete it, then run with --cases-at-once 1 to see which test made it
+test_it.py project error: the module's process died by SIGKILL
+test_it.py::test_left_0 blocked: the module's process died by SIGKILL
+test_it.py::test_left_1 blocked: the module's process died by SIGKILL
+test_it.py::test_left_2 blocked: the module's process died by SIGKILL
+7 cases: 4 passed, 3 blocked; 2 project errors
+rerun 3 blocked, 1 project error: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+PROBE	a.txt	Some((1798892581, 391149041))	birth=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	file=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	coarse=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	wall=test_quiet_1,test_quiet_2,test_quiet_3,test_writer
+
+######## interrupted, --cases-at-once 2: exit -2, 0.50 s
+test_it.py::test_writer interrupted
+test_it.py::test_hangs interrupted
+test_it.py project error: [file-changed-in-tree] a.txt was made while test_writer, test_hangs ran: delete it, then run with --cases-at-once 1 to see which test made it
+3 cases: 2 interrupted, 1 unreached; 1 project error
+rerun: purba test_it.py --cases-at-once 2 --random-seed 1
+--random-seed 1 repeats any random values of this run
+stderr: purba: interrupt: SIGINT; a second interrupt exits at once
+PROBE	a.txt	Some((1798892581, 413578958))	birth=test_writer,test_hangs	file=test_writer,test_hangs	coarse=test_writer,test_hangs	wall=test_writer,test_hangs
+
+######## outside-writer, --cases-at-once 3: exit 4, 0.28 s
+test_it.py::test_quiet_1 passed
+test_it.py::test_quiet_2 passed
+test_it.py::test_quiet_3 passed
+test_it.py project error: [file-changed-in-tree] server.log changed while test_quiet_1, test_quiet_2, test_quiet_3 ran: put it back, then run with --cases-at-once 1 to see which test changed it
+3 cases: 3 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+PROBE	server.log	Some((1798892581, 507826249))	birth=	file=test_quiet_1,test_quiet_2,test_quiet_3	coarse=test_quiet_1,test_quiet_2,test_quiet_3	wall=test_quiet_1,test_quiet_2,test_quiet_3
+
+######## before-the-first-case, --cases-at-once 3: exit 0, 0.32 s
+test_it.py::test_quiet_1 passed
+test_it.py::test_quiet_2 passed
+test_it.py::test_quiet_3 passed
+3 cases: 3 passed
+
+######## locked-folder, --cases-at-once 4: exit 0, 0.34 s
+test_it.py::test_quiet_1 passed
+test_it.py::test_quiet_2 passed
+test_it.py::test_quiet_3 passed
+test_it.py::test_locks passed
+4 cases: 4 passed
+
+######## all-write-one-file, --cases-at-once 4: exit 4, 0.83 s
+test_it.py::test_w0 passed
+test_it.py::test_w1 passed
+test_it.py::test_w2 passed
+test_it.py::test_w3 passed
+test_it.py::test_w4 passed
+test_it.py::test_w5 passed
+test_it.py::test_w6 passed
+test_it.py::test_w7 passed
+test_it.py project error: [file-changed-in-tree] log.txt was made while test_w7 ran: delete it, then run with --cases-at-once 1 to see which test made it
+8 cases: 8 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+PROBE	log.txt	Some((1798892582, 352586791))	birth=test_w0,test_w1,test_w2,test_w3	file=test_w7	coarse=test_w7	wall=test_w7
+
+######## names-of-cases, --cases-at-once 3: exit 0, 0.30 s
+test_it.py::test_quiet_1 passed
+test_it.py::test_quiet_2 passed
+test_it.py::test_quiet_3 passed
+3 cases: 3 passed
+
+﻿2027-01-02T12:23:02.3960600Z ##[group]Run "$RUNNER_TEMP/v/bin/python" proto/1974/whom.py "$RUNNER_TEMP/v/bin/purba" 60
+^[[36;1m"$RUNNER_TEMP/v/bin/python" proto/1974/whom.py "$RUNNER_TEMP/v/bin/purba" 60^[[0m
+shell: /Users/runner/.local/share/mise/installs/conda-bash/5.3/.mise-bins/bash -e {0}
+env:
+  MISE_LOG_LEVEL: info
+  MISE_TRUSTED_CONFIG_PATHS: /Users/runner/work/purba/purba
+  MISE_YES: 1
+  CARGO_HOME: /Users/runner/.cargo
+  PYO3_PYTHON: python3
+  RUSTUP_HOME: /Users/runner/.rustup
+  RUSTUP_TOOLCHAIN: nightly-2026-12-28
+  pythonLocation: /Users/runner/hostedtoolcache/Python/3.13.17/arm64
+  PKG_CONFIG_PATH: /Users/runner/hostedtoolcache/Python/3.13.17/arm64/lib/pkgconfig
+  Python_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.13.17/arm64
+  Python2_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.13.17/arm64
+  Python3_ROOT_DIR: /Users/runner/hostedtoolcache/Python/3.13.17/arm64
+##[endgroup]
+1040 runs, darwin, load 18.6
+  append   coarse: the writer alone: 3
+  append   coarse: the writer and others: 205
+  append   file: the writer alone: 3
+  append   file: the writer and others: 205
+  append   wall: the writer alone: 3
+  append   wall: the writer and others: 205
+  make     coarse: the writer alone: 6
+  make     coarse: the writer and others: 202
+  make     file: the writer alone: 6
+  make     file: the writer and others: 202
+  make     wall: the writer alone: 6
+  make     wall: the writer and others: 202
+  replace  coarse: the writer alone: 7
+  replace  coarse: the writer and others: 201
+  replace  file: the writer alone: 7
+  replace  file: the writer and others: 201
+  replace  wall: the writer alone: 7
+  replace  wall: the writer and others: 201
+  utime    coarse: the writer alone: 8
+  utime    coarse: the writer and others: 200
+  utime    file: the writer alone: 8
+  utime    file: the writer and others: 200
+  utime    wall: the writer alone: 8
+  utime    wall: the writer and others: 200
+  copy2    coarse: the writer alone: 3
+  copy2    coarse: the writer and others: 205
+  copy2    file: the writer alone: 3
+  copy2    file: the writer and others: 205
+  copy2    wall: the writer alone: 3
+  copy2    wall: the writer and others: 205
+git version 2.56.1
+Copying '/Users/runner/.gitconfig' to '/Users/runner/work/_temp/7abc9c3e-7b04-436f-8de6-09d50ae78bc0/.gitconfig'
+Removing SSH command configuration
+Removing HTTP extra header
+Removing includeIf entries pointing to credentials config files

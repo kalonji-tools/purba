@@ -1,0 +1,9 @@
+ok 1 an async test that catches the cancel and goes on is killed 10 seconds later
+ok 2 a test that calls a debugger has no time limit from then on, and the next test has one
+ok 3 a zygote that ends before it forks a test ends its case, though another process runs on
+ok 1 an async test that catches the cancel and goes on is killed 10 seconds later
+ok 2 a test that calls a debugger has no time limit from then on, and the next test has one
+ok 3 a zygote that ends before it forks a test ends its case, though another process runs on
+ok 1 an async test that catches the cancel and goes on is killed 10 seconds later
+ok 2 a test that calls a debugger has no time limit from then on, and the next test has one
+ok 3 a zygote that ends before it forks a test ends its case, though another process runs on

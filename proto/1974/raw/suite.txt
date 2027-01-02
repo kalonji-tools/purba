@@ -1,0 +1,4 @@
+proto-3.14: ok 1344 not ok 3 of 1347  run-proto-3.14-BC5H
+  not ok: an async test that catches the cancel and goes on is killed 10 seconds later
+  not ok: a test that calls a debugger has no time limit from then on, and the next test has one
+  not ok: a zygote that ends before it forks a test ends its case, though another process runs on

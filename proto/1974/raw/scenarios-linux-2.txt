@@ -1,0 +1,71 @@
+######## raises-in-input, --cases-at-once 4: exit 4, 1.59 s
+test_it.py::test_quiet_1 passed
+test_it.py::test_quiet_2 passed
+test_it.py::test_quiet_3 passed
+test_it.py::test_takes project error: broken raised OSError: no
+    raised in broken() at test_it.py:19
+test_it.py project error: [file-changed-in-tree] left.txt was made while test_quiet_1, test_quiet_2, test_quiet_3, test_takes ran: delete it, then run with --cases-at-once 1 to see which test made it
+4 cases: 3 passed, 1 blocked; 2 project errors
+rerun 1 blocked, 1 project error: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+PROBE	left.txt	Some((1798892048, 592374983))	file=test_quiet_1,test_quiet_2,test_quiet_3,test_takes	coarse=test_quiet_1,test_quiet_2,test_quiet_3,test_takes	wall=test_quiet_1,test_quiet_2,test_quiet_3,test_takes
+
+######## fails-and-replays, --cases-at-once 4: exit 1, 2.31 s
+test_it.py::test_quiet_1 passed
+test_it.py::test_quiet_2 passed
+test_it.py::test_quiet_3 passed
+test_it.py::test_writer failed
+    assert rows == 5
+      expected  5
+      reading   1
+test_it.py project error: [file-changed-in-tree] kept.txt was made while test_quiet_1, test_quiet_2, test_quiet_3, test_writer ran: delete it, then run with --cases-at-once 1 to see which test made it
+4 cases: 3 passed, 1 failed; 1 project error
+rerun 1 failed, 1 project error: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+PROBE	kept.txt	Some((1798892049, 261612647))	file=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	coarse=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	wall=test_quiet_1,test_quiet_2,test_quiet_3,test_writer
+
+######## fails-and-replays-at-1, --cases-at-once 1: exit 1, 3.67 s
+test_it.py::test_quiet_1 passed
+test_it.py::test_quiet_2 passed
+test_it.py::test_quiet_3 passed
+test_it.py::test_writer failed
+    assert rows == 5
+      expected  5
+      reading   1
+test_it.py::test_writer project error: [file-changed-in-tree] the case made kept.txt: delete it, then write it in a temporary directory
+4 cases: 3 passed, 1 failed; 1 project error
+rerun 1 failed, 1 project error: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+
+######## consumes-and-replays, --cases-at-once 4: exit 4, 1.82 s
+test_it.py::test_quiet_1 passed
+test_it.py::test_quiet_2 passed
+test_it.py::test_quiet_3 passed
+test_it.py::test_writer project error: [iterator-read] line 20 reads rows, an iterator that one reading empties; make it a list in the act
+test_it.py project error: [file-changed-in-tree] kept.txt was made while test_quiet_1, test_quiet_2, test_quiet_3, test_writer ran: delete it, then run with --cases-at-once 1 to see which test made it
+4 cases: 3 passed, 1 blocked; 2 project errors
+rerun 1 blocked, 1 project error: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+PROBE	kept.txt	Some((1798892048, 864598703))	file=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	coarse=test_quiet_1,test_quiet_2,test_quiet_3,test_writer	wall=test_quiet_1,test_quiet_2,test_quiet_3,test_writer
+
+######## consumes-and-replays-at-1, --cases-at-once 1: exit 4, 4.15 s
+test_it.py::test_quiet_1 passed
+test_it.py::test_quiet_2 passed
+test_it.py::test_quiet_3 passed
+test_it.py::test_writer project error: [iterator-read] line 20 reads rows, an iterator that one reading empties; make it a list in the act
+test_it.py::test_writer project error: [file-changed-in-tree] the case made kept.txt: delete it, then write it in a temporary directory
+4 cases: 3 passed, 1 blocked; 2 project errors
+rerun 1 blocked, 1 project error: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+
+######## one-makes-others-append, --cases-at-once 2: exit 4, 2.22 s
+test_it.py::test_makes passed
+test_it.py::test_appends_0 passed
+test_it.py::test_appends_1 passed
+test_it.py::test_appends_2 passed
+test_it.py project error: [file-changed-in-tree] shop.log was made while test_appends_2 ran: delete it, then run with --cases-at-once 1 to see which test made it
+4 cases: 4 passed; 1 project error
+rerun 1 project error: purba @.purba/failed.q --random-seed 1
+--random-seed 1 repeats any random values of this run
+PROBE	shop.log	Some((1798892049, 634625748))	file=test_appends_2	coarse=test_appends_2	wall=test_appends_2
+
