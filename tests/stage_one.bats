@@ -402,7 +402,7 @@ LINES
 
   local expected actual
   expected=$(printf '%s\n' 'tests/test_a.py::test_add passed' \
-    'tests/test_b.py project error: RuntimeError: boom' \
+    'tests/test_b.py project error: RuntimeError: boom' '    at tests/test_b.py:1' \
     'tests/test_b.py::test_b blocked: tests/test_b.py did not load' \
     '2 cases: 1 passed, 1 blocked; 1 project error' \
     'rerun 1 blocked: purba @.purba/failed.q --random-seed 81' \

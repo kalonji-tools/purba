@@ -164,6 +164,7 @@ LINES
 
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_load_fails.py project error: RuntimeError: no database
+    at test_load_fails.py:5
     wrote:
       before the load fails
       as the module's process ends
@@ -250,6 +251,7 @@ LINES
 
   diff -u - <(printf '%s\n' "${output}") <<LINES || false
 test_load_again_fails.py::test_one project error: RuntimeError: no database
+    at test_load_again_fails.py:8
     wrote:
       before the load fails
 1 case: 1 blocked; 1 project error

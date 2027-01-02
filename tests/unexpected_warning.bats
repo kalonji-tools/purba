@@ -333,6 +333,7 @@ late=('import atexit' 'import warnings' 'from purba import use' '' ''
 
   screen_is <<'LINES' || false
 test_load_raised.py project error: ValueError: closed
+    at test_load_raised.py:11
     wrote:
       test_load_raised.py:7: UserWarning: late
 test_load_raised.py::test_one blocked: test_load_raised.py did not load

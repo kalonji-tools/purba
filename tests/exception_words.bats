@@ -43,6 +43,7 @@ LINES
   diff -u - <(printf '%s\n' "${output}") <<'LINES'
 test_load.py project error: NameError: name 'counts' is not defined. Did you mean: 'count'?
     the module keeps a count
+    at test_load.py:3
 test_load.py::test_total blocked: test_load.py did not load
 1 case: 1 blocked; 1 project error
 rerun 1 blocked: purba @.purba/failed.q --random-seed 81
@@ -138,6 +139,8 @@ LINES
   else
     lines="test_annotation.py project error: ${counts}"
     lines+=$'\n'"    an annotation counts"
+    lines+=$'\n'"    at test_annotation.py:16"
+    lines+=$'\n'"    raised in counted() at test_annotation.py:10"
     lines+=$'\n'"test_annotation.py::test_size blocked: test_annotation.py did not load"
   fi
   diff -u - <(printf '%s\n' "${output}") <<LINES
