@@ -1,0 +1,86 @@
+test_mine.py::test_a_week_has_seven_pages passed
+test_mine.py::test_each_price_is_kept_twice passed
+test_mine.py::test_the_catalog_gets_a_date passed
+test_mine.py::test_a_mug_weighs_300_grams passed
+test_mine.py::test_old_items_leave_the_shelf passed
+test_mine.py::test_a_cup_weighs_200_grams passed
+test_mine.py project error: [file-changed-in-tree] catalog/cup.txt changed while test_a_week_has_seven_pages, test_each_
+price_is_kept_twice, test_the_catalog_gets_a_date, test_a_mug_weighs_300_grams ran: put it back, then run with --cases-a
+t-once 1 to see which test changed it
+test_mine.py project error: [file-changed-in-tree] catalog/jug.txt changed while test_a_week_has_seven_pages, test_each_
+price_is_kept_twice, test_the_catalog_gets_a_date, test_a_mug_weighs_300_grams ran: put it back, then run with --cases-a
+t-once 1 to see which test changed it
+test_mine.py project error: [file-changed-in-tree] catalog/mug.txt changed while test_a_week_has_seven_pages, test_each_
+price_is_kept_twice, test_the_catalog_gets_a_date, test_a_mug_weighs_300_grams ran: put it back, then run with --cases-a
+t-once 1 to see which test changed it
+test_mine.py project error: [file-changed-in-tree] catalog/pan.txt changed while test_a_week_has_seven_pages, test_each_
+price_is_kept_twice, test_the_catalog_gets_a_date, test_a_mug_weighs_300_grams ran: put it back, then run with --cases-a
+t-once 1 to see which test changed it
+test_mine.py project error: [file-changed-in-tree] catalog/pot.txt changed while test_a_week_has_seven_pages, test_each_
+price_is_kept_twice, test_the_catalog_gets_a_date, test_a_mug_weighs_300_grams ran: put it back, then run with --cases-a
+t-once 1 to see which test changed it
+test_mine.py project error: [file-changed-in-tree] shelf/old-1.txt was removed: put it back, then run with --cases-at-on
+ce 1 to see which test removed it
+test_mine.py project error: [file-changed-in-tree] shelf/old-2.txt was removed: put it back, then run with --cases-at-on
+ce 1 to see which test removed it
+test_mine.py project error: [file-changed-in-tree] shelf/old-3.txt was removed: put it back, then run with --cases-at-on
+ce 1 to see which test removed it
+test_mine.py project error: [file-changed-in-tree] shelf/old-4.txt was removed: put it back, then run with --cases-at-on
+ce 1 to see which test removed it
+test_mine.py project error: [file-changed-in-tree] shelf/old-5.txt was removed: put it back, then run with --cases-at-on
+ce 1 to see which test removed it
+test_mine.py project error: [file-changed-in-tree] archive/old-1.txt was made while test_a_week_has_seven_pages, test_ea
+ch_price_is_kept_twice, test_old_items_leave_the_shelf, test_a_cup_weighs_200_grams ran: delete it, then run with --case
+s-at-once 1 to see which test made it
+test_mine.py project error: [file-changed-in-tree] archive/old-2.txt was made while test_a_week_has_seven_pages, test_ol
+d_items_leave_the_shelf, test_a_cup_weighs_200_grams ran: delete it, then run with --cases-at-once 1 to see which test m
+ade it
+test_mine.py project error: [file-changed-in-tree] archive/old-3.txt was made while test_old_items_leave_the_shelf, test
+_a_cup_weighs_200_grams ran: delete it, then run with --cases-at-once 1 to see which test made it
+test_mine.py project error: [file-changed-in-tree] archive/old-4.txt was made while test_old_items_leave_the_shelf, test
+_a_cup_weighs_200_grams ran: delete it, then run with --cases-at-once 1 to see which test made it
+test_mine.py project error: [file-changed-in-tree] archive/old-5.txt was made while test_old_items_leave_the_shelf, test
+_a_cup_weighs_200_grams ran: delete it, then run with --cases-at-once 1 to see which test made it
+test_mine.py project error: [file-changed-in-tree] backup/prices-1.json was made while test_a_week_has_seven_pages, test
+_each_price_is_kept_twice, test_the_catalog_gets_a_date, test_a_mug_weighs_300_grams ran: delete it, then run with --cas
+es-at-once 1 to see which test made it
+test_mine.py project error: [file-changed-in-tree] backup/prices-2.json was made while test_a_week_has_seven_pages, test
+_each_price_is_kept_twice, test_the_catalog_gets_a_date, test_a_mug_weighs_300_grams ran: delete it, then run with --cas
+es-at-once 1 to see which test made it
+test_mine.py project error: [file-changed-in-tree] backup/prices-3.json was made while test_a_week_has_seven_pages, test
+_each_price_is_kept_twice, test_the_catalog_gets_a_date, test_a_mug_weighs_300_grams ran: delete it, then run with --cas
+es-at-once 1 to see which test made it
+test_mine.py project error: [file-changed-in-tree] backup/prices-4.json was made while test_a_week_has_seven_pages, test
+_each_price_is_kept_twice, test_the_catalog_gets_a_date, test_a_mug_weighs_300_grams ran: delete it, then run with --cas
+es-at-once 1 to see which test made it
+test_mine.py project error: [file-changed-in-tree] backup/prices-5.json was made while test_a_week_has_seven_pages, test
+_each_price_is_kept_twice, test_the_catalog_gets_a_date, test_a_mug_weighs_300_grams ran: delete it, then run with --cas
+es-at-once 1 to see which test made it
+test_mine.py project error: [file-changed-in-tree] backup/prices-6.json was made while test_a_week_has_seven_pages, test
+_each_price_is_kept_twice, test_the_catalog_gets_a_date, test_a_mug_weighs_300_grams ran: delete it, then run with --cas
+es-at-once 1 to see which test made it
+test_mine.py project error: [file-changed-in-tree] reports/day-1.txt was made while test_a_week_has_seven_pages, test_ea
+ch_price_is_kept_twice, test_the_catalog_gets_a_date, test_a_mug_weighs_300_grams ran: delete it, then run with --cases-
+at-once 1 to see which test made it
+test_mine.py project error: [file-changed-in-tree] reports/day-2.txt was made while test_a_week_has_seven_pages, test_ea
+ch_price_is_kept_twice, test_the_catalog_gets_a_date, test_a_mug_weighs_300_grams ran: delete it, then run with --cases-
+at-once 1 to see which test made it
+test_mine.py project error: [file-changed-in-tree] reports/day-3.txt was made while test_a_week_has_seven_pages, test_ea
+ch_price_is_kept_twice, test_the_catalog_gets_a_date, test_a_mug_weighs_300_grams ran: delete it, then run with --cases-
+at-once 1 to see which test made it
+test_mine.py project error: [file-changed-in-tree] reports/day-4.txt was made while test_a_week_has_seven_pages, test_ea
+ch_price_is_kept_twice, test_the_catalog_gets_a_date, test_a_mug_weighs_300_grams ran: delete it, then run with --cases-
+at-once 1 to see which test made it
+test_mine.py project error: [file-changed-in-tree] reports/day-5.txt was made while test_a_week_has_seven_pages, test_ea
+ch_price_is_kept_twice, test_the_catalog_gets_a_date, test_a_mug_weighs_300_grams ran: delete it, then run with --cases-
+at-once 1 to see which test made it
+test_mine.py project error: [file-changed-in-tree] reports/day-6.txt was made while test_a_week_has_seven_pages, test_ea
+ch_price_is_kept_twice, test_the_catalog_gets_a_date, test_a_mug_weighs_300_grams ran: delete it, then run with --cases-
+at-once 1 to see which test made it
+test_mine.py project error: [file-changed-in-tree] reports/day-7.txt was made while test_a_week_has_seven_pages, test_ea
+ch_price_is_kept_twice, test_old_items_leave_the_shelf, test_a_cup_weighs_200_grams ran: delete it, then run with --case
+s-at-once 1 to see which test made it
+6 cases: 6 passed; 28 project errors
+rerun 28 project errors: purba @.purba/failed.q --random-seed 1333497010
+--random-seed 1333497010 repeats any random values of this run
+[exit 4]

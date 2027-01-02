@@ -7,7 +7,7 @@ The code is in `crates/execution/src/run.rs` and `run/tree.rs`, on `main` at `ff
 It has two states:
 
 - `fa8b6e7a` prints one line for each file, with the cases that ran at the file's last change, as the record says.
-- The commit after it prints one line for the files that the same cases ran beside. A file that was made names the cases that ran as it was made, and a file with no such case names those of its last change. With `PROTO_1974_EACH=1` it prints one line for each file.
+- The commit after it prints one line for the files that the same cases ran beside. A file that was made names the cases that ran as it was made, and a file with no such case names those of its last change. `PROTO_1974_EACH=1` printed one line for each file there. Later commits read `PROTO_1974_FORM=each` instead, or `deed` for one line for each of made, changed and removed.
 
 `PROTO_1974_CLOCKS=1` prints, for each file, whom its birth time and each way to read a start name.
 
@@ -21,3 +21,21 @@ It has two states:
 | `rust` | the commit after `fa8b6e7a` | `mise run test:rust` | 888 Rust tests pass |
 
 Linux is 7.3.9 on ext4 with CPython 3.14.4. macOS ran CPython 3.13.
+
+## The blind rating, round 1
+
+Three raters in fresh contexts each scored five screens, 1 to 5, on criterion 8, what the line tells. The code is that of this commit: a wheel built from it is byte for byte the one that the raters ran. `rating/RATER_PROMPT.md` is the prompt, `rating/KEY.txt` says which letter is which shape, and `rating/ratings/rater<n>.md` is each report, word for word. `rating/means.sh` prints `rating/means.txt`, the mean of each shape on each file and the three scores behind it.
+
+| | invoices | labels | stock | each rater's own test |
+|---|---|---|---|---|
+| `deed`: a line for each of made, changed, removed | 4.00 (4 4 4) | 3.67 (4 3 4) | 4.00 (4 4 4) | 2.33 (2 2 3) |
+| `tests`: a line for each set of tests | 3.00 (3 3 3) | 3.00 (3 3 3) | 4.00 (4 4 4) | 3.00 (3 3 3) |
+| `each`: a line for each file | 2.00 (2 2 2) | 3.67 (3 4 4) | 3.00 (3 3 3) | 3.33 (3 3 4) |
+| oxitest | 2.00 (2 2 2) | 1.00 (1 1 1) | 1.00 (1 1 1) | 1.00 (1 1 1) |
+| pytest | 2.00 (2 2 2) | 1.00 (1 1 1) | 1.00 (1 1 1) | 1.00 (1 1 1) |
+
+A round compares only with itself. Its limits:
+
+- The screens of the three shapes print `purba`, and the one of pytest prints `pytest`. Rater 2 says that notes in its context name purba as the user's project.
+- The tests that a line names depend on timing. Raters 2 and 3 ran the seeds of the three shapes six and four times. Rater 1 ran those of `deed` and `tests` four times, and those of `each` once.
+- No seed of loguru, or of another project, is in it. I wrote the three seeds.

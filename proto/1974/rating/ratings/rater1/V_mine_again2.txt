@@ -1,0 +1,21 @@
+test_mine.py project error: [file-changed-in-tree] catalog/cup.txt, catalog/jug.txt, catalog/mug.txt and 2 more changed
+while test_a_week_has_seven_pages, test_each_price_is_kept_twice, test_the_catalog_gets_a_date, test_a_mug_weighs_300_gr
+ams ran: put them back, then run with --cases-at-once 1 to see which test changed them
+test_mine.py project error: [file-changed-in-tree] shelf/old-1.txt, shelf/old-2.txt, shelf/old-3.txt and 2 more were rem
+oved: put them back, then run with --cases-at-once 1 to see which test removed them
+test_mine.py project error: [file-changed-in-tree] archive/old-1.txt, reports/day-7.txt were made while test_a_week_has_
+seven_pages, test_each_price_is_kept_twice, test_old_items_leave_the_shelf, test_a_cup_weighs_200_grams ran: delete them
+, then run with --cases-at-once 1 to see which test made them
+test_mine.py project error: [file-changed-in-tree] archive/old-2.txt was made while test_a_week_has_seven_pages, test_ol
+d_items_leave_the_shelf, test_a_cup_weighs_200_grams ran: delete it, then run with --cases-at-once 1 to see which test m
+ade it
+test_mine.py project error: [file-changed-in-tree] archive/old-3.txt, archive/old-4.txt, archive/old-5.txt were made whi
+le test_old_items_leave_the_shelf, test_a_cup_weighs_200_grams ran: delete them, then run with --cases-at-once 1 to see
+which test made them
+test_mine.py project error: [file-changed-in-tree] backup/prices-1.json, backup/prices-2.json, backup/prices-3.json and
+9 more were made while test_a_week_has_seven_pages, test_each_price_is_kept_twice, test_the_catalog_gets_a_date, test_a_
+mug_weighs_300_grams ran: delete them, then run with --cases-at-once 1 to see which test made them
+6 cases: 6 passed; 6 project errors
+rerun 6 project errors: purba @.purba/failed.q --random-seed 2823721017
+--random-seed 2823721017 repeats any random values of this run
+[exit 4]

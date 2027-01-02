@@ -1,0 +1,39 @@
+STEP 1. READS FROM THE SCREEN ALONE (tests and shop/ not opened)
+
+== test_invoices.py
+U  line "test_a_discount_takes_ten_percent failed ... expected 90 reading 95"
+     wrong: discount(100) gives 95. Suspect: that test/discount(). Next: open shop discount().
+U  line "invoices/2026-001.txt, -002, -003 and 57 more were made while <all 6 tests> ran"
+     wrong: 60 files left in invoices/. Suspect: test_a_year_has_an_invoice_for_each_order, from its NAME only;
+     the line lists all 6 tests, so it rules out nobody. Separate problems in the run: 2 (1 failure, 1 leak).
+     Next: delete invoices/2026-*.txt, run with --cases-at-once 1.
+V  wrong: assert 95 == 90. Problems: 1. Next: fix discount(). Nothing about files.
+W  wrong: left 95, right 90. Problems: 1. Next: fix discount(). "5 assertions without messages" is noise. No files.
+X  8 file lines, 60 files in groups of 1, 1, 21, 1, 3, 5, 26, 2, each with its own test list.
+     Suspect: test_a_year_has_an_invoice_for_each_order: it is in all 8 lists, and the LAST line (059, 060) names it alone.
+     Problems: footer says "8 project errors"; I think 2 (1 failure, 1 leak), but I must compare 8 lists to say so.
+     Next: same, delete and run with --cases-at-once 1; or go straight to that test.
+Y  60 file lines, one per file, ~150 rows. Last three lines name test_a_year_... alone.
+     Problems: footer says "60 project errors"; I think 2. The discount failure is ~4 screens up.
+     Next: the last line says it: that test. 60 x "delete it".
+
+== test_labels.py
+U  "label-bowl.txt, label-cup.txt, label-dish.txt and 7 more were made while <all 10 tests> ran"
+     wrong: 10 files left. Suspect: each test its own label (10 tests, 10 files, names match); or one shared helper.
+     Problems: 1. Next: delete label-*.txt, run one at a time.
+V  "10 passed" exit 0. Nothing wrong as far as it tells. Next: nothing.
+W  "10 passed" exit 0. Same. Next: nothing (or add messages to asserts, per the tip).
+X  5 lines; groups bowl | cup,jug,mug +1 | dish | fork,lid,tray | pot. Groups look as if they mean something; I cannot
+     tell what. Suspect: each test its own label. Problems: footer 5; I would guess 1 cause, maybe 5.
+     Next: delete, run one at a time.
+Y  10 lines, one per label, each with 2-4 tests, the test of the same name always among them.
+     Suspect: each test its own label. Problems: footer 10; 1 cause or 10. Next: same.
+
+== test_stock.py
+U  3 lines: prices.json changed (4 suspects); shelf/old-1..3 and 2 more removed (NO test named); sales.log made (4 suspects).
+     Suspect: test_a_price_goes_up; test_the_shelf_loses_each_old_item; one of test_a_sale_of_* (mug or cup). All by name.
+     Problems: 3. Next: put back prices.json and shelf/, delete sales.log, run one at a time.
+V  "7 passed" exit 0. Nothing.
+W  "7 passed" exit 0. Nothing.
+X  Same 3 lines as U, word for word. Problems: 3.
+Y  7 lines: prices.json, shelf/old-1..5 one line each (NO test named), sales.log. Problems: footer 7; I think 3.

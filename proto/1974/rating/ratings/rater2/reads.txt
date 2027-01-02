@@ -1,0 +1,50 @@
+READS FROM THE SCREEN ALONE (no test or shop/ code opened yet)
+
+== test_invoices.py ==
+U  failed block: discount(100) gave 95, expected 90. Suspect test_a_discount_takes_ten_percent / discount(). Clear.
+   60 project errors, one per file invoices/2026-001..060.txt "was made while A, B, C, D ran".
+   Suspect: test_a_year_has_an_invoice_for_each_order - the only name in the last 18 lines (043-060), and in every line.
+   That answer is at the BOTTOM of ~170 rows; the top lines name 4-5 suspects. The failure scrolled off the 40-row window.
+   Separate problems I think: 2 (discount; one test that writes 60 files), though the count says "60 project errors".
+   Next: delete invoices/ (I don't know if the folder was there before), run with --cases-at-once 1.
+V  same failure. 7 project errors for 60 files, split by which tests were running.
+   Suspect: test_a_year_has_an_invoice_for_each_order - last line names it alone ("043, 044, 045 and 15 more"), and it is in all 7.
+   Problems I think: 2, but "7 project errors" first reads as 7 things. Same screen shows failure + all.
+   Next: delete them, --cases-at-once 1. File names beyond the first 3 hidden ("and 8 more").
+W  same failure. 1 project error: 001, 002, 003 and 57 more made while ALL SIX tests ran.
+   Suspect from the line: nobody singled out; by name I guess test_a_year_has_an_invoice_for_each_order.
+   Problems: 2 - count agrees (1 failed, 1 project error). Next: delete them, --cases-at-once 1.
+X  only the discount failure. Problems: 1. Next: fix discount(). Nothing on files.
+Y  only the discount failure (left 95 / right 90). Problems: 1. Nothing on files. "tip 5 assertions without messages" = noise.
+
+== test_labels.py ==
+U  10 lines, one per label file, each with 2-4 suspects. File name matches a test name (label-cup <-> ..._of_a_cup), so I pair by name.
+   Problems: 10 files, one each from 10 tests; probably one shared cause (a helper that writes label-<x>.txt in the project).
+   Next: delete 10 files, --cases-at-once 1.
+V  6 lines for 10 files; groups look arbitrary (cup, jug, mug + 1 more / fork, tray / ...). "1 more" hides label-pan.txt.
+   Problems: reads as 6; I think 1 cause, 10 tests. Next: same.
+W  1 line: bowl, cup, dish and 7 more, made while all 10 tests ran. Problems: reads as 1 - could be ONE test or ALL ten, line does not say.
+   Next: same.
+X  10 passed, exit 0. Nothing wrong. Next: nothing.
+Y  10 passed, exit 0. Nothing wrong. Next: nothing.
+
+== test_stock.py ==
+U  7 lines: prices.json changed (5 suspects, I guess test_a_price_goes_up); shelf/old-1..5.txt removed, 5 lines, NO test named
+   (I guess test_the_shelf_loses_each_old_item by its name); sales.log made (4 suspects; I guess the sale tests).
+   Problems: 3, count says 7. Next: put back prices.json and shelf/, delete sales.log, --cases-at-once 1.
+V  3 lines: prices.json changed (4 suspects); shelf/old-1, 2, 3 and 2 more removed (no test named); sales.log made (4 suspects).
+   Problems: 3, count says 3. Next: same. To put back I need the names of the "2 more": not printed.
+W  same three lines as V. Problems: 3. Next: same.
+X  7 passed, exit 0. Nothing.
+Y  7 passed, exit 0. Nothing.
+   sales.log line in U/V/W: says "which test made it" - reads as ONE test; three tests have "sale" in the name.
+
+AFTER FOLLOWING THE SCREENS, THEN READING THE CODE
+U/V/W --cases-at-once 1 (each run starts clean here): names the exact test and the fix. invoices -> 1 error (the year test), labels -> 10,
+  stock -> 5 (shelf, price, and THREE sale tests), mine -> 4. The same in U, V, W.
+  So U's 60, V's 6-7 were wrong counts for invoices, W's 1 right; U's 10 right for labels, V's 3-6 and W's 1 wrong; all wrong on stock (7/3/3 vs 5).
+U/V/W printed "rerun ..." line with nothing put back: stock gives two NEW failures (clear_old()==5 read 0; raise_price read 11); invoices/labels
+  say "the case changed ... put them back" of files that should be deleted. With a clean-up first it gives the right answer.
+Right from names alone: year test, shelf test, price test, each label test. Silent: removed files name no test. Wrong way: "which test made it"
+  for sales.log (three tests write it; jug was not on the first screen's list).
+X, Y: discount right, nothing about files; labels/stock/mine "passed", exit 0.

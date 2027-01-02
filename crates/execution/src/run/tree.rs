@@ -231,7 +231,9 @@ impl Tree {
         let (was, is) = (known(&before, &passed), known(&self.last, &passed));
         // The deed, the cases that ran then, and each file of both.
         let mut found: Vec<(usize, Vec<&str>, Vec<String>)> = Vec::new();
-        let alone = std::env::var_os("PROTO_1974_EACH").is_some();
+        // The three shapes that a blind rating scores: a line for each file, for the files of
+        // the same cases, or for all the files of one deed.
+        let form = std::env::var("PROTO_1974_FORM").unwrap_or_default();
         for path in was
             .keys()
             .chain(is.keys().filter(|path| !was.contains_key(*path)))
@@ -260,11 +262,17 @@ impl Tree {
             let ran = if born.is_empty() { during(at) } else { born };
             let path = path.strip_prefix(&self.folder).unwrap_or(path);
             let path = path.display().to_string();
-            match found
-                .iter_mut()
-                .find(|(did, names, _)| !alone && *did == deed && *names == ran)
-            {
-                Some((_, _, paths)) => paths.push(path),
+            match found.iter_mut().find(|(did, names, _)| {
+                form != "each" && *did == deed && (*names == ran || form == "deed")
+            }) {
+                Some((_, names, paths)) => {
+                    paths.push(path);
+                    *names = spans
+                        .iter()
+                        .map(|span| span.name.as_str())
+                        .filter(|name| names.contains(name) || ran.contains(name))
+                        .collect();
+                }
                 None => found.push((deed, ran, vec![path])),
             }
         }

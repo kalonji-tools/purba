@@ -1,0 +1,24 @@
+######## cases-with-names
+test_it.py::test_label::mug passed
+test_it.py::test_label::cup passed
+test_it.py::test_plain passed
+test_it.py project error: [file-changed-in-tree] cup.txt, mug.txt were made while test_label::mug, test_label::cup, test_plain ran: delete them, then run with --cases-at-once 1 to see which test made them
+3 cases: 3 passed; 1 project error
+######## a-later-test-replaces-the-file
+test_it.py::test_makes passed
+test_it.py::test_waits_1 passed
+test_it.py::test_waits_2 passed
+test_it.py::test_waits_3 passed
+test_it.py::test_replaces passed
+test_it.py project error: [file-changed-in-tree] prices.json was made while test_replaces ran: delete it, then run with --cases-at-once 1 to see which test made it
+5 cases: 5 passed; 1 project error
+######## another-program-writes-all-the-time
+test_it.py::test_a passed
+test_it.py::test_b passed
+test_it.py project error: [file-changed-in-tree] f00695, f00696, f00697 and 45 more were made: delete them, then run with --cases-at-once 1 to see which test made them
+test_it.py project error: [file-changed-in-tree] f00743, f00744, f00745 and 180 more were made while test_a, test_b ran: delete them, then run with --cases-at-once 1 to see which test made them
+2 cases: 2 passed; 2 project errors
+######## a-folder-alone
+test_it.py::test_a passed
+test_it.py::test_b passed
+2 cases: 2 passed

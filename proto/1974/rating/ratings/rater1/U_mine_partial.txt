@@ -1,0 +1,21 @@
+backup   prices.json     reports  shop              test_labels.py  test_stock.py
+catalog  pyproject.toml  shelf    test_invoices.py  test_mine.py
+test_mine.py::test_a_week_has_seven_pages passed
+test_mine.py::test_a_week_has_seven_pages project error: [file-changed-in-tree] the case changed reports/day-1.txt, repo
+rts/day-2.txt, reports/day-3.txt and 4 more: put them back, then change copies in a temporary directory
+test_mine.py::test_each_price_is_kept_twice passed
+test_mine.py::test_each_price_is_kept_twice project error: [file-changed-in-tree] the case changed backup/prices-1.json,
+ backup/prices-2.json, backup/prices-3.json and 3 more: put them back, then change copies in a temporary directory
+test_mine.py::test_the_catalog_gets_a_date passed
+test_mine.py::test_the_catalog_gets_a_date project error: [file-changed-in-tree] the case changed catalog/cup.txt, catal
+og/jug.txt, catalog/mug.txt and 2 more: put them back, then change copies in a temporary directory
+test_mine.py::test_a_mug_weighs_300_grams passed
+test_mine.py::test_old_items_leave_the_shelf passed
+test_mine.py::test_old_items_leave_the_shelf project error: [file-changed-in-tree] the case made archive/old-1.txt, arch
+ive/old-2.txt, archive/old-3.txt and 2 more, and removed shelf/old-1.txt, shelf/old-2.txt, shelf/old-3.txt and 2 more: u
+ndo this, then do it in a temporary directory
+test_mine.py::test_a_cup_weighs_200_grams passed
+6 cases: 6 passed; 4 project errors
+rerun 4 project errors: purba @.purba/failed.q --random-seed 974167065
+--random-seed 974167065 repeats any random values of this run
+[exit 4]

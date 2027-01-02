@@ -1,0 +1,43 @@
+BLIND READS (written from the screens alone; tests and shop/ not opened yet)
+
+== invoices
+ALL: test_a_discount_takes_ten_percent fails, discount(100) gives 95, wanted 90. One problem, code or test. Next: open discount().
+U: 1 error line. 60 files (3 named + "57 more") in invoices/ were made. All 6 tests listed = no narrowing by the tool.
+   Suspect test_a_year_has_an_invoice_for_each_order, by its NAME + the folder name only. Problems: 2 (discount, leftover files).
+   Next: rm -r invoices/ (was the folder there before? the line does not say), then run with --cases-at-once 1.
+V: 6 error lines for invoices/. 7+18+1+4+25+5 = 60 files. Last line names ONE test: test_a_year_has_an_invoice_for_each_order.
+   That test is in all 6 lists. Suspect it with good confidence. But "6 project errors" - looks like up to 6 problems; I think 2 in total.
+   Next: delete, run with --cases-at-once 1. Might skip that and open the test, since the last line names it alone.
+X: 60 error lines, ~145 rows = 3-4 windows. Last two lines name only test_a_year_has_an_invoice_for_each_order. Same suspect.
+   discount failure scrolled far off the 40-row window. Count 60 is files, not problems. I think 2.
+   Next: same.
+W: only the discount failure. Problems: 1. Next: open test_invoices.py:9 / discount(). Nothing on files.
+Y: only the discount failure. Problems: 1. Next: same. Nothing on files.
+
+== labels
+U: 1 line, 10 files, all 10 tests listed. File names match test names one to one (label-mug <-> ..._of_a_mug), but only 3 of
+   10 names are shown; rest "7 more". Suspect: each test, or one fixture/function they share. Problems: 1 (count says 1).
+   Next: rm label-*.txt (names of 7 not given, guess the glob), run with --cases-at-once 1.
+V: 3 lines, 2+4+4 files; each line has as many files as tests. Reads as "each test makes its own". Problems: count says 3, I think 1
+   (shared function). Could be misread as 3 separate causes. Next: same.
+X: 10 lines, one per file; each has 2-5 tests, and the file name picks out the one. Problems: 10 by the count; I think 1 shared cause,
+   10 tests. Next: same; all 10 names are there to delete.
+W, Y: "10 passed". Problems: 0. Next: nothing.
+
+== stock
+U, V: 3 lines, same words in both. prices.json changed: suspect test_a_price_goes_up (name). shelf/old-1..3 + 2 more removed: NO test is
+   named in the line; suspect test_the_shelf_loses_each_old_item (name). sales.log made: suspect test_a_sale_of_a_mug / _cup (two candidates in the
+   list; jug is NOT in the list). Problems: 3. Next: restore, delete sales.log, run with --cases-at-once 1.
+X: 7 lines: prices 1, shelf 5, sales.log 1. Same suspects. Problems: count says 7, I think 3. Next: same. All 5 removed names are given.
+W, Y: "7 passed". Problems: 0. Next: nothing.
+
+NOTES AFTER FOLLOWING THE SCREENS AND READING THE CODE
+invoices: truth = discount() takes 5% (price // 20), and export() writes 60 files into invoices/. Every U/V/X list holds the right test
+  (test_a_year_...); U also lists 5 innocent ones. V: last line names it alone in 3 of 4 runs. W, Y silent.
+labels: truth = label() writes label-<item>.txt in the folder; all 10 tests do it, one cause. U right (1). V right on files, count 3-5 wrong. X 10 = 10 tests.
+stock: truth = 3 causes, 5 tests (clear_old, raise_price, note_sale x3). U/V/X: shelf line has no test. sales.log line lacks the jug test; the
+  serial run finds it ("the case changed sales.log"). W, Y silent.
+"delete ..., then run with --cases-at-once 1" led to one line per test at fault, on all files, under U, V, X, with a fix ("write them in a temporary directory").
+The printed "rerun ..." line gave the same per-test lines on invoices, stock, labels, mine, without --cases-at-once 1.
+.purba/failed.q after a parallel run holds only the tests at fault; the screen lists innocent ones beside them.
+W's "--tips" lists line numbers of assertions without messages; nothing on files.

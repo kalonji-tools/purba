@@ -1,0 +1,24 @@
+Criterion 8 (1-5)      invoices labels stock mine
+U                      4        4      4     2
+V                      3        3      4     3
+W                      2        1      1     1
+X                      2        3      3     3
+Y                      2        1      1     1
+
+Evidence
+U invoices 4: one line, "2026-001.txt ... and 57 more"; "1 project error" = the true count; but lists all 6 tests, so no narrowing.
+U labels 4: one line, all 10 tests, each truly at fault; 7 of 10 files only as "7 more".
+U stock 4: three lines, three causes; "were removed:" names no test; sales.log list lacks the jug test.
+U mine 2: "archive/old-1.txt, archive/old-2.txt, archive/old-3.txt and 15 more were made": backup/ and reports/ not on the screen.
+V invoices 3: last line names the one right test in 3 of 4 runs; "6 project errors" (6,6,7,8 over four runs) for one cause.
+V labels 3: 3,4,5,5 errors over four runs for one cause; lists are shorter (2-5 tests).
+V stock 4: same words as U.
+V mine 3: archive/, reports/day-7, backup/ all named, but "archive/old-1.txt, reports/day-7.txt" joins two tests, archive/ split over 3 lines.
+W invoices 2: "assert discount(100) == 90", "left: 95"; silent on 60 new files.
+W labels/stock/mine 1: "10 passed", "7 passed", "6 passed"; exit 0.
+X invoices 2: 60 lines, 191 rows; "1 failed; 60 project errors"; discount failure far above the window. Last two lines do name the one right test.
+X labels 3: one line per file, file name + 2-5 tests give the pair; 43 rows.
+X stock 3: "7 project errors" for 3 causes; shelf/ line five times with no test; every file named.
+X mine 3: 86 rows, "28 project errors", but every file and folder is there, one cause per folder.
+Y invoices 2: "where 95 = discount(100)", "test_invoices.py:9"; silent on 60 new files.
+Y labels/stock/mine 1: "10 passed in 0.23s"; exit 0.

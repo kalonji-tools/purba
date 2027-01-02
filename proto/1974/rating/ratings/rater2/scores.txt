@@ -1,0 +1,14 @@
+criterion 8      invoices labels stock mine
+U                2        4      3     3
+V                3        3      4     3
+W                4        3      4     2
+X                2        1      1     1
+Y                2        1      1     1
+U invoices "60 project errors" ~187 rows for one test; labels one file per line, its word matches one suspect, 10 = 10 tests;
+  stock "shelf/old-1.txt was removed: put it back" x5, no test; mine 16 lines, every file named, scrolls out.
+V invoices last line "...while test_a_year_has_an_invoice_for_each_order ran" (4 of 6 runs), but "7 project errors"; labels 3-6 errors, varies;
+  stock three lines = three things; mine "a-receipt-3.txt and 6 more" hides menus, prices.bak has its own line.
+W invoices "2026-003.txt and 57 more ... 1 project error", six suspects; labels "7 more", ten suspects, one or ten?;
+  stock as V; mine "a-receipt-3.txt and 7 more" hides menus AND prices.bak.
+X invoices "where 95 = discount(100)", silent on files; "10 passed" / "7 passed" / "6 passed".
+Y invoices "left: 95 right: 90", silent on files; "10 passed" / "7 passed" / "6 passed".

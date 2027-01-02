@@ -1,0 +1,27 @@
+test_invoices.py::test_a_discount_takes_ten_percent failed
+    assert discount(100) == 90
+      expected  90
+      reading   95
+test_invoices.py project error: [file-changed-in-tree] invoices/2026-001.txt, invoices/2026-002.txt were made while test
+_a_total_adds_each_line, test_a_discount_takes_ten_percent, test_a_year_has_an_invoice_for_each_order, test_a_number_has
+_three_digits ran: delete them, then run with --cases-at-once 1 to see which test made them
+test_invoices.py project error: [file-changed-in-tree] invoices/2026-003.txt, invoices/2026-004.txt, invoices/2026-005.t
+xt and 24 more were made while test_a_total_adds_each_line, test_a_discount_takes_ten_percent, test_a_year_has_an_invoic
+e_for_each_order, test_the_name_of_a_customer_has_no_space_around_it ran: delete them, then run with --cases-at-once 1 t
+o see which test made them
+test_invoices.py project error: [file-changed-in-tree] invoices/2026-030.txt was made while test_a_total_adds_each_line,
+ test_a_discount_takes_ten_percent, test_a_year_has_an_invoice_for_each_order, test_the_name_of_a_customer_has_no_space_
+around_it, test_an_empty_order_costs_nothing ran: delete it, then run with --cases-at-once 1 to see which test made it
+test_invoices.py project error: [file-changed-in-tree] invoices/2026-031.txt, invoices/2026-032.txt were made while test
+_a_discount_takes_ten_percent, test_a_year_has_an_invoice_for_each_order, test_the_name_of_a_customer_has_no_space_aroun
+d_it, test_an_empty_order_costs_nothing ran: delete them, then run with --cases-at-once 1 to see which test made them
+test_invoices.py project error: [file-changed-in-tree] invoices/2026-033.txt, invoices/2026-034.txt, invoices/2026-035.t
+xt were made while test_a_year_has_an_invoice_for_each_order, test_the_name_of_a_customer_has_no_space_around_it, test_a
+n_empty_order_costs_nothing ran: delete them, then run with --cases-at-once 1 to see which test made them
+test_invoices.py project error: [file-changed-in-tree] invoices/2026-036.txt, invoices/2026-037.txt, invoices/2026-038.t
+xt and 22 more were made while test_a_year_has_an_invoice_for_each_order, test_an_empty_order_costs_nothing ran: delete
+them, then run with --cases-at-once 1 to see which test made them
+6 cases: 5 passed, 1 failed; 6 project errors
+rerun 1 failed, 6 project errors: purba @.purba/failed.q --random-seed 2484089872
+--random-seed 2484089872 repeats any random values of this run
+[exit 1]

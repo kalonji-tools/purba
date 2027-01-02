@@ -1,0 +1,19 @@
+test_mine.py::test_a_week_has_seven_pages passed
+test_mine.py::test_each_price_is_kept_twice passed
+test_mine.py::test_the_catalog_gets_a_date passed
+test_mine.py::test_a_mug_weighs_300_grams passed
+test_mine.py::test_old_items_leave_the_shelf passed
+test_mine.py::test_a_cup_weighs_200_grams passed
+test_mine.py project error: [file-changed-in-tree] catalog/cup.txt, catalog/jug.txt, catalog/mug.txt and 2 more changed
+while test_a_week_has_seven_pages, test_each_price_is_kept_twice, test_the_catalog_gets_a_date, test_a_mug_weighs_300_gr
+ams ran: put them back, then run with --cases-at-once 1 to see which test changed them
+test_mine.py project error: [file-changed-in-tree] shelf/old-1.txt, shelf/old-2.txt, shelf/old-3.txt and 2 more were rem
+oved: put them back, then run with --cases-at-once 1 to see which test removed them
+test_mine.py project error: [file-changed-in-tree] archive/old-1.txt, archive/old-2.txt, archive/old-3.txt and 15 more w
+ere made while test_a_week_has_seven_pages, test_each_price_is_kept_twice, test_the_catalog_gets_a_date, test_a_mug_weig
+hs_300_grams, test_old_items_leave_the_shelf, test_a_cup_weighs_200_grams ran: delete them, then run with --cases-at-onc
+e 1 to see which test made them
+6 cases: 6 passed; 3 project errors
+rerun 3 project errors: purba @.purba/failed.q --random-seed 1684883478
+--random-seed 1684883478 repeats any random values of this run
+[exit 4]

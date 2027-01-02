@@ -1,0 +1,34 @@
+CRITERION 8          invoices labels stock mine
+U                    4        4      4     3
+V                    2        1      1     1
+W                    2        1      1     1
+X                    3        3      4     3
+Y                    2        4      3     4
+
+EVIDENCE
+U invoices 4  "...003.txt and 57 more were made while <all 6 tests>": one leak, one line, 17 rows; rules out no test.
+U labels   4  "and 7 more were made while <all 10>": right, all ten did it; 7 names hidden.
+U stock    4  three lines for three kinds of change; the "removed" line names no test; jug left out of sales.log.
+U mine     3  "2025-03.csv and 4 more" hides site/ completely; texts/ line lists all 6 tests.
+V invoices 2  "assert 95 == 90" clear; silent on 60 files.  labels/stock/mine 1  "10 passed", "7 passed", "6 passed", exit 0.
+W invoices 2  "left: 95 / right: 90" clear; silent on 60 files.  labels/stock/mine 1  same as V, plus a tip about messages.
+X invoices 3  last line names the guilty test alone; but "8 project errors" for one leak, 6 to 8 from run to run.
+X labels   3  "label-pot.txt" apart from "fork, lid, tray": groups mean nothing; 4 or 5 from run to run.
+X stock    4  word for word U.
+X mine     3  en.txt split from de/fr points to the 2nd writer but leaves out the 1st; "and 4 more" hides site/.
+Y invoices 2  "60 project errors", 193 rows, the real failure ~4 windows up; last line names the guilty test.
+Y labels   4  each file named, 2-4 tests each, its own test always there; 10 = the count one at a time; 42 rows.
+Y stock    3  five "shelf/old-N.txt was removed" lines, no test in any; 7 errors for 3 kinds of change.
+Y mine     4  the only one that shows site/; same en.txt lead as X; 14 errors, 47 rows.
+
+STEP 2. Following the screens
+U X Y: "run with --cases-at-once 1" -> each guilty test named on its own, all four files. It worked every time.
+U X Y: footer "purba @.purba/failed.q --random-seed N", files not restored first -> also names tests, but test_stock.py
+       gains 2 false failures ("clear_old() == 5 reading 0", "raise_price ... reading 11"), and files the tests made
+       are now "changed: put it back" where "delete" is right.
+V W:   fix discount(); nothing leads to any file.
+STEP 3. Against the code
+Right: every file named was really touched; the guilty test was in nearly every list.
+Silent: removed files never have a test; sales.log leaves out test_a_sale_of_a_jug, the third writer.
+Wrong way: X Y en.txt list leaves out test_three_languages_say_hello, which changed it first.
+           "see which test made them" (U X, labels) expects one test; there are ten.

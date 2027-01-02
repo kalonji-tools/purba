@@ -1,0 +1,33 @@
+test_invoices.py::test_a_discount_takes_ten_percent failed
+    assert discount(100) == 90
+      expected  90
+      reading   95
+test_invoices.py project error: [file-changed-in-tree] invoices/2026-001.txt was made while test_a_total_adds_each_line,
+ test_a_discount_takes_ten_percent, test_a_year_has_an_invoice_for_each_order, test_a_number_has_three_digits ran: delet
+e it, then run with --cases-at-once 1 to see which test made it
+test_invoices.py project error: [file-changed-in-tree] invoices/2026-002.txt was made while test_a_total_adds_each_line,
+ test_a_discount_takes_ten_percent, test_a_year_has_an_invoice_for_each_order, test_a_number_has_three_digits, test_the_
+name_of_a_customer_has_no_space_around_it ran: delete it, then run with --cases-at-once 1 to see which test made it
+test_invoices.py project error: [file-changed-in-tree] invoices/2026-003.txt, invoices/2026-004.txt, invoices/2026-005.t
+xt and 21 more were made while test_a_total_adds_each_line, test_a_discount_takes_ten_percent, test_a_year_has_an_invoic
+e_for_each_order, test_the_name_of_a_customer_has_no_space_around_it ran: delete them, then run with --cases-at-once 1 t
+o see which test made them
+test_invoices.py project error: [file-changed-in-tree] invoices/2026-027.txt was made while test_a_total_adds_each_line,
+ test_a_discount_takes_ten_percent, test_a_year_has_an_invoice_for_each_order, test_the_name_of_a_customer_has_no_space_
+around_it, test_an_empty_order_costs_nothing ran: delete it, then run with --cases-at-once 1 to see which test made it
+test_invoices.py project error: [file-changed-in-tree] invoices/2026-028.txt was made while test_a_total_adds_each_line,
+ test_a_year_has_an_invoice_for_each_order, test_the_name_of_a_customer_has_no_space_around_it, test_an_empty_order_cost
+s_nothing ran: delete it, then run with --cases-at-once 1 to see which test made it
+test_invoices.py project error: [file-changed-in-tree] invoices/2026-029.txt, invoices/2026-030.txt, invoices/2026-031.t
+xt and 2 more were made while test_a_year_has_an_invoice_for_each_order, test_the_name_of_a_customer_has_no_space_around
+_it, test_an_empty_order_costs_nothing ran: delete them, then run with --cases-at-once 1 to see which test made them
+test_invoices.py project error: [file-changed-in-tree] invoices/2026-034.txt, invoices/2026-035.txt, invoices/2026-036.t
+xt and 21 more were made while test_a_year_has_an_invoice_for_each_order, test_an_empty_order_costs_nothing ran: delete
+them, then run with --cases-at-once 1 to see which test made them
+test_invoices.py project error: [file-changed-in-tree] invoices/2026-058.txt, invoices/2026-059.txt, invoices/2026-060.t
+xt were made while test_a_year_has_an_invoice_for_each_order ran: delete them, then run with --cases-at-once 1 to see wh
+ich test made them
+6 cases: 5 passed, 1 failed; 8 project errors
+rerun 1 failed, 8 project errors: purba @.purba/failed.q --random-seed 3313693866
+--random-seed 3313693866 repeats any random values of this run
+[exit 1]
